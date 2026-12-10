@@ -1,0 +1,219 @@
+// Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti per priorità, arrivi per origine, fusioni e
+// fermi sull'owner, una barra al giorno. Finestra, filtro e lista li passa manage.js (renderFs); le fotografie del server
+// si chiedono al main, una lettura per giorno. Conti: src/shared/feedbackAndamento.js. Prove: tests/manage-statistiche-andamento.spec.mjs.
+
+(function () {
+  'use strict';
+
+  const A = window.SN_FEEDBACK_ANDAMENTO;
+  const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
+  const GET = MSG.STATISTICHE_GIORNI_GET || 'statistiche_giorni_get';
+  const $ = (id) => document.getElementById(id);
+  const root = $('mgAndRoot');
+  if (!root || !A) return;
+  const hint = $('mgAndHint');
+  const grafici = $('mgAndGrafici');
+
+  const PCT_KEY = 'filo_manage_andamento_pct';
+  // I due grafici divisi in quote; la scelta di ognuno si ricorda da sola.
+  let pct = { priorita: false, arrivi: false };
+  try {
+    const s = JSON.parse(localStorage.getItem(PCT_KEY) || 'null');
+    if (s && typeof s === 'object') pct = { priorita: s.priorita === true, arrivi: s.arrivi === true };
+  } catch (_) { /* senza memoria si parte dai numeri */ }
+
+  let ultimi = null;
+  let foto = new Map();
+  let lette = null;
+  let caricando = false;
+  let errore = '';
+  const misura = { disegnoMs: null, letturaMs: null, letti: null };
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (n) => (n == null ? '–' : Number(n).toLocaleString('it-IT'));
+  const data = (g) => { const [a, m, d] = String(g).split('-'); return `${Number(d)}/${Number(m)}/${a}`; };
+  const ore = (h) => (h == null ? '–' : `${Number(h).toLocaleString('it-IT', { maximumFractionDigits: 1 })} h`);
+
+  function send(m) {
+    if (window.filo && window.filo.message) return window.filo.message(m);
+    return Promise.reject(new Error('canale col main assente'));
+  }
+
+  async function carica(dal, al) {
+    caricando = true;
+    const t0 = performance.now();
+    try {
+      const r = await send({ type: GET, dal, al });
+      if (!r || r.ok === false) throw new Error((r && r.error) || 'risposta vuota');
+      foto = new Map((Array.isArray(r.giorni) ? r.giorni : []).map((f) => [f.giorno, A.fotografiaDa(f)]).filter((x) => x[1]));
+      lette = { dal, al };
+      errore = '';
+      misura.letti = Number.isFinite(r.letti) ? r.letti : foto.size;
+    } catch (e) {
+      errore = String((e && e.message) || e).slice(0, 200);
+      lette = { dal, al, fallita: true };
+    } finally {
+      misura.letturaMs = Math.round(performance.now() - t0);
+      caricando = false;
+    }
+    render();
+  }
+
+  function disegna(dati) {
+    ultimi = dati || null;
+    render();
+  }
+
+  function legenda(voci) {
+    return `<ul class="mg-and-legenda">${voci.map((v) => `<li><span class="mg-and-sw${v.linea ? ' mg-and-sw--linea' : ' mg-and-seg'}" data-voce="${esc(v.key)}"></span>${esc(v.label)}</li>`).join('')}</ul>`;
+  }
+
+  /**
+   * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` il tasto delle quote,
+   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato.
+   */
+  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '' }) {
+    const h = A.altezze(cols, percentuali);
+    const pieni = h.colonne.filter((c) => !c.vuota);
+    const barre = h.colonne.map((c, i) => {
+      const giorno = data(c.giorno);
+      if (c.vuota) return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-vuota="1"></span>`;
+      const riga = extra ? extra(c.giorno, cols[i]) : '';
+      if (!c.totale) {
+        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
+      }
+      const seg = c.segmenti.map((s) => {
+        const titoloSeg = `${giorno}\n${s.label}: ${num(s.n)} (${s.quota.toLocaleString('it-IT')}%)${riga ? `\n${riga}` : ''}`;
+        return `<span class="mg-and-seg" data-voce="${esc(s.key)}" data-n="${s.n}" style="height:${(s.n / c.totale) * 100}%" title="${esc(titoloSeg)}"></span>`;
+      }).join('');
+      return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}">`
+        + `<span class="mg-and-pila" style="height:${c.altezza.toFixed(3)}%">${seg}</span></span>`;
+    }).join('');
+    let svg = '';
+    let vociLegenda = elenco;
+    if (linea && linea.punti.length) {
+      const max = Math.max(1, ...linea.punti.map((p) => p.v));
+      const tratti = [];
+      let tratto = [];
+      linea.punti.forEach((p, k) => {
+        if (k && p.i !== linea.punti[k - 1].i + 1) { tratti.push(tratto); tratto = []; }
+        tratto.push(`${p.i + 0.5},${(100 - (p.v / max) * 100).toFixed(2)}`);
+      });
+      tratti.push(tratto);
+      // Un giorno solo è un punto: la linea gli dà un trattino largo quanto la sua barra.
+      svg = `<svg class="mg-and-eta" viewBox="0 0 ${cols.length} 100" preserveAspectRatio="none" aria-hidden="true">`
+        + tratti.map((t) => `<polyline points="${t.length === 1 ? `${Number(t[0].split(',')[0]) - 0.4},${t[0].split(',')[1]} ${Number(t[0].split(',')[0]) + 0.4},${t[0].split(',')[1]}` : t.join(' ')}"></polyline>`).join('')
+        + '</svg>';
+      vociLegenda = elenco.concat([{ key: 'eta', label: `età mediana (punta ${ore(max)})`, linea: true }]);
+    }
+    const tasto = chip
+      ? `<button type="button" class="mg-chip${percentuali ? ' mg-chip--on' : ''}" data-and-pct="${esc(id)}" aria-pressed="${percentuali}"`
+        + ` title="${percentuali ? 'Torna ai numeri' : 'Ogni barra a 100: solo le quote del giorno'}">percentuali</button>`
+      : '';
+    const primo = cols[0];
+    const ultimo = cols[cols.length - 1];
+    const asse = cols.length
+      ? `<span>${esc(data(primo.giorno))}</span><span>${percentuali ? '100%' : `punta: ${num(h.max)}`}</span>`
+        + `<span>${ultimo.giorno === primo.giorno ? '' : esc(data(ultimo.giorno))}</span>`
+      : '';
+    return `<div class="mg-and-grafico" data-and="${esc(id)}">`
+      + `<div class="mg-and-testa"><h4>${esc(titolo)}</h4>${legenda(vociLegenda)}${tasto}</div>`
+      + `<div class="mg-and-barre">${barre}${svg}</div>`
+      + `<div class="mg-and-asse">${asse}</div>`
+      + (!pieni.length && vuoto ? `<p class="mg-and-vuoto">${esc(vuoto)}</p>` : '')
+      + '</div>';
+  }
+
+  function render() {
+    if (!ultimi || !grafici) return;
+    const t0 = performance.now();
+    const feedbacks = Array.isArray(ultimi.feedbacks) ? ultimi.feedbacks : [];
+    const creatori = Array.isArray(ultimi.creatori) ? ultimi.creatori : [];
+    const f = A.finestra(ultimi.range, Date.now(), A.primoGiorno(feedbacks));
+    const frasi = [];
+    if (f.troppi) {
+      hint.textContent = `La finestra ha ${num(f.troppi)} giorni: i grafici giorno per giorno ne disegnano al più ${num(A.GIORNI_MAX)}. Scegli una finestra più corta.`;
+      hint.hidden = false;
+      grafici.innerHTML = '';
+      return;
+    }
+    const daLeggere = f.giorni.length && (!lette || f.dal < lette.dal || f.al > lette.al);
+    if (daLeggere && !caricando) carica(f.dal, f.al);
+    if (caricando && !foto.size) frasi.push('Lettura delle fotografie del giorno…');
+    if (errore) frasi.push(`Le fotografie del giorno non si sono lette (${esc(errore)}): aperti e fermi restano senza barre. <button type="button" class="mg-fs-quanti" data-and-riprova>Riprova</button>`);
+    if (creatori.length) frasi.push('Il filtro per mittente vale per gli arrivi: aperti, fusioni e fermi li contano tutti.');
+    hint.innerHTML = frasi.join(' ');
+    hint.hidden = !frasi.length;
+
+    const giorni = f.giorni;
+    const fotoDi = (g) => foto.get(g) || null;
+    const arr = A.arrivi(feedbacks, giorni, creatori);
+    const fu = A.fusioni(feedbacks, giorni);
+    const FUSIONI = [{ key: 'fusioni_main', label: 'Fusioni su main' }];
+    const colsFermi = A.colonne(giorni, A.FERMI, (g) => {
+      const x = fotoDi(g);
+      return x && x.fermi ? { domande: x.fermi.domande.n, sicurezza: x.fermi.sicurezza.n, fusioni: x.fermi.fusioni.n } : null;
+    });
+    const punti = [];
+    giorni.forEach((g, i) => {
+      const x = fotoDi(g);
+      if (x && x.fermi && x.fermi.tutti.medianaOre != null) punti.push({ i, v: x.fermi.tutti.medianaOre });
+    });
+    const senzaFoto = 'Nessuna fotografia in questa finestra: il server ne scatta una al giorno, e prima della prima non ci sono barre.';
+    grafici.innerHTML = [
+      grafico({
+        id: 'priorita', titolo: 'Aperti, per priorità', elenco: A.PRIORITA, chip: true, percentuali: pct.priorita, vuoto: senzaFoto,
+        cols: A.colonne(giorni, A.PRIORITA, (g) => { const x = fotoDi(g); return x && x.aperti ? x.aperti.perPriorita : null; }),
+        extra: (g, c) => {
+          const x = fotoDi(g);
+          const parti = [`Aperti: ${num(c.totale + ((x && x.aperti && x.aperti.illeggibili) || 0))}`];
+          if (x && x.aperti && x.aperti.illeggibili) parti.push(`${num(x.aperti.illeggibili)} senza priorità leggibile`);
+          if (x && x.fila.accesa) parti.push(`nella fila del manutentore: ${num(x.fila.inFila)}`);
+          return parti.join(' · ');
+        },
+      }),
+      grafico({
+        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: A.ORIGINI, chip: true, percentuali: pct.arrivi,
+        cols: A.colonne(giorni, A.ORIGINI, (g) => arr[g] || null),
+        extra: (g, c) => `Arrivati: ${num(c.totale)}`,
+      }),
+      grafico({
+        id: 'fusioni', titolo: 'Fusioni su main', elenco: FUSIONI, vuoto: 'Nessuna fusione segnata in questa finestra.',
+        cols: A.colonne(giorni, FUSIONI, (g) => (g in fu.perGiorno ? { fusioni_main: fu.perGiorno[g] } : null)),
+      }),
+      grafico({
+        id: 'fermi', titolo: 'Fermi su di te', elenco: A.FERMI, cols: colsFermi, vuoto: senzaFoto, linea: { punti },
+        extra: (g) => {
+          const t = fotoDi(g).fermi.tutti;
+          return `Fermi: ${num(t.n)} · età mediana ${ore(t.medianaOre)}, massima ${ore(t.massimaOre)}`;
+        },
+      }),
+    ].join('');
+    misura.disegnoMs = Math.round((performance.now() - t0) * 10) / 10;
+  }
+
+  root.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-and-pct]');
+    if (chip) {
+      const k = chip.dataset.andPct;
+      pct = { ...pct, [k]: !pct[k] };
+      try { localStorage.setItem(PCT_KEY, JSON.stringify(pct)); } catch (_) { /* vale per questa volta */ }
+      render();
+      const dopo = root.querySelector(`[data-and-pct="${k}"]`);
+      if (dopo) dopo.focus();
+      return;
+    }
+    if (e.target.closest('[data-and-riprova]')) {
+      lette = null;
+      errore = '';
+      render();
+    }
+  });
+
+  // Ogni apertura della scheda rilegge: una fotografia nuova può essere nata da allora.
+  document.addEventListener('mg-scheda', (e) => {
+    if (e.detail && e.detail.tab === 'fbstats') { lette = null; foto = new Map(); }
+  });
+
+  window.__mgAndamento = { disegna, misura: () => ({ ...misura }), percentuali: () => ({ ...pct }) };
+})();
