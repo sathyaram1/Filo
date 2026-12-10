@@ -135,6 +135,40 @@ test('dentro il pacchetto: i caratteri a mano, i video del tutorial e le AI scri
   expect(errori).toEqual([]);
 });
 
+// #1378.1 — chi torna alla home con una partita a metà lo legge sulla carta, e «Riprendi» la apre dov'era.
+test('con una partita lasciata a metà la carta della home dice contro chi e «Riprendi» la riapre', async ({ app }) => {
+  test.setTimeout(90_000);
+  const casa = await home(app);
+  const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
+  await expect(carta).toBeVisible();
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Gioca');
+  await carta.locator('.dash-carta-az.principale').click();
+  const gioco = await finestraCon(app, URL_GIOCO);
+  await iniziaPartita(gioco, 'AI');
+  await piazzaUnPezzo(gioco);
+  await expect.poll(async () => (await mosse(gioco)).split('\n').filter((r) => r.trim()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  const partita = await mosse(gioco);
+
+  // La home, già aperta, si aggiorna da sé.
+  await expect(carta).toContainText('una partita da riprendere', { timeout: 10_000 });
+  await expect(carta).toContainText('contro l\'AI del gioco');
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Riprendi');
+  await carta.screenshot({ path: join(SHOTS, 'scacchissimi-carta-partita.png') });
+  // Anche ricaricata: il riassunto sta nel main, non nella pagina.
+  await casa.reload();
+  await expect(casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]')).toContainText('contro l\'AI del gioco');
+
+  await app.evaluate(({ BrowserWindow }, u) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      for (const t of tm ? tm.tabs.filter((x) => String(x.url).startsWith(u)) : []) tm.closeTab(t.id);
+    }
+  }, URL_GIOCO);
+  await casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"] .dash-carta-az.principale', { hasText: 'Riprendi' }).click();
+  const ripreso = await finestraCon(app, URL_GIOCO);
+  await expect.poll(async () => (await mosse(ripreso)).startsWith(partita), { timeout: 15_000 }).toBe(true);
+});
+
 // #1378.1 — chi rivede il tutorial per ritrovare una regola sposta la barra: il video riparte da lì, non dall'inizio.
 test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTab }) => {
   test.setTimeout(60_000);
