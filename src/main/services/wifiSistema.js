@@ -1,0 +1,748 @@
+// Il Wi-Fi del computer (#2400, prima in comandiSistema.js): le reti conosciute, quelle in vista, collegarsi a una
+// conosciuta o a una nuova (anche con la password, mai su una riga di comando), dimenticarla, e la pagina d'accesso
+// di una rete aperta. Gli script li esegue comandiSistema.js; ordine e nomi li decide retiWifi.js.
+'use strict';
+
+const { intero, bit, elencoPs, jsonDi } = require('./uscitaScript');
+
+// Le reti Wi-Fi che Windows conosce e quelle che vede, il collegamento a una di queste e a una nuova (wlanapi, senza
+// netsh: né il nome né la password passano da una riga di comando).
+const CS_WLAN = String.raw`using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+namespace FiloWlan {
+  public class Vista {
+    public string Ssid;
+    public int Segnale;
+    public int Auth;
+    public bool Sicura;
+    public string Profilo;
+  }
+  public class EsitoWlan {
+    public int Codice;
+    public int Interfacce;
+    public List<string> Reti = new List<string>();
+    public List<string> Vicine;
+    public List<Vista> Scansione;
+    public string Attuale;
+    public bool Confermato;
+  }
+  public static class Wlan {
+    [DllImport("wlanapi.dll")] static extern int WlanOpenHandle(int versione, IntPtr riservato, out int negoziata, out IntPtr maniglia);
+    [DllImport("wlanapi.dll")] static extern int WlanCloseHandle(IntPtr maniglia, IntPtr riservato);
+    [DllImport("wlanapi.dll")] static extern int WlanEnumInterfaces(IntPtr maniglia, IntPtr riservato, out IntPtr elenco);
+    [DllImport("wlanapi.dll")] static extern int WlanGetProfileList(IntPtr maniglia, ref Guid interfaccia, IntPtr riservato, out IntPtr elenco);
+    [DllImport("wlanapi.dll")] static extern int WlanGetAvailableNetworkList(IntPtr maniglia, ref Guid interfaccia, int opzioni, IntPtr riservato, out IntPtr elenco);
+    [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
+    [DllImport("wlanapi.dll")] static extern int WlanQueryInterface(IntPtr maniglia, ref Guid interfaccia, int codice, IntPtr riservato, out int dimensione, out IntPtr dati, IntPtr tipo);
+    [DllImport("wlanapi.dll")] static extern int WlanScan(IntPtr maniglia, ref Guid interfaccia, IntPtr ssid, IntPtr ie, IntPtr riservato);
+    [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memoria);
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanDeleteProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato);
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanSetProfile(IntPtr maniglia, ref Guid interfaccia, int opzioni, string xml, string sicurezza, bool sovrascrivi, IntPtr riservato, out int motivo);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct Parametri {
+      public int Modo;
+      [MarshalAs(UnmanagedType.LPWStr)] public string Profilo;
+      public IntPtr Ssid;
+      public IntPtr Bssid;
+      public int TipoBss;
+      public int Opzioni;
+    }
+
+    static IntPtr Sposta(IntPtr p, int quanto) { return new IntPtr(p.ToInt64() + quanto); }
+
+    static List<Guid> Interfacce(IntPtr h, out int codice) {
+      List<Guid> ids = new List<Guid>();
+      IntPtr elenco;
+      codice = WlanEnumInterfaces(h, IntPtr.Zero, out elenco);
+      if (codice != 0) return ids;
+      int n = Marshal.ReadInt32(elenco, 0);
+      for (int i = 0; i < n; i++) {
+        byte[] g = new byte[16];
+        Marshal.Copy(Sposta(elenco, 8 + i * 532), g, 0, 16);
+        ids.Add(new Guid(g));
+      }
+      WlanFreeMemory(elenco);
+      return ids;
+    }
+
+    static List<string> Profili(IntPtr h, Guid id, out int codice) {
+      List<string> nomi = new List<string>();
+      IntPtr elenco;
+      codice = WlanGetProfileList(h, ref id, IntPtr.Zero, out elenco);
+      if (codice != 0) return nomi;
+      int n = Marshal.ReadInt32(elenco, 0);
+      for (int i = 0; i < n; i++) nomi.Add(Marshal.PtrToStringUni(Sposta(elenco, 8 + i * 516)));
+      WlanFreeMemory(elenco);
+      return nomi;
+    }
+
+    // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
+    // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice.
+    static List<Vista> Vede(IntPtr h, Guid id) {
+      IntPtr elenco;
+      if (WlanGetAvailableNetworkList(h, ref id, 2, IntPtr.Zero, out elenco) != 0) return null;
+      List<Vista> viste = new List<Vista>();
+      int n = Marshal.ReadInt32(elenco, 0);
+      for (int i = 0; i < n; i++) {
+        IntPtr p = Sposta(elenco, 8 + i * 628);
+        Vista v = new Vista();
+        v.Profilo = Marshal.PtrToStringUni(p);
+        int lung = Marshal.ReadInt32(p, 512);
+        if (lung < 0 || lung > 32) lung = 0;
+        byte[] b = new byte[lung];
+        Marshal.Copy(Sposta(p, 516), b, 0, lung);
+        v.Ssid = Encoding.UTF8.GetString(b);
+        v.Segnale = Marshal.ReadInt32(p, 604);
+        v.Sicura = Marshal.ReadInt32(p, 608) != 0;
+        v.Auth = Marshal.ReadInt32(p, 612);
+        viste.Add(v);
+      }
+      WlanFreeMemory(elenco);
+      return viste;
+    }
+
+    // Il profilo a cui l'interfaccia è collegata adesso; null se non lo è. Codice 5: Windows non lo dice (posizione).
+    static string Attuale(IntPtr h, Guid id, out int codice) {
+      int dimensione;
+      IntPtr dati;
+      codice = WlanQueryInterface(h, ref id, 7, IntPtr.Zero, out dimensione, out dati, IntPtr.Zero);
+      if (codice != 0) return null;
+      string nome = Marshal.ReadInt32(dati, 0) == 1 ? Marshal.PtrToStringUni(Sposta(dati, 8)) : null;
+      WlanFreeMemory(dati);
+      return nome;
+    }
+
+    public static EsitoWlan Elenco() {
+      EsitoWlan e = new EsitoWlan();
+      IntPtr h;
+      int negoziata;
+      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
+      if (e.Codice != 0) return e;
+      try {
+        int c;
+        List<Guid> ids = Interfacce(h, out c);
+        if (c != 0) { e.Codice = c; return e; }
+        e.Interfacce = ids.Count;
+        int letti = 0;
+        int negati = 0;
+        foreach (Guid id in ids) {
+          List<string> nomi = Profili(h, id, out c);
+          if (c == 0) {
+            letti++;
+            foreach (string nome in nomi) if (!e.Reti.Contains(nome)) e.Reti.Add(nome);
+          } else if (c == 5) negati++;
+          List<Vista> viste = Vede(h, id);
+          if (viste != null) {
+            if (e.Vicine == null) { e.Vicine = new List<string>(); e.Scansione = new List<Vista>(); }
+            foreach (Vista v in viste) {
+              if (!string.IsNullOrEmpty(v.Profilo) && !e.Vicine.Contains(v.Profilo)) e.Vicine.Add(v.Profilo);
+              e.Scansione.Add(v);
+            }
+          }
+          int c2;
+          string attuale = Attuale(h, id, out c2);
+          if (attuale != null) e.Attuale = attuale;
+          // Una scansione nuova per la prossima lettura: Windows risponde subito e la fa da sé.
+          Guid g = id;
+          WlanScan(h, ref g, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        }
+        if (letti == 0 && negati > 0) e.Codice = 5;
+      } finally { WlanCloseHandle(h, IntPtr.Zero); }
+      return e;
+    }
+
+    static bool Aspetta(IntPtr h, Guid scelta, string profilo, int attesaMs, EsitoWlan e) {
+      DateTime fine = DateTime.Now.AddMilliseconds(attesaMs);
+      while (DateTime.Now < fine) {
+        Thread.Sleep(500);
+        int c2;
+        string attuale = Attuale(h, scelta, out c2);
+        if (c2 == 5) return true;
+        if (attuale == profilo) { e.Attuale = attuale; e.Confermato = true; return true; }
+      }
+      return false;
+    }
+
+    static int ConProfilo(IntPtr h, Guid scelta, string profilo) {
+      Parametri p = new Parametri();
+      p.Modo = 0;
+      p.Profilo = profilo;
+      p.Ssid = IntPtr.Zero;
+      p.Bssid = IntPtr.Zero;
+      p.TipoBss = 1;
+      p.Opzioni = 0;
+      return WlanConnect(h, ref scelta, ref p, IntPtr.Zero);
+    }
+
+    public static EsitoWlan Collega(string profilo, int attesaMs) {
+      EsitoWlan e = new EsitoWlan();
+      IntPtr h;
+      int negoziata;
+      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
+      if (e.Codice != 0) return e;
+      try {
+        int c;
+        List<Guid> ids = Interfacce(h, out c);
+        if (c != 0) { e.Codice = c; return e; }
+        e.Interfacce = ids.Count;
+        if (ids.Count == 0) return e;
+        Guid scelta = Guid.Empty;
+        bool trovata = false;
+        int negati = 0;
+        foreach (Guid id in ids) {
+          List<string> nomi = Profili(h, id, out c);
+          if (c == 5) negati++;
+          if (c == 0 && nomi.Contains(profilo)) { scelta = id; trovata = true; break; }
+        }
+        if (!trovata) { e.Codice = negati > 0 ? 5 : 1168; return e; }
+        e.Codice = ConProfilo(h, scelta, profilo);
+        if (e.Codice != 0) return e;
+        if (!Aspetta(h, scelta, profilo, attesaMs, e)) e.Codice = -1;
+      } finally { WlanCloseHandle(h, IntPtr.Zero); }
+      return e;
+    }
+
+    // #2400 — una rete mai usata: un profilo nuovo col nome della rete (la password nel profilo, non su una riga di
+    // comando), e il collegamento. Se non si collega il profilo si toglie: una password sbagliata non resta salvata.
+    public static EsitoWlan Nuova(string ssid, string parola, string sicurezza, int attesaMs) {
+      EsitoWlan e = new EsitoWlan();
+      IntPtr h;
+      int negoziata;
+      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
+      if (e.Codice != 0) return e;
+      try {
+        int c;
+        List<Guid> ids = Interfacce(h, out c);
+        if (c != 0) { e.Codice = c; return e; }
+        e.Interfacce = ids.Count;
+        if (ids.Count == 0) return e;
+        Guid scelta = ids[0];
+        foreach (Guid id in ids) {
+          List<Vista> viste = Vede(h, id);
+          if (viste != null && viste.Exists(x => x.Ssid == ssid)) { scelta = id; break; }
+        }
+        string hex = BitConverter.ToString(Encoding.UTF8.GetBytes(ssid)).Replace("-", "");
+        string nome = System.Security.SecurityElement.Escape(ssid);
+        string auth = sicurezza == "aperta" ? "open" : sicurezza == "wpa3" ? "WPA3SAE" : "WPA2PSK";
+        string cifra = sicurezza == "aperta" ? "none" : "AES";
+        string chiave = sicurezza == "aperta" ? "" : "<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>"
+          + System.Security.SecurityElement.Escape(parola) + "</keyMaterial></sharedKey>";
+        string xml = "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>" + nome
+          + "</name><SSIDConfig><SSID><hex>" + hex + "</hex><name>" + nome + "</name></SSID></SSIDConfig><connectionType>ESS</connectionType>"
+          + "<connectionMode>auto</connectionMode><MSM><security><authEncryption><authentication>" + auth + "</authentication><encryption>"
+          + cifra + "</encryption><useOneX>false</useOneX></authEncryption>" + chiave + "</security></MSM></WLANProfile>";
+        int motivo;
+        e.Codice = WlanSetProfile(h, ref scelta, 0, xml, null, true, IntPtr.Zero, out motivo);
+        if (e.Codice != 0) return e;
+        e.Codice = ConProfilo(h, scelta, ssid);
+        if (e.Codice == 0 && !Aspetta(h, scelta, ssid, attesaMs, e)) e.Codice = -2;
+        if (e.Codice != 0) WlanDeleteProfile(h, ref scelta, ssid, IntPtr.Zero);
+      } finally { WlanCloseHandle(h, IntPtr.Zero); }
+      return e;
+    }
+
+    // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
+    public static EsitoWlan Dimentica(string profilo) {
+      EsitoWlan e = new EsitoWlan();
+      IntPtr h;
+      int negoziata;
+      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
+      if (e.Codice != 0) return e;
+      try {
+        int c;
+        List<Guid> ids = Interfacce(h, out c);
+        if (c != 0) { e.Codice = c; return e; }
+        e.Interfacce = ids.Count;
+        int negati = 0;
+        foreach (Guid id in ids) {
+          List<string> nomi = Profili(h, id, out c);
+          if (c == 5) negati++;
+          if (c != 0 || !nomi.Contains(profilo)) continue;
+          Guid scelta = id;
+          int d = WlanDeleteProfile(h, ref scelta, profilo, IntPtr.Zero);
+          if (d == 0) e.Confermato = true; else e.Codice = d;
+        }
+        if (e.Confermato) e.Codice = 0;
+        else if (e.Codice == 0) e.Codice = negati > 0 ? 5 : 1168;
+      } finally { WlanCloseHandle(h, IntPtr.Zero); }
+      return e;
+    }
+  }
+}
+`;
+
+// ── Gli script, per piattaforma ──
+// Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette. La password
+// (FILO_SIS_PAROLA) non va su nessuna riga di comando dove si può (Windows, Linux); su Mac networksetup la vuole lì.
+
+const MAC_DISPOSITIVO = String.raw`D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
+[ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
+`;
+
+function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
+  const esitoWlan = String.raw`  Dice 'codice' $e.Codice
+  Dice 'interfacce' $e.Interfacce
+  Dice 'confermato' ([int]$e.Confermato)
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`;
+  return {
+    win32: {
+      // La strada di riserva, come per il Bluetooth: di solito risponde il lettore della home (statoSistema.js).
+      'wifi-elenco': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
+  $e = [FiloWlan.Wlan]::Elenco()
+  Dice 'codice' $e.Codice
+  Dice 'interfacce' $e.Interfacce
+  foreach ($n in $e.Reti) { Dice 'rete' $n }
+  if ($null -ne $e.Vicine) { Dice 'vicine-lette' '1'; foreach ($n in $e.Vicine) { Dice 'vicina' $n } }
+  if ($null -ne $e.Scansione) { foreach ($v in $e.Scansione) { Dice 'vista' (ConvertTo-Json -InputObject $v -Compress) } }
+  if ($e.Attuale) { Dice 'attuale' $e.Attuale }
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
+      'wifi-collega': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
+  $e = [FiloWlan.Wlan]::Collega([string]$env:FILO_SIS_RETE, 15000)
+` + esitoWlan,
+      'wifi-nuova': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
+  $e = [FiloWlan.Wlan]::Nuova([string]$env:FILO_SIS_RETE, [string]$env:FILO_SIS_PAROLA, [string]$env:FILO_SIS_SICUREZZA, 20000)
+` + esitoWlan,
+      'wifi-dimentica': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
+  $e = [FiloWlan.Wlan]::Dimentica([string]$env:FILO_SIS_RETE)
+` + esitoWlan,
+    },
+    linux: {
+      'wifi-elenco': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-radio; exit 0; }
+if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
+dice blocco reti
+nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
+# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione) e l'SSID di ogni connessione salvata.
+if V=$(nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan no 2>/dev/null); then
+  dice blocco vicine
+  printf '%s\n' "$V" | grezzo
+  dice blocco ssid
+  nmcli -t -f TYPE,UUID connection show 2>/dev/null | while IFS= read -r R; do
+    case "$R" in 802-11-wireless:*) U=$(printf '%s' "$R" | cut -d: -f2); printf '%s:%s\n' "$U" "$(nmcli -g 802-11-wireless.ssid connection show uuid "$U" 2>/dev/null)" ;; esac
+  done | grezzo
+fi
+# Una scansione nuova per la prossima lettura, senza aspettarla.
+( nmcli device wifi rescan >/dev/null 2>&1 & )
+`,
+      'wifi-collega': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
+case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
+command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+nmcli --wait 25 connection up uuid "$U" 2>&1 | grezzo
+dice uscita "$(nmcli -t -f UUID connection show --active 2>/dev/null | grep -qix "$U" && echo 0 || echo 1)"
+`,
+      // La password va in un file letto da nmcli (passwd-file), mai fra i suoi argomenti; una rete che non si collega
+      // non resta salvata.
+      'wifi-nuova': SH_INIZIO + String.raw`S="$FILO_SIS_RETE"; K="$FILO_SIS_SICUREZZA"
+case "$K" in aperta|personale|wpa3) ;; *) dice errore parametro; exit 0 ;; esac
+command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+if [ "$K" = aperta ]; then
+  nmcli --wait 25 device wifi connect "$S" 2>&1 | grezzo
+  E=$(printf '%s' "$S" | sed 's/\\/\\\\/g; s/:/\\:/g')
+  if nmcli -t -f TYPE,NAME connection show --active 2>/dev/null | grep -qxF -- "802-11-wireless:$E"; then dice uscita 0; else dice uscita 1; fi
+  exit 0
+fi
+M=wpa-psk; [ "$K" = wpa3 ] && M=sae
+A=$(nmcli connection add type wifi ifname '*' con-name "$S" ssid "$S" wifi-sec.key-mgmt "$M" wifi-sec.psk-flags 0 2>&1)
+printf '%s\n' "$A" | grezzo
+U=$(printf '%s\n' "$A" | sed -n 's/.*(\([0-9a-fA-F-]\{36\}\)).*/\1/p' | tail -n 1)
+[ -n "$U" ] || { dice errore non-creata; exit 0; }
+F=$(umask 077; mktemp) || { nmcli connection delete uuid "$U" >/dev/null 2>&1; dice errore non-creata; exit 0; }
+printf '802-11-wireless-security.psk:%s\n' "$FILO_SIS_PAROLA" > "$F"
+dice blocco esito
+nmcli --wait 25 connection up uuid "$U" passwd-file "$F" 2>&1 | grezzo
+rm -f "$F"
+if nmcli -t -f UUID connection show --active 2>/dev/null | grep -qix "$U"; then dice uscita 0
+else nmcli connection delete uuid "$U" >/dev/null 2>&1; dice uscita 1; fi
+`,
+      'wifi-dimentica': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
+case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
+command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+nmcli connection delete uuid "$U" 2>&1 | grezzo
+dice uscita "$(nmcli -t -f UUID connection show 2>/dev/null | grep -qix "$U" && echo 1 || echo 0)"
+`,
+    },
+    darwin: {
+      // Le reti in vista le dice system_profiler: senza il permesso della posizione (macOS 14 e seguenti) i nomi
+      // arrivano nascosti, e quelle reti non si mostrano.
+      'wifi-elenco': SH_INIZIO + MAC_DISPOSITIVO + String.raw`if networksetup -getairportpower "$D" 2>/dev/null | grep -q ': On$'; then dice acceso 1; else dice acceso 0; fi
+dice blocco reti
+networksetup -listpreferredwirelessnetworks "$D" 2>&1 | grezzo
+dice blocco scansione
+system_profiler SPAirPortDataType -json 2>/dev/null | grezzo
+`,
+      'wifi-collega': SH_INIZIO + MAC_DISPOSITIVO + String.raw`dice blocco esito
+networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
+dice blocco attuale
+networksetup -getairportnetwork "$D" 2>&1 | grezzo
+`,
+      'wifi-nuova': SH_INIZIO + MAC_DISPOSITIVO + String.raw`case "$FILO_SIS_SICUREZZA" in aperta|personale|wpa3) ;; *) dice errore parametro; exit 0 ;; esac
+dice blocco esito
+if [ "$FILO_SIS_SICUREZZA" = aperta ]; then networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
+else networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" "$FILO_SIS_PAROLA" 2>&1 | grezzo; fi
+dice blocco attuale
+networksetup -getairportnetwork "$D" 2>&1 | grezzo
+`,
+      'wifi-dimentica': SH_INIZIO + MAC_DISPOSITIVO + String.raw`networksetup -removepreferredwirelessnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
+if networksetup -listpreferredwirelessnetworks "$D" 2>/dev/null | sed 's/^[[:space:]]*//' | grep -qxF -- "$FILO_SIS_RETE"; then dice uscita 1; else dice uscita 0; fi
+`,
+    },
+  };
+}
+
+// ── Uscita → dati ──
+
+// nmcli -t: i campi sono separati da «:», e «:» e «\» dentro un valore arrivano come «\:» e «\\».
+function campiNmcli(riga, quanti) {
+  const campi = [];
+  let cur = '';
+  for (let i = 0; i < riga.length; i++) {
+    const c = riga[i];
+    if (c === '\\' && i + 1 < riga.length) { cur += riga[++i]; continue; }
+    if (c === ':' && campi.length < quanti - 1) { campi.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  campi.push(cur);
+  return campi;
+}
+
+// La protezione dall'algoritmo di Windows (DOT11_AUTH_ALGORITHM): 1 aperta (o WEP se cifrata), 2 WEP, 4 e 7 WPA/WPA2
+// con password, 9 WPA3, 3 6 8 11 aziendale, 10 OWE (aperta cifrata).
+function sicurezzaWindows(auth, sicura) {
+  const a = Number(auth);
+  if (a === 1) return sicura ? 'wep' : 'aperta';
+  if (a === 2) return 'wep';
+  if (a === 4 || a === 7) return 'personale';
+  if (a === 9) return 'wpa3';
+  if ([3, 6, 8, 11].includes(a)) return 'aziendale';
+  if (a === 10) return 'aperta';
+  return null;
+}
+const scansioneWindows = (lista) => (elencoPs(lista) || []).filter((v) => v && typeof v === 'object').map((v) => ({
+  ssid: typeof v.Ssid === 'string' ? v.Ssid : '', segnale: Number(v.Segnale), sicurezza: sicurezzaWindows(v.Auth, v.Sicura === true),
+  ...(typeof v.Profilo === 'string' && v.Profilo ? { profilo: v.Profilo } : {}),
+}));
+
+// nmcli: SECURITY vuoto è una rete aperta; «WPA2 802.1X» è aziendale.
+function sicurezzaNmcli(s) {
+  const t = String(s || '').trim();
+  if (!t || t === '--') return 'aperta';
+  if (/802\.1x/i.test(t)) return 'aziendale';
+  if (/wpa3/i.test(t) && !/wpa[12]/i.test(t)) return 'wpa3';
+  if (/wpa/i.test(t)) return 'personale';
+  if (/wep/i.test(t)) return 'wep';
+  return null;
+}
+
+// system_profiler -json: la rete collegata e le altre in vista, coi nomi nascosti tolti.
+function scansioneMac(righe) {
+  const j = jsonDi((righe || []).join('\n'));
+  const interfacce = j && Array.isArray(j.SPAirPortDataType) ? j.SPAirPortDataType.flatMap((x) => (x && Array.isArray(x.spairport_airport_interfaces) ? x.spairport_airport_interfaces : [])) : null;
+  if (!interfacce) return null;
+  const dbm = (s) => { const m = /(-?\d+)\s*dBm/i.exec(String(s || '')); return m ? Number(m[1]) : null; };
+  const sicurezza = (s) => {
+    const t = String(s || '').replace(/^spairport_security_mode_/, '');
+    if (!t) return null;
+    if (t === 'none' || t === 'owe') return 'aperta';
+    if (/enterprise/.test(t)) return 'aziendale';
+    if (/wpa3/.test(t) && !/wpa2/.test(t)) return 'wpa3';
+    if (/wpa/.test(t)) return 'personale';
+    if (/wep/.test(t)) return 'wep';
+    return null;
+  };
+  const nascosto = (n) => typeof n !== 'string' || !n.trim() || /^<redacted>$/i.test(n.trim());
+  let attuale = null;
+  const viste = [];
+  for (const i of interfacce) {
+    const c = i && i.spairport_current_network_information;
+    if (c && !nascosto(c._name)) {
+      attuale = c._name;
+      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode) });
+    }
+    for (const r of Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : []) {
+      if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode) });
+    }
+  }
+  return { attuale, viste };
+}
+
+function interpretaWifiElenco(u, piattaforma) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  if (piattaforma === 'win32') {
+    return elencoWifiWindows({
+      codice: intero(u.primo('codice')),
+      interfacce: intero(u.primo('interfacce')),
+      reti: u.voci.filter((v) => v.k === 'rete').map((v) => v.v),
+      ...(u.primo('vicine-lette') === '1' ? {
+        vicine: u.voci.filter((v) => v.k === 'vicina').map((v) => v.v),
+        scansione: u.voci.filter((v) => v.k === 'vista').map((v) => jsonDi(v.v)).filter(Boolean),
+      } : {}),
+      attuale: u.primo('attuale'),
+    });
+  }
+  const righe = u.blocco('reti');
+  let reti = [];
+  let scansione;
+  const acceso = bit(u.primo('acceso'));
+  if (piattaforma === 'linux') {
+    if (righe.some((r) => /not authorized|non autorizzat/i.test(r))) return { ok: false, errore: 'polkit' };
+    for (const r of righe) {
+      const [tipo, uuid, attiva, nome] = campiNmcli(r, 4);
+      if (tipo !== '802-11-wireless' || !nome) continue;
+      reti.push({ nome, id: uuid, attiva: attiva === 'yes' });
+    }
+    // #2395 — in vista: la rete collegata, o una il cui SSID l'ultima scansione vede. Senza scansione, o con la radio
+    // spenta, non si sa: nessuna è lontana.
+    if (acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'vicine')) {
+      const viste = u.blocco('vicine').map((r) => campiNmcli(r, 3)).filter(([s]) => s);
+      const vicine = new Set(viste.map(([s]) => s));
+      const ssid = new Map(u.blocco('ssid').map((r) => campiNmcli(r, 2)).filter(([id, s]) => id && s));
+      reti = reti.map((r) => ({ ...r, ...(ssid.get(r.id) ? { ssid: ssid.get(r.id) } : {}), inVista: r.attiva || vicine.has(ssid.get(r.id) || r.nome) }));
+      scansione = viste.map(([s, segnale, sic]) => ({ ssid: s, segnale: intero(segnale), sicurezza: sicurezzaNmcli(sic) }));
+    }
+  } else {
+    reti = righe.filter((r) => /^\s/.test(r) && r.trim()).map((r) => ({ nome: r.replace(/^\t/, '').replace(/^\s+/, ''), attiva: false }));
+    const mac = acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'scansione') ? scansioneMac(u.blocco('scansione')) : null;
+    if (mac) {
+      scansione = mac.viste;
+      if (mac.attuale) reti = reti.map((r) => (r.nome === mac.attuale ? { ...r, attiva: true } : r));
+    }
+  }
+  const attiva = reti.find((r) => r.attiva);
+  return { ok: true, acceso, reti, attuale: attiva ? attiva.nome : null, ...(scansione ? { scansione } : {}), ...(u.tempoScaduto ? { parziale: true } : {}) };
+}
+
+// Wlan.Elenco() di CS_WLAN, dallo script o dal lettore della home (statoSistema.js).
+function elencoWifiWindows(o) {
+  if (!o || typeof o !== 'object') return { ok: false, errore: 'sconosciuto' };
+  if (o.errore) return { ok: false, errore: String(o.errore) };
+  const codice = Number(o.codice) || 0;
+  if (codice) return { ok: false, errore: erroreWlan(codice) };
+  if (o.interfacce != null && Number(o.interfacce) === 0) return { ok: false, errore: 'nessuna-radio' };
+  const attuale = typeof o.attuale === 'string' && o.attuale ? o.attuale : null;
+  const nomi = (elencoPs(o.reti) || []).filter((n) => typeof n === 'string' && n);
+  // #2395 — le reti salvate che Windows vede adesso; senza il dato (vecchio lettore, Windows che non lo dice) nessuna è lontana.
+  const vicine = o.vicine == null ? null : new Set((typeof o.vicine === 'string' ? [o.vicine] : elencoPs(o.vicine) || []).filter((n) => typeof n === 'string'));
+  const scansione = o.scansione == null ? null : scansioneWindows(o.scansione);
+  // Il profilo di Windows ha di solito il nome della rete; quando no, l'SSID è quello che la scansione gli lega.
+  const ssidDi = new Map((scansione || []).filter((s) => s.profilo && s.ssid).map((s) => [s.profilo, s.ssid]));
+  const rete = (nome) => ({ nome, attiva: nome === attuale, ...(ssidDi.get(nome) && ssidDi.get(nome) !== nome ? { ssid: ssidDi.get(nome) } : {}),
+    ...(vicine ? { inVista: nome === attuale || vicine.has(nome) } : {}) });
+  return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale, ...(scansione ? { scansione } : {}) };
+}
+
+// I codici di wlanapi che l'utente può fare qualcosa per togliere.
+function erroreWlan(codice) {
+  if (codice === 5) return 'posizione';
+  if (codice === 1062) return 'servizio-wlan';
+  if (codice === 1168 || codice === 87) return 'non-trovata';
+  // La radio spenta Windows la dice in due modi: lo stato della radio, o «interfaccia non pronta».
+  if (codice === -2144067582 || codice === 5023) return 'radio-spenta';
+  if (codice === -1) return 'tempo';
+  // #2400 — il profilo nuovo non si è collegato in tempo: quasi sempre la password; o il profilo non va (1206).
+  if (codice === -2) return 'nuova-non-collegata';
+  if (codice === 1206) return 'password-non-valida';
+  return 'sconosciuto';
+}
+
+function interpretaWifiCollega(u, piattaforma, nome) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  if (piattaforma === 'win32') {
+    const codice = intero(u.primo('codice'));
+    if (codice) return { ok: false, errore: erroreWlan(codice) };
+    if (intero(u.primo('interfacce')) === 0) return { ok: false, errore: 'nessuna-radio' };
+    return { ok: true, confermato: bit(u.primo('confermato')) === true };
+  }
+  const testo = u.grezze.join('\n');
+  if (piattaforma === 'linux') {
+    if (/not authorized|non autorizzat/i.test(testo)) return { ok: false, errore: 'polkit' };
+    if (intero(u.primo('uscita')) === 0) return { ok: true, confermato: true };
+    if (/wi-?fi is disabled|radio.*disabled|wireless is disabled/i.test(testo)) return { ok: false, errore: 'radio-spenta' };
+    return { ok: false, errore: 'non-collegato' };
+  }
+  const esito = u.blocco('esito').join('\n');
+  if (/could not find|failed|error|unable/i.test(esito)) {
+    if (/power|off/i.test(esito)) return { ok: false, errore: 'radio-spenta' };
+    return { ok: false, errore: 'non-collegato' };
+  }
+  const attuale = u.blocco('attuale').join('\n');
+  const m = /:\s(.+)$/m.exec(attuale);
+  return { ok: true, confermato: !!(m && m[1].trim() === nome) };
+}
+
+// #2400 — una rete nuova: come il collegamento, ma un rifiuto vuol dire quasi sempre la password sbagliata.
+function interpretaWifiNuova(u, piattaforma, nome) {
+  const r = interpretaWifiCollega(u, piattaforma, nome);
+  if (r.ok || piattaforma === 'win32') return r;
+  const testo = u.grezze.join('\n');
+  if (r.errore === 'non-collegato' && /secrets were required|psk|password|passphrase|incorrect|4-way|handshake|802-11-wireless-security/i.test(testo)) {
+    return { ok: false, errore: 'nuova-non-collegata' };
+  }
+  if (r.errore === 'non-collegato' && piattaforma === 'linux') return { ok: false, errore: 'nuova-non-collegata' };
+  return r;
+}
+
+function interpretaWifiDimentica(u, piattaforma) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  if (piattaforma === 'win32') {
+    const codice = intero(u.primo('codice'));
+    if (codice) return { ok: false, errore: codice === 1168 ? 'nessuna-rete' : erroreWlan(codice) };
+    if (intero(u.primo('interfacce')) === 0) return { ok: false, errore: 'nessuna-radio' };
+    return bit(u.primo('confermato')) === true ? { ok: true } : { ok: false, errore: 'non-dimenticata' };
+  }
+  const testo = u.grezze.join('\n');
+  if (piattaforma === 'linux' && /not authorized|non autorizzat/i.test(testo)) return { ok: false, errore: 'polkit' };
+  if (piattaforma === 'darwin' && /admin|privileg|authoriz/i.test(testo)) return { ok: false, errore: 'admin-wifi-dimentica' };
+  return intero(u.primo('uscita')) === 0 ? { ok: true } : { ok: false, errore: 'non-dimenticata' };
+}
+
+// Una password WPA: da 8 a 63 caratteri stampabili, o 64 cifre esadecimali. null se va bene, se no il motivo.
+function passwordValida(p, sicurezza) {
+  if (sicurezza === 'aperta') return null;
+  if (typeof p !== 'string' || !p.length) return 'vuota';
+  if (/^[0-9a-fA-F]{64}$/.test(p) && sicurezza !== 'wpa3') return null;
+  if (/[\u0000-\u001f\u007f]/.test(p)) return 'caratteri di controllo';
+  const n = Array.from(p).length;
+  if (n < 8) return 'corta';
+  if (n > 63) return 'lunga';
+  return null;
+}
+
+// ── La pagina d'accesso (alberghi, treni): dopo un collegamento a una rete aperta ──
+
+// Una pagina che risponde sempre «success» quando la rete esce libera (la stessa che usa Firefox): se risponde altro, o
+// rimanda altrove, davanti c'è la pagina d'accesso della rete.
+const PROVA_PORTALE = 'http://detectportal.firefox.com/canonical.html';
+async function cercaPortale({ attesaMs = 1500 } = {}) {
+  let net = null;
+  try { net = require('electron').net; } catch (_) {}
+  if (!net || typeof net.fetch !== 'function') return null;
+  await new Promise((r) => setTimeout(r, attesaMs));
+  const ctrl = new AbortController();
+  const fermo = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await net.fetch(PROVA_PORTALE, { redirect: 'manual', signal: ctrl.signal, cache: 'no-store' });
+    if (r.status >= 300 && r.status < 400) {
+      const dove = r.headers.get('location');
+      try { const u = new URL(dove, PROVA_PORTALE); if (/^https?:$/.test(u.protocol)) return u.href; } catch (_) {}
+      return PROVA_PORTALE;
+    }
+    const testo = await r.text();
+    return /success/i.test(testo.slice(0, 200)) && r.status === 200 ? null : PROVA_PORTALE;
+  } catch (_) {
+    return null;
+  } finally { clearTimeout(fermo); }
+}
+
+// La pagina d'accesso si apre in una scheda di Filo, nella finestra davanti.
+function apriPortale(url) {
+  try {
+    const { BrowserWindow } = require('electron');
+    const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    const tm = win && win._filoTabs;
+    if (!tm || typeof tm.openTab !== 'function') return false;
+    tm.openTab(url, { activate: true, origine: { tipo: 'filo', gesto: true } });
+    return true;
+  } catch (_) { return false; }
+}
+
+// ── Il comando: la stessa porta per la chat e per la home ──
+
+// `aiuti` da comandiSistema.js: il computer (vero o delle prove), la radio, le frasi, la scelta di un nome.
+async function wifi(q, aiuti) {
+  const { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome } = aiuti;
+  if (q.acceso != null) return radio(q);
+  const W = require('./retiWifi');
+  const letto = await computer().wifiElenco();
+  if (!letto.ok) return fallito(letto.errore, { ...q, elenca: true });
+  radioLetta('wifi', letto.acceso);
+  if (process.platform === 'win32') W.segnaLetta().catch(() => {});
+  let elenco = letto.reti.map((r) => ({ ...r }));
+  let nuove = [];
+  try {
+    await W.elencoLetto({ reti: letto.reti, scansione: letto.scansione, acceso: letto.acceso });
+    ({ elenco, nuove } = await W.decora({ reti: letto.reti, scansione: letto.scansione, acceso: letto.acceso }));
+  } catch (e) { console.warn('[Filo] reti Wi-Fi senza ordine:', e && e.message ? e.message : e); }
+  const parziale = letto.parziale ? { parziale: true } : {};
+  if (q.elenca) return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale, ...parziale };
+  const nomi = elenco.map((x) => x.mostrato || x.nome);
+  // Prima fra le conosciute (anche col nome della home); una nuova solo per collegarsi o per darle un nome.
+  let s = scegliDispositivo(q.nome, elenco);
+  let rete = s.d || null;
+  if (!rete && !q.dimentica && !s.candidati) {
+    const n = scegliDispositivo(q.nome, nuove);
+    rete = n.d || null;
+    if (n.candidati) s = n;
+  }
+  if (!rete) {
+    const tutte = [...nomi, ...nuove.map((x) => x.mostrato || x.nome)];
+    const f = fallito(s.candidati ? 'ambiguo' : letto.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi: tutte });
+    return { ...f, candidati: s.candidati || tutte, chiesto: q.nome || '' };
+  }
+  if (q.rinomina != null) {
+    await segnaNome(rete.nome, q.rinomina);
+    return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome };
+  }
+  if (q.dimentica) {
+    const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
+    if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome };
+    return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
+  }
+  if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  if (rete.nuova) {
+    // Una rete aziendale (utente e password) o col vecchio WEP si configura nelle impostazioni del sistema.
+    if (rete.sicurezza === 'aziendale' || rete.sicurezza === 'wep') return { ...fallito('rete-non-gestita', { ...q, nome: rete.nome }), rete: rete.nome };
+    if (rete.protetta && !q.password) return { ...fallito('serve-password', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
+    const errore = passwordValida(q.password, rete.protetta ? rete.sicurezza : 'aperta');
+    if (errore) return { ...fallito('password-non-valida', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
+  }
+  let acceso = false;
+  // Windows non dice la radio nell'elenco delle reti: la sa il lettore della home.
+  const letta = statoLetto();
+  const radioSpenta = letto.acceso === false || (letto.acceso == null && !!letta && !!letta.wifi && letta.wifi.acceso === false);
+  const accendi = async () => {
+    const on = await computer().radio({ radio: 'wifi', acceso: true });
+    if (on.ok) { annunciaCambio({ wifi: { acceso: true } }); acceso = true; }
+    return on;
+  };
+  if (radioSpenta) {
+    const on = await accendi();
+    if (!on.ok) return fallito(on.errore, q);
+  }
+  const collega = () => (rete.nuova
+    ? computer().wifiNuova({ rete: rete.nome, password: rete.protetta ? q.password : '', sicurezza: rete.protetta ? rete.sicurezza : 'aperta' })
+    : computer().wifiCollega({ rete: rete.nome, uuid: rete.id }));
+  let r = await collega();
+  // Windows dice «radio spenta» solo provando: si accende e si riprova una volta.
+  if (!r.ok && r.errore === 'radio-spenta' && !acceso) {
+    const on = await accendi();
+    if (!on.ok) return fallito(on.errore, q);
+    r = await collega();
+  }
+  if (!r.ok) {
+    const extra = rete.nuova && r.errore === 'nuova-non-collegata' && rete.protetta ? { servePassword: true } : {};
+    return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome, accesoPrima: acceso, ...extra };
+  }
+  annunciaCambio({ wifi: { acceso: true } });
+  // Una rete aperta può avere davanti la sua pagina d'accesso: si apre in una scheda, e l'esito lo dice.
+  let portale = null;
+  if (rete.sicurezza === 'aperta' && computer().portale) {
+    try { portale = await computer().portale(); } catch (_) { portale = null; }
+    if (portale && !computer().apriPortale(portale)) portale = null;
+  }
+  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso, ...(rete.nuova ? { nuova: true } : {}), ...(portale ? { portale } : {}) };
+}
+
+module.exports = {
+  CS_WLAN, script, campiNmcli, sicurezzaWindows, sicurezzaNmcli, scansioneMac, interpretaWifiElenco, elencoWifiWindows,
+  erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, passwordValida, cercaPortale, apriPortale,
+  PROVA_PORTALE, wifi,
+};
