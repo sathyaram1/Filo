@@ -143,7 +143,8 @@ test('#3115 — le quattro serie hanno le altezze attese, e un giorno senza foto
   const fermi2 = await col(page, 'fermi', 2);
   expect(fermi2.segmenti.map((s) => [s.voce, s.n])).toEqual([['domande', 2], ['sicurezza', 1], ['fusioni', 1]]);
   expect(fermi2.segmenti[0].title).toContain('Fermi: 4 · età mediana 10 h, massima 30 h');
-  await expect(page.locator('[data-and="fermi"] .mg-and-eta polyline')).toHaveCount(2);
+  // Tre giorni con un'età (4, 2, oggi) separati da giorni senza: tre tratti, non una linea che inventa i buchi.
+  await expect(page.locator('[data-and="fermi"] .mg-and-eta polyline')).toHaveCount(3);
   await expect(page.locator('[data-and="fermi"] .mg-and-legenda')).toContainText('età mediana (punta 10 h)');
 
   // Una lettura sola, per la finestra intera; il disegno misurato.
