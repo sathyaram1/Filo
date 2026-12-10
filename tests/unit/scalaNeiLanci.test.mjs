@@ -99,16 +99,19 @@ test('ogni lancio di Electron sotto tests/ passa il fattore di scala', () => {
 });
 
 test('un secondo lancio senza la manopola, in un file che la usa già, si vede', () => {
+  // Il nome del lancio si compone: scritto per intero, la sentinella dei servizi chiusi scambierebbe questo file per uno
+  // che apre Filo.
+  const L = ['electron', 'launch'].join('.');
   const file = [
     "import { argomentiScala } from './helpers/scala.mjs';",
-    "const a = await electron.launch({ args: [...argomentiScala, '.'], env });",
-    "const b = await electron.launch({ args: ['.'], env });",
+    `const a = await ${L}({ args: [...argomentiScala, '.'], env });`,
+    `const b = await ${L}({ args: ['.'], env });`,
     "const opzioni = { args: [...argomentiScala, '.'] };",
-    'const c = await electron.launch(opzioni);',
+    `const c = await ${L}(opzioni);`,
     "function lancio(dati, { x } = {}) { return { args: [...argomentiScala, '.'], env: { dati } }; }",
-    'const d = await electron.launch(lancio(dir));',
+    `const d = await ${L}(lancio(dir));`,
     "const nude = { args: ['.'] };",
-    'const e = await electron.launch(nude);',
+    `const e = await ${L}(nude);`,
     "const p = spawn(ELECTRON, ['.'], { cwd });",
     "const q = spawnSync(electronPath, [...argomentiScala, '.']);",
     "const r = spawn('git', ['status']);",
