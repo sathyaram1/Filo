@@ -1342,9 +1342,9 @@ function interpretaWifiCollega(u, piattaforma, nome) {
   return { ok: true, confermato: !!(m && m[1].trim() === nome) };
 }
 
-// ── Cosa dire quando non riesce: frasiSistema.js ──
+// ── Cosa dire quando non riesce, e l'esito per il modello: frasiSistema.js ──
 
-const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega } = require('./frasiSistema');
+const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega, perModello } = require('./frasiSistema');
 // Le prove su Linux fingono Windows o Mac per attraversare la strada vera dalla voce del menu all'indirizzo aperto.
 let piattaformaPannelli = null;
 function pannelliImpostazioni(piattaforma = piattaformaPannelli || process.platform) {
