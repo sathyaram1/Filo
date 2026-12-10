@@ -44,12 +44,100 @@ export function colpeDelFile(nomeFile, testo) {
   const colpe = [];
   const nome = String(nomeFile).replace(/\.(test|spec)\.mjs$/, '').replace(/[-_]+/g, ' ');
   if (TITOLI.some((r) => r.test(nome))) colpe.push(`${nomeFile}: il nome del file`);
+  for (const { riga, testo: stampato } of stampatiDelFile(testo)) {
+    if (TITOLI.some((r) => r.test(stampato))) colpe.push(`${nomeFile}:${riga}: ${stampato.trim().slice(0, 90)}`);
+  }
   for (const { riga, testo: pezzo } of pezziDelFile(testo)) {
-    // Un titolo è anche una riga: oltre al suo elenco vale la regola di ogni riga.
-    const titolo = /^\s*(test|it)\(/.test(pezzo) && TITOLI.some((r) => r.test(pezzo));
-    if (titolo || svela(pezzo).length) colpe.push(`${nomeFile}:${riga}: ${pezzo.trim().slice(0, 90)}`);
+    if (svela(pezzo).length) colpe.push(`${nomeFile}:${riga}: ${pezzo.trim().slice(0, 90)}`);
   }
   return colpe;
+}
+
+// Quello che un file di prova stampa a schermo: i titoli in ogni forma (gruppi, rosso atteso, saltate, a capo dopo
+// la parentesi) e i messaggi dei controlli, che escono a chiunque li faccia scattare (feedback #794.4).
+const CHIAMATA = /\b(?:(?:test|it|describe|suite)(?:\.\w+)*|assert(?:\.\w+)?|expect(?:\.soft)?)\(/g;
+const MESSAGGIO = {
+  assert: 1, 'assert.ok': 1, 'assert.fail': 0, expect: 1, 'expect.soft': 1,
+  ...Object.fromEntries(['equal', 'notEqual', 'strictEqual', 'notStrictEqual', 'deepEqual', 'notDeepEqual',
+    'deepStrictEqual', 'notDeepStrictEqual', 'match', 'doesNotMatch'].map((m) => [`assert.${m}`, 2])),
+};
+const OLTRE_TRE = new Set(['assert.throws', 'assert.rejects', 'assert.doesNotThrow', 'assert.doesNotReject']);
+
+export function stampatiDelFile(testo) {
+  const t = String(testo).replace(/\r/g, '');
+  const stampati = [];
+  for (const m of t.matchAll(CHIAMATA)) {
+    const nome = m[0].slice(0, -1);
+    const args = argomenti(t, m.index + m[0].length);
+    let scelti = [];
+    if (/^(?:test|it|describe|suite)\b/.test(nome)) scelti = [args[0]];
+    else if (nome in MESSAGGIO) scelti = [args[MESSAGGIO[nome]]];
+    else if (OLTRE_TRE.has(nome)) scelti = args.slice(1);
+    for (const a of scelti) {
+      const lett = a && letterale(t.slice(a[0], a[1]));
+      if (lett != null) stampati.push({ riga: t.slice(0, a[0]).split('\n').length, testo: lett });
+    }
+  }
+  return stampati;
+}
+
+// Il contenuto di un argomento fatto di sole stringhe (anche concatenate con +), o null.
+function letterale(arg) {
+  const pezzi = arg.trim().split(/\s*\+\s*(?=['"`])/);
+  const dentro = pezzi.map((p) => p.match(/^(['"`])([\s\S]*)\1$/));
+  return dentro.every(Boolean) ? dentro.map((d) => d[2]).join('') : null;
+}
+
+// Gli argomenti di primo livello di una chiamata aperta in `da`: [[inizio, fine], …].
+function argomenti(t, da) {
+  const args = [];
+  let inizio = da;
+  let prof = 0;
+  for (let i = da; i < t.length; i++) {
+    const c = t[i];
+    if (c === '\'' || c === '"' || c === '`') { i = fineStringa(t, i); continue; }
+    if (c === '/' && t[i + 1] === '/') { i = t.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && t[i + 1] === '*') { i = t.indexOf('*/', i); if (i < 0) break; i++; continue; }
+    if (c === '/' && /[(,=:[!&|?{};]\s*$|^\s*$/.test(t.slice(Math.max(da, i - 40), i))) { i = fineRegex(t, i); continue; }
+    if ('([{'.includes(c)) prof++;
+    else if (')]}'.includes(c)) {
+      if (prof === 0) { if (t.slice(inizio, i).trim()) args.push([inizio, i]); break; }
+      prof--;
+    } else if (c === ',' && prof === 0) { args.push([inizio, i]); inizio = i + 1; }
+  }
+  return args;
+}
+
+function fineStringa(t, i) {
+  const q = t[i];
+  for (let j = i + 1; j < t.length; j++) {
+    if (t[j] === '\\') { j++; continue; }
+    if (q === '`' && t[j] === '$' && t[j + 1] === '{') {
+      let prof = 1;
+      for (j += 2; j < t.length && prof; j++) {
+        if (t[j] === '{') prof++;
+        else if (t[j] === '}') prof--;
+        else if (t[j] === '\'' || t[j] === '"' || t[j] === '`') j = fineStringa(t, j);
+      }
+      j--;
+      continue;
+    }
+    if (t[j] === q) return j;
+    if (q !== '`' && t[j] === '\n') return j;
+  }
+  return t.length;
+}
+
+function fineRegex(t, i) {
+  let classe = false;
+  for (let j = i + 1; j < t.length; j++) {
+    if (t[j] === '\\') { j++; continue; }
+    if (t[j] === '[') classe = true;
+    else if (t[j] === ']') classe = false;
+    else if (t[j] === '/' && !classe) return j;
+    else if (t[j] === '\n') return j;
+  }
+  return t.length;
 }
 
 // La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
