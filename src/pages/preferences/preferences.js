@@ -1723,7 +1723,7 @@
     righeConCrocetta(box, indirizzi, {
       vuoto: 'Nessuno. La scegli col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
       chiave: 'indirizzo',
-      testo: (ind) => `${nomiBt.get(ind) || ind} · ${ACCESI_DETTI[accesiBtSalvati[ind]]}`,
+      testo: (ind) => `${nomiBt.get(ind) || ind} · ${window.SN_CONST.ACCESI_DETTI[accesiBtSalvati[ind]]}`,
       aria: (t) => `Togli la scelta di ${t}`,
       togli: (ind) => {
         const dopo = { ...accesiBtSalvati };
