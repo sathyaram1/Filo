@@ -359,7 +359,7 @@ async function nominaOra({ ora = Date.now() } = {}) {
       // Senza modello (o crediti finiti) ogni chiamata fallisce uguale: si riprova fra un'ora.
       if (guasto) break;
     }
-  } finally { nominando = false; }
+  }
 }
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
 
