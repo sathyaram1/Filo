@@ -1532,6 +1532,15 @@ function normalizzaRichiesta(r) {
         out.rinomina = n;
         return out;
       }
+      // #2398 — cosa fa Filo quando il dispositivo si accende; «predefinita» torna alla scelta per tutti.
+      if (cosa === 'bluetooth' && q.accensione != null && q.accensione !== '') {
+        const v = testo(q.accensione).toLowerCase();
+        const scelte = Object.values(globalThis.SN_CONST.ACCESI_BT);
+        if (v === 'predefinita') out.accensione = null;
+        else if (scelte.includes(v)) out.accensione = v;
+        else return { errore: `accensione non capita: ${scelte.join(', ')} o predefinita` };
+        return out;
+      }
       if (cosa === 'bluetooth') {
         // «Spegni le cuffie» arriva come acceso:false col nome: vuol dire scollegarle, non collegarle.
         const c = q.collega == null || q.collega === '' ? booleano(q.acceso) !== false : booleano(q.collega);
