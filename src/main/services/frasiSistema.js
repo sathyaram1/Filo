@@ -158,6 +158,8 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
         : pieno ? 'Non si sa quale dei dispositivi nuovi si intende.' : 'Il computer non vede dispositivi nuovi pronti ad abbinarsi.',
       dove: 'Mettilo in modalità abbinamento (di solito tenendo premuto il tasto del Bluetooth) e cerca di nuovo.',
     },
+    // #2398 — la scelta all'accensione vale per cuffie, casse e impianti: il resto il sistema lo collega da sé.
+    'accensione-non-audio': { frase: `${Chi} non suona: quando si accende il computer lo collega da sé, e non c'è niente da scegliere.` },
     'non-dimenticata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} risulta ancora fra quelle conosciute: il sistema non l'ha dimenticata.` },
     'admin-wifi-dimentica': {
       frase: 'macOS chiede un amministratore per dimenticare una rete.',
