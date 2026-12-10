@@ -581,6 +581,21 @@
     altro: bluetooth,
   };
 
+  // --- Le reti Wi-Fi (#2400): dove sta la rete, come la serie dei dispositivi. Il modello sceglie fra queste
+  // (retiWifi.js ICONE); «altro» sono gli archi del Wi-Fi.
+  const RETI = {
+    casa: `<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>`,
+    ufficio: `<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h.01M12 7h.01M15 7h.01M9 10.5h.01M12 10.5h.01M15 10.5h.01M9 14h.01M15 14h.01"/><path d="M10.5 21v-4h3v4"/>`,
+    hotspot: `<rect x="8" y="8" width="8" height="13" rx="1.75"/><path d="M11 18h2"/><path d="M9 5.25a4.5 4.5 0 0 1 6 0"/><path d="M6.75 3a7.75 7.75 0 0 1 10.5 0"/>`,
+    pubblico: `<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M7.5 3.5v2.5M11 3.5v2.5"/>`,
+    viaggio: `<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 10h13"/><path d="M9 13.5h.01M15 13.5h.01"/><path d="M8 17l-2 4M16 17l2 4"/>`,
+    altro: wifi,
+  };
+  // La forza del segnale: gli archi del Wi-Fi, quelli che non arrivano velati (1 tacca: solo il punto).
+  const ARCHI_WIFI = [`<path d="M12 19.25h.01"/>`, `<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/>`,
+    `<path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>`, `<path d="M2.5 9a14 14 0 0 1 19 0"/>`];
+  const segnale = (tacche) => ARCHI_WIFI.map((a, i) => (i < tacche ? a : a.replace('<path ', '<path opacity=".25" '))).join('');
+
   // --- Regola "sempre da un altro paese": globo con un segnalibro nell'angolo.
   const globePinned =
     `<circle cx="11" cy="13" r="7.5"/>` +
