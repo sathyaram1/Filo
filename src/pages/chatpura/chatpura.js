@@ -257,7 +257,7 @@
     vista += 1;
     riferimenti = riferimentiDi(null);
     corrente = null;
-    bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [] };
+    bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [], memoria: false };
     history.replaceState(null, '', '#nuova');
     $('domanda').value = bozzaDi(null);
     adatta();
