@@ -92,14 +92,15 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  preferences: 'src/pages/preferences/preferences.js',
+  // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina.
+  preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
 };
 test('sentinella: ogni canale che una pagina delle impostazioni usa ha la sua strada dalla chat (o dice perché non serve)', () => {
   for (const [pagina, file] of Object.entries(JS)) {
-    const src = fs.readFileSync(path.join(radice, file), 'utf8');
+    const src = [].concat(file).map((f) => fs.readFileSync(path.join(radice, f), 'utf8')).join('\n');
     const usati = new Set([...src.matchAll(/type:\s*MSG\.([A-Z_]+)/g)].map((m) => m[1]));
     usati.delete('UPDATE_SETTINGS');
     const def = V.PAGINE[pagina].messaggi || {};
