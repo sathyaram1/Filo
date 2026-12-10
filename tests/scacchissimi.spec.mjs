@@ -162,17 +162,18 @@ test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTa
 
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
-// I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash.
-async function fornitoreFinto(app, { crediti = false } = {}) {
-  await app.evaluate(async () => {
+// I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash
+// (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli).
+async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash' } = {}) {
+  await app.evaluate(async (_e, proprio) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: 'deepseek-flash' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
-  });
+  }, delGioco);
   await app.evaluate((_e, finiti) => {
     globalThis.__scacchi_chiamate = [];
     const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
