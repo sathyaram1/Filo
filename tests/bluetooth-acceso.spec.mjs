@@ -135,6 +135,7 @@ test('#2398 «Quando si accende: niente» dal tasto destro sulla cassa: accesa n
   // Le due scelte che non valgono adesso; il mouse non ne ha (lo collega il sistema).
   await expect(menuDi(page).voce('Quando si accende: chiedi').first()).toBeVisible();
   await expect(menuDi(page).voce('Quando si accende: collegalo')).toHaveCount(0);
+  await menuDi(page).voce('Quando si accende: chiedi').first().hover();
   await page.screenshot({ path: join(SHOTS, '2398-menu-riga.png') });
   await menuDi(page).voce('Quando si accende: niente').first().click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothAccesiPer)).toEqual({ [CASSA]: 'niente' });
