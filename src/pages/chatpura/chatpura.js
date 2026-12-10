@@ -291,6 +291,51 @@
     }));
   }
 
+  // I nomi stanno sopra le loro colonne: la fila dei nomi lascia a destra lo spazio della barra di scorrimento delle
+  // risposte (il «+» sta sopra quello del margine, non nella fila).
+  function allinea() {
+    const t = $('turni');
+    $('colonne').style.marginRight = `${Math.max(0, t.offsetWidth - t.clientWidth)}px`;
+  }
+
+  // I riferimenti lasciati nel campo: il titolo in grassetto, il contenuto all'hover, la × per toglierlo.
+  function gettone(r, togli) {
+    const g = el('span', 'cp-rif');
+    g.tabIndex = 0;
+    g.append(el('b', '', r.titolo));
+    const a = el('span', 'cp-rif-anteprima', r.testo);
+    a.setAttribute('role', 'tooltip');
+    g.append(a);
+    if (togli) {
+      const x = el('button', 'cp-icona', '×');
+      x.type = 'button';
+      x.title = 'Togli';
+      x.setAttribute('aria-label', `Togli ${r.titolo} dalla domanda`);
+      x.addEventListener('click', () => togli(r));
+      g.append(x);
+    }
+    return g;
+  }
+  function disegnaRiferimenti() {
+    const box = $('riferimenti');
+    box.hidden = !riferimenti.length;
+    box.replaceChildren(...riferimenti.map((r) => gettone(r, (x) => {
+      riferimenti = riferimenti.filter((y) => y !== x);
+      salvaBozza();
+      disegnaRiferimenti();
+      $('domanda').focus();
+    })));
+  }
+  function aggiungiRiferimento(v) {
+    const r = Rif && Rif.forma(v);
+    if (!r) return false;
+    if (!riferimenti.some((x) => x.titolo === r.titolo && x.testo === r.testo)) riferimenti.push(r);
+    salvaBozza();
+    disegnaRiferimenti();
+    $('domanda').focus();
+    return true;
+  }
+
   async function impostaModelli(lista) {
     if (lista.length > L.MAX_MODELLI) { mostraErrore(fraseRifiuto({ errore: 'troppi_modelli', max: L.MAX_MODELLI })); return false; }
     if (!corrente) {
@@ -298,11 +343,11 @@
       disegnaTutto();
       return true;
     }
-    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id: corrente.id, op: 'modelli', modelli: lista });
+    const id = corrente.id;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'modelli', modelli: lista });
     if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return false; }
-    corrente = r.conversazione;
+    if (!aggiornaSeAperta(id, r.conversazione)) return false;
     mostraErrore('');
-    disegnaTutto();
     return true;
   }
   function togliModello(ref) { return impostaModelli(modelli().filter((m) => m.ref !== ref)); }
