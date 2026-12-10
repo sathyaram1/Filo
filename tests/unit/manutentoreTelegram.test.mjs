@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import '../helpers/senzaSessione.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { join, resolve, dirname } from 'node:path';
