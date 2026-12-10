@@ -55,7 +55,8 @@ export function colpeDelFile(nomeFile, testo) {
 
 // Quello che un file di prova stampa a schermo: i titoli in ogni forma (gruppi, rosso atteso, saltate, a capo dopo
 // la parentesi) e i messaggi dei controlli, che escono a chiunque li faccia scattare (feedback #794.4).
-const CHIAMATA = /\b(?:(?:test|it|describe|suite)(?:\.\w+)*|assert(?:\.\w+)?|expect(?:\.soft)?)\(/g;
+// `r.test(…)` di una regex non è un titolo: il punto davanti lo esclude, salvo i sotto-test di node (`t.test`).
+const CHIAMATA = /(?<![\w$.])(?:(?:test|it|describe|suite)(?:\.\w+)*|t\.test|assert(?:\.\w+)?|expect(?:\.soft)?)\(/g;
 const MESSAGGIO = {
   assert: 1, 'assert.ok': 1, 'assert.fail': 0, expect: 1, 'expect.soft': 1,
   ...Object.fromEntries(['equal', 'notEqual', 'strictEqual', 'notStrictEqual', 'deepEqual', 'notDeepEqual',
