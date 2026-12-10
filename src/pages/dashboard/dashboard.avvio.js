@@ -393,6 +393,8 @@ function flyCreditsToAccount(amount) {
       pointerEvents: 'none', overflow: 'hidden',
     });
     document.body.appendChild(layer);
+    // Bersaglio e partenza sono punti della finestra; col testo ingrandito i px delle monete valgono z volte tanto.
+    const z = Number(layer.currentCSSZoom) > 0 ? Number(layer.currentCSSZoom) : 1;
 
     const coinSvg = (self.SN_ICONS?.credits?.(22)) || '●';
     const count = Math.min(9, Math.max(5, Math.round(n / 40) + 4));
