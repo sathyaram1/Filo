@@ -50,9 +50,12 @@ test('negli update le forme dei campi-mappa valgono per i campi toccati, e solo 
     ['localApproval', 'localApprovalValido'], ['waitsFor', 'waitsForValido']]) {
     assert.ok(corpo.includes(`(!('${campo}' in toccati) || ${fn}(d))`), `${campo}: la forma si controlla quando la scrittura lo tocca`);
   }
-  const updateFeedback = RULES.slice(RULES.indexOf('match /feedback/{'), RULES.indexOf('match /feedback-public/{'));
-  assert.doesNotMatch(updateFeedback, /&& (livelliValidi|localOnlyValido|localMergesValido|localApprovalValido)\(request\.resource\.data\)\s*(\/\/[^\n]*\n\s*)*&& (?!.*create)/,
-    'un update che controlla tutto il documento riporta il feedback oltre il tetto');
+  const blocco = RULES.slice(RULES.indexOf('match /feedback/{'), RULES.indexOf('match /feedback-public/{')).replace(/\/\/[^\n]*/g, '');
+  for (const m of blocco.matchAll(/allow\s+([a-z,\s]+?)\s*:\s*if\s+([\s\S]*?);/g)) {
+    if (!m[1].includes('update')) continue;
+    assert.doesNotMatch(m[2], /(livelliValidi|localOnlyValido|localMergesValido|localApprovalValido|waitsForValido)\(request\.resource\.data\)/,
+      'un update che controlla le forme di tutto il documento riporta i feedback pieni oltre il tetto');
+  }
 });
 
 test('livelli: la forma è una mappa con al più l3/l4, ognuna con esito/at e un testo col tetto', () => {
