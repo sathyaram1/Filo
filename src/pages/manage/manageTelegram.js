@@ -58,10 +58,16 @@
     return pezzi.join(' · ');
   }
 
+  // Le operazioni del manutentore che una scrittura legata a un messaggio nomina, dette come le direbbe l'owner.
+  const OPERAZIONI = {
+    priorita: 'priorità', ordine: 'ordine dei lavori', nota: 'nota', sblocca: 'sblocco', attesa: 'attesa', 'attesa.togli': 'attesa tolta',
+    archivia: 'archiviazione', pacchetto: 'pacchetto', feedback: 'feedback nuovo', domanda: 'domanda', compito: 'compito nuovo',
+    account: 'account', routine: 'routine', sveglia: 'sveglia', passa: 'passaggio', bilanci: 'bilanci', 'l5.approva': 'approvazione L5', 'l4.salta': 'controllo saltato',
+  };
   function testoDi(v) {
     if (v.tipo === 'azione') {
       if (v.testo) return `Fatto: ${v.testo}`;
-      return `Ha fatto: ${v.op || '-'}${v.numero ? ` sul #${v.numero}` : ''}`;
+      return `Ha fatto: ${OPERAZIONI[v.op] || v.op || '-'}${v.numero ? ` sul #${v.numero}` : ''}`;
     }
     const t = String(v.testo || '');
     return v.opzioni && v.opzioni.length ? `${t}\n[${v.opzioni.join(' · ')}]` : t;
