@@ -1198,9 +1198,9 @@
     const altri = nonConfermatiDi(v);
     const principi = (Array.isArray(v.principi) ? v.principi : []).filter((p) => !altri.includes(p));
     const lavori = Array.isArray(v.lavori) ? v.lavori : [];
+    const lette = [principi.join(', '), altri.length ? `${altri.join(', ')}, che non hai confermato` : ''].filter(Boolean);
     return [
-      cause.includes('principio') ? `aveva letto ${principi.length ? principi.join(', ') : 'un principio confermato'}` : '',
-      altri.length ? `e ${altri.join(', ')}, che non hai confermato` : '',
+      cause.includes('principio') ? `aveva letto ${lette.length ? lette.join(' e ') : 'un principio confermato'}` : '',
       cause.includes('revisione') ? 'riga «attuata» della revisione' : '',
       lavori.length ? `la sua risposta ha toccato ${lavori.join(', ')}` : '',
     ].filter(Boolean).join('; ');
