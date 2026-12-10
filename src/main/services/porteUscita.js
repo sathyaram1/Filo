@@ -78,19 +78,23 @@ function displayCwd(cwd) {
   return p;
 }
 
-// Corpus sensibile per il taint-match di NAVIGA (anti-esfiltrazione): i dati
-// personali persistenti — memoria (profilo/preferenze/espansioni) e appunti.
-// Ciò che il modello ha letto nel turno (comandi, documenti) lo aggiunge
-// SN_URL_EXFIL.valutaNaviga dalle azioni viste. NON lo stato delle schede né le
+// Corpus sensibile dell'anti-esfiltrazione: i dati dell'utente che le sezioni del CONTESTO dichiarano (`dati`, in
+// filoTrattoVivo.js), cioè quelli davvero davanti al modello, più il testo intero dei file dell'editor (#379.10).
+// Ciò che il modello ha letto nel turno lo aggiunge SN_URL_EXFIL dalle azioni viste. NON lo stato delle schede né le
 // loro URL: un legittimo "riapri la scheda X" matcherebbe → falso positivo.
 async function navExfilCorpus() {
   try {
     const mem = await FiloMem.getMemory();
     const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(mem);
-    // Il materiale da proteggere è il contenuto dei file dell'editor (#379.10).
+    let diario = '';
+    try { diario = await require('./compattazioneFilo').sezione(require('../shim/storage').inIncognito()); } catch (_) {}
+    let stile = '';
+    try { stile = String((await Storage.getSettings()).agentStyle || ''); } catch (_) {}
     let notes = '';
     try { const EF = require('./editorFiles'); notes = await EF.notesCorpusText(); } catch (_) {}
-    return [profilo, preferenze, espansioni, notes].filter(Boolean).join('\n');
+    const TV = globalThis.SN_TRATTO_VIVO;
+    const dati = TV.datiDellUtente(TV.sezioniUtente({ profilo, preferenze, espansioni, filo: diario, stile }));
+    return [dati, notes].filter(Boolean).join('\n');
   } catch (_) { return ''; }
 }
 
