@@ -759,9 +759,24 @@
     };
   }
 
-  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri.
+  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri; la carta dice se ce
+  // n'è una (#1378.1), così chi torna sa che il clic la riprende.
   function cartaScacchissimi() {
     const apriGioco = () => apri(URL_SCACCHISSIMI);
+    const p = dati.scacchissimi;
+    if (p) {
+      const coda = quando(new Date(p.aggiornata).toISOString());
+      const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
+      const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
+      return {
+        stato: 'una partita da riprendere',
+        voci: [{ testo: `contro ${p.avversario}`, coda, fai: apriGioco, filo: `La partita di Scacchissimi ${dove}.` }],
+        dettaglio: [`- partita ${dove}`],
+        principale: { etichetta: 'Riprendi', fai: apriGioco },
+        apri: apriGioco,
+        filo: `Hai una partita di Scacchissimi da riprendere, ${dove}: «Riprendi» la apre dov'eri.`,
+      };
+    }
     return {
       stato: 'scacchi con insetti e robot',
       voci: [],
