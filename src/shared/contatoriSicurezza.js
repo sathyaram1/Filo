@@ -60,7 +60,7 @@
     'APRI_SALVATA', 'SALVA_PER_DOPO', 'CERCA_DOCUMENTI', 'CERCA_IMMAGINE', 'IMMAGINI_WEB', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
   // La stessa uscita con un altro nome si conta come lei: il testo che Filo scrive in un campo di un sito (#575) è un
   // CAMPO_PAGINA, e le regole del server non cambiano.
-  const VERBO_DI = Object.freeze({ SCRIVI_NELLA_PAGINA: 'CAMPO_PAGINA' });
+  const VERBO_DI = Object.freeze({ SCRIVI_NELLA_PAGINA: 'CAMPO_PAGINA', RITAGLIA_VIDEO: 'TRASCRIVI_MEDIA' });
 
   // I tetti del codice che, toccati, fermano o tagliano qualcosa: chi li conta li nomina da qui.
   const TETTI_CODICE = Object.freeze(['automatiche_spiegazioni', 'automatiche_correttore', 'riquadri_visioni', 'geo_budget',
