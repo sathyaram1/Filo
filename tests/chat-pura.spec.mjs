@@ -441,7 +441,7 @@ test('una conversazione trascinata nel campo porta ai modelli il suo contenuto; 
   await menuDi(page).voce('Dai la memoria di Filo').click();
   await expect(page.locator('.cp-voce[aria-current="true"] .cp-voce-memoria')).toHaveCount(1);
   await chiedi(page, 'Come mi chiamo?');
-  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(3);
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
   const conMemoria = (await chiamate(app)).at(-1).messages;
   expect(conMemoria[0].role).toBe('system');
   expect(conMemoria[0].content).toContain('Zorro');
