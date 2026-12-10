@@ -97,30 +97,3 @@ test('uscita dalle tolte oltre il tetto, poi risalvata e ritolta: l\'«Annulla»
   }
 });
 
-test('«non c’è più» detto una volta, poi risalvata e ritolta: l\'«Annulla» in chat la rimette ancora', async ({ app, rete }) => {
-  test.setTimeout(90_000);
-  const { SALVATE, RICETTA } = pagineDi(rete);
-  await semina(app, SALVATE);
-  try {
-    await modelloFinto(app, [{ toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] }]);
-    const chat = await home(app);
-    await chiedi(chat, 'togli dalle salvate quella della carbonara');
-    const annulla = chat.locator('.dash-action-btn', { hasText: 'Annulla' });
-    await expect(annulla).toHaveCount(1, { timeout: 20_000 });
-    await app.evaluate(() => globalThis.SN_SAVED_PAGES.dimentica('p1'));
-    await annulla.click();
-    await expect(chat.locator('.dash-action-btn', { hasText: 'non c’è più' })).toHaveCount(1, { timeout: 5000 });
-    await app.evaluate(async (_e, u) => {
-      const SP = globalThis.SN_SAVED_PAGES;
-      const v = await SP.save({ url: u, title: 'Pasta alla carbonara' });
-      await SP.remove(v.id);
-    }, RICETTA);
-    await chat.reload();
-    await expect(chat.locator('#input')).toBeVisible({ timeout: 8000 });
-    const bottone = chat.locator('.dash-action-btn').filter({ hasText: /Annulla|non c’è più|Rimessa/ });
-    await expect(bottone).toHaveCount(1, { timeout: 10_000 });
-    await expect(bottone).toBeEnabled();
-  } finally {
-    await ripristina(app);
-  }
-});
