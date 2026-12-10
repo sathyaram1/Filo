@@ -109,12 +109,24 @@
       modelli: modelliPuliti(o.modelli).slice(0, MAX_MODELLI),
       turni,
       eliminata: o.eliminata ? num(o.eliminata) : null,
+      // La memoria di Filo arriva ai modelli solo se l'utente l'ha data a questa conversazione.
+      memoria: o.memoria === true,
     };
   }
 
   function nuova({ id, modelli, ora }) {
-    return pulisci({ id, titolo: '', creata: ora, aggiornata: ora, modelli: modelli || [], turni: [], eliminata: null });
+    return pulisci({ id, titolo: '', creata: ora, aggiornata: ora, modelli: modelli || [], turni: [], eliminata: null, memoria: false });
   }
+
+  const trovaRisposta = (c, turnoId, ref) => {
+    const i = c.turni.findIndex((t) => t.id === str(turnoId));
+    return { i, r: i >= 0 ? c.turni[i].risposte[ref] : null };
+  };
+  const conRisposta = (c, i, ref, r) => {
+    const turni = c.turni.slice();
+    turni[i] = { ...turni[i], risposte: { ...turni[i].risposte, [ref]: r } };
+    return turni;
+  };
 
   const rifiuto = (errore, extra) => ({ ok: false, errore, ...(extra || {}) });
 
