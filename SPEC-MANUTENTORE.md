@@ -342,8 +342,8 @@ operazione del server che gli dà schede e testi; in locale funziona da subito
 con `npm run manutentore -- contesto` più il taccuino.
 
 **Telegram (#3117).** Una chat fra manutentore e owner, decisa dall'owner il
-10/12/2026: fra una richiesta di approvazione e il suo sì erano passate 9 e 11
-ore (#2921). Un bot collegato al server (webhook `telegramWebhook`, segreto
+10/12/2026: fra una richiesta di approvazione e il suo sì era passata quasi
+mezza giornata, due volte (#2921). Un bot collegato al server (webhook `telegramWebhook`, segreto
 `TELEGRAM_BOT_TOKEN`, da cui si deriva quello del webhook); nessun programma
 acceso e nessuna rete nuova per le sedi. Il manutentore scrive con
 `telegram.scrivi` (solo dal biglietto pulito; testo senza segreti, link solo
