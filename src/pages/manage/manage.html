@@ -2809,6 +2809,15 @@
                   <span class="mg-switch-track"><span class="mg-switch-thumb"></span></span>
                 </label>
                 <span class="mg-action-msg" id="mgManutentoreMsg" role="status"></span>
+                <!-- Il tetto della spesa a consumo (#3116): sopra, il server sveglia il manutentore. Vuoto = nessun tetto. -->
+                <div class="mg-auto-field-row">
+                  <label class="mg-auto-sub-label" for="mgCostiTetto">Allarme spesa al giorno ($)</label>
+                  <input type="number" id="mgCostiTetto" class="mg-auto-number"
+                    min="1" max="100000" step="1" inputmode="numeric"
+                    title="Se ieri OpenRouter o Google Cloud hanno speso più di così, il manutentore viene svegliato e cerca il perché. Vuoto: nessun tetto, resta l'allarme quando la spesa cresce molto sulla settimana prima." />
+                  <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
+                  <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
+                </div>
               </section>
 
               <!-- La routine riservati (#2069), una per account in «filo ricerca»: la sua voce del pacemaker, il tetto, lo stato. -->
