@@ -101,6 +101,9 @@
       // La chat chiama le azioni come strumenti: un modello che non li regge risponde senza fare niente.
       case A.FILO_CHAT:
         return { output: M.TEXT, inputs: [], tools: true };
+      // Una conversazione è testo che entra: un modello che ascolta e basta non la legge.
+      case A.CHAT_PURA:
+        return { output: M.TEXT, inputs: [M.TEXT] };
       default:
         return { output: M.TEXT, inputs: [] };
     }
