@@ -110,10 +110,11 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await expect(blocco.locator('.dash-activity-body')).toBeHidden({ timeout: 3_000 });
   await expect(blocco).toHaveAttribute('data-filo', 'gomitolo');
   // Il gomitolo è lo stesso filo mandato sulla spirale: sta tutto nella colonna del filo, alto quanto la riga.
-  await page.waitForTimeout(1_200);
-  const box = await blocco.locator('.dash-activity-filo-tratto').evaluate((p) => { const b = p.getBBox(); return { w: b.width, h: b.height, x: b.x }; });
-  expect(box.w).toBeLessThan(26);
-  expect(box.h).toBeLessThan(26);
+  // L'avvolgimento è un'animazione: si aspetta che arrivi, non un tempo (#1678).
+  await expect.poll(() => blocco.locator('.dash-activity-filo-tratto').evaluate((p) => {
+    const b = p.getBBox();
+    return Math.max(b.width, b.height);
+  }), { timeout: 10_000 }).toBeLessThan(26);
   await page.screenshot({ path: 'tests/.shots/filo-attesa-gomitolo.png' });
 
   // Un clic srotola: il nodo col suo titolo.
