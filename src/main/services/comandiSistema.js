@@ -1663,7 +1663,7 @@ async function bluetooth(q) {
   annunciaCambio({ bluetooth: {} });
   // #2398 — collegato un dispositivo che suona, l'audio va lì se il sistema non ce l'ha portato da sé.
   let audio = null;
-  if (q.collega && r.collegato !== false && typeof computer().btUscita === 'function') {
+  if (q.collega && r.collegato !== false && require('./bluetoothAccesi').tipo(d.icona) === 'audio' && typeof computer().btUscita === 'function') {
     try {
       audio = require('./uscitaAudio').audioSpostato(await computer().btUscita({ indirizzo: d.indirizzo, nome: d.nome }));
     } catch (_) { audio = null; }
