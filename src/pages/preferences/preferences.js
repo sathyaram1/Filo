@@ -1722,7 +1722,7 @@
     accesiBtSalvati = window.SN_CONST.accesiPerDispositivo(per);
     const indirizzi = Object.keys(accesiBtSalvati);
     righeConCrocetta(box, indirizzi, {
-      vuoto: 'Nessuno. La scelti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      vuoto: 'Nessuno. La scegli col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
       chiave: 'indirizzo',
       testo: (ind) => `${nomiBt.get(ind) || ind} · ${ACCESI_DETTI[accesiBtSalvati[ind]]}`,
       aria: (t) => `Togli la scelta di ${t}`,
