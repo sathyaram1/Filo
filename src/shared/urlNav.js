@@ -160,7 +160,7 @@
     const senzaPunto = t.replace(FINE_FRASE, '');
     if (senzaPunto !== t && incartato(senzaPunto)) t = senzaPunto;
     for (let giro = 0; giro < 4; giro++) {
-      const c = INCARTI.find(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
+      const c = INCARTI.find((x) => calza(t, x));
       if (!c) break;
       t = t.slice(c[0].length, t.length - c[1].length).trim();
     }
