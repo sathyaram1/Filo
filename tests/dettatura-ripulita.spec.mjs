@@ -71,7 +71,8 @@ async function pagina(app) {
 }
 
 // Una frase detta nel campo: tasto destro sul campo (lo cattura), Detta, voce e pausa, stop.
-async function detta(page, selettore) {
+async function detta(page, selettore, { attesa = 10_000 } = {}) {
+  const giaScritto = await page.locator(selettore).inputValue();
   await page.locator(selettore).click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
   await page.keyboard.press('Escape');
