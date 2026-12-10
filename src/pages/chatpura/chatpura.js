@@ -220,9 +220,12 @@
   }
 
   async function apri(id) {
+    const v = ++vista;
     const r = await send({ type: MSG.CHAT_PURA_LEGGI, id });
+    if (v !== vista) return;
     if (!r || !r.ok) { esito(fraseRifiuto(r)); return; }
     corrente = r.conversazione;
+    riferimenti = [];
     if (location.hash !== `#${id}`) history.replaceState(null, '', `#${encodeURIComponent(id)}`);
     $('domanda').value = bozzaDi(id);
     adatta();
@@ -231,6 +234,8 @@
   }
 
   function nuovaConversazione() {
+    vista += 1;
+    riferimenti = [];
     corrente = null;
     bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [] };
     history.replaceState(null, '', '#nuova');
