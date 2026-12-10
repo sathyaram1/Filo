@@ -109,8 +109,18 @@
     if (corrente && corrente.id === r.id) b.setAttribute('aria-current', 'true');
     const t = el('span', 'cp-voce-titolo', titolo(r));
     t.title = titolo(r);
-    b.append(t, el('span', 'cp-voce-quando', quando(r.aggiornata)));
+    b.append(t);
+    if (r.memoria) {
+      const m = el('span', 'cp-voce-memoria');
+      m.innerHTML = icona('memory', 14);
+      m.title = 'Vede la memoria di Filo';
+      b.append(m);
+    }
+    b.append(el('span', 'cp-voce-quando', quando(r.aggiornata)));
     b.addEventListener('click', () => apri(r.id));
+    // Trascinarla porta il suo contenuto: si legge appena il puntatore ci arriva, prima che il trascinamento parta.
+    b.addEventListener('pointerenter', () => preparaRiferimento(r.id));
+    b.addEventListener('pointerdown', () => preparaRiferimento(r.id));
     b.addEventListener('dblclick', () => rinomina(r.id));
     return b;
   }
