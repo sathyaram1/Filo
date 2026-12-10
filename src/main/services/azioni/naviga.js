@@ -105,6 +105,7 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       const esito = typeof tm.esitoApertura === 'function' ? await tm.esitoApertura(tabId) : null;
       if (esito && esito.bloccata) return fermata(esito.bloccata.host, esito.bloccata.reason, esito.bloccata.target);
       opened = true;
+      numero = numeraNelTurno(schedeViste, tabId);
       // Una scheda chiusa che la chat riapre col suo indirizzo è riaperta come dalla home (#1467, #1476).
       if (typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, tabId);
     }
