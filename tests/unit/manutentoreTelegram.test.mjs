@@ -83,7 +83,7 @@ test('telegram legge stato e registro, dal più nuovo, con latenze e legami', ()
 
 test('il ruolo racconta la chat e la fiducia come l’ha decisa l’owner', () => {
   const ruolo = readFileSync(join(REPO, 'routines', 'roles', 'manutentore.md'), 'utf8');
-  const sezione = ruolo.slice(ruolo.indexOf('## La chat su Telegram'));
+  const sezione = ruolo.slice(ruolo.indexOf('## La chat su Telegram')).replace(/\s+/g, ' ');
   assert.ok(ruolo.includes('## La chat su Telegram'));
   assert.match(sezione, /origine «telegram»/);
   assert.match(sezione, /aspetti e chiedi conferma/);
