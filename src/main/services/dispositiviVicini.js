@@ -180,6 +180,34 @@ function decora(dispositivi, { preferiti = [], nomiUtente = {}, voci = {}, ora =
   });
 }
 
+// #2396 — chi il computer vede e non ha mai abbinato: fuori gli abbinati (anche l'altra metà LE delle stesse cuffie, che
+// Windows elenca a parte), un LE solo se si annuncia con un nome e accetta collegamenti. Uno per indirizzo, col nome.
+const cifre = (ind) => String(ind || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+function separaNuovi(trovati, conosciuti = []) {
+  const noti = new Set((Array.isArray(conosciuti) ? conosciuti : []).map((d) => cifre(d && d.indirizzo)));
+  const visti = new Map();
+  for (const d of Array.isArray(trovati) ? trovati : []) {
+    if (!d || typeof d !== 'object') continue;
+    const k = cifre(d.indirizzo);
+    if (k.length !== 12 || noti.has(k)) continue;
+    const nome = typeof d.nome === 'string' ? d.nome.trim() : '';
+    if (d.le === true && (!nome || d.collegabile === false)) continue;
+    const x = { ...d, nome };
+    const prima = visti.get(k);
+    if (prima && (prima.nome && !nome)) continue;
+    visti.set(k, x);
+  }
+  return [...visti.values()];
+}
+
+// L'ordine dei nuovi: chi dice il suo nome prima di chi non lo dice, poi il più vicino (il segnale più forte: di solito è
+// quello in mano), poi il nome. Senza segnale si va dopo chi ce l'ha.
+function ordinaNuovi(lista) {
+  const segnale = (d) => (Number.isFinite(d.segnale) ? d.segnale : -Infinity);
+  return [...(Array.isArray(lista) ? lista : [])].sort((a, b) => (!!a.senzaNome - !!b.senzaNome)
+    || (segnale(b) - segnale(a)) || String(a.nome).localeCompare(String(b.nome)));
+}
+
 // La risposta del modello: icona dalla serie, nome corto su una riga. null se non serve.
 function leggiScelta(testo) {
   const m = /\{[\s\S]*\}/.exec(String(testo || ''));
@@ -203,14 +231,15 @@ function descriviClasse(d) {
   return parti.join('; ') || 'non dichiarata';
 }
 
-function messaggi(d, { simili = [], voce = null, ora = Date.now() } = {}) {
+function messaggi(d, { simili = [], voce = null, ora = Date.now(), nuovo = false } = {}) {
   const E = globalThis.SN_ESTERNO;
-  const storia = voce && voce.volte > 0
-    ? `collegato ${voce.volte} volte, l'ultima ${Math.max(0, Math.round((ora - t(voce.ultima)) / 86400000))} giorni fa`
-    : 'mai collegato da quando Filo lo conosce';
+  const storia = nuovo ? 'mai abbinato: il computer lo vede pronto ad abbinarsi'
+    : voce && voce.volte > 0
+      ? `collegato ${voce.volte} volte, l'ultima ${Math.max(0, Math.round((ora - t(voce.ultima)) / 86400000))} giorni fa`
+      : 'mai collegato da quando Filo lo conosce';
   const campi = { 'Nome vero': d.nome, Classe: descriviClasse(d), Uso: storia };
   if (simili.length) campi['Altri dispositivi con nome simile'] = simili.map((s) => `${s.nome}${s.mostrato && s.mostrato !== s.nome ? ` (mostrato come ${s.mostrato})` : ''}`).join('; ');
-  const sistema = 'Scegli l\'icona e il nome con cui mostrare un dispositivo Bluetooth abbinato a un computer, così che una persona lo riconosca al volo. '
+  const sistema = `Scegli l'icona e il nome con cui mostrare un dispositivo Bluetooth ${nuovo ? 'che un computer vede e può abbinare' : 'abbinato a un computer'}, così che una persona lo riconosca al volo. `
     + `Rispondi SOLO con un JSON: {"icona": "...", "nome": "...", "nomeNuovo": "..."}.\n`
     + `- icona: una fra ${ICONE.join(', ')}. Conta cosa è davvero l'oggetto, che capisci dal nome del prodotto: la classe dichiarata sbaglia spesso (una cassa che si dichiara cuffie resta una cassa). `
     + 'inEar sono cuffiette senza archetto, cuffie quelle con l\'archetto, cassaPiccola una cassa portatile, cassaGrande una cassa grande o da festa, hifi un impianto, una soundbar o una TV, altro quando non si capisce.\n'
@@ -362,33 +391,68 @@ function avvisa() {
   if (avvisoInVolo.unref) avvisoInVolo.unref();
 }
 
+// #2396 — i dispositivi mai abbinati dell'ultima ricerca: nome e icona come gli abbinati (il modello, o la classe).
+let ultimiNuovi = [];
+const NUOVI_DA_NOMINARE = 12;
+// Nell'archivio entra solo chi il modello nomina: gli indirizzi LE che cambiano da soli non lo riempiono.
+async function nuoviLetti(nuovi) {
+  await carica();
+  ultimiNuovi = (Array.isArray(nuovi) ? nuovi : []).map((d) => ({ ...d }));
+  nomina();
+}
+async function decoraNuovi(nuovi) {
+  await carica();
+  const ordinati = ordinaNuovi(nuovi);
+  const nomi = nomiMostrati(ordinati, { voci: archivio.bt });
+  return ordinati.map((d) => ({ ...d, mostrato: (nomi.get(d.indirizzo) || { mostrato: d.nome }).mostrato, icona: icona(d, archivio.bt[d.indirizzo]), nuovo: true }));
+}
+let avvisoNuovi = null;
+function avvisaNuovi() {
+  if (avvisoNuovi || !ultimiNuovi.length) return;
+  avvisoNuovi = setTimeout(async () => {
+    avvisoNuovi = null;
+    try {
+      const nuovi = await decoraNuovi(ultimiNuovi);
+      const { MSG } = globalThis.SN_MSG;
+      require('./handlers').broadcastToFiloPages({ type: MSG.SISTEMA_ELENCO, cosa: 'bluetooth-nuovi', nuovi });
+    } catch (_) {}
+  }, 300);
+  if (avvisoNuovi.unref) avvisoNuovi.unref();
+}
+
 // ── Il modello: una chiamata per dispositivo nuovo, il risultato salvato per sempre col suo indirizzo ──
 
 let chiamaModello = null;
 let nominando = false;
 async function nomina({ ora = Date.now() } = {}) {
-  if (nominando || !chiamaModello || !ultimoElenco) return;
+  if (nominando || !chiamaModello || (!ultimoElenco && !ultimiNuovi.length)) return;
   nominando = true;
   try {
     for (;;) {
-      const d = ultimoElenco.dispositivi.find((x) => {
+      const noti = ultimoElenco ? ultimoElenco.dispositivi : [];
+      // I nuovi dopo gli abbinati, e solo i primi della ricerca: in un condominio se ne vedono decine.
+      const nuovi = ultimiNuovi.slice(0, NUOVI_DA_NOMINARE);
+      const d = [...noti, ...nuovi].find((x) => {
         const v = archivio.bt[x.indirizzo] || {};
         return !v.modello && !(ora - t(v.provatoModello) < RIPROVA_MODELLO_MS);
       });
       if (!d) break;
+      const nuovo = !noti.includes(d);
       const v = voceBt(d.indirizzo);
       v.provatoModello = Date.now();
-      const nomi = nomiMostrati(ultimoElenco.dispositivi, { voci: archivio.bt });
+      const vicini = nuovo ? nuovi : noti;
+      const nomi = nomiMostrati(vicini, { voci: archivio.bt });
       const k = piega(d.nome).split(' ')[0];
-      const simili = ultimoElenco.dispositivi.filter((x) => x.indirizzo !== d.indirizzo && k && piega(x.nome).split(' ')[0] === k)
+      const simili = vicini.filter((x) => x.indirizzo !== d.indirizzo && k && piega(x.nome).split(' ')[0] === k)
         .map((x) => ({ nome: x.nome, mostrato: (nomi.get(x.indirizzo) || {}).mostrato }));
       let scelta = null;
       let guasto = false;
-      try { scelta = leggiScelta(await chiamaModello(messaggi(d, { simili, voce: v, ora }))); } catch (_) { guasto = true; }
+      try { scelta = leggiScelta(await chiamaModello(messaggi(d, { simili, voce: v, ora, nuovo }))); } catch (_) { guasto = true; }
       if (scelta) {
         v.modello = { ...scelta, nomeVero: d.nome, quando: Date.now() };
         delete v.provatoModello;
-        avvisa();
+        if (nuovo) avvisaNuovi();
+        else avvisa();
       }
       salva();
       // Senza modello impostato (o crediti finiti) ogni chiamata fallisce uguale: si riprova fra un'ora, non col
@@ -468,7 +532,7 @@ function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; 
 
 const _perProve = {
   azzera() {
-    archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null;
+    archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null; ultimiNuovi = [];
     if (timerSonda) clearTimeout(timerSonda);
     timerSonda = null;
   },
@@ -489,12 +553,12 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, _perProve };
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 
 module.exports = {
   ...api,
-  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX,
+  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE,
   piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
-  preferitiDi, nomiDi,
+  preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
 };

@@ -108,8 +108,8 @@
       aperta = true;
       manuale = false;
       sceltoDopoLaBattuta = false;
-      host.hidden = false;
-      if (d.colonna) d.colonna.classList.add('in-ricerca');
+      // Le uscite (Esc, Indietro) e l'entrata sono quelle comuni alle app della colonna (dashboard-colonna.js).
+      global.SN_DASH_COLONNA.prendi('cerca', { host, chiudi });
     }
     if (typeof q === 'string' && q.trim()) {
       campo.value = q.trim();
@@ -126,10 +126,11 @@
     ++giro;
     svuotaRisultati();
     campo.value = '';
-    host.hidden = true;
-    if (d.colonna) d.colonna.classList.remove('in-ricerca');
+    const altra = global.SN_DASH_COLONNA.inCambio();
+    global.SN_DASH_COLONNA.lascia('cerca');
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
-    if (d.chat) d.chat.focus({ preventScroll: true });
+    // Lasciata per un'altra app della colonna, il fuoco va a quella.
+    if (d.chat && !altra) d.chat.focus({ preventScroll: true });
   }
 
   // Il risultato al centro: un messaggio al suo punto del filo, una pagina sulla sua riga di pagine.
@@ -461,13 +462,6 @@
     });
     // Col pannello ancora aperto (il fuoco torna da un menu) la scelta fatta con le frecce resta dov'era.
     campo.addEventListener('focus', () => { if (pannello.hidden && campo.value.trim().length >= 2) cerca().catch(() => {}); });
-    // Esc chiude anche col fuoco su un risultato o sulla X.
-    host.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !aperta) return;
-      e.preventDefault();
-      e.stopPropagation();
-      chiudi();
-    });
     document.addEventListener('mousemove', (e) => {
       puntatore = { x: e.clientX, y: e.clientY };
       const f = fermoAlDisegno;

@@ -881,6 +881,12 @@ if networksetup -listpreferredwirelessnetworks "$D" 2>/dev/null | sed 's/^[[:spa
   },
 };
 
+// #2396 — cercare e abbinare i dispositivi mai abbinati: gli script stanno in bluetoothNuovi.js, con le parti di qui.
+{
+  const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p]);
+}
+
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
 
 const AMBIENTE = {
@@ -892,6 +898,8 @@ const AMBIENTE = {
   'wifi-collega': ['RETE', 'UUID'],
   'bt-dimentica': ['INDIRIZZO'],
   'wifi-dimentica': ['RETE', 'UUID'],
+  'bt-cerca': [],
+  'bt-abbina': ['INDIRIZZO', 'LE'],
 };
 
 const INDIRIZZO = {
@@ -950,10 +958,15 @@ function parametri(comando, p, piattaforma) {
     if (typeof q.collega !== 'boolean') throw new Error('collega dev\'essere sì o no');
     fuori.INDIRIZZO = ind;
     fuori.COLLEGA = q.collega ? '1' : '0';
-  } else if (comando === 'bt-dimentica') {
+  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina') {
     const ind = String(q.indirizzo || '');
     if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
     fuori.INDIRIZZO = ind;
+    // Windows cerca un LE e un classico con due chiamate diverse; altrove l'indirizzo basta.
+    if (comando === 'bt-abbina' && q.le != null && piattaforma === 'win32') {
+      if (typeof q.le !== 'boolean') throw new Error('le dev\'essere sì o no');
+      fuori.LE = q.le ? '1' : '0';
+    }
   } else if (comando === 'wifi-collega' || comando === 'wifi-dimentica') {
     if (piattaforma === 'linux') {
       const u = String(q.uuid || '');
@@ -1319,174 +1332,13 @@ function interpretaWifiCollega(u, piattaforma, nome) {
   return { ok: true, confermato: !!(m && m[1].trim() === nome) };
 }
 
-// ── Cosa dire quando non riesce: una frase, e dove si concede quello che manca ──
+// ── Cosa dire quando non riesce: frasiSistema.js ──
 
-const IMPOSTAZIONI = {
-  'win-radio': 'ms-settings:privacy-radios',
-  'win-aereo': 'ms-settings:network-airplanemode',
-  'win-posizione': 'ms-settings:privacy-location',
-  'win-bluetooth': 'ms-settings:bluetooth',
-  'mac-bluetooth': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth',
-  'mac-wifi': 'x-apple.systempreferences:com.apple.wifi-settings-extension',
-  'mac-registrazione-schermo': 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-  'mac-automazione': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation',
-  'mac-microfono': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-  'mac-fotocamera': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
-  'win-microfono': 'ms-settings:privacy-microphone',
-  'win-fotocamera': 'ms-settings:privacy-webcam',
-  'win-wifi': 'ms-settings:network-wifi',
-  'win-audio': 'ms-settings:sound',
-  'mac-bluetooth-dispositivi': 'x-apple.systempreferences:com.apple.BluetoothSettings',
-  'mac-audio': 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
-};
-
-// #2096 — il pannello delle impostazioni del sistema per Bluetooth, Wi-Fi e audio. Linux non ha un indirizzo comune a
-// tutti i desktop: lì la voce non c'è (chi la mostra chiede pannelliImpostazioni).
-const PANNELLI = {
-  win32: { bluetooth: 'win-bluetooth', wifi: 'win-wifi', audio: 'win-audio' },
-  darwin: { bluetooth: 'mac-bluetooth-dispositivi', wifi: 'mac-wifi', audio: 'mac-audio' },
-  linux: {},
-};
+const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega } = require('./frasiSistema');
 // Le prove su Linux fingono Windows o Mac per attraversare la strada vera dalla voce del menu all'indirizzo aperto.
 let piattaformaPannelli = null;
 function pannelliImpostazioni(piattaforma = piattaformaPannelli || process.platform) {
   return { ...(PANNELLI[piattaforma] || {}) };
-}
-
-// Solo per un codice che nessuno script scrive (un RadioAccessStatus nuovo di Windows, per esempio).
-const FRASE_RISERVA = 'Il sistema non ha eseguito il comando.';
-
-// Ogni codice d'errore ha la sua frase (cosa è successo, cosa può fare l'utente): la sentinella è in
-// tests/unit/comandiSistema.test.mjs. Il dettaglio tecnico va nel log (eseguiScript), non qui.
-// `nomi`: l'elenco letto, quando c'è; una frase non dice «nessuno» se l'elenco ha dei nomi (#874.2).
-function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenca = false, nomi = null } = {}) {
-  const pieno = Array.isArray(nomi) && nomi.length > 0;
-  const radio = cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth';
-  const Radio = cosa === 'wifi' ? 'Il Wi-Fi' : 'Il Bluetooth';
-  const oggetto = cosa === 'volume' ? 'il volume' : radio;
-  const chi = nome ? `«${nome}»` : 'il dispositivo';
-  const elenco = cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
-  const pannello = (PANNELLI[piattaforma] || {})[cosa === 'volume' ? 'audio' : cosa === 'wifi' ? 'wifi' : 'bluetooth'];
-  const dalSistema = pannello ? 'Riprova; se non va ancora, si fa dalle impostazioni del sistema.' : 'Riprova fra qualche secondo.';
-  const T = {
-    'tempo-comando': elenca
-      ? { frase: `Il sistema non ha finito di leggere ${elenco} in tempo.`, dove: 'Di solito alla seconda prova risponde: riprova fra qualche secondo.' }
-      : { frase: `Il sistema non ha finito di cambiare ${oggetto} in tempo: può essere ancora occupato.`, dove: dalSistema, apri: pannello },
-    winrt: { frase: `Windows non ha dato a Filo i suoi strumenti per ${elenca ? `leggere ${elenco}` : `comandare ${oggetto}`}.`, dove: dalSistema, apri: pannello },
-    eccezione: { frase: `Windows ha interrotto ${elenca ? `la lettura di ${elenco}` : `il comando per ${oggetto}`} con un errore.`, dove: dalSistema, apri: pannello },
-    compilazione: { frase: `Windows non ha accettato il comando che Filo prepara per ${oggetto}.`, dove: dalSistema, apri: pannello },
-    sconosciuto: { frase: `Il sistema ha risposto in un modo che Filo non sa leggere${elenca ? `, e ${elenco} non sono arrivati` : ''}.`, dove: dalSistema, apri: pannello },
-    indirizzo: { frase: `Filo non ha capito l'indirizzo Bluetooth di ${chi}.`, dove: 'Si collega dalle impostazioni Bluetooth del sistema.', apri: pannello },
-    comando: { frase: 'Il sistema ha rifiutato il cambio del volume.', dove: 'Si cambia dal menu audio del desktop.' },
-    'elenco-parziale': { frase: `Il sistema non ha finito di leggere ${elenco}, e ${nome ? `«${nome}»` : 'quello chiesto'} non era fra quelli arrivati.`, dove: 'Riprova fra qualche secondo.' },
-    'accesso-DeniedByUser': {
-      frase: 'Windows non lascia a Filo accendere e spegnere le radio.',
-      dove: 'Si concede in Impostazioni → Privacy e sicurezza → Radio, con «Consenti alle app di controllare le radio del dispositivo».',
-      apri: 'win-radio',
-    },
-    'accesso-Unspecified': {
-      frase: 'Windows non ha detto se Filo può accendere e spegnere le radio.',
-      dove: 'Si controlla in Impostazioni → Privacy e sicurezza → Radio, con «Consenti alle app di controllare le radio del dispositivo».',
-      apri: 'win-radio',
-    },
-    'accesso-DeniedBySystem': {
-      frase: `Windows adesso non permette di cambiare ${radio}: può essere la modalità aereo o una regola dell'azienda.`,
-      dove: 'Si controlla in Impostazioni → Rete e Internet → Modalità aereo.',
-      apri: 'win-aereo',
-    },
-    bloccata: {
-      frase: `${Radio} è spento da un interruttore, da un tasto del computer o dalla modalità aereo: si riaccende da lì.`,
-      apri: piattaforma === 'win32' ? 'win-aereo' : undefined,
-    },
-    'nessuna-radio': {
-      frase: cosa === 'wifi'
-        ? 'Il sistema non vede un Wi-Fi su questo computer.'
-        : 'Il sistema non vede un Bluetooth su questo computer (può anche essere fermo il servizio Bluetooth).',
-    },
-    'non-cambiato': { frase: `${Radio} non ha cambiato stato: il sistema non ha detto perché.` },
-    polkit: {
-      frase: 'Linux non dà a questo utente il permesso di cambiare la rete.',
-      dove: 'Lo concede chi amministra il computer, nelle regole di polkit per NetworkManager; intanto il Wi-Fi si cambia dal menu di rete del desktop.',
-    },
-    'manca-nmcli': {
-      frase: 'Su questo Linux la rete non la gestisce NetworkManager, e Filo comanda il Wi-Fi con nmcli.',
-      dove: 'nmcli arriva col pacchetto di NetworkManager della distribuzione (network-manager o NetworkManager).',
-    },
-    'manca-bluetoothctl': {
-      frase: 'Su questo Linux manca bluetoothctl, il comando di BlueZ con cui Filo comanda il Bluetooth.',
-      dove: 'Arriva col pacchetto bluez (su alcune distribuzioni bluez-utils).',
-    },
-    'manca-audio': {
-      frase: 'Su questo Linux Filo non trova un modo di cambiare il volume.',
-      dove: 'Serve uno fra wpctl, pactl e amixer: arrivano con PipeWire, PulseAudio o alsa-utils.',
-    },
-    'nessuna-uscita': { frase: 'Il computer non ha un\'uscita audio di cui cambiare il volume, o il sistema non la dice.' },
-    'manca-blueutil': {
-      frase: 'Su Mac il Bluetooth si comanda con un piccolo programma che qui non c\'è: blueutil.',
-      dove: 'Si installa con Homebrew, scrivendo nel Terminale: brew install blueutil.',
-    },
-    'permesso-bluetooth': {
-      frase: 'macOS non permette a Filo di usare il Bluetooth.',
-      dove: 'Si concede in Impostazioni di Sistema → Privacy e sicurezza → Bluetooth, accendendo Filo.',
-      apri: 'mac-bluetooth',
-    },
-    'admin-wifi': {
-      frase: 'macOS chiede un amministratore per accendere o spegnere il Wi-Fi.',
-      dove: 'Si toglie in Impostazioni di Sistema → Wi-Fi → Avanzate: «Richiedi l\'autorizzazione dell\'amministratore per attivare o disattivare il Wi-Fi».',
-      apri: 'mac-wifi',
-    },
-    posizione: {
-      frase: 'Da Windows 11, per leggere le reti Wi-Fi conosciute e collegarsi Filo deve poter usare la posizione.',
-      dove: 'Si concede in Impostazioni → Privacy e sicurezza → Posizione: «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione».',
-      apri: 'win-posizione',
-    },
-    'servizio-wlan': {
-      frase: 'È fermo il servizio di Windows che gestisce il Wi-Fi (Configurazione automatica WLAN).',
-      dove: 'Riparte riavviando il computer, o da services.msc.',
-    },
-    'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è fra quelle che il computer conosce: la prima volta ci si collega dalle impostazioni del sistema, con la password.` },
-    'radio-spenta': { frase: 'Il Wi-Fi è spento.' },
-    tempo: { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
-    'non-collegato': { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
-    'non-audio': {
-      frase: 'Su Windows Filo collega da qui cuffie, casse e auricolari. Gli altri dispositivi Windows li collega da sé quando li accendi.',
-      dove: 'Altrimenti si collegano da Impostazioni → Bluetooth e dispositivi.',
-      apri: 'win-bluetooth',
-    },
-    rifiutato: { frase: `${chi[0].toUpperCase()}${chi.slice(1)} non ha accettato il collegamento: dev'essere acceso e vicino.` },
-    'bt-non-collegato': { frase: `${chi[0].toUpperCase()}${chi.slice(1)} non si è collegato: dev'essere acceso, vicino e non già collegato a un altro telefono o computer.` },
-    'bt-non-scollegato': { frase: `${chi[0].toUpperCase()}${chi.slice(1)} risulta ancora collegato.` },
-    'bt-non-dimenticato': { frase: `${chi[0].toUpperCase()}${chi.slice(1)} risulta ancora abbinato: il sistema non l'ha dimenticato.` },
-    'bt-negato': {
-      frase: `Windows non lascia dimenticare ${chi} da qui.`,
-      dove: 'Si toglie da Impostazioni → Bluetooth e dispositivi → Dispositivi, con «Rimuovi dispositivo».',
-      apri: 'win-bluetooth',
-    },
-    'non-dimenticata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} risulta ancora fra quelle conosciute: il sistema non l'ha dimenticata.` },
-    'admin-wifi-dimentica': {
-      frase: 'macOS chiede un amministratore per dimenticare una rete.',
-      dove: 'Si toglie in Impostazioni di Sistema → Wi-Fi → Reti conosciute.',
-      apri: 'mac-wifi',
-    },
-    parametro: { frase: `Filo non sa passare al sistema un nome come ${nome ? `«${nome}»` : 'questo'}: si fa dalle impostazioni del sistema.` },
-    'nessun-dispositivo': {
-      frase: nome ? `Nessun dispositivo abbinato si chiama «${nome}».`
-        : pieno ? 'Non si sa quale dei dispositivi abbinati si intende.' : 'Non ci sono dispositivi Bluetooth abbinati.',
-    },
-    'nessuna-rete': {
-      frase: nome ? `Nessuna rete conosciuta si chiama «${nome}».`
-        : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
-    },
-    ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
-    occupato: { frase: 'Il sistema sta ancora eseguendo il comando di prima.' },
-    'non-supportato': { frase: 'Su questo sistema Filo non sa ancora comandarlo.' },
-    prove: { frase: 'Durante le prove automatiche Filo non comanda il computer vero.' },
-  };
-  const voce = T[errore] || { frase: FRASE_RISERVA };
-  const fuori = { errore, frase: voce.frase };
-  if (voce.dove) fuori.dove = voce.dove;
-  if (voce.apri && IMPOSTAZIONI[voce.apri]) fuori.apri = voce.apri;
-  return fuori;
 }
 
 const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
@@ -1495,6 +1347,8 @@ const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
 
 const TEMPI_MS = {
   volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000,
+  // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
+  'bt-cerca': 70000, 'bt-abbina': 120000,
 };
 
 let computerFinto = null;
@@ -1545,7 +1399,7 @@ async function eseguiScript(comando, p) {
   }
   return u;
 }
-const ELENCHI = new Set(['bt-elenco', 'wifi-elenco']);
+const ELENCHI = new Set(['bt-elenco', 'wifi-elenco', 'bt-cerca']);
 
 // Il computer vero, oppure quello delle prove: stessa forma, dati già interpretati.
 const COMPUTER = {
@@ -1565,6 +1419,9 @@ const COMPUTER = {
   async wifiCollega(p) { return interpretaWifiCollega(await eseguiScript('wifi-collega', p), process.platform, p.rete); },
   async btDimentica(p) { return interpretaBtDimentica(await eseguiScript('bt-dimentica', p), process.platform); },
   async wifiDimentica(p) { return interpretaWifiDimentica(await eseguiScript('wifi-dimentica', p), process.platform); },
+  // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
+  async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
+  async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
 };
 const computer = () => computerFinto || COMPUTER;
 
@@ -1633,6 +1490,8 @@ function normalizzaRichiesta(r) {
   if (cosa === 'bluetooth' || cosa === 'wifi') {
     const out = { cosa };
     if (vero(q.elenca)) { out.elenca = true; if (q.precarica === true) out.precarica = true; return out; }
+    // #2396 — i dispositivi mai abbinati che il computer vede adesso.
+    if (cosa === 'bluetooth' && vero(q.cerca)) { out.cerca = true; return out; }
     const nome = testo(cosa === 'wifi' ? (q.rete ?? q.nome ?? q.ssid) : (q.dispositivo ?? q.nome));
     // Riquadro e tasto destro passano anche l'indirizzo: trova il dispositivo anche senza nome, e fra due nomi uguali.
     const indirizzo = cosa === 'bluetooth' && normalizzaIndirizzo(q.indirizzo, 'win32') ? String(q.indirizzo).trim() : null;
@@ -1645,6 +1504,8 @@ function normalizzaRichiesta(r) {
       if (indirizzo) out.indirizzo = indirizzo;
       // #2096 — dimenticare il dispositivo abbinato o la rete conosciuta: chi la chiede la conferma prima.
       if (vero(q.dimentica)) { out.dimentica = true; return out; }
+      // #2396 — abbinare (e collegare) uno dei dispositivi nuovi in vista.
+      if (cosa === 'bluetooth' && vero(q.abbina)) { out.abbina = true; return out; }
       // #2096 — fra i preferiti (in cima all'elenco della home) o fuori.
       if (cosa === 'bluetooth' && q.preferito != null && q.preferito !== '') {
         const b = booleano(q.preferito);
@@ -1716,8 +1577,13 @@ async function segnaNome(d, nome) {
   await require('./handlers').applySettingsUpdate({ bluetoothNomi: dopo });
 }
 
+// Il computer e le regole di qui, per bluetoothNuovi.js: lui non richiede questo file, che lo richiede.
+const aiutiNuovi = () => ({ computer: computer(), fallito, annunciaCambio, rifinisci: rifinisciDispositivi, normalizzaIndirizzo, scegliDispositivo });
+
 async function bluetooth(q) {
   if (q.acceso != null) return radio(q);
+  if (q.cerca) return require('./bluetoothNuovi').cerca(q, aiutiNuovi());
+  if (q.abbina) return require('./bluetoothNuovi').abbina(q, aiutiNuovi());
   const letto = await computer().btElenco();
   if (!letto.ok) return fallito(letto.errore, { ...q, elenca: true });
   radioLetta('bluetooth', letto.acceso);
@@ -1848,6 +1714,7 @@ function comanda(richiesta) {
       return fallito('sconosciuto', q);
     }
   };
+  if (q.cerca) return inLettura('bt-cerca', esegui);
   return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(q, r));
 }
 
@@ -1857,6 +1724,13 @@ function comanda(richiesta) {
 async function risolviNome(richiesta) {
   const q = normalizzaRichiesta(richiesta);
   if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
+  // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
+  if (q.abbina) {
+    const t = await require('./bluetoothNuovi').trovaNuovo(q, aiutiNuovi());
+    if (t.esito) return t.esito.ok ? {} : { esito: t.esito };
+    if (t.d) return { nome: t.d.nome, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
+    return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome } };
+  }
   const r = await comanda({ cosa: q.cosa, elenca: true });
   if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
   const nomi = r.elenco.map((x) => x.mostrato || x.nome);
@@ -1887,7 +1761,7 @@ function perModello(o) {
   if (!o.ok) {
     if (o.errore === 'richiesta') return `Non fatto: ${o.frase}. Correggi i parametri e riprova.`;
     const chiesto = typeof o.chiesto === 'string' && o.chiesto.trim() ? E.neutralizza(o.chiesto.trim(), { unaRiga: true }) : '';
-    const s = spiega(o.errore, { cosa: o.cosa, nome: chiesto, nomi: Array.isArray(o.candidati) ? o.candidati : null });
+    const s = spiega(o.errore, { cosa: o.cosa, nome: chiesto, nomi: Array.isArray(o.candidati) ? o.candidati : null, cerca: o.cerca === true });
     const apri = s.apri ? ' Sotto la tua risposta l\'utente trova il tasto che apre quelle impostazioni: diglielo.' : '';
     const nomi = Array.isArray(o.candidati) && o.candidati.length
       ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
@@ -1903,6 +1777,16 @@ function perModello(o) {
     return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
   }
   const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
+  if (Array.isArray(o.nuovi)) {
+    if (o.spento) return 'Bluetooth spento: per cercare dispositivi nuovi va acceso.';
+    if (!o.nuovi.length) return 'Nessun dispositivo nuovo in vista. Per farsi vedere un dispositivo va messo in modalità abbinamento (di solito tenendo premuto il tasto del Bluetooth); poi si cerca di nuovo.';
+    const righe = o.nuovi.map((x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`);
+    return `Dispositivi Bluetooth nuovi in vista, non ancora abbinati (si abbinano con abbina e il nome):\n${busta(righe)}${o.parziale ? '\nLa ricerca si è fermata prima della fine: ne può mancare qualcuno.' : ''}`;
+  }
+  if (o.abbinato) {
+    const stato = o.collegato === true ? ' e collegato' : o.collegato === false ? ', ma non si è ancora collegato' : '';
+    return `Abbinato${stato}:\n${busta([o.mostrato || o.dispositivo])}`;
+  }
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
     if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
@@ -1914,7 +1798,7 @@ function perModello(o) {
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;
   const acceso = o.accesoPrima ? ` ${radio} era spento: acceso prima.` : '';
-  if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato dalle impostazioni del sistema.\n${busta([nome])}`;
+  if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato col dispositivo pronto ad abbinarsi (cerca e abbina).\n${busta([nome])}`;
   if (typeof o.preferito === 'boolean') return `${o.preferito ? 'Messo fra i preferiti (in cima all\'elenco nella home)' : 'Tolto dai preferiti'}:\n${busta([nome])}`;
   if (typeof o.rinominato === 'string') {
     return o.rinominato ? `Nella home ora si chiama come chiesto (il nome vero resta sotto):\n${busta([nome, o.rinominato])}`
@@ -1945,7 +1829,7 @@ globalThis.SN_COMANDI_SISTEMA = api;
 
 module.exports = {
   ...api,
-  PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
+  PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, dispositiviMac, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
   costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
   interpretaBtDimentica, interpretaWifiDimentica, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,

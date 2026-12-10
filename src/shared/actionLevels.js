@@ -1790,6 +1790,9 @@
         if (!r || r.errore) return 2;
         // Dimenticato, torna solo riabbinandolo col dispositivo in mano (#2096). I preferiti sono solo un ordine.
         if (r.dimentica) return 3;
+        // #2396 — un dispositivo abbinato entra nel computer: una tastiera di un altro scriverebbe al posto dell'utente.
+        if (r.abbina) return 3;
+        if (r.cerca) return 1;
         // Il nome nel riquadro è solo un'etichetta di Filo (#2395): il sistema non lo vede.
         if (r.preferito != null || r.rinomina != null) return 1;
         if (r.gia === true) return 1;
@@ -1800,11 +1803,16 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.elenca) return 'Leggere i dispositivi Bluetooth abbinati';
+        if (r.cerca) return 'Cercare i dispositivi Bluetooth nuovi in vista';
+        if (r.nome && r.abbina) {
+          const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
+          return ['Abbinare e collegare col Bluetooth ', cit(chi), '\n\nUn dispositivo abbinato si collega da solo quando è vicino: abbina solo quelli che riconosci.'];
+        }
         if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
           // Il nome della riga della home distingue due omonimi; il vero accanto (#2395 r4).
           const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
-          return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato dalle impostazioni del sistema, col dispositivo pronto ad abbinarsi.'];
+          return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.'];
         }
         if (r.nome && r.preferito != null) return r.preferito ? ['Mettere fra i preferiti ', cit(nome)] : ['Togliere dai preferiti ', cit(nome)];
         if (r.nome && r.collega === false) {
@@ -1823,6 +1831,8 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.nome && r.dimentica) return `Dimenticato «${nome}»`;
+        if (r.nome && r.abbina) return `Abbinato «${nome}»`;
+        if (r.cerca) return 'Cercati i dispositivi Bluetooth nuovi';
         if (r.nome && r.preferito != null) return r.preferito ? `«${nome}» fra i preferiti` : `«${nome}» tolto dai preferiti`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome) return r.collega === false ? `Scollegato «${nome}» dal Bluetooth` : `Collegato «${nome}» col Bluetooth`;

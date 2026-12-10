@@ -1686,8 +1686,12 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-right:hover { scrollbar-color: var(--dash-line-strong) transparent; }
 /* A destra scorre la colonna intera: le carte non si schiacciano sotto la griglia quando la finestra è bassa. */
 .dash-right > .dash-carte { flex: none; padding: 2px; }
-/* La ricerca nel filo (#2372) prende la colonna intera: il resto torna quando la si chiude. */
-.dash-right.in-ricerca > :not(.dash-cerca) { display: none; }
+/* Un'app (la ricerca nel filo #2372, il Bluetooth #2396) prende la colonna intera: il resto torna quando la si chiude.
+   Entra con lo stesso passo per tutte (dashboard-colonna.js). */
+.dash-right[data-app] > :not(.dash-colonna-attiva) { display: none; }
+.dash-colonna-entra { animation: dash-colonna-entra calc(0.18s * var(--sn-motion, 1)) ease-out; }
+@keyframes dash-colonna-entra { from { opacity: 0; transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .dash-colonna-entra { animation: none; } }
 
 /* Le voci del computer (#873) sono app della griglia (#2781): l'orologio al posto del disegno, sotto il valore.
    Colore solo per ciò che chiede attenzione. */

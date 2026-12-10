@@ -119,7 +119,7 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
     ['src', 'renderer', 'shell.js'], ['src', 'pages', 'decks', 'decks.js'], ['src', 'pages', 'editor', 'editor.js'],
     ['src', 'main', 'shim', 'storage.js'], ['src', 'main', 'updater.js'],
     ['src', 'pages', 'downloads', 'downloads.js'], ['src', 'pages', 'dashboard', 'dashboard-carte.js'],
-    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'],
+    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'], ['src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'],
   ].map((p) => [p.join('/'), leggi(...p)]);
   const chiavi = new Set();
   for (const [f, s] of fuori) {

@@ -654,12 +654,17 @@
     const o = a._output || {};
     const icon = radio === 'Wi-Fi' ? '📶' : '🎧';
     if (Array.isArray(o.elenco)) return { icon, text: radio === 'Wi-Fi' ? 'Letto le reti conosciute' : 'Letto i dispositivi abbinati' };
+    if (Array.isArray(o.nuovi)) {
+      const n = o.nuovi.length;
+      return { icon, text: o.spento ? 'Bluetooth spento: niente da cercare' : `Cercati i dispositivi nuovi · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
+    }
     if (typeof o.acceso === 'boolean') return { icon, text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
     // Il nome di un dispositivo o di una rete lo sceglie chi l'ha configurato.
     const nome = suo(o.dispositivo || o.rete);
     const con = (cosa) => aPezzi(icon, [`${cosa} · `, nome]);
     if (o.dimenticato || o.dimenticata) return con(o.dimenticata ? 'Rete dimenticata' : 'Dimenticato');
     if (typeof o.preferito === 'boolean') return con(o.preferito ? 'Fra i preferiti' : 'Tolto dai preferiti');
+    if (o.abbinato) return con(o.collegato === true ? 'Abbinato e collegato' : 'Abbinato');
     if (o.gia) return con('Già così');
     // Il sistema ha preso la richiesta ma non ha ancora confermato: la riga non promette di più.
     if (radio === 'Wi-Fi') return con(o.confermato === false ? 'Collegamento chiesto' : 'Collegato al Wi-Fi');

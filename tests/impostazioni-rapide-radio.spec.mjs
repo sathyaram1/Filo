@@ -89,7 +89,7 @@ test('il riquadro della voce e la carta sono lo stesso interruttore: acceso da u
   const page = await home(app);
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   // Dal riquadro della voce (la strada che già c'era) si spegne: la carta lo sa.
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await page.locator('.dash-sis-box .sn-select-option', { hasText: /Spegni/ }).first().click();
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
   await page.keyboard.press('Escape');
