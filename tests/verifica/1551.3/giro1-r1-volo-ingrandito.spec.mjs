@@ -68,7 +68,7 @@ async function voloCon(app, avvisi, scala, testo) {
 }
 
 for (const scala of [0.9, 1, 1.25, 1.5]) {
-  test(`r1 testo al ${scala * 100}%: il volo parte dall'angolo dentro la finestra e atterra sulla carta`, async ({ app, avvisi }) => {
+  test(`testo al ${scala * 100}%: il volo parte dall'angolo dentro la finestra e atterra sulla carta`, async ({ app, avvisi }) => {
     test.setTimeout(90_000);
     const m = await voloCon(app, avvisi, scala, `Avviso che resta ${scala}`);
     const info = JSON.stringify({ primo: m.voli[0], ultimo: m.voli[m.voli.length - 1], carta: m.rCarta, angolo: m.angoloInHome, fin: m.fin, vHome: m.vHome, vAvvisi: m.vAvvisi, n: m.voli.length });
