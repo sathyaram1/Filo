@@ -144,7 +144,7 @@ test('la pagina che un\'icona apre, aperta da un\'altra strada, è la stessa azi
     assert.equal(S.paginaDi(url), 'feedback', url);
     assert.equal(S.chiavePagina(url, 'menu_app'), 'feedback:menu_app', url);
   }
-  assert.equal(C.azioneDiPagina('filo://manage/manage.html#utenti'), 'feedback');
+  for (const url of ['filo://manage/manage.html#utenti', 'filo://feedback/feedback.html']) assert.equal(C.azioneDiPagina(url), 'feedback', url);
   assert.equal(S.paginaDi('filo://manage/altro.html'), S.ALTRO, 'solo la pagina di Gestione prende il posto della posta');
 });
 
