@@ -1189,6 +1189,17 @@
   function sondaggioBluetooth(v) {
     return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
   }
+  // #2398 — un dispositivo Bluetooth abbinato che si accende: le tre scelte, per tutti e per indirizzo, scritte solo qui.
+  const ACCESI_BT = Object.freeze({ COLLEGA: 'collega', CHIEDI: 'chiedi', NIENTE: 'niente' });
+  function sceltaAccesi(v) {
+    return Object.values(ACCESI_BT).includes(v) ? v : ACCESI_BT.COLLEGA;
+  }
+  function accesiPerDispositivo(v) {
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    for (const [k, s] of Object.entries(v)) if (k && Object.values(ACCESI_BT).includes(s)) out[k] = s;
+    return out;
+  }
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
 
