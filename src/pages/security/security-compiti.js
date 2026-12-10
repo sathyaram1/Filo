@@ -74,7 +74,8 @@
         const hint = $('sec-compiti-hint');
         hint.textContent = I18n.t('security_compiti_svuotato');
         hint.classList.add('sn-show');
-        setTimeout(() => hint.classList.remove('sn-show'), 1500);
+        if (hint._avviso) hint._avviso.ferma?.();
+        hint._avviso = window.SN_AVVISI.aTempo(hint, 1500, () => hint.classList.remove('sn-show'));
       }
     } catch (_) {}
     btn.disabled = false;
