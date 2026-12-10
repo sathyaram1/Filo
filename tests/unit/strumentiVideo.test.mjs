@@ -136,6 +136,45 @@ test('due salvataggi insieme aspettano lo stesso scaricamento', async () => {
   } finally { togliCartella(sc.cartella); }
 });
 
+// #3076 — la trascrizione aspettava anche ffmpeg, e una rete caduta a metà o un sito che risponde male diventavano
+// tutti «controlla la connessione».
+test('chi chiede solo yt-dlp non scarica ffmpeg', async () => {
+  const sc = scena();
+  try {
+    const p = await sc.s.pronti({ ffmpeg: false });
+    assert.equal(p.ffmpeg, '');
+    assert.deepEqual(readFileSync(p.ytdlp), sc.ytdlp);
+    assert.ok(!sc.r.chiesti.some((u) => /ffmpeg/.test(u)), sc.r.chiesti.join(' '));
+    const tutto = await sc.s.pronti();
+    assert.deepEqual(readFileSync(tutto.ffmpeg), sc.ffmpeg, 'chi salva un video lo riceve dopo, senza riscaricare yt-dlp');
+    assert.equal(sc.r.chiesti.filter((u) => u.endsWith('/yt-dlp_linux')).length, 1);
+  } finally { togliCartella(sc.cartella); }
+});
+
+test('una rete che cade una volta si riprova da sola; un sito che risponde male lo dice', async () => {
+  const sc = scena();
+  try {
+    let cadute = 0;
+    const scarica = sc.r.scarica;
+    const s = S.crea({
+      cartella: sc.cartella, platform: 'linux', arch: 'x64', pausaRiprova: 5, verificaFirma: () => true,
+      hashFfmpeg: { 'ffmpeg-linux-x64.gz': sha(sc.file.contenuti['ffmpeg-linux-x64.gz']) },
+      scarica: async (url) => {
+        if (url.endsWith('/yt-dlp_linux') && cadute++ === 0) throw new Error('net::ERR_NETWORK_CHANGED');
+        return scarica(url);
+      },
+    });
+    const p = await s.pronti();
+    assert.deepEqual(readFileSync(p.ytdlp), sc.ytdlp);
+    assert.equal(cadute, 2);
+  } finally { togliCartella(sc.cartella); }
+  const sito = scena();
+  try {
+    delete sito.file.contenuti['yt-dlp_linux'];
+    await assert.rejects(sito.s.pronti(), (e) => e.motivo === 'programma_sito');
+  } finally { togliCartella(sito.cartella); }
+});
+
 test('su un computer senza una build di yt-dlp lo dice', async () => {
   const cartella = cartellaTemporanea('filo-strumenti-');
   try {
