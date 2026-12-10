@@ -959,6 +959,23 @@ const safebrowseMethods = {
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
   },
 
+  // Condividi come nelle pagine (#3069.5): il riquadro del sistema dove c'è (dal main solo su Mac), se no l'indirizzo
+  // negli appunti, e la copia si dice coi testi delle pagine.
+  _sbCondividi(url) {
+    const { clipboard, ShareMenu } = require('electron');
+    const win = this.win && !this.win.isDestroyed() ? this.win : null;
+    if (process.platform === 'darwin' && ShareMenu && win) {
+      try { new ShareMenu({ urls: [url] }).popup({ browserWindow: win }); return; } catch (_) {}
+    } else {
+      // Fuori da Mac il main non ha un riquadro di condivisione: si copia.
+    }
+    let fatto = false;
+    try { clipboard.writeText(url); fatto = true; } catch (_) {}
+    const I18n = globalThis.SN_I18N;
+    const testo = I18n ? I18n.t(fatto ? 'toast_copied' : 'appunti_non_scritti') : '';
+    try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
+  },
+
   // Si conta la scelta che fa qualcosa: un «Procedi» senza «confermo» o un «Continua» su un pericoloso non sono scelte.
   _sbContaScelta(a, scelta, dati = {}) {
     const confermo = String(dati.testo || '').trim().toLowerCase() === 'confermo';
