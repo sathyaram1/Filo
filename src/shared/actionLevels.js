@@ -1833,6 +1833,8 @@
         if (r.cerca) return 1;
         // Il nome nel riquadro è solo un'etichetta di Filo (#2395): il sistema non lo vede.
         if (r.preferito != null || r.rinomina != null) return 1;
+        // #2398 — una scelta di Filo all'accensione, annullabile dal filo come ogni impostazione.
+        if (r.accensione !== undefined) return 1;
         if (r.gia === true) return 1;
         return r.acceso === false || (r.nome && r.collega === false) ? 2 : 1;
       },
