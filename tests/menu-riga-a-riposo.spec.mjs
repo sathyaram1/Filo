@@ -48,7 +48,9 @@ async function apri(openTab, testServer, opzioni = {}) {
 const riga = (menu) => menu.valuta(() => {
   const r = document.querySelector('.sn-menu:not(.sn-menu-sub) .sn-menu-nome');
   if (!r) return null;
-  return { testo: r.textContent, titolo: r.title, visibile: r.getClientRects().length > 0, tagliata: r.scrollWidth > r.clientWidth + 1 };
+  // A riposo si accorcia il titolo (la testa), non la riga intera.
+  const testa = r.querySelector('.sn-menu-nome-testa') || r;
+  return { testo: r.textContent, titolo: r.title, visibile: r.getClientRects().length > 0, tagliata: testa.scrollWidth > testa.clientWidth + 1 };
 });
 
 async function aRiposo(page, menu, sel, opzioni = {}) {
