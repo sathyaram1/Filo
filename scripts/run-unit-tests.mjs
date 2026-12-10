@@ -439,6 +439,8 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
     return chiudi([...new Set([...file, ...fermiDaSe])]);
   };
   giudica.sospetti = () => (chiusiSenzaFine ? [...sospetti] : []);
+  // Il rosso dice il margine con cui il file è stato chiuso: deciso qui sopra, non ricalcolato (#2997.2).
+  giudica.margine = (f) => proveFinite.get(f)?.margine ?? null;
   return giudica;
 }
 
@@ -491,16 +493,16 @@ export function testoFileChiusi(chiusi, fermoMs, root = REPO_ROOT) {
 }
 
 /**
- * I file chiusi perché, finite le prove, non uscivano; `figli` (per file) i processi che il file vedeva vivi, `lavori`
- * il lavoro ancora in programma (un timer…), che allunga il margine a `margineLavoroMs`. PURA.
+ * I file chiusi perché, finite le prove, non uscivano, ognuno col margine con cui la guardia l'ha chiuso (`margini`, per
+ * file); `figli` i processi che il file vedeva vivi, `lavori` il lavoro ancora in programma (un timer…). PURA.
  */
-export function testoFileFiniti(chiusi, margineMs, root = REPO_ROOT, figli = {}, { lavori = {}, margineLavoroMs = MARGINE_LAVORO_MS } = {}) {
+export function testoFileFiniti(chiusi, margini, root = REPO_ROOT, figli = {}, { lavori = {} } = {}) {
   const chi = (f) => [
     figli[f]?.length && `questi processi figli rimasti vivi: ${figli[f].join('; ')}`,
-    lavori[f]?.length && `attese del file rimaste accese (${lavori[f].join(', ')}), di solito un timer mai fermato`,
+    lavori[f]?.length && `attese del file rimaste accese (${lavori[f].join(', ')})`,
   ].filter(Boolean).join(', e ');
   return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} ha dato l'esito di tutte le sue prove ma per `
-    + `${durataDetta(lavori[f]?.length ? margineLavoroMs : margineMs)} non è uscito: `
+    + `${durataDetta(margini[f])} non è uscito: `
     + `${chi(f) ? `lo tenevano acceso ${chi(f)}.` : 'lo teneva acceso qualcosa rimasto aperto, di solito un processo figlio.'}`
     + ' È stato chiuso; gli altri file sono andati avanti.').join('\n');
 }
@@ -612,6 +614,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   const finiti = [];
   const figli = {};
   const lavori = {};
+  const margini = {};
   let eFermo = guardiaFermo(tetto);
   // I passi li scrive il precaricato di PROVE_FINITE, solo nei file di prova.
   const fileFermo = guardiaPerFile(tetto, margine, { conPassi: finite ? isTestFile : null, margineLavoro });
@@ -640,6 +643,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
       // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
       const riusciti = giudizio.finite.filter((f) => chiudiFile(c, f));
       finiti.push(...riusciti);
+      for (const f of riusciti) margini[f] = fileFermo.margine(f);
       if (riusciti.length) eFermo = guardiaFermo(tetto);
       return;
     }
@@ -661,14 +665,14 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     chiudiAlbero(c);
   }, controlloPer(finite ? Math.min(tetto, margine) : tetto));
   const fuoriDalFermo = (lista) => lista.filter((f) => !(fermo || []).includes(f));
-  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, lavori, ...raccolto() }); };
+  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, lavori, margini, ...raccolto() }); };
   c.on('error', (error) => fine({ error }));
   c.on('close', (status, signal) => fine({ status, signal, fermo }));
 });
 
 const lancia = (args, temp, { avanzamento = null, finite = null } = {}) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento, finite });
 
-const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, MARGINE_FINITE_MS, REPO_ROOT, r.figli, { lavori: r.lavori }), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
+const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, r.margini, REPO_ROOT, r.figli, { lavori: r.lavori }), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
   .filter(Boolean).join('\n');
 
 async function main() {
