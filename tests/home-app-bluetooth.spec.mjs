@@ -208,6 +208,12 @@ test('#2396 il clic su un nuovo lo abbina: il codice si conferma nell\'app, poi 
   await codice.locator('.sn-select-option', { hasText: 'No, annulla' }).click();
   await expect(appBt(page).locator('.dash-bt-nuovi .dash-sis-errore')).toContainText('annullato', { timeout: 8_000 });
   await expect(nuovo(page, 'WH-1000XM4')).toBeVisible();
+  // Chiusa l'app mentre il dispositivo aspetta il codice: è un no subito, non un minuto d'attesa.
+  await nuovo(page, 'WH-1000XM4').click();
+  await expect(codice).toBeVisible({ timeout: 8_000 });
+  await page.keyboard.press('Escape');
+  await expect(appBt(page)).toBeHidden();
+  await expect.poll(async () => (await chiamate(app)).filter((x) => x[0] === 'codice').map((x) => x[1].si), { timeout: 5_000 }).toEqual([true, false, false]);
 });
 
 test('#2396 un codice da scrivere si scrive nell\'app; uno vuoto non parte', async ({ app }) => {
