@@ -1,6 +1,6 @@
 // La forma delle voci di tests/rossi-noti.json, in un posto solo: le due metà (`specs`, la macchina di chi sviluppa, e
-// `contenitore.specs`) accettano la stessa voce, { spec, caso, perche, feedback } (#1323). Non decide cosa si salta:
-// lo fanno finish-local e suite-verdict. Regole: tests/unit/rossiNotiForma.test.mjs.
+// `contenitore.specs`) accettano la stessa voce, { spec, caso, perche, feedback } (#1323). Non giudica le corse: il
+// confronto coi rossi della suite sta in suite-verdict. Regole: tests/unit/rossiNotiForma.test.mjs.
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
