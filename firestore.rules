@@ -743,7 +743,7 @@ service cloud.firestore {
         && request.resource.data.get('notes', '').size() <= 540000
         && (!('updatedAt' in request.resource.data)
             || request.resource.data.updatedAt is timestamp)
-        && livelliValidi(request.resource.data);
+        && formeToccateValide(request.resource.data, resource.data);
 
       // Cancellazione: solo admin.
       allow delete: if isAdmin();
