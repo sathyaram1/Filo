@@ -934,7 +934,7 @@ async function stimaBudgetDelTurno(budget, esito) {
 // La compattazione del filo (SPEC-CONTESTO fase 4) chiama il modello scelto per lei, o quello della chat se nessuno l'ha
 // scelto: lo stesso modello che legge il tratto lo riassume. La stima accanto alla soglia prende il prezzo dallo stesso.
 function modelloCheCompatta(settings) {
-  return SN_CONST.canServeAction(settings, ACTIONS.FILO_COMPATTAZIONE) ? ACTIONS.FILO_COMPATTAZIONE : ACTIONS.FILO_CHAT;
+  return SN_CONST.funzioneDelModello(settings, ACTIONS.FILO_COMPATTAZIONE);
 }
 Compattazione.imposta({
   chiama: async ({ messages, motivo }) => {
