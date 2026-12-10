@@ -309,7 +309,13 @@
       id: 'video-audio-controls', title: 'Comanda un video o un audio della pagina', category: 'media',
       desc: 'Sul tasto destro di un filmato o di un audio trovi le sue azioni: riproduci o metti in pausa, togli e rimetti l’audio, cambia velocità (l’etichetta mostra sempre quella attuale; un clic accelera di uno scatto, la freccia apre l’elenco da 0,25× a 2×), ripeti in continuo, mostra o nascondi i controlli del lettore. Funziona anche quando i comandi del player coprono il filmato.',
       invoke: 'Clic destro sul video o sull’audio → la voce che ti serve. A parole: «rimettimi la musica» fa ripartire la scheda che suonava da dove era, anche se l’avevi chiusa o hai riaperto Filo, invece di cercarne una nuova; «metti in pausa la musica» la ferma, e «portami alla musica» ti porta sulla sua scheda senza aprirne un’altra.',
-      doesNot: 'Non scarica i sottotitoli, non ritaglia il filmato e non tocca i lettori che non usano un vero video della pagina (per esempio quelli dentro contenuti incorporati protetti).',
+      doesNot: 'Non scarica i sottotitoli e non tocca i lettori che non usano un vero video della pagina (per esempio quelli dentro contenuti incorporati protetti). Le clip da un video le taglia «Taglia un video in clip», chiedendolo a Filo.',
+    },
+    {
+      id: 'video-clips', title: 'Taglia un video in clip', category: 'media', cancello: 'streaming',
+      desc: 'Dai a Filo un video (l’indirizzo, anche di YouTube, o una scheda aperta) e chiedi le clip dei momenti migliori, per Shorts, Reels o TikTok: Filo ne trascrive il parlato coi tempi, sceglie i momenti, e ogni clip diventa un file MP4 nella cartella Download, verticale 9:16 (il centro dell’inquadratura, in 1080×1920) o come l’originale se lo chiedi. Puoi anche dire tu i momenti («dal minuto 1:20 al 2:05»). Ogni clip ha la sua riga nei Download, col titolo che le ha dato Filo: mentre il video scende vedi la barra, poi «Taglio la clip»; da lì la apri, la mostri nella cartella o la annulli, e «Riprova» la ritaglia coi suoi tempi. Il video lo scarica lo stesso programma di «Salva video come…», e lo taglia ffmpeg, che arriva con lui.',
+      invoke: 'In chat: «fammi 3 clip per Shorts da questo video: <indirizzo>», o «taglia dal minuto 2 al 2:40 del video della scheda 3».',
+      doesNot: 'Non pubblica le clip: restano sul tuo computer. Non segue chi parla dentro l’inquadratura: il verticale prende il centro. Non aggiunge sottotitoli, musica o titoli sul video. Taglia fino a 30 clip per volta, di al massimo 20 minuti l’una: oltre lo dice col numero. Valgono i limiti di «Salva video come…»: niente video con limite d’età, privati, per abbonati, dirette o protetti contro la copia.',
     },
     {
       id: 'video-pip', title: 'Guarda un video in finestra mobile', category: 'media',
