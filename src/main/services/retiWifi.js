@@ -323,10 +323,10 @@ function nomina(opzioni) {
 }
 async function nominaOra({ ora = Date.now() } = {}) {
   if (!chiamaModello || !ultimo) return;
-  {
-    const storia = await V.storiaReti();
-    for (;;) {
-      if (!ultimo || !chiamaModello) break;
+  const storia = await V.storiaReti();
+  for (;;) {
+    if (!ultimo || !chiamaModello || !archivio) break;
+    {
       const scan = new Map((ultimo.scansione || []).map((s) => [s.ssid, s]));
       const conSicurezza = (x, s) => (s && s.sicurezza ? { ...x, sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) } : x);
       const note = ultimo.reti.map((x) => conSicurezza(x, scan.get(x.ssid || x.nome)));
