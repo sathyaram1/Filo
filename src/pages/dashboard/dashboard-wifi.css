@@ -24,12 +24,19 @@
   background: rgba(var(--sn-accent-rgb), 0.07);
 }
 .dash-wifi-password .dash-sis-errore { margin: 0 4px 4px; }
-.dash-wifi-campo { position: relative; }
-.dash-wifi-campo .dash-bt-codice-campo { padding-right: 36px; font-size: 14px; letter-spacing: normal; }
+.dash-wifi-campo { position: relative; margin: 0 4px; }
+.dash-wifi-campo .dash-bt-codice-campo {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 2px 0 6px;
+  padding-right: 36px;
+  font-size: 14px;
+  letter-spacing: normal;
+}
 .dash-wifi-occhio {
   position: absolute;
   top: 5px;
-  right: 10px;
+  right: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
