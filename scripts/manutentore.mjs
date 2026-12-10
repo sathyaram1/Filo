@@ -2103,6 +2103,8 @@ export function controlliLocali(cmd, argv) {
     }
     case 'domanda-fine': return /^[a-z][a-z0-9-]{1,40}$/.test(String(a)) ? '' : 'domanda-fine vuole il ruolo (per esempio verifier), poi - e il testo da stdin, o --togli';
     case 'novita': return a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : '';
+    case 'scrivi-owner': return ignote(cmd) || (a === '-' ? '' : 'scrivi-owner vuole - e il testo da stdin');
+    case 'telegram-fatto': return b === '-' ? '' : 'telegram-fatto vuole l’id del messaggio dell’owner, poi - e cosa hai fatto da stdin';
     default: return '';
   }
 }
