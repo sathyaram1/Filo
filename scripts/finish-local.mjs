@@ -70,6 +70,7 @@ import { verdictForCurrentBranch, readState, registraNelRegistro } from './verif
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
+import { specDellElenco } from './lib/rossi-noti.mjs';
 import { leggiSpecVerdi, segnaSpecVerdi } from './lib/spec-verdi.mjs';
 import { dentroProveGiro } from './lib/solo-tolte.mjs';
 import { readMarker } from './lib/routine-role.mjs';
