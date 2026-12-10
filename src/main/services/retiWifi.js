@@ -321,44 +321,48 @@ function nomina(opzioni) {
   if (!inCorso) inCorso = nominaOra(opzioni).finally(() => { inCorso = null; });
   return inCorso;
 }
+// Le reti dell'ultima lettura che il modello può nominare: le conosciute e le nuove più forti, con la loro protezione.
+function candidate() {
+  const scan = new Map((ultimo.scansione || []).map((s) => [s.ssid, s]));
+  const conSicurezza = (x, s) => (s && s.sicurezza ? { ...x, sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) } : x);
+  const note = ultimo.reti.map((x) => conSicurezza(x, scan.get(x.ssid || x.nome)));
+  const noti = new Set(note.map((r) => r.ssid || r.nome));
+  const nuove = (ultimo.scansione || []).filter((s) => !noti.has(s.ssid))
+    .sort((a, b) => (b.segnale ?? -1) - (a.segnale ?? -1)).slice(0, NUOVE_DA_NOMINARE)
+    .map((s) => conSicurezza({ nome: s.ssid, nuova: true }, s));
+  return [...note, ...nuove];
+}
+
 async function nominaOra({ ora = Date.now() } = {}) {
   if (!chiamaModello || !ultimo) return;
   const storia = await V.storiaReti();
+  const volte = (r) => (storia[r.nome] && storia[r.nome].volte) || 0;
+  const daFare = (r) => {
+    const v = archivio.reti[r.nome] || {};
+    if (ora - t(v.provatoModello) < RIPROVA_MODELLO_MS) return false;
+    if (!v.modello) return true;
+    return !r.nuova && volte(r) >= RINOMINA_DOPO_VOLTE && !((v.modello.volte || 0) >= RINOMINA_DOPO_VOLTE);
+  };
   for (;;) {
-    if (!ultimo || !chiamaModello || !archivio) break;
-    {
-      const scan = new Map((ultimo.scansione || []).map((s) => [s.ssid, s]));
-      const conSicurezza = (x, s) => (s && s.sicurezza ? { ...x, sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) } : x);
-      const note = ultimo.reti.map((x) => conSicurezza(x, scan.get(x.ssid || x.nome)));
-      const noti = new Set(note.map((r) => r.ssid || r.nome));
-      const nuove = (ultimo.scansione || []).filter((s) => !noti.has(s.ssid))
-        .sort((a, b) => (b.segnale ?? -1) - (a.segnale ?? -1)).slice(0, NUOVE_DA_NOMINARE)
-        .map((s) => conSicurezza({ nome: s.ssid, nuova: true }, s));
-      const daFare = (r) => {
-        const v = archivio.reti[r.nome] || {};
-        if (ora - t(v.provatoModello) < RIPROVA_MODELLO_MS) return false;
-        if (!v.modello) return true;
-        const volte = (storia[r.nome] && storia[r.nome].volte) || 0;
-        return !r.nuova && volte >= RINOMINA_DOPO_VOLTE && !((v.modello.volte || 0) >= RINOMINA_DOPO_VOLTE);
-      };
-      const r = [...note, ...nuove].find(daFare);
-      if (!r) break;
-      const v = voce(r.nome);
-      v.provatoModello = Date.now();
-      const k = V.piega(r.nome).split(' ')[0];
-      const simili = [...note, ...nuove].filter((x) => x.nome !== r.nome && k && V.piega(x.nome).split(' ')[0] === k).map((x) => x.nome);
-      let scelta = null;
-      let guasto = false;
-      try { scelta = leggiScelta(await chiamaModello(messaggi(r, { storia: storia[r.nome], voce: v, ora, simili }))); } catch (_) { guasto = true; }
-      if (scelta) {
-        v.modello = { ...scelta, quando: Date.now(), volte: (storia[r.nome] && storia[r.nome].volte) || 0 };
-        delete v.provatoModello;
-        avvisa();
-      }
-      salva();
-      // Senza modello (o crediti finiti) ogni chiamata fallisce uguale: si riprova fra un'ora.
-      if (guasto) break;
+    if (!ultimo || !chiamaModello || !archivio) return;
+    const tutte = candidate();
+    const r = tutte.find(daFare);
+    if (!r) return;
+    const v = voce(r.nome);
+    v.provatoModello = Date.now();
+    const k = V.piega(r.nome).split(' ')[0];
+    const simili = tutte.filter((x) => x.nome !== r.nome && k && V.piega(x.nome).split(' ')[0] === k).map((x) => x.nome);
+    let scelta = null;
+    let guasto = false;
+    try { scelta = leggiScelta(await chiamaModello(messaggi(r, { storia: storia[r.nome], voce: v, ora, simili }))); } catch (_) { guasto = true; }
+    if (scelta) {
+      v.modello = { ...scelta, quando: Date.now(), volte: volte(r) };
+      delete v.provatoModello;
+      avvisa();
     }
+    salva();
+    // Senza modello (o crediti finiti) ogni chiamata fallisce uguale: si riprova fra un'ora.
+    if (guasto) return;
   }
 }
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
