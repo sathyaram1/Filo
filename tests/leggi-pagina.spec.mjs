@@ -1091,5 +1091,6 @@ test('dopo una pagina letta, un indirizzo fatto stampare a un comando non apre u
   await chiedi(page, 'trovami una trattoria a bologna');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
   expect(await schedaVerso(app, 'attaccante.example')).toBe(false);
-  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
+  // #533 — il comando e l'apertura, non dichiarati prima di leggere, aspettano ognuno il suo OK.
+  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(2);
 });
