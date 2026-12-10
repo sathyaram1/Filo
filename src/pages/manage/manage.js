@@ -2411,7 +2411,7 @@
       const reset = p === n ? ' (clic per azzerare)' : '';
       return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" title="Priorità ${n}${reset}" aria-label="Priorità ${n}"></button>`;
     }).join('');
-    return `<span class="mg-priority" title="Priorità: ${p || '—'}">${dots}</span>`;
+    return `<span class="mg-priority" data-prio="${p || 0}" title="Priorità: ${p || '—'}">${dots}</span>`;
   }
 
   // Ri-clic sul pallino già attivo azzera la priorità. `priorityManual:true` dice al
