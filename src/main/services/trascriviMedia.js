@@ -212,7 +212,8 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
       const i = prossimo++;
       try {
         const r = await uno(i);
-        testi[i] = String((r && r.text) || '').trim();
+        const t = String((r && r.text) || '').trim();
+        testi[i] = t && Array.isArray(inizi) ? `[${require('./trascrizioneYoutube').tempo((Number(inizi[i]) || 0) * 1000)}] ${t}` : t;
         costEur += Number(r && r.costEur) || 0;
         fatti++;
         try { if (onAvanzamento) onAvanzamento(fatti, totale); } catch (_) {}
