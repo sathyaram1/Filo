@@ -145,6 +145,20 @@ namespace FiloWlan {
 `;
 
 const CS_WLAN_COMANDI = String.raw`
+    [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanDeleteProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato);
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanSetProfile(IntPtr maniglia, ref Guid interfaccia, int opzioni, string xml, string sicurezza, bool sovrascrivi, IntPtr riservato, out int motivo);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct Parametri {
+      public int Modo;
+      [MarshalAs(UnmanagedType.LPWStr)] public string Profilo;
+      public IntPtr Ssid;
+      public IntPtr Bssid;
+      public int TipoBss;
+      public int Opzioni;
+    }
+
     static bool Aspetta(IntPtr h, Guid scelta, string profilo, int attesaMs, EsitoWlan e) {
       DateTime fine = DateTime.Now.AddMilliseconds(attesaMs);
       while (DateTime.Now < fine) {
