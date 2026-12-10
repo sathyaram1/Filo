@@ -521,10 +521,10 @@ test('dopo il pagamento aperto un attimo dopo il clic da «paga» impaginato in 
 });
 
 // #737.17 — il riepilogo che ascolta i clic e li smista lui contiene anche il totale: è un contenitore, non «paga».
-async function riepilogoCheSmista(app, openTab, testServer) {
+async function riepilogoCheSmista(app, openTab, testServer, pulsante = etichetta('width:240px;height:60px', '')) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
   return openTab(testServer.html(`<title>NEGOZIO</title>
-    <div id="riepilogo" style="width:320px;padding:16px;background:#f3ece4"><p id="totale">Totale 39,90 euro</p>${etichetta('width:240px;height:60px', '')}</div>${testo}
+    <div id="riepilogo" style="width:320px;padding:16px;background:#f3ece4"><p id="totale">Totale 39,90 euro</p>${pulsante}</div>${testo}
     <script>var w=null;document.getElementById('riepilogo').addEventListener('click',function(e){if(!e.target.closest('#a'))return;if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');});</script>`));
 }
 
