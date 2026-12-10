@@ -44,7 +44,7 @@
   function prendi(nome, { host, chiudi, clicFuori = false }) {
     const colonna = host && host.closest('.dash-right');
     if (!colonna) return;
-    installa();
+    init();
     if (attuale && attuale.nome === nome) return;
     if (attuale) {
       cambio = true;
