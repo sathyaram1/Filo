@@ -67,6 +67,7 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
     ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   let opened = false;
   let tabId = null;
+  let numero = 0;
   try {
     const win = winOf(sender);
     const tm = win && win._filoTabs;
