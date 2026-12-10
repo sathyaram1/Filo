@@ -13,7 +13,7 @@ import { confirmText, clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 const WIN = process.platform === 'win32';
 const comando = (id, cmd, spiegazione) => ({ id, name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: cmd, spiegazione }) });
 const virgolette = (p) => `"${p}"`;
-// Un comando di costo 3 a Normale (esegue codice): a compito pulito un clic, dopo testo di altri la parola.
+// Un comando di costo 3 a Normale (esegue codice): un clic; dopo testo di altri il riquadro lo nomina.
 const INSTALLA = 'Lancio lo script';
 
 async function dopoIlComando(app, cmd, spiegazione) {
