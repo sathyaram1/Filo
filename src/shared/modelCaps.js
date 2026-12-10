@@ -128,7 +128,7 @@
     }
     for (const inp of req.inputs) {
       if (!caps.inputs.includes(inp)) {
-        const key = inp === M.AUDIO ? 'caps_block_input_audio' : 'caps_block_input_image';
+        const key = inp === M.AUDIO ? 'caps_block_input_audio' : inp === M.TEXT ? 'caps_block_input_text' : 'caps_block_input_image';
         return { ok: false, reason: t(key) };
       }
     }
