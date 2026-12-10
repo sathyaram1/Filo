@@ -3174,12 +3174,12 @@
         return { partial: { bluetoothSondaggioFuori: modo }, label: `Dispositivi Bluetooth con la home chiusa → ${detto}` };
       },
     },
-    // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: azione BLUETOOTH, accensione).
+    // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: computer(bluetooth), accensione).
     {
       scrive: ['bluetoothAccesi'],
-      aiuto: '"collega" | "chiedi" | "niente" (quando l\'utente accende cuffie, casse o un impianto Bluetooth abbinati: collega li collega e porta lì l\'audio, chiedendo prima se ne suona già un altro; chiedi chiede sempre; niente non fa niente. Per un dispositivo solo si usa l\'azione BLUETOOTH con accensione)',
+      aiuto: '"collega" | "chiedi" | "niente" (cuffie o casse abbinate appena accese; per una sola: computer(bluetooth) con accensione)',
       costo: 1,
-      keys: ['bluetooth_acceso', 'dispositivo bluetooth acceso', 'cuffie accese', 'quando accendo le cuffie', 'bluetoothaccesi'],
+      keys: ['bluetooth_acceso', 'dispositivo bluetooth acceso', 'bluetoothaccesi'],
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
         const { COLLEGA, CHIEDI, NIENTE } = global.SN_CONST.ACCESI_BT;
