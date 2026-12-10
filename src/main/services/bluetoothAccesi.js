@@ -195,7 +195,9 @@ async function segnaScelta(d, scelta) {
 }
 
 const _perProve = {
-  azzera() { presenze.clear(); proposte.clear(); },
+  azzera() { presenze.clear(); proposte.clear(); ultima = null; },
+  // La decisione dell'ultimo acceso, finita.
+  decisa: () => ultima || Promise.resolve(),
   // Le prove senza Electron sentono i toast e danno i comandi qui.
   usaAvviso(fn, fnRitira) { avvisa = typeof fn === 'function' ? fn : null; ritira = typeof fnRitira === 'function' ? fnRitira : null; },
   usaComanda(fn) { comandaFinto = typeof fn === 'function' ? fn : null; },
