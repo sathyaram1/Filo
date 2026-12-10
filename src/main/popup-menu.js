@@ -713,6 +713,13 @@ function aRiposo(entries) {
   const O = disposizione().OGGETTI;
   const frase = g && typeof g.oggetto === 'string' && Object.prototype.hasOwnProperty.call(O, g.oggetto) ? O[g.oggetto] : '';
   const di = g && typeof g.di === 'string' ? g.di.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim() : '';
+  // `url`: `di` è il titolo di una pagina, e si dice come sul tasto destro dentro la pagina (senza «- YouTube»).
+  if (g && typeof g.url === 'string' && g.url) {
+    let host = '';
+    try { host = new URL(g.url).hostname; } catch (_) {}
+    const pagina = disposizione().dettoARiposo({ tipo: 'pagina', titolo: di, host, url: g.url });
+    if (pagina) return pagina;
+  }
   return di || frase;
 }
 // «Solo al passaggio» (#3069.3): a riposo la riga non c'è, e la finestra tiene vuoto sopra il menu il posto dove cresce.
