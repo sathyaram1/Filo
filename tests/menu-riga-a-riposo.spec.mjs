@@ -374,3 +374,16 @@ test('«Chiedi a Filo» ha la f del logo e apre lo stesso Aiuto di prima', async
   await chiedi.click();
   await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
 });
+
+test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'icona e apre l\'Aiuto', async ({ app, openTab, testServer }) => {
+  const page = await apri(openTab, testServer);
+  const menu = menuDi(page);
+  await page.locator('#foto').click({ button: 'right' });
+  const chiedi = menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="help"]');
+  await expect(chiedi).toBeVisible();
+  await chiedi.click({ button: 'right' });
+  const senza = menu.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Chiedi a Filo senza l\'immagine' });
+  await expect(senza).toBeVisible();
+  await senza.click();
+  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+});
