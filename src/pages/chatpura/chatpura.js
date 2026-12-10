@@ -911,8 +911,12 @@
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); invia(); }
       else if (e.key === 'Escape' && inCorso()) { e.preventDefault(); ferma(); }
     });
+    const scrivi = document.querySelector('.cp-scrivi');
+    scrivi.addEventListener('dragover', (e) => { if (Trascino && e.dataTransfer && Trascino.porta(e.dataTransfer, 'riferimento')) e.preventDefault(); });
+    scrivi.addEventListener('drop', lasciatoNelCampo);
     $('invia').addEventListener('click', invia);
     $('ferma').addEventListener('click', () => ferma());
+    window.addEventListener('resize', allinea);
     aggancia();
     await Promise.all([caricaElenco(), caricaScegliibili().catch(() => null)]);
     const h = decodeURIComponent(location.hash.replace(/^#/, ''));
