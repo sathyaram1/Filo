@@ -58,10 +58,10 @@ async function riferimento(id) {
   return m[id] ? L().riferimentoDi(m[id]) : null;
 }
 
-async function crea({ modelli }) {
+async function crea({ modelli, memoria }) {
   const id = nuovoId('cp');
   const r = await conMappa((m) => {
-    const conv = L().nuova({ id, modelli, ora: Date.now() });
+    const conv = L().nuova({ id, modelli, ora: Date.now(), memoria: memoria === true });
     m[id] = conv;
     return { salva: true, conv };
   });
