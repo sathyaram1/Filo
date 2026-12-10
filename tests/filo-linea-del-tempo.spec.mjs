@@ -648,14 +648,23 @@ test('in privacy una pagina che salta da sola fra due siti lascia al più 30 vis
     + '</script>');
   const percorso = new URL(url).pathname;
   await openTab(url);
-  // Ogni salto ricrea la vista: il ritmo è della macchina (da 0,6 s a oltre 2 s sotto carico), si aspettano i salti, non un tempo (#2899).
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+  // Ogni salto ricrea la vista: il ritmo è della macchina (da 0,6 s a oltre 2 s sotto carico; sul PC dell'owner molto
+  // di più). Si contano i salti finché la pagina ne fa, e ci si ferma solo se smette (#2899, #1678). 35 salti bastano:
+  // senza il freno sarebbero 36 visite, col freno al più 31.
+  const salti = () => app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
       const t = w._filoTabs && w._filoTabs.tabs.find((x) => /[?&]n=/.test(x.url || ''));
       if (t) return Number(new URL(t.url).searchParams.get('n')) || 0;
     }
     return 0;
-  }), { timeout: 150_000, intervals: [1_000] }).toBeGreaterThan(40);
+  });
+  const SALTI = 35;
+  const FERMA_DOPO = 30_000;
+  for (let n = await salti(), ultimo = n, da = Date.now(); n < SALTI; n = await salti()) {
+    if (n > ultimo) { ultimo = n; da = Date.now(); }
+    expect(Date.now() - da, `la pagina ha smesso di saltare a ${n} salti`).toBeLessThan(FERMA_DOPO);
+    await new Promise((r) => setTimeout(r, 500));
+  }
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
   const visite = eventi(userData).filter((e) => e.tipo === 'navigazione' && new URL(e.url).pathname === percorso);
   // La prima, aperta da Filo, più trenta senza gesto: come quando la vista resta la stessa.
