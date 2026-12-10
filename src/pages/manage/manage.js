@@ -8559,6 +8559,8 @@
     renderFsEsiti(stat);
     renderFsTrend(stat);
     renderFsAltro(stat);
+    // Il giorno per giorno (#3115): stessa finestra e stessa lista, disegnato da manageAndamento.js.
+    if (window.__mgAndamento) window.__mgAndamento.disegna({ range: fsRange(), feedbacks: fsFeedbacks || [], creatori: fsCreators.slice() });
     renderFsDrill();
     if (mgFsDrillList && scorrimento) mgFsDrillList.scrollTop = scorrimento;
     fsRiprendiFuoco(fuoco);
