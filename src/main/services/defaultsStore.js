@@ -705,6 +705,14 @@ async function setRoutineCaps(patch, idToken) {
     fields.tettoVerifiche = toFsValue(v);
     mask.push('tettoVerifiche');
   }
+  // Facoltativo: `false` lo toglie (il campo nella maschera senza valore si cancella), un numero lo scrive.
+  if (p.costiTettoGiorno === false) mask.push('costiTettoGiorno');
+  else if (p.costiTettoGiorno != null) {
+    const v = clampCostiTetto(p.costiTettoGiorno);
+    if (v === null) throw new Error(`costiTettoGiorno: serve un numero di dollari, non «${String(p.costiTettoGiorno)}».`);
+    fields.costiTettoGiorno = toFsValue(v);
+    mask.push('costiTettoGiorno');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
