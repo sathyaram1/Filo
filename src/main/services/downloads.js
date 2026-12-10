@@ -1882,6 +1882,7 @@ module.exports = {
   riprova,
   riscarica,
   quandoRiprovaStreaming,
+  quandoRiprovaClip,
   trascina,
   trattieniChiusura,
   rispondiChiusura,
