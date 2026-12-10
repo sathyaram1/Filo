@@ -350,9 +350,8 @@ test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete torna
 
 // #1378.1 — chi non ha mai aperto i Modelli ha vuoto il campo di Scacchissimi: la chat d'aiuto risponde col modello
 // della chat. Lo stesso se il modello impostato non può partire: la regola è quella del menu della sfida.
-for (const [caso, delGioco] of [['col campo vuoto', ''], ['con un modello impostato che non può partire', 'tolto-da-filo']]) {
-  test(`in una partita fra due persone la chat d’aiuto risponde col modello della chat, ${caso}`, async ({ app, openTab }) => {
-    test.setTimeout(90_000);
+async function aiutoColModelloDellaChat(app, openTab, delGioco) {
+  {
     await fornitoreFinto(app, { delGioco });
     const gioco = await openTab(URL_GIOCO);
     await gioco.click('#llm-challenge-btn');
