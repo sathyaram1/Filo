@@ -274,9 +274,13 @@ const CS_WLAN_COMANDI = String.raw`
       } finally { WlanCloseHandle(h, IntPtr.Zero); }
       return e;
     }
-  }
+`;
+
+const CS_WLAN_CODA = `  }
 }
 `;
+const CS_WLAN = CS_WLAN_TESTA + CS_WLAN_COMANDI + CS_WLAN_CODA;
+const CS_WLAN_ELENCO = CS_WLAN_TESTA + CS_WLAN_CODA;
 
 // ── Gli script, per piattaforma ──
 // Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette. La password
