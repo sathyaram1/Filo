@@ -66,14 +66,12 @@ test('i tre ambiti della verifica condividono livelli, critica e registrazione',
 // Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: che poi
 // correggerà lui, o quanti giri restano, non deve leggerlo da nessuna parte.
 // Una pulizia collocata rispetto alle correzioni lega la critica a quello che viene dopo.
-const PULIZIA_E_CORREZIONI = /(?:prima d(?:i ogni|ella|elle)|anche dopo (?:la|le)) correzion/i;
-
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
     const t = readRoleInstructions('verifier', { scope });
-    for (const spia of [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/]) {
-      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: frase da riscrivere (${spia})`);
-    }
+    SPIE_DEL_RUOLO.forEach((spia, i) => {
+      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: frase da riscrivere (spia ${i + 1} di tests/helpers/formule-vietate.mjs)`);
+    });
   }
 });
 
