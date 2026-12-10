@@ -52,7 +52,10 @@
 
     .cp-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     .cp-testa { display: flex; align-items: center; gap: 6px; padding: 10px clamp(12px, 2vw, 28px) 8px; border-bottom: 1px solid var(--sn-border); position: relative; }
+    /* La fila dei nomi è larga quanto le colonne delle risposte: il «+» le sta sopra, a destra, non accanto. */
     .cp-colonne { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 14px; min-width: 0; }
+    .cp-testa > #aggiungi { position: absolute; right: clamp(12px, 2vw, 28px); top: 50%; transform: translateY(-50%); }
+    .cp-colonne > :last-child { padding-right: 34px; }
     .cp-modello {
       display: flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px 4px 10px; border-radius: 8px;
       background: color-mix(in srgb, var(--sn-fg) 5%, transparent); cursor: default;
