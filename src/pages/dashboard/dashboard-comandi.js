@@ -55,7 +55,7 @@
     '/sicurezza': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://security/security.html' }); },
     '/preferenze': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://preferences/preferences.html' }); },
     '/editor': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://editor/editor.html' }); },
-    // #583 — apre la POSTA delle segnalazioni, che legge solo chi le gestisce:
+    // #583 — apre la Gestione, dove i feedback li legge solo chi li gestisce:
     // a chiunque altro darebbe una pagina vuota. Chi vuole MANDARE un feedback
     // lo fa dal menu del tasto destro → "Invia feedback", oppure chiedendolo a
     // Filo in chat, e quella strada non cambia.
@@ -66,7 +66,7 @@
         send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://board/board.html#segnalazioni' });
         return;
       }
-      send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://feedback/feedback.html' });
+      send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://manage/manage.html' });
     },
     '/incognito': () => { send({ type: MSG.OPEN_INCOGNITO }); },
     '/pulisci': (text, chat) => { runTabCleanup(chat); },
@@ -99,7 +99,7 @@
       ];
       if (isOwner) {
         lines.push(
-          '/feedback — apri la posta delle segnalazioni (proprietario)',
+          '/feedback — apri la Gestione (proprietario)',
           '/users — elenca chi ha un portafoglio: pseudonimo, saldo, chi l\'ha invitato (proprietario)',
           '/users INIZIO — cerca una persona dall\'inizio dello pseudonimo (proprietario)',
           '/gift NUMERO PSEUDONIMO — regala crediti a una persona, basta l\'inizio dello pseudonimo (proprietario)',

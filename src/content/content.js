@@ -41,6 +41,7 @@
     getSettings: () => settings,
     restorePasteContext: () => restorePasteContext(),
     insertDictatedText: (text) => Actions.insertDictatedText(text),
+    campoDellaDettatura: () => Actions.campoDellaDettatura(),
     blobToDataUrl: (blob) => Actions.blobToDataUrl(blob),
   });
   EditBox.init({
@@ -1943,7 +1944,7 @@
     const testo = [];
     const azioni = [];
     for (const v of voci) {
-      if (v && (v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function') azioni.push(v);
+      if (v && (v.dinamica || ((v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function'))) azioni.push(v);
       else if (v) testo.push(v);
     }
     return { testo, azioni };
@@ -2072,45 +2073,56 @@
     return items;
   }
 
-  // Su un segnaposto (#1448): il valore in cima, un clic; il perché con la fonte e la data; «Ignora». Mentre Filo cerca,
-  // la riga del valore aspetta e si riempie quando la ricerca risponde.
-  function vociSegnaposto(editableEl, sp) {
+  // Su un segnaposto (#1448): il valore in cima, un clic; il perché con la fonte e la data; «Apri la fonte» o «Cerca di
+  // nuovo» quando servono; «Ignora». Il menu aperto segue il segno in ogni stato (#3008): le x della regola riprese dalla
+  // rilettura, la ricerca che parte, trova o fallisce. `vivo.suggerimento` è il segno com'è adesso.
+  function vociSegnaposto(editableEl, sp, vivo = {}) {
     if (!sp.dubbio) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
+    vivo.suggerimento = sp;
     const riga = (s) => {
       if (s.cercando) return { hidden: false, perche: perche(s), label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
       const v = s.correzioni && s.correzioni[0];
       return { hidden: false, perche: perche(s), label: v || '', loading: false, onClick: v ? () => SpellCheck.riempi(editableEl, s) : null };
     };
-    const ascolti = [];
-    let staccato = null;
-    const segui = (fn) => {
-      ascolti.push(fn);
-      if (!staccato) staccato = SpellCheck.seguiSegno(editableEl, sp, (nuovo) => { if (nuovo && !nuovo.cercando) for (const f of ascolti) f(nuovo); });
+    const chiaveRiga = (s) => JSON.stringify([s.start, s.end, !!s.cercando, (s.correzioni || [])[0] || '', perche(s)]);
+    // Azioni della griglia che dipendono dalla ricerca: sempre passate, senza etichetta la griglia non le disegna.
+    const fonte = { type: 'item', dinamica: true, label: '', onClick: null };
+    const cercaAncora = { type: 'item', dinamica: true, verbo: 'reload', label: '', onClick: null };
+    const azioni = (s) => {
+      const url = (s.fonteDato && s.fonteDato.url) || '';
+      fonte.label = url ? I18n.t('spell_segnaposto_apri_fonte') : '';
+      fonte.onClick = url ? () => Actions.apriInSchedaNuova(url) : null;
+      cercaAncora.label = s.ricercaFallita ? I18n.t(s.vocePerCercare || 'spell_segnaposto_riprova') : '';
+      cercaAncora.onClick = s.ricercaFallita ? () => SpellCheck.cercaDiNuovo(editableEl, s) : null;
+      return JSON.stringify([url, cercaAncora.label]);
     };
-    const righe = [
+    let chiaveAzioni = azioni(sp);
+    return [
       {
         type: 'correction', ...riga(sp), senzaFreccia: true,
         onMount: (_root, update) => {
-          if (sp.cercando) segui((nuovo) => update(riga(nuovo)));
-          return () => { if (staccato) staccato(); };
+          let mostrata = chiaveRiga(sp);
+          return SpellCheck.seguiSegno(editableEl, sp, (nuovo) => {
+            if (!nuovo || nuovo.tipo !== 'segnaposto') return;
+            vivo.suggerimento = nuovo;
+            const k = chiaveRiga(nuovo);
+            if (k !== mostrata) { mostrata = k; update(riga(nuovo)); }
+            const ka = azioni(nuovo);
+            if (ka !== chiaveAzioni) { chiaveAzioni = ka; aggiornaFila(); }
+          }, { subito: true });
         },
       },
-    ];
-    if (sp.fonteDato && sp.fonteDato.url) {
-      righe.push({ type: 'item', label: I18n.t('spell_segnaposto_apri_fonte'), onClick: () => Actions.apriInSchedaNuova(sp.fonteDato.url) });
-    }
-    if (sp.ricercaFallita) righe.push({ type: 'item', verbo: 'reload', label: I18n.t(sp.vocePerCercare || 'spell_segnaposto_riprova'), onClick: () => SpellCheck.cercaDiNuovo(editableEl, sp) });
-    righe.push(
-      { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sp) },
+      fonte,
+      cercaAncora,
+      { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, vivo.suggerimento || sp) },
       { type: 'separator' },
-    );
-    return righe;
+    ];
   }
 
   // Su un suggerimento: il perché con la frase della pagina, la correzione se c'è, «Ignora», e «Valuta» per il parere
   // sul testo intero (#1449). Mai applicato da solo.
-  function vociSuggerimento(editableEl, sugg, valutaQui = null) {
-    if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg);
+  function vociSuggerimento(editableEl, sugg, valutaQui = null, vivo = {}) {
+    if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg, vivo);
     if (!sugg.dubbio && (sugg.fonte === 'ragionato' || sugg.giudicatoDa === 'ragionato')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
     const correzioni = sugg.correzioni || [];
     const righe = correzioni.length ? [] : [{ type: 'correction', label: '', perche: perche(sugg), senzaFreccia: true }];
@@ -2165,12 +2177,13 @@
     // Su un suggerimento «Valuta» sta col suggerimento, e una volta sola nel menu.
     const valutaQui = suggerimento ? campoDaValutare(editableEl) : null;
     const sopra = [];
+    const vivo = { errore, suggerimento };
     if (errore) sopra.push(...vociErrore(editableEl, errore));
-    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui));
+    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui, vivo));
     const { testo, azioni } = separaLeAzioni(sopra);
-    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo.
+    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
-    const minimoCorreggi = 1 + [errore, suggerimento].filter(correggibile).length;
+    const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
     const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
@@ -2362,6 +2375,13 @@
           : { label: I18n.t('menu_del_sito_sempre'), onClick: () => impostaMenuDelSito(true) }],
       };
     }
+    // #981 — gli strumenti per sviluppatori sull'elemento, solo sui siti e se accesi in Preferenze (decide anche il main).
+    if (!PAGINA_DI_FILO && /^https?:$/.test(location.protocol) && settings && settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true) {
+      a.inspect = {
+        label: 'Ispeziona',
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.STRUMENTI_ISPEZIONA })).catch(() => {}); } catch (_) {} },
+      };
+    }
     // #760 — il tasto destro dentro un riquadro di un altro sito riattiva o toglie i cookie del suo servizio.
     const riquadro = (self.SN_RIQUADRO_COOKIE && self.SN_RIQUADRO_COOKIE.voci()) || [];
     if (riquadro[0]) a.cookie = { label: riquadro[0].label, onClick: riquadro[0].onClick };
@@ -2544,10 +2564,10 @@
     const a = azioniDellImmagine(imgEl);
     suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
-    suOggetto(azioni, 'copy', 'indirizzoImmagine', { label: I18n.t('menu_copy_image_link'), onClick: a.copyLink, azione: 'copy-download-image' });
+    suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
     suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
-    if (aiutoAcceso()) suOggetto(azioni, 'ask', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
+    if (aiutoAcceso()) suOggetto(azioni, 'help', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
   }
 
   // Le azioni di un collegamento: l'invito per primo dove c'è (#664), apri, salva il file (solo se punta a un file),
@@ -2562,7 +2582,6 @@
     }
     suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
     if (Actions.isDownloadableLink(linkEl)) suOggetto(azioni, 'save', 'file', { label: I18n.t('menu_save_file'), onClick: a.download, azione: 'download-progress' });
-    suOggetto(azioni, 'copy', 'link', { label: I18n.t('menu_copy_link'), onClick: a.copy, azione: 'share-copy-link' });
     suOggetto(azioni, 'saveForLater', 'link', { label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater, azione: 'save-link' });
     suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
   }
@@ -2574,7 +2593,7 @@
     return {
       copy: () => Actions.copyImage(imgEl),
       save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { copyLink: () => Actions.copyUrlToClipboard(fuori), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
+      ...(fuori ? { shareLink: () => Actions.condividiIndirizzo(fuori, imgEl.alt || ''), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
     };
@@ -2588,7 +2607,6 @@
       indirizzo,
       openTab: () => (diFilo ? Popup.apriCollegamento(linkEl) : Actions.apriInSchedaNuova(indirizzo)),
       download: () => (diFilo ? Popup.scaricaCollegamento(linkEl) : Actions.downloadLink(linkEl)),
-      copy: () => Actions.copyUrlToClipboard(indirizzo),
       saveForLater: () => Actions.saveLink(linkEl),
       share: () => Actions.shareLink(linkEl),
     };
@@ -2852,7 +2870,8 @@
       if (contesto.valutaQui) { const v = buildValutaItem(contesto.valutaQui); azioni.valuta = { label: v.label, onClick: v.onClick }; }
       const campoDiFilo = SpellCheck?.findSupportedEditable?.(target) || null;
       if (campoDiFilo) {
-        const tutti = voceCorreggiTutti(campoDiFilo, contesto.minimoCorreggi || 1);
+        const m = contesto.minimoCorreggi;
+        const tutti = voceCorreggiTutti(campoDiFilo, (typeof m === 'function' ? m() : m) || 1);
         if (tutti) azioni.correggiTutti = { label: tutti.label, onClick: tutti.onClick };
         const controlla = voceControlla(campoDiFilo);
         if (controlla) azioni.controlla = { label: controlla.label, onClick: controlla.onClick };
@@ -2908,10 +2927,18 @@
       if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
       suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
-      suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
       if (contesto.link) azioniPerLink(contesto.link, azioni);
+      // Un'icona sola: il filmato si condivide dal collegamento che lo apre, se c'è (Actions.shareMedia).
+      const nome = contesto.link ? I18n.t('menu_share_link') : m.share.label;
+      azioni.share = { su: { media: { label: nome, onClick: m.share.onClick, azione: 'share-copy-link' } } };
     }
-    Object.assign(azioni, azioniComuni(sito, target));
+    const comuni = azioniComuni(sito, target);
+    // Su un'immagine «Chiedi a Filo» allega l'immagine; l'Aiuto senza immagine resta nel menu dell'icona.
+    if (comuni.help && azioni.help && azioni.help.su) {
+      suOggetto(azioni, 'help', 'elemento', { ...comuni.help, label: I18n.t('menu_help_senza_immagine') });
+      delete comuni.help;
+    }
+    Object.assign(azioni, comuni);
     return azioni;
   }
 
@@ -2950,31 +2977,18 @@
     return out;
   }
 
-  // Come si dice l'oggetto principale del menu, nella riga del nome a riposo, e quello di un audio.
-  function oggettiDel(contesto) {
-    const audio = contesto.media && contesto.media.tagName === 'AUDIO';
-    return audio ? { media: 'l\'audio', indirizzoMedia: 'l\'indirizzo dell\'audio' } : {};
-  }
-  // Quale oggetto, per contesto: la frase sta una volta sola, fra gli oggetti dell'elenco unico.
-  const RIPOSO = Object.freeze({
-    scrivibile: 'selezione', campo: 'selezione', testo: 'selezione', immagine: 'immagine', link: 'link', media: 'media',
-    cursore: 'campo', pagina: '',
-  });
-  const fraseARiposo = (nome, oggetti) => {
-    const k = RIPOSO[nome];
-    return (k && (oggetti[k] || self.SN_DISPOSIZIONE_ICONE?.OGGETTI?.[k])) || '';
-  };
-
-  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento.
+  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento. La riga
+  // del nome a riposo e le frasi degli oggetti: src/content/rigaARiposo.js.
   function aggiornaFila() { MenuIcons?.aggiorna?.(); }
   function filaContestuale(contesto, { selInfo, target, clipboardHistory, sito = null, scritte = [] }) {
     const nome = contesto && contesto.nome;
     if (!nome || !MenuIcons?.fila) return null;
     const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
-    const oggetti = oggettiDel(contesto);
+    const Riposo = self.SN_RIGA_A_RIPOSO;
+    const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
     return MenuIcons.fila(nome, rifai(), {
       bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
-      oggetto: fraseARiposo(nome, oggetti),
+      oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
   function aspettoDelMenu() {

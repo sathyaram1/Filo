@@ -107,12 +107,15 @@
   margin-bottom: 4px;
 }
 .sn-menu-griglia:last-child { margin-bottom: 0; }
-.sn-menu:has(> .sn-menu-griglia) { max-width: none; }
+/* Largo quanto le icone, al più quanto il nome nudo più lungo (#3069.1), senza il minimo dei menu scritti; la
+   spiegazione va a capo invece di allargarlo, e le icone stanno in mezzo quando qualcos'altro è più largo. */
+.sn-menu:has(> .sn-menu-griglia) { min-width: 0; max-width: none; }
+.sn-menu:has(> .sn-menu-griglia) > .sn-menu-inline { contain: inline-size; }
 .sn-menu-row {
   display: grid;
   grid-template-columns: repeat(var(--sn-colonne, 6), var(--sn-cella, 34px));
   gap: 2px;
-  justify-content: start;
+  justify-content: center;
 }
 .sn-menu-row[hidden] { display: none; }
 /* Le rare dietro il «+»: dopo una riga sottile, stessa griglia, stesse icone. */
@@ -121,9 +124,10 @@
   padding-top: 4px;
   border-top: 1px dashed var(--sn-border);
 }
-/* «Copia · il collegamento · C» sopra le icone (#2782): fissa, una riga, senza ritardo; a riposo dice di cosa parla il
-   menu, più tenue. Un nome lungo allarga il menu invece di andare a capo: le icone restano dove sono. */
+/* «Copia · il collegamento · C» sopra le icone (#2782): fissa, una riga, senza ritardo; a riposo dice la cosa cliccata,
+   più tenue (#3069.2). Non allarga il menu: un nome che non ci sta perde oggetto e tasto, poi si accorcia coi puntini. */
 .sn-menu-nome {
+  contain: inline-size;
   height: 1.3em;
   padding: 3px 2px 5px;
   font-size: 12px;
@@ -133,8 +137,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* I nomi nudi delle icone, invisibili e sovrapposti: con poche icone il più lungo fa la larghezza, fino al tetto. */
+.sn-menu-nome-misura {
+  display: grid;
+  height: 0;
+  max-width: 320px;
+  padding: 0 2px;
+  overflow: hidden;
+  visibility: hidden;
+  font-size: 12px;
+}
+.sn-menu-nome-misura > * { grid-area: 1 / 1; white-space: nowrap; }
 .sn-menu-griglia-con-seguito { padding-bottom: 6px; border-bottom: 1px solid var(--sn-border); }
-.sn-menu-nome.sn-menu-nome-riposo { color: var(--sn-muted); }
+/* A riposo si accorcia il titolo, non la durata o le dimensioni in coda (#3069.2): la coda è testo nudo, che nella
+   riga flessibile non scende sotto la sua larghezza; `pre` tiene lo spazio davanti al punto. */
+.sn-menu-nome.sn-menu-nome-riposo { color: var(--sn-muted); display: flex; white-space: pre; }
+.sn-menu-nome-testa { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* La combinazione di tasti a menu chiuso, accanto al nome come le scorciatoie delle voci scritte. */
 .sn-menu-nome-nota {
   margin-left: 10px;
@@ -205,18 +223,6 @@
 }
 .sn-menu .sn-menu-griglia .sn-menu-row-btn[hidden] { display: none; }
 .sn-menu-row-btn svg { width: var(--sn-icona, 20px); height: var(--sn-icona, 20px); }
-/* Il segno piccolo di chi ha varianti nel suo tasto destro. */
-.sn-menu-row-btn[data-sn-varianti="1"]::after {
-  content: "";
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.55;
-}
 /* Il valore è l'icona: 1×, 119%. */
 .sn-menu-valore {
   font-size: calc(var(--sn-icona, 20px) * 0.62);
@@ -629,6 +635,10 @@
   line-height: 1.35;
   word-break: break-word;
   margin-bottom: 4px;
+}
+/* Un dubbio, non un caso sicuro: il tono dell'avviso «sospetto» all'apertura (D17). */
+.sn-menu-link-warn[data-tono="dubbio"] {
+  color: var(--sn-warn, #9a3412);
 }
 /* La notizia del sito in lista sopra la descrizione di un'immagine-link: un fatto, non un pericolo. */
 .sn-menu-link-nota {

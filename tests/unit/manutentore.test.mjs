@@ -478,6 +478,15 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
+test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+  const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
+  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
+  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
+  const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+  assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
+  assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
+});
+
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
   const s = { num: '1800', stato: 'todo', priorita: 3, titolo: 'T', aspetta: [], aspettava: [], nonFermano: ['1563', ''], unisce: [] };
   const riga = M.rigaSchedaServer(s);
@@ -832,6 +841,23 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
   assert.equal(s.corpi.length, n);
 });
 
+test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
+  const s = serverFinto(t, { 'l4.rimanda': [200, { ok: true, numero: '901', sha: 'b'.repeat(40) }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  const conStdin = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  conStdin('Controlla il mittente prima di scrivere.\n');
+  assert.equal(await M.main(['l4', 'rimanda', '#901', 'b'.repeat(40), '-'], CHIAVE), 0);
+  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['l4.rimanda', { numero: '901', sha: 'b'.repeat(40), testo: 'Controlla il mittente prima di scrivere.' }]]);
+  assert.match(s.out.join('\n'), /#901: rimandato in correzione/);
+  conStdin('   \n');
+  assert.equal(await M.main(['l4', 'rimanda', '901', 'b'.repeat(40), '-'], CHIAVE), 1);
+  assert.equal(await M.main(['l4', 'rimanda', '901', '-'], CHIAVE), 1);
+  assert.equal(s.corpi.length, 1);
+  assert.match(s.err.join('\n'), /l4 rimanda <N> <sha del commit bocciato> -/);
+});
+
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {
   const s = serverFinto(t, {
     ordine: (b) => [200, { ok: true, ...b.dati, parallelismoEffettivo: 4 }],
@@ -1128,6 +1154,17 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   assert.match(ferma({ nonDaQui: 'accesa da push: l\'annullamento automatico prende solo quelle accese dal server, va annullata a mano' }), /; non si annulla da sé: accesa da push/);
   assert.match(ferma({ illeggibile: 'le corse dell\'annullamento non si leggono (github_502)' }), /; annullamento: le corse dell'annullamento non si leggono \(github_502\)$/);
   assert.ok(!ferma({ nonDaQui: 'riga\n## Spesa' }).includes('\n'));
+  // #3081: il motivo dell'ultimo tentativo fallito, coi messaggi di GitHub, accanto al suo link; o perché non si è letto.
+  const BLOCCATA = 'mai avviata da GitHub, che non la lascia né annullare né cancellare: la toglie solo il supporto di GitHub; '
+    + 'cancel: 409 «Cannot cancel a workflow run that has not been queued yet.», delete: 403 «Could not delete the workflow run»';
+  const url = 'https://github.com/x/actions/runs/48314481352';
+  assert.match(ferma({ tentativi: 3, tetto: 3, inCorso: false, ultimo: { ms: ORA, esito: 'failure', url, esitoCorsa: 'bloccata', messaggio: BLOCCATA } }),
+    new RegExp(`l'ultimo fallito il 2026-12-08 13:34 UTC ${url.replace(/[./]/g, '\\$&')}: «${BLOCCATA.replace(/[.()]/g, '\\$&')}»; al tetto di 3`));
+  assert.match(ferma({ tentativi: 1, tetto: 3, ultimo: { ms: ORA, esito: 'failure', url, senzaMessaggio: 'registro dell\'azione illeggibile (github_410)' } }),
+    /48314481352 \(motivo non letto: registro dell'azione illeggibile \(github_410\)\); il server/);
+  const lunga = ferma({ tentativi: 1, tetto: 3, ultimo: { ms: ORA, esito: 'failure', url: '', messaggio: `${'x'.repeat(500)}\n## Spesa` } });
+  assert.ok(!lunga.includes('\n'));
+  assert.match(lunga, /: «x{400}…»; il server/, 'accorciato, e si vede');
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 

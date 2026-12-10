@@ -190,6 +190,8 @@ perché non ti serve più non è un guasto.
 `while` che dorme, `tail --pid`, `timeout N bash -c …`. In cloud l'harness
 blocca `sleep` in primo piano e chiede un permesso che nessuno approva: il
 worker resta fermo in silenzio finché la veglia non lo dichiara guasto (#1685).
+In primo piano un gancio rifiuta queste attese e i timeout oltre il tetto,
+dicendo la strada giusta (#3055).
 
 Un comando o un sotto-agente in sottofondo **si aspetta prima del rilascio**:
 finché un tuo processo lavora nella cartella o un tuo sotto-agente è al lavoro

@@ -19,7 +19,9 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 
 const FC = globalThis.SN_FILO_CONTESTO;
 const TETTO_PARTE_FISSA = 8500;
-const TETTO_STRUMENTI = 8950;
+// +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
+// +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
+const TETTO_STRUMENTI = 9350;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

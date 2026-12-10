@@ -10,10 +10,15 @@
   // `soglia`: oltre questa stima una richiesta della chat parte solo dopo la compattazione (SPEC-CONTESTO § La compattazione).
   // `esito`: oltre, un esito arriva al modello a pagine; `budget`: i token che le richieste di un turno possono mandare in
   // tutto, la rete contro i giri senza fine al posto dei 12 giri (SPEC-CONTESTO § Gli esiti degli strumenti).
-  const TETTI_DI_SERIE = Object.freeze({ giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, cache: '1h' });
+  // `memoria`: chi è l'utente più le preferenze; `indice`: l'indice delle memorie per argomento (§ Le memorie). Oltre, il
+  // riordino sposta i dettagli: sono la misura a cui tendere, non un taglio.
+  const TETTI_DI_SERIE = Object.freeze({
+    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, memoria: 3000, indice: 2000, cache: '1h',
+  });
   const LIMITI = Object.freeze({
     giorni: Object.freeze([0.5, 365]), token: Object.freeze([2000, 2000000]), soglia: Object.freeze([5000, 2000000]),
     esito: Object.freeze([1000, 100000]), budget: Object.freeze([100000, 50000000]),
+    memoria: Object.freeze([500, 50000]), indice: Object.freeze([200, 50000]),
   });
   // Quanto vive la cache della parte fissa della chat (SPEC-CONTESTO § Le costanti): le sole due durate di Anthropic.
   const DURATE_CACHE = Object.freeze(['5m', '1h']);
@@ -51,7 +56,7 @@
 
   // I numeri dei tetti, uno per campo in Preferenze e nei Modelli predefiniti (`contestoGiorni`…): chi ne aggiunge uno
   // lo aggiunge qui, e calcolo, salvataggio e pagine lo seguono.
-  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia', 'esito', 'budget']);
+  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia', 'esito', 'budget', 'memoria', 'indice']);
   const campoDelTetto = (k) => `contesto${k[0].toUpperCase()}${k.slice(1)}`;
   // Dentro i limiti, intero tranne i giorni (mezza giornata ha senso, mezzo token no). null se non è un numero.
   function numeroDelTetto(k, v) {
@@ -89,6 +94,14 @@
     return stimatoreSoglia({
       campo: () => trova(campoDelTetto('budget')), uscita: () => trova('contestoBudgetStima'), attesaMs,
       chiedi: (budget) => chiedi({ budget, esito: valore(campoDelTetto('esito')) }),
+    });
+  }
+  // La stima accanto ai tetti di chi sei e preferenze e dell'indice delle memorie, uguale nelle due pagine.
+  function stimatoreMemoria({ trova, chiedi, attesaMs }) {
+    const valore = (id) => { const c = trova(id); return c ? c.value.trim() || c.placeholder : ''; };
+    return stimatoreSoglia({
+      campo: () => trova(campoDelTetto('memoria')), uscita: () => trova('contestoMemoriaStima'), attesaMs,
+      chiedi: (memoria) => chiedi({ memoria, indice: valore(campoDelTetto('indice')) }),
     });
   }
   // L'utente vince sull'owner, l'owner sul codice. Un valore vuoto vuol dire «come i predefiniti».
@@ -345,8 +358,10 @@
     if (m.role === 'user') {
       // Il testo di una scheda osservata (#2876): la domanda di adesso porta la cornice intera, i messaggi passati il segno.
       const O = osservataIl(m) ? global.SN_OSSERVA : null;
-      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA))
-        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n` : '') + conCitazioni(testo, m.rispostaA);
+      // Chat e mittenti (#2984) li scrivono altri: sotto il segno, col testo.
+      const dove = osservataIl(m) && typeof m.osservataDove === 'string' && m.osservataDove ? `${m.osservataDove}\n` : '';
+      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA), m.osservataDove || '')
+        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${dove}` : '') + conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
@@ -1104,7 +1119,7 @@
   global.SN_FILO_CONTESTO = {
     TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, pagineDellEsito, paginaDellEsito, giroNelBudget, GIRO_MIN, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
     TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
-    tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimatoreBudget, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
+    tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimatoreBudget, stimatoreMemoria, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
     ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
     provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,

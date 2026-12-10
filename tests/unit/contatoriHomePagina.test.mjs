@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -99,7 +100,7 @@ test('i comandi sono quelli di SLASH_COMMANDS tranne /incognito, e ognuno è con
   assert.equal(H.chiaveComando('/incognito'), '', 'da quale strada parte una finestra in incognito non esce');
   assert.equal(H.chiaveComando('/clear all'), 'clear_all');
   assert.match(s, /if \(chiave !== '\/incognito'\) contaComando\(chiave\);/);
-  for (const strada of H.STRADE) assert.ok(`${s}\n${leggi('src/pages/dashboard/dashboard.js')}`.includes(`contaComando('${strada}')`), strada);
+  for (const strada of H.STRADE) assert.ok(`${s}\n${sorgenteHome()}`.includes(`contaComando('${strada}')`), strada);
 });
 
 test('fasce, tipi, passi, proposte e automatismi sono quelli del codice, e ognuno è contato da qualcuno', () => {

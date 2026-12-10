@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { sorgenteHandlers, percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -65,7 +66,7 @@ test('un’icona della barra si conta una volta sola: quelle della pagina nella 
 test('i gesti contati nelle pagine mandano solo nomi da elenchi chiusi e numeri', () => {
   const tutto = contenuti.map(([, s]) => s).join('\n')
     + leggi('src', 'pages', 'dashboard', 'dashboard-cerca.js') + leggi('src', 'pages', 'editor', 'editor.js') + leggi('src', 'shared', 'comboBox.js')
-    + leggi('src', 'shared', 'ascolto.js') + leggi('src', 'pages', 'dashboard', 'dashboard.js');
+    + leggi('src', 'shared', 'ascolto.js') + sorgenteHome();
   for (const m of tutto.matchAll(/misura: '([a-z-]+)'/g)) {
     assert.ok(['azione', 'icona', 'ricerca', 'proposta', 'annullato', 'chiesto', 'avviso', 'errore-modello', 'intervista',
       'tasto-annulla', 'anticipo-aperto', 'conferma', 'gesto', 'reazione', 'copia', 'aiuto', 'ricerca-web-tetto', 'dettatura', 'lettura',
@@ -96,7 +97,7 @@ test('le attività contate nelle pagine mandano solo i campi della loro misura',
     aiuto: [leggi('src', 'content', 'sidebar.js'), /const datiSessione = \(s\) => \(\{([^}]*)\}\)/g],
     dettatura: [leggi('src', 'shared', 'ascolto.js'), /MSG\.CONTATORI_EVENTO, misura, cosa: 'dettatura',([^}]*)\}/g],
     lettura: [leggi('src', 'content', 'tts.js'), /misura: 'lettura',([^}]*)\}/g],
-    suggerimento: [leggi('src', 'pages', 'dashboard', 'dashboard.js'), /misura: 'suggerimento',([^}]*)\}/g],
+    suggerimento: [sorgenteHome(), /misura: 'suggerimento',([^}]*)\}/g],
   };
   for (const [misura, [s, re]] of Object.entries(fonti)) {
     const viste = [...s.matchAll(re)];
@@ -118,7 +119,7 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
     ['src', 'renderer', 'shell.js'], ['src', 'pages', 'decks', 'decks.js'], ['src', 'pages', 'editor', 'editor.js'],
     ['src', 'main', 'shim', 'storage.js'], ['src', 'main', 'updater.js'],
     ['src', 'pages', 'downloads', 'downloads.js'], ['src', 'pages', 'dashboard', 'dashboard-carte.js'],
-    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'],
+    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'], ['src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'],
   ].map((p) => [p.join('/'), leggi(...p)]);
   const chiavi = new Set();
   for (const [f, s] of fuori) {
@@ -195,7 +196,7 @@ test('i menu a comparsa contano apertura, scelta con il posto e chiusura senza s
 // La chat (#1463): le reazioni e le copie che la home manda sono dell'elenco chiuso, e ogni chiusura di una chat dice
 // la sua via; una chiusura senza via non si conterebbe.
 test('la home manda reazioni e copie dell’elenco chiuso, e ogni chiusura di una chat dice come è finita', () => {
-  const home = leggi('src', 'pages', 'dashboard', 'dashboard.js');
+  const home = sorgenteHome();
   const handlers = sorgenteHandlers();
   const filo = leggi('src', 'main', 'services', 'handlers', 'filo.js');
   const dette = [...home.matchAll(/contaReazione\('([a-z_]+)'\)/g)].map((m) => m[1]);

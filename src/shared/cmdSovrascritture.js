@@ -7,10 +7,12 @@
   const {
     dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, valoreDuePunti, parametro, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, peggiore,
-    GIT_GLOBALI_INNOCUE,
+    GIT_GLOBALI_INNOCUE, TRE,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
-  const classifyOne = (raw, shell) => P.classifyOne(raw, shell);
+  const classifyOneDettaglio = (raw, shell, c) => P.classifyOneDettaglio(raw, shell, c);
+  // Lo stato di un percorso sul disco per chi lo misura altrove (rg: un file o una cartella intera).
+  P.statoDi = (p, c) => statoDi(p, c);
 
   // ── Sovrascritture (#892.2) ───────────────────────────────────────────────
   // Una copia, uno spostamento o un archivio scritti su un file che c'è già lo sostituiscono o lo svuotano, e quello
@@ -291,15 +293,15 @@
   // Le opzioni si cercano anche lì, e vale la lettura peggiore (#1994). Ciò che non si sa riprodurre (una variabile di
   // cmd tagliata) è ignoto e chiede (`nomiVariabili`). cmd toglie i suoi `^` prima, in `comeLaShell`.
   function classifyOneLetto(raw, c) {
-    const base = classifyOne(raw, c.shell);
-    if (base === 3 || c.shell === 'cmd' || !/[\\${,]/.test(raw)) return base;
+    const base = classifyOneDettaglio(raw, c.shell, c);
+    if (base.level === 3 || c.shell === 'cmd' || !/[\\${,]/.test(raw)) return base;
     const elenchi = forsePowerShell(c);
     let det = base;
     for (const vuote of [false, true]) {
       const parole = argomenti(raw, { ...c, vuote, elenchi }).map((a) => a.testo);
       const aperte = shellPosix(c) || c.sistemaIgnoto ? graffe(parole) : parole;
-      if (!aperte) return 3;
-      det = Math.max(det, classifyOne(aperte.join(' '), c.shell));
+      if (!aperte) return TRE;
+      det = peggiore(det, classifyOneDettaglio(aperte.join(' '), c.shell, c));
     }
     return det;
   }
@@ -342,7 +344,8 @@
       }
       return peggiore(det, classifyOneDet(altrove.raw, cc));
     }
-    const base = classifyOneLetto(raw, c);
+    const det = classifyOneLetto(raw, c);
+    const base = det.level;
     // git cambia le sue impostazioni con `git config`, che misura la chiave.
     if (base === 2 && programOf(dequote(raw)) !== 'git' && toccaIlCuoreDiGit(raw, c)) return { level: 3, motivo: CUORE_GIT };
     // Git con `--output` vale 3 comunque (#1994); sopra un file che c'è già si dice anche perché (#2292).
@@ -351,7 +354,7 @@
       const motivo = sovrascrive(raw, c);
       if (motivo) return { level: 3, motivo };
     }
-    return base === 1 ? perimetroDi(raw, c) : { level: base, motivo: '' };
+    return base === 1 ? perimetroDi(raw, c) : det;
   }
 
   // Dopo un `cd` la cartella è quella nuova, o la vecchia se il `cd` fallisce. Dove la shell la risolve in un modo

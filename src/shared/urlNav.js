@@ -145,10 +145,14 @@
     return null;
   }
 
-  // Le coppie con cui un percorso arriva incartato: «Copia come percorso» di Windows, il Markdown di un modello, le
-  // virgolette tipografiche di un testo incollato.
-  const INCARTI = [['"', '"'], ['\'', '\''], ['`', '`'], ['«', '»'], ['“', '”'], ['‘', '’'], ['„', '“'], ['<', '>']];
-  const incartato = (t) => INCARTI.some(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
+  // Le coppie con cui un percorso arriva incartato: «Copia come percorso» di Windows, il Markdown di un modello (grassetto
+  // e corsivo in tutte le forme, #1317), le virgolette tipografiche di un testo incollato. Coi trattini bassi e
+  // l'asterisco solo se dentro c'è la forma di un percorso: «__pycache__» è un nome.
+  const INCARTI = [['**', '**'], ['__', '__', true], ['*', '*', true], ['_', '_', true], ['"', '"'], ['\'', '\''], ['`', '`'],
+    ['«', '»'], ['“', '”'], ['‘', '’'], ['„', '“'], ['<', '>']];
+  const calza = (t, [a, b, soloPercorso]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b)
+    && (!soloPercorso || /[\\/.]/.test(t.slice(a.length, t.length - b.length)));
+  const incartato = (t) => INCARTI.some((c) => calza(t, c));
   // Il segno con cui un modello chiude la frase («apri conto.pdf.») non è dell'indirizzo (#1318.3): un elenco solo.
   const FINE_FRASE = /[.,;:!?]+$/;
   function senzaIncarti(s) {
@@ -156,7 +160,7 @@
     const senzaPunto = t.replace(FINE_FRASE, '');
     if (senzaPunto !== t && incartato(senzaPunto)) t = senzaPunto;
     for (let giro = 0; giro < 4; giro++) {
-      const c = INCARTI.find(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
+      const c = INCARTI.find((x) => calza(t, x));
       if (!c) break;
       t = t.slice(c[0].length, t.length - c[1].length).trim();
     }

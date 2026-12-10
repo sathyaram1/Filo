@@ -12,7 +12,7 @@
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { statoDi, nelMondoDiFilo } from './helpers/riquadri.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, statoDelloStrato } from './helpers/menuContestuale.mjs';
 import { riquadriInRitardo, apriConRiquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 
 const INNER = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
@@ -258,11 +258,21 @@ test('Alt+E sul testo selezionato DENTRO il riquadro arriva al riquadro', async 
   expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
 });
 
-test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ openTab, testServer }) => {
+test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, outer(testServer.html(INNER)));
   await page.locator('#outer-text').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
   await page.frameLocator('#embed').locator('#inner-text').click({ button: 'right' });
-  await expect(menuDi(page.frameLocator('#embed')).locator('.sn-menu')).toBeVisible();
-  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  const delRiquadro = menuDi(page.frameLocator('#embed'));
+  await expect(delRiquadro.locator('.sn-menu')).toBeVisible();
+  const s = delRiquadro.superficie;
+  if (!(typeof s.url === 'function' && s.url().startsWith('filo://menu/'))) {
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+    return;
+  }
+  // Nello strato (#1055) pagina e riquadro hanno la stessa superficie: un menu solo, ed è quello aperto nel riquadro.
+  await expect(delRiquadro.locator('.sn-menu:not(.sn-menu-sub)')).toHaveCount(1);
+  const r = await page.locator('#embed').boundingBox();
+  const { punto } = await statoDelloStrato(app);
+  expect(punto.x >= r.x && punto.x <= r.x + r.width && punto.y >= r.y && punto.y <= r.y + r.height, JSON.stringify({ punto, r })).toBe(true);
 });

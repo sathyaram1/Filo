@@ -165,19 +165,6 @@ test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casell
   expect((await page.evaluate(() => window.__updates)).map(gesto)).toEqual(['12', ['f12']]);
 });
 
-test('la pagina gemella dei feedback ha la stessa sezione, e la scheda dice cosa aspetta', async ({ openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW && window.SN_FB_ATTESE);
-  await page.evaluate((items) => window.__fbTest.setData(items), [
-    fb({ waitsFor: [{ id: 'f12', num: '12' }, { id: 'f13', num: '13' }] }), ...LISTA.slice(1),
-  ]);
-  await expect(page.locator('#tabs [data-tab="waiting"]')).toHaveText('Aspettano (1)');
-  await expect(page.locator('#tabs [data-tab="queue"]')).toHaveText('In coda (1)');
-  await page.locator('#tabs [data-tab="waiting"]').click();
-  await expect(page.locator('.fb-card[data-id="f903"] .fb-attesa')).toHaveText('⏳ aspetta #12 non ancora fuso, #13 fuso');
-});
-
 test('«Non aspettare più» sotto il campo solo con due attese o più', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
@@ -253,7 +240,7 @@ test('coi numeri il tasto delle attese non allunga la fila dei tasti; con uno so
 });
 
 // Chi aspetta non lo prende nessuno: la riga dello stato del lavoro non promette un verificatore o un rientro in coda,
-// e con tante attese l'etichetta va a capo dentro la sua scheda, qui e nella pagina gemella.
+// e con tante attese l'etichetta va a capo dentro la sua scheda.
 const ASPETTATI = Array.from({ length: 8 }, (_, i) => fb({ _id: `w${i}`, seq: 960 + i, name: `Aspettato ${i}` }));
 const ATTESE_OTTO = ASPETTATI.map((a) => ({ id: a._id, num: String(a.seq) }));
 
@@ -274,7 +261,7 @@ test('nella sezione Aspettano la scheda di una pratica avviata dice che aspetta,
   }
 });
 
-test('otto attese stanno dentro la scheda, in Gestione e nella pagina dei feedback', async ({ openTab }) => {
+test('otto attese stanno dentro la scheda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((l) => window.__mgTest.setData(l), [fb({ seq: 934, waitsFor: ATTESE_OTTO }), ...ASPETTATI]);
@@ -283,19 +270,6 @@ test('otto attese stanno dentro la scheda, in Gestione e nella pagina dei feedba
   await expect(scheda.locator('.mg-attesa-badge')).toContainText('#967');
   const m = await scheda.evaluate((it) => ({ scheda: it.scrollWidth - it.clientWidth, colonna: it.parentElement.scrollWidth - it.parentElement.clientWidth }));
   expect(m).toEqual({ scheda: 0, colonna: 0 });
-
-  const fbPage = await openTab('filo://feedback/feedback.html');
-  await fbPage.waitForLoadState('domcontentloaded');
-  await fbPage.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW && window.SN_FB_ATTESE);
-  await fbPage.evaluate((items) => window.__fbTest.setData(items), [fb({ seq: 934, waitsFor: ATTESE_OTTO }), ...ASPETTATI]);
-  await fbPage.locator('#tabs [data-tab="waiting"]').click();
-  const chip = fbPage.locator('.fb-card[data-id="f903"] .fb-attesa');
-  await expect(chip).toContainText('#967');
-  const sfora = await chip.evaluate((c) => {
-    const card = c.closest('.fb-card');
-    return Math.max(0, c.getBoundingClientRect().right - card.getBoundingClientRect().right, card.scrollWidth - card.clientWidth);
-  });
-  expect(sfora).toBe(0);
 });
 
 test('un aspettato cancellato non blocca le altre attese: resta', async ({ openTab }) => {

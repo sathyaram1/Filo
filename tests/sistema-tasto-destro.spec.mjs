@@ -89,9 +89,10 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page)).toHaveCount(2);
-  await expect(righe(page).first()).toContainText('Cuffie');
+  // Il collegato sta in cima (#2395): è quello che probabilmente si vuole adesso.
+  await expect(righe(page).first()).toContainText('Tastiera');
 
   const tastiera = opzione(page, 'Tastiera');
   await tastiera.click({ button: 'right' });
@@ -111,7 +112,7 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   // Riaperta la home, il preferito resta in cima.
   await page.reload();
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toContainText('Tastiera', { timeout: 5_000 });
 
   // Copia il nome.
@@ -141,7 +142,8 @@ test('gli interruttori Bluetooth e Wi-Fi del riquadro: il tasto destro li accend
   const page = await home(app);
   for (const [v, radio, etichetta] of [['bluetooth', 'bluetooth', 'Spegni il Bluetooth'], ['rete', 'wifi', 'Spegni il Wi-Fi']]) {
     await expect(voce(page, v)).toBeVisible({ timeout: 8_000 });
-    await voce(page, v).click();
+    // Il riquadro del Bluetooth sta al tasto destro: il clic apre la sua app (#2396).
+    await voce(page, v).click(v === 'bluetooth' ? { button: 'right' } : {});
     const interruttore = opzione(page, etichetta);
     await expect(interruttore).toBeVisible();
     await interruttore.click({ button: 'right' });
@@ -172,7 +174,7 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await page.reload();
       await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
 
-      await voce(page, 'bluetooth').click();
+      await voce(page, 'bluetooth').click({ button: 'right' });
       await opzione(page, 'Cuffie').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Bluetooth del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[0]]);
@@ -321,7 +323,7 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothPreferiti: ['00:11:22:33:44:55'] }));
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toHaveClass(/dash-sis-preferito/);
 
   await opzione(page, 'Cuffie').click({ button: 'right' });

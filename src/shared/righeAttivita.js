@@ -254,8 +254,10 @@
     OSSERVA_SCHEDA: (a) => {
       const o = a._output || {};
       const nome = fra(o.titolo || a._titolo) || '«la scheda»';
-      if (a.spegni === true) return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
-      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', nome]);
+      if (a.spegni === true || o.spenta) return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
+      // #2984 — in un'app di messaggi anche quali chat.
+      const quali = typeof o.chatOsservate === 'string' && o.chatOsservate ? `, ${o.chatOsservate}` : '';
+      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', nome, quali]);
     },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
@@ -267,6 +269,23 @@
     },
     LEGGI_TRASPARENZA: () => ({ icon: '📄', text: 'Rileggo la pagina di trasparenza' }),
     LEGGI_PAGINA: (a) => aPezzi('🌐', pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
+    // #575 — dentro una pagina: il titolo l'ha scritto il sito, e sta fra «».
+    ELEMENTI_PAGINA: (a) => {
+      const o = a._output || {};
+      const verbo = o.cercato ? (o.trovato ? 'Aspettato e trovato in ' : 'Aspettato invano in ') : a.verso ? 'Scorsa ' : 'Guardata ';
+      return o.titolo ? aPezzi('🌐', [verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
+    },
+    CLICCA: (a) => {
+      const b = a._bersaglio || {};
+      const o = a._output || {};
+      const nome = o.cliccato || b.etichetta;
+      const cosa = nome ? fra(corto(nome, 60)) : '';
+      return cosa ? aPezzi('👆', ['Cliccato ', cosa], { title: pulito(o.url) }) : { icon: '👆', text: 'Cliccato nella pagina' };
+    },
+    SCRIVI_NELLA_PAGINA: (a) => {
+      const b = a._bersaglio || {};
+      return b.etichetta ? aPezzi('⌨', ['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
+    },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
       return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
@@ -591,6 +610,7 @@
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
     LEGGI_PAGINA: 'Pagina non letta',
+    ELEMENTI_PAGINA: 'Pagina non guardata', CLICCA: 'Non cliccato', SCRIVI_NELLA_PAGINA: 'Campo non scritto',
     TRASCRIVI_MEDIA: 'Audio non trascritto',
     VEDI_SCHERMO: 'Finestra non guardata',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
@@ -634,12 +654,17 @@
     const o = a._output || {};
     const icon = radio === 'Wi-Fi' ? '📶' : '🎧';
     if (Array.isArray(o.elenco)) return { icon, text: radio === 'Wi-Fi' ? 'Letto le reti conosciute' : 'Letto i dispositivi abbinati' };
+    if (Array.isArray(o.nuovi)) {
+      const n = o.nuovi.length;
+      return { icon, text: o.spento ? 'Bluetooth spento: niente da cercare' : `Cercati i dispositivi nuovi · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
+    }
     if (typeof o.acceso === 'boolean') return { icon, text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
     // Il nome di un dispositivo o di una rete lo sceglie chi l'ha configurato.
     const nome = suo(o.dispositivo || o.rete);
     const con = (cosa) => aPezzi(icon, [`${cosa} · `, nome]);
     if (o.dimenticato || o.dimenticata) return con(o.dimenticata ? 'Rete dimenticata' : 'Dimenticato');
     if (typeof o.preferito === 'boolean') return con(o.preferito ? 'Fra i preferiti' : 'Tolto dai preferiti');
+    if (o.abbinato) return con(o.collegato === true ? 'Abbinato e collegato' : 'Abbinato');
     if (o.gia) return con('Già così');
     // Il sistema ha preso la richiesta ma non ha ancora confermato: la riga non promette di più.
     if (radio === 'Wi-Fi') return con(o.confermato === false ? 'Collegamento chiesto' : 'Collegato al Wi-Fi');
@@ -682,14 +707,14 @@
     return S ? S.fumetto(a) : '';
   }
   // La riga di una conferma da dare e quella di un'azione non riuscita: una forma sola per il diario in diretta e per la
-  // chat riaperta (#1685.5). La domanda si accorcia a una riga di diario, e intera si legge all'hover.
+  // chat riaperta (#1685.5). La prima riga della domanda resta intera e va a capo: chi deve dire sì la legge prima
+  // (#2935); oltre la misura di una riga d'archivio si vede tagliata, e intera si legge all'hover.
   // `domanda`: { text, parti } come il popup (o la riga salvata accanto ai suoi pezzi).
   function rigaConfermaChiesta(domanda, type) {
     const E = esito();
-    const d = E.rigaDellaDomanda(domanda, 58);
-    let prima = d.riga;
-    if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
-    const intera = E.rigaDellaDomanda(domanda).riga;
+    const d = E.rigaDellaDomanda(domanda);
+    const prima = d.riga;
+    const intera = E.rigaDellaDomanda(domanda, Infinity).riga;
     // Di una segnalazione l'hover dice già titolo e testo interi (testoSegnalazione).
     const title = intera && intera !== prima && !isType({ type }, 'INVIA_FEEDBACK') ? intera : '';
     const tipo = String(type || '').toUpperCase();
@@ -831,7 +856,8 @@
     },
     ESEGUI_COMANDO: (a) => {
       const c = pulito(a.comando ?? a.command ?? a.cmd);
-      return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c.length > 80 ? `${c.slice(0, 79)}…` : c)] : [])]);
+      // Intero: la misura della riga d'archivio (SN_ESITO) lo accorcia, coi suoi pezzi, solo oltre una riga lunga (#2935).
+      return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c)] : [])]);
     },
     LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
@@ -870,7 +896,7 @@
     const o = a && a._output;
     return isType(a, 'IMPOSTA_PREFERENZA') && a._executed !== false && !!o && typeof o.stile === 'string' && !!o.stile.trim();
   }
-  // #1297 — quello che Filo impara su chi è l'utente nel benvenuto: la stessa riga dello stile.
+  // #1297 — quello che Filo si scrive in memoria (nel benvenuto e, dal #1565, in ogni chat): la stessa riga dello stile.
   function lezioneAccoglienza(a) {
     const r = a && a._output && a._output.ricordo;
     return isType(a, 'SALVA_LEZIONE') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();

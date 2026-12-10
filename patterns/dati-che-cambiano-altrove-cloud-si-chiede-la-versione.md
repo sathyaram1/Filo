@@ -70,9 +70,8 @@ secondi e nessuno la ricaricava.
   giro, arrivi, ancora dello scorrimento: tutto puro), `src/shared/feedbackLivePagina.js`
   (il giro della pagina), `listVersions`/`getMany`
   /`getManyPublic` in `src/shared/feedback.js`, `inVista`/`_annunciaVista` in
-  `src/main/tabs.js`, gli agganci in `src/pages/manage/manage.js` e
-  `src/pages/feedback/feedback.js`. Test: `tests/unit/feedbackLive.test.mjs`,
-  `tests/unit/feedbackLivePagina.test.mjs`, `tests/feedback-pagina-viva.spec.mjs`,
+  `src/main/tabs.js`, gli agganci in `src/pages/manage/manage.js`. Test:
+  `tests/unit/feedbackLive.test.mjs`, `tests/unit/feedbackLivePagina.test.mjs`,
   `tests/unit/feedbackLiveGiro.test.mjs`, `tests/unit/feedbackListLight.test.mjs`,
   `tests/unit/feedbackCryptoKeyCache.test.mjs`, `tests/manage-live-update.spec.mjs`,
   `tests/manage-ricevuti-vivi.spec.mjs`.

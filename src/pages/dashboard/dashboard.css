@@ -787,7 +787,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   box-shadow: inset 0 0 0 1px var(--dash-ink);
 }
 .dash-bubble-user[data-osservata]::before {
-  content: 'da ' attr(data-osservata);
+  content: attr(data-osservata-da);
   display: block;
   font-size: 0.8em;
   opacity: 0.65;
@@ -1216,21 +1216,20 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   text-align: center;
   font-size: 12px;
 }
-/* Il titolo esteso di un nodo, al passaggio del mouse. */
+/* Il titolo esteso di un nodo, al passaggio del mouse: intero, a capo (#2935). */
 .dash-filo-hint {
   position: fixed;
   z-index: 30;
   pointer-events: none;
   max-width: 60vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  width: max-content;
+  overflow-wrap: anywhere;
   background: var(--dash-ink);
   color: var(--dash-paper);
   font-size: 11.5px;
   padding: 4px 9px;
   border-radius: 7px;
-  transform: translate(-50%, -125%);
+  transform: translateY(-125%);
   opacity: 0;
   transition: opacity calc(140ms * var(--sn-motion, 1)) ease;
 }
@@ -1373,6 +1372,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 7px 14px;
   border-radius: 14px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .dash-cmd-btn-cosa { line-height: 1.35; }
 .dash-cmd-btn-codice {
@@ -1686,8 +1686,12 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-right:hover { scrollbar-color: var(--dash-line-strong) transparent; }
 /* A destra scorre la colonna intera: le carte non si schiacciano sotto la griglia quando la finestra è bassa. */
 .dash-right > .dash-carte { flex: none; padding: 2px; }
-/* La ricerca nel filo (#2372) prende la colonna intera: il resto torna quando la si chiude. */
-.dash-right.in-ricerca > :not(.dash-cerca) { display: none; }
+/* Un'app (la ricerca nel filo #2372, il Bluetooth #2396) prende la colonna intera: il resto torna quando la si chiude.
+   Entra con lo stesso passo per tutte (dashboard-colonna.js). */
+.dash-right[data-app] > :not(.dash-colonna-attiva) { display: none; }
+.dash-colonna-entra { animation: dash-colonna-entra calc(0.18s * var(--sn-motion, 1)) ease-out; }
+@keyframes dash-colonna-entra { from { opacity: 0; transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .dash-colonna-entra { animation: none; } }
 
 /* Le voci del computer (#873) sono app della griglia (#2781): l'orologio al posto del disegno, sotto il valore.
    Colore solo per ciò che chiede attenzione. */
@@ -1796,6 +1800,44 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-sis-errore .dash-sis-come { margin-top: 2px; color: var(--sn-muted); }
 /* #2096 — un dispositivo fra i preferiti: in cima all'elenco, con la sua stellina dopo il nome. */
 .dash-sis-box .sn-select-option.dash-sis-preferito::after { content: '★'; margin-left: 6px; color: var(--dash-accent); font-size: 0.85em; }
+/* #2395 — la riga è il dispositivo: icona, nome, il nome vero piccolo sotto. Il collegato si riconosce senza leggere:
+   icona nel colore di Filo e fondo appena acceso. */
+.dash-sis-box .sn-select-option.dash-sis-disp { display: flex; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-preferito::after { margin-left: auto; padding-left: 6px; }
+.dash-sis-disp-icona { flex: none; display: inline-flex; width: 18px; height: 18px; color: var(--sn-muted); }
+.dash-sis-disp-testo { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.dash-sis-disp-nome,
+.dash-sis-disp-vero { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-sis-disp-vero { font-size: 11px; color: var(--sn-muted); font-weight: 400; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-attuale { background-color: rgba(var(--sn-accent-rgb), 0.10); }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-attuale .dash-sis-disp-icona { color: var(--dash-accent); }
+.dash-sis-rinomina {
+  min-width: 0;
+  width: 100%;
+  padding: 1px 4px;
+  margin: -2px -5px;
+  border: 1px solid var(--sn-accent);
+  border-radius: 6px;
+  background: var(--sn-bg);
+  color: var(--sn-fg);
+  font: inherit;
+  outline: none;
+}
+/* «Altri» e «Non in vista»: righe che si aprono, col numero a destra. */
+.dash-sis-box .sn-select-option.dash-sis-gruppo { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sn-muted); }
+.dash-sis-freccia {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 0 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform calc(0.15s * var(--sn-motion, 1));
+}
+.dash-sis-gruppo[aria-expanded="true"] .dash-sis-freccia { transform: rotate(45deg); }
+.dash-sis-quanti { margin-left: auto; font-variant-numeric: tabular-nums; }
+.dash-sis-box .sn-select-option[hidden] { display: none; }
 .dash-sis-apri {
   margin-top: 6px;
   padding: 4px 10px;

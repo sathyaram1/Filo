@@ -119,13 +119,31 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
+  // Un indirizzo copiato si dice sempre, anche quando gli appunti dicono no (#3069.5).
+  async function copiaIndirizzo(url) {
+    if (await scriviNegliAppunti(url)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+    Popup.showToast(I18n.t('appunti_non_scritti'));
+    return false;
+  }
+
   function copyUrlToClipboard(url) {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copyToClipboard(String(url).trim());
+    copiaIndirizzo(String(url).trim());
     return true;
+  }
+
+  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Il riquadro del sistema dove esiste, se no l'indirizzo
+  // negli appunti, detto.
+  async function condividiIndirizzo(url, titolo = '') {
+    if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
+    const href = String(url).trim();
+    if (navigator.share) {
+      try { await navigator.share({ title: String(titolo || '').trim() || href, url: href }); return true; } catch (_) {}
+    }
+    return copiaIndirizzo(href);
   }
 
   // Il testo esatto selezionato nel campo dove si scrive. Una casella per l'email o per un numero non espone
@@ -444,6 +462,42 @@
         if (el.contains(r.startContainer)) ctx.range = r.cloneRange();
       }
     }
+  }
+
+  // Dove andrà la frase dettata (#1369): i segni del campo e il testo prima del cursore. Il main li riprende dal sito
+  // giusto e li toglie dove Filo chiede prima; in un campo password la frase non si ripulisce.
+  function campoDellaDettatura() {
+    refreshPasteContextLive();
+    const ctx = deps.getPasteContext();
+    const el = ctx && ctx.el;
+    if (!el || !el.isConnected || (ctx.kind !== 'input' && ctx.kind !== 'ce')) return null;
+    if (el.tagName === 'INPUT' && String(el.type).toLowerCase() === 'password') return null;
+    const attr = (n) => el.getAttribute(n) || '';
+    const etichetta = attr('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent : '') || attr('title');
+    let prima = '';
+    try {
+      if (ctx.kind === 'input') prima = String(el.value || '').slice(0, ctx.start ?? 0);
+      else if (ctx.range) {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        r.setEnd(ctx.range.startContainer, ctx.range.startOffset);
+        prima = r.toString();
+      }
+    } catch (_) { prima = ''; }
+    const R = global.SN_RICERCA_CAMPO;
+    let ricerca = false;
+    try { ricerca = !!R && R.eRicerca(R.trattiDi(el)); } catch (_) {}
+    return {
+      campo: {
+        type: el.tagName === 'INPUT' ? String(el.type || 'text') : '',
+        ricerca,
+        name: attr('name'), id: el.id || '',
+        placeholder: attr('placeholder') || attr('aria-placeholder') || attr('data-placeholder'),
+        etichetta: String(etichetta || '').trim(), titolo: document.title || '',
+        multiriga: el.tagName === 'TEXTAREA' || ctx.kind === 'ce',
+      },
+      prima: prima.slice(-2000),
+    };
   }
 
   // La dettatura arriva molto dopo il click: vedi refreshPasteContextLive.
@@ -932,13 +986,33 @@
 
   // L'avviso sull'indirizzo lo calcola Filo, non il modello: si mostra SUBITO e
   // resta anche se la spiegazione non arriva mai (#725).
+  // Il posto dell'avviso si tiene subito, l'esame lo fa il main (#1816): marchi e siti più visitati non stanno nella pagina.
+  // Senza risposta resta l'esame che la pagina sa fare da sé (azioni, chiavi nell'indirizzo).
   function mostraAvvisoLink(el, url) {
-    const avviso = LinkSospetto.avviso(LinkSospetto.analizza(url));
-    if (!avviso) return;
+    const posto = document.createElement('div');
+    posto.hidden = true;
+    el.appendChild(posto);
+    return chrome.runtime.sendMessage({ type: MSG.LINK_ESAME, url }).catch(() => null).then((r) => {
+      const esito = r && Array.isArray(r.codici) ? r : { ...LinkSospetto.esame(url), avviso: '' };
+      riempiAvvisoLink(posto, esito);
+      return esito;
+    });
+  }
+
+  // Rosso solo per i casi sicuri, i dubbi in giallo (D17, #725.3). `prima`: l'avviso va sopra la spiegazione già scritta.
+  function disegnaAvvisoLink(el, esito, prima = null) {
     const w = document.createElement('div');
+    el.insertBefore(w, prima);
+    riempiAvvisoLink(w, esito);
+  }
+
+  function riempiAvvisoLink(w, { codici, grave, avviso }) {
+    const testo = (typeof avviso === 'string' && avviso) || LinkSospetto.avviso(codici);
+    if (!testo) { w.remove(); return; }
     w.className = 'sn-menu-link-warn';
-    w.textContent = avviso;
-    el.appendChild(w);
+    w.dataset.tono = grave ? 'grave' : 'dubbio';
+    w.textContent = testo;
+    w.hidden = false;
   }
 
   // Quello che Filo dice di un'immagine viene da byte che il sito non può leggere (altro dominio,
@@ -1101,13 +1175,14 @@
         (async () => {
           const url = indirizzoDelLink(linkEl);
           const anchorText = nomeDelLink(linkEl).slice(0, 200);
-          const flags = LinkSospetto.analizza(url);
           el.textContent = '';
-          mostraAvvisoLink(el, url);
+          const esame = mostraAvvisoLink(el, url);
           const body = document.createElement('div');
           body.className = 'sn-menu-link-body';
           body.textContent = I18n.t('menu_link_loading');
           el.appendChild(body);
+          const flags = [...(await esame).codici];
+          if (cancelled) return;
 
           // Quando il sito non si contatta lo decide il main (#1307). Un sito bloccato non si spiega: si dice che è in lista.
           let ogTitle = '', ogDescription = '', r = null;
@@ -1124,6 +1199,11 @@
             el.classList.remove('sn-menu-inline-loading');
             body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             return;
+          } else if (r?.sospetto && Array.isArray(r.codici)) {
+            // #1307.1 — un rinvio porta a un sosia: l'avviso nomina la destinazione, e la spiegazione lo sa.
+            const codici = r.codici.filter((c) => typeof c === 'string');
+            disegnaAvvisoLink(el, { codici, grave: r.grave === true, avviso: typeof r.avviso === 'string' ? r.avviso : '' }, body);
+            for (const c of codici) if (!flags.includes(c)) flags.push(c);
           }
 
           // Aperto il menu parte da sola; dove il livello di privacy chiede prima (#1589), parte al clic.
@@ -1550,27 +1630,22 @@
   }
 
   async function shareCurrentPage() {
-    const url = indirizzoDellaPagina();
-    const data = { title: document.title, url };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(url);
+    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
-  // Senza condivisione nativa si copia negli appunti: vale il discorso di «Copia URL»
-  // (#437), l'indirizzo deve essere apribile.
+  // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
     const href = indirizzoDelLink(linkEl);
-    if (!isAddress(href)) {
-      Popup.toastErrore('toast_not_an_address');
-      return;
-    }
-    const data = { title: nomeDelLink(linkEl) || href, url: href };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(href);
+    await condividiIndirizzo(href, nomeDelLink(linkEl) || href);
+  }
+
+  // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
+  // non ha un indirizzo (uno streaming, blob:).
+  async function shareMedia(el, link = null, titolo = '') {
+    const src = mediaSrc(el);
+    const dalLink = link ? indirizzoDelLink(link) : '';
+    const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
+    await condividiIndirizzo(url, titolo || document.title);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
@@ -1835,7 +1910,7 @@
       speed: velocitaDelMedia(el),
       controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
       }),
-      copyLink: { label: I18n.t(audio ? 'menu_copy_audio_link' : 'menu_copy_video_link'), onClick: () => copyMediaUrl(el) },
+      share: { label: I18n.t('menu_share_media'), onClick: () => shareMedia(el, link) },
       save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: () => downloadMedia(el, link) },
     };
   }
@@ -2532,6 +2607,7 @@
     pasteHistoryEntry,
     insertTextAtSelection,
     insertDictatedText,
+    campoDellaDettatura,
     buildPasteItem,
     getClipboardHistory,
     pushClipboardEntry,
@@ -2547,6 +2623,7 @@
     buildInlineExplainLink,
     SELETTORE_COLLEGAMENTO,
     indirizzoDelLink,
+    nomeDelLink,
     // salva / condividi / cerca / immagini
     buildSavePayload,
     savePage,
@@ -2561,6 +2638,8 @@
     toggleFullscreen,
     shareCurrentPage,
     shareLink,
+    shareMedia,
+    condividiIndirizzo,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,

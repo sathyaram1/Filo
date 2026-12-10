@@ -50,6 +50,7 @@ import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ATTESA_BLOCCANTE_MAX_S } from './lib/attesa-in-primo-piano.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
@@ -529,8 +530,7 @@ export const REWARM_MAX_VOCI = 60;
 export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
-// Il tetto di una chiamata bloccante dei ruoli (#2793): oltre, il turno che segue rischia di trovare la cache scaduta.
-export const ATTESA_BLOCCANTE_MAX_S = 270;
+export { ATTESA_BLOCCANTE_MAX_S };
 // Al suo timeout Claude Code sposta in sottofondo un comando in primo piano e risponde con questa frase: il comando
 // continua, ma l'attesa fino al timeout c'è stata (#2793). Il segno resta nella riga, perché il server tiene la forma.
 export const RISULTATO_SPOSTATO = /moved to the background/i;

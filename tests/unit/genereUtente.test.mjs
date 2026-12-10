@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -16,6 +17,7 @@ require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'onboarding.js'));
 require(join(ROOT, 'src', 'shared', 'wallet.js'));
 require(join(ROOT, 'src', 'shared', 'filoTrattoVivo.js'));
+require(join(ROOT, 'src', 'shared', 'filoCompattazione.js'));
 const C = globalThis.SN_CONST;
 const P = C.PROMPTS;
 const O = globalThis.SN_ONBOARDING;
@@ -56,11 +58,13 @@ test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat de
   assert.ok(home.includes(C.GENERE_UTENTE), 'il messaggio della home non riceve la regola');
 });
 
-test('il creatore di lezioni sa imparare il genere da «sono stanca», e non riscrive la riga tolta', () => {
-  const p = P.filoLesson({ profilo: '', preferenze: '', lezioni: '', interazione: 'UTENTE: sono stanca\nFILO: Riposati.', conversazioni: '', tolte: '' });
-  assert.match(p, /genere con cui l'utente parla di sé/);
-  assert.match(p, /L'utente parla di sé al femminile: rivolgiti a lei al femminile\./);
-  assert.match(p, /fra quelle che l'utente ha tolto, non riscriverla/);
+// #1565: non c'è più un creatore di lezioni dopo il turno; il genere lo scrive la chat con memoria(scrivi), e la
+// compattazione fa da rete. Che una riga tolta non torni da sola lo tiene il codice (azioni/memoria.js, somigliaATolta).
+test('chi scrive la memoria sa imparare il genere da una parola dell\'utente, e una riga tolta non la riscrive da solo', () => {
+  assert.match(P.filoChatRicorda(), /il genere quando parla di sé con una parola che lo mostra[^\n]*memoria\(scrivi\)/);
+  assert.match(globalThis.SN_FILO_COMPATTAZIONE.ISTRUZIONI, /il genere con cui parla di sé quando lo mostra con una parola sua/);
+  const azioni = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'memoria.js'), 'utf8');
+  assert.match(azioni, /!confirmed && !accoglienza && await FiloMem\.somigliaATolta\(l\.testo\)/);
 });
 
 test('i testi fissi di benvenuto non danno un genere all\'utente', () => {
@@ -77,7 +81,7 @@ test('i testi fissi di benvenuto non danno un genere all\'utente', () => {
     assert.doesNotMatch(t, GENERATE, `${nome}: «${t}»`);
   }
   // Il titolo dell'avviso d'ingresso con un invito, nella home.
-  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const home = sorgenteHome();
   const titoli = [...home.matchAll(/title:\s*entrato\s*\?\s*'([^']+)'/g)].map((m) => m[1]);
   assert.equal(titoli.length, 1);
   assert.doesNotMatch(titoli[0], GENERATE);
@@ -208,7 +212,7 @@ test('la sentinella del genere legge ogni sorgente, pagina e documento, e ricono
   assert.ok(DAI_SORGENTI.length > 50000, `letti solo ${DAI_SORGENTI.length} testi`);
   const letti = (rel, pezzo) => DAI_SORGENTI.some(([, r, t]) => r === rel && t.includes(pezzo));
   // Le due frasi di #2817.2 erano fuori dalla lettura: la riga della home in chat e la descrizione del cookie Automatico.
-  assert.ok(letti('src/pages/dashboard/dashboard.js', 'Leggo le tue impostazioni'), 'la home');
+  assert.ok(letti('src/pages/dashboard/dashboard.turno.js', 'Leggo le tue impostazioni'), 'la home');
   assert.ok(letti('src/shared/i18n.js', 'chiede ai siti di non profilarti e carica i video YouTube'), 'una frase spezzata fra due pezzi');
   assert.ok(letti('src/pages/security/security.html', 'Categorie bloccate'), 'il testo di una pagina .html');
   assert.ok(letti('transparency/privacy.md', 'Filo'), 'un documento');

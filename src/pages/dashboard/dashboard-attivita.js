@@ -197,6 +197,11 @@
       body.insertBefore(el, coda ? coda.el : null);
       const seg = { el, testa, eti, trama, tramaTesto, corpo, esiti, cot: null, testo: '', voci: [], attese: new Set(), nodo: null, esito: null, stato: '' };
       testa.addEventListener('click', () => apri(seg));
+      // Un titolo tagliato coi puntini si legge intero all'hover; un clic apre il nodo, dove sta per esteso (#2935).
+      testa.addEventListener('mouseenter', () => {
+        const tagliato = [eti, ...eti.querySelectorAll('.dash-altrui')].some((x) => x.scrollWidth > x.clientWidth + 1);
+        if (tagliato) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
+      });
       trama.addEventListener('click', () => apri(seg));
       trama.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(seg); }
@@ -632,6 +637,9 @@
     RICORDO_FILO: () => 'ripescato un ricordo dal filo',
     LEGGI_DOCUMENTO: (n) => (n > 1 ? `letto ${n} documenti` : 'letto un documento'),
     LEGGI_PAGINA: (n) => (n > 1 ? `letto ${n} pagine` : 'letto una pagina'),
+    ELEMENTI_PAGINA: (n) => (n > 1 ? `guardato una pagina ${n} volte` : 'guardato una pagina'),
+    CLICCA: (n) => (n > 1 ? `fatto ${n} clic nella pagina` : 'cliccato nella pagina'),
+    SCRIVI_NELLA_PAGINA: (n) => (n > 1 ? `scritto in ${n} campi` : 'scritto in un campo'),
     TRASCRIVI_MEDIA: (n) => (n > 1 ? `trascritto ${n} audio` : 'trascritto un audio'),
     VEDI_SCHERMO: (n) => (n > 1 ? `guardato lo schermo ${n} volte` : 'guardato lo schermo'),
     CERCA_DOCUMENTI: (n) => (n > 1 ? `cercato fra i tuoi documenti ${n} volte` : 'cercato fra i tuoi documenti'),
@@ -760,8 +768,10 @@
     const o = a._output || {};
     const cosa = tipo === 'VOLUME' ? 'volume' : tipo === 'WIFI' ? 'wifi' : 'bluetooth';
     let annulla = null;
-    if (o.ok !== false && !o.gia && !Array.isArray(o.elenco)) {
-      if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
+    if (o.ok !== false && !o.gia && !Array.isArray(o.elenco) && !Array.isArray(o.nuovi)) {
+      // #2396 — un abbinamento si disfa dimenticando il dispositivo.
+      if (cosa === 'bluetooth' && o.abbinato && o.dispositivo) annulla = { cosa, dispositivo: o.dispositivo, ...(o.indirizzo ? { indirizzo: o.indirizzo } : {}), dimentica: true };
+      else if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
       else if (typeof o.acceso === 'boolean') annulla = { cosa, acceso: !o.acceso };
       else if (cosa === 'bluetooth' && o.dispositivo && typeof o.collegato === 'boolean') annulla = { cosa, dispositivo: o.dispositivo, collega: !o.collegato };
     }
@@ -1506,7 +1516,7 @@
       R.menu(x, y, [
         ['Apri', () => apriSalvataDaChat(btn, p)],
         ['Apri e tienila in lista', () => apriSalvataDaChat(btn, p, { tieni: true })],
-        ['Copia link', () => { navigator.clipboard.writeText(p.url).catch(() => {}); }],
+        ['Copia link', () => { window.SN_ACTIONS.condividiIndirizzo(p.url); }],
         ['Apri «Aperti per dopo»', () => send({ type: MSG.OPEN_HOME, highlight: p.id }).catch(() => {})],
       ], { ancora: btn });
     };
@@ -1653,10 +1663,12 @@
       const btn = document.createElement('button');
       btn.className = 'dash-action-btn dash-action-btn-primary';
       btn.type = 'button';
-      // Il comando sul bottone è accorciato; intero sta nel popup e al passaggio del mouse.
+      // Il comando si legge sul bottone prima del sì, a capo (#2935); oltre una riga d'archivio si vede tagliato, e
+      // intero sta nel popup e al passaggio del mouse.
       const cmdText = String(a.comando || a.command || a.cmd || '').trim();
       const isCmd = type === 'ESEGUI_COMANDO';
-      const short = cmdText.length > 60 ? `${cmdText.slice(0, 57)}…` : cmdText;
+      const MAX_CMD = global.SN_ESITO.MAX_RIGA;
+      const short = cmdText.length > MAX_CMD ? `${cmdText.slice(0, MAX_CMD - 1)}…` : cmdText;
       // Il testo completo (cosa fa + rischi, #183) vive nel popup. Sul bottone —
       // che resta solo come ripiego se l'utente annulla — basta la prima riga.
       const fullText = String(a._confirm.text || '');
@@ -1677,7 +1689,8 @@
         btn.replaceChildren(riga, codice);
       };
       if (isCmd) {
-        if (cosa) btn.classList.add('dash-cmd-btn');
+        // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
+        if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
         if (short !== cmdText) btn.title = cmdText;
         segnaComando('▶');
       } else {

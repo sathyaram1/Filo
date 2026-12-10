@@ -283,9 +283,11 @@ test('ogni pagina filo:// citata nel manifesto esiste davvero', () => {
     }
   }
   assert.ok(refs.size > 0, 'mi aspetto almeno una pagina filo:// citata');
+  const { cartellaDelGioco } = require(join(ROOT, 'src', 'main', 'giochi.js'));
   for (const ref of refs) {
     const [area, file] = ref.split('/');
-    const p = join(ROOT, 'src', 'pages', area, file);
+    // I giochi preinstallati (#1378) il protocollo li serve da giochi/<gioco>/.
+    const p = cartellaDelGioco(area) ? join(cartellaDelGioco(area), file) : join(ROOT, 'src', 'pages', area, file);
     assert.ok(existsSync(p), `il manifesto cita filo://${ref} ma ${p} non esiste`);
   }
 });
@@ -343,7 +345,7 @@ test('ogni icona fissa della home che apre una pagina filo:// è coperta dal man
   // segnalazioni lui non la può aprire (#583). Dalla home ci si arriva solo da
   // admin, per questo l'indirizzo compare ancora nel file.
   // «Inviti e utenti» (in Gestione dal #1414) si apre dall'allarme del conto che arriva solo all'owner (#820).
-  const SOLO_OWNER = new Set(['filo://feedback/feedback.html', 'filo://manage/manage.html']);
+  const SOLO_OWNER = new Set(['filo://manage/manage.html']);
   // Le icone che stavano in alto a destra nella home sono nella barra laterale (#871): stessa regola.
   const barra = readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8');
   const pagineBarra = barra.match(/const PAGINE_FISSE = \{([\s\S]*?)\};/)?.[1] || '';

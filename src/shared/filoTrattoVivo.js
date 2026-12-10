@@ -34,31 +34,31 @@
   // Una sezione: `chiave`, `testo`, `confronto` (cosa deve cambiare perché la chat la riceva di nuovo), `righe` (la
   // memoria, che si confronta riga per riga), `perId` (i file, per id), `rifai` (un cambio rifà la fotografia),
   // `daFuori` (il testo di altri che porta, per le uscite).
-  const RIGHE_NEUTRE = /^(PROFILO UTENTE:|PREFERENZE:|LEZIONI RECENTI:|\(vuoto\))$/;
+  const RIGHE_NEUTRE = /^(PROFILO UTENTE:|PREFERENZE:|\(vuoto\))$/;
 
-  function righeMemoria({ profilo, preferenze, espansioni, lezioni }) {
-    return [profilo, preferenze, espansioni, lezioni]
+  function righeMemoria({ profilo, preferenze, espansioni }) {
+    return [profilo, preferenze, espansioni]
       .flatMap((t) => String(t || '').split('\n'))
       .map((r) => r.trim())
       .filter((r) => r && !RIGHE_NEUTRE.test(r));
   }
 
   function sezioniUtente({
-    sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '', lezioni = '',
-    statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '',
+    sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '',
+    statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
   } = {}) {
     const out = [];
     const metti = (chiave, testo, extra = {}) => {
       const t = String(testo || '').trim();
       if (t) out.push({ chiave, testo: t, ...extra });
     };
-    metti('COMPUTER', P().filoChatComputer(sistema));
+    metti('COMPUTER', P().filoChatComputer(sistema, terminale));
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
     metti('STILE', P().filoChatStile(stile), { rifai: true });
     metti('MODELLO', C().rigaNomeModello(modelName));
-    metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni, lezioni }), {
-      righe: righeMemoria({ profilo, preferenze, espansioni, lezioni }),
+    metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni }), {
+      righe: righeMemoria({ profilo, preferenze, espansioni }),
     });
     // Il filo compattato cambia solo alla compattazione e una volta al giorno: ogni cambio rifà la fotografia.
     metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true });

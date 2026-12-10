@@ -21,7 +21,6 @@
       inputs.profilo || '',
       inputs.preferenze || '',
       inputs.espansioni || '',
-      inputs.lezioni || '',
       list(inputs.noteIds),
       list(inputs.notificaIds),
       list(inputs.salvatiUrls),

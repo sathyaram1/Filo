@@ -586,6 +586,9 @@
     }
     .mg-banner[hidden] { display: none; }
     .mg-banner button { margin-left: auto; }
+    /* Chi non gestisce i feedback e arriva qui (anche dall'indirizzo della vecchia posta) trova i suoi. */
+    .mg-banner-mie { margin-left: auto; white-space: nowrap; }
+    .mg-banner-mie + button { margin-left: 0; }
 
     .mg-coming {
       display: flex; flex-direction: column; align-items: center;
@@ -2084,6 +2087,7 @@
     <!-- Banner sola lettura: scompare per gli admin -->
     <div class="mg-banner" id="mgBanner" hidden>
       <span>Questa pagina è riservata all'owner: i feedback li vede chi li gestisce.</span>
+      <a id="mgMie" class="mg-banner-mie" href="filo://board/board.html#segnalazioni">Le tue segnalazioni</a>
       <button type="button" class="sn-btn" id="mgSignIn">Accedi</button>
     </div>
 
@@ -3392,6 +3396,10 @@
             <input type="number" id="contestoEsito" step="1000" style="width:160px;" />
             <label for="contestoBudget" id="l-contesto-budget"></label>
             <input type="number" id="contestoBudget" step="100000" style="width:160px;" />
+            <label for="contestoMemoria" id="l-contesto-memoria"></label>
+            <input type="number" id="contestoMemoria" step="500" style="width:160px;" />
+            <label for="contestoIndice" id="l-contesto-indice"></label>
+            <input type="number" id="contestoIndice" step="500" style="width:160px;" />
             <label for="contestoCache" id="l-contesto-cache"></label>
             <select id="contestoCache" style="width:240px;">
               <option value="" id="contestoCacheDiSerie"></option>
@@ -3401,6 +3409,7 @@
           </div>
           <p class="sn-muted" id="contestoSogliaStima" aria-live="polite"></p>
           <p class="sn-muted" id="contestoBudgetStima" aria-live="polite"></p>
+          <p class="sn-muted" id="contestoMemoriaStima" aria-live="polite"></p>
         </section>
 
         <section id="sec-lunghezza">

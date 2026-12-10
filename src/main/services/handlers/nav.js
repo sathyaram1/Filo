@@ -43,6 +43,15 @@ function ancoraNellaFinestra(win, wc, a) {
 module.exports = function register(on, ctx) {
   const { MSG, winOf, apriDaFilo, SCHEMI_USCITA } = ctx;
 
+  // «Ispeziona» del tasto destro (#981): il punto è quello del tasto destro che il main ha visto; dal menu aperto da
+  // tastiera, senza un punto, si aprono gli strumenti e basta. Le regole su dove si aprono stanno in strumentiSviluppo.js.
+  on(MSG.STRUMENTI_ISPEZIONA, async (_msg, sender) => {
+    const wc = sender && sender.wc;
+    const c = wc && wc._filoTastoDestro;
+    const punto = c && Date.now() - c.alle < 60_000 ? { x: c.x, y: c.y } : null;
+    return { ok: require('../../strumentiSviluppo').apri(wc, punto) };
+  });
+
   // Confine d'origine sui comandi distruttivi: chiudere tutte le schede o l'app non è mai
   // legittimo per una pagina web. Vedi handlers/origine.js.
   const isFilo = (origin) => String(origin || '').startsWith('filo://');

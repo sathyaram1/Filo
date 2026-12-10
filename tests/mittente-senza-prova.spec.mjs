@@ -1,6 +1,6 @@
 // #595, #912: chi ha scritto un feedback si legge dalla prova del mittente, mai dal solo nome. Un nome riservato
-// senza prova (o come lo lascia il server quando lo rifiuta, `non-provato:…`) è un utente in Gestione e nella pagina
-// Feedback: icona, etichetta, colore, bolla e filtro «Solo automatici». Regola: tests/unit/mittentiProvati.test.mjs.
+// senza prova (o come lo lascia il server quando lo rifiuta, `non-provato:…`) è un utente in Gestione: icona,
+// etichetta e bolla. Regola: tests/unit/mittentiProvati.test.mjs.
 import { test, expect } from './fixtures/electron.mjs';
 
 const URL = 'filo://manage/manage.html';
@@ -37,19 +37,4 @@ test('in Gestione un nome riservato senza prova è un utente qualunque', async (
     await expect(page.locator('.mg-bubble').first()).toHaveClass(/mg-bubble--user/);
   }
   await expect(page.getByText('Filo (segnalazione automatica)')).toHaveCount(0);
-});
-
-test('nella pagina Feedback un nome riservato senza prova non ha il colore dell’owner né il badge di una routine', async ({ openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => typeof SN_FEEDBACK !== 'undefined' && window.__fbTest);
-  const lista = FBS.map((f) => ({ ...f, status: 'unlabeled' }));
-  await page.evaluate((items) => { SN_FEEDBACK.list = async () => items; }, lista);
-  await page.click('#refresh');
-  await expect(page.locator('.fb-card')).toHaveCount(FBS.length);
-  await expect(page.locator('.fb-card[data-id="VERO_OWNER"]')).toHaveClass(/fb-card--origin-owner/);
-  for (const id of FINTI) await expect(page.locator(`.fb-card[data-id="${id}"]`), id).toHaveClass(/fb-card--origin-user/);
-  // «Solo automatici»: chi scrive col nome di una routine o dell'esploratore non è un ritrovamento automatico.
-  await page.locator('#agentOnly').check();
-  for (const id of FINTI) await expect(page.locator(`.fb-card[data-id="${id}"]`), id).toHaveCount(0);
 });

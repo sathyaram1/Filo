@@ -81,7 +81,9 @@ fidato) e **accumula** le radici di quello che il server gli consegna:
 - la posta: `posta:<id>`;
 - le pagine web che il server cerca per un compito (§ 5.1): `web:<indirizzo>`;
 - registri ed elenchi (il registro delle decisioni, l'elenco delle domande):
-  le radici delle sole voci non fidate che stampano;
+  le radici delle sole voci non fidate che stampano. Dallo strumento del PC
+  quelle voci escono senza testo, se non si chiede il contrario: il server
+  non le manda, e la sessione resta pulita (#2983);
 - un ramo: le radici dei biglietti che l'hanno scritto.
 
 Una radice non si perde leggendo: si toglie solo col timbro dell'owner
@@ -1545,8 +1547,8 @@ Due oggetti, decisi dall'owner il 12/10:
 
 **Dalle fasi di un feedback.** Quale compito serve a un feedback lo dice una
 funzione sola e pura, dallo stato del feedback: è la scelta del ruolo che il
-server fa già oggi. Le fasi sono primo lavoro, verifica, correzione come ripresa
-e controllo cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
+server fa già oggi. Le fasi sono primo lavoro, verifica, correzione e controllo
+cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
 altro feedback o del server, domanda che lo blocca, fermo per un guasto o una
 domanda di processo col manutentore acceso, unione aperta che lo aspetta) non
 ha compito: la funzione chiede alla coda la stessa regola, non ne tiene una
@@ -1587,12 +1589,10 @@ sicurezza (diventa una domanda), la segnalazione (va alla gestione del lavoro, �
 ### 6.2 Le fasi di un cambio di codice
 
 - **Primo lavoro.**
-- **Verifica:** un compito solo, compresa la correzione dei rilievi trovati nel
-  giro.
-- **Correzione**, solo come ripresa: dopo una risposta dell'owner, o dopo un
-  conflitto con main (riallineamento). Da valutare: riprendere da qui anche
-  quando l'agente della verifica muore a metà correzione, invece di rifare la
-  verifica.
+- **Verifica.**
+- **Correzione:** dopo una risposta dell'owner, o dopo un conflitto con main
+  (riallineamento). Da valutare: riprendere una correzione interrotta da dove
+  era arrivata, invece di ricominciarla.
 - **Controllo cieco.**
 
 ### 6.3 Urgenza
@@ -1607,7 +1607,7 @@ fase:
 |---|---|---|---|---|
 | Primo lavoro | 0–3 | 5–8 | 20–23 | 50–53 |
 | Verifica | 10–13 | 25–28 | 35–38 | 55–58 |
-| Correzione (ripresa) | 10–13 | 25–28 | 35–38 | 55–58 |
+| Correzione | 10–13 | 25–28 | 35–38 | 55–58 |
 | Controllo cieco | 15–18 | 30–33 | 40–43 | 60–63 |
 
 Dentro la casella il gradino lo dà la provenienza, al posto degli spareggi di

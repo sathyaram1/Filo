@@ -11,20 +11,14 @@ const EXTRA = [
   'bing.com', 'duckduckgo.com', 'wikipedia.org', 'wikimedia.org',
   'reddit.com', 'quora.com', 'medium.com', 'stackoverflow.com',
   'stackexchange.com',
-  // Domini ufficiali che contengono "google": senza, il match combosquat li segnalerebbe.
-  'youtube.com', 'youtu.be', 'google.co.uk', 'google.de', 'google.fr',
-  'google.es', 'android.com', 'chromium.org', 'gstatic.com',
-  'googleusercontent.com', 'googleapis.com', 'googletagmanager.com',
-  'google-analytics.com', 'youtube-nocookie.com', 'ggpht.com', 'doubleclick.net', 'withgoogle.com',
-  'goo.gl', 'recaptcha.net',
-  // CDN e infrastruttura di altri brand: contengono il token del brand ma sono ufficiali.
-  'fbcdn.net', 'cdninstagram.com', 'licdn.com', 'twimg.com',
-  'paypalobjects.com', 'icloud-content.com', 'amazon-adsystem.com',
-  'media-amazon.com', 'ssl-images-amazon.com', 'images-amazon.com',
+  // Gli indirizzi dei marchi entrano da brands.js: qui solo i siti che non sono di un marchio dell'elenco.
+  'android.com', 'chromium.org', 'gstatic.com', 'ggpht.com', 'doubleclick.net', 'withgoogle.com',
+  'goo.gl', 'recaptcha.net', 'youtube.github.io',
+  'amazon-adsystem.com', 'images-amazon.com',
   // Microsoft / Apple ecosistema
   'bing.net', 'msn.com', 'skype.com', 'xbox.com', 'windows.com',
   'sharepoint.com', 'onedrive.com', 'azure.com', 'visualstudio.com',
-  'gitlab.com', 'bitbucket.org', 'npmjs.com', 'pypi.org', 'cloudflare.com',
+  'bitbucket.org', 'npmjs.com', 'pypi.org', 'cloudflare.com',
   'jsdelivr.net', 'unpkg.com', 'vercel.app', 'netlify.app', 'heroku.com',
   'digitalocean.com', 'aws.amazon.com', 'amazonaws.com',
   'bbc.com', 'bbc.co.uk', 'cnn.com', 'nytimes.com', 'theguardian.com',
@@ -36,8 +30,10 @@ const EXTRA = [
   'notion.so', 'slack.com', 'zoom.us', 'trello.com', 'atlassian.com',
   'figma.com', 'canva.com', 'adobe.com', 'wordpress.com', 'wordpress.org',
   'mozilla.org', 'archive.org', 'imdb.com',
-  'gov.it', 'agid.gov.it', 'inps.it', 'agenziaentrate.gov.it',
-  'spid.gov.it', 'pagopa.it', 'governo.it',
+  'gov.it', 'agid.gov.it', 'pagopa.it', 'governo.it',
+  // Siti veri di altri che portano il nome di un marchio dell'elenco
+  'aruba.com', 'visitaruba.com', 'arubanetworks.com', 'arubainstanton.com', 'mediolanumforum.it', 'finecooking.com',
+  'intesa.it', 'laposte.fr', 'laposte.net', 'laposte.com', 'lapostegroupe.com', 'lapostemobile.fr',
   'openai.com', 'anthropic.com', 'claude.ai', 'chatgpt.com',
   'huggingface.co', 'perplexity.ai', 'gemini.google.com',
 ];
@@ -60,4 +56,4 @@ function isWhitelisted(registrable) {
 // ne è il proprietario nel percorso: l'elenco è uno solo, in src/shared/piattaformeCondivise.js.
 const { hostedPlatform, hostedOwner, pagePath } = require('../../../shared/piattaformeCondivise.js');
 
-module.exports = { WHITELIST, isWhitelisted, hostedPlatform, hostedOwner, pagePath };
+module.exports = { WHITELIST, EXTRA, isWhitelisted, hostedPlatform, hostedOwner, pagePath };

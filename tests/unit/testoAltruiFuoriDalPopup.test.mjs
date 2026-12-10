@@ -48,14 +48,15 @@ test('la riga di una domanda d\'OK tiene il testo del modello nel suo riquadro, 
   }
 });
 
-test('la riga del diario in diretta porta i pezzi, accorciata come prima', () => {
+test('la riga del diario in diretta porta i pezzi, accorciata come la riga d\'archivio', () => {
   const a = conferma(azioni()[0]);
   const r = RA.riga(a);
   assert.match(r.text, /^Conferma chiesta · /);
   assert.ok(r.parti, JSON.stringify(r));
   assert.equal(r.parti[0], 'Conferma chiesta · ');
   assert.doesNotMatch(paroleDiFilo(r.parti), /deepseek|confermalo/);
-  assert.ok(E.rigaDiParti(r.parti.slice(1)).length <= 58);
+  // Intera fino alla misura della riga d'archivio (#2935).
+  assert.ok(E.rigaDiParti(r.parti.slice(1)).length <= E.MAX_RIGA);
   // Una domanda tutta di Filo resta una riga di testo.
   const tutta = RA.riga({ type: 'CHIUDI_SCHEDE', _confirm: { level: 2, text: 'Chiudere le schede', parti: ['Chiudere le schede'] } });
   assert.equal(tutta.parti, undefined);

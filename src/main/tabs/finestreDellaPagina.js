@@ -3,7 +3,7 @@
 
 const {
   appChieste, appDallaPagina, apriApp, avvisaIndirizzoFermato, fermaInvitoNelRiquadro, invitoFermato,
-  isOsDelegatedScheme, isWebUnsafeNav, openExternalScheme, urlDellaPagina
+  isOsDelegatedScheme, isWebUnsafeNav, openExternalScheme, segnaTastoDestro, urlDellaPagina
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
@@ -218,6 +218,10 @@ class FinestreDellaPagina {
     };
     win.on('page-title-updated', (e) => e.preventDefault());
     pwc._filoFinestrella = true;
+    // Una pagina del sito come una scheda: F12, la scorciatoia e «Ispeziona» aprono i suoi strumenti (#981.1).
+    pwc._filoPaginaWeb = true;
+    pwc.on('before-input-event', (e, input) => { if (require('../strumentiSviluppo').tasto(pwc, input)) e.preventDefault(); });
+    pwc.on('context-menu', (_e, params) => segnaTastoDestro(pwc, params));
     // Come per le schede: fuori produzione i log della finestrella arrivano al main.
     if (process.env.NODE_ENV !== 'production') {
       pwc.on('console-message', ({ level, message }) => { console.log(`[popup:${level || 'log'}] ${message}`); });
@@ -335,7 +339,6 @@ class FinestreDellaPagina {
       },
       scheda: (wc) => (wc === pwc && !pwc.isDestroyed() ? { id: `finestrella-${pwc.id}`, url: pwc.getURL() } : null),
     });
-    if (!strato.acceso) return;
     win._filoStrato = strato;
     pwc.on('context-menu', (_e, params) => strato.segnaClic(pwc, params));
     win.on('resize', () => strato.posa());

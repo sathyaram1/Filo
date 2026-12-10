@@ -39,7 +39,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'filo_confirm_rifiutata', 'filo_conversazione_app', 'filo_decidi_pagina', 'filo_run_action', 'filo_spento_imposta',
   'frame_translate_done', 'fullscreen_state', 'geo_propose_accept', 'geo_propose_dismiss', 'get_clipboard_history',
   'gettone_scheda', 'icon_layout_drop', 'icon_layout_get', 'icona_del_sito', 'image_bytes', 'image_copied',
-  'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'link_fermato', 'menu_del_sito_imposta',
+  'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'link_esame', 'link_fermato', 'menu_del_sito_imposta',
   'menu_del_sito_scelto', 'nav_back', 'open_home', 'open_new_tab', 'open_options', 'open_spellcheck_page', 'open_url',
   'path_collectable', 'proposta_email', 'push_clipboard_entry', 'redteam_submit', 'redteam_visibility',
   'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadro_apri', 'riquadro_cookie_cambia',
@@ -47,7 +47,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
   'save_path', 'save_streaming_video', 'scheda_nel_riquadro', 'set_saved_page_thumb', 'shell_action',
   'shortcut_receipt', 'spiegazione_anticipata_usata', 'strato_menu_aggiorna', 'strato_menu_apri',
-  'strato_menu_chiudi', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
+  'strato_menu_chiudi', 'strumenti_ispeziona', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
   'toggle_fullscreen', 'translate_frames', 'trascrivi_media_prepara', 'tts_reading_state', 'tts_reading_status',
   'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'visto_sospendi', 'wallet_invite_open', 'web_search',
 ]));
@@ -62,7 +62,7 @@ const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
   'shell_action', 'toggle_fullscreen', 'exit_fullscreen', 'open_url', 'open_new_tab', 'open_home', 'open_options',
   'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
   'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
-  'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda',
+  'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda', 'strumenti_ispeziona',
 ]));
 // Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
 const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)
@@ -100,7 +100,7 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback', 'credits_award_feedback',
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
-  'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open',
+  'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona',
 ]));
 const CHIAVI_STORAGE_WEB_COL_GESTO = Object.freeze(['sn_personal_dict', 'sn_autocorrect']);
 // Un gesto, una scrittura: la lista tiene le ultime mille, e un «Ha funzionato?» costa due chiamate al modello.
@@ -131,6 +131,8 @@ const CAMPI_WEB = Object.freeze({
   menuIcone: true,
   // L'Aiuto spento (#841) toglie la sua voce dal tasto destro anche sui siti.
   featureFlags: Object.freeze({ spellcheck: true, spellcheckContext: true, help: true }),
+  // «Ispeziona» nel tasto destro solo con gli strumenti per sviluppatori accesi (#981).
+  strumentiSviluppo: Object.freeze({ enabled: true }),
   // Il correttore (#1446): la parte del modello, le ripetizioni e i tempi dei due controlli; la correzione automatica e
   // quante volte serve per imparare (#1447); i segnaposti (#1448).
   correttore: Object.freeze({

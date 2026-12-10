@@ -121,6 +121,7 @@
     'dictation.autoSend': { nome: 'invio di quello che detti nelle chat', valore: sino('da solo', 'a mano, dopo averlo corretto'), livello: 1 },
     'dictation.silenceSec': { nome: 'pausa che chiude il microfono delle chat', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.cancelSec': { nome: 'tempo per annullare l\'invio vocale', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'dictation.ripulisci': { nome: 'dettatura ripulita', valore: ATTIVA, livello: 1 },
     'contestoFilo.giorni': {
       nome: 'giorni di conversazioni che la chat ricorda',
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${numero(v)} ${Number(v) === 1 ? 'giorno' : 'giorni'}`),
@@ -143,6 +144,16 @@
     },
     'contestoFilo.budget': {
       nome: 'budget in token di un messaggio della chat',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.memoria': {
+      nome: 'tetto di chi sei e delle preferenze che la chat ha sempre davanti',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.indice': {
+      nome: 'tetto dell\'indice delle memorie per argomento',
       valore: tokenOPredefiniti,
       livello: 2,
     },
@@ -172,6 +183,7 @@
     'barraLaterale.bloccata': { nome: 'barra laterale bloccata aperta', valore: sino('bloccata', 'sopra la pagina'), livello: 1 },
     'menuIcone.icona': { nome: 'grandezza delle icone del tasto destro', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
+    'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
     'pannelloDestro.spinta': { nome: 'apertura del pannello degli strumenti dal bordo destro', valore: ATTIVA, livello: 1 },
     'pannelloDestro.striscia': { nome: 'striscia del pannello degli strumenti', valore: sino('visibile', 'nascosta'), livello: 1 },
     'pannelloDestro.attesaMs': { nome: 'attesa sul bordo prima che il pannello degli strumenti si apra', valore: millisecondi, livello: 1 },
@@ -191,11 +203,19 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
+    'menuNelloStrato.enabled': { nome: 'menu del tasto destro sopra la pagina', valore: ATTIVO, livello: 1 },
+    'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
       // I due valori li dice constants.js: qui si chiede solo quale dei due è (#1290.2).
       valore: (v) => (global.SN_CONST.modoNascoste(v) === global.SN_CONST.NASCOSTE_TRADUZIONE.RIMANDA
         ? 'solo quando le apri' : 'subito, insieme al resto'),
+      livello: 1,
+    },
+    // #2395 — i tre valori li dice constants.js.
+    bluetoothSondaggio: {
+      nome: 'controllo dei dispositivi Bluetooth vicini',
+      valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
       livello: 1,
     },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
@@ -223,9 +243,11 @@
     'correttore.segnaposti': { nome: 'segnaposto del correttore', valore: ATTIVI, livello: 1 },
     'correttore.segnapostiWeb': { nome: 'ricerca sul web per i segnaposto', valore: ATTIVA, livello: 1 },
     'featureFlags.help': { nome: 'Aiuto nelle pagine', valore: ATTIVO, livello: 1 },
+    'strumentiSviluppo.enabled': { nome: 'strumenti per sviluppatori sui siti', valore: ATTIVI, livello: 2 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
+    'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
@@ -242,6 +264,12 @@
       valore: (v) => `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €`,
       livello: 2,
     },
+    'acquistiPagina.tettoPerAcquisto': {
+      nome: 'tetto per acquisto nei siti',
+      valore: (v) => (Number(v) > 0 ? `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €` : 'nessuno'),
+      livello: 2,
+    },
+    'acquistiPagina.venditori': { nome: 'siti dove hai già comprato con Filo', elenco: true, livello: 2 },
     'costoModelli.soglia': {
       nome: 'avviso sui modelli costosi',
       valore: (v) => (Number(v) > 0 ? `oltre ${Number(v).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 })} volte il predefinito` : 'mai'),
@@ -591,6 +619,13 @@
       if (auto) parti.push(`${mac ? '«Ordina per» del Finder' : '«Disponi automaticamente»'} ${c.dopo && c.dopo.auto ? 'acceso' : 'spento'}`);
       return [`icone del desktop: ${parti.join(', ')}`];
     }
+    // #2395 — il nome dato nella home a un dispositivo: quale (il nome vero, che è del produttore) e come si chiama adesso.
+    if (k.startsWith('bluetoothNomi.')) {
+      const V = global.SN_DISPOSITIVI_VICINI;
+      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothNomi.'.length)) : '';
+      const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
+    }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
     if (c.segreto) {
@@ -652,11 +687,11 @@
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Crediti', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', feedback: 'la pagina Feedback', board: 'le tue segnalazioni',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione',
+    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».

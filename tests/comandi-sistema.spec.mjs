@@ -79,6 +79,8 @@ const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
 const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
+// #2395 — la riga è il dispositivo: collegato o no lo dice il suo aspetto (data-collegato), non un verbo.
+const dispositivo = (page, nome, collegato) => riquadro(page).locator(`.dash-sis-disp[data-collegato="${collegato ? 1 : 0}"]`, { hasText: nome });
 
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
@@ -124,7 +126,7 @@ test('«spegni il Bluetooth» in chat e il tasto nel riquadro della home fanno l
   await ripristina(app);
 
   // Il riquadro: lo riaccende e lo rispegne, senza conferma (è un gesto dell'utente).
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(opzione(page, 'Accendi il Bluetooth')).toBeVisible();
   await opzione(page, 'Accendi il Bluetooth').click();
   await expect.poll(async () => (await computer(app)).bluetooth.acceso).toBe(true);
@@ -150,7 +152,7 @@ test('senza il permesso del sistema: la frase, dove si concede e il tasto che ci
     const page = await home(app);
     await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
 
-    await voce(page, 'bluetooth').click();
+    await voce(page, 'bluetooth').click({ button: 'right' });
     await opzione(page, 'Spegni il Bluetooth').click();
     const errore = riquadro(page).locator('.dash-sis-errore').first();
     await expect(errore).toContainText('Windows non lascia a Filo accendere e spegnere le radio');
@@ -202,13 +204,13 @@ test('le cuffie abbinate si collegano dal riquadro del Bluetooth, e una rete con
   });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
-  const collega = opzione(page, `Collega ${nomeStrano}`);
+  await voce(page, 'bluetooth').click({ button: 'right' });
+  const collega = dispositivo(page, nomeStrano, false);
   await expect(collega).toBeVisible();
   await expect(riquadro(page).locator('b, img')).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/874-bluetooth-riquadro.png' }).catch(() => {});
   await collega.click();
-  await expect(opzione(page, `Scollega ${nomeStrano}`)).toBeVisible({ timeout: 5_000 });
+  await expect(dispositivo(page, nomeStrano, true)).toBeVisible({ timeout: 5_000 });
   await expect(voce(page, 'bluetooth')).toHaveText('1 collegato', { timeout: 5_000 });
   await page.keyboard.press('Escape');
 
@@ -440,12 +442,12 @@ test('acceso o spento dal riquadro o da fuori, l\'elenco del riquadro aperto si 
   await computerFinto(app, { dispositivi: [cuffie], reti: ['Casa', 'Ufficio'], stato: { ...PARTENZA, bluetooth: { acceso: true, dispositivi: ['Cuffie'] } } });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
-  await expect(opzione(page, 'Scollega Cuffie')).toBeVisible({ timeout: 5_000 });
+  await voce(page, 'bluetooth').click({ button: 'right' });
+  await expect(dispositivo(page, 'Cuffie', true)).toBeVisible({ timeout: 5_000 });
   await opzione(page, 'Spegni il Bluetooth').click();
   await expect(opzione(page, 'Accendi il Bluetooth')).toBeVisible({ timeout: 5_000 });
-  await expect(opzione(page, 'Collega Cuffie')).toBeVisible({ timeout: 5_000 });
-  await expect(opzione(page, 'Scollega Cuffie')).toHaveCount(0);
+  await expect(dispositivo(page, 'Cuffie', false)).toBeVisible({ timeout: 5_000 });
+  await expect(dispositivo(page, 'Cuffie', true)).toHaveCount(0);
   const letture = (await chiamate(app)).filter((c) => c[0] === 'btElenco').length;
   // Riacceso da fuori (la chat, il sistema) col riquadro aperto: l'elenco si rilegge da solo.
   await app.evaluate(() => globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'bluetooth', acceso: true }));
@@ -521,10 +523,10 @@ test('aperto il riquadro del Bluetooth, il tasto spegne subito: non aspetta l\'e
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso', { timeout: 8_000 });
   // Aperto e richiuso due volte cercando la voce giusta, poi il gesto.
   for (let i = 0; i < 2; i++) {
-    await voce(page, 'bluetooth').click();
+    await voce(page, 'bluetooth').click({ button: 'right' });
     await page.keyboard.press('Escape');
   }
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect.poll(letture).toBe(1);
   // La lettura non finisce mai da sola: se il tasto la aspettasse, il Bluetooth resterebbe acceso.
   await opzione(page, 'Spegni il Bluetooth').click();
@@ -535,7 +537,7 @@ test('aperto il riquadro del Bluetooth, il tasto spegne subito: non aspetta l\'e
   // al main prima del comando, sono una lettura sola: con letture accodate qui sarebbero quattro.
   await expect.poll(letture).toBe(2);
   await liberaLetture(app);
-  await expect(opzione(page, 'Collega Cuffie')).toBeVisible({ timeout: 10_000 });
+  await expect(dispositivo(page, 'Cuffie', false)).toBeVisible({ timeout: 10_000 });
   expect(await letture()).toBe(2);
 });
 
@@ -543,15 +545,31 @@ test('il riquadro di Bluetooth e rete: Esc appena aperto lo chiude, e mentre leg
   await computerFinto(app, { lettureFerme: true, reti: ['Casa'], dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso', { timeout: 8_000 });
+  // #2396 — il clic sul Bluetooth apre la sua app: il suo riquadro ancorato alla voce si apre dal tasto del menu.
+  const apriDaVoce = (el, v) => {
+    if (v === 'bluetooth') el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
+    else el.click();
+  };
   for (const v of ['bluetooth', 'rete']) {
-    // L'Esc più svelto possibile: nello stesso giro del clic che apre.
-    await voce(page, v).evaluate((el) => { el.click(); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    // L'Esc più svelto possibile: nello stesso giro del gesto che apre.
+    await voce(page, v).evaluate((el, x) => {
+      (x === 'bluetooth' ? () => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true })) : () => el.click())();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }, v);
     await expect(riquadro(page)).toHaveCount(0);
-    await voce(page, v).click();
+    await voce(page, v).evaluate(apriDaVoce, v);
     await expect(riquadro(page).locator('.dash-sis-attesa')).toBeVisible();
     // Un clic sulla voce mentre l'elenco si legge arriva alla voce, non a «Nascondi» in fondo al riquadro.
     const b = await voce(page, v).boundingBox();
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    if (v === 'bluetooth') {
+      // Sul Bluetooth quel clic apre l'app nella colonna, al posto della voce.
+      await expect(page.locator('#bluetoothApp')).toBeVisible();
+      await expect(page.locator('.dash-sis-box.sn-select-pop')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#bluetoothApp')).toBeHidden();
+      continue;
+    }
     await expect(voce(page, v)).toBeVisible();
     await expect(riquadro(page)).toHaveAttribute('data-voce', v);
     await page.keyboard.press('Escape');

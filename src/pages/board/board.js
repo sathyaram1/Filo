@@ -617,7 +617,7 @@
   // ── Animazione ricompensa crediti ───────────────────────────────────────
   // Variante locale alla bacheca: vola dal pulsante di voto verso il profilo, in
   // fondo alla barra laterale (#871). Stesso spirito di flyCredits
-  // (content/feedback.js) e flyCreditsToAccount (dashboard.js).
+  // (content/feedback.js) e flyCreditsToAccount (dashboard.avvio.js).
   // Decorativa, best-effort, rispetta prefers-reduced-motion.
   function flyCreditsFromButton(originRect, amount) {
     try {

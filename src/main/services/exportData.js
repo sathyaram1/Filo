@@ -546,6 +546,7 @@ const REGOLE_IMPORT = {
   DECK_TAG_CACHE: 'contenuto',
   DECK_SEARCH_CACHE: 'contenuto',
   DECK_CHATS: 'contenuto',
+  CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
   CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
@@ -573,6 +574,8 @@ const REGOLE_IMPORT = {
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
   FILO_CARTE_HOME: 'contenuto',
+  // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
+  SCACCHISSIMI_PARTITA: 'stato',
   FILO_BARRA_SITI: 'contenuto',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',

@@ -38,10 +38,10 @@ test('Aiuto dal menu tab apre la sidebar sulla pagina con il contesto della tab'
 
 test('Aiuto dal menu Filo della pagina apre la sidebar SENZA marcatura tab', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
-  // Percorso base: tasto destro sulla pagina → menu Filo → voce "Aiuto".
+  // Percorso base: tasto destro sulla pagina → menu Filo → voce «Chiedi a Filo» (era «Aiuto», #3069.7).
   await page.locator('h1').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible({ timeout: 8_000 });
-  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
   const aiuto = await paginaDellAiuto(app, page);
   await expect(aiuto.locator('.sn-sidebar')).toBeVisible({ timeout: 8_000 });
   // Nessun contesto tab in questo cammino.

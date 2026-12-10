@@ -217,6 +217,9 @@
       <p class="sn-muted">Dispositivi Bluetooth preferiti, in cima all'elenco della home</p>
       <div id="bluetoothPreferiti" class="mem-box"></div>
       <span id="bluetoothPreferitiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      <p class="sn-muted">Nomi che hai dato ai dispositivi Bluetooth nella home</p>
+      <div id="bluetoothNomi" class="mem-box"></div>
+      <span id="bluetoothNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
     <section>
@@ -354,7 +357,7 @@
       </div>
     </section>
 
-    <section>
+    <section id="sec-microfono">
       <h2>Microfono delle chat</h2>
       <label for="dictationAutoSend" class="sn-muted" style="display:block;margin-bottom:4px;">Finito di parlare</label>
       <select id="dictationAutoSend">
@@ -365,6 +368,14 @@
       <input type="range" id="dictationSilence" min="1" max="8" step="0.5" value="2" style="width:100%;max-width:360px;display:block;" />
       <label for="dictationCancel" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Tempo per annullare l'invio: <span id="dictationCancelVal">2,5 s</span></label>
       <input type="range" id="dictationCancel" min="0" max="10" step="0.5" value="2.5" style="width:100%;max-width:360px;display:block;" />
+      <!-- #1369 — Gemma 4 26B A4B, ~3.000 token in entrata (memoria compresa) e 30 in uscita a frase, otto frasi al minuto,
+           mezz'ora di dettatura al mese, ai prezzi OpenRouter di quando è nata la stima; banco: 13 frasi, mediana 0,55 s. -->
+      <div class="sn-toggle-row" style="margin-top:12px;">
+        <label title="Ogni frase che detti, qui nelle chat e nei campi delle pagine, passa da un modello piccolo che toglie esitazioni e ripetizioni, tiene solo la versione corretta quando ti correggi, scrive giusti i nomi che Filo conosce e adatta la forma al campo (una ricerca resta corta). Spenta, la frase entra com'è trascritta.">
+          <input type="checkbox" id="dictationRipulisci" />
+          <span>Ripulisci quello che detti, anche nei campi delle pagine (circa 0,10 $ al mese con mezz'ora di dettatura, mezzo secondo in più a frase)</span>
+        </label>
+      </div>
     </section>
 
     <section>
@@ -508,9 +519,24 @@
       <section id="sec-funzioni">
         <h2>Funzioni</h2>
         <div class="sn-toggle-row">
-          <label title="L'assistente che vede la pagina: la voce «Aiuto» del tasto destro, sulla pagina e sulla linguetta, e la sua scorciatoia.">
+          <label title="L'assistente che vede la pagina: la voce «Chiedi a Filo» del tasto destro e della barra laterale, e la sua scorciatoia.">
             <input type="checkbox" id="aiutoAcceso" />
             <span>Aiuto nelle pagine</span>
+          </label>
+        </div>
+        <!-- #3018 — stima: 30 domande al mese su pagine coi commenti, 2 passi l'una, ~2.000 token di commenti a passo
+             (11.000 al tetto) a 0,95 $ per milione (Kimi K2.6 su OpenRouter, dicembre 2026). -->
+        <div class="sn-toggle-row">
+          <label title="Su una pagina con dei commenti (un video di YouTube, un post) l'Aiuto legge anche quelli già caricati, compresi quelli fuori schermo e le risposte aperte, così può dirti cosa ne pensa la gente. Spento, vede solo la parte visibile della pagina.">
+            <input type="checkbox" id="aiutoCommenti" />
+            <span>L'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)</span>
+          </label>
+        </div>
+        <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
+        <div class="sn-toggle-row">
+          <label id="strumentiSviluppoRiga">
+            <input type="checkbox" id="strumentiSviluppo" />
+            <span>Strumenti per sviluppatori sui siti</span>
           </label>
         </div>
       </section>
@@ -653,6 +679,17 @@
         <input type="number" id="menuIconeIcona" step="1" style="width:120px;" />
         <label for="menuIconeColonne" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Icone per riga (da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeColonne" step="1" style="width:120px;" />
+        <label for="menuIconeNome" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="La riga sopra le icone che dice cosa fa quella sotto il puntatore. «Solo al passaggio»: a riposo il menu è solo icone, e la riga compare sopra quando ci passi.">Riga del nome</label>
+        <select id="menuIconeNome">
+          <option value="sempre">Sempre</option>
+          <option value="passaggio">Solo al passaggio su un'icona</option>
+        </select>
+        <div class="sn-toggle-row" style="margin-top:12px;">
+          <label title="Il menu si disegna sopra la pagina, fuori dal sito: un riquadro piccolo non lo taglia e il sito non può leggerlo né premerne le voci. Spento, torna il menu di prima, disegnato dentro la pagina.">
+            <input type="checkbox" id="menuNelloStrato" />
+            <span>Menu sopra la pagina</span>
+          </label>
+        </div>
       </section>
 
       <!-- #430.1 — l'attesa della prima carta d'anteprima: sopra resta solo l'interruttore con la misura. -->
@@ -752,6 +789,14 @@
             <span>Budget di un messaggio</span>
             <input type="number" id="contestoBudget" step="100000" style="width:160px;" />
           </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Chi sei e le tue preferenze vanno interi a ogni messaggio. Oltre questa misura in token Filo sposta i dettagli in memorie per argomento, che legge quando gli servono. Vuoto: il valore predefinito.">
+            <span>Chi sei e preferenze</span>
+            <input type="number" id="contestoMemoria" step="500" style="width:160px;" />
+          </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Delle memorie per argomento a ogni messaggio va solo l'indice: il titolo e una frase. Oltre questa misura in token restano i titoli, e Filo unisce gli argomenti simili. Vuoto: il valore predefinito.">
+            <span>Indice delle memorie</span>
+            <input type="number" id="contestoIndice" step="500" style="width:160px;" />
+          </label>
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto il modello tiene da parte le istruzioni fisse della chat, per rileggerle a prezzo basso. Un'ora costa il doppio a metterle da parte e regge le pause lunghe. Vale coi modelli Anthropic.">
             <span>Durata della cache</span>
             <select id="contestoCache" style="width:240px;">
@@ -763,6 +808,7 @@
         </div>
         <p class="sn-muted" id="contestoSogliaStima" aria-live="polite"></p>
         <p class="sn-muted" id="contestoBudgetStima" aria-live="polite"></p>
+        <p class="sn-muted" id="contestoMemoriaStima" aria-live="polite"></p>
       </section>
 
       <section id="sec-lunghezza">
@@ -792,6 +838,19 @@
           <select id="traduzioneNascoste" style="width:460px;max-width:100%;">
             <option data-modo="TRADUCI">Subito, insieme al resto (circa 0,40 $ al mese, già pronte all'apertura)</option>
             <option data-modo="RIMANDA">Solo quando le apro (circa 0,30 $ al mese, 2 s dopo l'apertura)</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- #2395 — nessun modello: i tempi sono un giro su 8 dispositivi abbinati (pausa più una sonda, fino a 8 s). -->
+      <section id="sec-bluetooth">
+        <h2>Dispositivi Bluetooth</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Con la home aperta Filo chiama a turno i dispositivi abbinati per sapere quali sono vicini, così il riquadro Bluetooth mostra solo quelli. Con cuffie, casse o l'auto collegate va sempre al passo lento: chiamare mentre l'audio suona può farlo saltare su certi computer. Un mouse o una tastiera collegati non lo rallentano.">
+          <span>Chi è vicino</span>
+          <select id="bluetoothSondaggio" style="width:460px;max-width:100%;">
+            <option data-modo="NORMALE">Controlla spesso (nessun costo, elenco aggiornato in circa 2 minuti, 8 con cuffie o casse collegate)</option>
+            <option data-modo="LENTO">Controlla di rado (nessun costo, elenco aggiornato in circa 8 minuti)</option>
+            <option data-modo="SPENTO">Non controllare (vale l'ultima volta che il computer li ha visti)</option>
           </select>
         </label>
       </section>

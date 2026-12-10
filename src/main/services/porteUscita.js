@@ -640,7 +640,7 @@ async function primaVoltaDelTerminale() {
 // L'indirizzo Bluetooth no: vale solo per i tasti di Filo, e a scriverlo qui sarebbe il modello, che sceglie un
 // dispositivo mentre la conferma ne nomina un altro (#2394.1).
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _indirizzoSistema, indirizzo, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, ...resto } = action || {};
   return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
 }
 

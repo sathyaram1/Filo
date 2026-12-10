@@ -243,7 +243,7 @@
   }
 
   // Frase unica per chi manda: dice cosa è mancato E che non è partito niente.
-  // La leggono il riquadro dentro le pagine, la pagina dei feedback e la board.
+  // La leggono il riquadro dentro le pagine, Gestione e la board.
   // Va bene sia per un invio sia per un singolo allegato, perché in tutti e due
   // i casi la cosa vera da dire è la stessa: non è arrivato niente da nessuna
   // parte, e il motivo.
@@ -981,24 +981,12 @@
     return !!(fb && fb._proiezione);
   }
 
-  // Il caricamento ha toccato il tetto? Allora ogni numero che ne deriva è un
-  // "almeno N", non un totale.
-  function listHitCap(loaded, pageSize) {
-    const cap = Number(pageSize) > 0 ? Number(pageSize) : LIST_PAGE_SIZE;
-    return Array.isArray(loaded) && loaded.length >= cap;
-  }
-
   // Il «+» dice che è un minimo: un numero che afferma un totale che non conosce
   // sembra una risposta ed è peggio di nessun numero.
   function countLabel(n, truncated) {
     const v = Math.max(0, Math.trunc(Number(n) || 0));
     return truncated ? `(${v}+)` : `(${v})`;
   }
-
-  // Spiega il «+», e anche una sezione che sembra vuota perché i vecchi non sono in pagina:
-  // per questo non nomina il numero.
-  const COUNT_CAP_HINT =
-    `Caricati i ${LIST_PAGE_SIZE} feedback più recenti: se ce ne sono di più vecchi, non sono in pagina e non entrano nel conto.`;
 
   // Chi legge TUTTI i feedback (la Gestione, #676) non ha un tetto: il «+» lì
   // vuol dire che il freno sulle pagine ha interrotto la lettura.
@@ -2317,9 +2305,7 @@
     CAMPI_LISTA,
     CAMPI_DETTAGLIO,
     soloLista,
-    listHitCap,
     countLabel,
-    COUNT_CAP_HINT,
     COUNT_INCOMPLETE_HINT,
     updateStatus,
     // Esportata perché owner-feedback.mjs la riusa per scrivere statusPublic.

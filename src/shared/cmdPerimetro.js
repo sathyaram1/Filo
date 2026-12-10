@@ -21,6 +21,34 @@
     processi: 'mostra i programmi aperti con i loro argomenti',
     rete: 'si collega a un altro computer della rete',
     git: 'le impostazioni di questa cartella git possono avviare dei programmi',
+    // Fuori dal perimetro (#2986): ogni 2 e ogni 3 dice perché, con una frase nostra e mai il testo del comando.
+    programma: 'non conosco questo programma',
+    percorso: 'lancia un programma dal suo percorso, non uno di quelli che conosco',
+    cancella: 'cancella dei file senza cestino',
+    sistemaCambia: 'cambia il sistema, i permessi o i programmi aperti',
+    shell: 'apre una shell o lancia altri comandi',
+    codice: 'esegue codice: programmi, script o compilazioni',
+    lancia: 'ha un\'opzione che lancia altri programmi',
+    blocco: 'ha un blocco che può chiamare altri comandi',
+    modifica: 'crea, copia, sposta o comprime dei file',
+    imposta: 'cambia un\'impostazione o scrive un file',
+    internet: 'scarica da internet',
+    salva: 'salva su disco quello che scarica',
+    manda: 'manda dati a un altro computer',
+    forza: 'ha un\'opzione che forza o cancella',
+    gitCambia: 'cambia i file o la storia di questa cartella git',
+    gitRischia: 'può perdere delle modifiche o lanciare altri programmi',
+    pacchetti: 'installa, toglie o configura dei pacchetti',
+    script: 'esegue gli script di un pacchetto',
+    unisce: 'unisce più comandi e uno non è una lettura',
+    scriveFile: 'scrive in un file',
+    ingresso: 'prende quello che legge da un file',
+    aParte: 'ha una & che lancia un comando a parte',
+    righe: 'è scritto su più righe',
+    accento: 'ha un accento grave (`), che cambia come la shell legge il comando',
+    graffe: 'ha un ${…}, che può leggere un file o una variabile',
+    dentro: 'esegue un comando dentro un altro',
+    forma: 'ha una forma che non so leggere',
   };
   // Stampano il contenuto dei file che ricevono come operandi.
   const LETTORI = new Set(['cat', 'type', 'more', 'head', 'tail', 'nl', 'cut', 'uniq', 'column', 'get-content', 'gc']);
@@ -28,9 +56,12 @@
   const ELENCHI = new Set([
     'ls', 'dir', 'tree', 'gci', 'get-childitem', 'get-item', 'gi', 'get-itemproperty', 'gp',
     'get-itempropertyvalue', 'stat', 'du', 'file', 'wc', 'test-path', 'resolve-path',
-    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash',
+    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find',
   ]);
-  const ELENCA_CARTELLA = new Set(['ls', 'dir', 'tree', 'gci', 'get-childitem']);
+  // Fra gli elenchi, quelli che stampano anche testo scritto dentro il file (#2987): il tipo di `file` può portare titolo
+  // e autore di un documento, le proprietà di PowerShell la descrizione di un programma. La loro uscita non è di soli nomi.
+  const ELENCHI_COL_TESTO = new Set(['file', 'get-itemproperty', 'gp', 'get-itempropertyvalue']);
+  const ELENCA_CARTELLA = new Set(['ls', 'dir', 'tree', 'gci', 'get-childitem', 'find']);
   // In PowerShell `gci | gc` legge il CONTENUTO dei file elencati: quali, non si sa prima.
   const ELENCA_OGGETTI = new Set(['ls', 'dir', 'gci', 'get-childitem', 'get-item', 'gi']);
   const LETTI_DAL_TUBO = new Set(['cat', 'type', 'gc', 'get-content', 'select-string', 'sls']);
@@ -71,8 +102,10 @@
   const VIRGOLETTE_TESTO = '\u02BA';
 
   const UNO = { level: 1, motivo: '' };
-  const TRE = { level: 3, motivo: '' };
+  // Il 3 di una forma che non si riconosce: dove si sa di più, `tre(motivo)`.
+  const TRE = { level: 3, motivo: MOTIVI.forma };
   const due = (motivo) => ({ level: 2, motivo });
+  const tre = (motivo) => ({ level: 3, motivo });
   const peggiore = (a, b) => (b.level > a.level ? b : a);
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
@@ -118,6 +151,12 @@
   // PowerShell, o una shell che può esserlo.
   function forsePowerShell(c) {
     return !!c.sistemaIgnoto || (!shellPosix(c) && c.shell !== 'cmd');
+  }
+
+  // Quale `find` lancia la shell: 'windows' (FIND.EXE, cerca testo nei file), 'posix' (elenca nomi), '' se non si sa.
+  function qualeFind(c) {
+    if (!c || c.sistemaIgnoto) return '';
+    return shellPosix(c) || !c.win ? 'posix' : 'windows';
   }
 
   // /bin/sh su Debian e Ubuntu è dash, che non conosce `$'…'`: lì `\'` chiude la stringa e il resto diventa
@@ -257,7 +296,7 @@
     return inerti.size ? [segnata()] : null;
   }
   // Tutti i segni interni, presi dalle loro definizioni: scritti da chi manda il comando fingerebbero un gruppo già misurato.
-  const segniInterni = () => SEGNO_GRUPPO + SEGNI_INERTI;
+  const segniInterni = () => SEGNO_GRUPPO + SEGNI_INERTI + P.SEGNI_SEPARATORI;
   // I segni delle graffe inerti mentre si aprono le altre: `graffe` li rimette come erano.
   const SEGNI_INERTI = '';
 
@@ -566,6 +605,42 @@
     return { file: file.concat(pos), ricorsivo: false, ignoto: false };
   }
 
+  // rg: il primo operando è il modello (salvo `-e`/`-f`/`--files`), gli altri file o cartelle, che scende tutte; senza
+  // operandi la cartella di lavoro, o ciò che arriva dal tubo. `--files` elenca nomi, come `ls`.
+  const RG_VALORE = 'ABCEMTdegjmrtf';
+  const RG_VALORE_LUNGO = /^--(after-context|before-context|context|encoding|max-columns|type|type-not|threads|max-count|regexp|file|glob|iglob|replace|sort|sortr|max-depth|max-filesize|colors|color|type-add|type-clear|context-separator|field-match-separator|field-context-separator|path-separator|ignore-file|engine|dfa-size-limit|regex-size-limit|pre|pre-glob|hostname-bin|hyperlink-format|generate)$/;
+  function operandiRg(testi, c) {
+    const pos = [];
+    const extra = [];
+    let modello = false;
+    let nomi = false;
+    for (let i = 0; i < testi.length; i++) {
+      const a = testi[i];
+      if (a === '--') { pos.push(...testi.slice(i + 1)); break; }
+      if (a === '--files') { nomi = true; continue; }
+      if (a === '--regexp' || /^--regexp=/.test(a)) { modello = true; if (!a.includes('=')) i += 1; continue; }
+      if (a === '--file' || /^--file=/.test(a)) { modello = true; extra.push(a.includes('=') ? a.slice(7) : testi[(i += 1)] || ''); continue; }
+      if (RG_VALORE_LUNGO.test(a)) { i += 1; continue; }
+      if (a.startsWith('--')) continue;
+      if (/^-[^-]/.test(a)) {
+        // In un gruppo la prima lettera che prende un valore si prende il resto, o la parola dopo.
+        const k = [...a.slice(1)].findIndex((x) => RG_VALORE.includes(x)) + 1;
+        if (!k) continue;
+        const valore = a.slice(k + 1) || testi[(i += 1)] || '';
+        if (a[k] === 'e') modello = true;
+        if (a[k] === 'f') { modello = true; extra.push(valore); }
+        continue;
+      }
+      pos.push(a);
+    }
+    if (!modello && !nomi) pos.shift();
+    const percorsi = pos.filter((p) => p !== '-');
+    if (nomi) return { file: [], ricorsivo: false, ignoto: false, nomi: percorsi };
+    if (!pos.length && !c.dalTubo) return { file: extra, ricorsivo: true, ignoto: false };
+    const ricorsivo = percorsi.some((p) => !P.statoDi || P.statoDi(p, c) !== 'file');
+    return { file: percorsi.concat(extra), ricorsivo, ignoto: false };
+  }
+
   // Il percorso di un punto risolto (radice e pezzi) come lo vuole il disco: lo stesso per ogni sonda del main.
   function assolutoDi(r, c) {
     return c.win ? `${r.radice}\\${r.segs.join('\\')}` : `/${r.segs.join('/')}`;
@@ -721,6 +796,10 @@
     if (prog === 'grep') cerca = operandiGrep(testi);
     else if (prog === 'findstr') cerca = operandiFindstr(testi);
     else if (prog === 'select-string' || prog === 'sls') cerca = operandiSls(testi);
+    else if (prog === 'rg') cerca = operandiRg(testi, c);
+    else if (prog === 'find' && qualeFind(c) === 'windows') cerca = operandiFindstr(testi);
+    // L'elenco dei punti di partenza preso da un file: i suoi nomi finiscono stampati (#2986).
+    if (prog === 'find' && !cerca && testi.some((t) => t === '-files0-from')) return due(MOTIVI.ignoto);
     // Il testo cercato non si apre mai: `grep "//TODO" a.js` non contatta nessuno, `echo //nota` che nessuno usa neanche.
     const stampaSoltanto = c.stampaLibera && STAMPANO.has(prog);
     if (!stampaSoltanto && scriveRete(cerca ? cerca.file : prog === 'git' ? testiGit(testi) : testi, c)) return due(MOTIVI.rete);
@@ -731,6 +810,7 @@
     if (PROCESSI.has(prog)) return due(MOTIVI.processi);
     if (prog === 'git') return gitPerimetro(raw, c);
     if (LETTORI.has(prog)) return primoFuori(operandiLettore(prog, testi), c);
+    if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, c);
     if (cerca) {
       if (cerca.ricorsivo) return due(MOTIVI.ricorsivo);
       if (cerca.ignoto) return due(MOTIVI.ignoto);
@@ -743,30 +823,36 @@
         if (v) ops.push(...v.split(','));
         else if (t && !t.startsWith('-')) ops.push(...t.split(','));
       }
-      const elenco = ELENCHI.has(prog);
-      for (const t of ops) {
-        // Il valore di un gruppo può essere `env:` o `HKCU:`; Test-Path ne dice solo se esiste,
-        // ma se viene dal contenuto di un file può essere un percorso di rete (#1072).
-        if (t.includes(SEGNAPOSTO) && ((elenco && prog !== 'test-path') || c.valoriIgnoti)) return due(MOTIVI.ignoto);
-        // Il valore di un gruppo, se relativo, si risolve contro una cwd di rete (#1072.4).
-        if (t.includes(SEGNAPOSTO) && c.cwd && c.cwd.rete) return due(MOTIVI.rete);
-        const d = dove(t, c);
-        if (d === MOTIVI.rete || (elenco && d === MOTIVI.sistema)) return due(d);
-      }
-      if (!ops.length && ELENCA_CARTELLA.has(prog)) {
-        if (c.cwd && c.cwd.provider) return due(MOTIVI.sistema);
-        if (c.cwd && c.cwd.rete) return due(MOTIVI.rete);
-        if (!c.cwd) return due(MOTIVI.ignoto);
-      }
+      return elencoDi(ops, ELENCHI.has(prog), c, prog);
+    }
+    return UNO;
+  }
+
+  // Chi prende percorsi: `elenco` se ne guarda solo nomi e metadati. Senza operandi chi elenca guarda la cartella di lavoro.
+  function elencoDi(ops, elenco, c, prog = '') {
+    for (const t of ops) {
+      // Il valore di un gruppo può essere `env:` o `HKCU:`; Test-Path ne dice solo se esiste,
+      // ma se viene dal contenuto di un file può essere un percorso di rete (#1072).
+      if (t.includes(SEGNAPOSTO) && ((elenco && prog !== 'test-path') || c.valoriIgnoti)) return due(MOTIVI.ignoto);
+      // Il valore di un gruppo, se relativo, si risolve contro una cwd di rete (#1072.4).
+      if (t.includes(SEGNAPOSTO) && c.cwd && c.cwd.rete) return due(MOTIVI.rete);
+      const d = dove(t, c);
+      if (d === MOTIVI.rete || (elenco && d === MOTIVI.sistema)) return due(d);
+    }
+    if (!ops.length && (!prog || ELENCA_CARTELLA.has(prog))) {
+      if (c.cwd && c.cwd.provider) return due(MOTIVI.sistema);
+      if (c.cwd && c.cwd.rete) return due(MOTIVI.rete);
+      if (!c.cwd) return due(MOTIVI.ignoto);
     }
     return UNO;
   }
 
   Object.assign(P, {
     MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
-    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, peggiore, VAR_INNOCUE,
+    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
-    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro,
-    assolutoDi, perimetroDi,
+    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
+    assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
+    operandiSls, operandiRg,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -68,6 +68,13 @@ export async function aspettaFinestra(app, trova, perche) {
   return win;
 }
 
+// `app` arriva alla prova con la finestra delle schede già nata: col solo `app`, `_filoTabs` letto subito a macchina
+// carica era ancora undefined (#3021). Sentinella: tests/unit/primaFinestra.test.mjs.
+export async function aspettaFinestraDelleSchede(app) {
+  const nata = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w._filoTabs));
+  await expect.poll(nata, { message: 'app: la finestra delle schede di Filo non è nata', timeout: 0, intervals: [50] }).toBe(true);
+}
+
 // Quello che l'app scrive su stdout/stderr (in test le righe render-process-gone e did-fail-load)
 // Playwright non lo mostra: senza, un rosso che c'è solo in GitHub non si spiega (#639).
 const TETTO_RIGHE_APP = 20_000;
@@ -105,9 +112,9 @@ export const test = base.extend({
   // La home nascosta pronta per la scheda nuova (#1128) nelle prove è spenta (playwright.config.js): chi la prova la
   // riaccende con `test.use({ riservaNuovaScheda: true })`.
   riservaNuovaScheda: [false, { option: true }],
-  // Lo strato del menu del tasto destro sopra la scheda (#1053) è spento di serie: chi lo prova lo accende con
-  // `test.use({ stratoDelMenu: true })`.
-  stratoDelMenu: [false, { option: true }],
+  // Lo strato del menu del tasto destro sopra la scheda (#1055): null segue le impostazioni, come l'app (acceso di
+  // serie); true o false lo forzano. Il menu dentro la pagina si prova con `test.use({ stratoDelMenu: false })`.
+  stratoDelMenu: [null, { option: true }],
   argomentiInPiu: [[], { option: true }],
   // Nomi in più portati al loopback, per le prove che vogliono un sito col suo nome (example.org, #823).
   hostInPiu: [[], { option: true }],
@@ -151,7 +158,7 @@ export const test = base.extend({
         FILO_USER_DATA: userData,
         FILO_TEST_ACCOLTO: accoglienzaFatta ? '1' : '0',
         ...(riservaNuovaScheda ? { FILO_RISERVA_NUOVA_SCHEDA: '1' } : {}),
-        FILO_STRATO_MENU: stratoDelMenu ? '1' : '0',
+        FILO_STRATO_MENU: stratoDelMenu === true ? '1' : stratoDelMenu === false ? '0' : '',
         FILO_TEST_IN_PAUSA_APERTE: inPausaAperte ? '1' : '0',
         // I download ("Salva immagine come…") finiscono qui SENZA dialogo
         // nativo (impossibile da automatizzare headless). Vive dentro
@@ -166,17 +173,21 @@ export const test = base.extend({
       },
     });
     const usciteApp = registraUsciteApp(app);
+    const chiudi = async (rosso) => {
+      await chiudiApp(app);
+      // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.
+      if (rosso) {
+        try {
+          const file = testInfo.outputPath('uscita-app.txt');
+          writeFileSync(file, usciteApp());
+          await testInfo.attach('uscita-app', { path: file, contentType: 'text/plain' });
+        } catch (_) {}
+      }
+      try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    };
+    try { await aspettaFinestraDelleSchede(app); } catch (e) { await chiudi(true); throw e; }
     await use(app);
-    await chiudiApp(app);
-    // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.
-    if (testInfo.status !== testInfo.expectedStatus) {
-      try {
-        const file = testInfo.outputPath('uscita-app.txt');
-        writeFileSync(file, usciteApp());
-        await testInfo.attach('uscita-app', { path: file, contentType: 'text/plain' });
-      } catch (_) {}
-    }
-    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    await chiudi(testInfo.status !== testInfo.expectedStatus);
   },
 
   // Pagina della shell del browser (tab bar + barra indirizzi). È la prima

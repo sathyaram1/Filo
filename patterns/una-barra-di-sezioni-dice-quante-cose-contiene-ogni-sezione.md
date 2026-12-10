@@ -55,7 +55,8 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   chiuse, e la riga di changelog prometteva all'utente una cosa che su
   «Gestione» non era vera (#509, secondo giro). Adesso il predicato
   (`statusUnreadable`), la soglia (`sectionsReliable`) e le parole
-  (`publicStateLabel`) sono in `manageReview.js` e le due pagine le chiamano.
+  (`publicStateLabel`) sono in `manageReview.js`, e Gestione le chiama: la
+  vecchia pagina dei feedback, che le chiamava anche lei, è tolta (#1051).
 - **Non è "nascondi la barra": è tutto ciò che parte dallo stato.** Chiusa la
   barra, restano aperte le altre porte, e ognuna costa un giro di verifica: il
   nome della sezione in cima alla colonna, il bordo colorato della scheda
@@ -83,9 +84,9 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   "sezione vuota" lo ripete, perché al tetto una sezione vuota può non esserlo.
   Caricare davvero tutto costa letture: è una scelta dell'owner, non una
   scorciatoia per far tornare i numeri.
-- **Superfici gemelle si allineano.** La pagina dei feedback e la dashboard di
-  gestione sono la stessa barra vista da due ruoli: la seconda era rimasta
-  senza numeri per anni proprio perché nessuno le guardava affiancate. E
+- **Superfici gemelle si allineano.** La vecchia pagina dei feedback (tolta,
+  #1051) e la dashboard di gestione erano la stessa barra vista da due ruoli: la
+  seconda era rimasta senza numeri proprio perché nessuno le guardava affiancate. E
   allineare i numeri non basta se le sezioni non sono le stesse: vedi
   [Sezioni con lo stesso nome, una regola sola (e la regola è codice condiviso)](sezioni-con-lo-stesso-nome-una-regola-sola-e-la-regola.md).
 - **Il numero fa corpo unico col nome, a qualsiasi larghezza.** Una barra di
@@ -117,15 +118,15 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   mostrata la scelta d'avvio: chi ha già letto all'avvio non rilegge. Prova:
   `tests/manage-sezioni.spec.mjs`.
 - **Dove:** `manageTabCounts` in `src/shared/manageReview.js`; il tetto e la
-  sua resa onesta (`LIST_PAGE_SIZE`, `listHitCap`, `countLabel`,
-  `COUNT_CAP_HINT`) in `src/shared/feedback.js`; `updateTabCounts()` /
-  `setListHead()` in `src/pages/manage/manage.js` (`.mg-tab-count`),
-  `updateTabCounts()` in `src/pages/feedback/feedback.js`. I flag di onestà:
-  `dataLoaded`/`loadFailed` in `manage.js`, `dataLoaded`/`loadError` +
-  `showLoadError()` in `feedback.js`. Stato illeggibile: `statusUnreadable`,
+  sua resa onesta (`LIST_PAGE_SIZE`, `countLabel`, `COUNT_INCOMPLETE_HINT`) in
+  `src/shared/feedback.js`; `updateTabCounts()` / `setListHead()` in
+  `src/pages/manage/manage.js` (`.mg-tab-count`). I flag di onestà:
+  `dataLoaded`/`loadFailed` in `manage.js`. Stato illeggibile: `statusUnreadable`,
   `sectionsReliable`, `publicStateLabel`, `PUBLIC_STATE_HINT` in
   `src/shared/manageReview.js`, consumati da `sezioniAttendibili()` /
-  `mostraSezioni()` in tutt'e due le pagine. Test:
-  `tests/manage-tab-counts.spec.mjs`, `tests/feedback-tab-counts-cap.spec.mjs`,
-  `tests/feedback-sezioni-gemelle.spec.mjs`, `tests/unit/manageReview.test.mjs`,
-  `tests/unit/feedbackCountCap.test.mjs`.
+  `mostraSezioni()` in `manage.js`. Test: `tests/manage-tab-counts.spec.mjs`
+  (numeri, zero, filtro, ricerca, caricamento fallito e il «+» di una lettura
+  interrotta), `tests/feedback-sezioni-gemelle.spec.mjs` (sezioni e stato
+  illeggibile in Gestione), `tests/unit/manageReview.test.mjs`,
+  `tests/unit/feedbackCountCap.test.mjs` (come si scrive un conteggio che è un
+  minimo).

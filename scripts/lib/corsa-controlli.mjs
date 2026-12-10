@@ -5,7 +5,10 @@
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './branch-integrity.mjs';
-import { leggiFile, letturaMemoria, ripartito, testoMemoria, uccisiPerMemoria } from './memoria-contenitore.mjs';
+import {
+  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, OGNI_MS, passoDelCampione, QUOTA_VICINA,
+} from './campione-memoria.mjs';
+import { gb, leggiFile, letturaMemoria, ripartito, testoMemoria, uccisiPerMemoria } from './memoria-contenitore.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 
 export const FILE_CORSA = 'filo-controlli-in-corso.json';
@@ -32,17 +35,36 @@ function ramoDi(root) {
  * Apre il segno della corsa: `fase(nome)` lo aggiorna, l'uscita normale lo toglie, `bilancio()` dice la memoria da
  * quando è partita. I segnali non si intercettano: durante una prova lanciata in modo sincrono il gestore non girerebbe
  * fino alla sua fine, e la corsa fermata andrebbe avanti; un segno col processo morto dice già «interrotta».
+ * Il campionatore (#3048) è un processo a parte per lo stesso motivo: un timer qui dentro si fermerebbe con le prove.
  */
-export function apriCorsa(root, { sha = '', ramo = ramoDi(root), proc = process, ora = () => new Date().toISOString(), memoria = letturaMemoria } = {}) {
+export function apriCorsa(root, {
+  sha = '', ramo = ramoDi(root), proc = process, ora = () => new Date().toISOString(), memoria = letturaMemoria,
+  ogniMs = OGNI_MS, campionatore = avviaCampionatore,
+} = {}) {
   const file = fileCorsa(root);
   const segno = { pid: proc.pid, sha, ramo, inizio: ora(), fase: 'avvio', faseDa: ora(), memoria: memoria() };
   const scrivi = () => { if (file) { try { writeFileSync(file, `${JSON.stringify(segno)}\n`); } catch (_) { /* il segno è un aiuto, non un controllo */ } } };
   scrivi();
-  proc.on('exit', () => { if (file) { try { unlinkSync(file); } catch (_) { /* già tolto */ } } });
+  const fileCampione = accanto(file, FILE_CAMPIONE);
+  // Dove la memoria non si legge (Mac, Windows) il campione non direbbe niente; e campiona solo il padre della corsa.
+  const leggibile = Number.isFinite(segno.memoria && segno.memoria.usataMb) || Number.isFinite(segno.memoria && segno.memoria.disponibileMb);
+  if (file && leggibile && proc.pid === process.pid) {
+    const figlio = campionatore(file, proc.pid, ogniMs);
+    passoDelCampione(file, { pid: proc.pid, memoria, ora, campionatore: figlio, ogniMs });
+  }
+  let finale = null;
+  proc.on('exit', () => {
+    if (!file) return;
+    finale = campioneDellaCorsa(file, segno);
+    for (const f of [file, fileCampione]) { try { unlinkSync(f); } catch (_) { /* già tolto */ } }
+  });
   return {
     file,
     fase(nome) { segno.fase = String(nome || ''); segno.faseDa = ora(); scrivi(); },
-    bilancio: () => testoMemoria(memoria(), segno.memoria),
+    bilancio: () => {
+      const picco = piccoDelCampione(finale || campioneDellaCorsa(file, segno));
+      return `${testoMemoria(memoria(), segno.memoria)}${picco ? `; ${picco} nei campioni` : ''}`;
+    },
   };
 }
 
@@ -63,7 +85,43 @@ export function corsaInterrotta(root, { file = fileCorsa(root), viva = corsaViva
   try { s = JSON.parse(readFileSync(file, 'utf8')); } catch (_) { return null; }
   if (!s || typeof s !== 'object' || !Number.isInteger(s.pid)) return null;
   if (s.ramo && s.ramo !== ramo()) return null;
-  return viva(s.pid) ? null : s;
+  return viva(s.pid) ? null : { ...s, campione: campioneDellaCorsa(file, s) };
+}
+
+const dove = (p) => (p.spec && p.spec.length ? ` durante ${p.spec.map(pulito).join(', ')}` : p.fase ? ` in fase ${pulito(p.fase)}` : '');
+const usata = (p) => (Number.isFinite(p.usataMb) ? `${gb(p.usataMb)}${Number.isFinite(p.tettoMb) ? ` su ${gb(p.tettoMb)}` : ''}` : 'memoria non letta');
+
+/** Il momento del campione con più memoria usata, in una frase; '' senza. PURA. */
+export function piccoDelCampione(c) {
+  const p = c && c.picco;
+  return p ? `picco ${usata(p)} alle ${oraUtc(p.ora)}${dove(p)}` : '';
+}
+
+/** La memoria dei comandi oltre la quota del tetto. PURA. */
+export function vicinaAlTetto(p) {
+  return !!p && Number.isFinite(p.usataMb) && Number.isFinite(p.tettoMb) && p.tettoMb > 0 && p.usataMb >= QUOTA_VICINA * p.tettoMb;
+}
+
+/**
+ * Com'era la memoria prima che la corsa si fermasse, dal campione su disco: prima il giudizio (vicina o lontana dal
+ * tetto, con lo spec), poi picco, ultimo campione, figli di finish:check e picco del kernel. '' senza campione. PURA.
+ */
+export function testoCampione(c) {
+  if (!c || !c.ultimo) return '';
+  const { picco, ultimo, piccoAlbero } = c;
+  const ogni = Number.isFinite(c.ogniMs) ? `, uno ogni ${Math.max(1, Math.round(c.ogniMs / 1000))} s` : '';
+  const parti = [];
+  if (piccoAlbero && Number.isFinite(piccoAlbero.alberoMb)) parti.push(`finish:check e i suoi processi al massimo ${gb(piccoAlbero.alberoMb)} alle ${oraUtc(piccoAlbero.ora)}${dove(piccoAlbero)}`);
+  if (Number.isFinite(c.piccoComandiMb)) parti.push(`picco del kernel per i comandi ${gb(c.piccoComandiMb)}, cache compresa`);
+  const numeri = [piccoDelCampione(c), `ultimo campione alle ${oraUtc(ultimo.ora)}: ${usata(ultimo)}${dove(ultimo)}`, ...parti].filter(Boolean).join('; ');
+  const quota = `${Math.round(QUOTA_VICINA * 100)}%`;
+  let giudizio = 'memoria senza un tetto noto';
+  if (vicinaAlTetto(picco)) {
+    giudizio = `la memoria era VICINA AL TETTO (oltre il ${quota})${dove(picco)}: la causa probabile è la memoria della prova, non il contenitore`;
+  } else if (picco && Number.isFinite(picco.tettoMb)) {
+    giudizio = `la memoria è rimasta sotto il ${quota} del tetto fino all'ultimo campione: non spiega l'interruzione, salvo un picco più rapido di un campione`;
+  }
+  return `campione su disco (${c.campioni || 1} letture${ogni}): ${giudizio}; ${numeri}`;
 }
 
 // Due avvii più vicini di così sono lo stesso: i tick di /proc e l'arrotondamento al secondo.
@@ -95,9 +153,9 @@ export function sessioneDellaCorsa(memoria, prima, daMs) {
 const STESSA = 'la sessione di Claude Code che l\'ha lanciato è la stessa, ancora viva: l\'ha fermato lei (lo strumento che ferma i comandi, il tempo massimo del comando, un sotto-agente fermato o interrotto) o un colpo mirato al processo';
 
 /** Perché si è fermato, per quanto si legge: ripartenze del contenitore, della sessione o dei comandi, memoria. PURA. */
-function causaDellUccisione(memoria, prima, daMs) {
+function causaDellUccisione(memoria, prima, daMs, campione = null) {
   if (contenitoreRipartito(memoria, prima, daMs)) {
-    return `il contenitore è ripartito alle ${oraUtc(memoria.avvioS * 1000)}, dopo la partenza: i contatori della memoria ripartono da zero e non dicono se prima è stata la memoria`;
+    return `il contenitore è ripartito alle ${oraUtc(memoria.avvioS * 1000)}, dopo la partenza: i contatori della memoria ripartono da zero${campione ? ', e com\'era prima lo dice il campione su disco' : ' e non dicono se prima è stata la memoria'}`;
   }
   const sessione = sessioneDellaCorsa(memoria, prima, daMs);
   const contatori = ripartito(memoria, prima);
@@ -117,9 +175,10 @@ function causaDellUccisione(memoria, prima, daMs) {
     : 'nessun processo ucciso per memoria: fermato da chi l\'ha lanciato (a mano, o al tempo massimo del comando) o da un colpo da fuori dei comandi (la sessione, l\'harness o un riavvio del contenitore)';
 }
 
-function guasto(programma, titolo, { memoria = null, prima = null, daMs = NaN, coda = '' } = {}) {
+function guasto(programma, titolo, { memoria = null, prima = null, daMs = NaN, coda = '', campione = null } = {}) {
   const nome = String(programma || 'worker').toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'worker';
-  return pulito(`guasto: strumento ${nome}: ${titolo}: ${causaDellUccisione(memoria, prima, daMs)}; ${testoMemoria(memoria, prima)}.${coda ? ` ${coda}` : ''}`);
+  const visto = testoCampione(campione);
+  return pulito(`guasto: strumento ${nome}: ${titolo}: ${causaDellUccisione(memoria, prima, daMs, visto ? campione : null)}; ${testoMemoria(memoria, prima)}.${visto ? ` Prima, ${visto}.` : ''}${coda ? ` ${coda}` : ''}`);
 }
 
 /**
@@ -139,7 +198,7 @@ const TITOLO_CORSA = 'finish:check interrotto senza finire ';
 /** Il guasto di una corsa di finish:check rimasta a metà: interrotta, mai un numero che il segno non sa. PURA. */
 export function guastoDellaCorsa(segno, memoria, coda = '') {
   return guasto('finish-check', `${TITOLO_CORSA}(${doveDellaCorsa(segno)})`, {
-    memoria, prima: segno.memoria || null, daMs: Date.parse(String(segno.inizio || '')), coda,
+    memoria, prima: segno.memoria || null, daMs: Date.parse(String(segno.inizio || '')), coda, campione: segno.campione || null,
   });
 }
 

@@ -438,7 +438,7 @@
   // rimanda con l'azione (porteUscita.bersagliMostrati). Resta con la conferma salvata, o riaperta l'OK non fa niente (#1685.8).
   const MOSTRATI = {
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
-    nome: '_nomeSistema', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+    nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
@@ -474,7 +474,7 @@
     const p = parti.map((x) => {
       if (typeof x === 'string') return x;
       if (x && typeof x === 'object' && Array.isArray(x.elenco) && x.elenco.every((v) => typeof v === 'string')) return { elenco: x.elenco.slice() };
-      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}) };
+      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) };
       return null;
     });
     if (p.some((x) => x == null) || !p.some(riquadro) || rigaDiParti(p) !== testo) return null;
@@ -671,7 +671,9 @@
     const file = type === 'APRI_FILE' && fatta ? fileDi(x) : null;
     const link = type === 'NAVIGA' && fatta ? linkDi(x) : null;
     const salvate = type === 'CERCA_SALVATE' && fatta ? salvateNominate(x) : null;
-    const perche = esito === FALLITO ? motivo(x) || (diretta ? diretta.text : '') : '';
+    // Una conferma da dare tiene il suo perché (#2986): riletto, il modello sa cosa la chiedeva.
+    const perche = esito === FALLITO ? motivo(x) || (diretta ? diretta.text : '')
+      : esito === CHIESTO && x._confirm && typeof x._confirm.motivo === 'string' ? x._confirm.motivo : '';
     // Il perché che porta un testo non di Filo resta a pezzi anche riaperto, accorciato insieme (#2648.1).
     const m = esito === FALLITO ? motivoAPezzi(x) : '';
     const pm = Array.isArray(m) ? rigaDellaDomanda({ text: piatto(m), parti: m }, MAX_MOTIVO) : null;
@@ -866,7 +868,7 @@
       const v = comeInDiretta(voce);
       const cosa = campo(v.riga) || v.type;
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
-      if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${segnalazione(v)}`;
+      if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${v.motivo ? ` (motivo della conferma: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === FALLITO && v.senzaEffetto === true) return `- NON fatta, non ha cambiato niente: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}`;
       if (soloNo(v)) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
       if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
@@ -900,6 +902,6 @@
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno, domandaDi, mostratiDi, soloNo,
-    unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
+    unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

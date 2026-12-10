@@ -1,6 +1,8 @@
 // #589.11 giro 4, rilievo 3: col menu aperto in un riquadro incorporato la pagina che lo contiene perde i suoi effetti:
-// la pagina scura per inversione diventa bianca, il contenitore rimpicciolito torna a grandezza piena.
+// la pagina scura per inversione diventa bianca, il contenitore rimpicciolito torna a grandezza piena. Chiusa dal menu
+// nello strato sopra la scheda (D14, #1055): la pagina sotto non si tocca.
 import { test, expect } from '../../fixtures/electron.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 async function apri(openTab, testServer, html) {
   const page = await testServer.openReady(openTab, html);
@@ -29,20 +31,18 @@ const RIQUADRO = `<!doctype html><html><body style="margin:10px;background:#fff"
   <input id="campo" style="width:240px;font-size:16px"></body></html>`;
 
 test('r3 una pagina scura per inversione resta scura col menu aperto nel suo riquadro', async ({ app, openTab, testServer }) => {
-  test.fail(true, 'D14: col menu aperto in un riquadro la pagina sopra perde i suoi effetti, accettato fino al menu disegnato fuori dalla pagina (#1052–#1056)');
   const riquadro = testServer.html(RIQUADRO, { pubblico: true });
   const page = await apri(openTab, testServer, `<!doctype html><html style="filter:invert(1) hue-rotate(180deg)">
     <body style="padding:20px;background:#fff"><iframe src="${riquadro}" style="width:500px;height:300px;border:0"></iframe></body></html>`);
   const frame = await riquadroDi(page);
   await expect.poll(() => luce(app, page, 900, 600)).toBeLessThan(60);
   await frame.locator('#campo').click({ button: 'right' });
-  await expect(frame.locator('.sn-menu-paste-main')).toBeVisible();
+  await expect(menuDi(frame).incolla).toBeVisible();
   await page.waitForTimeout(500);
   expect(await luce(app, page, 900, 600), 'lontano dal menu la pagina è diventata chiara').toBeLessThan(60);
 });
 
 test('r3 un riquadro in un contenitore rimpicciolito non cambia misura quando si apre il menu', async ({ openTab, testServer }) => {
-  test.fail(true, 'D14: col menu aperto in un riquadro la pagina sopra perde i suoi effetti, accettato fino al menu disegnato fuori dalla pagina (#1052–#1056)');
   const riquadro = testServer.html(RIQUADRO, { pubblico: true });
   const page = await apri(openTab, testServer, `<!doctype html><html><body style="padding:20px">
     <div style="transform:scale(0.75);transform-origin:0 0"><iframe src="${riquadro}" style="width:600px;height:420px;border:0"></iframe></div>
@@ -50,7 +50,7 @@ test('r3 un riquadro in un contenitore rimpicciolito non cambia misura quando si
   const frame = await riquadroDi(page);
   const prima = await page.locator('iframe').boundingBox();
   await frame.locator('#campo').click({ button: 'right' });
-  await expect(frame.locator('.sn-menu-paste-main')).toBeVisible();
+  await expect(menuDi(frame).incolla).toBeVisible();
   await page.waitForTimeout(300);
   const dopo = await page.locator('iframe').boundingBox();
   expect(Math.round(dopo.width), 'il riquadro si è ingrandito col menu aperto').toBe(Math.round(prima.width));

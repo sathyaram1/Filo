@@ -25,7 +25,13 @@ async function scarica() {
   if (liste[0].status !== 'fulfilled') throw liste[0].reason;
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci) };
+  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
+}
+
+// I modelli di testo come li elenca il catalogo, per chi li fa scegliere per nome (la Chat pura, #1381).
+function testoDaCatalogo(voci) {
+  return (Array.isArray(voci) ? voci : []).filter((m) => m && typeof m.id === 'string')
+    .map((m) => ({ id: m.id, name: m.name, created: m.created, pricing: m.pricing, architecture: m.architecture, hugging_face_id: m.hugging_face_id }));
 }
 
 // Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
@@ -65,7 +71,7 @@ async function listino({ forza = false } = {}) {
   if (!forza && !ultimo && Date.now() - fallitoAt < RIPROVA_MS) return null;
   if (!inVolo) {
     inVolo = scarica().then((x) => {
-      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, at: Date.now() };
+      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, testo: x.testo, at: Date.now() };
       return x.listino;
     }, (e) => {
       fallitoAt = Date.now();
@@ -74,6 +80,12 @@ async function listino({ forza = false } = {}) {
     }).finally(() => { inVolo = null; });
   }
   return inVolo;
+}
+
+// I modelli di testo dell'ultimo listino, letto se serve: [] se OpenRouter non ha mai risposto.
+async function catalogoTesto() {
+  await listino();
+  return (ultimo && ultimo.testo) || [];
 }
 
 // I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
@@ -334,4 +346,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, catalogoTesto, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

@@ -21,9 +21,11 @@ const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerDoman
 const USO = [
   'Uso: node scripts/domanda.mjs <comando>',
   '  chiedi <file.json | ->                apre una domanda (JSON da file o da stdin): prima la smista un agente',
-  '  registro <parole>                     cerca fra i principi delle domande chiuse: da guardare prima di chiedere',
+  '  registro <parole> [--titoli-non-fidati]   cerca fra i principi delle domande chiuse: da guardare prima di chiedere',
   '  mostra D-n                            la domanda intera, con le note per gli agenti',
-  '  elenco [--tutte]                      le domande aperte, in smistamento e in lavorazione, coi conteggi (--tutte: anche chiuse)',
+  '  elenco [--tutte] [--titoli-non-fidati]   le domande aperte, in smistamento e in lavorazione, coi conteggi (--tutte: anche chiuse)',
+  '                                        senza --titoli-non-fidati le domande e i principi non fidati escono senza testo,',
+  '                                        e la sessione resta pulita; con l\'opzione escono interi, e la sporcano',
   '  rispondi D-n [--scelta N] [--testo "…" | --testo -]   --scelta applica l\'opzione N, numerata come in «mostra»;',
   '                                        il testo da solo resta parole e non applica niente',
   '  consiglio D-1 [D-2 …]                 applica l\'opzione consigliata',
@@ -65,6 +67,10 @@ const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
 const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
 export const MAX_PAROLE_REGISTRO = 200;
+// I testi delle domande non fidate li stampa solo chi lo chiede (#2983); la seconda forma è per il registro, dove il
+// testo è anche il principio.
+const OPZIONE_TESTI = '--titoli-non-fidati';
+const OPZIONI_TESTI = Object.freeze([OPZIONE_TESTI, '--testi-non-fidati']);
 
 /** Le parole della riga di comando. PURA. @returns {{ cmd, … } | { errore }} */
 export function leggiArgomenti(argv) {
@@ -81,14 +87,21 @@ export function leggiArgomenti(argv) {
   if (DEL_COMPITO.includes(cmd)) return argomentiDelCompito(cmd, a.slice(1));
   if (cmd === 'smista') return argomentiDelloSmistamento(a.slice(1));
   if (cmd === 'registro') {
-    const parole = a.slice(1).join(' ').trim();
+    const resto = a.slice(1);
+    const testiNonFidati = resto.some((x) => OPZIONI_TESTI.includes(x));
+    const parole = resto.filter((x) => !OPZIONI_TESTI.includes(x)).join(' ').trim();
     if (!parole) return { errore: `registro vuole le parole da cercare fra i principi (per esempio: registro crediti dichiarati).\n${USO}` };
     if (parole.length > MAX_PAROLE_REGISTRO) return { errore: `le parole da cercare sono ${parole.length} caratteri, il massimo è ${MAX_PAROLE_REGISTRO}: bastano poche parole chiave.` };
-    return { cmd, parole };
+    return { cmd, parole, testiNonFidati };
   }
   if (cmd === 'elenco') {
-    if (a.length === 1) return { cmd, tutte: false };
-    return a.length === 2 && a[1] === '--tutte' ? { cmd, tutte: true } : { errore: `"${a[1].slice(0, 40)}" non vale qui.\n${USO}` };
+    const out = { cmd, tutte: false, testiNonFidati: false };
+    for (const x of a.slice(1)) {
+      if (x === '--tutte') out.tutte = true;
+      else if (OPZIONI_TESTI.includes(x)) out.testiNonFidati = true;
+      else return { errore: `"${x.slice(0, 40)}" non vale qui.\n${USO}` };
+    }
+    return out;
   }
   if (cmd === 'rispondi') {
     if (!idOk(a[1])) return { errore: `rispondi vuole prima la domanda, nella forma D-12.\n${USO}` };
@@ -373,7 +386,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
 }
 
 /** Il registro delle decisioni (§3.6) per il terminale: un principio per domanda chiusa. PURA. */
-export function formattaRegistro(r, { titolo = 'Registro delle decisioni', vuoto = 'nessun principio ancora' } = {}) {
+export function formattaRegistro(r, { titolo = 'Registro delle decisioni', vuoto = 'nessun principio ancora', notaTolte = (n) => `${n} di domande non fidate non ti arrivano: il tuo biglietto è pulito` } = {}) {
   const x = r || {};
   const voci = Array.isArray(x.voci) ? x.voci : [];
   const righe = [`${titolo} (${voci.length}${x.altre ? `, e altre ${x.altre} più vecchie` : ''})`];
@@ -384,7 +397,7 @@ export function formattaRegistro(r, { titolo = 'Registro delle decisioni', vuoto
   }
   if (x.assente) righe.push(`  ${visibile(x.assente)}`);
   else if (!voci.length) righe.push(`  ${vuoto}`);
-  if (x.nonFidateTolte) righe.push(`  (${x.nonFidateTolte} di domande non fidate non ti arrivano: il tuo biglietto è pulito)`);
+  if (x.nonFidateTolte) righe.push(`  (${notaTolte(x.nonFidateTolte)})`);
   if (x.errore) righe.push(`  ${visibile(x.errore)}`);
   return righe.join('\n');
 }
@@ -546,18 +559,20 @@ export function formattaElenco(domande) {
       if (D.daFare(d)) segni.unshift('da fare');
       if (d.smistamento === 'fallito') segni.push('non riscritta');
       if (D.schedaDi(d) === 'risposte_automatiche') segni.push('automatica');
-      out.push(`${b.gruppo ? '    ' : '  '}${visibile(d.id || '?')}  ${visibile(d.titolo || '')}  [${segni.join(' · ')}]`);
+      // Una non fidata uscita senza testo (D.senzaTestoNonFidato) ha solo numero e segni.
+      const titolo = d.senzaTesto === true ? '' : `  ${visibile(d.titolo || '')}`;
+      out.push(`${b.gruppo ? '    ' : '  '}${visibile(d.id || '?')}${titolo}  [${segni.join(' · ')}]`);
     }
   }
   return out.join('\n');
 }
 
-export async function chiamaOwner(data, { funzione = '' } = {}) {
-  const { findAdminRefreshToken, mintIdToken } = await import('./lib/firestore-auth.mjs');
-  const refresh = findAdminRefreshToken();
-  if (!refresh) throw new Error('Non trovo le credenziali del proprietario (FILO_ADMIN_REFRESH_TOKEN): mostra, elenco, rispondi e consiglio le vogliono.');
-  const idToken = await mintIdToken(refresh);
-  const res = await fetch(funzione ? INDIRIZZO.replace(/ownerDomande$/, funzione) : INDIRIZZO, {
+/** Il token è quello del processo, lo stesso delle chiamate del biglietto (#2983.1): una lettura ne conia uno solo. */
+export async function chiamaOwner(data, { funzione = '', fetchImpl = fetch } = {}) {
+  const { tokenOwner } = await import('./lib/biglietto-locale.mjs');
+  const idToken = await tokenOwner();
+  if (!idToken) throw new Error('Non trovo le credenziali del proprietario (FILO_ADMIN_REFRESH_TOKEN): mostra, elenco, rispondi e consiglio le vogliono.');
+  const res = await fetchImpl(funzione ? INDIRIZZO.replace(/ownerDomande$/, funzione) : INDIRIZZO, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ data }),
@@ -584,9 +599,9 @@ export async function chiamaConChiave(data, passphrase, { fetchImpl = fetch } = 
  * Il registro con una chiave di classe: l'operazione `registro` del canale del manutentore, che le accetta tutte e due,
  * dalla stessa strada del suo strumento, che porta il biglietto della sessione perché il server la segni (#2027.3).
  */
-export async function registroConChiave(passphrase, parole, opts = {}) {
+export async function registroConChiave(passphrase, parole, extra = {}, opts = {}) {
   const { chiama } = await import('./manutentore.mjs');
-  const r = await chiama({ passphrase }, 'registro', { parole }, opts);
+  const r = await chiama({ passphrase }, 'registro', Object.assign({ parole }, extra), opts);
   if (r && r.ok !== false) return r;
   throw new Error(`Non riuscito: ${visibile((r && (r.detail || r.reason)) || 'errore')}`);
 }
@@ -629,10 +644,16 @@ async function consegnaRegistro(biglietto, data) {
   return deliver(biglietto, 'registro', data);
 }
 
-/** Il segreto del biglietto della sessione, '' senza: il server allora la fa non fidata e riservata. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server la fa non fidata e riservata. */
 async function segretoLocale() {
-  const { segretoPerScrivere } = await import('./lib/biglietto-locale.mjs');
-  return segretoPerScrivere();
+  const { perScrivere } = await import('./lib/biglietto-locale.mjs');
+  return perScrivere();
+}
+
+/** Il biglietto che accompagna una lettura, perché il server segni la sessione (#2027): '' senza. */
+async function segretoLettura() {
+  const { segretoPerLeggere } = await import('./lib/biglietto-locale.mjs');
+  return segretoPerLeggere();
 }
 
 async function sporcaSessione(cosa, motivi, opts = {}) {
@@ -682,7 +703,7 @@ export async function esegui(argv, io = {}) {
   const {
     chiama = chiamaOwner, consegna = consegnaDomanda, risposta = consegnaRisposta, smistamento = consegnaSmistamento,
     registroCanale = consegnaRegistro, biglietto = bigliettoDelGiro,
-    bigliettoLocale = segretoLocale, sporca = sporcaSessione,
+    bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione,
     credenziale = credenzialeDelloAmbiente, chiamaChiave = chiamaConChiave, registroChiave = registroConChiave,
     leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin,
     scrivi = (s) => console.log(s), errore = (s) => console.error(s),
@@ -702,6 +723,14 @@ export async function esegui(argv, io = {}) {
   };
   const conChiave = () => cred && cred.tipo !== 'admin';
   const parla = (data) => (conChiave() ? chiamaChiave(data, cred.passphrase) : chiama(data));
+  // Ogni scrittura prende il biglietto da qui, che lo nega a una sessione con sporco o segno rimasti in locale e dice
+  // perché (#2983): la sentinella domandaElencoPulito.test.mjs lo controlla comando per comando.
+  const perScrivere = async () => {
+    const p = await bigliettoLocale();
+    if (!p || typeof p !== 'object') return String(p || '');
+    if (p.motivo) errore(`Attenzione: ${p.motivo}.`);
+    return String(p.segreto || '');
+  };
   try {
     if (a.cmd === 'chiedi') {
       let testo;
@@ -718,7 +747,7 @@ export async function esegui(argv, io = {}) {
         errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): la domanda non è partita.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
-      const segreto = await bigliettoLocale();
+      const segreto = await perScrivere();
       const r = await chiama(Object.assign({ op: 'chiedi', domanda: letta.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
       scrivi(`OK: domanda ${visibile(r.id || '')} aperta (${fiduciaDetta(r.fiducia)})${inSmistamento(r)}.`);
       return 0;
@@ -793,9 +822,15 @@ export async function esegui(argv, io = {}) {
     // Ogni lettura porta il biglietto della sessione: col token dell'owner è così che il server la riconosce, e le dà
     // sporco e segno riservato prima che il testo esca (SPEC-DOMANDE §5.1, #2027); anche con la chiave (#2027.3).
     const lettura = async (data) => {
-      const s = await bigliettoLocale();
+      const s = await bigliettoLettura();
       return parla(s ? Object.assign(data, { biglietto: s }) : data);
     };
+    // Senza l'opzione elenco e registro chiedono al server di tenersi i testi non fidati (#2983), e la sessione resta
+    // pulita. Un server che li manda lo stesso (di prima) l'ha già sporcata: non si stampano, e lo si dice.
+    const conTesti = a.testiNonFidati === true;
+    const senzaTesti = conTesti ? {} : { senzaTestiNonFidati: true };
+    const tenutiDalServer = (r) => conTesti || (r && r.senzaTestiNonFidati === true);
+    const SERVER_DI_PRIMA = 'Il server ha mandato lo stesso i testi non fidati (è di una versione di prima): sono arrivati fin qui, quindi la sessione si sporca; non li stampo.';
     if (a.cmd === 'registro') {
       const t = await biglietto();
       if (t) {
@@ -805,10 +840,18 @@ export async function esegui(argv, io = {}) {
         errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
-      const r = conChiave() ? await registroChiave(cred.passphrase, a.parole) : await lettura({ op: 'registro', parole: a.parole });
-      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, r.voci);
+      const r = conChiave() ? await registroChiave(cred.passphrase, a.parole, senzaTesti) : await lettura(Object.assign({ op: 'registro', parole: a.parole }, senzaTesti));
+      const voci = Array.isArray(r.voci) ? r.voci : [];
+      const stampate = conTesti ? voci : voci.filter((v) => v && v.fiducia === 'fidato');
+      const tenuti = tenutiDalServer(r);
+      if (!tenuti && stampate.length < voci.length) errore(SERVER_DI_PRIMA);
+      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, tenuti ? stampate : voci);
       if (riga) errore(riga);
-      scrivi(formattaRegistro(r, { titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole' }));
+      const tolte = conTesti ? 0 : (Number(r.nonFidateTolte) || 0) + voci.length - stampate.length;
+      scrivi(formattaRegistro(Object.assign({}, r, { voci: stampate, nonFidateTolte: tolte }), {
+        titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole',
+        notaTolte: (n) => `${n} ${n === 1 ? 'principio di una domanda non fidata non stampato' : 'principi di domande non fidate non stampati'} (in tutto il registro, non solo per queste parole): con ${OPZIONE_TESTI} escono anche quelli, e la sessione si sporca.`,
+      }));
       return 0;
     }
     if (!(await conCredenziale())) return 1;
@@ -821,19 +864,25 @@ export async function esegui(argv, io = {}) {
       return 0;
     }
     if (a.cmd === 'elenco') {
-      const r = await lettura(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' });
-      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', r.domande);
+      const r = await lettura(Object.assign(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' }, senzaTesti));
+      const tutte = Array.isArray(r.domande) ? r.domande : [];
+      const viste = conTesti ? tutte : tutte.map((d) => D.senzaTestoNonFidato(d));
+      const senzaTitolo = viste.filter((d) => d && d.senzaTesto === true).length;
+      const tenuti = tenutiDalServer(r);
+      if (!tenuti && tutte.some((d) => d && d.fiducia !== 'fidato' && d.senzaTesto !== true)) errore(SERVER_DI_PRIMA);
+      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', tenuti ? viste.filter((d) => d && d.senzaTesto !== true) : tutte);
       if (riga) errore(riga);
-      scrivi(formattaConteggi(conteggiDi(r.domande, r.conteggi)));
+      scrivi(formattaConteggi(conteggiDi(viste, r.conteggi)));
       scrivi('');
-      scrivi(formattaElenco(r.domande));
-      if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${(r.domande || []).length}: il server non le ha mandate tutte.`);
+      scrivi(formattaElenco(viste));
+      if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${tutte.length}: il server non le ha mandate tutte.`);
+      if (senzaTitolo) scrivi(`\n${senzaTitolo} ${senzaTitolo === 1 ? 'domanda non fidata senza titolo' : 'domande non fidate senza titolo'}: node scripts/domanda.mjs elenco ${OPZIONE_TESTI} stampa anche i titoli, e sporca la sessione.`);
       return 0;
     }
     // Col token del proprietario il server non distingue una sessione dall'owner: la sessione lo dice, col suo biglietto,
     // e le sue parole prendono la fiducia del biglietto invece di valere come dell'owner.
     const daSessione = async () => {
-      const s = await bigliettoLocale();
+      const s = await perScrivere();
       if (conChiave()) return s ? { biglietto: s } : {};
       return s ? { sessione: true, biglietto: s } : { sessione: true };
     };

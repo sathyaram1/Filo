@@ -76,13 +76,11 @@ silenzio, su una segnalazione che nessuno aveva scelto (#509).
   subito nel modello va benissimo: quello che non si può fare è ricostruire
   l'elenco mentre la mano dell'utente è ancora lì. Serve anche nel ramo
   d'errore, o il ripristino rimescola la lista esattamente come il successo.
-- **Dove:** `azioneScheda` / `spegniScheda` / `marcaDecisa` / `bindCardActions`
-  e l'opzione `inPlace` di `patch()` in `src/pages/feedback/feedback.js`; la
-  gemella `src/pages/manage/manage.js` non ha il problema perché l'azione vive
-  in un pannello fermo e riguarda la scheda selezionata. Test:
-  `tests/feedback-doppio-clic.spec.mjs` (clicca due volte alle STESSE
-  coordinate con `page.mouse.click`, non sul locator: un locator seguirebbe il
-  pulsante ovunque vada e il difetto non si vedrebbe).
+- **Dove (feedback):** la pagina che aveva il difetto è tolta (#1051);
+  `src/pages/manage/manage.js` non ha il problema perché l'azione vive in un
+  pannello fermo e riguarda la scheda selezionata. La tecnica di prova resta:
+  due clic alle STESSE coordinate con `page.mouse.click`, non sul locator (un
+  locator seguirebbe il pulsante ovunque vada e il difetto non si vedrebbe).
 - **Dove (cronologia appunti):** `renderClipboard`/`segnaSparite`/
   `fuocoDopoRimozione` in `src/pages/security/security.js` e il ramo della `×`
   in `openSubmenu` di `src/content/menu.js`; classi `sn-clip-gone` /

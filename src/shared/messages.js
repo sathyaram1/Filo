@@ -104,6 +104,25 @@
     DECKS_CHAT_CLEAR: 'decks_chat_clear', // { deckId, clientId } → { ok }
     // Broadcast alle pagine filo:// dopo EDIT/CLEAR: le altre schede sullo stesso mazzo si rileggono la chat.
     DECKS_CHAT_CHANGED: 'decks_chat_changed', // { deckId, clientId }
+    // Chat pura (#1381), solo dalle pagine filo://. Le risposte arrivano a pezzi su `filo:answer` / `filo:reasoning`
+    // con reqId «id|turno|modello»; finite, le salva il main e lo annuncia con CHAT_PURA_CAMBIATA { id }.
+    CHAT_PURA_ELENCO: 'chat_pura_elenco',       // {} → { ok, conversazioni: [riepilogo] }
+    CHAT_PURA_LEGGI: 'chat_pura_leggi',         // { id } → { ok, conversazione }
+    CHAT_PURA_NUOVA: 'chat_pura_nuova',         // { modelli? } → { ok, conversazione }
+    CHAT_PURA_MODIFICA: 'chat_pura_modifica',   // { id, op, ... } (SN_CHAT_PURA.applica) → { ok, conversazione } | { ok:false, errore, max? }
+    CHAT_PURA_ELIMINA: 'chat_pura_elimina',     // { id } di una già eliminata, per sempre → { ok }
+    CHAT_PURA_CHIEDI: 'chat_pura_chiedi',       // { id, domanda } → { ok, turno, conversazione } | { ok:false, errore, max? }
+    CHAT_PURA_RIPROVA: 'chat_pura_riprova',     // { id, turno, modello } → { ok, conversazione }
+    CHAT_PURA_FERMA: 'chat_pura_ferma',         // { id, turno? } → { ok, fermate }
+    CHAT_PURA_MODELLI: 'chat_pura_modelli',     // {} → { ok, registro, catalogo, partenza }
+    CHAT_PURA_CAMBIATA: 'chat_pura_cambiata',   // broadcast { id }
+    // Scacchissimi (#1378), solo dalla pagina filo://scacchissimi: la mossa del modello sfidato e la chat d'aiuto.
+    SCACCHISSIMI_CHIEDI: 'scacchissimi_chiedi', // { tipo, modello?, sistema, utente } → { ok, testo, ms } | { ok:false, codice, errore }
+    SCACCHISSIMI_STATO: 'scacchissimi_stato',   // {} → { ok, motivo: ''|'chiave'|'modelli', modelli: [{ ref, nome, modello, fornitore }], partenza }
+    // La partita da riprendere per la carta della home (#1378.1): la manda il gioco, la legge la home, la annuncia il main.
+    SCACCHISSIMI_PARTITA: 'scacchissimi_partita',                  // { partita: { avversario, turni } | null } → { ok }
+    SCACCHISSIMI_PARTITA_GET: 'scacchissimi_partita_get',          // {} → { ok, partita: { avversario, turni, aggiornata } | null }
+    SCACCHISSIMI_PARTITA_CAMBIATA: 'scacchissimi_partita_cambiata', // broadcast { partita }
     // Parere LLM carta-vs-mazzo (§6). { deckId, cardIds, compute?, refresh? } →
     // { ok, opinions: { cardId → { text, versione, stale } } }.
     // compute=false: solo cache (mai LLM). refresh=true: ricalcola anche i freschi.
@@ -336,6 +355,9 @@
     // #1307 — se Filo non contatterebbe il sito di un link (sospetto, o in lista), senza contattarlo.
     // { url } → { bloccato?: 'blacklist'|'lists', host?, sospetto? } | {}
     LINK_FERMATO: 'link_fermato',
+    // #1816 — l'avviso del tasto destro su un link: lo calcola il main, che ha i marchi e i siti più visitati.
+    // { url } → { codici: string[], grave: boolean, avviso: string }
+    LINK_ESAME: 'link_esame',
     // #946 — «Copia immagine» appena scritta negli appunti: gli appunti la ricodificano
     // e ne perdono le etichette, quindi il main ricorda l'esito letto sull'originale
     // per i pixel della copia, e la chat lo ritrova quando la si incolla.
@@ -957,6 +979,7 @@
     ECCEZIONI_SITO_STATO: 'eccezioni_sito_stato', // { tabId? (solo da Filo) } → { web, sito, pubblicita, bloccato, bloccabile }
     RIQUADRO_NASCONDI: 'riquadro_nascondi', // (sito) { selettore, nota } | { incorporato: true } (da un riquadro incorporato) → { ok } il riquadro sotto il tasto destro, ricordato per il sito
     RIQUADRO_NEL_PUNTO: 'riquadro_nel_punto', // (main → pagina) { x, y } nasconde il riquadro incorporato in quel punto della pagina
+    STRUMENTI_ISPEZIONA: 'strumenti_ispeziona', // (sito) {} → { ok } apre gli strumenti per sviluppatori sull'elemento sotto il tasto destro (#981)
     RIQUADRI_PER_TESTO: 'riquadri_per_testo', // (pagina) {} → { regole: [{ selettore, nota }] }; (main → pagina) { regole } quando cambiano
 
     // === Account "Accedi con Google" (vedi src/main/auth/) ===
@@ -1013,10 +1036,18 @@
     SISTEMA_STATO: 'sistema_stato',
     // main → pagine filo:// quando una lettura cambia. { stato }
     SISTEMA_AGGIORNATO: 'sistema_aggiornato',
+    // main → pagine filo:// (#2395): l'elenco Bluetooth ridecorato senza rileggerlo (un sondaggio, un nome nuovo).
+    // { cosa: 'bluetooth', r } con `r` come la risposta di SISTEMA_COMANDA con elenca.
+    SISTEMA_ELENCO: 'sistema_elenco',
     // Volume, Bluetooth e Wi-Fi a comando (#874), solo dalle pagine di Filo: aziona il sistema operativo, e a un sito
     // non si dà. La stessa porta dell'azione della chat. { richiesta: { cosa: 'volume'|'bluetooth'|'wifi', … } }
     // → { ok, cosa, … } oppure { ok: false, errore, frase, dove?, apri? }
     SISTEMA_COMANDA: 'sistema_comanda',
+    // main → pagine filo:// (#2396): un abbinamento Bluetooth in corso. { giro, fase: 'inizio'|'chiede'|'fine', nome,
+    // indirizzo, tipo?, pin?, ok? }; con 'chiede' il dispositivo vuole un codice (ConfirmPinMatch, ProvidePin, DisplayPin).
+    SISTEMA_ABBINA: 'sistema_abbina',
+    // pagina filo:// → main: la risposta al codice. { giro, si, pin? } → { ok }. Vale solo per la domanda aperta.
+    SISTEMA_ABBINA_RISPOSTA: 'sistema_abbina_risposta',
     // Apre la pagina delle impostazioni del sistema dove si concede un permesso mancante. { chiave } (una di
     // IMPOSTAZIONI in src/main/services/comandiSistema.js: l'indirizzo non arriva mai da chi chiede) → { ok }
     SISTEMA_APRI_IMPOSTAZIONI: 'sistema_apri_impostazioni',

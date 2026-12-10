@@ -7,6 +7,10 @@ import { statoCronologia, testiCronologia } from './helpers/cronologiaAppunti.mj
 import { conta } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
+// Le difese del menu dentro la pagina, che restano per la riserva e per l'interruttore fino al passo 5 (#1055, #1056):
+// nello strato lo stesso sito ostile lo prova tests/menu-nello-strato.spec.mjs.
+test.use({ stratoDelMenu: false });
+
 const SEGRETO = 'pw-Segreta-589-otto';
 
 // Lo script del sito: tutto ciò che fa lo fa da sé, dentro il clic dell'utente su un suo pulsante. menu-dal-sito
@@ -273,7 +277,8 @@ test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'
   }, { t: testo, f: fuori });
 
   for (const fuori of [false, true]) {
-    for (const testo of ['Invia feedback', 'Aiuto']) {
+    // «Aiuto» si chiama «Chiedi a Filo» (#3069.7).
+    for (const testo of ['Invia feedback', 'Chiedi a Filo']) {
       await page.locator('#campo').click({ button: 'right' });
       await expect(voce(testo)).toHaveCount(1);
       expect(await preme(testo, fuori)).toBe(true);
@@ -292,7 +297,7 @@ test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).scegli(voce('Aiuto'));
+  await menuDi(page).scegli(voce('Chiedi a Filo'));
   await expect.poll(() => conta(app, page, '.sn-sidebar'), { timeout: 8_000 }).toBe(1);
 });
 

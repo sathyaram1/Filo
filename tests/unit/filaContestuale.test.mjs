@@ -26,8 +26,8 @@ test('di partenza: le azioni dell\'elemento nella fila, nessuna azione della pag
   const dellElemento = (ctx) => D.filaDi(l, ctx).fila.filter((id) => !D.COMUNI.fila.includes(D.AZIONI[id].azione));
   assert.deepEqual(dellElemento('scrivibile').slice(0, 5), ['scrivibile:bold', 'scrivibile:italic', 'scrivibile:underline', 'scrivibile:link', 'scrivibile:highlight']);
   assert.deepEqual(dellElemento('testo'), ['testo:copy', 'testo:translate', 'testo:search', 'testo:readAloud']);
-  assert.deepEqual(dellElemento('immagine'), ['immagine:redeemInvite', 'immagine:save', 'immagine:copy', 'immagine:openTab', 'immagine:ask', 'immagine:search']);
-  assert.deepEqual(dellElemento('link'), ['link:redeemInvite', 'link:openTab', 'link:copy', 'link:save', 'link:saveForLater', 'link:share']);
+  assert.deepEqual(dellElemento('immagine'), ['immagine:redeemInvite', 'immagine:save', 'immagine:copy', 'immagine:openTab', 'immagine:search']);
+  assert.deepEqual(dellElemento('link'), ['link:redeemInvite', 'link:openTab', 'link:save', 'link:saveForLater', 'link:share']);
   for (const ctx of Object.keys(D.CONTESTI)) {
     const { fila, altro } = D.filaDi(l, ctx);
     for (const id of [...fila, ...altro]) assert.equal(D.descrizione(id).tipo, 'contesto', `${id} nella fila di ${ctx}`);
@@ -152,7 +152,7 @@ test('il collegamento scritto nella fila: solo indirizzi del web e della posta',
 test('ogni tipo di elemento ha la sua fila: anche un filmato o un audio, e il campo col solo cursore', () => {
   const l = D.migra(undefined).layout;
   // «Trascrivi» sta nella fila (#1660): la segnalazione la vuole al tasto destro, non dietro il «+».
-  assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 7), ['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:openTab', 'media:copy']);
+  assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 7), ['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:openTab', 'media:share']);
   assert.deepEqual(D.filaDi(l, 'media').altro.slice(0, 3), ['media:loop', 'media:pip', 'media:controls']);
   assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 2), ['cursore:paste', 'cursore:dictate']);
   require(join(ROOT, 'src', 'shared', 'icons.js'));

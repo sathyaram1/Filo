@@ -4,7 +4,7 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, winOf, broadcastLiveUpdate, handleFiloChat, fermaFiloChat, seguitoFiloChat, handleFiloGenerateDashboard, contaHomeVista,
-    executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, maybeRunCompactor, closeAndTriageChat,
+    executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, riordinaMemoria, closeAndTriageChat,
     archiviaCongedoAccoglienza, decisioneAzionePagina, segnaLetturaAiuto, segnaTestoNellAiuto, nuovaConversazioneAiuto,
     saveOnboarding, finishOnboarding, claimOnboardingResume, chiaveConferma, ricominciaIntervista,
   } = ctx;
@@ -298,6 +298,8 @@ module.exports = function register(on, ctx) {
     }
     return r;
   }));
+  // #2396 — il codice di un abbinamento confermato (o scritto) dall'app Bluetooth della home.
+  on(MSG.SISTEMA_ABBINA_RISPOSTA, require('./origine').soloFilo(async (msg) => require('../bluetoothNuovi').risposta(msg)));
   on(MSG.SISTEMA_APRI_IMPOSTAZIONI, require('./origine').soloFilo(async (msg) => {
     const C = require('../comandiSistema');
     // `pannello` (bluetooth, wifi, audio) lo traduce il main per la piattaforma; `chiave` è già una voce dell'elenco.
@@ -426,7 +428,7 @@ module.exports = function register(on, ctx) {
     let inAttesa = [];
     try { inAttesa = await require('../compattazioneFilo').inAttesa(); } catch (_) {}
     return {
-      ok: true, moduli, lezioni: await Promise.all(q.lezioni.map(conFonti)),
+      ok: true, moduli,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
       inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
@@ -443,11 +445,13 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_STIMA_SOGLIA, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    // Con `budget` la frase accanto al budget del turno e al tetto di un esito, la stessa porta della soglia.
+    // Con `budget` la frase accanto al budget del turno e al tetto di un esito, con `memoria` quella accanto ai tetti
+    // delle memorie: la stessa porta della soglia.
     try {
-      const testo = msg && msg.budget !== undefined
-        ? await ctx.stimaBudgetDelTurno(msg.budget, msg.esito)
-        : await ctx.stimaSogliaCompattazione(msg && msg.soglia);
+      let testo;
+      if (msg && msg.budget !== undefined) testo = await ctx.stimaBudgetDelTurno(msg.budget, msg.esito);
+      else if (msg && msg.memoria !== undefined) testo = await ctx.stimaMemoriaDelContesto(msg.memoria, msg.indice);
+      else testo = await ctx.stimaSogliaCompattazione(msg && msg.soglia);
       return { ok: true, testo };
     } catch (e) { return { ok: false, error: e?.message || String(e) }; }
   });
@@ -500,15 +504,15 @@ module.exports = function register(on, ctx) {
     return { ok: true, dove: await IlFilo().dove(msg.id) };
   }));
 
-  // Compattazione forzata: porta il buffer delle lezioni in PROFILO/PREFERENZE senza aspettare
-  // la soglia, per la chiusura dell'intervista e per «fissa adesso quello che hai imparato».
+  // Riordino a mano delle memorie (SPEC-CONTESTO § Le memorie): sposta i dettagli di chi è e delle preferenze in memorie
+  // per argomento anche sotto i tetti.
   on(MSG.FILO_COMPACT_MEMORY, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
-    let compacted;
-    try { compacted = await maybeRunCompactor({ rilancia: true }); } catch (e) {
+    let fatto;
+    try { fatto = await riordinaMemoria({ forza: true, rilancia: true }); } catch (e) {
       return { ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'UNKNOWN', ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) };
     }
-    return { ok: true, compacted: !!compacted, memory: await FiloMem.getMemory() };
+    return { ok: true, compacted: !!(fatto && (fatto.spostate || fatto.unite)), memory: await FiloMem.getMemory() };
   });
 
   // ── Archivio delle chat con Filo (#525) ──────────────────────────────────
@@ -820,9 +824,7 @@ module.exports = function register(on, ctx) {
     // l'intervista. La targa della chat la calcola il modulo dell'intervista,
     // lo stesso che usa la home per mandare i turni.
     await archiviaCongedoAccoglienza(Onboarding.chatId(cur), bye);
-    // Niente agente-lezioni: qui non c'è un turno da cui estrarre nulla, ma
-    // quello che l'utente aveva già raccontato va comunque messo in memoria.
-    finishOnboarding({ lessons: false });
+    finishOnboarding();
     return { ok: true, onboarding: state, closing: bye };
   });
 

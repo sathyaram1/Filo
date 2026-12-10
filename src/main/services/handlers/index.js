@@ -33,6 +33,8 @@ const DOMINI = [
   () => require('./file'), // #950 — nome sensato ai file dell'utente
   () => require('./trascini'), // #2300 — il contenuto dei trascinamenti interni, dietro un gettone
   () => require('./barraSiti'), // #1803 — la barra dei siti della nuova scheda
+  () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
+  () => require('./scacchissimi'), // #1378 — le chiamate del gioco ai modelli, dal cancello di Filo
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {

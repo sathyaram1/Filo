@@ -114,7 +114,8 @@ test('su un\'immagine la fila ha le sue azioni, e il «+» le altre; sul testo d
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
   // La fila di partenza di #2555 (disposizioneIcone.js, CONTESTI): l'Aiuto c'è in ogni menu.
   const fila = await iconeDellaFila(menu);
-  expect(fila).toEqual(['immagine:save', 'immagine:copy', 'immagine:ask', 'immagine:search', 'immagine:help']);
+  // «Chiedi a Filo» sull'immagine è un'icona sola con l'Aiuto (#3069.7).
+  expect(fila).toEqual(['immagine:save', 'immagine:copy', 'immagine:search', 'immagine:help']);
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:save"]')).toHaveAttribute('aria-label', /Salva immagine/);
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
   const griglia = menu.locator('.sn-menu-altro');
@@ -299,6 +300,9 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
   }
 });
 
+// Col menu dentro la pagina (l'interruttore, o la riserva): lo stesso nello strato sta in fila-campi-e-finestra.spec.mjs.
+test.describe('col menu dentro la pagina', () => {
+test.use({ stratoDelMenu: false });
 test('un\'icona della barra portata nella fila del tasto destro lascia la barra, e trascinata indietro ci torna', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, SITO(testServer.asset(PNG, 'image/png')));
@@ -352,6 +356,7 @@ test('un\'icona della barra portata nella fila del tasto destro lascia la barra,
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toHaveCount(0);
   expect((await salvata(app))['fila:pagina']).not.toContain('saveForLater');
 });
+});
 
 test.describe('col menu nello strato sopra la scheda', () => {
   test.use({ stratoDelMenu: true });
@@ -364,9 +369,10 @@ test.describe('col menu nello strato sopra la scheda', () => {
     const menu = menuDi(page);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
     expect(menu.superficie.url()).toMatch(/^filo:\/\/menu\//);
-    expect(await iconeDellaFila(menu)).toEqual(['link:openTab', 'link:copy', 'link:saveForLater', 'link:help']);
+    expect(await iconeDellaFila(menu)).toEqual(['link:openTab', 'link:saveForLater', 'link:help']);
     await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
-    await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="link:copy"]').click();
+    await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
+    await menu.locator('.sn-menu-altro [data-sn-icon-id="link:share"]').click();
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 10_000 }).toBe('https://esempio.it/pagina');
 
     await page.locator('#vai').click({ button: 'right' });
@@ -384,9 +390,9 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await m.mouse.move(fila.x + 6, fila.y + fila.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
     await m.mouse.up();
-    const viste = ['link:share', 'link:openTab', 'link:copy', 'link:saveForLater'];
+    const viste = ['link:share', 'link:openTab', 'link:saveForLater'];
     await expect.poll(async () => (await salvata(app))['fila:link'].filter((id) => viste.includes(id))).toEqual(viste);
-    await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:share', 'link:openTab', 'link:copy', 'link:saveForLater', 'link:help']);
+    await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:share', 'link:openTab', 'link:saveForLater', 'link:help']);
   });
 });
 
@@ -432,7 +438,7 @@ test('su un filmato e su un audio la fila ha le loro azioni, e in un campo col s
   for (const sel of ['#vid', '#aud']) {
     await page.locator(sel).click({ button: 'right' });
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:copy', 'media:help']);
+    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:share', 'media:help']);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="media:playPause"]')).toHaveAttribute('aria-label', /Riproduci/);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -508,7 +514,7 @@ test('Chiedi a Filo su un\'immagine scritta nella pagina (data:) la allega con u
     return u;
   });
   await page.locator('#foto').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:ask"]').click();
+  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:help"]').click();
   let allegati = [];
   await expect.poll(async () => {
     allegati = await neiRiquadri(app, page, () => globalThis.__filoSidebarTest?.allegati?.() || []);

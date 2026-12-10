@@ -102,8 +102,24 @@
     },
     MOSTRA_SCHEDA: {
       via: ['scheda', 'mostra'],
-      description: 'porta l\'utente su una scheda aperta (verso: dopo, prima o recente), senza ricaricarla.',
-      properties: { scheda: I(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
+      description: 'porta l\'utente su una scheda aperta (numero, url o verso: dopo, prima o recente), senza ricaricarla.',
+      properties: { scheda: I(), url: S(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
+    },
+    // #575, #1656 — il motore dentro la pagina: la scheda per numero o per url (anche quella aperta dietro), se no la web davanti.
+    ELEMENTI_PAGINA: {
+      via: ['scheda', 'guarda'], risultato: true,
+      description: 'testo visibile di una scheda (url o numero, anche dietro), [n] su ciò che si clicca o scrive; verso: scorre (giu, su, fine); cerca: aspetta che compaia.',
+      properties: { url: S(), scheda: I(), da: I(), verso: S(), cerca: S() }, required: [],
+    },
+    CLICCA: {
+      via: ['scheda', 'clicca'], risultato: true,
+      description: '[n], anche play; invii, accessi e acquisti li conferma l\'utente. «Aprimi X»: apri dietro, arrivaci, avvialo, poi mostra.',
+      properties: { url: S(), scheda: I(), elemento: I() }, required: ['elemento'],
+    },
+    SCRIVI_NELLA_PAGINA: {
+      via: ['scheda', 'scrivi'], risultato: true,
+      description: 'nel campo [n] o la voce di una tendina; mai password né carte.',
+      properties: { url: S(), scheda: I(), elemento: I(), testo: S() }, required: ['elemento', 'testo'],
     },
     SALVA_PER_DOPO: {
       via: ['scheda', 'salva'],
@@ -127,8 +143,8 @@
     },
     OSSERVA_SCHEDA: {
       via: ['scheda', 'osserva'],
-      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette.',
-      properties: { scheda: I(), spegni: B() }, required: [],
+      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette; chat/tutte: quali chat di un\'app di messaggi.',
+      properties: { scheda: I(), spegni: B(), chat: LISTA(S()), tutte: B() }, required: [],
     },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],
@@ -252,7 +268,7 @@
       // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, chatPura, scacchissimi, ora…; sinistra: timer, avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
@@ -370,13 +386,13 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'il Wi-Fi e le reti conosciute.',
+      description: 'reti salvate.',
       properties: { acceso: B(), rete: S(), dimentica: B(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'il Bluetooth e i dispositivi già abbinati.',
-      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), elenca: B() }, required: [],
+      description: 'abbinati; cerca e abbina i nuovi.',
+      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
@@ -424,28 +440,28 @@
 
     // ── memoria ──
     SALVA_LEZIONE: {
-      via: ['memoria', 'impara'],
-      description: 'una regola breve in terza persona su come comportarti con l\'utente, che vale da subito in ogni conversazione.',
-      properties: { testo: S() }, required: ['testo'],
+      via: ['memoria', 'scrivi'],
+      description: 'una riga in terza persona, quando servirà dopo: senza argomento come comportarti, «chi» chi è, o un argomento dell\'indice o nuovo.',
+      properties: { testo: S(), argomento: S() }, required: ['testo'],
     },
     LEGGI_MEMORIA: {
       via: ['memoria', 'leggi'], risultato: true,
-      description: 'la memoria intera, quando non è nel CONTESTO.',
-      properties: {}, required: [],
+      description: 'un argomento dell\'indice; senza, tutta.',
+      properties: { argomento: S() }, required: [],
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga della memoria (testo: un pezzo di quella di adesso; nuovo: quella giusta); una riga da togliere va a dimentica.',
+      description: 'corregge una riga (testo: un suo pezzo; nuovo: quella giusta); per toglierla, dimentica.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga della memoria; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga; per_sempre la cancella, solo se l\'utente dice «per sempre».',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria di Filo.',
+      description: 'cancella tutta la memoria.',
       properties: {}, required: [],
     },
 

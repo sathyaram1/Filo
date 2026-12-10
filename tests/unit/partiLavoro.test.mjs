@@ -165,8 +165,10 @@ test('regole: localMerges lo scrive solo l’admin, nella forma { app?, server?,
   assert.equal(conCampo.length, 2, 'due rami nominano localMerges: create e update dell’admin');
   for (const c of conCampo) {
     assert.match(c, /^isAdmin\(\)/);
-    assert.match(c, /localMergesValido\(request\.resource\.data\)/);
+    // La creazione sempre; l'update quando la scrittura tocca il campo (#3093).
+    assert.match(c, /localMergesValido\(request\.resource\.data\)|formeToccateValide\(request\.resource\.data, resource\.data\)/);
   }
+  assert.match(rules, /\(!\('localMerges' in toccati\) \|\| localMergesValido\(d\)\)/);
   const verbi = [...blocco.matchAll(/allow\s+([a-z,\s]+?)\s*:\s*if\s+([\s\S]*?);/g)]
     .filter((x) => x[2].includes('localMerges')).map((x) => x[1].replace(/\s+/g, ''));
   assert.deepEqual(verbi.sort(), ['create', 'update'].sort());

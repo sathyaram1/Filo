@@ -19,6 +19,7 @@ import { CARTELLA_PREDEFINITA, INDICE, leggiSchede, leggiNonFidati, fileProbabil
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
+import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
@@ -1033,6 +1034,9 @@ function testoFermo(f) {
   return `RESTA LOCALE (${motivi}${ora})`;
 }
 
+// Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
+const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
+
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
   const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
@@ -1046,6 +1050,7 @@ export function rigaSchedaServer(s, locale = null) {
     Array.isArray(s.domandeBloccanti) && s.domandeBloccanti.length ? `fermo sulle domande ${s.domandeBloccanti.map(unaRiga).join(', ')}` : '',
     s.inLavorazione ? 'in lavorazione' : '',
     s.lavoroServer ? 'lavoro server' : '',
+    s.testoChiuso ? TESTO_CHIUSO : '',
     s.fiducia && s.fiducia !== 'fidato' ? unaRiga(s.fiducia).replace(/_/g, ' ') : '',
     Array.isArray(s.unisce) && s.unisce.length ? `pacchetto di ${numeri(s.unisce)}` : '',
     ...pezziAttese(s.aspetta, s.aspettava, s.nonFermano),
@@ -1160,36 +1165,7 @@ function numeriDelConto(c) {
     + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}`;
 }
 
-/** Le corse di Actions in coda senza lavori oltre la soglia (#2417), come le legge il server. PURA. */
-export function righeCorseFerme(cf) {
-  if (!cf || typeof cf !== 'object') return ['Corse in coda senza lavori: il server non le elenca ancora.'];
-  const corse = Array.isArray(cf.corse) ? cf.corse : [];
-  const errori = Array.isArray(cf.errori) ? cf.errori : [];
-  return [
-    `Corse in coda senza lavori da più di ${Number(cf.sogliaMin) || '?'} minuti (${corse.length}):`,
-    ...corse.map((c) => `- ${unaRiga(c.repo)} ${unaRiga(c.workflow)} ${unaRiga(c.sha).slice(0, 12)} corsa ${Number(c.id) || '?'}, in coda da ${Number(c.minuti) || 0} min, `
-      + `${c.feedback ? `la aspetta #${unaRiga(c.feedback)}` : c.pc ? 'la aspetta il finish sul PC dell\'owner' : 'nessun feedback la aspetta'}${c.url ? ` ${unaRiga(c.url)}` : ''}`
-      + (c.feedback || c.pc ? '' : pezzoAnnullo(c.annullo))),
-    ...errori.map((e) => `- non lette: ${unaRiga(e).slice(0, 200)}`),
-  ];
-}
-
-/** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */
-export function pezzoAnnullo(a) {
-  // Un server di prima di #3023 non lo manda.
-  if (!a || typeof a !== 'object') return '';
-  if (a.nonDaQui) return `; non si annulla da sé: ${unaRiga(a.nonDaQui).slice(0, 200)}`;
-  if (a.illeggibile) return `; annullamento: ${unaRiga(a.illeggibile).slice(0, 200)}`;
-  const alle = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-  const u = a.ultimo && typeof a.ultimo === 'object' ? a.ultimo : null;
-  const ultimo = u ? `, l'ultimo ${u.esito === 'success' ? 'riuscito' : u.esito === 'failure' ? 'fallito' : unaRiga(u.esito || '?')}${Number(u.ms) > 0 ? ` il ${alle(Number(u.ms))}` : ''}${u.url ? ` ${unaRiga(u.url)}` : ''}` : '';
-  const n = Number(a.tentativi) || 0;
-  const tetto = Number(a.tetto) || 0;
-  const tentato = n ? `annullamento tentato ${n} ${n === 1 ? 'volta' : 'volte'} nelle ultime 24 ore${ultimo}` : `annullamento non ancora tentato nelle ultime 24 ore${ultimo}`;
-  if (a.inCorso) return `; ${tentato}; l'azione ci sta riprovando adesso`;
-  if (tetto && n >= tetto) return `; ${tentato}; al tetto di ${tetto}, si riprova${Number(a.riprovaMs) > 0 ? ` dopo il ${alle(Number(a.riprovaMs))}` : ' più avanti'}`;
-  return `; ${tentato}; il server lo chiede al prossimo giro`;
-}
+export { righeCorseFerme, pezzoAnnullo };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
   ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '', t.testo.trim() || '(vuoto)']
@@ -1623,6 +1599,7 @@ export function righeL5(x) {
     for (const f of r.file || []) righe.push(`    ${f}`);
     if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
     if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
+    if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
@@ -1664,7 +1641,7 @@ const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   novita | novita consegna <file.json> | chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa
-  l5 | l5 approva <id> | l4 | l4 salta <N> <sha>   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
+  l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)`;
 
@@ -2046,6 +2023,14 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
         if (!num || !argv[3]) { console.error('RIFIUTATO: l4 salta <N> <sha del commit bocciato> (l4 li elenca). Non ho scritto niente.'); return 1; }
         const r = await chiama(cred, 'l4.salta', { numero: num, sha: String(argv[3]) });
         return esito(r, (x) => `#${x.numero}: controllo saltato, esito ${x.esito || 'registrato'}.`);
+      }
+      if (arg === 'rimanda') {
+        const num = numeroDi(argv[2]);
+        if (!num || !argv[3] || argv[3] === '-') { console.error('RIFIUTATO: l4 rimanda <N> <sha del commit bocciato> - (l4 li elenca; cosa correggere da stdin). Non ho scritto niente.'); return 1; }
+        const testo = (await leggiStdin()).trim();
+        if (!testo) { console.error('RIFIUTATO: l4 rimanda vuole da stdin cosa correggere (l4 rimanda 812 <sha> - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
+        const r = await chiama(cred, 'l4.rimanda', { numero: num, sha: String(argv[3]), testo });
+        return esito(r, (x) => `#${x.numero}: rimandato in correzione; lo riprende un correttore col tuo testo.`);
       }
       const r = await chiama(cred, 'l4.elenco');
       return esito(r, (x) => righeL4(x).join('\n'));

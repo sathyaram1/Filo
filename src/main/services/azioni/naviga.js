@@ -234,10 +234,12 @@ async function azionePausaAudio(action, { sender, schedeViste }) {
 async function azioneMostraScheda(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
-  const b = await schedaDaMostrare(tm, action, schedeViste);
+  const b = await schedaDaMostrare(tm, action, schedeViste, sender);
   if (!b) return { executed: false, kept: true, output: { error: 'manca il numero della scheda, o il verso (dopo o prima)' } };
   if (b.errore) return { executed: false, kept: true, output: { error: b.errore } };
-  tm.activate(b.tab.id);
+  // Trovata per indirizzo può stare in un'altra finestra: si porta davanti quella.
+  (b.tm || tm).activate(b.tab.id);
+  if (b.tm && b.tm !== tm && b.win && !b.win.isDestroyed()) { try { b.win.show(); b.win.focus(); } catch (_) {} }
   return { executed: true, kept: true, output: { titolo: (await nomeDellaScheda())(b.tab) } };
 }
 
@@ -542,9 +544,20 @@ async function azioneOsservaScheda(action, { sender, schedeViste }) {
   const b = unica ? { tab: unica } : await schedaDaBloccare(tm, action, schedeViste, sender);
   if (!b || b.errore) return { executed: false, kept: true, output: { error: (b && b.errore) || 'numero di scheda non valido' } };
   const titolo = (await nomeDellaScheda())(b.tab);
-  const r = on ? await Osserva.accendi(b.tab.id, { chiesto: 'chat' }) : await Osserva.spegni(b.tab.id);
+  const r = on ? await Osserva.accendi(b.tab.id, { chiesto: 'chat', scelta: sceltaDelleChat(action) }) : await Osserva.spegni(b.tab.id);
   if (!r.ok) return { executed: false, kept: true, output: { error: r.motivo, titolo } };
-  return { executed: true, kept: true, output: { titolo, ...(r.sito ? { sito: r.sito } : {}), ...(r.gia ? { gia: true } : {}) } };
+  return { executed: true, kept: true, output: {
+    titolo, ...(r.sito ? { sito: r.sito } : {}), ...(r.gia ? { gia: true } : {}),
+    ...(r.chatOsservate ? { chatOsservate: r.chatOsservate } : {}), ...(r.cambiata ? { cambiata: true } : {}), ...(r.spenta ? { spenta: true } : {}),
+  } };
+}
+
+// #2984 — le chat chieste a parole: «tutte», o dei nomi (anche uno solo scritto come testo). null = la chat aperta.
+function sceltaDelleChat(action) {
+  if (action.tutte === true || /^(true|1|si|sì|yes)$/i.test(String(action.tutte ?? ''))) return { tutte: true };
+  const chat = (Array.isArray(action.chat) ? action.chat : typeof action.chat === 'string' ? [action.chat] : [])
+    .map((c) => String(c ?? '').trim()).filter(Boolean);
+  return chat.length ? { chat } : null;
 }
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
@@ -603,7 +616,7 @@ async function preparaRiprendiAudio(action, { sender, schedeViste }) {
 async function preparaTitoloDelleSchede(action, { sender, schedeViste, type }) {
   const tm = winOf(sender)?._filoTabs;
   const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
-    : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
+    : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste, sender)
     : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
       : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: targetWebTab(sender).tab };
   const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];

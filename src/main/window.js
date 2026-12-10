@@ -156,6 +156,8 @@ function wireWindowCommon(win, tabs) {
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
+  // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
+  try { require('./clicNellaCornice').collega(win, tabs); } catch (_) {}
 
   // #514 — a tutto schermo la barra è nascosta ma può tenere il fuoco, e da lì l'Esc non passa
   // dal before-input-event di nessuna scheda. La regola sta in tabs.js, qui non si decide.

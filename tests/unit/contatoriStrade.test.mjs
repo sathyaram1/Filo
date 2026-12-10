@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { fileDellaHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -105,7 +106,8 @@ test('le azioni sono le icone della barra (tranne l’incognito), le quattro di 
 test('le pagine sono quelle di FILO_TAB_LABELS più quelle del feedback, e le fasce sono quelle di oggi', () => {
   const shell = leggi('src/renderer/shell.js');
   const etichette = /const FILO_TAB_LABELS = \{([\s\S]*?)\n {2}\};/.exec(shell)[1];
-  assert.deepEqual([...etichette.matchAll(/^ {4}'([^']+)':/gm)].map((m) => m[1]), [...S.ETICHETTE]);
+  assert.deepEqual([...etichette.matchAll(/^ {4}'([^']+)':/gm)].map((m) => m[1]),
+    S.ETICHETTE.filter((k) => k !== 'feedback/feedback.html'), 'la pagina tolta (#1051) resta solo per le regole');
   for (const p of S.IN_PIU) assert.ok(existsSync(join(ROOT, 'src', 'pages', p)), `manca la pagina ${p}`);
   assert.deepEqual(S.FASCE_VISTA.map(([k, v]) => [k, v]), C.FASCE.map(([k, v]) => [k, v]));
   assert.equal(S.FASCE_LISTA.at(-1)[1], Number(/const PAGINE_NEL_MENU = (\d+);/.exec(leggi('src/main/barraLaterale.js'))[1]),
@@ -125,12 +127,33 @@ test('le pagine sono quelle di FILO_TAB_LABELS più quelle del feedback, e le fa
   assert.equal(S.paginaDi(`https://${SITO}/`), '', 'un sito non è una pagina di Filo');
 });
 
+// #1051.1: l'icona «Gestione» apriva Gestione ma i contatori la legavano ancora alla posta tolta, e Gestione aperta dal
+// menu App, da /feedback o da un collegamento non contava né come quell'icona né come capacità.
+test('la pagina che un\'icona apre, aperta da un\'altra strada, è la stessa azione nei due contatori', () => {
+  const corpo = /const PAGINA_DELL_ICONA = \{([\s\S]*?)\};/.exec(leggi('src/main/barraLaterale.js'))?.[1] || '';
+  const icone = [...corpo.matchAll(/(\w+): '(filo:\/\/[^']+)'/g)].map((m) => [m[1], m[2]]);
+  assert.ok(icone.some(([i]) => i === 'feedbackApp'), 'non trovo le pagine delle icone della barra');
+  for (const [icona, url] of icone) {
+    const stesse = icone.filter(([, u]) => u === url).map(([i]) => i);
+    assert.ok(stesse.includes(S.AZIONE_DELLA_PAGINA[S.paginaDi(url)]), `${url} non vale l'icona ${icona}`);
+    assert.notEqual(S.paginaDi(url), S.ALTRO, `${url} conta come «altro»`);
+    if (stesse.length === 1) assert.equal(C.azioneDiPagina(url), C.AZIONE_DI_ICONA[icona], `${url} come capacità`);
+  }
+  // Gestione da ogni indirizzo che la apre, compresa una sezione e il vecchio della posta, che il protocollo rimanda lì.
+  for (const url of ['filo://manage/manage.html', 'filo://manage/', 'filo://manage/manage.html#predefiniti', 'filo://feedback/feedback.html']) {
+    assert.equal(S.paginaDi(url), 'feedback', url);
+    assert.equal(S.chiavePagina(url, 'menu_app'), 'feedback:menu_app', url);
+  }
+  for (const url of ['filo://manage/manage.html#utenti', 'filo://feedback/feedback.html']) assert.equal(C.azioneDiPagina(url), 'feedback', url);
+  assert.equal(S.paginaDi('filo://manage/altro.html'), S.ALTRO, 'solo la pagina di Gestione prende il posto della posta');
+});
+
 test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', () => {
   const sorgenti = ['src/main/shortcuts.js', ...percorsiDelleSchede(), 'src/main/tabs/tabZoom.js', 'src/main/window.js', 'src/main/menu.js',
     'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
     'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/content/content.js', 'src/content/actions.js',
     'src/preload/page-preload.js', 'src/pages/dashboard/dashboard-comandi.js', 'src/pages/dashboard/dashboard-carte.js',
-    'src/pages/dashboard/dashboard-attivita.js', 'src/pages/dashboard/dashboard.js'].map(leggi).join('\n');
+    'src/pages/dashboard/dashboard-attivita.js', ...fileDellaHome()].map(leggi).join('\n');
   // La riga di icone del tasto destro non c'è più (#1246): resta nell'elenco e nelle regole, e nessuno la conta.
   const morte = ['tasto_destro_riga'];
   for (const v of [...S.VIE_AZIONE, ...S.VIE_CRONOLOGIA, ...S.VIE_PAGINA, ...S.VIE_AIUTO, ...S.MOTIVI_A_VUOTO]) {

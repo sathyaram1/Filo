@@ -471,6 +471,55 @@ test('Windows: il PowerShell che ha risposto tardi torna a dare gli elenchi, e q
   assert.equal(nuovo && nuovo.cosa, 'bluetooth');
 });
 
+// #2395 — la ricerca di un dispositivo vicino passa dal PowerShell del lettore: la richiesta porta l'indirizzo, vale solo
+// la risposta di quel dispositivo, e una ricerca lenta non toglie gli elenchi al lettore né ferma il suo giro.
+test('Windows: la sonda di un dispositivo vicino va e torna dal lettore, e una lenta non lo fa muto', async () => {
+  const chieste = [];
+  let risposta = (ind) => ({ elenco: { cosa: 'sonda', indirizzo: ind, presente: true } });
+  let ritardo = 5;
+  const w = L.lettoreWindows({
+    avvia: () => {
+      const f = figlioFinto();
+      f.stdin = new PassThrough();
+      f.stdin.setEncoding('utf8');
+      f.stdin.on('data', (r) => {
+        for (const riga of String(r).split('\n').filter(Boolean)) {
+          chieste.push(riga);
+          const m = /^sonda ([0-9a-f]{12}) ([01])$/.exec(riga);
+          const dopo = m ? risposta(m[1]) : { elenco: { cosa: riga, acceso: true, dispositivi: [] } };
+          setTimeout(() => f.stdout.write(`${JSON.stringify(dopo)}\n`), m ? ritardo : 5);
+        }
+      });
+      setTimeout(() => f.stdout.write(`${JSON.stringify({ volume: { livello: 10, muto: false } })}\n`), 5);
+      return f;
+    },
+  });
+  w.assicura();
+  await w.pronto(2000);
+  assert.deepEqual(await L.sondaCon(w, '00:1A:7D:DA:71:13', { le: true }), { presente: true });
+  assert.equal(chieste.at(-1), 'sonda 001a7dda7113 1', 'l\'indirizzo arriva al PowerShell senza separatori, col tipo');
+  risposta = () => ({ elenco: { cosa: 'sonda', indirizzo: 'ffffffffffff', presente: true } });
+  assert.equal(await L.sondaCon(w, '00:1A:7D:DA:71:13'), null, 'la risposta di un altro dispositivo non vale');
+  risposta = (ind) => ({ elenco: { cosa: 'sonda', indirizzo: ind, presente: null } });
+  assert.equal(await L.sondaCon(w, '00:1A:7D:DA:71:13'), null, 'Windows non lo trova: non si sa, non è «lontano»');
+  assert.equal(await L.sondaCon(w, 'niente'), null);
+  // Una sonda che non risponde in tempo non fa muto il lettore: l'elenco dopo arriva da lui.
+  ritardo = 60_000;
+  risposta = (ind) => ({ elenco: { cosa: 'sonda', indirizzo: ind, presente: false } });
+  assert.equal(await w.chiedi('sonda', 30, 'sonda 001a7dda7113 0'), null);
+  const elenco = await w.chiedi('bluetooth', 1000);
+  w.ferma();
+  assert.equal(elenco && elenco.cosa, 'bluetooth');
+});
+
+test('Windows: nel PowerShell del lettore la sonda non ferma il giro dello stato', () => {
+  const s = L.scriptWindows(1234);
+  const attesa = s.slice(s.indexOf('$fine = (Get-Date).AddMilliseconds(2000)'));
+  assert.match(attesa, /SondaAvanza/, 'l\'attesa delle richieste guarda la sonda in volo');
+  assert.match(s, /SondaParte \$ind \$le/, 'la richiesta fa partire la sonda e torna subito al giro');
+  assert.doesNotMatch(s, /AttendiElenco \(\$dev\.Get(Rfcomm|Gatt)ServicesAsync/, 'nessuna attesa bloccante dei servizi');
+});
+
 test('una radio letta più di due giri fa è «vecchia» per chi riceve lo stato, finché il lettore o un elenco non la rileggono', async () => {
   const P = L._perProve;
   let bt = { acceso: false, dispositivi: [] };

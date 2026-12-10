@@ -11,11 +11,6 @@ const etichette = async (page) => {
   await expect(menuDi(page).principale).toBeVisible({ timeout: 8_000 });
   return menuDi(page).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim()));
 };
-const variantiDiChiedi = async (page) => {
-  await menuDi(page).icona('ask').click({ button: 'right' });
-  await expect(menuDi(page).sottomenu).toBeVisible();
-  return menuDi(page).sottomenu.locator('.sn-menu-item').allTextContents();
-};
 // Qui si prova la voce, a impostazioni lette: il clic dato prima, che si rigioca, ha le sue prove più sotto (#2444).
 const pronta = (page) => page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
 
@@ -30,8 +25,8 @@ test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o 
   await page.locator('label', { has: casella }).click({ button: 'right' });
   const voci = await etichette(page);
   for (const v of ['Rimetti di serie', 'Spiega cosa fa']) expect(voci).toContain(v);
-  // Spiega e Chiedi sono lo stesso verbo (#2555): «Chiedi a Filo» sta nel menu dell'icona.
-  expect(await variantiDiChiedi(page)).toContain('Chiedi a Filo');
+  // «Chiedi a Filo» ha la sua icona, la f del logo (#3069.7): il clic chiede della voce, l'Aiuto generico è nel suo menu.
+  await expect(menuDi(page).icona('help')).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await page.screenshot({ path: 'tests/.shots/2096-preferenze-menu.png' });
   await menuDi(page).voce('Rimetti di serie').first().click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).tabPreview.enabled)).toBe(true);
@@ -130,6 +125,18 @@ test('Preferenze: i dispositivi Bluetooth preferiti si vedono tutti e si tolgono
   await righe.first().locator('.mem-via').click();
   await expect(righe).toHaveCount(1);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothPreferiti)).toEqual(['66:77:88:99:AA:BB']);
+});
+
+// #2395 — i nomi dati ai dispositivi nella home hanno un posto fisso: si vedono tutti, anche di uno dimenticato, e si tolgono.
+test('Preferenze: i nomi dati ai dispositivi Bluetooth si vedono tutti e si tolgono', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothNomi: { '00:11:22:33:44:55': 'Cuffie di mamma', '66:77:88:99:AA:BB': 'Vecchio mouse' } }));
+  const page = await openTab('filo://preferences/preferences.html');
+  const righe = page.locator('#bluetoothNomi .mem-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.first()).toContainText('Cuffie di mamma');
+  await righe.first().locator('.mem-via').click();
+  await expect(righe).toHaveCount(1);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothNomi)).toEqual({ '66:77:88:99:AA:BB': 'Vecchio mouse' });
 });
 
 test('Modelli: la stessa voce sulle impostazioni della pagina', async ({ openTab }) => {
@@ -242,8 +249,8 @@ test('Preferenze: se la voce cliccata viene ridisegnata mentre Filo si prepara, 
   await etichetta.evaluate((el) => el.replaceWith(document.getElementById('autoArchiveEnabled').closest('label')));
   await apriImpostazioni(app);
   expect(await etichette(page)).toContain('Spiega cosa fa');
-  expect(await variantiDiChiedi(page)).toContain('Chiedi a Filo');
-  await menuDi(page).sottomenu.locator('.sn-menu-item', { hasText: 'Chiedi a Filo' }).click();
+  // «Chiedi a Filo» è la sua icona, la f del logo (#3069.7): il clic chiede della voce sotto il cursore.
+  await menuDi(page).icona('help').click();
   const campo = page.locator('.sn-sidebar-input textarea');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveValue(/^Sull'impostazione «.*riordino.*»: $/i);

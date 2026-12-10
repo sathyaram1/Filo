@@ -62,7 +62,7 @@
 //   campanello per la pagina già aperta (src/main/services/mergeApprovalSignal.js).
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +70,7 @@ import { verdictForCurrentBranch, readState, registraNelRegistro } from './verif
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
+import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { leggiSpecVerdi, segnaSpecVerdi } from './lib/spec-verdi.mjs';
 import { dentroProveGiro } from './lib/solo-tolte.mjs';
 import { readMarker } from './lib/routine-role.mjs';
@@ -85,6 +86,7 @@ import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from '.
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
+import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -371,6 +373,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
+  ['src/shared/cmdUscita.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
@@ -409,9 +412,10 @@ export function specsForChangedFiles(changed, tracked) {
   // i prefissi solo con l'elenco degli spec tracciati.
   const esatte = new Set();
   const aree = new Set();
-  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec e al singolare, perché lo spec nomina la
-  // funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`).
-  const composte = new Set();
+  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec, parola per parola e in tutti e due i numeri,
+  // perché lo spec nomina la funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`;
+  // #3012.1: `chiamateModello.js` → `chat-chiamate-modelli`).
+  const composte = new Map();
   const aggiungi = (nome) => {
     const grezzo = String(nome || '');
     if (!grezzo) return;
@@ -422,10 +426,11 @@ export function specsForChangedFiles(changed, tracked) {
     const parole = kebab.split('-');
     const prima = parole[0];
     if (prima !== kebab && prima.length >= 4) aree.add(prima);
-    for (let k = 2; k <= Math.min(parole.length, 4); k++) {
-      const testa = parole.slice(0, k);
-      if (testa.some((p) => p.length < 3)) break;
-      for (const forma of formeComposte(testa)) composte.add(forma);
+    // Le prime due parole bastano: uno spec che ne nomina di più contiene già quelle. Con una parola corta (`di`, `to`)
+    // il nome non è più specifico, e sceglierebbe spec di altre funzioni.
+    const testa = parole.slice(0, 2);
+    if (testa.length === 2 && testa.every((p) => p.length >= 3)) {
+      composte.set(testa.join('-'), testa.map((p) => new Set(singolari(p))));
     }
   };
   for (const f of files) {
@@ -474,8 +479,8 @@ export function specsForChangedFiles(changed, tracked) {
       const nome = b.replace(/^tests\//, '');
       if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
       if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
-      const segnato = `-${nome}-`;
-      if ([...composte].some((c) => segnato.includes(`-${c}-`))) specs.add(b);
+      const parole = nome.split('-').map(singolari);
+      if ([...composte.values()].some((c) => contieneParole(parole, c))) specs.add(b);
     }
   }
   return [...specs];
@@ -493,11 +498,12 @@ function singolari(parola) {
   return [...forme];
 }
 
-/** Ogni combinazione di forme delle parole, unita a trattini. PURA. */
-function formeComposte(parole) {
-  let forme = [''];
-  for (const p of parole) forme = forme.flatMap((f) => singolari(p).map((s) => (f ? `${f}-${s}` : s)));
-  return forme;
+/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
+function contieneParole(parole, composta) {
+  for (let i = 0; i + composta.length <= parole.length; i++) {
+    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
+  }
+  return false;
 }
 
 function elencoCorto(file, mostrati = 8) {
@@ -541,21 +547,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
   return { specs, soloCommenti, troppoLarghi: perUso.troppoLarghi };
 }
 
-/**
- * Divide gli spec da lanciare fra quelli che DEVONO essere verdi e quelli
- * rossi anche su main su questa macchina (tests/rossi-noti.json, feedback
- * #563): questi ultimi si lanciano e si mostrano, ma non fermano la
- * pubblicazione. Un rosso d'ambiente spacciato per regressione costa un giro
- * intero; l'elenco è tracciato nel repo, così ogni eccezione ha un nome e una
- * ragione, e svuotarlo è un lavoro con un numero. PURA.
- */
-export function splitKnownRed(specs, known) {
-  const set = new Set((Array.isArray(known) ? known : []).map((s) => String(s).replace(/\.spec\.mjs$/, '')));
-  const blocking = [];
-  const informative = [];
-  for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
-  return { blocking, informative };
-}
+export { splitKnownRed };
 
 /**
  * Cosa fa `--check` della verifica indipendente. PURA.
@@ -700,7 +692,11 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
   const reporter = memoria ? [`--reporter=list,${daAlbero.startsWith('.') || isAbsolute(daAlbero) ? daAlbero : `./${daAlbero}`}`] : [];
-  const env = (base) => (memoria ? { ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir } : base);
+  // Gli spec in corso vanno accanto al segno della corsa, dove li legge il campione della memoria (#3048).
+  const env = (base) => (memoria ? {
+    ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir,
+    FILO_SPEC_IN_CORSO_FILE: accanto(memoria.file, FILE_IN_CORSO),
+  } : base);
   let ok = true;
   lotti.forEach((lotto, i) => {
     if (tetto && !tetto.corre(lotto.map((f) => f.replace(/\.spec\.mjs$/, '')))) return;
@@ -744,12 +740,6 @@ export function memoriaSpecVerdi(root, sha) {
   return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
 }
 
-function readKnownRed(root) {
-  try {
-    const j = JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8'));
-    return Array.isArray(j.specs) ? j.specs : [];
-  } catch (_) { return []; }
-}
 
 /**
  * La pratica del lavoro: dall'opzione, o dal ramo in .claude/verify-local.json.
@@ -1142,6 +1132,7 @@ async function main() {
     // 2b. Le prove importanti (#2501), su ogni ramo: decidono la pubblicazione, col loro tetto di durata.
     const importanti = join(albero.dir, 'scripts', 'test-importanti.mjs');
     const conLeProve = existsSync(importanti) && existsSync(join(albero.dir, 'tests', 'importanti.spec.mjs'));
+    if (conLeProve) corsa.fase('prove importanti');
     if (conLeProve && !run(process.execPath, [importanti], 'Prove importanti', undefined, albero.dir)) {
       console.error('\n✗ Prove importanti rosse, o sopra il tetto di durata: non pubblico. Sistema e rilancia.');
       if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');

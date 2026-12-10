@@ -1,4 +1,4 @@
-// #1054 — col menu nello strato acceso il tasto destro su un sito apre il menu di Filo sopra la scheda, e funziona come
+// #1054, #1055 — di serie il tasto destro su un sito apre il menu di Filo nello strato sopra la scheda, e funziona come
 // quello di oggi: Incolla e cronologia, Detta, spiegazione, correttore; la barra laterale gli sta sopra; un sito ostile
 // non legge la cronologia (#586 giro 16). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
@@ -7,8 +7,6 @@ import { menuDi, menuDelloStratoAperto, paginaDelloStrato, statoDelloStrato, sta
 import { cronologiaPronta } from './helpers/cronologiaAppunti.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
-
-test.use({ stratoDelMenu: true });
 
 const pausa = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -84,7 +82,7 @@ test.describe('il menu nello strato', () => {
     });
     await page.mouse.click(200, 200, { button: 'right' });
     await apertoNelloStrato(app, page);
-    await expect(menuDi(page).voce('Aiuto')).toBeVisible();
+    await expect(menuDi(page).voce('Chiedi a Filo')).toBeVisible();
   });
 
   test('Incolla mette gli appunti dove stava il cursore, in un campo e in un editor ricco, col fuoco rimesso lì', async ({ app, openTab, testServer }) => {
@@ -317,11 +315,12 @@ test.describe('il menu nello strato', () => {
     await page.mouse.click(100, 100, { button: 'right' });
     await apertoNelloStrato(app, page);
     const menu = menuDi(page);
-    await expect(menu.voce('Copia URL')).toHaveCount(0);
+    // L'indirizzo del collegamento si prende con Condividi (#3069.5).
+    await expect(menu.voce('Condividi link')).toHaveCount(0);
     const strato = menu.superficie;
     const l = await page.locator('#link').boundingBox();
     await strato.mouse.click(l.x + 10, l.y + l.height / 2, { button: 'right' });
-    await expect(menu.voce('Copia URL')).toBeVisible({ timeout: 5000 });
+    await expect(menu.voce('Condividi link')).toBeVisible({ timeout: 5000 });
     const s = await statoDelloStrato(app);
     expect(Math.abs(s.punto.x - Math.round(l.x + 10))).toBeLessThanOrEqual(1);
     await strato.keyboard.press('Escape');
@@ -460,7 +459,7 @@ test.describe('il menu nello strato', () => {
         const r = await menu.principale.boundingBox();
         return !!r && r.y >= 0 && r.y + r.height <= await menu.valuta(() => innerHeight) + 1;
       }).toBe(true);
-      await menu.voce('Copia URL').click();
+      await menu.voce('Condividi link').click();
       await chiusoLoStrato(app);
       await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://example.com/a');
     } finally {

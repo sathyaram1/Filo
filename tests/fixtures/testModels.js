@@ -148,6 +148,7 @@
     [A.DESCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_AUDIO]: 'whisper, nemotron-asr',
+    [A.DICTATION_CLEANUP]: 'deepseek-flash, gemma-lite',
     [A.SPELLCHECK_SEMANTIC]: 'deepseek-flash, gemma-lite',
     [A.SPELLCHECK_CONTEXT]: 'deepseek-flash, gemma-lite',
     [A.EDIT_TEXT]: 'claude, deepseek',
@@ -158,9 +159,10 @@
     // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
     [A.FILO_COMPATTAZIONE]: 'deepseek, gemma',
     [A.FILO_DASHBOARD]: 'deepseek, gemma',
-    [A.FILO_LESSON]: 'deepseek-flash, gemma-lite',
-    [A.FILO_COMPACT]: 'deepseek, gemma',
     [A.DECKS_CHAT]: 'deepseek, gemma',
+    // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
+    [A.CHAT_PURA]: 'deepseek, gemma',
+    [A.SCACCHISSIMI]: 'deepseek-flash, gemma',
     [A.DECKS_OPINION]: 'deepseek, gemma',
     [A.DECKS_AUTOTAG]: 'deepseek-flash, gemma-lite',
     [A.DECKS_SEARCH_FILTER]: 'deepseek-flash, gemma-lite',
@@ -184,6 +186,7 @@
     [A.ARCHIVE_EMBED]: 'qwen-embed',
     [A.PROVIDER_TEST]: 'deepseek-flash, gemma-lite',
     [A.FILE_NAME]: 'gemma, glm',
+    [A.BT_DISPOSITIVO]: 'deepseek-flash, gemma-lite',
     [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
     [A.IMAGE_GEN]: 'pittore',
   };

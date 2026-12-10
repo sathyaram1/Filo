@@ -65,7 +65,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'tabs:permesso-risposta', 'tabs:permessi', 'tabs:permessi-dimentica', 'tabs:open-blocked-popup', 'tabs:set-proxy',
   'tabs:clear-proxy', 'tabs:resta-connesso', 'tabs:dimentica-sito', 'tabs:cookie-banners', 'tabs:proxy-status',
   'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
-  'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori',
+  'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
   'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
   'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
@@ -984,6 +984,25 @@ function registerIpcHandlers() {
     if (tab.osservata) return { ...(await Osserva.spegni(id)), acceso: false };
     return { ...(await Osserva.accendi(id)), acceso: true };
   });
+  // #2984 — in un'app di messaggi, quali chat: { modo: 'aperta' | 'tutte' } o { aggiungi | togli: nome }. Solo dalla
+  // shell; accende se la scheda non era osservata.
+  ipcMain.handle('tabs:osserva-chat', async (event, { id, op } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
+    if (!win._filoTabs.tabs.some((t) => t.id === id)) return { ok: false, motivo: 'La scheda non c\'è più.' };
+    const o = op && typeof op === 'object' ? op : {};
+    const nome = (k) => (typeof o[k] === 'string' ? o[k].slice(0, 200) : '');
+    const scelta = o.modo === 'tutte' || o.modo === 'aperta' ? { modo: o.modo }
+      : nome('aggiungi') ? { aggiungi: nome('aggiungi') } : nome('togli') ? { togli: nome('togli') } : null;
+    if (!scelta) return { ok: false, error: 'bad_args' };
+    const r = await require('./services/osservaScheda').accendi(id, { scelta });
+    return { ...r, acceso: !r.spenta };
+  });
+  ipcMain.handle('tabs:osserva-info', async (event, { id } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return null;
+    return require('./services/osservaScheda').infoChat(id);
+  });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.
   ipcMain.handle('tabs:cookie-banners', async (event, { id, show } = {}) => {
@@ -1082,6 +1101,12 @@ function registerIpcHandlers() {
     const b = win.getContentBounds();
     const z = event.sender.getZoomFactor() || 1;
     return { x: (p.x - b.x) / z, y: (p.y - b.y) / z };
+  });
+
+  // #3059 — dove stanno le schede, per riconoscere un clic che il sistema ha dato alla cornice.
+  ipcMain.on('shell:rettangoli-schede', (event, dati) => {
+    const win = finestraDellaBarra(event.sender);
+    if (win) require('./clicNellaCornice').rettangoli(win, dati);
   });
 
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.

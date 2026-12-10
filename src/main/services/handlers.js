@@ -45,7 +45,7 @@ const {
   ingressiContati,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
-const { handleAIRequest, handleStream, maybeRunCompactor, stimaSogliaCompattazione, stimaBudgetDelTurno } = require('./chiamateModello');
+const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno, stimaMemoriaDelContesto } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
   archiviaCongedoAccoglienza, closeAndTriageChat, sweepPendingChats, searchArchivedTabs, archivioDaCancellare,
@@ -66,7 +66,7 @@ SN_CONST.registraCaricatoreCatalogo(() => require('./costoModelli').listino());
 async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
-  domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false,
+  domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
   turnoDellUtente = false,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
@@ -163,10 +163,12 @@ async function eseguiAzioneFilo(action, {
   const sospesa = () => {
     const describe = Levels.describe(action);
     const parti = Levels.describeParts(action);
+    const motivo = Levels.motivoFor(action);
     return {
       executed: false,
       kept: true,
       needsConfirm: decisione.digita ? 3 : 2,
+      ...(motivo ? { motivo } : {}),
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
@@ -206,7 +208,7 @@ async function eseguiAzioneFilo(action, {
     const esegui = Object.hasOwn(AZIONI, type) ? AZIONI[type] : null;
     if (!esegui) return { executed: false, kept: false };
     return await esegui(action, {
-      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, segnale, nascostiDellaChat,
+      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
       decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
@@ -259,6 +261,7 @@ const handlerCtx = {
   MSG,
   stimaSogliaCompattazione,
   stimaBudgetDelTurno,
+  stimaMemoriaDelContesto,
   memoriaCambiata: () => FiloMem.viewForUser().then((v) => broadcastToFiloPages({ type: MSG.FILO_MEMORY_CHANGED, ...v })).catch(() => {}),
   winOf,
   filoWin,
@@ -313,7 +316,7 @@ const handlerCtx = {
   chatAiutoDi,
   fileScaricato,
   nuovaConversazioneAiuto,
-  maybeRunCompactor,
+  riordinaMemoria,
   // Archivio delle chat (#525)
   closeAndTriageChat,
   sweepPendingChats,
@@ -479,6 +482,8 @@ globalThis.SN_TAB_TRIAGE_DECIDE = runTabTriageDecision;
 let geoClassifierCache = null;
 // #760 — il riquadro di terzi rotto che le regole non riconoscono: un modello con la vista guarda solo il riquadro.
 require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.EMBED_COOKIE_CHECK, messages }));
+// #2395 — icona e nome di un dispositivo Bluetooth nuovo, una volta per dispositivo.
+require('./dispositiviVicini').usaModello((messages) => Gate.text({ action: ACTIONS.BT_DISPOSITIVO, messages }));
 // #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
 require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
 globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');

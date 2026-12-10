@@ -27,7 +27,9 @@ async function azioneEseguiComando(action, { sender }) {
   const out = await runCommand(cmd, { shell, cwd, trackCwd: true });
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
-  return { executed: out.code === 0, kept: true, output: out };
+  // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
+  const AL = globalThis.SN_ACTION_LEVELS;
+  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
 }
 
 async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
@@ -190,6 +192,8 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   action._perimetro = perimetroLettura(sender);
   // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
   action._perimetro.shell = await shellDeiComandi();
+  // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
+  try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   return null;
 }
 
@@ -226,7 +230,7 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   let gia = false;
   // Rete e dispositivo da confermare: il popup nomina quello che partirà, trovato prima di chiedere; all'OK parte
   // quello mostrato. Un nome che non ne trova uno solo torna al modello con l'elenco, senza una conferma a vuoto.
-  if (nome && (type === 'WIFI' || q.collega === false || q.dimentica)) {
+  if (nome && (type === 'WIFI' || q.collega === false || q.dimentica || q.abbina)) {
     if (confirmed) {
       const visti = bersagliMostrati(sender, action);
       if (visti && typeof visti.nome === 'string' && visti.nome) nome = visti.nome;
@@ -238,6 +242,8 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
       if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
+      if (type === 'BLUETOOTH' && trovato.mostrato) action._nomeMostrato = trovato.mostrato;
+      else delete action._nomeMostrato;
       gia = trovato.gia === true;
     }
   } else if (!nome && q.acceso === false && !confirmed) {
