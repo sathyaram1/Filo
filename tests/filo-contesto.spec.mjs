@@ -247,7 +247,7 @@ test('«quella pagina sulle orche che ho chiuso ieri»: la ricerca la trova nel 
   await scrivi(page, 'riapri quella pagina sulle orche che ho chiuso ieri');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Riaperta.' })).toBeVisible({ timeout: 15_000 });
   const [, secondo] = await chiamate(app);
-  const esito = testo(secondo.find((m) => m.role === 'tool'));
+  const esito = testo(secondo.filter((m) => m.role === 'tool').pop());
   expect(esito).toContain(url);
   expect(esito).toContain('Orche - Wikipedia');
   expect(esito).not.toContain('Meteo');
