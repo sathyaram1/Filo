@@ -507,13 +507,10 @@
       const Coda = global.SN_CODA_ADATTIVA;
       if (!Coda) throw codeError('Coda dei lavori non caricata', 'GATE_METHOD');
       const lista = await custoditi();
-      const G = global.SN_GUARDIANO_STATICO;
-      const oscura = (v, valori = lista) => (G && typeof G.oscuraSegreti === 'function' ? G.oscuraSegreti(v, valori) : v);
       const prima = (Array.isArray(requests) ? requests : []).map((r) => ({ state: r && r.state, questions: r && r.questions }));
-      const senzaCustoditi = prima.map((r) => ({ state: oscura(r.state), questions: oscura(r.questions) }));
-      const toglie = (valori) => prima.some((r) => oscura(r.state, valori) !== r.state || oscura(r.questions, valori) !== r.questions);
-      if (senzaCustoditi.some((r, i) => r.state !== prima[i].state || r.questions !== prima[i].questions)) contaTolti(action, lista, toglie);
-      const richieste = await Promise.all(senzaCustoditi.map(async (r) => ({ state: await pavimento(r.state), questions: await pavimento(r.questions) })));
+      const toglie = (valori) => prima.some((r) => segretiFuori(r.state, valori) !== r.state || segretiFuori(r.questions, valori) !== r.questions);
+      if (toglie(lista)) contaTolti(action, lista, toglie);
+      const richieste = await Promise.all(prima.map(async (r) => ({ state: await filtro(r.state, lista), questions: await filtro(r.questions, lista) })));
       let ultimo = null;
       for (const [indice, a] of usable.entries()) {
         const P = providerOf(a.provider);
