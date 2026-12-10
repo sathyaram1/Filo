@@ -60,3 +60,25 @@ test('con la fila accesa lo stato non mostra più il perché dell’ordine scrit
   assert.doesNotMatch(righe, /Perché non partono/);
   assert.match(righeStato(Object.assign({}, st, { fila: undefined })).join('\n'), /Perché non partono/);
 });
+
+test('priorita … 1 --fermo porta al server su cosa è fermo, e la risposta lo ripete', async (t) => {
+  const s = serverFinto(t, {
+    schede: [200, { ok: true, schede: [{ num: '812', priorita: 2 }] }],
+    priorita: (b) => [200, { ok: true, numero: '812', da: 2, a: b.dati.priorita, ...(b.dati.fermo ? { fermo: b.dati.fermo } : {}) }],
+  });
+  assert.equal(await main(['priorita', '812', '1', '--fermo', 'aspetta la domanda D-12'], CHIAVE), 0);
+  const chiesta = s.corpi.find((c) => c.op === 'priorita');
+  assert.deepEqual(chiesta.dati, { numero: '812', priorita: 1, fermo: 'aspetta la domanda D-12' });
+  assert.match(s.out.join('\n'), /#812: priorità da 2 a 1, fermo: aspetta la domanda D-12\./);
+  assert.equal(await main(['priorita', '812', '1'], CHIAVE), 0);
+  assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita')[1].dati, { numero: '812', priorita: 1 }, 'senza --fermo resta «da giudicare»');
+});
+
+test('stato --fila chiede la fila al server anche spenta, e la mostra come anteprima', async (t) => {
+  const s = serverFinto(t, { stato: (b) => [200, { ok: true, ordine: [], ...(b.dati.fila ? { fila: { accesa: false, tetto: 200, inFila: 0, emergenze: 0, posti: 3, lavori: [] } } : {}) }] });
+  assert.equal(await main(['stato', '--fila'], CHIAVE), 0);
+  assert.deepEqual(s.corpi[0].dati, { fila: true });
+  assert.match(s.out.join('\n'), /Fila spenta \(anteprima\): 0 lavori a 2 su un tetto di 200/);
+  assert.equal(await main(['stato'], CHIAVE), 0);
+  assert.deepEqual(s.corpi[1].dati, {}, 'senza --fila non la chiede');
+});
