@@ -514,7 +514,7 @@ module.exports = function register(on, ctx) {
       // Nel registro, non solo nella risposta: la pagina può aver cambiato
       // pratica nel frattempo, e un 403 muto è un segno che non c'è e nessuno sa perché.
       const campi = Object.keys(msg || {}).filter((k) => k !== 'type' && k !== 'id').join(',');
-      console.warn('[Filo] feedback_update respinto', id, campi, raw.slice(0, 300));
+      console.warn('[Filo] feedback_update respinto', msg?.id, campi, raw.slice(0, 300));
       let claims = null;
       try { claims = auth.getTokenClaims(); } catch (_) {}
       // Un 403 può dire «non sei admin» o «il contenuto sfora i limiti»: leggere `admins/<email>`
