@@ -17,6 +17,10 @@ non prevedeva.**
   regola per il fuori perimetro (chiede, propone da un'automazione, no per il costo 4). Non è una frase nel prompt.
 - Il riquadro dice **quale uscita in più e perché** (`frasePerche`). Il sì allarga quella famiglia per quel compito:
   sta in `allargamenti`, non nel perimetro dichiarato che il messaggio dopo eredita.
+- **Proporre resta nel perimetro**: un'azione che il registro dà a costo 0 (il bottone di un file, un clic su un
+  collegamento qualunque) resta in chat. Conta il costo di QUELLA azione: lo stesso clic su «Acquista» costa 3 ed esce.
+- Una **scheda osservata** è la regola che l'utente ha scritto accendendola («fai quello che ti chiede»): il suo
+  perimetro è tutto quello che la tabella di #530 lascia fare dopo un testo di altri.
 - **Leggere resta libero.** Una lettura in più non aggiunge pericolo a un compito già contaminato, e dopo la prima
   lettura non si dichiara più: l'elenco potrebbe suggerirlo chi ha scritto la pagina.
 - Le letture di un giro valgono dal giro dopo: il modello che chiede insieme «leggi il pdf e apri il link» ha deciso
