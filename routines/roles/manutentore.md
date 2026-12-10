@@ -119,8 +119,9 @@ scelta fatta con dati peggiori la dichiari come tale, nel recap e nel taccuino.
 ## La rilettura del lunedì (#3116)
 
 Una volta a settimana, il lunedì, il server ti sveglia col segnale `rilettura`. Rileggi gli interventi dell'owner della
-settimana (`interventi`: le domande e i «da fare» a cui ha risposto, le fusioni che ha approvato lui, i feedback che ha
-scritto; più le indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
+settimana (`interventi`: le domande e i «da fare» a cui ha risposto, le fusioni che ha approvato lui, i gesti sulla
+scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la fiducia, i feedback che ha scritto; più le
+indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
 segnale)? Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
