@@ -1868,6 +1868,28 @@
       white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto;
     }
     .mg-recap-testo:empty { display: none; }
+    /* La chat Telegram: lo stato in testa, poi il registro come un filo di messaggi; quelli dell'owner a destra. */
+    .mg-tg[hidden], .mg-tg-collega[hidden], .mg-tg-conti[hidden] { display: none; }
+    .mg-tg-stato { font-size: 12.5px; color: var(--sn-muted); margin-left: auto; }
+    .mg-tg-stato.is-allarme { color: var(--sn-danger, #c0392b); }
+    .mg-tg-collega, .mg-tg-conti { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--sn-muted); }
+    .sn-page .mg-tg-conti label { margin: 0; font-size: 13px; color: var(--sn-muted); font-weight: 400; }
+    .mg-tg-conti .mg-auto-number { width: 4.5em; }
+    .mg-tg-codice { font-size: 13px; color: var(--sn-fg); overflow-wrap: anywhere; user-select: text; }
+    .mg-tg-codice a { color: var(--sn-accent); }
+    .mg-tg-registro { list-style: none; margin: 12px 0 0; padding: 0; max-height: 420px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+    .mg-tg-registro:empty { display: none; }
+    .mg-tg-voce {
+      max-width: 82%; padding: 6px 10px; border-radius: 10px; font-size: 13px; line-height: 1.45;
+      background: rgba(var(--sn-accent-rgb), 0.06); color: var(--sn-fg); white-space: pre-wrap; overflow-wrap: anywhere;
+      transition: background calc(140ms * var(--sn-motion, 1)) ease;
+    }
+    .mg-tg-voce:hover { background: rgba(var(--sn-accent-rgb), 0.12); }
+    .mg-tg-voce--entrata { align-self: flex-end; background: rgba(var(--sn-accent-rgb), 0.14); }
+    .mg-tg-voce--entrata:hover { background: rgba(var(--sn-accent-rgb), 0.2); }
+    .mg-tg-voce--azione, .mg-tg-voce--registrazione { background: transparent; color: var(--sn-muted); font-size: 12px; padding: 2px 10px; }
+    .mg-tg-voce--errore { box-shadow: inset 3px 0 0 var(--sn-danger, #c0392b); }
+    .mg-tg-quando { display: block; font-size: 11px; color: var(--sn-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
     .mg-man-n:empty { display: none; }
     /* `.sn-page` davanti: le regole generiche di pages.css su label e input vincerebbero per specificità. */
     .sn-page .mg-auto-field-label {
