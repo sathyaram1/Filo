@@ -1450,7 +1450,8 @@
   function scriviIlNome(riga, it) {
     riga.classList.remove('sn-menu-nome-riposo');
     const forme = Forma().formeDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
-    const prove = forme.flatMap((f) => (it.tasti ? [[f, true], [f, false]] : [[f, false]]));
+    // La combinazione di tasti resta in ogni forma: il nome nudo con lei fa la larghezza minima (misuraDeiNomi).
+    const prove = forme.map((f) => [f, !!it.tasti]);
     let k = 0;
     for (; k < prove.length; k++) {
       const [testo, nota] = prove[k];
