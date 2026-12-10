@@ -85,3 +85,30 @@ test('nessun menu ha due icone col fumetto', () => {
   assert.equal(globalThis.SN_I18N.t('menu_help'), 'Chiedi a Filo');
   assert.equal(D.voceScritta({ label: 'Chiedi a Filo di questo sito' }).icona, 'filoLogo');
 });
+
+// La stessa azione ha lo stesso nome dove ha il suo tasto, e Filo non descrive di sé l'icona e la voce di prima.
+test('«Chiedi a Filo» si chiama così anche nelle scorciatoie, nel doppio Ctrl e in quello che Filo dice di sé', () => {
+  for (const m of ['tasti', 'doppioCtrl', 'capabilities']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+  assert.equal(globalThis.SN_TASTI.AZIONI_FILO.find((a) => a.id === 'open-help-sidebar').nome, 'Chiedi a Filo');
+  assert.equal(globalThis.SN_DOPPIO_CTRL.AZIONI.find((a) => a.id === 'aiuto').titolo, 'Chiedi a Filo');
+  const testo = JSON.stringify(globalThis.SN_CAPABILITIES);
+  assert.ok(testo.length > 1000);
+  assert.doesNotMatch(testo, /punto di domanda ad Aiuto chiuso|voce «Aiuto» del tasto destro/);
+});
+
+test('a riposo: la pagina senza titolo si dice col suo indirizzo; la coda resta quando il titolo si accorcia', () => {
+  assert.equal(D.dettoARiposo({ tipo: 'pagina', titolo: '', host: 'esempio.it', url: 'https://www.esempio.it/ricette/pane/' }), 'esempio.it/ricette/pane');
+  assert.equal(D.dettoARiposo({ tipo: 'pagina', titolo: '(3) Notizie - Esempio', host: 'www.esempio.it', url: 'https://www.esempio.it/' }), 'Notizie');
+  assert.deepEqual(D.partiDelRiposo('Un titolo · 1:05'), { testa: 'Un titolo', coda: ' · 1:05' });
+  assert.deepEqual(D.partiDelRiposo('esempio.it/blog'), { testa: 'esempio.it/blog', coda: '' });
+});
+
+test('un nome che non ci sta perde prima l\'oggetto, poi il tasto', () => {
+  assert.deepEqual(D.formeDelNome({ nome: 'Copia', oggetto: 'l\'immagine', tasto: 'c' }), ['Copia · l\'immagine · C', 'Copia · C', 'Copia']);
+  assert.deepEqual(D.formeDelNome({ nome: 'Meno' }), ['Meno']);
+});
+
+test('«Copia l’indirizzo» con l\'apostrofo tipografico è Condividi, come con quello dritto', () => {
+  for (const e of ['Copia l\'indirizzo', 'Copia l’indirizzo', 'Copia l’indirizzo del sito']) assert.equal(D.verboDellEtichetta(e).verbo, 'share', e);
+  assert.equal(D.verboDellEtichetta('Copia la citazione').verbo, 'copy');
+});
