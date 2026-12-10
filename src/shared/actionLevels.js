@@ -14,8 +14,6 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
-  // #2398 — le tre scelte all'accensione di un dispositivo Bluetooth, dette nella conferma e nel filo.
-  const ACCENSIONE_DETTA = { collega: 'Filo lo collega da solo', chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' };
   // Voce e frasi per cancellare una conversazione: la regola è di SN_FILO_APP (#1711.1). `a._app` lo mette il main.
   function perCancellare(a) {
     if (!global.SN_FILO_APP && typeof require === 'function') { try { require('./filoApp.js'); } catch (_) {} }
