@@ -26,7 +26,7 @@ async function mandaDalRiquadro(app, page, testo) {
   const prima = await app.evaluate(() => globalThis.__rete.payload.length);
   await strato.locator('.sn-fb-send').click();
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 20_000 }).toBe(prima + 1);
-  return app.evaluate((i) => globalThis.__rete.payload[i], prima);
+  return app.evaluate((_e, i) => globalThis.__rete.payload[i], prima);
 }
 
 test('password, chiavi e carte negli errori del main e della pagina non partono, e i limiti tengono', async ({ app, openTab, testServer }) => {
