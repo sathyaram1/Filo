@@ -75,11 +75,16 @@ test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa
     ok: true, giorni: 7,
     risposte: [{ id: 'D-50', tipo: 'da_fare', azione: 'riprendi', da: 'owner', il: Date.parse('2026-12-09T10:00:00Z'), numero: '3066' }],
     approvazioni: [{ id: 'u1', numero: '3000', il: Date.parse('2026-12-08T10:00:00Z'), da: 'owner' }], feedback: ['3116'],
+    gesti: [{ numero: '3066', gesto: 'stato', da: { stato: 'design', motivo: 'secaudit' }, a: 'todo', il: Date.parse('2026-12-09T11:00:00Z') }],
   };
   const r = lancia(['interventi', '--giorni', '7'], { interventi });
   assert.equal(r.status, 0, r.out);
   assert.deepEqual(r.inviati, [{ op: 'interventi', dati: { giorni: 7 } }]);
-  assert.match(r.out, /1 risposte, 1 approvazioni di fusione, 1 feedback suoi/);
+  assert.match(r.out, /1 risposte, 1 approvazioni di fusione, 1 gesti sulle schede, 1 feedback suoi/);
+  // «Rimanda in correzione» dopo un controllo di sicurezza bocciato: il gesto sulla scheda.
+  assert.match(r.out, /- #3066 cambio di stato: design\/secaudit → todo, il 2026-12-09/);
+  assert.match(L.righeFermi({ cose: [{ tipo: 'fusione', sotto: 'senza_richiesta', id: 'e', numero: '2617', ore: 200 }] }).join('\n'),
+    /#2617 approvazione di fusione \(fermo dal cancello senza richiesta viva\), da 200 h/);
   assert.match(r.out, /- D-50 da fare su #3066, azione riprendi, da owner, il 2026-12-09/);
   assert.match(r.out, /Approvazioni di fusione date da lui: #3000 \(2026-12-08\)/);
   for (const g of ['0', '40', 'sette']) {
