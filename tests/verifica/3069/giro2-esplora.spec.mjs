@@ -84,7 +84,7 @@ test('esplora: Copia immagine mette l\'immagine negli appunti', async ({ app, op
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]').click();
   await page.waitForTimeout(1500);
-  const r = await app.evaluate(({ clipboard }) => ({ formati: clipboard.availableFormats(), vuota: clipboard.readImage().isEmpty(), testo: clipboard.readText() }));
+  const r = await app.evaluate(({ clipboard }) => ({ vuota: clipboard.readImage().isEmpty(), testo: clipboard.readText() }));
   console.log('IMMAGINE', JSON.stringify(r));
 });
 
