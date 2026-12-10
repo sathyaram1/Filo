@@ -688,6 +688,8 @@
     return dallaRiga(opt, bt ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, dimentica: true } : { cosa, rete: v.nome, dimentica: true });
   }
 
+  const ACCENSIONI = [['collega', 'Quando si accende: collegalo', 'bluetooth'], ['chiedi', 'Quando si accende: chiedi', 'bell'],
+    ['niente', 'Quando si accende: niente', 'close']];
   function vociRiga(opt) {
     const { cosa, v, collegato } = opt._riga;
     const out = [];
