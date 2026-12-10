@@ -318,7 +318,7 @@
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
-  const { PROVIDER_SORTS, DEFAULT_PROVIDER, DEFAULT_EXCLUDED_PROVIDERS } = MODELLI;
+  const { PROVIDER_SORTS, DEFAULT_PROVIDER, DEFAULT_EXCLUDED_PROVIDERS, DEFAULT_MODELS, DEFAULT_MODEL_REGISTRY } = MODELLI;
 
   // I tempi del microfono delle chat (settings.dictation), dentro limiti che lo lasciano usabile: sotto un
   // secondo di pausa ogni respiro chiude la frase, oltre otto (dieci per annullare) sembra rotto. PURA.
