@@ -672,7 +672,7 @@ module.exports = function register(on, ctx) {
   // quando registra la critica: cambiarli qui ha effetto sul prossimo giro.
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
-    const out = { ok: true, fixInstructions: caps.fixInstructions, giroStretto: caps.giroStretto === true, tettoVerifiche: caps.tettoVerifiche ?? null };
+    const out = { ok: true, fixInstructions: caps.fixInstructions, giroStretto: caps.giroStretto === true, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
