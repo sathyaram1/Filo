@@ -54,6 +54,10 @@
   const mgTettoVerifiche     = document.getElementById('mgTettoVerifiche');
   const mgTettoVerificheSave = document.getElementById('mgTettoVerificheSave');
   const mgTettoVerificheMsg  = document.getElementById('mgTettoVerificheMsg');
+  // Il tetto giornaliero della spesa a consumo (#3116): sopra, il server sveglia il manutentore.
+  const mgCostiTetto     = document.getElementById('mgCostiTetto');
+  const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
+  const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
   const mgFixInstructions     = document.getElementById('mgFixInstructions');
   const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
   const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
