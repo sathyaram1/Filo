@@ -740,12 +740,6 @@ export function memoriaSpecVerdi(root, sha) {
   return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
 }
 
-function readKnownRed(root) {
-  try {
-    const j = JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8'));
-    return specDellElenco(j.specs);
-  } catch (_) { return []; }
-}
 
 /**
  * La pratica del lavoro: dall'opzione, o dal ramo in .claude/verify-local.json.
