@@ -17,7 +17,7 @@
     { id: 'registra', lettera: 'r', titolo: 'Registra schermo', nomi: ['registra', 'registra schermo', 'registra lo schermo', 'registrazione', 'video dello schermo'] },
     { id: 'tema', lettera: 'd', titolo: 'Tema chiaro o scuro', nomi: ['tema', 'tema chiaro o scuro', 'tema scuro', 'tema chiaro', 'scuro', 'chiaro'] },
     { id: 'schermoIntero', lettera: 'f', titolo: 'Schermo intero', nomi: ['schermo intero', 'tutto schermo', 'fullscreen'] },
-    { id: 'aiuto', lettera: 'h', titolo: 'Aiuto', nomi: ['aiuto', 'chat', 'chiama filo', 'filo'] },
+    { id: 'aiuto', lettera: 'h', titolo: 'Chiedi a Filo', nomi: ['aiuto', 'chiedi a filo', 'chat', 'chiama filo', 'filo'] },
     { id: 'muto', lettera: 'm', titolo: 'Muto', nomi: ['muto', 'silenzio', 'volume', 'muto del computer'] },
     { id: 'pausa', lettera: 'p', titolo: 'Pausa o riprendi', nomi: ['pausa', 'riprendi', 'pausa o riprendi', 'musica', 'play'] },
     { id: 'leggi', lettera: 'l', titolo: 'Leggi ad alta voce', nomi: ['leggi', 'leggi ad alta voce', 'ad alta voce', 'lettura'] },
