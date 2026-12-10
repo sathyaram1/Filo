@@ -149,7 +149,6 @@ test('Preferenze: i nomi dati alle reti Wi-Fi si vedono tutti e si tolgono', asy
   await righe.first().locator('.mem-via').click();
   await expect(righe).toHaveCount(1);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).wifiNomi)).toEqual({ 'FASTWEB-9': 'Ufficio' });
-  await app.evaluate(() => globalThis.SN_COMANDI_SISTEMA ? globalThis.require?.('x') : null).catch(() => {});
   await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { wifiNomi: { 'FASTWEB-9': 'Ufficio', Bar: 'Bar sotto casa' } } }));
   await expect(righe).toHaveCount(2, { timeout: 5_000 });
 });
