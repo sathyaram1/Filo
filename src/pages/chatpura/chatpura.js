@@ -947,6 +947,8 @@
     scrivi.addEventListener('drop', lasciatoNelCampo);
     $('invia').addEventListener('click', invia);
     $('ferma').addEventListener('click', () => ferma());
+    $('memoria').innerHTML = icona('memory', 18);
+    $('memoria').addEventListener('click', cambiaMemoria);
     window.addEventListener('resize', allinea);
     aggancia();
     await Promise.all([caricaElenco(), caricaScegliibili().catch(() => null)]);
