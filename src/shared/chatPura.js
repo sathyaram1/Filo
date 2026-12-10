@@ -223,8 +223,10 @@
     if (!r) return rifiuto('turno_non_trovato');
     if (r.tentativo !== str(tentativo)) return rifiuto('tentativo_non_trovato');
     if (!r.precedenti || !r.precedenti.length) return rifiuto('nessun_precedente');
-    const precedenti = r.precedenti.slice(0, -1);
-    const torna = { ...r.precedenti[r.precedenti.length - 1], ...(precedenti.length ? { precedenti } : {}) };
+    const j = Math.max(0, r.precedenti.findIndex((p) => r.primaDi && p.tentativo === r.primaDi));
+    const quale = r.primaDi && r.precedenti.some((p) => p.tentativo === r.primaDi) ? j : r.precedenti.length - 1;
+    const precedenti = r.precedenti.filter((_, k) => k !== quale);
+    const torna = { ...r.precedenti[quale], ...(precedenti.length ? { precedenti } : {}) };
     return { ok: true, conv: { ...c, turni: conRisposta(c, i, ref, torna), aggiornata: ora } };
   }
 
