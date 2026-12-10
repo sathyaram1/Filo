@@ -508,54 +508,78 @@
   let inInvio = false;
   async function invia() {
     const campo = $('domanda');
-    const domanda = campo.value.trim();
-    if (!domanda || inInvio) return;
+    const scritta = campo.value.trim();
+    // I riferimenti in coda alla domanda: il modello li rilegge interi anche nelle domande dopo.
+    const domanda = Rif && riferimenti.length ? Rif.inCoda(scritta, riferimenti) : scritta;
+    if (!domanda.trim() || inInvio) return;
     if (!modelli().length) { mostraErrore(fraseRifiuto({ errore: 'nessun_modello' })); return; }
     inInvio = true;
+    const v = vista;
     try {
       let id = corrente && corrente.id;
       if (!id) {
         const n = await send({ type: MSG.CHAT_PURA_NUOVA, modelli: bozza.modelli });
-        if (!n || !n.ok) { mostraErrore(fraseRifiuto(n)); return; }
-        try { localStorage.removeItem('chatPura:bozza:nuova'); } catch (_) {}
-        corrente = n.conversazione;
-        id = corrente.id;
-        history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+        if (!n || !n.ok) { if (v === vista) mostraErrore(fraseRifiuto(n)); return; }
+        id = n.conversazione.id;
+        try { localStorage.removeItem('chatPura:bozza:nuova'); localStorage.removeItem('chatPura:rif:nuova'); } catch (_) {}
+        if (v === vista) {
+          corrente = n.conversazione;
+          history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+        }
       }
       const r = await send({ type: MSG.CHAT_PURA_CHIEDI, id, domanda });
-      if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); salvaBozza(); return; }
-      campo.value = '';
-      salvaBozza();
-      adatta();
-      mostraErrore('');
-      corrente = r.conversazione;
-      disegnaTutto(true);
+      // Intanto l'utente è passato a un'altra conversazione: la domanda resta dov'era, la vista resta dov'è lui.
+      const qui = v === vista && corrente && corrente.id === id;
+      if (!r || !r.ok) { if (qui) mostraErrore(fraseRifiuto(r)); return; }
+      if (qui) {
+        campo.value = '';
+        riferimenti = [];
+        salvaBozza();
+        adatta();
+        mostraErrore('');
+        corrente = r.conversazione;
+        disegnaTutto(true);
+      } else {
+        try { localStorage.removeItem(`chatPura:bozza:${id}`); localStorage.removeItem(`chatPura:rif:${id}`); } catch (_) {}
+      }
       caricaElenco();
     } finally {
       inInvio = false;
     }
   }
 
+  // Riprova e Rifai: il tentativo nuovo non cancella quello di prima, e un Rifai si annulla in fretta.
   async function riprova(turno, ref) {
     if (!corrente) return;
-    vive.delete(`${corrente.id}|${turno}|${ref}`);
-    const r = await send({ type: MSG.CHAT_PURA_RIPROVA, id: corrente.id, turno, modello: ref });
-    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
-    corrente = r.conversazione;
-    disegnaTutto();
+    const id = corrente.id;
+    const t = corrente.turni.find((x) => x.id === turno);
+    const prima = t && t.risposte[ref];
+    const rifai = Boolean(prima && prima.testo && prima.testo.trim());
+    vive.delete(`${id}|${turno}|${ref}`);
+    const r = await send({ type: MSG.CHAT_PURA_RIPROVA, id, turno, modello: ref });
+    if (!r || !r.ok) { if (corrente && corrente.id === id) mostraErrore(fraseRifiuto(r)); return; }
+    aggiornaSeAperta(id, r.conversazione);
+    if (rifai && r.tentativo) {
+      esito('Rifaccio la risposta: quella di prima resta, con le frecce', async () => {
+        const a = await send({ type: MSG.CHAT_PURA_ANNULLA_RIFAI, id, turno, modello: ref, tentativo: r.tentativo });
+        if (!a || !a.ok) { esito(fraseRifiuto(a)); return; }
+        aggiornaSeAperta(id, a.conversazione);
+      });
+    }
   }
 
-  function ferma(turno) {
+  // Senza turno ferma tutta la conversazione; con turno e modello, solo quella risposta.
+  function ferma(turno, ref) {
     if (!corrente) return;
-    send({ type: MSG.CHAT_PURA_FERMA, id: corrente.id, ...(turno ? { turno } : {}) });
+    send({ type: MSG.CHAT_PURA_FERMA, id: corrente.id, ...(turno ? { turno } : {}), ...(turno && ref ? { modello: ref } : {}) });
   }
 
   async function contesto(turno, dentro) {
     if (!corrente) return;
-    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id: corrente.id, op: 'contesto', turno, dentro });
+    const id = corrente.id;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'contesto', turno, dentro });
     if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
-    corrente = r.conversazione;
-    disegnaTutto();
+    aggiornaSeAperta(id, r.conversazione);
   }
 
   // ── La scelta dei modelli ───────────────────────────────────────────────
