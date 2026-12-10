@@ -54,7 +54,7 @@ function versioni() {
 
 // Al manutentore e a chi scrive le schede arriva solo la riga di versioni() (#2117): nessun sito la può scrivere, gli
 // errori sì. Una prima riga che non ha questa forma non passa. Gemella sul server: lettura dei testi per le schede.
-const RIGA_VERSIONI = /^Filo [\w.+-]{1,40} · Electron [\w.+-]{1,40}(?: \(Chromium [\w.+-]{1,40}\))? · [\w.+ -]{1,120}$/;
+const RIGA_VERSIONI = /^Filo (?:\d[\w.+-]{0,39}|-) · Electron (?:\d[\w.+-]{0,39}|-)(?: \(Chromium \d[\w.+-]{0,39}\))? · \w{1,30} \d[\w.+-]{0,59} \w{1,20}$/;
 function rigaVersioni(diagnosi) {
   const prima = String(diagnosi == null ? '' : diagnosi).split('\n')[0].trim();
   return RIGA_VERSIONI.test(prima) ? prima : '';
