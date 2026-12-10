@@ -391,8 +391,8 @@
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'abbinati; cerca e abbina i nuovi.',
-      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
+      description: 'abbinati; cerca e abbina i nuovi; accensione collega|chiedi|niente|predefinita: cosa fa Filo quando quel dispositivo si accende.',
+      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
