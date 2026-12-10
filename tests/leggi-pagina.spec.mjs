@@ -844,7 +844,9 @@ test('dopo una ricerca, un collegamento scritto a memoria nella risposta, clicca
   expect(aperta).toBe(false);
 });
 
-test('dopo aver letto una pagina, «aprimi la pagina ufficiale dei prezzi» apre il suo link senza avviso', async ({ app, openTab }) => {
+// #533 — la richiesta dopo eredita la lettura della prima, che non aveva dichiarato di aprire pagine: l'apertura chiede un
+// clic, col perché del perimetro e senza l'avviso dell'indirizzo scritto a memoria.
+test('dopo aver letto una pagina, «aprimi la pagina ufficiale dei prezzi» apre il suo link con un OK, senza avviso', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
   const url = 'https://ai.google.dev/gemini-api/docs/pricing';
