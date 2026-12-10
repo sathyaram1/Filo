@@ -301,7 +301,7 @@
     'explain-selection': ['spiega', 'spiegazione', 'spiegare', 'approfondisci', 'approfondimento'],
     'translate-selection': ['traduci', 'traduzione', 'tradurre'],
     'save-for-later': ['salva per dopo', 'salvare per dopo', 'salva'],
-    'open-help-sidebar': ['aiuto', 'assistente laterale', 'barra dell aiuto'],
+    'open-help-sidebar': ['aiuto', 'chiedi a filo', 'assistente laterale', 'barra dell aiuto'],
   };
   const DI_SERIE = /^(?:(?:tutte|tutti|le scorciatoie|scorciatoie)\s+)?(?:di serie|come di serie|predefinit[aeio]|default|originali?|standard|come prima|ripristina(?:te)?|azzera(?:te)?|reset)$/;
   function azioneFiloDetta(testo) {
@@ -1388,6 +1388,21 @@
       aiuto: `numero ${limitiMenuIcone('colonne')} (quante icone per riga nel menu del tasto destro)`,
       keys: ['menu_icone_colonne', 'icone per riga', 'colonne del tasto destro', 'colonne del menu', 'griglia del tasto destro'],
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
+    },
+    {
+      scrive: ['menuIcone.nome'],
+      costo: 1,
+      aiuto: '"sempre" | "passaggio" (la riga col nome sopra le icone del tasto destro: sempre, o solo passando su un\'icona)',
+      keys: ['menu_icone_nome', 'riga del nome', 'nome delle icone', 'nome sopra le icone', 'riga del nome del tasto destro'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        // «riga del nome: no» vale solo al passaggio, «sì» sempre.
+        const si = parsePrefBool(v);
+        const nome = /passagg|hover|sopra un|solo quando/.test(t) ? 'passaggio' : /sempre|fissa|riposo/.test(t) ? 'sempre'
+          : si === null ? '' : si ? 'sempre' : 'passaggio';
+        if (!nome) return null;
+        return { partial: { menuIcone: { nome } }, label: `Riga del nome nel tasto destro → ${nome === 'sempre' ? 'sempre' : 'solo al passaggio'}` };
+      },
     },
     {
       scrive: ['barraLaterale.attesaMs'],

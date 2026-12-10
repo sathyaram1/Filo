@@ -16,15 +16,41 @@ Gestione).
   pagine riconosciute.
 - **Un verbo, un'icona.** Lo stesso verbo su più oggetti (la selezione, l'immagine, il suo indirizzo, il collegamento)
   è un'icona sola: il clic agisce sul primo oggetto dell'elenco che l'elemento ha (con una selezione «Copia» copia
-  lei), gli altri stanno nel menu dell'icona (tasto destro sull'icona, tasto Menu o Maiusc+F10), segnato da un punto.
-  Il menu dell'icona non ha un livello sotto.
+  lei), gli altri stanno nel menu dell'icona (tasto destro sull'icona, tasto Menu o Maiusc+F10). Nessun segno
+  sull'icona (#3069.6): nove volte su dieci si vuole la prima azione, e il punto non lo capiva nessuno. Il menu
+  dell'icona non ha un livello sotto.
+- **Copia è la cosa stessa, Condividi è il suo indirizzo** (#3069.5): i due fogli solo quando negli appunti va la cosa
+  (un testo, un'immagine); prendere l'indirizzo di un filmato, un audio, una pagina, un collegamento o di un'immagine è
+  l'aeroplanino (`share`), anche quando una pagina lo scrive «Copia link» (le parole sono di `VERBI.share`). Il clic è
+  quello di Condividi: il riquadro del sistema dove c'è, se no l'indirizzo negli appunti con l'avviso
+  (`condividiIndirizzo` in `src/content/actions.js`, lo stesso nelle pagine di Filo; dal main, l'avviso del sito,
+  `_sbCondividi`). L'apostrofo tipografico di un'etichetta vale quello dritto. Un'azione ritirata con un'erede sta in `SOSTITUITE`: nella
+  disposizione salvata l'erede prende il suo posto.
+- **«Chiedi a Filo» ha la f del logo** (#3069.7): il fumetto è solo dei feedback, e nessun menu ne ha due
+  (`tests/unit/tastoDestroRigaDelNome.test.mjs`). Su un'immagine è un'icona sola: il clic allega l'immagine.
 - **Il nome sta in una riga del menu** («nome · oggetto · tasto»), senza ritardo: dentro il menu niente fumetto vicino
   al puntatore, coprirebbe le icone accanto (`filo_design.txt` § hover). Passando su un'icona l'oggetto su cui agirebbe
   si contorna nella pagina: è ciò che rende sicura l'icona unica.
-- **La riga del nome sta sopra le icone e non si muove** (#2782): una riga sola, sempre presente (a riposo dice di cosa
-  parla il menu), con la combinazione di tasti a menu chiuso accanto al nome, mai sotto. Un nome lungo allarga il menu;
-  passare su un'icona non sposta le icone né quello che segue. Vale anche nel menu della barra delle schede, dove a
-  riposo la riga dice la scheda (`oggetto: 'scheda'` sulla voce `{ type: 'griglia' }`) e ha la stessa altezza vuota o piena.
+- **Largo quanto le icone** (#3069.1): niente minimo dei menu scritti. La larghezza la danno le icone, e con poche
+  icone il nome nudo più lungo (senza oggetto né tasto: `.sn-menu-nome-misura`, fino a 320 px; nella finestra la stima
+  di `misuraGriglia`), mai la riga a riposo né la spiegazione, che vanno a capo o si accorciano; le icone stanno in
+  mezzo quando altro è più largo. Un nome che non ci sta perde prima l'oggetto, poi il tasto, poi si accorcia coi
+  puntini e si legge intero al passaggio (`formeDelNome`, una regola per pagine e finestra). Passare da un'icona
+  all'altra non cambia la larghezza.
+- **La riga del nome sta sopra le icone e non si muove** (#2782): una riga sola, con la combinazione di tasti a menu
+  chiuso accanto al nome, mai sotto; passare su un'icona non sposta le icone né quello che segue. A riposo dice la cosa
+  cliccata, più tenue (#3069.2): filmato o audio titolo e durata, collegamento sito e percorso, immagine testo
+  alternativo e dimensioni, selezione prime parole e quante sono (mai quella di un campo coperto), campo il suo nome,
+  pagina il titolo (senza, il suo indirizzo); nella finestra il nome dell'elemento (`di` sulla voce
+  `{ type: 'griglia' }`; con `url` è il titolo di una pagina e passa dallo stesso `dettoARiposo`, così la linguetta e
+  la pagina dicono la stessa cosa). La forma sta in `dettoARiposo`, la lettura della pagina in
+  `src/content/rigaARiposo.js`; il testo arriva dalla pagina e si scrive come testo. Lungo, si accorcia il titolo e la
+  coda (durata, dimensioni, quante parole) resta (`partiDelRiposo`); l'intero si legge all'hover.
+- **Riga del nome «sempre» o «solo al passaggio»** (`menuIcone.nome`, Preferenze → Avanzate → Tasto destro, e a
+  parole; #3069.3, una prova dell'owner). Al passaggio il menu a riposo non ha la riga: sopra un'icona il riquadro
+  cresce verso l'alto di quanto è alta, le icone restano ferme, e si richiude poco dopo che il puntatore esce dalle
+  icone. Il posto sopra lo tiene chi posa il menu (`place` in `src/content/menu.js`, la finestra in `posizione`):
+  se manca, il menu nasce più in basso. Prove: `tests/menu-riga-a-riposo.spec.mjs`.
 - **Accanto al nome solo la combinazione di tasti** (`tasti` sulla voce, #2782.1). Una nota che è una frase (un
   avvertimento prima di scegliere, `nota`) si legge intera e a capo in un riquadro attaccato sotto il menu, o sopra se
   sotto non ci sta: fuori dal flusso, così il menu non cresce e non scivola sotto il puntatore.
@@ -64,7 +90,8 @@ Gestione).
   chiama dice solo come disegna. Prove: `tests/tasto-destro-verbi-dichiarati.spec.mjs`,
   `tests/unit/menuFinestraComeLePagine.test.mjs`.
 - **Ciò che un'icona diventa in uno stato si dichiara nel catalogo** (#2555.6): a schermo intero l'icona della barra
-  fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì.
+  fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì. Il «+» aperto
+  si chiama «Meno» (#3069.4, `labelAperto`).
 
 ## Dove sta
 

@@ -945,6 +945,7 @@
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale({ uscitaMs: $('barraUscita').value }).uscitaMs;
       case 'menuIcone.icona': return opzioniMenuIcone({ icona: $('menuIconeIcona').value }).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone({ colonne: $('menuIconeColonne').value }).colonne;
+      case 'menuIcone.nome': return opzioniMenuIcone({ nome: $('menuIconeNome').value }).nome;
       case 'pannelloDestro.spinta': return $('pannelloSpinta').checked;
       case 'pannelloDestro.striscia': return $('pannelloStriscia').checked;
       case 'pannelloDestro.bloccato': return $('pannelloBloccato').checked;
@@ -1076,6 +1077,7 @@
       case 'barraLaterale.attesaMs': return opzioniBarraLaterale(s.barraLaterale).attesaMs;
       case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
+      case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
       case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
       case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
@@ -1298,6 +1300,7 @@
     const menuIcone = opzioniMenuIcone(settings.menuIcone);
     if (vuole('menuIcone.icona')) $('menuIconeIcona').value = String(menuIcone.icona);
     if (vuole('menuIcone.colonne')) $('menuIconeColonne').value = String(menuIcone.colonne);
+    if (vuole('menuIcone.nome')) $('menuIconeNome').value = menuIcone.nome;
     const pannello = opzioniPannelloDestro(settings.pannelloDestro);
     if (vuole('pannelloDestro.spinta')) $('pannelloSpinta').checked = pannello.spinta;
     if (vuole('pannelloDestro.striscia')) $('pannelloStriscia').checked = pannello.striscia;
@@ -2397,6 +2400,7 @@
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
+    $('menuIconeNome').addEventListener('change', persist);
     for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
     for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {
       $(id).addEventListener('change', persist);

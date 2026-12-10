@@ -40,7 +40,9 @@
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
     transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
-    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
+    // Prendere l'indirizzo di qualcosa è Condividi, anche detto «Copia link» (#3069.5): Copia è solo la cosa stessa.
+    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia', 'copia l\'indirizzo', 'copia link', 'copia il link',
+      'copia url', 'copia l\'url', 'copia il collegamento']),
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
@@ -48,7 +50,8 @@
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
     controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
-    help: v('Aiuto', 'help', 'h', 'chiedere aiuto', ['aiuto']),
+    // La f del logo (#3069.7): il fumetto resta solo ai feedback.
+    help: v('Chiedi a Filo', 'filoLogo', 'h', 'chiedere a Filo', ['aiuto', 'chiedi a filo']),
     stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
     showOriginal: v('Originale', 'showOriginal', 'o', 'tornare al testo originale'),
     zoom: v('Dimensione', 'zoomPagina', '0', 'cambiare la dimensione'),
@@ -182,15 +185,17 @@
       ['search', 'readAloud', 'valuta', 'controlla'], SCRITTURA),
     testo: contesto('sul testo selezionato', ['copy', 'translate', 'search', 'readAloud'], [],
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
-    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'ask', 'search'], ['transcribe', 'saveForLater', 'share'],
-      { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine', 'indirizzoImmagine', 'link'], openTab: ['link'], ask: ['immagine'],
-        search: ['immagine'], transcribe: ['immagine'] }),
-    link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'copy', 'save', 'saveForLater', 'share'], [],
-      { ...DEL_LINK, openTab: ['link'], copy: ['link'], save: ['file'] }),
-    media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'copy'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater', 'share'],
+    // Copia solo quando la cosa stessa va negli appunti; prenderne l'indirizzo è Condividi (#3069.5). «Chiedi a Filo»
+    // su un'immagine è l'Aiuto con l'immagine allegata: un'icona sola, l'Aiuto senza immagine fra le sue varianti.
+    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
+      { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine'], share: ['link', 'indirizzoImmagine'], openTab: ['link'],
+        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'] }),
+    link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
+      { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
+    media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
+      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'],
       { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
-        save: ['media', 'file'], openTab: ['link'], copy: ['indirizzoMedia', 'link'], transcribe: ['media'] }),
+        save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] }),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
@@ -209,7 +214,8 @@
   function verboDellEtichetta(etichetta) {
     // Un segno davanti («⏳ Aspetta», «🤝 Segna fidato») non è il verbo; «✓ Invia» sì, ed è nell'elenco.
     const t = pulita(etichetta).replace(/^[^\p{L}\p{N}✓]+/u, '');
-    const basso = t.toLowerCase();
+    // L'apostrofo tipografico («Copia l’indirizzo» delle pagine) vale quello dritto delle parole; un carattere per uno.
+    const basso = t.toLowerCase().replace(/[’‘ʼ]/g, '\'');
     for (const [p, id] of PAROLE) {
       if (!basso.startsWith(p)) continue;
       const dopo = basso.charAt(p.length);
@@ -276,6 +282,73 @@
   }
   const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
     [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
+  // Il menu è largo quanto le icone, al più quanto il nome nudo più lungo (#3069.1): una riga che non ci sta perde prima
+  // l'oggetto, poi il tasto; l'ultima forma si accorcia coi puntini e si legge intera al passaggio.
+  const formeDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
+    [...new Set([rigaDelNome({ nome, oggetto, tasto }), rigaDelNome({ nome, tasto }), rigaDelNome({ nome })])];
+  // La riga a riposo «titolo · durata»: si accorcia il titolo, la coda (durata, dimensioni, quante parole) resta (#3069.2).
+  function partiDelRiposo(testo) {
+    const t = String(testo || '');
+    const i = t.lastIndexOf(' · ');
+    return i > 0 ? { testa: t.slice(0, i), coda: t.slice(i) } : { testa: t, coda: '' };
+  }
+
+  // La riga del nome a riposo dice la cosa cliccata (#3069.2): chi chiama legge la pagina, qui solo la forma. Il testo
+  // arriva dalla pagina: chi lo mostra lo scrive come testo. '' se non c'è niente da dire (vale la frase dell'oggetto).
+  const unaRiga = (s) => pulita(s).replace(/[\u0000-\u001f\u007f]/g, '');
+  function durata(sec) {
+    if (sec === Infinity) return 'in diretta';
+    const n = Math.floor(Number(sec));
+    if (!Number.isFinite(n) || n <= 0) return '';
+    const due = (x) => String(x).padStart(2, '0');
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    return h ? `${h}:${due(m)}:${due(n % 60)}` : `${m}:${due(n % 60)}`;
+  }
+  // «Titolo - YouTube» → «Titolo»: il nome del sito sta già nella scheda. Il contatore davanti («(3) ») no.
+  function senzaSito(titolo, host = '') {
+    const t = unaRiga(titolo).replace(/^\(\d+\+?\)\s+/, '');
+    const parti = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+    const sito = parti.length > 1 ? parti[parti.length - 2] : parti[0];
+    const m = /^(.+?)\s+[-|–—·]\s+([^-|–—·]+)$/.exec(t);
+    const coda = m ? m[2].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    return m && sito && coda && (coda === sito || coda.includes(sito) || sito.includes(coda)) ? m[1].trim() : t;
+  }
+  function doveVa(url) {
+    let u;
+    try { u = new URL(String(url || '')); } catch (_) { return ''; }
+    if (u.protocol === 'mailto:' || u.protocol === 'tel:') return unaRiga(decodeURIComponent(u.pathname));
+    if (!/^(https?|filo|file):$/.test(u.protocol)) return '';
+    let percorso = u.pathname;
+    try { percorso = decodeURIComponent(percorso); } catch (_) {}
+    percorso = percorso.replace(/\/+$/, '');
+    const dove = u.protocol === 'file:' ? percorso : `${u.protocol === 'filo:' ? 'filo://' : ''}${u.host.replace(/^www\./, '')}${percorso}`;
+    return unaRiga(dove);
+  }
+  function primeParole(testo, quante = 6) {
+    const parole = unaRiga(testo).split(' ').filter((p) => /[\p{L}\p{N}]/u.test(p));
+    if (!parole.length) return '';
+    const inizio = parole.slice(0, quante).join(' ');
+    return `«${inizio}${parole.length > quante ? '…' : ''}» · ${parole.length === 1 ? '1 parola' : `${parole.length.toLocaleString('it-IT', { useGrouping: true })} parole`}`;
+  }
+  function dettoARiposo(cosa = {}) {
+    const c = cosa && typeof cosa === 'object' ? cosa : {};
+    const e = (...p) => p.filter(Boolean).join(' · ');
+    switch (c.tipo) {
+      case 'media': return e(senzaSito(c.titolo, c.host) || unaRiga(c.frase), durata(c.durata));
+      case 'link': return doveVa(c.url);
+      case 'immagine': {
+        const w = Math.round(Number(c.larghezza)) || 0;
+        const h = Math.round(Number(c.altezza)) || 0;
+        return e(unaRiga(c.alt), w > 0 && h > 0 ? `${w} × ${h}` : '');
+      }
+      case 'selezione': return primeParole(c.testo);
+      case 'campo': return unaRiga(c.nome);
+      // Senza titolo la pagina si dice col suo indirizzo: una riga vuota sembra un menu rotto.
+      case 'pagina': return senzaSito(c.titolo, c.host) || doveVa(c.url) || unaRiga(c.host);
+      default: return '';
+    }
+  }
 
   // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
   function tastiUnici(voci) {
@@ -313,7 +386,7 @@
   // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali. `verbo`: l'azione
   // dell'elenco unico che l'icona fa, che le dà il tasto nel tasto destro (voceDellIcona).
   const ICONE = Object.freeze({
-    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
+    help: { icona: 'filoLogo', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
     translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
     // `inCorso`: disegno e nome mentre registra, quando lo stesso clic la ferma (#2373).
@@ -330,7 +403,7 @@
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
     reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
     closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra', verbo: 'close' },
-    newTab: { icona: 'filoLogo', etichetta: 'menu_new_tab', tipo: 'finestra' },
+    newTab: { icona: 'plus', etichetta: 'menu_new_tab', tipo: 'finestra' },
     incognito: { icona: 'incognito', etichetta: 'menu_incognito', tipo: 'finestra' },
     openOptions: { icona: 'models', etichetta: 'menu_open_options', tipo: 'finestra' },
     home: { icona: 'home', etichetta: 'menu_open_home', tipo: 'finestra' },
@@ -352,6 +425,19 @@
 
   // Ritirate dal registro: restando nel salvato farebbero bottoni fantasma.
   const RITIRATE = Object.freeze(['openForLater']);
+  // Ritirate con un'erede (#3069): nella disposizione salvata l'erede prende il posto della ritirata, ovunque fosse.
+  const SOSTITUITE = Object.freeze({ 'media:copy': 'media:share', 'immagine:ask': 'immagine:help' });
+  function conLeEredi(salvato) {
+    const out = { ...salvato };
+    const zone = Object.keys(out).filter((z) => Array.isArray(out[z]));
+    for (const [vecchia, nuova] of Object.entries(SOSTITUITE)) {
+      const dove = zone.find((z) => out[z].includes(vecchia));
+      if (!dove) continue;
+      for (const z of zone) out[z] = out[z].filter((id) => id !== nuova);
+      out[dove] = out[dove].map((id) => (id === vecchia ? nuova : id));
+    }
+    return out;
+  }
 
   // Il default di prima dei sei posti: trovato identico, non era mai stato toccato.
   const DEFAULT_ANTICO = Object.freeze({
@@ -458,11 +544,12 @@
 
   // Disposizione salvata → disposizione da usare, e se va riscritta. La riga del tasto destro di prima finisce in
   // fondo alla barra, nel suo ordine (#1246): chi l'aveva disposta ritrova le stesse icone, una sotto l'altra.
-  function migra(salvato) {
-    if (!valida(salvato)) return { layout: copia(DEFAULT), scrivi: false };
-    if (uguali(salvato.primary, DEFAULT_ANTICO.primary) && uguali(salvato.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(salvato.bar)) {
+  function migra(originale) {
+    if (!valida(originale)) return { layout: copia(DEFAULT), scrivi: false };
+    if (uguali(originale.primary, DEFAULT_ANTICO.primary) && uguali(originale.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(originale.bar)) {
       return { layout: copia(DEFAULT), scrivi: true };
     }
+    const salvato = conLeEredi(originale);
     const visti = new Set();
     const pulisci = (arr, zona) => (Array.isArray(arr) ? arr : []).filter((id) => {
       if (!esiste(id) || RITIRATE.includes(id) || visti.has(id) || !ammessa(id, zona)) return false;
@@ -500,7 +587,7 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    const cambiata = Array.isArray(salvato.primary) || TUTTE.some((z) => !uguali(layout[z], salvato[z]));
+    const cambiata = Array.isArray(originale.primary) || TUTTE.some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
 
@@ -581,7 +668,7 @@
     const inCorso = Object.prototype.hasOwnProperty.call(VOCE_IN_CORSO, voce) ? VOCE_IN_CORSO[voce] : '';
     if (pannello !== 'chiuso' && inCorso) return { icona: 'mic', etichetta: inCorso, ascolta: voce !== 'attesa' };
     if (pannello === 'aperto') return { icona: 'mic', etichetta: 'voce_parla', ascolta: false };
-    return { icona: 'help', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
+    return { icona: 'filoLogo', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
   }
 
   // La fila e l'«Altro…» di un contesto, con le sole icone che la persona vede (`vede(id)`: l'owner, l'Aiuto acceso…).
@@ -594,7 +681,8 @@
 
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
-    AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome,
+    AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
+    dettoARiposo, SOSTITUITE,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
   };

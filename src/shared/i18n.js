@@ -48,7 +48,7 @@
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
 
     // Menu — pagina
-    menu_help: 'Aiuto',
+    menu_help: 'Chiedi a Filo',
     menu_save_for_later: 'Salva per dopo',
     menu_open_for_later: 'Aperti per dopo',
     menu_fullscreen: 'Schermo intero',
@@ -177,6 +177,7 @@
     toast_region_cancelled: 'Selezione annullata',
     menu_share: 'Condividi',
     menu_overflow: 'Altro…',
+    menu_overflow_aperto: 'Meno',
     // #1434 — la fila contestuale in cima al tasto destro.
     fila_bold: 'Grassetto',
     fila_italic: 'Corsivo',
@@ -302,7 +303,7 @@
     help_correzione_non_tolta: 'Il testo è cambiato: per togliere la correzione usa %s nel campo.',
     // L'icona Aiuto della barra laterale (#1432): la risposta da leggere, e perché è spenta.
     aiuto_leggi_risposta: 'Leggi la risposta',
-    aiuto_spento_barra: 'Aiuto spento in Preferenze',
+    aiuto_spento_barra: 'Chiedi a Filo è spento in Preferenze',
     aiuto_spento_sito: 'Filo è spento su questo sito',
     aiuto_spento_pagina: 'Qui l\'Aiuto non c\'è',
     azioni_spente_pagina: 'Su questa pagina Filo non può agire',
@@ -331,6 +332,10 @@
     toast_save_internal: 'Le pagine di Filo non si salvano per dopo: qui non c\'è niente da mettere da parte',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
+    appunti_non_scritti: 'Gli appunti non si sono lasciati scrivere: riprova',
+    menu_help_senza_immagine: 'Chiedi a Filo senza l\'immagine',
+    menu_share_image_link: 'Condividi l\'indirizzo dell\'immagine',
+    menu_share_media: 'Condividi',
     // #437 — src di un'immagine o href di un link possono essere qualsiasi cosa: dirlo è meglio
     // che riempire gli appunti con una stringa che altrove non apre niente.
     toast_not_an_address: 'Questo non è un indirizzo: non c\'è niente da copiare',

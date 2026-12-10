@@ -2564,10 +2564,10 @@
     const a = azioniDellImmagine(imgEl);
     suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
-    suOggetto(azioni, 'copy', 'indirizzoImmagine', { label: I18n.t('menu_copy_image_link'), onClick: a.copyLink, azione: 'copy-download-image' });
+    suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
     suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
-    if (aiutoAcceso()) suOggetto(azioni, 'ask', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
+    if (aiutoAcceso()) suOggetto(azioni, 'help', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
   }
 
   // Le azioni di un collegamento: l'invito per primo dove c'è (#664), apri, salva il file (solo se punta a un file),
@@ -2582,7 +2582,6 @@
     }
     suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
     if (Actions.isDownloadableLink(linkEl)) suOggetto(azioni, 'save', 'file', { label: I18n.t('menu_save_file'), onClick: a.download, azione: 'download-progress' });
-    suOggetto(azioni, 'copy', 'link', { label: I18n.t('menu_copy_link'), onClick: a.copy, azione: 'share-copy-link' });
     suOggetto(azioni, 'saveForLater', 'link', { label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater, azione: 'save-link' });
     suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
   }
@@ -2594,7 +2593,7 @@
     return {
       copy: () => Actions.copyImage(imgEl),
       save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { copyLink: () => Actions.copyUrlToClipboard(fuori), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
+      ...(fuori ? { shareLink: () => Actions.condividiIndirizzo(fuori, imgEl.alt || ''), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
     };
@@ -2608,7 +2607,6 @@
       indirizzo,
       openTab: () => (diFilo ? Popup.apriCollegamento(linkEl) : Actions.apriInSchedaNuova(indirizzo)),
       download: () => (diFilo ? Popup.scaricaCollegamento(linkEl) : Actions.downloadLink(linkEl)),
-      copy: () => Actions.copyUrlToClipboard(indirizzo),
       saveForLater: () => Actions.saveLink(linkEl),
       share: () => Actions.shareLink(linkEl),
     };
@@ -2929,10 +2927,18 @@
       if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
       suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
-      suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
       if (contesto.link) azioniPerLink(contesto.link, azioni);
+      // Un'icona sola: il filmato si condivide dal collegamento che lo apre, se c'è (Actions.shareMedia).
+      const nome = contesto.link ? I18n.t('menu_share_link') : m.share.label;
+      azioni.share = { su: { media: { label: nome, onClick: m.share.onClick, azione: 'share-copy-link' } } };
     }
-    Object.assign(azioni, azioniComuni(sito, target));
+    const comuni = azioniComuni(sito, target);
+    // Su un'immagine «Chiedi a Filo» allega l'immagine; l'Aiuto senza immagine resta nel menu dell'icona.
+    if (comuni.help && azioni.help && azioni.help.su) {
+      suOggetto(azioni, 'help', 'elemento', { ...comuni.help, label: I18n.t('menu_help_senza_immagine') });
+      delete comuni.help;
+    }
+    Object.assign(azioni, comuni);
     return azioni;
   }
 
@@ -2971,31 +2977,18 @@
     return out;
   }
 
-  // Come si dice l'oggetto principale del menu, nella riga del nome a riposo, e quello di un audio.
-  function oggettiDel(contesto) {
-    const audio = contesto.media && contesto.media.tagName === 'AUDIO';
-    return audio ? { media: 'l\'audio', indirizzoMedia: 'l\'indirizzo dell\'audio' } : {};
-  }
-  // Quale oggetto, per contesto: la frase sta una volta sola, fra gli oggetti dell'elenco unico.
-  const RIPOSO = Object.freeze({
-    scrivibile: 'selezione', campo: 'selezione', testo: 'selezione', immagine: 'immagine', link: 'link', media: 'media',
-    cursore: 'campo', pagina: '',
-  });
-  const fraseARiposo = (nome, oggetti) => {
-    const k = RIPOSO[nome];
-    return (k && (oggetti[k] || self.SN_DISPOSIZIONE_ICONE?.OGGETTI?.[k])) || '';
-  };
-
-  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento.
+  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento. La riga
+  // del nome a riposo e le frasi degli oggetti: src/content/rigaARiposo.js.
   function aggiornaFila() { MenuIcons?.aggiorna?.(); }
   function filaContestuale(contesto, { selInfo, target, clipboardHistory, sito = null, scritte = [] }) {
     const nome = contesto && contesto.nome;
     if (!nome || !MenuIcons?.fila) return null;
     const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
-    const oggetti = oggettiDel(contesto);
+    const Riposo = self.SN_RIGA_A_RIPOSO;
+    const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
     return MenuIcons.fila(nome, rifai(), {
       bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
-      oggetto: fraseARiposo(nome, oggetti),
+      oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
   function aspettoDelMenu() {

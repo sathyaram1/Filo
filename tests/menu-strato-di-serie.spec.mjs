@@ -90,7 +90,7 @@ test('di serie: nel riquadro piccolo il menu si vede intero, sopra la pagina, e 
   await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  await expect(menu.voce('Aiuto')).toBeVisible();
+  await expect(menu.voce('Chiedi a Filo')).toBeVisible();
   // Più grande del riquadro e tutto dentro lo strato, che è grande quanto la scheda: niente di tagliato.
   const m = await menu.principale.boundingBox();
   expect(m.width > b.width || m.height > b.height, `menu ${m.width}x${m.height}, riquadro ${b.width}x${b.height}`).toBe(true);

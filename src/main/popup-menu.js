@@ -192,8 +192,10 @@ function posizione(parentWin, entries, x, y) {
   const WIN_W = WIDTH + MARGIN * 2;
   const WIN_H = contentH + MARGIN * 2;
   const cb = parentWin.getContentBounds();
+  // Con la riga del nome al passaggio il menu a riposo è più basso di lei, e la finestra le tiene il posto sopra.
+  const sopra = griglia && alPassaggio() ? NOME_H : 0;
   let popX = cb.x + x - MARGIN;
-  let popY = cb.y + y + 6 - MARGIN;
+  let popY = Math.max(cb.y - MARGIN, cb.y + y + 6 - MARGIN - sopra);
   if (popX + WIN_W > cb.x + cb.width) popX = cb.x + cb.width - WIN_W;
   // Sotto non c'è posto (un tasto destro in fondo alla finestra, sugli avvisi): si apre sopra il punto.
   if (popY + WIN_H - MARGIN > cb.y + cb.height) {
@@ -493,13 +495,30 @@ const SCRIPT_MENU = `(() => {
   const voci = () => [...document.querySelectorAll('button.item')];
   // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
   // Senza un'icona la riga torna a dire di cosa parla il menu (data-riposo), più tenue.
+  // Al passaggio (#3069.3) la riga compare sopra solo su un'icona, nel posto vuoto che la finestra le tiene, e si
+  // richiude con l'ultimo nome poco dopo l'uscita: lo spazio fra due icone non la fa sobbalzare.
+  let chiudiNome = null;
   const nome = (el) => {
     const riga = document.querySelector('.nome');
     if (!riga) return;
     const detto = (el && el.dataset && el.dataset.nome) || '';
+    const menu = riga.closest('.menu');
+    if (menu && menu.classList.contains('al-passaggio')) {
+      clearTimeout(chiudiNome);
+      if (!detto) { chiudiNome = setTimeout(() => menu.classList.remove('con-nome'), 120); return; }
+      menu.classList.add('con-nome');
+    }
     riga.textContent = detto || riga.dataset.riposo || '';
     riga.classList.toggle('riposo', !detto);
     riga.title = detto ? '' : (riga.dataset.riposo || '');
+    // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
+    let forme = [];
+    try { forme = detto ? JSON.parse(el.dataset.forme || '[]') : []; } catch (_) {}
+    for (const f of forme) {
+      if (riga.scrollWidth <= riga.clientWidth + 0.5) break;
+      riga.textContent = f;
+    }
+    if (detto && riga.textContent !== detto) riga.title = detto;
   };
   const segna = (n) => {
     const v = voci();
@@ -593,6 +612,7 @@ const SCRIPT_MENU = `(() => {
       const m = document.createElement('div');
       m.className = 'menu';
       m.innerHTML = d.html;
+      if (m.querySelector('.nome[data-al-passaggio]')) m.classList.add('al-passaggio');
       document.body.prepend(m);
       // Una voce tagliata dal bordo (il nome di un sito, di una cartella) si legge intera al passaggio.
       for (const l of m.querySelectorAll('.item .lbl')) if (l.scrollWidth > l.clientWidth + 1) l.closest('.item').title = l.textContent;
@@ -621,8 +641,8 @@ function segui(settings) {
 }
 function misure() {
   const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
-    || { icona: 20, colonne: 6 };
-  return { icona: a.icona, colonne: a.colonne, cella: disposizione().cellaDelMenu(a.icona) };
+    || { icona: 20, colonne: 6, nome: 'sempre' };
+  return { icona: a.icona, colonne: a.colonne, nome: a.nome, cella: disposizione().cellaDelMenu(a.icona) };
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
@@ -694,21 +714,31 @@ function partiDellaGriglia(entries) {
   return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
 }
 const dettoDi = (v) => disposizione().rigaDelNome(v);
-// A riposo la riga del nome dice di cosa parla il menu, come nelle pagine (#2555.7): `oggetto` in testa è una chiave
-// delle frasi dell'elenco unico, `di` il nome dell'elemento («l'icona «Indietro»»).
+// A riposo la riga del nome dice la cosa cliccata, come nelle pagine (#3069.2): `di` il suo nome (il titolo della
+// scheda, il nome dell'icona); senza, la frase di `oggetto`, una chiave delle frasi dell'elenco unico.
 function aRiposo(entries) {
   const g = aGriglia(entries) ? entries[0] : null;
   const O = disposizione().OGGETTI;
   const frase = g && typeof g.oggetto === 'string' && Object.prototype.hasOwnProperty.call(O, g.oggetto) ? O[g.oggetto] : '';
-  const di = frase && typeof g.di === 'string' ? g.di.replace(/\s+/g, ' ').trim() : '';
-  return di ? `${frase} «${di}»` : frase;
+  const di = g && typeof g.di === 'string' ? g.di.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim() : '';
+  // `url`: `di` è il titolo di una pagina, e si dice come sul tasto destro dentro la pagina (senza «- YouTube»).
+  if (g && typeof g.url === 'string' && g.url) {
+    let host = '';
+    try { host = new URL(g.url).hostname; } catch (_) {}
+    const pagina = disposizione().dettoARiposo({ tipo: 'pagina', titolo: di, host, url: g.url });
+    if (pagina) return pagina;
+  }
+  return di || frase;
 }
+// «Solo al passaggio» (#3069.3): a riposo la riga non c'è, e la finestra tiene vuoto sopra il menu il posto dove cresce.
+const alPassaggio = () => misure().nome === 'passaggio';
+const NOME_H = RIGA_NOME_H - 6;
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa. Una cella porta
-  // con sé i 2 px di spazio fra le celle: la cella è quella delle pagine, intera (#2555.3).
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * (p.m.cella + 2) + 24, 28 + Math.ceil(aRiposo(entries).length * 7),
-    ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
+  // Larga quanto le icone, al più quanto il nome nudo più lungo o la riga che informa (#3069.1): oggetto, tasto e riga a
+  // riposo si accorciano (formeDelNome). Una cella porta con sé i 2 px di spazio fra le celle (#2555.3).
+  const larghezza = Math.max(p.colonne * (p.m.cella + 2) + 24,
+    ...p.voci.map((v) => 28 + Math.ceil(String(v.nome || '').length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
   const larga = Math.min(MENU_MAX_W, larghezza);
@@ -721,23 +751,25 @@ function grigliaHTML(entries) {
   const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
   // Tagliata dal bordo del menu si legge intera passandoci sopra.
   const riposo = testoHTML(aRiposo(entries));
-  let html = `<div class="nome riposo" aria-live="polite" data-riposo="${riposo}" title="${riposo}">${riposo}</div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
+  const passaggio = m.nome === 'passaggio' ? ' data-al-passaggio="1"' : '';
+  let html = `<div class="nome riposo" aria-live="polite" data-riposo="${riposo}" title="${riposo}"${passaggio}>${riposo}</div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
   voci.forEach((v) => {
     const e = v.e;
     const nome = testoHTML(e.label || '');
     const detto = testoHTML(dettoDi(v));
+    const forme = ` data-forme="${testoHTML(JSON.stringify(disposizione().formeDelNome(v)))}"`;
     const verbo = v.verbo ? ` data-verbo="${testoHTML(v.verbo)}"` : '';
     const ico = iconaGriglia(v.icona, m.icona) || iconaGriglia('list', m.icona);
     // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
     const lbl = `<span class="lbl" hidden>${nome}</span>`;
     if (e.disabled) {
-      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${forme}${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
       return;
     }
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
-    html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
-      ` data-nome="${detto}" data-tasto="${testoHTML(v.tasto)}"${verbo}${sub}><span class="ico">${ico}</span>${lbl}</button>`;
+    html += `<button class="item cella" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
+      ` data-nome="${detto}"${forme} data-tasto="${testoHTML(v.tasto)}"${verbo}${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
   html += '</div>';
   for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
@@ -838,13 +870,16 @@ html,body{background:transparent;overflow:hidden;height:100%}
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
 .subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
-.griglia{display:grid;gap:2px;padding:0 8px 4px}
+.griglia{display:grid;gap:2px;padding:0 8px 4px;justify-content:center}
+.menu.al-passaggio{margin-top:${margin + NOME_H}px}
+.menu.al-passaggio .nome{display:none}
+.menu.al-passaggio.con-nome{margin-top:${margin}px}
+.menu.al-passaggio.con-nome .nome{display:block}
 .cella{width:var(--cella,34px);height:var(--cella,34px);padding:0;justify-content:center;border-radius:6px;position:relative}
 .cella .ico{width:var(--icona,18px);height:var(--icona,18px);flex:0 0 var(--icona,18px);color:var(--fg)}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
 .cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
 .cella .lbl[hidden]{display:none}
-.cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
 .nome{padding:5px 12px 3px;height:${RIGA_NOME_H - 6}px;font-size:12px;line-height:${RIGA_NOME_H - 14}px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nome.riposo{color:var(--muted)}
 .info{padding:5px 14px;border-top:1px solid var(--border)}`;
@@ -852,9 +887,11 @@ html,body{background:transparent;overflow:hidden;height:100%}
 
 // Lo stesso documento della finestra riusata, già con le voci: lo usano gli spec che ne misurano il layout.
 function buildHTML(entries, isDark, margin = MARGIN) {
-  const voci = entries && entries.length ? `<div class="menu">${vociHTML(entries)}</div>` : '';
+  const html = entries && entries.length ? vociHTML(entries) : '';
+  const voci = html ? `<div class="menu${html.includes('data-al-passaggio="1"') ? ' al-passaggio' : ''}">${html}</div>` : '';
   return `<!DOCTYPE html><html${isDark ? ' class="scuro"' : ''}><head><meta charset="utf-8"><style>${stile(margin)}</style></head>` +
     `<body>${voci}<script>${SCRIPT_MENU}</script></body></html>`;
 }
 
-module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti };
+module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
+  posizioneDelMenu: posizione };

@@ -342,7 +342,7 @@ test('gli avvisi di Filo nella pagina salgono sopra quelli della barra, e tornan
   let fatto = false;
   for (let i = 0; i < 6 && !fatto; i++) {
     await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
-    const voce = menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' });
+    const voce = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
     try {
       await voce.first().waitFor({ state: 'visible', timeout: 1500 });
       await voce.first().click();
@@ -497,7 +497,7 @@ test('una scheda aperta con un avviso a schermo: chiuso l’avviso, gli avvisi d
   let fatto = false;
   for (let i = 0; i < 6 && !fatto; i++) {
     await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
-    const voce = menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' });
+    const voce = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
     try {
       await voce.first().waitFor({ state: 'visible', timeout: 1500 });
       await voce.first().click();

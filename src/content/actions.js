@@ -119,13 +119,31 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
+  // Un indirizzo copiato si dice sempre, anche quando gli appunti dicono no (#3069.5).
+  async function copiaIndirizzo(url) {
+    if (await scriviNegliAppunti(url)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+    Popup.showToast(I18n.t('appunti_non_scritti'));
+    return false;
+  }
+
   function copyUrlToClipboard(url) {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copyToClipboard(String(url).trim());
+    copiaIndirizzo(String(url).trim());
     return true;
+  }
+
+  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Il riquadro del sistema dove esiste, se no l'indirizzo
+  // negli appunti, detto.
+  async function condividiIndirizzo(url, titolo = '') {
+    if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
+    const href = String(url).trim();
+    if (navigator.share) {
+      try { await navigator.share({ title: String(titolo || '').trim() || href, url: href }); return true; } catch (_) {}
+    }
+    return copiaIndirizzo(href);
   }
 
   // Il testo esatto selezionato nel campo dove si scrive. Una casella per l'email o per un numero non espone
@@ -1612,27 +1630,22 @@
   }
 
   async function shareCurrentPage() {
-    const url = indirizzoDellaPagina();
-    const data = { title: document.title, url };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(url);
+    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
-  // Senza condivisione nativa si copia negli appunti: vale il discorso di «Copia URL»
-  // (#437), l'indirizzo deve essere apribile.
+  // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
     const href = indirizzoDelLink(linkEl);
-    if (!isAddress(href)) {
-      Popup.toastErrore('toast_not_an_address');
-      return;
-    }
-    const data = { title: nomeDelLink(linkEl) || href, url: href };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(href);
+    await condividiIndirizzo(href, nomeDelLink(linkEl) || href);
+  }
+
+  // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
+  // non ha un indirizzo (uno streaming, blob:).
+  async function shareMedia(el, link = null, titolo = '') {
+    const src = mediaSrc(el);
+    const dalLink = link ? indirizzoDelLink(link) : '';
+    const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
+    await condividiIndirizzo(url, titolo || document.title);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
@@ -1897,7 +1910,7 @@
       speed: velocitaDelMedia(el),
       controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
       }),
-      copyLink: { label: I18n.t(audio ? 'menu_copy_audio_link' : 'menu_copy_video_link'), onClick: () => copyMediaUrl(el) },
+      share: { label: I18n.t('menu_share_media'), onClick: () => shareMedia(el, link) },
       save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: () => downloadMedia(el, link) },
     };
   }
@@ -2610,6 +2623,7 @@
     buildInlineExplainLink,
     SELETTORE_COLLEGAMENTO,
     indirizzoDelLink,
+    nomeDelLink,
     // salva / condividi / cerca / immagini
     buildSavePayload,
     savePage,
@@ -2624,6 +2638,8 @@
     toggleFullscreen,
     shareCurrentPage,
     shareLink,
+    shareMedia,
+    condividiIndirizzo,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,

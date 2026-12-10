@@ -341,7 +341,7 @@ test('scegliere «Copia URL» nel menu di Filo non lascia alla pagina aprire la 
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   await page.waitForTimeout(5600);
-  await menu.locator('button', { hasText: 'Copia URL' }).first().click();
+  await menu.locator('button', { hasText: 'Condividi link' }).first().click();
   await page.waitForTimeout(2000);
   expect(await aperteSu(app, ad), 'nessuna pubblicità dal clic sul menu di Filo').toBe(0);
 });
@@ -380,7 +380,7 @@ test('raffica: una pagina che chiede di continuo non passa col clic sul menu di 
     await expect(menu).toBeVisible();
     await page.waitForTimeout(5600);
     const prima = await aperteSu(app, ad);
-    await menu.locator('button', { hasText: 'Copia URL' }).first().click();
+    await menu.locator('button', { hasText: 'Condividi link' }).first().click();
     await page.waitForTimeout(800);
     passate.push((await aperteSu(app, ad)) - prima);
   }
