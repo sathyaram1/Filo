@@ -834,7 +834,7 @@ test('un riquadro di un altro sito che usa o finge la strada vecchia non fa fall
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['riquadro:NotAllowedError']);
   await pagina.locator('#b').click();
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
-  await expect(fonte).toBeEnabled({ timeout: 10_000 });
+  await expect(fonte).toBeEnabled({ timeout: ELENCO_SCHERMO });
   await fonte.click();
   await expect.poll(() => esiti.filter((x) => x.startsWith('schermo:')), { timeout: 10_000 }).toEqual(['schermo:video']);
 });
