@@ -142,12 +142,25 @@
       errore = '';
       stato = r.stato || {};
       registro = (Array.isArray(r.registro) ? r.registro : []).filter((v) => v && typeof v === 'object');
-      if (r.collegamento) collegamento = r.collegamento;
-      // Registrato l'account, il codice non serve più.
-      if (collegamento && stato.collegato && stato.registratoMs && stato.registratoMs >= (collegamento.scadeMs || 0) - 15 * 60 * 1000) collegamento = null;
+      if (r.collegamento) collegamento = Object.assign({ chiestoMs: Number(stato.oraMs) || Date.now() }, r.collegamento);
+      // Registrato l'account dopo la richiesta del codice, o scaduto il codice: non serve più.
+      if (collegamento && ((Number(stato.registratoMs) || 0) >= collegamento.chiestoMs - 60 * 1000 && stato.collegato
+        || (Number.isFinite(collegamento.scadeMs) && collegamento.scadeMs < Date.now()))) collegamento = null;
     }
     rifletti();
+    programma();
     return r;
+  }
+
+  // La pagina aperta segue la chat: ogni 5 s mentre aspetta il codice dal telefono, ogni minuto se no.
+  let timer = 0;
+  function programma() {
+    clearTimeout(timer);
+    if (!owner) return;
+    timer = setTimeout(() => {
+      const vista = !blocco.hidden && blocco.offsetParent !== null && document.visibilityState !== 'hidden';
+      if (vista) chiedi('leggi'); else programma();
+    }, collegamento ? 5000 : 60000);
   }
 
   async function carica() {
