@@ -39,6 +39,7 @@ async function computerFinto(app, { acceso = true, abbinati, nuovi, cercaErrore 
       async btAbbina(p) {
         traccia('btAbbina', p);
         await new Promise((r) => setTimeout(r, a.abbinaMs));
+        if (globalThis.__pcRifiuta) return { ok: false, errore: 'bt-non-abbinato' };
         const n = nuovi.find((x) => x.indirizzo === p.indirizzo);
         if (!n) return { ok: false, errore: 'bt-non-abbinato' };
         nuovi = nuovi.filter((x) => x !== n);
