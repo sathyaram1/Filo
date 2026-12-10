@@ -55,10 +55,10 @@ async function precedente(chatId) {
 }
 
 // Il compito di un turno della chat. Il seguito dopo un OK (`interno`) continua il compito di prima: il sì vale ancora.
-async function apri({ chatId = '', richiesta = '', interno = false, sempre = null } = {}) {
+async function apri({ chatId = '', richiesta = '', interno = false, sempre = null, superficie = 'chat' } = {}) {
   const prec = await precedente(chatId);
   if (interno && prec && vivi.get(prec.id) === prec) return prec;
-  return ricorda(P().erede(prec, { chatId, richiesta, sempre }));
+  return ricorda(P().erede(prec, { chatId, richiesta, sempre, superficie }));
 }
 
 function perId(id) {
