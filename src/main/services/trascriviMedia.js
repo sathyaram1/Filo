@@ -459,8 +459,8 @@ async function trascriviIndirizzo(url, { origin, schede = [], analizza = null } 
   const preso = await byteDellIndirizzo(url, schede, analizza);
   if (preso.esito) return preso.esito;
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
-  return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo }) => {
-    const r = await trascriviPezzi({ totale: pezzi, pezzo, origin });
+  return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
+    const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi });
     return { testo: r.testo, secondi, pezzi, da: preso.da, ...(preso.media ? { media: preso.media } : {}) };
   });
 }
