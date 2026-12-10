@@ -91,17 +91,15 @@
       return { ok: false, errore: `Il nome dell'avversario è troppo lungo: ${avversario.length} caratteri, il massimo è ${TETTO_NOME}.` };
     }
     const turni = Number.isInteger(x.turni) && x.turni >= 0 ? x.turni : 0;
-    const aggiornata = Number.isFinite(x.aggiornata) && x.aggiornata > 0 ? x.aggiornata : null;
-    return { ok: true, partita: { avversario, turni, aggiornata } };
+    return { ok: true, partita: { avversario, turni } };
   }
 
-  // Il riassunto da tenere: `arrivato` senza ora (il gioco appena aperto, che non sa quando si è giocato) tiene l'ora
-  // di quello salvato se è la stessa partita, se no prende `ora`.
+  // Il riassunto da tenere, con l'ora dell'ultima mossa: il gioco risalva anche solo aprendolo, e lì l'ora resta quella
+  // di prima. Cambia quando cambiano l'avversario o i turni.
   function unisci(salvato, arrivato, ora) {
     if (!arrivato) return null;
     const stessa = salvato && salvato.avversario === arrivato.avversario && salvato.turni === arrivato.turni;
-    const aggiornata = arrivato.aggiornata || (stessa && salvato.aggiornata) || ora;
-    return { avversario: arrivato.avversario, turni: arrivato.turni, aggiornata };
+    return { avversario: arrivato.avversario, turni: arrivato.turni, aggiornata: (stessa && salvato.aggiornata) || ora };
   }
 
   global.SN_SCACCHISSIMI = {
