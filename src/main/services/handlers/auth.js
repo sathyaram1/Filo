@@ -273,6 +273,22 @@ async function probeServerAdmin(claims) {
   }
 }
 
+// Quanto sono lunghe le note COME SALVATE (cifrate: è quella la misura che le regole confrontano col tetto).
+// null se non si riesce a leggerle: allora il messaggio resta quello prudente.
+async function lunghezzaNoteSalvate(id) {
+  try {
+    const FB = globalThis.SN_FEEDBACK;
+    if (!id || !FB?.getMany) return null;
+    const idToken = await auth.getIdToken();
+    if (!idToken) return null;
+    const [doc] = await FB.getMany([String(id)], { idToken, fields: ['notes'] });
+    if (!doc) return null;
+    return typeof doc.notes === 'string' ? doc.notes.length : 0;
+  } catch (_) {
+    return null;
+  }
+}
+
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
   let giudiciFermi = null;
