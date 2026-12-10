@@ -28,13 +28,15 @@
 
   const tipoDi = (t) => String(t || '').trim().toUpperCase();
 
-  // ingresso (leggere resta libero), motore, o uscita con la sua famiglia. Un'uscita fuori dagli strumenti della chat ha
-  // una famiglia che nessuno dichiara: un potere nuovo non entra nel perimetro per dimenticanza.
-  function classeDi(type) {
+  // ingresso (leggere resta libero), motore, proposta (costo 0: resta in chat, il registro lo dice per QUESTA azione), o
+  // uscita con la sua famiglia. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara: un potere
+  // nuovo non entra nel perimetro per dimenticanza.
+  function classeDi(type, { costo = null } = {}) {
     const t = tipoDi(type);
     const L = global.SN_ACTION_LEVELS;
     if (DEL_MOTORE.includes(t)) return { classe: 'motore' };
     if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(t))) return { classe: 'ingresso' };
+    if (costo === 0) return { classe: 'proposta' };
     const T = global.SN_ACTION_TOOLS;
     const via = T && T.TOOLS && T.TOOLS[t] && T.TOOLS[t].via;
     const famiglia = via && Object.prototype.hasOwnProperty.call(FAMIGLIE, via[0]) ? via[0] : `altro:${t || '?'}`;
