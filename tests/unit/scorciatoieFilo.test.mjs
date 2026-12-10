@@ -283,7 +283,7 @@ test('#1265: «tutte di serie» calcola il risultato vero, a catena, e dice di o
       assert.deepEqual(esito.rifiutate.map(([id, r]) => [id, r.tipo]), [['explain-selection', 'filo'], ['translate-selection', 'presa']]);
       const tutte = build('tutte di serie');
       assert.deepEqual(tutte.partial.scorciatoie, { 'save-for-later': '', 'open-help-sidebar': '' });
-      assert.match(tutte.label, /^Scorciatoie di Salva per dopo e Aiuto → di serie/);
+      assert.match(tutte.label, /^Scorciatoie di Salva per dopo e Chiedi a Filo → di serie/);
       assert.match(tutte.label, /«Traduci»: Alt\+T è già in uso/);
       assert.match(tutte.label, /«Spiega»: Alt\+E è già la scorciatoia di «Traduci»/);
     });
