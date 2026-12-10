@@ -185,7 +185,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
         : pieno ? 'Non si sa quale dei dispositivi abbinati si intende.' : 'Non ci sono dispositivi Bluetooth abbinati.',
     },
     'nessuna-rete': {
-      frase: nome ? `Nessuna rete conosciuta si chiama «${nome}».`
+      frase: nome ? `Nessuna rete conosciuta o in vista si chiama «${nome}».`
         : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
     },
     ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
