@@ -1653,6 +1653,7 @@
     SONDAGGIO_BT,
     sondaggioBluetooth,
     ACCESI_BT,
+    ACCESI_DETTI,
     sceltaAccesi,
     accesiPerDispositivo,
     NOME_DISPOSITIVO_MAX,
