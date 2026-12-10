@@ -83,5 +83,5 @@
     if (!cambio && !daCronologia && nostra(nome)) { tornando = true; global.history.back(); }
   }
 
-  global.SN_DASH_COLONNA = { prendi, lascia, di: () => (attuale ? attuale.nome : null), inCambio: () => cambio };
+  global.SN_DASH_COLONNA = { init, prendi, lascia, di: () => (attuale ? attuale.nome : null), inCambio: () => cambio };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
