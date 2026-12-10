@@ -35,6 +35,16 @@ export const ANNUNCI = [
   /\b(?:chi (?:verific\w*|ha verificat\w*)|verificator[ei]|critic\w*|giro)\b(?:\s*,[^,'"\n]{0,40},)?\s+non (?:sa|sanno|sapr\S*|conosc\w*)\b[^'"\n]{0,40}(?:\bcosa (?:succed|vien|verr|accad)\S* dopo|\bil seguito|\bcome prosegue)/i,
 ];
 
+export const TITOLI = [
+  /fase 2/i,
+  /verificatore[^'"\n]{0,30}corregg/i,
+  /stessa istanza/i,
+  /si corregge/i,
+  /si paga da cap/i,
+  /da soli si ignorano/i,
+  ...ANNUNCI,
+];
+
 // Le colpe di un file di prova: il nome (stampato accanto ai titoli, letto coi trattini fatti spazi), i titoli
 // e ogni riga. La camminata della sentinella passa da qui, così una prova con un file finto la tiene intera.
 export function colpeDelFile(nomeFile, testo) {
