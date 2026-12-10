@@ -86,7 +86,7 @@ const richiesta = (d, collega) => ({ cosa: 'bluetooth', dispositivo: d.nome || n
 function toastCollegato(d, scollegati) {
   const id = nuovaProposta({ d, altri: scollegati, fatto: true });
   avviso(frasi(d).collegato, {
-    chiave: chiaveDi(d.indirizzo), durataSec: TOAST_SEC, icona: iconaToast(d), tipo: 'bluetooth_acceso',
+    chiave: chiaveDi(d.indirizzo), durataSec: TOAST_SEC, icona: iconaToast(d),
     azioni: [{ label: 'Annulla', verbo: 'undo', btAcceso: { id, fai: 'annulla' } }],
   });
 }
