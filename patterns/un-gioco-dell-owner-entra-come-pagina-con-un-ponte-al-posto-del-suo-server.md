@@ -3,9 +3,11 @@
 [← Tutti i pattern](../PATTERNS.md)
 
 **Regola.** Un gioco dell'owner (Scacchissimi, #1378; poi Organum) entra in `giochi/<gioco>/` come copia del suo repo,
-servito come `filo://<gioco>/` (`GIOCHI_SERVITI` in `src/main/protocol.js`), con il minimo di modifiche: niente Vite
-(`import.meta.env`, `import.meta.glob`), niente script inline (la CSP delle pagine `filo://` li blocca), caratteri e
-video dentro il pacchetto, e accesso e partite online tolti dall'HTML (una voce che non può funzionare non compare).
+servito come `filo://<gioco>/` (l'elenco `SERVITI` in `src/main/giochi.js`, che il protocollo legge), con il minimo di
+modifiche: niente Vite (`import.meta.env`, `import.meta.glob`), niente script inline (la CSP delle pagine `filo://` li
+blocca), caratteri e video dentro il pacchetto, e accesso e partite online tolti dall'HTML (una voce che non può
+funzionare non compare). Audio e video `filo://` li serve a pezzi (`src/main/services/rispostaAPezzi.js`): senza, un
+video non si sposta (#1378.1).
 Il suo server (Firebase) non c'è: lo sostituisce un modulo ponte della pagina (`js/filo.js`) che offre la stessa forma
 che il gioco già usa, e la manda al main.
 
