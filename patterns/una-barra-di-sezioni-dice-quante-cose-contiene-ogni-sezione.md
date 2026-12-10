@@ -124,7 +124,9 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   `dataLoaded`/`loadFailed` in `manage.js`. Stato illeggibile: `statusUnreadable`,
   `sectionsReliable`, `publicStateLabel`, `PUBLIC_STATE_HINT` in
   `src/shared/manageReview.js`, consumati da `sezioniAttendibili()` /
-  `mostraSezioni()` in tutt'e due le pagine. Test:
-  `tests/manage-tab-counts.spec.mjs`, `tests/feedback-tab-counts-cap.spec.mjs`,
-  `tests/feedback-sezioni-gemelle.spec.mjs`, `tests/unit/manageReview.test.mjs`,
-  `tests/unit/feedbackCountCap.test.mjs`.
+  `mostraSezioni()` in `manage.js`. Test: `tests/manage-tab-counts.spec.mjs`
+  (numeri, zero, filtro, ricerca, caricamento fallito e il «+» di una lettura
+  interrotta), `tests/feedback-sezioni-gemelle.spec.mjs` (sezioni e stato
+  illeggibile in Gestione), `tests/unit/manageReview.test.mjs`,
+  `tests/unit/feedbackCountCap.test.mjs` (come si scrive un conteggio che è un
+  minimo).
