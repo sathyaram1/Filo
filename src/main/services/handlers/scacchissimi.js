@@ -31,6 +31,34 @@ module.exports = function register(on, ctx) {
     return { ok: true, motivo: modelli.length ? '' : conChiave ? 'modelli' : 'chiave', modelli, partenza: (m && m.partenza) || null };
   }));
 
+  // La partita da riprendere, per la carta della home (#1378.1). L'incognito ha la sua partita, che non lascia traccia:
+  // non si scrive e la sua home non vede quella dell'altro lato.
+  const K = () => globalThis.SN_CONST.STORAGE_KEYS.SCACCHISSIMI_PARTITA;
+  const inIncognito = (sender) => Boolean(ctx.ambitoDellaFinestra(sender && sender.win));
+  const leggiPartita = async () => {
+    try { return (await chrome.storage.local.get(K()))[K()] || null; } catch (_) { return null; }
+  };
+  let coda = Promise.resolve();
+  on(MSG.SCACCHISSIMI_PARTITA, soloDalGioco(async (msg, sender) => {
+    const v = S().riassuntoValido(msg && msg.partita);
+    if (!v.ok) return { ok: false, codice: 'RIFIUTATA', errore: v.errore };
+    if (inIncognito(sender)) return { ok: true };
+    const giro = coda.then(async () => {
+      const prima = await leggiPartita();
+      const dopo = S().unisci(prima, v.partita, Date.now());
+      if (JSON.stringify(prima) === JSON.stringify(dopo)) return;
+      if (dopo) await chrome.storage.local.set({ [K()]: dopo });
+      else await chrome.storage.local.remove(K());
+      ctx.annunciaAlLato(false, { type: MSG.SCACCHISSIMI_PARTITA_CAMBIATA, partita: dopo });
+    });
+    coda = giro.catch(() => {});
+    await giro;
+    return { ok: true };
+  }));
+  on(MSG.SCACCHISSIMI_PARTITA_GET, soloFilo(async (_msg, sender) => ({
+    ok: true, partita: inIncognito(sender) ? null : await leggiPartita(),
+  })));
+
   on(MSG.SCACCHISSIMI_CHIEDI, soloDalGioco(async (msg, sender, origin) => {
     const v = S().richiestaValida(msg);
     if (!v.ok) return { ok: false, codice: 'RIFIUTATA', errore: v.errore };
