@@ -193,14 +193,25 @@
     esito(acceso ? 'Vede la memoria di Filo' : 'Non vede più la memoria di Filo', () => memoria(id, !acceso));
   }
 
-  // Il contenuto di una conversazione da trascinare, letto prima: al dragstart il main non si può più aspettare.
+  // Il contenuto di una conversazione da trascinare, letto prima: al dragstart il main non si può più aspettare. Una
+  // lettura partita prima di un cambio non scrive: il posto che trova non è più il suo.
   const riferimentiPronti = new Map();
   function preparaRiferimento(id) {
     if (riferimentiPronti.has(id)) return;
-    riferimentiPronti.set(id, null);
+    const posto = { riferimento: null };
+    riferimentiPronti.set(id, posto);
     send({ type: MSG.CHAT_PURA_RIFERIMENTO, id }).then((r) => {
-      if (r && r.ok && r.riferimento) riferimentiPronti.set(id, r.riferimento); else riferimentiPronti.delete(id);
+      if (riferimentiPronti.get(id) !== posto) return;
+      if (r && r.ok && r.riferimento) posto.riferimento = r.riferimento; else riferimentiPronti.delete(id);
     });
+  }
+  // Cambiata altrove: quella già letta si rilegge subito, perché il puntatore può esserci ancora sopra.
+  function riferimentoCambiato(id) {
+    const ids = id ? [id] : [...riferimentiPronti.keys()];
+    for (const x of ids) {
+      if (!riferimentiPronti.delete(x)) continue;
+      preparaRiferimento(x);
+    }
   }
   async function eliminaPerSempre(id) {
     const res = await send({ type: MSG.CHAT_PURA_ELIMINA, id });
