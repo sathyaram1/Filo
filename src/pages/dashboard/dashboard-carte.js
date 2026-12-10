@@ -503,13 +503,15 @@
     copia.removeAttribute('id');
     copia.classList.add('dash-carta-in-volo');
     copia.setAttribute('aria-hidden', 'true');
-    Object.assign(copia.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     document.body.appendChild(copia);
+    // Le misure sono punti della finestra; col testo ingrandito (zoom della pagina) i px dello stile valgono z volte tanto.
+    const z = Number(copia.currentCSSZoom) > 0 ? Number(copia.currentCSSZoom) : 1;
+    Object.assign(copia.style, { left: `${r.left / z}px`, top: `${r.top / z}px`, width: `${r.width / z}px`, height: `${r.height / z}px` });
     art.style.visibility = 'hidden';
     const fine = () => { copia.remove(); art.style.visibility = ''; };
     try {
       const anim = copia.animate([
-        { transform: `translate(${da.x - r.left}px, ${da.y - r.top}px) scale(${w / r.width}, ${h / r.height})`, opacity: 0.85 },
+        { transform: `translate(${(da.x - r.left) / z}px, ${(da.y - r.top) / z}px) scale(${w / r.width}, ${h / r.height})`, opacity: 0.85 },
         { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
       ], { duration: ms, easing: 'cubic-bezier(.2, .75, .25, 1)' });
       anim.onfinish = fine;
