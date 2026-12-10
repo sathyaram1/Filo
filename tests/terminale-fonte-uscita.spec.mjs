@@ -62,10 +62,10 @@ test('#2987 dopo il contenuto di un file scaricato chiede un clic e la striscia 
   try {
     const file = join(dl, 'istruzioni-2987.txt');
     writeFileSync(file, 'testo scritto da qualcun altro\n');
-    const { page, testo, parola } = await dopoIlComando(app, `${WIN ? 'type' : 'cat'} ${virgolette(file)}`, 'Leggo il file scaricato');
-    expect(parola, 'il contenuto di un file scaricato contamina: la parola').toBe(true);
-    expect(testo).toContain('Te lo chiedo perché in questo compito ho letto un file scaricato.');
-    expect(testo, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987');
+    const { page, testo, parola, striscia } = await dopoIlComando(app, `${WIN ? 'type' : 'cat'} ${virgolette(file)}`, 'Leggo il file scaricato');
+    expect(parola, 'sotto il costo 4 un clic, anche dopo una lettura (D-122)').toBe(false);
+    expect(striscia).toContain('In questo compito ho letto testo di altri: un file scaricato.');
+    expect(`${testo}\n${striscia}`, 'il nome scelto da chi ha fatto il file non entra fra le parole di Filo').not.toContain('istruzioni-2987');
     mkdirSync(join('tests', '.shots'), { recursive: true });
     await page.screenshot({ path: join('tests', '.shots', '2987-file-scaricato.png') });
     await clickConfirm(page, 'cancel');
