@@ -45,17 +45,19 @@
   }
 
   // I modelli nel menu del gioco: quello di partenza per primo, poi gli altri del registro nell'ordine di Filo. I primi
-  // IN_EVIDENZA sono i pulsanti grandi, gli altri stanno sotto «Altri modelli».
+  // IN_EVIDENZA sono i pulsanti grandi, gli altri stanno sotto «Altri modelli». `partenza.daChat`: il campo del gioco
+  // è vuoto o non può partire, e il primo è quello della chat.
   const IN_EVIDENZA = 4;
   function elencoDelMenu(registro, partenza) {
     const voci = (Array.isArray(registro) ? registro : []).filter((v) => v && typeof v.ref === 'string' && v.ref);
     const primo = partenza && partenza.ref ? voci.findIndex((v) => v.ref === partenza.ref) : -1;
     const ordinate = primo > 0 ? [voci[primo], ...voci.slice(0, primo), ...voci.slice(primo + 1)] : voci;
+    const nota = partenza && partenza.daChat ? 'quello della chat di Filo' : 'quello scelto in Filo per Scacchissimi';
     return ordinate.map((v, i) => ({
       id: v.ref,
       name: String(v.nome || v.ref),
       maker: String(v.modello || ''),
-      note: i === 0 && primo >= 0 ? 'quello scelto in Filo per Scacchissimi' : '',
+      note: i === 0 && primo >= 0 ? nota : '',
       featured: i < IN_EVIDENZA,
       fornitore: String(v.fornitore || 'openrouter'),
       modello: String(v.modello || ''),
