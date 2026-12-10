@@ -10,7 +10,7 @@ const SVC = __dirname;
 require(path.join(SHARED, 'politicaModelli.js'));
 require(path.join(SHARED, 'modelli.js'));
 require(path.join(SHARED, 'constants.js'));
-// I prompt (#631): SN_CONST.PROMPTS li costruirebbe alla prima lettura; qui si caricano subito, un errore esce all'avvio.
+// I prompt (#631): SN_CONST.PROMPTS caricherebbe il file alla prima lettura; qui subito, così un file rotto ferma l'avvio.
 require(path.join(SHARED, 'prompts.js'));
 // #593 — la porta unica da cui passa il contenuto esterno (pagina, ricerca
 // web, percorsi di altri) prima di entrare in un prompt. Va PRIMA di chi la
