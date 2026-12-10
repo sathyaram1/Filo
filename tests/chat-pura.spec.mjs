@@ -237,17 +237,19 @@ async function finestraCon(app, prefisso) {
   return w;
 }
 
-// Una conversazione con una domanda e la risposta di DeepSeek, scritta dal main come dopo una domanda vera.
+// Una conversazione con una domanda e la risposta di DeepSeek, scritta nel magazzino con le regole di SN_CHAT_PURA.
 async function conversazioneCon(app, titolo, domanda, risposta) {
   return app.evaluate(async (_e, a) => {
-    const S = globalThis.SN_CHAT_PURA_SVC;
-    const c = await S.crea({ modelli: [{ ref: 'deepseek', nome: 'DeepSeek' }] });
-    globalThis.__cp_testo = () => a.risposta;
-    await S.chiedi({ id: c.id, domanda: a.domanda, wc: null, handleAIRequest: require('./chiamateModello').handleAIRequest });
-    for (let i = 0; i < 100 && (await S.leggi(c.id)).turni[0].risposte.deepseek.stato !== 'ok'; i += 1) await new Promise((r) => setTimeout(r, 50));
-    globalThis.__cp_testo = null;
-    await S.modifica(c.id, { op: 'rinomina', titolo: a.titolo });
-    return c.id;
+    const L = globalThis.SN_CHAT_PURA;
+    const ora = Date.now();
+    const id = `cp${ora.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    let c = L.aggiungiTurno(L.nuova({ id, modelli: [{ ref: 'deepseek', nome: 'DeepSeek' }], ora }), { id: 't1', domanda: a.domanda, ora }).conv;
+    c = L.scriviRisposta(c, 't1', 'deepseek', { stato: 'ok', testo: a.risposta }, ora).conv;
+    c = L.applica(c, { op: 'rinomina', titolo: a.titolo }, ora).conv;
+    const k = globalThis.SN_CONST.STORAGE_KEYS.CHAT_PURA;
+    const tutte = (await chrome.storage.local.get(k))[k] || {};
+    await chrome.storage.local.set({ [k]: { ...tutte, [id]: c } });
+    return id;
   }, { titolo, domanda, risposta });
 }
 
