@@ -341,6 +341,23 @@ poteri e gli stessi limiti del manutentore. Dal cloud serve la stessa
 operazione del server che gli dà schede e testi; in locale funziona da subito
 con `npm run manutentore -- contesto` più il taccuino.
 
+**Telegram (#3117).** Una chat fra manutentore e owner, decisa dall'owner il
+10/12/2026: fra una richiesta di approvazione e il suo sì erano passate 9 e 11
+ore (#2921). Un bot collegato al server (webhook `telegramWebhook`, segreto
+`TELEGRAM_BOT_TOKEN`, da cui si deriva quello del webhook); nessun programma
+acceso e nessuna rete nuova per le sedi. Il manutentore scrive con
+`telegram.scrivi` (solo dal biglietto pulito; testo senza segreti, link solo
+verso le pagine ammesse, voci a scelta chiusa come tasti), sotto un tetto al
+giorno scelto dall'owner: sopra, i messaggi partono raccolti in uno il mattino
+dopo. Un messaggio dell'unico account ammesso (registrato col codice che
+l'owner genera in Gestione → Automazioni) diventa un'indicazione con origine
+«telegram» e un segnale che sveglia il manutentore; gli altri mittenti sono
+scartati e contati, senza testo. Il registro (entrata, uscita con la latenza
+dall'evento al telefono, azione) sta in Gestione → Automazioni. La fiducia
+com'è decisa, e il comportamento davanti a una richiesta strana, stanno nel
+ruolo (§ «La chat su Telegram»). Le indicazioni dal PC restano finché la chat
+non è provata.
+
 **Il recap del mattino.** Breve, in Gestione → Automazioni, un foglio al
 giorno: fusioni e spesa di ieri, scelte prese (ordine, N, pacchetti) e perché,
 le ore con posti liberi e l'ordine senza lavori pronti (l'obiettivo è nessuna),
