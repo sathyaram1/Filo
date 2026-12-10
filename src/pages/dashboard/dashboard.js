@@ -271,7 +271,8 @@ Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.valu
 const Bluetooth = self.SN_DASH_BLUETOOTH;
 Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
 // #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
-self.SN_DASH_WIFI.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
+const Wifi = self.SN_DASH_WIFI;
+Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
