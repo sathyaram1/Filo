@@ -1077,6 +1077,7 @@ function loadScripts() {
   // tab): in un riquadro descriverebbero il rettangolo sbagliato e lì non si caricano.
   const PAGE_ONLY = !IS_SUBFRAME;
   try { require(path.join(SHARED_DIR, 'constants.js')); } catch (e) { console.error('[Filo CS] constants', e); }
+  try { require(path.join(SHARED_DIR, 'prompts.js')); } catch (e) { console.error('[Filo CS] prompts', e); } // #631 — i prompt di popup.js e sidebar.js
   try { require(path.join(SHARED_DIR, 'immaginiChat.js')); } catch (e) { console.error('[Filo CS] immaginiChat', e); } // #1623 — le immagini date all'Aiuto: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo CS] tipiImmagine', e); } // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo CS] indirizziTrascinati', e); } // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
