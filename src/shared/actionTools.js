@@ -386,8 +386,8 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'reti salvate.',
-      properties: { acceso: B(), rete: S(), dimentica: B(), elenca: B() }, required: [],
+      description: 'reti salvate e nuove in vista.',
+      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
