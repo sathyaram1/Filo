@@ -44,7 +44,7 @@ test('r1 col Bluetooth spento, «Cerca altri dispositivi» trova i nuovi o non c
   await voce.click();
   const appBt = page.locator('#bluetoothApp');
   await expect(appBt).toBeVisible();
-  await expect(appBt.getByText('Bluetooth spento')).toBeVisible({ timeout: 8_000 });
+  await expect(appBt.getByText('Bluetooth spento', { exact: true }).first()).toBeVisible({ timeout: 8_000 });
   const cerca = appBt.locator('.dash-bt-cerca');
   if (await cerca.isVisible()) {
     await cerca.click();
