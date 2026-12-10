@@ -41,8 +41,18 @@
   let bozza = { modelli: [] }; // la conversazione nuova prima della prima domanda: non esiste finché non si chiede
   let scegliibili = null;      // { registro, catalogo, partenza }
   const vive = new Map();      // reqId «id|turno|modello» → { testo, ragionamento }
+  let riferimenti = [];        // i riferimenti lasciati nel campo, in coda alla domanda all'invio (SN_RIFERIMENTI_CHAT)
+  // Ogni cambio di conversazione la conta: una risposta del main chiesta prima di un cambio non riporta indietro.
+  let vista = 0;
 
   const modelli = () => (corrente ? corrente.modelli : bozza.modelli);
+  // La risposta del main vale per la conversazione aperta solo se è ancora quella per cui è stata chiesta.
+  function aggiornaSeAperta(id, conv) {
+    if (!conv || !corrente || corrente.id !== id) return false;
+    corrente = conv;
+    disegnaTutto();
+    return true;
+  }
 
   // ── Messaggi d'errore e d'esito ──────────────────────────────────────────
   const cifra = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
