@@ -773,11 +773,12 @@
 
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
-    // Versione ed errori (#2117): chi non la porta (chat, segnalazione automatica, riapertura) la prende qui dal main,
-    // senza la pagina; fuori dall'app (lo script delle sessioni) il modulo non c'è e il campo non parte.
+    // Versione ed errori (#2117): gli errori partono solo dal riquadro, dove chi scrive li vede; chi non la porta (chat,
+    // segnalazione automatica, riapertura) prende dal main la sola riga delle versioni, perché gli errori portano gli
+    // indirizzi delle pagine aperte. Fuori dall'app (lo script delle sessioni) il modulo non c'è e il campo non parte.
     let testoDiagnosi = typeof diagnosi === 'string' ? diagnosi : '';
-    if (diagnosi === undefined && global.SN_FEEDBACK_DIAGNOSI && typeof global.SN_FEEDBACK_DIAGNOSI.componi === 'function') {
-      try { testoDiagnosi = (await global.SN_FEEDBACK_DIAGNOSI.componi()).testo || ''; } catch (_) {}
+    if (diagnosi === undefined && global.SN_FEEDBACK_DIAGNOSI && typeof global.SN_FEEDBACK_DIAGNOSI.versioni === 'function') {
+      try { testoDiagnosi = global.SN_FEEDBACK_DIAGNOSI.versioni() || ''; } catch (_) {}
     }
     const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
