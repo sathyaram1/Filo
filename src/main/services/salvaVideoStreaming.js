@@ -373,4 +373,7 @@ function indirizzoPerScheda(sender, delVideo = '') {
   return indirizzoDaSalvare(pagina, typeof delVideo === 'string' ? delVideo.slice(0, 4000) : '');
 }
 
-module.exports = { salva, audioDaTrascrivere, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare, indirizzoPerScheda, fermaAlbero };
+module.exports = {
+  salva, audioDaTrascrivere, scaricaInLavoro, comandoDiProva, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi,
+  indirizzoDaSalvare, indirizzoPerScheda, fermaAlbero,
+};
