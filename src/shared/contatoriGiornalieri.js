@@ -646,7 +646,7 @@
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
   // apre, da qualunque strada ci si arrivi.
   const AZIONE_DI_PAGINA = Object.freeze({
-    'filo://editor/': 'editor', 'filo://manage/': 'feedback', 'filo://options/options.html': 'options-models',
+    'filo://editor/': 'editor', 'filo://manage/': 'feedback', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
     'filo://options/': 'preferences', 'filo://preferences/': 'preferences', 'filo://history/': 'history',
     'filo://downloads/': 'downloads-list', 'filo://board/': 'board', 'filo://redteam/': 'red-team',
     'filo://home/': 'open-for-later', 'filo://credits/': 'credits', 'filo://quaderno/': 'filo-memory',
