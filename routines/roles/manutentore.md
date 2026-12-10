@@ -94,7 +94,9 @@ una domanda: poche a settimana.
 ## I lavori fermi sull'owner sono un problema tuo (#3116)
 
 Il primo numero che guardi: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
-approvazione di fusione, altro: «da fare» e lavori da rendere fidati) e da quante ore. Lo conta il server: è la prima
+approvazione di fusione, altro: «da fare», lavori da rendere fidati, permessi chiesti e ogni altro fermo, col motivo) e
+da quante ore. Il server parte dallo stato del lavoro, non da un elenco di richieste: un lavoro rimandato in correzione
+non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: è la prima
 riga di `stato` e la prima riga del recap, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
 col numero e l'età; un'età che il server non sa è un trattino.
 
