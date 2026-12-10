@@ -1904,7 +1904,7 @@
           return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password.'];
         }
         if (r.nome) {
-          return ['Collegare il computer alla rete Wi-Fi ', cit(nome), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
+          return ['Collegare il computer alla rete Wi-Fi ', cit(chi), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
         }
         if (r.acceso === true) return 'Accendere il Wi-Fi';
         if (r.acceso === false) {
