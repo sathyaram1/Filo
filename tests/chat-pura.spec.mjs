@@ -30,13 +30,17 @@ async function configura(app, { crediti = false } = {}) {
       // Come un fornitore vero, un «Ferma» interrompe l'attesa, anche quello arrivato prima della chiamata.
       const fermata = () => Object.assign(new Error('fermata'), { name: 'AbortError' });
       if (signal && signal.aborted) throw fermata();
+      // `__cp_testo(modello, n)` cambia il testo (n conta le chiamate a quel modello); `__cp_scriviPrima` lo manda
+      // prima dell'attesa, come un modello che scrive e poi si ferma a pensare.
+      const n = (globalThis.__cp_conta = globalThis.__cp_conta || {})[a.model] = (globalThis.__cp_conta[a.model] || 0) + 1;
+      const text = globalThis.__cp_testo ? globalThis.__cp_testo(a.model, n) : `Risposta di ${a.model}`;
+      if (globalThis.__cp_scriviPrima && onDelta) onDelta(text);
       if (globalThis.__cp_attesa) {
         await Promise.race([globalThis.__cp_attesa, new Promise((_, no) => {
           if (signal) signal.addEventListener('abort', () => no(fermata()), { once: true });
         })]);
       }
-      const text = `Risposta di ${a.model}`;
-      onDelta && onDelta(text);
+      if (!globalThis.__cp_scriviPrima && onDelta) onDelta(text);
       return { model: a.model, provider: a.provider, servedBy: 'HostFinto', usage: {}, text, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
     };
     const S = globalThis.SN_CHAT_PURA_SVC;
