@@ -732,6 +732,14 @@
     if (n.closest('#turni') && !corrente.eliminata) return [voceMemoria(corrente.id, corrente.memoria)];
     return [];
   }
+  const memoriaAccesa = () => (corrente ? corrente.memoria === true : bozza.memoria === true);
+  // Il posto fisso della memoria, accanto al campo: vale anche per la conversazione nuova, prima della prima domanda.
+  function cambiaMemoria() {
+    if (corrente) { if (!corrente.eliminata) memoria(corrente.id, !corrente.memoria); return; }
+    bozza = { ...bozza, memoria: !bozza.memoria };
+    disegnaTutto();
+    esito(bozza.memoria ? 'Vede la memoria di Filo' : 'Non vede più la memoria di Filo', () => cambiaMemoria());
+  }
   // Spenta di partenza: la memoria di Filo arriva ai modelli solo se l'utente la dà a questa conversazione.
   function voceMemoria(id, accesa) {
     return accesa
