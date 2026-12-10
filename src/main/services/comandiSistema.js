@@ -1661,7 +1661,14 @@ async function bluetooth(q) {
   const r = await computer().btCollega({ indirizzo: d.indirizzo, collega: q.collega });
   if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome, accesoPrima: acceso };
   annunciaCambio({ bluetooth: {} });
-  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso };
+  // #2398 — collegato un dispositivo che suona, l'audio va lì se il sistema non ce l'ha portato da sé.
+  let audio = null;
+  if (q.collega && r.collegato !== false && typeof computer().btUscita === 'function') {
+    try {
+      audio = require('./uscitaAudio').audioSpostato(await computer().btUscita({ indirizzo: d.indirizzo, nome: d.nome }));
+    } catch (_) { audio = null; }
+  }
+  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso, ...(audio !== null ? { audio } : {}) };
 }
 
 async function wifi(q) {
