@@ -82,8 +82,10 @@ for (const scala of [1, 1.5]) {
     // Parte da dove l'avviso stava: il bordo destro e la larghezza dell'angolo.
     if (m.angoloInHome) {
       expect(Math.abs(primo.x + primo.w - (m.angoloInHome.x + m.angoloInHome.w)), info).toBeLessThanOrEqual(24);
-      expect(Math.abs(primo.w - m.angoloInHome.w), info).toBeLessThanOrEqual(24);
     }
+    // L'angolo non si ingrandisce col testo della home: il volo parte con la misura che ha al 100%.
+    expect(primo.w, info).toBeLessThanOrEqual(362);
+    expect(primo.h, info).toBeLessThanOrEqual(122);
     // Mai più grande di quel che è all'inizio o alla fine.
     const maxW = Math.max(...m.voli.map((v) => v.w));
     expect(maxW, info).toBeLessThanOrEqual(Math.max(primo.w, m.rCarta.w) + 2);
