@@ -116,10 +116,10 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     } catch (e) {
       // Senza rete quello che c'è basta; una firma che non torna invece non si scavalca, ma il vecchio resta buono.
       if (attuale) return attuale;
-      throw e.motivo ? e : errore('programma', e.message);
+      throw daErrore(e);
     }
     const hash = somme.get(asset);
-    if (!hash) throw errore('programma', `${asset} manca da SHA2-256SUMS`);
+    if (!hash) throw errore('programma_sito', `${asset} manca da SHA2-256SUMS`);
     if (attuale && stato.ytdlp.sha256 === hash) {
       stato.ytdlp.controllatoIl = ora();
       return attuale;
