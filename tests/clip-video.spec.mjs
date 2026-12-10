@@ -80,9 +80,10 @@ test('dalla chat due momenti diventano due clip verticali nei Download, ognuna c
     expect([v.larghezza, v.altezza]).toEqual([1080, 1920]);
     expect(Math.abs(v.secondi - 3)).toBeLessThan(0.3);
   }
-  const esito = JSON.parse((await app.evaluate(() => globalThis.__esiti))[0]);
-  expect(esito.formato).toBe('verticale');
-  expect(esito.clip.map((c) => [c.da, c.a])).toEqual([['0:01', '0:04'], ['0:06', '0:09']]);
+  const esito = (await app.evaluate(() => globalThis.__esiti)).join('\n');
+  expect(esito).toContain('verticali 9:16');
+  expect(esito).toContain('«L\'inizio.mp4», da 0:01 a 0:04');
+  expect(esito).toContain('«Il colpo di scena.mp4», da 0:06 a 0:09');
 
   const dl = await openTab('filo://downloads/downloads.html');
   for (const nome of ['L\'inizio.mp4', 'Il colpo di scena.mp4']) {
