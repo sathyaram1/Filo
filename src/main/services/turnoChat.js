@@ -1482,12 +1482,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     togliTurno(reasoningReqId, turno);
   }
   const azioniNelGiro = renderedActions.length;
+  PerimetroCompiti.salva(compito);
   if (!fermato && lasciati.size) {
     for (const a of lasciati.values()) {
       let res = null;
       try {
         res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente,
+          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente, compito,
         });
       } catch (_) { res = null; }
       if (!res || !res.needsConfirm) continue;
