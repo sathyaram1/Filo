@@ -129,7 +129,7 @@ async function acceso(indirizzo) {
   } else if (dec.fai === 'chiedi') {
     const id = nuovaProposta({ d, altri: dec.altri, fatto: false });
     avviso(frasi(d, dec.altri).chiedi, {
-      chiave: chiaveDi(d.indirizzo), durataSec: TOAST_SEC, icona: iconaToast(d), tipo: 'bluetooth_acceso',
+      chiave: chiaveDi(d.indirizzo), durataSec: TOAST_SEC, icona: iconaToast(d),
       azioni: [{ label: 'Collega', verbo: 'bluetooth', btAcceso: { id, fai: 'collega' } }],
     });
   }
