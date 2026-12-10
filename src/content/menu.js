@@ -1773,17 +1773,23 @@
     misuraDeiNomi(g, [...(it.items || []), ...rare]);
   }
 
-  // Ogni nome nudo (senza oggetto né tasto), invisibile e sovrapposto: con poche icone il menu è largo quanto il più
-  // lungo, così il nome si legge, e passare da un'icona all'altra non cambia la larghezza.
+  // Ogni nome nudo (senza oggetto né tasto, con la combinazione di tasti), invisibile e sovrapposto: con poche icone il
+  // menu è largo quanto il più lungo, così nome e combinazione si leggono, e passare da un'icona all'altra non lo cambia.
   function misuraDeiNomi(g, voci) {
     const misura = g.querySelector(':scope > .sn-menu-nome-misura');
     if (!misura) return;
     misura.textContent = '';
-    const nomi = voci.flatMap((s) => (s.kind === 'overflow' ? [s.label, s.labelAperto] : [s.nome || s.label || '']));
-    for (const t of nomi) {
-      if (!t) continue;
+    const nomi = voci.flatMap((s) => (s.kind === 'overflow' ? [{ t: s.label }, { t: s.labelAperto }] : [{ t: s.nome || s.label || '', nota: s.tasti }]));
+    for (const x of nomi) {
+      if (!x.t) continue;
       const r = document.createElement('div');
-      r.textContent = t;
+      r.textContent = x.t;
+      if (x.nota) {
+        const s = document.createElement('span');
+        s.className = 'sn-menu-nome-nota';
+        s.textContent = String(x.nota);
+        r.appendChild(s);
+      }
       misura.appendChild(r);
     }
   }
