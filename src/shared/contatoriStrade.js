@@ -67,6 +67,9 @@
   const ETICHETTE = Object.freeze(['newtab', 'options/options.html', 'options/altro.html', 'security/security.html',
     'preferences/preferences.html', 'editor/editor.html', 'feedback/feedback.html', 'history/history.html',
     'quaderno/quaderno.html', 'home/home.html', 'spellcheck/spellcheck.html']);
+  // Gestione ha preso il posto della posta (#1051.1): conta col suo nome, «feedback», che le regole pubblicate conoscono
+  // e che l'icona «Gestione» (feedbackApp) apre. Un nome nuovo vorrebbe regole nuove prima dell'app.
+  const PAGINA_AL_POSTO_DI = Object.freeze({ 'manage/manage.html': 'feedback/feedback.html' });
   const IN_PIU = Object.freeze(['archive', 'credits', 'board', 'decks', 'downloads', 'transparency']);
   const idDellaChiave = (k) => {
     const [host, file] = String(k).split('/');
