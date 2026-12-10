@@ -162,7 +162,9 @@ const troppeRichieste = (e) => Number(e && e.status) === 429 || /\b429\b|rate.?l
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // I pezzi al modello, al più PARALLELI insieme; il testo esce in ordine. Un errore ferma: quello già uscito resta.
-async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, onTesto }) {
+// `inizi` (secondi di ogni pezzo): ogni pezzo porta il suo «[m:ss]», come i sottotitoli di YouTube, così chi legge
+// sa dove cade una frase nel video (#3076: per tagliarne i momenti).
+async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, onTesto, inizi = null }) {
   const Modello = require('./chiamateModello');
   const testi = new Array(totale);
   let prossimo = 0;
