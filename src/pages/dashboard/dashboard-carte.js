@@ -1748,6 +1748,7 @@
         caricaEditor().catch(() => {});
         caricaMazzi().catch(() => {});
         caricaChatPura().catch(() => {});
+        caricaScacchissimi().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         caricaAperte().catch(() => {});
