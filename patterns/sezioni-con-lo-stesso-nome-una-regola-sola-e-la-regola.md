@@ -42,5 +42,7 @@ alla SUA lista, il difetto stava a monte.
   `listForManageTab`, `listArchiveTab`, `manageTabCounts`, `reasonText`);
   consumate da `src/pages/manage/manage.js` (la vecchia pagina dei feedback è
   tolta, #1051).
-  Test: `tests/feedback-sezioni-gemelle.spec.mjs` (apre le due pagine con la
-  stessa coda e confronta le schede una a una).
+  Test: `tests/feedback-sezioni-gemelle.spec.mjs` (apre Gestione con una coda
+  che ha ogni stato e controlla nome e numero di ogni sezione con la regola
+  della macchina a stati). Una pagina nuova con le stesse sezioni prende la
+  stessa prova: il confronto fra due pagine è finito con la pagina tolta.

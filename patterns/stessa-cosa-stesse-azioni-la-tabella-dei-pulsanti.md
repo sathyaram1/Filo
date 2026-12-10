@@ -21,8 +21,8 @@ segnalazione era indistinguibile da una archiviata qualsiasi (#509, terzo giro).
   pannello fermo di qua), mai il *quale*. Un'azione nuova si aggiunge lì, e la
   gemella ce l'ha nello stesso commit.
 - **Chiudere la porta nella tabella non basta: serve il guardiano sotto.**
-  `ownerActionAllowsStatus(fb, to)` sta sul cammino di scrittura di tutt'e due
-  le pagine: si scrive solo uno stato che la segnalazione offre *in questo
+  `ownerActionAllowsStatus(fb, to)` sta sul cammino di scrittura di ogni
+  pagina che decide: si scrive solo uno stato che la segnalazione offre *in questo
   momento*. Un pannello rimasto aperto mentre lo stato cambiava, o una lista non
   aggiornata, sono le porte che restano quando si sistemano solo i pulsanti.
 - **Le decisioni terminali non si riscrivono di fianco.** Uno stato terminale
@@ -38,6 +38,7 @@ segnalazione era indistinguibile da una archiviata qualsiasi (#509, terzo giro).
   `stateBadge`, `valueUnreadable` in `src/shared/manageReview.js`; consumate da
   `renderActions()`/`applyAction()`/`renderDetailState()` in
   `src/pages/manage/manage.js`. Test:
-  `tests/feedback-sezioni-gemelle.spec.mjs` (confronta gli elenchi di pulsanti
-  delle due pagine, segnalazione per segnalazione) e
+  `tests/feedback-sezioni-gemelle.spec.mjs` (in Gestione, l'elenco dei pulsanti
+  di ogni segnalazione contro quello atteso, e un attacco confermato che non si
+  riscrive ad archiviato; la pagina gemella è tolta, #1051) e
   `tests/unit/manageReview.test.mjs`.

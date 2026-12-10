@@ -195,7 +195,7 @@
     menu_new_tab: 'Nuova scheda',
     menu_open_home: 'Home',
     menu_open_editor: 'Editor',
-    menu_open_feedback: 'Feedback',
+    menu_open_feedback: 'Gestione',
     menu_incognito: 'Nuova finestra incognito',
     menu_qr_code: 'QR code della pagina',
     qr_title: 'QR code',

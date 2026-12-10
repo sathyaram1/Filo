@@ -127,6 +127,27 @@ test('le pagine sono quelle di FILO_TAB_LABELS più quelle del feedback, e le fa
   assert.equal(S.paginaDi(`https://${SITO}/`), '', 'un sito non è una pagina di Filo');
 });
 
+// #1051.1: l'icona «Gestione» apriva Gestione ma i contatori la legavano ancora alla posta tolta, e Gestione aperta dal
+// menu App, da /feedback o da un collegamento non contava né come quell'icona né come capacità.
+test('la pagina che un\'icona apre, aperta da un\'altra strada, è la stessa azione nei due contatori', () => {
+  const corpo = /const PAGINA_DELL_ICONA = \{([\s\S]*?)\};/.exec(leggi('src/main/barraLaterale.js'))?.[1] || '';
+  const icone = [...corpo.matchAll(/(\w+): '(filo:\/\/[^']+)'/g)].map((m) => [m[1], m[2]]);
+  assert.ok(icone.some(([i]) => i === 'feedbackApp'), 'non trovo le pagine delle icone della barra');
+  for (const [icona, url] of icone) {
+    const stesse = icone.filter(([, u]) => u === url).map(([i]) => i);
+    assert.ok(stesse.includes(S.AZIONE_DELLA_PAGINA[S.paginaDi(url)]), `${url} non vale l'icona ${icona}`);
+    assert.notEqual(S.paginaDi(url), S.ALTRO, `${url} conta come «altro»`);
+    if (stesse.length === 1) assert.equal(C.azioneDiPagina(url), C.AZIONE_DI_ICONA[icona], `${url} come capacità`);
+  }
+  // Gestione da ogni indirizzo che la apre, compresa una sezione e il vecchio della posta, che il protocollo rimanda lì.
+  for (const url of ['filo://manage/manage.html', 'filo://manage/', 'filo://manage/manage.html#predefiniti', 'filo://feedback/feedback.html']) {
+    assert.equal(S.paginaDi(url), 'feedback', url);
+    assert.equal(S.chiavePagina(url, 'menu_app'), 'feedback:menu_app', url);
+  }
+  for (const url of ['filo://manage/manage.html#utenti', 'filo://feedback/feedback.html']) assert.equal(C.azioneDiPagina(url), 'feedback', url);
+  assert.equal(S.paginaDi('filo://manage/altro.html'), S.ALTRO, 'solo la pagina di Gestione prende il posto della posta');
+});
+
 test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', () => {
   const sorgenti = ['src/main/shortcuts.js', ...percorsiDelleSchede(), 'src/main/tabs/tabZoom.js', 'src/main/window.js', 'src/main/menu.js',
     'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',

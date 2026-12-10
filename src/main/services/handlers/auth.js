@@ -377,7 +377,7 @@ module.exports = function register(on, ctx) {
   }
 
   // L'uscita dall'account la chiede solo Filo: da un sito era un modo per buttare fuori
-  // chi lo sta usando, e da lì posta delle segnalazioni e bacheca si fermano.
+  // chi lo sta usando, e da lì Gestione e bacheca si fermano.
   on(MSG.AUTH_SIGNOUT, soloFilo(async () => {
     try {
       auth.signOut();

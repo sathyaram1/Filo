@@ -265,7 +265,7 @@
   // del menu del tasto destro è stata ritirata e l'icona Home porta alla nuova
   // scheda, non lì). È l'analogo di "Download": una lista di cose messe da
   // parte, non un'azione.
-  // "Feedback" (la posta delle segnalazioni) e "Gestione" sono superfici
+  // "Gestione" è una superficie
   // dell'owner: da quando i feedback li legge solo chi li gestisce (#583) a un
   // utente comune aprirebbero una pagina che non ha niente da mostrare, con un
   // invito ad accedere come amministratore che non porta da nessuna parte

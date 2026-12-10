@@ -1,7 +1,7 @@
 // Le superfici dell'OWNER non si annunciano a chi non le può aprire (#583).
 //
-// Da quando i feedback li legge solo chi li gestisce, «Feedback» (la posta
-// delle segnalazioni) e «Gestione» aprono, per chiunque altro, una pagina che
+// Da quando i feedback li legge solo chi li gestisce, «Gestione» apre, per
+// chiunque altro, una pagina che
 // non ha niente da mostrare e un invito ad accedere come amministratore che non
 // porta da nessuna parte: amministratori non si diventa accedendo, l'elenco lo
 // tiene la console. Prima del giro di verifica erano annunciate a tutti da tre
@@ -44,7 +44,7 @@ test('il menu App mostra Feedback e Gestione solo all\'owner', () => {
     'il Deck builder segue il suo interruttore');
 });
 
-test('l\'icona «Feedback» della barra laterale, e della fila del tasto destro, esiste solo per l\'owner', () => {
+test('l\'icona «Gestione» della barra laterale, e della fila del tasto destro, esiste solo per l\'owner', () => {
   // Le icone stanno nella barra (#1246): la disegna e la esegue il main, che sa chi è l'owner. Portate nella fila del
   // tasto destro (#1434) le descrive ed esegue lo stesso main, con la stessa regola: la pagina non la riscrive.
   const disp = leggi('src', 'shared', 'disposizioneIcone.js');
@@ -55,9 +55,9 @@ test('l\'icona «Feedback» della barra laterale, e della fila del tasto destro,
   assert.match(barra, /_icone\(\) \{[\s\S]{0,700}?this\._descrivi\(id,/, 'la barra disegna con _descrivi');
   assert.match(barra, /iconeFila\(\) \{[\s\S]{0,500}?this\._descrivi\(id,/, 'la fila del tasto destro riceve le icone da _descrivi');
   const fila = leggi('src', 'content', 'menuIcons.js');
-  assert.doesNotMatch(fila, /feedbackApp|isAdmin|AUTH_STATUS/, 'la fila non decide da sé chi vede «Feedback»');
+  assert.doesNotMatch(fila, /feedbackApp|isAdmin|AUTH_STATUS/, 'la fila non decide da sé chi vede «Gestione»');
   assert.match(barra, /esegui\(id[^\n]*\{\n[\s\S]{0,400}?if \(d\.soloOwner && !this\._owner\(\)\) return;/,
-    'né eseguirla: un clic arrivato lo stesso non apre la posta delle segnalazioni');
+    'né eseguirla: un clic arrivato lo stesso non apre Gestione');
   assert.match(barra, /_owner\(\) \{\s*try \{ return !!require\('\.\/auth\/google-auth'\)\.isAdmin\(\); \} catch \(_\) \{ return false; \}/,
     'lo stato di owner lo dice l\'accesso, e nel dubbio è «non owner»');
 });
@@ -101,7 +101,7 @@ test('mandare un feedback resta una strada di tutti', () => {
 test('nessuna strada nomina la vecchia posta dei feedback', async () => {
   const { readdirSync, statSync, existsSync } = await import('node:fs');
   assert.ok(!existsSync(join(ROOT, 'src', 'pages', 'feedback')), 'la cartella della pagina tolta è tornata');
-  const ammessi = new Set(['src/main/protocol.js', 'src/shared/contatoriStrade.js']);
+  const ammessi = new Set(['src/main/protocol.js', 'src/shared/contatoriStrade.js', 'src/shared/contatoriGiornalieri.js']);
   const trovati = [];
   const giro = (rel) => {
     for (const nome of readdirSync(join(ROOT, rel))) {
@@ -115,6 +115,23 @@ test('nessuna strada nomina la vecchia posta dei feedback', async () => {
   assert.deepEqual(trovati, [], 'portano ancora alla pagina tolta');
   assert.match(leggi('src', 'main', 'protocol.js'), /'feedback\/feedback\.html': 'filo:\/\/manage\/manage\.html'/,
     'l\'indirizzo vecchio deve portare a Gestione');
+});
+
+// #1051.1: tolta la posta, ogni strada che apre Gestione la chiama come la scheda che apre: due nomi per una pagina
+// fanno cercare una seconda pagina che non c'è.
+test('l\'icona, il menu App, la scheda e /help chiamano Gestione con un nome solo', () => {
+  const nome = / — (.+)<\/title>/.exec(leggi('src', 'pages', 'manage', 'manage.html'))?.[1];
+  assert.equal(nome, 'Gestione');
+  const shell = leggi('src', 'renderer', 'shell.js');
+  assert.match(shell, new RegExp(`label: '${nome}', icon: '[^']+', url: 'filo://manage/manage\\.html'`), 'il menu App');
+  const disp = leggi('src', 'shared', 'disposizioneIcone.js');
+  const chiave = /feedbackApp: \{[^}]*etichetta: '([^']+)'/.exec(disp)?.[1];
+  assert.ok(chiave, 'non trovo l\'etichetta dell\'icona');
+  assert.match(leggi('src', 'main', 'barraLaterale.js'), /feedbackApp: 'filo:\/\/manage\/manage\.html'/, 'l\'icona apre Gestione');
+  assert.equal(new RegExp(`${chiave}: '([^']+)'`).exec(leggi('src', 'shared', 'i18n.js'))?.[1], nome,
+    'l\'icona della barra e del tasto destro porta un altro nome');
+  const help = /'\/feedback — ([^']+)'/.exec(leggi('src', 'pages', 'dashboard', 'dashboard-comandi.js'))?.[1] || '';
+  assert.ok(help.includes(nome) && !/posta/.test(help), `/help descrive /feedback come «${help}»`);
 });
 
 // #1414: le pagine dell'owner si raggiungono da Gestione e basta. Un'altra voce di menu che porta lì è un secondo

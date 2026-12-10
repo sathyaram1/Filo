@@ -1,9 +1,8 @@
 // #603 dopo il riallineamento: dove main ha portato l'etichetta «fusione ferma» e l'ordinamento in cima, il segno
-// del lavoro convive. Una pratica ferma al cancello mostra etichetta e quadrato, in Ricevuti come in Gestione;
-// accanto, «bloccato dalla sicurezza» (pentagono) e «attacco» dei giudici (cerchio) restano distinti.
+// del lavoro convive. Una pratica ferma al cancello mostra etichetta e quadrato in Gestione (la pagina dei feedback è
+// tolta, #1051); accanto, «bloccato dalla sicurezza» (pentagono) e «attacco» dei giudici (cerchio) restano distinti.
 import { test, expect } from '../../fixtures/electron.mjs';
 
-const FEEDBACK = 'filo://feedback/feedback.html';
 const MANAGE = 'filo://manage/manage.html';
 const RICHIESTA = 'abcdefabcdefabcdefabcdef';
 
@@ -27,35 +26,6 @@ const richiesta = {
   who: 'secaudit · x', origin: 'routine', trips: [{ gate: 'rules', label: 'Regole', items: ['firestore.rules'] }],
   createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(),
 };
-
-test('pagina dei feedback: la fusione ferma sta in cima con etichetta e quadrato, gli altri segni restano', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForFunction(() => window.__fbTest && window.__fbTest.whenReady && window.filo);
-  await page.evaluate(() => window.__fbTest.whenReady());
-  await page.evaluate(({ docs, r }) => {
-    const orig = window.filo.message.bind(window.filo);
-    window.filo.message = async (msg) => {
-      const t = msg && msg.type;
-      if (t === 'merge_approvals_get') return { ok: true, pending: [r], failed: [], recent: [], preapproved: [] };
-      if (t === 'feedback_decrypt_fields') return { ok: true, list: msg.list };
-      return orig(msg);
-    };
-    window.__fbTest.setAdmin(true, { email: 'owner@example.invalid' });
-    window.__fbTest.setData(docs.map((d) => ({ ...d })));
-  }, { docs: DOCS, r: richiesta });
-  await page.evaluate(() => window.__fbTest.caricaFusioni());
-  await page.evaluate(() => window.__fbTest.setTab('inbox'));
-
-  const scheda = (id) => page.locator(`#list .fb-card[data-id="${id}"]`);
-  await expect.poll(() => page.locator('#list .fb-card').evaluateAll((els) => els.map((e) => e.dataset.id)))
-    .toEqual(['f515', 'f716', 'f700']);
-  await expect(scheda('f515').locator('.fb-fusione')).toHaveText('fusione ferma');
-  await expect(scheda('f515').locator('.fb-title .fb-segno')).toHaveAttribute('data-forma', 'quadrato');
-  expect(await scheda('f515').locator('.fb-title .fb-segno').getAttribute('title')).toMatch(/cancello di fusione/i);
-  await expect(scheda('f700').locator('.fb-title .fb-segno')).toHaveAttribute('data-forma', 'pentagono');
-  await expect(scheda('f716').locator('.fb-title .fb-segno')).toHaveAttribute('data-forma', 'cerchio');
-  await expect(scheda('f716').locator('.fb-fusione')).toHaveCount(0);
-});
 
 test('Gestione: la fusione ferma in cima con etichetta e quadrato, gli altri segni restano', async ({ openTab }) => {
   const page = await openTab(MANAGE);

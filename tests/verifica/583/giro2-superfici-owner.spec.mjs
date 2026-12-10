@@ -112,31 +112,12 @@ test('chi gestisce i feedback ritrova l\'icona nel menu del tasto destro', async
   ).toBeVisible({ timeout: 5000 });
 });
 
-test('l\'icona di chi gestisce apre davvero la posta delle segnalazioni', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, HTML);
-  await fingiOwner(app, true);
-  const griglia = await apriGriglia(page);
-  const icona = griglia.locator('.sn-menu-icon-btn[data-sn-icon-id="feedbackApp"]');
-  await expect(icona).toBeVisible({ timeout: 5000 });
-  await icona.click();
-
-  await expect.poll(async () => {
-    return app.evaluate(async ({ BrowserWindow }) => {
-      const urls = [];
-      for (const w of BrowserWindow.getAllWindows()) {
-        for (const t of (w._filoTabs?.tabs || [])) urls.push(String(t.url || ''));
-      }
-      return urls.filter((u) => u.includes('feedback/feedback.html')).length;
-    });
-  }, { timeout: 10_000 }).toBeGreaterThan(0);
-});
-
 test('nel menu App le voci riservate tornano a chi gestisce, e spariscono quando esce', async ({ app, shell }) => {
   // Sessione di chi gestisce: le due voci ci sono.
   await fingiOwner(app, true);
   await annunciaSessione(app, { signedIn: true, isAdmin: true });
   let popup = await apriMenuApp(shell, app);
-  for (const voce of ['Feedback', 'Gestione']) {
+  for (const voce of ['Gestione']) {
     await expect(
       popup.getByText(voce, { exact: true }),
       `«${voce}» non c'è più nemmeno per chi gestisce i feedback`,
@@ -161,29 +142,11 @@ test('nel menu App le voci riservate tornano a chi gestisce, e spariscono quando
   await fingiOwner(app, false);
   await annunciaSessione(app, { signedIn: false, isAdmin: false });
   popup = await apriMenuApp(shell, app, primo);
-  for (const voce of ['Feedback', 'Gestione']) {
+  for (const voce of ['Gestione']) {
     await expect(popup.getByText(voce, { exact: true })).toHaveCount(0);
   }
   // E le voci di tutti restano.
   await expect(popup.getByText('Bacheca', { exact: true })).toBeVisible();
 });
-
-test('in chat /feedback torna ad aprire la posta per chi la gestisce', async ({ app, openTab }) => {
-  await fingiOwner(app, true);
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  const input = page.locator('#dashInput, #input, textarea').first();
-  await input.waitFor({ timeout: 15_000 });
-  await input.fill('/feedback');
-  await input.press('Enter');
-
-  await expect.poll(async () => {
-    return app.evaluate(async ({ BrowserWindow }) => {
-      const urls = [];
-      for (const w of BrowserWindow.getAllWindows()) {
-        for (const t of (w._filoTabs?.tabs || [])) urls.push(String(t.url || ''));
-      }
-      return urls.filter((u) => u.includes('feedback/feedback.html')).length;
-    });
-  }, { timeout: 10_000 }).toBeGreaterThan(0);
-});
+// Le due prove che aprivano la posta (dall'icona e da /feedback) sono uscite con la pagina tolta (#1051): le stesse
+// strade verso Gestione le tiene tests/gestione-nome-unico.spec.mjs.

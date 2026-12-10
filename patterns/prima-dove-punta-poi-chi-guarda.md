@@ -75,8 +75,8 @@ lavoro finisce quando ogni chiamante lo legge — non quando il primo lo legge.
 - **Cambiare la frase.** Ammorbidirla («l'allegato potrebbe essere stato
   consegnato») la rende solo più vaga per tutti, compreso il mittente vero a cui
   serviva esatta. Il difetto non è la frase: è che veniva detta senza guardare.
-- **Controllare l'indirizzo nella pagina.** Le pagine che mostrano un allegato
-  sono due (il riquadro dei feedback e la Gestione) e diventerebbero due strade
+- **Controllare l'indirizzo nella pagina.** Le pagine che mostravano un allegato
+  erano due (il riquadro dei feedback e la Gestione) e diventavano due strade
   per la stessa cosa: è esattamente la forma del difetto del giro 2, dove una
   delle due non guardava niente. Il controllo sta nel canale, che è uno.
 - **Confrontare l'host con una regex.** Vedi
@@ -90,7 +90,10 @@ lavoro finisce quando ogni chiamante lo legge — non quando il primo lo legge.
   `auth.isAdmin()`.
 - La pagina che lo dice: `src/pages/manage/manage.js`, che legge
   `soloDestinatario` dalla risposta del canale.
-- Guardie: in `tests/feedback-allegato-del-mittente.spec.mjs` le due prove
-  «non si dichiara consegnato» (una per lo screenshot, una per il documento) e
-  «Gestione dice dell'allegato la stessa cosa del riquadro dei feedback»,
-  accanto a quelle che tengono chiuse le porte dei giri prima.
+- Guardie, in `tests/feedback-allegato-del-mittente.spec.mjs`: «Gestione non
+  avvalora un allegato che punta fuori dal deposito di Filo» (screenshot e
+  documento: niente «riservato», nessun clic porta all'indirizzo) e «Gestione
+  dice dell'allegato chi lo apre, prima del clic» (un indirizzo del deposito:
+  dice chi lo apre e nient'altro). Il riconoscimento dell'indirizzo sta in
+  `tests/unit/storageRulesAllegati.test.mjs`. Il riquadro dei feedback è tolto
+  (#1051): una pagina nuova che mostra allegati prende le stesse due prove.
