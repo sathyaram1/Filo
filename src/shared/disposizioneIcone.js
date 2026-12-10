@@ -344,7 +344,8 @@
       }
       case 'selezione': return primeParole(c.testo);
       case 'campo': return unaRiga(c.nome);
-      case 'pagina': return senzaSito(c.titolo, c.host);
+      // Senza titolo la pagina si dice col suo indirizzo: una riga vuota sembra un menu rotto.
+      case 'pagina': return senzaSito(c.titolo, c.host) || doveVa(c.url) || unaRiga(c.host);
       default: return '';
     }
   }
