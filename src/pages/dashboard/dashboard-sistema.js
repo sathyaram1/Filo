@@ -395,12 +395,14 @@
     p.then((r) => { if (r && r.ok && Array.isArray(r.elenco)) ultimiElenchi[cosa] = { r, quando: Date.now() }; });
     return p;
   }
-  // Solo gli abbinati, e dove leggerli non chiede permessi (lo decide il main): le reti conosciute su Windows vogliono
-  // la posizione (patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md).
+  // Abbinati e reti in vista, dove leggerli non chiede permessi: lo decide il main (su Windows le reti vogliono la
+  // posizione, patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md).
   function precaricaElenchi() {
-    if (document.visibilityState === 'hidden' || visibili.bluetooth === false) return;
-    const u = ultimiElenchi.bluetooth;
-    if (!u || Date.now() - u.quando > ELENCO_FRESCO_MS) leggiElenco('bluetooth', { precarica: true }).catch(() => {});
+    if (document.visibilityState === 'hidden') return;
+    for (const [cosa, voce] of [['bluetooth', 'bluetooth'], ['wifi', 'rete']]) {
+      const u = ultimiElenchi[cosa];
+      if (visibili[voce] !== false && (!u || Date.now() - u.quando > ELENCO_FRESCO_MS)) leggiElenco(cosa, { precarica: true }).catch(() => {});
+    }
   }
 
   // #2396 — i nuovi dell'app Bluetooth (`inserto`, un nodo dell'app) stanno sotto i conosciuti in vista e sopra «Non in
