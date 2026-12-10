@@ -2,6 +2,9 @@
 // Un 403 ha due cause: l'account non è admin lato server, oppure il contenuto viola un
 // vincolo di forma (notes oltre il tetto), e allora le regole respingono ogni scrittura.
 
+// Il tetto di `notes` nelle regole del triage (firestore.rules): una sentinella in tests/unit li tiene uguali.
+const TETTO_NOTE_REGOLE = 540000;
+
 function permissionDeniedHelp(rawError, claims, opts) {
   const raw = String(rawError || '');
   if (!/\b403\b|PERMISSION_DENIED|insufficient permissions/i.test(raw)) return raw;
