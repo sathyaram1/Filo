@@ -1245,7 +1245,7 @@ test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche 
     }
   };
   cammina(TESTS);
-  assert.deepEqual(colpevoli, [], `righe da riscrivere (il seguito del giro non si anticipa):\n  ${colpevoli.join('\n  ')}`);
+  assert.deepEqual(colpevoli, [], `righe da riscrivere:\n  ${colpevoli.join('\n  ')}`);
 });
 
 // Le istruzioni della correzione arrivano dal server DOPO la critica: se
