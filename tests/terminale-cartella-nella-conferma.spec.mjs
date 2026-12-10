@@ -40,7 +40,6 @@ async function comandoDiFilo(app, page, scaricata, png) {
   const entra = { id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `cd ${traApici(scaricata)}` }) };
   const cancella = { id: 'c2', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'rm vecchio.txt' }) };
   await modelloFinto(app, [{ text: 'Entro.', toolCalls: [entra] }, { text: 'Cancello.', toolCalls: [cancella] }, { text: 'Fatto.' }]);
-  await page.evaluate(() => { const U = window.SN_CONFIRM_UI; for (const k of ['confirm', 'confirmTyped']) { const o = U[k]; U[k] = (opts, ...r) => { window.__parti = opts.parti; return o.call(U, opts, ...r); }; } });
   await chiedi(page, 'entra nella cartella scaricata e cancella vecchio.txt');
   // La conferma arriva come finestra, o come bottone che la apre.
   const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'rm vecchio.txt' }).first();
