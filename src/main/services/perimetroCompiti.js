@@ -135,6 +135,7 @@ async function svuota() {
   await coda;
   await Storage.setRaw(KEY, []);
   for (const id of vivi.keys()) tolti.add(id);
+  annuncia();
   return { ok: true };
 }
 
