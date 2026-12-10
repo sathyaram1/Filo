@@ -963,7 +963,27 @@
     return bloccaLInterruttore ? 'pesi-aperti' : 'modelli';
   }
 
-  // @@RITORNO@@
+  // Le chiavi che constants.js mette su SN_CONST: un nome qui finisce lì, quelli di servizio restano dentro.
+  return {
+    CREDIT, NOTIONAL_PRICING, NOTIONAL_PRICING_FALLBACK, notionalPricingFor, CREDIT_USAGE_GROUPS, creditUsageGroup,
+    ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
+    DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
+    zdrCatalogFrom, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
+    closestCatalogProvider, isOpenWeightsRef, OPEN_WEIGHTS_SUBSTITUTES, OPEN_WEIGHTS_EXTRA_EXCLUDED,
+    dichiarazioniPerModello, pesiDichiaratiPer, pesiDelCondiviso, pesiConfermati, registroConPesiCondivisi,
+    effectiveExcludedProviders, hasOwnOpenrouterKey, ownKeyFreedProviders, ownKeyExcludedProviders,
+    excludedProvidersForKey, servedViolationOf, providerRoutingFor, effectiveApiKeys, riferimentoNoto, rifiutoNomiIgnoti,
+    sceltaNelRegistro, effectiveModels, sceltaDaSalvare, sceltaSopraPredefinito, scelteDaRiallineare, sceltePerse,
+    OPEN_WEIGHTS_SUBSTITUTE_MODALITIES, entryModalities, substituteFitsAction, openWeightsBlockKind,
+    applyOpenWeightsPolicy, openWeightsImpact, resolveModel, DEPRECATED_MODELS, parseModelRefs, isRawModelId,
+    missingModelRefs, formatModelRefsForMessage, usableModelRefs, REASONING_LEVELS, normalizeReasoning, PROVIDER_SORTS,
+    normalizeProviderSort, misuraValePer, ordinamentoEffettivo, ordinamentoPerUtente, registroSenzaOrdinamento,
+    buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, whyCannotServe,
+    DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
+    servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,
+    creditsAllowModel, creditsAllowModelLetto,
+  };
   }
 
   global.SN_MODELLI = Object.freeze({ crea });
