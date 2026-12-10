@@ -190,6 +190,10 @@
     // Il tetto totale delle verifiche di un lavoro (`tettoVerifiche`, #2338): almeno una; lo stesso intervallo del server.
     TETTO_VERIFICHE_MIN: 1,
     TETTO_VERIFICHE_MAX: 50,
+    // Il tetto giornaliero della spesa a consumo (`costiTettoGiorno`, #3116), in dollari: sopra, il server sveglia il
+    // manutentore. Facoltativo: vuoto vuol dire nessun tetto (resta l'allarme sulla crescita).
+    COSTI_TETTO_MIN: 1,
+    COSTI_TETTO_MAX: 100000,
     // Quante sessioni delle routine possono lavorare insieme (config/routines,
     // campo `maxSessions`). Intervallo SUO, non quello dei bilanci qui sopra:
     // uno zero sarebbe un interruttore master di nascosto, e quello esiste già.
