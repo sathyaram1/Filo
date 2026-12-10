@@ -643,7 +643,7 @@
       const V = global.SN_DISPOSITIVI_VICINI;
       const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothAccesiPer.'.length)) : '';
       const chi = vero ? ['quando si accende ', suo(breve(vero, 40))] : ['quando si accende un dispositivo Bluetooth'];
-      const detto = { collega: 'Filo lo collega', chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' }[c.dopo];
+      const detto = global.SN_CONST.ACCESI_DETTI[c.dopo];
       return [...chi, `: ${detto || 'come per gli altri dispositivi'}`];
     }
     const v = voce(k);
