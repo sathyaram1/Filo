@@ -1,9 +1,32 @@
-// La fila nello stato del manutentore (#3033): una riga per ogni lavoro in fila non partito, col perché del server.
+// La fila nello stato del manutentore (#3033): una riga per ogni lavoro in fila non partito, col perché del server; le
+// opzioni del comando (`priorita … --fermo`, `stato --fila`) arrivano al server. La rete è finta (fetch sostituito).
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { righeFila } from '../../scripts/lib/fila-stato.mjs';
-import { righeStato } from '../../scripts/manutentore.mjs';
+import { righeStato, main } from '../../scripts/manutentore.mjs';
+
+const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..') };
+
+function serverFinto(t, risposte) {
+  const corpi = [];
+  const prima = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const b = JSON.parse(init.body);
+    corpi.push(b);
+    const r = typeof risposte[b.op] === 'function' ? risposte[b.op](b) : risposte[b.op];
+    const [status, body] = r || [400, { ok: false, reason: 'malformed', detail: `op ${b.op}` }];
+    return { status, ok: status < 300, text: async () => JSON.stringify(body) };
+  };
+  const out = []; const err = [];
+  const [l, e] = [console.log, console.error];
+  console.log = (...a) => out.push(a.join(' ')); console.error = (...a) => err.push(a.join(' '));
+  t.after(() => { globalThis.fetch = prima; console.log = l; console.error = e; });
+  return { corpi, out, err };
+}
 
 const fila = {
   accesa: true, tetto: 200, inFila: 3, emergenze: 1, posti: 0,
