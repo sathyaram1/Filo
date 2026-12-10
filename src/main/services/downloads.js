@@ -1562,7 +1562,7 @@ function riprova(id, scope = '') {
 function riscarica(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
-  if (rec.via === 'streaming') return riprova(id, scope);
+  if (rec.via === 'streaming' || rec.via === 'clip') return riprova(id, scope);
   const { errore, ses, indirizzo, conPagina } = rifacimento(rec, '');
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
