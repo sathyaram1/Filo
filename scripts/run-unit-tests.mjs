@@ -372,7 +372,8 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  * - Il primo si chiude dopo un tetto senza un suo passo.
  * - Se nello stesso tetto non è finito nessun file, con lui si chiudono i partiti da almeno un tetto: in fila dietro
  *   di lui costerebbero un tetto ciascuno (#1231).
- * - Se dopo una chiusura non finisce più nessun file per un altro tetto, è ferma la corsa (il disco pieno, #717), o
+ * - Se dopo una chiusura non finisce più nessun file per un altro tetto (per il margine, se il fermo è il primo chiuso:
+ *   node --test non risponde, #3075), è ferma la corsa (il disco pieno, #717), o
  *   chiudere non è servito: ma solo se il fermo è un chiuso o è partito qualcosa dopo. Altrimenti la corsa sta finendo
  *   e il fermo è un altro appeso di prima, che si chiude da solo: chiusa la corsa, gli esiti dietro di lui sparivano (#1235).
  * - `.sospetti()`: i chiusi dopo i quali nessun file è finito da sé. Chiusa la corsa senza file in corso, sono loro
@@ -431,7 +432,10 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
       partitiAllaChiusura = partenza.size;
       return { file };
     };
-    if (ora - dal < tetto) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
+    // Un primo chiuso di cui node non scrive l'esito entro il margine: è node --test che non risponde, e un altro tetto
+    // intero non lo sveglia. Su Windows non c'è il segnale dei figli non raccolti, e resta questo (#3075).
+    const limite = chiusi.has(primo) ? Math.min(tetto, margine) : tetto;
+    if (ora - dal < limite) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
     dal = ora;
     if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
     const muta = ultimaFine === null || ora - ultimaFine >= tetto;
@@ -507,15 +511,76 @@ export function testoFileFiniti(chiusi, margini, root = REPO_ROOT, figli = {}, {
     + ' È stato chiuso; gli altri file sono andati avanti.').join('\n');
 }
 
-export function chiudiAlbero(c) {
-  // Chiuso da solo, il genitore di node --test lascerebbe vivi i figli appesi: va tolto l'albero intero.
+/**
+ * Chiude il `node --test` `c` con l'albero intero: chiuso da solo, lascerebbe vivi i figli appesi. `subito`: per un
+ * genitore che non risponde, il SIGTERM lo gestirebbe il suo ciclo, fermo (#3075).
+ */
+export function chiudiAlbero(c, { subito = false } = {}) {
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
   } else {
+    // Fuori da Windows SIGKILL non scende ai figli: si prendono dall'elenco finché sono ancora sotto di lui.
+    const forza = () => {
+      if (c.exitCode !== null || c.signalCode !== null) return;
+      const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: 60_000 });
+      const albero = r.status === 0 ? discendenti(leggiProcessi(r.stdout), [c.pid]) : [c.pid];
+      for (const pid of albero.includes(c.pid) ? albero : [c.pid, ...albero]) {
+        try { process.kill(pid, 'SIGKILL'); } catch (_) { /* già uscito */ }
+      }
+    };
+    if (subito) { forza(); return; }
     // node --test chiude i suoi figli al SIGTERM; il SIGKILL resta per un genitore che non risponde più.
     c.kill('SIGTERM');
-    setTimeout(() => { try { c.kill('SIGKILL'); } catch (_) { /* già uscito */ } }, 30_000).unref();
+    setTimeout(forza, 30_000).unref();
   }
+}
+
+/** `radici` e tutti i loro discendenti in `lista` ({ pid, ppid }), dall'alto. PURA. */
+export function discendenti(lista, radici) {
+  const out = [];
+  const coda = [...radici];
+  while (coda.length) {
+    const pid = coda.shift();
+    if (out.includes(pid)) continue;
+    out.push(pid);
+    for (const x of lista) if (x.ppid === pid) coda.push(x.pid);
+  }
+  return out;
+}
+
+/** I figli di `padre` usciti e non ancora raccolti, dalle righe «pid ppid stato» di ps. PURA. */
+export function zombiDi(testo, padre) {
+  return String(testo || '').split(/\r?\n/).flatMap((l) => {
+    const m = l.match(/^\s*(\d+)\s+(\d+)\s+(\S+)/);
+    return m && Number(m[2]) === padre && m[3].startsWith('Z') ? [Number(m[1])] : [];
+  });
+}
+
+/**
+ * Un `node --test` che per `margine` non raccoglie un figlio uscito ha il ciclo fermo: non scriverà più niente, e il
+ * tetto sull'avanzamento lo aspetterebbe intero, con l'orologio rallentato dal suo stesso giro a vuoto (#3075). PURA.
+ */
+export function guardiaRaccolta(margine) {
+  const visti = new Map();
+  return (zombi, ora) => {
+    for (const pid of [...visti.keys()]) if (!zombi.includes(pid)) visti.delete(pid);
+    for (const pid of zombi) if (!visti.has(pid)) visti.set(pid, ora);
+    return [...visti.values()].some((da) => ora - da >= margine);
+  };
+}
+
+function figliNonRaccolti(pid) {
+  // Su Windows un processo uscito non aspetta il padre: il segnale non esiste, e resta il tetto sull'avanzamento.
+  if (process.platform === 'win32') return [];
+  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid=,stat='], { encoding: 'utf8', timeout: 60_000 });
+  return r.status === 0 ? zombiDi(r.stdout, pid) : [];
+}
+
+/** PURA. */
+export function testoRunnerAppeso(inCorso, margineMs, root = REPO_ROOT) {
+  const file = inCorso.length ? ` In corso, senza esito: ${inCorso.map((f) => perLaRiga(f, root)).join(', ')}.` : '';
+  return `[test:unit] ROSSO: node --test non raccoglieva da ${durataDetta(margineMs)} un suo processo già uscito: era appeso lui, `
+    + `e la corsa è stata chiusa.${file}`;
 }
 
 /** Le righe «pid ppid riga di comando» dell'elenco dei processi, in { pid, ppid, riga }. PURA. */
@@ -545,15 +610,7 @@ export function processiDelFile(lista, padre, file, { root = REPO_ROOT, p = path
       return false;
     });
   };
-  const out = [];
-  const coda = lista.filter((x) => x.ppid === padre && nomina(x.riga)).map((x) => x.pid);
-  while (coda.length) {
-    const pid = coda.shift();
-    if (out.includes(pid)) continue;
-    out.push(pid);
-    for (const x of lista) if (x.ppid === pid) coda.push(x.pid);
-  }
-  return out;
+  return discendenti(lista, lista.filter((x) => x.ppid === padre && nomina(x.riga)).map((x) => x.pid));
 }
 
 /** Chiude il solo processo che esegue `file`, coi suoi figli: node lo dà rosso e va avanti. false se non l'ha chiuso. */
@@ -610,6 +667,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   if (raccogli) for (const k of Object.keys(uscita)) c[k].on('data', (d) => uscita[k].push(d));
   const raccolto = () => (raccogli ? { stdout: Buffer.concat(uscita.stdout).toString('utf8'), stderr: Buffer.concat(uscita.stderr).toString('utf8') } : {});
   let fermo = null;
+  let appeso = null;
   const chiusi = [];
   const finiti = [];
   const figli = {};
@@ -628,7 +686,17 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     letti.set(file, Math.max(giaLetti, intere));
     return { testo, nuove: intere > giaLetti ? righeJson(testo.slice(giaLetti, intere)) : [] };
   };
+  // Sull'orologio vero: quello della macchina lo rallenta anche il giro a vuoto di chi si aspetta.
+  const nonRaccoglie = guardiaRaccolta(margine);
   const guardia = avanzamento && setInterval(() => {
+    if (nonRaccoglie(figliNonRaccolti(c.pid), performance.now())) {
+      clearInterval(guardia);
+      const inCorso = fileInCorso(leggiRighe(avanzamento));
+      fermo = inCorso.length ? inCorso : fileFermo.sospetti();
+      appeso = margine;
+      chiudiAlbero(c, { subito: true });
+      return;
+    }
     const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
     const segnali = finite ? righeNuove(finite).nuove : [];
@@ -663,14 +731,17 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     const inCorso = fileInCorso(leggiRighe(avanzamento));
     fermo = inCorso.length ? inCorso : fileFermo.sospetti();
     chiudiAlbero(c);
-  }, controlloPer(finite ? Math.min(tetto, margine) : tetto));
+  }, controlloPer(Math.min(tetto, margine)));
   const fuoriDalFermo = (lista) => lista.filter((f) => !(fermo || []).includes(f));
   const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, lavori, margini, ...raccolto() }); };
   c.on('error', (error) => fine({ error }));
-  c.on('close', (status, signal) => fine({ status, signal, fermo }));
+  c.on('close', (status, signal) => fine({ status, signal, fermo, appeso }));
 });
 
 const lancia = (args, temp, { avanzamento = null, finite = null } = {}) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento, finite });
+
+/** L'avviso di una corsa chiusa: un file fermo, o node --test appeso lui (`appeso`, il margine dopo cui si è visto). PURA. */
+export const testoDelFermo = (r) => (r.appeso ? testoRunnerAppeso(r.fermo, r.appeso) : testoFermo(r.fermo, TETTO_FERMO_MS));
 
 const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, r.margini, REPO_ROOT, r.figli, { lavori: r.lavori }), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
   .filter(Boolean).join('\n');
@@ -771,7 +842,7 @@ async function main() {
       const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l);
       if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       if (r.fermo) {
-        await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS));
+        await scrivi(testoDelFermo(r));
         process.exitCode = 1;
         return;
       }
@@ -796,7 +867,7 @@ async function main() {
       const r = await lancia(['--test', ...l.flags, ...gruppo], temp, l);
       if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       // Un file fermo è un rosso del suo gruppo, non un'interruzione: i gruppi dopo partono.
-      if (r.fermo) { await scrivi(testoFermo(r.fermo, TETTO_FERMO_MS)); esiti.push(1); continue; }
+      if (r.fermo) { await scrivi(testoDelFermo(r)); esiti.push(1); continue; }
       if (r.error) {
         console.error(`[test:unit] non sono riuscito a lanciare node per il gruppo ${i + 1}: ${r.error.message}`);
         esiti.push(1);
