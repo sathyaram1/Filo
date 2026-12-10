@@ -266,11 +266,10 @@ test('#376 — i passi intermedi di Filo non sono bottoni (una sola cosa cliccab
 test('#3076 — la scheda aperta dietro si legge subito col numero che scheda(apri) ha dato', async ({ app, testServer, openTab }) => {
   await openTab(NEWTAB);
   const url = testServer.html('<!doctype html><title>Video da leggere</title><h1>Parola segreta: girasole</h1>');
-  const r = await app.evaluate(async () => {
-    const win = require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito);
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito);
     const viste = (await globalThis.SN_FILO_STATE.listTabs({ windowId: win.id })).map((t) => t.id);
-    const prima = viste.length;
-    return { prima, viste };
+    return { prima: viste.length, viste };
   });
   const esito = await app.evaluate(async (_e, { url, viste }) => {
     const apri = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url, background: true }, { schedeViste: viste });
