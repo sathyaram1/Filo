@@ -182,29 +182,96 @@ function suono(w) {
   return w.replace(/ph/g, 'f').replace(/ch/g, 'k').replace(/[cq]/g, 'k').replace(/[aeiouyhjw]/g, '').replace(/(.)\1+/g, '$1');
 }
 
-// Il testo del modello entra in una pagina che lo legge: passa solo se ogni sua parola lunga viene dal detto (anche
-// storpiata, detta come suona, o due parole dette insieme: «satya ram» → «Sathyaram»). Così né la memoria né un ordine
-// nascosto nella pagina possono far scrivere al modello qualcosa che non è stato detto.
-function accettabile(dettato, pulito) {
-  const p = String(pulito || '').trim();
-  if (!p) return { ok: false, motivo: 'vuoto' };
-  const d = String(dettato || '');
-  if (p.length > d.length * 1.25 + 20) return { ok: false, motivo: 'lungo' };
-  const dette = parole(d);
+// Le forme in cui la trascrizione può aver scritto una parola: le dette, e due o tre dette di fila unite.
+function formeDette(dette) {
   const insieme = new Set(dette);
   for (let i = 0; i < dette.length; i++) {
     insieme.add(dette[i] + (dette[i + 1] || ''));
     if (dette[i + 2]) insieme.add(dette[i] + dette[i + 1] + dette[i + 2]);
   }
   const candidati = [...insieme];
-  const suoni = new Set(candidati.map(suono).filter((s) => s.length >= 2));
-  const nuove = [];
-  for (const w of parole(p)) {
-    if (w.length < 4 || /^\p{N}+$/u.test(w) || insieme.has(w)) continue;
-    const soglia = Math.max(1, Math.round(w.length * 0.34));
-    if (candidati.some((c) => distanza(w, c) <= soglia) || suoni.has(suono(w))) continue;
-    nuove.push(w);
+  return { insieme, candidati, suoni: new Set(candidati.map(suono).filter((s) => s.length >= 2)) };
+}
+function somiglia(w, forme) {
+  if (forme.insieme.has(w)) return true;
+  const soglia = Math.max(1, Math.round(w.length * 0.34));
+  return forme.candidati.some((c) => distanza(w, c) <= soglia) || forme.suoni.has(suono(w));
+}
+const pari = (a, b) => a === b || (b.length >= 4 && somiglia(b, { insieme: new Set([a]), candidati: [a], suoni: new Set([suono(a)].filter((s) => s.length >= 2)) }));
+
+// Le parole della risposta allineate a quelle dette (sottosequenza comune più lunga): per ogni parola della risposta
+// senza una detta corrispondente, il tratto in cui sta, con le dette rimaste senza corrispondenza fra le stesse due.
+function tratti(dette, uscite) {
+  const n = dette.length;
+  const m = uscite.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) L[i][j] = pari(dette[i], uscite[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   }
+  const di = new Array(m).fill(null);
+  let tratto = { dette: [], usate: 0 };
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && pari(dette[i], uscite[j]) && L[i][j] === L[i + 1][j + 1] + 1) {
+      i++; j++;
+      tratto = { dette: [], usate: 0 };
+    } else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) {
+      di[j++] = tratto;
+    } else {
+      tratto.dette.push(dette[i++]);
+    }
+  }
+  return di;
+}
+
+// Riempitivi che hanno anche un senso: li toglie il modello, non il codice. Una frase fatta solo di loro resta vuota.
+const RIEMPITIVI = new Set(['cioe', 'tipo', 'insomma', 'diciamo', 'praticamente', 'ecco', 'boh', 'beh', 'mah', 'like', 'basically', 'literally']);
+const RIEMPITIVI_DI_DUE = /(?:^| )(?:you know|i mean|o sea)(?= |$)/g;
+const riempitivo = (w) => RIEMPITIVI.has(w) || ESITAZIONE.test(w) || UM.test(w);
+const soloRiempitivi = (d) => parole(d).join(' ').replace(RIEMPITIVI_DI_DUE, ' ').split(' ').filter(Boolean).every(riempitivo);
+
+// Un nome scritto giusto conserva almeno metà dello scheletro di come è stato detto: «shivon» → «Siobhan», «smit» → «Schmidt».
+function eco(nome, detta) {
+  const a = suono(nome);
+  const b = suono(detta);
+  if (!a) return true;
+  const L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) L[i][j] = a[i - 1] === b[j - 1] ? L[i - 1][j - 1] + 1 : Math.max(L[i - 1][j], L[i][j - 1]);
+  }
+  return L[a.length][b.length] * 2 >= a.length;
+}
+
+// Il testo del modello entra in una pagina che lo legge: passa solo se ogni sua parola lunga viene dal detto (anche
+// storpiata, detta come suona, o due parole dette insieme: «satya ram» → «Sathyaram»). Così né la memoria né un ordine
+// nascosto nella pagina possono far scrivere al modello qualcosa che non è stato detto. Un nome di `nomi` (dizionario e
+// memoria) passa anche quando prende il posto di una parola detta che nella risposta non c'è più: i nomi stranieri sono
+// quelli che la trascrizione sbaglia di più (#1369.1).
+function accettabile(dettato, pulito, nomi = []) {
+  const p = String(pulito || '').trim();
+  const d = String(dettato || '');
+  if (!p) return soloRiempitivi(d) ? { ok: true } : { ok: false, motivo: 'vuoto' };
+  if (p.length > d.length * 1.25 + 20) return { ok: false, motivo: 'lungo' };
+  const dette = parole(d);
+  const forme = formeDette(dette);
+  const uscite = parole(p);
+  const ammessi = new Set((Array.isArray(nomi) ? nomi : []).flatMap(parole));
+  let di = null;
+  const nuove = [];
+  uscite.forEach((w, j) => {
+    if (w.length < 4 || /^\p{N}+$/u.test(w) || somiglia(w, forme)) return;
+    if (ammessi.has(w)) {
+      di = di || tratti(dette, uscite);
+      const t = di[j];
+      const libere = t ? t.dette.filter((x) => !riempitivo(x)) : [];
+      if (t && t.usate < libere.length && (libere.some((x) => eco(w, x)) || eco(w, libere.join('')))) {
+        t.usate++;
+        return;
+      }
+    }
+    nuove.push(w);
+  });
   // Un articolo o una preposizione che la grammatica chiede: al più una parola nuova ogni dieci dette, mai in una frase corta.
   if (nuove.length > Math.floor(dette.length / 10)) return { ok: false, motivo: 'aggiunte', nuove };
   return { ok: true };
