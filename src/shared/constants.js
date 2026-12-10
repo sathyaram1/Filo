@@ -106,6 +106,9 @@
     // Cache dell'ultimo output del Generatore Dashboard:
     // { ts, message: string, suggestions: [{icon,text,action,importance}] }
     FILO_DASHBOARD_CACHE: 'filo_dashboard_cache',
+    // #533 — cosa ogni richiesta recente poteva fare: riassunti di src/shared/perimetroUscite.js, dal più recente;
+    // li scrive solo src/main/services/perimetroCompiti.js.
+    FILO_COMPITI: 'filo_compiti',
     // Archivio appunti a cui nessuno scrive più: la chiave resta solo perché la migrazione
     // una-tantum (services/editorFiles.js) deve poterla leggere e svuotare.
     FILO_NOTES: 'filo_notes',
