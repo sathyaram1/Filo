@@ -154,7 +154,7 @@ test('un dato che compare solo dopo un clic arriva al modello', async ({ app }) 
     const page = await home(app);
     const url = `${s.base}/dettagli`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
       { toolCalls: [chiamata('a', 'ELEMENTI_PAGINA', { url, cerca: 'codice:' })] },
       { text: 'Il codice è ZETA-42.' },
