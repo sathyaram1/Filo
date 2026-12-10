@@ -67,7 +67,7 @@ async function voloCon(app, avvisi, scala, testo) {
   return { voli, rCarta, fin, angoloInHome, vHome, vAvvisi, rAngolo };
 }
 
-for (const scala of [1, 1.5]) {
+for (const scala of [0.9, 1, 1.25, 1.5]) {
   test(`r1 testo al ${scala * 100}%: il volo parte dall'angolo dentro la finestra e atterra sulla carta`, async ({ app, avvisi }) => {
     test.setTimeout(90_000);
     const m = await voloCon(app, avvisi, scala, `Avviso che resta ${scala}`);
