@@ -223,15 +223,10 @@ test('l\'«Annulla» dell\'avviso: tolta per sempre nel frattempo dice che non c
   test.setTimeout(60_000);
   const home = await openTab(HOME);
   await semina(home, [voce('a', 'https://altro.example/a', 1), voce('b', 'https://altro.example/b', 2), voce('c', 'https://altro.example/c', 3)]);
-  const altrove = (fn, arg) => app.evaluate(async (_e, [corpo, a]) => {
-    const SP = globalThis.SN_SAVED_PAGES;
-    return new Function('SP', 'a', `return (async () => { ${corpo} })()`)(SP, a);
-  }, [fn, arg]);
-
   await scheda(home, 'a').locator('.sn-card-action').click();
   const avvisoA = home.locator('.home-annulla', { hasText: 'Pagina A' });
   await expect(avvisoA).toBeVisible();
-  expect((await altrove('return SP.dimentica(a);', 'a')).ok).toBe(true);
+  expect((await app.evaluate(() => globalThis.SN_SAVED_PAGES.dimentica('a'))).ok).toBe(true);
   await avvisoA.locator('.home-annulla-btn').click();
   await expect(home.locator('.sn-toast', { hasText: '«Pagina A» non c’è più fra le tolte di recente: non si può rimettere.' })).toBeVisible();
   await home.mouse.move(5, 5);
