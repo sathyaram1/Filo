@@ -78,8 +78,14 @@
     const perId = lista ? lista.map((f) => [String(f.id), `- [${f.id}] ${f.title}: ${f.summary}`]) : null;
     // Titoli e riassunti dei file dell'Editor: un appunto lo può scrivere un modello che leggeva una pagina (#592.4).
     const dalleNote = perId ? [{ testi: perId.map(([, r]) => E().neutralizza(r, { unaRiga: true })), fonte: 'dai file dell\'editor' }] : [];
-    metti('FILE', P().filoChatFile(files), { ...(perId ? { perId } : {}), ...conDaFuori(dalleNote) });
+    metti('FILE', P().filoChatFile(files), { ...(perId ? { perId } : {}), ...conDaFuori(dalleNote), dati: String(files || '') });
     return out;
+  }
+
+  // I dati dell'utente che le sezioni mettono davanti al modello: sono quelli, e non un elenco a parte, che un'uscita non
+  // deve portare fuori (#533, rilievo del giro 11).
+  function datiDellUtente(sezioni) {
+    return (Array.isArray(sezioni) ? sezioni : []).map((s) => String((s && s.dati) || '').trim()).filter(Boolean).join('\n');
   }
 
   function quando(ts) {
