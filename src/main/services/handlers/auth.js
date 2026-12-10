@@ -757,7 +757,7 @@ module.exports = function register(on, ctx) {
   // Quanto manca a ogni aperto (SPEC-FILA § 2.10): la pagina lo mostra all'hover dei pallini di priorità.
   on(MSG.FILA_QUANTO_GET, ownerOnly(async () => {
     try {
-      const r = await callSecurityFunction('ownerManutentore', { op: 'fila.quanto' });
+      const r = await callSecurityFunction('ownerManutentore', { op: 'quanto' });
       if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato la fila.') };
       return Object.assign({ ok: true }, globalThis.SN_FILA_QUANTO.rispostaPulita(r));
     } catch (e) {
