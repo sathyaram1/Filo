@@ -885,6 +885,9 @@ if networksetup -listpreferredwirelessnetworks "$D" 2>/dev/null | sed 's/^[[:spa
 {
   const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p]);
+  // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
+  const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
