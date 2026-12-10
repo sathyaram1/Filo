@@ -965,7 +965,8 @@ Come funziona oggi (#1152):
     dà per attuata, il server scrive nella domanda, coi soli dati, quale
     lavoro fuso la attua e perché la scelta resta all'owner, una volta per
     lavoro: lui risponde in un clic. La riga la compone il server da un
-    modello fisso coi soli numeri, quindi non abbassa la fiducia (#2982):
+    modello fisso coi soli numeri (un pezzo fuori forma la rifiuta, testo
+    libero non ne entra), quindi non abbassa la fiducia (#2982):
     anche da un biglietto sporco il giudizio «questo lavoro la attua» arriva
     fidato, perché sotto c'è un lavoro fuso collegato che il server controlla
     e la scelta resta all'owner. La chiusura invece porta testo dell'agente e
