@@ -729,6 +729,11 @@
       input: mgTettoVerifiche, save: mgTettoVerificheSave, msg: mgTettoVerificheMsg, cacheKey: TETTO_KEY,
       min: AUTOMATION.TETTO_VERIFICHE_MIN, max: AUTOMATION.TETTO_VERIFICHE_MAX,
     },
+    // Facoltativo (#3116): vuoto vuol dire nessun tetto, e salvarlo vuoto lo toglie.
+    costiTettoGiorno: {
+      input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
+      min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
+    },
   };
 
   function setCapMsg(field, text, kind) {
