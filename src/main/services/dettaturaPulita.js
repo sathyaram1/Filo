@@ -136,7 +136,7 @@ function messaggi({ dettato, campo, prima, nomi, memoria }) {
   if (memoria && (memoria.profilo || memoria.preferenze || memoria.espansioni || memoria.lezioni)) {
     parti.push(`MEMORIA DELLA PERSONA:\n${K.memoriaImbustata(memoria)}`);
   }
-  const elenco = nomiDa(nomi);
+  const elenco = Array.isArray(nomi) ? nomi.slice(0, NOMI_RECENTI + NOMI_SIMILI) : [];
   if (elenco.length) {
     parti.push(`NOMI CHE LA PERSONA USA:\n${E().imbusta({ tipo: 'TESTO_SALVATO', testo: elenco.join(', '), conIntestazione: true, unaRiga: true })}`);
   }
