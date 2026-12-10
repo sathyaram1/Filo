@@ -964,11 +964,8 @@ const safebrowseMethods = {
   _sbCondividi(url) {
     const { clipboard, ShareMenu } = require('electron');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
-    if (process.platform === 'darwin' && ShareMenu && win) {
-      try { new ShareMenu({ urls: [url] }).popup({ browserWindow: win }); return; } catch (_) {}
-    } else {
-      // Fuori da Mac il main non ha un riquadro di condivisione: si copia.
-    }
+    const riquadro = () => { try { new ShareMenu({ urls: [url] }).popup({ browserWindow: win }); return true; } catch (_) { return false; } };
+    if (process.platform === 'darwin' ? !!(ShareMenu && win) && riquadro() : false) return;
     let fatto = false;
     try { clipboard.writeText(url); fatto = true; } catch (_) {}
     const I18n = globalThis.SN_I18N;
