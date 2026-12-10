@@ -768,9 +768,10 @@
       const coda = Number.isFinite(p.aggiornata) ? quando(new Date(p.aggiornata).toISOString()) : '';
       const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
       const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
+      // Il pulsante e la riga dicono la stessa partita: una voce che la riaprisse sarebbe un secondo «Riprendi».
       return {
-        stato: 'una partita da riprendere',
-        voci: [{ testo: `contro ${p.avversario}`, coda, fai: apriGioco, filo: `La partita di Scacchissimi ${dove}.` }],
+        stato: `partita contro ${p.avversario}${coda ? `, ${coda}` : ''}`,
+        voci: [],
         dettaglio: [`- partita ${dove}`],
         principale: { etichetta: 'Riprendi', fai: apriGioco },
         apri: apriGioco,
