@@ -1426,7 +1426,7 @@ module.exports = {
   PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, dispositiviMac, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
   costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
-  interpretaBtDimentica, interpretaWifiDimentica, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
+  interpretaBtDimentica, interpretaWifiDimentica, interpretaWifiNuova, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
   campiNmcli, erroreWlan, eseguiScript,
   _interni: { CS_VOLUME, CS_CUFFIE, CS_WLAN, PS_INIZIO, PS_ATTESA, PS_RADIO_TIPI, PS_ELENCO_BT, SH_INIZIO, psCompila },
 };
