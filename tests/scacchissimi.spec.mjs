@@ -163,17 +163,22 @@ test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTa
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
 // `crediti: true` risponde come OpenRouter a crediti finiti.
 // I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash
-// (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli).
-async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash' } = {}) {
-  await app.evaluate(async (_e, proprio) => {
+// (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli). Con `da` le impostazioni le scrive
+// quella pagina, come le Preferenze in un'altra scheda, e il main lo annuncia alle schede aperte.
+async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash', da = null } = {}) {
+  const registro = await app.evaluate(() => globalThis.SN_TEST_MODELS.registry);
+  const scrivi = async ({ proprio, registro: reg }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
       models: { [C.ACTIONS.FILO_CHAT]: 'deepseek', [C.ACTIONS.SCACCHISSIMI]: proprio },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      modelRegistry: reg,
     });
-  }, delGioco);
+  };
+  const dati = { proprio: delGioco, registro };
+  if (da) await da.evaluate(scrivi, dati);
+  else await app.evaluate((_e, x) => (0, eval)(`(${x.f})`)(x.dati), { f: scrivi.toString(), dati });
   await app.evaluate((_e, finiti) => {
     globalThis.__scacchi_chiamate = [];
     const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
