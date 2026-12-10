@@ -273,6 +273,7 @@
   }
   // Data la risposta, il riquadro resta finché il dispositivo non ha finito: dice che aspetta.
   function attesaCodice() {
+    if (codiceAperto) codiceAperto.daRispondere = false;
     if (!pannelloCodice) return;
     pannelloCodice.replaceChildren(P().rigaAttesa('Abbino…'));
   }
