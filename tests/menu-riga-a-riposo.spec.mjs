@@ -5,6 +5,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
+import { tastoDestro, rigaDelNome } from './helpers/menuLinguetta.mjs';
+import { barraPage, comandaBarra } from './helpers/barra.mjs';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
