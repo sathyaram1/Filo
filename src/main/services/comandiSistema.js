@@ -1022,6 +1022,10 @@ const COMPUTER = {
   async wifiCollega(p) { return interpretaWifiCollega(await eseguiScript('wifi-collega', p), process.platform, p.rete); },
   async btDimentica(p) { return interpretaBtDimentica(await eseguiScript('bt-dimentica', p), process.platform); },
   async wifiDimentica(p) { return interpretaWifiDimentica(await eseguiScript('wifi-dimentica', p), process.platform); },
+  // #2400 — una rete mai usata, con la password se ce l'ha; e la pagina d'accesso di una rete aperta.
+  async wifiNuova(p) { return interpretaWifiNuova(await eseguiScript('wifi-nuova', p), process.platform, p.rete); },
+  portale: () => Wifi.cercaPortale(),
+  apriPortale: (url) => Wifi.apriPortale(url),
   // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
   async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
   async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
