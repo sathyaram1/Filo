@@ -380,6 +380,7 @@
     init,
     enqueue,
     rilascia,
+    completa,
     ritira,
     flush,
     accessoCambiato,
