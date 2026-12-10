@@ -33,7 +33,7 @@ module.exports = function register(on, ctx) {
       const m = await Svc.modelliScegliibili().catch(() => null);
       if (m && m.partenza) modelli = [m.partenza];
     }
-    const conv = await Svc.crea({ modelli });
+    const conv = await Svc.crea({ modelli, memoria: msg.memoria === true });
     return { ok: true, conversazione: await Svc.leggi(conv.id) };
   }));
 
