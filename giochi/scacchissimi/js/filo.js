@@ -188,4 +188,5 @@ for (const nome of ['setItem', 'removeItem', 'clear']) {
 }
 // Una mossa appena prima di chiudere la scheda arriva lo stesso.
 window.addEventListener('pagehide', () => { if (attesa) { clearTimeout(attesa); attesa = null; mandaPartita(); } });
-window.filoScacchissimi.pronto.then(() => mandaPartita({ appenaAperto: true }));
+// All'apertura: la carta si allinea anche a una partita salvata prima che il ponte la riassumesse.
+window.filoScacchissimi.pronto.then(() => mandaPartita());
