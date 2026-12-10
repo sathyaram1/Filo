@@ -91,6 +91,21 @@ async function aggiorna(c, { sender = null, contesto = null, fontiLette = null, 
   return c;
 }
 
+// Il compito che vale per un'azione. Il nome che l'azione si porta dietro apre un permesso: vale solo alla conferma e da
+// una pagina di Filo, mai da un sito. Un tasto della home (`via` interfaccia) è un gesto dell'utente, non un compito.
+async function compitoPer(action, { compito = null, via = '', assistente = false, sender = null, confirmed = false, contesto = null, fontiLette = null } = {}) {
+  if (compito) return compito;
+  if (confirmed && action && typeof action._compito === 'string') {
+    let diFilo = false;
+    try { diFilo = require('./porteUscita').daPaginaDiFilo(sender); } catch (_) {}
+    if (diFilo) return perId(action._compito);
+  }
+  if (assistente && via !== 'interfaccia' && sender && sender.wc) {
+    return aggiorna(delloAiuto(sender), { sender, contesto, fontiLette, assistente: true });
+  }
+  return null;
+}
+
 async function recenti(max = 50) {
   let disco = [];
   try { disco = await Storage.getRaw(KEY, []); } catch (_) {}
