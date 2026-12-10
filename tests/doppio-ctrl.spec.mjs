@@ -66,7 +66,7 @@ test('Ctrl, Ctrl: il box compare dopo l\'attesa con le lettere di serie; un tocc
   await expect.poll(() => boxVisibile(app), { timeout: 5000 }).toBe(true);
   const box = await boxPagina(app);
   const righe = await box.evaluate(() => [...document.querySelectorAll('.riga')].map((r) => `${r.dataset.lettera}|${r.querySelector('.lbl').textContent}`));
-  for (const r of ['c|Cerca nel filo', 'i|Impostazioni', 's|Cattura schermo', 'd|Tema chiaro o scuro', 'f|Schermo intero', 'h|Aiuto',
+  for (const r of ['c|Cerca nel filo', 'i|Impostazioni', 's|Cattura schermo', 'd|Tema chiaro o scuro', 'f|Schermo intero', 'h|Chiedi a Filo',
     'm|Muto', 'p|Pausa o riprendi', 'l|Leggi ad alta voce', 'a|Salva per dopo', 'z|Riapri scheda chiusa', 'b|Blocca il computer',
     'u|Cuffie preferite', 'o|Trascrivi', 'r|Registra schermo']) expect(righe).toContain(r);
   // Le app ci sono, senza lettera, in fondo.
