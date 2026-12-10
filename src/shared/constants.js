@@ -730,6 +730,13 @@
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
     // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
     bluetoothSondaggio: 'normale',
+    // #2398 — lo stesso controllo con la home chiusa, finché l'utente è al computer: 'normale' (un giro ogni 2 minuti),
+    // 'lento' (ogni 10), 'spento'. Su Windows: altrove nessuno sonda.
+    bluetoothSondaggioFuori: 'normale',
+    // #2398 — un dispositivo audio abbinato che si accende: 'collega' (da solo, o chiede se ne suona già un altro),
+    // 'chiedi', 'niente'; `bluetoothAccesiPer` la scelta di un dispositivo solo, per indirizzo (in REPLACE_KEYS).
+    bluetoothAccesi: 'collega',
+    bluetoothAccesiPer: {},
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
