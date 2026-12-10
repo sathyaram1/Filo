@@ -479,28 +479,18 @@
       lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
     }
     questo.elencoMostrato = true;
-    questo.firmaElenco = JSON.stringify(voci);
+    questo.firmaElenco = firmaDi(r);
+    // #2400 — le reti nuove in vista le disegna l'app Wi-Fi, nel suo inserto.
+    if (questo.conElenco) questo.conElenco(r, { aggiorno });
   }
 
-  function voceElenco(questo, cosa, v) {
-    if (cosa === 'wifi') {
-      if (v.attiva && !(questo.ultimo && questo.ultimo.wifi === false)) {
-        const opt = creaOpzione(`Collegato a ${v.nome}`, () => {}, 'dash-sis-attuale');
-        opt.setAttribute('aria-disabled', 'true');
-        opt._riga = { cosa, v, questo, collegato: true };
-        return opt;
-      }
-      const opt = creaOpzione(`Collegati a ${v.nome}`, (o) => esegui(o, { cosa: 'wifi', rete: v.nome }, () => caricaElenco(questo)));
-      opt.title = v.nome;
-      opt._riga = { cosa, v, questo, collegato: false };
-      return opt;
-    }
-    return rigaDispositivo(questo, v);
-  }
+  // Le righe delle reti (#2400) sono di dashboard-wifi.js, nel riquadro come nell'app.
+  const voceElenco = (questo, cosa, v) => (cosa === 'wifi' ? global.SN_DASH_WIFI.riga(questo, v) : rigaDispositivo(questo, v));
 
   // ── Le righe dei dispositivi (#2395): la riga è il dispositivo, il clic lo collega o lo scollega ──
   // L'ordine, i gruppi, il nome mostrato e l'icona li decide il main (dispositiviVicini.js): qui si disegnano.
   const GRUPPI = [['altri', 'Altri'], ['lontani', 'Non in vista']];
+  const etichettaGruppo = (g, etichetta, cosa) => (cosa === 'wifi' && g === 'altri' ? 'Altre reti conosciute' : etichetta);
   const nomeDi = (v) => (typeof v.mostrato === 'string' && v.mostrato.trim() ? v.mostrato : v.nome);
   function iconaDispositivo(v) {
     const k = typeof v.icona === 'string' && v.icona ? `disp${v.icona[0].toUpperCase()}${v.icona.slice(1)}` : '';
