@@ -141,7 +141,7 @@ test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compit
     const presi = [...svela(unito), ...(m ? [{ indice: m.index, testo: m[0] }] : [])];
     for (const p of presi) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, p.indice - 30), p.indice + p.testo.length + 10)}»`);
   }
-  assert.deepEqual(colpevoli, [], 'frasi da riscrivere (il seguito del giro non si anticipa)');
+  assert.deepEqual(colpevoli, [], 'frasi da riscrivere');
 });
 
 test('un pezzo condiviso dentro un altro viene espanso', () => {
