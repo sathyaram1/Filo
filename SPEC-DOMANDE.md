@@ -578,7 +578,12 @@ Ogni scrittura di un biglietto su una domanda le lascia le radici del biglietto
 timbrate torna fidata da sola. Una voce del registro fidata per la conferma
 dell'owner arriva a un pulito senza il titolo di chi l'ha scritta, e non gli
 lascia radici: la regola è una, `archivio.letturaDelPrincipio`. La riga
-«attuata da #N» della revisione la scrive il server e non abbassa la fiducia. La nascita del biglietto di
+«attuata da #N» della revisione la scrive il server e non abbassa la fiducia. Il
+rimedio di #2982 («Segna fidate queste N») elenca una domanda abbassata da un
+biglietto solo se la prima sporcatura di quel biglietto porta radici di principi
+confermati e ogni altra sua radice è di una voce del registro: un feedback, una
+pagina, una sessione, una radice ignota o una sporcatura senza radici, anche
+dopo, la lasciano fuori. La nascita del biglietto di
 un lavoro server prevede questo sporco come il ritiro, e lo stesso per le
 provvisorie: un lavoro che resterebbe locale non accende una sessione.
 
