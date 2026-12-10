@@ -673,39 +673,38 @@
     const C = global.SN_CONFIRM_UI;
     const bt = cosa === 'bluetooth';
     // Col nome della riga, che distingue due omonimi; il nome vero accanto, quello che il sistema mostrerà.
-    const detto = bt ? nomeDi(v) : v.nome;
+    const detto = nomeDi(v);
     const chi = detto !== v.nome ? `${detto} (${v.nome})` : v.nome;
     const ok = C ? await C.confirm({
       title: bt ? 'Dimenticare il dispositivo?' : 'Dimenticare la rete?',
       parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
         bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password.'],
       text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.`
-        : `Il computer dimentica la rete «${v.nome}». Per ricollegarti servirà di nuovo la password.`,
+        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password.`,
       okLabel: 'Dimentica',
     }) : false;
     if (!ok) return null;
-    return dallaRiga(opt, bt ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, dimentica: true } : { cosa, rete: v.nome, dimentica: true });
+    return dallaRiga(opt, richiestaDi(opt, { dimentica: true }));
   }
 
   function vociRiga(opt) {
     const { cosa, v, collegato } = opt._riga;
     const out = [];
-    if (cosa === 'bluetooth') {
-      out.push(voceMenu(collegato ? 'Scollega' : 'Collega', 'bluetooth', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, collega: !collegato })));
+    const bt = cosa === 'bluetooth';
+    if (bt) {
+      out.push(voceMenu(collegato ? 'Scollega' : 'Collega', 'bluetooth', () => dallaRiga(opt, richiestaDi(opt, { collega: !collegato }))));
       const fra = preferito(v);
-      out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin',
-        () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
-      out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
-      if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
-      out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
-      out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
-      if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
-      return out;
+      out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin', () => dallaRiga(opt, richiestaDi(opt, { preferito: !fra }))));
+    } else if (!collegato) {
+      // #2400 — una rete nuova la collega l'app (la password, la pagina d'accesso).
+      out.push(voceMenu('Collegati', 'wifi', () => (opt._collega ? opt._collega() : dallaRiga(opt, richiestaDi(opt, {})))));
     }
-    if (!collegato) out.push(voceMenu('Collegati', 'wifi', () => dallaRiga(opt, { cosa, rete: v.nome })));
-    out.push(voceMenu('Dimentica la rete…', 'trash', () => dimentica(opt)));
-    out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(v.nome)));
-    if (pannelli.includes('wifi')) out.push(voceMenu('Impostazioni Wi-Fi del sistema', 'options', () => apriPannello('wifi')));
+    out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
+    if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, richiestaDi(opt, { rinomina: '' }))));
+    if (!v.nuova) out.push(voceMenu(bt ? 'Dimentica…' : 'Dimentica la rete…', 'trash', () => dimentica(opt)));
+    out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(bt ? nomeDi(v) : v.nome)));
+    const pannello = bt ? 'bluetooth' : 'wifi';
+    if (pannelli.includes(pannello)) out.push(voceMenu(bt ? 'Impostazioni Bluetooth del sistema' : 'Impostazioni Wi-Fi del sistema', 'options', () => apriPannello(pannello)));
     return out;
   }
 
