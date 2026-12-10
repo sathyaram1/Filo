@@ -687,7 +687,7 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
 
   // Una scheda di Filo si può mostrare da sola.
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await barra().locator('.permesso-fonte', { hasText: 'Questa scheda' }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video']);
 
