@@ -541,13 +541,18 @@ test('col clic ascoltato dal riepilogo, «paga» premuto prima sul bordo e poi s
 });
 
 // #737.17 — la «i» con la sua manina dentro «paga» mostra le commissioni e non paga, comunque il sito ascolti il clic.
-const conInfo = (tag) => `<${tag} id="a" style="width:240px;height:60px;padding:20px;background:#e8711c">Paga ora <span id="i" style="cursor:pointer;padding:2px 8px">i</span></${tag}>`;
+const conInfo = (tag, stile = '') => `<${tag} id="a" style="width:240px;height:60px;padding:20px;background:#e8711c;${stile}">Paga ora <span id="i" style="cursor:pointer;padding:2px 8px">i</span></${tag}>`;
 const legatoAPaga = 'document.getElementById(\'a\').addEventListener(\'click\',paga);document.getElementById(\'i\').addEventListener(\'click\',function(e){e.stopPropagation();});';
-async function infoDentroPaga(app, openTab, testServer, tag, ascolto) {
+async function infoDentroPaga(app, openTab, testServer, tag, ascolto, stile) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
-  const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}${conInfo(tag)}${testo}<script>${ascolto}</script>`));
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}${conInfo(tag, stile)}${testo}<script>${ascolto}</script>`));
   await restaDietro(app, page, bordo, '#i');
 }
+
+// Quasi tutti i pulsanti fatti di riquadri hanno la manina, e la «i» la eredita: la dice il clic che tiene per sé.
+test('la «i» dentro un «paga» con la manina, col clic legato al pulsante, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'div', legatoAPaga, 'cursor:pointer');
+});
 
 test('la «i» con la manina dentro «paga», col clic legato al pulsante, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
   await infoDentroPaga(app, openTab, testServer, 'div', legatoAPaga);
