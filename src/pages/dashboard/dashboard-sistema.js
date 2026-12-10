@@ -844,26 +844,28 @@
     }
   }
 
-  // #2396 — l'app Bluetooth della colonna: le stesse parti del riquadro (stato, interruttore, elenco, errore) montate in
-  // `host`, senza «Nascondi» e senza posizione. `estra`: { inserto, decoraRiga, radioCambiata } dell'app.
+  // #2396, #2400 — le app Bluetooth e Wi-Fi della colonna: le stesse parti del riquadro (stato, interruttore, elenco,
+  // errore) montate in `host`, senza «Nascondi» e senza posizione. `estra`: { voce, inserto, decoraRiga, radioCambiata,
+  // conElenco } dell'app.
   function vistaInColonna(host, estra = {}) {
     lasciaColonna();
-    const x = descrizione().bluetooth || { dettaglio: ['Bluetooth'] };
+    const voce = estra.voce || 'bluetooth';
+    const x = descrizione()[voce] || { dettaglio: [voce === 'rete' ? 'Wi-Fi' : 'Bluetooth'] };
     const el = document.createElement('div');
     el.className = 'dash-sis-box dash-bt-vista';
-    el.dataset.voce = 'bluetooth';
+    el.dataset.voce = voce;
     const info = document.createElement('div');
     info.className = 'dash-sis-info';
     righeInfo(info, x);
     info.dataset.testo = x.dettaglio.join('\n');
-    const q = { el, info, voce: 'bluetooth', inColonna: true, ...estra };
+    const q = { el, info, inColonna: true, ...estra, voce };
     const comandi = creaComandi(q, x);
     el.append(info, comandi);
     q.comandi = comandi;
     host.appendChild(el);
     app = q;
     // Senza una lettura della radio nessun interruttore: quale dei due lo dirà la prima lettura.
-    if (descrizione().bluetooth) aggiornaComandi(q, x);
+    if (descrizione()[voce]) aggiornaComandi(q, x);
     else q.radio.hidden = true;
     caricaElenco(q);
     return q;
