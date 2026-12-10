@@ -51,7 +51,9 @@ test('constants.js non definisce più i prompt né le tabelle dei modelli', () =
 test('in Node SN_CONST.PROMPTS si carica da solo, una volta, e i modelli stanno su SN_CONST', () => {
   require(join(SHARED, 'constants.js'));
   const C = globalThis.SN_CONST;
+  assert.equal(globalThis.SN_PROMPTS, undefined, 'chi legge una chiave non deve caricare i prompt');
   assert.equal(typeof C.PROMPTS.explain, 'function');
+  assert.equal(typeof globalThis.SN_PROMPTS.crea, 'function');
   assert.equal(C.PROMPTS, C.PROMPTS, 'ogni lettura ricostruirebbe i prompt');
   assert.ok(Object.keys(C).includes('PROMPTS'), 'PROMPTS deve restare fra le chiavi di SN_CONST');
   assert.match(C.PROMPTS.helpSistema({}), /# Sicurezza/);
