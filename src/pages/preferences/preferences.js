@@ -1120,6 +1120,8 @@
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
+      case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
       case 'descriviImmagini.enabled': return !(s.descriviImmagini && s.descriviImmagini.enabled === false);
