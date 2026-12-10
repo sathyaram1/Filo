@@ -145,7 +145,8 @@ test('il riquadro di sistema non ha più «Copia»: restano Nascondi e, sulla ri
   const page = await home(app);
   for (const v of ['batteria', 'rete', 'bluetooth', 'volume']) {
     await expect(voce(page, v)).toBeVisible({ timeout: 8_000 });
-    await voce(page, v).click();
+    // Il riquadro del Bluetooth sta al tasto destro: il clic apre la sua app (#2396).
+    await voce(page, v).click(v === 'bluetooth' ? { button: 'right' } : {});
     await expect(riquadro(page).locator('.dash-sis-altre .sn-select-option').first()).toBeVisible();
     await expect(riquadro(page).locator('.sn-select-option', { hasText: /^Copia$/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
