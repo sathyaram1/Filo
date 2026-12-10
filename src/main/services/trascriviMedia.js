@@ -328,6 +328,7 @@ async function dalloStreamingPerLaChat(url, wc = null) {
       esito: {
         errore: 'streaming',
         frase: `${url} arriva in streaming a segmenti. ${e.perche || e.message}`,
+        ...(e.causa ? { causa: e.causa } : {}),
         alternativa: 'Se la pagina ha sottotitoli o una trascrizione scritta, web(leggi) la può leggere: proponilo all\'utente.',
       },
     };
