@@ -47,7 +47,8 @@ test('create e update admin controllano la forma di localOnly', () => {
   assert.equal(update.length, 1);
   assert.match(create[0].cond, /localOnlyValido\(request\.resource\.data\)/);
   assert.ok(liste(update[0].cond)[0].includes('localOnly'), 'il triage admin deve poterlo mettere e togliere');
-  assert.match(update[0].cond, /localOnlyValido\(request\.resource\.data\)/);
+  assert.match(update[0].cond, /formeToccateValide\(request\.resource\.data, resource\.data\)/);
+  assert.match(RULES, /\(!\('localOnly' in toccati\) \|\| localOnlyValido\(d\)\)/, 'l’update ne controlla la forma quando lo tocca (#3093)');
 });
 
 test('la forma: una mappa con by (testo, non vuoto) e at (intero)', () => {
