@@ -371,9 +371,10 @@ async function decoraElenco(dispositivi, { acceso = null, ora = Date.now() } = {
   const s = await impostazioni();
   const A = require('./bluetoothAccesi');
   const sue = globalThis.SN_CONST ? globalThis.SN_CONST.accesiPerDispositivo(s && s.bluetoothAccesiPer) : {};
+  const siAccorge = accensioniViste();
   return decora(dispositivi, { preferiti: preferitiDi(s), nomiUtente: nomiDi(s), voci: archivio.bt, ora, radioSpenta: acceso === false })
     .map((d) => {
-      const accensione = A.sceltaPer(s, d);
+      const accensione = siAccorge ? A.sceltaPer(s, d) : null;
       return accensione ? { ...d, accensione, ...(sue[d.indirizzo] ? { accensioneSua: true } : {}) } : d;
     });
 }
