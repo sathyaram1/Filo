@@ -30,10 +30,12 @@ Gestione).
 - **Il nome sta in una riga del menu** («nome · oggetto · tasto»), senza ritardo: dentro il menu niente fumetto vicino
   al puntatore, coprirebbe le icone accanto (`filo_design.txt` § hover). Passando su un'icona l'oggetto su cui agirebbe
   si contorna nella pagina: è ciò che rende sicura l'icona unica.
-- **Largo quanto le icone** (#3069.1): niente minimo dei menu scritti. La larghezza la danno le icone e i nomi che la
-  riga può dire (`.sn-menu-nome-misura`, fino a 320 px; nella finestra la stima di `misuraGriglia`), mai la riga a
-  riposo né la spiegazione, che vanno a capo o si accorciano; le icone stanno in mezzo quando altro è più largo. Così
-  passare da un'icona all'altra non cambia la larghezza.
+- **Largo quanto le icone** (#3069.1): niente minimo dei menu scritti. La larghezza la danno le icone, e con poche
+  icone il nome nudo più lungo (senza oggetto né tasto: `.sn-menu-nome-misura`, fino a 320 px; nella finestra la stima
+  di `misuraGriglia`), mai la riga a riposo né la spiegazione, che vanno a capo o si accorciano; le icone stanno in
+  mezzo quando altro è più largo. Un nome che non ci sta perde prima l'oggetto, poi il tasto, poi si accorcia coi
+  puntini e si legge intero al passaggio (`formeDelNome`, una regola per pagine e finestra). Passare da un'icona
+  all'altra non cambia la larghezza.
 - **La riga del nome sta sopra le icone e non si muove** (#2782): una riga sola, con la combinazione di tasti a menu
   chiuso accanto al nome, mai sotto; passare su un'icona non sposta le icone né quello che segue. A riposo dice la cosa
   cliccata, più tenue (#3069.2): filmato o audio titolo e durata, collegamento sito e percorso, immagine testo
