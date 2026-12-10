@@ -353,15 +353,22 @@ async function schedaDelNumero(numero, sender, schedeViste) {
 }
 
 // #519 — il parlato di un audio o un video: file diretto, pagina che lo contiene, o scheda aperta (per numero o indirizzo).
-async function azioneTrascriviMedia(action, { sender, schedeViste }) {
+// L'indirizzo di un media: quello scritto, o quello della scheda col numero del turno. → { url } o { esito } col perché.
+async function indirizzoDelMedia(action, sender, schedeViste) {
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   const numero = Number(action.scheda ?? action.tab ?? 0);
   if (!String(url || '').trim() && Number.isInteger(numero) && numero > 0) {
     const t = await schedaDelNumero(numero, sender, schedeViste);
-    if (!t) return { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } };
+    if (!t) return { esito: { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } } };
     url = t.url || '';
   }
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
+  return { url };
+}
+
+async function azioneTrascriviMedia(action, { sender, schedeViste }) {
+  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+  if (esito) return esito;
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
