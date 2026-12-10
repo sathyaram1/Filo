@@ -75,7 +75,7 @@ test('#2987 dopo il contenuto di un file scaricato chiede un clic e la striscia 
   }
 });
 
-test('#2987 dopo aver elencato la cartella Download vuole la parola: i nomi li ha scelti chi ha fatto i file', async ({ app }) => {
+test('#2987 dopo aver elencato la cartella Download la striscia lo dice: i nomi li ha scelti chi ha fatto i file', async ({ app }) => {
   test.setTimeout(60_000);
   const dl = await cartellaDownload(app);
   try {
