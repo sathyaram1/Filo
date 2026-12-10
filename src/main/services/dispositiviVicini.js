@@ -588,6 +588,12 @@ async function giroFuori(ora = Date.now()) {
   return RICONTROLLA_MS;
 }
 
+// Filo si accorge che un dispositivo si accende solo dove qualcuno sonda: il lettore di Windows, o una prova che
+// finge la sonda. Altrove la scelta all'accensione non serve, e non compare.
+function accensioniViste() {
+  return !!sonda && (process.platform === 'win32' || !sondaVera || sonda !== sondaVera.fn);
+}
+
 // Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js). `fuori`: { utenteCe,
 // sveglia, riposa, leggiElenco } per il giro a home chiusa; senza, a home chiusa il giro dorme.
 let sondaVera = null;
