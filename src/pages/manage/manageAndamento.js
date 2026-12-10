@@ -44,17 +44,19 @@
     const t0 = performance.now();
     try {
       const r = await send({ type: GET, dal, al });
-      if (r && r.code === 'not_admin') throw new Error('serve l\'accesso con l\'account dell\'owner');
       if (!r || r.ok === false) {
         console.error('[manage] giorno per giorno: fotografie non lette:', r && r.error);
-        throw new Error('il server non ha risposto');
+        errore = r && r.code === 'not_admin' ? 'serve l\'accesso con l\'account dell\'owner' : 'il server non ha risposto';
+        lette = { dal, al, fallita: true };
+      } else {
+        foto = new Map((Array.isArray(r.giorni) ? r.giorni : []).map((f) => [f.giorno, A.fotografiaDa(f)]).filter((x) => x[1]));
+        lette = { dal, al };
+        errore = '';
+        misura.letti = Number.isFinite(r.letti) ? r.letti : foto.size;
       }
-      foto = new Map((Array.isArray(r.giorni) ? r.giorni : []).map((f) => [f.giorno, A.fotografiaDa(f)]).filter((x) => x[1]));
-      lette = { dal, al };
-      errore = '';
-      misura.letti = Number.isFinite(r.letti) ? r.letti : foto.size;
     } catch (e) {
-      errore = String((e && e.message) || e).slice(0, 200);
+      console.error('[manage] giorno per giorno: fotografie non lette:', e);
+      errore = 'il server non ha risposto';
       lette = { dal, al, fallita: true };
     } finally {
       misura.letturaMs = Math.round(performance.now() - t0);
