@@ -262,7 +262,7 @@ test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'ac
     const page = await home(app);
     const url = `${s.base}/accesso`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('e', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'marco@example.com' }), chiamata('p', 'SCRIVI_NELLA_PAGINA', { url, elemento: 2, testo: 'segreta123' })] },
       { text: 'Scrivi tu la password nella scheda.' },
     ]);
