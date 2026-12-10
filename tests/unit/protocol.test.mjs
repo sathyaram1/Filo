@@ -87,6 +87,20 @@ test('una traversal verso un sorgente fuori cartella non serve il file', async (
   assert.notEqual(res.status, 200);
 });
 
+// #1378 — i giochi preinstallati stanno in giochi/<gioco>/, con la stessa CSP delle altre pagine, e non ne escono.
+test('un gioco si serve dalla sua cartella in giochi/, con la CSP, e non ne esce', async () => {
+  const pagina = await filoHandler({ url: 'filo://scacchissimi/' });
+  assert.equal(pagina.status, 200);
+  assert.equal(pagina.headers.get('content-security-policy'), FILO_PAGE_CSP);
+  assert.match(await pagina.text(), /<title>Scacchissimi<\/title>/);
+  assert.equal((await filoHandler({ url: 'filo://scacchissimi/js/filo.js' })).status, 200);
+  for (const url of ['filo://scacchissimi/%2e%2e/%2e%2e/package.json', 'filo://scacchissimi/..%2fscacchissimi.html']) {
+    assert.notEqual((await filoHandler({ url })).status, 200, url);
+  }
+  // Un host che non è un gioco resta una pagina di src/pages.
+  assert.notEqual((await filoHandler({ url: 'filo://giochi/scacchissimi/scacchissimi.html' })).status, 200);
+});
+
 // Verifica diretta del guard relIsUnsafe (è ciò che, sotto Electron, blocca il
 // `..` superstite del %2e%2e che il parser standard non normalizza).
 test('relIsUnsafe riconosce i segmenti .. e lascia passare i path leciti', () => {

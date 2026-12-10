@@ -78,7 +78,7 @@
   'use strict';
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
-  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdGruppi'];
+  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdGruppi', 'cmdUscita'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -377,5 +377,8 @@
     segniInterni,
     cancellaPerSempre, PROGRAMMI_RETE,
     classify, classifyDetail, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
+    uscitaDi: P.uscitaDi,
+    // Per la sentinella che tiene gli elenchi dell'uscita allineati a quelli del perimetro (#2987).
+    elenchiDellUscita: () => ({ soloNomi: [...P.SOLO_NOMI], lettori: [...P.LETTORI], elenchi: [...P.ELENCHI], cartella: [...P.STAMPANO_CARTELLA] }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

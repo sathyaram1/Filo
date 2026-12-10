@@ -719,6 +719,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     Att.iconaDellaScheda(msg.sito, msg.dato);
   } else if (msg?.type === MSG.SISTEMA_AGGIORNATO) {
     Sistema.aggiornato(msg.stato);
+  } else if (msg?.type === MSG.SISTEMA_ELENCO) {
+    Sistema.elencoArrivato(msg);
   } else if (msg?.type === MSG.FILO_PARLA && msg.chat) {
     filoParla(msg);
   } else if (msg?.type === MSG.FILO_LEZIONI_IMPARATE && msg.chat) {

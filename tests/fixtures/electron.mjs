@@ -68,6 +68,13 @@ export async function aspettaFinestra(app, trova, perche) {
   return win;
 }
 
+// `app` arriva alla prova con la finestra delle schede già nata: col solo `app`, `_filoTabs` letto subito a macchina
+// carica era ancora undefined (#3021). Sentinella: tests/unit/primaFinestra.test.mjs.
+export async function aspettaFinestraDelleSchede(app) {
+  const nata = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w._filoTabs));
+  await expect.poll(nata, { message: 'app: la finestra delle schede di Filo non è nata', timeout: 0, intervals: [50] }).toBe(true);
+}
+
 // Quello che l'app scrive su stdout/stderr (in test le righe render-process-gone e did-fail-load)
 // Playwright non lo mostra: senza, un rosso che c'è solo in GitHub non si spiega (#639).
 const TETTO_RIGHE_APP = 20_000;
@@ -166,17 +173,21 @@ export const test = base.extend({
       },
     });
     const usciteApp = registraUsciteApp(app);
+    const chiudi = async (rosso) => {
+      await chiudiApp(app);
+      // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.
+      if (rosso) {
+        try {
+          const file = testInfo.outputPath('uscita-app.txt');
+          writeFileSync(file, usciteApp());
+          await testInfo.attach('uscita-app', { path: file, contentType: 'text/plain' });
+        } catch (_) {}
+      }
+      try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    };
+    try { await aspettaFinestraDelleSchede(app); } catch (e) { await chiudi(true); throw e; }
     await use(app);
-    await chiudiApp(app);
-    // Dopo la chiusura, così ci sono anche le righe di un'app che muore male uscendo.
-    if (testInfo.status !== testInfo.expectedStatus) {
-      try {
-        const file = testInfo.outputPath('uscita-app.txt');
-        writeFileSync(file, usciteApp());
-        await testInfo.attach('uscita-app', { path: file, contentType: 'text/plain' });
-      } catch (_) {}
-    }
-    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    await chiudi(testInfo.status !== testInfo.expectedStatus);
   },
 
   // Pagina della shell del browser (tab bar + barra indirizzi). È la prima

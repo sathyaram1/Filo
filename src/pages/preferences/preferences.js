@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, SONDAGGIO_BT, sondaggioBluetooth, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
@@ -980,6 +980,7 @@
       case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
+      case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
       case 'descriviImmagini.enabled': return $('descriviImmagini').checked;
@@ -1110,6 +1111,7 @@
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
+      case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
       case 'descriviImmagini.enabled': return !(s.descriviImmagini && s.descriviImmagini.enabled === false);
@@ -1379,6 +1381,7 @@
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
+    if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
     if (vuole('security.cookies.dimenticaDopoMin')) $('dimenticaSitoDopo').value = String(minutiPrimaDiDimenticare(settings.security && settings.security.cookies));
     if (vuole('descriviImmagini.enabled')) $('descriviImmagini').checked = !(settings.descriviImmagini && settings.descriviImmagini.enabled === false);
@@ -1675,18 +1678,50 @@
       aria: (t) => `Togli ${t} dai preferiti`,
       togli: (ind) => salvaPreferitiBt((preferitiBtSalvati || []).filter((x) => x !== ind)),
     });
-    if (preferitiBtSalvati.length && !nomiBtLetti) {
-      nomiBtLetti = true;
-      chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
-        for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
-        if (nomiBt.size) disegnaPreferitiBt(preferitiBtSalvati);
-      }).catch(() => {});
-    }
+    if (preferitiBtSalvati.length) leggiNomiBt();
+  }
+  function leggiNomiBt() {
+    if (nomiBtLetti) return;
+    nomiBtLetti = true;
+    chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
+      for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
+      if (!nomiBt.size) return;
+      disegnaPreferitiBt(preferitiBtSalvati);
+      disegnaNomiDatiBt(nomiDatiBtSalvati);
+    }).catch(() => {});
   }
   async function salvaPreferitiBt(nuovo) {
     disegnaPreferitiBt(nuovo);
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothPreferiti: nuovo } });
     flashSaved('bluetoothPreferitiHint');
+  }
+
+  // ── I nomi dati ai dispositivi Bluetooth (#2395) ─────────────────────────────
+  // Si danno da «Rinomina…» nella home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo dimenticato, e
+  // si tolgono: torna il nome scelto da Filo.
+  let nomiDatiBtSalvati = null;
+  function disegnaNomiDatiBt(nomi) {
+    const box = $('bluetoothNomi');
+    if (!box) return;
+    nomiDatiBtSalvati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    const indirizzi = Object.keys(nomiDatiBtSalvati).filter((k) => typeof nomiDatiBtSalvati[k] === 'string' && nomiDatiBtSalvati[k].trim());
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. Li dai col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiDatiBtSalvati[ind]} · ${nomiBt.get(ind) || ind}`,
+      aria: (t) => `Togli il nome dato ${t}`,
+      togli: (ind) => {
+        const dopo = { ...nomiDatiBtSalvati };
+        delete dopo[ind];
+        salvaNomiDatiBt(dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
+  }
+  async function salvaNomiDatiBt(nuovo) {
+    disegnaNomiDatiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothNomi: nuovo } });
+    flashSaved('bluetoothNomiHint');
   }
 
   // ── Siti dove il tasto destro apre il loro menu (#975) ───────────────────
@@ -2137,6 +2172,7 @@
     disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
     disegnaLettere(settings.doppioTocco);
     disegnaPreferitiBt(settings.bluetoothPreferiti);
+    disegnaNomiDatiBt(settings.bluetoothNomi);
     disegnaScorciatoie(settings.scorciatoie);
 
     Bootstrap.applyTheme(settings.theme);
@@ -2176,12 +2212,14 @@
     if (JSON.stringify(sitiMenu || []) !== JSON.stringify(sitiMenuSalvati || [])) disegnaSitiMenu(sitiMenu);
     if (JSON.stringify(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).lettere) !== JSON.stringify(lettereSalvate)) disegnaLettere(settings.doppioTocco);
     if (JSON.stringify(settings.bluetoothPreferiti || []) !== JSON.stringify(preferitiBtSalvati || [])) disegnaPreferitiBt(settings.bluetoothPreferiti);
+    if (JSON.stringify(settings.bluetoothNomi || {}) !== JSON.stringify(nomiDatiBtSalvati || {})) disegnaNomiDatiBt(settings.bluetoothNomi);
     if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
     for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
+    for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     // Prima di ogni altro ascoltatore: quando parte persist() il campo è già segnato.
     for (const [id, k] of Object.entries(CAMPO_DI)) {
       const el = $(id);
@@ -2300,6 +2338,7 @@
     }
     $('menuNelloStrato').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
+    $('bluetoothSondaggio').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
     $('dimenticaSitoDopo').addEventListener('change', persist);
     $('descriviImmagini').addEventListener('change', persist);

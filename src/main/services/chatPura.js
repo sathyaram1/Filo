@@ -216,25 +216,26 @@ const perMilione = (v) => {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 1e6 * 100) / 100 : null;
 };
 
-// Il modello di una conversazione nuova: quello della funzione, o quello della chat se la funzione è vuota.
-function modelloDiPartenza(eff) {
+// Il modello di una conversazione nuova: quello della funzione, o quello della chat se la funzione è vuota. La stessa
+// regola per l'avversario di partenza di Scacchissimi (#1378), con la sua funzione.
+function modelloDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) {
   const C = globalThis.SN_CONST;
   const A = C.ACTIONS;
-  const da = C.canServeAction(eff, A.CHAT_PURA) ? A.CHAT_PURA : A.FILO_CHAT;
+  const da = C.canServeAction(eff, action) ? action : A.FILO_CHAT;
   const refs = C.usableModelRefs(C.parseModelRefs((eff.models || {})[da] || ''), eff.modelRegistry || {});
   return refs[0] || '';
 }
 
 // Le voci del registro che partirebbero adesso, poi i modelli del catalogo che le stesse regole ammettono (coi crediti
-// di Filo solo quelli della politica). Una voce che non può partire non compare.
-async function modelliScegliibili() {
+// di Filo solo quelli della politica). Una voce che non può partire non compare. Scacchissimi chiede le sole voci del
+// registro, giudicate per la sua funzione (`action`, `catalogo: false`).
+async function modelliScegliibili({ action = globalThis.SN_CONST.ACTIONS.CHAT_PURA, catalogo = true } = {}) {
   const C = globalThis.SN_CONST;
   const { getEffectiveSettings } = require('./impostazioniEffettive');
   const Parte = require('./modelloParte');
   const eff = await getEffectiveSettings();
   const reg = eff.modelRegistry || {};
   const filoPays = await Parte.pagaFiloPer(eff);
-  const action = C.ACTIONS.CHAT_PURA;
   const registro = [];
   for (const [ref, voce] of Object.entries(reg)) {
     if (!voce || typeof voce !== 'object' || ref === L().NOME_DI_PASSAGGIO) continue;
@@ -242,11 +243,11 @@ async function modelliScegliibili() {
     if (!C.buildModelAttempts([ref], reg, C.PROVIDER_ORDER, eff.apiKeys || {}).length) continue;
     const v = await Parte.verdetto({ provider: voce.provider, model: voce.model, weights: voce.weights }, { action, eff, filoPays, hostSempre: false });
     if (!v.ok) continue;
-    registro.push({ ref, nome: String(voce.label || ref), modello: String(voce.model || '') });
+    registro.push({ ref, nome: String(voce.label || ref), modello: String(voce.model || ''), fornitore: String(voce.provider || '') });
   }
   const conChiave = Boolean(eff.apiKeys && eff.apiKeys.openrouter);
   const dalCatalogo = [];
-  if (conChiave) {
+  if (conChiave && catalogo) {
     const nelRegistro = new Set(registro.map((m) => m.modello));
     const tutti = (await catalogoInCache()).filter((m) => perConversare('openrouter', m.id, m));
     for (const meta of tutti) {
@@ -261,7 +262,7 @@ async function modelliScegliibili() {
     }
     dalCatalogo.sort((a, b) => b.creato - a.creato);
   }
-  const partenza = modelloDiPartenza(eff);
+  const partenza = modelloDiPartenza(eff, action);
   const nomePartenza = (registro.find((m) => m.ref === partenza) || {}).nome || partenza;
   return { ok: true, registro, catalogo: dalCatalogo, partenza: partenza ? { ref: partenza, nome: nomePartenza } : null };
 }

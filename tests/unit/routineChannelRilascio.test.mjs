@@ -480,7 +480,8 @@ function fintoServer(rispondi) {
     });
   });
   // Le prove lo aprono prima del deposito git: se il deposito fallisce il server resta aperto, e non deve tenere vivo il
-  // file, che con `node --test` da solo restava appeso invece di finire rosso (#3004).
+  // file, che con `node --test` da solo restava appeso invece di finire rosso (#3004). Sentinella:
+  // tests/unit/rilascioDepositoRotto.test.mjs.
   srv.unref();
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ srv, port: srv.address().port, ricevute })));
 }

@@ -58,6 +58,9 @@
     'get-itempropertyvalue', 'stat', 'du', 'file', 'wc', 'test-path', 'resolve-path',
     'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find',
   ]);
+  // Fra gli elenchi, quelli che stampano anche testo scritto dentro il file (#2987): il tipo di `file` può portare titolo
+  // e autore di un documento, le proprietà di PowerShell la descrizione di un programma. La loro uscita non è di soli nomi.
+  const ELENCHI_COL_TESTO = new Set(['file', 'get-itemproperty', 'gp', 'get-itempropertyvalue']);
   const ELENCA_CARTELLA = new Set(['ls', 'dir', 'tree', 'gci', 'get-childitem', 'find']);
   // In PowerShell `gci | gc` legge il CONTENUTO dei file elencati: quali, non si sa prima.
   const ELENCA_OGGETTI = new Set(['ls', 'dir', 'gci', 'get-childitem', 'get-item', 'gi']);
@@ -849,6 +852,7 @@
     PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
     segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
-    assolutoDi, perimetroDi,
+    assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
+    operandiSls, operandiRg,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

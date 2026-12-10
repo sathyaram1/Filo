@@ -120,6 +120,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `bluetoothOff` | La runa barrata: Bluetooth spento |
 | `volume` | Altoparlante a cono con due onde: il volume del computer |
 | `volumeMute` | Lo stesso altoparlante con una croce al posto delle onde: muto |
+| `dispInEar`, `dispCuffie`, `dispCassaPiccola`, `dispCassaGrande`, `dispHifi`, `dispTelefono`, `dispTablet`, `dispComputer`, `dispAuto`, `dispOrologio`, `dispTastiera`, `dispMouse`, `dispController`, `dispAltro` | La serie dei dispositivi Bluetooth nel riquadro della home (#2395): cuffiette, cuffie, cassa piccola e grande, impianto, telefono, tablet, portatile, auto, orologio, tastiera, mouse, controller; «altro» è la runa |
 | `windowFrame` | Cornice con barra del titolo e due pallini: comando della finestra |
 | `desktopIcons` | Schermo col piede e piccole icone in fila: le icone del desktop messe in ordine |
 | `brush` | Pennello: stile della pagina |

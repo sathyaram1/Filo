@@ -272,6 +272,9 @@
     // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
     // quello di partenza di una conversazione nuova; vuoto, quello della chat.
     CHAT_PURA: 'chat_pura_ai',
+    // Scacchissimi (#1378): la mossa del modello sfidato, scelto nel gioco per la partita, e la chat d'aiuto. Il modello
+    // di questa funzione è il primo proposto nel gioco e quello dell'aiuto fuori da una sfida; vuoto, quello della chat.
+    SCACCHISSIMI: 'scacchissimi_ai',
     // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
@@ -310,6 +313,8 @@
     PROVIDER_TEST: 'provider_test',
     // Nome sensato a un file dell'utente dal suo contenuto (#950): legge l'inizio del testo o una miniatura.
     FILE_NAME: 'file_name',
+    // Icona e nome leggibile di un dispositivo Bluetooth abbinato (#2395): una chiamata per dispositivo nuovo.
+    BT_DISPOSITIVO: 'bluetooth_device',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
@@ -391,6 +396,7 @@
     [ACTIONS.FILO_TAB_SEARCH]: 'Gestione schede',
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Chat con Filo',
     [ACTIONS.FILE_NAME]: 'Nomi dei file',
+    [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
   };
@@ -431,6 +437,7 @@
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Titolo e tipo di una chat',
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
     [ACTIONS.CHAT_PURA]: 'Chat pura',
+    [ACTIONS.SCACCHISSIMI]: 'Scacchissimi — modello del gioco',
     [ACTIONS.DECKS_OPINION]: 'Mazzi — parere carta',
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
@@ -448,6 +455,7 @@
     [ACTIONS.ARCHIVE_EMBED]: 'Archivio schede — indicizzazione',
     [ACTIONS.PROVIDER_TEST]: 'Prova di un fornitore',
     [ACTIONS.FILE_NAME]: 'Nome sensato a un file',
+    [ACTIONS.BT_DISPOSITIVO]: 'Icona e nome dei dispositivi Bluetooth',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
   };
@@ -487,6 +495,8 @@
     [ACTIONS.DECKS_CHAT]: '',
     // Vuoto: quello della chat (services/chatPura.js, modelloDiPartenza).
     [ACTIONS.CHAT_PURA]: '',
+    // Vuoto: quello della chat (handlers/scacchissimi.js).
+    [ACTIONS.SCACCHISSIMI]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
     [ACTIONS.DECKS_SEARCH_FILTER]: '',
@@ -509,6 +519,7 @@
     [ACTIONS.ARCHIVE_EMBED]: '',
     [ACTIONS.PROVIDER_TEST]: '',
     [ACTIONS.FILE_NAME]: '',
+    [ACTIONS.BT_DISPOSITIVO]: '',
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
   };
@@ -3003,6 +3014,12 @@
     // I dispositivi Bluetooth preferiti, in cima all'elenco della home (#2096): gli indirizzi, che restano anche se il
     // dispositivo cambia nome.
     bluetoothPreferiti: [],
+    // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
+    // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
+    bluetoothNomi: {},
+    // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
+    // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
+    bluetoothSondaggio: 'normale',
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
@@ -3447,6 +3464,16 @@
     return modoNascoste(settings && settings.traduzionePagina && settings.traduzionePagina.nascoste);
   }
 
+  // Il ritmo con cui la home sonda i dispositivi Bluetooth abbinati (#2395): i tre valori di `bluetoothSondaggio`,
+  // scritti solo qui; ogni altro valore è il di serie. La pausa di ognuno sta in dispositiviVicini.js. Prende il valore,
+  // non le impostazioni: questo file gira anche nei siti, che non devono leggerla.
+  const SONDAGGIO_BT = Object.freeze({ NORMALE: 'normale', LENTO: 'lento', SPENTO: 'spento' });
+  function sondaggioBluetooth(v) {
+    return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
+  }
+  // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
+  const NOME_DISPOSITIVO_MAX = 60;
+
   // Sottoalberi che la traduzione della pagina non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo
   // romperebbe. SELECT non c'è perché si scende fino alle OPTION. Li legge anche la sonda dei componenti chiusi (#1290.2).
   const TAG_SENZA_PROSA = Object.freeze([
@@ -3887,6 +3914,9 @@
     DEFAULT_MODEL_REGISTRY,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
+    SONDAGGIO_BT,
+    sondaggioBluetooth,
+    NOME_DISPOSITIVO_MAX,
     TAG_SENZA_PROSA,
     ETICHETTE_TRADOTTE,
     valoreEtichetta,

@@ -10,7 +10,8 @@
   // Chiavi mai uguali due volte: l'Aiuto ha lo screenshot nella richiesta, il correttore la frase di quel momento.
   // Il giudice delle carte ha la sua cache per carta e criterio, e fa fino a venti chiamate a ricerca (#382).
   // La chat pura (#1381) rifà la stessa domanda per avere un'altra risposta: ridare la vecchia sarebbe un confronto finto.
-  const ESCLUSE = new Set([ACTIONS.HELP, ACTIONS.SPELLCHECK_SEMANTIC, ACTIONS.DECKS_SEARCH_FILTER, ACTIONS.CHAT_PURA]);
+  // Scacchissimi (#1378): dopo un «indietro» l'avversario ripensa la mossa, non ripete la stessa.
+  const ESCLUSE = new Set([ACTIONS.HELP, ACTIONS.SPELLCHECK_SEMANTIC, ACTIONS.DECKS_SEARCH_FILTER, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI]);
   const esclusa = (action) => ESCLUSE.has(action);
 
   // Le voci scritte prima che la cache sapesse la funzione: restano finché servono, poi scadono.

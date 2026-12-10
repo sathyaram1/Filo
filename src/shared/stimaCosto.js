@@ -22,6 +22,8 @@
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
     voce: null,
+    // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
+    mossa: { prompt: 8000, completion: 2500 },
   });
 
   const U = (s, p) => ({ s, p });
@@ -30,6 +32,7 @@
     [A.DECKS_CHAT]: ['documento', U('messaggio', 'messaggi')],
     // Senza il contesto di Filo: la conversazione sola, come un documento.
     [A.CHAT_PURA]: ['documento', U('risposta', 'risposte')],
+    [A.SCACCHISSIMI]: ['mossa', U('mossa', 'mosse')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
     [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
@@ -67,6 +70,7 @@
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
+    [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],

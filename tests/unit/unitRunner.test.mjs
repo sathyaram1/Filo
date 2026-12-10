@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, isAbsolute, relative, posix, win32 } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 import {
   collectTestFiles, fileArgs, isTestFile, UNIT_DIR, REPO_ROOT, TETTO_WINDOWS, TETTO_RIGA,
@@ -33,7 +33,7 @@ import {
   MARGINE_LAVORO_MS, ambientePerITest,
 } from '../../scripts/run-unit-tests.mjs';
 import { costoArgomentoWindows, lottiPerRigaDiComando } from '../../scripts/lib/riga-di-comando.mjs';
-import { lavoroInProgramma, figliVivi } from '../../scripts/lib/prove-finite-unit.mjs';
+import { lavoroInProgramma, figliVivi, attesaDelFile, ATTESE_DA_FUORI } from '../../scripts/lib/prove-finite-unit.mjs';
 import { lottiPerRigaDiComando as lottiDiFinish } from '../../scripts/finish-local.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
@@ -663,28 +663,49 @@ test('un file con le prove finite che non esce si dice dopo il margine; uno ferm
   lavoro([{ via: 'a' }, { via: 'b' }, {}, { finite: 'b', lavoro: ['Timeout'] }], 0);
   assert.equal(lavoro([], 3999), null, 'col lavoro in programma il margine breve non basta');
   assert.deepEqual(lavoro([], 4000), { finite: ['b'] }, 'un intervallo dimenticato costa il margine largo, non il tetto');
+  assert.equal(lavoro.margine('b'), 4000, 'il margine con cui è stato chiuso, per il rosso');
   lavoro([{ finite: 'a', lavoro: ['Timeout'] }], 5000);
   assert.equal(lavoro([{ finite: 'a' }], 5500), null, 'spento il timer, il margine breve riparte da lì');
   assert.deepEqual(lavoro([], 6500), { finite: ['a'] });
+  assert.equal(lavoro.margine('a'), 1000);
+  assert.equal(lavoro.margine('mai visto'), null);
+  // Il rosso dice il margine che la guardia ha usato, non uno ricalcolato a parte (#2997.2).
   const y = join(ROOT, 'tests', 'unit', 'y.test.mjs');
-  assert.match(testoFileFiniti([y], 60_000, ROOT, {}, { lavori: { [y]: ['Timeout'] }, margineLavoroMs: 5 * 60_000 }),
-    /y\.test\.mjs ha dato l'esito di tutte le sue prove ma per 5 minuti non è uscito: lo tenevano acceso attese del file rimaste accese \(Timeout\), di solito un timer mai fermato\. È stato chiuso;/);
+  assert.match(testoFileFiniti([y], { [y]: 7 * 60_000 }, ROOT, {}, { lavori: { [y]: ['Timeout'] } }),
+    /y\.test\.mjs ha dato l'esito di tutte le sue prove ma per 7 minuti non è uscito: lo tenevano acceso attese del file rimaste accese \(Timeout\)\. È stato chiuso;/);
+  assert.match(testoFileFiniti([y], { [y]: 2000 }, ROOT, {}, { lavori: { [y]: ['Timeout'] } }), /ma per 2 secondi non è uscito/,
+    'col lavoro in programma ma chiuso dopo il margine breve, il rosso dice quello');
   assert.ok(MARGINE_LAVORO_MS > MARGINE_FINITE_MS && MARGINE_LAVORO_MS < TETTO_FERMO_MS, 'più largo del margine, più stretto del tetto');
 
   assert.ok(MARGINE_FINITE_MS >= 60_000 && MARGINE_FINITE_MS <= 5 * 60_000, 'il margine è breve, ma non tanto da chiudere un await in cima al file');
-  assert.match(testoFileFiniti([join(ROOT, 'tests', 'unit', 'x.test.mjs')], 60_000, ROOT),
-    /^\[test:unit\] ROSSO: tests\/unit\/x\.test\.mjs ha dato l'esito di tutte le sue prove ma per 1 minuto non è uscito: .*processo figlio\. È stato chiuso; gli altri file sono andati avanti\.$/);
   const x = join(ROOT, 'tests', 'unit', 'x.test.mjs');
-  assert.match(testoFileFiniti([x], 60_000, ROOT, { [x]: ['42 /bin/sh -c sleep 600'] }),
+  assert.match(testoFileFiniti([x], { [x]: 60_000 }, ROOT),
+    /^\[test:unit\] ROSSO: tests\/unit\/x\.test\.mjs ha dato l'esito di tutte le sue prove ma per 1 minuto non è uscito: .*processo figlio\. È stato chiuso; gli altri file sono andati avanti\.$/);
+  assert.match(testoFileFiniti([x], { [x]: 60_000 }, ROOT, { [x]: ['42 /bin/sh -c sleep 600'] }),
     /non è uscito: lo tenevano acceso questi processi figli rimasti vivi: 42 \/bin\/sh -c sleep 600\. È stato chiuso;/, 'il rosso dice cosa cercare (#2992)');
   const env = ambientePerITest({ FILO_UNIT_MARGINE_FINITE_MS: '1', FILO_UNIT_MARGINE_LAVORO_MS: '1', FILO_UNIT_FINITE: '/x', PATH: 'p' });
   assert.equal(env.PATH, 'p');
   for (const k of ['FILO_UNIT_MARGINE_FINITE_MS', 'FILO_UNIT_MARGINE_LAVORO_MS', 'FILO_UNIT_FINITE']) assert.ok(!(k in env), `${k}: le manopole e il file dei segnali non arrivano ai test`);
 });
 
-test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il margine, col figlio, e la corsa va avanti', () => {
+test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il margine, col figlio, e la corsa va avanti', async () => {
   const dir = cartellaTemporanea('filo-prove-finite-');
+  const margine = 3000;
+  // Un sito lento, in un processo che il file di prova non conosce: risponde dopo il doppio del margine.
+  const sito = spawn(process.execPath, ['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
+    + `${2 * margine})).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  // Un'eco UDP che risponde dopo il doppio del margine, e chi bussa al server del file quando lui dice la porta.
+  const eco = spawn(process.execPath, ['-e', "const s = require('node:dgram').createSocket('udp4');"
+    + `s.on('message', (m, r) => setTimeout(() => s.send(m, r.port, r.address), ${2 * margine}));`
+    + "s.bind(0, '127.0.0.1', () => console.log('PORTA=' + s.address().port));"], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let bussa = null;
   try {
+    const porta = await new Promise((ok, no) => { sito.stdout.once('data', (d) => ok(Number(String(d).trim()))); sito.once('exit', no); });
+    const portaUdp = await new Promise((ok, no) => {
+      let buf = '';
+      eco.stdout.on('data', (d) => { buf += d; const m = /PORTA=(\d+)/.exec(buf); if (m) ok(Number(m[1])); });
+      eco.once('exit', no);
+    });
     const pidFiglio = join(dir, 'figlio.pid');
     writeFileSync(join(dir, 'a-figlio-vivo.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
       + "import { writeFileSync } from 'node:fs';\n"
@@ -694,7 +715,6 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + "test('seconda prova', () => {});\n");
     // Un await in cima al file fra due prove, più lungo del margine: lì la coda è vuota ma il file non ha finito (#2997).
     // Dopo l'await, un figlio vivo si dice come in un file senza await.
-    const margine = 3000;
     writeFileSync(join(dir, 'b-await-fra-le-prove.test.mjs'), "import { test } from 'node:test';\n"
       + `test('prima dell\\'await', () => {});\nawait new Promise((ok) => setTimeout(ok, ${2 * margine}));\n`
       + `test('lunga dopo l\\'await', () => new Promise((ok) => setTimeout(ok, ${2 * margine})));\n`);
@@ -720,15 +740,48 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     // Un intervallo dimenticato: si chiude col margine largo, non al tetto lungo.
     writeFileSync(join(dir, 'i-intervallo-dimenticato.test.mjs'), "import { test } from 'node:test';\n"
       + "test('lascia un intervallo', () => { setInterval(() => {}, 1000); });\n");
-    const env = { ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine), FILO_UNIT_MARGINE_LAVORO_MS: String(3 * margine) };
+    // Un programma o una risposta dalla rete chiesti in cima al file, senza attesa, registrano una prova alla loro fine
+    // (#2997.2): sono lavoro del file, non avanzi di una prova.
+    writeFileSync(join(dir, 'j-prova-dopo-programma.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
+      + "test('prima del programma', () => {});\n"
+      + `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * margine})']).on('close', () => test('registrata alla fine del programma', () => {}));\n`);
+    writeFileSync(join(dir, 'k-prova-dopo-risposta.test.mjs'), "import { test } from 'node:test';\n"
+      + "test('prima della risposta', () => {});\n"
+      + `fetch('http://127.0.0.1:${porta}/').then((r) => r.text()).then((t) => test('registrata alla risposta: ' + t, () => {}));\n`);
+    // Chi ha avviato l'attesa conta, non l'ora: un programma partito in cima al file mentre gira una prova è del file.
+    writeFileSync(join(dir, 'l-programma-durante-prova.test.mjs'), "import { test } from 'node:test';\nimport { spawn } from 'node:child_process';\n"
+      + `test('lunga mentre parte il programma', () => new Promise((ok) => setTimeout(ok, ${margine / 2})));\n`
+      + "await new Promise((ok) => setTimeout(ok, 500));\n"
+      + `spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${2 * margine})']).on('close', () => test('registrata dopo il programma partito durante una prova', () => {}));\n`);
+    // Ogni attesa da fuori, non solo programmi e connessioni: uno scambio UDP, e un server che aspetta una richiesta.
+    writeFileSync(join(dir, 'm-prova-dopo-udp.test.mjs'), "import { test } from 'node:test';\nimport dgram from 'node:dgram';\n"
+      + "test('prima dello scambio UDP', () => {});\nconst s = dgram.createSocket('udp4');\n"
+      + "s.on('message', (m) => { s.close(); test('registrata alla risposta UDP: ' + m, () => {}); });\n"
+      + `s.send('eco', ${portaUdp}, '127.0.0.1');\n`);
+    const portaServer = join(dir, 'porta-server.txt');
+    writeFileSync(join(dir, 'n-prova-alla-richiesta.test.mjs'), "import { test } from 'node:test';\nimport { createServer } from 'node:http';\n"
+      + "import { writeFileSync } from 'node:fs';\ntest('prima della richiesta', () => {});\n"
+      + "const s = createServer((q, r) => { r.setHeader('connection', 'close'); r.end('ok'); s.close(); test('registrata alla richiesta', () => {}); });\n"
+      + `s.listen(0, '127.0.0.1', () => writeFileSync(${JSON.stringify(portaServer)}, String(s.address().port)));\n`);
+    bussa = spawn(process.execPath, ['-e', `const fs = require('node:fs'); const t = setInterval(() => { let p = 0;`
+      + ` try { p = Number(fs.readFileSync(${JSON.stringify(portaServer)}, 'utf8')); } catch (_) { return; } if (!p) return; clearInterval(t);`
+      + ` setTimeout(() => require('node:http').get({ host: '127.0.0.1', port: p, agent: false }, (r) => r.resume()).on('error', () => {}), ${2 * margine}); }, 100);`], { stdio: 'ignore' });
+    // Un server dimenticato acceso da una preparazione è un avanzo, come quello di una prova: margine breve.
+    writeFileSync(join(dir, 'o-server-dimenticato-in-before.test.mjs'), "import { test, before } from 'node:test';\nimport { createServer } from 'node:net';\n"
+      + "before(() => new Promise((ok) => createServer().listen(0, '127.0.0.1', ok)));\ntest('dopo la preparazione col server', () => {});\n");
+    const env ={ ...process.env, FILO_UNIT_DIR: dir, FILO_UNIT_TETTO_FERMO_MS: '20000', FILO_UNIT_MARGINE_FINITE_MS: String(margine), FILO_UNIT_MARGINE_LAVORO_MS: String(3 * margine) };
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=7'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
     const uscita = `${r.stdout}\n${r.stderr}`;
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
     for (const p of ['lascia un figlio vivo', 'seconda prova', "lunga dopo l'await", 'finita', 'sano', "figlio dopo l'await",
       'prima della chiusura lunga', 'dopo la chiusura lunga', 'subito', 'registrata dal timer', 'nel primo gruppo', 'dopo la preparazione',
-      'lascia un intervallo']) assert.match(r.stdout, new RegExp(`^\\s*ok \\d+ - ${p}$`, 'm'), uscita);
-    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer|h-gruppo-aspetta-programma)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
+      'lascia un intervallo', 'prima del programma', 'registrata alla fine del programma', 'prima della risposta',
+      'registrata alla risposta: ok', 'lunga mentre parte il programma', 'registrata dopo il programma partito durante una prova',
+      'prima dello scambio UDP', 'registrata alla risposta UDP: eco', 'prima della richiesta', 'registrata alla richiesta',
+      'dopo la preparazione col server']) assert.match(r.stdout, new RegExp(`^\\s*ok \\d+ - ${p}$`, 'm'), uscita);
+    assert.doesNotMatch(r.stdout, /(f-chiusura-lunga|g-prova-dal-timer|h-gruppo-aspetta-programma|j-prova-dopo-programma|k-prova-dopo-risposta|l-programma-durante-prova|m-prova-dopo-udp|n-prova-alla-richiesta)\.test\.mjs (ha dato|non è andato)/, 'un file ancora al lavoro è stato chiuso');
+    assert.match(r.stdout, /ROSSO: .*o-server-dimenticato-in-before\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito/, uscita);
     assert.match(r.stdout, /ROSSO: .*i-intervallo-dimenticato\.test\.mjs ha dato l'esito di tutte le sue prove ma per 9 secondi non è uscito: .*attese del file rimaste accese \(Timeout\)/, uscita);
     assert.match(r.stdout, /ROSSO: .*e-await-poi-figlio\.test\.mjs ha dato l'esito di tutte le sue prove/, uscita);
     assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito: lo tenevano acceso questi processi figli rimasti vivi: \d+ \S+ -e setInterval/, uscita);
@@ -740,6 +793,9 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     const pid = Number(readFileSync(pidFiglio, 'utf8'));
     assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'il figlio rimasto vivo è stato chiuso col suo file');
   } finally {
+    sito.kill('SIGKILL');
+    eco.kill('SIGKILL');
+    bussa?.kill('SIGKILL');
     togliCartella(dir);
   }
 });
@@ -750,6 +806,13 @@ test('un file ha finito solo se lo tengono acceso processi e tubi: un timer o un
     assert.deepEqual(lavoroInProgramma(['PipeWrap', r]), [r], `${r} è lavoro in programma: senza, il file si chiuderebbe mentre lavora`);
   }
   assert.deepEqual(lavoroInProgramma(['Timeout', 'PipeWrap', 'Timeout', 'Immediate']), ['Immediate', 'Timeout'], 'una volta ciascuno');
+  // Un'attesa da fuori partita fuori dalle prove è lavoro del file finché resta accesa; stdout e stderr del file no (#2997.2).
+  const accesa = { hasRef: () => true };
+  const stdout = { hasRef: () => true };
+  const avviate = [{ nome: 'ProcessWrap', risorsa: accesa }, { nome: 'UDPWrap', risorsa: accesa }, { nome: 'ProcessWrap', risorsa: { hasRef: () => true } },
+    { nome: 'TCPServerWrap', risorsa: { hasRef: () => false } }, { nome: 'PipeWrap', risorsa: stdout }, { nome: 'TCPWrap', risorsa: null }];
+  assert.deepEqual(attesaDelFile(avviate, [stdout]), ['programma avviato fuori dalle prove', 'scambio UDP fuori dalle prove']);
+  for (const [nome, voce] of ATTESE_DA_FUORI) assert.ok(voce, `${nome}: ogni attesa da fuori ha la voce che il rosso dirà`);
   const vivo = { spawnargs: ['/bin/sh', '-c', 'x'.repeat(400)], pid: 7, exitCode: null, signalCode: null };
   const morto = { spawnargs: ['node', 'b'], pid: 8, exitCode: 0, signalCode: null };
   const [riga, ...altre] = figliVivi([vivo, morto, { fd: 1 }, null]);

@@ -128,8 +128,13 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 - a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
-  la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente), domanda di
-  processo di un worker, richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
+  la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente; `sessioni` dà ogni sessione accesa in quel
+  giro, con `creazione` (`id`, `senza_id`, `errore` col testo), `stato` letto alla dichiarazione (`mai_arrivata` = mai
+  chiesto un biglietto, `biglietto_negato`/`biglietto_preso` con `risposta` e `richiestaDopoMin`, `mai_creata`…) e
+  `minuti` dall'accensione; la stessa riga sta in `stato`, sotto la pausa della voce, dove una `mai_arrivata` che ha
+  chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un avvio lento, non una
+  morta), domanda di
+  processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
@@ -296,6 +301,11 @@ nel rilascio, e arriva a te, non all'owner. Rispondi nel feedback con una nota (
 un lavoro server: sei un ruolo fidato e le tue note non lo sporcano (#2215.1). Una risposta «chiudi come già risolto» la applica anche
 la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti niente rispetto a main: con un lavoro sopra il server la rifiuta (#2427). Se la risposta vale per tutti, è un feedback sul ruolo o sullo strumento. All'owner arrivano solo le scelte vere
 (SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza.
+
+La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
+ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
+ramo e note e lo riprende) e a te arriva solo `processo_all_owner` col numero e la domanda `D-…`. Non c'è niente da
+rispondere: il lavoro resta fermo finché l'owner non la chiude (#3080).
 
 ## I rilievi delle verifiche
 

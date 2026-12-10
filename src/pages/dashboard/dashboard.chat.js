@@ -185,7 +185,11 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         riferimentiNellaBolla(b, text);
       }
       // #2876 — il testo di una scheda osservata l'hanno scritto altri: la bolla dice da dove (il segno sta nel CSS).
-      if (isUser && typeof m.osservata === 'string' && m.osservata) b.dataset.osservata = m.osservata;
+      if (isUser && typeof m.osservata === 'string' && m.osservata) {
+        b.dataset.osservata = m.osservata;
+        // #2984 — in un'app di messaggi la riga dice anche chi l'ha scritto e in quale chat.
+        b.dataset.osservataDa = m.osservataDove ? `${m.osservataDove} · ${m.osservata}` : `da ${m.osservata}`;
+      }
       if (archiviati.righe) b.appendChild(archiviati.righe);
       if (m.spontaneo) b.dataset.spontaneo = '1';
       fotoViste.forEach((src, i) => {

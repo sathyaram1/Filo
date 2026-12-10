@@ -116,6 +116,9 @@
     CHAT_PURA_FERMA: 'chat_pura_ferma',         // { id, turno? } → { ok, fermate }
     CHAT_PURA_MODELLI: 'chat_pura_modelli',     // {} → { ok, registro, catalogo, partenza }
     CHAT_PURA_CAMBIATA: 'chat_pura_cambiata',   // broadcast { id }
+    // Scacchissimi (#1378), solo dalla pagina filo://scacchissimi: la mossa del modello sfidato e la chat d'aiuto.
+    SCACCHISSIMI_CHIEDI: 'scacchissimi_chiedi', // { tipo, modello?, sistema, utente } → { ok, testo, ms } | { ok:false, codice, errore }
+    SCACCHISSIMI_STATO: 'scacchissimi_stato',   // {} → { ok, motivo: ''|'chiave'|'modelli', modelli: [{ ref, nome, modello, fornitore }], partenza }
     // Parere LLM carta-vs-mazzo (§6). { deckId, cardIds, compute?, refresh? } →
     // { ok, opinions: { cardId → { text, versione, stale } } }.
     // compute=false: solo cache (mai LLM). refresh=true: ricalcola anche i freschi.
@@ -1029,6 +1032,9 @@
     SISTEMA_STATO: 'sistema_stato',
     // main → pagine filo:// quando una lettura cambia. { stato }
     SISTEMA_AGGIORNATO: 'sistema_aggiornato',
+    // main → pagine filo:// (#2395): l'elenco Bluetooth ridecorato senza rileggerlo (un sondaggio, un nome nuovo).
+    // { cosa: 'bluetooth', r } con `r` come la risposta di SISTEMA_COMANDA con elenca.
+    SISTEMA_ELENCO: 'sistema_elenco',
     // Volume, Bluetooth e Wi-Fi a comando (#874), solo dalle pagine di Filo: aziona il sistema operativo, e a un sito
     // non si dà. La stessa porta dell'azione della chat. { richiesta: { cosa: 'volume'|'bluetooth'|'wifi', … } }
     // → { ok, cosa, … } oppure { ok: false, errore, frase, dove?, apri? }

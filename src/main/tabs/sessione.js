@@ -52,6 +52,8 @@ class SessioneSchede {
         bloccata: !!t.bloccata,
         // Il sito che Filo osserva in questa scheda (#2876): il segno sulla linguetta e la voce del tasto destro.
         osservata: t.osservata || null,
+        // In un'app di messaggi, quali chat (#2984).
+        osservataChat: t.osservataChat || null,
         osservabile: !globalThis.SN_OSSERVA.nonOsservabile({ url: t.url, incognito: !!this.incognito, interna: !!t.isInternal }),
         color: t.color || null,
         identityColor: t.identityColor || null,

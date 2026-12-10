@@ -310,6 +310,13 @@
     `<rect x="8" y="5" width="10" height="14" rx="1.5"/>` +
     `<path d="M6.5 7.2l-2.9.8 3.1 11 3.4-.9"/>`;
 
+  // Scacchissimi (#1378): un pedone con le antenne, gli scacchi con gli insetti.
+  const scacchissimi =
+    `<circle cx="12" cy="8" r="2.6"/>` +
+    `<path d="M10.7 5.8L9 3.2M13.3 5.8L15 3.2"/>` +
+    `<path d="M9.8 10.6c0 2.8-1.3 5-2.8 7.2h10c-1.5-2.2-2.8-4.4-2.8-7.2"/>` +
+    `<path d="M6 20.5h12"/>`;
+
   // Appunti: foglio con l'angolo piegato e due righe di testo.
   const note =
     `<path d="M6 3.5h8l4 4v13H6z"/>` +
@@ -548,6 +555,28 @@
   const volumeMute =
     speaker +
     `<path d="M15.5 10l4.5 4"/><path d="M20 10l-4.5 4"/>`;
+
+  // --- I dispositivi Bluetooth (#2395): una serie sola, gli oggetti come si tengono in mano. Il modello sceglie fra
+  // queste (dispositiviVicini.js ICONE), mai un disegno suo.
+  const DISPOSITIVI = {
+    inEar: `<circle cx="7.5" cy="7.5" r="3"/><path d="M9.6 9.6v8.9"/><circle cx="16.5" cy="7.5" r="3"/><path d="M14.4 9.6v8.9"/>`,
+    cuffie: `<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6.5" rx="1.75"/><rect x="17" y="14" width="4" height="6.5" rx="1.75"/>`,
+    cassaPiccola: `<rect x="2.5" y="7.5" width="19" height="10" rx="5"/><circle cx="8.5" cy="12.5" r="2.25"/><circle cx="15.5" cy="12.5" r="2.25"/>`,
+    cassaGrande: `<rect x="6" y="2.5" width="12" height="19" rx="2"/><circle cx="12" cy="15" r="3.5"/><circle cx="12" cy="7" r="1.75"/>`,
+    hifi: `<rect x="2.5" y="7" width="5" height="12" rx="1"/><rect x="16.5" y="7" width="5" height="12" rx="1"/><rect x="9.5" y="11" width="5" height="8" rx="1"/>`
+      + `<circle cx="5" cy="15" r="1.5"/><circle cx="19" cy="15" r="1.5"/><path d="M11 14h2"/>`,
+    telefono: `<rect x="7" y="2.5" width="10" height="19" rx="2.25"/><path d="M11 18.5h2"/>`,
+    tablet: `<rect x="4" y="3" width="16" height="18" rx="2.25"/><path d="M11 18h2"/>`,
+    computer: `<path d="M5 15.5v-9A1.5 1.5 0 0 1 6.5 5h11A1.5 1.5 0 0 1 19 6.5v9"/><path d="M2.5 15.5h19l-1 3h-17z"/>`,
+    auto: `<path d="M5.5 16h-2v-3.5l2-4.3A2 2 0 0 1 7.3 7h8.4a2 2 0 0 1 1.6.8l2.7 3.4.6.4a1 1 0 0 1 .4.8V16h-2.5"/>`
+      + `<path d="M9.5 16h5"/><path d="M5.5 11.5h14"/><circle cx="7.5" cy="16" r="2"/><circle cx="16.5" cy="16" r="2"/>`,
+    orologio: `<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-4h4.8l.6 4"/><path d="M9 17.5l.6 4h4.8l.6-4"/><path d="M12 9.5V12l1.5 1.5"/>`,
+    tastiera: `<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 13.5h.01M18 13.5h.01M9 14h6"/>`,
+    mouse: `<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v2.5"/>`,
+    controller: `<path d="M7 7h10a4.5 4.5 0 0 1 4.4 3.6l.9 4.8a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2a2.6 2.6 0 0 1-4.6-2.1l.9-4.8A4.5 4.5 0 0 1 7 7z"/>`
+      + `<path d="M7.5 9.75v3M6 11.25h3"/><path d="M15.5 10.5h.01M17.5 12h.01"/>`,
+    altro: bluetooth,
+  };
 
   // --- Regola "sempre da un altro paese": globo con un segnalibro nell'angolo.
   const globePinned =
@@ -962,7 +991,8 @@
     credits:      (size) => wrap(credits, { size }),
     redteam:      (size) => wrap(redteam, { size }),
     decks:        (size) => wrap(decks, { size }),
-    note:         (size) => wrap(note, { size }),
+    scacchissimi: (size) => wrap(scacchissimi, { size }),
+    note:        (size) => wrap(note, { size }),
     search:       (size) => wrap(search, { size }),
     zoomPagina:   (size) => wrap(zoomPagina, { size }),
     // --- Azioni dell'agente (la tabella azione → icona è in actionIcons.js)
@@ -1001,6 +1031,8 @@
     bluetoothOff: (size) => wrap(bluetoothOff, { size }),
     volume:       (size) => wrap(volume, { size }),
     volumeMute:   (size) => wrap(volumeMute, { size }),
+    // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
+    ...Object.fromEntries(Object.entries(DISPOSITIVI).map(([k, svg]) => [`disp${k[0].toUpperCase()}${k.slice(1)}`, (size) => wrap(svg, { size })])),
     windowFrame:  (size) => wrap(windowFrame, { size }),
     desktopIcons: (size) => wrap(desktopIcons, { size }),
     brush:        (size) => wrap(brush, { size }),

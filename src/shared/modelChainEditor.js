@@ -36,6 +36,7 @@
       [A.FILO_CHAT_TRIAGE, 'options_action_filo_chat_triage'],
       [A.DECKS_CHAT, 'options_action_decks_chat'],
       [A.CHAT_PURA, 'options_action_chat_pura'],
+      [A.SCACCHISSIMI, 'options_action_scacchissimi'],
       [A.DECKS_OPINION, 'options_action_decks_opinion'],
       [A.DECKS_AUTOTAG, 'options_action_decks_autotag'],
       [A.DECKS_SEARCH_FILTER, 'options_action_decks_search_filter'],
@@ -58,6 +59,7 @@
       [A.ARCHIVE_EMBED, 'options_action_archive_embed'],
       [A.PROVIDER_TEST, 'options_action_provider_test'],
       [A.FILE_NAME, 'options_action_file_name'],
+      [A.BT_DISPOSITIVO, 'options_action_bluetooth_device'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
     ];

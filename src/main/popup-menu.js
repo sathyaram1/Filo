@@ -121,6 +121,12 @@ const ICON_PATHS = {
     '<rect x="8" y="5" width="10" height="14" rx="1.5"/>' +
     '<path d="M6.5 7.2l-2.9.8 3.1 11 3.4-.9"/>',
 
+  scacchissimi:
+    '<circle cx="12" cy="8" r="2.6"/>' +
+    '<path d="M10.7 5.8L9 3.2M13.3 5.8L15 3.2"/>' +
+    '<path d="M9.8 10.6c0 2.8-1.3 5-2.8 7.2h10c-1.5-2.2-2.8-4.4-2.8-7.2"/>' +
+    '<path d="M6 20.5h12"/>',
+
   board:
     '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/>' +
     '<path d="M9 5v14"/>' +

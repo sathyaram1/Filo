@@ -62,6 +62,8 @@ PATTERNS.md merge=elenchi
 *.pdf binary
 *.avif binary
 *.heic binary
+*.woff2 binary
+*.mp4 binary
 
 # I dizionari del correttore e le loro sorgenti (GPL: vanno distribuite com'erano, CRLF e Latin-1 compresi).
 # `-text` tiene i byte com'erano senza renderli opachi: le sorgenti sono testo, e un diff deve mostrarle.

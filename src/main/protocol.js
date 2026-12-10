@@ -6,6 +6,7 @@ const { protocol, net } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
+const { cartellaDelGioco } = require('./giochi');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
@@ -52,12 +53,14 @@ function registerProtocolSchemes() {
 // Le pagine in pausa, Red Team (#896) e Deck builder (#1592): a chi non le vede, ogni indirizzo della loro cartella
 // risponde con la sola frase. Si decide dalla cartella, non dal nome: Windows porta allo stesso file anche con altri
 // nomi (`::$DATA`, nome corto). La Bacheca no: in pausa resta la parte con le segnalazioni dell'utente.
+// Lo script della pausa passa: è lui che la riapre quando la funzione torna visibile (#3002).
 const CARTELLE_IN_PAUSA = [
   ['redteam', () => require('./services/redteamGate')],
   ['decks', () => require('./services/inPausa').cancello('mazzi')],
 ].map(([cartella, cancello]) => ({
   dir: path.join(SRC, 'pages', cartella),
   pausa: path.join(SRC, 'pages', cartella, 'pausa.html'),
+  liberi: ['pausa.html', 'pausa.js'].map((f) => path.join(SRC, 'pages', cartella, f).toLowerCase()),
   cancello,
 }));
 
@@ -65,7 +68,7 @@ const CARTELLE_IN_PAUSA = [
 async function paginaInPausa(resolved) {
   const p = resolved.toLowerCase();
   for (const c of CARTELLE_IN_PAUSA) {
-    if (!dentro(c.dir.toLowerCase(), p) || p === c.pausa.toLowerCase()) continue;
+    if (!dentro(c.dir.toLowerCase(), p) || c.liberi.includes(p)) continue;
     return (await c.cancello().assicura()).visible ? null : c.pausa;
   }
   return null;
@@ -123,6 +126,11 @@ async function filoHandler(request) {
       // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim
       // costruisce filo://src/..., che atterra qui.
       fsPath = path.join(SRC, rel);
+    } else if (cartellaDelGioco(host)) {
+      // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
+      const cartella = cartellaDelGioco(host);
+      fsPath = path.join(cartella, rel || `${host}.html`);
+      if (!dentro(cartella, path.resolve(fsPath))) return new Response('Forbidden', { status: 403 });
     } else {
       // filo://<page>/<file?> → src/pages/<page>/<file or page.html>
       fsPath = path.join(SRC, 'pages', host, rel || `${host}.html`);

@@ -1017,8 +1017,8 @@ service cloud.firestore {
         'filo-lesson', 'filo-compact', 'filo-compattazione', 'filo-chat-triage', 'tab-triage', 'tab-summary', 'archive-embed',
         'tab-search', 'editor-title', 'editor-summary', 'editor-chat', 'file-name', 'decks-chat', 'decks-opinion',
         'decks-autotag', 'decks-search-filter', 'safebrowse-judge', 'geoblock-classify', 'embed-cookie-check',
-        'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini',
-        'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura'
+        'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device',
+        'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {

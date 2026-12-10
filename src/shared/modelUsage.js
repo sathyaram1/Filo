@@ -102,11 +102,18 @@
     user('file-name', 'Nome sensato a un file', 'File', A.FILE_NAME,
       'Legge l\'inizio del testo o una miniatura del file e propone un nome che dice cosa contiene. Serve un modello che veda le immagini.'),
 
+    // Il computer
+    user('bluetooth-device', 'Icona e nome dei dispositivi Bluetooth', 'Home', A.BT_DISPOSITIVO,
+      'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
+
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
 
     user('chat-pura', 'Chat pura — modello di una conversazione nuova', 'Chat pura', A.CHAT_PURA,
       'Il modello con cui parte una conversazione nuova della Chat pura; nella conversazione lo cambi o ne affianchi altri. Vuoto: il modello della chat.'),
+
+    user('scacchissimi', 'Scacchissimi — modello del gioco', 'Scacchissimi', A.SCACCHISSIMI,
+      'Il primo modello proposto quando sfidi un modello nel gioco (lì ne scegli anche un altro), e quello che risponde nella chat del gioco quando giochi contro una persona o contro il computer. Vuoto: il modello della chat.'),
 
     // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
     { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },

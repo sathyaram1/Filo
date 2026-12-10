@@ -138,8 +138,14 @@ export function menuDi(scheda) {
 
 // Con più finestre ci sono più strati (la finestrella di accesso ha il suo): il menu di quello che ne ha uno aperto.
 export async function menuDelloStratoAperto(app) {
+  const w = await stratoAperto(app);
+  return w ? menuDi(w) : null;
+}
+
+// La pagina dello strato che ha un menu aperto, o null: con `quandoConta(app, strato, …)` e `menuDi(strato)`.
+export async function stratoAperto(app) {
   for (const w of app.windows().filter((x) => x.url().startsWith('filo://menu/'))) {
-    if (await w.locator('.sn-menu').count()) return menuDi(w);
+    if (await w.locator('.sn-menu').count()) return w;
   }
   return null;
 }

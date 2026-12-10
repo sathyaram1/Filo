@@ -411,11 +411,64 @@ function Scrivi($oggetto) {
   return $j
 }
 __ELENCO_BT__
+# #2395 — un dispositivo classico acceso ma non collegato non si annuncia: lo si chiama (servizi senza cache, per un LE
+# i servizi GATT), al più 2 + 6 secondi. La chiamata non ferma il giro: SondaAvanza la guarda a ogni passo e la
+# risposta (presente vero, falso, o null se Windows non lo trova) parte quando arriva.
+$global:sonda = $null
+function SondaFine($presente) {
+  $s = $global:sonda
+  $global:sonda = $null
+  if ($null -eq $s) { return }
+  if ($null -ne $s.dev) { try { $s.dev.Dispose() } catch {} }
+  $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'sonda'; indirizzo = $s.ind; presente = $presente } })
+}
+function SondaParte([string]$ind, [bool]$le) {
+  if ($null -ne $global:sonda) { SondaFine $null }
+  $n = [Convert]::ToUInt64($ind, 16)
+  if ($le) { $op = [Windows.Devices.Bluetooth.BluetoothLEDevice]::FromBluetoothAddressAsync($n); $tipo = [Windows.Devices.Bluetooth.BluetoothLEDevice] }
+  else { $op = [Windows.Devices.Bluetooth.BluetoothDevice]::FromBluetoothAddressAsync($n); $tipo = [Windows.Devices.Bluetooth.BluetoothDevice] }
+  $global:sonda = @{ ind = $ind; le = $le; fase = 1; dev = $null; scade = (Get-Date).AddMilliseconds(2000); t = $null }
+  $global:sonda.t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+}
+function SondaAvanza {
+  $s = $global:sonda
+  if ($null -eq $s) { return }
+  try {
+    if (-not $s.t.IsCompleted) {
+      if ((Get-Date) -gt $s.scade) { if ($s.fase -eq 1) { SondaFine $null } else { SondaFine $false } }
+      return
+    }
+    if ($s.fase -eq 1) {
+      $dev = $null
+      try { $dev = $s.t.Result } catch {}
+      if ($null -eq $dev) { SondaFine $null; return }
+      $s.dev = $dev
+      if ([string]$dev.ConnectionStatus -eq 'Connected') { SondaFine $true; return }
+      $senzaCache = [Windows.Devices.Bluetooth.BluetoothCacheMode]::Uncached
+      if ($s.le) { $op = $dev.GetGattServicesAsync($senzaCache); $tipo = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult] }
+      else { $op = $dev.GetRfcommServicesAsync($senzaCache); $tipo = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult] }
+      $s.fase = 2
+      $s.scade = (Get-Date).AddMilliseconds(6000)
+      $s.t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+      return
+    }
+    $r = $null
+    try { $r = $s.t.Result } catch {}
+    if ($s.le) { SondaFine (($null -ne $r) -and ([string]$r.Status -eq 'Success')) }
+    else { SondaFine (($null -ne $r) -and ([string]$r.Error -eq 'Success')) }
+  } catch { SondaFine $null }
+}
 $global:retiPronte = $false
 function Rispondi([string]$cosa) {
   if ($cosa -eq 'bluetooth') {
     try { $e = ElencoBt } catch { $e = [ordered]@{ errore = 'eccezione' } }
     $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'bluetooth'; acceso = $e.acceso; dispositivi = $e.dispositivi; errore = $e.errore } })
+  } elseif ($cosa -match '^sonda ([0-9a-f]{12}) ([01])$') {
+    $ind = $Matches[1]; $le = $Matches[2] -eq '1'
+    try { SondaParte $ind $le } catch {
+      $global:sonda = $null
+      $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'sonda'; indirizzo = $ind; presente = $null } })
+    }
   } elseif ($cosa -eq 'wifi') {
     $r = [ordered]@{ cosa = 'wifi' }
     try {
@@ -426,6 +479,7 @@ __WLAN__'@
       }
       $w = [FiloWlan.Wlan]::Elenco()
       $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale
+      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
   }
@@ -546,9 +600,12 @@ while ($true) {
   if ($json -ne $ultimo) { [Console]::Out.WriteLine($json); [Console]::Out.Flush(); $ultimo = $json }
   $fine = (Get-Date).AddMilliseconds(2000)
   while ($null -ne $richiesta) {
+    SondaAvanza
     $resta = [int](($fine - (Get-Date)).TotalMilliseconds)
     if ($resta -le 0) { break }
-    try { if (-not $richiesta.Wait($resta)) { break } } catch { $richiesta = $null; break }
+    # Con una sonda in volo si guarda ogni 100 ms: la sua risposta non aspetta il giro, e il giro non aspetta lei.
+    if ($null -ne $global:sonda) { $resta = [Math]::Min($resta, 100) }
+    try { if (-not $richiesta.Wait($resta)) { continue } } catch { $richiesta = $null; break }
     $riga = $richiesta.Result
     if ($null -eq $riga) { exit }
     Rispondi $riga.Trim()
@@ -653,8 +710,10 @@ function elencoDaRiga(riga) {
   let j;
   try { j = JSON.parse(String(riga || '').trim()); } catch (_) { return null; }
   const e = j && typeof j === 'object' && !Array.isArray(j) ? j.elenco : null;
-  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi') ? e : null;
+  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi' || e.cosa === 'sonda') ? e : null;
 }
+// Una sonda aspetta al più la ricerca del dispositivo e quella dei servizi dello script (2 + 6 s), più il margine.
+const SONDA_MS = 15 * 1000;
 
 // Il tempo per la risposta a un elenco: col PowerShell già acceso bastano le attese dello script (al più 5 s per le
 // radio, 16 per le ricerche, 6 per i nomi), mentre uno che parte su un PC lento ci mette da solo decine di secondi (#2394).
@@ -742,8 +801,9 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
 
   // L'elenco (bluetooth o wifi) dal PowerShell acceso: l'oggetto della sua risposta; { tempo: true } se non arriva in
   // tempo; null se il lettore non può (spento, arreso, muto) e chi chiede passa allo script.
-  function chiedi(cosa, ms) {
-    if (!figlio || figlio.muto || !figlio.stdin || (cosa !== 'bluetooth' && cosa !== 'wifi')) return Promise.resolve(null);
+  // `sonda` (#2395): `riga` è la richiesta intera; una sonda lenta non fa il lettore muto, gli elenchi hanno la loro guardia.
+  function chiedi(cosa, ms, riga = cosa) {
+    if (!figlio || figlio.muto || !figlio.stdin || !['bluetooth', 'wifi', 'sonda'].includes(cosa)) return Promise.resolve(null);
     const c = richieste.get(cosa);
     if (c) return c.p;
     const acceso = fresco;
@@ -752,12 +812,12 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     voce.p = new Promise((risolvi) => {
       voce.risolvi = risolvi;
       voce.timer = setTimeout(() => {
-        if (acceso) chiesto.muto = true;
+        if (acceso && cosa !== 'sonda') chiesto.muto = true;
         consegna(cosa, acceso ? null : { tempo: true });
       }, ms != null ? ms : (acceso ? ELENCO_ACCESO_MS : ELENCO_A_FREDDO_MS));
     });
     richieste.set(cosa, voce);
-    try { figlio.stdin.write(`${cosa}\n`); } catch (_) { consegna(cosa, null); }
+    try { figlio.stdin.write(`${riga}\n`); } catch (_) { consegna(cosa, null); }
     return voce.p;
   }
 
@@ -869,6 +929,14 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
   // Una riga di prima del sonno non smentisce la radio che l'elenco ha appena letto.
   if (!fresco && stato) for (const v of RADIO) if (!lette.includes(v) && (letteRadio[v] || 0) > (stato.letto || 0)) tenute[v] = stato[v];
   const nuovo = S().normalizza({ ...grezzo, ...tenute });
+  // #2395 — la storia dei collegamenti (chi, a che ora): l'ordine del riquadro Bluetooth e delle reti la legge.
+  if (fresco) {
+    try {
+      const V = require('./dispositiviVicini');
+      if (nuovo.bluetooth && Array.isArray(nuovo.bluetooth.dispositivi)) V.collegatiLetti(nuovo.bluetooth.dispositivi).catch(() => {});
+      if (nuovo.rete) V.reteLetta(nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null).catch(() => {});
+    } catch (_) {}
+  }
   const f = JSON.stringify(nuovo);
   stato = { ...nuovo, letto: fresco ? Date.now() : (stato ? stato.letto : 0) };
   const prima = ultimoPerFilo;
@@ -1153,6 +1221,20 @@ async function elencoDalLettore(cosa) {
   return w.chiedi(cosa);
 }
 
+// #2395 — un dispositivo abbinato è in vista? Lo chiede il giro di dispositiviVicini.js al PowerShell già acceso, mai
+// accendendolo per questo. { presente } o null (non si sa: lettore spento, risposta che non arriva o di un altro).
+async function sondaDalLettore(indirizzo, { le = false } = {}) {
+  if (process.platform !== 'win32' || lettoreProve || !windows || !windows.attivo()) return null;
+  return sondaCon(windows, indirizzo, { le });
+}
+// La richiesta e la sua risposta, per un lettore qualunque: vale solo una risposta di quel dispositivo che dice sì o no.
+async function sondaCon(lettore, indirizzo, { le = false } = {}) {
+  const ind = String(indirizzo || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+  if (ind.length !== 12) return null;
+  const e = await lettore.chiedi('sonda', SONDA_MS, `sonda ${ind} ${le ? 1 : 0}`);
+  return e && e.indirizzo === ind && typeof e.presente === 'boolean' ? { presente: e.presente } : null;
+}
+
 // Chi deve dire «sei offline» (gli errori della chat) chiede qui: la risposta non aspetta un giro. Col lettore sveglio
 // vale anche la piattaforma (nessuna strada fuori); addormentato, il suo stato è vecchio e resta Chromium.
 function offline() {
@@ -1202,6 +1284,7 @@ const api = {
   statoPerChat,
   radioLetta,
   elencoDalLettore,
+  sondaDalLettore,
   leggiAdesso,
   leggiUnaVolta,
   offline,
@@ -1209,9 +1292,11 @@ const api = {
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;
+require('./dispositiviVicini').usaSonda(sondaDalLettore, { homeInVista: () => osservatoreInVista() && utenteCe() });
 
 module.exports = {
   ...api,
+  sondaCon,
   guardiaPeriodica,
   letturaRada,
   GUARDIA_PERIODICA_MS,

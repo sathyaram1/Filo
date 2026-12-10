@@ -505,6 +505,7 @@
     options_action_filo_chat_triage: 'Home — titolo e tipo di una chat finita',
     options_action_decks_chat: 'Mazzi — chat di ricerca carte',
     options_action_chat_pura: 'Chat pura — modello di una conversazione nuova',
+    options_action_scacchissimi: 'Scacchissimi — modello del gioco',
     options_action_decks_opinion: 'Mazzi — parere su una carta',
     options_action_decks_autotag: 'Mazzi — etichette automatiche',
     options_action_decks_search_filter: 'Mazzi — filtro dei risultati di ricerca',
@@ -524,6 +525,7 @@
     options_action_archive_embed: 'Indicizzazione delle schede archiviate',
     options_action_provider_test: 'Prova di un fornitore (pulsante «Prova»)',
     options_action_file_name: 'Nome sensato ai file (legge l\'inizio del file o una miniatura)',
+    options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (serve un modello che disegna)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:

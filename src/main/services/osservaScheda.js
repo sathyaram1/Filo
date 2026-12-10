@@ -7,13 +7,16 @@
 const { BrowserWindow } = require('electron');
 
 const O = () => globalThis.SN_OSSERVA;
+const OC = () => globalThis.SN_OSSERVA_CHAT;
+// #2984 — le app di messaggi, chat per chat.
+const Chat = require('./osservaChat');
 // Quanto spesso si chiede alla scheda se è cambiata: un numero dal mondo isolato, non una lettura.
 const GIRO_MS = 1000;
 // La seconda lettura che lascia indietro orologi e contatori.
 const STABILE_MS = 800;
 const ORA_MS = 3600_000;
 // Mondo isolato proprio: la pagina non vede il contatore e non lo tocca.
-const MONDO = 2876;
+const MONDO = Chat.MONDO;
 const CONTA_JS = `(() => {
   let s = window.__filoOsserva;
   if (!s) {
@@ -75,6 +78,15 @@ async function leggi(st) {
   const wc = t && wcDi(t.tab);
   if (!wc) return null;
   st.nLetto = await contatore(st);
+  // Un'app di messaggi riconosciuta si legge per messaggi della chat aperta (chi: testo); finché non si riconosce, la
+  // pagina intera. Riconosciuta e muta per un momento (la pagina che ricarica): niente lettura.
+  const s = await Chat.scatto(wc);
+  if (s) {
+    st.scatto = s;
+    if (!st.app) { Chat.avvia(st, s); segnaScheda(st); }
+    return s.messaggi.map(OC().riga);
+  }
+  if (st.app) return null;
   try {
     const r = await require('./pageRead').testoDellaScheda(wc);
     return r && r.ok ? O().righe(r.testo) : null;
@@ -91,23 +103,49 @@ async function contatore(st) {
   try { return Number(await Promise.race([wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: CONTA_JS }]), tace])); } catch (_) { return NaN; } finally { clearTimeout(timer); }
 }
 
-async function accendi(id, { chiesto = 'menu' } = {}) {
+// Il segno sulla linguetta: il sito e, in un'app di messaggi, quali chat.
+function segnaScheda(st) {
+  const t = trova(st.id);
+  if (!t) return;
+  t.tab.osservata = st.sito;
+  const chat = Chat.descrizione(st);
+  if (chat) t.tab.osservataChat = chat; else delete t.tab.osservataChat;
+  try { t.tm._broadcast(); } catch (_) {}
+}
+
+// `scelta` (#2984): in un'app di messaggi quali chat, { tutte } o { chat: [nomi] }; senza, la chat aperta. Su una scheda
+// già osservata cambia le chat e basta.
+async function accendi(id, { chiesto = 'menu', scelta = null } = {}) {
   const t = trova(id);
   if (!t) return { ok: false, motivo: 'La scheda non c\'è più.' };
   const no = O().nonOsservabile({ url: t.tab.url, incognito: !!t.tm.incognito, interna: !!t.tab.isInternal });
   if (no) return { ok: false, motivo: no };
-  if (osservate.has(t.tab.id)) return { ok: true, gia: true, sito: osservate.get(t.tab.id).sito };
+  const gia = osservate.get(t.tab.id);
+  if (gia && !scelta) return { ok: true, gia: true, sito: gia.sito, ...(gia.app ? { chatOsservate: Chat.descrizione(gia) } : {}) };
+  if (gia) {
+    Chat.cambiaScelta(gia, scelta);
+    // Tolta l'ultima chat scelta non resta niente da osservare.
+    if (gia.app && !gia.app.scelta.tutte && !gia.app.scelta.chat.length) return { ...(await spegni(id)), spenta: true };
+    segnaScheda(gia);
+    return { ok: true, cambiata: true, sito: gia.sito, ...(gia.app ? { chatOsservate: Chat.descrizione(gia) } : {}) };
+  }
   const sito = O().host(t.tab.url) || String(t.tab.url);
   const st = {
     id: t.tab.id, sito, chat: require('node:crypto').randomUUID(), chatAperta: false, chiesto,
     viste: null, ultima: null, n: null, nLetto: null, seguito: false, primo: 0, ultimo: 0, occupata: false, turni: [], aperte: [],
-    righe: 0, misure: [], timer: null,
+    righe: 0, misure: [], timer: null, app: null, scatto: null, sceltaChiesta: null, ultimoTasto: 0, tasti: null,
   };
+  if (scelta) Chat.cambiaScelta(st, scelta);
   osservate.set(st.id, st);
   chatDiOsservatore.add(st.chat);
   t.tab.osservata = sito;
+  const wc = wcDi(t.tab);
   // In secondo piano la pagina non deve dormire: i messaggi arrivano anche con la scheda dietro.
-  try { wcDi(t.tab)?.setBackgroundThrottling(false); } catch (_) {}
+  try { wc?.setBackgroundThrottling(false); } catch (_) {}
+  try {
+    st.tasti = () => { st.ultimoTasto = Date.now(); };
+    wc?.on('before-input-event', st.tasti);
+  } catch (_) {}
   try { t.tm._broadcast(); } catch (_) {}
   // La lettura di adesso fa da base: quello che c'è già non si esegue.
   st.occupata = true;
@@ -119,7 +157,7 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
   if (!osservate.has(st.id)) return { ok: false, motivo: 'La scheda si è chiusa.' };
   st.timer = setInterval(() => { giro(st).catch((e) => console.warn('[Osserva]', e?.message || e)); }, GIRO_MS);
   st.timer.unref?.();
-  return { ok: true, sito, chat: st.chat };
+  return { ok: true, sito, chat: st.chat, ...(st.app ? { chatOsservate: Chat.descrizione(st) } : {}) };
 }
 
 async function spegni(id, { motivo = '' } = {}) {
@@ -130,7 +168,10 @@ async function spegni(id, { motivo = '' } = {}) {
   const t = trova(st.id);
   if (t) {
     delete t.tab.osservata;
-    try { wcDi(t.tab)?.setBackgroundThrottling(true); } catch (_) {}
+    delete t.tab.osservataChat;
+    const wc = wcDi(t.tab);
+    try { wc?.setBackgroundThrottling(true); } catch (_) {}
+    try { if (st.tasti) wc?.removeListener('before-input-event', st.tasti); } catch (_) {}
     try { t.tm._broadcast(); } catch (_) {}
   }
   if (st.turni.length || st.righe) await riga(st, motivo ? `Ho smesso di osservare ${st.sito}: ${motivo}` : `Ho smesso di osservare ${st.sito}.`);
@@ -177,29 +218,78 @@ async function giroOra(st) {
   st.ultimo = st.primo;
 }
 
-// true = c'è da rileggere: dopo un turno, o con righe arrivate mentre Filo guardava.
+// true = c'è da rileggere: dopo un turno, o con righe arrivate mentre Filo guardava. In un'app di messaggi, dopo la chat
+// aperta tocca alle altre chat ammesse, dall'elenco (#2984).
 async function leggiEFai(st) {
   const arrivo = st.primo;
+  const r = await dallaPagina(st, arrivo);
+  if (!st.app || !st.scatto || osservate.get(st.id) !== st) return r;
+  return (await dalleAltreChat(st, arrivo)) || r;
+}
+
+// Un'altra chat aperta (a mano, o per la prima volta) è la base nuova della conversazione aperta, senza turno.
+function nuovaBase(st, righe) {
+  if (!st.app || !Chat.cambioDiChat(st, st.scatto)) return false;
+  st.viste = O().segna(null, righe);
+  st.ultima = righe;
+  segnaScheda(st);
+  return true;
+}
+
+async function dallaPagina(st, arrivo) {
   const prima = await leggi(st);
   if (!prima) return false;
+  if (nuovaBase(st, prima)) return false;
   const ultima = st.ultima || prima;
   st.ultima = prima;
   if (!st.viste) { st.viste = O().segna(null, prima); return false; }
-  const candidate = O().senzaScorrevoli(O().nuove(st.viste, prima), ultima, prima);
+  const candidate = O().senzaScorrevoli(st.app ? OC().inCoda(st.viste, prima) : O().nuove(st.viste, prima), ultima, prima);
   if (!candidate.length) { st.viste = O().segna(st.viste, prima); return false; }
   await new Promise((ok) => setTimeout(ok, STABILE_MS));
   const dopo = (await leggi(st)) || prima;
+  if (nuovaBase(st, dopo)) return false;
   st.ultima = dopo;
   const esito = O().dopoLaRilettura(st.viste, prima, dopo, candidate);
   const { nuove } = esito;
   st.viste = esito.viste;
   if (osservate.get(st.id) !== st) return false;
   if (!nuove.length) return esito.rileggi;
+  // Una chat aperta che l'utente non ha scelto si segue (per non prenderne i messaggi per nuovi), ma non fa turni.
+  if (st.app && !OC().ammessa(st.app.scelta, st.app.aperta)) return false;
   if (O().troppe(nuove)) {
     st.viste = O().segna(st.viste, dopo);
     await riga(st, `La pagina di ${st.sito} è cambiata quasi tutta (${nuove.length} righe nuove insieme): la prendo come nuovo punto di partenza, senza fare niente.`);
     return false;
   }
+  if (!(await sottoIlTetto(st))) return false;
+  let dove = '';
+  if (st.app) {
+    const chiDi = new Map(st.scatto.messaggi.map((m) => [OC().riga(m), m.mio ? 'Tu' : m.chi]));
+    dove = OC().provenienza({ chat: st.app.aperta, da: nuove.map((x) => chiDi.get(x) || '') });
+  }
+  await turno(st, nuove.join('\n'), arrivo, dove);
+  return true;
+}
+
+async function dalleAltreChat(st, arrivo) {
+  const t = trova(st.id);
+  const wc = t && wcDi(t.tab);
+  if (!wc) return false;
+  const disturba = () => {
+    try { return t.tm.inVista(st.id) && t.win.isFocused() && Date.now() - st.ultimoTasto < Chat.TASTI_MS; } catch (_) { return false; }
+  };
+  const { messaggi, rinviati } = await Chat.dallElenco(st, wc, st.scatto, { disturba });
+  let fatto = false;
+  for (const m of messaggi) {
+    if (osservate.get(st.id) !== st || !(await sottoIlTetto(st))) return false;
+    await turno(st, m.righe.join('\n'), arrivo, OC().provenienza({ chat: m.chat, da: m.da }));
+    fatto = true;
+  }
+  return fatto || rinviati;
+}
+
+// Il tetto dei turni in un'ora vale per tutta la scheda, qualunque chat li porti: oltre, l'osservazione si spegne.
+async function sottoIlTetto(st) {
   const { turniOra } = await opzioni();
   const ora = Date.now();
   st.turni = st.turni.filter((x) => ora - x < ORA_MS);
@@ -210,14 +300,13 @@ async function leggiEFai(st) {
       require('./avvisoFinestra').avvisoNellaFinestra(`Filo ha smesso di osservare ${st.sito}: ${perche} Riaccendila dal tasto destro sulla scheda.`,
         { chiave: `osserva:${st.id}`, durataSec: 15, tipo: 'osserva_tetto' });
     } catch (_) {}
-    return;
+    return false;
   }
   st.turni.push(ora);
-  await turno(st, nuove.join('\n'), arrivo);
   return true;
 }
 
-async function turno(st, testo, arrivo) {
+async function turno(st, testo, arrivo, dove = '') {
   const t = trova(st.id);
   if (!t) return;
   await chatPronta(st);
@@ -230,7 +319,7 @@ async function turno(st, testo, arrivo) {
   try {
     r = await require('./turnoChat').handleFiloChat({
       // Senza mittente: è il main che chiede, non una pagina (le azioni si aprono nella finestra principale).
-      userMessage: testo, osservata: st.sito, chatId: st.chat, threadHistory: [], sender: null,
+      userMessage: testo, osservata: st.sito, osservataDove: dove, chatId: st.chat, threadHistory: [], sender: null,
     });
   } catch (e) { errore = String((e && e.message) || e || ''); console.warn('[Osserva] turno non riuscito:', errore); }
   const fine = Date.now();
@@ -288,9 +377,28 @@ async function negatoAllOsservatore(action, { chatId = null, fontiLette = null, 
 }
 
 function stato() {
-  return [...osservate.values()].map((s) => ({ id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice() }));
+  return [...osservate.values()].map((s) => ({
+    id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice(),
+    ...(s.app ? { app: s.app.nome, aperta: s.app.aperta, scelta: { ...s.app.scelta, chat: s.app.scelta.chat.slice() } } : {}),
+  }));
 }
 
-const api = { accendi, spegni, schedaChiusa, daOsservatore, negatoAllOsservatore, stato, GIRO_MS, STABILE_MS };
+// Per il tasto destro sulla linguetta (#2984): l'app di messaggi nella scheda, le chat che si vedono e quelle osservate.
+// null = non è un'app di messaggi che Filo riconosce.
+async function infoChat(id) {
+  const t = trova(id);
+  const wc = t && wcDi(t.tab);
+  if (!wc || O().nonOsservabile({ url: t.tab.url, incognito: !!t.tm.incognito, interna: !!t.tab.isInternal })) return null;
+  const st = osservate.get(id);
+  const s = (st && st.scatto) || await Chat.scatto(wc);
+  if (!s) return null;
+  return {
+    app: s.app, aperta: s.aperta, chat: s.elenco.map((r) => r.nome).slice(0, 40),
+    scelta: st && st.app ? { ...st.app.scelta, chat: st.app.scelta.chat.slice() } : null,
+    descrizione: st ? Chat.descrizione(st) : '',
+  };
+}
+
+const api = { accendi, spegni, schedaChiusa, daOsservatore, negatoAllOsservatore, stato, infoChat, GIRO_MS, STABILE_MS };
 globalThis.SN_OSSERVA_MAIN = api;
 module.exports = api;

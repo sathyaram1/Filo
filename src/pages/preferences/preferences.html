@@ -218,6 +218,9 @@
       <p class="sn-muted">Dispositivi Bluetooth preferiti, in cima all'elenco della home</p>
       <div id="bluetoothPreferiti" class="mem-box"></div>
       <span id="bluetoothPreferitiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      <p class="sn-muted">Nomi che hai dato ai dispositivi Bluetooth nella home</p>
+      <div id="bluetoothNomi" class="mem-box"></div>
+      <span id="bluetoothNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
     <section>
@@ -822,6 +825,19 @@
           <select id="traduzioneNascoste" style="width:460px;max-width:100%;">
             <option data-modo="TRADUCI">Subito, insieme al resto (circa 0,40 $ al mese, già pronte all'apertura)</option>
             <option data-modo="RIMANDA">Solo quando le apro (circa 0,30 $ al mese, 2 s dopo l'apertura)</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- #2395 — nessun modello: i tempi sono un giro su 8 dispositivi abbinati (pausa più una sonda, fino a 8 s). -->
+      <section id="sec-bluetooth">
+        <h2>Dispositivi Bluetooth</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Con la home aperta Filo chiama a turno i dispositivi abbinati per sapere quali sono vicini, così il riquadro Bluetooth mostra solo quelli. Con cuffie, casse o l'auto collegate va sempre al passo lento: chiamare mentre l'audio suona può farlo saltare su certi computer. Un mouse o una tastiera collegati non lo rallentano.">
+          <span>Chi è vicino</span>
+          <select id="bluetoothSondaggio" style="width:460px;max-width:100%;">
+            <option data-modo="NORMALE">Controlla spesso (nessun costo, elenco aggiornato in circa 2 minuti, 8 con cuffie o casse collegate)</option>
+            <option data-modo="LENTO">Controlla di rado (nessun costo, elenco aggiornato in circa 8 minuti)</option>
+            <option data-modo="SPENTO">Non controllare (vale l'ultima volta che il computer li ha visti)</option>
           </select>
         </label>
       </section>

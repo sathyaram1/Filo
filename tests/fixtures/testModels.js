@@ -164,6 +164,7 @@
     [A.DECKS_CHAT]: 'deepseek, gemma',
     // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
     [A.CHAT_PURA]: 'deepseek, gemma',
+    [A.SCACCHISSIMI]: 'deepseek-flash, gemma',
     [A.DECKS_OPINION]: 'deepseek, gemma',
     [A.DECKS_AUTOTAG]: 'deepseek-flash, gemma-lite',
     [A.DECKS_SEARCH_FILTER]: 'deepseek-flash, gemma-lite',
@@ -187,6 +188,7 @@
     [A.ARCHIVE_EMBED]: 'qwen-embed',
     [A.PROVIDER_TEST]: 'deepseek-flash, gemma-lite',
     [A.FILE_NAME]: 'gemma, glm',
+    [A.BT_DISPOSITIVO]: 'deepseek-flash, gemma-lite',
     [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
     [A.IMAGE_GEN]: 'pittore',
   };

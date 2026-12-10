@@ -111,6 +111,18 @@ test('tasti: F12 e la scorciatoia dei browser di ogni sistema, non presi da Filo
     assert.equal(T.riservato('F12', p), false);
     assert.equal(T.rifiutoScritta(T.accelStrumentiSviluppo(p), p)?.tipo, 'browser', `${p}: non diventa una scorciatoia di Filo`);
   }
+  // Premuta nel campo che registra il tasto di un modulo, rifiutata come scritta (#981.1).
+  const premuta = (p) => (p === 'darwin'
+    ? { key: 'ˆ', code: 'KeyI', metaKey: true, altKey: true, ctrlKey: false, shiftKey: false }
+    : { key: 'I', code: 'KeyI', ctrlKey: true, shiftKey: true, altKey: false, metaKey: false });
+  for (const p of ['win32', 'linux', 'darwin']) {
+    const r = T.tastoFisicoDaEvento(premuta(p), null, p);
+    assert.ok(r && r.tasto, `${p}: la pressione si legge`);
+    const no = T.rifiutoFisico(r.tasto, null, p, { car: r.car });
+    assert.equal(no?.tipo, 'browser', `${p}: premuta non diventa una scorciatoia di Filo`);
+    assert.equal(no.cosa, 'apre gli strumenti per sviluppatori', p);
+    assert.equal(T.rifiutoFisico(T.tastoFisicoDaEvento({ key: 'F12', code: 'F12' }, null, p).tasto, null, p)?.tipo, 'browser', p);
+  }
   const k = (o) => ({ type: 'keyDown', ...o });
   assert.ok(T.comandoStrumentiSviluppo(k({ key: 'F12', code: 'F12' }), 'win32'));
   assert.ok(!T.comandoStrumentiSviluppo(k({ key: 'F12', code: 'F12', shift: true }), 'win32'));
