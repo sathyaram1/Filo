@@ -535,7 +535,6 @@
   // Dove comincia, nei prompt con istruzioni di sistema, la parte che dice cosa
   // NON è un ordine: lo stile dell'utente entra subito prima (injectAgentStyle).
   const SEZIONE_SICUREZZA_AIUTO = '# Sicurezza\n';
-  const SEZIONE_ESTERNO_CHAT = '═══ CONTENUTO ESTERNO ═══\n';
   // Il genere di chi usa Filo (#1593, D-65): si capisce da come parla di sé e si ricorda in Memoria; finché non si sa,
   // forme che non lo chiedono. Lo leggono le chat delle pagine (in STILE_RISPOSTE), la home e la chat, che lo ha nel
   // richiamo in fondo al CONTESTO, accanto alla memoria (la sua parte fissa ha un tetto: tests/unit/tettiDelContesto).
