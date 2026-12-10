@@ -811,9 +811,10 @@ module.exports = function register(on, ctx) {
 
   // La chat Telegram col manutentore (#3117): ogni azione passa da ownerManutentore e torna con lo stato riletto.
   on(MSG.MANUTENTORE_TELEGRAM, ownerOnly(async (msg) => {
-    const OP = { leggi: 'telegram', collega: 'telegram.collega', scollega: 'telegram.scollega', tetto: 'telegram.tetto' };
-    const op = OP[msg?.azione || 'leggi'];
-    if (!op) return { ok: false, error: 'Azione sconosciuta.' };
+    const azione = msg?.azione || 'leggi';
+    if (!['leggi', 'collega', 'scollega', 'tetto'].includes(azione)) return { ok: false, error: 'Azione sconosciuta.' };
+    // Le operazioni del server sono «telegram» e «telegram.<azione>».
+    const op = azione === 'leggi' ? 'telegram' : ['telegram', azione].join('.');
     const errore = (e) => {
       // Un server di prima risponde all'operazione nuova con l'elenco di quelle che conosce.
       if (/^op: /.test(String(e?.detail || e?.message || ''))) return 'La chat Telegram non è ancora pubblicata sul server: arriva col prossimo aggiornamento.';
