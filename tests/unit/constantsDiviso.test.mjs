@@ -87,6 +87,25 @@ test('una pagina che usa i prompt carica prompts.js', () => {
   assert.ok(viste >= 2, `trovate solo ${viste} pagine che usano i prompt: la ricerca non legge più le sue fonti`);
 });
 
+// Sulle pagine filo:// SN_CONST può venire dallo <script> della pagina, che non ha require: i content script che leggono
+// i prompt (popup.js li prende al caricamento) li trovano solo se il preload carica prompts.js prima di loro.
+test('ogni preload che carica content script coi prompt carica prima prompts.js', () => {
+  let visti = 0;
+  for (const preload of ['internal-preload.js', 'page-preload.js', 'riquadri-preload.js']) {
+    const testo = leggi('src', 'preload', preload);
+    const caricati = [...testo.matchAll(/path\.join\((SHARED|CONTENT|SHARED_DIR|CONTENT_DIR), '([^']+\.js)'\)/g)]
+      .map((m) => ({ file: join(ROOT, 'src', m[1].startsWith('SHARED') ? 'shared' : 'content', m[2]), at: m.index }));
+    const prompts = caricati.find((c) => c.file.endsWith(join('shared', 'prompts.js')));
+    for (const c of caricati) {
+      if (!c.file.includes(join('src', 'content')) || !existsSync(c.file)) continue;
+      if (!/\bPROMPTS\b/.test(senzaCommenti(readFileSync(c.file, 'utf8')))) continue;
+      visti++;
+      assert.ok(prompts && prompts.at < c.at, `${preload} carica ${relative(ROOT, c.file)}, che legge i prompt, senza prompts.js prima`);
+    }
+  }
+  assert.ok(visti >= 2, `trovati solo ${visti} content script coi prompt: la ricerca non legge più le sue fonti`);
+});
+
 // Una pagina filo:// non ha require: i file arrivano dagli <script>, nell'ordine dell'HTML.
 function paginaCon(file) {
   const sb = { console };
