@@ -309,8 +309,8 @@
   }
 
   global.SN_CHAT_PURA = {
-    MAX_MODELLI, MAX_DOMANDA, MAX_TURNI, MAX_TITOLO, NOME_DI_PASSAGGIO,
-    eDelCatalogo, registroCon, pulisci, nuova, applica, aggiungiTurno, inAttesa, scriviRisposta, messaggiPer, perLettura,
-    riepilogo, titoloDi,
+    MAX_MODELLI, MAX_DOMANDA, MAX_TURNI, MAX_TITOLO, MAX_TENTATIVI, NOME_DI_PASSAGGIO,
+    eDelCatalogo, registroCon, pulisci, nuova, applica, aggiungiTurno, inAttesa, scartaTentativo, scriviRisposta,
+    tentativiDi, messaggiPer, perLettura, riepilogo, titoloDi, riferimentoDi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
