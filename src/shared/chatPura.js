@@ -265,7 +265,20 @@
       }
       blocchi.push(righe.join('\n'));
     }
-    return { titolo: titoloDi(riepilogo(c)) || 'Conversazione nuova', testo: blocchi.join('\n\n') || '(nessuna domanda)' };
+    const titolo = titoloDi(riepilogo(c)) || 'Conversazione nuova';
+    if (!blocchi.length) return { titolo, testo: '(nessuna domanda)' };
+    const max = Rif ? Rif.MAX : Infinity;
+    let tenuti = 0;
+    let lunghezza = 0;
+    for (let i = blocchi.length - 1; i >= 0; i--) {
+      const l = blocchi[i].length + (tenuti ? 2 : 0);
+      if (tenuti && lunghezza + l + 200 > max) break;
+      lunghezza += l;
+      tenuti += 1;
+    }
+    const via = blocchi.length - tenuti;
+    const testa = via ? `[Le prime ${via} domande di questa conversazione non ci stanno: qui ci sono le ultime ${tenuti}.]\n\n` : '';
+    return { titolo, testo: testa + blocchi.slice(via).join('\n\n') };
   }
 
   // Cosa manda il modello `ref` al turno `turnoId`: le domande prima, ciascuna con la SUA risposta, e la domanda del
