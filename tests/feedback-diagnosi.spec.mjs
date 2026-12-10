@@ -49,13 +49,15 @@ test('dal riquadro sopra un sito partono versione ed errori del main e di quella
   const strato = await paginaDelloStrato(app, page);
   await expect(strato.locator('.sn-fb-modal')).toBeVisible();
   const riga = strato.locator('.sn-fb-diagnosi');
-  await expect(riga).toBeVisible();
-  const visibile = Date.now() - t0;
-  await expect(riga.locator('summary')).toHaveText(/^Partono anche la versione di Filo e \d+ errori recenti$/);
-  console.log(`[2117] riga visibile a ${visibile} ms dall'apertura, col conto degli errori a ${Date.now() - t0} ms`);
   // Il riquadro appena aperto, lo stesso scatto su main e sul ramo (spec-su-main): gli oggetti in più si contano qui.
+  // Su main la riga non c'è: l'attesa scade zitta e lo scatto si fa lo stesso.
+  await riga.locator('summary').filter({ hasText: /\d+ errori recenti/ }).waitFor({ timeout: 6_000 }).catch(() => {});
+  const conto = Date.now() - t0;
   await strato.locator('.sn-fb-text').fill('Il pulsante non risponde');
   await strato.screenshot({ path: 'tests/.shots/2117-riquadro.png' });
+  await expect(riga).toBeVisible();
+  await expect(riga.locator('summary')).toHaveText(/^Partono anche la versione di Filo e \d+ errori recenti$/);
+  console.log(`[2117] conto degli errori nella riga a ${conto} ms dall'apertura del riquadro`);
   await expect(riga.locator('pre')).toBeHidden();
   await strato.screenshot({ path: 'tests/.shots/2117-riga-chiusa.png' });
 
