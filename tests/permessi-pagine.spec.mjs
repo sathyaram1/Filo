@@ -671,7 +671,7 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('domcontentloaded');
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await expect(barra()).toContainText('vuole vedere il tuo schermo');
   const fonti = barra().locator('.permesso-fonte');
   await expect(fonti.first()).toBeVisible();
