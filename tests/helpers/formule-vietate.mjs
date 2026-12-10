@@ -203,6 +203,8 @@ export const ESEMPI = {
     'chi corregge se c\'è un seguito, chi ha verificato se il lavoro passa',
     'verificatore e correttore non sono lo stesso agente',
     'chi verifica e chi corregge non coincidono',
+    '**Correzione**, come ripresa: dopo una risposta dell\'owner, o dopo un conflitto con main',
+    'la verifica rilancia le prove della correzione consegnata',
   ],
   titoliVietati: [
     'nessun testo di verifica anticipa il seguito del giro',
