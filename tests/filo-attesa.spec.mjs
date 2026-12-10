@@ -52,9 +52,11 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
   // Due timer riusciti chiudono il turno (#1130): una chiamata sola, la risposta scritta con loro.
+  // Il ragionamento e la riga di chi agisce restano finché la prova li ha letti: su una macchina lenta passavano prima
+  // che la prova arrivasse a guardarli (#1678).
   await copione(app, [
     {
-      pensa: PENSIERO_1, ogni: 450, dopoStrumenti: 1200,
+      pensa: PENSIERO_1, ogni: 450, trattieni: ['pensa', 'strumenti'],
       strumenti: [
         { id: 'a1', name: 'TIMER', arguments: '{"secondi":300,"etichetta":"Pasta"}' },
         { id: 'a2', name: 'TIMER', arguments: '{"secondi":60,"etichetta":"Uovo"}' },
@@ -63,25 +65,11 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
     },
   ]);
 
-  // Lo stato intermedio dura quanto i timer a partire, cioè quanto vuole la macchina: si registra mentre passa,
-  // invece di sperare di arrivare a leggerlo in tempo (#1678).
-  await page.evaluate(() => {
-    const visti = window.__testeDelNodo = [];
-    new MutationObserver(() => {
-      const testa = document.querySelector('.dash-activity .dash-activity-seg-head');
-      const fase = document.querySelector('.dash-activity')?.dataset.phase || '';
-      const nodi = document.querySelectorAll('.dash-activity .dash-activity-nodo').length;
-      const ultimo = visti[visti.length - 1];
-      if (testa && (!ultimo || ultimo.testo !== testa.textContent || ultimo.fase !== fase || ultimo.nodi !== nodi)) {
-        visti.push({ testo: testa.textContent, fase, nodi });
-      }
-    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-phase'] });
-  });
   await page.locator('#input').fill('timer per la pasta e per l\'uovo');
   await page.locator('#sendBtn').click();
 
   const blocco = page.locator('.dash-activity');
-  await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 5_000 });
+  await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 20_000 });
   // Nessuna scritta di stato: niente «Sta ragionando», niente rotella. Il filo c'è e la trama scorre.
   const trama = blocco.locator('.dash-activity-trama');
   await expect(trama).toBeVisible();
