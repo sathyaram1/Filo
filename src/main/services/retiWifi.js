@@ -323,7 +323,9 @@ async function nomina({ ora = Date.now() } = {}) {
   try {
     const storia = await V.storiaReti();
     for (;;) {
-      const note = ultimo.reti;
+      const scan = new Map((ultimo.scansione || []).map((s) => [s.ssid, s]));
+      const conSicurezza = (x, s) => (s && s.sicurezza ? { ...x, sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) } : x);
+      const note = ultimo.reti.map((x) => conSicurezza(x, scan.get(x.ssid || x.nome)));
       const noti = new Set(note.map((r) => r.ssid || r.nome));
       const nuove = (ultimo.scansione || []).filter((s) => !noti.has(s.ssid))
         .sort((a, b) => (b.segnale ?? -1) - (a.segnale ?? -1)).slice(0, NUOVE_DA_NOMINARE)
