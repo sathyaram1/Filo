@@ -12,59 +12,7 @@ import { test, expect } from './../../fixtures/electron.mjs';
 
 const BOARD = 'filo://board/board.html';
 const MANAGE = 'filo://manage/manage.html';
-const INBOX = 'filo://feedback/feedback.html';
-
-// Righe come le tornerebbe il main all'owner (già decodificate: è il contratto
-// di feedback_fetch).
-const RIGHE = [
-  {
-    _id: 'fb-uno',
-    _updateTime: '2026-06-22T10:00:00Z',
-    name: 'Il salvataggio perde le schede',
-    text: 'Quando chiudo Filo le schede aperte non tornano.',
-    url: 'https://esempio.invalid/pagina',
-    status: 'new',
-    seq: 501, subSeq: 0,
-    createdAt: '2026-06-20T10:00:00Z',
-    images: [], files: [],
-  },
-  {
-    _id: 'fb-due',
-    _updateTime: '2026-06-23T10:00:00Z',
-    name: 'Migliorata la cattura schermo',
-    text: 'La cattura tagliava la barra.',
-    status: 'done',
-    resolvedInVersion: '0.2.70',
-    seq: 502, subSeq: 0,
-    createdAt: '2026-06-21T10:00:00Z',
-    images: [], files: [],
-  },
-];
-
-// Fa rispondere il ponte col main come risponderebbe all'OWNER: è l'unico
-// pezzo che uno spec non può avere davvero (non c'è modo di far credere al
-// main di avere una sessione admin). Tutto il resto — la richiesta che parte
-// dalla pagina, il disegno delle schede — è il codice vero.
-async function ponteDaOwner(page, righe) {
-  await page.evaluate((rows) => {
-    const vero = window.filo.message.bind(window.filo);
-    window.__chieste = [];
-    window.filo.message = (m) => {
-      window.__chieste.push(m && m.type);
-      if (m && m.type === 'feedback_fetch') {
-        if (m.op === 'getMany') {
-          const ids = new Set((m.ids || []).map(String));
-          return Promise.resolve({ ok: true, rows: rows.filter((r) => ids.has(r._id)) });
-        }
-        if (Array.isArray(m.fields) && m.fields.length) {
-          return Promise.resolve({ ok: true, rows: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })) });
-        }
-        return Promise.resolve({ ok: true, rows });
-      }
-      return vero(m);
-    };
-  }, righe);
-}
+// I due casi della posta dei feedback sono usciti con la pagina tolta (#1051).
 
 test('Gestione senza credenziali: il banner spiega chi vede i feedback', async ({ openTab }) => {
   const page = await openTab(MANAGE);
