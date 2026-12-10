@@ -574,8 +574,12 @@ dice che l'ha tolta lui e il rimedio di #2982 non la elenca; la ridà solo il su
 
 Ogni scrittura di un biglietto su una domanda le lascia le radici del biglietto
 (#2982): una non fidata dice perché in una riga accanto a «Non fidata»
-(`motivoNonFidata`, composta dal server), e una viva con tutte le radici
-timbrate torna fidata da sola. Una voce del registro fidata per la conferma
+(`motivoNonFidata`, composta dal server). Una viva con tutte le radici
+timbrate torna fidata da sola (giro del pacemaker, elenco della Gestione) solo
+col segno `radiciIntere`: lo mette la nascita, e ogni scritto su una domanda
+fidata o già intera; prima di #2982 più strade abbassavano la fiducia senza
+scrivere le radici di chi scriveva, e una vecchia senza segno torna fidata solo
+col gesto dell'owner. Una voce del registro fidata per la conferma
 dell'owner arriva a un pulito senza il titolo di chi l'ha scritta, e non gli
 lascia radici: la regola è una, `archivio.letturaDelPrincipio`. La riga
 «attuata da #N» della revisione la scrive il server e non abbassa la fiducia. Il
@@ -583,7 +587,8 @@ rimedio di #2982 («Segna fidate queste N») elenca una domanda abbassata da un
 biglietto solo se la prima sporcatura di quel biglietto porta radici di principi
 confermati e ogni altra sua radice è di una voce del registro: un feedback, una
 pagina, una sessione, una radice ignota o una sporcatura senza radici, anche
-dopo, la lasciano fuori. La nascita del biglietto di
+dopo, la lasciano fuori. Chi ha letto principi del registro non confermati sta
+a parte, fuori dal gesto in blocco: si segna da sola. La nascita del biglietto di
 un lavoro server prevede questo sporco come il ritiro, e lo stesso per le
 provvisorie: un lavoro che resterebbe locale non accende una sessione.
 
