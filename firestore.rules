@@ -168,6 +168,18 @@ service cloud.firestore {
             && d.localApproval.get('at', 0) > 0);
     }
 
+    // Negli update le forme dei campi-mappa si controllano solo sui campi che la scrittura tocca (#3093): quelli
+    // fermi li ha già controllati chi li ha scritti, o li ha scritti il server. Controllati sempre, un documento con
+    // l3, l4 e parti sforava il tetto di 1.000 espressioni per richiesta, e ogni gesto dell'owner tornava 403.
+    function formeToccateValide(d, prima) {
+      let toccati = d.diff(prima).affectedKeys();
+      return (!('livelli' in toccati) || livelliValidi(d))
+        && (!('localOnly' in toccati) || localOnlyValido(d))
+        && (!('localMerges' in toccati) || localMergesValido(d))
+        && (!('localApproval' in toccati) || localApprovalValido(d))
+        && (!('waitsFor' in toccati) || waitsForValido(d));
+    }
+
     // Gli allegati li scarica il server, con la chiave dei feedback in memoria (#597): in `images` e in
     // `files[].url` entrano solo indirizzi del NOSTRO deposito, nella forma dei caricatori di Filo
     // (src/shared/feedback.js uploadImage, tests/agent/feedback.mjs). Il server rifà il controllo prima di
