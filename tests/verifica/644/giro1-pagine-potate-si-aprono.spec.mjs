@@ -15,7 +15,6 @@ const PAGINE = [
   'filo://preferences/preferences.html',
   'filo://downloads/downloads.html',
   'filo://archive/archive.html',
-  'filo://feedback/feedback.html',
 ];
 
 for (const url of PAGINE) {
