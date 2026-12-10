@@ -302,7 +302,7 @@ test('un correttore chiamato per gli unit rossi alla fusione manda alla verifica
   const pulito = { ok: true, file: [], conflitti: [] };
   const rossi = esitoRiallineamento(pulito, { tipo: 'prove-rosse', prove: ['tests/unit/a.test.mjs'] });
   assert.deepEqual(rossi.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'pieno' });
-  assert.match(rossi.riga, /unit rossi: serve la verifica intera/);
+  assert.match(rossi.riga, /prove rosse: serve la verifica/);
   const servizio = esitoRiallineamento({ ok: true, file: [], conflitti: ['PATTERNS.md'] }, { tipo: 'prove-rosse', prove: ['x'] });
   assert.equal(servizio.riallineamento.giro, 'pieno', 'anche con un conflitto solo in un file di servizio');
   assert.equal(esitoRiallineamento(pulito, { tipo: 'conflitto', file: [] }).riallineamento.giro, 'nessuno');
