@@ -80,6 +80,11 @@
   border-radius: var(--sn-radius, 6px);
 }
 .sn-confirm-quote:last-child { margin-bottom: 0; }
+.sn-confirm-quote-riga {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sn-confirm-quote-voce + .sn-confirm-quote-voce {
   margin-top: 6px;
   padding-top: 6px;
