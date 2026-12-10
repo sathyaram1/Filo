@@ -976,8 +976,9 @@
     dice: (v) => !!descrizione()[v],
     visibili: () => ({ ...visibili }),
     quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
-    // #2396 — per l'app Bluetooth della colonna (dashboard-bluetooth.js).
-    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore,
+    // #2396, #2400 — per le app Bluetooth e Wi-Fi della colonna (dashboard-bluetooth.js, dashboard-wifi.js).
+    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore, esegui,
     ricarica: () => { if (app) caricaElenco(app); },
+    ricaricaVista: (q) => { if (viva(q)) caricaElenco(q); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
