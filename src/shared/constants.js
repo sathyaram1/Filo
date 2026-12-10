@@ -1598,6 +1598,21 @@
     'devtools://',
   ];
 
+  // I prompt si costruiscono alla prima lettura: chi apre una pagina o legge una chiave non li paga. In Node prompts.js
+  // si carica da solo; una pagina che li usa lo include (sentinella: constantsDiviso.test).
+  let prompts = null;
+  function promptsDiSistema() {
+    if (prompts) return prompts;
+    if (!global.SN_PROMPTS && typeof require === 'function') require('./prompts.js');
+    if (!global.SN_PROMPTS) throw new Error('SN_PROMPTS mancante: questa pagina usa i prompt, carica shared/prompts.js');
+    prompts = global.SN_PROMPTS.crea({
+      descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
+      INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
+      memoriaImbustata, injectAgentStyle,
+    });
+    return prompts;
+  }
+
   global.SN_CONST = {
     // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriLettiIn).
     NUMERI_NEL_MARKER,
