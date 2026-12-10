@@ -448,12 +448,14 @@
   // Il modello di una funzione com'è adesso, l'unico conto per la lettura, la conferma e la risposta dopo un cambio:
   // `modelli` sono le catene in uso, `scelti` quelle scelte sopra i Modelli predefiniti (modelliInUso nel main). Un
   // modello ritirato si legge col suo sostituto, quello che parte davvero (SN_CONST.parseModelRefs).
-  function modelloAdesso(azione, { modelli, scelti, predefiniti } = {}) {
+  function modelloAdesso(azione, { modelli, scelti, predefiniti, settings } = {}) {
     const C = global.SN_CONST;
-    const raw = String((modelli && modelli[azione]) || '');
+    // Una funzione che parte col modello della chat si racconta con quello (SN_CONST.funzioneDelModello).
+    const di = C && C.funzioneDelModello && settings ? C.funzioneDelModello(settings, azione) : azione;
+    const raw = String((modelli && modelli[di]) || '');
     const refs = C && C.parseModelRefs ? C.parseModelRefs(raw) : raw.split(',').map((x) => x.trim()).filter(Boolean);
-    const da = !predefiniti ? 'nella tua configurazione' : (scelti && has(scelti, azione) ? 'scelto da te sopra i Modelli predefiniti' : 'dai Modelli predefiniti');
-    return { refs, da };
+    const da = !predefiniti ? 'nella tua configurazione' : (scelti && has(scelti, di) ? 'scelto da te sopra i Modelli predefiniti' : 'dai Modelli predefiniti');
+    return { refs, da: di === azione ? da : `quello della chat, ${da}` };
   }
   function partiLeggibili(azione, inUso) {
     const { refs, da } = modelloAdesso(azione, inUso);
