@@ -109,6 +109,11 @@ test('#2400 il clic sulla voce della rete dà la colonna all\'app Wi-Fi: la coll
   await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-vero')).toHaveText('TIM-1234');
   await expect(riga(page, 'TIM-1234')).toHaveClass(/dash-sis-attuale/);
   await expect(riga(page, 'TIM-1234')).toHaveAttribute('aria-label', 'Casa (TIM-1234), collegata, segnale pieno, con password');
+  // La collegata non ha niente da collegare: il clic apre i suoi comandi, e l'app resta aperta.
+  await riga(page, 'TIM-1234').click();
+  await expect(menuDi(page).voce('Rinomina…').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(appWifi(page)).toBeVisible();
   await expect(riga(page, 'FASTWEB-Ufficio').locator('.dash-sis-disp-nome')).toHaveText('Ufficio');
   // Le nuove per segnale, col lucchetto dove serve la password; un nome con l'HTML resta testo.
   const nuove = appWifi(page).locator('.dash-wifi-nuove .dash-wifi-rete');
