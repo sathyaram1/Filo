@@ -57,8 +57,9 @@ export async function copione(app, passi) {
       const p = passi[Math.min(n, passi.length - 1)];
       n += 1;
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      // `ms` è un tempo, o il nome di un cancello che la prova apre con `lascia`.
       const aspetta = (ms) => new Promise((ok, ko) => {
-        const t = setTimeout(ok, ms);
+        const t = typeof ms === 'string' ? (globalThis.__cancello(ms).aperto.then(ok), null) : setTimeout(ok, ms);
         if (signal && !p.sordo) {
           if (signal.aborted) { clearTimeout(t); globalThis.__interrotte += 1; const e = new Error('aborted'); e.name = 'AbortError'; ko(e); return; }
           signal.addEventListener('abort', () => { clearTimeout(t); globalThis.__interrotte += 1; const e = new Error('aborted'); e.name = 'AbortError'; ko(e); }, { once: true });
