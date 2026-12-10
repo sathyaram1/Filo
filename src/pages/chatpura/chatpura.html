@@ -120,6 +120,29 @@
     .cp-ragionamento { font-size: 13px; color: var(--sn-muted); margin-bottom: 6px; }
     .cp-ragionamento summary { cursor: pointer; }
     .cp-ragionamento div { white-space: pre-wrap; max-height: 240px; overflow-y: auto; margin-top: 4px; }
+    .cp-tentativi { display: flex; align-items: center; gap: 2px; font-size: 12px; color: var(--sn-muted); margin-top: 4px; }
+    .cp-tentativi .cp-icona { width: 22px; height: 22px; }
+    .cp-tentativi .cp-icona:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    .cp-voce-memoria { flex: 0 0 auto; display: inline-flex; color: var(--sn-muted); }
+    .cp-voce-memoria svg { width: 14px; height: 14px; }
+    .cp-scelte-motivo { color: var(--sn-fg); }
+
+    /* Un riferimento trascinato: il titolo in grassetto, il contenuto in un riquadro all'hover. */
+    .cp-rif {
+      position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 7px;
+      background: color-mix(in srgb, var(--sn-fg) 7%, transparent); white-space: normal; margin: 4px 6px 0 0; max-width: 100%;
+    }
+    .cp-rif b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .cp-rif .cp-icona { width: 20px; height: 20px; }
+    .cp-rif-anteprima {
+      display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; width: min(480px, 70vw); max-height: 280px;
+      overflow: auto; white-space: pre-wrap; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--sn-bg);
+      border: 1px solid var(--sn-border); box-shadow: var(--sn-shadow, 0 8px 28px rgba(0, 0, 0, 0.18)); font-weight: normal;
+    }
+    .cp-domanda .cp-rif-anteprima { bottom: auto; top: calc(100% + 6px); }
+    .cp-rif:hover .cp-rif-anteprima, .cp-rif:focus .cp-rif-anteprima { display: block; }
+    .cp-riferimenti { padding: 0 clamp(12px, 2vw, 28px); }
+    .cp-riferimenti[hidden] { display: none; }
 
     .cp-scrivi { display: flex; align-items: flex-end; gap: 8px; padding: 10px clamp(12px, 2vw, 28px) 14px; border-top: 1px solid var(--sn-border); }
     .cp-scrivi textarea {
