@@ -768,7 +768,7 @@
       const coda = Number.isFinite(p.aggiornata) ? quando(new Date(p.aggiornata).toISOString()) : '';
       const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
       const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
-      // Il pulsante e la riga dicono la stessa partita: una voce che la riaprisse sarebbe un secondo «Riprendi».
+      // Nessuna voce: riaprirebbe la stessa partita, un secondo «Riprendi».
       return {
         stato: `partita contro ${p.avversario}${coda ? `, ${coda}` : ''}`,
         voci: [],
