@@ -91,6 +91,13 @@ test('il sì dell\'utente allarga una famiglia sola, per un compito solo', () =>
   assert.equal(P.allarga(c, 'inventata').ok, false);
 });
 
+test('dopo un tratto compattato, senza più fonti lette, il messaggio dopo ha di nuovo le mani libere', () => {
+  const dopo = P.erede(letto(['promemoria']), { richiesta: 'metti un promemoria' });
+  assert.equal(dopo.contaminato, false);
+  assert.equal(P.verdetto(dopo, 'SALVA_LEZIONE').dentro, true);
+  assert.equal(P.dichiara(dopo, ['memoria']).ok, true);
+});
+
 test('dopo un compito pulito il messaggio dopo nasce pulito e può dichiarare', () => {
   const pulito = P.nuovo({ chatId: 'c2' });
   const dopo = P.erede(pulito, { richiesta: 'leggi questa pagina' });
