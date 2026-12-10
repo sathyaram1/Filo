@@ -38,6 +38,8 @@ export async function configureModel(app) {
 // Ogni passo: { pensa: [pezzi], ogni: ms, strumenti: [{id,name,arguments}], dopoStrumenti: ms, finoAlFermo, testo, sordo,
 // prima: ms }. Rispetta lo stop (signal) salvo `sordo`; registra i messaggi ricevuti e gli stop. `finoAlFermo`: la
 // chiamata degli strumenti resta a metà finché lo stop non la interrompe. `prima`: attesa prima di qualunque cosa.
+// `trattieni: ['pensa', 'strumenti']`: il passo si ferma dopo il ragionamento o dopo aver chiamato gli strumenti finché
+// la prova non chiama `lascia`: uno stato intermedio dura finché la prova l'ha letto, su qualunque macchina (#1678).
 export async function copione(app, passi) {
   await chiudiLaRete(app);
   await app.evaluate(async (_, passiJson) => {
