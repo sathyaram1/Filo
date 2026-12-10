@@ -390,23 +390,6 @@ try {
   Dice 'collegato' ([int]($stato -eq 'Connected'))
 } catch { Dice 'collegato' '' }
 `,
-    // La strada di riserva, come per il Bluetooth: di solito risponde il lettore della home.
-    'wifi-elenco': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
-  $e = [FiloWlan.Wlan]::Elenco()
-  Dice 'codice' $e.Codice
-  Dice 'interfacce' $e.Interfacce
-  foreach ($n in $e.Reti) { Dice 'rete' $n }
-  if ($null -ne $e.Vicine) { Dice 'vicine-lette' '1'; foreach ($n in $e.Vicine) { Dice 'vicina' $n } }
-  if ($e.Attuale) { Dice 'attuale' $e.Attuale }
-} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
-`,
-    'wifi-collega': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
-  $e = [FiloWlan.Wlan]::Collega([string]$env:FILO_SIS_RETE, 15000)
-  Dice 'codice' $e.Codice
-  Dice 'interfacce' $e.Interfacce
-  Dice 'confermato' ([int]$e.Confermato)
-} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
-`,
     // #2096 — dimenticare un dispositivo abbinato: Pairing.UnpairAsync di WinRT; lo stato che torna dice com'è andata.
     'bt-dimentica': PS_INIZIO + String.raw`$indirizzo = [string]$env:FILO_SIS_INDIRIZZO
 if ($indirizzo -notmatch '^[0-9a-f]{12}$') { Dice 'errore' 'indirizzo'; exit 0 }
