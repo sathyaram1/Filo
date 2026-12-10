@@ -57,7 +57,8 @@
     }
     for (const c of righe) ul.append(voce(c));
     lista.replaceChildren(ul);
-    $('sec-compiti-svuota').hidden = !righe.length;
+    // Lo stile del bottone vince sull'attributo hidden: si nasconde con display.
+    $('sec-compiti-svuota').style.display = righe.length ? '' : 'none';
   }
 
   async function svuota() {
