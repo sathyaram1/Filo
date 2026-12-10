@@ -81,7 +81,7 @@
     return { avversario, turni: Math.max(0, storia - 1) };
   }
 
-  // Quello che il main accetta dalla pagina del gioco: { avversario, turni, aggiornata|null } o null (nessuna partita).
+  // Quello che il main accetta dalla pagina del gioco: { avversario, turni } o null (nessuna partita).
   function riassuntoValido(x) {
     if (x == null) return { ok: true, partita: null };
     if (typeof x !== 'object') return { ok: false, errore: 'Partita non riconosciuta.' };
