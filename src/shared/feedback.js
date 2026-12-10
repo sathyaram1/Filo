@@ -972,6 +972,8 @@
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
     // Li scrive solo il server (#2270): il pacchetto e il rimando dei suoi originali, che le liste non contano.
     'unisce', 'unitoIn',
+    // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
+    'fusoIl', 'fusioneSha',
   ];
 
   // Un documento letto con la proiezione della lista porta questo marchio: chi
