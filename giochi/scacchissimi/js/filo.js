@@ -159,8 +159,7 @@ async function nomiPer(stato) {
     return nomi;
 }
 
-/** `appenaAperto`: il gioco non sa quando si è giocato, e il main tiene l'ora che aveva. */
-async function mandaPartita({ appenaAperto = false } = {}) {
+async function mandaPartita() {
     let stato = null;
     try { stato = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) || 'null'); } catch (_) { stato = null; }
     const r = window.SN_SCACCHISSIMI.riassunto(stato, { nomi: await nomiPer(stato), finite: [WHITE_WIN, BLACK_WIN, DRAW] });
