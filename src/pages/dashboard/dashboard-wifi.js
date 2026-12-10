@@ -192,7 +192,7 @@
       S().ricaricaVista(questo);
       return;
     }
-    if (r.servePassword && v.protetta) {
+    if (r.servePassword && chiedePassword(v)) {
       if (!dove) chiediPassword(opt, questo, v);
       mostraErrorePassword(r);
       return;
