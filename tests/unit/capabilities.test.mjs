@@ -604,7 +604,7 @@ test('il manifesto nomina ogni strumento dell\'Editor che prende una scorciatoia
 });
 
 // #1295 — il manifesto non dice insieme «la cancella per sempre» e «non cancella mai per sempre». Col costo 4 (#1312)
-// cancellare per sempre vuole «conferma», e nessuna voce promette che non si fa mai.
+// cancellare per sempre vuole le parole del riquadro (D-122), e nessuna voce promette che non si fa mai.
 test('il manifesto non promette di non cancellare mai per sempre: dice che vuole le parole del riquadro (D-122)', () => {
   const tutto = JSON.stringify(CAP);
   assert.ok(tutto.includes('cancellala per sempre'), 'la voce delle chat dice che si cancellano per sempre');
