@@ -35,6 +35,8 @@ const electronExe = createRequire(path.join(ROOT, 'package.json'))('electron');
 // Lo smoke è solo un harness di boot (scrive un sentinel e chiude), quindi il
 // sandbox non serve mai: lo passiamo sempre, così gira identico in locale e in cloud.
 const electronArgs = ['--no-sandbox', '.'];
+// Niente FILO_TEST_SCALE qui di proposito (questa prova guarda l'avvio, non l'impaginazione), ma mai in silenzio (#1323).
+if (SCALA) console.log(`[smoke] FILO_TEST_SCALE=${SCALA} non vale qui: la prova d'avvio gira al 100%, perché prova l'avvio e non l'impaginazione.`);
 
 // Profilo ISOLATO, come per ogni spec Playwright (fixtures/electron.mjs).
 // Prima lo smoke partiva sui dati veri dell'utente, e lì non provava più il
