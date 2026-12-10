@@ -91,20 +91,42 @@ function forma(s, tipo) {
   return t;
 }
 
-// I nomi della persona sono le parole del suo dizionario personale, senza doppioni.
-function nomiDa(dizionario) {
-  const out = [];
+// I nomi della persona sono le parole del suo dizionario personale, senza doppioni: le più recenti in ordine di aggiunta
+// (restano uguali fra una frase e l'altra, in cache), poi le vecchie che somigliano a una parola di `dettato`.
+function nomiDa(dizionario, dettato = '') {
+  const tutti = [];
   const visti = new Set();
-  for (const v of Array.isArray(dizionario) ? dizionario : []) {
-    const p = testo(v, 80).trim();
+  const lista = Array.isArray(dizionario) ? dizionario : [];
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const p = testo(lista[i], 80).trim();
     if (!p || visti.has(p.toLowerCase())) continue;
     visti.add(p.toLowerCase());
-    out.push(p);
-    if (out.length >= NOMI_MAX) break;
+    tutti.push(p);
+  }
+  const recenti = tutti.slice(0, NOMI_RECENTI).reverse();
+  const simili = [];
+  if (tutti.length > NOMI_RECENTI) {
+    const forme = formeDette(parole(dettato));
+    for (const p of tutti.slice(NOMI_RECENTI)) {
+      if (simili.length >= NOMI_SIMILI) break;
+      if (parole(p).some((w) => w.length >= 4 && somiglia(w, forme))) simili.push(p);
+    }
+  }
+  return recenti.concat(simili);
+}
+
+// I nomi propri della memoria: le sue parole con la maiuscola.
+function nomiDellaMemoria(memoria) {
+  const m = memoria && typeof memoria === 'object' ? memoria : {};
+  const out = [];
+  for (const k of ['profilo', 'preferenze', 'espansioni', 'lezioni']) {
+    if (typeof m[k] !== 'string') continue;
+    for (const x of m[k].matchAll(/\p{Lu}[\p{L}\p{M}]+/gu)) out.push(x[0]);
   }
   return out;
 }
 
+// `nomi` è già la scelta di nomiDa.
 function messaggi({ dettato, campo, prima, nomi, memoria }) {
   const K = C();
   const tipo = tipoDelCampo(campo);
