@@ -137,7 +137,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Tutti i nomi delle icone, invisibili e sovrapposti: il più lungo fa la larghezza, fino al tetto. */
+/* I nomi nudi delle icone, invisibili e sovrapposti: con poche icone il più lungo fa la larghezza, fino al tetto. */
 .sn-menu-nome-misura {
   display: grid;
   height: 0;
