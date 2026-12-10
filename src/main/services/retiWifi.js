@@ -316,13 +316,17 @@ function avvisa() {
 // ── Il modello: una chiamata per rete, salvata; una seconda quando la storia dice dove e quando la usi ──
 
 let chiamaModello = null;
-let nominando = false;
-async function nomina({ ora = Date.now() } = {}) {
-  if (nominando || !chiamaModello || !ultimo) return;
-  nominando = true;
-  try {
+let inCorso = null;
+function nomina(opzioni) {
+  if (!inCorso) inCorso = nominaOra(opzioni).finally(() => { inCorso = null; });
+  return inCorso;
+}
+async function nominaOra({ ora = Date.now() } = {}) {
+  if (!chiamaModello || !ultimo) return;
+  {
     const storia = await V.storiaReti();
     for (;;) {
+      if (!ultimo || !chiamaModello) break;
       const scan = new Map((ultimo.scansione || []).map((s) => [s.ssid, s]));
       const conSicurezza = (x, s) => (s && s.sicurezza ? { ...x, sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) } : x);
       const note = ultimo.reti.map((x) => conSicurezza(x, scan.get(x.ssid || x.nome)));
