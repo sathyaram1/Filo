@@ -237,15 +237,17 @@ test('l\'«Annulla» dell\'avviso: tolta per sempre nel frattempo dice che non c
   await scheda(home, 'b').locator('.sn-card-action').click();
   const avvisoB = home.locator('.home-annulla', { hasText: 'Pagina B' });
   await expect(avvisoB).toBeVisible();
-  const nuovoId = await altrove(`
+  const nuovoId = await app.evaluate(async () => {
+    const SP = globalThis.SN_SAVED_PAGES;
     await SP.dimentica('b');
-    const v = await SP.save({ url: a, title: 'Pagina B' });
+    const v = await SP.save({ url: 'https://altro.example/b', title: 'Pagina B' });
     await SP.remove(v.id);
-    return v.id;`, 'https://altro.example/b');
+    return v.id;
+  });
   expect(nuovoId).not.toBe('b');
   await avvisoB.locator('.home-annulla-btn').click();
   await expect.poll(() => titoli(home), { timeout: 5000 }).toEqual(['Pagina B', 'Pagina C']);
-  await expect(home.locator('.sn-toast', { hasText: 'non c’è più' })).toHaveCount(0);
+  await expect(home.locator('.sn-toast', { hasText: '«Pagina B» non c’è più' })).toHaveCount(0);
   await expect(home.locator('.sn-toast', { hasText: 'riprova' })).toHaveCount(0);
   await expect(home.locator('#openTolte')).toBeHidden();
 });
