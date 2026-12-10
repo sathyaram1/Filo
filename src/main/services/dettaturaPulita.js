@@ -8,7 +8,10 @@ const E = () => globalThis.SN_ESTERNO;
 // Una frase detta dura al più decine di secondi: oltre, il modello non serve a niente di più e si scrive com'è.
 const DETTATO_MAX = 4000;
 const PRIMA_MAX = 600;
-const NOMI_MAX = 300;
+// Il dizionario cresce a ogni «aggiungi» del correttore, e le parole aggiunte per ultime sono i nomi che servono adesso:
+// passano le più recenti, più quelle vecchie che somigliano a una parola detta. Mille parole sono circa 3.000 token, in cache.
+const NOMI_RECENTI = 1000;
+const NOMI_SIMILI = 50;
 const ETICHETTA_MAX = 200;
 
 // Riempitivi che non sono mai parole: «eh», «em» e «mm» no («eh già», 5 mm, «em casa» in portoghese).
