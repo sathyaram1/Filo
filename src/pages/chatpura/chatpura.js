@@ -680,6 +680,7 @@
       }
       return [
         { type: 'item', icon: icona('rename', 16), label: 'Rinomina', onClick: () => rinomina(id) },
+        voceMemoria(id, r.memoria),
         { type: 'item', icon: icona('trash', 16), label: 'Elimina', onClick: () => { elimina(id); } },
       ];
     }
