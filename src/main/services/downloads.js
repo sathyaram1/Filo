@@ -1482,6 +1482,8 @@ function prendiRiprova(scope, url) {
 
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
+let rifaiClip = null;
+function quandoRiprovaClip(fn) { rifaiClip = typeof fn === 'function' ? fn : null; }
 
 // Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
 // dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), con la pagina da cui
