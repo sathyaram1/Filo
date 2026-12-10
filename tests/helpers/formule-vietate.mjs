@@ -51,8 +51,8 @@ export function colpeDelFile(nomeFile, testo) {
   const colpe = [];
   const nome = String(nomeFile).replace(/\.(test|spec)\.mjs$/, '').replace(/[-_]+/g, ' ');
   if (TITOLI.some((r) => r.test(nome))) colpe.push(`${nomeFile}: il nome del file`);
-  for (const { riga, testo: stampato } of stampatiDelFile(testo)) {
-    if (TITOLI.some((r) => r.test(stampato))) colpe.push(`${nomeFile}:${riga}: ${stampato.trim().slice(0, 90)}`);
+  for (const { riga, testo: stampato, titolo } of stampatiDelFile(testo)) {
+    if ((titolo ? TITOLI : ANNUNCI).some((r) => r.test(stampato))) colpe.push(`${nomeFile}:${riga}: ${stampato.trim().slice(0, 90)}`);
   }
   for (const { riga, testo: pezzo } of pezziDelFile(testo)) {
     if (svela(pezzo).length) colpe.push(`${nomeFile}:${riga}: ${pezzo.trim().slice(0, 90)}`);
