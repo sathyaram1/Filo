@@ -221,7 +221,9 @@
       <p class="sn-muted">Nomi che hai dato ai dispositivi Bluetooth nella home</p>
       <div id="bluetoothNomi" class="mem-box"></div>
       <span id="bluetoothNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
-      <!-- #2398 — vale per cuffie, casse e impianti abbinati: il resto il sistema lo collega da sé. -->
+      <!-- #2398 — vale per cuffie, casse e impianti abbinati: il resto il sistema lo collega da sé. Solo Windows sa
+           accorgersi che un dispositivo si è acceso: altrove queste voci non compaiono. -->
+      <div class="solo-windows">
       <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quando accendi cuffie, una cassa o un impianto che il computer conosce, Filo se ne accorge in pochi minuti. Se nessun altro dispositivo audio è collegato lo collega e porta lì l'audio; se ne suona già un altro, prima chiede. Un toast ignorato non torna finché non lo spegni e riaccendi.">
         <span>Quando accendi un dispositivo Bluetooth audio che conosci</span>
         <select id="bluetoothAccesi" style="width:460px;max-width:100%;">
