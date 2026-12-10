@@ -38,7 +38,7 @@
   // ── Stato ────────────────────────────────────────────────────────────────
   let elenco = [];
   let corrente = null;         // la conversazione aperta, com'è nel main
-  let bozza = { modelli: [] }; // la conversazione nuova prima della prima domanda: non esiste finché non si chiede
+  let bozza = { modelli: [], memoria: false }; // la conversazione nuova prima della prima domanda: non esiste finché non si chiede
   let scegliibili = null;      // { registro, catalogo, partenza }
   const vive = new Map();      // reqId «id|turno|modello» → { testo, ragionamento }
   let riferimenti = [];        // i riferimenti lasciati nel campo, in coda alla domanda all'invio (SN_RIFERIMENTI_CHAT)
