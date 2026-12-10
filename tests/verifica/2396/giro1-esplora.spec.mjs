@@ -248,6 +248,19 @@ test('N manca blueutil: la ricerca dice cosa fare', async ({ app }) => {
   await page.screenshot({ path: join(SHOTS, 'v2396-manca-blueutil.png') });
 });
 
+test('P spento, poi Accendi: i nuovi si cercano da soli', async ({ app }) => {
+  await computerFinto(app, { acceso: false });
+  const page = await home(app);
+  await apri(page);
+  await page.waitForTimeout(800);
+  await appBt(page).locator('.sn-select-option, [role="menuitem"]', { hasText: 'Accendi il Bluetooth' }).first().click();
+  await page.waitForTimeout(3000);
+  await page.mouse.move(5, 5);
+  console.log('CHIAMATE', JSON.stringify((await chiamate(app)).map((x) => x[0])));
+  await page.screenshot({ path: join(SHOTS, 'v2396-acceso-dopo.png') });
+  await expect(nuovo(page, 'JBL Go 3')).toBeVisible({ timeout: 8_000 });
+});
+
 test('O spento: cerca altri dispositivi', async ({ app }) => {
   await computerFinto(app, { acceso: false });
   const page = await home(app);
