@@ -74,7 +74,7 @@
     } else if (nome === 'cursore') {
       cosa = { tipo: 'campo', nome: nomeDelCampo(target) };
     } else if (nome === 'pagina') {
-      cosa = { tipo: 'pagina', titolo: document.title, host };
+      cosa = { tipo: 'pagina', titolo: document.title, host, url: location.href };
     }
     try { return D.dettoARiposo(cosa) || frase; } catch (_) { return frase; }
   }
