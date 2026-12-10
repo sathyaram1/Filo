@@ -143,8 +143,8 @@
 
   // Il verdetto del perimetro su un'azione. Finché il compito non ha letto testo di altri l'unica autorità è l'utente:
   // il perimetro non morde ancora. Le letture restano sempre libere.
-  function verdetto(c, type) {
-    const k = classeDi(type);
+  function verdetto(c, type, { costo = null } = {}) {
+    const k = classeDi(type, { costo });
     if (k.classe !== 'uscita') return { dentro: true, classe: k.classe };
     if (!c || !c.contaminato) return { dentro: true, classe: 'uscita', famiglia: k.famiglia };
     return { dentro: usciteVive(c).includes(k.famiglia), classe: 'uscita', famiglia: k.famiglia };
