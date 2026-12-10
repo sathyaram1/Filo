@@ -692,7 +692,7 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video']);
 
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video', 'schermo:NotAllowedError']);
 });
