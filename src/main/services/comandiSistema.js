@@ -1376,11 +1376,16 @@ function perModello(o) {
   }
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
-    if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
     // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
-    const righe = o.elenco.map((x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
-      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`);
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
+    const riga = (x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
+      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${x.nuova ? (x.protetta ? ' (con password)' : x.sicurezza === 'aperta' ? ' (aperta)' : '') : ''}`;
+    // #2400 — le reti nuove in vista: ci si collega col loro nome; quelle con la password la chiedono nell'app Wi-Fi.
+    const nuove = Array.isArray(o.nuove) && o.nuove.length
+      ? `\nReti nuove in vista, mai usate (ci si collega col loro nome; la password, se serve, l'utente la scrive nell'app Wi-Fi della home):\n${busta(o.nuove.map(riga))}`
+      : '';
+    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove;
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}`;
   }
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;
