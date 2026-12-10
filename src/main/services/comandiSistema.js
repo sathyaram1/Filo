@@ -1845,7 +1845,9 @@ function perModello(o) {
   if (o.gia) return `Era già così, niente da cambiare:\n${busta([nome])}`;
   if (o.cosa === 'bluetooth') {
     if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-    return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}\n${busta([nome])}`;
+    const audio = o.audio === true ? ' L\'audio del computer ora esce da qui.'
+      : o.audio === false ? ' L\'audio però è rimasto sull\'uscita di prima: si sposta dalle impostazioni audio del sistema.' : '';
+    return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}${audio}\n${busta([nome])}`;
   }
   if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
   return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
