@@ -37,28 +37,21 @@ function erroreDellaPagina(wc, { message, sourceId, lineNumber } = {}) {
   annota(registro, `${String(message || '')}${dove}`);
 }
 
-const NOMI_SISTEMA = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
+// La forma della riga e la sua lettura stanno in un posto solo, che il server incorpora (shared/rigaVersioni.js).
+require('../../shared/rigaVersioni.js');
+const RV = globalThis.SN_RIGA_VERSIONI;
 function versioni() {
   let filo = '';
   let sistema = '';
   try { filo = require('electron').app.getVersion(); } catch (_) {}
   try { sistema = typeof process.getSystemVersion === 'function' ? process.getSystemVersion() : ''; } catch (_) {}
-  const nome = NOMI_SISTEMA[process.platform] || os.type();
   const v = process.versions || {};
-  return [
-    `Filo ${filo || '-'}`,
-    `Electron ${v.electron || '-'}${v.chrome ? ` (Chromium ${v.chrome})` : ''}`,
-    `${nome} ${sistema || os.release()} ${process.arch}`,
-  ].join(' · ');
+  return RV.componi({
+    filo, electron: v.electron, chromium: v.chrome,
+    sistema: RV.NOMI_SISTEMA[process.platform] || os.type(), versioneSistema: sistema || os.release(), arch: process.arch,
+  });
 }
-
-// Al manutentore e a chi scrive le schede arriva solo la riga di versioni() (#2117): nessun sito la può scrivere, gli
-// errori sì. Una prima riga che non ha questa forma non passa. Gemella sul server: lettura dei testi per le schede.
-const RIGA_VERSIONI = /^Filo (?:\d[\w.+-]{0,39}|-) · Electron (?:\d[\w.+-]{0,39}|-)(?: \(Chromium \d[\w.+-]{0,39}\))? · \w{1,30} \d[\w.+-]{0,59} \w{1,20}$/;
-function rigaVersioni(diagnosi) {
-  const prima = String(diagnosi == null ? '' : diagnosi).split('\n')[0].trim();
-  return RIGA_VERSIONI.test(prima) ? prima : '';
-}
+const rigaVersioni = (diagnosi) => RV.leggi(diagnosi);
 
 function quando(ms) {
   return new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
