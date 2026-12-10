@@ -270,6 +270,8 @@ Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.valu
 // #2396 — il Bluetooth prende la colonna destra come la ricerca; chiuso, il fuoco torna nel campo della chat.
 const Bluetooth = self.SN_DASH_BLUETOOTH;
 Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
+// #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
+self.SN_DASH_WIFI.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
