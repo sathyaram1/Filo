@@ -9,14 +9,21 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.7', date: '2026-12-09',
+      version: '0.3.8', date: '2026-12-10',
       features: [
         { testo: 'Nella Chat pura «Rifai la risposta» tiene anche quella di prima: le frecce sotto la risposta passano dall\'una all\'altra, e il modello ricorda quella che vedi. «Ferma» dal tasto destro ferma solo quel modello. Una conversazione trascinata nel campo di un\'altra le porta domande e risposte, e dal tasto destro le accendi la memoria di Filo. La Chat pura adesso sta anche nel menu App.', segnalazione: 1381 },
+      ],
+    },
+    {
+      version: '0.3.7', date: '2026-12-09',
+      features: [
         { testo: 'Su WhatsApp Web e app simili Filo può osservare più chat insieme: nel menu della scheda, il tasto destro su «Osserva» ti fa scegliere solo questa chat, alcune o tutte. Se apri un\'altra chat continua a seguire quelle scelte, e nella home ogni messaggio dice chi l\'ha scritto e in quale chat.', segnalazione: 2984 },
         { testo: 'Il Bluetooth della home è un\'app: un clic sulla sua voce le dà la colonna destra, coi dispositivi vicini, quelli nuovi pronti ad abbinarsi e quelli lontani. Un clic su uno nuovo lo abbina e lo collega, e se chiede un codice lo confermi lì. Ogni dispositivo si rinomina, si dimentica o va fra i preferiti dal suo menu. Puoi anche chiedere a Filo di cercare dispositivi nuovi.', segnalazione: 2396 },
         { testo: 'Filo ricorda di più senza appesantire le risposte: chi sei e le tue preferenze restano sempre davanti, i dettagli vanno in memorie per argomento che legge quando servono, e nel quaderno delle memorie le ritrovi tutte, argomento per argomento, da correggere o togliere.', segnalazione: 1565 },
+        { testo: 'Il tasto destro a icone ti dice cosa hai cliccato: il titolo e la durata di un video, dove porta un link, le prime parole che hai selezionato. L\'aeroplanino condivide l\'indirizzo di video e link, e i due fogli copiano solo la cosa stessa. «Aiuto» ora si chiama «Chiedi a Filo» e ha la f del logo. Se preferisci un menu di sole icone, in Preferenze alla voce Tasto destro la riga del nome può comparire solo quando passi su un\'icona.', segnalazione: 3069 },
       ],
       fixes: [
+        { testo: 'Col testo grande delle Preferenze, nella home un avviso vola dall\'angolo dritto sulla sua carta nella colonna di sinistra, della stessa misura, senza partire fuori dalla finestra né scattare all\'arrivo. Anche i crediti guadagnati volano giusti sul tasto del profilo.', segnalazione: 1551 },
         { testo: 'In Scacchissimi il video del tutorial si porta avanti e indietro. Se lasci una partita a metà, la carta della home dice contro chi stavi giocando, e «Riprendi» la riapre dov\'eri.', segnalazione: 1378 },
         { testo: 'Dopo che Filo ha elencato i file della tua cartella, le azioni che chiedono un OK tornano a chiederlo con un clic, senza farti scrivere «conferma». Il contenuto di un file e i nomi nella cartella Download contano ancora come testo scritto da altri, e il riquadro dice cosa ha letto.', segnalazione: 2987 },
         { testo: 'Una pagina di documentazione riaperta a metà lettura torna al punto giusto anche quando il resto del testo arriva dopo il caricamento.', segnalazione: 2944 },
@@ -26,6 +33,8 @@
         { testo: 'Un PIN detto come «Mój PIN to 4829», «numero segreto 4829» o «Geheimzahl 4829» non esce più da un\'azione di Filo verso un sito se non l\'hai scritto tu, come già non arrivava a nessun modello.', segnalazione: 1403 },
         { testo: 'Quando registri lo schermo, o un sito ti chiede di condividerlo, l\'elenco mostra anche le finestre delle altre app quando il sistema non le dà al primo tentativo, come già faceva Filo quando gli chiedi di guardare una finestra.', segnalazione: 778 },
         { testo: 'Premendo di nuovo «paga» torni al pagamento anche nei negozi che lo aprono un attimo dopo il clic. Un clic sul totale o sul margine del riepilogo dell\'ordine, o sulla piccola «i» delle commissioni dentro il pulsante, ti lascia sul negozio.', segnalazione: 737 },
+        { testo: 'Nella dettatura i nomi del tuo dizionario escono scritti giusti anche quando la trascrizione li sente diversi («shivon» diventa «Siobhan»), anche se il dizionario è lungo. Una frase fatta solo di «ehm, cioè, tipo» non scrive più niente, e nelle caselle di ricerca dei siti la frase dettata esce senza punto finale.', segnalazione: 1369 },
+        { testo: 'Filo apre anche i percorsi scritti in grassetto coi trattini bassi o in corsivo, e legge un movimento per riga le esportazioni dei vecchi gestionali che finiscono con un a capo. Quando chiede conferma per un comando del terminale, la cartella di lavoro non va mai a capo: se è lunga si accorcia coi puntini, e passandoci sopra la leggi intera.', segnalazione: 1317 },
       ],
     },
     {

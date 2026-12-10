@@ -322,9 +322,16 @@ async function conRipulitura({ settings, payload, origin, signal }, r) {
   const fermaTutto = () => ctrl.abort();
   if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', fermaTutto, { once: true }); }
   const tetto = setTimeout(fermaTutto, RIPULITURA_MAX_MS);
+  // Il tetto vale anche per un fornitore che non ascolta l'interruzione: la frase entra comunque allo scadere.
+  const scaduto = new Promise((_, rifiuta) => {
+    const ferma = () => rifiuta(Object.assign(new Error('ripulitura interrotta'), { name: 'AbortError' }));
+    if (ctrl.signal.aborted) ferma();
+    else ctrl.signal.addEventListener('abort', ferma, { once: true });
+  });
+  scaduto.catch(() => {});
   let servita = null;
   const chiama = async (messages) => {
-    const c = await Gate.complete({ action: ACTIONS.DICTATION_CLEANUP, messages, signal: ctrl.signal });
+    const c = await Promise.race([Gate.complete({ action: ACTIONS.DICTATION_CLEANUP, messages, signal: ctrl.signal }), scaduto]);
     const CE = globalThis.SN_CHAT_ERRORS;
     if (c && CE && CE.troncata(c.finishReason)) throw CE.erroreTagliata(c.finishReason);
     servita = c;

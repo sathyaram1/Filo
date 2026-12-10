@@ -52,6 +52,7 @@
     'nessuna_chiusa', 'giudici_fermi', 'sito_fidato', 'altre_schede_restano', 'blocco_youtube_ripiego',
     'memorie_in_attesa', 'timer_scaduto', 'doppio_ctrl', 'salva_pagina_interna', 'registrazione',
     'categorie_modello', 'sito_dimenticato', 'chiave_api_space', 'osserva', 'osserva_tetto',
+    'indirizzo_copiato',
   ]);
   // «sostituita»: una gemella con la stessa chiave ha preso il suo posto; «ritirata»: Filo l'ha tolta perché il suo
   // stato è cambiato; «chiuse_tutte»: il «Chiudi tutti» della pila. «azione_2» vale anche per le azioni dopo la terza.

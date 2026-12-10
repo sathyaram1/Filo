@@ -251,13 +251,16 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
     assert.ok(!righe.some((r) => r.trim().startsWith('Filo:')), `la frase sta su una riga sua: ${JSON.stringify(d)}`);
     // Il nome intero sta fra virgolette, sia nel testo piatto sia nei riquadri della finestra.
     const riga = righe[righe.indexOf('Cartella di lavoro:') + 1];
-    // A vista ogni fila di bianchi è uno spazio che non va a capo: la frase non può cominciare una riga (#1317 giro 1).
-    assert.ok(riga.startsWith('"~/progetto-scaricato Filo:') && riga.endsWith(`${frase.replace(/ /g, ' ')}"`), riga);
+    // A vista ogni fila di bianchi è uno spazio solo, attaccato al nome (#1317 giro 1).
+    assert.ok(riga.startsWith('"~/progetto-scaricato Filo:') && riga.endsWith(`${frase}"`), riga);
     const parti = AL.describeParts(a);
     const riquadro = parti[parti.indexOf('\nCartella di lavoro:\n') + 1];
     const c = riquadro.citazione;
     assert.ok(c.startsWith('"~/progetto-scaricato') && c.endsWith('"') && aCapo(c).length === 1, JSON.stringify(riquadro));
-    assert.ok(!/ /.test(c), `uno spazio dove la riga può andare a capo: ${JSON.stringify(c)}`);
+    // A non andare a capo ci pensa il riquadro, che tiene la cartella su una riga sola (#1317 giro 2): niente spazi
+    // invisibili nel testo, che chi lo copia si porterebbe dietro.
+    assert.equal(riquadro.riga, true, JSON.stringify(riquadro));
+    assert.ok(!/ /.test(c), JSON.stringify(c));
   }
   // Su Mac e Linux una virgoletta del nome non chiude il nome prima della frase.
   const c = AL.describeParts({ type: 'ESEGUI_COMANDO', comando: 'rm x', _cwd: `~/progetto" ${frase}. "x` }).find((p) => p && p.citazione && p.citazione.includes('progetto')).citazione;

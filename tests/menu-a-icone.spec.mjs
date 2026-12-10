@@ -62,21 +62,24 @@ test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quell
   let s = await statoMenu(menu);
   expect(s.testo, 'nessuna riga di testo fuori da spiegazioni e dati').toEqual([]);
   expect(new Set(verbi(s)).size).toBe(verbi(s).length);
-  for (const n of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link', 'Invia feedback']) expect(nomi(s)).toContain(n);
+  for (const n of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link', 'Invia feedback']) expect(nomi(s)).toContain(n);
+  expect(verbi(s), 'l\'indirizzo si prende con Condividi (#3069.5)').not.toContain('copy');
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-link.png') });
   await page.keyboard.press('Escape');
 
-  // Immagine: salva, copia (con l'indirizzo fra le varianti), cerca, trascrivi, chiedi.
+  // Immagine: salva, copia (solo l'immagine), cerca, trascrivi, chiedi; il suo indirizzo è Condividi (#3069.5).
   await page.locator('#foto').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   s = await statoMenu(menu);
   expect(s.testo).toEqual([]);
   expect(new Set(verbi(s)).size).toBe(verbi(s).length);
   for (const n of ['Salva immagine come…', 'Copia immagine', 'Cerca immagine', 'Trascrivi']) expect(nomi(s)).toContain(n);
-  expect(await variantiDi(page, menu, 'copy')).toEqual(['Copia URL immagine']);
+  expect(s.icone.find((i) => i.verbo === 'copy').varianti).toBe(false);
+  expect(s.icone.find((i) => i.verbo === 'share')).toMatchObject({ nome: 'Condividi l\'indirizzo dell\'immagine', rara: true });
   await page.keyboard.press('Escape');
 
-  // Immagine dentro un collegamento: apri apre il collegamento, salva l'immagine; il collegamento si copia dalle varianti.
+  // Immagine dentro un collegamento: apri apre il collegamento, salva l'immagine; Condividi prende il collegamento, e
+  // l'indirizzo dell'immagine sta fra le sue varianti.
   await page.locator('#copertina').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
   s = await statoMenu(menu);
@@ -84,7 +87,9 @@ test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quell
   expect(new Set(verbi(s)).size, 'un verbo, un\'icona').toBe(verbi(s).length);
   expect(s.icone.find((i) => i.verbo === 'openTab').nome).toBe('Apri in nuova tab');
   expect(s.icone.find((i) => i.verbo === 'save').nome).toBe('Salva immagine come…');
-  expect(await variantiDi(page, menu, 'copy')).toEqual(['Copia URL immagine', 'Copia URL']);
+  expect(s.icone.find((i) => i.verbo === 'share').nome).toBe('Condividi link');
+  await menu.locator('.sn-menu-row-overflow').click();
+  expect(await variantiDi(page, menu, 'share')).toEqual(['Condividi l\'indirizzo dell\'immagine']);
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-immagine-link.png') });
   await page.keyboard.press('Escape');
 
@@ -113,14 +118,14 @@ test('la riga del nome dice nome, oggetto e tasto senza ritardo, e il tasto sing
   const page = await testServer.openReady(openTab, SITO(img));
   const menu = menuDi(page);
   await page.locator('#vai').click({ button: 'right' });
-  const copia = menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]');
-  await expect(copia).toBeVisible();
-  await copia.hover();
-  await expect(menu.locator('.sn-menu-nome')).toHaveText('Copia · il collegamento · C', { timeout: 300 });
+  const condividi = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
+  await expect(condividi).toBeVisible();
+  await condividi.hover();
+  await expect(menu.locator('.sn-menu-nome')).toHaveText('Condividi · il collegamento · P', { timeout: 300 });
   // Il contorno dell'oggetto, sulla pagina.
   await expect(menu.locator('.sn-menu-bersaglio').first()).toBeVisible();
-  // Il tasto C copia il collegamento.
-  await menu.tastiera.press('c');
+  // Il tasto P condivide il collegamento: senza riquadro del sistema, il suo indirizzo negli appunti.
+  await menu.tastiera.press('p');
   await expect(menu.pannelli).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
 });
@@ -267,9 +272,11 @@ test.describe('col menu nello strato sopra la scheda', () => {
     const contorno = await menu.locator('.sn-menu-bersaglio').first().boundingBox();
     expect(Math.abs(contorno.x + 2 - foto.x)).toBeLessThan(4);
     expect(Math.abs(contorno.y + 2 - foto.y)).toBeLessThan(4);
-    expect(await variantiDi(page, menu, 'copy')).toEqual(['Copia URL immagine', 'Copia URL']);
-    await menu.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Copia URL' }).last().click();
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/altra');
+    // L'indirizzo dell'immagine sta nel menu dell'aeroplanino (#3069.5), dietro il «+».
+    await menu.locator('.sn-menu-row-overflow').click();
+    expect(await variantiDi(page, menu, 'share')).toEqual(['Condividi l\'indirizzo dell\'immagine']);
+    await menu.locator('.sn-menu-sub .sn-menu-item').first().click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(img);
     // Il tasto singolo, premuto sulla scheda: a menu aperto è del menu, anche nello strato.
     await page.locator('#vai').click({ button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
@@ -278,8 +285,8 @@ test.describe('col menu nello strato sopra la scheda', () => {
       for (const win of BrowserWindow.getAllWindows()) {
         const tab = (win._filoTabs?.tabs || []).find((t) => { try { return t.view?.webContents?.getURL() === u; } catch (_) { return false; } });
         if (!tab) continue;
-        tab.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'c' });
-        tab.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'c' });
+        tab.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'p' });
+        tab.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'p' });
       }
     }, page.url());
     await expect(menu.pannelli).toHaveCount(0);
@@ -306,11 +313,10 @@ test('«copia» copia la selezione quando c\'è, l\'elemento quando non c\'è', 
   await page.screenshot({ path: resolve(SHOTS, 'menu-a-icone-testo.png') });
   await menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]').click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un paragrafo di prova da selezionare col mouse.');
-  // Senza selezione, sul collegamento: il collegamento.
+  // Senza selezione, sull'immagine: l'immagine stessa (#3069.5: il collegamento si prende con Condividi).
   await page.evaluate(() => getSelection().removeAllRanges());
-  await page.locator('#vai').click({ button: 'right' });
-  await menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]').click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
+  await page.locator('#foto').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]')).toHaveAttribute('aria-label', 'Copia immagine');
 });
 
 test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu sull\'icona col fuoco', async ({ openTab, testServer }) => {
@@ -321,9 +327,14 @@ test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu 
     await page.locator('#foto').click({ button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
     let passi = 0;
-    while (passi++ < 12 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'copy'))) await menu.tastiera.press('ArrowRight');
+    // Sulla copertina dentro un collegamento l'aeroplanino ha l'indirizzo dell'immagine fra le sue azioni (#3069.5).
+    await page.keyboard.press('Escape');
+    await page.locator('#copertina').click({ button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    await menu.locator('.sn-menu-row-overflow').click();
+    while (passi++ < 30 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'share'))) await menu.tastiera.press('ArrowRight');
     await menu.tastiera.press(tasto);
-    await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Copia URL immagine']);
+    await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Condividi l\'indirizzo dell\'immagine']);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
   }

@@ -238,6 +238,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo riquadri] trascrizione.js', e); }
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo riquadri] actions.js', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo riquadri] menuIcons.js', e); }
+  try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo riquadri] rigaARiposo.js', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo riquadri] content.js', e); }
   try { require(path.join(CONTENT_DIR, 'stratoRiquadri.js')); } catch (e) { console.error('[Filo riquadri] stratoRiquadri.js', e); }
   try { document.documentElement.dataset.filoReady = '1'; } catch (_) {}
