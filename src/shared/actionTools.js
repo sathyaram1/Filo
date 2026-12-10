@@ -440,7 +440,7 @@
     // #3076 — i momenti li sceglie il modello dai tempi di web(trascrivi); il taglio lo fa ffmpeg (clipVideo.js).
     RITAGLIA_VIDEO: {
       via: ['web', 'ritaglia'], risultato: true,
-      description: 'clip di un video (url o scheda) nei Download: pezzi «1:20-2:05 titolo» coi tempi della trascrizione; verticali 9:16, originale: com\'è.',
+      description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
       properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
     },
 
