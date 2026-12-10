@@ -157,6 +157,19 @@
       }
       case 'elimina': return fatto({ ...c, eliminata: ora });
       case 'ripristina': return fatto({ ...c, eliminata: null });
+      case 'memoria': return fatto({ ...c, memoria: o.acceso === true });
+      // Il tentativo mostrato diventa quello che il modello rilegge; gli altri restano fra i precedenti.
+      case 'tentativo': {
+        const ref = str(o.modello);
+        const { i, r } = trovaRisposta(c, o.turno, ref);
+        if (!r) return rifiuto('turno_non_trovato');
+        if (r.stato === 'attesa') return rifiuto('in_corso');
+        const tutti = tentativiDi(r);
+        const scelto = tutti.find((x) => x.tentativo && x.tentativo === str(o.tentativo));
+        if (!scelto) return rifiuto('tentativo_non_trovato');
+        const precedenti = tutti.filter((x) => x !== scelto);
+        return fatto({ ...c, turni: conRisposta(c, i, ref, { ...scelto, ...(precedenti.length ? { precedenti } : {}) }) });
+      }
       default: return rifiuto('operazione');
     }
   }
