@@ -235,7 +235,29 @@ test('M abbinamento fallito', async ({ app }) => {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1500);
   console.log('DOPO INVIO', JSON.stringify((await chiamate(app)).map((x) => x[0])));
-  console.log('TESTO', await appBt(page).innerText());
+  await page.mouse.move(5, 5);
+  await page.screenshot({ path: join(SHOTS, 'v2396-abbina-fallito.png') });
+});
+
+test('N manca blueutil: la ricerca dice cosa fare', async ({ app }) => {
+  await computerFinto(app, { cercaErrore: 'manca-blueutil' });
+  const page = await home(app);
+  await apri(page);
+  await page.waitForTimeout(1500);
+  await page.mouse.move(5, 5);
+  await page.screenshot({ path: join(SHOTS, 'v2396-manca-blueutil.png') });
+});
+
+test('O spento: cerca altri dispositivi', async ({ app }) => {
+  await computerFinto(app, { acceso: false });
+  const page = await home(app);
+  await apri(page);
+  await page.waitForTimeout(800);
+  await appBt(page).locator('.dash-bt-cerca').click();
+  await page.waitForTimeout(1500);
+  await page.mouse.move(5, 5);
+  console.log('CHIAMATE', JSON.stringify((await chiamate(app)).map((x) => x[0])));
+  await page.screenshot({ path: join(SHOTS, 'v2396-spento-cerca.png') });
 });
 
 test('G Esc col menu o la conferma aperti non chiude l\'app', async ({ app }) => {
