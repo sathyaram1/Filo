@@ -89,7 +89,29 @@ test('nel formato originale la clip tiene la sua inquadratura; un momento oltre 
   const [, fuori] = voci(2);
   assert.equal(fuori.state, 'interrupted');
   assert.match(fuori.nota, /dura 0:12/);
-  assert.notEqual(fuori._riprovabile, true);
+  assert.equal(fuori.via, 'clip');
+});
+
+test('«Riprova» su una clip la ritaglia coi suoi tempi nella stessa riga, invece di scaricare la pagina del sito', async () => {
+  ilCaso({ errore: 'Video unavailable' });
+  await C.perLaChat({ url: URL_SEGNALATO, formato: 'originale', pezzi: [{ da: '0:03', a: '0:05', titolo: 'Da rifare' }] });
+  const [fallita] = voci(1);
+  assert.equal(fallita.state, 'interrupted');
+  const chiamate = [];
+  DL.quandoRiprovaClip((x) => chiamate.push(x));
+  try {
+    assert.equal(DL.riprova(fallita.id).ok, true);
+    assert.equal(chiamate.length, 1);
+    assert.deepEqual([chiamate[0].id, chiamate[0].url, chiamate[0].clip], [fallita.id, URL_SEGNALATO, { da: 3, a: 5, formato: 'originale', titolo: 'Da rifare' }]);
+    ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
+    const { clip } = chiamate[0];
+    const r = await C.perLaChat({ url: chiamate[0].url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, riusa: chiamate[0].id });
+    assert.equal(r.executed, true, JSON.stringify(r.output));
+    assert.equal(DL.list().find((x) => x.id === fallita.id).state, 'completed', 'la stessa riga, ora riuscita');
+    assert.deepEqual(comeE(ffmpeg, join(scaricati, 'Da rifare.mp4')).larghezza, 1280);
+  } finally {
+    DL.quandoRiprovaClip(null);
+  }
 });
 
 test('un nome già nei Download non si sovrascrive', async () => {
