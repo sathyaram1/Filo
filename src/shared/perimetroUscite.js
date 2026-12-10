@@ -167,7 +167,7 @@
     const reg = Array.isArray(c.registro) ? c.registro : [];
     const fuori = reg.filter((r) => r.tipo === 'azione' && r.esito && r.esito !== 'fatta');
     return {
-      id: c.id, ts: c.ts, chatId: c.chatId, origine: c.origine, superficie: c.superficie, richiesta: c.richiesta.slice(0, MAX_RICHIESTA * 4),
+      id: c.id, ts: c.ts, chatId: c.chatId, origine: c.origine, superficie: c.superficie, richiesta: c.richiesta,
       dichiarato: Array.isArray(c.perimetro) && reg.some((r) => r.tipo === 'dichiarazione'),
       perimetro: Array.isArray(c.perimetro) ? c.perimetro.slice() : null,
       sempre: (c.sempre || []).slice(),
