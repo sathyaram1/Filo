@@ -96,17 +96,30 @@ function parte(n) {
   return !vero(n) && s.display.startsWith('inline') && !puntatoreProprio(n, s);
 }
 
-// Il ripiego per i siti che ascoltano il clic sull'intera pagina. Premuto la prima volta `prima`, adesso `ora`: dentro
-// `prima` è lo stesso pulsante salvo un altro pulsante in mezzo; attorno lo è solo il riquadro più vicino a un suo pezzo,
-// mai la pagina, la barra o il carrello che lo contengono.
-function stessoRiquadro(prima, ora) {
-  if (prima === ora) return true;
+// Un altro pulsante: uno vero, o un pezzo con la sua manina (la «i» delle commissioni dentro «paga»).
+const altroPulsante = (n) => vero(n) || puntatoreProprio(n, getComputedStyle(n));
+
+// Dal punto premuto fino a `fino` non c'è un altro pulsante, salvo `primo` e chi lo contiene, che sono «paga» stesso:
+// una regola sola per l'elemento che ascolta il clic e per il ripiego dalla forma (#737.17).
+function senzaAltriFino(percorso, fino, primo) {
+  const i = percorso.indexOf(fino);
+  if (i < 0) return false;
+  for (let k = 0; k < i; k++) {
+    const n = percorso[k];
+    if (!n || n.nodeType !== 1 || (primo && n.contains(primo))) continue;
+    if (altroPulsante(n)) return false;
+  }
+  return true;
+}
+
+// Il ripiego per i siti che ascoltano il clic sull'intera pagina o in un contenitore. Premuto la prima volta `prima`:
+// dentro di lui è lo stesso pulsante; attorno lo è solo il riquadro più vicino a un suo pezzo, mai la pagina, la barra
+// o il carrello che lo contengono.
+function stessoRiquadro(prima, percorso) {
+  const ora = pulsanteDi(percorso);
   if (!prima || !ora) return false;
   try {
-    if (prima.contains(ora)) {
-      for (let n = ora; n && n !== prima; n = n.parentElement) if (vero(n) || puntatoreProprio(n, getComputedStyle(n))) return false;
-      return true;
-    }
+    if (prima === ora || prima.contains(ora)) return senzaAltriFino(percorso, prima, prima);
     return ora.contains(prima) && attorno(ora, prima);
   } catch (_) { return false; }
 }
@@ -157,26 +170,73 @@ function ritrova(rif) {
 
 // L'elemento a cui il sito ha legato il clic che ha aperto la finestra dice dov'è il pulsante meglio della sua forma;
 // non la pagina né un contenitore grande, dove il sito ascolta tutti i clic (#737.16).
-function legatoDi(ev) {
-  const n = ev && ev.eventPhase !== 0 ? ev.currentTarget : null;
+function nonLaPagina(n) {
   if (!n || n.nodeType !== 1 || n === document.body || n === document.documentElement) return null;
   try { return troppoGrande(n) ? null : n; } catch (_) { return null; }
 }
+const legatoDi = (ev) => nonLaPagina(ev && ev.eventPhase !== 0 ? ev.currentTarget : null);
 
-// Il secondo clic è il pulsante che ha aperto la finestra `a` se cade dentro l'elemento legato (o dentro il pulsante
-// vero che il primo clic ha premuto lì dentro), salvo un altro pulsante vero in mezzo; senza, decide la forma.
-function ripremuto(a, percorso) {
-  const legato = ritrova(a.legato);
-  if (legato) {
-    const primo = ritrova(a.pulsante);
-    const fuori = primo && primo !== legato && vero(primo) && legato.contains(primo) ? primo : legato;
-    const i = percorso.indexOf(fuori);
-    return i >= 0 && percorso.slice(0, i).every((n) => !vero(n));
+// Chi ascolta il clic, chiesto durante il clic così vale anche per la finestra aperta un attimo dopo: il più esterno sul
+// cammino, salvo la pagina e i contenitori grandi, perché un pezzo di «paga» che ascolta per sé (un'animazione) non è
+// «paga». Una regola sola per la finestra aperta subito e per quella aperta dopo (#737.17).
+function ascoltatoDa(percorso, ascoltaIlClic) {
+  let trovato = null;
+  for (const n of percorso) {
+    if (!n || n.nodeType !== 1) continue;
+    if (n === document.body || n === document.documentElement) break;
+    try { if (troppoGrande(n)) break; } catch (_) { break; }
+    if (ascoltaIlClic(n)) trovato = n;
   }
-  return stessoRiquadro(ritrova(a.pulsante), pulsanteDi(percorso));
+  return trovato;
 }
 
-function installa({ ipcRenderer, webFrame, sottoriquadro }) {
+// Dentro chi ascolta, «paga» è il primo riquadro scendendo verso il punto premuto che oltre a lui contiene solo pezzi
+// sulla sua riga (la scritta, il prezzo, il lucchetto): il riepilogo col totale su un'altra riga smista i clic e basta.
+// Un pulsante vero premuto lì dentro dice da sé dove finisce (#737.17).
+function comePulsante(legato, primo) {
+  if (!legato || !primo || legato === primo || !legato.contains(primo)) return legato;
+  if (vero(primo)) return null;
+  const catena = [];
+  for (let n = primo; n && n !== legato; n = n.parentElement) catena.push(n);
+  catena.push(legato);
+  for (let k = catena.length - 1; k > 0; k--) if (soloInRiga(catena[k], primo)) return catena[k];
+  return primo;
+}
+
+const rettangolo = (c) => {
+  if (c.nodeType === 1) return c.getBoundingClientRect();
+  const r = document.createRange();
+  r.selectNodeContents(c);
+  return r.getBoundingClientRect();
+};
+
+// Accanto a `dentro`, fino a `fuori`, solo pezzi vicini sulla sua stessa riga e nessun altro pulsante o riquadro.
+function soloInRiga(fuori, dentro) {
+  const r = dentro.getBoundingClientRect();
+  for (let n = dentro; n !== fuori; n = n.parentNode) {
+    const p = n.parentNode;
+    if (!p) return false;
+    for (const c of p.childNodes) {
+      if (c === n || (c.nodeType === 3 && !c.data.trim()) || (c.nodeType !== 1 && c.nodeType !== 3)) continue;
+      const q = rettangolo(c);
+      if (q.width <= 0 || q.height <= 0) continue;
+      if (c.nodeType === 1 && (altroPulsante(c) || riquadro(getComputedStyle(c)))) return false;
+      const distanza = Math.max(q.left - r.right, r.left - q.right, 0);
+      if (q.top >= r.bottom || q.bottom <= r.top || distanza > r.height) return false;
+    }
+  }
+  return true;
+}
+
+// Il secondo clic è il pulsante che ha aperto la finestra `a` se cade dentro l'elemento che fa da pulsante, salvo un
+// altro pulsante in mezzo; senza, decide la forma.
+function ripremuto(a, percorso) {
+  const legato = ritrova(a.legato);
+  const primo = ritrova(a.pulsante);
+  return legato ? senzaAltriFino(percorso, legato, primo) : stessoRiquadro(primo, percorso);
+}
+
+function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }) {
   const chiedi = (richiesta) => { try { ipcRenderer.send(CANALE, richiesta); } catch (_) {} };
   // Una richiesta della pagina è sua se arriva mentre un evento vero dell'utente sta ancora viaggiando nel suo frame:
   // un evento finito ha la fase a zero, e né la pagina né un'altra finestra possono fingerne uno.
@@ -196,16 +256,32 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
   const suGesto = (e) => {
     if (!e.isTrusted) return;
     const percorso = percorsoDi(e);
-    veri.push({ ev: e, percorso });
+    const v = { ev: e, percorso };
+    // Per la finestra aperta un attimo dopo: il pulsante e chi ascolta si fotografano adesso, prima che il sito ridisegni.
+    if (e.type === 'click') {
+      try {
+        v.pulsante = pulsanteDi(percorso);
+        if (ascoltaIlClic) v.legato = comePulsante(ascoltatoDa(percorso, ascoltaIlClic), v.pulsante);
+      } catch (_) {}
+    }
+    veri.push(v);
     if (veri.length > 12) veri.shift();
     if (e.type !== 'click' || !aperte.length) return;
     const a = aperte.find((x) => ripremuto(x, percorso));
     if (!a) return;
-    const questo = { annullato: false };
+    const questo = { annullato: false, arrivato: true };
+    // Un pezzo di «paga» che tiene il clic per sé (la «i» delle commissioni) non lo lascia arrivare a «paga» (#737.17).
+    const legato = ritrova(a.legato);
+    const arriva = () => { questo.arrivato = true; };
+    if (legato && percorso[0] !== legato) {
+      questo.arrivato = false;
+      try { legato.addEventListener('click', arriva, { once: true }); } catch (_) { questo.arrivato = true; }
+    }
     ripetuto = questo;
     setTimeout(() => {
+      try { if (legato) legato.removeEventListener('click', arriva); } catch (_) {}
       if (ripetuto === questo) ripetuto = null;
-      if (!questo.annullato) chiedi({ ripetuto: true, nome: a.nome, url: a.url });
+      if (!questo.annullato && questo.arrivato) chiedi({ ripetuto: true, nome: a.nome, url: a.url });
     }, RIPETUTO_MS);
   };
   const annulla = () => { if (ripetuto) ripetuto.annullato = true; };
@@ -219,11 +295,13 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
   const suAperta = (e) => {
     annulla();
     const r = leggi(e);
-    const g = inViaggio() || (attivoAllApertura ? ultimoClic() : null);
+    const inCorso = inViaggio();
+    const g = inCorso || (attivoAllApertura ? ultimoClic() : null);
     attivoAllApertura = false;
-    const el = g && pulsanteDi(g.percorso);
+    const el = g && (inCorso || !g.pulsante ? pulsanteDi(g.percorso) : g.pulsante);
     if (!r || !el) return;
-    const legato = legatoDi(g.ev);
+    // Il clic fotografato vale per la finestra aperta subito e per quella aperta dopo; gli altri gesti hanno solo chi li sta ricevendo.
+    const legato = 'legato' in g ? g.legato : inCorso ? comePulsante(legatoDi(g.ev), el) : null;
     const i = aperte.findIndex((x) => ripremuto(x, g.percorso));
     if (i >= 0) aperte.splice(i, 1);
     aperte.push({ pulsante: segna(el), legato: legato && segna(legato), nome: r.nome, url: r.url });
