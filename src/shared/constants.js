@@ -733,6 +733,9 @@
     // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
     // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
     bluetoothNomi: {},
+    // #2400 — i nomi dati dall'utente alle reti Wi-Fi nella home, per nome vero della rete: vincono su quello del
+    // modello. In REPLACE_KEYS come bluetoothNomi.
+    wifiNomi: {},
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
     // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
     bluetoothSondaggio: 'normale',
