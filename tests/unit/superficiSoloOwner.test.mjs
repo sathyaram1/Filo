@@ -44,7 +44,7 @@ test('il menu App mostra Feedback e Gestione solo all\'owner', () => {
     'il Deck builder segue il suo interruttore');
 });
 
-test('l\'icona «Feedback» della barra laterale, e della fila del tasto destro, esiste solo per l\'owner', () => {
+test('l\'icona «Gestione» della barra laterale, e della fila del tasto destro, esiste solo per l\'owner', () => {
   // Le icone stanno nella barra (#1246): la disegna e la esegue il main, che sa chi è l'owner. Portate nella fila del
   // tasto destro (#1434) le descrive ed esegue lo stesso main, con la stessa regola: la pagina non la riscrive.
   const disp = leggi('src', 'shared', 'disposizioneIcone.js');
