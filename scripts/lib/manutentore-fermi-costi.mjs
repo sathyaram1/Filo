@@ -10,7 +10,11 @@ const pulito = (s, max = 120) => String(s ?? '').replace(/[\r\n\t]+/g, ' ').slic
 const RIGA_MAX = 600;
 
 const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione', altro: 'altro' });
-const NOMI_SOTTO = Object.freeze({ da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita' });
+const NOMI_SOTTO = Object.freeze({
+  da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita',
+  senza_richiesta: 'fermo dal cancello senza richiesta viva', permesso: 'chiede un permesso', origine_bloccata: 'aspetta un\'origine bloccata',
+});
+const NOMI_GESTO = Object.freeze({ stato: 'cambio di stato', archivia: 'archiviato', ripristina: 'ripristinato', fiducia: 'reso fidato' });
 // Cosa dice ogni motivo di un numero mancante: il motivo vero, e cosa serve.
 const MOTIVI = Object.freeze({
   chiave_assente: 'il server non ha la chiave di gestione di OpenRouter',
