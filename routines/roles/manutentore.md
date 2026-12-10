@@ -130,10 +130,13 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
   la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente; `sessioni` dà ogni sessione accesa in quel
   giro, con `creazione` (`id`, `senza_id`, `errore` col testo), `stato` letto alla dichiarazione (`mai_arrivata` = mai
-  chiesto un biglietto, `biglietto_negato`/`biglietto_preso` con `risposta` e `richiestaDopoMin`, `mai_creata`…) e
-  `minuti` dall'accensione; la stessa riga sta in `stato`, sotto la pausa della voce, dove una `mai_arrivata` che ha
-  chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un avvio lento, non una
-  morta), domanda di
+  chiesto un biglietto, `biglietto_negato`/`biglietto_preso` con l'ultima `risposta` e `richiestaDopoMin`; `preso` vale
+  anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto, con `bigliettoDopoMin`; `mai_creata`…) e
+  `minuti` dall'accensione; le stesse sessioni stanno in `stato`, una per riga sotto la pausa della voce, dove una
+  `mai_arrivata` che ha chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un
+  avvio lento, non una morta. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
+  mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
+  riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
