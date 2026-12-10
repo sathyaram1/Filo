@@ -306,6 +306,12 @@
     } catch (_) {}
   }
 
+  // L'indirizzo si prende con Condividi, come nelle pagine (#3069.5): riquadro del sistema o appunti con l'avviso.
+  function condividi(url) {
+    const A = global.SN_ACTIONS;
+    return A && typeof A.condividiIndirizzo === 'function' ? A.condividiIndirizzo(url) : copia(url);
+  }
+
   // Il tasto destro sull'etichetta, dentro il menu di Filo (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md).
   function vociMenu(target) {
     const el = etichettaDi(target && target.nodeType === 1 ? target : target && target.parentElement);
