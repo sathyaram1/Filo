@@ -616,10 +616,12 @@ while ($true) {
 `;
 
 // Il volume, gli abbinati e le reti si leggono con lo stesso codice degli script di comandiSistema.js: una copia sola.
+// Delle reti solo la lettura (wifiSistema.js): collegarsi lo fanno gli script.
 function scriptWindows(pid) {
-  const { CS_VOLUME, PS_ELENCO_BT, CS_WLAN } = require('./comandiSistema')._interni;
+  const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
+  const { CS_WLAN_ELENCO } = require('./wifiSistema');
   return SCRIPT_WINDOWS.replace('__GENITORE__', String(Math.trunc(Number(pid)) || 0))
-    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN);
+    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO);
 }
 
 // Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}.
