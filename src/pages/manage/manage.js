@@ -796,6 +796,18 @@
     // al primo rilievo) e non è nemmeno «torno al default»: un default non
     // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
     const val = clampCap(f.input.value, f.min, f.max);
+    if (val === null && f.facoltativo && !String(f.input.value).trim()) {
+      try {
+        const r = await sendToMain({ type: CAPS_SET, [field]: false });
+        if (!r || !r.ok) { setCapMsg(field, 'Salvataggio fallito.', 'err'); return; }
+        chrome.storage.local.remove(f.cacheKey).catch(() => {});
+        setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+      } catch (err) {
+        setCapMsg(field, 'Salvataggio fallito.', 'err');
+        console.error(`[manage] salvataggio ${field} fallito:`, err);
+      }
+      return;
+    }
     if (val === null) {
       setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
       return;
