@@ -698,6 +698,10 @@
         () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
       out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
       if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
+      // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
+      for (const [scelta, label, ic] of ACCENSIONI) {
+        if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, accensione: scelta })));
+      }
       out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
       out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
       if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
