@@ -2125,8 +2125,7 @@
     caricaStatoDocumenti();
     disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
     disegnaLettere(settings.doppioTocco);
-    disegnaPreferitiBt(settings.bluetoothPreferiti);
-    disegnaNomiDatiBt(settings.bluetoothNomi);
+    Dispositivi.disegna(settings);
     disegnaScorciatoie(settings.scorciatoie);
 
     Bootstrap.applyTheme(settings.theme);
