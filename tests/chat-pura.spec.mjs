@@ -445,6 +445,60 @@ test('una conversazione trascinata nel campo porta ai modelli il suo contenuto; 
   expect(conMemoria[0].content).toContain('Zorro');
 });
 
+test('la memoria di Filo si dà dall\'icona accanto al campo, anche a una conversazione nuova prima della prima domanda', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  await app.evaluate(async () => {
+    const M = globalThis.SN_FILO_MEMORY;
+    if (M && M.setMemory) await M.setMemory({ PROFILO: 'Si chiama Zorro e vive a Bologna' });
+  });
+  const page = await openTab(`${CHAT_PURA}#nuova`);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  const icona = page.getByRole('button', { name: 'Memoria di Filo' });
+  await expect(icona).toHaveAttribute('aria-pressed', 'false');
+  await icona.click();
+  await expect(icona).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#turni')).toContainText('vede la memoria di Filo');
+  await page.screenshot({ path: 'tests/.shots/chat-pura-memoria.png' });
+  await chiedi(page, 'Come mi chiamo?');
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(1);
+  const primi = (await chiamate(app)).at(-1).messages;
+  expect(primi[0].role).toBe('system');
+  expect(primi[0].content).toContain('Zorro');
+  await expect(page.locator('.cp-voce[aria-current="true"] .cp-voce-memoria')).toHaveCount(1);
+  // Spenta dalla stessa icona, la domanda dopo non la porta; una conversazione nuova riparte spenta.
+  await expect(page.locator('.cp-turno .cp-risposta').first()).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
+  await icona.click();
+  await expect(icona).toHaveAttribute('aria-pressed', 'false');
+  await chiedi(page, 'E adesso?');
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
+  expect(JSON.stringify((await chiamate(app)).at(-1).messages)).not.toContain('Zorro');
+  await page.locator('#nuova').click();
+  await expect(icona).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('due conversazioni cambiate insieme: trascinarne una porta il suo contenuto di adesso', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  const x = await conversazioneCon(app, 'Titolo vecchio', 'Domanda', 'Risposta vecchia');
+  const y = await conversazioneCon(app, 'Altra', 'Altra domanda', 'Altra risposta');
+  const page = await openTab(`${CHAT_PURA}#nuova`);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  const voce = page.locator(`.cp-voce[data-id="${x}"]`);
+  await voce.hover();
+  await page.waitForTimeout(300);
+  await app.evaluate(async (_e, a) => {
+    const S = globalThis.SN_CHAT_PURA_SVC;
+    await Promise.all([S.modifica(a.x, { op: 'rinomina', titolo: 'Titolo nuovo' }), S.modifica(a.y, { op: 'rinomina', titolo: 'Altra cambiata' })]);
+  }, { x, y });
+  await expect(voce).toContainText('Titolo nuovo');
+  await expect(page.locator(`.cp-voce[data-id="${y}"]`)).toContainText('Altra cambiata');
+  // Il puntatore resta sulla voce: il contenuto nuovo è già pronto senza ripassarci sopra.
+  await page.waitForTimeout(300);
+  await voce.dragTo(page.locator('#domanda'));
+  await expect(page.locator('#riferimenti .cp-rif b')).toHaveText('Titolo nuovo');
+});
+
 test('i nomi dei modelli stanno sopra le loro colonne di risposte', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await configura(app);
