@@ -1855,6 +1855,7 @@
           return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.'];
         }
         if (r.nome && r.preferito != null) return r.preferito ? ['Mettere fra i preferiti ', cit(nome)] : ['Togliere dai preferiti ', cit(nome)];
+        if (r.nome && r.accensione !== undefined) return ['Quando si accende ', cit(nome), `: ${ACCENSIONE_DETTA[r.accensione] || 'come gli altri dispositivi'}`];
         if (r.nome && r.collega === false) {
           return ['Scollegare dal Bluetooth ', cit(a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome), '\n\nSe è una tastiera, un mouse o le cuffie che stai usando, smette di funzionare finché non lo ricolleghi.'];
         }
