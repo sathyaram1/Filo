@@ -767,7 +767,7 @@
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
     MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno } | null } | { ok:false, error }
-    // Quanto manca a ogni aperto nella fila (SPEC-FILA § 2.10, ownerManutentore fila.quanto). Sola lettura, owner-only.
+    // Quanto manca a ogni aperto nella fila (SPEC-FILA § 2.10, `quanto` di ownerManutentore). Sola lettura, owner-only.
     FILA_QUANTO_GET: 'fila_quanto_get', // → { ok, accesa, voci: { [id]: { numero, posto, davanti?, giorni?, lettiPrima?, motivo?, su? } } } | { ok:false, error }
     ROUTINE_CREDITI_GET: 'routine_crediti_get', // → { ok, numeri, accounts: { A, B }, freni } | { ok:false, error }
     ROUTINE_CREDITI_SET: 'routine_crediti_set', // { riservaA?, tettoB?, usdPer100?, rinnovoA?, rinnovoB? } → { ok, numeri, accounts?, freni? } | { ok:false, error }
