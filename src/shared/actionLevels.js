@@ -795,6 +795,13 @@
       campo: null,
       describe: (a) => ['Disegnare un\'immagine: ', cit(String(a.descrizione || a.prompt || ''))],
     },
+    // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
+    DICHIARA_USCITE: {
+      costo: 0,
+      campo: null,
+      describe: () => 'Dire prima cosa questa richiesta cambierà',
+      describeDone: () => 'Detto prima cosa questa richiesta cambierà',
+    },
     ONBOARDING: {
       // Filo tiene il conto della micro-intervista di benvenuto (#524): spunta
       // le cose che ha scoperto o detto e dichiara quando l'intervista è
