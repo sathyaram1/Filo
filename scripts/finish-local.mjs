@@ -547,21 +547,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
   return { specs, soloCommenti, troppoLarghi: perUso.troppoLarghi };
 }
 
-/**
- * Divide gli spec da lanciare fra quelli che DEVONO essere verdi e quelli
- * rossi anche su main su questa macchina (tests/rossi-noti.json, feedback
- * #563): questi ultimi si lanciano e si mostrano, ma non fermano la
- * pubblicazione. Un rosso d'ambiente spacciato per regressione costa un giro
- * intero; l'elenco è tracciato nel repo, così ogni eccezione ha un nome e una
- * ragione, e svuotarlo è un lavoro con un numero. PURA.
- */
-export function splitKnownRed(specs, known) {
-  const set = new Set(specDellElenco(known));
-  const blocking = [];
-  const informative = [];
-  for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
-  return { blocking, informative };
-}
+export { splitKnownRed };
 
 /**
  * Cosa fa `--check` della verifica indipendente. PURA.
