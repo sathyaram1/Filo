@@ -35,6 +35,7 @@ test('versioni in testa, errori del main e della sola pagina da cui parte', asyn
   const [prima] = d.testo.split('\n');
   assert.match(prima, /^Filo .+ · Electron .+ · (Windows|macOS|Linux|\S+) /);
   assert.equal(d.versioni, prima);
+  assert.equal(D.rigaVersioni(d.testo), d.versioni, 'la riga che arriva al manutentore è quella composta qui');
   assert.match(d.testo, /Errori recenti del processo principale \(1, dal più vecchio\):\n\S+Z \[Filo\] scrittura fallita: Error: EACCES/);
   assert.match(d.testo, /Errori recenti della pagina \(1, dal più vecchio\):\n\S+Z Uncaught TypeError: x is undefined \(https:\/\/sito\.example\/app\.js:12\)/);
   assert.doesNotMatch(d.testo, /un'altra scheda/);
