@@ -89,7 +89,7 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
       await finito;
       if (h.digest('hex') !== atteso) throw errore('firma', `hash diverso da quello atteso per ${path.basename(dest)}`);
       if (platform !== 'win32') fs.chmodSync(tmp, 0o755);
-      fs.renameSync(tmp, dest);
+      await rinomina(tmp, dest);
     } catch (e) {
       try { scrivi.destroy(); } catch (_) {}
       try { fs.unlinkSync(tmp); } catch (_) {}
