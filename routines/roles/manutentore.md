@@ -487,6 +487,9 @@ npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi 
 npm run manutentore -- domanda-fine <ruolo> - | --togli   # la domanda di fine turno di un ruolo, da stdin
 npm run manutentore -- registro <parole>           # i principi delle domande chiuse, prima di chiedere
 npm run manutentore -- spesa                       # la spesa della settimana per account
+npm run manutentore -- fermi                       # i lavori fermi sull'owner, per tipo ed età, uno per uno
+npm run manutentore -- costi                       # la spesa a consumo (OpenRouter, Google Cloud), il tetto, il costo di un risveglio
+npm run manutentore -- interventi [--giorni G]     # cosa ha chiesto, sbloccato o scritto l'owner (7 giorni, al più 31)
 npm run manutentore -- l5 | l5 approva <id>        # le richieste L5 dei lavori fidati; il tuo sì a una
 npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bocciati dei lavori fidati; il salto
 npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
