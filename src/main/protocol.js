@@ -140,6 +140,8 @@ async function filoHandler(request) {
     }
 
     const servito = (await paginaInPausa(resolved)) || resolved;
+    const media = await require('./services/rispostaAPezzi').risposta(request, servito);
+    if (media) return media;
     const res = await net.fetch(pathToFileURL(servito).href);
     // CSP solo per i documenti HTML (le pagine privilegiate filo://): rete di
     // sicurezza contro un eventuale XSS futuro su una pagina che ha accesso a
