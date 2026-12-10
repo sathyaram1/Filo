@@ -45,7 +45,7 @@
     return Object.prototype.hasOwnProperty.call(FAMIGLIE, famiglia) ? FAMIGLIE[famiglia] : 'un\'azione che Filo non sa descrivere';
   }
 
-  // La richiesta su una riga, per riconoscerla fra le altre nella pagina Sicurezza; intera nell'hover.
+  // La richiesta su una riga, per riconoscerla fra le altre nella pagina Sicurezza (oltre MAX_RICHIESTA, intera nell'hover).
   const MAX_RICHIESTA = 160;
   function rigaRichiesta(testo) {
     return String(testo == null ? '' : testo).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
