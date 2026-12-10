@@ -14,7 +14,8 @@ const aperti = new Map(); // webContents della scheda → finestra degli strumen
 
 const vivo = (x) => !!(x && !(typeof x.isDestroyed === 'function' && x.isDestroyed()));
 
-// Una scheda col preload dei siti su un indirizzo http(s): mai la finestra principale, una pagina filo:// o un pannello.
+// Una scheda o una finestrella di accesso col preload dei siti su un indirizzo http(s): mai la finestra principale, una
+// pagina filo:// o un pannello.
 function ammessa(wc) {
   if (!acceso || !vivo(wc) || wc._filoPaginaWeb !== true || wc._filoVistaInterna === true) return false;
   let url = '';

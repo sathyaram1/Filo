@@ -222,6 +222,12 @@ function hostOf(url) {
   } catch (_) { return null; }
 }
 
+// Il punto dell'ultimo tasto destro, visto dal main, per chi agisce lì dopo (riquadro sotto il clic, «Ispeziona»): nelle
+// schede e nella finestrella di accesso.
+function segnaTastoDestro(wc, params) {
+  try { wc._filoTastoDestro = { nodo: params.frame ? params.frame.frameTreeNodeId : null, x: params.x, y: params.y, alle: Date.now() }; } catch (_) {}
+}
+
 // La stessa regola per uno script dentro la pagina: dichiara `chiavePagina` lì, invece di tenerne una seconda.
 const CHIAVE_PAGINA_JS = [indirizzoCanonico, senzaAncora, chiavePagina].map(String).join('\n');
 
@@ -254,4 +260,5 @@ module.exports = {
   senzaAncora,
   titoloInAttesa,
   hostOf,
+  segnaTastoDestro,
 };

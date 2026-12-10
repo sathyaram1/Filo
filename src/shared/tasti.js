@@ -696,6 +696,10 @@
     ['F6', 'porta alla barra degli indirizzi'], ['F7', 'accende il cursore per muoversi nel testo'],
     ['F10', 'porta al menu del browser'], ['F12', 'apre gli strumenti per sviluppatori'],
   ];
+  // L'elenco unico per la scorciatoia scritta e per quella premuta (#981.1): la seconda leggeva solo i tasti funzione.
+  function usatiDaiBrowser(esplicita) {
+    return [...USATI_DAI_BROWSER, [accelStrumentiSviluppo(esplicita), 'apre gli strumenti per sviluppatori']];
+  }
 
   function rifiutoScritta(sc, esplicita, opzioni) {
     const testo = String(sc == null ? '' : sc).trim();
@@ -707,8 +711,7 @@
     const f = forma(testo);
     const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
-    const delBrowser = [...USATI_DAI_BROWSER, [accelStrumentiSviluppo(esplicita), 'apre gli strumenti per sviluppatori']]
-      .find(([x]) => forma(x) === f);
+    const delBrowser = usatiDaiBrowser(esplicita).find(([x]) => forma(x) === f);
     if (delBrowser) return { tipo: 'browser', nome, cosa: delBrowser[1] };
     // Dopo i tasti presi: la pressione che il nome descrive non è quella vera.
     const cambia = modificatoreCheCambiaSimbolo(testo, esplicita);
@@ -1165,7 +1168,7 @@
     if (ev.code === 'PrintScreen' || sistema.some((a) => premutoCome(ev, a))) return { tipo: 'sistema', nome };
     const preso = [...presi(esplicita), ...USATI_IN_OGNI_PAGINA].find(([a]) => premutoCome(ev, a));
     if (preso) return { tipo: 'presa', nome, cosa: preso[1] };
-    const delBrowser = USATI_DAI_BROWSER.find(([a]) => premutoCome(ev, a));
+    const delBrowser = usatiDaiBrowser(esplicita).find(([a]) => premutoCome(ev, a));
     return delBrowser ? { tipo: 'browser', nome, cosa: delBrowser[1] } : null;
   }
 
