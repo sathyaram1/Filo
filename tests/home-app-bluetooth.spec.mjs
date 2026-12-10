@@ -201,6 +201,10 @@ test('#2396 il clic su un nuovo lo abbina: il codice si conferma nell\'app, poi 
   await expect(codice.locator('.dash-bt-codice-valore')).toHaveText('482 913');
   await expect(codice).toContainText('JBL Go 3');
   await appBt(page).screenshot({ path: join(SHOTS, '2396-app-bluetooth-codice.png') });
+  // Col tema scuro le righe, il codice e i suoi tasti restano leggibili.
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await page.waitForTimeout(600);
+  await appBt(page).screenshot({ path: join(SHOTS, '2396-app-bluetooth-codice-scuro.png') });
   await codice.locator('.sn-select-option', { hasText: 'Sì, è lo stesso' }).click();
   await expect(codice).toBeHidden({ timeout: 8_000 });
   await expect(nuovo(page, 'JBL Go 3')).toHaveCount(0);
