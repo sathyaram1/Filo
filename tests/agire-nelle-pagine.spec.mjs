@@ -186,7 +186,7 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
     await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/crea`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('s', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'Commander del venerdì' })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 2 })] },
       { text: 'Partita creata.' },
