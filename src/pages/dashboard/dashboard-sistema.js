@@ -123,28 +123,29 @@
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
     preferiti = Array.isArray(settings && settings.bluetoothPreferiti) ? settings.bluetoothPreferiti.filter((p) => typeof p === 'string' && p) : [];
-    // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
-    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
+    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.wifiNomi) || {}]);
     cambiaVisibili(Sis().vociVisibili(settings));
     // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
     if (prima === JSON.stringify(preferiti) + nomiDati) return;
-    for (const q of viste()) if (q.voce === 'bluetooth' && q.elenco) caricaElenco(q);
+    for (const q of viste()) if (q.elenco) caricaElenco(q);
   }
 
-  // #2395 — l'elenco Bluetooth ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e il riquadro
-  // aperto lo ridisegna.
+  // #2395, #2400 — l'elenco ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e la vista
+  // aperta lo ridisegna.
   function elencoArrivato(msg) {
     if (msg && msg.cosa === 'bluetooth-nuovi') { if (global.SN_DASH_BLUETOOTH) global.SN_DASH_BLUETOOTH.nuoviArrivati(msg.nuovi); return; }
-    if (!msg || msg.cosa !== 'bluetooth' || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
-    ultimiElenchi.bluetooth = { r: msg.r, quando: Date.now() };
+    if (!msg || !['bluetooth', 'wifi'].includes(msg.cosa) || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
+    ultimiElenchi[msg.cosa] = { r: msg.r, quando: Date.now() };
     // Le righe si rifanno solo se il dato è cambiato, e mai sotto un comando in corso: un clic non attraversa la
     // sostituzione della sua riga (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
     for (const q of viste()) {
-      if (q.voce !== 'bluetooth' || !q.elenco || !q.elencoMostrato) continue;
-      if (q.firmaElenco === JSON.stringify(msg.r.elenco) || q.elenco.querySelector('.dash-sis-occupato')) continue;
-      disegnaElenco(q, 'bluetooth', msg.r, { aggiorno: !!q.leggendo });
+      if (cosaDi(q) !== msg.cosa || !q.elenco || !q.elencoMostrato) continue;
+      if (q.firmaElenco === firmaDi(msg.r) || q.el.querySelector('.dash-sis-occupato')) continue;
+      disegnaElenco(q, msg.cosa, msg.r, { aggiorno: !!q.leggendo });
     }
   }
+  const cosaDi = (q) => (q.voce === 'rete' ? 'wifi' : 'bluetooth');
+  const firmaDi = (r) => JSON.stringify([r.elenco, r.nuove || null]);
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
   function contaGesto(campi) {
@@ -688,8 +689,6 @@
     return dallaRiga(opt, bt ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, dimentica: true } : { cosa, rete: v.nome, dimentica: true });
   }
 
-  const ACCENSIONI = [['collega', 'Quando si accende: collegalo', 'check'], ['chiedi', 'Quando si accende: chiedi', 'bell'],
-    ['niente', 'Quando si accende: niente', 'blocked']];
   function vociRiga(opt) {
     const { cosa, v, collegato } = opt._riga;
     const out = [];
@@ -700,10 +699,6 @@
         () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
       out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
       if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
-      // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
-      for (const [scelta, label, ic] of ACCENSIONI) {
-        if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, accensione: scelta })));
-      }
       out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
       out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
       if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
