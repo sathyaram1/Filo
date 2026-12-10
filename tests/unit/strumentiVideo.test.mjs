@@ -49,7 +49,7 @@ function scena({ firmaBuona = true } = {}) {
   let ora = 1_000_000;
   const r = rete(file);
   const s = S.crea({
-    cartella, scarica: r.scarica, platform: 'linux', arch: 'x64', ora: () => ora,
+    cartella, scarica: r.scarica, platform: 'linux', arch: 'x64', ora: () => ora, pausaRiprova: 5,
     verificaFirma: (dati, firma) => firmaBuona && String(firma) === 'firma' && String(dati) === file.contenuti['SHA2-256SUMS'],
     hashFfmpeg: { 'ffmpeg-linux-x64.gz': sha(gz) },
   });
