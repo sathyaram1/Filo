@@ -206,7 +206,8 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
         suRiga(ev, lavoro);
       },
     });
-    if (esito.avvio) return { motivo: 'programma', dettaglio: esito.avvio.message };
+    // Un programma arrivato che non parte non è la rete: è il computer che lo ferma, o il disco pieno.
+    if (esito.avvio) return { motivo: Y.motivoProgramma(esito.avvio) === 'spazio' ? 'spazio' : 'bloccato', dettaglio: `${esito.avvio.code || ''} ${esito.avvio.message || ''}`.trim() };
     if (su.fermato()) return { annullato: true };
     const uscito = fileUscito(lavoro);
     if (esito.codice === 0 && uscito && !motivo) return { uscito };
