@@ -56,18 +56,33 @@
     return out;
   }
 
-  function rispostaPulita(r) {
+  // Una risposta è il tentativo scelto (quello che il modello rilegge) più i `precedenti`, gli altri tentativi dello
+  // stesso modello alla stessa domanda: «Rifai la risposta» non butta via quella già pagata.
+  function rispostaPulita(r, conPrecedenti = true) {
     const o = oggetto(r);
     if (!o) return null;
     const stato = STATI.includes(o.stato) ? o.stato : 'interrotta';
-    const out = { stato, testo: str(o.testo).slice(0, MAX_RISPOSTA), at: num(o.at) };
+    const out = { stato, testo: str(o.testo).slice(0, MAX_RISPOSTA), at: num(o.at), nato: num(o.nato, num(o.at)) };
+    if (o.tentativo) out.tentativo = str(o.tentativo).slice(0, 40);
     if (o.errore) out.errore = str(o.errore).slice(0, 2000);
     if (o.codice) out.codice = str(o.codice).slice(0, 80);
     if (o.servitoDa) out.servitoDa = str(o.servitoDa).slice(0, 200);
     if (o.modello) out.modello = str(o.modello).slice(0, 220);
     if (o.tagliata === true) out.tagliata = true;
     if (o.ragionamento) out.ragionamento = str(o.ragionamento).slice(0, MAX_RISPOSTA);
+    if (conPrecedenti && Array.isArray(o.precedenti) && o.precedenti.length) {
+      out.precedenti = o.precedenti.map((p) => rispostaPulita(p, false)).filter(Boolean).slice(-MAX_TENTATIVI)
+        .sort((a, b) => a.nato - b.nato);
+    }
     return out;
+  }
+
+  // Tutti i tentativi di una risposta, dal primo all'ultimo; quello scelto è fra loro.
+  function tentativiDi(r) {
+    const o = rispostaPulita(r);
+    if (!o) return [];
+    const { precedenti, ...scelto } = o;
+    return [...(precedenti || []), scelto].sort((a, b) => a.nato - b.nato);
   }
 
   function turnoPulito(t) {
