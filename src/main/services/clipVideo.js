@@ -100,8 +100,9 @@ async function durataDi(ffmpeg, file) {
   return durataDa(r.errore);
 }
 
-// L'azione della chat: { url, pezzi, formato } → l'esito per il modello. Le dipendenze si cambiano nelle prove.
-async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', downloads = require('./downloads'),
+// L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `riusa`: la riga dei Download su cui l'utente
+// ha premuto «Riprova» (una clip sola). Le dipendenze si cambiano nelle prove.
+async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', riusa = '', downloads = require('./downloads'),
   strumenti = () => require('./strumentiVideo').strumenti(), uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
   const SV = require('./salvaVideoStreaming');
   const no = (frase, extra = {}) => ({ executed: false, kept: true, output: { errore: 'clip', frase, ...extra } });
