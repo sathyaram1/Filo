@@ -147,6 +147,16 @@
       valore: tokenOPredefiniti,
       livello: 2,
     },
+    'contestoFilo.memoria': {
+      nome: 'tetto di chi sei e delle preferenze che la chat ha sempre davanti',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.indice': {
+      nome: 'tetto dell\'indice delle memorie per argomento',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
     'contestoFilo.cache': {
       nome: 'durata della cache della chat',
       valore: (v) => (v === '1h' ? 'un\'ora' : (v === '5m' ? '5 minuti' : 'come i predefiniti')),
@@ -173,6 +183,7 @@
     'barraLaterale.bloccata': { nome: 'barra laterale bloccata aperta', valore: sino('bloccata', 'sopra la pagina'), livello: 1 },
     'menuIcone.icona': { nome: 'grandezza delle icone del tasto destro', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
+    'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
     'pannelloDestro.spinta': { nome: 'apertura del pannello degli strumenti dal bordo destro', valore: ATTIVA, livello: 1 },
     'pannelloDestro.striscia': { nome: 'striscia del pannello degli strumenti', valore: sino('visibile', 'nascosta'), livello: 1 },
     'pannelloDestro.attesaMs': { nome: 'attesa sul bordo prima che il pannello degli strumenti si apra', valore: millisecondi, livello: 1 },

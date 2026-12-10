@@ -293,6 +293,9 @@
     //   cinque copie esce come { sotto: true }. `forza`: rilegge invece di usare la lettura di pochi minuti fa.
     //   { dal, al, app, os, forza } → { ok, somme } (forma: src/main/services/contatoriSomme.js)
     CONTATORI_SOMME: 'contatori_somme',
+    // STATISTICHE_GIORNI_GET (#3115): le fotografie del giorno del server fra due giorni, per le Statistiche feedback.
+    //   Solo pagine di Filo e solo owner. { dal, al } → { ok, giorni: [fotografia], letti } (forma: shared/feedbackAndamento.js)
+    STATISTICHE_GIORNI_GET: 'statistiche_giorni_get',
     // CONTATORI_USO (#969): la persona ha visto la risposta di una chiamata partita prima che la chiedesse (una
     //   spiegazione preparata alla selezione, la correzione di una parola già pronta): l'uso lo conta chi la mostra.
     //   `anticipata`: la risposta era stata preparata in anticipo, e questa è la sua apertura (#1461).

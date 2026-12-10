@@ -173,18 +173,18 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
   expect(rifiutata.output.error).toContain('apre una scheda nuova');
 
   const altro = await openTab('filo://options/altro.html');
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Chiedi a Filo');
 
   expect((await chiedi(app, 'Aiuto: Alt+Shift+K')).executed).toBe(true);
   // Altro, già aperta, segue il cambio.
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+Shift+K — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+Shift+K — Chiedi a Filo');
 
   const page = await testServer.openReady(openTab, TESTO);
   await page.locator('#testo').click({ button: 'right' });
   // A icone (#2555): la scorciatoia di Aiuto sta sotto il nome, nella riga del nome, passando sull'icona.
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  const aiuto = menu.voce('Aiuto').first();
+  const aiuto = menu.voce('Chiedi a Filo').first();
   if (!(await aiuto.isVisible())) await menu.piu.click();
   await aiuto.hover();
   await expect(menu.nome).toContainText('Alt+Shift+K');
@@ -196,7 +196,7 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
 
   // «Rimetti di serie» chiesto a Filo: Alt+H torna di Filo.
   expect((await chiedi(app, 'tutte di serie')).executed).toBe(true);
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Chiedi a Filo');
 });
 
 test('la scorciatoia scelta resta dopo aver chiuso e riaperto Filo', async ({ testServer }) => {

@@ -72,7 +72,7 @@ test('link dentro uno shadow root: il menu offre le azioni sul link, come in lig
   // Il fix: sul link IDENTICO dentro il componente, stesse voci.
   menu = await openMenuOn(page, '#s-link');
   await page.screenshot({ path: 'tests/.shots/context-menu-shadow-link.png' }).catch(() => {});
-  for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
+  for (const label of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link']) {
     await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
   }
 });
@@ -83,7 +83,8 @@ test('immagine dentro uno shadow root: il menu offre le azioni sull\'immagine', 
   await openMenuOn(page, '#s-img');
   // A icone (#2555): un'icona, dietro il «+» o una variante nel menu dell'icona dello stesso verbo.
   const m = menuDi(page);
-  for (const label of ['Copia immagine', 'Salva immagine come', 'Copia URL immagine', 'Cerca immagine']) {
+  // L'indirizzo dell'immagine si prende con Condividi (#3069.5).
+  for (const label of ['Copia immagine', 'Salva immagine come', 'Condividi l\'indirizzo dell\'immagine', 'Cerca immagine']) {
     expect(await m.haVoce(label), label).toBe(true);
   }
 });

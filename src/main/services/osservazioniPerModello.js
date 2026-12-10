@@ -165,8 +165,16 @@ function memoriaLettaForPrompt(actions) {
     if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_MEMORIA') continue;
     const o = a._output;
     if (!o || typeof o.memoria !== 'string') continue;
+    // Con l'argomento (#1565): quella memoria sola; vuota, gli argomenti che ci sono, perché il modello scelga quello giusto.
+    const arg = typeof o.argomento === 'string' && o.argomento ? globalThis.SN_ESTERNO.neutralizza(o.argomento, { unaRiga: true }) : '';
+    const titoli = (Array.isArray(o.titoli) ? o.titoli.filter((t) => typeof t === 'string') : [])
+      .map((t) => globalThis.SN_ESTERNO.neutralizza(t, { unaRiga: true }));
+    if (arg && !o.memoria) {
+      blocchi.push(`[memoria(leggi) su «${arg}»: nessuna memoria con questo titolo. ${titoli.length ? `Gli argomenti sono: ${titoli.map((t) => `«${t}»`).join(', ')}.` : 'Non ci sono memorie per argomento.'}]`);
+      continue;
+    }
     blocchi.push(o.memoria
-      ? `[La memoria di Filo sull'utente, letta con memoria(leggi): com'era in quel momento. Per togliere o correggere una cosa usa memoria(dimentica) o memoria(correggi) con un pezzo del suo testo.]\n${o.memoria}`
+      ? `[${arg ? `La memoria «${arg}», letta con memoria(leggi)` : 'La memoria di Filo sull\'utente, letta con memoria(leggi)'}: com'era in quel momento. Per togliere o correggere una cosa usa memoria(dimentica) o memoria(correggi) con un pezzo del suo testo.]\n${o.memoria}`
       : '[La memoria di Filo sull\'utente, letta con memoria(leggi): è vuota, di lui non hai salvato niente.]');
   }
   return blocchi.join('\n\n').trim();
@@ -1751,7 +1759,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (res.output.rifiuto) return `Non corretta: ${res.output.error}`;
     return res.output.trovate > 1
       ? 'Più righe della memoria corrispondono: non ne ho corretta nessuna. Copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.'
-      : 'Nella memoria nessuna riga corrispondeva: niente da correggere. Se è una cosa nuova, usa memoria(impara).';
+      : 'Nella memoria nessuna riga corrispondeva: niente da correggere. Se è una cosa nuova, usa memoria(scrivi).';
   }
   if ((type === 'TOGLI_CHAT' || type === 'RIMETTI_CHAT') && res.output && !res.needsConfirm) {
     const o = res.output;

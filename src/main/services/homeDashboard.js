@@ -17,7 +17,7 @@ const { broadcastLiveUpdate, broadcastToTabs, ambitoDellaFinestra, annunciaCarte
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { controllaUscita, linkCheChiedonoOk } = require('./porteUscita');
 const { editorFileSummariesList } = require('./osservazioniPerModello');
-const { handleAIRequest, extractJson, lessonsBufferText } = require('./chiamateModello');
+const { handleAIRequest, extractJson } = require('./chiamateModello');
 
 // Sole letture locali più la firma stabile: è la parte economica, quella che si può fare
 // a ogni apertura di scheda (#155).
@@ -26,7 +26,6 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const canServe = SN_CONST.canServeAction(settings, ACTIONS.FILO_DASHBOARD);
   const memory = await FiloMem.getMemory();
   const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(memory);
-  const lezioni = await lessonsBufferText();
   // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
   const conversazioni = await ContestoFilo.messaggiDelFilo().catch(() => []);
   const { stateText } = await FiloState.assemble({ sistema: false, conversazioni });
@@ -60,7 +59,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const momento = `${dataLunga}, ${partOfDay} (giorno ${isWeekend ? 'di weekend' : 'feriale'})`;
 
   const payload = {
-    profilo, preferenze, espansioni, lezioni, stato: stateText,
+    profilo, preferenze, espansioni, stato: stateText,
     // Notifiche e file li può aver scritti un modello che leggeva una pagina: e
     // da qui escono messaggio e bottoni della home (#592.4).
     notifiche: notiList.length
@@ -91,7 +90,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   };
 
   const signature = DashboardRefresh.computeSignature({
-    profilo, preferenze, espansioni, lezioni,
+    profilo, preferenze, espansioni,
     // La firma include id e riassunto di ogni file: la home si rigenera se uno cambia.
     noteIds: filesList.map((f) => `${f.id}:${f.summary}`),
     notificaIds: notiList.map((n) => n.id || n.text),
@@ -337,7 +336,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
 // dal modello chiede l'OK, e un codice letto lì non esce. `parole` = quello che l'utente ha scritto, che può uscire.
 function contestoDellaHome(inputs) {
   const p = (inputs && inputs.payload) || {};
-  const letto = ['stato', 'notifiche', 'salvati', 'appunti', 'lezioni', 'eventi']
+  // La memoria c'è perché le lezioni, scritte anche da chat che avevano letto una pagina, ora stanno lì (#1565).
+  const letto = ['stato', 'notifiche', 'salvati', 'appunti', 'profilo', 'preferenze', 'espansioni', 'eventi']
     .map((k) => (typeof p[k] === 'string' ? p[k] : '')).filter((t) => t.trim()).join('\n');
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, ((inputs && inputs.saved) || []).map((x) => x && x.url).filter(Boolean).join('\n'));

@@ -403,7 +403,7 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
   expect(sottoLaSeconda).not.toContain('Ricordato');
   await expect.poll(() => app.evaluate(async () => {
     const M = globalThis.SN_FILO_MEMORY;
-    return JSON.stringify({ memoria: await M.getMemory(), lezioni: (await M.getLessonsBuffer()).map((l) => l.text) });
+    return JSON.stringify({ memoria: await M.getMemory() });
   }), { timeout: 5_000 }).toContain('sviluppatore di Filo');
 
   const calls = await app.evaluate(() => globalThis.__calls);

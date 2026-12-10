@@ -157,7 +157,8 @@ async function copiaUrl(page) {
   const menu = menuDi(page).locator('.sn-menu');
   for (let i = 0; i < 6; i++) {
     await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
-    const voce = menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' });
+    // L'indirizzo si prende con Condividi (#3069.5).
+    const voce = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
     try {
       await voce.first().waitFor({ state: 'visible', timeout: 1500 });
       await voce.first().click();

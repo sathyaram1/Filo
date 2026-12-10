@@ -254,8 +254,9 @@ test('l\'Aiuto arriva in cima alla barra anche a chi aveva già la sua, e chi lo
 });
 
 test('l\'icona Aiuto dice cosa farà il clic: apre, detta, ferma', () => {
-  assert.deepEqual(D.aspettoAiuto({ pannello: 'chiuso' }), { icona: 'help', etichetta: 'menu_help', ascolta: false });
-  assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'pronto' }).icona, 'help', 'ridotto, il clic lo riapre');
+  // «Chiedi a Filo» con la f del logo (#3069.7).
+  assert.deepEqual(D.aspettoAiuto({ pannello: 'chiuso' }), { icona: 'filoLogo', etichetta: 'menu_help', ascolta: false });
+  assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'pronto' }).icona, 'filoLogo', 'ridotto, il clic lo riapre');
   assert.deepEqual(D.aspettoAiuto({ pannello: 'aperto', voce: 'pronto' }), { icona: 'mic', etichetta: 'voce_parla', ascolta: false });
   for (const voce of ['avvio', 'ascolta']) {
     assert.deepEqual(D.aspettoAiuto({ pannello: 'aperto', voce }), { icona: 'mic', etichetta: 'voce_ferma', ascolta: true }, voce);
@@ -265,8 +266,8 @@ test('l\'icona Aiuto dice cosa farà il clic: apre, detta, ferma', () => {
   assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'ascolta' }).etichetta, 'voce_ferma');
   assert.equal(D.aspettoAiuto({ pannello: 'chiuso', risposta: true }).etichetta, 'aiuto_leggi_risposta');
   // Uno stato che non conosce vale chiuso: il clic apre, non detta.
-  assert.equal(D.aspettoAiuto({ pannello: 'boh', voce: '__proto__' }).icona, 'help');
-  assert.equal(D.aspettoAiuto(undefined).icona, 'help');
+  assert.equal(D.aspettoAiuto({ pannello: 'boh', voce: '__proto__' }).icona, 'filoLogo');
+  assert.equal(D.aspettoAiuto(undefined).icona, 'filoLogo');
   // Le chiavi esistono, e il pannello Aiuto della pagina decide il clic con la stessa funzione.
   require(join(ROOT, 'src', 'shared', 'i18n.js'));
   for (const k of ['menu_help', 'voce_parla', 'voce_ferma', 'voce_trascrivo', 'voce_annulla_invio', 'aiuto_leggi_risposta',

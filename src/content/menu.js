@@ -412,6 +412,9 @@
       visH: root.offsetHeight * scale,
       vw, vh, from,
     });
+    // Con la riga del nome al passaggio, sopra il menu deve restare il posto per lei: se manca, nasce più in basso.
+    const perIlNome = altezzaDelNome(root);
+    if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
     const primaLeft = parseFloat(root.style.left);
     const primaTop = parseFloat(root.style.top);
     root.style.left = `${p.left}px`;
@@ -1442,22 +1445,80 @@
     }
   }
 
-  function dettoNelNome(griglia, it) {
-    const riga = griglia && griglia.querySelector('.sn-menu-nome');
-    if (!riga) return;
-    if (it) {
-      riga.textContent = testoDelNome(it);
-      riga.classList.remove('sn-menu-nome-riposo');
-      // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
+  // La prima forma che ci sta nel menu largo quanto le icone (formeDelNome); accorciata, l'intera si legge al passaggio.
+  // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
+  function scriviIlNome(riga, it) {
+    riga.classList.remove('sn-menu-nome-riposo');
+    const forme = Forma().formeDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
+    // La combinazione di tasti resta in ogni forma: il nome nudo con lei fa la larghezza minima (misuraDeiNomi).
+    let k = 0;
+    for (; k < forme.length; k++) {
+      riga.textContent = forme[k];
       if (it.tasti) {
         const n = document.createElement('span');
         n.className = 'sn-menu-nome-nota';
         n.textContent = String(it.tasti);
         riga.appendChild(n);
       }
+      if (k === forme.length - 1 || riga.scrollWidth <= riga.clientWidth + 0.5) break;
     }
-    else { riga.textContent = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
+    const accorciata = k > 0 || riga.scrollWidth > riga.clientWidth + 0.5;
+    riga.title = accorciata ? [forme[0], it.tasti].filter(Boolean).join('  ') : '';
+  }
+  // A riposo «titolo · durata»: si accorcia il titolo, mai la coda (#3069.2). Il testo arriva dalla pagina: solo testo.
+  function scriviARiposo(riga, testo) {
+    const t = String(testo || '');
+    const { testa, coda } = Forma().partiDelRiposo(t);
+    riga.textContent = '';
+    const a = document.createElement('span');
+    a.className = 'sn-menu-nome-testa';
+    a.textContent = testa;
+    riga.appendChild(a);
+    // La coda è testo nudo dopo la testa: nella riga flessibile non si stringe sotto la sua larghezza.
+    if (coda) riga.appendChild(document.createTextNode(coda));
+    riga.title = t;
+    riga.classList.add('sn-menu-nome-riposo');
+  }
+
+  function dettoNelNome(griglia, it) {
+    const riga = griglia && griglia.querySelector('.sn-menu-nome');
+    if (!riga) return;
+    if (griglia.__snAlPassaggio) nomeAlPassaggio(griglia, riga, !!it);
+    if (it) scriviIlNome(riga, it);
+    // Al passaggio la riga si richiude con l'ultimo nome: il testo a riposo lì non c'è.
+    else if (!griglia.__snAlPassaggio) scriviARiposo(riga, griglia.__snRiposo);
     fraseDellaVoce(griglia, it && it.nota);
+  }
+
+  // «Solo al passaggio» (#3069.3): la riga compare sopra le icone e il menu sale di quanto è alta, così le icone restano
+  // dove sono; uscendo dalle icone si richiude. L'attesa breve copre lo spazio fra due icone: niente sobbalzi.
+  function nomeAlPassaggio(g, riga, mostra) {
+    clearTimeout(g.__snChiudiNome);
+    if (mostra) { spostaPerIlNome(g, riga, true); return; }
+    g.__snChiudiNome = setTimeout(() => spostaPerIlNome(g, riga, false), 120);
+  }
+  function spostaPerIlNome(g, riga, mostra) {
+    if (riga.hidden === !mostra) return;
+    const row = g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    const root = g.closest('.sn-menu');
+    if (!row || row.hidden || !root) return;
+    const prima = row.getBoundingClientRect().top;
+    riga.hidden = !mostra;
+    const dopo = row.getBoundingClientRect().top;
+    const top = parseFloat(root.style.top);
+    if (Number.isFinite(top) && Math.abs(dopo - prima) > 0.1) root.style.top = `${top - (dopo - prima)}px`;
+  }
+  // Quanto sale il menu quando la riga compare: misurata accesa un istante, senza disegnarla.
+  function altezzaDelNome(root) {
+    const g = root && root.querySelector('.sn-menu-griglia-al-passaggio');
+    const riga = g && g.querySelector('.sn-menu-nome');
+    const row = g && g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    if (!riga || !riga.hidden || !row || row.hidden) return 0;
+    const prima = row.getBoundingClientRect().top;
+    riga.hidden = false;
+    const h = row.getBoundingClientRect().top - prima;
+    riga.hidden = true;
+    return Math.max(0, h);
   }
 
   // Una nota che è una frase (un avvertimento prima di scegliere) si legge intera, a capo, in un riquadro attaccato
@@ -1555,8 +1616,10 @@
     const griglia = () => b.closest('.sn-menu-griglia');
     // Il nome letto su un'icona (#1471): chi ci resta sopra un attimo, non chi ci passa.
     let letto = null;
+    // Il «+» aperto si chiama come quello che fa: richiude (#3069.4).
+    const nomeDelPiu = () => (b.getAttribute('aria-expanded') === 'true' ? sub.labelAperto || sub.label : sub.label);
     const mostra = () => {
-      dettoNelNome(griglia(), sub.kind === 'overflow' ? { nome: sub.label, tasto: '' } : sub);
+      dettoNelNome(griglia(), sub.kind === 'overflow' ? { nome: nomeDelPiu(), tasto: '' } : sub);
       if (sub.bersaglio) mostraBersaglio(sub.bersaglio);
       else nascondiBersaglio();
       clearTimeout(letto);
@@ -1574,12 +1637,16 @@
         b.setAttribute('aria-expanded', String(apri));
         b.classList.toggle('sn-menu-row-overflow-aperto', apri);
         setIconContent(b, global.SN_ICONS?.[apri ? 'collapse' : 'plus']?.(16) || (apri ? '−' : '+'));
-        if (sub.label) {
+        const detto = nomeDelPiu();
+        if (detto) {
+          b.setAttribute('aria-label', detto);
           const lbl = document.createElement('span');
           lbl.className = 'sn-menu-label sn-menu-label-nascosta';
-          lbl.textContent = sub.label;
+          lbl.textContent = detto;
           b.appendChild(lbl);
         }
+        // Sotto il puntatore il nome cambia subito, non al prossimo passaggio.
+        if (b.matches(':hover') || document.activeElement === b) dettoNelNome(griglia(), { nome: detto, tasto: '' });
       };
       disegniDelPiu.set(b, disegna);
       const apriFermo = () => {
@@ -1652,12 +1719,15 @@
     }
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
+    // «Solo al passaggio» (#3069.3): a riposo niente riga; sopra un'icona il riquadro cresce verso l'alto.
+    g.__snAlPassaggio = a.nome === 'passaggio';
+    if (g.__snAlPassaggio) g.classList.add('sn-menu-griglia-al-passaggio');
     // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
     const nome = document.createElement('div');
     nome.className = 'sn-menu-nome sn-menu-nome-riposo';
     nome.setAttribute('aria-live', 'polite');
-    nome.textContent = g.__snRiposo;
-    if (it.vuota) nome.hidden = true;
+    scriviARiposo(nome, g.__snRiposo);
+    if (it.vuota || g.__snAlPassaggio) nome.hidden = true;
     g.appendChild(nome);
     const row = document.createElement('div');
     row.className = 'sn-menu-row';
@@ -1673,6 +1743,11 @@
     altro.hidden = true;
     keepPageFocus(altro);
     g.appendChild(altro);
+    // La larghezza la danno le icone, al più il nome nudo più lungo (#3069.1): oggetto, tasto e riga a riposo si accorciano.
+    const misura = document.createElement('div');
+    misura.className = 'sn-menu-nome-misura';
+    misura.setAttribute('aria-hidden', 'true');
+    g.appendChild(misura);
     riempiGriglia(g, it);
     if (it.dropTarget) attachDropZone(row, { target: it.dropTarget, onDrop: it.onDrop });
     if (it.altro && it.altro.dropTarget) attachDropZone(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
@@ -1690,6 +1765,28 @@
     if (piu && !rare.length && !esterno) piu.hidden = true;
     const n = Math.max(1, [...row.children].filter((b) => !b.hidden).length);
     g.style.setProperty('--sn-colonne', String(Forma().colonneDelMenu(n, Number(g.__snColonne) || n)));
+    misuraDeiNomi(g, [...(it.items || []), ...rare]);
+  }
+
+  // Ogni nome nudo (senza oggetto né tasto, con la combinazione di tasti), invisibile e sovrapposto: con poche icone il
+  // menu è largo quanto il più lungo, così nome e combinazione si leggono, e passare da un'icona all'altra non lo cambia.
+  function misuraDeiNomi(g, voci) {
+    const misura = g.querySelector(':scope > .sn-menu-nome-misura');
+    if (!misura) return;
+    misura.textContent = '';
+    const nomi = voci.flatMap((s) => (s.kind === 'overflow' ? [{ t: s.label }, { t: s.labelAperto }] : [{ t: s.nome || s.label || '', nota: s.tasti }]));
+    for (const x of nomi) {
+      if (!x.t) continue;
+      const r = document.createElement('div');
+      r.textContent = x.t;
+      if (x.nota) {
+        const s = document.createElement('span');
+        s.className = 'sn-menu-nome-nota';
+        s.textContent = String(x.nota);
+        r.appendChild(s);
+      }
+      misura.appendChild(r);
+    }
   }
 
   // Ridisegna sul posto, senza chiudere il menu: chi riordina continua a riordinare.
@@ -1709,7 +1806,7 @@
     else delete row.dataset.snVuota;
     row.hidden = !!vuota && !esterno;
     const nome = g.querySelector('.sn-menu-nome');
-    if (nome) nome.hidden = row.hidden;
+    if (nome && (row.hidden || !g.__snAlPassaggio)) nome.hidden = row.hidden;
     if (fuoco) {
       const b = g.querySelector(`[data-sn-icon-id="${CSS.escape(fuoco)}"]`);
       if (b) { try { b.focus({ preventScroll: true }); } catch (_) {} }

@@ -48,7 +48,7 @@
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
 
     // Menu — pagina
-    menu_help: 'Aiuto',
+    menu_help: 'Chiedi a Filo',
     menu_save_for_later: 'Salva per dopo',
     menu_open_for_later: 'Aperti per dopo',
     menu_fullscreen: 'Schermo intero',
@@ -177,6 +177,7 @@
     toast_region_cancelled: 'Selezione annullata',
     menu_share: 'Condividi',
     menu_overflow: 'Altro…',
+    menu_overflow_aperto: 'Meno',
     // #1434 — la fila contestuale in cima al tasto destro.
     fila_bold: 'Grassetto',
     fila_italic: 'Corsivo',
@@ -302,7 +303,7 @@
     help_correzione_non_tolta: 'Il testo è cambiato: per togliere la correzione usa %s nel campo.',
     // L'icona Aiuto della barra laterale (#1432): la risposta da leggere, e perché è spenta.
     aiuto_leggi_risposta: 'Leggi la risposta',
-    aiuto_spento_barra: 'Aiuto spento in Preferenze',
+    aiuto_spento_barra: 'Chiedi a Filo è spento in Preferenze',
     aiuto_spento_sito: 'Filo è spento su questo sito',
     aiuto_spento_pagina: 'Qui l\'Aiuto non c\'è',
     azioni_spente_pagina: 'Su questa pagina Filo non può agire',
@@ -331,6 +332,10 @@
     toast_save_internal: 'Le pagine di Filo non si salvano per dopo: qui non c\'è niente da mettere da parte',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
+    appunti_non_scritti: 'Gli appunti non si sono lasciati scrivere: riprova',
+    menu_help_senza_immagine: 'Chiedi a Filo senza l\'immagine',
+    menu_share_image_link: 'Condividi l\'indirizzo dell\'immagine',
+    menu_share_media: 'Condividi',
     // #437 — src di un'immagine o href di un link possono essere qualsiasi cosa: dirlo è meglio
     // che riempire gli appunti con una stringa che altrove non apre niente.
     toast_not_an_address: 'Questo non è un indirizzo: non c\'è niente da copiare',
@@ -511,8 +516,6 @@
     options_action_decks_search_filter: 'Mazzi — filtro dei risultati di ricerca',
     options_action_edit_text: 'Riscrittura del testo selezionato',
     options_action_explain_link: 'Spiegazione di un link',
-    options_action_filo_lesson: 'Memoria di Filo — cosa ricordare',
-    options_action_filo_compact: 'Memoria di Filo — riordino dei ricordi',
     options_action_safebrowse_judge: 'Rilevamento siti pericolosi — giudizio',
     options_action_geoblock_classify: 'Riconoscimento dei blocchi geografici',
     options_action_categoria_siti: 'Categorie di siti bloccate — elenco della categoria scritta',
@@ -607,6 +610,8 @@
     admin_defaults_contesto_soglia: 'Soglia di compattazione',
     admin_defaults_contesto_esito: 'Tetto di un esito',
     admin_defaults_contesto_budget: 'Budget di un messaggio',
+    admin_defaults_contesto_memoria: 'Chi sei e preferenze',
+    admin_defaults_contesto_indice: 'Indice delle memorie',
     admin_defaults_contesto_cache: 'Durata della cache',
     admin_defaults_contesto_cache_5m: '5 minuti',
     admin_defaults_contesto_cache_1h: 'un\'ora',

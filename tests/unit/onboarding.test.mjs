@@ -622,7 +622,7 @@ test('#2536 — intervista rifatta: il divieto di citare copre la memoria, non s
   const divieto = rifatta.match(/Finché dura l'intervista,[^\n]*?conta solo quello che ti dice qui/)?.[0] || '';
   assert.match(divieto, /dalla MEMORIA o dalle conversazioni passate/, 'il divieto nomina la memoria');
   assert.match(divieto, /non lo nomini se non è lui a chiederti cosa ricordi, non glielo attribuisci/, 'né citato di sua iniziativa né attribuito a lui');
-  assert.match(divieto, /impostazione o in memoria\(impara\)/, 'né riscritto come se l’avesse detto oggi');
+  assert.match(divieto, /impostazione o in memoria\(scrivi\)/, 'né riscritto come se l’avesse detto oggi');
   const primo = C.PROMPTS.filoChatOnboarding({ onboarding: checklist, onboardingTurns: 1, onboardingMax: 5 });
   assert.doesNotMatch(primo, /Finché dura l'intervista/, 'al primo avvio la memoria è vuota: niente divieto');
 });
@@ -633,7 +633,7 @@ test('#2536.1 — memoria nascosta nell’intervista: c’è, si legge se la chi
   const checklist = O.renderChecklistForPrompt(O.emptyState());
   const base = { onboarding: checklist, onboardingTurns: 1, onboardingMax: 5, onboardingRifatta: true };
   const nascosta = C.PROMPTS.filoChatOnboarding({ ...base, memoriaNascosta: true });
-  assert.match(nascosta, /MEMORIA \(profilo, preferenze e lezioni\) non ce l'hai davanti apposta, ma c'è/);
+  assert.match(nascosta, /MEMORIA \(chi è, preferenze e memorie per argomento\) non ce l'hai davanti apposta, ma c'è/);
   assert.match(nascosta, /non dirgli che è vuota o che di lui non sai niente/);
   assert.match(nascosta, /cosa ricordi o sai di lui, leggila con memoria\(leggi\)/);
   assert.match(nascosta, /memoria\(dimentica\) e memoria\(correggi\) funzionano come sempre: leggila prima con memoria\(leggi\)/,

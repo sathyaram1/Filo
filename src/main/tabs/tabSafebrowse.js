@@ -951,12 +951,26 @@ const safebrowseMethods = {
       if (tab._sbSoloAvviso) { this._dropTab(tab); return; }
       this.safebrowseIndietro(tab.id);
     } else if (scelta === 'copia') {
-      try { Promise.resolve(require('electron').clipboard.writeText(a.url)).catch(() => {}); } catch (_) {}
+      this._sbCondividi(a.url);
     } else if (scelta === 'chiedi' || scelta === 'segnala') {
       this._sbApriCasa(tab, scelta);
     }
     // Una scheda tenuta aperta solo per l'avviso di un file non ha niente da mostrare quando l'avviso va via (#814).
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
+  },
+
+  // Condividi come nelle pagine (#3069.5): il riquadro del sistema dove c'è (dal main solo su Mac), se no l'indirizzo
+  // negli appunti, e la copia si dice coi testi delle pagine.
+  _sbCondividi(url) {
+    const { clipboard, ShareMenu } = require('electron');
+    const win = this.win && !this.win.isDestroyed() ? this.win : null;
+    const riquadro = () => { try { new ShareMenu({ urls: [url] }).popup({ browserWindow: win }); return true; } catch (_) { return false; } };
+    if (process.platform === 'darwin' ? !!(ShareMenu && win) && riquadro() : false) return;
+    let fatto = false;
+    try { clipboard.writeText(url); fatto = true; } catch (_) {}
+    const I18n = globalThis.SN_I18N;
+    const testo = I18n ? I18n.t(fatto ? 'toast_copied' : 'appunti_non_scritti') : '';
+    try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
   },
 
   // Si conta la scelta che fa qualcosa: un «Procedi» senza «confermo» o un «Continua» su un pericoloso non sono scelte.
@@ -972,9 +986,9 @@ const safebrowseMethods = {
   _sbVociMenu(tab) {
     const prima = !!(tab && tab.sbAvviso && tab.sbAvviso.prima);
     return [
-      { label: 'Chiedi a Filo di questo sito', verbo: 'ask', action: 'avviso-sito:chiedi' },
+      { label: 'Chiedi a Filo di questo sito', verbo: 'help', action: 'avviso-sito:chiedi' },
       { label: 'Segnala un falso allarme', verbo: 'feedback', action: 'avviso-sito:segnala' },
-      { label: 'Copia l\'indirizzo', verbo: 'copy', action: 'avviso-sito:copia' },
+      { label: 'Copia l\'indirizzo', verbo: 'share', action: 'avviso-sito:copia' },
       { label: prima ? 'Non aprire' : 'Torna indietro', verbo: 'back', action: 'avviso-sito:indietro' },
     ];
   },

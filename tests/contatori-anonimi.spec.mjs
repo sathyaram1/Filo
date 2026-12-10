@@ -700,7 +700,7 @@ test('la barra laterale e il box del tasto destro contano l’apertura, la scelt
   await expect.poll(async () => (await oggi(app))?.ricerche?.['tasto-destro']?.vuote || 0, { timeout: 8_000 }).toBe(1);
   await page.locator('#p').click({ button: 'right' });
   await expect(menu.principale).toBeVisible({ timeout: 8_000 });
-  await menu.voce('Aiuto').first().click();
+  await menu.voce('Chiedi a Filo').first().click();
   await expect.poll(async () => quante((await oggi(app))?.ricerche?.['tasto-destro']?.posizioni), { timeout: 8_000 }).toBe(1);
   b = (await oggi(app)).ricerche['tasto-destro'];
   expect([b.aperte, quante(b.scelte), b.vuote]).toEqual([2, 1, 1]);

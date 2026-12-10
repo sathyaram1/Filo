@@ -11,7 +11,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { broadcastLiveUpdate } = require('../broadcast');
 const { getEffectiveSettings, modelForAction } = require('../impostazioniEffettive');
 const { paginePerChat, cambiPerChat, rilettura, espandiFilo } = require('../osservazioniPerModello');
-const { maybeRunCompactor, memoriaPerModello } = require('../chiamateModello');
+const { memoriaPerModello } = require('../chiamateModello');
 const { cancellaChatPerSempre, nascondiChat } = require('../archivioChat');
 const { saveOnboarding } = require('../intervista');
 const { finestreDeiModelli } = require('../turnoChat');
@@ -38,33 +38,48 @@ async function azioneSalvaAppunto(action) {
   return { executed: wrote, kept: false };
 }
 
-async function azioneSalvaLezione(action, { chatId }) {
-  // Qui ci si arriva solo dopo l'OK dell'utente sul testo esatto (livello
-  // 2, #592). La lezione entra nel buffer e da subito in LEZIONI RECENTI
-  // di ogni conversazione; l'utente la rilegge e la toglie in Preferenze.
+// memoria(scrivi): qui ci si arriva solo dopo il gate sul testo esatto (#592). La riga entra subito nel suo modulo
+// (`argomento`, SPEC-CONTESTO § Le memorie) e nel quaderno, dove l'utente la rilegge, la corregge e la toglie (#872).
+async function azioneSalvaLezione(action, { chatId, chatNelFilo, confirmed }) {
   const l = global.SN_PREF.lezioneDaAzione(action);
   if (l.rifiuto) return { executed: false, kept: false, output: { error: l.rifiuto, rifiuto: true } };
+  // Una cosa che l'utente ha tolto dalla memoria non la riscrive il modello da solo (il genere detto di passaggio, D-65):
+  // torna se la rimette lui dal quaderno, se ha visto il testo e detto sì, o se la ridice nell'intervista di benvenuto.
+  // La riga tolta non si ripete al modello.
+  const accoglienza = !!globalThis.SN_ACTION_LEVELS.lezioneDellAccoglienza(action);
+  if (l.testo && !confirmed && !accoglienza && await FiloMem.somigliaATolta(l.testo)) {
+    return {
+      executed: false, kept: false,
+      output: { rifiuto: true, error: 'l\'utente aveva tolto dalla memoria una riga che dice questo: non la riscrivi da solo. Se è lui a chiederti di ricordarla, digli che la rimette dal quaderno delle memorie, fra le nascoste' },
+    };
+  }
   let fissata = false;
   let nuova = null;
+  let gia = false;
+  let titolo = '';
   if (l.testo) {
     try {
       let fonte = '';
-      try { fonte = chatId ? await globalThis.SN_IL_FILO.ultimaDomanda(chatId) : ''; } catch (_) {}
-      const w = await FiloMem.scriviLezione(l.testo, { fonti: fonte ? [fonte] : [] });
-      if (w.riga) nuova = { ts: w.riga.ts, text: w.riga.text };
-      fissata = true;
-      if (await FiloMem.lessonsBufferShouldCompact()) {
-        maybeRunCompactor().catch((e) => console.warn('[Filo] compact failed', e));
+      // Confermata dal riquadro, la chat arriva come `chatNelFilo`: la memoria tiene comunque il messaggio da cui è nata.
+      const chat = chatId || chatNelFilo;
+      try { fonte = chat ? await globalThis.SN_IL_FILO.ultimaDomanda(chat) : ''; } catch (_) {}
+      const argomento = typeof action.argomento === 'string' ? action.argomento : '';
+      const w = await FiloMem.scriviLezione(l.testo, { fonti: fonte ? [fonte] : [], argomento });
+      if (w.riga) {
+        nuova = { ts: w.riga.ts, text: w.riga.text };
+        titolo = globalThis.SN_MEMORIE.eBase(w.riga.modulo) ? '' : globalThis.SN_MEMORIE.titolo(w.riga.modulo);
       }
+      gia = !!w.gia;
+      fissata = !!(w.scritta || w.gia);
     } catch (e) {
-      console.warn('[Filo] salvataggio lezione fallito', e?.message || e);
+      console.warn('[Filo] salvataggio della memoria fallito', e?.message || e);
     }
   }
-  // Nel benvenuto la chat la dice in una riga col suo Annulla, che la riconosce da data e testo (#1297).
-  const ricordo = fissata && nuova && globalThis.SN_ACTION_LEVELS.lezioneDellAccoglienza(action);
-  return ricordo
-    ? { executed: true, kept: true, output: { ricordo: nuova } }
-    : { executed: fissata, kept: false };
+  // Partita senza il riquadro (il benvenuto, o un livello che la lascia partire), la chat la dice in una riga col suo
+  // Annulla, che la riconosce da data e testo (#1297): nessuna entra senza che l'utente la veda (#592.5). Quella che
+  // l'utente ha appena confermato nel riquadro ha il suo «✓ Ricordato».
+  if (fissata && nuova && !confirmed) return { executed: true, kept: true, output: { ricordo: nuova, ...(titolo ? { argomento: titolo } : {}) } };
+  return { executed: fissata, kept: false, ...(gia ? { output: { gia: true } } : {}) };
 }
 
 async function azioneEspandiFilo(action) {
@@ -199,11 +214,10 @@ async function azioneSvuotaCache(action) {
 }
 
 async function azioneCancellaMemoria(action) {
-  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria e il buffer
-  // delle lezioni non compattate. Irreversibile.
+  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
+  // Irreversibile.
   try {
     await FiloMem.setMemory({ PROFILO: '', PREFERENZE: '' });
-    await FiloMem.clearLessonsBuffer();
     // Anche le righe nascoste del quaderno: «tutto» comprende quello che l'utente aveva solo tolto (#872).
     await FiloMem.svuotaQuaderno();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
@@ -229,10 +243,24 @@ async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
   return { executed: ok, kept: false, output: ok ? { corretta: l.testo, prima: rigaDaCorreggere.testo } : { corrette: 0, trovate: 0 } };
 }
 
-// #2536.1 — la memoria per il modello che non ce l'ha nel CONTESTO (l'intervista rifatta la tiene fuori). Vuota è ''.
+// memoria(leggi): con l'argomento il testo intero di quella memoria (nel CONTESTO c'è solo l'indice); senza, la memoria
+// intera, per il modello che non ce l'ha nel CONTESTO (#2536.1, l'intervista rifatta la tiene fuori). Vuota è ''.
 async function azioneLeggiMemoria(action) {
-  const m = await memoriaPerModello();
-  const vuota = !['profilo', 'preferenze', 'espansioni', 'lezioni'].some((k) => String(m[k] || '').trim());
+  const M = globalThis.SN_MEMORIE;
+  const chiesto = typeof action.argomento === 'string' ? action.argomento.trim() : '';
+  if (chiesto) {
+    const mem = await FiloMem.getMemory();
+    const { modulo, nuovo } = M.moduloDi(chiesto, mem);
+    const righe = nuovo ? [] : String(mem[modulo] || '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
+    if (!righe.length) {
+      return { executed: true, kept: true, output: { argomento: chiesto, memoria: '', titoli: M.argomenti(mem).map((a) => a.titolo) } };
+    }
+    const titolo = M.eBase(modulo) ? (modulo === M.PROFILO ? 'CHI È L\'UTENTE' : 'PREFERENZE') : M.titolo(modulo);
+    const testo = globalThis.SN_ESTERNO.imbusta({ tipo: 'MEMORIA_FILO', testo: `${titolo}:\n${righe.join('\n')}`, conIntestazione: true, max: SN_CONST.MEMORIA_MAX });
+    return { executed: true, kept: true, output: { argomento: titolo, memoria: testo } };
+  }
+  const m = await memoriaPerModello({ intera: true });
+  const vuota = !['profilo', 'preferenze', 'espansioni'].some((k) => String(m[k] || '').trim());
   return { executed: true, kept: true, output: { memoria: vuota ? '' : SN_CONST.memoriaImbustata(m) } };
 }
 
@@ -272,10 +300,17 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
 
-// #1297 — quello che Filo impara su chi è l'utente nel benvenuto segue la regola dello stile (#592.2).
+// #1297 — quello che Filo impara su chi è l'utente nel benvenuto segue la regola dello stile (#592.2). Fuori dal
+// benvenuto una riga che l'utente ha tolto non torna a chiedergli il sì: si respinge prima del riquadro (D-65, #1565).
 async function preparaSalvaLezione(action, { accoglienza, confirmed, assistente, contesto }) {
   delete action._accoglienza;
-  if (accoglienza && !confirmed && !assistente && !testoDiAltriNelleAzioni(contesto)) action._accoglienza = true;
+  delete action._tolta;
+  if (confirmed) return;
+  if (accoglienza && !assistente && !testoDiAltriNelleAzioni(contesto)) { action._accoglienza = true; return; }
+  try {
+    const l = global.SN_PREF.lezioneDaAzione(action);
+    if (l.testo && !l.rifiuto && await FiloMem.somigliaATolta(l.testo)) action._tolta = true;
+  } catch (_) { /* senza risposta chiede, col riquadro */ }
 }
 
 // Le righe della memoria non arrivano a una pagina visitata: né nel popup che le mostra né lette dal modello.

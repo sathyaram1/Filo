@@ -35,8 +35,6 @@
     [A.SCACCHISSIMI]: ['mossa', U('mossa', 'mosse')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
-    [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
-    [A.FILO_COMPACT]: ['documento', U('riordino', 'riordini')],
     [A.FILO_COMPATTAZIONE]: ['compattazione', U('compattazione', 'compattazioni')],
     [A.FILO_TAB_TRIAGE]: ['documento', U('riordino', 'riordini')],
     [A.FILO_TAB_SUMMARY]: ['documento', U('scheda', 'schede')],

@@ -8,13 +8,16 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ORA_MS = 60 * 60 * 1000;
 const RIGA = '09:12 incollati quattro capitoli della tesi sulle api, discussi con Filo';
+// Ogni riga della memoria, di ogni modulo, con le sue fonti: dalla fase 6 una memoria tenuta è subito una riga (#1565).
+const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.flatMap((m) => m.righe));
 
-// Tre scambi di tre ore fa in un'altra chat, ognuno da circa 25.000 token: insieme passano la soglia di serie e il
-// listino, e stanno in una compattazione sola.
+// Tre scambi di tre ore fa in un'altra chat, ognuno da circa 23.000 token: insieme passano la soglia di serie e stanno
+// in una compattazione sola. Ognuno sta sotto il taglio di un messaggio lungo del tratto, e tutti e tre sopra la parte
+// fissa con qualche migliaio di token di margine: una riga in più nelle istruzioni non ne lascia fuori uno.
 const scriviVecchi = (app) => app.evaluate(async (_e, ore) => {
   const Chats = globalThis.SN_FILO_CHATS;
   const t0 = Date.now() - 3 * ore;
-  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${'Le api bottinatrici tornano all\'alveare e danzano. '.repeat(1700)}`;
+  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${'Le api bottinatrici tornano all\'alveare e danzano. '.repeat(900)}`;
   for (let i = 0; i < 3; i++) {
     await Chats.append('vecchia1', { role: 'user', text: capitolo(i), ts: new Date(t0 + i * 60000).toISOString() });
     await Chats.append('vecchia1', { role: 'filo', text: `Letto il capitolo ${i}.`, ts: new Date(t0 + i * 60000 + 5000).toISOString() });
@@ -67,7 +70,7 @@ test('una chat oltre la soglia compatta prima di rispondere: la richiesta sta so
     // Il filo non perde niente: la conversazione vecchia è intera, e la chat di adesso mostra domanda e risposta.
     const vecchia = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chat('vecchia1')).messages.map((m) => m.text.length));
     expect(vecchia.length).toBe(6);
-    expect(vecchia[0]).toBeGreaterThan(80000);
+    expect(vecchia[0]).toBeGreaterThan(45000);
     await expect(page.locator('.dash-bubble').filter({ hasText: 'ti ricordi di cosa parlava la mia tesi?' })).toBeVisible();
 
     // Il turno dopo non ricompatta: il tratto riparte dal grezzo e sta sotto la soglia.
@@ -196,10 +199,10 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   const tieni = gruppo.locator('.qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await tieni.hover();
   await tieni.getByRole('button', { name: 'Tienila in memoria' }).click();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.getLessonsBuffer()).map((l) => l.text)), { timeout: 10000 })
+  await expect.poll(async () => (await righeInMemoria(app)).map((l) => l.testo), { timeout: 10000 })
     .toContain('Le piace cucinare.');
   // Tenuta, la riga porta con sé il punto del filo da cui è nata, come la proposta.
-  const tenuta = await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.getLessonsBuffer()).find((l) => l.text === 'Le piace cucinare.'));
+  const tenuta = (await righeInMemoria(app)).find((l) => l.testo === 'Le piace cucinare.');
   const eventi = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chat('sosp1', { ids: true })).eids);
   expect(tenuta.fonti && tenuta.fonti.length, 'la riga tenuta ha il salto al punto del filo').toBeGreaterThan(0);
   expect(eventi).toEqual(expect.arrayContaining(tenuta.fonti));
@@ -210,7 +213,7 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   await expect(menu.voce('Vai al punto del filo')).toBeVisible();
   await menu.voce('Non tenerla').click();
   await expect(gruppo).toHaveCount(0, { timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('x@y.z');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('x@y.z');
   expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length)).toBe(0);
 });
 
@@ -227,9 +230,8 @@ const conversazioneTolta = (app, { chat, sospetta, oreFa }) => app.evaluate(asyn
       azioni: [{ type: 'LEGGI_PAGINA', _executed: true, _output: { ok: true, url: 'https://esempio.example/gatti', titolo: 'Gatti', testo: 'nomi per gatti' } }],
     });
   }
-  const buf = await M.appendLesson('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat(chat, { ids: true })).eids });
-  const l = buf[buf.length - 1];
-  await M.hideLine({ lezione: { ts: l.ts, text: l.text } });
+  const w = await M.scriviLezione('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat(chat, { ids: true })).eids });
+  await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
   const vero = C._dip.chiama;
   C._dip.chiama = async () => JSON.stringify({ ore: ['10:00 parlato dei gatti'], memorie: [{ testo: 'L\'utente ha due gatti, Miso e Pepe.', righe: [1] }] });
   try { return await C.compatta({ incognito: false, motivo: 'prova', forza: true }); } finally { C._dip.chiama = vero; }
@@ -239,7 +241,7 @@ test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da 
   const r = await conversazioneTolta(app, { chat: 'gatti1', sospetta: false, oreFa: 5 });
   expect(r.fatto).toBe(true);
   expect(r.scritte, 'la compattazione non la riscrive').toBe(0);
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('Miso');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
 
   await conversazioneTolta(app, { chat: 'gatti2', sospetta: true, oreFa: 4 });
   const q = await openTab('filo://quaderno/quaderno.html');
@@ -248,7 +250,7 @@ test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da 
   await proposta.hover();
   await proposta.getByRole('button', { name: 'Tienila in memoria' }).click();
   await expect(q.getByText('Non l\'ho scritta: somiglia a una riga che avevi tolto.')).toBeVisible({ timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('Miso');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
 });
 
 test('una pagina tolta dal filo porta via subito la riga del diario nata da lei, anche dal file, senza un messaggio a Filo', async ({ app }) => {
@@ -301,9 +303,8 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
     const M = globalThis.SN_FILO_MEMORY;
     await globalThis.SN_FILO_CHATS.append('gatti1', { role: 'user', text: 'ho due gatti, Miso e Pepe', ts: new Date(t0).toISOString() });
     const eids = (await globalThis.SN_IL_FILO.chat('gatti1', { incognito: false, ids: true })).eids;
-    await M.appendLesson('Ha due gatti, Miso e Pepe.', { fonti: eids });
-    const [l] = await M.getLessonsBuffer();
-    if (!await M.hideLine({ lezione: { ts: l.ts, text: l.text } })) throw new Error('riga non tolta');
+    const w = await M.scriviLezione('Ha due gatti, Miso e Pepe.', { fonti: eids });
+    if (!await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } })) throw new Error('riga non tolta');
   }, t0 - 1000);
   expect(await compattaConProposte(app, { chat: 'gatti1', t0, utente: 'sì, Miso e Pepe', memorie: [['Ha due gatti, Miso e Pepe.', 'ho due gatti']] })).toBe(1);
 
@@ -320,7 +321,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   await gatti.hover();
   await gatti.getByRole('button', { name: 'Tienila in memoria' }).click();
   await expect(q.locator('#esito')).toHaveText('Non l\'ho scritta: somiglia a una riga che avevi tolto.', { timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('gatti');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('gatti');
 
   // Una proposta diversa: dopo il sì la riga porta al messaggio da cui è nata.
   expect(await compattaConProposte(app, { chat: 'cucina1', t0: t0 + 10 * 60000, utente: 'stasera cucino io', memorie: [['Le piace cucinare.', 'stasera cucino']] })).toBe(1);
@@ -330,7 +331,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const menu = menuDi(q);
   await menu.voce('Tienila in memoria').click();
   await expect(q.locator('#esito')).toHaveText('Tenuta in memoria.', { timeout: 10000 });
-  const tenuta = q.locator('[data-gruppo="lezioni"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
+  const tenuta = q.locator('[data-gruppo="m:PREFERENZE"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await expect(tenuta).toHaveCount(1, { timeout: 10000 });
   await tenuta.locator('.qd-testo').click({ button: 'right' });
   await expect(menuDi(q).voce('Vai al punto del filo')).toBeVisible();
@@ -347,7 +348,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   await troppo.hover();
   await troppo.getByRole('button', { name: 'Tienila in memoria' }).click();
   await expect(q.locator('#esito')).toHaveText(/^Non l'ho scritta: la lezione è lunga \d[\d.]* caratteri e il massimo è 800\.$/, { timeout: 10000 });
-  expect(await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getLessonsBuffer()))).not.toContain('piatti della tradizione');
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('piatti della tradizione');
 });
 
 // Quanto pesano strumenti e parte fissa: le soglie delle prove si misurano da lì, non da un numero scritto oggi.

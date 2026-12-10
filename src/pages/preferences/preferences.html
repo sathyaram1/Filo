@@ -519,7 +519,7 @@
       <section id="sec-funzioni">
         <h2>Funzioni</h2>
         <div class="sn-toggle-row">
-          <label title="L'assistente che vede la pagina: la voce «Aiuto» del tasto destro, sulla pagina e sulla linguetta, e la sua scorciatoia.">
+          <label title="L'assistente che vede la pagina: la voce «Chiedi a Filo» del tasto destro e della barra laterale, e la sua scorciatoia.">
             <input type="checkbox" id="aiutoAcceso" />
             <span>Aiuto nelle pagine</span>
           </label>
@@ -679,6 +679,11 @@
         <input type="number" id="menuIconeIcona" step="1" style="width:120px;" />
         <label for="menuIconeColonne" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Icone per riga (da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeColonne" step="1" style="width:120px;" />
+        <label for="menuIconeNome" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="La riga sopra le icone che dice cosa fa quella sotto il puntatore. «Solo al passaggio»: a riposo il menu è solo icone, e la riga compare sopra quando ci passi.">Riga del nome</label>
+        <select id="menuIconeNome">
+          <option value="sempre">Sempre</option>
+          <option value="passaggio">Solo al passaggio su un'icona</option>
+        </select>
         <div class="sn-toggle-row" style="margin-top:12px;">
           <label title="Il menu si disegna sopra la pagina, fuori dal sito: un riquadro piccolo non lo taglia e il sito non può leggerlo né premerne le voci. Spento, torna il menu di prima, disegnato dentro la pagina.">
             <input type="checkbox" id="menuNelloStrato" />
@@ -784,6 +789,14 @@
             <span>Budget di un messaggio</span>
             <input type="number" id="contestoBudget" step="100000" style="width:160px;" />
           </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Chi sei e le tue preferenze vanno interi a ogni messaggio. Oltre questa misura in token Filo sposta i dettagli in memorie per argomento, che legge quando gli servono. Vuoto: il valore predefinito.">
+            <span>Chi sei e preferenze</span>
+            <input type="number" id="contestoMemoria" step="500" style="width:160px;" />
+          </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Delle memorie per argomento a ogni messaggio va solo l'indice: il titolo e una frase. Oltre questa misura in token restano i titoli, e Filo unisce gli argomenti simili. Vuoto: il valore predefinito.">
+            <span>Indice delle memorie</span>
+            <input type="number" id="contestoIndice" step="500" style="width:160px;" />
+          </label>
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto il modello tiene da parte le istruzioni fisse della chat, per rileggerle a prezzo basso. Un'ora costa il doppio a metterle da parte e regge le pause lunghe. Vale coi modelli Anthropic.">
             <span>Durata della cache</span>
             <select id="contestoCache" style="width:240px;">
@@ -795,6 +808,7 @@
         </div>
         <p class="sn-muted" id="contestoSogliaStima" aria-live="polite"></p>
         <p class="sn-muted" id="contestoBudgetStima" aria-live="polite"></p>
+        <p class="sn-muted" id="contestoMemoriaStima" aria-live="polite"></p>
       </section>
 
       <section id="sec-lunghezza">

@@ -248,7 +248,7 @@ test('l\'Aiuto dell\'Editor si apre anche dal tasto destro sul foglio', async ({
   await ed.click('#doc');
   await ed.keyboard.type('una riga');
   await ed.locator('#doc').click({ button: 'right' });
-  await menuDi(ed).voce('Aiuto').first().click();
+  await menuDi(ed).voce('Chiedi a Filo').first().click();
   await expect(ed.locator('.sn-sidebar')).toBeVisible();
   await expect(ed.locator('.sn-sidebar-input textarea')).toHaveAttribute('placeholder', 'Chiedi al documento…');
 });

@@ -342,6 +342,8 @@ module.exports = function register(on, ctx) {
         if (Mie) await Mie.importa(merged[MIE_KEY]);
         if (settings && typeof settings === 'object') await applySettingsUpdate(settings);
       });
+      // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
+      try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
       // Un backup di una versione vecchia porta le miniature a piena risoluzione (#839).
       globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {});
       await annunciaAllePagine(new Set(Object.keys(rest)), sender);

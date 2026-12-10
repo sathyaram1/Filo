@@ -414,7 +414,10 @@ fanno ~5 $ al giorno, compattazioni comprese.
 5. **Parte fissa e strumenti nuovi**, misurati sul banco allargato contro la
    fase 1.
 6. **Memorie**: indice, strumento `memoria`, via lezioni e agente delle
-   lezioni.
+   lezioni. Fatta con #1565: una memoria per argomento è un modulo, il suo
+   titolo è il nome e la frase dell'indice è la prima riga; il riordino oltre i
+   tetti lo fa il modello della compattazione, spostando righe intere senza
+   riscriverle; le lezioni di prima sono righe delle preferenze.
 
 ## Da verificare prima di scrivere codice
 

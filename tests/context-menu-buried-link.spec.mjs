@@ -19,7 +19,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-const LINK_LABELS = ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link'];
+// L'indirizzo si prende con Condividi (#3069.5).
+const LINK_LABELS = ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link'];
 
 async function openMenuOn(page, selector, position) {
   await page.locator(selector).click({ button: 'right', ...(position ? { position } : {}) });
@@ -114,7 +115,7 @@ test('porta 7: pannello opaco su MEZZA scheda-collegamento — la parte coperta 
   await page.keyboard.press('Escape');
   // Metà scoperta: le voci del collegamento ci sono, giustamente.
   const menuScoperta = await openMenuOn(page, '#card', { x: 200, y: 160 });
-  await expect(menuScoperta.getByText('Copia URL', { exact: false }).first()).toBeVisible();
+  await expect(menuScoperta.locator('.sn-menu-griglia [data-sn-verbo="share"]').first()).toBeVisible();
 });
 
 test('porta 8: pannello opaco sull\'ingombro esatto di una scheda video-collegamento — niente voci del sepolto', async ({ openTab, testServer }) => {

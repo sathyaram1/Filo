@@ -145,7 +145,7 @@ test('una risposta servita da chi la politica non ammette interrompe la prova', 
 test('il tasto destro su un collegamento apre il menu di Filo, e le sue voci hanno i badge', async () => {
   const r = await prova([
     { azione: 'destro', etichetta: 'collegamento' },
-    { azione: 'fine', seBadge: '^\\w+:Copia URL$' },
+    { azione: 'fine', seBadge: '^\\w+:Condividi link$' },
   ], ['--compito', 'apri il menu del collegamento']);
   expect(r.esito.esito, `${r.esito.riga}\n${r.uscita}`).toBe('riuscito');
   togliCartella(r.cartella);

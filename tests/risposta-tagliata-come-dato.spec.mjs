@@ -20,7 +20,7 @@ async function modelloCheSiFerma(app) {
       useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
       models: {
         [C.ACTIONS.EXPLAIN]: 'deepseek-flash', [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.EDITOR_SUMMARY]: 'deepseek-flash',
-        [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash', [C.ACTIONS.MANAGE_SEARCH]: 'deepseek-flash',
+        [C.ACTIONS.FILO_COMPATTAZIONE]: 'deepseek-flash', [C.ACTIONS.MANAGE_SEARCH]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
@@ -77,7 +77,7 @@ test('chi usa la risposta come dato riceve un errore che nomina il tetto, mai un
     )).catch((e) => ({ ok: false, error: e.message, code: e.code, ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) }));
     const intero = await chiedi(C.ACTIONS.EDITOR_SUMMARY, { intera: true });
     const mostrato = await chiedi(C.ACTIONS.EDITOR_SUMMARY);
-    await globalThis.SN_FILO_MEMORY.appendLesson('Preferisce risposte brevi');
+    await globalThis.SN_FILO_MEMORY.scriviLezione('Preferisce risposte brevi');
     const riordino = await globalThis.SN_HANDLE_MESSAGE({ type: M.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' });
     return { intero, mostrato, riordino };
   });

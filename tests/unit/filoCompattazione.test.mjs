@@ -150,7 +150,10 @@ test('la risposta di chi compatta: righe delle ore con le fonti citate e l\'inte
   // Una memoria che cita le sue righe nasce solo da quei messaggi: il punto del filo nel quaderno.
   const citata = L.leggiRisposta('{"ore":["10:00 a"],"memorie":[{"testo":"ha due gatti","righe":[1]}]}', righe);
   assert.deepEqual(citata.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1'] }]);
-  assert.match(L.ISTRUZIONI, /"memorie":\[\{"testo":"…","righe":\[2\]\}\]/, 'chi compatta sa che le memorie citano le righe');
+  assert.match(L.ISTRUZIONI, /"memorie":\[\{"testo":"…","argomento":"","righe":\[2\]\}\]/, 'chi compatta sa che le memorie citano le righe e dicono dove vanno');
+  // L'argomento dice in quale memoria va (#1565); senza, fra le preferenze.
+  const conArgomento = L.leggiRisposta('{"ore":["10:00 a"],"memorie":[{"testo":"ha due gatti","argomento":" Animali\\n","righe":[1]}]}', righe);
+  assert.deepEqual(conArgomento.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1'], argomento: 'Animali' }]);
   // Senza righe citate la riga copre tutto il pezzo.
   assert.deepEqual(L.leggiRisposta('{"ore":["10:00 tutto"]}', righe).ore[0].fonti, ['ab|t1', 'ab|t2']);
   assert.equal(L.leggiRisposta('non so', righe), null);
@@ -716,7 +719,7 @@ test('le memorie della compattazione portano il punto del filo da cui nascono, a
 });
 
 test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso tratto, né tenuta dal quaderno', async () => {
-  for (const m of ['timeFormat', 'storage', 'themeTokens', 'tabColor', 'ttsVoices', 'quaderno', 'filoMemory', 'preferences']) require(`../../src/shared/${m}.js`);
+  for (const m of ['timeFormat', 'storage', 'themeTokens', 'tabColor', 'ttsVoices', 'quaderno', 'memorie', 'filoMemory', 'preferences']) require(`../../src/shared/${m}.js`);
   const disco = new Map();
   const chromeVero = globalThis.chrome;
   globalThis.chrome = { storage: { local: {
@@ -734,19 +737,19 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
       await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(ora - 5 * ORA_MS).toISOString());
       const c = await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
       if (sospetta) Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
-      // La lezione nata dallo scambio, come la scrive il creatore di lezioni, e poi tolta dal quaderno.
-      const buf = await M.appendLesson('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
-      assert.ok(await M.hideLine({ lezione: { ts: buf[0].ts, text: buf[0].text } }));
-      assert.deepEqual(await M.getLessonsBuffer(), []);
+      // La memoria nata dallo scambio, come la scrive memoria(scrivi), e poi tolta dal quaderno.
+      const w = await M.scriviLezione('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
+      assert.ok(await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } }));
+      assert.equal((await M.getMemory()).PREFERENZE, '');
       return Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
     };
     const r = await prova(false);
     assert.equal(r.scritte, 0, 'la compattazione non la riscrive');
-    assert.deepEqual(await M.getLessonsBuffer(), []);
+    assert.equal((await M.getMemory()).PREFERENZE, '');
     await prova(true);
     const [p] = await Comp.inAttesa();
     assert.deepEqual(await Comp.decidi(p.id, true), { ok: true, scritta: false }, '«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
-    assert.deepEqual(await M.getLessonsBuffer(), []);
+    assert.equal((await M.getMemory()).PREFERENZE, '');
   } finally {
     globalThis.chrome = chromeVero;
   }

@@ -580,13 +580,16 @@
   // Un percorso dentro una frase di Filo (la cartella nella conferma di un comando, la riga d'esito per il modello): il
   // nome di una cartella lo sceglie chiunque, anche chi l'ha messa in un archivio. Su una riga, e fra virgolette perché
   // una frase attaccata al nome si veda che è nome (#1317).
-  // `aVista` è la forma per gli occhi dell'utente (la conferma), mai per il modello, che il percorso lo ricopia in un
-  // comando: una fila di spazi o di bianchi diventa uno spazio che non va a capo, e una virgoletta del nome non chiude il
-  // nome. Così una frase attaccata non comincia una riga sua (#1317 giro 1).
+  // `aVista` è la forma per gli occhi dell'utente (la conferma, che la tiene su una riga sola: SN_CONFIRM_UI, `riga`):
+  // una fila di bianchi diventa uno spazio, e una virgoletta del nome un apice. Per il modello, che il percorso lo
+  // ricopia in un comando, la virgoletta si scrive \" come fra le virgolette della shell (#1317 giro 2).
   const BIANCHI = /[\s⠀ㅤᅟᅠﾠ]+/g;
   function percorsoInFrase(percorso, { aVista = false } = {}) {
     let p = perCanaleSistema(percorso);
-    if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
+    if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
+    // Le barre rovesce contano solo davanti a una virgoletta o alla chiusura: lì si raddoppiano, come nella shell e in
+    // Windows; altrove (C:\Users) restano com'erano.
+    else p = p.replace(/(\\*)("|$)/g, (m, barre, v) => barre + barre + (v ? '\\"' : ''));
     return p ? `"${p}"` : '';
   }
 

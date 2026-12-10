@@ -733,7 +733,7 @@
     Object.freeze({ id: 'explain-selection', nome: 'Spiega', serie: 'Alt+E' }),
     Object.freeze({ id: 'translate-selection', nome: 'Traduci', serie: 'Alt+T' }),
     Object.freeze({ id: 'save-for-later', nome: 'Salva per dopo', serie: 'Alt+S' }),
-    Object.freeze({ id: 'open-help-sidebar', nome: 'Aiuto', serie: 'Alt+H' }),
+    Object.freeze({ id: 'open-help-sidebar', nome: 'Chiedi a Filo', serie: 'Alt+H' }),
   ]);
 
   // Tasti che Filo usa dentro le sue pagine e in ogni campo di testo: arrivano alla

@@ -11,10 +11,11 @@ const VICINO_PX = 32;
 const ATTESA_MS = 1000;
 const DISCENDENTI = 60;
 
-// Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` (una
+// Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` e a `click` (una
 // sostituta di addEventListener che a chi la ispeziona sembra nativa, come nella guardia anti-fingerprint) e risponde
-// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «in questo
-// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì).
+// a eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì), «in questo
+// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì) e
+// «questo nodo ascolta il clic?».
 // React iscrive la sua radice a tutti gli eventi: conta solo se un elemento sul cammino ha davvero un onContextMenu.
 // Lo stesso ascoltatore messo su finestra o documento per tanti eventi (registratori di sessione, gli strumenti dei test,
 // jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo, il metodo
@@ -23,13 +24,16 @@ function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
   return `(function(){
   'use strict';
-  var CHIEDI = ${n} + ':c', FALLITO = ${n} + ':f';
+  var CHIEDI = ${n} + ':c', FALLITO = ${n} + ':f', CLIC = ${n} + ':l';
   var EP = typeof EventTarget === 'function' && EventTarget.prototype;
   if (!EP || typeof EP.addEventListener !== 'function') return;
   var oAdd = EP.addEventListener, oRem = EP.removeEventListener, oLega = Function.prototype.bind;
   var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
   var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf, chiama = Reflect.apply;
   var ascolti = new WeakMap();
+  // Chi ascolta il clic: dice dov'è il pulsante che apre una finestra anche un attimo dopo il clic (finestra-per-nome.js).
+  var clic = new WeakMap();
+  function registro(tipo) { return tipo === 'contextmenu' ? ascolti : tipo === 'click' ? clic : null; }
   var legati = new WeakMap();
   var falliti = new WeakMap();
   var tipiDi = new WeakMap();
@@ -37,8 +41,8 @@ function sorgenteSonda(nome) {
   var DOC = typeof document !== 'undefined' ? document : null;
   ${SEMBRA_NATIVA}
   function fase(o) { return (o === true || (o && typeof o === 'object' && o.capture)) ? 2 : 1; }
-  function togli(t, f, o) {
-    var m = ascolti.get(t);
+  function togli(t, f, o, tipo) {
+    var r = registro(tipo), m = r && r.get(t);
     if (!m || !m.has(f)) return;
     var b = m.get(f) & ~fase(o);
     if (b) m.set(f, b); else m.delete(f);
@@ -172,13 +176,14 @@ function sorgenteSonda(nome) {
   }
   function segna(t, tipo, f, o) {
     contaTipo(t, tipo, f);
-    if (tipo !== 'contextmenu' || !f || (typeof f !== 'function' && typeof f !== 'object')) return;
+    var r = registro(tipo);
+    if (!r || !f || (typeof f !== 'function' && typeof f !== 'object')) return;
     var s = o && typeof o === 'object' ? o.signal : null;
     if (s && s.aborted === true) return;
-    var m = ascolti.get(t);
-    if (!m) { m = new Map(); ascolti.set(t, m); }
+    var m = r.get(t);
+    if (!m) { m = new Map(); r.set(t, m); }
     m.set(f, (m.get(f) || 0) | fase(o));
-    if (s && typeof s.aborted === 'boolean') oAdd.call(s, 'abort', function () { togli(t, f, o); }, { once: true });
+    if (s && typeof s.aborted === 'boolean') oAdd.call(s, 'abort', function () { togli(t, f, o, tipo); }, { once: true });
   }
   try {
     EP.addEventListener = maschera(function addEventListener(tipo, f, o) {
@@ -186,7 +191,7 @@ function sorgenteSonda(nome) {
       return oAdd.apply(this, arguments);
     }, oAdd, 'addEventListener');
     EP.removeEventListener = maschera(function removeEventListener(tipo, f, o) {
-      try { if (tipo === 'contextmenu') togli(this == null ? window : this, f, o); } catch (e) {}
+      try { togli(this == null ? window : this, f, o, tipo); } catch (e) {}
       return oRem.apply(this, arguments);
     }, oRem, 'removeEventListener');
     // Chi lega cosa: il gestore unico legato al suo oggetto (handleEvent.bind(this)) si legge risalendo a lui.
@@ -254,6 +259,14 @@ function sorgenteSonda(nome) {
     oAdd.call(window, FALLITO, function (e) {
       try { e.stopImmediatePropagation(); var c = e.composedPath(), nodo = chiAscolta(c); if (nodo) segnaFallito(nodo, c[0]); } catch (x) {}
     }, true);
+    // «Questo nodo, proprio lui, ascolta il clic?» (preventDefault = sì).
+    oAdd.call(window, CLIC, function (e) {
+      try {
+        e.stopImmediatePropagation();
+        var nodo = e.composedPath()[0], m = clic.get(nodo);
+        if ((m && m.size) || typeof nodo.onclick === 'function') e.preventDefault();
+      } catch (x) {}
+    }, true);
   }
   rispondi();
   // document.open() toglie gli ascoltatori di finestra e documento, i nostri e quelli della pagina.
@@ -264,6 +277,8 @@ function sorgenteSonda(nome) {
       radice = document.documentElement;
       ascolti.delete(window);
       ascolti.delete(document);
+      clic.delete(window);
+      clic.delete(document);
       rispondi();
     }).observe(document, { childList: true });
   } catch (e) {}
@@ -406,6 +421,11 @@ function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome
     // Sul cammino di questo nodo la pagina ascolta il tasto destro? (La pagina non riceve niente.)
     ascolta(nodo) {
       return !!(nodo && nodo.isConnected) && chiedi(':c', nodo);
+    },
+
+    // Questo nodo, proprio lui, ascolta il clic? (finestra-per-nome.js, #737.17)
+    ascoltaIlClic(nodo) {
+      return !!(nodo && nodo.isConnected) && chiedi(':l', nodo);
     },
 
     // «Menu di <sito>» (#975): lo stesso tasto destro, ora per la pagina, nello stesso punto. Se il sito lo annulla

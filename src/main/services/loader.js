@@ -76,6 +76,7 @@ require(path.join(SHARED, 'paths.js'));
 // Va PRIMA di filoMemory, che gli passa lo stato letto dallo storage.
 require(path.join(SHARED, 'onboarding.js'));
 require(path.join(SHARED, 'quaderno.js')); // #872 — fonti delle memorie e righe tolte (logica pura), prima di filoMemory
+require(path.join(SHARED, 'memorie.js')); // #1565 — indice delle memorie per argomento e riordino (logica pura), prima di filoMemory
 require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));
@@ -113,6 +114,7 @@ require(path.join(SHARED, 'verifierRound.js')); // regole del giro di verifica (
 require(path.join(SHARED, 'ambiti.js')); // #1153 — operazioni e ambiti dei biglietti (fonte unica, incorporata dal server); prima di domande per le etichette
 require(path.join(SHARED, 'domande.js')); // #1149 — azioni delle domande all'owner come dati (fonte unica, incorporata dal server)
 require(path.join(SHARED, 'mittenti.js')); // #1162 — classe del mittente, solo statistica (fonte unica, incorporata dal server)
+require(path.join(SHARED, 'feedbackAndamento.js')); // #3115 — forma delle fotografie del giorno, che il main filtra
 require(path.join(SHARED, 'feedbackStatus.js')); // prima di manageReview: vocabolario stati (consuma i dati qui sopra)
 require(path.join(SHARED, 'feedbackAttese.js')); // #903 — «aspetta #N»: prima di manageReview, che ne fa una sezione
 require(path.join(SHARED, 'manageReview.js'));

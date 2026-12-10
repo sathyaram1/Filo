@@ -167,13 +167,13 @@ test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non t
   await expect(gruppo).toHaveCount(0);
 });
 
-test('il modello della pulizia riceve preferenze e lezioni dentro il recinto della memoria', async ({ app, openTab, testServer }) => {
+test('il modello della pulizia riceve preferenze e memorie per argomento dentro il recinto della memoria', async ({ app, openTab, testServer }) => {
   await puliziaCheArchiviaTutto(app);
   const LEZIONE = 'L\'utente lavora tutto il giorno su Linear e lo vuole sempre a portata di mano';
   const PREFERENZA = 'Preferisce poche schede aperte';
   await app.evaluate(async (_e, { lezione, preferenza }) => {
     await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Sviluppatore', PREFERENZE: preferenza });
-    await globalThis.SN_FILO_MEMORY.appendLesson(lezione);
+    await globalThis.SN_FILO_MEMORY.scriviLezione(lezione, { argomento: 'Lavoro' });
   }, { lezione: LEZIONE, preferenza: PREFERENZA });
   await testServer.openReady(openTab, pagina('Una'), { pubblico: true });
   await testServer.openReady(openTab, pagina('Davanti'));

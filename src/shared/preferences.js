@@ -301,7 +301,7 @@
     'explain-selection': ['spiega', 'spiegazione', 'spiegare', 'approfondisci', 'approfondimento'],
     'translate-selection': ['traduci', 'traduzione', 'tradurre'],
     'save-for-later': ['salva per dopo', 'salvare per dopo', 'salva'],
-    'open-help-sidebar': ['aiuto', 'assistente laterale', 'barra dell aiuto'],
+    'open-help-sidebar': ['aiuto', 'chiedi a filo', 'assistente laterale', 'barra dell aiuto'],
   };
   const DI_SERIE = /^(?:(?:tutte|tutti|le scorciatoie|scorciatoie)\s+)?(?:di serie|come di serie|predefinit[aeio]|default|originali?|standard|come prima|ripristina(?:te)?|azzera(?:te)?|reset)$/;
   function azioneFiloDetta(testo) {
@@ -1388,6 +1388,21 @@
       aiuto: `numero ${limitiMenuIcone('colonne')} (quante icone per riga nel menu del tasto destro)`,
       keys: ['menu_icone_colonne', 'icone per riga', 'colonne del tasto destro', 'colonne del menu', 'griglia del tasto destro'],
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
+    },
+    {
+      scrive: ['menuIcone.nome'],
+      costo: 1,
+      aiuto: '"sempre" | "passaggio" (la riga col nome sopra le icone del tasto destro: sempre, o solo passando su un\'icona)',
+      keys: ['menu_icone_nome', 'riga del nome', 'nome delle icone', 'nome sopra le icone', 'riga del nome del tasto destro'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        // «riga del nome: no» vale solo al passaggio, «sì» sempre.
+        const si = parsePrefBool(v);
+        const nome = /passagg|hover|sopra un|solo quando/.test(t) ? 'passaggio' : /sempre|fissa|riposo/.test(t) ? 'sempre'
+          : si === null ? '' : si ? 'sempre' : 'passaggio';
+        if (!nome) return null;
+        return { partial: { menuIcone: { nome } }, label: `Riga del nome nel tasto destro → ${nome === 'sempre' ? 'sempre' : 'solo al passaggio'}` };
+      },
     },
     {
       scrive: ['barraLaterale.attesaMs'],
@@ -2956,6 +2971,23 @@
       costo: 2,
       risk: 'Un budget più alto lascia lavorare Filo più a lungo su un compito, e un messaggio che gira a vuoto costa di più prima di fermarsi; uno più basso lo ferma prima, e i compiti lunghi chiedono «Continua».',
       build: cambioDelTetto('budget', 'Budget in token di un messaggio della chat'),
+    },
+    // ── #1565: le memorie che vanno a ogni messaggio ──
+    {
+      scrive: ['contestoFilo.memoria'],
+      aiuto: () => `token ${limitiDelTetto('memoria')}, o "predefinito" (quanto possono essere lunghi insieme chi è l'utente e le preferenze, che vanno a ogni messaggio: oltre, Filo sposta i dettagli in memorie per argomento)`,
+      keys: ['tetto_memoria', 'tetto della memoria', 'tetto di chi sei e preferenze', 'memoria a ogni messaggio', 'contestofilo.memoria'],
+      costo: 2,
+      risk: 'Un tetto più alto tiene più dettagli davanti a ogni messaggio, e ogni messaggio costa un po\' di più; uno più basso li sposta prima nelle memorie per argomento, che Filo legge quando gli servono.',
+      build: cambioDelTetto('memoria', 'Tetto di chi sei e preferenze'),
+    },
+    {
+      scrive: ['contestoFilo.indice'],
+      aiuto: () => `token ${limitiDelTetto('indice')}, o "predefinito" (l'indice delle memorie per argomento, un titolo e una frase ciascuna, che va a ogni messaggio: oltre, restano i titoli e Filo unisce gli argomenti simili)`,
+      keys: ['tetto_indice', 'tetto dell\'indice', 'indice delle memorie', 'tetto delle memorie per argomento', 'contestofilo.indice'],
+      costo: 2,
+      risk: 'Un indice più lungo fa vedere a Filo più argomenti con la loro frase a ogni messaggio, e ogni messaggio costa un po\' di più; uno più corto unisce prima gli argomenti.',
+      build: cambioDelTetto('indice', 'Tetto dell\'indice delle memorie'),
     },
     {
       scrive: ['contestoFilo.cache'],

@@ -9,12 +9,9 @@
   const Storage = window.SN_STORAGE;
   const $ = (id) => document.getElementById(id);
 
+  // Il titolo di una memoria per argomento è quello che Filo le ha dato (SN_MEMORIE.titolo legge i nomi di prima).
   const NOMI = { PROFILO: 'Chi sei', PREFERENZE: 'Cosa preferisci' };
-  const nomeGruppo = (nome) => {
-    if (NOMI[nome]) return NOMI[nome];
-    const t = String(nome || '').replace(/_+/g, ' ').trim().toLowerCase();
-    return t ? t[0].toUpperCase() + t.slice(1) : 'Altro';
-  };
+  const nomeGruppo = (nome) => NOMI[nome] || window.SN_MEMORIE.titolo(nome) || 'Altro';
 
   function icona(nome, size = 15) {
     const I = window.SN_ICONS;
@@ -46,7 +43,6 @@
     if (it.tipo === 'nascosta') return `n:${it.id}`;
     if (it.tipo === 'proposta') return `p:${it.id}`;
     if (it.tipo === 'sito') return `s:${it.host}`;
-    if (it.via && it.via.lezione) return `l:${it.via.lezione.ts}|${it.via.lezione.text}`;
     return `m:${it.via.modulo}|${it.via.riga}`;
   };
 
@@ -62,7 +58,6 @@
       if (!m.righe || !m.righe.length) continue;
       out.push({ id: `m:${m.nome}`, titolo: nomeGruppo(m.nome), righe: m.righe.map((r) => ({ ...r, tipo: 'riga' })) });
     }
-    if (d.lezioni && d.lezioni.length) out.push({ id: 'lezioni', titolo: 'Imparato da poco', righe: d.lezioni.map((r) => ({ ...r, tipo: 'riga' })) });
     if (d.sempreAperte && d.sempreAperte.length) {
       out.push({ id: 'siti', titolo: 'Siti sempre aperti', righe: d.sempreAperte.map((s) => ({ tipo: 'sito', host: s.host, testo: `Tieni sempre aperto ${s.host}`, nata: s.ts, fonti: [] })) });
     }

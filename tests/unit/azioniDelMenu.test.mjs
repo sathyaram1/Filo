@@ -76,9 +76,35 @@ test('su un\'immagine dentro un collegamento: apri apre il collegamento, salva s
   const o = D.CONTESTI.immagine.oggetti;
   assert.deepEqual(o.openTab, ['link']);
   assert.equal(o.save[0], 'immagine');
-  assert.equal(o.copy[0], 'immagine');
-  assert.ok(o.copy.includes('link'), 'il collegamento si copia dalle varianti');
+  assert.deepEqual(o.copy, ['immagine'], 'i due fogli copiano solo la cosa stessa (#3069.5)');
+  assert.deepEqual(o.share, ['link', 'indirizzoImmagine'], 'l\'indirizzo dell\'immagine è fra le varianti di Condividi');
   for (const ctx of ['testo', 'campo', 'scrivibile']) assert.equal(D.CONTESTI[ctx].oggetti.copy[0], 'selezione', ctx);
+});
+
+// #3069.5: prendere l'indirizzo di qualcosa è Condividi, i due fogli solo quando la cosa stessa va negli appunti.
+test('filmato e collegamento: l\'aeroplanino nella fila, nessun Copia dell\'indirizzo', () => {
+  const { media, link } = D.CONTESTI;
+  assert.ok(media.fila.includes('share') && !media.fila.includes('copy') && !media.altro.includes('copy'));
+  assert.equal(media.fila.indexOf('share'), media.fila.indexOf('openTab') + 1, 'al posto dei due fogli');
+  assert.ok(link.fila.includes('share') && !link.fila.includes('copy') && !link.altro.includes('copy'));
+  for (const s of ['Copia l\'indirizzo', 'Copia link', 'Copia il link', 'Copia URL']) {
+    assert.equal(D.voceScritta({ label: s }).icona, 'share', `«${s}» prende un indirizzo: aeroplanino`);
+    assert.equal(D.voceScritta({ label: s }).nome, s);
+  }
+  assert.equal(D.voceScritta({ label: 'Copia il messaggio' }).verbo, 'copy');
+});
+
+test('la disposizione salvata prima: l\'aeroplanino prende il posto dei due fogli, «Chiedi a Filo» quello di «Chiedi»', () => {
+  const vecchia = D.migra({ bar: [], secondary: [] }).layout;
+  vecchia['fila:media'] = ['media:playPause', 'media:copy', 'media:mute'];
+  vecchia['altro:media'] = ['media:loop', 'media:share'];
+  vecchia['fila:immagine'] = ['immagine:ask', 'immagine:save', 'immagine:help'];
+  const { layout, scrivi } = D.migra(vecchia);
+  assert.ok(scrivi);
+  assert.deepEqual(layout['fila:media'].slice(0, 3), ['media:playPause', 'media:share', 'media:mute']);
+  assert.ok(!layout['altro:media'].includes('media:share'));
+  assert.deepEqual(layout['fila:immagine'].slice(0, 2), ['immagine:help', 'immagine:save']);
+  assert.equal(layout['fila:immagine'].filter((id) => id === 'immagine:help').length, 1);
 });
 
 test('dietro il «+» per scelta dell\'owner: dimensione reale, controlli del filmato, red-team', () => {

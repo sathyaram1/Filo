@@ -143,14 +143,15 @@ const dentroMemoria = (testo, cosa) => {
     && testo.lastIndexOf(E.TIPI.MEMORIA_FILO.intestazione, a) >= 0;
 };
 
-test('profilo, preferenze e lezioni entrano recintati in ogni prompt che li riceve', () => {
-  const mem = { profilo: 'Si chiama Mario', preferenze: 'Risposte brevi', lezioni: `- ${LEZIONE}` };
+// Le lezioni di prima stanno fra le preferenze (#1565), e le memorie per argomento nell'indice.
+test('chi è, preferenze (lezioni comprese) e memorie per argomento entrano recintati in ogni prompt che li riceve', () => {
+  const mem = { profilo: 'Si chiama Mario', preferenze: `Risposte brevi\n${LEZIONE}`, espansioni: 'MEMORIE PER ARGOMENTO:\n- Animali: Ha un gatto.' };
   const prompt = {
     chat: P.filoChat({ capacita: 'x', sistema: 'linux', ...mem, stato: 'TEMPO: 10:04' }),
     home: P.filoDashboard({ ...mem, stato: 'S' }),
-    lezioni: P.filoLesson({ ...mem, interazione: 'UTENTE: ciao' }),
-    compattatore: P.filoCompact({ moduli: 'PROFILO:\nSi chiama Mario', lezioni: `- ${LEZIONE}` }),
+    valuta: P.helpValuta(mem),
   };
+  for (const testo of Object.values(prompt)) assert.ok(dentroMemoria(testo, 'Ha un gatto.'));
   for (const [dove, testo] of Object.entries(prompt)) {
     assert.ok(dentroMemoria(testo, LEZIONE), `${dove}: la lezione entra nuda`);
     assert.equal(testo.split(LEZIONE).length - 1, 1, `${dove}: la lezione compare fuori dal recinto`);

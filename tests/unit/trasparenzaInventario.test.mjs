@@ -125,6 +125,7 @@ const COLLEZIONI = {
   '/compiti-ricorrenti/{id}': { perche: 'i compiti ricorrenti dell\'owner per le routine (testo, cadenza, ultimo rapporto), scritti dal server: niente di chi usa l\'app' },
   '/routine-locali/{doc}': { perche: 'i lavori delle routine fermi, coi motivi, scritti dal server: niente di chi usa l\'app' },
   '/routine-battiti/{doc}': { perche: 'le ore dell\'ultimo contatto delle routine col server, soli numeri' },
+  '/statistiche-giorni/{giorno}': { perche: 'una fotografia al giorno dei feedback aperti e dei lavori fermi, scritta dal server: soli conteggi, niente di chi usa l\'app' },
   '/routines/{email}': { perche: 'le identità delle routine che lavorano i feedback' },
 };
 const CAMPI_PUBBLICI_SCRITTI = {

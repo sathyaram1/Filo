@@ -34,7 +34,7 @@ function partiPulite(parti) {
   for (const x of parti) {
     if (typeof x === 'string') out.push(x);
     else if (x && typeof x === 'object' && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => (typeof v === 'string' ? v : String(v ?? ''))) });
-    else if (x && typeof x === 'object' && typeof x.citazione === 'string') out.push(x.nuda === true ? { citazione: x.citazione, nuda: true } : { citazione: x.citazione });
+    else if (x && typeof x === 'object' && typeof x.citazione === 'string') out.push({ citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
   }
   return out.some((x) => typeof x !== 'string') ? out : null;
 }

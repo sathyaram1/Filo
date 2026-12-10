@@ -1,16 +1,21 @@
-// Sentinella dei segni che la coda delle routine legge e scrive solo il server (Admin SDK): `inCoda` (#1515) e
-// `programma` (#2823, i feedback che la coda calda legge). Nessun ramo delle regole li ammette, nemmeno l'admin, che è
-// anche ogni sessione locale. Prova col motore vero: feedbackAllegati.motore-vero.mjs, accanto.
+// Sentinella dei segni che la coda delle routine legge e scrive solo il server (Admin SDK): `inCoda` (#1515),
+// `programma` (#2823, i feedback che la coda calda legge) e quelli della fila (#3033, CAMPI_FILA). Nessun ramo delle
+// regole li ammette, nemmeno l'admin, che è anche ogni sessione locale. Prova col motore vero: feedbackAllegati.motore-vero.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import '../../src/shared/feedbackTransitions.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RULES = readFileSync(join(ROOT, 'firestore.rules'), 'utf8').replace(/\/\/[^\n]*/g, '');
-const CAMPI = ['inCoda', 'programma'];
+const CAMPI = ['inCoda', 'programma', ...globalThis.SN_FB_TRANSITIONS.CAMPI_FILA];
+
+test('i campi della fila sono quelli che scrive il server', () => {
+  assert.deepEqual([...globalThis.SN_FB_TRANSITIONS.CAMPI_FILA].sort(), ['filaDal', 'inFila', 'posto1']);
+});
 
 function scritture() {
   const da = RULES.indexOf('match /feedback/{');

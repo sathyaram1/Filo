@@ -62,7 +62,7 @@
 //   campanello per la pagina già aperta (src/main/services/mergeApprovalSignal.js).
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +70,7 @@ import { verdictForCurrentBranch, readState, registraNelRegistro } from './verif
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
+import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { leggiSpecVerdi, segnaSpecVerdi } from './lib/spec-verdi.mjs';
 import { dentroProveGiro } from './lib/solo-tolte.mjs';
 import { readMarker } from './lib/routine-role.mjs';
@@ -546,21 +547,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
   return { specs, soloCommenti, troppoLarghi: perUso.troppoLarghi };
 }
 
-/**
- * Divide gli spec da lanciare fra quelli che DEVONO essere verdi e quelli
- * rossi anche su main su questa macchina (tests/rossi-noti.json, feedback
- * #563): questi ultimi si lanciano e si mostrano, ma non fermano la
- * pubblicazione. Un rosso d'ambiente spacciato per regressione costa un giro
- * intero; l'elenco è tracciato nel repo, così ogni eccezione ha un nome e una
- * ragione, e svuotarlo è un lavoro con un numero. PURA.
- */
-export function splitKnownRed(specs, known) {
-  const set = new Set((Array.isArray(known) ? known : []).map((s) => String(s).replace(/\.spec\.mjs$/, '')));
-  const blocking = [];
-  const informative = [];
-  for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
-  return { blocking, informative };
-}
+export { splitKnownRed };
 
 /**
  * Cosa fa `--check` della verifica indipendente. PURA.
@@ -753,12 +740,6 @@ export function memoriaSpecVerdi(root, sha) {
   return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
 }
 
-function readKnownRed(root) {
-  try {
-    const j = JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8'));
-    return Array.isArray(j.specs) ? j.specs : [];
-  } catch (_) { return []; }
-}
 
 /**
  * La pratica del lavoro: dall'opzione, o dal ramo in .claude/verify-local.json.

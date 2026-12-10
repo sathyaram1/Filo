@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allineaPacchetti, preparaClone, togliClone } from './lib/clone-worker.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
+import { specDellElenco } from './lib/rossi-noti.mjs';
 import { repoDelLavoro, TOOLS_ROOT } from './lib/tools-pin.mjs';
 import { memoriaContenitore, statoContenitore } from './routine-channel.mjs';
 
@@ -172,11 +173,9 @@ export function cpuDelCgroup(testo) {
 
 /** I rossi noti dei due elenchi di tests/rossi-noti.json, come nomi di file. PURA. */
 export function rossiNotiDa(json) {
-  const nome = (x) => (typeof x === 'string' ? x : String((x && (x.spec || x.file)) || '')).replace(/\\+/g, '/');
   // L'elenco scrive gli spec senza estensione («tests/transparency-page»), i rossi letti dai log la portano.
-  const comeNeiLog = (n) => (/\.m?js$/.test(n) ? n : `${n}.spec.mjs`);
   const j = json || {};
-  return [...(j.specs || []), ...((j.contenitore && j.contenitore.specs) || [])].map(nome).filter(Boolean).map(comeNeiLog);
+  return [...specDellElenco(j.specs), ...specDellElenco(j.contenitore && j.contenitore.specs)].map((n) => `${n}.spec.mjs`);
 }
 
 const media = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN);

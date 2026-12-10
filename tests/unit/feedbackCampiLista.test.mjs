@@ -75,6 +75,8 @@ test('i campi che una riga mostra, ordina o filtra ci sono', () => {
     'mittenteClasse', 'mittenteRuolo',
     // Il server (#2270): senza, gli originali assorbiti in un pacchetto restano nelle liste e nei conteggi.
     'unisce', 'unitoIn',
+    // Il server alla fusione (#3115): senza, il grafico delle fusioni del giorno nelle Statistiche resta vuoto.
+    'fusoIl', 'fusioneSha',
   ]) {
     assert.ok(FB.CAMPI_LISTA.includes(f), `${f} serve alle righe d'elenco`);
   }

@@ -74,7 +74,7 @@ test('tasto destro su un video: il menu offre le azioni del video', async ({ ope
 
   // Prima del fix la zona contestuale su un video era VUOTA: solo Aiuto, Invia
   // feedback e Invia attacco.
-  for (const label of ['Riproduci', 'Disattiva audio', 'Velocità', 'Ripeti in continuo', 'Mostra i controlli', 'Copia URL video', 'Salva video come']) {
+  for (const label of ['Riproduci', 'Disattiva audio', 'Velocità', 'Ripeti in continuo', 'Mostra i controlli', 'Condividi', 'Salva video come']) {
     await expect(menu.voce(label).first(), label).toBeVisible();
   }
 });
@@ -151,7 +151,7 @@ test('ripetizione e controlli si attivano davvero, e la voce racconta lo stato',
 test('tasto destro su un audio: le voci parlano di audio, non di video', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pageHtml('/nonexistent.mp4'));
   const menu = await openMenuOn(page, '#a');
-  await expect(menu.voce('Copia URL audio')).toBeVisible();
+  await expect(menu.voce('Riproduci')).toBeVisible();
   await expect(menu.voce('Salva audio come…')).toBeVisible();
   // La finestra mobile è roba da video: sull'audio non deve comparire.
   await expect(menu.voce('Apri in finestra mobile')).toHaveCount(0);
@@ -225,12 +225,13 @@ test('"Salva video come…" scarica davvero il file, anche da un altro dominio',
   }
 });
 
-test('"Copia URL video" mette negli appunti l\'indirizzo del filmato', async ({ app, openTab, testServer }) => {
+// #3069.5: l'indirizzo del filmato si prende con Condividi, che senza riquadro del sistema lo mette negli appunti.
+test('«Condividi» su un filmato con un file mette negli appunti l\'indirizzo del filmato', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pageHtml('/filmato.mp4'));
   const expected = new URL('/filmato.mp4', page.url()).href;
 
   const menu = await openMenuOn(page, '#v');
-  await menu.locator('button', { hasText: 'Copia URL video' }).first().click();
+  await menu.locator('.sn-menu-griglia [data-sn-verbo="share"]').first().click();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(expected);

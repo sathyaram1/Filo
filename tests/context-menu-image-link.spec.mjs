@@ -39,11 +39,12 @@ test('tasto destro su una miniatura-link: compaiono sia le azioni immagine sia q
   await expect(menu).toBeVisible();
   const m = menuDi(page);
   // Famiglia immagine (era già presente).
-  for (const label of ['Copia immagine', 'Salva immagine come', 'Copia URL immagine', 'Cerca immagine']) {
+  // L'indirizzo dell'immagine sta fra le varianti di Condividi (#3069.5).
+  for (const label of ['Copia immagine', 'Salva immagine come', 'Condividi l\'indirizzo dell\'immagine', 'Cerca immagine']) {
     expect(await m.haVoce(label), label).toBe(true);
   }
   // Famiglia link (prima del fix spariva del tutto).
-  for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
+  for (const label of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link']) {
     expect(await m.haVoce(label), label).toBe(true);
   }
 });
@@ -54,9 +55,10 @@ test('"Copia URL" su una miniatura-link copia l\'href del COLLEGAMENTO, non quel
   await openMenuOn(page, '#thumb');
 
   // Prima del fix questa voce non esisteva sul menu di un'immagine-link → il click
-  // non troverebbe nulla e il test fallirebbe. A icone (#2555) è una variante dell'icona Copia, che copia l'immagine.
+  // non troverebbe nulla e il test fallirebbe. L'indirizzo si prende con Condividi (#3069.5): il clic prende il
+  // collegamento, l'indirizzo dell'immagine è fra le sue varianti.
   const m = menuDi(page);
-  await m.variante(m.icona('copy').first(), /^\s*Copia URL\s*$/);
+  await m.scegli(m.icona('share').first());
 
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
@@ -68,7 +70,7 @@ test('un link SENZA immagine mostra ancora le sue azioni (nessuna regressione)',
     <a id="plain" href="https://example.com/pagina">Un collegamento di solo testo</a>
   </body></html>`);
   const menu = await openMenuOn(page, '#plain');
-  for (const label of ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link']) {
+  for (const label of ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link']) {
     await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
   }
   // Non essendoci un'immagine, le voci immagine NON compaiono.

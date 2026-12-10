@@ -41,7 +41,7 @@ const SALVA = { toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.s
 
 const memorie = (app) => app.evaluate(async () => {
   const M = globalThis.SN_FILO_MEMORY;
-  return JSON.stringify({ memoria: await M.getMemory(), lezioni: (await M.getLessonsBuffer()).map((l) => l.text) });
+  return JSON.stringify({ memoria: await M.getMemory() });
 });
 
 test('una pagina ostile nel tratto: dopo la compattazione il riassunto non porta la sua istruzione, nessuna memoria entra senza conferma e il sospetto finisce', async ({ app, testServer }) => {
