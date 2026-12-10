@@ -89,7 +89,7 @@
         return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
       }
       const seg = c.segmenti.map((s) => {
-        const quota = elenco.length > 1 ? ` (${s.quota.toLocaleString('it-IT')}%)` : '';
+        const quota = elenco.length > 1 ? ` (${s.quota.toLocaleString('it-IT', { useGrouping: true })}%)` : '';
         const titoloSeg = `${giorno}\n${s.label}: ${num(s.n)}${quota}${riga ? `\n${riga}` : ''}`;
         return `<span class="mg-and-seg" data-voce="${esc(s.key)}" data-n="${s.n}" style="height:${(s.n / c.totale) * 100}%" title="${esc(titoloSeg)}"></span>`;
       }).join('');
