@@ -218,17 +218,6 @@
       valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
       livello: 1,
     },
-    // #2398 — gli stessi tre valori con la home chiusa, e la scelta quando un dispositivo si accende.
-    bluetoothSondaggioFuori: {
-      nome: 'controllo dei dispositivi Bluetooth con la home chiusa',
-      valore: (v) => ({ lento: 'ogni 10 minuti', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'ogni 2 minuti'),
-      livello: 1,
-    },
-    bluetoothAccesi: {
-      nome: 'dispositivo Bluetooth acceso',
-      valore: (v) => global.SN_CONST.ACCESI_DETTI[global.SN_CONST.sceltaAccesi(v)],
-      livello: 1,
-    },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
@@ -259,7 +248,7 @@
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
     'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
-    'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
+    'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
@@ -637,14 +626,6 @@
       const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothNomi.'.length)) : '';
       const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
-    }
-    // #2398 — cosa fa Filo quando quel dispositivo si accende.
-    if (k.startsWith('bluetoothAccesiPer.')) {
-      const V = global.SN_DISPOSITIVI_VICINI;
-      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothAccesiPer.'.length)) : '';
-      const chi = vero ? ['quando si accende ', suo(breve(vero, 40))] : ['quando si accende un dispositivo Bluetooth'];
-      const detto = global.SN_CONST.ACCESI_DETTI[c.dopo];
-      return [...chi, `: ${detto || 'come per gli altri dispositivi'}`];
     }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
