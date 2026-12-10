@@ -1398,6 +1398,14 @@
     return buildModelAttempts(refs, registry, PROVIDER_ORDER, s.apiKeys || {}).length > 0;
   }
 
+  // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
+  // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI];
+  function funzioneDelModello(cfg, action) {
+    if (!CON_RIPIEGO_CHAT.includes(action)) return action;
+    return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
+  }
+
   // PERCHÉ Filo non può servire queste funzioni: 'chiave' (nessuna chiave da
   // nessuna parte), 'pesi-aperti' (i modelli ci sono e sono validi, li esclude
   // tutti l'interruttore) o 'modelli' (nessun modello, o solo scorciatoie che
