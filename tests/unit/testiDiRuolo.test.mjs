@@ -79,11 +79,12 @@ test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', (
 // di chi verifica, compito locale, aiuto, intestazioni degli strumenti), letto unito perché una frase va a capo dove capita.
 test('le formule vietate prendono le frasi che lo dicono e lasciano stare quelle legittime', async () => {
   const { svela, TITOLI, ESEMPI, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
-  for (const t of ESEMPI.titoliVietati) assert.ok(TITOLI.some((r) => r.test(t)), `titolo non preso: «${t}»`);
-  for (const t of ESEMPI.titoliLegittimi) assert.ok(!TITOLI.some((r) => r.test(t)), `titolo preso per sbaglio: «${t}»`);
-  for (const f of ESEMPI.vietati) assert.ok(svela(f).length, `non presa: «${f}»`);
-  for (const f of ESEMPI.legittimi) assert.deepEqual(svela(f), [], `presa per sbaglio: «${f}»`);
-  for (const c of ESEMPI.commentiVietati) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: «${c}»`);
+  // I messaggi dicono quale esempio, non il suo testo: si stampano a chiunque li faccia scattare (feedback #794.4).
+  ESEMPI.titoliVietati.forEach((t, i) => assert.ok(TITOLI.some((r) => r.test(t)), `titolo non preso: titoliVietati[${i}]`));
+  ESEMPI.titoliLegittimi.forEach((t, i) => assert.ok(!TITOLI.some((r) => r.test(t)), `titolo preso per sbaglio: titoliLegittimi[${i}]`));
+  ESEMPI.vietati.forEach((f, i) => assert.ok(svela(f).length, `non presa: vietati[${i}]`));
+  ESEMPI.legittimi.forEach((f, i) => assert.ok(!svela(f).length, `presa per sbaglio: legittimi[${i}]`));
+  ESEMPI.commentiVietati.forEach((c, i) => assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: commentiVietati[${i}]`));
 });
 
 test('la sentinella dei file di prova legge anche il nome del file, coi trattini fatti spazi', async () => {
