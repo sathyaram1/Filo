@@ -740,6 +740,8 @@
     // scrivere che è stata data.
     if (a._confirm) return rigaConfermaChiesta(a._confirm, a.type);
     const type = String(a.type || '').toUpperCase();
+    // #533 — la dichiarazione delle uscite è conto del motore: cosa la richiesta poteva fare lo dice la pagina Sicurezza.
+    if (type === 'DICHIARA_USCITE') return null;
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
     if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
