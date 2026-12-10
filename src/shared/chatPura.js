@@ -307,7 +307,7 @@
   function riepilogo(conv) {
     const c = pulisci(conv);
     if (!c) return null;
-    const prima = c.turni.length ? c.turni[0].domanda.replace(/\s+/g, ' ').trim() : '';
+    const prima = c.turni.length ? senzaRiferimenti(c.turni[0].domanda).replace(/\s+/g, ' ').trim() : '';
     return {
       id: c.id, titolo: c.titolo, primaDomanda: prima.slice(0, 300), aggiornata: c.aggiornata, creata: c.creata,
       modelli: c.modelli, turni: c.turni.length, eliminata: c.eliminata, memoria: c.memoria,
