@@ -65,8 +65,10 @@ function perId(id) {
   return typeof id === 'string' && id ? vivi.get(id) || null : null;
 }
 
-// L'Aiuto vive dentro il sito che sta leggendo e non ha un passo per dichiarare: nasce con la sola chat. Il compito è del
-// sito, non della scheda: un sì dato su un sito non passa a quello che la scheda apre dopo.
+// L'Aiuto vive dentro il sito che sta leggendo e non ha un passo per dichiarare: il perimetro lo dà la superficie, che
+// serve a usare le pagine (da un sito il main lascia passare solo aprirne una, la segnalazione e le preferenze di quel
+// sito). Il compito è del sito, non della scheda: un sì dato su un sito non passa a quello che la scheda apre dopo.
+const PERIMETRO_AIUTO = Object.freeze(['scheda']);
 const perScheda = new WeakMap(); // webContents → { sito, id }
 function delloAiuto(sender) {
   const wc = sender && sender.wc;
