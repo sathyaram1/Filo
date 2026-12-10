@@ -116,7 +116,10 @@ async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', 
   let ses = null;
   try { if (webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
   const voci = n.pezzi.map((p, i) => {
-    const v = downloads.beginManual({ url: indirizzo, filename: SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'), totalBytes: 0, scope, webContents });
+    const v = downloads.beginManual({
+      url: indirizzo, filename: SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'), totalBytes: 0, scope, webContents,
+      via: 'clip', clip: { ...p, formato: verso }, riusa: n.pezzi.length === 1 ? riusa : '',
+    });
     v.nota(t('clip_fase_scarico'));
     return v;
   });
