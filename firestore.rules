@@ -92,7 +92,11 @@ service cloud.firestore {
         && l.get('testo', '').size() <= 20000
         // Il commit su cui vale il verdetto di sicurezza (#1502): il salto dell'owner lo rimanda al server.
         && l.get('sha', '') is string
-        && (l.get('sha', '') == '' || l.get('sha', '').matches('^[0-9a-f]{40}$'));
+        && (l.get('sha', '') == '' || l.get('sha', '').matches('^[0-9a-f]{40}$'))
+        // La fiducia di chi ha scritto il testo (#2338) e la punta su cui vale ancora un salto (#2627).
+        && l.get('fiducia', 'fidato') in ['fidato', 'non_fidato']
+        && l.get('valeSu', '') is string
+        && (l.get('valeSu', '') == '' || l.get('valeSu', '').matches('^[0-9a-f]{40}$'));
     }
     function livelliValidi(d) {
       return !('livelli' in d)
