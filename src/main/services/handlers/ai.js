@@ -165,18 +165,19 @@ module.exports = function register(on, ctx) {
 
   // La dettatura ripulita (#1369): il sito lo dice chi ha mandato, non la pagina; dove Filo chiede prima (#1589) al
   // modello arrivano solo il dettato e il tipo di campo, come al correttore.
-  const SEGNI_DEL_CAMPO = ['type', 'role', 'inputMode', 'enterKeyHint', 'name', 'id', 'placeholder', 'etichetta', 'titolo'];
+  const SEGNI_DEL_CAMPO = ['type', 'name', 'id', 'placeholder', 'etichetta', 'titolo'];
   async function contestoDellaDettatura(msg, sender) {
     if (!msg || msg.action !== SN_CONST.ACTIONS.TRANSCRIBE_AUDIO || !msg.payload || typeof msg.payload !== 'object') return;
     const q = msg.payload.ripulisci;
     if (!q || typeof q !== 'object') { delete msg.payload.ripulisci; return; }
     const dato = q.campo && typeof q.campo === 'object' ? q.campo : {};
-    const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true };
+    // «È una ricerca?» lo decide la pagina con la regola della pulizia delle schede (src/shared/ricercaCampo.js).
+    const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true, ricerca: dato.ricerca === true };
     if (dato.tipo === 'chat') campo.tipo = 'chat';
     const delicata = Boolean(await chiedePrima(msg, sender, 'testo'));
     for (const k of SEGNI_DEL_CAMPO) {
       if (typeof dato[k] !== 'string' || !dato[k]) continue;
-      if (delicata && !['type', 'role', 'inputMode', 'enterKeyHint'].includes(k)) continue;
+      if (delicata && k !== 'type') continue;
       campo[k] = dato[k].slice(0, 300);
     }
     const prima = !delicata && typeof q.prima === 'string' ? q.prima.slice(-2000) : '';
