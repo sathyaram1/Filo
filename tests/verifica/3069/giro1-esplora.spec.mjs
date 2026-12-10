@@ -158,6 +158,63 @@ test('esplora appunti', async ({ app, openTab, testServer, shell }) => {
   salva('appunti', out);
 });
 
+test('esplora immagine', async ({ app, openTab, testServer, shell }) => {
+  const out = {};
+  const page = await pagina(openTab, testServer, 'Titolo <img src=x onerror="document.title=1"> <b>b</b> 😀');
+  out.paginaHtml = (await apri(page, '#vuoto', 'html')).s;
+  await page.keyboard.press('Escape');
+  const storia = () => shell.evaluate(() => window.filoShell.message({ type: 'get_clipboard_history' })).then((x) => JSON.stringify(x).slice(0, 200)).catch((e) => String(e));
+  await app.evaluate(({ clipboard }) => clipboard.writeText('vuoto'));
+  out.prima = await storia();
+  const { menu } = await apri(page, '#foto', 'foto-copia');
+  await menu.icona('copy').first().click();
+  await page.waitForTimeout(1500);
+  out.testo = await app.evaluate(({ clipboard }) => clipboard.readText());
+  out.formati = await app.evaluate(({ clipboard }) => clipboard.availableFormats());
+  out.dopo = await storia();
+  await page.keyboard.press('Escape');
+  const m2 = await apri(page, '#foto', 'foto-sub');
+  await m2.menu.icona('copy').first().click({ button: 'right' });
+  await page.waitForTimeout(600);
+  out.copiaSub = await m2.menu.locator('.sn-menu-sub .sn-menu-item').allTextContents();
+  await m2.menu.principale.screenshot({ path: `${SHOTS}/v3069-e-foto-sub-copy.png` }).catch(() => {});
+  await page.keyboard.press('Escape');
+  const m3 = await apri(page, '#link', 'link-sub');
+  await m3.menu.icona('share').first().click({ button: 'right' });
+  await page.waitForTimeout(600);
+  out.shareLinkSub = await m3.menu.locator('.sn-menu-sub .sn-menu-item').allTextContents();
+  await page.keyboard.press('Escape');
+  const m4 = await apri(page, '#film', 'film-sub');
+  await m4.menu.icona('share').first().click({ button: 'right' });
+  await page.waitForTimeout(600);
+  out.shareFilmSub = await m4.menu.locator('.sn-menu-sub .sn-menu-item').allTextContents();
+  await page.keyboard.press('Escape');
+  salva('immagine', out);
+});
+
+test('esplora linguetta al passaggio', async ({ app, openTab, testServer, shell }) => {
+  const out = {};
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { nome: 'passaggio' } }));
+  await testServer.openReady(openTab, '<!doctype html><title>Una scheda col suo titolo</title><body><h1>x</h1></body>');
+  const id = await shell.evaluate(() => document.querySelector('.tab')?.getAttribute('data-id'));
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await new Promise((r) => setTimeout(r, 700));
+  await fotoDelMenu(app, `${SHOTS}/v3069-e-linguetta-pass.png`);
+  out.riposo = await rigaDelNome(app);
+  out.misura = await app.evaluate(({ BrowserWindow }) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    return m ? m.webContents.executeJavaScript(`(() => { const n = document.querySelector('.nome'); const c = document.querySelector('.cella'); return JSON.stringify({ nomeH: n ? n.getBoundingClientRect().height : null, cella: c.getBoundingClientRect().top }); })()`) : null;
+  });
+  out.hover = await rigaDelNome(app, 'Duplica');
+  await new Promise((r) => setTimeout(r, 300));
+  out.misuraHover = await app.evaluate(({ BrowserWindow }) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    return m ? m.webContents.executeJavaScript(`(() => { const n = document.querySelector('.nome'); const c = document.querySelector('.cella'); return JSON.stringify({ nomeH: n ? n.getBoundingClientRect().height : null, cella: c.getBoundingClientRect().top }); })()`) : null;
+  });
+  await fotoDelMenu(app, `${SHOTS}/v3069-e-linguetta-pass-hover.png`);
+  salva('linguetta', out);
+});
+
 test('esplora finestra', async ({ app, openTab, testServer, shell }) => {
   const out = {};
   await testServer.openReady(openTab, '<!doctype html><title>Una scheda col suo titolo</title><body><h1>x</h1></body>');
