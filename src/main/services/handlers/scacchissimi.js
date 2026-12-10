@@ -1,7 +1,7 @@
 // Scacchissimi (#1378): le chiamate del gioco ai modelli passano di qui verso il cancello, con politica e crediti di Filo.
 // Solo dalla pagina del gioco: un sito o un'altra pagina non spende a nome di chi gioca. Regole: SN_SCACCHISSIMI.
 
-const { daFilo } = require('./origine');
+const { daFilo, soloFilo } = require('./origine');
 
 // Senza crediti né chiave, o oltre il limite di spesa: ritentare alla mossa dopo non serve, la modalità si spegne.
 const CODICI_CHE_SPENGONO = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL']);
