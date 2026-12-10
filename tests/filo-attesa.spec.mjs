@@ -24,7 +24,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import {
-  newtabPage, configureModel, copione, ripristina, ricercaLenta, lasciaLaRicerca, ricercaPartita, quadratoPronto,
+  newtabPage, configureModel, copione, lascia, ripristina, ricercaLenta, lasciaLaRicerca, ricercaPartita, quadratoPronto,
 } from './helpers/copione.mjs';
 
 // Come le Preferenze: il cambio passa dal main e arriva a tutte le pagine aperte.
