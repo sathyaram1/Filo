@@ -24,13 +24,7 @@
 //   persona che non deve saperlo, e il file di uno strumento nomina il proprio
 //   file di prove — quindi il passo è uno solo (feedback #565).
 
-export const TITOLI = [
-  /fase 2/i,
-  /verificatore[^'"\n]{0,30}corregg/i,
-  /stessa istanza/i,
-  /si corregge/i,
-  /si paga da cap/i,
-  /da soli si ignorano/i,
+export const ANNUNCI = [
   /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
   /\bseguito del giro\b/i,
   // Lo stesso annuncio con altre parole, in un titolo che parla del giro o dei suoi testi (feedback #794.2).
