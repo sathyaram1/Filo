@@ -191,8 +191,10 @@ async function segnaScelta(d, scelta) {
   if (scelta && scelta !== C.sceltaAccesi(s.bluetoothAccesi)) dopo[d.indirizzo] = scelta;
   else delete dopo[d.indirizzo];
   if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
-  await require('./handlers').applySettingsUpdate({ bluetoothAccesiPer: dopo });
+  if (scriviFinto) await scriviFinto({ bluetoothAccesiPer: dopo });
+  else await require('./handlers').applySettingsUpdate({ bluetoothAccesiPer: dopo });
 }
+let scriviFinto = null;
 
 const _perProve = {
   azzera() { presenze.clear(); proposte.clear(); ultima = null; },
