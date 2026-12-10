@@ -23,6 +23,7 @@ async function cartellaAVista(page, png) {
   await page.screenshot({ path: `tests/.shots/${png}` });
   expect(aCapo(s.text).filter((r) => r.trim().startsWith('Filo:')), s.text).toEqual([]);
   expect(s.fuori).toContain('Cartella di lavoro');
+  console.log('DEBUG', JSON.stringify(await page.evaluate(() => window.__parti)), JSON.stringify(s.vociAVista));
   const voce = s.vociAVista.find((v) => v.testo.includes('progetto-scaricato'));
   expect(voce, JSON.stringify(s.vociAVista)).toBeTruthy();
   expect(voce.righe, `la cartella occupa ${voce.righe} righe a schermo: ${voce.testo}`).toBe(1);
