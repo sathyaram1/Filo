@@ -426,7 +426,7 @@ test('una conversazione trascinata nel campo porta ai modelli il suo contenuto; 
   await chiedi(page, 'Riassumi questa conversazione');
   await expect(page.locator('.cp-turno .cp-domanda .cp-rif b')).toHaveText('Ricette');
   await expect(page.locator('#riferimenti')).toBeHidden();
-  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(1);
   const domanda = (await chiamate(app)).at(-1).messages.at(-1).content;
   expect(domanda).toContain('Riassumi questa conversazione');
   expect(domanda).toContain('Riferimento «Ricette»');
