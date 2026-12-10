@@ -1748,7 +1748,7 @@
     altro.hidden = true;
     keepPageFocus(altro);
     g.appendChild(altro);
-    // La larghezza la danno le icone e i loro nomi, non la riga a riposo (#3069.1): un titolo lungo si accorcia.
+    // La larghezza la danno le icone, al più il nome nudo più lungo (#3069.1): oggetto, tasto e riga a riposo si accorciano.
     const misura = document.createElement('div');
     misura.className = 'sn-menu-nome-misura';
     misura.setAttribute('aria-hidden', 'true');
