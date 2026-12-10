@@ -123,7 +123,20 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       frase: 'È fermo il servizio di Windows che gestisce il Wi-Fi (Configurazione automatica WLAN).',
       dove: 'Riparte riavviando il computer, o da services.msc.',
     },
-    'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è fra quelle che il computer conosce: la prima volta ci si collega dalle impostazioni del sistema, con la password.` },
+    'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è più fra quelle che il computer conosce.`, dove: 'Se è in vista la trovi fra le reti nuove dell\'app Wi-Fi della home: un clic, e la password se la chiede.' },
+    // #2400 — collegarsi a una rete mai usata.
+    'serve-password': { frase: `${nome ? `«${nome}»` : 'Quella rete'} vuole la password.`, dove: 'Scrivila nell\'app Wi-Fi della home: un clic sulla rete, e la chiede lì.' },
+    'password-non-valida': { frase: 'Una password del Wi-Fi va da 8 a 63 caratteri.', dove: 'Controlla di averla scritta tutta e riprova.' },
+    'nuova-non-collegata': {
+      frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: di solito è la password sbagliata, o la rete è troppo lontana.`,
+      dove: 'Riprova con la password giusta; la rete non è stata salvata.',
+    },
+    'rete-non-gestita': {
+      frase: `${nome ? `«${nome}»` : 'Quella rete'} chiede un utente e una password aziendali, o usa una protezione vecchia che Filo non configura.`,
+      dove: pannello ? 'Ci si collega dalle impostazioni Wi-Fi del sistema.' : 'Ci si collega dal menu di rete del desktop.',
+      apri: pannello,
+    },
+    'non-creata': { frase: `Il sistema non ha accettato la rete nuova ${nome ? `«${nome}»` : ''}.`.replace(/ \.$/, '.'), dove: dalSistema, apri: pannello },
     'radio-spenta': { frase: 'Il Wi-Fi è spento.' },
     tempo: { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
     'non-collegato': { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
