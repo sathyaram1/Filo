@@ -1506,13 +1506,15 @@ function riprova(id, scope = '') {
   if (rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
   // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
   // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
-  if (rec.via === 'streaming' && !NON_TERMINAL.has(rec.state)) {
-    if (!rifaiStreaming || !/^https?:/i.test(String(rec.url || ''))) {
+  // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
+  if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
+    const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
+    if (!rifai || !/^https?:/i.test(String(rec.url || ''))) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
     }
-    rifaiStreaming({
+    rifai({
       id: rec.state === 'completed' ? '' : rec.id, url: rec.url, filename: rec.filename, scope: rec._scope || scope || '',
-      sessione: rec._sessione || null, paese: rec.paese || null,
+      sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}),
     });
     return { ok: true, ...elenco(scope) };
   }
