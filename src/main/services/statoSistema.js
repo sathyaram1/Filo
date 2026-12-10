@@ -1303,7 +1303,16 @@ const api = {
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;
-require('./dispositiviVicini').usaSonda(sondaDalLettore, { homeInVista: () => osservatoreInVista() && utenteCe() });
+require('./dispositiviVicini').usaSonda(sondaDalLettore, {
+  homeInVista: () => osservatoreInVista() && utenteCe(),
+  // #2398 — solo dove si sonda: altrove a home chiusa non c'è niente da accendere.
+  fuori: process.platform === 'win32' ? {
+    utenteCe: () => utenteCe(),
+    sveglia: svegliaPerSonda,
+    riposa: riposaDopoSonda,
+    leggiElenco: () => require('./comandiSistema').comanda({ cosa: 'bluetooth', elenca: true }),
+  } : null,
+});
 
 module.exports = {
   ...api,
