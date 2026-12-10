@@ -1445,6 +1445,44 @@
     }
   }
 
+  // La prima forma che ci sta nel menu largo quanto le icone (formeDelNome); accorciata, l'intera si legge al passaggio.
+  // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
+  function scriviIlNome(riga, it) {
+    riga.classList.remove('sn-menu-nome-riposo');
+    const forme = Forma().formeDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
+    const prove = forme.flatMap((f) => (it.tasti ? [[f, true], [f, false]] : [[f, false]]));
+    for (const [k, [testo, nota]] of prove.entries()) {
+      riga.textContent = testo;
+      if (nota) {
+        const n = document.createElement('span');
+        n.className = 'sn-menu-nome-nota';
+        n.textContent = String(it.tasti);
+        riga.appendChild(n);
+      }
+      if (k === prove.length - 1 || riga.scrollWidth <= riga.clientWidth + 0.5) break;
+    }
+    const intera = forme[0] + (it.tasti ? `  ${it.tasti}` : '');
+    riga.title = riga.textContent === intera.replace('  ', '') ? '' : intera;
+  }
+  // A riposo «titolo · durata»: si accorcia il titolo, mai la coda (#3069.2). Il testo arriva dalla pagina: solo testo.
+  function scriviARiposo(riga, testo) {
+    const t = String(testo || '');
+    const { testa, coda } = Forma().partiDelRiposo(t);
+    riga.textContent = '';
+    const a = document.createElement('span');
+    a.className = 'sn-menu-nome-testa';
+    a.textContent = testa;
+    riga.appendChild(a);
+    if (coda) {
+      const b = document.createElement('span');
+      b.className = 'sn-menu-nome-coda';
+      b.textContent = coda;
+      riga.appendChild(b);
+    }
+    riga.title = t;
+    riga.classList.add('sn-menu-nome-riposo');
+  }
+
   function dettoNelNome(griglia, it) {
     const riga = griglia && griglia.querySelector('.sn-menu-nome');
     if (!riga) return;
