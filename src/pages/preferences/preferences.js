@@ -984,6 +984,8 @@
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
+      case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
       case 'descriviImmagini.enabled': return $('descriviImmagini').checked;
