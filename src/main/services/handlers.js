@@ -137,7 +137,8 @@ async function eseguiAzioneFilo(action, {
   const Perimetro = require('./perimetroCompiti');
   const P = globalThis.SN_PERIMETRO;
   const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
-  const vp = compitoVivo ? P.verdetto(compitoVivo, type) : { dentro: true };
+  // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
+  const vp = compitoVivo ? P.verdetto(compitoVivo, type, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
   const fuoriCompito = !vp.dentro;
   const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
   let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
