@@ -57,7 +57,7 @@ let comandaFinto = null;
 function avviso(testo, opts) {
   try {
     if (avvisa) return avvisa(testo, opts);
-    return require('./avvisoFinestra').avvisoNellaFinestra(testo, opts);
+    return require('./avvisoFinestra').avvisoNellaFinestra(testo, { tipo: 'bluetooth_acceso', ...opts });
   } catch (_) { return false; }
 }
 function toglie(chiave) {
