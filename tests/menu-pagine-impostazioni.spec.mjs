@@ -139,6 +139,21 @@ test('Preferenze: i nomi dati ai dispositivi Bluetooth si vedono tutti e si tolg
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothNomi)).toEqual({ '66:77:88:99:AA:BB': 'Vecchio mouse' });
 });
 
+// #2400 — lo stesso per le reti Wi-Fi: il nome dato accanto al nome vero, e la crocetta lo toglie (anche cambiato altrove).
+test('Preferenze: i nomi dati alle reti Wi-Fi si vedono tutti e si tolgono', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ wifiNomi: { 'TIM-1234': 'Casa', 'FASTWEB-9': 'Ufficio' } }));
+  const page = await openTab('filo://preferences/preferences.html');
+  const righe = page.locator('#wifiNomi .mem-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.first()).toHaveText(/Casa · TIM-1234/);
+  await righe.first().locator('.mem-via').click();
+  await expect(righe).toHaveCount(1);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).wifiNomi)).toEqual({ 'FASTWEB-9': 'Ufficio' });
+  await app.evaluate(() => globalThis.SN_COMANDI_SISTEMA ? globalThis.require?.('x') : null).catch(() => {});
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { wifiNomi: { 'FASTWEB-9': 'Ufficio', Bar: 'Bar sotto casa' } } }));
+  await expect(righe).toHaveCount(2, { timeout: 5_000 });
+});
+
 test('Modelli: la stessa voce sulle impostazioni della pagina', async ({ openTab }) => {
   const page = await openTab('filo://options/options.html');
   const casella = page.locator('#useDefaultModels');
