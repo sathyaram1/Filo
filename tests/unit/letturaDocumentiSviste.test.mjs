@@ -204,6 +204,27 @@ test('l\'esportazione di un gestionale coi separatori di una volta si legge, coi
   assert.equal(record.text, 'a\t1\nb\t2\n');
 });
 
+// #1317 giro 2: bastava un a capo nel file perché il separatore di record diventasse una tabulazione, e il modello
+// riceveva tutti i movimenti su una riga sola.
+test('il separatore di record divide i movimenti anche in un file con un a capo in fondo o dopo l\'intestazione', async () => {
+  const [US, RS] = ['\u001f', '\u001e'];
+  const movimenti = Array.from({ length: 120 }, (_, i) => [`2025-03-${String((i % 28) + 1).padStart(2, '0')}`, `Movimento ${i + 1}`, (i * 3.5).toFixed(2)].join(US));
+  for (const [cosa, file] of [
+    ['un a capo in fondo', `${movimenti.join(RS)}\r\n`],
+    ['l\'intestazione su una riga sua', `Data${US}Causale${US}Importo\n${movimenti.join(RS)}`],
+    ['il separatore e l\'a capo insieme', `${movimenti.join(`${RS}\n`)}${RS}\n`],
+  ]) {
+    const r = await DR.readDocument(scrivi(Buffer.from(file, 'utf8'), 'estratto.dat'));
+    assert.equal(r.ok, true, `${cosa}: ${r.detail}`);
+    const righe = r.text.split(/\r?\n/).filter((x) => x.startsWith('2025-'));
+    assert.equal(righe.length, 120, `${cosa}: ${JSON.stringify(r.text.slice(0, 160))}`);
+    assert.deepEqual(righe[119].split('\t'), ['2025-03-08', 'Movimento 120', '416.50'], cosa);
+    assert.equal(r.text.split(/\r?\n/).filter((x) => !x.trim()).length, cosa === 'un a capo in fondo' ? 1 : 0, `${cosa}: niente righe vuote in mezzo`);
+  }
+  // In un file a righe senza separatore di record, quello di gruppo divide i campi (i codici a barre letti uno per riga).
+  assert.equal(DR.interpretaServizio('01\u001d10ABC\n02\u001d10XYZ\n').text, '01\t10ABC\n02\t10XYZ\n');
+});
+
 test('il registro con la barra di avanzamento si legge come lo mostrava il terminale', async () => {
   let registro = '';
   for (let i = 0; i <= 100; i += 5) registro += `Scarico attività ${String(i).padStart(3)}%${'\b'.repeat(4)}`;
