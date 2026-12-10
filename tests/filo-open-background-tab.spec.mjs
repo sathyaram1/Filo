@@ -260,3 +260,24 @@ test('#376 — i passi intermedi di Filo non sono bottoni (una sola cosa cliccab
   await expect(page.locator('#bubbles .dash-action-btn')).toHaveCount(1);
   await expect(page.locator('#bubbles .dash-action-btn')).toContainText('Giorgio Gaber');
 });
+
+// #3076 — nello stesso turno la scheda aperta dietro ha un numero, e web(leggi) la legge con quel numero: i numeri
+// del turno sono la foto del suo inizio, e prima la scheda nuova non c'era.
+test('#3076 — la scheda aperta dietro si legge subito col numero che scheda(apri) ha dato', async ({ app, testServer, openTab }) => {
+  await openTab(NEWTAB);
+  const url = testServer.html('<!doctype html><title>Video da leggere</title><h1>Parola segreta: girasole</h1>');
+  const r = await app.evaluate(async () => {
+    const win = require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito);
+    const viste = (await globalThis.SN_FILO_STATE.listTabs({ windowId: win.id })).map((t) => t.id);
+    const prima = viste.length;
+    return { prima, viste };
+  });
+  const esito = await app.evaluate(async (_e, { url, viste }) => {
+    const apri = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url, background: true }, { schedeViste: viste });
+    const leggi = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'LEGGI_PAGINA', scheda: apri.output && apri.output.scheda }, { schedeViste: viste });
+    return { apri: apri.output, leggi: leggi.output };
+  }, { url, viste: r.viste });
+  expect(esito.apri.scheda).toBe(r.prima + 1);
+  expect(esito.leggi.ok).toBe(true);
+  expect(esito.leggi.testo).toContain('girasole');
+});
