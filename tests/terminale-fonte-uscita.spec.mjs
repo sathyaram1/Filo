@@ -56,7 +56,7 @@ test('#2987 dopo aver elencato la cartella personale un comando di costo 3 chied
   await ripristina(app);
 });
 
-test('#2987 dopo il contenuto di un file scaricato vuole la parola e il riquadro lo dice', async ({ app }) => {
+test('#2987 dopo il contenuto di un file scaricato chiede un clic e la striscia del riquadro lo dice', async ({ app }) => {
   test.setTimeout(60_000);
   const dl = await cartellaDownload(app);
   try {
