@@ -78,13 +78,13 @@ function sezione(titolo, registro) {
   return righe;
 }
 
+// Lo stesso filtro delle richieste ai modelli, come promette la pagina sulla privacy; senza, gli errori non partono.
 async function pulisci(testo) {
-  let fuori = await require('./pavimentoIsolato').oscuraTutto(testo);
   const G = globalThis.SN_GUARDIANO_STATICO;
   if (!G || typeof G.oscuraSegreti !== 'function') throw new Error('oscuramento dei segreti non caricato');
-  const segreti = await require('./porteUscita').segretiCustoditi();
-  if (Array.isArray(segreti) && segreti.length) fuori = G.oscuraSegreti(fuori, segreti);
-  return fuori;
+  const M = globalThis.SN_MODEL_GATE;
+  if (!M || typeof M.filtro !== 'function') throw new Error('filtro dei modelli non caricato');
+  return M.filtro(testo, await require('./porteUscita').segretiCustoditi());
 }
 
 // `wc`: la pagina da cui parte il feedback (null dalla chat e dalle segnalazioni automatiche). `opz.pulisci` lo
