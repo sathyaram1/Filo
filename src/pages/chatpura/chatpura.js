@@ -762,8 +762,18 @@
     impostaModelli(ms);
   });
 
-  // Una domanda o una risposta si trascina in una chat come il suo testo; una conversazione come il suo titolo.
+  // Una domanda o una risposta si trascina in una chat come il suo testo. Una conversazione come riferimento, come le
+  // carte della home: in una chat di Filo il modello riceve le sue domande e risposte, altrove arriva il titolo.
   document.addEventListener('dragstart', (e) => {
+    const voceConv = e.target && e.target.closest && e.target.closest('.cp-voce[data-id]');
+    if (voceConv && e.dataTransfer) {
+      const r = elenco.find((x) => x.id === voceConv.dataset.id) || {};
+      const pronto = riferimentiPronti.get(voceConv.dataset.id);
+      if (pronto && Trascino) Trascino.parte(e.dataTransfer, 'riferimento', pronto);
+      e.dataTransfer.setData('text/plain', titolo(r));
+      e.dataTransfer.effectAllowed = 'copy';
+      return;
+    }
     const n = e.target && e.target.closest ? e.target : null;
     const modello = n && n.closest('.cp-modello[data-ref]');
     if (modello && e.dataTransfer) {
