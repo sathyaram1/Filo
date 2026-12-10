@@ -141,7 +141,8 @@ function messaggi({ dettato, campo, prima, nomi, memoria }) {
     parti.push(`NOMI CHE LA PERSONA USA:\n${E().imbusta({ tipo: 'TESTO_SALVATO', testo: elenco.join(', '), conIntestazione: true, unaRiga: true })}`);
   }
   parti.push(`CAMPO: ${DESCRIZIONE_CAMPO[tipo]}`);
-  const pagina = E().imbustaCampi({
+  // Dove Filo chiede prima di mandare (#1589) arriva solo il tipo di campo: il sito no, il resto lo toglie già chi manda.
+  const pagina = !c.riservata && E().imbustaCampi({
     tipo: 'DATI_PAGINA',
     campi: { Sito: testo(c.host, 300), 'Titolo della pagina': testo(c.titolo, ETICHETTA_MAX), 'Etichetta del campo': testo(c.etichetta || c.placeholder, ETICHETTA_MAX) },
   });
