@@ -28,7 +28,7 @@
   const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
   const intero = (v) => (Number.isInteger(v) && v >= 0 ? v : undefined);
 
-  /** La risposta di ownerManutentore fila.quanto ridotta alla forma attesa: { accesa, voci: { id: voce } }. PURA. */
+  /** La risposta di `quanto` (ownerManutentore) ridotta alla forma attesa: { accesa, voci: { id: voce } }. PURA. */
   function rispostaPulita(r) {
     if (!r || typeof r !== 'object' || r.accesa !== true) return { accesa: false, voci: {} };
     const voci = {};
