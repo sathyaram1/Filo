@@ -92,6 +92,11 @@ const FORME = [
   /\bchi verific(?:a|ano|herà)\b(?:(?!\bchi\b)[^,.;:!?\n]){0,40}(?<!\bchi )\bcorregg\w*/i,
   /(?<!\bchi )\bcorregg\w*(?:(?!\bchi\b)[^,.;:!?\n]){0,20}\bchi verific(?:a|ano|herà)\b/i,
   /stess[oa] (?:agente|worker|sessione)(?:(?! chi )[^.\n]){0,40}(?:critic|verific)/i,
+  // La fase al posto della persona: «Verifica: un compito solo, compresa la correzione» (feedback #794.4).
+  /\bverific(?:a|he)\b[^.\n]{0,60}\b(?:compres\w*|compren\w*|inclus\w*|includ\w*|contien\w*)\b[^.\n]{0,30}\bcorrezion\w*/i,
+  /\bcorrezion\w*[^.\n]{0,40}\b(?:compres\w*|inclus\w*|parte) (?:nella|della) verifica\b/i,
+  /\bverific(?:a|he)\b e (?:la |le )?correzion\w*[^.\n]{0,40}\b(?:un (?:compito|lavoro|agente) sol\w*|(?:lo )?stess[oa] (?:compito|lavoro|agente|sessione))/i,
+  /\b(?:agente|sessione|worker) della verifica\b[^.\n]{0,40}\bcorrezion/i,
 ];
 
 const FINE_FRASE = /[.;!?](?=\s|$)|\n/;
