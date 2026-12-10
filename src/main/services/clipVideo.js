@@ -191,7 +191,6 @@ async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', 
       const a = durata ? Math.min(p.a, durata) : p.a;
       v.nota(t('clip_fase_taglio'), { azzera: true });
       const temporaneo = path.join(lavoro, `clip-${i + 1}.mp4`);
-      const inizio = Date.now();
       const e = await eseguiFfmpeg(ffmpeg, argomentiTaglio({ ingresso: r.uscito.p, uscita: temporaneo, da: p.da, a, formato: verso }), { fermato: v.cancelled });
       if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
       let peso = 0;
