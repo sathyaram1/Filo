@@ -596,7 +596,6 @@
     send({ type: MSG.CHAT_PURA_GIUDICA, modello: ref }).then((r) => {
       giudizi.set(ref, r && typeof r.ok === 'boolean' ? r : { ok: false, motivo: 'Non sono riuscito a controllare questo modello: riprova.' });
       if (!$('scelta').hidden && $('cerca').value.trim() === ref) disegnaScelte();
-      if (r && r.ok === false && !r.motivo) giudizi.delete(ref);
     });
   }
 
