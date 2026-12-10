@@ -1494,6 +1494,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     togliTurno(reasoningReqId, turno);
   }
   const azioniNelGiro = renderedActions.length;
+  // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
+  await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
   PerimetroCompiti.salva(compito);
   if (!fermato && lasciati.size) {
     for (const a of lasciati.values()) {
