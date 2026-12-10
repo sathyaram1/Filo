@@ -38,8 +38,9 @@ test('un PIN che non arriva ai modelli non esce da un\'azione senza la parola, a
     assert.ok(PAV.trova(frase).some((x) => x.valore === '4829'), `ai modelli: ${frase}`);
     assert.equal(A.segreto(frase), 'codice', frase);
     for (const action of azioni(frase)) {
-      assert.equal(risposta(action), 'no', `${action.type}: ${frase}`);
-      // Scritto dall'utente nel compito esce con la parola, come il codice del suo telefono.
+      // Costo 4 chiunque l'abbia scritto: le parole del riquadro, come il codice del suo telefono.
+      assert.equal(ing(action).costo, A.COSTO_MAX, `${action.type}: ${frase}`);
+      assert.equal(risposta(action), 'conferma', `${action.type}: ${frase}`);
       assert.equal(risposta(action, `scrivi: ${frase}`), 'conferma', `${action.type}: ${frase}`);
     }
   }
