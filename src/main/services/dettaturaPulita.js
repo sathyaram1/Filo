@@ -62,11 +62,8 @@ const SITI_MESSAGGI = /(^|\.)(web\.whatsapp\.com|web\.telegram\.org|app\.slack\.
 function tipoDelCampo(campo) {
   const c = campo && typeof campo === 'object' ? campo : {};
   if (c.tipo === 'chat') return 'chat';
+  if (c.ricerca === true) return 'ricerca';
   const segni = [c.name, c.id, c.placeholder, c.etichetta].map((v) => testo(v, ETICHETTA_MAX)).join(' ');
-  if (c.type === 'search' || c.role === 'searchbox' || c.role === 'combobox' && PAROLE_RICERCA.test(segni)
-    || c.enterKeyHint === 'search' || c.inputMode === 'search' || (c.type !== 'email' && PAROLE_RICERCA.test(segni)) || c.name === 'q') {
-    return 'ricerca';
-  }
   if (c.type === 'email') return 'indirizzo';
   if (/\b(subject|oggetto|asunto|objet|betreff)\b/i.test(segni)) return 'oggetto';
   const host = testo(c.host, 300).toLowerCase();
