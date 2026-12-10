@@ -714,10 +714,27 @@
           ? { type: 'item', icon: icona('putBack', 16), label: 'Rimetti nel contesto', onClick: () => { contesto(t.id, true); } }
           : { type: 'item', icon: icona('eyeOff', 16), label: 'Togli dal contesto', onClick: () => { contesto(t.id, false); } },
         { type: 'item', icon: icona('copy', 16), label: 'Copia la domanda', onClick: () => { navigator.clipboard.writeText(t.domanda).catch(() => {}); } },
-        { type: 'item', icon: icona('pencil', 16), label: 'Correggi e richiedi', onClick: () => { $('domanda').value = t.domanda; adatta(); salvaBozza(); $('domanda').focus(); } },
+        { type: 'item', icon: icona('pencil', 16), label: 'Correggi e richiedi', onClick: () => correggi(t) },
       ];
     }
+    // Sul resto della conversazione aperta, quello che vale per lei intera.
+    if (n.closest('#turni') && !corrente.eliminata) return [voceMemoria(corrente.id, corrente.memoria)];
     return [];
+  }
+  // Spenta di partenza: la memoria di Filo arriva ai modelli solo se l'utente la dà a questa conversazione.
+  function voceMemoria(id, accesa) {
+    return accesa
+      ? { type: 'item', icon: icona('memory', 16), label: 'Togli la memoria di Filo', onClick: () => { memoria(id, false); } }
+      : { type: 'item', icon: icona('memory', 16), label: 'Dai la memoria di Filo', onClick: () => { memoria(id, true); } };
+  }
+  function correggi(t) {
+    const parti = Rif ? Rif.separa(t.domanda) : { testo: t.domanda, riferimenti: [] };
+    $('domanda').value = parti.testo.trim();
+    riferimenti = parti.riferimenti.map((x) => Rif.forma(x)).filter(Boolean);
+    adatta();
+    salvaBozza();
+    disegnaRiferimenti();
+    $('domanda').focus();
   }
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
   if (!window.SN_VOCI_PAGINA.includes(vociMenu)) window.SN_VOCI_PAGINA.push(vociMenu);
