@@ -134,7 +134,8 @@ test('il file trovato si trascina nel campo dove si scrive a Filo', async ({ app
   cartellaDellaProva(dir);
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'contratto affitto locazione' }) }] },
+      // #533 — mostrare il file trovato viene dopo la lettura: la richiesta lo dichiara prima.
+      { toolCalls: [{ id: 'u1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["file"]}' }, { id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'contratto affitto locazione' }) }] },
       { toolCalls: [{ id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: join(dir, 'documento (3).docx') }) }] },
       { text: 'Eccolo: è il contratto di locazione di Via Roma 12.' },
     ]);
