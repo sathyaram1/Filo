@@ -388,14 +388,10 @@ async function statoPerAccesi() {
 }
 const collegatoAdesso = (d) => (collegatiPrima ? collegatiPrima.has(d.indirizzo) : d.collegato === true);
 
-// Le reti conosciute: la collegata in cima, poi per probabilità; l'ordine del sistema a parità. Quelle che la scansione
-// non vede (`inVista: false`) vanno in fondo, nei «lontani»; senza il dato nessuna lo è.
-async function ordinaReti(reti, ora = Date.now()) {
+// La storia dei collegamenti alle reti (volte, ore, ultima), per nome: l'ordine delle reti lo decide retiWifi.js (#2400).
+async function storiaReti() {
   await carica();
-  const lontana = (r) => r.inVista === false && !r.attiva;
-  return (Array.isArray(reti) ? reti : []).map((r, i) => ({ r, i, p: (r.attiva ? 2 : 0) + probabilita(archivio.reti[r.nome], ora) }))
-    .sort((a, b) => (lontana(a.r) - lontana(b.r)) || (b.p - a.p) || (a.i - b.i))
-    .map((x) => (lontana(x.r) ? { ...x.r, gruppo: 'lontani' } : x.r));
+  return archivio.reti;
 }
 
 // L'elenco ridecorato senza rileggerlo, per la home aperta: un sondaggio o un nome nuovo cambia l'ordine o la riga.
