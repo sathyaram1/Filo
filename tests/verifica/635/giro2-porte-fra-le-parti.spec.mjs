@@ -126,7 +126,7 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
   await expect.poll(async () => app.evaluate(({ webContents }) => webContents
     .getAllWebContents()
     .map((wc) => { try { return wc.getURL(); } catch (_) { return ''; } })
-    .some((u) => u.includes('feedback/feedback.html'))), { timeout: 10_000 }).toBe(true);
+    .some((u) => u.includes('manage/manage.html'))), { timeout: 10_000 }).toBe(true);
   await expect(page.locator('#bubbles .dash-bubble').last())
     .not.toContainText('li vede chi li gestisce');
 
