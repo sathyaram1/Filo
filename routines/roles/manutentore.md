@@ -185,7 +185,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
   riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
-  (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
+  (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`), e dopo la loro raccolta una cosa nuova
+  ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
