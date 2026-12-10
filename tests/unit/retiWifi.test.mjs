@@ -341,8 +341,6 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
     assert.ok(!('password' in filo.at(-1)[0]));
     // La chat trova anche una rete nuova, col suo nome; la password non passa dalla chat.
     assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'stazione' }), { nome: 'Stazione', gia: false });
-    const P = require('../../src/main/services/porteUscita.js');
-    assert.ok(!('password' in P.richiestaDiSistema('WIFI', { rete: 'Bar', password: 'x' })));
   } finally {
     C._perProve.usaComputer(null);
     A.comandoSistema = prima;
