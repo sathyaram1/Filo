@@ -72,7 +72,6 @@ for (const scala of [0.9, 1, 1.25, 1.5]) {
     test.setTimeout(90_000);
     const m = await voloCon(app, avvisi, scala, `Avviso che resta ${scala}`);
     const info = JSON.stringify({ primo: m.voli[0], ultimo: m.voli[m.voli.length - 1], carta: m.rCarta, angolo: m.angoloInHome, fin: m.fin, vHome: m.vHome, vAvvisi: m.vAvvisi, n: m.voli.length });
-    console.log(info);
     const primo = m.voli[0];
     // Dentro la finestra della home.
     expect(primo.x, info).toBeGreaterThanOrEqual(-1);
