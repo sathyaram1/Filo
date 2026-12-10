@@ -371,7 +371,6 @@ async function aiutoColModelloDellaChat(app, openTab, delGioco) {
     expect((await chiamate(app)).map((x) => x.modello)).toEqual(['deepseek/deepseek-v4-pro']);
     // L'aiuto riuscito non spegne la sfida ai modelli.
     expect(await gioco.evaluate(() => window.filoScacchissimi.motivoSpento())).toBe('');
-  }
 }
 test('in una partita fra due persone la chat d’aiuto risponde col modello della chat, col campo vuoto', async ({ app, openTab }) => {
   test.setTimeout(90_000);
