@@ -77,13 +77,14 @@ export function stampatiDelFile(testo) {
   for (const m of t.matchAll(CHIAMATA)) {
     const nome = m[0].slice(0, -1);
     const args = argomenti(t, m.index + m[0].length);
+    const titolo = /^(?:t\.)?(?:test|it|describe|suite)\b/.test(nome);
     let scelti = [];
-    if (/^(?:t\.)?(?:test|it|describe|suite)\b/.test(nome)) scelti = [args[0]];
+    if (titolo) scelti = [args[0]];
     else if (nome in MESSAGGIO) scelti = [args[MESSAGGIO[nome]]];
     else if (OLTRE_TRE.has(nome)) scelti = args.slice(1);
     for (const a of scelti) {
       const lett = a && letterale(t.slice(a[0], a[1]));
-      if (lett != null) stampati.push({ riga: t.slice(0, a[0]).split('\n').length, testo: lett });
+      if (lett != null) stampati.push({ riga: t.slice(0, a[0]).split('\n').length, testo: lett, titolo });
     }
   }
   return stampati;
