@@ -11,13 +11,14 @@
   // Parola intera: «research» non è «search», «cercasi» non è «cerca».
   const PAROLE = /(?:^|[^\p{L}\p{N}])(search|cerca|ricerca|busca|buscar|recherche|rechercher|suche|suchen)(?=[^\p{L}\p{N}]|$)/iu;
 
-  // `tratti`: { tag, tipo, nome, ruolo, inRicerca, etichetta, righe, lunghezza }; righe 0 = non misurabile.
+  // `tratti`: { tag, tipo, nome, ruolo, inRicerca, tastiera, etichetta, righe, lunghezza }; righe 0 = non misurabile.
   function eRicerca(tratti) {
     const t = tratti || {};
     const tag = String(t.tag || '').toUpperCase();
     if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
     if (/^searchbox$/i.test(String(t.ruolo || '')) || t.inRicerca) return true;
-    if (tag === 'INPUT' && String(t.tipo || '').toLowerCase() === 'search') return true;
+    // La tastiera col tasto «Cerca» la chiede solo chi aspetta una ricerca.
+    if (tag === 'INPUT' && (String(t.tipo || '').toLowerCase() === 'search' || t.tastiera === 'search')) return true;
     if (Number(t.lunghezza) > TESTO_LUNGO) return false;
     if (tag === 'TEXTAREA') return Number(t.righe) === 1 && NOMI.test(String(t.nome || ''));
     return NOMI.test(String(t.nome || '')) || PAROLE.test(String(t.etichetta || ''));
