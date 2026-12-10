@@ -1260,7 +1260,7 @@
       if (titolo) b.title = titolo;
       tasti.appendChild(b);
     };
-    if (!esito) {
+    if (!esito && n) {
       tasto(inviando ? 'Segno…' : n === 1 ? 'Segna fidata' : `Segna fidate queste ${n}`, 'si', '',
         'Chi riprende un lavoro con le loro decisioni non si sporca più; le togli una per una dal tasto «Togli fiducia»');
     }
