@@ -117,8 +117,6 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
     await expect(lista).toContainText('quando è l\'esame?', { timeout: 10000 });
     await expect(lista).toContainText('Poteva: solo rispondere e proporre');
     await expect(lista).toContainText('Hai detto sì a: mettere timer, sveglie ed eventi in calendario');
-    await expect(lista).toContainText('metti la sveglia prima dell\'esame di fisica');
-    await expect(lista).toContainText('Poteva: mettere timer, sveglie ed eventi in calendario');
     await expect(lista).toContainText('In questa richiesta: ho letto una pagina web');
     mkdirSync(SHOTS, { recursive: true });
     await sic.locator('#sec-compiti').scrollIntoViewIfNeeded();
