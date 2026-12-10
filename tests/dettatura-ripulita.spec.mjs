@@ -82,7 +82,7 @@ async function detta(page, selettore, { attesa = 10_000 } = {}) {
   await expect(page.locator('.sn-dictate-pill')).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(1800);
   await page.evaluate(() => { window.__fakeMic.gain.gain.value = 0; });
-  await expect.poll(() => page.locator(selettore).inputValue(), { timeout: 10_000 }).not.toBe('');
+  await expect.poll(() => page.locator(selettore).inputValue(), { timeout: attesa }).not.toBe(giaScritto);
   await page.evaluate(() => window.SN_TTS.stopDictation());
   await expect(page.locator('.sn-dictate-pill')).toHaveCount(0, { timeout: 10_000 });
   return page.locator(selettore).inputValue();
