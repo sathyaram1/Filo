@@ -1668,6 +1668,11 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+    // La fotografia del giorno delle Statistiche di Gestione (#3115): la scrive il pacemaker, la legge solo l'owner.
+    match /statistiche-giorni/{giorno} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
 
     // ── Canale red-team (filo-redteam-ux-spec §9, DESIGN §9) ─────────────────
     // SERVER-AUTHORITATIVE: scritto SOLO dal backend via Admin SDK (bypassa
