@@ -135,8 +135,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `minuti` dall'accensione; le stesse sessioni stanno in `stato`, una per riga sotto la pausa della voce, dove una
   `mai_arrivata` che ha chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un
   avvio lento, non una morta. Una `mai_arrivata` che resta tale la leggi con l'id della sua riga: `get_session` dello
-  strumento delle sessioni (Claude_Code_Remote) dice se è nata e morta (`failed`, o ferma senza aver chiesto niente) o se
-  lavora ancora. Vede solo le sessioni dell'account su cui giri tu: per una dell'altro account, o se risponde che non la
+  strumento delle sessioni (Claude_Code_Remote) dice se è partita e morta (`failed`, o ferma senza aver chiesto niente),
+  se non è mai partita (nessun evento) o se lavora ancora. Vede solo le sessioni dell'account su cui giri tu: per una dell'altro account, o se risponde che non la
   trova, scrivi che lo stato vero non si legge da qui e non ne deduci niente), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
