@@ -75,7 +75,7 @@ test('collegato: il registro si legge come una chat, come testo, con latenze, az
   await expect(entrata).toContainText('arrivato in 1 s');
   expect(await page.locator('#mgTgRegistro img, #mgTgRegistro script').count()).toBe(0);
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
-  await expect(page.locator('#mgTgRegistro .mg-tg-voce--azione').nth(0)).toHaveText(/Ha fatto: priorita sul #812/);
+  await expect(page.locator('#mgTgRegistro .mg-tg-voce--azione').nth(0)).toHaveText(/Ha fatto: priorità sul #812/);
   await expect(page.locator('#mgTgRegistro .mg-tg-voce--azione').nth(1)).toContainText('Fatto: Messo il #812 a 2.');
   await expect(page.locator('#mgTgRegistro .mg-tg-voce--errore')).toContainText('non partito: Forbidden: bot was blocked by the user');
   await expect(page.locator('#mgTgContiTesto')).toContainText('oggi 3, 1 raccolti per domattina · 2 messaggi da altri account scartati');
