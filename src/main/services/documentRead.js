@@ -403,39 +403,6 @@ function kindFromExtension(filePath) {
 const Codifica = require('./codificaTesto');
 const { looksLikeText, testoDiUnFile } = Codifica;
 
-/**
- * Il file è scritto a due byte per carattere senza la firma in testa? PURA. → 'le' | 'be' | ''
- *
- * Si confrontano le letture (a 8 bit, e a due byte nei due versi) e vince quella che somiglia di più a un testo vero:
- * meno anomalie (`anomalieLettura`), e per quella a due byte le coppie che sono testo anche a 8 bit pesano come
- * coincidenze. Nessuna soglia sui byte nulli: dal settimo giro di #551 ogni soglia ha lasciato fuori o un testo a 8 bit
- * con qualche byte guasto (riletto in ideogrammi) o un testo cinese senza firma (rifiutato); #1317.
- */
-function pareDueByte(buf) {
-  if (!buf || buf.length < 8) return '';
-  // La firma di UTF-8 dichiara la tabella: non c'è niente da indovinare.
-  if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return '';
-  const b = buf.subarray(0, Math.min(buf.length - (buf.length % 2), 8192));
-  const otto = leggiOttoBit(b);
-  const a8 = anomalieLettura(otto.text);
-  let meglio = '';
-  const coppie = coppieCoincidenti(b, otto.codifica !== 'windows');
-  // La stessa misura pesa sulle due letture: una coppia che a 8 bit non fa due caratteri buoni è un indizio contro
-  // quella lettura, come una che li fa lo è contro quella a due byte. Pesata da una parte sola, un testo cinese breve
-  // (un carattere su tre o quattro è una coincidenza) perdeva contro la sua lettura a 8 bit (#1317 giro 1).
-  let costoMeglio = a8.strani + a8.fuori + (Math.floor(b.length / 2) - coppie) * PESO_COINCIDENZA;
-  const coincidenze = coppie * PESO_COINCIDENZA;
-  for (const verso of ['le', 'be']) {
-    const a = anomalieLettura(leggiDueByte(b, verso, false));
-    // Il binario letto a coppie è pieno di caratteri che non esistono, o di lettere di dieci alfabeti: un testo vero ha
-    // una scrittura che vale almeno metà delle sue lettere.
-    if (a.strani / (b.length / 2) >= QUOTA_NON_TESTO || a.dominante * 2 < a.lettere) continue;
-    const costo = a.strani + a.fuori + coincidenze;
-    if (costo < costoMeglio) { meglio = verso; costoMeglio = costo; }
-  }
-  return meglio;
-}
-
 // Le anomalie di una lettura: caratteri che in un testo non stanno (controlli, nulli, formati invisibili, punti di
 // codice vuoti o privati, rombi; una fila conta una volta, come un punto guasto) e lettere fuori dalla scrittura che
 // domina (ideogrammi con una lettera latina in mezzo, coreano dentro il cinese). PURA. → { strani, fuori, lettere, dominante }
