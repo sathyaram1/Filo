@@ -100,5 +100,5 @@
     el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
   }
 
-  global.SN_DASH_SIS_PEZZI = { NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona };
+  global.SN_DASH_SIS_PEZZI = { init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
