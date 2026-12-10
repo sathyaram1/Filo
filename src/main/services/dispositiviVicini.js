@@ -633,7 +633,7 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 
 module.exports = {
