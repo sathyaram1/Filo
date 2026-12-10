@@ -614,12 +614,12 @@
         n.textContent = nuovo || v.nome;
         campo.replaceWith(n);
         inAttesa(opt, true);
-        const r = await comanda({ cosa: 'bluetooth', dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: nuovo });
+        const r = await comanda(richiestaDi(opt, { rinomina: nuovo }));
         inAttesa(opt, false);
         questo.rinominando = false;
         if (viva(questo)) {
           mostraErrore(questo.errore, r.ok ? null : r);
-          if (r.ok) contaVoce('bluetooth', 'comando_dato');
+          if (r.ok) contaVoce(questo.voce, 'comando_dato');
           caricaElenco(questo);
         }
         return;
