@@ -132,7 +132,20 @@ async function eseguiAzioneFilo(action, {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };
   }
-  let decisione = decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente, origine, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro, chiesta, impostazioni });
+  // #533 — fuori da quello che la richiesta aveva dichiarato prima di leggere testo di altri, l'azione non parte da sé:
+  // la risposta la dà #530 per il fuori perimetro, e il riquadro dice quale uscita in più e perché.
+  const Perimetro = require('./perimetroCompiti');
+  const P = globalThis.SN_PERIMETRO;
+  const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
+  const vp = compitoVivo ? P.verdetto(compitoVivo, type) : { dentro: true };
+  const fuoriCompito = !vp.dentro;
+  const ingPerimetro = fuoriCompito ? { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) } : ing;
+  let decisione = decisioneAutonomia(ingPerimetro, { sender, contesto, fontiLette, assistente, origine, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro && !fuoriCompito, chiesta, impostazioni });
+  const segnaNelCompito = (esito) => {
+    if (!fuoriCompito) return;
+    P.azione(compitoVivo, { type, famiglia: vp.famiglia, esito });
+    Perimetro.salva(compitoVivo);
+  };
   // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
   // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
   if (action._nonCompare && decisione.digita
