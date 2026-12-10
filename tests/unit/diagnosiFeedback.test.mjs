@@ -136,7 +136,7 @@ test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat,
     assert.ok(C.isEncrypted(cifrata), 'la diagnosi non parte in chiaro');
     assert.doesNotMatch(JSON.stringify(r.scritture[0]), /9\.9\.9/);
 
-    D.installa();
+    globalThis.SN_FEEDBACK_DIAGNOSI = D;
     D.azzera();
     D.erroreDelPrincipale('[tab:abc123] did-fail-load -102 ERR_CONNECTION_REFUSED https://clinica.example/cartella?paziente=Rossi');
     inChiaro.length = 0;
