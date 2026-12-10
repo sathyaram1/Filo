@@ -253,12 +253,13 @@ test('una rete Wi-Fi: Collegati e Dimentica la rete; il volume: valori pronti e 
   await computerFinto(app, { reti: ['Casa', 'Albergo'] });
   const page = await home(app);
   await expect(voce(page, 'rete')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'rete').click();
-  await expect(opzione(page, 'Collegati a Albergo')).toBeVisible();
+  await voce(page, 'rete').click({ button: 'right' });
+  const albergo = riquadro(page).locator('.dash-wifi-rete[data-rete="Albergo"]');
+  await expect(albergo).toBeVisible();
 
-  await opzione(page, 'Collegati a Albergo').click({ button: 'right' });
+  await albergo.click({ button: 'right' });
   const voci = await etichette(page);
-  for (const v of ['Collegati', 'Dimentica la rete…', 'Copia il nome']) expect(voci).toContain(v);
+  for (const v of ['Collegati', 'Rinomina…', 'Dimentica la rete…', 'Copia il nome']) expect(voci).toContain(v);
   await menuDi(page).voce('Dimentica la rete…').first().click();
   expect(await confirmText(page)).toContain('Albergo');
   await clickConfirm(page, 'ok');
