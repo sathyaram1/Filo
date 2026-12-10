@@ -236,7 +236,15 @@ function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }
   const suGesto = (e) => {
     if (!e.isTrusted) return;
     const percorso = percorsoDi(e);
-    veri.push({ ev: e, percorso });
+    const v = { ev: e, percorso };
+    // Per la finestra aperta un attimo dopo: il pulsante e chi ascolta si fotografano adesso, prima che il sito ridisegni.
+    if (e.type === 'click') {
+      try {
+        v.pulsante = pulsanteDi(percorso);
+        v.legato = ascoltaIlClic ? comePulsante(ascoltatoDa(percorso, ascoltaIlClic), v.pulsante) : null;
+      } catch (_) {}
+    }
+    veri.push(v);
     if (veri.length > 12) veri.shift();
     if (e.type !== 'click' || !aperte.length) return;
     const a = aperte.find((x) => ripremuto(x, percorso));
