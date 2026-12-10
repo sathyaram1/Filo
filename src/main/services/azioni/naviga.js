@@ -17,7 +17,7 @@ const {
   apriPaginaSalvata, leggiPaginaDa, contoRestano,
 } = require('../osservazioniPerModello');
 
-async function azioneNaviga(action, { sender, assistente, parole }) {
+async function azioneNaviga(action, { sender, assistente, parole, schedeViste }) {
   // #162 — Filo apre il link DIRETTAMENTE in una nuova scheda, invece di
   // limitarsi a mostrare un bottone che l'utente deve cliccare. La chat di
   // Filo vive nella dashboard (scheda interna): apriamo nel TabManager
