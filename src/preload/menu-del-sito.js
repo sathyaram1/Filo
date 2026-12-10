@@ -258,6 +258,14 @@ function sorgenteSonda(nome) {
     oAdd.call(window, FALLITO, function (e) {
       try { e.stopImmediatePropagation(); var c = e.composedPath(), nodo = chiAscolta(c); if (nodo) segnaFallito(nodo, c[0]); } catch (x) {}
     }, true);
+    // «Questo nodo, proprio lui, ascolta il clic?» (preventDefault = sì).
+    oAdd.call(window, CLIC, function (e) {
+      try {
+        e.stopImmediatePropagation();
+        var nodo = e.composedPath()[0], m = clic.get(nodo);
+        if ((m && m.size) || typeof nodo.onclick === 'function') e.preventDefault();
+      } catch (x) {}
+    }, true);
   }
   rispondi();
   // document.open() toglie gli ascoltatori di finestra e documento, i nostri e quelli della pagina.
