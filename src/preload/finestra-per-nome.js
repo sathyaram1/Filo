@@ -300,7 +300,8 @@ function installa({ ipcRenderer, webFrame, sottoriquadro, ascoltaIlClic = null }
     attivoAllApertura = false;
     const el = g && (inCorso || !g.pulsante ? pulsanteDi(g.percorso) : g.pulsante);
     if (!r || !el) return;
-    const legato = inCorso ? comePulsante(legatoDi(g.ev), el) : g.legato || null;
+    // Il clic fotografato vale per la finestra aperta subito e per quella aperta dopo; gli altri gesti hanno solo chi li sta ricevendo.
+    const legato = 'legato' in g ? g.legato : inCorso ? comePulsante(legatoDi(g.ev), el) : null;
     const i = aperte.findIndex((x) => ripremuto(x, g.percorso));
     if (i >= 0) aperte.splice(i, 1);
     aperte.push({ pulsante: segna(el), legato: legato && segna(legato), nome: r.nome, url: r.url });
