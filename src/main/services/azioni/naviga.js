@@ -117,8 +117,16 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
   // chip in chat ci porta invece di aprirne una seconda.
   // Un file dal nome quasi giusto: il modello deve sapere che ne ha aperto un altro, e dirlo (#1905.2).
   const quasi = opened && file && action._fileRichiesto ? { richiesto: action._fileRichiesto, file: action._fileDelComputer } : null;
-  const output = (opened && (background || quasi)) ? { ...(background ? { background: true, tabId } : {}), ...quasi } : null;
+  const output = (opened && (background || quasi)) ? { ...(background ? { background: true, tabId, ...(numero ? { scheda: numero } : {}) } : {}), ...quasi } : null;
   return { executed: opened, kept: true, opened, background, ...(output ? { output } : {}) };
+}
+
+// #3076 — i numeri delle schede valgono per tutto il turno (la foto del suo inizio): una scheda aperta nel turno prende
+// il numero dopo l'ultimo, così le azioni che seguono (web(leggi) con `scheda`) la trovano. → il numero, o 0.
+function numeraNelTurno(schedeViste, tabId) {
+  if (!Array.isArray(schedeViste) || tabId == null) return 0;
+  if (!schedeViste.includes(tabId)) schedeViste.push(tabId);
+  return schedeViste.indexOf(tabId) + 1;
 }
 
 async function azioneCercaWeb(action) {
