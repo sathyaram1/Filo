@@ -777,6 +777,7 @@ module.exports = {
   APRI_SALVATA: azioneApriSalvata,
   LEGGI_PAGINA: azioneLeggiPagina,
   TRASCRIVI_MEDIA: azioneTrascriviMedia,
+  RITAGLIA_VIDEO: azioneRitagliaVideo,
   PULISCI_TAB: azionePulisciTab,
   TIENI_APERTA: azioneTieniAperta,
   NON_TENERE_APERTA: azioneNonTenereAperta,
