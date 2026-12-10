@@ -493,10 +493,9 @@
     [ACTIONS.FILO_DASHBOARD]: '',
     [ACTIONS.FILO_LESSON]: '',
     [ACTIONS.FILO_COMPACT]: '',
-    // Vuoto: quello della chat (handlers.js, Compattazione.imposta).
+    // Vuoti, quello della chat: CON_RIPIEGO_CHAT.
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
-    // Vuoti: quello della chat (services/chatPura.js, funzioneDiPartenza).
     [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.SCACCHISSIMI]: '',
     [ACTIONS.DECKS_OPINION]: '',
