@@ -48,8 +48,9 @@ const togliDownload = (dl) => rmSync(dirname(dl), { recursive: true, force: true
 
 test('#2987 dopo aver elencato la cartella personale un comando di costo 3 chiede un clic, non la parola', async ({ app }) => {
   test.setTimeout(60_000);
-  const { page, testo, parola } = await dopoIlComando(app, WIN ? 'dir' : 'ls -la', 'Guardo la tua cartella');
-  expect(parola, 'un clic: i nomi della tua cartella non sono testo di altri').toBe(false);
+  const { page, testo, parola, striscia } = await dopoIlComando(app, WIN ? 'dir' : 'ls -la', 'Guardo la tua cartella');
+  expect(parola, 'un clic').toBe(false);
+  expect(striscia, 'i nomi della tua cartella non sono testo di altri').toBe('');
   expect(testo).not.toContain('Te lo chiedo perché in questo compito');
   await clickConfirm(page, 'cancel');
   await ripristina(app);
