@@ -216,12 +216,16 @@ const perMilione = (v) => {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 1e6 * 100) / 100 : null;
 };
 
-// Il modello di una conversazione nuova: quello della funzione, o quello della chat se la funzione è vuota. La stessa
-// regola per l'avversario di partenza di Scacchissimi (#1378), con la sua funzione.
+// La funzione di cui si usano i modelli: la propria se può partire, se no (vuota, o senza chiave) quella della chat.
+// Una regola sola per la Chat pura e per Scacchissimi (#1378), menu della sfida e chat d'aiuto (#1378.1).
+function funzioneDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) {
+  const C = globalThis.SN_CONST;
+  return C.canServeAction(eff, action) ? action : C.ACTIONS.FILO_CHAT;
+}
+
 function modelloDiPartenza(eff, action = globalThis.SN_CONST.ACTIONS.CHAT_PURA) {
   const C = globalThis.SN_CONST;
-  const A = C.ACTIONS;
-  const da = C.canServeAction(eff, action) ? action : A.FILO_CHAT;
+  const da = funzioneDiPartenza(eff, action);
   const refs = C.usableModelRefs(C.parseModelRefs((eff.models || {})[da] || ''), eff.modelRegistry || {});
   return refs[0] || '';
 }
