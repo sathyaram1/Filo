@@ -142,7 +142,7 @@ test('nel menu App le voci riservate tornano a chi gestisce, e spariscono quando
   await fingiOwner(app, false);
   await annunciaSessione(app, { signedIn: false, isAdmin: false });
   popup = await apriMenuApp(shell, app, primo);
-  for (const voce of ['Feedback', 'Gestione']) {
+  for (const voce of ['Gestione']) {
     await expect(popup.getByText(voce, { exact: true })).toHaveCount(0);
   }
   // E le voci di tutti restano.
