@@ -516,27 +516,6 @@ command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exi
 if [ "$FILO_SIS_COLLEGA" = 1 ]; then timeout 25 bluetoothctl connect "$I" 2>&1 | grezzo; else timeout 15 bluetoothctl disconnect "$I" 2>&1 | grezzo; fi
 if timeout 5 bluetoothctl info "$I" 2>/dev/null | grep -q 'Connected: yes'; then dice collegato 1; else dice collegato 0; fi
 `,
-    'wifi-elenco': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
-nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-radio; exit 0; }
-if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
-dice blocco reti
-nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
-# #2395 — le reti che l'ultima scansione vede, e l'SSID di ogni connessione salvata (il nome può essere un altro).
-if V=$(nmcli -t -f SSID device wifi list --rescan no 2>/dev/null); then
-  dice blocco vicine
-  printf '%s\n' "$V" | grezzo
-  dice blocco ssid
-  nmcli -t -f TYPE,UUID connection show 2>/dev/null | while IFS= read -r R; do
-    case "$R" in 802-11-wireless:*) U=$(printf '%s' "$R" | cut -d: -f2); printf '%s:%s\n' "$U" "$(nmcli -g 802-11-wireless.ssid connection show uuid "$U" 2>/dev/null)" ;; esac
-  done | grezzo
-fi
-`,
-    'wifi-collega': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
-case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
-command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
-nmcli --wait 25 connection up uuid "$U" 2>&1 | grezzo
-dice uscita "$(nmcli -t -f UUID connection show --active 2>/dev/null | grep -qix "$U" && echo 0 || echo 1)"
-`,
     'bt-dimentica': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
 case "$I" in [0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]) ;; *) dice errore indirizzo; exit 0 ;; esac
 command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exit 0; }
