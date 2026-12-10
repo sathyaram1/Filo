@@ -71,7 +71,7 @@ test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', (
   for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
     const t = readRoleInstructions('verifier', { scope });
     for (const spia of [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/]) {
-      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: il testo anticipa il seguito (${spia})`);
+      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: frase da riscrivere (${spia})`);
     }
   }
 });
