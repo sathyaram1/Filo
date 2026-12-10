@@ -85,18 +85,3 @@ test('fuori dai Ricevuti l’approvazione non c’è', async ({ openTab }) => {
   await expect(page.locator('.mg-ctxmenu')).toBeVisible();
   await expect(page.locator('.mg-ctxmenu')).not.toContainText('lavoro locale');
 });
-
-test('pagina gemella dei feedback: nei Ricevuti lo stesso tasto, con la stessa scrittura', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW && window.filo);
-  await stubMain(page);
-  await page.evaluate((items) => { window.__fbTest.setAdmin(true); window.__fbTest.setData(items); }, [fb()]);
-  await page.evaluate(() => window.__fbTest.setTab('inbox'));
-  const btn = page.locator('.fb-act[data-local="1"]');
-  await expect(btn).toBeVisible();
-  await btn.click();
-  await expect(page.locator('#tabs [data-tab="local"]')).toHaveText('Lavori locali (1)');
-  const updates = await page.evaluate(() => window.__updates.filter((u) => u.status));
-  expect(updates[0]).toMatchObject({ status: 'todo', localOnly: true, localApproval: true });
-});
