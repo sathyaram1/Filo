@@ -65,6 +65,9 @@
     if (e === 'titolo_lungo') return `Il titolo può avere al massimo ${r.max} caratteri.`;
     if (e === 'eliminata') return 'Questa conversazione è fra le eliminate: rimettila fra le conversazioni per continuare.';
     if (e === 'non_trovata') return 'Questa conversazione non c\'è più.';
+    if (e === 'modello_escluso' && r.motivo) return r.motivo;
+    if (e === 'troppi_tentativi') return `Questo modello ha già ${r.max} tentativi per questa domanda: scegli quello che tieni e falla in una conversazione nuova.`;
+    if (e === 'in_corso') return 'Il modello sta ancora rispondendo: aspetta che finisca, o fermalo.';
     return 'Non ci sono riuscito: riprova.';
   }
   function mostraErrore(testo, azione) {
