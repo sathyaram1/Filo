@@ -96,17 +96,30 @@ function parte(n) {
   return !vero(n) && s.display.startsWith('inline') && !puntatoreProprio(n, s);
 }
 
-// Il ripiego per i siti che ascoltano il clic sull'intera pagina. Premuto la prima volta `prima`, adesso `ora`: dentro
-// `prima` è lo stesso pulsante salvo un altro pulsante in mezzo; attorno lo è solo il riquadro più vicino a un suo pezzo,
-// mai la pagina, la barra o il carrello che lo contengono.
-function stessoRiquadro(prima, ora) {
-  if (prima === ora) return true;
+// Un altro pulsante: uno vero, o un pezzo con la sua manina (la «i» delle commissioni dentro «paga»).
+const altroPulsante = (n) => vero(n) || puntatoreProprio(n, getComputedStyle(n));
+
+// Dal punto premuto fino a `fino` non c'è un altro pulsante, salvo `primo` e chi lo contiene, che sono «paga» stesso:
+// una regola sola per l'elemento che ascolta il clic e per il ripiego dalla forma (#737.17).
+function senzaAltriFino(percorso, fino, primo) {
+  const i = percorso.indexOf(fino);
+  if (i < 0) return false;
+  for (let k = 0; k < i; k++) {
+    const n = percorso[k];
+    if (!n || n.nodeType !== 1 || (primo && n.contains(primo))) continue;
+    if (altroPulsante(n)) return false;
+  }
+  return true;
+}
+
+// Il ripiego per i siti che ascoltano il clic sull'intera pagina o in un contenitore. Premuto la prima volta `prima`:
+// dentro di lui è lo stesso pulsante; attorno lo è solo il riquadro più vicino a un suo pezzo, mai la pagina, la barra
+// o il carrello che lo contengono.
+function stessoRiquadro(prima, percorso) {
+  const ora = pulsanteDi(percorso);
   if (!prima || !ora) return false;
   try {
-    if (prima.contains(ora)) {
-      for (let n = ora; n && n !== prima; n = n.parentElement) if (vero(n) || puntatoreProprio(n, getComputedStyle(n))) return false;
-      return true;
-    }
+    if (prima === ora || prima.contains(ora)) return senzaAltriFino(percorso, prima, prima);
     return ora.contains(prima) && attorno(ora, prima);
   } catch (_) { return false; }
 }
