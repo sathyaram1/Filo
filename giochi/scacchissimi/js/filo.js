@@ -167,10 +167,7 @@ async function mandaPartita() {
     if (firma === ultimaMandata) return;
     ultimaMandata = firma;
     try {
-        await chrome.runtime.sendMessage({
-            type: MSG.SCACCHISSIMI_PARTITA,
-            partita: r && { ...r, aggiornata: appenaAperto ? null : Date.now() },
-        });
+        await chrome.runtime.sendMessage({ type: MSG.SCACCHISSIMI_PARTITA, partita: r });
     } catch (_) { ultimaMandata = null; }
 }
 
