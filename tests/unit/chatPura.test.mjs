@@ -282,6 +282,10 @@ test('una conversazione trascinata porta le domande nel contesto con le risposte
   assert.match(r.testo, /Domanda: E lo spazio\?/);
   c = L.applica(c, { op: 'contesto', turno: 't1', dentro: false }, 6).conv;
   assert.doesNotMatch(L.riferimentoDi(c).testo, /tempo\?/);
+  // Una domanda fatta col solo riferimento dà alla conversazione il titolo del riferimento, non il testo per il modello.
+  require(join(ROOT, 'src', 'shared', 'riferimentiChat.js'));
+  const solo = L.aggiungiTurno(L.nuova({ id: 'c9', modelli: [A], ora: 1 }), { id: 't', domanda: globalThis.SN_RIFERIMENTI_CHAT.inCoda('', [r]), ora: 2 }).conv;
+  assert.equal(L.riepilogo(solo).primaDomanda, '«Tempo»');
 });
 
 test('la memoria di Filo arriva a un modello solo nella conversazione a cui è stata data', async () => {
