@@ -320,7 +320,7 @@
   }
   // Il riquadro a comparsa si riposiziona quando un errore lo allunga; la colonna no.
   function mostraErrore(dove, r) {
-    P().mostraErrore(dove, r, { send, MSG });
+    P().mostraErrore(dove, r);
     if (box && dove && box.el.contains(dove)) posiziona(box.el, box.ancora, box.punto);
   }
 
