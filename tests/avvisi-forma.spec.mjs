@@ -166,8 +166,8 @@ async function homeConTesto(app, scala) {
   return home;
 }
 
-for (const scala of [1, 1.5]) {
-  test(`testo ${scala * 100}%: l'avviso vola dall'angolo dentro la finestra e atterra esatto sulla sua carta`, async ({ app, shell }) => {
+async function provaVolo(app, shell, scala) {
+  {
     const home = await homeConTesto(app, scala);
     // Il volo fermato in tre istanti: partenza, metà, arrivo.
     await home.evaluate(() => {
