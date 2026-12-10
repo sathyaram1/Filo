@@ -719,6 +719,16 @@ function parametri(comando, p, piattaforma) {
       if (errore) throw new Error(`nome di rete ${errore}`);
       fuori.RETE = q.rete;
     }
+  } else if (comando === 'wifi-nuova') {
+    // #2400 — una rete mai usata: il nome, la protezione e, se ce l'ha, la password (che solo lo script legge).
+    const errore = nomeValido(q.rete);
+    if (errore) throw new Error(`nome di rete ${errore}`);
+    if (!['aperta', 'personale', 'wpa3'].includes(q.sicurezza)) throw new Error('protezione della rete non gestita');
+    const pw = Wifi.passwordValida(q.password, q.sicurezza);
+    if (pw) throw new Error(`password ${pw}`);
+    fuori.RETE = q.rete;
+    fuori.SICUREZZA = q.sicurezza;
+    if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
   }
   const ammessi = AMBIENTE[comando];
   for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
