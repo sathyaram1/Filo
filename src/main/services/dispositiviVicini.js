@@ -605,8 +605,9 @@ function usaSonda(fn, { homeInVista, fuori: f } = {}) {
   fuori = f && typeof f.utenteCe === 'function' && typeof f.sveglia === 'function' ? { riposa: () => {}, ...f } : null;
   // Senza un elenco letto il giro non sa chi sondare: se la home non lo legge entro un minuto, lo legge il giro.
   if (fuori && typeof fuori.leggiElenco === 'function' && !primoElenco) {
-    primoElenco = setTimeout(() => {
-      if (!ultimoElenco && fuori && fuori.utenteCe()) Promise.resolve().then(fuori.leggiElenco).catch(() => {});
+    primoElenco = setInterval(() => {
+      if (ultimoElenco || !fuori) { clearInterval(primoElenco); return; }
+      if (fuori.utenteCe()) Promise.resolve().then(fuori.leggiElenco).catch(() => {});
     }, 60 * 1000);
     if (primoElenco.unref) primoElenco.unref();
   }
