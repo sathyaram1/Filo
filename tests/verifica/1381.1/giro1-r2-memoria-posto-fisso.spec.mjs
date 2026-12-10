@@ -13,6 +13,7 @@ test('r2 la memoria di Filo si accende da un posto fisso della pagina, anche per
   await configura(app);
   const id = await conversazione(app, 'Con memoria', [['Ciao', 'Ciao a te']]);
   const page = await apriPronta(openTab, id);
+  console.log('DEBUG', await comando(page).evaluateAll((xs) => xs.map((x) => x.outerHTML.slice(0, 300))));
   await expect(comando(page).first()).toBeVisible();
   await comando(page).first().click();
   await expect.poll(() => app.evaluate(async (_e, cid) => (await globalThis.SN_CHAT_PURA_SVC.leggi(cid)).memoria, id)).toBe(true);
