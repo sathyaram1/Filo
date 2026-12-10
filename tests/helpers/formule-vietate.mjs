@@ -8,12 +8,15 @@
 //   invece della cosa. Questo file non finisce nella camminata, e l'elenco
 //   resta leggibile.
 //
-// DUE ELENCHI, DUE PORTATE
-//   `TITOLI` vale sui soli titoli dei test e sui nomi dei loro file, che si stampano a schermo a ogni
+// TRE PORTATE
+//   `TITOLI` vale sui titoli dei test, in ogni forma, e sui nomi dei loro file, che si stampano a schermo a ogni
 //   esecuzione della suite: lì non ci va nemmeno il vocabolario del giro,
 //   perché chi verifica lancia la suite per mestiere e se lo troverebbe
 //   davanti senza cercarlo. Nemmeno un titolo che annuncia che qualcosa gli
 //   resta fuori: è l'invito a cercarlo altrove (feedback #794.2).
+//
+//   `ANNUNCI`, la parte di `TITOLI` che annuncia, vale anche sui messaggi dei controlli: si stampano solo
+//   quando scattano, ma a chiunque li faccia scattare (feedback #794.4).
 //
 //   `svela` vale su TUTTE le righe, commenti compresi, ed è molto più
 //   stretta: prende solo le frasi che dicono che a correggere è chi ha
