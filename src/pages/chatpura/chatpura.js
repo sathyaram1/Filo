@@ -183,7 +183,24 @@
     const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'ripristina' });
     if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
     await caricaElenco();
-    if (corrente && corrente.id === id) { corrente = res.conversazione; disegnaTutto(); }
+    aggiornaSeAperta(id, res.conversazione);
+  }
+  async function memoria(id, acceso) {
+    const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'memoria', acceso });
+    if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
+    await caricaElenco();
+    aggiornaSeAperta(id, res.conversazione);
+    esito(acceso ? 'Vede la memoria di Filo' : 'Non vede più la memoria di Filo', () => memoria(id, !acceso));
+  }
+
+  // Il contenuto di una conversazione da trascinare, letto prima: al dragstart il main non si può più aspettare.
+  const riferimentiPronti = new Map();
+  function preparaRiferimento(id) {
+    if (riferimentiPronti.has(id)) return;
+    riferimentiPronti.set(id, null);
+    send({ type: MSG.CHAT_PURA_RIFERIMENTO, id }).then((r) => {
+      if (r && r.ok && r.riferimento) riferimentiPronti.set(id, r.riferimento); else riferimentiPronti.delete(id);
+    });
   }
   async function eliminaPerSempre(id) {
     const res = await send({ type: MSG.CHAT_PURA_ELIMINA, id });
