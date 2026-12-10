@@ -478,6 +478,11 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   await voce(page, 'rete').click({ button: 'right' });
   const ultima = reteRiga(page, 'Rete numero 40');
   await expect(ultima).toBeAttached({ timeout: 5_000 });
+  // #2400 — oltre le prime cinque le reti in vista stanno chiuse sotto «Altre reti conosciute».
+  const altre = riquadro(page).locator('.dash-sis-gruppo[data-gruppo="altri"]');
+  await expect(altre).toContainText('Altre reti conosciute');
+  await expect(ultima).toBeHidden();
+  await altre.click();
   const b = await riquadro(page).boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.wheel(0, 2000);
