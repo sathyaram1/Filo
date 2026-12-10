@@ -30,6 +30,9 @@ function sorgenteSonda(nome) {
   var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
   var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf, chiama = Reflect.apply;
   var ascolti = new WeakMap();
+  // Chi ascolta il clic: dice dov'è il pulsante che apre una finestra anche un attimo dopo il clic (finestra-per-nome.js).
+  var clic = new WeakMap();
+  function registro(tipo) { return tipo === 'contextmenu' ? ascolti : tipo === 'click' ? clic : null; }
   var legati = new WeakMap();
   var falliti = new WeakMap();
   var tipiDi = new WeakMap();
