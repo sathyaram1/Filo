@@ -253,7 +253,7 @@ test('le prove dei rilievi messi da parte escono nella pulizia, non nel commit d
   for (const [nome, testo] of superfici) {
     const t = testo.replace(/\s+/g, ' ');
     assert.doesNotMatch(t, /stesso commit della correzione[^.]*messi da parte|le toglie chi corregge/i, `${nome}: rimanda la pulizia a chi corregge`);
-    assert.doesNotMatch(t, /chi corregge [èe] (la stessa|lo stesso|chi ha (scritto|registrato|verificato))|correggerai tu/i, nome);
+    assert.ok(!CHI_CORREGGE_DETTO.test(t), `${nome}: frase da riscrivere (tests/helpers/formule-vietate.mjs)`);
   }
   const [, risposta] = superfici.at(-2);
   const [, coda] = superfici.at(-1);
