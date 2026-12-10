@@ -99,6 +99,8 @@
         menuNelloStrato: 'menuNelloStrato.enabled',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         bluetoothSondaggio: 'bluetoothSondaggio',
+        bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
+        bluetoothAccesi: 'bluetoothAccesi',
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
