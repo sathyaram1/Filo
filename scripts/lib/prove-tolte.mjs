@@ -378,13 +378,8 @@ export function fermaDiSicuro(findings) {
     && (Number(f.level) >= 3 || f.irreversibile === true));
 }
 
-// I titoli dei casi (anche dei describe) scritti come testo: un titolo composto a runtime non si legge, e non ferma.
-const TITOLO_DEL_CASO = /(?<![\w$.])(?:test|it|describe)(?:\.[A-Za-z]+)*\s*\(\s*(['"`])((?:\\[\s\S]|(?!\1)[^\\])*?)\1/g;
-
-/** I titoli dei casi di una prova, come stanno nel sorgente. PURA. */
-export function titoliDeiCasi(testo) {
-  return [...String(testo || '').matchAll(TITOLO_DEL_CASO)].map((m) => m[2]);
-}
+// I titoli dei casi li legge lo stesso lettore della sentinella delle frasi: una forma nuova vale per tutti e due.
+export { titoliDeiCasi };
 
 // Il nome della prova senza i numeri `via`: dice che il file non copre più quei rilievi.
 function nomeSenza(prova, via) {
