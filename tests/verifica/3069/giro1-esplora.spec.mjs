@@ -170,7 +170,6 @@ test('esplora immagine', async ({ app, openTab, testServer, shell }) => {
   await menu.icona('copy').first().click();
   await page.waitForTimeout(1500);
   out.testo = await app.evaluate(({ clipboard }) => clipboard.readText());
-  out.formati = await app.evaluate(({ clipboard }) => clipboard.availableFormats());
   out.dopo = await storia();
   await page.keyboard.press('Escape');
   const m2 = await apri(page, '#foto', 'foto-sub');
