@@ -519,6 +519,7 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   // Dalla prima voce, freccia su gira in fondo (Nascondi, poi l'ultima rete), sotto il bordo del riquadro.
   await voce(page, 'rete').click({ button: 'right' });
   await expect(ultima).toBeAttached({ timeout: 5_000 });
+  await altre.click();
   await riquadro(page).locator('.sn-select-option').first().focus();
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(300);
