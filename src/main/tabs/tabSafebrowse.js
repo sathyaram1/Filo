@@ -951,11 +951,7 @@ const safebrowseMethods = {
       if (tab._sbSoloAvviso) { this._dropTab(tab); return; }
       this.safebrowseIndietro(tab.id);
     } else if (scelta === 'copia') {
-      // Un indirizzo copiato si dice (#3069.5).
-      let fatto = false;
-      try { require('electron').clipboard.writeText(a.url); fatto = true; } catch (_) {}
-      const testo = fatto ? 'Copiato negli appunti' : 'Gli appunti non si sono lasciati scrivere: riprova';
-      try { if (this.win && !this.win.isDestroyed()) this.win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia' } }); } catch (_) {}
+      this._sbCondividi(a.url);
     } else if (scelta === 'chiedi' || scelta === 'segnala') {
       this._sbApriCasa(tab, scelta);
     }
