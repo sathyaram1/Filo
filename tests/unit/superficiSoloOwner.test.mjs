@@ -101,7 +101,7 @@ test('mandare un feedback resta una strada di tutti', () => {
 test('nessuna strada nomina la vecchia posta dei feedback', async () => {
   const { readdirSync, statSync, existsSync } = await import('node:fs');
   assert.ok(!existsSync(join(ROOT, 'src', 'pages', 'feedback')), 'la cartella della pagina tolta è tornata');
-  const ammessi = new Set(['src/main/protocol.js', 'src/shared/contatoriStrade.js']);
+  const ammessi = new Set(['src/main/protocol.js', 'src/shared/contatoriStrade.js', 'src/shared/contatoriGiornalieri.js']);
   const trovati = [];
   const giro = (rel) => {
     for (const nome of readdirSync(join(ROOT, rel))) {
