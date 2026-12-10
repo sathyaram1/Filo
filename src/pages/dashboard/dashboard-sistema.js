@@ -1,6 +1,6 @@
-// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e il Bluetooth
-// dalla sua app della colonna (#2396), si comandano (#874). Non legge né comanda il computer (il main), non sceglie le parole
-// (src/shared/sistema.js) né il posto (dashboard-carte.js): disegna le voci e le aggiorna senza rifare i nodi.
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e Bluetooth e
+// Wi-Fi dalla loro app della colonna (#2396, #2400), si comandano (#874). Non legge né comanda il computer (il main), non
+// sceglie le parole (src/shared/sistema.js) né il posto (dashboard-carte.js): disegna le voci senza rifare i nodi.
 (function (global) {
   'use strict';
 
