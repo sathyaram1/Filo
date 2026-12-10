@@ -4,7 +4,6 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 function fb(over = {}) {
   return Object.assign({
