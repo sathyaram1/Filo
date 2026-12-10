@@ -115,8 +115,8 @@
     };
   }
 
-  function nuova({ id, modelli, ora }) {
-    return pulisci({ id, titolo: '', creata: ora, aggiornata: ora, modelli: modelli || [], turni: [], eliminata: null, memoria: false });
+  function nuova({ id, modelli, ora, memoria }) {
+    return pulisci({ id, titolo: '', creata: ora, aggiornata: ora, modelli: modelli || [], turni: [], eliminata: null, memoria: memoria === true });
   }
 
   const trovaRisposta = (c, turnoId, ref) => {
