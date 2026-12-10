@@ -42,7 +42,7 @@ test('versioni in testa, errori del main e della sola pagina da cui parte', asyn
   assert.equal(d.errori, 2);
 });
 
-test('senza pagina (chat, segnalazione automatica) solo il main; senza errori lo dice', async () => {
+test('senza pagina solo il main; senza errori lo dice', async () => {
   D.azzera();
   const d = await D.componi();
   assert.match(d.testo, /Errori recenti del processo principale: nessuno\./);
