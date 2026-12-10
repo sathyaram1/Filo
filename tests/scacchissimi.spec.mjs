@@ -167,7 +167,9 @@ test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTa
 // quella pagina, come le Preferenze in un'altra scheda, e il main lo annuncia alle schede aperte.
 async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash', da = null } = {}) {
   const registro = await app.evaluate(() => globalThis.SN_TEST_MODELS.registry);
-  const scrivi = async ({ proprio, registro: reg }) => {
+  // Nel main l'argomento arriva secondo (il primo è il modulo electron), in una pagina primo.
+  const scrivi = async (a, b) => {
+    const { proprio, registro: reg } = b || a;
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
