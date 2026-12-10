@@ -358,6 +358,7 @@ for (const [caso, delGioco] of [['col campo vuoto', ''], ['con un modello impost
     await gioco.click('#llm-challenge-btn');
     // Il menu propone per primo quello della chat, e la sfida resta accesa.
     await expect(gioco.locator('#llm-menu__featured [data-model]').nth(1)).toHaveAttribute('data-model', 'deepseek');
+    await expect(gioco.locator('#llm-menu__featured [data-model]').nth(1)).toContainText('quello della chat di Filo');
     await expect(gioco.locator('#llm-menu__spento')).toBeHidden();
     await gioco.click('#llm-back-btn');
     await gioco.click('#local-game-btn');
