@@ -87,7 +87,8 @@ const col = (page, grafico, n) => page.evaluate(({ grafico, n }) => {
   const g = window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - n * 864e5);
   const c = document.querySelector(`[data-and="${grafico}"] .mg-and-col[data-giorno="${g}"]`);
   if (!c) return null;
-  const barre = c.parentElement.getBoundingClientRect().height;
+  // L'area delle barre senza la linea di base, che è bordo e non scala.
+  const barre = c.parentElement.clientHeight;
   const pila = c.querySelector('.mg-and-pila');
   return {
     vuota: c.dataset.vuota === '1', totale: c.dataset.totale == null ? null : Number(c.dataset.totale),
