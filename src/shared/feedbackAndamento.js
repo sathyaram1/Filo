@@ -130,11 +130,11 @@
    */
   function fusioni(feedbacks, giorni) {
     var prima = Object.create(null);
-    (Array.isArray(feedbacks) ? feedbacks : []).forEach(function (f) {
+    (Array.isArray(feedbacks) ? feedbacks : []).forEach(function (f, i) {
       var t = msDi(f && f.fusoIl);
       if (t == null || t <= 0) return;
       var sha = String((f && f.fusioneSha) || '').trim();
-      var chiave = sha ? 'sha:' + sha : 'id:' + String((f && f._id) || Math.random());
+      var chiave = sha ? 'sha:' + sha : 'id:' + String((f && f._id) || '#' + i);
       if (prima[chiave] == null || t < prima[chiave]) prima[chiave] = t;
     });
     var perGiorno = Object.create(null);
