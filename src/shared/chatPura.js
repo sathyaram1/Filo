@@ -277,7 +277,8 @@
       tenuti += 1;
     }
     const via = blocchi.length - tenuti;
-    const testa = via ? `[Le prime ${via} domande di questa conversazione non ci stanno: qui ci sono le ultime ${tenuti}.]\n\n` : '';
+    const mancano = via === 1 ? 'La prima domanda di questa conversazione non ci sta' : `Le prime ${via} domande di questa conversazione non ci stanno`;
+    const testa = via ? `[${mancano}: qui ci sono le ultime ${tenuti}.]\n\n` : '';
     return { titolo, testo: testa + blocchi.slice(via).join('\n\n') };
   }
 
