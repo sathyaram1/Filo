@@ -1,5 +1,5 @@
 // Gestione: quanto manca a un feedback nella fila (SPEC-FILA § 2.10, #3034), nell'hover dei pallini di priorità. Il
-// testo lo dà SN_FILA_QUANTO, i numeri il server (ownerManutentore fila.quanto, attraverso il main). Niente elementi nuovi:
+// testo lo dà SN_FILA_QUANTO, i numeri il server (`quanto` di ownerManutentore, attraverso il main). Niente elementi nuovi:
 // solo la riga in più nel titolo. Prove: tests/manage-fila-quanto.spec.mjs.
 
 (function () {
