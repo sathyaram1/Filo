@@ -555,7 +555,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
  * ragione, e svuotarlo è un lavoro con un numero. PURA.
  */
 export function splitKnownRed(specs, known) {
-  const set = new Set((Array.isArray(known) ? known : []).map((s) => String(s).replace(/\.spec\.mjs$/, '')));
+  const set = new Set(specDellElenco(known));
   const blocking = [];
   const informative = [];
   for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
