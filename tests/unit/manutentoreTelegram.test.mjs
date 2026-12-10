@@ -14,6 +14,7 @@ import * as T from '../../scripts/lib/manutentore-telegram.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MODULO = pathToFileURL(join(REPO, 'scripts', 'manutentore.mjs')).href;
+const require = createRequire(import.meta.url);
 
 function lancia(argv, risposte = {}, input = '') {
   const root = cartellaTemporanea('filo-manutentore-telegram-');
