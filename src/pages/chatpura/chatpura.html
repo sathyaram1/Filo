@@ -68,6 +68,10 @@
     }
     .cp-icona:hover, .cp-icona:focus-visible { opacity: 1; background: var(--sn-hover); outline: none; }
     .cp-icona svg { width: 16px; height: 16px; }
+    /* La memoria di Filo accesa si vede dal colore, spenta resta un'icona quieta accanto al campo. */
+    .cp-scrivi .cp-memoria { width: 34px; height: 34px; margin-bottom: 4px; color: var(--sn-muted); }
+    .cp-scrivi .cp-memoria svg { width: 18px; height: 18px; }
+    .cp-scrivi .cp-memoria[aria-pressed="true"] { color: var(--sn-accent); opacity: 1; }
     .cp-modello .cp-icona { width: 22px; height: 22px; opacity: 0; }
     .cp-modello:hover .cp-icona, .cp-modello:focus-within .cp-icona { opacity: 0.7; }
     .cp-modello .cp-icona:hover { opacity: 1; color: var(--sn-error); }
