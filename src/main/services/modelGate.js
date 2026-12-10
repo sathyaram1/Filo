@@ -109,6 +109,25 @@
     return { servedBy, violation };
   }
 
+  function normalizza(lista) {
+    return (Array.isArray(lista) ? lista : [])
+      .map((x) => (typeof x === 'string' ? { valore: x, tipo: '' } : { valore: String((x && x.valore) || ''), tipo: String((x && x.tipo) || ''), password: !!(x && x.password) }))
+      .filter((x) => x.valore);
+  }
+  function segretiFuori(valore, lista) {
+    const G = global.SN_GUARDIANO_STATICO;
+    return G && typeof G.oscuraSegreti === 'function' && lista.length ? G.oscuraSegreti(valore, lista) : valore;
+  }
+  // Il filtro di quello che esce verso un modello, e degli errori allegati a un feedback (#2117): prima i segreti che
+  // Filo custodisce (#810), poi il pavimento della privacy (#1589: password, carte, codici, chiavi e token), letto in
+  // un thread perché il processo non si fermi (#2844). `tolti` si chiama se è sparito un segreto custodito.
+  async function filtro(valore, segreti, tolti = null) {
+    const lista = normalizza(segreti);
+    const fuori = segretiFuori(valore, lista);
+    if (fuori !== valore && typeof tolti === 'function') tolti();
+    return require('./pavimentoIsolato').oscuraTutto(fuori);
+  }
+
   function create(deps = {}) {
     const {
       getSettings,
