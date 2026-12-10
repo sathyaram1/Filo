@@ -403,69 +403,6 @@ function kindFromExtension(filePath) {
 const Codifica = require('./codificaTesto');
 const { looksLikeText, testoDiUnFile } = Codifica;
 
-const CP1252_ALTI = [
-  '€', '\u0081', '‚', 'ƒ', '„', '…', '†', '‡',
-  'ˆ', '‰', 'Š', '‹', 'Œ', '\u008D', 'Ž', '\u008F',
-  '\u0090', '‘', '’', '“', '”', '•', '–', '—',
-  '˜', '™', 'š', '›', 'œ', '\u009D', 'ž', 'Ÿ',
-];
-
-/** Da byte di Windows-1252 a testo. PURA. */
-function daCp1252(buf) {
-  return buf.toString('latin1')
-    .replace(/[\u0080-\u009F]/g, (c) => CP1252_ALTI[c.charCodeAt(0) - 0x80]);
-}
-
-/**
- * Decodifica un buffer di testo. PURA.
- *
- * L'ordine è per certezze, dalla più solida alla più debole:
- *   1. il file DICHIARA in testa di essere a due byte per carattere;
- *   2. non lo dichiara ma ne ha la forma (metà byte nulli, tutti dalla stessa
- *      parte delle coppie);
- *   3. le sequenze a più byte sono scritte bene → è UTF-8. Se qualche byte è
- *      rotto, è un documento UTF-8 DANNEGGIATO: si tiene la sua tabella e si
- *      perde il byte guasto, invece di storpiare tutto il resto (#551, sesto
- *      giro di verifica);
- *   4. di sequenze scritte bene non ce n'è nemmeno una → la tabella di Windows,
- *      che è come Windows ha sempre salvato i testi e come il foglio di calcolo
- *      esporta un CSV.
- * Nessuna percentuale da tarare: ogni passo è un confronto fra conteggi o una
- * domanda con una risposta esatta.
- *
- * Torna { text, codifica, bytesPersi }: chi legge deve poter DIRE con quale
- * tabella ha letto e quanti byte non ha saputo ricostruire, invece di
- * consegnare un testo bucato senza dirlo a nessuno.
- */
-function decodeTextDettaglio(buf) {
-  const dichiarato = bomDueByte(buf);
-  const due = dichiarato || pareDueByte(buf);
-  if (due) {
-    // Senza firma il verso e la tabella sono il vincitore di un confronto, non una dichiarazione: va detto (#1317).
-    return { text: leggiDueByte(buf, due, !!dichiarato), codifica: 'due-byte', bytesPersi: 0, indovinata: !dichiarato };
-  }
-  return leggiOttoBit(buf);
-}
-
-/** La lettura a 8 bit: UTF-8, UTF-8 con qualche byte rotto, o la tabella di Windows. PURA. */
-function leggiOttoBit(buf) {
-  let b = buf;
-  if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) b = b.subarray(3);
-  const { valide, rotte } = bilancioUtf8(b);
-  if (!rotte) return { text: b.toString('utf8'), codifica: 'utf8', bytesPersi: 0, indovinata: false };
-  if (valide > rotte) {
-    // UTF-8 danneggiato: al posto dei byte rotti resta un rombo, e tutto il
-    // resto del documento arriva com'è scritto.
-    return { text: b.toString('utf8'), codifica: 'utf8-danneggiato', bytesPersi: rotte, indovinata: false };
-  }
-  return { text: daCp1252(b), codifica: 'windows', bytesPersi: 0, indovinata: true };
-}
-
-/** Solo il testo, per chi la tabella non gliene importa. PURA. */
-function decodeText(buf) {
-  return decodeTextDettaglio(buf).text;
-}
-
 // Il pezzo da `da` con la regola dei file dell'Editor (anche la cura delle emoji tagliate a metà). `truncated`: il
 // testo restituito non è il documento intero.
 function capText(text, da = 0) {
