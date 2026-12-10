@@ -417,6 +417,12 @@
         const r = doc.createElement('div');
         r.className = 'sn-confirm-quote-voce';
         r.textContent = String(v ?? '');
+        // `riga`: un nome scelto da altri (una cartella) non va a capo, dove una frase attaccata aprirebbe una riga sua;
+        // accorciato coi puntini, si legge intero all'hover (#1317 giro 2).
+        if (x.riga === true && !Array.isArray(x.elenco)) {
+          r.classList.add('sn-confirm-quote-riga');
+          r.title = r.textContent;
+        }
         q.appendChild(r);
       }
       el.appendChild(q);
