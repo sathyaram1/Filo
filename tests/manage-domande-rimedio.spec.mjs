@@ -117,7 +117,7 @@ test('il rimedio tiene a parte chi ha letto principi non confermati: fuori dal g
   await expect(box.locator('p').nth(0)).toHaveText('Questa domanda è non fidata solo per un guasto della fiducia, già corretto:');
   await expect(box.locator('ul').nth(0).locator('li')).toHaveText(['D-383Riallineo il ramo senza main?: riga «attuata» della revisione']);
   await expect(box.locator('p').nth(1)).toHaveText('Questa ha letto anche principi che non hai confermato: aprila e decidi tu.');
-  await expect(box.locator('ul').nth(1).locator('li')).toHaveText(['D-390Spengo il riassunto?: aveva letto D-149; e D-151, che non hai confermato']);
+  await expect(box.locator('ul').nth(1).locator('li')).toHaveText(['D-390Spengo il riassunto?: aveva letto D-149 e D-151, che non hai confermato']);
   await box.screenshot({ path: 'tests/.shots/manage-domande-rimedio-non-confermati.png' });
   const segna = box.locator('button[data-rimedio="si"]');
   await expect(segna).toHaveText('Segna fidata');
