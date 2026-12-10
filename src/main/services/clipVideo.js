@@ -212,7 +212,6 @@ async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', 
         fatte.push({
           clip: i + 1, ...(p.titolo ? { titolo: p.titolo } : {}), file: path.basename(finale), da: tempo(p.da), a: tempo(a),
           ...(a < p.a ? { nota: `il video finisce a ${tempo(a)}: la clip si ferma lì` } : {}),
-          secondiDiLavoro: Math.round((Date.now() - inizio) / 100) / 10,
         });
       } catch (err) {
         const frase = SV.frase(Y.motivoErrore(err && err.message) === 'spazio' ? 'spazio' : 'generico');
