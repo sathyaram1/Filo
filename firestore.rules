@@ -74,9 +74,11 @@ service cloud.firestore {
     // passa da nessuno dei due rami di triage. `testo` è cifrato come `notes`,
     // e il tetto è abbondante (CLAUDE.md § Limiti): 12.000 byte in chiaro
     // (non caratteri: in cirillico sarebbero il doppio), cifrati, stanno in 20.000.
+    // Ogni chiave che il server scrive deve stare qui: una sola in più e nessun client
+    // può più toccare il feedback (#3093: `fiducia` e `valeSu` lo avevano reso immobile).
     function livelloValido(l) {
       return l is map
-        && l.keys().hasOnly(['esito', 'at', 'ruolo', 'by', 'testo', 'sha'])
+        && l.keys().hasOnly(['esito', 'at', 'ruolo', 'by', 'testo', 'sha', 'fiducia', 'valeSu'])
         && l.get('esito', '') is string
         && l.get('esito', '').size() > 0
         && l.get('esito', '').size() <= 40
@@ -90,7 +92,11 @@ service cloud.firestore {
         && l.get('testo', '').size() <= 20000
         // Il commit su cui vale il verdetto di sicurezza (#1502): il salto dell'owner lo rimanda al server.
         && l.get('sha', '') is string
-        && (l.get('sha', '') == '' || l.get('sha', '').matches('^[0-9a-f]{40}$'));
+        && (l.get('sha', '') == '' || l.get('sha', '').matches('^[0-9a-f]{40}$'))
+        // La fiducia di chi ha scritto il testo (#2338) e la punta su cui vale ancora un salto (#2627).
+        && l.get('fiducia', 'fidato') in ['fidato', 'non_fidato']
+        && l.get('valeSu', '') is string
+        && (l.get('valeSu', '') == '' || l.get('valeSu', '').matches('^[0-9a-f]{40}$'));
     }
     function livelliValidi(d) {
       return !('livelli' in d)
@@ -160,6 +166,18 @@ service cloud.firestore {
             && d.localApproval.get('by', '').size() <= 120
             && d.localApproval.get('at', 0) is int
             && d.localApproval.get('at', 0) > 0);
+    }
+
+    // Negli update le forme dei campi-mappa si controllano solo sui campi che la scrittura tocca (#3093): quelli
+    // fermi li ha già controllati chi li ha scritti, o li ha scritti il server. Controllati sempre, un documento con
+    // l3, l4 e parti sforava il tetto di 1.000 espressioni per richiesta, e ogni gesto dell'owner tornava 403.
+    function formeToccateValide(d, prima) {
+      let toccati = d.diff(prima).affectedKeys();
+      return (!('livelli' in toccati) || livelliValidi(d))
+        && (!('localOnly' in toccati) || localOnlyValido(d))
+        && (!('localMerges' in toccati) || localMergesValido(d))
+        && (!('localApproval' in toccati) || localApprovalValido(d))
+        && (!('waitsFor' in toccati) || waitsForValido(d));
     }
 
     // Gli allegati li scarica il server, con la chiave dei feedback in memoria (#597): in `images` e in
@@ -641,11 +659,7 @@ service cloud.firestore {
         // riapertura sullo stesso doc. Nessun vincolo di forma extra qui: il
         // ramo non-admin sotto resta l'unico modo per gli utenti di scriverlo.
         && request.resource.data.get('reopenRequests', {}) is map
-        && livelliValidi(request.resource.data)
-        && localOnlyValido(request.resource.data)
-        && localMergesValido(request.resource.data)
-        && localApprovalValido(request.resource.data)
-        && waitsForValido(request.resource.data)
+        && formeToccateValide(request.resource.data, resource.data)
         // F4: capabilityGapId (opzionale) — id strutturale del gap di capacità
         // per il dedup auto-feedback. Stringa breve.
         && request.resource.data.get('capabilityGapId', '') is string
@@ -729,7 +743,7 @@ service cloud.firestore {
         && request.resource.data.get('notes', '').size() <= 540000
         && (!('updatedAt' in request.resource.data)
             || request.resource.data.updatedAt is timestamp)
-        && livelliValidi(request.resource.data);
+        && formeToccateValide(request.resource.data, resource.data);
 
       // Cancellazione: solo admin.
       allow delete: if isAdmin();

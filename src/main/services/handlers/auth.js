@@ -273,6 +273,22 @@ async function probeServerAdmin(claims) {
   }
 }
 
+// Quanto sono lunghe le note COME SALVATE (cifrate: è quella la misura che le regole confrontano col tetto).
+// null se non si riesce a leggerle: allora il messaggio resta quello prudente.
+async function lunghezzaNoteSalvate(id) {
+  try {
+    const FB = globalThis.SN_FEEDBACK;
+    if (!id || !FB?.getMany) return null;
+    const idToken = await auth.getIdToken();
+    if (!idToken) return null;
+    const [doc] = await FB.getMany([String(id)], { idToken, fields: ['notes'] });
+    if (!doc) return null;
+    return typeof doc.notes === 'string' ? doc.notes.length : 0;
+  } catch (_) {
+    return null;
+  }
+}
+
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
   let giudiciFermi = null;
@@ -514,13 +530,14 @@ module.exports = function register(on, ctx) {
       // Nel registro, non solo nella risposta: la pagina può aver cambiato
       // pratica nel frattempo, e un 403 muto è un segno che non c'è e nessuno sa perché.
       const campi = Object.keys(msg || {}).filter((k) => k !== 'type' && k !== 'id').join(',');
-      console.warn('[Filo] feedback_update respinto', id, campi, raw.slice(0, 300));
+      console.warn('[Filo] feedback_update respinto', msg?.id, campi, raw.slice(0, 300));
       let claims = null;
       try { claims = auth.getTokenClaims(); } catch (_) {}
       // Un 403 può dire «non sei admin» o «il contenuto sfora i limiti»: leggere `admins/<email>`
       // riesce solo agli admin, e il suo esito distingue i due casi invece di indovinare.
       const serverAdmin = await probeServerAdmin(claims);
-      return { ok: false, error: permissionDeniedHelp(raw, claims, { serverAdmin }) };
+      const lunghezzaNote = serverAdmin === true ? await lunghezzaNoteSalvate(msg?.id) : null;
+      return { ok: false, error: permissionDeniedHelp(raw, claims, { serverAdmin, lunghezzaNote }) };
     }
   }));
 

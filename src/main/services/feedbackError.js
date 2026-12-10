@@ -2,6 +2,9 @@
 // Un 403 ha due cause: l'account non è admin lato server, oppure il contenuto viola un
 // vincolo di forma (notes oltre il tetto), e allora le regole respingono ogni scrittura.
 
+// Il tetto di `notes` nelle regole del triage (firestore.rules): una sentinella in tests/unit li tiene uguali.
+const TETTO_NOTE_REGOLE = 540000;
+
 function permissionDeniedHelp(rawError, claims, opts) {
   const raw = String(rawError || '');
   if (!/\b403\b|PERMISSION_DENIED|insufficient permissions/i.test(raw)) return raw;
@@ -12,6 +15,20 @@ function permissionDeniedHelp(rawError, claims, opts) {
     : null;
 
   // Caso 2 accertato: l'account è admin per il server → la colpa è del contenuto.
+  // Con le note lette e lontane dal tetto la colpa non è loro (#3093: 17.000 su 540.000): dire di accorciarle è un
+  // rimedio che non serve.
+  const lunghezzaNote = opts && Number.isFinite(opts.lunghezzaNote) ? opts.lunghezzaNote : null;
+  if (serverAdmin === true && lunghezzaNote !== null && lunghezzaNote < TETTO_NOTE_REGOLE * 0.9) {
+    return [
+      'Firestore ha rifiutato la modifica anche se questo account è amministratore,',
+      `e le note non c'entrano: sono ${lunghezzaNote.toLocaleString('it-IT', { useGrouping: true })} caratteri su un tetto di ${TETTO_NOTE_REGOLE.toLocaleString('it-IT', { useGrouping: true })}.`,
+      '',
+      'La causa è un altro campo del feedback che le regole non accettano, di solito',
+      'uno scritto dal server: finché resta così, nessuna modifica a questo feedback',
+      'passa. Accorciare le note non serve: manda un feedback col numero di questo,',
+      'e riprova quando le regole o il server sono stati corretti.',
+    ].join('\n');
+  }
   if (serverAdmin === true) {
     return [
       'Firestore ha rifiutato la modifica anche se questo account è amministratore:',
@@ -60,4 +77,4 @@ function attachmentNotForYouHelp() {
   return 'questo allegato lo apre solo chi riceve le segnalazioni';
 }
 
-module.exports = { permissionDeniedHelp, attachmentForbiddenHelp, attachmentNotForYouHelp };
+module.exports = { permissionDeniedHelp, attachmentForbiddenHelp, attachmentNotForYouHelp, TETTO_NOTE_REGOLE };
