@@ -37,7 +37,6 @@ test('r2 il controllo sui testi di chi verifica, quando scatta, non stampa le es
   const da = src.indexOf('passa le spie del ruolo');
   expect(da).toBeGreaterThan(0);
   const blocco = src.slice(da, src.indexOf('\n});', da));
-  // prova riparata: prendeva per spia ogni inserto del messaggio, anche il numero della spia, che non dice niente.
   const inserti = [...blocco.matchAll(/\$\{\s*([^}]+?)\s*\}/g)].map((m) => m[1]).filter((x) => /\bspi[ae]\b(?!\s*\.\s*length)/.test(x) && !/^i\s*\+\s*1$/.test(x));
   expect(inserti).toEqual([]);
 });
