@@ -88,6 +88,8 @@
     const c = nuovo({ ...opzioni, chatId: opzioni.chatId || (prec && prec.chatId) || '' });
     if (!prec || !prec.contaminato) return c;
     c.perimetro = Array.isArray(prec.perimetro) ? prec.perimetro.filter((f) => DICHIARABILI.includes(f)) : [];
+    // Quello che la superficie concede per nascita (una scheda osservata) resta della conversazione, come il testo letto.
+    c.sempre = [...new Set([...c.sempre, ...(Array.isArray(prec.sempre) ? prec.sempre : [])])].filter((f) => DICHIARABILI.includes(f));
     c.ereditato = true;
     scrivi(c, { tipo: 'eredita', da: String(prec.id || ''), uscite: c.perimetro.slice() });
     return c;
