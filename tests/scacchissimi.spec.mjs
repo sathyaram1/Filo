@@ -279,8 +279,8 @@ test('a crediti finiti la partita contro un modello continua con l’AI del gioc
   expect((await chiamate(app)).length).toBe(prima);
   await gioco.screenshot({ path: join(SHOTS, 'scacchissimi-crediti-finiti.png') });
 
-  // Comprati i crediti (qui: la chiave cambiata altrove), la sfida torna senza ricaricare il gioco.
-  await fornitoreFinto(app);
+  // Comprati i crediti (qui: la chiave messa nelle Preferenze, in un'altra scheda), la sfida torna senza ricaricare il gioco.
+  await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });
   await expect.poll(() => gioco.evaluate(() => window.filoScacchissimi.motivoSpento('deepseek-flash'))).toBe('');
 });
 
