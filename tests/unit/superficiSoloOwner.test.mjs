@@ -117,6 +117,23 @@ test('nessuna strada nomina la vecchia posta dei feedback', async () => {
     'l\'indirizzo vecchio deve portare a Gestione');
 });
 
+// #1051.1: tolta la posta, ogni strada che apre Gestione la chiama come la scheda che apre: due nomi per una pagina
+// fanno cercare una seconda pagina che non c'è.
+test('l\'icona, il menu App, la scheda e /help chiamano Gestione con un nome solo', () => {
+  const nome = / — (.+)<\/title>/.exec(leggi('src', 'pages', 'manage', 'manage.html'))?.[1];
+  assert.equal(nome, 'Gestione');
+  const shell = leggi('src', 'renderer', 'shell.js');
+  assert.match(shell, new RegExp(`label: '${nome}', icon: '[^']+', url: 'filo://manage/manage\\.html'`), 'il menu App');
+  const disp = leggi('src', 'shared', 'disposizioneIcone.js');
+  const chiave = /feedbackApp: \{[^}]*etichetta: '([^']+)'/.exec(disp)?.[1];
+  assert.ok(chiave, 'non trovo l\'etichetta dell\'icona');
+  assert.match(leggi('src', 'main', 'barraLaterale.js'), /feedbackApp: 'filo:\/\/manage\/manage\.html'/, 'l\'icona apre Gestione');
+  assert.equal(new RegExp(`${chiave}: '([^']+)'`).exec(leggi('src', 'shared', 'i18n.js'))?.[1], nome,
+    'l\'icona della barra e del tasto destro porta un altro nome');
+  const help = /'\/feedback — ([^']+)'/.exec(leggi('src', 'pages', 'dashboard', 'dashboard-comandi.js'))?.[1] || '';
+  assert.ok(help.includes(nome) && !/posta/.test(help), `/help descrive /feedback come «${help}»`);
+});
+
 // #1414: le pagine dell'owner si raggiungono da Gestione e basta. Un'altra voce di menu che porta lì è un secondo
 // ingresso, e il vecchio indirizzo scritto in un menu è una strada che passa dal rimando invece di dire dov'è la cosa.
 test('Modelli predefiniti e Inviti e utenti non hanno ingressi fuori da Gestione', () => {
