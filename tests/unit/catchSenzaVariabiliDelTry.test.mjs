@@ -65,7 +65,9 @@ function visibiliFuori(tryNodo) {
   const acc = new Set();
   for (let n = tryNodo.parent; n; n = n.parent) {
     const istruzioni = n.statements;
-    if (istruzioni) for (const s of istruzioni) if (s !== tryNodo) for (const x of tuttiIDichiarati(s)) acc.add(x);
+    // L'istruzione che contiene il try no: i suoi nomi interni (il try stesso compreso) da qui non si vedono.
+    const contiene = (s) => s.pos <= tryNodo.pos && tryNodo.end <= s.end;
+    if (istruzioni) for (const s of istruzioni) if (!contiene(s)) for (const x of tuttiIDichiarati(s)) acc.add(x);
     if (ts.isFunctionLike(n)) {
       for (const p of n.parameters || []) nomiDelLegame(p.name, acc);
       if (n.name && ts.isIdentifier(n.name)) acc.add(n.name.text);
