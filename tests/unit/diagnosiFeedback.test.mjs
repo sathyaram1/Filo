@@ -125,19 +125,27 @@ function reteFinta(rifiuta = () => false) {
   return { scritture, restore() { globalThis.fetch = prev; } };
 }
 
-test('submit: la diagnosi parte cifrata verso l’owner, e chi non la porta la prende dal main', async () => {
+test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat, segnalazione automatica) parte con le sole versioni', async () => {
   const r = reteFinta();
+  const cifra = C.encryptForOwner;
+  const inChiaro = [];
+  C.encryptForOwner = async (t, ...resto) => { inChiaro.push(String(t)); return cifra.call(C, t, ...resto); };
   try {
     await FB.submit({ text: 'non va', diagnosi: 'Filo 9.9.9 · Electron 1 · Linux', submissionId: 'diagnosi-data-aaaaaaaa' });
     const cifrata = r.scritture[0].diagnosi.stringValue;
     assert.ok(C.isEncrypted(cifrata), 'la diagnosi non parte in chiaro');
     assert.doesNotMatch(JSON.stringify(r.scritture[0]), /9\.9\.9/);
 
+    D.installa();
     D.azzera();
-    D.erroreDelPrincipale('errore dal main per la chat');
+    D.erroreDelPrincipale('[tab:abc123] did-fail-load -102 ERR_CONNECTION_REFUSED https://clinica.example/cartella?paziente=Rossi');
+    inChiaro.length = 0;
     await FB.submit({ text: 'dalla chat', submissionId: 'diagnosi-chat-aaaaaaaa' });
-    assert.ok(C.isEncrypted(r.scritture[1].diagnosi.stringValue), 'senza diagnosi nel payload la compone il main');
-  } finally { r.restore(); }
+    assert.ok(C.isEncrypted(r.scritture[1].diagnosi.stringValue), 'senza diagnosi nel payload le versioni le mette il main');
+    const partita = inChiaro.find((t) => /^Filo /.test(t));
+    assert.equal(partita, D.versioni(), 'parte la sola riga delle versioni');
+    assert.doesNotMatch(inChiaro.join('\n'), /clinica\.example/, 'gli errori, con gli indirizzi delle pagine, restano a casa');
+  } finally { r.restore(); C.encryptForOwner = cifra; }
 });
 
 test('submit: con le regole che non conoscono la diagnosi il feedback parte senza, col resto intatto', async () => {
