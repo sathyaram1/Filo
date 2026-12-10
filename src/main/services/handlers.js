@@ -139,8 +139,16 @@ async function eseguiAzioneFilo(action, {
   const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
   const vp = compitoVivo ? P.verdetto(compitoVivo, type) : { dentro: true };
   const fuoriCompito = !vp.dentro;
-  const ingPerimetro = fuoriCompito ? { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) } : ing;
-  let decisione = decisioneAutonomia(ingPerimetro, { sender, contesto, fontiLette, assistente, origine, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro && !fuoriCompito, chiesta, impostazioni });
+  const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
+  let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
+  // Il riquadro nomina il perimetro solo quando è lui a far chiedere: se chiedeva già, il perché di prima resta.
+  if (fuoriCompito && decisione.risposta === 'si') {
+    const ingPerimetro = { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) };
+    decisione = decisioneAutonomia(ingPerimetro, { ...opzioniDecisione, dentroPerimetro: false });
+  } else if (fuoriCompito) {
+    const conPerimetro = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: false });
+    if (conPerimetro.risposta !== decisione.risposta) decisione = { ...conPerimetro, perche: decisione.perche || conPerimetro.perche };
+  }
   const segnaNelCompito = (esito) => {
     if (!fuoriCompito) return;
     P.azione(compitoVivo, { type, famiglia: vp.famiglia, esito });
