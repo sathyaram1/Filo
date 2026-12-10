@@ -94,16 +94,32 @@ test('la sentinella dei file di prova legge anche il nome del file, coi trattini
   for (const n of ESEMPI.nomiDiFileLegittimi) assert.deepEqual(colpeDelFile(n, corpo), [], `nome preso per sbaglio: ${n}`);
 });
 
-test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
+// Un documento si nomina col percorso o, per quelli in cima al repo, anche senza estensione («SPEC-DOMANDE § 3.1», #794.4).
+function documentiNominati(testo) {
+  const nomi = [
+    ...(testo.match(/[\w./-]+\.(?:md|txt)\b/g) || []),
+    ...(testo.match(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b(?!\.)/g) || []).map((n) => `${n}.md`),
+  ];
+  return nomi.filter((n) => resolve(ROOT, n).startsWith(ROOT + sep) && existsSync(resolve(ROOT, n)));
+}
+
+test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
   const { svela, unisciDocumento } = await import('../helpers/formule-vietate.mjs');
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
   const { buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
-  const comune = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-  const nominati = [...new Set(['CLAUDE.md', ...(comune.match(/[\w./-]+\.(?:md|txt)\b/g) || [])])]
-    .filter((n) => resolve(ROOT, n).startsWith(ROOT + sep) && existsSync(resolve(ROOT, n)));
+  const testi = [
+    ...['pieno', 'chiusura', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
+    ['lavoro server', testoLavoroServer({ clone: '/clone' })],
+    ['compito del giro locale', buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRoleInstructions('verifier'), history: [] })],
+    ['aiuto di dispatch', usageText()],
+  ];
+  const daComune = documentiNominati(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
+  const daiTesti = testi.flatMap(([, t]) => documentiNominati(t));
+  const nominati = [...new Set(['CLAUDE.md', ...daComune, ...daiTesti])];
   for (const n of ['FEEDBACK-STATES.md', 'ROUTINE-AUTH-SPEC.md', 'SPEC-RIDISEGNO-MAX.md', 'routines/roles/_criteri-verifica.md']) {
-    assert.ok(nominati.includes(n), `${n} non risulta più fra i documenti nominati da CLAUDE.md: la lettura dei nomi si è rotta`);
+    assert.ok(daComune.includes(n), `${n} non risulta più fra i documenti nominati da CLAUDE.md: la lettura dei nomi si è rotta`);
   }
+  assert.ok(daiTesti.includes('SPEC-DOMANDE.md'), 'SPEC-DOMANDE.md non risulta più fra i documenti nominati dal testo di chi verifica: la lettura dei nomi si è rotta');
   const intestazione = (f) => {
     const righe = [];
     for (const r of readFileSync(join(ROOT, f), 'utf8').split('\n')) {
