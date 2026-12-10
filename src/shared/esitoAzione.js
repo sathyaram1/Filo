@@ -474,7 +474,7 @@
     const p = parti.map((x) => {
       if (typeof x === 'string') return x;
       if (x && typeof x === 'object' && Array.isArray(x.elenco) && x.elenco.every((v) => typeof v === 'string')) return { elenco: x.elenco.slice() };
-      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}) };
+      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) };
       return null;
     });
     if (p.some((x) => x == null) || !p.some(riquadro) || rigaDiParti(p) !== testo) return null;
