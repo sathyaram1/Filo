@@ -27,6 +27,7 @@
     editor: null,
     mazzi: null,
     chatPura: null,
+    scacchissimi: null,
     impostazioni: null,
     // Bacheca e Deck builder in pausa (#1592): finché il main non risponde, in pausa come per chi non li vede.
     aperte: { bacheca: false, mazzi: false },
