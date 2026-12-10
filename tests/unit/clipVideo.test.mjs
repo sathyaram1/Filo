@@ -1,0 +1,122 @@
+// #3076 — le clip di un video: i momenti chiesti diventano file nei Download, verticali 9:16 o come l'originale, con
+// yt-dlp finto (tests/helpers/ytdlpFinto.mjs) che consegna un video vero e ffmpeg vero che lo taglia.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { ffmpegDiProva, videoDiProva, comeE } from '../helpers/ffmpegDiProva.mjs';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+require(join(ROOT, 'src', 'shared', 'i18n.js'));
+require(join(ROOT, 'src', 'shared', 'eseguibili.js'));
+const DL = require(join(ROOT, 'src', 'main', 'services', 'downloads.js'));
+const C = require(join(ROOT, 'src', 'main', 'services', 'clipVideo.js'));
+
+const URL_SEGNALATO = 'https://www.youtube.com/watch?v=Ytv8CmYK12c';
+const base = cartellaTemporanea('filo-clip-');
+const scaricati = join(base, 'Download');
+const caso = join(base, 'caso.json');
+mkdirSync(scaricati, { recursive: true });
+process.env.FILO_DOWNLOAD_DIR = scaricati;
+process.env.FILO_YTDLP_COMANDO = JSON.stringify([process.execPath, join(ROOT, 'tests', 'helpers', 'ytdlpFinto.mjs')]);
+process.env.FILO_YTDLP_FINTO_CASO = caso;
+process.on('exit', () => { try { togliCartella(base); } catch (_) {} });
+
+const ffmpeg = await ffmpegDiProva();
+process.env.FILO_FFMPEG = ffmpeg;
+const sorgente = videoDiProva(ffmpeg, join(base, 'sorgente.mp4'), { secondi: 12 });
+const ilCaso = (c) => writeFileSync(caso, JSON.stringify(c));
+const voci = (n) => DL.list().filter((r) => r.url === URL_SEGNALATO).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt))).slice(-n);
+const lavoriRimasti = () => readdirSync(scaricati).filter((x) => x.startsWith('.filo-video-'));
+
+test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato si dice prima di scaricare', () => {
+  assert.equal(C.secondi('1:20'), 80);
+  assert.equal(C.secondi('[1:02:03]'), 3723);
+  assert.equal(C.secondi('95.5'), 95.5);
+  assert.equal(C.secondi(42), 42);
+  assert.ok(Number.isNaN(C.secondi('1:75')));
+  assert.ok(Number.isNaN(C.secondi('domani')));
+  assert.deepEqual(C.normalizza([{ da: '0:05', a: '0:35', titolo: '  Il  momento ' }]).pezzi, [{ da: 5, a: 35, titolo: 'Il momento' }]);
+  assert.match(C.normalizza([]).frase, /Mancano i momenti/);
+  assert.match(C.normalizza([{ da: '2:00', a: '1:00' }]).frase, /finisce prima di cominciare/);
+  assert.match(C.normalizza([{ da: '0:00', a: '25:00' }]).frase, /20:00/);
+  assert.match(C.normalizza(Array.from({ length: 31 }, () => ({ da: 0, a: 1 }))).frase, /31 clip.*30/);
+  assert.equal(C.formatoDi(undefined), 'verticale');
+  assert.equal(C.formatoDi('originale'), 'originale');
+});
+
+test('due momenti diventano due clip verticali nei Download, col loro titolo, e la cartella di lavoro se ne va', async () => {
+  ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
+  const r = await C.perLaChat({
+    url: URL_SEGNALATO,
+    pezzi: [{ da: '0:01', a: '0:04', titolo: 'L\'inizio' }, { da: '0:06', a: '0:09', titolo: 'Il colpo di scena' }],
+  });
+  assert.equal(r.executed, true, JSON.stringify(r.output));
+  assert.equal(r.output.formato, 'verticale');
+  assert.equal(r.output.durataVideo, '0:12');
+  assert.deepEqual(r.output.clip.map((c) => [c.file, c.da, c.a]), [['L\'inizio.mp4', '0:01', '0:04'], ['Il colpo di scena.mp4', '0:06', '0:09']]);
+  for (const c of r.output.clip) {
+    const v = comeE(ffmpeg, join(scaricati, c.file));
+    assert.equal(v.larghezza, 1080, c.file);
+    assert.equal(v.altezza, 1920, c.file);
+    assert.ok(Math.abs(v.secondi - 3) < 0.3, `${c.file} dura ${v.secondi} s`);
+    assert.ok(v.audio, `${c.file} ha l'audio`);
+  }
+  const [a, b] = voci(2);
+  assert.deepEqual([a.state, b.state], ['completed', 'completed']);
+  assert.deepEqual([a.filename, b.filename], ['L\'inizio.mp4', 'Il colpo di scena.mp4']);
+  assert.deepEqual(lavoriRimasti(), []);
+});
+
+test('nel formato originale la clip tiene la sua inquadratura; un momento oltre la fine lo dice e gli altri arrivano', async () => {
+  ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
+  const r = await C.perLaChat({
+    url: URL_SEGNALATO, formato: 'originale',
+    pezzi: [{ da: '0:02', a: '0:30', titolo: 'Fino in fondo' }, { da: '0:40', a: '0:50', titolo: 'Dopo la fine' }],
+  });
+  assert.equal(r.executed, true, JSON.stringify(r.output));
+  assert.equal(r.output.clip.length, 1);
+  assert.equal(r.output.clip[0].a, '0:12');
+  assert.match(r.output.clip[0].nota, /finisce a 0:12/);
+  const v = comeE(ffmpeg, join(scaricati, 'Fino in fondo.mp4'));
+  assert.deepEqual([v.larghezza, v.altezza], [1280, 720]);
+  assert.match(r.output.errori[0].frase, /comincia a 0:40, ma il video dura 0:12/);
+  const [, fuori] = voci(2);
+  assert.equal(fuori.state, 'interrupted');
+  assert.match(fuori.nota, /dura 0:12/);
+  assert.notEqual(fuori._riprovabile, true);
+});
+
+test('un nome già nei Download non si sovrascrive', async () => {
+  ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
+  writeFileSync(join(scaricati, 'Doppione.mp4'), 'di prima');
+  const r = await C.perLaChat({ url: URL_SEGNALATO, pezzi: [{ da: 0, a: 2, titolo: 'Doppione' }] });
+  assert.equal(r.executed, true);
+  assert.notEqual(r.output.clip[0].file, 'Doppione.mp4');
+  assert.ok(existsSync(join(scaricati, r.output.clip[0].file)));
+});
+
+test('un video che non arriva dice perché, sulle righe e al modello, senza file a metà', async () => {
+  ilCaso({ errore: 'Video unavailable' });
+  const r = await C.perLaChat({ url: URL_SEGNALATO, pezzi: [{ da: 0, a: 2, titolo: 'Mai' }] });
+  assert.equal(r.executed, false);
+  assert.match(r.output.frase, /non è disponibile/);
+  const [v] = voci(1);
+  assert.equal(v.state, 'interrupted');
+  assert.match(v.nota, /non è disponibile/);
+  assert.ok(!existsSync(join(scaricati, 'Mai.mp4')));
+  assert.deepEqual(lavoriRimasti(), []);
+  rmSync(caso, { force: true });
+});
+
+test('un indirizzo che non è web o dei momenti sbagliati non fanno partire niente', async () => {
+  const prima = DL.list().length;
+  assert.match((await C.perLaChat({ url: 'file:///etc/passwd', pezzi: [{ da: 0, a: 1 }] })).output.frase, /non è l'indirizzo di un video/);
+  assert.match((await C.perLaChat({ url: URL_SEGNALATO, pezzi: [{ da: 'x', a: 1 }] })).output.frase, /non è un tempo/);
+  assert.equal(DL.list().length, prima, 'nessuna riga nei Download');
+});
