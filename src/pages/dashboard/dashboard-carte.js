@@ -1679,6 +1679,11 @@
     dati.chatPura = r && r.ok && Array.isArray(r.conversazioni) ? r.conversazioni : [];
     disegna();
   }
+  async function caricaScacchissimi() {
+    const r = await d.send({ type: MSG.SCACCHISSIMI_PARTITA_GET });
+    dati.scacchissimi = r && r.ok && r.partita ? r.partita : null;
+    disegna();
+  }
   async function caricaLavori() {
     const r = await d.send({ type: MSG.LAVORI_IN_CORSO });
     dati.lavori = r && r.ok && Array.isArray(r.lavori) ? r.lavori : [];
