@@ -318,6 +318,8 @@
     FILE_NAME: 'file_name',
     // Icona e nome leggibile di un dispositivo Bluetooth abbinato (#2395): una chiamata per dispositivo nuovo.
     BT_DISPOSITIVO: 'bluetooth_device',
+    // Icona e nome leggibile di una rete Wi-Fi (#2400): una chiamata per rete, e una seconda quando la si usa.
+    WIFI_RETE: 'wifi_network',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
