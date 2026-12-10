@@ -472,8 +472,8 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   await computerFinto(app, { reti });
   const page = await home(app);
   await expect(voce(page, 'rete')).toHaveText('Casa', { timeout: 8_000 });
-  await voce(page, 'rete').click();
-  const ultima = opzione(page, 'Collegati a Rete numero 40');
+  await voce(page, 'rete').click({ button: 'right' });
+  const ultima = reteRiga(page, 'Rete numero 40');
   await expect(ultima).toBeAttached({ timeout: 5_000 });
   const b = await riquadro(page).boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
