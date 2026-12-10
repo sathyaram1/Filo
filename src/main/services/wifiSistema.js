@@ -6,8 +6,9 @@
 const { intero, bit, elencoPs, jsonDi } = require('./uscitaScript');
 
 // Le reti Wi-Fi che Windows conosce e quelle che vede, il collegamento a una di queste e a una nuova (wlanapi, senza
-// netsh: né il nome né la password passano da una riga di comando).
-const CS_WLAN = String.raw`using System;
+// netsh: né il nome né la password passano da una riga di comando). Il lettore della home incorpora solo la lettura
+// (CS_WLAN_ELENCO): la sua riga di comando ha un tetto (tests/unit/statoSistema.test.mjs).
+const CS_WLAN_TESTA = String.raw`using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
