@@ -329,7 +329,7 @@ async function nomina({ ora = Date.now() } = {}) {
       const noti = new Set(note.map((r) => r.ssid || r.nome));
       const nuove = (ultimo.scansione || []).filter((s) => !noti.has(s.ssid))
         .sort((a, b) => (b.segnale ?? -1) - (a.segnale ?? -1)).slice(0, NUOVE_DA_NOMINARE)
-        .map((s) => ({ nome: s.ssid, nuova: true, sicurezza: s.sicurezza, protetta: protetta(s.sicurezza) }));
+        .map((s) => conSicurezza({ nome: s.ssid, nuova: true }, s));
       const daFare = (r) => {
         const v = archivio.reti[r.nome] || {};
         if (ora - t(v.provatoModello) < RIPROVA_MODELLO_MS) return false;
