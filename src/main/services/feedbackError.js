@@ -77,4 +77,4 @@ function attachmentNotForYouHelp() {
   return 'questo allegato lo apre solo chi riceve le segnalazioni';
 }
 
-module.exports = { permissionDeniedHelp, attachmentForbiddenHelp, attachmentNotForYouHelp };
+module.exports = { permissionDeniedHelp, attachmentForbiddenHelp, attachmentNotForYouHelp, TETTO_NOTE_REGOLE };
