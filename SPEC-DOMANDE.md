@@ -1589,11 +1589,10 @@ sicurezza (diventa una domanda), la segnalazione (va alla gestione del lavoro, �
 ### 6.2 Le fasi di un cambio di codice
 
 - **Primo lavoro.**
-- **Verifica:** un compito solo, compresa la correzione dei rilievi trovati nel
-  giro.
-- **Correzione**, solo come ripresa: dopo una risposta dell'owner, o dopo un
+- **Verifica:** un compito solo per giro.
+- **Correzione**, come ripresa: dopo una risposta dell'owner, o dopo un
   conflitto con main (riallineamento). Da valutare: riprendere da qui anche
-  quando l'agente della verifica muore a metà correzione, invece di rifare la
+  quando un lavoro si interrompe a metà correzione, invece di rifare la
   verifica.
 - **Controllo cieco.**
 
