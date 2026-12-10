@@ -422,7 +422,7 @@ test('il numero scritto in una scheda non esce da un link dopo un documento lett
     // il numero non fa scattare l'avviso: l'indirizzo compare nelle sue parole (#553). Aprire pagine però quella
     // conversazione non l'aveva dichiarato prima di leggere (#533): il riquadro lo chiede con quel perché.
     await scrivi(b, `cerca il 347 123 4567 sull'elenco: ${elenco}`);
-    await b.locator('.dash-action-btn', { hasText: 'Aprire' }).last().click({ timeout: 20_000 });
+    await b.locator('.dash-action-btn', { hasText: new URL(elenco).host }).last().click({ timeout: 20_000 });
     await expect(b.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
     const perche = await confirmText(b);
     expect(perche).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
