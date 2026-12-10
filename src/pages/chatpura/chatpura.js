@@ -624,10 +624,16 @@
         return o;
       }));
     }
-    // Un indirizzo del catalogo scritto per intero vale anche se il catalogo non si è potuto leggere.
+    // Un indirizzo del catalogo scritto per intero vale anche se il catalogo non si è potuto leggere, ma passa dalle
+    // stesse regole: se non partirebbe, al posto della voce c'è il perché.
     const scritto = $('cerca').value.trim();
     if (L.eDelCatalogo(scritto) && ![...s.registro, ...s.catalogo].some((m) => m.ref === scritto)) {
-      parti.push(el('h3', '', 'Indirizzo scritto'), opzioneHtml({ ref: scritto, nome: scritto }));
+      parti.push(el('h3', '', 'Indirizzo scritto'));
+      const g = giudizi.get(scritto);
+      if (!g) giudica(scritto);
+      if (!g || g.attesa) parti.push(el('div', 'cp-scelte-vuoto', 'Controllo se si può usare…'));
+      else if (g.ok) parti.push(opzioneHtml(g.voce));
+      else parti.push(el('div', 'cp-scelte-vuoto cp-scelte-motivo', g.motivo || 'Questo modello qui non si può usare.'));
     }
     if (!parti.length) parti.push(el('div', 'cp-scelte-vuoto', scegliibili ? 'Nessun modello con questo nome.' : 'Sto leggendo i modelli…'));
     box.replaceChildren(...parti);
