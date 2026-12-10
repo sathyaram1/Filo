@@ -1,7 +1,7 @@
 // Le superfici dell'OWNER non si annunciano a chi non le può aprire (#583).
 //
-// Da quando i feedback li legge solo chi li gestisce, «Feedback» (la posta
-// delle segnalazioni) e «Gestione» aprono, per chiunque altro, una pagina che
+// Da quando i feedback li legge solo chi li gestisce, «Gestione» apre, per
+// chiunque altro, una pagina che
 // non ha niente da mostrare e un invito ad accedere come amministratore che non
 // porta da nessuna parte: amministratori non si diventa accedendo, l'elenco lo
 // tiene la console. Prima del giro di verifica erano annunciate a tutti da tre
