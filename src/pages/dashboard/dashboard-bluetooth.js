@@ -70,6 +70,8 @@
     if (!aperta) return;
     aperta = false;
     const altra = global.SN_DASH_COLONNA.inCambio();
+    // Chiusa mentre un dispositivo aspetta il codice: è un no, e l'abbinamento si ferma invece di aspettare un minuto.
+    if (codiceAperto && codiceAperto.daRispondere) rispondi(codiceAperto.giro, false);
     nascondiCodice();
     S().lasciaColonna();
     host.replaceChildren();

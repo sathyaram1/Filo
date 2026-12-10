@@ -235,6 +235,10 @@
   const caretDown =
     `<path d="M6 9l6 6 6-6"/>`;
 
+  // --- Tre punti: il menu di una riga (#2396), le stesse voci del suo tasto destro.
+  const puntini =
+    `<path stroke-width="3" d="M5.5 12h.01"/><path stroke-width="3" d="M12 12h.01"/><path stroke-width="3" d="M18.5 12h.01"/>`;
+
   // Modelli AI: tre nodi connessi (rete neurale), da distinguere a occhio dall'ingranaggio.
   const models =
     `<circle cx="12" cy="5" r="2"/>` +
@@ -978,6 +982,7 @@
     home:         (size) => wrap(home, { size }),
     apps:         (size) => wrap(apps, { size }),
     caretDown:    (size) => wrap(caretDown, { size }),
+    puntini:      (size) => wrap(puntini, { size }),
     // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
     // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
     editor:       (size) => wrap(note, { size }),
