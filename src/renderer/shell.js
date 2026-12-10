@@ -2335,6 +2335,11 @@
               },
             };
           }
+          // #2398 — un dispositivo Bluetooth acceso: «Collega» o «Annulla»; esiti ed errori li dice il main con un altro avviso.
+          if (a && a.btAcceso && !a.onClick) {
+            const { id, fai } = a.btAcceso;
+            return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
