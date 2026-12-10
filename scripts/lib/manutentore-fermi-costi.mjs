@@ -82,8 +82,16 @@ export function righeInterventi(r) {
   const risposte = Array.isArray(x.risposte) ? x.risposte : [];
   const appr = Array.isArray(x.approvazioni) ? x.approvazioni : [];
   const fb = Array.isArray(x.feedback) ? x.feedback : [];
+  const gesti = Array.isArray(x.gesti) ? x.gesti : [];
   const giorno = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toISOString().slice(0, 10) : TRATTINO);
-  const righe = [`Interventi dell'owner negli ultimi ${x.giorni ?? TRATTINO} giorni: ${risposte.length} risposte, ${appr.length} approvazioni di fusione, ${fb.length} feedback suoi.`];
+  const righe = [`Interventi dell'owner negli ultimi ${x.giorni ?? TRATTINO} giorni: ${risposte.length} risposte, ${appr.length} approvazioni di fusione, ${gesti.length} gesti sulle schede, ${fb.length} feedback suoi.`];
+  if (gesti.length) {
+    righe.push('Gesti sulla scheda di un lavoro (rimanda in correzione, in coda, archivia, fiducia): potevo farlo io?');
+    for (const g of gesti) {
+      const da = g.da && typeof g.da === 'object' ? [pulito(g.da.stato), pulito(g.da.motivo)].filter(Boolean).join('/') : '';
+      righe.push(`- #${pulito(g.numero) || TRATTINO} ${NOMI_GESTO[g.gesto] || pulito(g.gesto)}: ${da || TRATTINO} → ${pulito(g.a) || TRATTINO}, il ${giorno(g.il)}`);
+    }
+  }
   if (risposte.length) {
     righe.push('Risposte a domande e «da fare» (per ognuna: potevo farlo io? cosa mi mancava?):');
     for (const d of risposte) righe.push(`- ${pulito(d.id)} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${pulito(d.numero)}` : TRATTINO}, azione ${pulito(d.azione) || TRATTINO}, da ${pulito(d.da)}, il ${giorno(d.il)}`);
