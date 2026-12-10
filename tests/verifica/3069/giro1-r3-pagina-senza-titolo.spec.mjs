@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
-test('r7 a riposo la riga di una pagina senza titolo non è vuota', async ({ openTab, testServer }) => {
+test('r3 a riposo la riga di una pagina senza titolo non è vuota', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><head></head>
   <body style="margin:0;padding:40px;font:16px sans-serif;height:1600px"><p id="p">un paragrafo qualunque</p></body></html>`);
   expect(await page.title()).toBe('');
