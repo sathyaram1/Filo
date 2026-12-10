@@ -542,17 +542,24 @@ test('col clic ascoltato dal riepilogo, «paga» premuto prima sul bordo e poi s
 
 // #737.17 — la «i» con la sua manina dentro «paga» mostra le commissioni e non paga, comunque il sito ascolti il clic.
 const conInfo = (tag) => `<${tag} id="a" style="width:240px;height:60px;padding:20px;background:#e8711c">Paga ora <span id="i" style="cursor:pointer;padding:2px 8px">i</span></${tag}>`;
-for (const [come, tag, ascolto] of [
-  ['legato al pulsante', 'div', 'document.getElementById(\'a\').addEventListener(\'click\',paga);document.getElementById(\'i\').addEventListener(\'click\',function(e){e.stopPropagation();});'],
-  ['legato a un pulsante vero', 'button', 'document.getElementById(\'a\').addEventListener(\'click\',paga);document.getElementById(\'i\').addEventListener(\'click\',function(e){e.stopPropagation();});'],
-  ['ascoltato dalla pagina', 'div', 'document.addEventListener(\'click\',function(e){if(e.target.closest(\'#a\')&&!e.target.closest(\'#i\'))paga();});'],
-]) {
-  test(`la «i» con la manina dentro «paga», col clic ${come}, lascia il pagamento dietro`, async ({ app, openTab, testServer }) => {
-    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
-    const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}${conInfo(tag)}${testo}<script>${ascolto}</script>`));
-    await restaDietro(app, page, bordo, '#i');
-  });
+const legatoAPaga = 'document.getElementById(\'a\').addEventListener(\'click\',paga);document.getElementById(\'i\').addEventListener(\'click\',function(e){e.stopPropagation();});';
+async function infoDentroPaga(app, openTab, testServer, tag, ascolto) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}${conInfo(tag)}${testo}<script>${ascolto}</script>`));
+  await restaDietro(app, page, bordo, '#i');
 }
+
+test('la «i» con la manina dentro «paga», col clic legato al pulsante, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'div', legatoAPaga);
+});
+
+test('la «i» con la manina dentro «paga», col clic legato a un pulsante vero, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'button', legatoAPaga);
+});
+
+test('la «i» con la manina dentro «paga», col clic ascoltato dalla pagina, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'div', 'document.addEventListener(\'click\',function(e){if(e.target.closest(\'#a\')&&!e.target.closest(\'#i\'))paga();});');
+});
 
 // Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.
 const icona = '<svg id="i" width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="#555"/></svg>';
