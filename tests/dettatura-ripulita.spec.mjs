@@ -65,7 +65,9 @@ async function pagina(app) {
     };
     document.body.insertAdjacentHTML('beforeend',
       '<textarea id="campoTesto" aria-label="Messaggio" style="position:fixed;top:60px;left:20px;width:420px;height:60px;z-index:9"></textarea>'
-      + '<input id="campoRicerca" type="search" placeholder="Cerca" style="position:fixed;top:140px;left:20px;width:420px;z-index:9">');
+      + '<input id="campoRicerca" type="search" placeholder="Cerca" style="position:fixed;top:140px;left:20px;width:420px;z-index:9">'
+      + '<form role="search" style="position:fixed;top:190px;left:20px;z-index:9"><input id="campoZona" placeholder="Parole" style="width:420px"></form>'
+      + '<textarea id="campoCommento" aria-label="Cerca di essere gentile" style="position:fixed;top:240px;left:20px;width:420px;height:60px;z-index:9"></textarea>');
   });
   return page;
 }
