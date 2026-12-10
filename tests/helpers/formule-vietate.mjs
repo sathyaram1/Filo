@@ -62,7 +62,9 @@ export function colpeDelFile(nomeFile, testo) {
 
 // Quello che un file di prova stampa a schermo (titoli in ogni forma, messaggi dei controlli ed errori lanciati, anche
 // composti con una variabile) lo legge un lettore solo, lo stesso della pulizia delle prove del giro (feedback #794.4).
-export { stampatiDelSorgente as stampatiDelFile } from '../../scripts/lib/titoli-delle-prove.mjs';
+import { stampatiDelSorgente as stampatiDelFile } from '../../scripts/lib/titoli-delle-prove.mjs';
+
+export { stampatiDelFile };
 
 // La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
 // l'ordine delle parole (feedback #794.2). Una frase che nomina chi ha
