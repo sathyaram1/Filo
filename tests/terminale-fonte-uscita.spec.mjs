@@ -1,6 +1,6 @@
-// #2987 — l'uscita di un comando prende la classe di ciò che il comando ha letto. A Normale, dopo aver elencato la
-// propria cartella un'azione di costo 3 chiede un clic; dopo il contenuto di un file scaricato, o i nomi della cartella
-// Download, vuole la parola e il riquadro dice cosa ha letto. Modello finto, comandi veri.
+// #2987 — l'uscita di un comando prende la classe di ciò che il comando ha letto. A Normale un'azione di costo 3 chiede
+// un clic (D-122, #1908); dopo il contenuto di un file scaricato, o i nomi della cartella Download, la striscia del
+// riquadro dice cosa ha letto, dopo la propria cartella no. Modello finto, comandi veri.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { join, dirname } from 'node:path';
