@@ -173,15 +173,16 @@
 
   // Una conosciuta come dal riquadro; una nuova con la password chiesta qui, e l'errore accanto alle nuove.
   async function collega(opt, questo, v, pw) {
-    if (opt.getAttribute('aria-disabled') === 'true' && opt.classList.contains('dash-sis-attuale')) return;
     if (!v.nuova) { S().esegui(opt, { cosa: 'wifi', rete: v.nome }, () => S().ricaricaVista(questo)); return; }
     if (v.protetta && pw == null) { chiediPassword(opt, questo, v); return; }
     const dove = password && password.opt === opt ? password : null;
+    const giro = vista;
     P().inAttesa(dove ? dove.vai : opt, true);
     S().mostraErrore(erroreNuove, null);
     const r = await S().comanda({ cosa: 'wifi', rete: v.nome, ...(pw != null ? { password: pw } : {}) });
     P().inAttesa(dove ? dove.vai : opt, false);
-    if (!aperta && !(questo && questo !== vista)) return;
+    // L'app chiusa (o riaperta) nel frattempo: l'esito lo dice la voce della rete, non una vista che non c'è più.
+    if (!aperta || vista !== giro) return;
     if (r.ok) {
       chiudiPassword();
       S().ricaricaVista(questo);
