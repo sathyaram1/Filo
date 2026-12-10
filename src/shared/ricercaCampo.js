@@ -46,6 +46,7 @@
       nome: el.name || '',
       ruolo: (el.getAttribute && el.getAttribute('role')) || '',
       inRicerca,
+      tastiera: el.getAttribute && /^search$/i.test(el.getAttribute('enterkeyhint') || el.getAttribute('inputmode') || '') ? 'search' : '',
       etichetta: `${(el.getAttribute && el.getAttribute('aria-label')) || ''} ${el.placeholder || ''}`,
       // Misurare costa un calcolo della pagina a ogni tasto: serve solo a un'area col nome da ricerca.
       righe: tag !== 'TEXTAREA' ? 1 : (NOMI.test(el.name || '') ? righeDi(el) : 0),
