@@ -5,7 +5,9 @@ const TRATTINO = '–';
 const ore = (h) => (h === null || h === undefined || !Number.isFinite(Number(h)) ? TRATTINO : `${Math.round(Number(h))} h`);
 const soldi = (v, valuta = '$') => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO
   : `${Number(v).toFixed(2)} ${valuta === 'USD' ? '$' : valuta === 'EUR' ? '€' : valuta || '$'}`);
-const pulito = (s) => String(s ?? '').replace(/[\r\n\t]+/g, ' ').slice(0, 120);
+const pulito = (s, max = 120) => String(s ?? '').replace(/[\r\n\t]+/g, ' ').slice(0, max);
+// La riga dei fermi la compone il server coi suoi numeri: quattro tipi, mai oltre qualche centinaio di caratteri.
+const RIGA_MAX = 600;
 
 const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione', altro: 'altro' });
 const NOMI_SOTTO = Object.freeze({ da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita' });
