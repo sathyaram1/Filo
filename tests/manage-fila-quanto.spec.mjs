@@ -70,11 +70,17 @@ test('all’hover dei pallini l’owner legge quanti lavori ha davanti e in quan
   await page.locator('.mg-item[data-id="primo"]').screenshot({ path: join(SHOTS, 'manage-fila-quanto.png') });
 });
 
-test('fila spenta o server che non risponde: il titolo resta quello di sempre', async ({ openTab }) => {
+test('fila spenta: il titolo resta quello di sempre', async ({ openTab }) => {
   const spenta = await apri(openTab, { ok: true, accesa: false, voci: {} });
   await expect.poll(() => spenta.evaluate(() => window.__fq.chieste)).toBe(1);
   await expect(titolo(spenta, 'primo')).toHaveAttribute('title', 'Priorità: 2');
+});
+
+test('server che non risponde: il titolo resta quello di sempre, senza richieste a raffica', async ({ openTab }) => {
   const giu = await apri(openTab, { ok: false, error: 'Il server non risponde.' });
   await expect.poll(() => giu.evaluate(() => window.__fq.chieste)).toBe(1);
   await expect(titolo(giu, 'primo')).toHaveAttribute('title', 'Priorità: 2');
+  await apriScheda(giu, 'inbox');
+  await apriScheda(giu, 'queue');
+  expect(await giu.evaluate(() => window.__fq.chieste)).toBe(1, 'si riprova dopo un minuto, non a ogni disegno');
 });
