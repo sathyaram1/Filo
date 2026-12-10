@@ -170,23 +170,50 @@ function ritrova(rif) {
 
 // L'elemento a cui il sito ha legato il clic che ha aperto la finestra dice dov'è il pulsante meglio della sua forma;
 // non la pagina né un contenitore grande, dove il sito ascolta tutti i clic (#737.16).
-function legatoDi(ev) {
-  const n = ev && ev.eventPhase !== 0 ? ev.currentTarget : null;
+function nonLaPagina(n) {
   if (!n || n.nodeType !== 1 || n === document.body || n === document.documentElement) return null;
   try { return troppoGrande(n) ? null : n; } catch (_) { return null; }
 }
+const legatoDi = (ev) => nonLaPagina(ev && ev.eventPhase !== 0 ? ev.currentTarget : null);
 
-// Il secondo clic è il pulsante che ha aperto la finestra `a` se cade dentro l'elemento legato (o dentro il pulsante
-// vero che il primo clic ha premuto lì dentro), salvo un altro pulsante vero in mezzo; senza, decide la forma.
+// Il più vicino al punto premuto che ascolta il clic, chiesto durante il clic: vale anche per la finestra che il sito
+// apre un attimo dopo, quando l'evento è finito (#737.17).
+function ascoltatoDa(percorso, ascoltaIlClic) {
+  for (const n of percorso) {
+    if (!n || n.nodeType !== 1) continue;
+    if (n === document.body || n === document.documentElement) return null;
+    if (ascoltaIlClic(n)) return nonLaPagina(n);
+  }
+  return null;
+}
+
+// Chi ascolta il clic è il pulsante se contiene soltanto il pulsante premuto; se contiene altro (il totale accanto a
+// «paga») smista i clic, e lì dentro decide il pulsante premuto, come nel ripiego. Un pulsante vero premuto lì dentro
+// dice da sé dove finisce (#737.17).
+function comePulsante(legato, primo) {
+  if (!legato || !primo || legato === primo || !legato.contains(primo)) return legato;
+  return !vero(primo) && soloAttorno(legato, primo) ? legato : null;
+}
+
+function soloAttorno(fuori, dentro) {
+  for (let n = dentro; n !== fuori; n = n.parentNode) {
+    const p = n.parentNode;
+    if (!p) return false;
+    for (const c of p.childNodes) {
+      if (c === n) continue;
+      if (c.nodeType === 3 && c.data.trim()) return false;
+      if (c.nodeType === 1) { const r = c.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return false; }
+    }
+  }
+  return true;
+}
+
+// Il secondo clic è il pulsante che ha aperto la finestra `a` se cade dentro l'elemento che fa da pulsante, salvo un
+// altro pulsante in mezzo; senza, decide la forma.
 function ripremuto(a, percorso) {
   const legato = ritrova(a.legato);
-  if (legato) {
-    const primo = ritrova(a.pulsante);
-    const fuori = primo && primo !== legato && vero(primo) && legato.contains(primo) ? primo : legato;
-    const i = percorso.indexOf(fuori);
-    return i >= 0 && percorso.slice(0, i).every((n) => !vero(n));
-  }
-  return stessoRiquadro(ritrova(a.pulsante), pulsanteDi(percorso));
+  const primo = ritrova(a.pulsante);
+  return legato ? senzaAltriFino(percorso, legato, primo) : stessoRiquadro(primo, percorso);
 }
 
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
