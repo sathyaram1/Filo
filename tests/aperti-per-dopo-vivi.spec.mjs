@@ -217,6 +217,44 @@ test('salvata, tolta, risalvata e ritolta: fra le tolte di recente compare una v
   expect(await titoli(home)).toEqual(['Pagina G', 'Pagina H']);
 });
 
+// #1282.2 — l'«Annulla» dell'avviso, mentre altrove la pagina si toglie per sempre: dice che non c'è più invece di
+// tacere. Tolta per sempre, risalvata e ritolta, la rimette lo stesso (ha un altro id, lo stesso indirizzo).
+test('l\'«Annulla» dell\'avviso: tolta per sempre nel frattempo dice che non c\'è più; risalvata e ritolta la rimette', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const home = await openTab(HOME);
+  await semina(home, [voce('a', 'https://altro.example/a', 1), voce('b', 'https://altro.example/b', 2), voce('c', 'https://altro.example/c', 3)]);
+  const altrove = (fn, arg) => app.evaluate(async (_e, [corpo, a]) => {
+    const SP = globalThis.SN_SAVED_PAGES;
+    return new Function('SP', 'a', `return (async () => { ${corpo} })()`)(SP, a);
+  }, [fn, arg]);
+
+  await scheda(home, 'a').locator('.sn-card-action').click();
+  const avvisoA = home.locator('.home-annulla', { hasText: 'Pagina A' });
+  await expect(avvisoA).toBeVisible();
+  expect((await altrove('return SP.dimentica(a);', 'a')).ok).toBe(true);
+  await avvisoA.locator('.home-annulla-btn').click();
+  await expect(home.locator('.sn-toast', { hasText: '«Pagina A» non c’è più fra le tolte di recente: non si può rimettere.' })).toBeVisible();
+  await home.mouse.move(5, 5);
+  await home.screenshot({ path: 'tests/.shots/aperti-per-dopo-annulla-sparita.png' });
+  await expect(home.locator('.sn-toast', { hasText: 'riprova' })).toHaveCount(0);
+  expect(await titoli(home)).toEqual(['Pagina B', 'Pagina C']);
+
+  await scheda(home, 'b').locator('.sn-card-action').click();
+  const avvisoB = home.locator('.home-annulla', { hasText: 'Pagina B' });
+  await expect(avvisoB).toBeVisible();
+  const nuovoId = await altrove(`
+    await SP.dimentica('b');
+    const v = await SP.save({ url: a, title: 'Pagina B' });
+    await SP.remove(v.id);
+    return v.id;`, 'https://altro.example/b');
+  expect(nuovoId).not.toBe('b');
+  await avvisoB.locator('.home-annulla-btn').click();
+  await expect.poll(() => titoli(home), { timeout: 5000 }).toEqual(['Pagina B', 'Pagina C']);
+  await expect(home.locator('.sn-toast', { hasText: 'non c’è più' })).toHaveCount(0);
+  await expect(home.locator('.sn-toast', { hasText: 'riprova' })).toHaveCount(0);
+  await expect(home.locator('#openTolte')).toBeHidden();
+});
+
 // Le tolte vanno nel backup con la loro icona come immagine, come le salvate: il rimando alla copia di questo computer
 // su un altro non porta a niente.
 test('nel backup le tolte di recente portano l\'icona come immagine, come le pagine salvate', async ({ app, openTab }) => {
