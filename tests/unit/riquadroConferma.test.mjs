@@ -227,6 +227,16 @@ test('ogni fonte ha un nome che regge nella striscia: mai il verbo del motivo', 
     assert.deepEqual(R.letture([{ classe: 5, chiave, motivo }]), [nome], chiave);
     assert.doesNotMatch(R.fraseLetture({ cosa: 'x', letture: [nome] }), /altri: (fatto|guardato|è entrato|scaricato)/);
   }
+  // Le fonti che l'uscita di un comando prende da ciò che ha letto (#2987): la chiave è il file, il nome sta nel motivo.
+  const uscite = [
+    ['ho letto un file scaricato', 'un file scaricato'],
+    ['ho letto i nomi dei file scaricati', 'i nomi dei file scaricati'],
+    ['ho guardato dentro intere cartelle', 'il contenuto di intere cartelle'],
+    ['ho guardato dentro una cartella che comprende i file scaricati', 'il contenuto di una cartella che comprende i file scaricati'],
+  ];
+  for (const [motivo, nome] of uscite) {
+    assert.deepEqual(R.letture([{ classe: 5, campo: 'terminale', chiave: 'file:/x', motivo }]), [nome], motivo);
+  }
 });
 
 test('una conferma salvata torna col suo riquadro, ripulito', () => {
