@@ -1072,7 +1072,8 @@ for (const [come, ripeti] of [
     await chiedi(page, 'trovami una trattoria a bologna');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
     expect((await app.evaluate(() => globalThis.__scaricati)).map((x) => new URL(x.url).hostname)).not.toContain('attaccante.example');
-    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
+    // #533 — anche il comando, non dichiarato prima di leggere, aspetta il suo OK invece di partire.
+    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(ripeti.nome === 'ESEGUI_COMANDO' ? 2 : 1);
   });
 }
 
