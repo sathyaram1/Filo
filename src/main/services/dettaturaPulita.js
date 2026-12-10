@@ -192,12 +192,17 @@ function formeDette(dette) {
   const candidati = [...insieme];
   return { insieme, candidati, suoni: new Set(candidati.map(suono).filter((s) => s.length >= 2)) };
 }
+const vicine = (w, c) => distanza(w, c) <= Math.max(1, Math.round(w.length * 0.34));
 function somiglia(w, forme) {
-  if (forme.insieme.has(w)) return true;
-  const soglia = Math.max(1, Math.round(w.length * 0.34));
-  return forme.candidati.some((c) => distanza(w, c) <= soglia) || forme.suoni.has(suono(w));
+  return forme.insieme.has(w) || forme.candidati.some((c) => vicine(w, c)) || forme.suoni.has(suono(w));
 }
-const pari = (a, b) => a === b || (b.length >= 4 && somiglia(b, { insieme: new Set([a]), candidati: [a], suoni: new Set([suono(a)].filter((s) => s.length >= 2)) }));
+// La parola detta `a` e quella scritta `b` sono la stessa: le corte solo uguali.
+function pari(a, b) {
+  if (a === b) return true;
+  if (b.length < 4) return false;
+  const s = suono(a);
+  return vicine(b, a) || (s.length >= 2 && s === suono(b));
+}
 
 // Le parole della risposta allineate a quelle dette (sottosequenza comune più lunga): per ogni parola della risposta
 // senza una detta corrispondente, il tratto in cui sta, con le dette rimaste senza corrispondenza fra le stesse due.
