@@ -55,7 +55,7 @@ test('l\'icona «Gestione» della barra laterale, e della fila del tasto destro,
   assert.match(barra, /_icone\(\) \{[\s\S]{0,700}?this\._descrivi\(id,/, 'la barra disegna con _descrivi');
   assert.match(barra, /iconeFila\(\) \{[\s\S]{0,500}?this\._descrivi\(id,/, 'la fila del tasto destro riceve le icone da _descrivi');
   const fila = leggi('src', 'content', 'menuIcons.js');
-  assert.doesNotMatch(fila, /feedbackApp|isAdmin|AUTH_STATUS/, 'la fila non decide da sé chi vede «Feedback»');
+  assert.doesNotMatch(fila, /feedbackApp|isAdmin|AUTH_STATUS/, 'la fila non decide da sé chi vede «Gestione»');
   assert.match(barra, /esegui\(id[^\n]*\{\n[\s\S]{0,400}?if \(d\.soloOwner && !this\._owner\(\)\) return;/,
     'né eseguirla: un clic arrivato lo stesso non apre la posta delle segnalazioni');
   assert.match(barra, /_owner\(\) \{\s*try \{ return !!require\('\.\/auth\/google-auth'\)\.isAdmin\(\); \} catch \(_\) \{ return false; \}/,
