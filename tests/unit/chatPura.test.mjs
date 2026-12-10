@@ -245,6 +245,11 @@ test('Rifai tiene la risposta di prima: si sceglie quale il modello rilegge, e l
   c = L.applica(c, { op: 'tentativo', turno: 't1', modello: A.ref, tentativo: primo.tentativo }, 12).conv;
   assert.equal(L.messaggiPer(c, 't2', A.ref)[1].content, 'Per A è una misura.');
   assert.deepEqual(L.tentativiDi(c.turni[0].risposte[A.ref]).map((x) => x.testo), ['Per A è una misura.', 'Per A è un fiume.']);
+  // L'Annulla di un altro Rifai rimette quella mostrata, non la più recente.
+  const terzo = L.inAttesa(c, 't1', A.ref, 13);
+  const tornata = L.scartaTentativo(terzo.conv, 't1', A.ref, terzo.tentativo, 14).conv.turni[0].risposte[A.ref];
+  assert.equal(tornata.testo, 'Per A è una misura.');
+  assert.deepEqual(L.tentativiDi(tornata).map((x) => x.testo), ['Per A è una misura.', 'Per A è un fiume.']);
 
   // L'Annulla di un Rifai ancora in corso: il tentativo nuovo se ne va, e la sua risposta tardiva non si scrive.
   const ancora = L.inAttesa(c, 't1', B.ref, 13);
