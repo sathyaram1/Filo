@@ -423,6 +423,11 @@ function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome
       return !!(nodo && nodo.isConnected) && chiedi(':c', nodo);
     },
 
+    // Questo nodo, proprio lui, ascolta il clic? (finestra-per-nome.js, #737.17)
+    ascoltaIlClic(nodo) {
+      return !!(nodo && nodo.isConnected) && chiedi(':l', nodo);
+    },
+
     // «Menu di <sito>» (#975): lo stesso tasto destro, ora per la pagina, nello stesso punto. Se il sito lo annulla
     // e un menu suo compare → 'menu'. Altrimenti la pagina non ha un menu suo lì: compare quello del browser, come
     // con Shift, e in quel punto (e su quelli dello stesso tipo) chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
