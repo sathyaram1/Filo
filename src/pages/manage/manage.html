@@ -875,6 +875,53 @@
     .mg-fs-trend-col:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
     .mg-fs-trend-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
 
+    /* Giorno per giorno (#3115): quattro grafici a barre impilate, a tutta larghezza e senza riquadro. I colori
+       vengono dai token del tema; una priorità ha lo stesso colore qui e nei pallini delle liste. */
+    body {
+      --mg-prio-3: var(--sn-error);
+      --mg-prio-2: var(--sn-accent);
+      --mg-prio-1: color-mix(in srgb, var(--sn-accent) 45%, var(--sn-bg));
+      --mg-prio-0: color-mix(in srgb, var(--sn-muted) 50%, var(--sn-bg));
+    }
+    .mg-and-grafico { margin: 0 0 26px; }
+    .mg-and-testa { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+    .mg-and-testa h4 { font-size: 13px; font-weight: 600; margin: 0; }
+    .mg-and-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--sn-muted); }
+    .mg-and-legenda li { display: inline-flex; align-items: center; gap: 5px; }
+    .mg-and-sw { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto; }
+    /* La linea dell'età mediana: un segno diverso dalle barre, perché è un'altra scala. */
+    .mg-and-sw--linea { height: 2px; width: 12px; border-radius: 1px; background: var(--sn-fg); }
+    .mg-and-testa .mg-chip { margin-left: auto; padding: 5px 10px; font-size: 12px; }
+    .mg-and-barre {
+      position: relative; display: flex; align-items: flex-end; gap: 2px;
+      height: 120px; border-bottom: 1px solid var(--sn-border);
+    }
+    .mg-and-col { flex: 1 1 0; min-width: 1px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+    .mg-and-pila { display: flex; flex-direction: column-reverse; border-radius: 3px 3px 0 0; overflow: hidden; }
+    .mg-and-seg { display: block; min-height: 1px; opacity: 0.88; transition: opacity calc(0.12s * var(--sn-motion, 1)); }
+    .mg-and-seg:hover { opacity: 1; filter: brightness(1.08); }
+    /* Un giorno con la fotografia ma a zero: la tacca alla base, come nel grafico degli arrivi. */
+    .mg-and-zero { height: 2px; background: var(--sn-muted); opacity: 0.3; border-radius: 1px; }
+    .mg-and-eta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .mg-and-eta polyline { fill: none; stroke: var(--sn-fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.75; }
+    .mg-and-asse { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
+    .mg-and-vuoto { font-size: 12px; color: var(--sn-muted); margin: 6px 0 0; }
+    .mg-and-seg[data-voce="p3"] { background: var(--mg-prio-3); }
+    .mg-and-seg[data-voce="p2"] { background: var(--mg-prio-2); }
+    .mg-and-seg[data-voce="p1"] { background: var(--mg-prio-1); }
+    .mg-and-seg[data-voce="p0"] { background: var(--mg-prio-0); }
+    .mg-and-seg[data-voce="utenti"] { background: var(--sn-accent); }
+    .mg-and-seg[data-voce="owner"] { background: var(--sn-success); }
+    .mg-and-seg[data-voce="sessione_locale"] { background: var(--sn-link); }
+    .mg-and-seg[data-voce="routine"] { background: var(--sn-muted); }
+    .mg-and-seg[data-voce="manutentore"] { background: color-mix(in srgb, var(--sn-accent) 45%, var(--sn-bg)); }
+    .mg-and-seg[data-voce="audit"] { background: var(--sn-error); }
+    .mg-and-seg[data-voce="altro"] { background: var(--sn-border); }
+    .mg-and-seg[data-voce="fusioni_main"] { background: var(--sn-success); }
+    .mg-and-seg[data-voce="domande"] { background: var(--sn-accent); }
+    .mg-and-seg[data-voce="sicurezza"] { background: var(--sn-error); }
+    .mg-and-seg[data-voce="fusioni"] { background: var(--sn-link); }
+
     /* Le colonne esterne hanno la larghezza che l'utente ha trascinato (il JS riscrive grid-template-columns e la
        ricorda), la centrale assorbe il resto. I 12px dei divisori fanno da spaziatura, quindi gap: 0. */
     .mg-review {
