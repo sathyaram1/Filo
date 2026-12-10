@@ -145,37 +145,56 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     return dentro(file);
   }
 
-  // → { ytdlp, ffmpeg } (ffmpeg '' dove non c'è una build). `avanza({ ricevuti, totale })` solo se scende qualcosa.
-  // Due salvataggi insieme aspettano lo stesso scaricamento, e lo vedono avanzare tutti e due.
+  // Ogni programma scende per conto suo: l'audio non aspetta ffmpeg (#3076), e due salvataggi insieme aspettano lo
+  // stesso scaricamento, vedendolo avanzare tutti e due. Lo stato su disco si riscrive per la sola voce che cambia.
   const ascolta = new Set();
-  async function pronti({ forza = false, avanza = null } = {}) {
+  const pezzi = new Map();
+  const inCorso = { ytdlp: null, ffmpeg: null };
+  const somma = (k) => (r, t) => {
+    pezzi.set(k, [r, t]);
+    const v = [...pezzi.values()];
+    const ricevuti = v.reduce((s, p) => s + p[0], 0);
+    // Un peso ignoto rende falsa la percentuale: la barra gira senza numero.
+    const totale = v.every((p) => p[1] > 0) ? v.reduce((s, p) => s + p[1], 0) : 0;
+    for (const f of ascolta) { try { f({ ricevuti, totale }); } catch (_) {} }
+  };
+  const uno = (k, lavoro) => {
+    if (!inCorso[k]) {
+      inCorso[k] = (async () => {
+        fs.mkdirSync(cartella, { recursive: true });
+        // Una rete che cade a metà di un file da decine di mega si riprova una volta, da capo, prima di dirlo.
+        for (let tentativo = 0; ; tentativo++) {
+          const stato = leggiStato();
+          try {
+            return await lavoro(stato, somma(k));
+          } catch (e) {
+            const d = daErrore(e);
+            if (tentativo >= 1 || d.motivo !== 'programma') throw d;
+          } finally {
+            const s = leggiStato();
+            if (stato[k]) s[k] = stato[k];
+            try { scriviStato(s); } catch (_) {}
+          }
+          await new Promise((ok) => setTimeout(ok, pausaRiprova));
+        }
+      })().finally(() => {
+        inCorso[k] = null;
+        if (!inCorso.ytdlp && !inCorso.ffmpeg) pezzi.clear();
+      });
+    }
+    return inCorso[k];
+  };
+
+  // → { ytdlp, ffmpeg } (ffmpeg '' dove non c'è una build, o con `ffmpeg: false`, per chi prende solo l'audio).
+  // `avanza({ ricevuti, totale })` solo se scende qualcosa.
+  async function pronti({ forza = false, avanza = null, ffmpeg: conFfmpeg = true } = {}) {
     if (avanza) ascolta.add(avanza);
     try {
-      if (!inCorso) {
-        inCorso = (async () => {
-          fs.mkdirSync(cartella, { recursive: true });
-          const stato = leggiStato();
-          const pezzi = new Map();
-          const somma = (k) => (r, t) => {
-            pezzi.set(k, [r, t]);
-            const v = [...pezzi.values()];
-            const ricevuti = v.reduce((s, p) => s + p[0], 0);
-            // Un peso ignoto rende falsa la percentuale: la barra gira senza numero.
-            const totale = v.every((p) => p[1] > 0) ? v.reduce((s, p) => s + p[1], 0) : 0;
-            for (const f of ascolta) { try { f({ ricevuti, totale }); } catch (_) {} }
-          };
-          try {
-            const [y, f] = await Promise.all([ytdlp(stato, forza, somma('y')), ffmpeg(stato, somma('f'))]);
-            return { ytdlp: y, ffmpeg: f };
-          } catch (e) {
-            // Una rete che cade a metà non ha un motivo suo: per l'utente è il programma che non è arrivato.
-            throw e && e.motivo ? e : errore('programma', e && e.message);
-          } finally {
-            try { scriviStato(stato); } catch (_) {}
-          }
-        })().finally(() => { inCorso = null; });
-      }
-      return await inCorso;
+      const [y, f] = await Promise.all([
+        uno('ytdlp', (stato, av) => ytdlp(stato, forza, av)),
+        conFfmpeg ? uno('ffmpeg', (stato, av) => ffmpeg(stato, av)) : '',
+      ]);
+      return { ytdlp: y, ffmpeg: f };
     } finally {
       if (avanza) ascolta.delete(avanza);
     }
