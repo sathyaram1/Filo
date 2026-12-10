@@ -322,7 +322,7 @@ test('ogni chat comanda la barra con gli stessi quattro comandi: la home, l\'Aiu
   require(join(ROOT, 'src', 'shared', 'actionTools.js'));
   const enumHome = globalThis.SN_ACTION_TOOLS.TOOLS.COMANDO_FINESTRA.properties.comando.enum;
   const aiuto = readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8');
-  const prompt = readFileSync(join(ROOT, 'src', 'shared', 'constants.js'), 'utf8');
+  const prompt = readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
   for (const c of Object.keys(COMANDI_CHAT)) {
     assert.ok(enumHome.includes(c), `la home non conosce ${c}`);
     assert.match(aiuto, new RegExp(`'${c}'`), `l'Aiuto scarta ${c}`);
