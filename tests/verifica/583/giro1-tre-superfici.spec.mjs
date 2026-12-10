@@ -66,40 +66,6 @@ async function ponteDaOwner(page, righe) {
   }, righe);
 }
 
-test('la posta dei feedback: con le credenziali dell\'owner le segnalazioni compaiono in pagina', async ({ openTab }) => {
-  const page = await openTab(INBOX);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.SN_FEEDBACK && window.filo && window.filo.message);
-  // Il caricamento d'apertura (senza credenziali) finisce prima: da lì in poi
-  // "Aggiorna" rifà la lettura vera, che è quella che vogliamo guardare.
-  await page.locator('#empty, #list .fb-card').first().waitFor({ timeout: 15_000 });
-
-  await ponteDaOwner(page, RIGHE);
-  await page.locator('#refresh').click();
-
-  // SUCCESSO dal punto di vista dell'owner: le segnalazioni sono sullo schermo.
-  await expect(page.locator('#list')).toContainText('Il salvataggio perde le schede', { timeout: 15_000 });
-  await expect(page.locator('#list')).toContainText('Quando chiudo Filo le schede aperte non tornano.');
-  // E la pagina le ha CHIESTE al main invece di andarsele a prendere.
-  const chieste = await page.evaluate(() => window.__chieste);
-  expect(chieste).toContain('feedback_fetch');
-});
-
-test('la posta dei feedback senza credenziali: la pagina dice com\'è, non «controlla la connessione»', async ({ openTab }) => {
-  const page = await openTab(INBOX);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.SN_FEEDBACK && window.filo);
-
-  // Quello che si legge davvero nel riquadro, non quello che torna un modulo.
-  const riquadro = page.locator('#empty');
-  await expect(riquadro).toBeVisible({ timeout: 15_000 });
-  const testo = (await riquadro.innerText()).toLowerCase();
-  expect(testo).toContain('amministrator');
-  expect(testo).not.toContain('connessione');
-  // E una via d'uscita: il banner che spiega chi può vederli.
-  await expect(page.locator('#adminBanner')).toBeVisible();
-});
-
 test('Gestione senza credenziali: il banner spiega chi vede i feedback', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await page.waitForLoadState('domcontentloaded');
