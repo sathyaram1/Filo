@@ -175,13 +175,14 @@ function sorgenteSonda(nome) {
   }
   function segna(t, tipo, f, o) {
     contaTipo(t, tipo, f);
-    if (tipo !== 'contextmenu' || !f || (typeof f !== 'function' && typeof f !== 'object')) return;
+    var r = registro(tipo);
+    if (!r || !f || (typeof f !== 'function' && typeof f !== 'object')) return;
     var s = o && typeof o === 'object' ? o.signal : null;
     if (s && s.aborted === true) return;
-    var m = ascolti.get(t);
-    if (!m) { m = new Map(); ascolti.set(t, m); }
+    var m = r.get(t);
+    if (!m) { m = new Map(); r.set(t, m); }
     m.set(f, (m.get(f) || 0) | fase(o));
-    if (s && typeof s.aborted === 'boolean') oAdd.call(s, 'abort', function () { togli(t, f, o); }, { once: true });
+    if (s && typeof s.aborted === 'boolean') oAdd.call(s, 'abort', function () { togli(t, f, o, tipo); }, { once: true });
   }
   try {
     EP.addEventListener = maschera(function addEventListener(tipo, f, o) {
