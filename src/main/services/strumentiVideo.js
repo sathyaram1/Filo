@@ -207,7 +207,7 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
 async function netFetch(url) {
   const { net } = require('electron');
   const r = await net.fetch(url, { redirect: 'follow', cache: 'no-store' });
-  if (!r.ok || !r.body) throw errore('programma', `HTTP ${r.status} da ${url}`);
+  if (!r.ok || !r.body) throw Object.assign(new Error(`HTTP ${r.status} da ${url}`), { status: r.status });
   const totale = Number(r.headers.get('content-length')) || 0;
   const reader = r.body.getReader();
   const corpo = {
