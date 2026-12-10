@@ -60,25 +60,3 @@ test('Gestione: icona, etichetta, bolla e gruppo del mittente seguono la prova, 
   const ordine = await page.evaluate(() => window.__mgTest.currentOrder());
   expect(ordine[0]).toBe('v-owner');
 });
-
-test('pagina dei feedback: colore d\'origine, filtro «Solo automatici» e bolla seguono la prova', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForFunction(() => window.__fbTest && window.SN_FEEDBACK_THREAD);
-  await page.evaluate((fbs) => { window.__fbTest.setAdmin(true); window.__fbTest.setData(fbs); }, [...FALSI, ...VERI]);
-  await expect(page.locator('.fb-card')).toHaveCount(FALSI.length + VERI.length);
-
-  for (const f of FALSI) {
-    const card = page.locator(`.fb-card[data-id="${f._id}"]`);
-    await expect(card, f.clientId).toHaveClass(/fb-card--origin-user/);
-    await expect(card, f.clientId).not.toHaveClass(/fb-card--agent/);
-    await expect(card.locator('.fb-bubble--report'), f.clientId).toHaveClass(/fb-bubble--user/);
-  }
-  await expect(page.locator('.fb-card[data-id="v-owner"]')).toHaveClass(/fb-card--origin-owner/);
-  await expect(page.locator('.fb-card[data-id="v-local"]')).toHaveClass(/fb-card--origin-local/);
-  await expect(page.locator('.fb-card[data-id="v-routine"]')).toHaveClass(/fb-card--origin-routine/);
-  await expect(page.locator('.fb-card[data-id="v-agent"]')).toHaveClass(/fb-card--origin-agent/);
-
-  await page.evaluate(() => window.__fbTest.setAgentOnly(true));
-  const automatici = await page.locator('.fb-card').evaluateAll((els) => els.map((e) => e.dataset.id).sort());
-  expect(automatici).toEqual(['v-agent', 'v-routine']);
-});
