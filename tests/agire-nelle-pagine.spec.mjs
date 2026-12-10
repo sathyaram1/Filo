@@ -117,7 +117,7 @@ test('«aprimi l\'episodio 2»: in una scheda dietro Filo clicca fino al video, 
     const lista = `${s.base}/episodi`;
     const ep = `${s.base}/ep/2`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url: lista, background: true })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url: lista, background: true })] },
       { toolCalls: [chiamata('g', 'ELEMENTI_PAGINA', { url: lista })] },
       { toolCalls: [chiamata('c1', 'CLICCA', { url: lista, elemento: 2 })] },
       { toolCalls: [chiamata('c2', 'CLICCA', { url: ep, elemento: 1 })] },
