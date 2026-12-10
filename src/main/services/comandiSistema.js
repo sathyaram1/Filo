@@ -1292,7 +1292,9 @@ function comanda(richiesta) {
     }
   };
   if (q.cerca) return inLettura('bt-cerca', esegui);
-  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(q, r));
+  // La password di una rete nuova serve allo script e basta: nel filo non entra.
+  const { password, ...detta } = q;
+  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(detta, r));
 }
 
 // Il nome vero di una rete o di un dispositivo detto a parole, letto prima di chiedere conferma: { nome, gia } se ce
