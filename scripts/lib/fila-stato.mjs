@@ -1,15 +1,11 @@
 // La fila nello stato del manutentore (SPEC-FILA § 2.5-2.11, #3033, #3034): perché non parte ciascuno, quanto manca, fila
 // corta, fermi, incagliati. Le regole stanno nel server (routine/fila.js); qui solo le righe. Prove: tests/unit/manutentoreFila.test.mjs.
 
-const una = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
-const numero = (v) => (Number.isFinite(Number(v)) ? String(v).replace('.', ',') : '-');
-const GIORNO_MS = 24 * 60 * 60 * 1000;
+import '../../src/shared/filaQuanto.js';
 
-/** «2 davanti, circa 1,5 giorni»: i giorni solo se il server li sa (con zero fusioni non li manda). PURA. */
-export function quantoManca(l) {
-  if (!l || !Number.isInteger(l.davanti)) return '';
-  return `${l.davanti} davanti${Number.isFinite(l.giorni) ? `, circa ${numero(l.giorni)} giorni` : ', giorni -'}`;
-}
+const { numero, quantoManca, testoVoce } = globalThis.SN_FILA_QUANTO;
+const una = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+const GIORNO_MS = 24 * 60 * 60 * 1000;
 
 /** Da quanto, in giorni interi o ore, da un istante in ms; '-' se non si sa. PURA. */
 function eta(dalMs, nowMs) {
