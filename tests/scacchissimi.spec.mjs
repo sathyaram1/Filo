@@ -179,8 +179,7 @@ async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash
     });
   };
   const dati = { proprio: delGioco, registro };
-  if (da) await da.evaluate(scrivi, dati);
-  else await app.evaluate((_e, x) => (0, eval)(`(${x.f})`)(x.dati), { f: scrivi.toString(), dati });
+  await (da || app).evaluate(scrivi, dati);
   await app.evaluate((_e, finiti) => {
     globalThis.__scacchi_chiamate = [];
     const caselle = ['a10', 'b10', 'c10', 'd10', 'e10', 'f10', 'g10', 'h10', 'a9', 'b9', 'c9', 'd9'];
