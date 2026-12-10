@@ -809,6 +809,8 @@ module.exports = function register(on, ctx) {
           }
           return { ok: false, rilettura: letto.esito };
         }
+        const testoDiagnosi = await diagnosi;
+        if (testoDiagnosi) await Outbox.completa(r.id, { diagnosi: testoDiagnosi });
         tentativo = Outbox.rilascia(r.id, { attendiMs: ATTESA_CONSEGNA_MS }).tentativo;
       }
       const esito = tentativo ? await tentativo : { esito: 'in_coda' };
