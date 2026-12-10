@@ -74,18 +74,28 @@ test('esplora: «solo al passaggio» da tastiera', async ({ app, openTab, testSe
   await page.keyboard.press('Escape');
 });
 
-test('esplora: Copia immagine mette l\'immagine negli appunti', async ({ app, openTab, testServer }) => {
+test('esplora: tema scuro, riga a riposo e al passaggio', async ({ app, shell, openTab, testServer }) => {
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { theme: 'dark' } }));
   const img = testServer.asset(PNG, 'image/png');
   const page = await testServer.openReady(openTab, SITO(img));
   await page.waitForFunction(() => document.getElementById('foto').complete);
   const menu = menuDi(page);
-  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await page.waitForTimeout(500);
   await page.locator('#foto').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
-  await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]').click();
-  await page.waitForTimeout(1500);
-  const r = await app.evaluate(({ clipboard }) => ({ vuota: clipboard.readImage().isEmpty(), testo: clipboard.readText() }));
-  console.log('IMMAGINE', JSON.stringify(r));
+  await page.waitForTimeout(250);
+  await menu.principale.screenshot({ path: `${SHOTS}/v3069g2-scuro-foto.png` });
+  await page.keyboard.press('Escape');
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { nome: 'passaggio' } }));
+  await page.waitForTimeout(500);
+  await page.locator('#js').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  await page.waitForTimeout(250);
+  await menu.principale.screenshot({ path: `${SHOTS}/v3069g2-scuro-link-riposo.png` });
+  const b = await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-btn').first().boundingBox();
+  await menu.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.waitForTimeout(200);
+  await menu.principale.screenshot({ path: `${SHOTS}/v3069g2-scuro-link-passa.png` });
 });
 
 test('esplora: «solo al passaggio» nel menu della barra laterale, col puntatore vero', async ({ app, openTab, testServer }) => {
