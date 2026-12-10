@@ -1271,13 +1271,23 @@ function nelFilo(richiesta, r) {
 }
 
 // #2394 — dove la home legge gli abbinati prima del clic: solo dove leggerli non chiede un permesso (su Mac blueutil
-// passa dal permesso del Bluetooth, che si chiede solo a un gesto dell'utente).
-const PRECARICABILE = { bluetooth: ['win32', 'linux'] };
+// passa dal permesso del Bluetooth, che si chiede solo a un gesto dell'utente). #2400 — le reti in vista: su Linux
+// sempre; su Windows vogliono la posizione, e la home le legge prima solo se una lettura chiesta dall'utente è riuscita.
+const PRECARICABILE = { bluetooth: ['win32', 'linux'], wifi: ['linux'] };
+async function precaricabile(cosa) {
+  if ((PRECARICABILE[cosa] || []).includes(process.platform)) return true;
+  return cosa === 'wifi' && process.platform === 'win32' && require('./retiWifi').lettaPrima();
+}
 
 function comanda(richiesta) {
   const q = normalizzaRichiesta(richiesta);
-  if (q.errore) return Promise.resolve(nelFilo(richiesta, { ok: false, cosa: String((richiesta && richiesta.cosa) || ''), errore: 'richiesta', frase: q.errore }));
-  if (q.precarica && !(PRECARICABILE[q.cosa] || []).includes(process.platform)) return Promise.resolve({ ok: false, cosa: q.cosa, saltato: true });
+  if (q.errore) {
+    const { password, ...detta } = richiesta && typeof richiesta === 'object' ? richiesta : {};
+    return Promise.resolve(nelFilo(detta, { ok: false, cosa: String(detta.cosa || ''), errore: 'richiesta', frase: q.errore }));
+  }
+  if (q.precarica) {
+    return precaricabile(q.cosa).then((si) => (si ? comanda({ ...q, precarica: false }) : { ok: false, cosa: q.cosa, saltato: true }));
+  }
   const esegui = async () => {
     try {
       // Una prova che si è dimenticata il computer finto non cambia il volume o la rete di chi la lancia.
