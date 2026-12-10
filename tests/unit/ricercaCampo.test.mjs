@@ -31,6 +31,11 @@ test('una casella di ricerca vera resta una ricerca', () => {
   assert.equal(eRicerca(riga({ nome: 'q' })), true);
   assert.equal(eRicerca(riga({ ruolo: 'searchbox' })), true);
   assert.equal(eRicerca(riga({ inRicerca: true })), true);
+  // La tastiera col tasto «Cerca» (enterkeyhint o inputmode «search»), anche senza la parola nell'etichetta.
+  assert.equal(eRicerca(riga({ tastiera: 'search' })), true);
+  assert.equal(eRicerca(area({ tastiera: 'search' })), false);
+  // L'area di un commento che comincia con «Cerca» non è una ricerca (#1369.1).
+  assert.equal(eRicerca(area({ etichetta: ' Cerca di essere gentile' })), false);
   // La casella dei motori di ricerca è una textarea di una riga: nel modulo di ricerca, o col nome.
   assert.equal(eRicerca(area({ nome: 'q', righe: 1 })), true);
   assert.equal(eRicerca(area({ nome: 'q', inRicerca: true })), true);
