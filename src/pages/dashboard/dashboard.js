@@ -215,9 +215,12 @@ Coda.init({
   conversa: () => body.dataset.state === 'thread',
 });
 const Cerca = self.SN_DASH_CERCA;
+// Le app che prendono la colonna destra (Cerca, il Bluetooth) ne escono allo stesso modo (#2396).
+const Colonna = self.SN_DASH_COLONNA;
+Colonna.init();
 // La ricerca prende la colonna destra dal suo tasto (#2372): chiusa, il fuoco torna nel campo della chat.
 Cerca.init({
-  send, coda: Coda, host: $('cercaFilo'), colonna: $('right'), chat: inputEl, bubblesEl,
+  send, coda: Coda, host: $('cercaFilo'), chat: inputEl, bubblesEl,
   pausaMs: () => self.SN_CONST.opzioniRicercaFilo(impostazioniHome && impostazioniHome.ricercaFilo).pausaMs,
 });
 // #590 — una pagina aperta da Filo che si è spostata da sé su un sito bloccato dopo la risposta.
