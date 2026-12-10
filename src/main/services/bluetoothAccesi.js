@@ -16,8 +16,8 @@ const nomeDi = (d) => (d && (d.mostrato || d.nome)) || '';
 // La scelta che vale per un dispositivo: la sua, se l'utente gliene ha data una, se no quella per tutti. null per
 // un dispositivo che Filo non collega (non audio): la scelta non gli serve.
 function sceltaPer(settings, d) {
-  if (!audio(d)) return null;
   const C = globalThis.SN_CONST;
+  if (!audio(d) || !C) return null;
   const per = C.accesiPerDispositivo(settings && settings.bluetoothAccesiPer);
   return per[d.indirizzo] || C.sceltaAccesi(settings && settings.bluetoothAccesi);
 }
