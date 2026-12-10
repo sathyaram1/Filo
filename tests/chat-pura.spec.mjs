@@ -436,7 +436,7 @@ test('una conversazione trascinata nel campo porta ai modelli il suo contenuto; 
   // La memoria di Filo: dal tasto destro sulla conversazione, spenta finché non la si dà.
   await expect(page.locator('.cp-turno .cp-risposta').first()).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
   await page.locator('.cp-voce[aria-current="true"]').click({ button: 'right' });
-  await menuDi(page).voce('Dai la memoria di Filo').click();
+  await menuDi(page).voce('Accendi la memoria di Filo').click();
   await expect(page.locator('.cp-voce[aria-current="true"] .cp-voce-memoria')).toHaveCount(1);
   await chiedi(page, 'Come mi chiamo?');
   await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
