@@ -134,8 +134,7 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
 test('l\'Aiuto sopra un sito non ha un passo per dichiarare: un\'uscita chiede, e il sì vale per quel sito', async ({ app, openTab, testServer }) => {
   await openTab(testServer.html('<!doctype html><title>sito</title><p>ciao</p>'));
   await preparaLettura(app);
-  const run = (url, action, confirmed = false) => app.evaluate(async (_e, { url, action, confirmed }) => {
-    const { BrowserWindow } = require('electron');
+  const run = (url, action, confirmed = false) => app.evaluate(async ({ BrowserWindow }, { url, action, confirmed }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     const t = tm.tabs.find((x) => String(x.url || '').startsWith(url));
     const sender = { wc: t.view.webContents, tab: { id: t.id, url }, url };
