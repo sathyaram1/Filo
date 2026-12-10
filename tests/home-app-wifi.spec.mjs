@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, ripristina } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const SHOTS = join('tests', '.shots');
 const PARTENZA = {
