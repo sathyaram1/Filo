@@ -1451,18 +1451,16 @@
     riga.classList.remove('sn-menu-nome-riposo');
     const forme = Forma().formeDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
     // La combinazione di tasti resta in ogni forma: il nome nudo con lei fa la larghezza minima (misuraDeiNomi).
-    const prove = forme.map((f) => [f, !!it.tasti]);
     let k = 0;
-    for (; k < prove.length; k++) {
-      const [testo, nota] = prove[k];
-      riga.textContent = testo;
-      if (nota) {
+    for (; k < forme.length; k++) {
+      riga.textContent = forme[k];
+      if (it.tasti) {
         const n = document.createElement('span');
         n.className = 'sn-menu-nome-nota';
         n.textContent = String(it.tasti);
         riga.appendChild(n);
       }
-      if (k === prove.length - 1 || riga.scrollWidth <= riga.clientWidth + 0.5) break;
+      if (k === forme.length - 1 || riga.scrollWidth <= riga.clientWidth + 0.5) break;
     }
     const accorciata = k > 0 || riga.scrollWidth > riga.clientWidth + 0.5;
     riga.title = accorciata ? [forme[0], it.tasti].filter(Boolean).join('  ') : '';
