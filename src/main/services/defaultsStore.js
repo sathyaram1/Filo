@@ -630,12 +630,12 @@ function capsVuoti() {
   return out;
 }
 
-/** Il tetto giornaliero della spesa a consumo in dollari (#3116), al centesimo e nel suo intervallo; null se non è un numero. */
+/** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
 function clampCostiTetto(n) {
   const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
   const min = Number.isFinite(A.COSTI_TETTO_MIN) ? A.COSTI_TETTO_MIN : 1;
   const max = Number.isFinite(A.COSTI_TETTO_MAX) ? A.COSTI_TETTO_MAX : 100000;
-  const v = Math.round(Number(n) * 100) / 100;
+  const v = Math.round(Number(n));
   if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
   return Math.min(max, Math.max(min, v));
 }
