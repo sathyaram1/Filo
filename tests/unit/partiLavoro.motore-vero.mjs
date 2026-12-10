@@ -48,8 +48,14 @@ await prova('create admin senza localMerges: accettata', () =>
   assertSucceeds(setDoc(doc(admin, 'feedback/senza'), BASE)));
 await prova('il nato ben formato si aggiorna da Gestione', () =>
   assertSucceeds(updateDoc(doc(admin, 'feedback/buono'), { starred: true })));
-await prova('controprova: il nato malformato non si aggiorna più (il perché del controllo alla nascita)', () =>
-  assertFails(updateDoc(doc(admin, 'feedback/malformato'), { starred: true })));
+await prova('il nato malformato si aggiorna lo stesso da Gestione, se la scrittura non tocca le parti (#3093)', () =>
+  assertSucceeds(updateDoc(doc(admin, 'feedback/malformato'), { starred: true })));
+await prova('il nato malformato: una scrittura che tocca le parti e le lascia malformate è rifiutata', () =>
+  assertFails(updateDoc(doc(admin, 'feedback/malformato'), { localMerges: { app: 'oggi' } })));
+await prova('il nato malformato: togliere le parti (la riapertura) passa', async () => {
+  const { deleteField } = await import('firebase/firestore');
+  await assertSucceeds(updateDoc(doc(admin, 'feedback/malformato'), { localMerges: deleteField() }));
+});
 await prova('create anonima con localMerges: rifiutata come prima', () =>
   assertFails(setDoc(doc(anon, 'feedback/anon'), { ...BASE, localMerges: { app: 5 } })));
 
