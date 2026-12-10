@@ -294,14 +294,15 @@ async function ripulisci({ dettato, campo, prima, nomi, memoria, chiama, lang })
   const grezzo = String(dettato || '').trim();
   const locale = forma(togliEsitazioni(grezzo, lang), tipo);
   if (!locale || typeof chiama !== 'function' || grezzo.length > DETTATO_MAX) return { testo: locale, fonte: 'locale' };
+  const elenco = nomiDa(nomi, locale);
   let risposta;
   try {
-    risposta = await chiama(messaggi({ dettato: locale, campo, prima, nomi, memoria }));
+    risposta = await chiama(messaggi({ dettato: locale, campo, prima, nomi: elenco, memoria }));
   } catch (e) {
     return { testo: locale, fonte: 'locale', motivo: 'errore', errore: e };
   }
   const pulito = forma(rispostaPulita(risposta), tipo);
-  const v = accettabile(grezzo, pulito);
+  const v = accettabile(grezzo, pulito, elenco.concat(nomiDellaMemoria(memoria)));
   if (!v.ok) return { testo: locale, fonte: 'locale', motivo: v.motivo };
   return { testo: pulito, fonte: 'modello' };
 }
