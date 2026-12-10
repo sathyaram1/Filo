@@ -142,7 +142,8 @@ test('gli interruttori Bluetooth e Wi-Fi del riquadro: il tasto destro li accend
   const page = await home(app);
   for (const [v, radio, etichetta] of [['bluetooth', 'bluetooth', 'Spegni il Bluetooth'], ['rete', 'wifi', 'Spegni il Wi-Fi']]) {
     await expect(voce(page, v)).toBeVisible({ timeout: 8_000 });
-    await voce(page, v).click();
+    // Il riquadro del Bluetooth sta al tasto destro: il clic apre la sua app (#2396).
+    await voce(page, v).click(v === 'bluetooth' ? { button: 'right' } : {});
     const interruttore = opzione(page, etichetta);
     await expect(interruttore).toBeVisible();
     await interruttore.click({ button: 'right' });
