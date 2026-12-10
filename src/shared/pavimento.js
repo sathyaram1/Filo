@@ -305,8 +305,9 @@
       if (delMioApparecchio(prima) || etichettaSbloccabile(prima)) out.push(conCheApre({ valore: m[0], regola: 'codice' }, true));
     }
   }
-  // `apre`: il codice di qualcosa che apre (il mio telefono, il cancello, la carta). Il controllo delle uscite prende
-  // questi, la password e il CVV (guardianoStatico.js, segretiInUscita); il resto lo legge con le sue forme.
+  // `apre`: il codice di qualcosa che apre (il mio telefono, il cancello, la carta) e ogni PIN, con qualunque nome. Il
+  // controllo delle uscite prende questi, la password e il CVV (guardianoStatico.js, segretiInUscita), così un PIN che
+  // qui non arriva ai modelli non esce nemmeno da un'azione (#1403.132); gli altri codici li legge con le sue forme.
   const conCheApre = (x, apre) => (apre ? Object.assign(x, { apre: true }) : x);
   // «The serial code of my phone»: un nome comune davanti a «code» ne fa un identificativo, come nell'etichetta inglese.
   const INIZIA_COL_NOME = new RegExp(`^${NOME_SBLOCCO}`, 'iu');
@@ -538,7 +539,7 @@
               // Un pezzo di un numero più lungo («+39 333 1234567», «Chiama 02 4829 1736») è un telefono, non il codice;
               // così le cifre finali di un numero coperto o annunciate come tali («al ***4567», «che termina con 4567»).
               if (/(?:\+|\d)[ .]?$/.test(prima) || FINE_DI_UN_NUMERO.test(prima)) continue;
-              out.push(conCheApre({ valore: v, regola: 'codice' }, (chiave.apre && !chiave.pin) || (!nome && perAprire)));
+              out.push(conCheApre({ valore: v, regola: 'codice' }, chiave.apre || pin || (!nome && perAprire)));
             }
           }
         }
@@ -1493,13 +1494,16 @@
     + `${PIN_O_LETTERE}(?![\\p{L}\\p{N}/@_-]|[.,:-]\\d|\\.[\\p{L}\\p{N}])`, 'iuy');
   function codiciConLettereInElenco(s, out) {
     const visti = new Set(out.map((x) => String(x.valore)));
-    for (const v of [...new Set(out.filter((x) => x.regola === 'codice').map((x) => String(x.valore)))]) {
+    // Il secondo PIN dell'elenco apre come il primo: «i pin sono 4829 oppure 48A9» non esce da un'azione con nessuno dei due.
+    const apre = new Map();
+    for (const x of out) if (x.regola === 'codice') apre.set(String(x.valore), apre.get(String(x.valore)) || !!x.apre);
+    for (const [v, apreAnche] of apre) {
       for (let i = s.indexOf(v); i >= 0; i = s.indexOf(v, i + 1)) {
         if (/[\p{L}\p{N}]/u.test(s[i - 1] || '') || /[\p{L}\p{N}]/u.test(s[i + v.length] || '')) continue;
         ACCANTO_CON_LETTERE.lastIndex = i + v.length;
         let m;
         for (let n = 0; n < 40 && (m = ACCANTO_CON_LETTERE.exec(s)); n++) {
-          if (!visti.has(m[1])) { visti.add(m[1]); out.push({ valore: m[1], regola: 'codice' }); }
+          if (!visti.has(m[1])) { visti.add(m[1]); out.push(conCheApre({ valore: m[1], regola: 'codice' }, apreAnche)); }
         }
       }
     }
@@ -1516,9 +1520,12 @@
     const conNomiCvv = nomiCvvCorretti(s);
     for (const re of [CVV, CVV_DOPO]) for (const m of conNomiCvv.matchAll(re)) out.push({ valore: m[1], regola: 'cvv' });
     for (const re of [CODICE_ACCESSO, CODICE_ACCESSO_EN]) {
-      for (const m of s.matchAll(re)) if (!FINE_DI_UN_NUMERO.test(m[0].slice(0, -m[1].length))) out.push({ valore: m[1], regola: 'codice' });
+      for (const m of s.matchAll(re)) {
+        const nome = m[0].slice(0, -m[1].length);
+        if (!FINE_DI_UN_NUMERO.test(nome)) out.push(conCheApre({ valore: m[1], regola: 'codice' }, /\bpin\b/i.test(nome)));
+      }
     }
-    for (const m of s.matchAll(PIN)) out.push({ valore: m[1], regola: 'codice' });
+    for (const m of s.matchAll(PIN)) out.push(conCheApre({ valore: m[1], regola: 'codice' }, true));
     // Il valore detto nella frase del nome o nella risposta alla domanda: la regola è quella delle uscite (#2714 giro 7).
     out.push(...global.SN_GUARDIANO_STATICO.valoriDopoIlNome(s));
     codiciVicini(s, out);
