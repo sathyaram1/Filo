@@ -55,13 +55,15 @@
     metti('COMPUTER', P().filoChatComputer(sistema, terminale));
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
-    metti('STILE', P().filoChatStile(stile), { rifai: true });
+    // `dati`: quello che la sezione porta dell'utente, il corpus che la porta delle uscite riconosce (#533, datiDellUtente).
+    metti('STILE', P().filoChatStile(stile), { rifai: true, dati: String(stile || '') });
     metti('MODELLO', C().rigaNomeModello(modelName));
     metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni }), {
       righe: righeMemoria({ profilo, preferenze, espansioni }),
+      dati: righeMemoria({ profilo, preferenze, espansioni }).join('\n'),
     });
     // Il filo compattato cambia solo alla compattazione e una volta al giorno: ogni cambio rifà la fotografia.
-    metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true });
+    metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true, dati: String(filo || '') });
     const sezStato = Array.isArray(statoSezioni) ? statoSezioni : (stato ? [{ chiave: 'STATO', testo: stato }] : []);
     for (const x of sezStato) {
       if (x && stringa(x.chiave)) {
