@@ -549,35 +549,26 @@ test('il riquadro di Bluetooth e rete: Esc appena aperto lo chiude, e mentre leg
   await computerFinto(app, { lettureFerme: true, reti: ['Casa'], dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso', { timeout: 8_000 });
-  // #2396 — il clic sul Bluetooth apre la sua app: il suo riquadro ancorato alla voce si apre dal tasto del menu.
-  const apriDaVoce = (el, v) => {
-    if (v === 'bluetooth') el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
-    else el.click();
-  };
+  // #2396, #2400 — il clic su Bluetooth e rete apre la loro app: il riquadro ancorato alla voce si apre dal tasto del menu.
+  const apriDaVoce = (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
   for (const v of ['bluetooth', 'rete']) {
     // L'Esc più svelto possibile: nello stesso giro del gesto che apre.
-    await voce(page, v).evaluate((el, x) => {
-      (x === 'bluetooth' ? () => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true })) : () => el.click())();
+    await voce(page, v).evaluate((el) => {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
       el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    }, v);
+    });
     await expect(riquadro(page)).toHaveCount(0);
-    await voce(page, v).evaluate(apriDaVoce, v);
+    await voce(page, v).evaluate(apriDaVoce);
     await expect(riquadro(page).locator('.dash-sis-attesa')).toBeVisible();
-    // Un clic sulla voce mentre l'elenco si legge arriva alla voce, non a «Nascondi» in fondo al riquadro.
+    // Un clic sulla voce mentre l'elenco si legge arriva alla voce, non a «Nascondi» in fondo al riquadro: apre l'app
+    // nella colonna, al posto della voce.
     const b = await voce(page, v).boundingBox();
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-    if (v === 'bluetooth') {
-      // Sul Bluetooth quel clic apre l'app nella colonna, al posto della voce.
-      await expect(page.locator('#bluetoothApp')).toBeVisible();
-      await expect(page.locator('.dash-sis-box.sn-select-pop')).toHaveCount(0);
-      await page.keyboard.press('Escape');
-      await expect(page.locator('#bluetoothApp')).toBeHidden();
-      continue;
-    }
-    await expect(voce(page, v)).toBeVisible();
-    await expect(riquadro(page)).toHaveAttribute('data-voce', v);
+    const host = v === 'bluetooth' ? '#bluetoothApp' : '#wifiApp';
+    await expect(page.locator(host)).toBeVisible();
+    await expect(page.locator('.dash-sis-box.sn-select-pop')).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await expect(riquadro(page)).toHaveCount(0);
+    await expect(page.locator(host)).toBeHidden();
   }
 });
 
