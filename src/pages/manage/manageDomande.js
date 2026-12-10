@@ -1226,7 +1226,10 @@
       }
       return ul;
     };
-    const n = voci.length;
+    const riga = (v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') });
+    const guasto = voci.filter(soloGuasto);
+    const altre = voci.filter((v) => !soloGuasto(v));
+    const n = guasto.length;
     if (esito) {
       box.appendChild(el('p', 'mg-dom-conferma-ok', esito.sanate.length === 1 ? 'Segnata fidata una domanda.' : `Segnate fidate ${esito.sanate.length} domande.`));
       if (esito.saltate.length) {
