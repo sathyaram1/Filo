@@ -81,6 +81,70 @@ test('telegram legge stato e registro, dal più nuovo, con latenze e legami', ()
   assert.match(T.righeTelegram({ collegato: false }).join('\n'), /non collegato/);
 });
 
+// ── La porta del main (handlers/auth.js), col server HTTP locale come in manutentoreRecap.test.mjs ──
+
+async function portaDelMain(rispondi) {
+  const ricevute = [];
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      let data = {};
+      try { data = JSON.parse(raw).data || {}; } catch (_) {}
+      ricevute.push({ path: req.url, data });
+      const r = rispondi(data);
+      res.writeHead(r.status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(r.body));
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  process.env.FILO_FUNCTIONS_BASE = `http://127.0.0.1:${server.address().port}`;
+  const authPath = require.resolve(join(REPO, 'src', 'main', 'auth', 'google-auth.js'));
+  require.cache[authPath] = {
+    id: authPath, filename: authPath, loaded: true,
+    exports: { isSignedIn: () => true, isAdmin: () => true, getIdToken: async () => 'token-di-prova', getProfile: () => ({}), getUid: async () => 'u', getAccessToken: async () => '', onChange: () => () => {} },
+  };
+  require(join(REPO, 'src', 'shared', 'constants.js'));
+  require(join(REPO, 'src', 'shared', 'messages.js'));
+  const MSG = globalThis.SN_MSG.MSG;
+  const handlers = new Map();
+  require(join(REPO, 'src', 'main', 'services', 'handlers', 'auth.js'))((type, fn) => handlers.set(type, fn), { MSG, broadcastToTabs() {}, broadcastToFiloPages() {}, broadcastLiveUpdate() {} });
+  const chiama = (m) => handlers.get(MSG.MANUTENTORE_TELEGRAM)(m, { isShell: true }, 'filo://manage/manage.html');
+  return { chiama, ricevute, MSG, chiudi: () => new Promise((r) => server.close(r)) };
+}
+
+test('la porta del main: ogni azione va a ownerManutentore e torna con lo stato riletto', async () => {
+  const STATO = { ok: true, token: true, collegato: true, bot: 'FiloManBot', tettoGiorno: 5, registro: [{ id: 'u-1', tipo: 'entrata', testo: 'ciao' }] };
+  const p = await portaDelMain((d) => ({ status: 200, body: { result: d.op === 'telegram.collega' ? { ok: true, bot: 'FiloManBot', codice: 'Ab12Cd34', link: 'https://t.me/FiloManBot?start=Ab12Cd34', scadeMs: 9 } : STATO } }));
+  try {
+    assert.equal(p.MSG.MANUTENTORE_TELEGRAM, 'manutentore_telegram');
+    const l = await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM });
+    assert.deepEqual(p.ricevute.map((x) => x.data), [{ op: 'telegram', limite: 200 }]);
+    assert.deepEqual(l, { ok: true, stato: { token: true, collegato: true, bot: 'FiloManBot', tettoGiorno: 5 }, registro: STATO.registro });
+    p.ricevute.length = 0;
+    const c = await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM, azione: 'collega' });
+    assert.deepEqual(p.ricevute.map((x) => x.data.op), ['telegram.collega', 'telegram']);
+    assert.deepEqual(c.collegamento, { bot: 'FiloManBot', codice: 'Ab12Cd34', link: 'https://t.me/FiloManBot?start=Ab12Cd34', scadeMs: 9 });
+    p.ricevute.length = 0;
+    await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM, azione: 'tetto', tettoGiorno: 7 });
+    await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM, azione: 'scollega' });
+    assert.deepEqual(p.ricevute.map((x) => x.data), [{ op: 'telegram.tetto', tettoGiorno: 7 }, { op: 'telegram', limite: 200 }, { op: 'telegram.scollega' }, { op: 'telegram', limite: 200 }]);
+    assert.equal((await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM, azione: 'fondi' })).ok, false);
+  } finally { await p.chiudi(); }
+});
+
+test('la porta del main: un server di prima, o un rifiuto, diventano una frase', async () => {
+  let risposta = { status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'op: taccuino, taccuino.scrivi, indicazione, recap, stato, sveglia, transizione, sblocca' } } };
+  const p = await portaDelMain(() => risposta);
+  try {
+    assert.deepEqual(await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM }), { ok: false, error: 'La chat Telegram non è ancora pubblicata sul server: arriva col prossimo aggiornamento.' });
+    risposta = { status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'manca il segreto TELEGRAM_BOT_TOKEN sul server', details: { reason: 'telegram_senza_token' } } } };
+    const r = await p.chiama({ type: p.MSG.MANUTENTORE_TELEGRAM, azione: 'collega' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /TELEGRAM_BOT_TOKEN/);
+  } finally { await p.chiudi(); }
+});
+
 test('il ruolo racconta la chat e la fiducia come l’ha decisa l’owner', () => {
   const ruolo = readFileSync(join(REPO, 'routines', 'roles', 'manutentore.md'), 'utf8');
   const sezione = ruolo.slice(ruolo.indexOf('## La chat su Telegram')).replace(/\s+/g, ' ');
