@@ -105,7 +105,7 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
   await expect(ultimaBolla).toContainText('li vede chi li gestisce', { timeout: 8_000 });
   await input.fill('/help');
   await input.press('Enter');
-  await expect(ultimaBolla).not.toContainText('posta delle segnalazioni', { timeout: 8_000 });
+  await expect(ultimaBolla).not.toContainText('apri la Gestione', { timeout: 8_000 });
 
   // ── Entra il proprietario ────────────────────────────────────────────────
   await annuncia(app, {
