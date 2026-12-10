@@ -248,7 +248,9 @@ test('le preferenze a parole e il filo: per tutti e per un dispositivo', () => {
   assert.deepEqual(P.setterDi('bluetoothSondaggioFuori').build('spento').partial, { bluetoothSondaggioFuori: 'spento' });
   const K = globalThis.SN_CAMBI;
   assert.deepEqual(K.cambiImpostazioni({ bluetoothAccesiPer: {} }, { bluetoothAccesiPer: { ss: 'niente' } }).map((c) => c.chiave), ['bluetoothAccesiPer.ss']);
-  assert.match(K.fraseCambio({ chiave: 'bluetoothAccesiPer.ss', prima: undefined, dopo: 'niente' }).map((p) => (typeof p === 'string' ? p : p.citazione || p.testo || '')).join(''), /Filo non fa niente/);
+  assert.match(String(K.fraseCambio({ chiave: 'bluetoothAccesiPer.ss', prima: undefined, dopo: 'niente' })), /quando si accende.*Filo non fa niente/);
+  assert.match(String(K.fraseCambio({ chiave: 'bluetoothAccesiPer.ss', prima: 'niente', dopo: undefined })), /come per gli altri dispositivi/);
+  assert.match(String(K.fraseCambio({ chiave: 'bluetoothAccesi', prima: 'collega', dopo: 'chiedi' })), /Filo chiede prima di collegarlo/);
 });
 
 test('l\'uscita audio: lo script c\'è per ogni sistema, e solo uno spostamento rifiutato dice che l\'audio è rimasto indietro', () => {
