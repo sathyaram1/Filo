@@ -1189,12 +1189,18 @@
     disegnaRimedio();
   }
 
+  // Chi ha letto anche principi che l'owner non ha confermato non è «solo il guasto»: fuori dal gesto in blocco.
+  const nonConfermatiDi = (v) => (Array.isArray(v.nonConfermati) ? v.nonConfermati : []);
+  const soloGuasto = (v) => !nonConfermatiDi(v).length;
+
   function causaRimedio(v) {
     const cause = Array.isArray(v.cause) ? v.cause : [];
-    const principi = Array.isArray(v.principi) ? v.principi : [];
+    const altri = nonConfermatiDi(v);
+    const principi = (Array.isArray(v.principi) ? v.principi : []).filter((p) => !altri.includes(p));
     const lavori = Array.isArray(v.lavori) ? v.lavori : [];
     return [
       cause.includes('principio') ? `aveva letto ${principi.length ? principi.join(', ') : 'un principio confermato'}` : '',
+      altri.length ? `e ${altri.join(', ')}, che non hai confermato` : '',
       cause.includes('revisione') ? 'riga «attuata» della revisione' : '',
       lavori.length ? `la sua risposta ha toccato ${lavori.join(', ')}` : '',
     ].filter(Boolean).join('; ');
