@@ -734,26 +734,19 @@
 
   // Un rifiuto per il tetto della risposta: nessun host ammesso regge quel `max_tokens`. Si dice, col numero (#1097.3).
   const RIFIUTO_TETTO = /max[_ ]?(?:new[_ ])?tokens|max(?:imum)?[_ ](?:output|completion)[_ ]tokens|output token limit/i;
-  // Anthropic, anche dietro OpenRouter: «input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000».
-  const CONTESTO = /maximum context|context[ _-]?(?:length|window)|tokens? limit exceeded|context limit:/i;
-  const SOMMA_ANTHROPIC = /context limit:?\s*([\d.,]+)\s*\+\s*([\d.,]+)\s*>\s*([\d.,]+)/i;
   const numeroIn = (s, re) => {
     const m = re.exec(s);
     const n = m ? Number(String(m[1]).replace(/[.,]/g, '')) : NaN;
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  // Finestra sforata da testo più tetto: { finestra, testo } quando il rifiuto ne dice le misure, null se è un altro errore.
+  // Finestra sforata: { finestra, testo, soloTesto } con le misure che il rifiuto dice, null se è un altro errore. Il
+  // riconoscitore è quello della chat che accorcia (filoContesto.js): con due, un rifiuto restava al vecchio errore (#1596.3).
   function sforoDiFinestra(errText, maxTokens) {
-    const s = String(errText || '');
-    if (!CONTESTO.test(s)) return null;
-    const somma = SOMMA_ANTHROPIC.exec(s);
-    const nella = (i) => (somma ? numeroIn(somma[i], /([\d.,]+)/) : null);
-    const finestra = numeroIn(s, /maximum context (?:length|window) (?:is|of) ([\d.,]+)/i)
-      || numeroIn(s, /limit exceeded:?\s*[\d.,]+\s*>\s*([\d.,]+)/i) || nella(3);
-    const chiesti = numeroIn(s, /requested (?:about )?([\d.,]+)/i) || numeroIn(s, /limit exceeded:?\s*([\d.,]+)\s*>/i);
-    const testo = numeroIn(s, /([\d.,]+) (?:tokens )?of (?:text )?input/i) || nella(1)
-      || (chiesti && chiesti > maxTokens ? chiesti - maxTokens : null);
-    return { finestra, testo };
+    const m = global.SN_FILO_CONTESTO.finestraPiena(errText);
+    if (!m) return null;
+    // Il chiesto conta anche il tetto, salvo nelle forme in cui sfora il solo testo.
+    const testo = m.ingresso || (m.soloTesto ? m.chiesti : (m.chiesti && m.chiesti > maxTokens ? m.chiesti - maxTokens : null));
+    return { finestra: m.max, testo, soloTesto: !!m.soloTesto };
   }
   // Il tetto più alto che l'host dice di reggere, quando lo scrive («max_tokens > 8192», «must be <= 4096»).
   const LIMITE_DICHIARATO = /max[_ ]?(?:new[_ ])?tokens`?[^0-9]{0,40}?(?:>|<=|≤|at most|less than or equal to|up to|maximum (?:is|of)|limit (?:is|of))\s*([\d.,]+)/i;
