@@ -481,7 +481,8 @@ function scansioneMac(righe) {
       if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode) });
     }
   }
-  return { attuale, viste };
+  // Tutti i nomi nascosti (manca il permesso della posizione): la scansione non dice niente, nessuna rete è lontana.
+  return { attuale, viste: redatti && !viste.length ? null : viste };
 }
 
 function interpretaWifiElenco(u, piattaforma) {
