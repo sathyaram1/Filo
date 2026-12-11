@@ -7,7 +7,7 @@ spesso — non è una difesa stabile: è una difesa che prima o poi qualcuno
 smonta, perché il lavoro deve pur passare. Il controllo di sicurezza sulle
 fusioni (L5) blocca chi tocca guardie, automatismi, regole del database e
 chiavi; il lavoro locale dell'owner ci cade dentro quasi sempre, perché in
-locale si lavora proprio su quelle cose (§10 di `SPEC-RIDISEGNO-MAX.md`).
+locale si lavora proprio su quelle cose (§10 di `docs/SPEC-RIDISEGNO-MAX.md`).
 
 La forma giusta non è indebolire il controllo né aggiungere un permesso a chi
 chiede, ma **far decidere l'owner su ciò che non viene da lui**:

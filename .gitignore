@@ -70,7 +70,7 @@ filo-security/
 # ma qui l'ignoranza NON è solo pulizia: è un SEGRETO, e questo repo è pubblico.
 # Il salvataggio automatico committa e spedisce a ogni modifica di file: senza
 # questa riga, un biglietto vivo finirebbe nella storia pubblica — cioè
-# esattamente il difetto che la spec ROUTINE-AUTH-SPEC.md viene a togliere,
+# esattamente il difetto che la spec docs/ROUTINE-AUTH-SPEC.md viene a togliere,
 # ricreato dal marcatore che serve a toglierlo.
 .claude/routine-ticket.json
 

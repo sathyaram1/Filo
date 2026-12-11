@@ -1,4 +1,4 @@
-// La macchina a stati promossa a DATI (SPEC-RIDISEGNO-MAX.md §7 e §13).
+// La macchina a stati promossa a DATI (docs/SPEC-RIDISEGNO-MAX.md §7 e §13).
 //
 // PERCHÉ QUESTO TEST: le tabelle vivevano in due copie a mano (dashboard +
 // server filo-security) e la cura era "ricordarsi di riallinearle". Ora la

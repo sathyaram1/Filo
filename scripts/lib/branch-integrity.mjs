@@ -1,6 +1,6 @@
 // branch-integrity.mjs — l'integrità del ramo su cui lavorano le routine.
 //
-// PERCHÉ ESISTE (spec: ROUTINE-BRANCH-INTEGRITY.md)
+// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md)
 //   Fino al 2026-08-07 il branch su cui un'istanza doveva lavorare era solo una
 //   FRASE nel file-ruolo ("fai `git checkout <branch>`"). Niente lo imponeva e
 //   niente lo verificava: il 24 luglio un verifier ha giudicato `main` invece
@@ -250,7 +250,7 @@ export function allineaAMain({ root, mainBranch = 'main' }) {
 
 // (Qui viveva preferredBase: col "Modello B" i pezzi #N.M di una feature
 // spezzata nascevano da `feature/N` invece che da main. I sotto-feedback sono
-// aboliti — SPEC-RIDISEGNO-MAX.md §1 — e la base di un lavoro nuovo è SEMPRE
+// aboliti — docs/SPEC-RIDISEGNO-MAX.md §1 — e la base di un lavoro nuovo è SEMPRE
 // la linea principale.)
 
 /**

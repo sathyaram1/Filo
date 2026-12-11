@@ -8,7 +8,7 @@
 //   - preflight / interruttore master
 //
 // La SCELTA del lavoro non vive più qui: la fa il server col biglietto
-// (SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
+// (docs/SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
 // filo-security/functions/src/routine/select.js, coi suoi test).
 
 import '../helpers/senzaSessione.mjs';
@@ -99,7 +99,7 @@ const {
 const { readRole } = await import('../../scripts/lib/routine-role.mjs');
 
 // (Qui vivevano i test di classifyReview, chooseBucket e reconcileState: la
-// scelta del lavoro è del server dal ridisegno — SPEC-RIDISEGNO-MAX.md §1 — e
+// scelta del lavoro è del server dal ridisegno — docs/SPEC-RIDISEGNO-MAX.md §1 — e
 // le sue regole sono testate in filo-security, functions/test/routine-select.)
 
 // ─── Transizioni di stato ─────────────────────────────────────────────────────
@@ -457,7 +457,7 @@ test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', 
 });
 
 test('emit: un giro che non lavora non lascia una firma di lavoro', () => {
-  // I ruoli `idle`/`off` non esistono più (SPEC-RIDISEGNO-MAX.md §12: coda
+  // I ruoli `idle`/`off` non esistono più (docs/SPEC-RIDISEGNO-MAX.md §12: coda
   // vuota o interruttore spento = exit 2 alla richiesta di biglietto, prima
   // dello spawn): l'unico giro che non lavora è il guasto, e il marcatore del
   // giro prima non deve sopravvivergli — finirebbe nella provenienza del primo
@@ -1046,7 +1046,7 @@ test('vociRaw: file, stato e blob da guardare; il blob vecchio per un file tolto
 
 // ─── teardown ─────────────────────────────────────────────────────────────────
 
-// ─── Ruolo unico resolver + contratto comune (SPEC-RIDISEGNO-MAX.md §12) ──────
+// ─── Ruolo unico resolver + contratto comune (docs/SPEC-RIDISEGNO-MAX.md §12) ──────
 
 test('buildPayload: ogni caso di lavorazione si dichiara, e combacia col testo che riceve', () => {
   const nw = buildPayload({ role: 'new-work', id: 'a', num: '7' }, { feedback: { text: 't' } });

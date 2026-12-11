@@ -75,7 +75,7 @@ test('domande e risposte: cosa succede dopo un guasto è scritto una volta sola,
 // Fuori dai ruoli: la spec del canale e i commenti del canale non descrivono più il guasto come il giro che si ferma.
 test('spec e canale non contano più il guasto fra i freni del giro', () => {
   const piattoCodice = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\/\/|\*/g, ' ').replace(/\s+/g, ' ');
-  assert.doesNotMatch(piattoCodice('ROUTINE-AUTH-SPEC.md'), /nessun guasto è stato dichiarato \(periodo di rispetto/);
+  assert.doesNotMatch(piattoCodice('docs/ROUTINE-AUTH-SPEC.md'), /nessun guasto è stato dichiarato \(periodo di rispetto/);
   assert.doesNotMatch(piattoCodice(join('scripts', 'routine-channel.mjs')), /il giro si deve fermare|questo giro non può lavorare/);
 });
 

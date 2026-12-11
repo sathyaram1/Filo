@@ -13,7 +13,7 @@
 //   `this.openTab(url, { activate: true })` senza passare né il `proxy`
 //   né la `partition` della tab padre. Il proxy è legato alla singola tab
 //   come { country, tier } e non viene propagato alle tab figlie.
-//   La specifica (proxy-per-tab-spec.md §6) non descrive il comportamento dei
+//   La specifica (docs/proxy-per-tab-spec.md §6) non descrive il comportamento dei
 //   link target=_blank, lasciando l'utente senza avviso sulla perdita di privacy.
 
 import { test, expect } from './fixtures/electron.mjs';

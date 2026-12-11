@@ -220,7 +220,7 @@ comando no); lo stesso tasto, premuto, la toglie: biglietti e derivati nuovi nas
 toglie da sé anche una nota nuova scritta dagli strumenti delle sessioni (`npm run feedback`, le note dei giri) senza un
 biglietto pulito (#1428): prima la fiducia, poi la nota; se la prima non va, la nota non parte. Da chiusa la
 fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati), lo spareggio della coda
-(fidati prima) e L5 (§4b, e ROUTINE-AUTH-SPEC.md).
+(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md).
 
 **La prova del mittente** (#595, #912, #1037): un nome riservato vale solo con `senderProof`, che
 scrivono alla nascita l'admin (owner, sessioni, esploratore) e il server (routine). Dopo, nessun
@@ -252,7 +252,7 @@ categoria d'autore PROPRIA — né agente esploratore né automazione cloud: il 
 cui nasce un ritrovamento è diverso da entrambi, ed è l'unica cosa che il mittente serve
 a dire.
 
-**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, SPEC-RIDISEGNO-MAX.md §1).**
+**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, docs/SPEC-RIDISEGNO-MAX.md §1).**
 L'estensione `todo→done` / `working→done` (attore routine), introdotta in F3 per il
 pianificatore che spezzava le spec in sub-feedback, è RITIRATA dalla macchina a stati: il
 pianificatore non esiste più. Le chiusure manuali senza
@@ -268,7 +268,7 @@ lavoro, o dalla sua ripresa su un ramo che non porta niente rispetto a main (#24
 altra consegna `done` da `working` la respinge. Per una routine `todo → done` resta
 illegale.
 
-### 3b. Il manutentore (SPEC-MANUTENTORE.md, #1958, #1959)
+### 3b. Il manutentore (docs/SPEC-MANUTENTORE.md, #1958, #1959)
 
 Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decisione dell'owner, #2215.1) con la sua chiave (classe
 `manutentore`, endpoint `routineManutentore`) o col biglietto che il pacemaker lega alla sessione accesa per lui
@@ -321,7 +321,7 @@ all'owner, il freno.
 - **Ritmo.** Decisione del mattino col contesto intero, poi accensioni col contesto piccolo: battito ogni 2 ore,
   segnali del server (guasto, deploy rosso, suite rossa, nata morta, domanda di processo, owner), sveglia chiesta
   (minimo 5 minuti), con un tetto di accensioni al giorno suo. Il fermo su un guasto suo (quali accensioni
-  restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in SPEC-MANUTENTORE.md § 7.
+  restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in docs/SPEC-MANUTENTORE.md § 7.
   Memoria nel **taccuino** (`manutentore/taccuino`,
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
   Automazioni; le **novità** riscritte dal redattore (`manutentore-novita/<versione>`) solo senza link nuovi.
@@ -896,7 +896,7 @@ può essere tutto allineato anche su un feedback tornato indietro dopo.
 - Presa in carico: `todo → working` + `workingSince: <now ISO>`.
 - **TTL 60 minuti**: `working` con `workingSince` più vecchio = istanza morta → chiunque
   (dispatch al giro dopo, o l'Action in riconciliazione) lo riporta a `todo`.
-- ⚠️ **Superato dal 2026-08-17** (spec `ROUTINE-AUTH-SPEC.md`): il lock non è più
+- ⚠️ **Superato dal 2026-08-17** (spec `docs/ROUTINE-AUTH-SPEC.md`): il lock non è più
   un file su git. Lo prende il **server** rilasciando il biglietto, dura quanto
   il semaforo e si tiene vivo col battito. `working` resta il riflesso persistito
   che la dashboard mostra. Tutto ciò che qui sotto parla di file di claim, di

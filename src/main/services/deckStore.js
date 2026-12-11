@@ -1,4 +1,4 @@
-// Persistenza dei mazzi Commander (DECK-BUILDER-SPEC.md §13.1), storage solo locale.
+// Persistenza dei mazzi Commander (docs/DECK-BUILDER-SPEC.md §13.1), storage solo locale.
 // Qui SOLO lettura/scrittura: creazione, invarianti e versione in src/shared/decks.js.
 
 (function (global) {

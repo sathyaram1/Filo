@@ -2,14 +2,14 @@
 //
 // PERCHÉ ESISTE
 //   L'orchestratore decide solo SE continuare il loop, non QUALE lavoro fare:
-//   il "quale" lo sceglie il SERVER (canale autenticato, ROUTINE-AUTH-SPEC.md)
+//   il "quale" lo sceglie il SERVER (canale autenticato, docs/ROUTINE-AUTH-SPEC.md)
 //   e QUESTO script lo traduce in una consegna eseguibile, senza mai leggere
 //   testi liberi — così la scelta non è pilotabile via prompt-injection. Il
 //   worker (general-purpose) lancia `node scripts/dispatch.mjs --ticket <b>`,
 //   riceve un JSON { role, payload, claim, instructions } e DIVENTA
 //   quel ruolo.
 //
-// CONTRATTO (era in ROUTINES.md, abolito col ridisegno SPEC-RIDISEGNO-MAX.md;
+// CONTRATTO (era in ROUTINES.md, abolito col ridisegno docs/SPEC-RIDISEGNO-MAX.md;
 // è documentazione dello script, quindi vive qui):
 //   - Il lavoro arriva SOLO col biglietto: `routine-channel.mjs work` consegna
 //     la busta { role, id, num, branch, payload } e dispatch la VALIDA
@@ -38,7 +38,7 @@
 //     spento). Un biglietto già emesso si porta a termine: il feedback in
 //     corso finisce e viene consegnato, mai troncato (SPEC §6).
 //
-// INTEGRITÀ DEL RAMO (2026-08-07, ROUTINE-BRANCH-INTEGRITY.md)
+// INTEGRITÀ DEL RAMO (2026-08-07, docs/ROUTINE-BRANCH-INTEGRITY.md)
 //   dispatch non si limita a DIRE su quale branch lavorare: ci mette lui
 //   l'istanza (prepareBranch), con nomi unici per tentativo, fail-closed, e
 //   ripristinando il branch all'ultimo punto fermo se l'istanza precedente è
@@ -62,7 +62,7 @@
 //   locale senza biglietto, mai davanti a un argomento storpiato.
 //
 //   Exit 0 → JSON su stdout (c'è lavoro). Exit 2 → niente da fare. Exit 1 → errore.
-//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi ROUTINE-BRANCH-INTEGRITY.md §E).
+//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi docs/ROUTINE-BRANCH-INTEGRITY.md §E).
 //   Exit 4 (--record-*) → RIFIUTATO dal server: leggere il motivo, non aggirare.
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
@@ -281,7 +281,7 @@ export function defaultState(id, branch) {
 
 // (Qui vivevano classifyReview, reconcileState e chooseBucket: il "vecchio
 // cervello" che leggeva la coda e sceglieva il lavoro da questa macchina. È
-// stato smontato col ridisegno (SPEC-RIDISEGNO-MAX.md §1): il lavoro arriva
+// stato smontato col ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): il lavoro arriva
 // SOLO dal server col biglietto, e la copia viva di quelle regole è
 // filo-security/functions/src/routine/select.js.)
 
@@ -2432,7 +2432,7 @@ export async function run() {
   // Niente controllo dell'interruttore master qui: lo guarda il preflight
   // (prima del setup) e lo applica il SERVER, che da spento non emette
   // biglietti nuovi. Un biglietto già in mano si porta a termine: il feedback
-  // in corso finisce e viene consegnato, mai troncato (SPEC-RIDISEGNO-MAX.md
+  // in corso finisce e viene consegnato, mai troncato (docs/SPEC-RIDISEGNO-MAX.md
   // §6) — e un worker con un lavoro valido non deve morire perché il
   // documento di config è momentaneamente illeggibile.
 
@@ -2447,7 +2447,7 @@ export async function run() {
   // Senza biglietto non si sceglie niente: scegliere da qui vorrebbe dire
   // leggere la coda, e leggere la coda vuole la chiave che apre TUTTI i
   // feedback — chiave che non vive più su queste macchine
-  // (ROUTINE-AUTH-SPEC.md). Ci si ferma con un guasto DICHIARATO, non si
+  // (docs/ROUTINE-AUTH-SPEC.md). Ci si ferma con un guasto DICHIARATO, non si
   // ripiega su un altro lavoro: travestire un giro cieco da lavoro è già
   // costato un'ondata di lavoro fantasma.
   const ticket = readRoutineTicket(ROOT);
@@ -2567,7 +2567,7 @@ function positionOnBranch(bucket) {
 
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
-  // Le basi feature/N del Modello B restano abolite (SPEC-RIDISEGNO-MAX.md §1).
+  // Le basi feature/N del Modello B restano abolite (docs/SPEC-RIDISEGNO-MAX.md §1).
   const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
@@ -2806,7 +2806,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
 }
 
 async function finalizeBucket(bucket, fromServer) {
-  // Il ruolo `idle` non esiste più (SPEC-RIDISEGNO-MAX.md §12): coda vuota o
+  // Il ruolo `idle` non esiste più (docs/SPEC-RIDISEGNO-MAX.md §12): coda vuota o
   // interruttore spento sono un exit 2 alla richiesta di biglietto, PRIMA che
   // un worker venga spawnato. Qui arrivano solo buste con un lavoro dentro.
 
@@ -3221,7 +3221,7 @@ if (isMainModule) {
       // di aver pagato il setup.
       //
       // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore
-      // (SPEC-RIDISEGNO-MAX.md §8): in cloud nessuno legge file di istruzioni
+      // (docs/SPEC-RIDISEGNO-MAX.md §8): in cloud nessuno legge file di istruzioni
       // da sé — orchestratore ← preflight, worker ← dispatch. Il prompt salvato
       // della routine resta di due righe e non si tocca più quando si
       // ritoccano i ruoli.

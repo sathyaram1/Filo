@@ -1,4 +1,4 @@
-// Client Scryfall (DECK-BUILDER-SPEC.md §13.2-§13.3) — parte I/O, main process.
+// Client Scryfall (docs/DECK-BUILDER-SPEC.md §13.2-§13.3) — parte I/O, main process.
 // La logica pura (query, semplificazione carte, TTL) è in SN_SCRYFALL_Q
 // (src/shared/scryfallQuery.js).
 //

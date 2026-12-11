@@ -76,7 +76,7 @@
     ICONA_SITO: 'icona_sito',
     // Main → pagine di Filo dello stesso ambito: la prima icona che una scheda trova per il suo sito. { sito, dato }
     ICONA_SCHEDA: 'icona_scheda',
-    // Deck builder Commander (DECK-BUILDER-SPEC.md): CRUD dei mazzi, storage
+    // Deck builder Commander (docs/DECK-BUILDER-SPEC.md): CRUD dei mazzi, storage
     // locale nel main (deckStore). Usati dalla pagina filo://decks.
     DECKS_LIST: 'decks_list',
     DECKS_GET: 'decks_get',             // { id }
@@ -791,14 +791,14 @@
     // scrive scripts/dispatch.mjs a ogni spawn; lo legge la tab "Log" della
     // dashboard Gestione. Owner-only, sola lettura dal client.
     WORKER_LOG_GET: 'worker_log_get',              // → { ok, entries:[{role,startedAt,num}] } | { ok:false, error }
-    // Registri del canale autenticato delle routine (spec ROUTINE-AUTH-SPEC.md):
+    // Registri del canale autenticato delle routine (spec docs/ROUTINE-AUTH-SPEC.md):
     // i RIFIUTI (una richiesta fuori dal perimetro del biglietto è il segnale
     // che qualcuno ha manipolato un lavoratore) e i CONFRONTI fra la scelta del
     // cammino su git e quella del server. Vivono in collezioni che nessun client
     // può leggere: si passa dalla callable owner-only del backend di sicurezza.
     ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…], proveFusione:{ righe, riepilogo }|null } | { ok:false, error }
     // Fusioni bloccate dai controlli di sicurezza del server, in attesa
-    // dell'owner (SPEC-RIDISEGNO-MAX.md §10): il server apre una richiesta che
+    // dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10): il server apre una richiesta che
     // aspetta il suo sì in Gestione (un lavoro locale provato non la apre: #908).
     // Vivono in una collezione che nessun client può leggere: si passa dalla
     // callable owner-only del backend di sicurezza.

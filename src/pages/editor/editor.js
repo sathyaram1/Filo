@@ -1,6 +1,6 @@
 // Editor di Filo: testo contenteditable serializzato in JSON compatibile ProseMirror, a tutta larghezza; gli
 // strumenti stanno nel pannello di destra (#1433, src/shared/pannelloDestro.js) e la chat è l'Aiuto.
-// Formato di salvataggio in editor-spec.md.
+// Formato di salvataggio in docs/editor-spec.md.
 
 (() => {
   'use strict';

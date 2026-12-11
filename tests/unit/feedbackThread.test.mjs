@@ -120,7 +120,7 @@ test('la sessione locale è "lato Filo", non "lato utente"', () => {
   assert.equal(TH.parse({ text: 'x', clientId: 'local:claude' })[0].role, 'user');
 });
 
-// SPEC-RIDISEGNO-MAX.md §13: i rilievi RESIDUI di una verifica (un lavoro
+// docs/SPEC-RIDISEGNO-MAX.md §13: i rilievi RESIDUI di una verifica (un lavoro
 // promosso dopo N giri «migliorabile») sono una categoria PROPRIA. Spacciarli
 // per prober (o per una verifica qualunque) falserebbe la lettura di dove
 // nascono i ritrovamenti — che è il motivo per cui le automazioni sono separate.

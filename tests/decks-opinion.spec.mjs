@@ -1,4 +1,4 @@
-// Parere LLM + box modulare + auto-tag (task 8, DECK-BUILDER-SPEC.md §5.2, §6,
+// Parere LLM + box modulare + auto-tag (task 8, docs/DECK-BUILDER-SPEC.md §5.2, §6,
 // §7). Provider LLM e Scryfall MOCKATI nel main (niente rete), messaggi sul
 // cammino IPC reale. Si asserisce il SUCCESSO:
 // - il box modulare si sceglie col tasto destro e il modulo "Parere di Filo"

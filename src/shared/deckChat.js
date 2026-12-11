@@ -1,4 +1,4 @@
-// Chat del banco di lavoro di un mazzo (DECK-BUILDER-SPEC.md §3.2): cosa di una bolla si conserva e come si
+// Chat del banco di lavoro di un mazzo (docs/DECK-BUILDER-SPEC.md §3.2): cosa di una bolla si conserva e come si
 // rilegge. Logica pura: l'I/O sta in src/main/services/deckChats.js. Prove: tests/unit/deckChat.test.mjs.
 
 (function (global) {

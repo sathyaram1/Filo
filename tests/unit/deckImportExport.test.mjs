@@ -1,5 +1,5 @@
 // Unit test per src/shared/deckImportExport.js — parser RIGIDO e deterministico
-// import/export testuale del deck builder (DECK-BUILDER-SPEC.md §11). Il test
+// import/export testuale del deck builder (docs/DECK-BUILDER-SPEC.md §11). Il test
 // centrale: righe valide con quantità si riconoscono, righe senza quantità o
 // illeggibili si SEGNALANO come sporche (mai indovinate — quello è il lavoro
 // del parser tollerante della chat, testato in scryfallQuery.test.mjs).

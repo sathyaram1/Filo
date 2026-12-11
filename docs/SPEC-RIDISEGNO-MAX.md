@@ -72,7 +72,7 @@ durata, nessun "margine per l'ultimo worker".
 
 ## 5. Il pacemaker (Firebase, progetto filo-security)
 
-*Fatto (§14, passo 4); i freni del pacemaker in `ROUTINE-AUTH-SPEC.md` §10.*
+*Fatto (§14, passo 4); i freni del pacemaker in `docs/ROUTINE-AUTH-SPEC.md` §10.*
 
 > **Superato** (una routine sola, e il suo tetto di accensioni): vedi
 > `SPEC-DOMANDE.md` §12.1 e `src/shared/routineSessioni.js`.
@@ -96,7 +96,7 @@ durata, nessun "margine per l'ultimo worker".
 
 ## 6. Controllo dalla dashboard
 
-*Fatto (§14, passo 4); oggi in `ROUTINE-AUTH-SPEC.md` §10.*
+*Fatto (§14, passo 4); oggi in `docs/ROUTINE-AUTH-SPEC.md` §10.*
 
 - Lo stesso interruttore di oggi (config/routines): spento → il server smette
   di dare lavoro nuovo E il pacemaker non accende più. Il feedback in corso
@@ -218,7 +218,7 @@ composto (dispatch inlina). MAI duplicare a mano un blocco in due posti.
 
 ## 10. Chiusura del buco del push diretto su `main` (sicurezza)
 
-*Fatto (§14, passo 5); oggi in `ROUTINE-AUTH-SPEC.md` §11 e §12.*
+*Fatto (§14, passo 5); oggi in `docs/ROUTINE-AUTH-SPEC.md` §11 e §12.*
 
 Individuato dall'owner il 18/08: oggi NIENTE impedisce fisicamente a
 un'istanza catturata da una prompt injection di pushare dritta su `main`,
@@ -231,18 +231,18 @@ Chiusura (si incastra nell'architettura del canale #477):
   questo ramo" sul canale autenticato; il server verifica dallo stato VERO
   (PASS verifier + PASS secaudit registrati, L5 sul diff) e fonde lui via API
   GitHub con una propria identità;
-  - **Superato** (L5 sui lavori fidati): vedi `ROUTINE-AUTH-SPEC.md` §11.
+  - **Superato** (L5 sui lavori fidati): vedi `docs/ROUTINE-AUTH-SPEC.md` §11.
 - **`main` protetto lato GitHub**: possono scriverci solo quell'identità e
   l'owner. Il push diretto da una sessione diventa fisicamente impossibile,
   non solo vietato a parole;
-  - **Superato** (l'owner fra chi ci scrive): vedi `ROUTINE-AUTH-SPEC.md` §11,
+  - **Superato** (l'owner fra chi ci scrive): vedi `docs/ROUTINE-AUTH-SPEC.md` §11,
     «Dove sta il muro, per esattezza».
 - `npm run finish` locale continua a funzionare con l'identità dell'owner
   (o passa anch'esso dal server, da decidere all'implementazione);
 - finché non è implementato, il rischio residuo resta documentato (è la coda
   dell'incidente #378 / spec integrità dei rami).
 
-**Fatto il 2026-08-20** (dettaglio in `ROUTINE-AUTH-SPEC.md` §11). Le due cose
+**Fatto il 2026-08-20** (dettaglio in `docs/ROUTINE-AUTH-SPEC.md` §11). Le due cose
 da decidere all'implementazione sono decise così:
 
 - l'identità del server è una **GitHub App** installata sul solo repo pubblico
@@ -252,7 +252,7 @@ da decidere all'implementazione sono decise così:
   fusione né push su `main` da questa macchina. Non pretende i verdetti registrati — quelli
   sono il vocabolario delle routine — ma **L5 gira lo stesso**, e lo `sha`
   dichiarato deve combaciare con la punta vera del ramo.
-  - **Superato** (L5 sui lavori fidati): vedi `ROUTINE-AUTH-SPEC.md` §11.
+  - **Superato** (L5 sui lavori fidati): vedi `docs/ROUTINE-AUTH-SPEC.md` §11.
 
 La **ruleset su `main`** (passo dell'owner) è stata messa il **2026-08-20**: da
 lì il push diretto da una sessione non è più vietato a parole. Riverificato sul
@@ -280,17 +280,17 @@ l'unico che può.
 - **`releaseBump`** (filo-security, parola d'ordine di scopo `build` come
   `buildKeys`/`buildAlarm`): legge il manifesto vero su `main`, calcola lui il
   numero successivo, e scrive lui un commit che cambia **solo** il campo della
-  versione, nel manifesto e nel lockfile (#2040, ROUTINE-AUTH-SPEC.md § 12).
+  versione, nel manifesto e nel lockfile (#2040, docs/ROUTINE-AUTH-SPEC.md § 12).
   Dal chiamante non si accetta niente — né il numero, né il
   contenuto, né il ramo: accettarli sarebbe un push diretto travestito.
 - **Freno anti-raffica** con lo stato sul server: al massimo un aumento ogni 20
   minuti e 12 al giorno (il cron pubblica ogni sei ore: non intralcia).
 - Il lavoro di pubblicazione **chiede** il numero e non fa più nessun
   `git push`: una sentinella negli unit test diventa rossa se ci torna.
-  - **Superato** (#641, quale commit si costruisce): vedi `ROUTINE-AUTH-SPEC.md`
+  - **Superato** (#641, quale commit si costruisce): vedi `docs/ROUTINE-AUTH-SPEC.md`
     §12.
 
-Dettaglio in `ROUTINE-AUTH-SPEC.md` §12.
+Dettaglio in `docs/ROUTINE-AUTH-SPEC.md` §12.
 
 Collegato (18/08, revisione del ruolo secaudit con l'owner):
 
@@ -329,7 +329,7 @@ più scemo, che è la direzione giusta).
 
 ## 12. Ritorno dei worker: niente canale di testo
 
-*Fatto (§14, passi 2 e 4); oggi in `ROUTINE-AUTH-SPEC.md` §10 e
+*Fatto (§14, passi 2 e 4); oggi in `docs/ROUTINE-AUTH-SPEC.md` §10 e
 `routines/roles/_contratto-worker.md`.*
 
 Deciso con l'owner il 18/08 (terza passata): il "contratto della riga finale"
@@ -405,7 +405,7 @@ Regole collegate:
 
 *Fatto (§14, passo 8).* I rilievi hanno un livello, l'esito lo calcola il server e i
 non corretti vanno in feedback derivati (`routine:residuo`). Regole: `FEEDBACK-STATES.md`,
-`ROUTINE-AUTH-SPEC.md` (§6 e «I livelli sul feedback») e `src/shared/verifierRound.js`.
+`docs/ROUTINE-AUTH-SPEC.md` (§6 e «I livelli sul feedback») e `src/shared/verifierRound.js`.
 
 ## 14. Ordine di esecuzione
 

@@ -1,5 +1,5 @@
 // Unit test per src/main/services/geoBlockClassifier.js — livello 2 del
-// rilevamento geo-block (proxy-per-tab-spec.md §4, classificatore LLM):
+// rilevamento geo-block (docs/proxy-per-tab-spec.md §4, classificatore LLM):
 // gate sulla coda ambigua, costruzione del prompt (con hardening
 // prompt-injection), parsing/validazione dell'output vincolato, chiave e
 // logica di cache con TTL, routing per classe, e l'orchestratore classify()

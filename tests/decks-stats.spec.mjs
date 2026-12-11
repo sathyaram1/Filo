@@ -1,4 +1,4 @@
-// Statistiche del Builder (task 7, DECK-BUILDER-SPEC.md §9): stato di riposo
+// Statistiche del Builder (task 7, docs/DECK-BUILDER-SPEC.md §9): stato di riposo
 // del pannello destro con le card verticali (curva CMC, colori richiesti/
 // prodotti, composizione per tipo, totale /100, legalità), modulo budget
 // (§9.2: tetto dallo switcher E via chat, totale/residuo visibili) e

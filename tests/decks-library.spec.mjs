@@ -1,4 +1,4 @@
-// Libreria dei mazzi (DECK-BUILDER-SPEC.md §10, feedback #790): ogni scheda mostra il prezzo totale del mazzo, dalla
+// Libreria dei mazzi (docs/DECK-BUILDER-SPEC.md §10, feedback #790): ogni scheda mostra il prezzo totale del mazzo, dalla
 // cache subito e coi prezzi freschi dopo; il tasto destro ha Duplica, Esporta… (lo stesso testo dell'export del banco
 // di lavoro), Rinomina… ed Elimina…, con l'animazione al passaggio come gli altri menu.
 

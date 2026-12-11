@@ -1,4 +1,4 @@
-// Magazzino della chat per mazzo (DECK-BUILDER-SPEC.md §3.2): STORAGE_KEYS.DECK_CHATS su chrome.storage.local.
+// Magazzino della chat per mazzo (docs/DECK-BUILDER-SPEC.md §3.2): STORAGE_KEYS.DECK_CHATS su chrome.storage.local.
 // Cosa si conserva e come si applica una modifica lo decide SN_DECK_CHAT; qui solo lettura/scrittura, in fila
 // (patterns/chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md), e i turni ancora attesi.
 

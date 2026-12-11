@@ -1,5 +1,5 @@
 // Unit test per src/main/services/geoBlock.js — livello 1 deterministico del
-// rilevamento geo-block (proxy-per-tab-spec.md §4): classificazione di status
+// rilevamento geo-block (docs/proxy-per-tab-spec.md §4): classificazione di status
 // HTTP, pattern di redirect e pattern di testo, più il registro del segnale.
 // Logica pura: gira via `npm run test:unit` senza Electron né rete.
 

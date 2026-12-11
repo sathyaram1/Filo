@@ -24,7 +24,7 @@
     // §3.1 — dove stavano le tab archiviate prima di avere file propri: serve
     // solo alla migrazione in services/archivedTabs.js.
     ARCHIVED_TABS: 'archivedTabs',
-    // Mazzi Commander (DECK-BUILDER-SPEC.md §13.1), storage locale: services/deckStore.js.
+    // Mazzi Commander (docs/DECK-BUILDER-SPEC.md §13.1), storage locale: services/deckStore.js.
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
@@ -973,7 +973,7 @@
     schermo: {
       guarda: false,
     },
-    // Proxy per-tab — "Apri da un altro paese" (vedi proxy-per-tab-spec.md).
+    // Proxy per-tab — "Apri da un altro paese" (vedi docs/proxy-per-tab-spec.md).
     // Endpoint del provider come template URL con {country} sostituito dal
     // codice paese (es. 'socks5://user-{country}:pass@gate.provider.com:7000').
     // Vuoto = feature non configurata. Le env FILO_PROXY_DATACENTER /

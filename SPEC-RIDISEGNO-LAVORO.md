@@ -2,7 +2,7 @@
 
 Bozza del 27/10/2026, dalle decisioni prese in chat con l'owner. Cambia come si
 sceglie e si accende il lavoro; non cambia il canale autenticato
-(ROUTINE-AUTH-SPEC.md), la macchina a stati (FEEDBACK-STATES.md) né i controlli
+(docs/ROUTINE-AUTH-SPEC.md), la macchina a stati (FEEDBACK-STATES.md) né i controlli
 del server alla fusione. Supera l'orchestratore cieco (#1145) e il compito di
 monitoraggio di SPEC-DOMANDE § 4.3–4.8, che qui diventa il manutentore.
 
@@ -27,7 +27,7 @@ sulle tre settimane 8.000 $ per 505 fusioni su main.
 
 ## 2. Gli oggetti
 
-Il manutentore, la scala delle priorità, i tetti e il fermo dopo un guasto li rivede SPEC-MANUTENTORE.md
+Il manutentore, la scala delle priorità, i tetti e il fermo dopo un guasto li rivede docs/SPEC-MANUTENTORE.md
 (31/10/2026): dove le due dicono cose diverse vale quella.
 
 **Scheda.** Per ogni feedback aperto: titolo di 3–5 parole, riassunto sotto i
@@ -207,9 +207,9 @@ B è il tetto, o `passo`).
 
 Fatto in #1785 (server da rideployare): `routineFeedback`, che dà schede e testi a un
 biglietto con l'ambito `gestione_lavoro`, o al manutentore, nell'ambiente dei riservati e salva le schede nel
-feedback (ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
+feedback (docs/ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
 una routine, il token dell'owner in locale.
 
-Fase 2 (#1786): il manutentore in cloud è quello di SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
+Fase 2 (#1786): il manutentore in cloud è quello di docs/SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
 pacemaker, #1959; il recap al posto delle note settimanali). Il censimento delle schede e la prova a secco stanno
-in SPEC-MANUTENTORE.md § 4.
+in docs/SPEC-MANUTENTORE.md § 4.

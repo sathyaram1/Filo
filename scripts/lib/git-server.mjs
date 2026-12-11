@@ -1,4 +1,4 @@
-// Git verso filo-security da un comando fisso del canale, su due strade (ROUTINE-AUTH-SPEC.md § 14): in locale col token
+// Git verso filo-security da un comando fisso del canale, su due strade (docs/ROUTINE-AUTH-SPEC.md § 14): in locale col token
 // del biglietto nell'URL riscritto, mai in argv, nel clone o a video (#1233); in cloud col proxy della sessione, che
 // autentica da sé i repository agganciati (#1761). Sentinella: tests/unit/gitServer.test.mjs.
 

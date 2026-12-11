@@ -1,4 +1,4 @@
-// Chiusura di un lavoro locale — SPEC-RIDISEGNO-MAX.md §10
+// Chiusura di un lavoro locale — docs/SPEC-RIDISEGNO-MAX.md §10
 //
 // Logica pura di `scripts/finish-local.mjs`. Tre cose:
 //

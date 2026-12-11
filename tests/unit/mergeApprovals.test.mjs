@@ -1,5 +1,5 @@
 // Unit test per src/shared/mergeApprovals.js — l'avviso delle fusioni in
-// attesa del via libera dell'owner (SPEC-RIDISEGNO-MAX.md §10).
+// attesa del via libera dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // Qui sta la parte PURA: cosa legge l'owner. È il pezzo delicato, perché una
 // frase sbagliata su questa superficie fa approvare (o buttare) una fusione

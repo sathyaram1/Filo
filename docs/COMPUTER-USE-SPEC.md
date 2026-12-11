@@ -454,7 +454,7 @@ pezzi nuovi.
 ## 12. Il lavoro, in ordine
 
 Ogni voce è un feedback a sé. *(Nota 2026-08-19: i sotto-feedback #N.x sono
-aboliti — SPEC-RIDISEGNO-MAX.md §1 — quindi niente padre "Filo usa il
+aboliti — docs/SPEC-RIDISEGNO-MAX.md §1 — quindi niente padre "Filo usa il
 computer" con figli numerati: voci come feedback distinti, eventualmente
 collegati via `parentId`, "collegato a #N".)* L'ordine è di dipendenza, non di
 importanza.

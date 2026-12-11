@@ -337,7 +337,7 @@ l'utente, il report cifrato per l'owner).
 
 ---
 
-## 10. Aggiornamenti del 2026-08-19 (ridisegno piano Max, SPEC-RIDISEGNO-MAX.md §5 e §12)
+## 10. Aggiornamenti del 2026-08-19 (ridisegno piano Max, docs/SPEC-RIDISEGNO-MAX.md §5 e §12)
 
 **Il guasto si dichiara nel rilascio, non a parole.** `release` accetta
 `{ ticket, fault: "motivo" }` (dal client:
@@ -350,7 +350,7 @@ solo: il paracadute giornaliero deve sempre poter lavorare. Per il client
 `fault_declared` è un **guasto** (exit 3): l'orchestratore chiude senza
 rispawnare — con una causa deterministica i worker morirebbero in fila — e non
 lo ritenta, perché è una risposta, non un'interruzione di rete. Dal 31/10
-(SPEC-MANUTENTORE.md § 7) il periodo di rispetto non c'è più: il guasto ferma
+(docs/SPEC-MANUTENTORE.md § 7) il periodo di rispetto non c'è più: il guasto ferma
 solo il lavoro che l'ha dichiarato, finché il manutentore non lo sblocca.
 
 **Il rilascio guarda il biglietto come le consegne (#2295).** Passa dallo
@@ -385,7 +385,7 @@ girava dentro un worker già spawnato, che aveva bisogno di istruzioni anche per
 exit 2 per il client, **prima** che un worker venga spawnato. Nessun biglietto
 può nascere con un ruolo senza lavoro.
 
-## 11. Il merge lo fa il server (2026-08-19, SPEC-RIDISEGNO-MAX.md §10)
+## 11. Il merge lo fa il server (2026-08-19, docs/SPEC-RIDISEGNO-MAX.md §10)
 
 Il §7 di questa spec dichiarava il limite: "il ramo principale non è protetto
 da questa spec". Il limite era reale — i controlli (verifica, secaudit, L5)
