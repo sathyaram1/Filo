@@ -22,7 +22,7 @@ Repo: la radice di Filo; se c'è, anche la radice del server (filo-security), pe
   "stato": "<stato stampato dal comando>",
   "mittente": "owner | sessione locale | routine | utente | altro",
   "titolo_breve": "3-5 parole",
-  "riassunto": "al più 700 caratteri (circa 200 token): cosa non funziona o cosa si chiede, dal punto di vista dell'utente, e cosa deve cambiare",
+  "riassunto": "al più 400 caratteri (200 token): cosa non funziona o cosa si chiede, dal punto di vista dell'utente, e cosa deve cambiare",
   "tipo": "bug | feature | design | processo | sicurezza | documento",
   "area": "una sola fra: chat-filo, home, editor, browser-schede, impostazioni, gestione-owner, feedback-app, server-filo-security, routine-script, test, sito, pacchetti-rilasci, deck-builder, altro",
   "file_probabili": ["al massimo 5 percorsi interi, come li stampa git, solo se li hai visti esistere"],
