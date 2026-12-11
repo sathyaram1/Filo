@@ -2598,7 +2598,8 @@
     }
     if (isAdmin && MR.fiduciaCheck(fb).ok) {
       voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
-    } else if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
+    }
+    if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
       voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
     }
     if (num) {
