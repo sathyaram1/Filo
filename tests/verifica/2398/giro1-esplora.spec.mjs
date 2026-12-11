@@ -88,7 +88,7 @@ for (const [nome, attesa] of [['subito', 2_000], ['dopo mezzo minuto', 25_000]])
     await app.evaluate(() => { globalThis.__filoAvvisoSistema.impostaPerProva(true); globalThis.__filoAvvisoSistema.registroProva[0].clic(); });
     await pagina.waitForTimeout(1500);
     console.log('[A dopo il clic]', nome, JSON.stringify(await modello()));
-    const az = pagina.locator('#accade .dash-carta .dash-carta-az', { hasText: 'Collega' });
+    const az = (await avvisi()).locator('.shell-notif.show .shell-notif-action', { hasText: 'Collega' });
     await expect(az).toBeVisible({ timeout: 8_000 });
     await az.click();
     await expect.poll(() => chiamate(app, 'btCollega')).toEqual([{ indirizzo: CASSA, collega: false }, { indirizzo: CUFFIE, collega: true }]);
