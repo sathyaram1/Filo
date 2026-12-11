@@ -131,3 +131,20 @@ test('fiducia (#2078): al server op, id e fidata; senza id non si chiama; un ser
   rispondi = () => ({ status: 400, body: { error: { status: 'FAILED_PRECONDITION', message: 'D-257 è «aperta»: la fiducia si dà a una domanda chiusa, dopo averla letta', details: { reason: 'non_chiusa' } } } });
   assert.match((await chiama({ type: MSG.DOMANDA_FIDUCIA, id: 'D-257' })).error, /si dà a una domanda chiusa/);
 });
+
+test('rimedio (#2982): l’elenco a secco e il gesto passano solo op e id; senza id il server non si chiama', async () => {
+  rispondi = (data) => ({ status: 200, body: { result: data.op === 'rimedio_fiducia'
+    ? { ok: true, voci: [{ id: 'D-383', cause: ['principio'] }], escluse: 3 }
+    : { ok: true, sanate: data.ids.slice(0, 1), saltate: [{ id: data.ids[1], perche: 'in lavorazione' }] } } });
+  const e = await chiama({ type: MSG.DOMANDE_RIMEDIO, sessione: true });
+  assert.deepEqual(e, { ok: true, voci: [{ id: 'D-383', cause: ['principio'] }] });
+  assert.deepEqual(ricevute[0].data, { op: 'rimedio_fiducia' }, 'la pagina non dichiara una sessione');
+  const s = await chiama({ type: MSG.DOMANDE_RIMEDIO_SANA, ids: [' D-383 ', 'D-353', 'D-383', ''] });
+  assert.deepEqual(s, { ok: true, sanate: ['D-383'], saltate: [{ id: 'D-353', perche: 'in lavorazione' }] });
+  assert.deepEqual(ricevute[0].data, { op: 'rimedio_fiducia_sana', ids: ['D-383', 'D-353'] });
+  const vuota = await chiama({ type: MSG.DOMANDE_RIMEDIO_SANA, ids: [] });
+  assert.equal(vuota.ok, false);
+  assert.equal(ricevute.length, 0);
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'operazione «rimedio_fiducia» sconosciuta', details: { reason: 'operazione_sconosciuta' } } } });
+  assert.deepEqual(await chiama({ type: MSG.DOMANDE_RIMEDIO }), { ok: false, error: 'Il server non conosce ancora questo rimedio.' });
+});

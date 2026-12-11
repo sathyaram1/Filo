@@ -14,6 +14,8 @@
     archivia: MSG.DOMANDA_ARCHIVIA || 'domanda_archivia',
     riapri: MSG.DOMANDA_RIAPRI || 'domanda_riapri',
     fiducia: MSG.DOMANDA_FIDUCIA || 'domanda_fiducia',
+    rimedio: MSG.DOMANDE_RIMEDIO || 'domande_rimedio',
+    rimedioSana: MSG.DOMANDE_RIMEDIO_SANA || 'domande_rimedio_sana',
     discuti: MSG.DISCUTIAMONE_COPIA || 'discutiamone_copia',
     radici: MSG.FIDUCIA_RADICI || 'fiducia_radici',
     timbro: MSG.FIDUCIA_SEGNA || 'fiducia_segna',
@@ -193,6 +195,7 @@
           adesso: Number(r.adesso) || stato.adesso,
           altre: delta ? stato.altre : r.altre === true,
         });
+        caricaRimedio();
       } else {
         const errore = String(guasto.error || 'nessuna risposta');
         const soloOwner = guasto.code === 'not_admin';
@@ -558,6 +561,9 @@
     const f = el('span', `mg-dq-fiducia${fidata ? '' : ' mg-dq-fiducia--no'}`, fidata ? 'Fidata' : 'Non fidata');
     f.title = !fidata ? TITOLO_NON_FIDATA : d.fidataDallOwner ? segnataDaTe(d) : TITOLO_FIDATA;
     meta.appendChild(f);
+    // Il perché in una riga, composto dal server (#2982); il gesto per sanarla è «Segna fidata» o il timbro qui accanto.
+    const motivo = !fidata && typeof d.motivoNonFidata === 'string' ? d.motivoNonFidata.trim() : '';
+    if (motivo) meta.appendChild(el('span', 'mg-dq-motivo', motivo.charAt(0).toUpperCase() + motivo.slice(1)));
     // Anche da fidata, se lo è per timbri dati: come sui feedback, il timbro si toglie da dove si è messo.
     if (!fidata || (Array.isArray(d.radici) && d.radici.length)) meta.appendChild(cartellinoRadici(d));
     const nata = quando(d.creataIl, true);
@@ -1041,7 +1047,7 @@
     if (!box) return;
     const ds = aperta ? aperta.ids.map(trova).filter(Boolean) : [];
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
-    const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.esito, d.titolo, d.illeggibile, d.smistamento,
+    const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
       d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), lavoroFermo(d),
       allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
       parolaSalvata()]);
@@ -1166,6 +1172,113 @@
     disegnaConferma();
     carica();
     cambia();
+  }
+
+  // ── Il rimedio di #2982 ───────────────────────────────────────────────────
+  // Le domande abbassate solo dal guasto della fiducia: l'elenco lo prepara il server a secco, e le segna fidate solo
+  // il gesto dell'owner che le ha davanti. Lo stesso riquadro di «Applica il consiglio».
+  let rimedio = null;
+  let rimedioChiesto = false;
+
+  async function caricaRimedio() {
+    if (finte || rimedioChiesto) return;
+    rimedioChiesto = true;
+    const r = await chiedi({ type: T.rimedio });
+    // Un server di prima non lo conosce: come un elenco vuoto, il riquadro non c'è.
+    if (r && r.ok && Array.isArray(r.voci) && r.voci.length) rimedio = { voci: r.voci, esito: null, errore: '', inviando: false };
+    disegnaRimedio();
+  }
+
+  // Chi ha letto anche principi che l'owner non ha confermato non è «solo il guasto»: fuori dal gesto in blocco.
+  const nonConfermatiDi = (v) => (Array.isArray(v.nonConfermati) ? v.nonConfermati : []);
+  const soloGuasto = (v) => !nonConfermatiDi(v).length;
+
+  function causaRimedio(v) {
+    const cause = Array.isArray(v.cause) ? v.cause : [];
+    const altri = nonConfermatiDi(v);
+    const principi = (Array.isArray(v.principi) ? v.principi : []).filter((p) => !altri.includes(p));
+    const lavori = Array.isArray(v.lavori) ? v.lavori : [];
+    const lette = [principi.join(', '), altri.length ? `${altri.join(', ')}, che non hai confermato` : ''].filter(Boolean);
+    return [
+      cause.includes('principio') ? `aveva letto ${lette.length ? lette.join(' e ') : 'un principio confermato'}` : '',
+      cause.includes('revisione') ? 'riga «attuata» della revisione' : '',
+      lavori.length ? `la sua risposta ha toccato ${lavori.join(', ')}` : '',
+    ].filter(Boolean).join('; ');
+  }
+
+  function disegnaRimedio() {
+    const box = $('mgDomandeRimedio');
+    if (!box) return;
+    box.hidden = !rimedio;
+    box.replaceChildren();
+    if (!rimedio) return;
+    const { voci, esito, inviando, errore } = rimedio;
+    const elenco = (righe) => {
+      const ul = el('ul', 'mg-dom-conferma-lista');
+      for (const r of righe) {
+        const li = el('li');
+        const num = el('button', 'mg-dq-legame', r.id);
+        num.type = 'button';
+        num.dataset.apri = r.id;
+        num.title = `Apri ${r.id}`;
+        li.append(num, el('span', '', r.testo));
+        ul.appendChild(li);
+      }
+      return ul;
+    };
+    const riga = (v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') });
+    const guasto = voci.filter(soloGuasto);
+    const altre = voci.filter((v) => !soloGuasto(v));
+    const n = guasto.length;
+    if (esito) {
+      box.appendChild(el('p', 'mg-dom-conferma-ok', esito.sanate.length === 1 ? 'Segnata fidata una domanda.' : `Segnate fidate ${esito.sanate.length} domande.`));
+      if (esito.saltate.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', 'Restano come sono:'));
+        box.appendChild(elenco(esito.saltate.map((s) => ({ id: s.id, testo: s.perche }))));
+      }
+    } else {
+      if (n) {
+        box.appendChild(el('p', '', n === 1
+          ? 'Questa domanda è non fidata solo per un guasto della fiducia, già corretto:'
+          : `Queste ${n} domande sono non fidate solo per un guasto della fiducia, già corretto:`));
+        box.appendChild(elenco(guasto.map(riga)));
+      }
+      if (altre.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', altre.length === 1
+          ? 'Questa ha letto anche principi che non hai confermato: aprila e decidi tu.'
+          : `Queste ${altre.length} hanno letto anche principi che non hai confermato: aprile e decidi tu.`));
+        box.appendChild(elenco(altre.map(riga)));
+      }
+    }
+    if (errore) box.appendChild(el('p', 'mg-dom-conferma-err', errore));
+    const tasti = el('div', 'mg-dq-tasti');
+    const tasto = (testo, cosa, cls, titolo) => {
+      const b = el('button', `sn-btn ${cls || ''}`.trim(), testo);
+      b.type = 'button';
+      b.dataset.rimedio = cosa;
+      b.disabled = !!inviando;
+      if (titolo) b.title = titolo;
+      tasti.appendChild(b);
+    };
+    if (!esito && n) {
+      tasto(inviando ? 'Segno…' : n === 1 ? 'Segna fidata' : `Segna fidate queste ${n}`, 'si', '',
+        'Chi riprende un lavoro con le loro decisioni non si sporca più; le togli una per una dal tasto «Togli fiducia»');
+    }
+    tasto(esito ? 'Chiudi' : 'Non ora', 'no', 'sn-btn-secondary');
+    box.appendChild(tasti);
+  }
+
+  async function sanaRimedio() {
+    if (!rimedio || rimedio.inviando || rimedio.esito) return;
+    rimedio.inviando = true;
+    rimedio.errore = '';
+    disegnaRimedio();
+    const r = await chiedi({ type: T.rimedioSana, ids: rimedio.voci.filter(soloGuasto).map((v) => v.id) });
+    rimedio.inviando = false;
+    if (r && r.ok) rimedio.esito = { sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
+    else rimedio.errore = `Non riuscito: ${(r && r.error) || 'nessuna risposta'}. Riprova.`;
+    disegnaRimedio();
+    if (r && r.ok) carica();
   }
 
   // ── Le radici di una domanda non fidata (#1918, SPEC-DOMANDE.md §1.8) ─────
@@ -1538,6 +1651,18 @@
       if (!ids.length) return;
       conferma = Object.assign({ esiti: null, errore: '', inviando: false }, piano(ids));
       disegnaConferma();
+    });
+  }
+  const rimedioBox = $('mgDomandeRimedio');
+  if (rimedioBox) {
+    rimedioBox.addEventListener('click', (e) => {
+      const apriId = e.target.closest('[data-apri]');
+      if (apriId) { apriDomanda(apriId.dataset.apri); return; }
+      const b = e.target.closest('[data-rimedio]');
+      if (!b || b.disabled) return;
+      if (b.dataset.rimedio === 'si') { sanaRimedio(); return; }
+      rimedio = null;
+      disegnaRimedio();
     });
   }
   const confBox = $('mgDomandeConferma');

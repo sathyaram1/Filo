@@ -563,11 +563,32 @@ domanda: l'owner le apre solo se vuole. Chi riprende la domanda le legge e non
 riesplora da capo.
 
 Le note di una domanda non fidata sporcano chi le riceve, a ogni ripresa del
-lavoro che ne ha la decisione (#2078). Su una domanda **chiusa e non fidata**
-stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner le legge e le
-dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token admin: né
-una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta indietro.
-Un turno non fidato dopo la ricalcola come sempre. La nascita del biglietto di
+lavoro che ne ha la decisione (#2078). Su una domanda **aperta o chiusa e non
+fidata** (#2982) stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner
+le legge e le dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token
+admin: né una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta
+indietro e lascia il segno `fiduciaToltaDallOwner`: finché c'è, nessun timbro la
+rialza (né il ricalcolo di un timbro né il giro delle vive), la riga del perché
+dice che l'ha tolta lui e il rimedio di #2982 non la elenca; la ridà solo il suo
+«Segna fidata». Un turno non fidato dopo la ricalcola come sempre.
+
+Ogni scrittura di un biglietto su una domanda le lascia le radici del biglietto
+(#2982): una non fidata dice perché in una riga accanto a «Non fidata»
+(`motivoNonFidata`, composta dal server). Una viva con tutte le radici
+timbrate torna fidata da sola (giro del pacemaker, elenco della Gestione) solo
+col segno `radiciIntere`: lo mette la nascita, e ogni scritto su una domanda
+fidata o già intera; prima di #2982 più strade abbassavano la fiducia senza
+scrivere le radici di chi scriveva, e una vecchia senza segno torna fidata solo
+col gesto dell'owner. Una voce del registro fidata per la conferma
+dell'owner arriva a un pulito senza il titolo di chi l'ha scritta, e non gli
+lascia radici: la regola è una, `archivio.letturaDelPrincipio`. La riga
+«attuata da #N» della revisione la scrive il server e non abbassa la fiducia. Il
+rimedio di #2982 («Segna fidate queste N») elenca una domanda abbassata da un
+biglietto solo se la prima sporcatura di quel biglietto porta radici di principi
+confermati e ogni altra sua radice è di una voce del registro: un feedback, una
+pagina, una sessione, una radice ignota o una sporcatura senza radici, anche
+dopo, la lasciano fuori. Chi ha letto principi del registro non confermati sta
+a parte, fuori dal gesto in blocco: si segna da sola. La nascita del biglietto di
 un lavoro server prevede questo sporco come il ritiro, e lo stesso per le
 provvisorie: un lavoro che resterebbe locale non accende una sessione.
 
@@ -943,9 +964,13 @@ Come funziona oggi (#1152):
     l'elenco la segna `provvisoria`). Di queste due, quando la revisione la
     dà per attuata, il server scrive nella domanda, coi soli dati, quale
     lavoro fuso la attua e perché la scelta resta all'owner, una volta per
-    lavoro: lui risponde in un clic. Il giudizio è della revisione, quindi la
-    riga porta la fiducia del suo biglietto, come una chiusura: da sporco la
-    domanda diventa non fidata. Una risposta, per qualunque strada
+    lavoro: lui risponde in un clic. La riga la compone il server da un
+    modello fisso coi soli numeri (un pezzo fuori forma la rifiuta, testo
+    libero non ne entra), quindi non abbassa la fiducia (#2982):
+    anche da un biglietto sporco il giudizio «questo lavoro la attua» arriva
+    fidato, perché sotto c'è un lavoro fuso collegato che il server controlla
+    e la scelta resta all'owner. La chiusura invece porta testo dell'agente e
+    la fiducia del suo biglietto. Una risposta, per qualunque strada
     (finestra, consiglio, principio, compito), che sceglie la provvisoria su
     un lavoro già fuso non lo rimette in coda, e il suo esito dice «non
     serviva» invece del pulsante scelto. Alla prima lettura arrivano anche i
