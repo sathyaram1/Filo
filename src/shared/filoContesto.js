@@ -717,24 +717,36 @@
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────
-  // Il rifiuto di un fornitore perché la richiesta supera la finestra del modello: null se è un altro errore.
-  // Le misure, quando il messaggio le dice, servono a stringere il tratto quanto basta e non di più.
+  // Il rifiuto di un fornitore perché la richiesta supera la finestra del modello, letto dal solo testo: null se è un
+  // altro errore. Lo usano anche i fornitori (openrouter.js) per decidere se la colpa è del tetto della risposta: due
+  // riconoscitori diversi lasciavano un cammino col vecchio errore (#1596.3). Le misure servono a stringere quanto basta.
   const NUMERO = '(\\d[\\d,.\']*)';
   const numeroDa = (s, re) => {
     const m = s.match(re);
     const n = m ? Number(String(m[1]).replace(/[,.']/g, '')) : NaN;
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  function troppoLungo(err) {
-    const st = Number(err && err.status);
-    if (Number.isFinite(st) && st > 0 && ![400, 413, 422].includes(st)) return null;
-    const s = String((err && (err.message || err.error)) || err || '');
-    if (!/maximum context|context[ _-]?(length|window)|context limit:|too many tokens|prompt is too long|input is too long|reduce the length of the (messages|prompt)/i.test(s)) return null;
+  // Forme in cui la finestra conta anche il tetto della risposta; Together: «`inputs` tokens + `max_new_tokens` must be
+  // <= 32769. Given: 30000 `inputs` tokens and 4096 `max_new_tokens`», Moonshot: «exceeded model token limit: 131072».
+  const FINESTRA = /maximum context|context[ _-]?(?:length|window)|context limit:|tokens? limit exceeded|model token limit|`?inputs`? tokens \+ `?max_new_tokens/i;
+  // Forme in cui sfora il solo testo: Gemini «The input token count (1196265) exceeds the maximum number of tokens allowed
+  // (1048575)», xAI «maximum prompt length is 131072 but the request contains 145000 tokens». `soloTesto`: il tetto non c'entra.
+  const SOLO_TESTO = /too many tokens|prompt is too long|input is too long|reduce the length of the (?:messages|prompt)|input token count|maximum prompt length/i;
+  function finestraPiena(testo) {
+    const s = String(testo == null ? '' : testo);
+    const conTetto = FINESTRA.test(s);
+    if (!conTetto && !SOLO_TESTO.test(s)) return null;
+    const soloTesto = conTetto ? {} : { soloTesto: true };
     // Anthropic ha due forme: «prompt is too long: 214263 tokens > 200000 maximum» (il solo ingresso) e, quando a far
     // sforare è il tetto della risposta, «exceed context limit: 188240 + 21333 > 200000» (ingresso + tetto > finestra).
     const somma = s.match(new RegExp(`context limit:?\\s*${NUMERO}\\s*\\+\\s*${NUMERO}\\s*>\\s*${NUMERO}`, 'i'));
     if (somma) {
       const [a, b, f] = somma.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
+      if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
+    }
+    const together = s.match(new RegExp(`must be <=\\s*${NUMERO}[^]*?Given:?\\s*${NUMERO}\\s*\`?inputs\`? tokens and ${NUMERO}`, 'i'));
+    if (together && /max_new_tokens/i.test(s)) {
+      const [f, a, b] = together.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
       if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
     }
     // OpenRouter mette nel chiesto anche il tetto della risposta e dice a parte l'ingresso («69000 of text input»):
@@ -744,11 +756,28 @@
       ...(ingresso ? { ingresso } : {}),
       max: numeroDa(s, new RegExp(`maximum context (?:length|window) (?:is|of) ${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`context (?:length|window|limit)[^0-9]{0,24}${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`tokens? > ${NUMERO} maximum`, 'i')),
-      chiesti: numeroDa(s, new RegExp(`requested (?:about )?${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`tokens? > ${NUMERO} maximum`, 'i'))
+        || numeroDa(s, new RegExp(`limit exceeded:?\\s*${NUMERO.replace('(', '(?:')}\\s*>\\s*${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`model token limit:?\\s*${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`maximum number of tokens allowed\\s*\\(?${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`maximum prompt length (?:is|of)\\s*${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`must be <=\\s*${NUMERO}`, 'i')),
+      chiesti: numeroDa(s, new RegExp(`requested:?\\s*(?:about )?${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`(?:prompt|input) (?:is|has|contains) ${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i')),
+        || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i'))
+        || numeroDa(s, new RegExp(`limit exceeded:?\\s*${NUMERO}\\s*>`, 'i'))
+        || numeroDa(s, new RegExp(`input token count\\s*\\(?${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`request contains ${NUMERO}`, 'i')),
+      ...soloTesto,
     };
+  }
+  function troppoLungo(err) {
+    const st = Number(err && err.status);
+    if (Number.isFinite(st) && st > 0 && ![400, 413, 422].includes(st)) return null;
+    const m = finestraPiena((err && (err.message || err.error)) || err || '');
+    if (!m) return null;
+    const { soloTesto: _s, ...misure } = m;
+    return misure;
   }
 
   // Il rifiuto di una richiesta per le immagini che porta: modello di solo testo, troppe immagini, richiesta troppo grossa.
