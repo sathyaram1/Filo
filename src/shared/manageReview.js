@@ -2019,6 +2019,8 @@
   function segnoFermata(fb, opts) {
     if (!fb || statusUnreadable(fb)) return null;
     const out = (forma, livello, classe, testo) => ({ forma, livello, classe: classe || null, testo });
+    const m = attesaDelManutentore(fb, opts);
+    if (m) return out(m.livello === 'L4' ? 'pentagono' : 'quadrato', m.livello.toLowerCase(), 'design', TESTI_MANUTENTORE[m.livello]);
     const fusione = fusioneDi(fb, opts);
     if (fusione && fusione.attende) return out('quadrato', 'l5', fusione.classe, fusione.titolo);
     // Chi aspetta una domanda sta In coda col suo segno: non è un fermo dei Ricevuti.
