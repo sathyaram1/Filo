@@ -87,6 +87,9 @@
   function datiDellUtente(sezioni) {
     return (Array.isArray(sezioni) ? sezioni : []).map((s) => String((s && s.dati) || '').trim()).filter(Boolean).join('\n');
   }
+  // Gli ingressi di sezioniUtente che finiscono in un `dati`: chi ricompone il corpus delle uscite li passa tutti. La
+  // sentinella (tests/unit/perimetroUscite.test.mjs) li ricava dalle sezioni e li confronta con questo elenco.
+  const INGRESSI_CON_DATI = Object.freeze(['stile', 'profilo', 'preferenze', 'espansioni', 'filo', 'files']);
 
   function quando(ts) {
     const FC = global.SN_FILO_CONTESTO;
