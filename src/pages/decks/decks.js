@@ -2345,7 +2345,7 @@
     // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
     // scorrono la lista del mazzo dalla riga col fuoco o in anteprima (#1603).
     document.addEventListener('keydown', (e) => {
-      if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      if (e.defaultPrevented || (e.target && /^(input|textarea|select)$/i.test(e.target.tagName))) return;
       if (detailState !== 'carousel') {
         if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const from = deckListArrowOrigin();
