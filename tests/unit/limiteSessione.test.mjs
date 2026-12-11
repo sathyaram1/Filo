@@ -140,6 +140,10 @@ test('finish:check si ferma in tempo per consegnare, e dice di rilasciare invece
   assert.match(fine.testo, /--ripresa/);
   assert.match(fine.testo, /Non rilanciarlo qui/);
   assert.doesNotMatch(testoAMeta({ minuti: 100, rimasti: ['a'] }), /--ripresa/);
+  // finish:check usa davvero il tempo della sessione, e la fermata lo sa.
+  const finish = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
+  assert.match(finish, /minutiDelTetto\(process\.env, \{ restantiSessioneMin: limiteQui\(\)\.restantiMin \}\)/);
+  assert.match(finish, /uscitaAlTetto\(\{[^}]*perSessione: !!tettoLetto\.perSessione/);
 });
 
 test('release --ripresa: la nota per il rapporto, e i rifiuti prima del server', () => {
