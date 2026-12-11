@@ -344,7 +344,8 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
     assert.ok(filo.length >= 4);
     assert.ok(filo.every(([q]) => !('password' in q)), JSON.stringify(filo.map(([q]) => q)));
     const malformata = await C.comanda({ cosa: 'wifi', rete: 'Bar Sole', password: 'x'.repeat(70) });
-    assert.equal(malformata.errore, 'richiesta');
+    assert.equal(malformata.errore, 'password-non-valida');
+    assert.ok(malformata.servePassword, 'la password si riscrive nell\'app, col motivo');
     assert.ok(!('password' in filo.at(-1)[0]));
     // La chat trova anche una rete nuova, col suo nome; la password non passa dalla chat.
     assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'stazione' }), { nome: 'Stazione', gia: false });
