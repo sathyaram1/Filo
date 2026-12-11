@@ -34,8 +34,11 @@ const PORTALE = 'http://accedi.stazione.test/';
 // Come il modello chiamerebbe le reti (retiWifi.js): finto, per sapere cosa si vede.
 const NOMI = { 'TIM-1234': ['Casa', 'casa'], 'FASTWEB-Ufficio': ['Ufficio', 'ufficio'], 'Stazione FS': ['Stazione', 'viaggio'], 'Bar Sole': ['Bar Sole', 'pubblico'] };
 
-async function computerFinto(app) {
+// `apriVero`: la pagina d'accesso si apre con la strada vera, in una scheda di Filo.
+async function computerFinto(app, { reti = RETI, scansione = SCANSIONE, nomi = NOMI, stato = PARTENZA, portale = PORTALE, apriVero = false } = {}) {
   await app.evaluate(async (_, a) => {
+    // Su Windows la home legge le reti prima del clic solo dopo una lettura riuscita: qui ce n'è già stata una.
+    await globalThis.SN_RETI_WIFI.segnaLetta();
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
     const reti = a.reti.map((r) => ({ ...r }));
