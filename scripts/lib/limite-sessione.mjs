@@ -69,6 +69,13 @@ export function testoLimite(stato) {
     + `hai già consegnato l'esito: consegna adesso il piano aggiornato (deliver piano), aspetta o ferma i tuoi comandi in sottofondo, e ${ripresa}`;
 }
 
+/** Perché la sessione non prende lavoro nuovo, '' se lo prende. PURA. */
+export function sessioneAllaFine(stato) {
+  if (!stato || !(stato.restantiMin < LAVORO_NUOVO_MIN)) return '';
+  return `niente da fare: la sessione cloud si spegne da sola fra circa ${Math.max(0, Math.floor(stato.restantiMin))} minuti, `
+    + `e un lavoro nuovo non ci starebbe (#3108). Chiudi il giro: il pacemaker riaccende una sessione nuova.`;
+}
+
 /** Se dare l'avviso a `chiave` (un agente): al primo arrivo di un livello, poi ogni RIPETI_AVVISO_MIN. PURA. */
 export function avvisoDaDare({ stato, chiave, avvisi, ora }) {
   if (!stato || !stato.livello) return false;
