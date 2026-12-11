@@ -2236,6 +2236,11 @@
 
   function carouselNav(delta) {
     if (!carousel) return;
+    if (carousel.source === '#deckList') {
+      const row = nextDeckRow(carousel.ids[carousel.i], delta, carousel);
+      if (row) selectDeckRow(row);
+      return;
+    }
     const next = carousel.i + delta;
     if (next < 0 || next >= carousel.ids.length) return;
     carousel.i = next;
