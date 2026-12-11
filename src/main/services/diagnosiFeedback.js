@@ -116,4 +116,4 @@ function azzera() {
   principale.persi = 0;
 }
 
-module.exports = { componi, versioni, installa, erroreDelPrincipale, erroreDellaPagina, azzera, rigaVersioni, MAX_ERRORI, MAX_CARATTERI };
+module.exports = { componi, versioni, installa, erroreDelPrincipale, erroreDellaPagina, azzera, MAX_ERRORI, MAX_CARATTERI };
