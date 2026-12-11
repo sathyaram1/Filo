@@ -132,7 +132,7 @@ export function limiteQui({ env = process.env, ora = Date.now(), uptimeS = etaCo
 }
 
 /** Il gancio PostToolUse: dall'input di Claude Code all'uscita JSON con l'avviso, '' se non c'è niente da dire. */
-export function uscitaGancio(input, { env = process.env, ora = Date.now(), uptimeS = uptime(), file } = {}) {
+export function uscitaGancio(input, { env = process.env, ora = Date.now(), uptimeS = etaContenitoreS({ ora }), file } = {}) {
   let dati = {};
   try { dati = JSON.parse(String(input || '{}')) || {}; } catch (_) { dati = {}; }
   const stato = limiteQui({ env, ora, uptimeS, transcript: dati.transcript_path || '', ...(file ? { file } : {}) });
