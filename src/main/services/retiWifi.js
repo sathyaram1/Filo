@@ -169,16 +169,7 @@ function messaggi(r, { storia = null, voce = null, ora = Date.now(), simili = []
   return [{ role: 'system', content: sistema }, { role: 'user', content: dati }];
 }
 
-function leggiScelta(testo) {
-  const m = /\{[\s\S]*\}/.exec(String(testo || ''));
-  if (!m) return null;
-  let j;
-  try { j = JSON.parse(m[0]); } catch (_) { return null; }
-  const nome = V.pulito(j && j.nome);
-  const icona = j && ICONE.includes(j.icona) ? j.icona : null;
-  if (!nome && !icona) return null;
-  return { icona: icona || 'altro', nome };
-}
+const leggiScelta = (testo) => V.leggiScelta(testo, ICONE);
 
 // ── L'archivio: posti, scelte del modello, permesso di leggere ──
 
