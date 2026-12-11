@@ -182,7 +182,7 @@ test('#2400 una rete nuova con la password: il clic la chiede nell\'app, troppo 
   await expect(campo).toHaveAttribute('type', 'text');
   await expect(campo).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(appWifi(page).locator('.dash-wifi-password .dash-sis-errore')).toContainText('almeno 8 caratteri');
+  await expect(appWifi(page).locator('.dash-wifi-password .dash-sis-errore')).toContainText('da 8 a 63 caratteri', { timeout: 8_000 });
   expect((await chiamate(app)).filter((c) => c[0] === 'wifiNuova')).toEqual([]);
   await campo.fill('sbagliata1');
   await page.keyboard.press('Enter');
