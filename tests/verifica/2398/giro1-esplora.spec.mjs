@@ -84,7 +84,7 @@ for (const [nome, attesa] of [['subito', 2_000], ['dopo mezzo minuto', 25_000]])
     await pagina.waitForTimeout(attesa);
     const modello = () => shell.evaluate(() => [...document.querySelectorAll('.shell-notif')]
       .map((c) => ({ t: c.textContent.slice(0, 80), luogo: c.dataset.luogo || '', closing: c.dataset.closing || '' })));
-    console.log('[A prima del clic]', nome, JSON.stringify(await modello()));
+    console.log('[A prima del clic]', nome, JSON.stringify(await modello()), JSON.stringify(await registro(app)));
     await app.evaluate(() => { globalThis.__filoAvvisoSistema.impostaPerProva(true); globalThis.__filoAvvisoSistema.registroProva[0].clic(); });
     await pagina.waitForTimeout(1500);
     console.log('[A dopo il clic]', nome, JSON.stringify(await modello()));
