@@ -138,7 +138,7 @@ test('esplora: trenta reti nuove e nomi strani', async ({ app }) => {
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(SHOTS, 'v2400-trenta.png') });
   const gruppi = await appWifi(page).locator('.dash-sis-gruppo').allInnerTexts();
-  test.info().annotations.push({ type: 'gruppi', description: gruppi.join(' | ') });
+  console.log('GRUPPI:', gruppi.join(' | '));
   const scorre = await appWifi(page).evaluate((h) => ({ sh: h.scrollHeight, ch: h.clientHeight, ov: getComputedStyle(h).overflowY }));
   test.info().annotations.push({ type: 'scorrimento', description: JSON.stringify(scorre) });
   // Rinomina con HTML e con soli spazi.
