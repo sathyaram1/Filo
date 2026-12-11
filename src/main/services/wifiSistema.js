@@ -626,9 +626,10 @@ function passwordValida(p, sicurezza) {
 
 // ── La pagina d'accesso (alberghi, treni): dopo un collegamento a una rete aperta ──
 
-// Una pagina che risponde sempre «success» quando la rete esce libera (la stessa che usa Firefox): se risponde altro, o
-// rimanda altrove, davanti c'è la pagina d'accesso della rete.
+// La pagina fissa che usa Firefox: a rete libera risponde 200 con CANONICO (un rimando alla guida di Mozilla, non
+// «success»); se risponde altro, o rimanda altrove, davanti c'è la pagina d'accesso della rete.
 const PROVA_PORTALE = 'http://detectportal.firefox.com/canonical.html';
+const CANONICO = '<meta http-equiv="refresh" content="0;url=https://support.mozilla.org/kb/captive-portal"/>';
 async function cercaPortale({ attesaMs = 1500, net = null } = {}) {
   if (!net) { try { net = require('electron').net; } catch (_) {} }
   if (!net || typeof net.fetch !== 'function') return null;
