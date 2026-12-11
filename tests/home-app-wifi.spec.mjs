@@ -205,6 +205,12 @@ test('#2400 una rete nuova con la password: il clic la chiede nell\'app, troppo 
   // La password non resta nelle impostazioni né nella pagina.
   expect(JSON.stringify(await app.evaluate(() => globalThis.SN_STORAGE.getSettings()))).not.toContain('giusta123');
   expect(await page.content()).not.toContain('giusta123');
+  // Il collegamento, letto dalla home, insegna il posto della rete (le reti intorno) e il giorno: l'ordine e il nome
+  // del modello li usano.
+  await expect.poll(() => app.evaluate(() => {
+    const v = globalThis.SN_RETI_WIFI._perProve.archivio().reti['Bar Sole'] || {};
+    return { vicine: Object.keys(v.vicine || {}).sort(), giorni: (v.feriali || 0) + (v.festivi || 0) };
+  }), { timeout: 8_000 }).toEqual({ vicine: ['Ditta <b>srl</b>', 'FASTWEB-Ufficio', 'Stazione FS', 'TIM-1234'], giorni: 1 });
 });
 
 test('#2400 una rete aperta si collega col clic e apre la sua pagina d\'accesso in una scheda; una aziendale dice dove si configura', async ({ app }) => {
