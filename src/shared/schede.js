@@ -51,7 +51,7 @@
     };
     if (numeroPulito(s.numero) !== numeroPulito(num)) m.push(`«numero» è ${JSON.stringify(s.numero)}, non ${num}`);
     testo('titolo_breve', 80);
-    testo('riassunto', RIASSUNTO_MAX);
+    testo('riassunto', riassuntoMax());
     testo('prova', 1000);
     if (VALIDI.indexOf(s.valido) < 0) m.push(`«valido» deve essere uno fra ${VALIDI.join(', ')}`);
     if (TIPI.indexOf(s.tipo) < 0 && s.valido !== 'non letto') m.push(`«tipo» deve essere uno fra ${TIPI.join(', ')}`);
