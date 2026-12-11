@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gomitolo trascinabile</title>
+<!-- Prototipo di #1394 (pacchetto #1873) per le domande all'owner: NON si fonde così com'è. -->
+<style>
+:root {
+  --dash-paper: #f2ece0; --dash-card: #f7f2e8; --dash-ink: #221e19;
+  --dash-ink-soft: #5b554b; --dash-ink-mute: #8c8273;
+  --dash-line: rgba(34,30,25,0.10); --dash-line-strong: rgba(34,30,25,0.18);
+  --dash-accent: #c0552b; --dash-accent-soft: rgba(192,85,43,0.12);
+}
+body.scuro {
+  --dash-paper: #1c1916; --dash-card: #25211c; --dash-ink: #ece6da;
+  --dash-ink-soft: #b8b0a1; --dash-ink-mute: #7e7567;
+  --dash-line: rgba(236,230,218,0.10); --dash-line-strong: rgba(236,230,218,0.20);
+  --dash-accent-soft: rgba(192,85,43,0.22);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--dash-paper); color: var(--dash-ink); font: 14px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; }
+.barra { position: sticky; top: 0; z-index: 10; background: var(--dash-paper); border-bottom: 1px solid var(--dash-line);
+  padding: 10px 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--dash-ink-soft); }
+.barra h1 { font-size: 15px; font-weight: 600; margin: 0 6px 0 0; color: var(--dash-ink); }
+.scelta { display: flex; gap: 4px; align-items: center; }
+.scelta span { margin-right: 4px; }
+button { font: inherit; font-size: 12px; border: 1px solid var(--dash-line-strong); background: transparent; color: var(--dash-ink);
+  border-radius: 14px; padding: 3px 11px; cursor: pointer; transition: background .15s, color .15s; }
+button:hover { background: var(--dash-ink); color: var(--dash-paper); }
+button.acceso { background: var(--dash-accent); border-color: var(--dash-accent); color: #fff; }
+label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--dash-accent); }
+main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 18px; padding: 16px 20px 40px; }
+.pannello { background: var(--dash-card); border: 1px solid var(--dash-line); border-radius: 14px; padding: 12px 14px; min-height: 120px;
+  transition: box-shadow .15s, border-color .15s; position: relative; }
+.pannello h2 { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dash-ink-mute); }
+.pannello.sopra { border-color: var(--dash-accent); box-shadow: 0 0 0 3px var(--dash-accent-soft); }
+.destra { display: flex; flex-direction: column; gap: 14px; }
+.msg { margin: 6px 0; max-width: 92%; padding: 6px 10px; border-radius: 12px; font-size: 13px; }
+.msg.u { margin-left: auto; background: var(--dash-accent-soft); }
+.msg.f { background: transparent; padding-left: 0; }
+.msg.scelto { outline: 1.5px dashed var(--dash-accent); outline-offset: 2px; }
+.msg.fuori { opacity: .35; }
+.punto .msg { cursor: pointer; }
+.attivita { display: flex; align-items: center; gap: 8px; color: var(--dash-ink-soft); font-size: 12.5px; margin: 4px 0; }
+.gomitolo { width: 26px; height: 24px; cursor: grab; touch-action: none; }
+.gomitolo:hover path { stroke-width: 2.1; }
+.gomitolo path, .fantasma path { fill: none; stroke: var(--dash-accent); stroke-width: 1.7; stroke-linecap: round; }
+.fantasma { position: fixed; z-index: 50; pointer-events: none; width: 44px; height: 40px; transform: translate(-50%, -50%); }
+.fantasma.via { transition: all .25s; opacity: 0; }
+.carta-arrivo { border: 1px solid var(--dash-line-strong); border-radius: 12px; padding: 8px 10px; margin: 8px 0; display: flex; gap: 10px; align-items: center; }
+.carta-arrivo .t { flex: 1; font-size: 13px; }
+.carta-arrivo .t b { font-weight: 600; }
+.carta-arrivo .t small { display: block; color: var(--dash-ink-mute); font-size: 11.5px; }
+.carta-arrivo.morta .t { color: var(--dash-ink-mute); }
+.doc { font-family: Georgia, serif; font-size: 13.5px; min-height: 80px; }
+.doc h3 { font-size: 14px; margin: 6px 0 4px; }
+.doc ul { margin: 0 0 6px; padding-left: 18px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--dash-line-strong); border-radius: 12px; padding: 2px 9px; font-size: 12px; margin: 4px 4px 0 0; }
+.chip small { color: var(--dash-ink-mute); }
+.vuoto { color: var(--dash-ink-mute); font-size: 12.5px; }
+.modello { margin-top: 6px; font-size: 11.5px; color: var(--dash-ink-soft); white-space: pre-wrap; border-left: 2px solid var(--dash-line-strong); padding-left: 8px; }
+textarea { width: 100%; font: inherit; font-size: 13px; background: transparent; color: inherit; border: 1px solid var(--dash-line); border-radius: 8px; padding: 6px; }
+@media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="barra">
+  <h1>Gomitolo trascinabile</h1>
+  <div class="scelta" data-chiave="carico"><span>carico</span><button data-v="intera" class="acceso">conversazione intera</button><button data-v="punto">da un punto in poi</button></div>
+  <div class="scelta" data-chiave="legame"><span>legame</span><button data-v="copia" class="acceso">copia ferma</button><button data-v="vivo">riferimento vivo</button></div>
+  <div class="scelta" data-chiave="scadenza"><span>tenuto da parte</span><button data-v="mai" class="acceso">non scade</button><button data-v="30">scade dopo 30 giorni</button></div>
+  <label><input type="checkbox" id="tema"> scuro</label>
+</div>
+<main>
+  <section class="pannello" id="partenza">
+    <h2>Chat di partenza</h2>
+    <div id="msgs"></div>
+    <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap">
+      <button id="aggiungi">la chat di partenza continua</button>
+      <button id="cancella">cancella la chat di partenza</button>
+    </div>
+  </section>
+  <div class="destra">
+    <section class="pannello meta" data-meta="chat"><h2>Un'altra chat</h2><div class="dentro"><p class="vuoto">Lascia qui il gomitolo.</p></div></section>
+    <section class="pannello meta" data-meta="editor"><h2>Editor</h2><div class="dentro doc" contenteditable="true"><p class="vuoto">Un documento qualunque.</p></div></section>
+    <section class="pannello meta" data-meta="segnalazione"><h2>Segnalazione</h2><textarea rows="2" placeholder="Cosa non va?"></textarea><div class="dentro"></div></section>
+    <section class="pannello meta" data-meta="parte"><h2>Tenuti da parte</h2><div class="dentro"><p class="vuoto">Un gomitolo lasciato qui si riapre quando vuoi.</p></div></section>
+  </div>
+</main>
+<script>
+'use strict';
+var scelte = { carico: 'intera', legame: 'copia', scadenza: 'mai' };
+var chat = {
+  titolo: 'Treni per Bologna sabato', viva: true, inizio: 0,
+  messaggi: [
+    { r: 'u', t: 'mi trovi un treno per bologna sabato mattina, non troppo presto' },
+    { r: 'f', t: 'Il primo comodo è il Frecciarossa delle 9:15, arriva alle 10:20. Costa 39,90 €.', azioni: [
+      { tipo: 'Letta una pagina', det: 'orari Trenitalia', esito: 'ok' },
+      { tipo: 'Cercato sul web', det: 'offerte Italo sabato', esito: 'ok' }] },
+    { r: 'u', t: 'mettimi una sveglia alle 7:30 e scrivilo a Giulia' },
+    { r: 'f', t: 'Fatto: sveglia alle 7:30 di sabato, e mail a Giulia con l\'orario.', azioni: [
+      { tipo: 'Messa una sveglia', det: 'sabato 7:30', esito: 'ok' },
+      { tipo: 'Mandata una mail', det: 'a Giulia', esito: 'ok' }] },
+  ],
+};
+var spedizioni = [];
+
+function carico() {
+  var m = chat.messaggi.slice(scelte.carico === 'punto' ? chat.inizio : 0);
+  var azioni = [];
+  m.forEach(function (x) { (x.azioni || []).forEach(function (a) { azioni.push(a); }); });
+  return { titolo: chat.titolo, messaggi: m.map(function (x) { return { r: x.r, t: x.t }; }), azioni: azioni };
+}
+function istantanea() {
+  // Copia ferma: il carico si congela adesso. Riferimento vivo: si rilegge dalla chat di partenza a ogni sguardo.
+  if (scelte.legame === 'copia') { var c = carico(); return function () { return c; }; }
+  var inizio = chat.inizio, punto = scelte.carico === 'punto';
+  return function () {
+    if (!chat.viva) return null;
+    var m = chat.messaggi.slice(punto ? inizio : 0), az = [];
+    m.forEach(function (x) { (x.azioni || []).forEach(function (a) { az.push(a); }); });
+    return { titolo: chat.titolo, messaggi: m, azioni: az };
+  };
+}
+function conti(c) { return c.messaggi.length + ' messaggi · ' + c.azioni.length + ' azioni'; }
+function perModello(c) {
+  return 'Conversazione portata da «' + c.titolo + '»:\n'
+    + c.messaggi.map(function (m) { return (m.r === 'u' ? 'Utente: ' : 'Filo: ') + m.t; }).join('\n')
+    + '\nAzioni già fatte, non rifarle:\n' + c.azioni.map(function (a) { return '- ' + a.tipo + ' · ' + a.det + ' → ' + (a.esito === 'ok' ? 'riuscita' : a.esito); }).join('\n');
+}
+
+function disegnaPartenza() {
+  var box = document.getElementById('msgs');
+  box.replaceChildren();
+  var part = document.getElementById('partenza');
+  part.classList.toggle('punto', scelte.carico === 'punto');
+  if (!chat.viva) { box.innerHTML = '<p class="vuoto">Questa chat è stata cancellata.</p>'; return; }
+  chat.messaggi.forEach(function (m, i) {
+    if (m.azioni) {
+      var a = document.createElement('div');
+      a.className = 'attivita';
+      a.innerHTML = '<svg class="gomitolo" viewBox="-13 -12 26 24" title="Portalo altrove"><path d="' + spirale(m.azioni.length * 40 + 60) + '"/></svg>'
+        + '<span>' + m.azioni.length + ' azioni · ' + m.azioni.map(function (x) { return x.det; }).join(', ') + '</span>';
+      box.append(a);
+      prendibile(a.querySelector('.gomitolo'));
+    }
+    var d = document.createElement('div');
+    d.className = 'msg ' + m.r + (scelte.carico === 'punto' && i === chat.inizio ? ' scelto' : '') + (scelte.carico === 'punto' && i < chat.inizio ? ' fuori' : '');
+    d.textContent = m.t;
+    d.title = scelte.carico === 'punto' ? 'Porta da qui in poi' : '';
+    d.addEventListener('click', function () { if (scelte.carico === 'punto') { chat.inizio = i; disegnaPartenza(); } });
+    box.append(d);
+  });
+}
+// La spirale del gomitolo, come in chat: più filo, gomitolo più grosso.
+function spirale(lung) {
+  var d = '', s = 0, prev = null;
+  for (var th = 0; th < 34 && s < lung; th += 0.12) {
+    var r = 0.6 + 0.3 * th, p = [Math.cos(th) * r, Math.sin(th) * r * 0.86];
+    if (prev) s += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+    d += (prev ? 'L' : 'M') + p[0].toFixed(2) + ',' + p[1].toFixed(2);
+    prev = p;
+  }
+  return d;
+}
+
+// Trascinamento col puntatore: un gomitolo fantasma segue il dito, il pannello sotto si accende.
+function prendibile(el) {
+  el.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    var f = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    f.setAttribute('class', 'fantasma');
+    f.setAttribute('viewBox', '-13 -12 26 24');
+    f.innerHTML = el.innerHTML;
+    document.body.append(f);
+    var sotto = null;
+    function muovi(ev) {
+      f.style.left = ev.clientX + 'px'; f.style.top = ev.clientY + 'px';
+      var t = document.elementFromPoint(ev.clientX, ev.clientY);
+      var m = t && t.closest('.meta');
+      if (m !== sotto) { if (sotto) sotto.classList.remove('sopra'); sotto = m; if (m) m.classList.add('sopra'); }
+    }
+    function lascia() {
+      document.removeEventListener('pointermove', muovi);
+      document.removeEventListener('pointerup', lascia);
+      if (sotto) { sotto.classList.remove('sopra'); arriva(sotto); f.remove(); }
+      else { var r = el.getBoundingClientRect(); f.classList.add('via'); f.style.left = (r.left + 13) + 'px'; f.style.top = (r.top + 12) + 'px'; setTimeout(function () { f.remove(); }, 260); }
+    }
+    muovi(e);
+    document.addEventListener('pointermove', muovi);
+    document.addEventListener('pointerup', lascia);
+  });
+}
+
+function arriva(meta) {
+  var leggi = istantanea();
+  var dentro = meta.querySelector('.dentro');
+  var v = dentro.querySelector('.vuoto'); if (v) v.remove();
+  var tipo = meta.dataset.meta;
+  if (tipo === 'chat') {
+    var c = document.createElement('div');
+    c.className = 'carta-arrivo';
+    c.innerHTML = '<div class="t"></div><button class="si">Riparti da qui</button><button class="no">Lascia</button>';
+    dentro.append(c);
+    var sp = { el: c, leggi: leggi, tipo: tipo };
+    spedizioni.push(sp);
+    c.querySelector('.no').addEventListener('click', function () { c.remove(); });
+    c.querySelector('.si').addEventListener('click', function () {
+      var x = leggi();
+      if (!x) return;
+      c.querySelectorAll('button').forEach(function (b) { b.remove(); });
+      var r = document.createElement('div');
+      r.className = 'msg f';
+      r.textContent = 'Riparto da «' + x.titolo + '»: so cosa è già stato fatto (' + x.azioni.length + ' azioni) e non lo rifaccio. Cosa facciamo adesso?';
+      var mod = document.createElement('div');
+      mod.className = 'modello';
+      mod.textContent = perModello(x);
+      dentro.append(r, mod);
+    });
+  } else if (tipo === 'editor') {
+    var x = leggi();
+    if (!x) return;
+    var h = document.createElement('h3'); h.textContent = 'Cosa è stato fatto · ' + x.titolo;
+    var ul = document.createElement('ul');
+    x.azioni.forEach(function (a) { var li = document.createElement('li'); li.textContent = a.tipo + ' · ' + a.det + (a.esito === 'ok' ? '' : ' (non riuscita)'); ul.append(li); });
+    dentro.append(h, ul);
+  } else {
+    var ch = document.createElement('span');
+    ch.className = 'chip';
+    dentro.append(ch);
+    spedizioni.push({ el: ch, leggi: leggi, tipo: tipo, nato: Date.now() });
+  }
+  aggiornaArrivi();
+}
+function aggiornaArrivi() {
+  spedizioni.forEach(function (s) {
+    var x = s.leggi();
+    if (s.tipo === 'chat') {
+      var t = s.el.querySelector('.t');
+      s.el.classList.toggle('morta', !x);
+      t.innerHTML = '';
+      var b = document.createElement('b'); b.textContent = x ? x.titolo : chat.titolo;
+      var sm = document.createElement('small'); sm.textContent = x ? conti(x) + (scelte.legame === 'vivo' ? ' · si aggiorna' : ' · copia di adesso') : 'La chat di partenza non c\'è più';
+      t.append(b, sm);
+      var si = s.el.querySelector('.si'); if (si) si.disabled = !x;
+    } else {
+      s.el.textContent = '';
+      var tt = document.createElement('span'); tt.textContent = x ? x.titolo : 'Chat cancellata';
+      var sm2 = document.createElement('small');
+      sm2.textContent = x ? conti(x) + (s.tipo === 'parte' && scelte.scadenza === '30' ? ' · scade fra 30 giorni' : '') : '';
+      s.el.append(tt, sm2);
+      s.el.title = x ? perModello(x) : '';
+    }
+  });
+}
+
+document.querySelectorAll('.scelta').forEach(function (g) {
+  g.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    scelte[g.dataset.chiave] = b.dataset.v;
+    g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('acceso', x === b); });
+    disegnaPartenza(); aggiornaArrivi();
+  });
+});
+document.getElementById('aggiungi').addEventListener('click', function () {
+  if (!chat.viva) return;
+  chat.messaggi.push({ r: 'u', t: 'e il ritorno domenica sera?' });
+  chat.messaggi.push({ r: 'f', t: 'Domenica c\'è il Frecciarossa delle 19:40.', azioni: [{ tipo: 'Letta una pagina', det: 'orari del ritorno', esito: 'ok' }] });
+  disegnaPartenza(); aggiornaArrivi();
+});
+document.getElementById('cancella').addEventListener('click', function () { chat.viva = false; disegnaPartenza(); aggiornaArrivi(); });
+document.getElementById('tema').addEventListener('change', function (e) { document.body.classList.toggle('scuro', e.target.checked); });
+disegnaPartenza();
+</script>
+</body>
+</html>
