@@ -657,12 +657,14 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal,
     ...(sitoOsservato ? { sempre: globalThis.SN_PERIMETRO.DICHIARABILI, superficie: 'osserva' } : {}),
   });
-  const registraNelCompito = (azione, res) => {
-    const P = globalThis.SN_PERIMETRO;
-    const f = globalThis.SN_ACTION_LEVELS.fonteDi(azione);
-    if (f) P.lettura(compito, f);
-    const k = P.classeDi(azione.type);
-    if (res && res.executed && k.classe === 'uscita') P.azione(compito, { type: azione.type, famiglia: k.famiglia, esito: 'fatta' });
+  // Le letture col nome del sito; le uscite fatte le segna eseguiAzioneFilo, che vede anche quelle dopo un sì.
+  const registraNelCompito = (azione) => {
+    const L = globalThis.SN_ACTION_LEVELS;
+    const f = L.fonteDi(azione);
+    if (!f) return;
+    let sito = '';
+    try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
+    globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
   };
   // Cosa ha scritto l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui (#530).
   // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
