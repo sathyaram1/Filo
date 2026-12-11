@@ -2291,6 +2291,7 @@
       const row = a.closest('.dk-row[data-card-id]');
       return row ? row.dataset.cardId : '';
     }
+    if (a && a !== document.body) return null; // il fuoco è altrove (un menu, un tasto): le frecce sono sue
     const id = detailState === 'preview' && previewFromDeck ? $('previewImg').dataset.cardId : '';
     return id && $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`) ? id : null;
   }
