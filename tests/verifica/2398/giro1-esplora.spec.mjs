@@ -70,22 +70,25 @@ test.afterEach(async ({ app }) => {
   await ripristina(app).catch(() => {});
 });
 
-test('A cuffie accese con Filo dietro un\'altra app: notifica del sistema, e al clic dopo mezzo minuto «Collega» c\'è e funziona', async ({ app, avvisi }) => {
-  await computerFinto(app, { cassaCollegata: true });
-  await home(app);
-  await sondato(app, CUFFIE, false);
-  await app.evaluate(() => globalThis.__filoAvvisoSistema.impostaPerProva(false));
-  await sondato(app, CUFFIE, true);
-  await expect.poll(() => registro(app), { timeout: 8_000 }).toEqual([expect.objectContaining({ testo: expect.stringMatching(/^Collego .+\?$/) })]);
-  // L'utente sta ascoltando da un'altra app: vede la notifica e ci clicca dopo un po'.
-  await new Promise((r) => setTimeout(r, 25_000));
-  await app.evaluate(() => { globalThis.__filoAvvisoSistema.impostaPerProva(true); globalThis.__filoAvvisoSistema.registroProva[0].clic(); });
-  const vista = await avvisi();
-  const az = vista.locator('.shell-notif.show .shell-notif-action', { hasText: 'Collega' });
-  await expect(az).toBeVisible({ timeout: 8_000 });
-  await az.click();
-  await expect.poll(() => chiamate(app, 'btCollega')).toEqual([{ indirizzo: CASSA, collega: false }, { indirizzo: CUFFIE, collega: true }]);
-});
+for (const [nome, attesa] of [['subito', 2_000], ['dopo mezzo minuto', 25_000]]) {
+  test(`A cuffie accese con Filo dietro un'altra app: notifica del sistema, e al clic ${nome} «Collega» c'è e funziona`, async ({ app }) => {
+    test.setTimeout(90_000);
+    await computerFinto(app, { cassaCollegata: true });
+    const pagina = await home(app);
+    await sondato(app, CUFFIE, false);
+    await app.evaluate(() => { globalThis.__filoAvvisoSistema.registroProva.length = 0; globalThis.__filoAvvisoSistema.impostaPerProva(false); });
+    await pagina.waitForTimeout(300);
+    await sondato(app, CUFFIE, true);
+    await expect.poll(() => registro(app), { timeout: 8_000 }).toEqual([expect.objectContaining({ testo: expect.stringMatching(/^Collego .+\?$/) })]);
+    // L'utente sta ascoltando da un'altra app: vede la notifica e ci clicca.
+    await pagina.waitForTimeout(attesa);
+    await app.evaluate(() => { globalThis.__filoAvvisoSistema.impostaPerProva(true); globalThis.__filoAvvisoSistema.registroProva[0].clic(); });
+    const az = pagina.locator('#accade .dash-carta .dash-carta-az', { hasText: 'Collega' });
+    await expect(az).toBeVisible({ timeout: 8_000 });
+    await az.click();
+    await expect.poll(() => chiamate(app, 'btCollega')).toEqual([{ indirizzo: CASSA, collega: false }, { indirizzo: CUFFIE, collega: true }]);
+  });
+}
 
 test('B toast ignorato: non torna finché le cuffie restano accese, torna dopo spente e riaccese', async ({ app, avvisi }) => {
   await computerFinto(app, { cassaCollegata: true });
