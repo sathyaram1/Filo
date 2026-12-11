@@ -56,6 +56,15 @@ test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato 
   assert.equal(C.formatoDi('originale'), 'originale');
 });
 
+test('un tempo della trascrizione torna identico nell\'esito della clip, anche coi decimi', () => {
+  const Yt = require(join(ROOT, 'src', 'main', 'services', 'trascrizioneYoutube.js'));
+  for (const s of [0, 59.6, 80.5, 3725.9]) {
+    const scritto = Yt.tempo(s * 1000);
+    assert.equal(C.tempo(s), scritto, `${s} secondi`);
+    assert.equal(C.tempo(C.secondi(`[${scritto}]`)), scritto);
+  }
+});
+
 test('due momenti diventano due clip verticali nei Download, col loro titolo, e la cartella di lavoro se ne va', async () => {
   ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
   const r = await C.perLaChat({
