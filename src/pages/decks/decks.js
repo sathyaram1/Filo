@@ -1869,6 +1869,7 @@
   let detailState = 'stats';
   let hoverTimer = 0;    // apertura/aggiornamento ritardato della preview
   let lingerTimer = 0;   // ritorno ritardato alle statistiche
+  let previewFromDeck = false; // l'anteprima viene da una riga della lista del mazzo
 
   function setDetailState(s) {
     detailState = s;
