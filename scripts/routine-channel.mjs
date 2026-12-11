@@ -2359,6 +2359,12 @@ if (isMain) {
         rapporto = { v: 3, role: ruolo, ticket: args[0], notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
       }
     }
+    if (ripresa) {
+      const nota = notaRipresa(ripresa);
+      rapporto = rapporto
+        ? { ...rapporto, notes: [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota] }
+        : { v: 3, role: chiRilascia, ticket: args[0], notes: [nota] };
+    }
     const opzioniRilascio = {
       ...(chiRilascia !== 'orchestrator' && cartellaSua ? { domandaAlRilascio: true } : {}),
       ...(processo ? { processo } : {}),
