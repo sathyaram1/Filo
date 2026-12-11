@@ -86,5 +86,9 @@ test('misura 2: chat lunga e probabilità accese', async ({ app, openTab }) => {
   await page.evaluate(() => { const t = performance.now(); while (performance.now() - t < 120); });
   await page.waitForTimeout(300);
   const mg = await page.evaluate(() => window.__mg);
-  console.log('MISURA2', JSON.stringify({ tags, tempi, mg }));
+  const env = await page.evaluate(async () => {
+    const tick = await new Promise((r) => { const t = performance.now(); setTimeout(() => r(performance.now() - t), 10); });
+    return { tipi: PerformanceObserver.supportedEntryTypes, vis: document.visibilityState, tick };
+  });
+  console.log('MISURA2', JSON.stringify({ tags, tempi, mg, env }));
 });
