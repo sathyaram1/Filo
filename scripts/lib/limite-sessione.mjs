@@ -16,6 +16,9 @@ export const AVVISO_PRIMA_MIN = 120;
 export const ULTIMO_PRIMA_MIN = 45;
 // Il tempo che un comando lungo lascia libero prima della fine: piano, attesa dei processi, rilascio.
 export const MARGINE_RILASCIO_MIN = 30;
+// Sotto questo tempo la sessione non prende un biglietto nuovo: un giro di verifica o un lavoro piccolo ci stanno, e
+// chiudere presto costa meno di un worker che parte per fermarsi subito.
+export const LAVORO_NUOVO_MIN = 90;
 // Un avviso già dato torna dopo questo tempo: un contesto compattato lo perde, e un altro worker della sessione non l'ha visto.
 export const RIPETI_AVVISO_MIN = 30;
 export const FILE_STATO = 'filo-limite-sessione.json';
