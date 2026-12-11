@@ -66,38 +66,36 @@ test('tre pagine enormi nello stesso turno, rifiutate da Gemini con «input toke
   trePagineEnormi({ app, openTab, testServer }, { listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
 
 async function trePagineEnormi({ app, openTab, testServer }, caso) {
-  { // eslint-disable-line no-lone-blocks -- il corpo era quello del test nel ciclo: resta com'era
-    test.setTimeout(120_000);
-    const page = await openTab(NEWTAB);
-    const urls = await preparaPagine(app, testServer);
-    await modello(app, {
-      posto: POSTO, listino: caso.listino, misure: caso.misure !== false, anthropic: !!caso.anthropic, forma: caso.forma || '', pesante: !!caso.pesante, piani: RICERCA_E_TRE_PAGINE,
-    });
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const urls = await preparaPagine(app, testServer);
+  await modello(app, {
+    posto: POSTO, listino: caso.listino, misure: caso.misure !== false, anthropic: !!caso.anthropic, forma: caso.forma || '', pesante: !!caso.pesante, piani: RICERCA_E_TRE_PAGINE,
+  });
 
-    await chiedi(page, 'confronta le tre guide che trovi');
+  await chiedi(page, 'confronta le tre guide che trovi');
 
-    const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' });
-    await expect(bolla).toBeVisible({ timeout: 40_000 });
-    await expect(bolla).toContainText('ho lasciato fuori');
-    // Né l'errore generico né quello sul tetto della risposta.
-    await expect(page.locator('.dash-bubble-filo', { hasText: /altro modello|regge risposte lunghe|tetto di/ })).toHaveCount(0);
-    // La prima pagina chiesta il modello l'ha davanti intera; la terza no.
-    await expect(bolla).toContainText('visti: ALFA');
-    await expect(bolla).not.toContainText('GAMMA');
-    // L'avviso è nella bolla, coi siti, e dice che si possono rileggere.
-    await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
-    await expect(bolla).toContainText(/chiedimi di rileggerl[ae]/);
-    await expect(bolla).toContainText('127.0.0.1');
-    expect(await app.evaluate(() => globalThis.__listinoPrimaDellaChat), 'il listino letto prima della prima richiesta non sa la finestra').toBe(false);
-    caso.rifiuti(await app.evaluate(() => globalThis.__rifiutate));
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' });
+  await expect(bolla).toBeVisible({ timeout: 40_000 });
+  await expect(bolla).toContainText('ho lasciato fuori');
+  // Né l'errore generico né quello sul tetto della risposta.
+  await expect(page.locator('.dash-bubble-filo', { hasText: /altro modello|regge risposte lunghe|tetto di/ })).toHaveCount(0);
+  // La prima pagina chiesta il modello l'ha davanti intera; la terza no.
+  await expect(bolla).toContainText('visti: ALFA');
+  await expect(bolla).not.toContainText('GAMMA');
+  // L'avviso è nella bolla, coi siti, e dice che si possono rileggere.
+  await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
+  await expect(bolla).toContainText(/chiedimi di rileggerl[ae]/);
+  await expect(bolla).toContainText('127.0.0.1');
+  expect(await app.evaluate(() => globalThis.__listinoPrimaDellaChat), 'il listino letto prima della prima richiesta non sa la finestra').toBe(false);
+  caso.rifiuti(await app.evaluate(() => globalThis.__rifiutate));
 
-    // Al modello le pagine tolte arrivano come rimando: titolo e indirizzo, nessun testo inventabile.
-    const ultima = (await app.evaluate(() => globalThis.__accettate)).pop();
-    expect(ultima).toContain('lasciata fuori');
-    expect(ultima).toContain('Titolo: Guida GAMMA');
-    expect(ultima).toContain(`Indirizzo: ${urls[2]}`);
-    expect(ultima).not.toContain('MARCHIO_GAMMA');
-  }
+  // Al modello le pagine tolte arrivano come rimando: titolo e indirizzo, nessun testo inventabile.
+  const ultima = (await app.evaluate(() => globalThis.__accettate)).pop();
+  expect(ultima).toContain('lasciata fuori');
+  expect(ultima).toContain('Titolo: Guida GAMMA');
+  expect(ultima).toContain(`Indirizzo: ${urls[2]}`);
+  expect(ultima).not.toContain('MARCHIO_GAMMA');
 }
 
 test('le pagine lasciate fuori si rileggono chiedendolo, e la pagina riletta arriva al modello', async ({ app, openTab, testServer }) => {
