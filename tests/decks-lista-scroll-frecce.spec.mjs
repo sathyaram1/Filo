@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { carteFinte, scryfallFinto, carteInCache, mazzoCon, CORPO_LISTA } from './helpers/mazzoGrande.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARTE = carteFinte(100);
 const EXTRA = carteFinte(5, 'ex');
