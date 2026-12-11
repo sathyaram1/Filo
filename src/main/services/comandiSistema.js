@@ -1134,11 +1134,9 @@ function normalizzaRichiesta(r) {
         if (c === null) return { errore: 'collega non capito: true o false' };
         out.collega = c;
       }
-      // #2400 — la password di una rete nuova, scritta nell'app Wi-Fi: com'è, spazi compresi; il resto lo dice wifiSistema.js.
-      if (cosa === 'wifi' && typeof q.password === 'string' && q.password !== '') {
-        if (Array.from(q.password).length > 64) return { errore: 'password troppo lunga: al più 64 caratteri' };
-        out.password = q.password;
-      }
+      // #2400 — la password di una rete nuova, scritta nell'app Wi-Fi: com'è, spazi compresi; la regola (lunghezza,
+      // caratteri) è una sola, in wifiSistema.js, e dice il motivo all'utente.
+      if (cosa === 'wifi' && typeof q.password === 'string' && q.password !== '') out.password = q.password;
       return out;
     }
     if (q.acceso != null && q.acceso !== '') {
