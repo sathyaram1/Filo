@@ -58,7 +58,24 @@ async function precedente(chatId) {
 async function apri({ chatId = '', richiesta = '', interno = false, sempre = null, superficie = 'chat' } = {}) {
   const prec = await precedente(chatId);
   if (interno && prec && vivi.get(prec.id) === prec) return prec;
-  return ricorda(P().erede(prec, { chatId, richiesta, sempre, superficie }));
+  return ricorda(diQuestaFinestra(P().erede(prec, { chatId, richiesta, sempre, superficie })));
+}
+
+// Un compito nato in incognito non esce dall'incognito: né su disco né nell'elenco di una pagina della finestra normale.
+function diQuestaFinestra(c) {
+  c.incognito = incognito();
+  return c;
+}
+
+// La traccia di un'uscita fatta, con la frase del diario: la pagina Sicurezza dice cosa il compito ha fatto davvero.
+function uscitaFatta(c, action) {
+  if (!c || !action) return;
+  const k = P().classeDi(action.type);
+  if (k.classe !== 'uscita') return;
+  let cosa = '';
+  try { cosa = String(globalThis.SN_ACTION_LEVELS.describeDone(action) || '').split('\n')[0]; } catch (_) {}
+  P().azione(c, { type: action.type, famiglia: k.famiglia, esito: 'fatta', cosa });
+  salva(c);
 }
 
 function perId(id) {
