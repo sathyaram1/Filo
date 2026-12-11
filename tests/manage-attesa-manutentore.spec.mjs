@@ -101,7 +101,6 @@ test('un fidato aperto dal manutentore offre «Segna fidato», e il clic chiede 
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
 
   // Su un fidato dall'owner il tasto resta quello di sempre.
-  await riga(page, L4_OWNER).click().catch(() => {});
   await apriScheda(page, 'inbox');
   await riga(page, L4_OWNER).click();
   await expect(btn).toHaveText('🤝 Fidato');
