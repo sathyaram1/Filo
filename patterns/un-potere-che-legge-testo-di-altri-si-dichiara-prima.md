@@ -32,7 +32,8 @@ non prevedeva.**
   riassunto. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara.
 - `src/main/services/perimetroCompiti.js` — un compito per turno della chat (erede del precedente della stessa
   conversazione), uno per sito nell'Aiuto, che non ha un passo per dichiarare e riceve il perimetro della sua
-  superficie (usare le pagine), e il registro su disco.
+  superficie (da un sito, quello che il main lascia fare a un sito: aprire pagine, spegnere Filo lì, segnalare), e il
+  registro su disco. Un compito nato in incognito non va su disco né nell'elenco di una finestra normale.
 - `eseguiAzioneFilo` (`src/main/services/handlers.js`) — il gate, dove passano tutte le azioni: chat, Aiuto, conferme.
   Il nome del compito che un'azione si porta dietro vale solo alla conferma e da una pagina di Filo.
 - La pagina Sicurezza, «Cosa poteva fare Filo»: cosa ogni richiesta che ha letto poteva fare, non solo cosa ha fatto.
