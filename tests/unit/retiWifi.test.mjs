@@ -149,6 +149,11 @@ test('i nomi: quello dato dall\'utente vince, poi quello del modello, poi il ver
   assert.equal(per.Frecciarossa.icona, 'viaggio');
   assert.equal(W.iconaDaNome('Hotel Sole Guest'), 'pubblico');
   assert.equal(W.iconaDaNome('TIM-1234'), 'altro');
+  // La regola è quella dei dispositivi Bluetooth: un nome dato uguale al nome vero di un'altra rete fa distinguere l'altra.
+  const due = W.componi([{ nome: 'Casa' }, { nome: 'TIM-9' }], null, { nomiUtente: { 'TIM-9': 'Casa' }, ora: ORA }).elenco;
+  assert.deepEqual(due.map((r) => [r.nome, r.mostrato]).sort(), [['Casa', 'Casa B'], ['TIM-9', 'Casa']]);
+  const bt = V.nomiMostrati([{ indirizzo: 'aa', nome: 'Casa' }, { indirizzo: 'bb', nome: 'Cuffie' }], { nomiUtente: { bb: 'Casa' } });
+  assert.equal(bt.get('aa').mostrato, 'Casa B');
 });
 
 test('il modello: una chiamata per rete (conosciute e le nuove più forti), salvata; una seconda quando la rete è stata usata', async () => {
