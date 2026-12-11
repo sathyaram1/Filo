@@ -710,36 +710,7 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   return ok;
 }
 
-export { leggiSpecVerdi, segnaSpecVerdi };
-
-/**
- * Il contenuto di `sha` al netto delle prove del giro: chi verifica le committa mentre il controllo gira, e un
- * rilancio dopo il tetto deve ripartire dai verdi lo stesso (#2113). Senza git vale il commit.
- */
-export function chiaveDelContenuto(root, sha) {
-  const r = git(['ls-tree', '-r', '--full-tree', sha], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
-  if (!r.ok) return sha;
-  const righe = r.out.split('\n').filter((l) => !dentroProveGiro(l.split('\t')[1]));
-  return createHash('sha1').update(righe.join('\n')).digest('hex');
-}
-
-/** PURA. */
-export function specDaRiprendere(specs, verdi) {
-  const gia = verdi instanceof Set ? verdi : new Set(verdi || []);
-  const restano = [];
-  const saltati = [];
-  for (const s of specs || []) (gia.has(s) ? saltati : restano).push(s);
-  return { restano, saltati };
-}
-
-/** La memoria dei verdi sul contenuto di `sha`, nella cartella git di `root`: fuori dall'albero, mai committata. */
-export function memoriaSpecVerdi(root, sha) {
-  const r = git(['rev-parse', '--git-path', 'filo-spec-verdi.json'], { cwd: root });
-  if (!r.ok || !r.out) return null;
-  const file = resolve(root, r.out);
-  const chiave = chiaveDelContenuto(root, sha);
-  return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
-}
+export { leggiSpecVerdi, segnaSpecVerdi, chiaveDelContenuto, specDaRiprendere, memoriaSpecVerdi };
 
 
 /**
