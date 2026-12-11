@@ -51,6 +51,21 @@ test('l\'inizio è il più vecchio fra avvio della macchina, transcript e memori
   assert.ok(Number.isNaN(inizioSessione({ ora: ORA })));
 });
 
+test('l\'età è del contenitore, non del kernel: un contenitore nuovo su una macchina accesa da giorni prende lavoro', () => {
+  const avvioS = (ORA - 20 * MIN) / 1000;
+  const giorni = 9 * 24 * 3600;
+  assert.equal(etaContenitoreS({ ora: ORA, avvioS, uptimeKernelS: giorni }), 20 * 60);
+  const stato = limiteQui({ env: CLOUD, ora: ORA, uptimeS: etaContenitoreS({ ora: ORA, avvioS, uptimeKernelS: giorni }), file: join(temporanea(), 's.json') });
+  assert.equal(stato.livello, 0);
+  assert.equal(sessioneAllaFine(stato), '');
+  // Solo dove /proc non dice l'avvio del contenitore vale il kernel.
+  assert.equal(etaContenitoreS({ ora: ORA, avvioS: NaN, uptimeKernelS: 600 }), 600);
+  assert.equal(etaContenitoreS({ ora: ORA, avvioS: ORA / 1000 + 60, uptimeKernelS: 600 }), 600);
+  // Senza parametri legge la macchina vera: un numero, mai più vecchio dell'avvio del kernel.
+  const qui = etaContenitoreS();
+  assert.ok(Number.isFinite(qui) && qui >= 0 && qui <= uptime() + 1, String(qui));
+});
+
 test('i livelli: niente fino a due ore dalla fine, poi l\'avviso, poi l\'ultimo', () => {
   const a = (etaMin) => statoLimite({ ora: ORA, inizio: ORA - etaMin * MIN, durataMin: 480 });
   assert.equal(a(30).livello, 0);
