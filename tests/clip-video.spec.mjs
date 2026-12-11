@@ -118,7 +118,6 @@ test('una clip che non è riuscita si rifà con «Riprova» dalla pagina Downloa
 
 // Tagliare un indirizzo lo scarica come trascriverlo: le stesse regole della porta delle uscite, nello stesso compito.
 const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
-const righeClip = (app) => app.evaluate(() => globalThis.SN_DOWNLOADS_STATE?.list?.().length ?? null);
 
 test('un indirizzo che porta fuori i dati della memoria chiede l\'OK prima di scaricare, come per trascriverlo', async ({ app, openTab }) => {
   await openTab('filo://newtab/');
