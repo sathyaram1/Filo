@@ -41,7 +41,12 @@ test('misura: 10 aggiunte e rimozioni su un mazzo da 100 carte', async ({ app, o
     const eco = await page.evaluate(() => performance.now());
     tempi.push([t1 - t0, Date.now() - t1, Math.round(eco)]);
   }
-  await page.waitForTimeout(3000);
+  const attesa = await page.evaluate(async () => {
+    const t = performance.now();
+    const r = await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SCRYFALL_CARDS, ids: ['nuova-001'] });
+    return [Math.round(performance.now() - t), Object.keys((r && r.cards) || {})];
+  });
+  console.log('ATTESA', JSON.stringify(attesa));
   const mg = await page.evaluate(() => window.__mg);
   const richiesteDopo = await app.evaluate(() => globalThis.__mgRichieste);
   console.log('MISURA', JSON.stringify({ tempi, mg, richiestePrima, richiesteDopo }));
