@@ -163,6 +163,48 @@ test('finish:check si ferma in tempo per consegnare, e dice di rilasciare invece
   assert.match(finish, /uscitaAlTetto\(\{[^}]*perSessione: !!tettoLetto\.perSessione/);
 });
 
+test('i controlli già verdi passano alla sessione dopo nel piano, solo sullo stesso contenuto', () => {
+  const g = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const base = temporanea();
+  const prima = join(base, 'prima');
+  g(base, 'init', '-q', prima);
+  writeFileSync(join(prima, 'a.js'), 'x\n');
+  g(prima, 'add', '-A');
+  g(prima, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'a');
+  const memoria = memoriaSpecVerdi(prima, g(prima, 'rev-parse', 'HEAD'));
+  memoria.segna(['tests/uno.spec.mjs', 'tests/due.spec.mjs']);
+  const riga = rigaVerdi(memoria.chiave, memoria.verdi);
+  // La fermata per fine sessione la stampa, da copiare nel piano.
+  const fine = uscitaAlTetto({ minuti: 60, rimasti: ['tests/tre.spec.mjs'], verdi: 2, perSessione: true, rigaVerdi: riga });
+  assert.ok(fine.testo.includes(riga), fine.testo);
+  assert.equal(rigaVerdi(memoria.chiave, []), '');
+  assert.deepEqual(verdiDalPiano(`## Piano\n- [x] parte 1\n${riga}\n- [ ] controlli`), { chiave: memoria.chiave, verdi: ['tests/due.spec.mjs', 'tests/uno.spec.mjs'] });
+  assert.equal(verdiDalPiano('Controlli già verdi su 123: ["a"]'), null);
+
+  // La sessione dopo: un clone nuovo, su un'altra macchina, senza la memoria di prima.
+  const dopo = join(base, 'dopo');
+  g(base, 'clone', '-q', prima, dopo);
+  assert.equal(memoriaSpecVerdi(dopo, g(dopo, 'rev-parse', 'HEAD')).verdi.size, 0);
+  assert.equal(seminaVerdiDalPiano(dopo, `piano\n${riga}\n`), 2);
+  const ripresa = memoriaSpecVerdi(dopo, g(dopo, 'rev-parse', 'HEAD'));
+  assert.deepEqual(specDaRiprendere(['tests/uno.spec.mjs', 'tests/tre.spec.mjs'], ripresa.verdi).restano, ['tests/tre.spec.mjs']);
+
+  // Un commit in più cambia il contenuto: i verdi di prima non valgono.
+  const altro = join(base, 'altro');
+  g(base, 'clone', '-q', prima, altro);
+  writeFileSync(join(altro, 'b.js'), 'y\n');
+  g(altro, 'add', '-A');
+  g(altro, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'b');
+  assert.equal(seminaVerdiDalPiano(altro, riga), 0);
+  assert.equal(memoriaSpecVerdi(altro, g(altro, 'rev-parse', 'HEAD')).verdi.size, 0);
+
+  // Chi prende il biglietto semina dal piano prima di lavorare; finish:check passa la riga alla fermata.
+  const dispatch = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  assert.match(dispatch, /seminaVerdiDalPiano\(ROOT, piano\)/);
+  const finish = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
+  assert.match(finish, /uscitaAlTetto\(\{[^}]*rigaVerdi: memoria \? rigaDeiVerdi\(memoria\.chiave, verdi\)/);
+});
+
 test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senza chiamare il server', () => {
   assert.equal(sessioneAllaFine({ restantiMin: LAVORO_NUOVO_MIN + 1 }), '');
   assert.equal(sessioneAllaFine({ restantiMin: Infinity }), '');
