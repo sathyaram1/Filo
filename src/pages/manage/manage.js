@@ -1941,7 +1941,8 @@
   // feedback non sono arrivati la lista è vuota e ci finiscono tutte: meglio
   // mostrarle due volte per un istante che perderne una.
   function fusioniOrfane() {
-    const ferme = (fusioni.pending || []).concat(fusioni.failed || []);
+    // Quelle che decide il manutentore su un lavoro fidato dall'owner non aspettano l'owner (#3139).
+    const ferme = (fusioni.pending || []).filter((r) => !(r && r.delManutentore)).concat(fusioni.failed || []);
     return MR.fusioniSenzaFeedback(ferme, allFeedbacks);
   }
 
