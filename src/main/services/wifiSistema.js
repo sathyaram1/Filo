@@ -644,7 +644,7 @@ async function cercaPortale({ attesaMs = 1500, net = null } = {}) {
       return PROVA_PORTALE;
     }
     const testo = await r.text();
-    return /success/i.test(testo.slice(0, 200)) && r.status === 200 ? null : PROVA_PORTALE;
+    return r.status === 200 && testo.trim() === CANONICO ? null : PROVA_PORTALE;
   } catch (_) {
     return null;
   } finally { clearTimeout(fermo); }
