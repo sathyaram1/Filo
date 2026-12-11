@@ -28,6 +28,6 @@ test('r2 la pagina Sicurezza dice da quale sito ha letto la richiesta e che sveg
   const lista = sic.locator('#sec-compiti-list');
   await expect(lista).toContainText('metti la sveglia prima dell', { timeout: 10000 });
   const testo = await lista.innerText();
-  expect(testo, `da quale sito ha letto: la traccia dice solo «${testo}»`).toContain('sito-pubblico.test');
+  expect(testo, `da quale sito ha letto: la traccia dice solo «${testo}»`).toContain(new URL(url).hostname);
   expect(testo, `cosa ha fatto: la traccia dice solo «${testo}»`).toMatch(/Esame di fisica|[Ss]veglia (messa|delle 7)|7:00|07:00/);
 });
