@@ -53,6 +53,7 @@ const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa
 const SCESI = Object.freeze([
   'src/main/tabs.js',
   'src/pages/dashboard/dashboard.js',
+  'src/shared/constants.js',
 ]);
 
 // Dati, non codice: un percorso, o una cartella se finisce con «/». Crescono di una voce alla volta, e dividerli non

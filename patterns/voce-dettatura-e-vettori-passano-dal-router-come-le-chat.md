@@ -24,7 +24,7 @@ delle chat. Regole che ne seguono:
   esclusione si applica PRIMA di chiamare: `hostVerdict` (openrouter.js) legge
   chi serve il modello da `/models/{id}/endpoints` (un'ora di cache; un elenco
   scaduto si usa mentre si rilegge) e **si parte solo se gli host sono noti e
-  TUTTI ammessi** (`hostPolicyViolation`, constants.js; decisione dell'owner,
+  TUTTI ammessi** (`hostPolicyViolation`, modelli.js; decisione dell'owner,
   #1141): con host misti il router sceglie per prezzo e può dare l'audio proprio
   all'escluso. Altrimenti `ensureAllowedHost` non chiama e lancia
   `NO_ALLOWED_HOST` con un motivo per caso (tutti esclusi, misti, ignoti), che

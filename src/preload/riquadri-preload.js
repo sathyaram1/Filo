@@ -163,6 +163,7 @@ const CONTENT_DIR = path.join(__dirname, '..', 'content');
 // pagina. Ogni require si legge da fermo: il pacchetto in sandbox lo porta dentro.
 function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'constants.js')); } catch (e) { console.error('[Filo riquadri] constants.js', e); }
+  try { require(path.join(SHARED_DIR, 'prompts.js')); } catch (e) { console.error('[Filo riquadri] prompts.js', e); }
   try { require(path.join(SHARED_DIR, 'immaginiChat.js')); } catch (e) { console.error('[Filo riquadri] immaginiChat.js', e); }
   try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo riquadri] tipiImmagine.js', e); }
   try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo riquadri] indirizziTrascinati.js', e); }

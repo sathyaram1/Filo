@@ -40,7 +40,7 @@ settimane nessuno se n'è accorto, perché l'unica cosa visibile era un'assenza
   chiave di chi entra con un invito — e la terza non passa dalle prime due.
   L'avviso si chiama dal punto in cui il dato cambia, non dal chiamante di
   turno, che si dimentica.
-- **Dove:** `canServeAction` e `PROVIDER_ORDER` in `src/shared/constants.js`,
+- **Dove:** `canServeAction` e `PROVIDER_ORDER` in `src/shared/modelli.js`,
   usati da `gatherDashboardInputs`/`buildAttemptChain`
   (`src/main/services/handlers.js`), dalla porta dell'accoglienza
   (`src/main/services/handlers/filo.js`) e dal risveglio su `CREDITS_CHANGED`

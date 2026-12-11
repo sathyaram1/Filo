@@ -8,10 +8,13 @@ const SVC = __dirname;
 
 // La politica sui modelli (#1520): constants.js la riespone, il server la incorpora col bake.
 require(path.join(SHARED, 'politicaModelli.js'));
+require(path.join(SHARED, 'modelli.js'));
 require(path.join(SHARED, 'constants.js'));
+// I prompt (#631): SN_CONST.PROMPTS caricherebbe il file alla prima lettura; qui subito, così un file rotto ferma l'avvio.
+require(path.join(SHARED, 'prompts.js'));
 // #593 — la porta unica da cui passa il contenuto esterno (pagina, ricerca
 // web, percorsi di altri) prima di entrare in un prompt. Va PRIMA di chi la
-// usa: pathsSafety in lettura, i prompt di constants.js a ogni chiamata.
+// usa: pathsSafety in lettura, i prompt di prompts.js a ogni chiamata.
 require(path.join(SHARED, 'contenutoEsterno.js'));
 // Il marchio della UI di Filo dentro le pagine web: serve ai content script,
 // ma sta fra i moduli condivisi e segue l'ordine di tutti gli altri.
