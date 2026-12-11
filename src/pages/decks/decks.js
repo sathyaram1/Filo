@@ -833,7 +833,11 @@
     probDebounce = setTimeout(runProb, 120);
   }
 
+  // A pannello nascosto (anteprima, carosello) le statistiche si rifanno quando torna visibile (#1604).
+  let statsDirty = false;
   function renderStats() {
+    if (detailState !== 'stats') { statsDirty = true; return; }
+    statsDirty = false;
     const has = current.carte.length > 0;
     $('statsEmpty').hidden = has;
     $('statsBody').hidden = !has;
