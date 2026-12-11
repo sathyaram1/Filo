@@ -677,9 +677,10 @@ export function fermaSenzaDomanda(ferma, domanda) {
  * Il campo c'è sempre: un verdetto senza il commit controllato non si
  * distingue da uno dato su un contenuto qualunque.
  */
-export function secauditPayload({ verdict, branch, testo, sha } = {}) {
+export function secauditPayload({ verdict, branch, testo, sha, motivi } = {}) {
   const p = { verdict: String(verdict || ''), branch: String(branch || ''), sha: String(sha || '') };
   if (String(testo || '').trim()) p.testo = String(testo).trim();
+  if (Array.isArray(motivi) && motivi.length) p.motivi = motivi;
   return p;
 }
 
