@@ -62,9 +62,27 @@ test('aggiungere e togliere carte lascia la lista dove era, coi gruppi chiusi an
   }, CORPO_LISTA);
   const prima = await scrollLista(page);
   await page.locator(`#deckList .dk-row[data-card-id="${riga}"]`).click({ button: 'right' });
-  await page.getByText('Rimuovi', { exact: true }).click();
+  await menuDi(page).scegli('Rimuovi');
   await expect(page.locator('#deckCount')).toHaveText('101/100 carte');
   await expect(page.locator(`#deckList .dk-row[data-card-id="${riga}"]`)).toHaveCount(0);
+  expect(Math.abs(await scrollLista(page) - prima)).toBeLessThanOrEqual(4);
+
+  // Dal carosello: Invio aggiunge la carta dei risultati e toglie quella della lista.
+  await page.locator('#chatLog .dk-cardlist .dk-row').nth(2).click();
+  await expect(page.locator('#stateCarousel')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#deckCount')).toHaveText('102/100 carte');
+  expect(Math.abs(await scrollLista(page) - prima)).toBeLessThanOrEqual(4);
+  const vista = await page.evaluate((sel) => {
+    const box = document.querySelector(sel).getBoundingClientRect();
+    return [...document.querySelectorAll('#deckList .dk-row')].find((x) => {
+      const b = x.getBoundingClientRect();
+      return b.height && b.top > box.top + 40 && b.bottom < box.bottom - 40;
+    }).dataset.cardId;
+  }, CORPO_LISTA);
+  await page.locator(`#deckList .dk-row[data-card-id="${vista}"]`).click();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#deckCount')).toHaveText('101/100 carte');
   expect(Math.abs(await scrollLista(page) - prima)).toBeLessThanOrEqual(4);
 
   await expect(page.locator(`#deckList .dk-group[data-group="${chiuso}"] .dk-group-rows`)).toBeHidden();
