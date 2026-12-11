@@ -12,6 +12,7 @@ test('r2 un video del computer si taglia in clip come uno del web', async ({ app
   test.setTimeout(120_000);
   await openTab('filo://newtab/');
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  mkdirSync(dir, { recursive: true });
   const video = videoDiProva(ffmpeg, join(dir, 'Il mio video.mp4'), { secondi: 10 });
   const r = await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'RITAGLIA_VIDEO', url, pezzi: ['0:01-0:04 Locale'] }), video);
   expect(r.output && r.output.frase, 'rifiutata').toBeUndefined();
