@@ -745,7 +745,7 @@ async function wifi(q, aiuti) {
     r = await collega();
   }
   if (!r.ok) {
-    const extra = rete.nuova && r.errore === 'nuova-non-collegata' && rete.protetta ? { servePassword: true } : {};
+    const extra = rete.nuova && r.errore === 'nuova-non-collegata' && rete.chiedePassword ? { servePassword: true } : {};
     return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome, accesoPrima: acceso, ...extra };
   }
   annunciaCambio({ wifi: { acceso: true } });
