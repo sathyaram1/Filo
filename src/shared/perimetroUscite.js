@@ -185,6 +185,7 @@
       contaminato: !!c.contaminato,
       ereditato: !!c.ereditato,
       letto: (c.letto || []).slice(),
+      siti: (c.siti || []).slice(),
       allargamenti: (c.allargamenti || []).slice(),
       chieste: [...new Set(fuori.filter((r) => r.esito === 'chiesta').map((r) => r.uscita).filter(Boolean))],
       fermate: [...new Set(fuori.filter((r) => r.esito === 'no').map((r) => r.uscita).filter(Boolean))],
