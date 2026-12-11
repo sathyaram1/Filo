@@ -95,8 +95,12 @@ export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() 
 }
 
 /** Il messaggio di un lancio fermato dal suo tetto, con i verdi già in memoria. PURA. */
-export function testoAMeta({ minuti, rimasti, verdi = 0 }) {
+export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false }) {
   const n = (rimasti || []).length;
+  if (perSessione) {
+    return `⏸ Controlli a metà, non ancora passati: la sessione cloud si spegne fra poco, e questo lancio si è fermato dopo ${minuti} minuti per lasciarti il tempo di consegnare. Restano ${n} spec da correre.\n`
+      + '  Non rilanciarlo qui: consegna il piano aggiornato (coi controlli fra le cose da fare) e rilascia il biglietto con --ripresa. Chi riprende li rilancia sul ramo. Non è un guasto.';
+  }
   return `⏸ Controlli a metà, non ancora passati: questo lancio ha un tetto di ${minuti} minuti (un comando in sottofondo di Claude Code muore a ${TETTO_COMANDO_MIN}) e restano ${n} spec da correre${verdi ? `, ${verdi} sono già verdi su questo contenuto` : ''}.\n`
     + '  Rilancia lo stesso comando, in sottofondo e senza cambiare il ramo: riprende dagli spec non ancora verdi. Non è un guasto.';
 }
