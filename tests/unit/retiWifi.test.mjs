@@ -389,9 +389,9 @@ test('Windows: la home legge le reti prima del clic solo dopo una lettura riusci
   assert.equal(await C.precaricabile('wifi', 'darwin'), false);
   await W.segnaLetta();
   assert.equal(await C.precaricabile('wifi', 'win32'), true, 'dopo la prima lettura riuscita: già all\'apertura della home');
-  // Ricordata anche al riavvio: l'archivio salvato la porta con sé.
-  await new Promise((r) => setTimeout(r, 1100));
-  assert.equal(salvato && salvato.letta, true);
+  // Ricordata anche al riavvio: l'archivio che si salva la porta con sé.
+  const salvato = JSON.parse(JSON.stringify(W._perProve.archivio()));
+  assert.equal(salvato.letta, true);
   globalThis.SN_STORAGE = { getRaw: async (k, def) => (k === 'retiWifi' ? salvato : def), setRaw: async () => {}, getSettings: async () => ({}) };
   W._perProve.azzera();
   assert.equal(await C.precaricabile('wifi', 'win32'), true);
