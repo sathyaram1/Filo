@@ -54,12 +54,19 @@ for (const caso of [
   // Il testo ci starebbe, col tetto della risposta no: Anthropic lo dice con «ingresso + tetto > finestra».
   { nome: 'Anthropic, ingresso più tetto oltre la finestra', listino: false, anthropic: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
   { nome: 'Anthropic, finestra nota ma testo contato più pesante', listino: true, anthropic: true, pesante: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
-  // #1596.3 — il rifiuto scritto da un fornitore in un'altra forma: Together («inputs tokens + max_new_tokens must be <=»),
-  // che prima passava per il tetto della risposta, e Gemini, che conta il solo ingresso.
-  { nome: 'Together, ingresso più tetto oltre la finestra', listino: false, forma: 'together', rifiuti: (n) => expect(n).toBeGreaterThan(0) },
-  { nome: 'Gemini, ingresso oltre il suo limite', listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) },
 ]) {
-  test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, async ({ app, openTab, testServer }) => {
+  test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, (fixtures) => trePagineEnormi(fixtures, caso));
+}
+
+// #1596.3 — il rifiuto scritto da un fornitore in un'altra forma: Together, che prima passava per il tetto della risposta,
+// e Gemini, che conta il solo ingresso.
+test('tre pagine enormi nello stesso turno, rifiutate da Together con «inputs tokens + max_new_tokens»: la risposta arriva con l\'avviso, non col messaggio sul tetto', (fixtures) => (
+  trePagineEnormi(fixtures, { listino: false, forma: 'together', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
+test('tre pagine enormi nello stesso turno, rifiutate da Gemini con «input token count exceeds»: la risposta arriva con l\'avviso, non con l\'errore generico', (fixtures) => (
+  trePagineEnormi(fixtures, { listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
+
+async function trePagineEnormi({ app, openTab, testServer }, caso) {
+  {
     test.setTimeout(120_000);
     const page = await openTab(NEWTAB);
     const urls = await preparaPagine(app, testServer);
