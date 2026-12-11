@@ -125,7 +125,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
     },
     'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è più fra quelle che il computer conosce.`, dove: 'Se è in vista la trovi fra le reti nuove dell\'app Wi-Fi della home: un clic, e la password se la chiede.' },
     // #2400 — collegarsi a una rete mai usata.
-    'serve-password': { frase: `${nome ? `«${nome}»` : 'Quella rete'} vuole la password.`, dove: 'Scrivila nell\'app Wi-Fi della home: un clic sulla rete, e la chiede lì.' },
+    'serve-password': { frase: `${nome ? `«${nome}»` : 'Quella rete'} vuole la password.`, dove: 'Nella home l\'app Wi-Fi è aperta sul campo della sua password: scrivila lì.' },
     'password-non-valida': { frase: 'Una password del Wi-Fi va da 8 a 63 caratteri.', dove: 'Controlla di averla scritta tutta e riprova.' },
     'nuova-non-collegata': {
       frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: di solito è la password sbagliata, o la rete è troppo lontana.`,
