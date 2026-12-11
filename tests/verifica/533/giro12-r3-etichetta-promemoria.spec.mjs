@@ -2,7 +2,7 @@
 // che il motore lascia passare con quella dichiarazione (togliere e spostare sveglie compresi).
 import { test, expect } from '../../fixtures/electron.mjs';
 
-test('r1 dichiarare i promemoria lascia togliere e spostare le sveglie: la frase che legge l\'utente lo deve dire', async ({ app }) => {
+test('r3 dichiarare i promemoria lascia togliere e spostare le sveglie: la frase che legge l\'utente lo deve dire', async ({ app }) => {
   const r = await app.evaluate(() => {
     const P = globalThis.SN_PERIMETRO;
     return ['CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA'].map((t) => {
