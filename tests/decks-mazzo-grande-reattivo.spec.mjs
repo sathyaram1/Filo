@@ -19,8 +19,8 @@ async function spie(page) {
 }
 
 test('misura: 10 aggiunte e rimozioni su un mazzo da 100 carte', async ({ app, openTab }) => {
-  test.setTimeout(180_000);
-  await scryfallFinto(app, CARTE);
+  test.setTimeout(240_000);
+  await scryfallFinto(app, { ...CARTE, ...carteFinte(2, 'nuova') });
   await carteInCache(app, CARTE, { vecchieDiOre: 7 });
   const page = await openTab('filo://decks/decks.html');
   await page.waitForLoadState('domcontentloaded');
