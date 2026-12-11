@@ -2,7 +2,7 @@
 // la chat le chiede col percorso del file, e la clip verticale arriva nei Download come per un indirizzo web.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { ffmpegDiProva, videoDiProva, comeE } from '../../helpers/ffmpegDiProva.mjs';
 
 const ffmpeg = await ffmpegDiProva();
