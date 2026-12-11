@@ -47,8 +47,10 @@ test('r2 «collegati a Bar Sole» a parole: la home apre l\'app Wi-Fi col campo 
   const page = await home(app);
   await expect(page.locator('#altro .dash-sis-voce[data-voce="rete"]')).toBeVisible({ timeout: 8_000 });
   await livelloAutonomia(app, 'conservativo');
-  const fatta = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { confirmed: true }), { type: 'WIFI', rete: 'bar sole' });
-  expect(fatta.output).toMatchObject({ ok: false, errore: 'serve-password', rete: 'Bar Sole' });
+  const esegui = (opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione: { type: 'WIFI', rete: 'bar sole' }, opts });
+  await esegui({});
+  const fatta = await esegui({ confirmed: true });
+  expect(fatta.output, JSON.stringify(fatta)).toMatchObject({ ok: false, errore: 'serve-password', rete: 'Bar Sole' });
   const campo = page.locator('#wifiApp .dash-wifi-password input');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveAttribute('aria-label', /Bar Sole/);
