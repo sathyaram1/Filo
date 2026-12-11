@@ -708,7 +708,11 @@ async function wifi(q, aiuti) {
   if (rete.nuova) {
     // Una rete aziendale (utente e password) o col vecchio WEP si configura nelle impostazioni del sistema.
     if (rete.sicurezza === 'aziendale' || rete.sicurezza === 'wep') return { ...fallito('rete-non-gestita', { ...q, nome: rete.nome }), rete: rete.nome };
-    if (rete.protetta && !q.password) return { ...fallito('serve-password', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
+    if (rete.protetta && !q.password) {
+      // Chiesta a parole: la home apre già l'app Wi-Fi sul campo della sua password (l'app stessa la chiede da sé).
+      try { require('./handlers').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.SISTEMA_WIFI_PASSWORD, rete: rete.nome }); } catch (_) {}
+      return { ...fallito('serve-password', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
+    }
     const errore = passwordValida(q.password, rete.protetta ? rete.sicurezza : 'aperta');
     if (errore) return { ...fallito('password-non-valida', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
   }
