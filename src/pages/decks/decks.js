@@ -465,8 +465,11 @@
   // Default cache-first sui campi STATICI: l'elenco compare subito, senza rete.
   // freshPrices rifetcha i prezzi stantii (TTL 6h, §9.2): lento, sempre in background.
   async function loadDeckCards({ freshPrices = false } = {}) {
-    const ids = current.carte.map((c) => c.scryfall_id);
+    let ids = current.carte.map((c) => c.scryfall_id);
     if (current.commander) ids.push(current.commander);
+    // Fuori dal giro dei prezzi si chiedono solo le carte che la pagina non ha: a ogni salvataggio il main ricopiava
+    // l'intera cache delle carte per restituire quelle già qui (#1604).
+    if (!freshPrices) ids = ids.filter((id) => !cardsById[id]);
     if (!ids.length) return;
     const r = await send({ type: MSG.SCRYFALL_CARDS, ids, freshPrices });
     // MERGE, mai sostituzione: la cache di pagina contiene anche le carte dei
