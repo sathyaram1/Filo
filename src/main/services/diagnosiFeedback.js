@@ -51,7 +51,6 @@ function versioni() {
     sistema: RV.NOMI_SISTEMA[process.platform] || os.type(), versioneSistema: sistema || os.release(), arch: process.arch,
   });
 }
-const rigaVersioni = (diagnosi) => RV.leggi(diagnosi);
 
 function quando(ms) {
   return new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
