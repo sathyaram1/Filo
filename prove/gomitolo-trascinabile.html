@@ -142,7 +142,7 @@ function disegnaPartenza() {
       var a = document.createElement('div');
       a.className = 'attivita';
       a.innerHTML = '<svg class="gomitolo" viewBox="-13 -12 26 24" title="Portalo altrove"><path d="' + spirale(m.azioni.length * 40 + 60) + '"/></svg>'
-        + '<span>' + m.azioni.length + ' azioni · ' + m.azioni.map(function (x) { return x.det; }).join(', ') + '</span>';
+        + '<span>' + m.azioni.length + (m.azioni.length === 1 ? ' azione · ' : ' azioni · ') + m.azioni.map(function (x) { return x.det; }).join(', ') + '</span>';
       box.append(a);
       prendibile(a.querySelector('.gomitolo'));
     }
