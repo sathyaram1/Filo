@@ -7,10 +7,8 @@ const V = require('./dispositiviVicini');
 
 // La serie disegnata (src/shared/icons.js, `rete` + nome): il modello sceglie solo fra queste.
 const ICONE = ['casa', 'ufficio', 'hotspot', 'pubblico', 'viaggio', 'altro'];
-const PRIMI = 5;
-const NOME_MAX = 40;
+const { PRIMI, NOME_MAX, RIPROVA_MODELLO_MS } = V;
 const CHIAVE = 'retiWifi';
-const RIPROVA_MODELLO_MS = 60 * 60 * 1000;
 // Le nuove si nominano solo fra le più forti: in una via del centro se ne vedono decine.
 const NUOVE_DA_NOMINARE = 8;
 // Il nome scelto quando la rete era appena nata si richiede una volta, quando la storia dice dove e quando la usi.
