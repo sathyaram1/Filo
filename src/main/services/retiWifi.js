@@ -27,6 +27,8 @@ const t = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 const SICUREZZE = ['aperta', 'personale', 'wpa3', 'wep', 'aziendale'];
 const sicurezzaDa = (v) => (SICUREZZE.includes(v) ? v : null);
 const protetta = (sic) => sic != null && sic !== 'aperta';
+// Le protezioni a cui Filo si collega con una password scritta nell'app; aziendale e WEP restano al sistema.
+const chiedePassword = (sic) => sic === 'personale' || sic === 'wpa3';
 
 // Il segnale come lo vede l'utente: da 0 a 100; da dBm (Mac) si converte, il resto si rifiuta.
 function segnaleDa(v) {
