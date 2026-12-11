@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 import {
-  AVVISO_PRIMA_MIN, DURATA_SESSIONE_MIN, MARGINE_RILASCIO_MIN, RIPETI_AVVISO_MIN, ULTIMO_PRIMA_MIN, VAR_DURATA,
-  avvisoDaDare, durataSessione, inizioDelTranscript, inizioSessione, limiteQui, statoLimite, testoLimite, uscitaGancio,
+  AVVISO_PRIMA_MIN, DURATA_SESSIONE_MIN, LAVORO_NUOVO_MIN, MARGINE_RILASCIO_MIN, RIPETI_AVVISO_MIN, ULTIMO_PRIMA_MIN, VAR_DURATA,
+  avvisoDaDare, durataSessione, sessioneAllaFine, inizioDelTranscript, inizioSessione, limiteQui, statoLimite, testoLimite, uscitaGancio,
 } from '../../scripts/lib/limite-sessione.mjs';
 import { TETTO_LANCIO_MIN, USCITA_A_META, minutiDelTetto, testoAMeta, uscitaAlTetto } from '../../scripts/lib/tetto-controlli.mjs';
 import { notaRipresa, RIPRESA_MAX } from '../../scripts/routine-channel.mjs';
