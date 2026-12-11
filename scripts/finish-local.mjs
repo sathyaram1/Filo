@@ -969,7 +969,8 @@ async function main() {
   }
   const checkOnly = argv.includes('--check');
   const inizio = Date.now();
-  const tettoLetto = minutiDelTetto(process.env);
+  const tettoLetto = minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
+  if (tettoLetto.perSessione) console.log(`▸ La sessione cloud si spegne fra poco: questo lancio si ferma dopo ${tettoLetto.minuti} minuti, in tempo per consegnare.`);
   if (tettoLetto.errore) { console.error(tettoLetto.errore); process.exit(1); }
   const tetto = apriTetto(tettoLetto.minuti, { inizio });
   // Un numero sbagliato si scopre adesso, non dopo i controlli.
