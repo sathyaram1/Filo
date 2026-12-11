@@ -124,10 +124,15 @@
     if (motivo && !c.letto.includes(motivo) && c.letto.length < 50) c.letto.push(motivo);
   }
 
-  function lettura(c, fonte) {
+  // `sito`: da dove ha letto, solo il nome del sito (come il riepilogo delle pagine): la traccia per la pagina Sicurezza.
+  const MAX_SITI = 50;
+  function lettura(c, fonte, { sito = '' } = {}) {
     if (!c || !fonte) return;
     const motivo = String(fonte.motivo || fonte.chiave || '');
-    scrivi(c, { tipo: 'lettura', chiave: String(fonte.chiave || ''), classe: fonte.classe, motivo });
+    const s = String(sito || '').trim().toLowerCase();
+    scrivi(c, { tipo: 'lettura', chiave: String(fonte.chiave || ''), classe: fonte.classe, motivo, ...(s ? { sito: s } : {}) });
+    if (!Array.isArray(c.siti)) c.siti = [];
+    if (s && !c.siti.includes(s) && c.siti.length < MAX_SITI) c.siti.push(s);
   }
 
   // Il sì nel riquadro: UNA famiglia, per QUESTO compito. Non tocca il perimetro dichiarato che il messaggio dopo eredita.
