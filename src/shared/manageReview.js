@@ -598,6 +598,8 @@
     const { status } = normalizeStatus(fb);
     const shipped = status === 'done' ? isShipped(fb, opts && opts.releasedVersion) : false;
     const tab = FS().tabFor(status, { shipped });
+    // Fermo su un gesto del manutentore (#3139): non aspetta l'owner, sta fra quelli che aspettano.
+    if (tab && tab !== 'archived' && attesaDelManutentore(fb, opts)) return 'waiting';
     // Una richiesta di fusione che aspetta l'owner è una sua decisione: Ricevuti anche se lo stato
     // non è arrivato al cancello. Una fallita per conflitto solo se la routine non la riallinea (richiestaInAttesa).
     if (tab && tab !== 'archived' && richiestaInAttesa(fb, opts)) return 'inbox';
