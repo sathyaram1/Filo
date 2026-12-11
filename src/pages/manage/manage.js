@@ -2985,6 +2985,12 @@
     }
   }
 
+  // Fermo su un gesto del manutentore, fidato dall'owner (#3139): da quanto, e sotto il puntatore perché non tocca a te.
+  function manutentoreBadgeHtml(fb, m) {
+    const s = MR.segnoFermata(fb, opzSezioni());
+    return `<span class="mg-fusione-badge mg-fusione-badge--quieta" data-stato="manutentore" title="${esc((s && s.testo) || '')}">${esc(MR.attesaManutentoreText(m.dalMs))}</span>`;
+  }
+
   // «Aspetta una domanda» (SPEC-DOMANDE §3.8): il lavoro fermo sta In coda, e il segno porta dove si risponde.
   function domandaBadgeHtml(fb) {
     const id = MR.aspettaDomanda(fb);
