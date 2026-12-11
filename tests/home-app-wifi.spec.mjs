@@ -311,7 +311,7 @@ test('#2400 la password scritta con calma resta nel suo campo mentre l\'app rile
   await page.evaluate(() => {
     const S = window.SN_DASH_SISTEMA;
     window.__log = [];
-    const rv = S.ricaricaVista; S.ricaricaVista = (q) => { window.__log.push('ricarica'); return rv(q); };
+    const rv = S.ricaricaVista; S.ricaricaVista = (q) => { window.__log.push('ricarica ' + (q && q.el && q.el.isConnected) + ' ' + (q && q.letture) + ' ' + (q && q.leggendo)); rv(q); window.__log.push('dopo ' + (q && q.letture)); };
     const cm = S.comanda; S.comanda = async (r) => { window.__log.push('comanda ' + JSON.stringify({ ...r, password: !!r.password })); const x = await cm(r); window.__log.push('esito ' + JSON.stringify(x).slice(0, 200)); return x; };
   });
   await page.keyboard.press('Enter');
