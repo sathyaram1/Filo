@@ -465,6 +465,9 @@
   // disegno aspetta che finisca.
   function disegnaElenco(questo, cosa, r, { aggiorno = false } = {}) {
     if (questo.rinominando) { questo.daRidisegnare = { cosa, r, aggiorno }; return; }
+    rifaiElenco(questo, () => disegnaElencoOra(questo, cosa, r, aggiorno));
+  }
+  function disegnaElencoOra(questo, cosa, r, aggiorno) {
     const lista = questo.elenco;
     const voci = Array.isArray(r.elenco) ? r.elenco : [];
     lista.replaceChildren();
