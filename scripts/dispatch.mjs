@@ -104,6 +104,7 @@ import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } fr
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lib/lockfile-del-commit.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './lib/codice-fermo.mjs';
 import { MAX_LIVELLO_BYTES, SEGNALA_TOLTA, leggiTestoLivello } from './lib/livelli.mjs';
+import { leggiMotivi, motiviFuoriPosto } from './lib/motiviSecaudit.mjs';
 import { MAX_CRITIQUE_BYTES, criticaTroppoLunga } from './lib/tetto-critica.mjs';
 import { scaricaPayload, immaginiSenzaByte, STAMPA_MAX, STAMPA_TETTO, fileRuolo, rimandoAlRuolo, scriviRuolo, scriviRispostaVerifica } from './lib/consegna-file.mjs';
 import { sembraOpzioneNelReport } from './lib/argomenti.mjs';
