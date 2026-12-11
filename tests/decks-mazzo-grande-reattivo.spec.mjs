@@ -74,6 +74,12 @@ test('misura 2: chat lunga e probabilità accese', async ({ app, openTab }) => {
   const tags = await page.evaluate(() => [...document.querySelectorAll('#probNeeds input[data-tag]')].map((i) => i.dataset.tag));
   await page.waitForTimeout(1500);
   await spie(page);
+  await page.evaluate(() => {
+    window.__mg.lag = 0; let prev = performance.now();
+    setInterval(() => { const n = performance.now(); window.__mg.lag = Math.max(window.__mg.lag, Math.round(n - prev - 20)); prev = n; }, 20);
+  });
+  let cdp = null;
+  try { cdp = await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.start'); } catch (e) { console.log('CDP', String(e)); cdp = null; }
   const tempi = [];
   // Aggiunte dalla lista dei risultati dell'ultima bolla (il + della riga), poi rimozioni dal tasto destro della lista.
   for (let i = 0; i < 5; i += 1) {
