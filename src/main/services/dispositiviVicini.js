@@ -217,16 +217,18 @@ function ordinaNuovi(lista) {
 // Un nome dato dal modello (anche per le reti Wi-Fi): su una riga, senza markup, al più NOME_MAX caratteri.
 const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
 
-// La risposta del modello: icona dalla serie, nome corto su una riga. null se non serve.
-function leggiScelta(testo) {
+// La risposta del modello: icona dalla serie (`icone`: quella dei dispositivi o delle reti, retiWifi.js), nome corto su
+// una riga. null se non serve.
+function leggiScelta(testo, icone = ICONE) {
   const m = /\{[\s\S]*\}/.exec(String(testo || ''));
   if (!m) return null;
   let j;
   try { j = JSON.parse(m[0]); } catch (_) { return null; }
   const nome = pulito(j && j.nome);
-  const ic = j && ICONE.includes(j.icona) ? j.icona : null;
+  const ic = j && icone.includes(j.icona) ? j.icona : null;
   if (!nome && !ic) return null;
-  return { icona: ic || 'altro', nome, nomeNuovo: pulito(j.nomeNuovo) };
+  const nuovo = pulito(j.nomeNuovo);
+  return { icona: ic || 'altro', nome, ...(nuovo ? { nomeNuovo: nuovo } : {}) };
 }
 
 const CLASSI = { 1: 'computer', 2: 'telefono', 3: 'rete', 4: 'audio o video', 5: 'periferica', 6: 'stampante o fotocamera', 7: 'indossabile', 8: 'giocattolo', 9: 'salute' };
