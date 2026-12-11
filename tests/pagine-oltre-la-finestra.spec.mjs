@@ -193,3 +193,25 @@ test('una pagina sola più grande del posto rimasto: il modello ne ha davanti l\
   await expect(seconda).toBeVisible({ timeout: 40_000 });
   await expect(seconda).toContainText('visti: ALFA');
 });
+
+// #1596.5 — una pagina sola letta in tre pezzi, con posto per un pezzo e mezzo: la frase parla di una pagina letta in
+// parte, non di «2 pagine» lasciate fuori.
+test('una pagina lunga letta a pezzi: l\'avviso conta una pagina tenuta in parte, non i pezzi', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const [url] = await preparaPagine(app, testServer);
+  // Il seguito che il modello ha davanti per ultimo, come farebbe lui.
+  const seguito = { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url }, daDa: 'con lo stesso url e da: (\\d+)(?![\\s\\S]*con lo stesso url e da: \\d+)' }] };
+  await modello(app, { posto: 45000, piani: [{ strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] }, seguito, seguito, { finale: 'LETTA_A_PEZZI' }] });
+  await chiedi(page, `leggimi tutta ${url}`);
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'LETTA_A_PEZZI' });
+  await expect(bolla).toBeVisible({ timeout: 60_000 });
+  expect(await app.evaluate(() => globalThis.__rifiutate), 'i pezzi insieme non stavano nella finestra').toBeGreaterThan(0);
+  const da = (await app.evaluate(() => globalThis.__accettateMessaggi)).flat().filter((m) => m.role === 'assistant')
+    .flatMap((m) => (m.tool_calls || []).map((c) => JSON.parse(c.function.arguments).da || 0));
+  expect(new Set(da).size, 'tre pezzi diversi della stessa pagina').toBe(3);
+  await expect(bolla).toContainText('di una pagina (127.0.0.1) ho tenuto solo una parte');
+  await expect(bolla).toContainText('Se ti serve, chiedimi di rileggerla.');
+  await expect(bolla).not.toContainText('2 pagine');
+  await expect(bolla).not.toContainText('un\'altra');
+});
