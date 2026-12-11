@@ -83,6 +83,8 @@ test('misura 2: chat lunga e probabilità accese', async ({ app, openTab }) => {
     tempi.push(Date.now() - t0);
   }
   await page.waitForTimeout(3000);
+  await page.evaluate(() => { const t = performance.now(); while (performance.now() - t < 120); });
+  await page.waitForTimeout(300);
   const mg = await page.evaluate(() => window.__mg);
   console.log('MISURA2', JSON.stringify({ tags, tempi, mg }));
 });
