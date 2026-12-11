@@ -54,17 +54,26 @@ for (const caso of [
   // Il testo ci starebbe, col tetto della risposta no: Anthropic lo dice con «ingresso + tetto > finestra».
   { nome: 'Anthropic, ingresso più tetto oltre la finestra', listino: false, anthropic: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
   { nome: 'Anthropic, finestra nota ma testo contato più pesante', listino: true, anthropic: true, pesante: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
+  // #1596.3 — il rifiuto scritto da un fornitore in un'altra forma: Together («inputs tokens + max_new_tokens must be <=»),
+  // che prima passava per il tetto della risposta, e Gemini, che conta il solo ingresso.
+  { nome: 'Together, ingresso più tetto oltre la finestra', listino: false, forma: 'together', rifiuti: (n) => expect(n).toBeGreaterThan(0) },
+  { nome: 'Gemini, ingresso oltre il suo limite', listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) },
 ]) {
   test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, async ({ app, openTab, testServer }) => {
     test.setTimeout(120_000);
     const page = await openTab(NEWTAB);
     const urls = await preparaPagine(app, testServer);
-    await modello(app, { posto: POSTO, listino: caso.listino, misure: caso.misure !== false, anthropic: !!caso.anthropic, pesante: !!caso.pesante, piani: RICERCA_E_TRE_PAGINE });
+    await modello(app, {
+      posto: POSTO, listino: caso.listino, misure: caso.misure !== false, anthropic: !!caso.anthropic, forma: caso.forma || '', pesante: !!caso.pesante, piani: RICERCA_E_TRE_PAGINE,
+    });
 
     await chiedi(page, 'confronta le tre guide che trovi');
 
     const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' });
     await expect(bolla).toBeVisible({ timeout: 40_000 });
+    await expect(bolla).toContainText('ho lasciato fuori');
+    // Né l'errore generico né quello sul tetto della risposta.
+    await expect(page.locator('.dash-bubble-filo', { hasText: /altro modello|regge risposte lunghe|tetto di/ })).toHaveCount(0);
     // La prima pagina chiesta il modello l'ha davanti intera; la terza no.
     await expect(bolla).toContainText('visti: ALFA');
     await expect(bolla).not.toContainText('GAMMA');
