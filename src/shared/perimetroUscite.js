@@ -74,6 +74,7 @@
       sempre: (Array.isArray(sempre) ? sempre : []).filter((f) => DICHIARABILI.includes(f)),
       contaminato: false,
       letto: [],
+      siti: [],
       allargamenti: [],
       ereditato: false,
       registro: [],
