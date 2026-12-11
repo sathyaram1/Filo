@@ -382,7 +382,7 @@ async function azioneRitagliaVideo(action, { sender, schedeViste }) {
   if (esito) return esito;
   // Lo stesso fermo della lettura e della trascrizione: da un sito segnalato come pericoloso non si scarica.
   const p = url ? PageRead.pericoloso(url, require('../porteUscita').analizzaPer(sender)) : null;
-  if (p) return { executed: false, kept: true, output: { errore: 'pericoloso', frase: `${url} è su un sito segnalato come pericoloso${p.motivo ? ` (${p.motivo})` : ''}: non l'ho scaricato.` } };
+  if (p) return { executed: false, kept: true, output: require('../trascriviMedia').PERICOLOSO(url, p) };
   const aperta = url ? PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file)) : null;
   return require('../clipVideo').perLaChat({
     url, pezzi: action.pezzi ?? action.clip,
