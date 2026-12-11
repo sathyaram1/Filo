@@ -76,6 +76,12 @@ test('L4 e L5 del manutentore stanno in «Aspettano» con da quanto, non nei Ric
   // Non è una decisione dell'owner: niente tinta della fusione ferma, e un solo segno sulla riga.
   await expect(riga(page, L5)).not.toHaveClass(/mg-item--fusione/);
   await expect(riga(page, L5).locator('.mg-fusione-badge')).toHaveCount(1);
+  // Né il bordo rosso del blocco: quello resta a chi aspetta l'owner.
+  const bordo = (f) => riga(page, f).evaluate((el) => el.style.borderLeftColor);
+  expect(await bordo(L4)).toBe('transparent');
+  await apriScheda(page, 'inbox');
+  expect(await bordo(L4_OWNER)).not.toBe('transparent');
+  await apriScheda(page, 'waiting');
   await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-aspettano.png' });
 
   // Il segno di una fusione già decisa non sposta niente: resta In coda.
