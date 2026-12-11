@@ -220,6 +220,10 @@ test('la richiesta di una rete nuova: la password resta com\'è e non entra nel 
   assert.equal(S.sicurezzaWindows(1, false), 'aperta');
   assert.equal(S.sicurezzaWindows(1, true), 'wep');
   assert.equal(S.sicurezzaWindows(11, true), 'aziendale');
+  // Ogni protezione che la lettura di un sistema può dare, l'elenco la riconosce: la classifica sta in un posto solo.
+  const date = [...Array.from({ length: 13 }, (_, a) => [S.sicurezzaWindows(a, false), S.sicurezzaWindows(a, true)]).flat(),
+    ...['', '--', 'WPA2', 'WPA3', 'WPA2 WPA3', 'WPA2 802.1X', 'WEP', 'WPA1 WPA2'].map(S.sicurezzaNmcli)].filter((v) => v != null);
+  for (const v of date) assert.equal(W.sicurezzaDa(v), v, v);
 });
 
 const SENZA_SH = process.platform === 'win32' && 'gli script di Linux e Mac vogliono una shell POSIX';
