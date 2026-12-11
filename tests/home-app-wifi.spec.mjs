@@ -308,15 +308,8 @@ test('#2400 la password scritta con calma resta nel suo campo mentre l\'app rile
   expect(await letture()).toBeGreaterThan(prima);
   await expect(page.locator('#input')).toHaveValue('');
   await expect(campo).toHaveValue('giusta123');
-  await page.evaluate(() => {
-    const S = window.SN_DASH_SISTEMA;
-    window.__log = [];
-    const rv = S.ricaricaVista; S.ricaricaVista = (q) => { window.__log.push('ricarica ' + (q && q.el && q.el.isConnected) + ' ' + (q && q.letture) + ' ' + (q && q.leggendo)); rv(q); window.__log.push('dopo ' + (q && q.letture)); };
-    const cm = S.comanda; S.comanda = async (r) => { window.__log.push('comanda ' + JSON.stringify({ ...r, password: !!r.password })); const x = await cm(r); window.__log.push('esito ' + JSON.stringify(x).slice(0, 200)); return x; };
-  });
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1].password), { timeout: 8_000 }).toEqual(['giusta123']);
-  await page.waitForTimeout(1500);
-  console.log(JSON.stringify(await page.evaluate(() => window.__log)));
+  // Collegata: l'app si rilegge e la rete passa fra le conosciute (anche se le righe nuove erano nate dall'elenco già letto).
   await expect(riga(page, 'Bar Sole')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
 });
