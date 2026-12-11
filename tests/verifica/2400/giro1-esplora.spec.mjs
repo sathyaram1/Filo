@@ -140,7 +140,7 @@ test('esplora: trenta reti nuove e nomi strani', async ({ app }) => {
   const gruppi = await appWifi(page).locator('.dash-sis-gruppo').allInnerTexts();
   console.log('GRUPPI:', gruppi.join(' | '));
   const scorre = await appWifi(page).evaluate((h) => ({ sh: h.scrollHeight, ch: h.clientHeight, ov: getComputedStyle(h).overflowY }));
-  test.info().annotations.push({ type: 'scorrimento', description: JSON.stringify(scorre) });
+  console.log('SCORRIMENTO:', JSON.stringify(scorre));
   // Rinomina con HTML e con soli spazi.
   const r = riga(page, 'TIM-1234');
   await r.click({ button: 'right' });
