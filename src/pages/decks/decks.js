@@ -2334,6 +2334,7 @@
     // Hover unificato (§5.1) in delega sul documento: fuori da una riga carta parte il linger.
     document.addEventListener('mouseover', (e) => {
       const id = hoverCardId(e.target);
+      if (id) previewFromDeck = !!e.target.closest('#deckList');
       if (id) hoverEnter(id);
       else if (detailState === 'preview' && e.target.closest && e.target.closest('#statePreview')) holdPreview();
       else hoverLeave();
