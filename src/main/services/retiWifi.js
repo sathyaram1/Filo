@@ -87,38 +87,15 @@ function iconaDaNome(ssid) {
   return 'altro';
 }
 
-const chiave = (s) => V.piega(s) || String(s || '').trim();
-const lettera = (k) => String.fromCharCode(65 + (k % 26));
-
-// Il nome che si vede: quello dato dall'utente vince, poi quello del modello, poi il nome vero. Due nomi uguali non
-// restano uguali: la banda dal nome vero («Casa 5G») o una lettera.
+// Il nome che si vede: la regola dei dispositivi Bluetooth (dispositiviVicini.js), per nome vero della rete; fra due
+// nomi uguali la banda dal nome vero («Casa 5G») viene prima della lettera.
 function nomiMostrati(lista, { nomiUtente = {}, modelli = {} } = {}) {
-  const out = new Map();
-  const gruppi = new Map();
-  for (const r of lista) {
-    const u = typeof nomiUtente[r.nome] === 'string' && nomiUtente[r.nome].trim() ? nomiUtente[r.nome].trim() : '';
-    if (u) { out.set(r.nome, { mostrato: u, daUtente: true }); continue; }
-    const m = modelli[r.nome];
-    const base = (m && typeof m.nome === 'string' && m.nome.trim()) || r.nome;
-    out.set(r.nome, { mostrato: base, daUtente: false });
-    if (base === r.nome) continue;
-    const k = chiave(base);
-    if (!gruppi.has(k)) gruppi.set(k, []);
-    gruppi.get(k).push(r);
-  }
-  const presi = new Set([...out.values()].filter((x) => x.daUtente).map((x) => chiave(x.mostrato)));
-  for (const [k, membri] of gruppi) {
-    if (membri.length < 2 && !presi.has(k)) continue;
-    const ordinati = [...membri].sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-    ordinati.forEach((r, i) => {
-      if (i === 0 && !presi.has(k)) return;
-      const x = out.get(r.nome);
-      const banda = /5\s?g(hz)?\b|_5g|-5g/i.test(r.nome) ? '5G' : /6\s?g(hz)?\b|_6g|-6g/i.test(r.nome) ? '6G' : '';
-      const usata = banda && membri.some((o) => o !== r && out.get(o.nome).mostrato === `${x.mostrato} ${banda}`);
-      x.mostrato = banda && !usata ? `${x.mostrato} ${banda}` : `${x.mostrato} ${lettera(presi.has(k) ? i + 1 : i)}`;
-    });
-  }
-  return out;
+  const voci = Object.fromEntries(Object.entries(modelli).map(([k, m]) => [k, { modello: m }]));
+  const banda = (r, base) => {
+    const b = /5\s?g(hz)?\b|_5g|-5g/i.test(r.nome) ? '5G' : /6\s?g(hz)?\b|_6g|-6g/i.test(r.nome) ? '6G' : '';
+    return b ? `${base} ${b}` : '';
+  };
+  return V.nomiMostrati(lista, { nomiUtente, voci, id: (r) => r.nome, altro: banda });
 }
 
 // L'elenco come lo disegna la home e come lo legge la chat. `reti`: le conosciute del sistema ({ nome, ssid?, attiva,
