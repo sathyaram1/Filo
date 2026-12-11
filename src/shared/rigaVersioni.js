@@ -1,6 +1,6 @@
-// La riga delle versioni in testa alla diagnosi di un feedback (#2117): la scrive solo l'app, nessun sito. Al manutentore
-// e a chi scrive le schede arriva solo lei, e una prima riga d'altra forma non passa. Fonte unica: il server la incorpora
-// al deploy (filo-security tools/bake-shared.js). Prove: tests/unit/diagnosiFeedback.test.mjs.
+// La riga delle versioni in testa alla diagnosi di un feedback (#2117), e come riconoscerla. Al manutentore la diagnosi
+// non arriva (#2337): la sceglie chiunque crei un feedback. Fonte unica: il server la incorpora al deploy
+// (filo-security tools/bake-shared.js). Prove: tests/unit/diagnosiFeedback.test.mjs.
 
 (function (global) {
   'use strict';
