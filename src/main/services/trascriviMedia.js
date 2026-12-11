@@ -498,6 +498,6 @@ async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = fa
   return { executed: true, kept: true, output };
 }
 
-const API = { prepara, inStreaming, perLaChat, trascriviPezzi, mediaNellaPagina, schedaConIndirizzo, _dip, _media: MEDIA, _ricordate: RICORDATE };
+const API = { prepara, inStreaming, perLaChat, trascriviPezzi, mediaNellaPagina, schedaConIndirizzo, PERICOLOSO, _dip, _media: MEDIA, _ricordate: RICORDATE };
 globalThis.SN_TRASCRIVI_MEDIA_MAIN = API;
 module.exports = API;
