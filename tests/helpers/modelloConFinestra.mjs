@@ -57,11 +57,21 @@ export async function modelloConFinestra(app, {
       if (!finestra) finestra = ingresso + uscita + Math.ceil(posto / stima);
       if (ingresso + uscita > finestra) {
         globalThis.__rifiutate++;
-        if (anthropic) {
-          const message = ingresso > finestra ? `prompt is too long: ${ingresso} tokens > ${finestra} maximum`
-            : `input length and \`max_tokens\` exceed context limit: ${ingresso} + ${uscita} > ${finestra}, decrease input length or \`max_tokens\` and try again`;
-          const raw = JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } });
-          const body = JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw, provider_name: 'Anthropic' } } });
+        if (anthropic || forma) {
+          let raw;
+          let provider = 'Anthropic';
+          if (forma === 'together') {
+            provider = 'Together';
+            raw = JSON.stringify({ error: { message: `Input validation error: \`inputs\` tokens + \`max_new_tokens\` must be <= ${finestra}. Given: ${ingresso} \`inputs\` tokens and ${uscita} \`max_new_tokens\``, type: 'invalid_request_error' } });
+          } else if (forma === 'gemini') {
+            provider = 'Google AI Studio';
+            raw = JSON.stringify({ error: { code: 400, message: `The input token count (${ingresso}) exceeds the maximum number of tokens allowed (${finestra - uscita}).`, status: 'INVALID_ARGUMENT' } });
+          } else {
+            const message = ingresso > finestra ? `prompt is too long: ${ingresso} tokens > ${finestra} maximum`
+              : `input length and \`max_tokens\` exceed context limit: ${ingresso} + ${uscita} > ${finestra}, decrease input length or \`max_tokens\` and try again`;
+            raw = JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } });
+          }
+          const body = JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw, provider_name: provider } } });
           throw await globalThis.SN_PROVIDER_OPENROUTER.httpError(new Response(body, { status: 400 }), { tools: !!tools, maxTokens: uscita, model: attempts[0].model });
         }
         const detto = misure
