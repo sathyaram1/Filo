@@ -123,7 +123,7 @@ test('esplora: Wi-Fi spento, l\'app e il clic su una conosciuta', async ({ app }
   await expect(riga(page, 'TIM-1234')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
   await page.waitForTimeout(1500);
   await appWifi(page).screenshot({ path: join(SHOTS, 'v2400-riacceso-colonna.png') });
-  test.info().annotations.push({ type: 'dopo il clic', description: await appWifi(page).innerText() });
+  console.log('DOPO IL CLIC:\n', await appWifi(page).innerText(), '\nCHIAMATE:', JSON.stringify(await chiamate(app)));
 });
 
 test('esplora: trenta reti nuove e nomi strani', async ({ app }) => {
