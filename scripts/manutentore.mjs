@@ -14,7 +14,7 @@ import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso, trovaInGit, vociDiFile } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
-import { righeFila } from './lib/fila-stato.mjs';
+import { righeFila, righeQuanto } from './lib/fila-stato.mjs';
 import { CARTELLA_PREDEFINITA, TIMBRATA, leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi, validaScheda } from './schede.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
@@ -1655,7 +1655,7 @@ export const SOTTOCOMANDI = Object.freeze([
   'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo',
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
-  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa',
+  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
 ]);
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });
@@ -1714,6 +1714,7 @@ export function righeL4(x) {
 
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
+  quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
@@ -1877,6 +1878,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   };
   switch (cmd) {
     case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'quanto': { const r = await chiama(cred, 'stato', { quanto: arg ? numeroDi(arg) : '' }); return esito(r, (x) => righeQuanto(x.quanto).join('\n')); }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
@@ -2182,6 +2184,7 @@ export function controlliLocali(cmd, argv) {
   };
   switch (cmd) {
     case 'leggi': case 'nota': return num(a, cmd);
+    case 'quanto': return a === undefined ? '' : num(a, cmd);
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }
     case 'rapporti': { const q = richiestaRapporti(argv); return q.ok ? '' : q.motivo; }
     case 'accendi': return a === '--niente' ? '' : (leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).motivo || '');

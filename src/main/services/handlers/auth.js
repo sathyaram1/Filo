@@ -754,6 +754,17 @@ module.exports = function register(on, ctx) {
     return { ok: true, recap: fogli, stato: s ? { parallelismo: intero(s.parallelismo), parallelismoEffettivo: intero(s.parallelismoEffettivo), freno: intero(s.freno) } : null };
   }));
 
+  // Quanto manca a ogni aperto (SPEC-FILA § 2.10): la pagina lo mostra all'hover dei pallini di priorità.
+  on(MSG.FILA_QUANTO_GET, ownerOnly(async () => {
+    try {
+      const r = await callSecurityFunction('ownerManutentore', { op: 'quanto' });
+      if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato la fila.') };
+      return Object.assign({ ok: true }, globalThis.SN_FILA_QUANTO.rispostaPulita(r));
+    } catch (e) {
+      return { ok: false, error: erroreDomande(e) };
+    }
+  }));
+
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
   // controlli della pagina (SN_ROUTINE_CREDITI). Si scrive solo il campo toccato; `numeri` torna sempre intero
   // dalla scrittura, lo stato per account solo se la rilettura riesce.

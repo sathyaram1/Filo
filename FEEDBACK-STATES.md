@@ -353,6 +353,25 @@ all'owner, il freno.
 - **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
   occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
   (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
+- **Attese** (§ 2.6, #3034). Chi aspetta resta al suo posto e non prenota file. Un aspettato entrato in fila dopo chi lo
+  aspetta passa subito davanti a lui (nell'ordine del giro, senza scritture). Un 2 che aspetta un aperto a 1 o a 0 va a
+  1 `fermo: aspetta #A` e rientra quando A entra in fila (o si chiude). Con l'eredità della priorità (#1630) succede
+  solo quando A non sale: tetto pieno, priorità illeggibile.
+- **Fermi sull'owner** (§ 2.7, `functions/src/routine/filaFermi.js`). A ogni giro del pacemaker un 2 in fila senza
+  semaforo vivo che aspetta una domanda (la regola di Gestione, `domandaCheAspetta`) o un L4/L5 che il manutentore non
+  può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito) va a 1
+  con `posto1 { motivo: 'fermo', su, causa, rientra: true, dalMs }`; i suoi file restano liberi. Caduto il motivo il
+  pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
+  un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
+  compreso) quando il manutentore lo sblocca. Un fermo scritto a mano (`priorita N 1 --fermo`) non rientra da solo; una
+  3 resta 3 e, ferma su una decisione, non tiene né prenota file.
+- **Fila corta, unioni, quanto manca, incagliati** (§ 2.8-2.11). Lo stato dice la fila corta (posti liberi e nessuno
+  che parte) coi feedback a 1 da giudicare, i fermi della fila con l'età, e per ogni lavoro quanti ne ha davanti e i
+  giorni (davanti diviso le fusioni al giorno, `fusoIl` degli ultimi tre giorni; senza fusioni i giorni mancano). Il
+  pacchetto prende il `filaDal` più vecchio degli originali. Un partito con un ramo nato da oltre la soglia e lavori
+  fermi sui suoi file è segnalato come incagliato, niente si ferma. Per un «da giudicare», quanti verranno letti prima
+  (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (hover dei pallini di
+  priorità, `quanto` di `ownerManutentore`) leggono la stessa stima.
 
 ### 3a. Il ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md, #1680)
 

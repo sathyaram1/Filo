@@ -2405,13 +2405,17 @@
   function priorityDotsHtml(fb) {
     if (!priorityHasDots()) return '';
     const p = MR.priorityOf(fb);
+    // Quanto manca in fila (SPEC-FILA § 2.10) sta nel titolo: manageFila.js lo aggiunge anche dopo, ai pallini già disegnati.
+    const FILA = window.SN_MANAGE_FILA;
+    if (FILA && isAdmin) FILA.chiedi();
+    const titolo = (base) => `data-quanto-id="${esc(fb._id)}" data-titolo="${esc(base)}" title="${esc(FILA ? FILA.titolo(fb._id, base) : base)}"`;
     const dots = [1, 2, 3].map((n) => {
       const on = n <= p ? ' mg-dot--on' : '';
       if (!isAdmin) return `<span class="mg-dot mg-dot--readonly${on}" aria-label="Priorità ${n}"></span>`;
       const reset = p === n ? ' (clic per azzerare)' : '';
-      return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" title="Priorità ${n}${reset}" aria-label="Priorità ${n}"></button>`;
+      return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" ${titolo(`Priorità ${n}${reset}`)} aria-label="Priorità ${n}"></button>`;
     }).join('');
-    return `<span class="mg-priority" data-prio="${p || 0}" title="Priorità: ${p || '—'}">${dots}</span>`;
+    return `<span class="mg-priority" data-prio="${p || 0}" ${titolo(`Priorità: ${p || '—'}`)}>${dots}</span>`;
   }
 
   // Ri-clic sul pallino già attivo azzera la priorità. `priorityManual:true` dice al
