@@ -46,3 +46,43 @@ test('misura: 10 aggiunte e rimozioni su un mazzo da 100 carte', async ({ app, o
   const richiesteDopo = await app.evaluate(() => globalThis.__mgRichieste);
   console.log('MISURA', JSON.stringify({ tempi, mg, richiestePrima, richiesteDopo }));
 });
+
+test('misura 2: chat lunga e probabilità accese', async ({ app, openTab }) => {
+  test.setTimeout(240_000);
+  const EXTRA = carteFinte(300, 'ex');
+  const TUTTE = { ...CARTE, ...EXTRA };
+  await scryfallFinto(app, TUTTE);
+  await carteInCache(app, TUTTE);
+  const page = await openTab('filo://decks/decks.html');
+  await page.waitForLoadState('domcontentloaded');
+  const deckId = await mazzoCon(page, IDS);
+  const exIds = Object.keys(EXTRA);
+  await page.evaluate(async ({ deckId, exIds }) => {
+    const { MSG } = window.SN_MSG;
+    const messages = [];
+    for (let i = 0; i < 60; i += 1) {
+      messages.push({ who: 'user', text: `cerca carte ${i}` });
+      messages.push({ who: 'bot', turn: `t${i}`, reply: `Ecco [[Carta 001]] e altre ${i}.`, reasoning: 'ragiono '.repeat(200),
+        cardIds: exIds.slice((i * 7) % 150, ((i * 7) % 150) + 150), query: `q${i}` });
+    }
+    await chrome.runtime.sendMessage({ type: MSG.DECKS_CHAT_EDIT, deckId, clientId: 'seed', op: 'append', messages });
+  }, { deckId, exIds });
+  await page.evaluate(() => location.reload());
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('#deckList .dk-row')).toHaveCount(100, { timeout: 30_000 });
+  await page.fill('#probNeeds input[data-tag="terre"]', '3').catch(() => {});
+  const tags = await page.evaluate(() => [...document.querySelectorAll('#probNeeds input[data-tag]')].map((i) => i.dataset.tag));
+  await page.waitForTimeout(1500);
+  await spie(page);
+  const tempi = [];
+  // Aggiunte dalla lista dei risultati dell'ultima bolla (il + della riga), poi rimozioni dal tasto destro della lista.
+  for (let i = 0; i < 5; i += 1) {
+    const t0 = Date.now();
+    await page.locator('#chatLog .dk-msg:last-child [data-add]').nth(i).click();
+    await expect(page.locator('#deckCount')).toHaveText(`${101 + i}/100 carte`);
+    tempi.push(Date.now() - t0);
+  }
+  await page.waitForTimeout(3000);
+  const mg = await page.evaluate(() => window.__mg);
+  console.log('MISURA2', JSON.stringify({ tags, tempi, mg }));
+});
