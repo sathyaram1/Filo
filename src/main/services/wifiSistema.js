@@ -463,10 +463,15 @@ function scansioneMac(righe) {
     if (/wep/.test(t)) return 'wep';
     return null;
   };
-  const nascosto = (n) => typeof n !== 'string' || !n.trim() || /^<redacted>$/i.test(n.trim());
+  const redatto = (n) => typeof n === 'string' && /^<redacted>$/i.test(n.trim());
+  const nascosto = (n) => typeof n !== 'string' || !n.trim() || redatto(n);
   let attuale = null;
+  let redatti = false;
   const viste = [];
   for (const i of interfacce) {
+    const c0 = i && i.spairport_current_network_information;
+    const altre = Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : [];
+    if ((c0 && redatto(c0._name)) || altre.some((r) => r && redatto(r._name))) redatti = true;
     const c = i && i.spairport_current_network_information;
     if (c && !nascosto(c._name)) {
       attuale = c._name;
