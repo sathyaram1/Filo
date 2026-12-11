@@ -119,6 +119,71 @@ test('C un nome col markup si legge com\'è nel toast', async ({ app, avvisi }) 
   await expect(msg.locator('img, b')).toHaveCount(0);
 });
 
+test('E l\'audio che non si è spostato non si dice spostato', async ({ app, avvisi }) => {
+  await computerFinto(app, { cassaCollegata: false });
+  await app.evaluate(() => {
+    const C = globalThis.SN_COMANDI_SISTEMA._perProve;
+    // Il sistema rifiuta di cambiare l'uscita: le cuffie sono collegate, l'audio resta dov'era.
+    const vero = globalThis.__pcChiamate;
+    void vero;
+  });
+  await app.evaluate(async () => {
+    const disp = [
+      { indirizzo: 'AA:BB:CC:00:00:01', nome: 'i17', collegato: false, classe: 0x240418 },
+    ];
+    globalThis.__pcChiamate = [];
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
+      async btElenco() { return { ok: true, acceso: true, dispositivi: disp.map((d) => ({ ...d })) }; },
+      async btCollega(p) { globalThis.__pcChiamate.push(['btCollega', p]); disp[0].collegato = p.collega; return { ok: true, collegato: p.collega }; },
+      async btUscita(p) { globalThis.__pcChiamate.push(['btUscita', p]); return { ok: false, errore: 'rifiutata' }; },
+      async btDimentica() { return { ok: true }; },
+      async btCerca() { return { ok: true, acceso: true, dispositivi: [] }; },
+    });
+    await globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'bluetooth', elenca: true });
+  });
+  await home(app);
+  await sondato(app, CUFFIE, false);
+  await sondato(app, CUFFIE, true);
+  await expect.poll(() => chiamate(app, 'btUscita')).toHaveLength(1);
+  const vista = await avvisi();
+  const toast = vista.locator('.shell-notif.show .shell-notif-msg', { hasText: 'i17' });
+  await expect(toast).toBeVisible({ timeout: 8_000 });
+  await expect(toast).not.toHaveText(/^Audio su /);
+});
+
+test('F con la cassa che suona e la home chiusa, il giro non chiama i dispositivi uno dietro l\'altro', async ({ app }) => {
+  const altri = ['AA:BB:CC:00:00:11', 'AA:BB:CC:00:00:12', 'AA:BB:CC:00:00:13', 'AA:BB:CC:00:00:14'];
+  await computerFinto(app, { cassaCollegata: true });
+  const chiamati = await app.evaluate(async (_e, altri) => {
+    const disp = [
+      { indirizzo: 'AA:BB:CC:00:00:01', nome: 'i17', collegato: false, classe: 0x240418 },
+      { indirizzo: 'AA:BB:CC:00:00:02', nome: 'TREVI XF 480', collegato: true, classe: 0x240414 },
+      ...altri.map((ind, k) => ({ indirizzo: ind, nome: `Cuffie ${k}`, collegato: false, classe: 0x240418 })),
+    ];
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
+      async btElenco() { return { ok: true, acceso: true, dispositivi: disp.map((d) => ({ ...d })) }; },
+      async btCollega() { return { ok: true }; },
+      async btUscita() { return { ok: true, uscita: 'gia' }; },
+      async btDimentica() { return { ok: true }; },
+      async btCerca() { return { ok: true, acceso: true, dispositivi: [] }; },
+    });
+    globalThis.__pc.bluetooth.dispositivi = ['TREVI XF 480'];
+    await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra();
+    await globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'bluetooth', elenca: true });
+    const sondati = [];
+    const V = globalThis.SN_DISPOSITIVI_VICINI;
+    V.usaSonda(async (ind) => { sondati.push(ind); return { presente: false }; }, {
+      homeInVista: () => false,
+      fuori: { utenteCe: () => true, sveglia: async () => true, riposa() {} },
+    });
+    V._perProve.giroFuoriSubito();
+    await V._perProve.giroSonda();
+    return sondati;
+  }, altri);
+  // Con l'audio che suona la home sonda al più un dispositivo al minuto: a home chiusa non di più.
+  expect(chiamati.length).toBeLessThanOrEqual(1);
+});
+
 test('D Annulla dopo «Collega»: le cuffie si staccano, la cassa torna e l\'audio torna lì', async ({ app, avvisi }) => {
   await computerFinto(app, { cassaCollegata: true });
   await home(app);
