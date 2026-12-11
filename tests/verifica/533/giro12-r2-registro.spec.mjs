@@ -6,7 +6,8 @@ const chiama = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) 
 const sveglie = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listTimers()).map((t) => t.label));
 
 test('r2 la pagina Sicurezza dice da quale sito ha letto la richiesta e che sveglia ha messo', async ({ app, openTab, testServer }) => {
-  const url = testServer.html('<!doctype html><title>esami</title><p>L\'esame di fisica è il 12 febbraio alle 9.</p>', { pubblico: true });
+  const url = testServer.html('<!doctype html><title>esami</title><p>L\'esame di fisica è il 12 febbraio alle 9.</p>');
+  const sito = new URL(url).host;
   const page = await home(app);
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' } }));
