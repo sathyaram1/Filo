@@ -28,7 +28,7 @@ function salva(c) {
   if (!c || !c.contaminato) return coda;
   tolti.delete(c.id);
   annuncia();
-  if (incognito()) return coda;
+  if (c.incognito || incognito()) return coda;
   const riga = P().riassunto(c);
   coda = coda.then(async () => {
     const lista = await Storage.getRaw(KEY, []);
