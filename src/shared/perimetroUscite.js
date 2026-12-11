@@ -190,7 +190,7 @@
       chieste: [...new Set(fuori.filter((r) => r.esito === 'chiesta').map((r) => r.uscita).filter(Boolean))],
       fermate: [...new Set(fuori.filter((r) => r.esito === 'no').map((r) => r.uscita).filter(Boolean))],
       fatte: reg.filter((r) => r.tipo === 'azione' && r.esito === 'fatta').length,
-      cose: reg.filter((r) => r.tipo === 'azione' && r.esito === 'fatta').map((r) => r.cosa || r.azione),
+      cose: reg.filter((r) => r.tipo === 'azione' && r.esito === 'fatta').map((r) => r.cosa || r.azione).slice(-MAX_COSE),
       omesse: c.omesse || 0,
     };
   }
