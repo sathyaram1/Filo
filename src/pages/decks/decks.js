@@ -2230,21 +2230,7 @@
       else if (e.key === 'Escape') { e.preventDefault(); closeCarousel(); }
     });
 
-    // Probabilità (§9.3): si aggiorna da sola (feedback #354). L'ascolto è delegato a
-    // #stateStats perché le righe categoria si ricostruiscono ad ogni rerender.
-    $('stateStats').addEventListener('input', (e) => {
-      if (!e.target || !e.target.matches('#probTurn, #probNeeds input, #probMull, #probExtra')) return;
-      if (e.target.id === 'probMull') onProbMull();
-      scheduleProb();
-    });
-    $('probGame').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const r = $('probGame').getBoundingClientRect();
-      openCtx(r.left, r.bottom + 2, PROB_GAMES.map((g) => ({
-        label: `Partita ${g.label}`,
-        run: () => { setProbGame(g.id); scheduleProb(); },
-      })), { valori: true });
-    });
+    Prob.collega((x, y, items) => openCtx(x, y, items, { valori: true }));
 
     $('carouselPrev').addEventListener('click', () => carouselNav(-1));
     $('carouselNext').addEventListener('click', () => carouselNav(1));
