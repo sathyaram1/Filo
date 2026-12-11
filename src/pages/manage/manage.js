@@ -3924,7 +3924,8 @@
   }
   function reflectFiducia(fb) {
     if (!mgFiduciaBtn) return;
-    const on = MR.isFidato(fb);
+    // Fidato dal manutentore: il tasto offre il sì dell'owner; la fiducia si toglie dal tasto destro.
+    const on = MR.isFidato(fb) && !MR.fiduciaCheck(fb).adotta;
     const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
     mgFiduciaBtn.hidden = !isAdmin || !c.ok;
     mgFiduciaBtn.disabled = false;
