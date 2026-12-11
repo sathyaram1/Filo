@@ -62,7 +62,10 @@ test('una scheda è buona solo coi campi del ruolo; ogni difetto è detto', () =
 test('il riassunto sta nei 200 token della spec, e i file probabili si scrivono come li stampa git', () => {
   assert.deepEqual(S.validaScheda(buona(12, { riassunto: 'x'.repeat(S.RIASSUNTO_MAX) }), '12'), []);
   assert.ok(S.validaScheda(buona(12, { riassunto: 'x'.repeat(S.RIASSUNTO_MAX + 1) }), '12').some((m) => /«riassunto» è lungo/.test(m)));
+  createRequire(import.meta.url)('../../src/shared/filoContesto.js');
   assert.equal(S.RIASSUNTO_MAX, Math.floor(200 * globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN), '200 token col fattore di tutto Filo');
+  // Il server incorpora le schede da sole (#1680.1): un require dentro le rompe là, con «modulo non trovato».
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'shared', 'schede.js'), 'utf8'), /\brequire\s*\(/);
   assert.ok(globalThis.SN_FILO_CONTESTO.stimaToken('x'.repeat(S.RIASSUNTO_MAX)) <= 200);
   assert.match(readFileSync(join(ROOT, 'routines', 'roles', 'scheda.md'), 'utf8'), new RegExp(`al più ${S.RIASSUNTO_MAX} caratteri`), 'il ruolo dice lo stesso tetto');
   assert.deepEqual(S.validaScheda(buona(12, { file_probabili: ['src/pages/manage/', 'filo-security/functions/src/x.js', 'src/a.js'] }), '12'), []);
