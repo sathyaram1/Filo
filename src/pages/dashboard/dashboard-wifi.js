@@ -108,8 +108,11 @@
   }
 
   // Ogni elenco letto (anche ridecorato dal main): le nuove in vista. Un pannello della password aperto non si rifà.
-  function elencoArrivato(r, { aggiorno = false } = {}) {
+  // `questo`: la vista che disegna. Il primo elenco (quello già letto all'apertura della home) arriva prima che
+  // vistaInColonna ritorni: senza, le righe nuove nascerebbero senza vista e dopo un collegamento l'app non si rileggerebbe.
+  function elencoArrivato(r, { aggiorno = false, questo = null } = {}) {
     if (!aperta) return;
+    if (questo) vista = questo;
     spento = r.acceso === false;
     nuove = Array.isArray(r.nuove) ? r.nuove : [];
     ridisegnaNuove();
