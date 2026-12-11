@@ -1949,6 +1949,10 @@
     const stato = liv.statoFusione || null;
     if (!stato) return null;
     const out = Object.assign({ stato }, STATI_FUSIONE[stato]);
+    // Il sì lo dà il manutentore (#3139): non è una decisione dell'owner, né rossa né in cima.
+    if (out.attende && attesaDelManutentore(fb, opts)) {
+      Object.assign(out, { attende: false, classe: 'design', etichetta: 'aspetta il manutentore', titolo: TESTI_MANUTENTORE.L5 });
+    }
     const domanda = stato === 'attende_domanda' ? liv.riallineamento.domanda : '';
     if (domanda) {
       out.etichetta = `riallinea dopo ${domanda}`;
