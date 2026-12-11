@@ -383,9 +383,7 @@ test('un nome dato a una rete: la riga in chat dice quale rete e come si chiama,
 });
 
 test('Windows: la home legge le reti prima del clic solo dopo una lettura riuscita, che resta ricordata; Linux sempre, Mac mai', async () => {
-  let salvato = null;
-  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async (k, v) => { salvato = v; }, getSettings: async () => ({}) };
-  W._perProve.azzera();
+  archivioVuoto();
   assert.equal(await C.precaricabile('wifi', 'win32'), false, 'prima: la posizione si chiede solo a un gesto dell\'utente');
   assert.equal(await C.precaricabile('wifi', 'linux'), true);
   assert.equal(await C.precaricabile('wifi', 'darwin'), false);
