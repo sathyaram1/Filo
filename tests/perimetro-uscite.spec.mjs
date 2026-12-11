@@ -121,8 +121,11 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
     const lista = sic.locator('#sec-compiti-list');
     await expect(lista).toContainText('quando è l\'esame?', { timeout: 10000 });
     await expect(lista).toContainText('Poteva: solo rispondere e proporre');
-    await expect(lista).toContainText('Hai detto sì a: mettere timer, sveglie ed eventi in calendario');
+    await expect(lista).toContainText('Hai detto sì a: mettere, spostare o togliere timer, sveglie ed eventi in calendario');
     await expect(lista).toContainText('In questa richiesta: ho letto una pagina web');
+    // Da dove ha letto (solo il sito) e cosa ha fatto, anche l'uscita partita dopo il sì.
+    await expect(lista).toContainText(`Ha letto da: ${new URL(url).hostname}`);
+    await expect(lista).toContainText(/Ha fatto: .*Ripasso di fisica/);
     mkdirSync(SHOTS, { recursive: true });
     await sic.locator('#sec-compiti').scrollIntoViewIfNeeded();
     await sic.locator('#sec-compiti').screenshot({ path: join(SHOTS, 'perimetro-uscite-sicurezza.png') });
