@@ -1,6 +1,7 @@
 // #3108: una sessione cloud si spegne da sola dopo circa otto ore, e il worker a metà lavoro moriva senza rilascio, in
 // fila. Il gancio avvisa in tempo, finish:check si ferma prima della fine e il rilascio --ripresa rimette il lavoro in coda.
 
+import '../helpers/senzaSessione.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
