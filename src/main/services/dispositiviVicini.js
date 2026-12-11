@@ -214,6 +214,9 @@ function ordinaNuovi(lista) {
     || (segnale(b) - segnale(a)) || String(a.nome).localeCompare(String(b.nome)));
 }
 
+// Un nome dato dal modello (anche per le reti Wi-Fi): su una riga, senza markup, al più NOME_MAX caratteri.
+const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
+
 // La risposta del modello: icona dalla serie, nome corto su una riga. null se non serve.
 function leggiScelta(testo) {
   const m = /\{[\s\S]*\}/.exec(String(testo || ''));
