@@ -161,7 +161,11 @@ server un verdetto raccontato non lo legge).
      devono andare (all'owner con la spiegazione, o al riallineamento).
    - Su **fail** il server, ricevuto il verdetto, porta già da solo il
      feedback in `design` con la tua nota, e decide l'owner: una consegna di
-     `design` in più verrebbe respinta. Anche qui, dopo, il rilascio del biglietto.
+     `design` in più verrebbe respinta. Se la punta non si fonde più con main
+     il lavoro va prima al riallineamento, e dopo un riallineamento un fail con
+     soli motivi «regola» già coperti dal salto dell'owner prosegue da sé
+     (#3142): lo decide il server dai tuoi motivi. Anche qui, dopo, il rilascio
+     del biglietto.
 
 **Quanto scrivere — dipende dall'esito:**
 
