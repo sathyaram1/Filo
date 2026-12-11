@@ -851,8 +851,39 @@
   function richiestaInAttesa(fb, opts) {
     const f = opts && opts.fusioni;
     const di = (k) => (f && Array.isArray(f[k]) ? f[k] : []).some((r) => richiestaDiQuesto(r, fb));
-    if (di('pending')) return true;
+    if (di('pending')) return !attesaDelManutentore(fb, opts);
     return di('failed') && statoFusione(fb, opts) === 'riallineamento_fallito';
+  }
+
+  // Un lavoro fidato dall'owner fermo su un gesto del manutentore (#3139). Il segno lo scrive il server e vale finché la
+  // decisione c'è ancora: L4 il controllo bocciato, L5 la richiesta da approvare. → { livello, dalMs } | null. PURA.
+  function attesaDelManutentore(fb, opts) {
+    const a = fb && fb.attesaManutentore;
+    if (!a || typeof a !== 'object' || statusUnreadable(fb)) return null;
+    const livello = String(a.livello || '');
+    const { status, statusReason } = normalizeStatus(fb);
+    const f = opts && opts.fusioni;
+    const vale = livello === 'L4'
+      ? status === 'design' && statusReason === 'secaudit'
+      : livello === 'L5' && (f && Array.isArray(f.pending) ? f.pending : []).some((r) => richiestaDiQuesto(r, fb));
+    if (!vale) return null;
+    const dalMs = Number(a.dalMs);
+    return { livello, dalMs: Number.isFinite(dalMs) && dalMs > 0 ? dalMs : null };
+  }
+  const TESTI_MANUTENTORE = Object.freeze({
+    L4: 'Il controllo di sicurezza l’ha bocciato: decide il manutentore, perché il lavoro è fidato da te',
+    L5: 'Fermo al cancello di fusione: il sì lo dà il manutentore, perché il lavoro è fidato da te',
+  });
+
+  /** L'etichetta in lista: «aspetta il manutentore da 3 h»; senza l'ora del segno, «da —». PURA. */
+  function attesaManutentoreText(dalMs, nowMs) {
+    const da = Number(dalMs);
+    if (!Number.isFinite(da) || da <= 0) return 'aspetta il manutentore da —';
+    const m = Math.max(1, Math.floor(((Number(nowMs) || Date.now()) - da) / 60000));
+    if (m < 60) return `aspetta il manutentore da ${m} min`;
+    const h = Math.floor(m / 60);
+    if (h < 48) return `aspetta il manutentore da ${h} h`;
+    return `aspetta il manutentore da ${Math.floor(h / 24)} giorni`;
   }
 
   // Finché una richiesta aspetta l'owner, o il ramo approvato non è entrato in main, nessuna chiusura (Risolto,
