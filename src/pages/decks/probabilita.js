@@ -161,7 +161,7 @@
       });
     }
 
-    return { disegnaModulo, ricalcola, riprendi, collega, scegliGioco };
+    return { disegnaModulo, ricalcola, riprendi, collega };
   }
 
   global.SN_DECK_PROB = { crea, GIOCHI };
