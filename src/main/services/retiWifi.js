@@ -113,7 +113,7 @@ function componi(reti, scansione, { storia = {}, voci = {}, nomiUtente = {}, ora
     const m = modelli[r.nome];
     return {
       ...(s && s.segnale != null ? { segnale: s.segnale, tacche: tacche(s.segnale) } : {}),
-      ...(sic ? { sicurezza: sic, protetta: protetta(sic) } : {}),
+      ...(sic ? { sicurezza: sic, protetta: protetta(sic), ...(chiedePassword(sic) ? { chiedePassword: true } : {}) } : {}),
       icona: m && ICONE.includes(m.icona) ? m.icona : iconaDaNome(ssidDi(r)),
     };
   };
