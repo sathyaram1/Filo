@@ -1227,6 +1227,17 @@ async function sondaDalLettore(indirizzo, { le = false } = {}) {
   if (process.platform !== 'win32' || lettoreProve || !windows || !windows.attivo()) return null;
   return sondaCon(windows, indirizzo, { le });
 }
+// #2398 — il giro a home chiusa lo accende lui, solo per il tempo del giro: la prima riga dice anche chi è collegato.
+async function svegliaPerSonda() {
+  if (process.platform !== 'win32' || lettoreProve) return false;
+  const w = lettoreDiWindows();
+  w.assicura();
+  await w.pronto(ATTESA_PRIMA_LETTURA_MS);
+  return w.attivo();
+}
+function riposaDopoSonda() {
+  if (!giro && windows) windows.ferma();
+}
 // La richiesta e la sua risposta, per un lettore qualunque: vale solo una risposta di quel dispositivo che dice sì o no.
 async function sondaCon(lettore, indirizzo, { le = false } = {}) {
   const ind = String(indirizzo || '').toLowerCase().replace(/[^0-9a-f]/g, '');
@@ -1292,7 +1303,16 @@ const api = {
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;
-require('./dispositiviVicini').usaSonda(sondaDalLettore, { homeInVista: () => osservatoreInVista() && utenteCe() });
+require('./dispositiviVicini').usaSonda(sondaDalLettore, {
+  homeInVista: () => osservatoreInVista() && utenteCe(),
+  // #2398 — solo dove si sonda: altrove a home chiusa non c'è niente da accendere.
+  fuori: process.platform === 'win32' ? {
+    utenteCe: () => utenteCe(),
+    sveglia: svegliaPerSonda,
+    riposa: riposaDopoSonda,
+    leggiElenco: () => require('./comandiSistema').comanda({ cosa: 'bluetooth', elenca: true }),
+  } : null,
+});
 
 module.exports = {
   ...api,

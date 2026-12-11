@@ -158,6 +158,8 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
         : pieno ? 'Non si sa quale dei dispositivi nuovi si intende.' : 'Il computer non vede dispositivi nuovi pronti ad abbinarsi.',
       dove: 'Mettilo in modalità abbinamento (di solito tenendo premuto il tasto del Bluetooth) e cerca di nuovo.',
     },
+    // #2398 — la scelta all'accensione vale per cuffie, casse e impianti: il resto il sistema lo collega da sé.
+    'accensione-non-audio': { frase: `${Chi} non suona: quando si accende il computer lo collega da sé, e non c'è niente da scegliere.` },
     'non-dimenticata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} risulta ancora fra quelle conosciute: il sistema non l'ha dimenticata.` },
     'admin-wifi-dimentica': {
       frase: 'macOS chiede un amministratore per dimenticare una rete.',
@@ -185,4 +187,72 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   return fuori;
 }
 
-module.exports = { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega };
+// L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
+// busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
+function perModello(o) {
+  const E = globalThis.SN_ESTERNO;
+  const busta = (righe) => E.imbusta({ tipo: 'NOMI_DISPOSITIVI', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
+  if (!o.ok) {
+    if (o.errore === 'richiesta') return `Non fatto: ${o.frase}. Correggi i parametri e riprova.`;
+    const chiesto = typeof o.chiesto === 'string' && o.chiesto.trim() ? E.neutralizza(o.chiesto.trim(), { unaRiga: true }) : '';
+    const s = spiega(o.errore, { cosa: o.cosa, nome: chiesto, nomi: Array.isArray(o.candidati) ? o.candidati : null, cerca: o.cerca === true });
+    const apri = s.apri ? ' Sotto la tua risposta l\'utente trova il tasto che apre quelle impostazioni: diglielo.' : '';
+    const nomi = Array.isArray(o.candidati) && o.candidati.length
+      ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
+      : '';
+    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
+    const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
+    return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
+  }
+  if (o.cosa === 'volume') {
+    const al = (n) => globalThis.SN_SISTEMA.alPercento(n);
+    const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
+    const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
+    return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
+  }
+  const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
+  if (Array.isArray(o.nuovi)) {
+    if (o.spento) return 'Bluetooth spento: per cercare dispositivi nuovi va acceso.';
+    if (!o.nuovi.length) return 'Nessun dispositivo nuovo in vista. Per farsi vedere un dispositivo va messo in modalità abbinamento (di solito tenendo premuto il tasto del Bluetooth); poi si cerca di nuovo.';
+    const righe = o.nuovi.map((x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`);
+    return `Dispositivi Bluetooth nuovi in vista, non ancora abbinati (si abbinano con abbina e il nome):\n${busta(righe)}${o.parziale ? '\nLa ricerca si è fermata prima della fine: ne può mancare qualcuno.' : ''}`;
+  }
+  if (o.abbinato) {
+    const stato = o.collegato === true ? ' e collegato' : o.collegato === false ? ', ma non si è ancora collegato' : '';
+    return `Abbinato${stato}:\n${busta([o.mostrato || o.dispositivo])}`;
+  }
+  if (Array.isArray(o.elenco)) {
+    const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
+    if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
+    // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
+    const righe = o.elenco.map((x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
+      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`);
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
+  }
+  if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
+  const nome = o.dispositivo || o.rete;
+  const acceso = o.accesoPrima ? ` ${radio} era spento: acceso prima.` : '';
+  if (o.accensione !== undefined) {
+    const detto = globalThis.SN_CONST.ACCESI_DETTI[o.accensione];
+    const nota = o.accensione === 'collega' ? ' (se ne suona già un altro, chiede prima)' : '';
+    return `${detto ? `Quando si accende: ${detto}${nota}` : 'Quando si accende vale di nuovo la scelta per tutti i dispositivi (Preferenze)'}:\n${busta([nome])}`;
+  }
+  if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato col dispositivo pronto ad abbinarsi (cerca e abbina).\n${busta([nome])}`;
+  if (typeof o.preferito === 'boolean') return `${o.preferito ? 'Messo fra i preferiti (in cima all\'elenco nella home)' : 'Tolto dai preferiti'}:\n${busta([nome])}`;
+  if (typeof o.rinominato === 'string') {
+    return o.rinominato ? `Nella home ora si chiama come chiesto (il nome vero resta sotto):\n${busta([nome, o.rinominato])}`
+      : `Nella home torna il nome scelto da Filo:\n${busta([nome])}`;
+  }
+  if (o.dimenticata) return `Rete dimenticata: per ricollegarsi servirà di nuovo la password.\n${busta([nome])}`;
+  if (o.gia) return `Era già così, niente da cambiare:\n${busta([nome])}`;
+  if (o.cosa === 'bluetooth') {
+    if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
+    const audio = o.audio === true ? ' L\'audio del computer ora esce da qui.'
+      : o.audio === false ? ' L\'audio però è rimasto sull\'uscita di prima: si sposta dalle impostazioni audio del sistema.' : '';
+    return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}${audio}\n${busta([nome])}`;
+  }
+  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
+  return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
+}
+
+module.exports = { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega, perModello };

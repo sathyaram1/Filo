@@ -23,7 +23,8 @@ const TETTO_PARTE_FISSA = 8500;
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
 // +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
 // +115 per le clip di un video (#3076): una riga e due parametri, nella parte in cache.
-const TETTO_STRUMENTI = 9665;
+// +50 per cosa fa Filo quando un dispositivo Bluetooth si accende (#2398): un parametro e i suoi valori.
+const TETTO_STRUMENTI = 9715;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

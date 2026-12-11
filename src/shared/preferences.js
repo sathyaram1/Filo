@@ -3153,6 +3153,47 @@
         return { partial: { bluetoothSondaggio: modo }, label: `Dispositivi Bluetooth vicini → ${detto}` };
       },
     },
+    // #2398 — lo stesso controllo con la home chiusa: serve ad accorgersi dei dispositivi accesi.
+    {
+      scrive: ['bluetoothSondaggioFuori'],
+      aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (a home chiusa, per accorgersi dei dispositivi accesi)',
+      costo: 1,
+      keys: ['sondaggio_bluetooth_fuori', 'dispositivi bluetooth con la home chiusa', 'bluetoothsondaggiofuori'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { NORMALE, LENTO, SPENTO } = global.SN_CONST.SONDAGGIO_BT;
+        const parole = {
+          [NORMALE]: ['ogni 2 minuti', 'spesso', 'normale', 'di serie', 'predefinito', 'sempre'],
+          [LENTO]: ['ogni 10 minuti', 'di rado', 'raramente', 'lento', 'meno spesso'],
+          [SPENTO]: ['spento', 'mai', 'non controllare', 'niente'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? NORMALE : SPENTO));
+        if (!modo) return null;
+        const detto = { [NORMALE]: 'controllati ogni 2 minuti', [LENTO]: 'controllati ogni 10 minuti', [SPENTO]: 'non controllati' }[modo];
+        return { partial: { bluetoothSondaggioFuori: modo }, label: `Dispositivi Bluetooth con la home chiusa → ${detto}` };
+      },
+    },
+    // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: computer(bluetooth), accensione).
+    {
+      scrive: ['bluetoothAccesi'],
+      aiuto: '"collega" | "chiedi" | "niente" (cuffie o casse abbinate appena accese; per una sola: computer(bluetooth) con accensione)',
+      costo: 1,
+      keys: ['bluetooth_acceso', 'dispositivo bluetooth acceso', 'bluetoothaccesi'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { COLLEGA, CHIEDI, NIENTE } = global.SN_CONST.ACCESI_BT;
+        const parole = {
+          [COLLEGA]: ['collega', 'collegale', 'collegalo', 'da solo', 'automatico', 'di serie', 'predefinito'],
+          [CHIEDI]: ['chiedi', 'chiedimelo', 'chiedi prima', 'chiedi sempre', 'domanda'],
+          [NIENTE]: ['niente', 'nulla', 'non fare niente', 'mai', 'spento'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? COLLEGA : NIENTE));
+        if (!modo) return null;
+        return { partial: { bluetoothAccesi: modo }, label: `Dispositivo Bluetooth acceso → ${global.SN_CONST.ACCESI_DETTI[modo]}` };
+      },
+    },
     {
       scrive: ['descriviImmagini.enabled'],
       aiuto: 'true | false (ogni screenshot, intero o di una parte, e ogni immagine copiata da una pagina va intera al modello delle immagini, che ne scrive il nome del file e la riga della cronologia appunti; spenta, l\'immagine non parte e il file si chiama con data e ora. Da una pagina delicata non parte mai)',

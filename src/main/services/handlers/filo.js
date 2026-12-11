@@ -304,6 +304,8 @@ module.exports = function register(on, ctx) {
   }));
   // #2396 — il codice di un abbinamento confermato (o scritto) dall'app Bluetooth della home.
   on(MSG.SISTEMA_ABBINA_RISPOSTA, require('./origine').soloFilo(async (msg) => require('../bluetoothNuovi').risposta(msg)));
+  // #2398 — «Collega» o «Annulla» sul toast di un dispositivo Bluetooth che si è acceso.
+  on(MSG.BLUETOOTH_ACCESO, require('./origine').soloFilo(async (msg) => require('../bluetoothAccesi').azione(msg)));
   on(MSG.SISTEMA_APRI_IMPOSTAZIONI, require('./origine').soloFilo(async (msg) => {
     const C = require('../comandiSistema');
     // `pannello` (bluetooth, wifi, audio) lo traduce il main per la piattaforma; `chiave` è già una voce dell'elenco.

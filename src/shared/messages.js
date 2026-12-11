@@ -1065,6 +1065,9 @@
     SISTEMA_ABBINA: 'sistema_abbina',
     // pagina filo:// → main: la risposta al codice. { giro, si, pin? } → { ok }. Vale solo per la domanda aperta.
     SISTEMA_ABBINA_RISPOSTA: 'sistema_abbina_risposta',
+    // cornice → main (#2398): il pulsante del toast di un dispositivo Bluetooth acceso. { id, fai: 'collega'|'annulla' }
+    // → { ok }. `id` è una proposta fatta dal main in questa sessione: indirizzi e nomi non arrivano da chi chiede.
+    BLUETOOTH_ACCESO: 'bluetooth_acceso',
     // Apre la pagina delle impostazioni del sistema dove si concede un permesso mancante. { chiave } (una di
     // IMPOSTAZIONI in src/main/services/comandiSistema.js: l'indirizzo non arriva mai da chi chiede) → { ok }
     SISTEMA_APRI_IMPOSTAZIONI: 'sistema_apri_impostazioni',

@@ -730,6 +730,13 @@
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
     // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
     bluetoothSondaggio: 'normale',
+    // #2398 — lo stesso controllo con la home chiusa, finché l'utente è al computer: 'normale' (un giro ogni 2 minuti),
+    // 'lento' (ogni 10), 'spento'. Su Windows: altrove nessuno sonda.
+    bluetoothSondaggioFuori: 'normale',
+    // #2398 — un dispositivo audio abbinato che si accende: 'collega' (da solo, o chiede se ne suona già un altro),
+    // 'chiedi', 'niente'; `bluetoothAccesiPer` la scelta di un dispositivo solo, per indirizzo (in REPLACE_KEYS).
+    bluetoothAccesi: 'collega',
+    bluetoothAccesiPer: {},
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
@@ -1182,6 +1189,19 @@
   function sondaggioBluetooth(v) {
     return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
   }
+  // #2398 — un dispositivo Bluetooth abbinato che si accende: le tre scelte, per tutti e per indirizzo, scritte solo qui.
+  const ACCESI_BT = Object.freeze({ COLLEGA: 'collega', CHIEDI: 'chiedi', NIENTE: 'niente' });
+  // Come si dicono nel filo, nelle conferme e in Preferenze.
+  const ACCESI_DETTI = Object.freeze({ collega: 'Filo lo collega', chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' });
+  function sceltaAccesi(v) {
+    return Object.values(ACCESI_BT).includes(v) ? v : ACCESI_BT.COLLEGA;
+  }
+  function accesiPerDispositivo(v) {
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    for (const [k, s] of Object.entries(v)) if (k && Object.values(ACCESI_BT).includes(s)) out[k] = s;
+    return out;
+  }
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
 
@@ -1632,6 +1652,10 @@
     NASCOSTE_TRADUZIONE,
     SONDAGGIO_BT,
     sondaggioBluetooth,
+    ACCESI_BT,
+    ACCESI_DETTI,
+    sceltaAccesi,
+    accesiPerDispositivo,
     NOME_DISPOSITIVO_MAX,
     TAG_SENZA_PROSA,
     ETICHETTE_TRADOTTE,
