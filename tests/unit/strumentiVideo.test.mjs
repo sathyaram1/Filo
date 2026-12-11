@@ -175,6 +175,28 @@ test('una rete che cade una volta si riprova da sola; un sito che risponde male 
   } finally { togliCartella(sito.cartella); }
 });
 
+// #3076 — su Windows l'antivirus tiene aperto per qualche secondo il file appena scritto: la rinomina aspetta e riprova.
+test('un programma appena sceso che l\'antivirus tiene occupato entra lo stesso, senza riscaricarlo', async () => {
+  const fs = require('node:fs');
+  const sc = scena();
+  const vera = fs.renameSync;
+  let occupato = 0;
+  fs.renameSync = (da, a) => {
+    if (String(da).endsWith('.parziale') && occupato < 3) { occupato++; throw Object.assign(new Error(`EPERM: operation not permitted, rename '${da}'`), { code: 'EPERM' }); }
+    return vera(da, a);
+  };
+  try {
+    const p = await sc.s.pronti({ ffmpeg: false });
+    assert.equal(occupato, 3);
+    assert.deepEqual(readFileSync(p.ytdlp), sc.ytdlp);
+    assert.equal(sc.r.chiesti.filter((u) => u.endsWith('/yt-dlp_linux')).length, 1);
+    assert.deepEqual(readdirSync(sc.cartella).filter((f) => f.endsWith('.parziale')), []);
+  } finally {
+    fs.renameSync = vera;
+    togliCartella(sc.cartella);
+  }
+});
+
 test('su un computer senza una build di yt-dlp lo dice', async () => {
   const cartella = cartellaTemporanea('filo-strumenti-');
   try {
