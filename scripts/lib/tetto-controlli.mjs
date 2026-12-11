@@ -109,8 +109,8 @@ export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false }) 
  * Come esce un lancio fermato dal tetto. Con i controlli di logica già rossi l'esito finale è rosso comunque: rilanciare
  * uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di sistemare. PURA.
  */
-export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false }) {
-  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi }) };
+export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, perSessione = false }) {
+  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi, perSessione }) };
   const n = (rimasti || []).length;
   return {
     codice: 1,
