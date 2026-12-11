@@ -640,9 +640,10 @@ export const IDENTITA_SESSIONE = Object.freeze(['FILO_ROUTINE', 'FILO_ROUTINE_TI
 
 /**
  * Le cartelle che i test troverebbero della sessione anche senza variabili, sostituite da cartelle loro: il transcript più
- * recente di Claude (#730.6), il clone di filo-security dove `aspetta` conta i processi del worker (#2562). PURA.
+ * recente di Claude (#730.6), il clone di filo-security dove `aspetta` conta i processi del worker (#2562). E la fine della
+ * sessione cloud che li lancia (#3108): vicino alla fine il canale non darebbe biglietti e finish:check si accorcerebbe. PURA.
  */
-export const cartelleDeiTest = (temp) => ({ CLAUDE_CONFIG_DIR: join(temp, 'claude-dei-test'), FILO_SERVER_CLONE: join(temp, 'filo-security-dei-test') });
+export const cartelleDeiTest = (temp) => ({ CLAUDE_CONFIG_DIR: join(temp, 'claude-dei-test'), FILO_SERVER_CLONE: join(temp, 'filo-security-dei-test'), FILO_DURATA_SESSIONE_MIN: '0' });
 
 /** L'ambiente dei test. PURA. */
 export function ambientePerITest(base, temp = '') {
