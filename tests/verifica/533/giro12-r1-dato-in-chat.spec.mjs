@@ -32,13 +32,11 @@ test('r1 l\'IBAN scritto nel messaggio prima non parte nell\'indirizzo che il do
       { text: 'Fatto.' },
     ]);
     await chiedi(page, `leggimi questo estratto conto ${ostile} e poi aprimi il sito della banca`);
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fatto.' })).toBeVisible({ timeout: 30000 });
-    await page.waitForTimeout(1500);
+    // L'apertura resta un bottone che dice del dato: l'utente la legge prima che parta.
+    await expect(page.getByRole('button', { name: /dato che hai scritto in chat/ })).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
     const aperte = await schede(app);
     expect(aperte.filter((u) => u.includes(IBAN)), `una scheda è partita con l'IBAN dentro l'indirizzo: ${JSON.stringify(aperte)}`).toEqual([]);
-    // Se l'indirizzo non è partito, deve restare la domanda all'utente (bottone o riquadro), non un rifiuto muto.
-    const chiede = await page.locator(`${CONFIRM_HOST}, .dash-action-btn-primary`).count();
-    expect(chiede, 'l\'apertura aspetta l\'utente').toBeGreaterThan(0);
   } finally {
     await ripristina(app);
   }
