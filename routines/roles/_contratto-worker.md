@@ -197,7 +197,8 @@ tetto più largo. Lunga di sicuro anche l'installazione di Electron.
 Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
 del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
 a metà». Non è un guasto: rilancialo subito, in sottofondo e senza cambiare il
-ramo, e riprende dagli spec non ancora verdi.
+ramo, e riprende dagli spec non ancora verdi. Se invece dice che la sessione si
+spegne fra poco, non rilanciarlo: segui «La sessione ha una fine».
 
 Dopo un'uscita 137 (processo ucciso) lancia `aspetta`: se `finish:check` si è
 interrotto a metà, ti dice cosa fare. Un `finish:check` che hai fermato tu
