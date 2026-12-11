@@ -169,10 +169,9 @@
     [ACTIONS.HELP_INTENT_JUDGE]: '',
     [ACTIONS.FILO_CHAT]: '',
     [ACTIONS.FILO_DASHBOARD]: '',
-    // Vuoto: quello della chat (chiamateModello.js, modelloCheCompatta), anche per il riordino delle memorie.
+    // Vuoti, quello della chat: CON_RIPIEGO_CHAT (per la compattazione anche nel riordino delle memorie).
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
-    // Vuoti: quello della chat (services/chatPura.js, funzioneDiPartenza).
     [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.SCACCHISSIMI]: '',
     [ACTIONS.DECKS_OPINION]: '',
