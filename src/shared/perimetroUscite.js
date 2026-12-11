@@ -11,7 +11,7 @@
     impostazioni: 'cambiare impostazioni, aspetto e account di Filo',
     scheda: 'aprire, chiudere o usare schede e pagine',
     home: 'cambiare la home e la barra laterale',
-    promemoria: 'mettere timer, sveglie ed eventi in calendario',
+    promemoria: 'mettere, spostare o togliere timer, sveglie ed eventi in calendario',
     file: 'mostrare, rinominare o eliminare file e scrivere appunti',
     computer: 'usare il computer: comandi, volume, rete, schermo',
     web: 'disegnare immagini',
