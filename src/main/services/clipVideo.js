@@ -27,13 +27,8 @@ function secondi(v) {
   return (Number(h) || 0) * 3600 + Number(mm) * 60 + Number(ss) + (fr ? Number(fr) : 0);
 }
 
-function tempo(s) {
-  const n = Math.max(0, Math.round(Number(s) || 0));
-  const h = Math.floor(n / 3600);
-  const m = Math.floor((n % 3600) / 60);
-  const ss = String(n % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
+// Secondi → «1:20» come i tempi della trascrizione (stessa funzione), così una clip si ritrova nel testo da cui è nata.
+const tempo = (s) => require('./trascrizioneYoutube').tempo((Number(s) || 0) * 1000);
 
 const formatoDi = (f) => (/^(originale|orizzontale|intero|16:9)$/i.test(String(f || '').trim()) ? 'originale' : 'verticale');
 
