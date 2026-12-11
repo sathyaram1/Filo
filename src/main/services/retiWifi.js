@@ -23,16 +23,9 @@ const t = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 // ── Le regole, pure ──
 
 // 'aperta', 'personale' (WPA/WPA2 con password), 'wpa3', 'wep', 'aziendale' (802.1X, con utente): null se non si sa.
-function sicurezzaDa(v) {
-  const s = String(v == null ? '' : v).toLowerCase();
-  if (!s.trim()) return null;
-  if (/^(aperta|open|none|--|nessuna|spairport_security_mode_none)$/.test(s.trim())) return 'aperta';
-  if (/802\.1x|enterprise|eap|aziendale/.test(s)) return 'aziendale';
-  if (/wpa3|sae/.test(s) && !/wpa2/.test(s)) return 'wpa3';
-  if (/wpa|psk|personal|personale/.test(s)) return 'personale';
-  if (/wep/.test(s)) return 'wep';
-  return null;
-}
+// La classifica la fa la lettura di ogni sistema (wifiSistema.js): qui si accetta solo una di queste parole.
+const SICUREZZE = ['aperta', 'personale', 'wpa3', 'wep', 'aziendale'];
+const sicurezzaDa = (v) => (SICUREZZE.includes(v) ? v : null);
 const protetta = (sic) => sic != null && sic !== 'aperta';
 
 // Il segnale come lo vede l'utente: da 0 a 100; da dBm (Mac) si converte, il resto si rifiuta.
