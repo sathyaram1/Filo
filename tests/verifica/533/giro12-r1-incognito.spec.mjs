@@ -5,7 +5,7 @@ import { home, modelloFinto, ripristina, chiedi } from '../../helpers/chatFinta.
 
 const chiama = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
 
-test('r3 la richiesta in incognito che ha letto una pagina non finisce nell\'elenco di Sicurezza della finestra normale', async ({ app, shell, openTab, testServer }) => {
+test('r1 la richiesta in incognito che ha letto una pagina non finisce nell\'elenco di Sicurezza della finestra normale', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const url = testServer.html('<!doctype html><title>visita</title><p>Referto della visita.</p>');
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); });
