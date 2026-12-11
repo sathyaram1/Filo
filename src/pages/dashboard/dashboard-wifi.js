@@ -281,8 +281,8 @@
   // Una rete nuova chiesta a parole vuole la password: l'app si apre sul suo campo appena la riga c'è.
   let daChiedere = null;
   function chiediPasswordDi(rete) {
-    daChiedere = rete;
     apri();
+    daChiedere = rete;
     passwordChiesta();
   }
   function passwordChiesta() {
