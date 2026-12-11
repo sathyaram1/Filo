@@ -241,14 +241,8 @@
     fila.append(campo, occhio);
     const errore = el('div', 'dash-sis-errore');
     errore.hidden = true;
-    const vai = P().creaOpzione('Collegati', () => {
-      const pw = campo.value;
-      if (Array.from(pw).length < 8) {
-        mostraErrorePassword({ frase: 'Una password del Wi-Fi ha almeno 8 caratteri.' });
-        return;
-      }
-      collega(opt, questo, v, pw);
-    });
+    // La regola della password (lunghezza, caratteri) è del main, che dice il motivo: qui solo «niente scritto».
+    const vai = P().creaOpzione('Collegati', () => { if (campo.value) collega(opt, questo, v, campo.value); else campo.focus(); });
     campo.addEventListener('input', () => { campo.classList.remove('dash-bt-codice-errato'); errore.hidden = true; });
     campo.addEventListener('keydown', (e) => {
       e.stopPropagation();
