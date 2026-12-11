@@ -133,15 +133,18 @@ const lettera = (k) => String.fromCharCode(65 + (k % 26));
 // Il nome che si vede. Quello dato dall'utente vince; poi quello del modello; poi il nome vero. Due nomi uguali non
 // restano uguali: se si sa chi è arrivato dopo (Filo li ha visti comparire in momenti diversi) il secondo prende la
 // forma «nuova» del modello, altrimenti una lettera («Cuffiette B»). L'indirizzo è unico: decide l'ordine a parità.
-function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
+// La stessa regola vale per le reti Wi-Fi (retiWifi.js): `id` è la chiave (il nome vero della rete), `altro` un secondo
+// nome prima della lettera («Casa 5G»).
+function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {}, id = (d) => d.indirizzo, altro = null } = {}) {
   const out = new Map();
   const gruppi = new Map();
   for (const d of Array.isArray(dispositivi) ? dispositivi : []) {
-    const utente = typeof nomiUtente[d.indirizzo] === 'string' && nomiUtente[d.indirizzo].trim() ? nomiUtente[d.indirizzo].trim() : '';
-    if (utente) { out.set(d.indirizzo, { mostrato: utente, daUtente: true }); continue; }
-    const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
+    const chi = id(d);
+    const utente = typeof nomiUtente[chi] === 'string' && nomiUtente[chi].trim() ? nomiUtente[chi].trim() : '';
+    if (utente) { out.set(chi, { mostrato: utente, daUtente: true }); continue; }
+    const m = voci[chi] && voci[chi].modello;
     const base = (m && typeof m.nome === 'string' && m.nome.trim()) || d.nome;
-    out.set(d.indirizzo, { mostrato: base, daUtente: false });
+    out.set(chi, { mostrato: base, daUtente: false });
     const k = chiaveNome(base);
     if (!gruppi.has(k)) gruppi.set(k, []);
     gruppi.get(k).push(d);
