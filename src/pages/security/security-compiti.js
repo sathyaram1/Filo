@@ -36,7 +36,7 @@
     const cose = Array.isArray(c.cose) ? c.cose : [];
     if (cose.length) {
       const altre = (Number(c.fatte) || 0) - cose.length;
-      li.append(riga(I18n.t('security_compiti_fatto'), altre > 0 ? [...cose, I18n.t('security_compiti_altre', { n: altre })] : cose));
+      li.append(riga(I18n.t('security_compiti_fatto'), altre > 0 ? [...cose, I18n.t('security_compiti_altre', altre)] : cose));
     }
     const poteva = [...new Set([...(c.perimetro || []), ...(c.sempre || [])])].map(P.etichetta);
     li.append(riga(I18n.t('security_compiti_poteva'), poteva.length ? poteva : [I18n.t('security_compiti_solo_chat')]));
