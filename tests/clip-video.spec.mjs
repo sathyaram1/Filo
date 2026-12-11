@@ -173,12 +173,13 @@ test('un video su un sito segnalato come pericoloso non si scarica per tagliarlo
   await openTab('filo://newtab/');
   ilCaso({ titolo: 'Video della segnalazione', pausaMs: 20, contenuto: sorgente });
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
-  const r = await app.evaluate(async () => {
-    const win = require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito);
-    win._filoTabs._sbAnalizza = (u) => (/pericoloso\.example/.test(u) ? { pericoloso: true, motivo: 'truffa' } : null);
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito)._filoTabs;
+    tm._sbAnalizza = (u) => (/pericoloso\.example/.test(u) ? { level: 'pericoloso', message: 'phishing segnalato' } : null);
     return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'RITAGLIA_VIDEO', url: 'https://pericoloso.example/v.mp4', pezzi: ['0:01-0:04 Pericolosa'] });
   });
   expect(r.executed).toBe(false);
   expect(r.output.errore).toBe('pericoloso');
+  expect(r.output.frase).toMatch(/segnalato come pericoloso/);
   expect(existsSync(join(dir, 'Pericolosa.mp4'))).toBe(false);
 });
