@@ -736,6 +736,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     Sistema.aggiornato(msg.stato);
   } else if (msg?.type === MSG.SISTEMA_ELENCO) {
     Sistema.elencoArrivato(msg);
+  } else if (msg?.type === MSG.SISTEMA_WIFI_PASSWORD && typeof msg.rete === 'string') {
+    Wifi.chiediPassword(msg.rete);
   } else if (msg?.type === MSG.SISTEMA_ABBINA) {
     Bluetooth.codice(msg);
   } else if (msg?.type === MSG.FILO_PARLA && msg.chat) {
