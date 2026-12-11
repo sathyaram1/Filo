@@ -451,13 +451,15 @@
     if (!viva(questo) || questo.letture !== giro) return;
     if (!r.ok) {
       questo.elencoMostrato = false;
-      lista.replaceChildren();
-      const err = document.createElement('div');
-      err.className = 'dash-sis-errore';
-      lista.appendChild(err);
-      mostraErrore(err, r);
-      lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
-      conInserto(questo);
+      rifaiElenco(questo, () => {
+        lista.replaceChildren();
+        const err = document.createElement('div');
+        err.className = 'dash-sis-errore';
+        lista.appendChild(err);
+        mostraErrore(err, r);
+        lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
+        conInserto(questo);
+      });
       return;
     }
     disegnaElenco(questo, cosa, r);
