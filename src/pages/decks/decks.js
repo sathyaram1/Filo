@@ -1878,6 +1878,10 @@
     $('stateCarousel').hidden = s !== 'carousel';
     // Uscendo dal carosello l'evidenziazione della carta corrente sparisce.
     if (s !== 'carousel') syncCarouselHighlight();
+    if (s === 'stats' && current) {
+      if (statsDirty) renderStats();
+      else if (probResume) { const go = probResume; probResume = null; setTimeout(go, 0); }
+    }
   }
 
   // Box modulare del detail (§5.2): SLOT dei moduli, tasto destro per sceglierlo (stesso
