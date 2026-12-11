@@ -1425,6 +1425,6 @@ module.exports = {
   costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
   interpretaBtDimentica, interpretaWifiDimentica, interpretaWifiNuova, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
-  campiNmcli, erroreWlan, eseguiScript,
+  campiNmcli, erroreWlan, eseguiScript, precaricabile,
   _interni: { CS_VOLUME, CS_CUFFIE, CS_WLAN, PS_INIZIO, PS_ATTESA, PS_RADIO_TIPI, PS_ELENCO_BT, SH_INIZIO, psCompila },
 };
