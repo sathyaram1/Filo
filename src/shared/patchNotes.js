@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.8', date: '2026-12-10',
+      features: [
+        { testo: 'Nella Chat pura «Rifai la risposta» tiene anche quella di prima: le frecce sotto la risposta passano dall\'una all\'altra, e il modello ricorda quella che vedi. «Ferma» dal tasto destro ferma solo quel modello. Una conversazione trascinata nel campo di un\'altra le porta domande e risposte, e l\'icona accanto al campo le dà la memoria di Filo, anche prima della prima domanda. La Chat pura adesso sta anche nel menu App.', segnalazione: 1381 },
+      ],
+    },
+    {
       version: '0.3.7', date: '2026-12-09',
       features: [
         { testo: 'Su WhatsApp Web e app simili Filo può osservare più chat insieme: nel menu della scheda, il tasto destro su «Osserva» ti fa scegliere solo questa chat, alcune o tutte. Se apri un\'altra chat continua a seguire quelle scelte, e nella home ogni messaggio dice chi l\'ha scritto e in quale chat.', segnalazione: 2984 },

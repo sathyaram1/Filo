@@ -5,7 +5,7 @@
 const DURATA_MS = 60 * 60 * 1000;
 // Ogni dragstart ne scrive uno, e quelli lasciati cadere fuori restano fino alla scadenza.
 const MASSIMO = 500;
-// Il riferimento più grosso porta 30.000 caratteri più il titolo: il margine è per chi ne scriverà di nuovi.
+// Il riferimento più grosso porta 90.000 caratteri più il titolo: il doppio regge l'escape del JSON.
 const CARATTERI_MAX = 200000;
 // Quali cose si trascinano lo decide SN_TRASCINO_INTERNO.COSE: qui basta che chi prende chieda la stessa.
 const COSA = /^[a-z]{1,32}$/;

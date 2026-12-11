@@ -108,13 +108,16 @@
     // con reqId «id|turno|modello»; finite, le salva il main e lo annuncia con CHAT_PURA_CAMBIATA { id }.
     CHAT_PURA_ELENCO: 'chat_pura_elenco',       // {} → { ok, conversazioni: [riepilogo] }
     CHAT_PURA_LEGGI: 'chat_pura_leggi',         // { id } → { ok, conversazione }
-    CHAT_PURA_NUOVA: 'chat_pura_nuova',         // { modelli? } → { ok, conversazione }
-    CHAT_PURA_MODIFICA: 'chat_pura_modifica',   // { id, op, ... } (SN_CHAT_PURA.applica) → { ok, conversazione } | { ok:false, errore, max? }
+    CHAT_PURA_RIFERIMENTO: 'chat_pura_riferimento', // { id } → { ok, riferimento: { titolo, testo } } (SN_RIFERIMENTI_CHAT)
+    CHAT_PURA_NUOVA: 'chat_pura_nuova',         // { modelli? } → { ok, conversazione } | { ok:false, errore:'modello_escluso', motivo }
+    CHAT_PURA_MODIFICA: 'chat_pura_modifica',   // { id, op, ... } (SN_CHAT_PURA.applica) → { ok, conversazione } | { ok:false, errore, max?, motivo? }
     CHAT_PURA_ELIMINA: 'chat_pura_elimina',     // { id } di una già eliminata, per sempre → { ok }
     CHAT_PURA_CHIEDI: 'chat_pura_chiedi',       // { id, domanda } → { ok, turno, conversazione } | { ok:false, errore, max? }
-    CHAT_PURA_RIPROVA: 'chat_pura_riprova',     // { id, turno, modello } → { ok, conversazione }
-    CHAT_PURA_FERMA: 'chat_pura_ferma',         // { id, turno? } → { ok, fermate }
+    CHAT_PURA_RIPROVA: 'chat_pura_riprova',     // { id, turno, modello } → { ok, tentativo, conversazione }
+    CHAT_PURA_ANNULLA_RIFAI: 'chat_pura_annulla_rifai', // { id, turno, modello, tentativo } → { ok, conversazione }
+    CHAT_PURA_FERMA: 'chat_pura_ferma',         // { id, turno?, modello? } → { ok, fermate }
     CHAT_PURA_MODELLI: 'chat_pura_modelli',     // {} → { ok, registro, catalogo, partenza }
+    CHAT_PURA_GIUDICA: 'chat_pura_giudica',     // { modello } scritto a mano → { ok, voce } | { ok:false, motivo }
     CHAT_PURA_CAMBIATA: 'chat_pura_cambiata',   // broadcast { id }
     // Scacchissimi (#1378), solo dalla pagina filo://scacchissimi: la mossa del modello sfidato e la chat d'aiuto.
     SCACCHISSIMI_CHIEDI: 'scacchissimi_chiedi', // { tipo, modello?, sistema, utente } → { ok, testo, ms } | { ok:false, codice, errore }

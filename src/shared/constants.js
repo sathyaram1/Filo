@@ -485,10 +485,9 @@
     [ACTIONS.HELP_INTENT_JUDGE]: '',
     [ACTIONS.FILO_CHAT]: '',
     [ACTIONS.FILO_DASHBOARD]: '',
-    // Vuoto: quello della chat (chiamateModello.js, modelloCheCompatta), anche per il riordino delle memorie.
+    // Vuoti, quello della chat: CON_RIPIEGO_CHAT (per la compattazione anche nel riordino delle memorie).
     [ACTIONS.FILO_COMPATTAZIONE]: '',
     [ACTIONS.DECKS_CHAT]: '',
-    // Vuoti: quello della chat (services/chatPura.js, funzioneDiPartenza).
     [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.SCACCHISSIMI]: '',
     [ACTIONS.DECKS_OPINION]: '',
@@ -1388,6 +1387,14 @@
     let refs = usableModelRefs(parseModelRefs((s.models || {})[action] || ''), registry);
     if (s.openWeightsOnly === true) refs = applyOpenWeightsPolicy(refs, registry, action).refs;
     return buildModelAttempts(refs, registry, PROVIDER_ORDER, s.apiKeys || {}).length > 0;
+  }
+
+  // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
+  // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI];
+  function funzioneDelModello(cfg, action) {
+    if (!CON_RIPIEGO_CHAT.includes(action)) return action;
+    return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
   }
 
   // PERCHÉ Filo non può servire queste funzioni: 'chiave' (nessuna chiave da
@@ -3960,6 +3967,8 @@
     campiSegreti,
     haSegreti,
     canServeAction,
+    CON_RIPIEGO_CHAT,
+    funzioneDelModello,
     whyCannotServe,
     DEFAULT_SETTINGS,
     AGENT_STYLE_MAX,

@@ -144,7 +144,8 @@ test('una domanda parte verso ogni modello col suo modello scelto; le risposte a
   assert.ok(chiamate.every((c) => c.action === globalThis.SN_CONST.ACTIONS.CHAT_PURA));
   assert.ok(chiamate.every((c) => c.messages.length === 1 && c.messages[0].role === 'user'));
   const letta = await S.leggi(conv.id);
-  assert.deepEqual(letta.turni[0].risposte[B.ref], { stato: 'ok', testo: `Risposta di ${B.ref}`, at: letta.turni[0].risposte[B.ref].at, servitoDa: 'Host', modello: `vero/${B.ref}` });
+  const rb = letta.turni[0].risposte[B.ref];
+  assert.deepEqual(rb, { stato: 'ok', testo: `Risposta di ${B.ref}`, at: rb.at, nato: rb.nato, tentativo: rb.tentativo, servitoDa: 'Host', modello: `vero/${B.ref}` });
   assert.ok(wc.pezzi.some((p) => p.canale === 'filo:answer' && p.reqId === `${conv.id}|${r.turno}|${A.ref}` && p.delta === `Risposta di ${A.ref}`));
   assert.ok(annunci.includes(conv.id));
 
@@ -225,4 +226,180 @@ test('eliminare tiene la conversazione fra le eliminate; per sempre solo una gi�
   await S.modifica(conv.id, { op: 'elimina' });
   assert.equal((await S.eliminaPerSempre(conv.id)).ok, true);
   assert.equal(await S.leggi(conv.id), null);
+});
+
+// ── #1381.1 ───────────────────────────────────────────────────────────────
+
+test('Rifai tiene la risposta di prima: si sceglie quale il modello rilegge, e l\'Annulla la rimette', () => {
+  let c = conDueTurni();
+  const prima = L.inAttesa(c, 't1', A.ref, 10);
+  assert.equal(prima.ok, true);
+  c = prima.conv;
+  assert.equal(c.turni[0].risposte[A.ref].stato, 'attesa');
+  assert.deepEqual(c.turni[0].risposte[A.ref].precedenti.map((p) => p.testo), ['Per A è una misura.']);
+  c = L.scriviRisposta(c, 't1', A.ref, { stato: 'ok', testo: 'Per A è un fiume.' }, 11, prima.tentativo).conv;
+  assert.deepEqual(L.tentativiDi(c.turni[0].risposte[A.ref]).map((x) => x.testo), ['Per A è una misura.', 'Per A è un fiume.']);
+  assert.equal(L.messaggiPer(c, 't2', A.ref)[1].content, 'Per A è un fiume.');
+  // Scelto il primo tentativo, è quello che il modello rilegge; l'ordine dei tentativi non cambia.
+  const primo = L.tentativiDi(c.turni[0].risposte[A.ref])[0];
+  c = L.applica(c, { op: 'tentativo', turno: 't1', modello: A.ref, tentativo: primo.tentativo }, 12).conv;
+  assert.equal(L.messaggiPer(c, 't2', A.ref)[1].content, 'Per A è una misura.');
+  assert.deepEqual(L.tentativiDi(c.turni[0].risposte[A.ref]).map((x) => x.testo), ['Per A è una misura.', 'Per A è un fiume.']);
+  // L'Annulla di un altro Rifai rimette quella mostrata, non la più recente.
+  const terzo = L.inAttesa(c, 't1', A.ref, 13);
+  const tornata = L.scartaTentativo(terzo.conv, 't1', A.ref, terzo.tentativo, 14).conv.turni[0].risposte[A.ref];
+  assert.equal(tornata.testo, 'Per A è una misura.');
+  assert.deepEqual(L.tentativiDi(tornata).map((x) => x.testo), ['Per A è una misura.', 'Per A è un fiume.']);
+
+  // L'Annulla di un Rifai ancora in corso: il tentativo nuovo se ne va, e la sua risposta tardiva non si scrive.
+  const ancora = L.inAttesa(c, 't1', B.ref, 13);
+  c = L.scartaTentativo(ancora.conv, 't1', B.ref, ancora.tentativo, 14).conv;
+  assert.equal(c.turni[0].risposte[B.ref].testo, 'Per B è un\'illusione.');
+  assert.equal(c.turni[0].risposte[B.ref].precedenti, undefined);
+  assert.equal(L.scriviRisposta(c, 't1', B.ref, { stato: 'fermata', testo: '' }, 15, ancora.tentativo).errore, 'tentativo_superato');
+  assert.equal(L.applica(ancora.conv, { op: 'tentativo', turno: 't1', modello: B.ref, tentativo: 'x' }, 15).errore, 'in_corso');
+});
+
+test('i tentativi hanno un tetto che si dice col numero; un errore senza testo non diventa un tentativo', () => {
+  let c = conDueTurni();
+  c = L.scriviRisposta(c, 't2', A.ref, { stato: 'errore', testo: '', errore: 'rete' }, 5).conv;
+  c = L.inAttesa(c, 't2', A.ref, 6).conv;
+  assert.equal(c.turni[1].risposte[A.ref].precedenti, undefined);
+  for (let i = 0; i < L.MAX_TENTATIVI; i += 1) {
+    const r = L.inAttesa(c, 't1', A.ref, 100 + i * 2);
+    if (!r.ok) { assert.deepEqual(r, { ok: false, errore: 'troppi_tentativi', max: L.MAX_TENTATIVI }); return; }
+    c = L.scriviRisposta(r.conv, 't1', A.ref, { stato: 'ok', testo: `tentativo ${i}` }, 101 + i * 2, r.tentativo).conv;
+  }
+  assert.fail('il tetto non è scattato');
+});
+
+test('una conversazione trascinata porta le domande nel contesto con le risposte di ogni modello', () => {
+  let c = conDueTurni();
+  c = L.applica(c, { op: 'rinomina', titolo: 'Tempo' }, 5).conv;
+  const r = L.riferimentoDi(c);
+  assert.equal(r.titolo, 'Tempo');
+  assert.match(r.testo, /Domanda: Che cos'è il tempo\?\nRisposta di DeepSeek: Per A è una misura\.\nRisposta di GPT OSS: Per B è un'illusione\./);
+  assert.match(r.testo, /Domanda: E lo spazio\?/);
+  c = L.applica(c, { op: 'contesto', turno: 't1', dentro: false }, 6).conv;
+  assert.doesNotMatch(L.riferimentoDi(c).testo, /tempo\?/);
+  // Una domanda fatta col solo riferimento dà alla conversazione il titolo del riferimento, non il testo per il modello.
+  require(join(ROOT, 'src', 'shared', 'riferimentiChat.js'));
+  const solo = L.aggiungiTurno(L.nuova({ id: 'c9', modelli: [A], ora: 1 }), { id: 't', domanda: globalThis.SN_RIFERIMENTI_CHAT.inCoda('', [r]), ora: 2 }).conv;
+  assert.equal(L.riepilogo(solo).primaDomanda, '«Tempo»');
+});
+
+test('una conversazione più lunga del tetto si trascina con le ultime domande intere, e dice quante mancano', () => {
+  require(join(ROOT, 'src', 'shared', 'riferimentiChat.js'));
+  const Rif = globalThis.SN_RIFERIMENTI_CHAT;
+  let c = L.nuova({ id: 'cl', modelli: [A], ora: 1 });
+  const n = 6;
+  const lunga = Math.ceil(Rif.MAX / 4);
+  for (let i = 0; i < n; i += 1) {
+    c = L.aggiungiTurno(c, { id: `t${i}`, domanda: `Domanda ${i}`, ora: 2 + i }).conv;
+    c = L.scriviRisposta(c, `t${i}`, A.ref, { stato: 'ok', testo: `${'x'.repeat(lunga)} fine ${i}` }, 3 + i).conv;
+  }
+  const r = L.riferimentoDi(c);
+  assert.ok(r.testo.length <= Rif.MAX, `${r.testo.length} oltre ${Rif.MAX}`);
+  assert.match(r.testo, /fine 5$/);
+  assert.match(r.testo, /^\[Le prime 3 domande di questa conversazione non ci stanno: qui ci sono le ultime 3\.\]/);
+  assert.doesNotMatch(r.testo, /Domanda 2\n/);
+  assert.equal(Rif.forma(r).testo, r.testo, 'chi lo riceve non lo taglia di nuovo');
+  // Una corta resta intera, senza la riga di testa.
+  assert.doesNotMatch(L.riferimentoDi(conDueTurni()).testo, /non ci st/);
+});
+
+test('una conversazione nuova nasce con la memoria solo se l\'utente gliel\'ha data prima della prima domanda', () => {
+  assert.equal(L.nuova({ id: 'm1', modelli: [A], ora: 1 }).memoria, false);
+  assert.equal(L.nuova({ id: 'm2', modelli: [A], ora: 1, memoria: true }).memoria, true);
+  assert.equal(L.nuova({ id: 'm3', modelli: [A], ora: 1, memoria: 'sì' }).memoria, false);
+});
+
+test('la memoria di Filo arriva a un modello solo nella conversazione a cui è stata data', async () => {
+  storageFinto();
+  const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
+  const prima = S.leggiMemoria;
+  S.leggiMemoria = async () => ({ profilo: 'Si chiama Zorro', preferenze: '' });
+  try {
+    const chiamate = [];
+    const h = async (o) => { chiamate.push(o.payload.messages); return { text: 'ok', finishReason: 'stop' }; };
+    const conv = await S.crea({ modelli: [A] });
+    await S.chiedi({ id: conv.id, domanda: 'Come mi chiamo?', wc: wcFinto(), handleAIRequest: h });
+    await finoA(salvate(S, conv.id));
+    assert.ok(!JSON.stringify(chiamate[0]).includes('Zorro'));
+    assert.equal((await S.modifica(conv.id, { op: 'memoria', acceso: true })).conversazione.memoria, true);
+    assert.equal((await S.elenco()).find((x) => x.id === conv.id).memoria, true);
+    await S.chiedi({ id: conv.id, domanda: 'E adesso?', wc: wcFinto(), handleAIRequest: h });
+    await finoA(async () => chiamate.length === 2);
+    assert.equal(chiamate[1][0].role, 'system');
+    assert.match(chiamate[1][0].content, /Zorro/);
+    assert.deepEqual(chiamate[1].slice(1).map((m) => m.role), ['user', 'assistant', 'user']);
+  } finally {
+    S.leggiMemoria = prima;
+  }
+});
+
+test('Ferma su un modello ferma solo lui; l\'Annulla di un Rifai ferma il nuovo e rimette il vecchio', async () => {
+  storageFinto();
+  const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
+  const aperte = {};
+  const lento = (o) => new Promise((resolve, reject) => {
+    o.onText({ delta: `Metà di ${o.modelloScelto} ` });
+    o.signal.addEventListener('abort', () => reject(Object.assign(new Error('fermata'), { name: 'AbortError' })));
+    aperte[o.modelloScelto] = () => resolve({ text: `Tutta di ${o.modelloScelto}`, finishReason: 'stop' });
+  });
+  const conv = await S.crea({ modelli: [A, B] });
+  const r = await S.chiedi({ id: conv.id, domanda: 'Lungo', wc: wcFinto(), handleAIRequest: lento });
+  await finoA(async () => aperte[A.ref] && aperte[B.ref]);
+  assert.equal(S.ferma(conv.id, r.turno, B.ref), 1);
+  await finoA(async () => (await S.leggi(conv.id)).turni[0].risposte[B.ref].stato === 'fermata');
+  assert.equal((await S.leggi(conv.id)).turni[0].risposte[A.ref].stato, 'attesa');
+  aperte[A.ref]();
+  await finoA(async () => (await S.leggi(conv.id)).turni[0].risposte[A.ref].stato === 'ok');
+  assert.equal((await S.leggi(conv.id)).turni[0].risposte[A.ref].testo, `Tutta di ${A.ref}`);
+
+  const rifai = await S.riprova({ id: conv.id, turno: r.turno, ref: A.ref, wc: wcFinto(), handleAIRequest: lento });
+  assert.ok(rifai.tentativo);
+  const annullato = await S.annullaRifai({ id: conv.id, turno: r.turno, ref: A.ref, tentativo: rifai.tentativo });
+  assert.equal(annullato.ok, true);
+  await finito();
+  const dopo = (await S.leggi(conv.id)).turni[0].risposte[A.ref];
+  assert.deepEqual([dopo.stato, dopo.testo, dopo.precedenti], ['ok', `Tutta di ${A.ref}`, undefined]);
+});
+
+test('capacità e prezzi della scelta sono le letture del resto di Filo', () => {
+  require(join(ROOT, 'src', 'shared', 'i18n.js'));
+  require(join(ROOT, 'src', 'shared', 'modelCaps.js'));
+  require(join(ROOT, 'src', 'shared', 'stimaCosto.js'));
+  const S = require(join(ROOT, 'src', 'main', 'services', 'chatPura.js'));
+  const CP = globalThis.SN_CONST.ACTIONS.CHAT_PURA;
+  // Un modello che scrive testo e immagini va bene per una funzione di testo, come nell'editor delle catene.
+  assert.equal(S.capacita('openrouter', 'x/misto', { architecture: { output_modalities: ['text', 'image'] } }, CP).ok, true);
+  assert.equal(S.capacita('openrouter', 'x/solo-immagini', { architecture: { output_modalities: ['image'] } }, CP).ok, false);
+  // Uno che ascolta e basta non legge una conversazione, e il perché è una frase.
+  const ascolta = S.capacita('openrouter', 'x/ascolta', { architecture: { input_modalities: ['audio'], output_modalities: ['text'] } }, CP);
+  assert.equal(ascolta.ok, false);
+  assert.match(ascolta.reason, /testo/);
+  // Un prezzo vuoto resta sconosciuto, come nelle stime: non «0 $».
+  assert.deepEqual(S.prezzoAlMilione({ prompt: '0.0000002', completion: '0.0000008' }), { ingresso: 0.2, uscita: 0.8 });
+  assert.deepEqual(S.prezzoAlMilione({ prompt: '', completion: '' }), { ingresso: null, uscita: null });
+  assert.deepEqual(S.prezzoAlMilione({ prompt: '0', completion: '0' }), { ingresso: 0, uscita: 0 });
+});
+
+test('le funzioni che vuote usano il modello della chat lo dicono anche quando si chiede che modello usano', () => {
+  require(join(ROOT, 'src', 'shared', 'vociImpostazioni.js'));
+  const C = globalThis.SN_CONST;
+  const V = globalThis.SN_VOCI_IMPOSTAZIONI;
+  const A2 = C.ACTIONS;
+  const settings = {
+    apiKeys: { openrouter: 'k' },
+    modelRegistry: { deepseek: { provider: 'openrouter', model: 'deepseek/deepseek-v3' } },
+    models: { [A2.FILO_CHAT]: 'deepseek', [A2.CHAT_PURA]: '', [A2.FILO_COMPATTAZIONE]: '', [A2.SCACCHISSIMI]: 'deepseek' },
+  };
+  for (const a of [A2.CHAT_PURA, A2.FILO_COMPATTAZIONE]) assert.equal(C.funzioneDelModello(settings, a), A2.FILO_CHAT, a);
+  assert.equal(C.funzioneDelModello(settings, A2.SCACCHISSIMI), A2.SCACCHISSIMI);
+  assert.equal(C.funzioneDelModello(settings, A2.TRANSLATE_PAGE), A2.TRANSLATE_PAGE, 'le altre funzioni non ripiegano');
+  const inUso = { modelli: settings.models, scelti: {}, predefiniti: false, settings };
+  assert.equal(V.modelloLeggibile(A2.CHAT_PURA, inUso), 'deepseek (quello della chat, nella tua configurazione)');
+  assert.equal(V.modelloLeggibile(A2.FILO_COMPATTAZIONE, inUso), 'deepseek (quello della chat, nella tua configurazione)');
+  assert.equal(V.modelloLeggibile(A2.SCACCHISSIMI, inUso), 'deepseek (nella tua configurazione)');
 });
