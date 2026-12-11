@@ -31,6 +31,15 @@ export function durataSessione(env = {}) {
   return Number.isFinite(n) && n >= 0 ? n : DURATA_SESSIONE_MIN;
 }
 
+/**
+ * Da quanti secondi vive il contenitore: l'età del suo processo 1. L'uptime del kernel solo dove /proc non lo dice: in un
+ * contenitore è quello della macchina che lo ospita, e una macchina accesa da giorni farebbe ogni sessione già finita. PURA.
+ */
+export function etaContenitoreS({ ora = Date.now(), avvioS = avvioContenitoreS(), uptimeKernelS = uptime() } = {}) {
+  if (Number.isFinite(avvioS) && avvioS > 0 && avvioS * 1000 <= ora) return (ora - avvioS * 1000) / 1000;
+  return uptimeKernelS;
+}
+
 /** L'inizio della sessione in ms: il più vecchio fra quelli noti, perché sbagliare in anticipo costa meno che morire. PURA. */
 export function inizioSessione({ ora, uptimeS, inizioTranscript, memorizzato } = {}) {
   const noti = [];
