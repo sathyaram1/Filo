@@ -33,6 +33,8 @@ const vero = await import(process.env.PROVA_ORCHESTRATORE);
 const visti = [];
 const lancio = { ...vero, trovaClaude: () => 'claude-finto', esegui: async (bin, args, o = {}) => {
   if (args[0] === 'auth') return { code: 0, stdout: '{"loggedIn":true}', stderr: '' };
+  // Il materiale della scheda (feedback e fusioni) lo raccoglie lo script prima dell'agente: conta solo l'agente.
+  if (bin !== 'claude-finto') return { code: 0, stdout: '', stderr: '' };
   visti.push({ cwd: o.cwd, input: o.input });
   return { code: 0, stdout: '{"type":"result","is_error":false,"result":"#812: fatta","total_cost_usd":0}', stderr: '' };
 } };
