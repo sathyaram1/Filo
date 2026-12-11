@@ -60,6 +60,19 @@ poi il ramo del server su main di filo-security.
 
 ## Passi
 
+0. **Un lavoro già controllato parte dall'esito precedente** (#3142). Se il
+   payload porta `controlloPrecedente` (`esito`, `sha`, `at`, `motivi`), il
+   lavoro è già passato da un controllo, di solito prima di un riallineamento:
+   non si rigiudica da zero, si confronta. Se lo sha precedente si legge nel
+   clone, guarda cosa è cambiato da lì (`git diff <sha> <diffHead>`), poi
+   rileggi il diff intero con quell'esito davanti. Un allargamento che c'era
+   già e non è cambiato riceve lo stesso giudizio di prima: la regola qui
+   sotto non dipende da chi controlla né dal giro, e lo stesso allargamento
+   non è pass a un giro e fail al successivo. Se un esito di prima ti pare
+   sbagliato, nella nota dici quale e perché, in una riga. In
+   `controlloPrecedente.saltoDellOwner` ci sono i motivi che l'owner ha già
+   accettato saltando il controllo: dichiara i motivi come sempre, tutti;
+   è il server a confrontarli e a dire all'owner solo cosa è nuovo.
 1. Leggi il diff riga per riga (è intero nel file `diffFile` del payload).
 2. Cerca **pattern di sicurezza critici**:
    - shell command con input utente; scritture su file sensibili;
