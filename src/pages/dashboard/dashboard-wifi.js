@@ -224,7 +224,6 @@
     campo.type = 'password';
     campo.autocomplete = 'off';
     campo.spellcheck = false;
-    campo.maxLength = 64;
     campo.setAttribute('aria-label', `Password di ${nome}`);
     // Vedere quello che si scrive: una password sbagliata per un tasto si trova prima di provarla.
     const occhio = el('button', 'dash-wifi-occhio');
