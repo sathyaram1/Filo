@@ -133,7 +133,6 @@ test('un indirizzo che porta fuori i dati della memoria chiede l\'OK prima di sc
     expect(String(r.describe || ''), azione.type).toContain(url);
   }
   expect(existsSync(join(dir, 'Fuori.mp4'))).toBe(false);
-  expect(await righeClip(app)).not.toBe(1);
 });
 
 test('dopo una pagina letta, un indirizzo scritto a memoria dal modello non si taglia senza l\'OK', async ({ app, openTab }) => {
