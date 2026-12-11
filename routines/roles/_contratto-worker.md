@@ -162,7 +162,9 @@ node scripts/routine-channel.mjs release <biglietto> --role <il tuo ruolo> --rip
 ```
 
 Non è un guasto né un esito: il lavoro torna in coda, e chi lo prende riparte
-dal tuo ramo e dal tuo piano.
+dal tuo ramo e dal tuo piano. Se `finish:check` si è fermato per la fine della
+sessione, la riga «Controlli già verdi su …» che stampa va nel piano così
+com'è: è l'unico modo in cui la sessione dopo non rifà i verdi.
 
 ## Comandi lunghi
 
