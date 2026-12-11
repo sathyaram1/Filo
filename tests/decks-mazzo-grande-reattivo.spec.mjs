@@ -47,6 +47,41 @@ test('misura: 10 aggiunte e rimozioni su un mazzo da 100 carte', async ({ app, o
   console.log('MISURA', JSON.stringify({ tempi, mg, richiestePrima, richiesteDopo }));
 });
 
+test('misura 3: cache di Scryfall grande, prezzi stantii', async ({ app, openTab }) => {
+  test.setTimeout(240_000);
+  const EXTRA = carteFinte(20000, 'ex');
+  await scryfallFinto(app, CARTE);
+  await carteInCache(app, { ...CARTE, ...EXTRA }, { vecchieDiOre: 7 });
+  const page = await openTab('filo://decks/decks.html');
+  await page.waitForLoadState('domcontentloaded');
+  await mazzoCon(page, IDS);
+  await page.waitForTimeout(1500);
+  await app.evaluate(() => {
+    globalThis.__lagMain = 0; let prev = Date.now();
+    setInterval(() => { const n = Date.now(); globalThis.__lagMain = Math.max(globalThis.__lagMain, n - prev - 20); prev = n; }, 20);
+  });
+  await spie(page);
+  await page.evaluate(() => {
+    window.__mg.lag = 0; let prev = performance.now();
+    setInterval(() => { const n = performance.now(); window.__mg.lag = Math.max(window.__mg.lag, Math.round(n - prev - 20)); prev = n; }, 20);
+  });
+  await page.locator('#deckList .dk-row').nth(3).click();
+  await expect(page.locator('#stateCarousel')).toBeVisible();
+  const tempi = [];
+  for (let i = 0; i < 10; i += 1) {
+    const atteso = i % 2 === 0 ? '99/100 carte' : '100/100 carte';
+    const t0 = Date.now();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#deckCount')).toHaveText(atteso);
+    tempi.push(Date.now() - t0);
+  }
+  await page.waitForTimeout(3000);
+  const mg = await page.evaluate(() => window.__mg);
+  const lagMain = await app.evaluate(() => globalThis.__lagMain);
+  const richieste = await app.evaluate(() => globalThis.__mgRichieste);
+  console.log('MISURA3', JSON.stringify({ tempi, mg, lagMain, richieste }));
+});
+
 test('misura 2: chat lunga e probabilità accese', async ({ app, openTab }) => {
   test.setTimeout(240_000);
   const EXTRA = carteFinte(300, 'ex');
