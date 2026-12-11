@@ -82,9 +82,11 @@ function perId(id) {
   return typeof id === 'string' && id ? vivi.get(id) || null : null;
 }
 
-// L'Aiuto vive dentro il sito che sta leggendo e non ha un passo per dichiarare: il perimetro lo dà la superficie, che
-// serve a usare le pagine (da un sito il main lascia passare solo aprirne una, la segnalazione e le preferenze di quel
-// sito). Il compito è del sito, non della scheda: un sì dato su un sito non passa a quello che la scheda apre dopo.
+// L'Aiuto vive dentro il sito che sta leggendo e non ha un passo per dichiarare: il perimetro lo dà la superficie. Da
+// un sito il main lascia passare solo aprire una pagina, la segnalazione e spegnere o riaccendere Filo su quel sito
+// (azioneAmmessaDa): quelle sono il suo perimetro. Sopra una pagina di Filo, che lascia passare tutto, usare le pagine.
+// Il compito è del sito, non della scheda: un sì dato su un sito non passa a quello che la scheda apre dopo.
+const PERIMETRO_AIUTO_SITO = Object.freeze(['scheda', 'impostazioni', 'filo_su_di_se']);
 const PERIMETRO_AIUTO = Object.freeze(['scheda']);
 const perScheda = new WeakMap(); // webContents → { sito, id }
 function delloAiuto(sender) {
