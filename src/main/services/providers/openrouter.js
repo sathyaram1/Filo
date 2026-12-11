@@ -12,6 +12,7 @@
   'use strict';
 
   const Ragionamento = require('./ragionamentoRimandato');
+  require('../../../shared/filoContesto.js');
 
   const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
   const MODELS_ENDPOINT = 'https://openrouter.ai/api/v1/models';
