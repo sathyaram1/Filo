@@ -629,9 +629,8 @@ function passwordValida(p, sicurezza) {
 // Una pagina che risponde sempre «success» quando la rete esce libera (la stessa che usa Firefox): se risponde altro, o
 // rimanda altrove, davanti c'è la pagina d'accesso della rete.
 const PROVA_PORTALE = 'http://detectportal.firefox.com/canonical.html';
-async function cercaPortale({ attesaMs = 1500 } = {}) {
-  let net = null;
-  try { net = require('electron').net; } catch (_) {}
+async function cercaPortale({ attesaMs = 1500, net = null } = {}) {
+  if (!net) { try { net = require('electron').net; } catch (_) {} }
   if (!net || typeof net.fetch !== 'function') return null;
   await new Promise((r) => setTimeout(r, attesaMs));
   const ctrl = new AbortController();
