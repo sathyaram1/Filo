@@ -146,6 +146,21 @@ test('finish:check si ferma in tempo per consegnare, e dice di rilasciare invece
   assert.match(finish, /uscitaAlTetto\(\{[^}]*perSessione: !!tettoLetto\.perSessione/);
 });
 
+test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senza chiamare il server', () => {
+  assert.equal(sessioneAllaFine({ restantiMin: LAVORO_NUOVO_MIN + 1 }), '');
+  assert.equal(sessioneAllaFine({ restantiMin: Infinity }), '');
+  assert.match(sessioneAllaFine({ restantiMin: 40 }), /^niente da fare: .*fra circa 40 minuti/);
+  const tmp = temporanea();
+  writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - 2 * 60 * MIN }), 'utf8');
+  const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'ticket', 'parola-finta'], {
+    cwd: temporanea(), encoding: 'utf8',
+    // Un server irraggiungibile: se il canale lo chiamasse, l'uscita sarebbe un guasto (3), non «niente da fare».
+    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: '150', TMPDIR: tmp, TEMP: tmp, TMP: tmp, FILO_ROUTINE_URL: 'http://127.0.0.1:9' },
+  });
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /la sessione cloud si spegne da sola fra circa 2\d minuti/);
+});
+
 test('release --ripresa: la nota per il rapporto, e i rifiuti prima del server', () => {
   assert.match(notaRipresa('  parti 1-3 fatte, restano i controlli  '), /^ripresa: .*Dove sono arrivato: parti 1-3 fatte, restano i controlli$/);
   const canale = (...a) => spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), ...a], {
