@@ -71,7 +71,7 @@ test.afterEach(async ({ app }) => {
 });
 
 for (const [nome, attesa] of [['subito', 2_000], ['dopo mezzo minuto', 25_000]]) {
-  test(`A cuffie accese con Filo dietro un'altra app: notifica del sistema, e al clic ${nome} «Collega» c'è e funziona`, async ({ app, shell }) => {
+  test(`A cuffie accese con Filo dietro un'altra app: notifica del sistema, e al clic ${nome} «Collega» c'è e funziona`, async ({ app, shell, avvisi }) => {
     test.setTimeout(90_000);
     await computerFinto(app, { cassaCollegata: true });
     const pagina = await home(app);
