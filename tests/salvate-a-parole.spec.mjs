@@ -305,6 +305,41 @@ test('dalla chat: tolta e poi tolta per sempre, l\'«Annulla» dice che la pagin
   }
 });
 
+// #1282.2 — i passi della segnalazione: tolta per sempre, risalvata e ritolta dalla lista, la pagina è fra le tolte con
+// un altro id. L'«Annulla» in chat la riconosce dall'indirizzo e la rimette.
+test('dalla chat: tolta per sempre, risalvata e ritolta, l\'«Annulla» la rimette in lista', async ({ app, rete }) => {
+  test.setTimeout(60_000);
+  const { SALVATE, RICETTA } = pagineDi(rete);
+  await semina(app, SALVATE);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'togli dalle salvate quella della carbonara');
+    const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
+    await expect(annulla).toHaveCount(1, { timeout: 20_000 });
+    const nuovoId = await app.evaluate(async (_e, u) => {
+      const SP = globalThis.SN_SAVED_PAGES;
+      await SP.dimentica('p1');
+      const voce = await SP.save({ url: u, title: 'Pasta alla carbonara classica romana - Cucina' });
+      await SP.remove(voce.id);
+      return voce.id;
+    }, RICETTA);
+    expect(nuovoId).not.toBe('p1');
+    expect(await tolteDi(app)).toEqual([nuovoId]);
+
+    await annulla.click();
+    await expect(page.locator('.dash-action-btn', { hasText: 'Rimessa in lista' })).toHaveCount(1, { timeout: 5000 });
+    await expect(page.locator('.dash-action-btn', { hasText: 'non c’è più' })).toHaveCount(0);
+    expect(await salvate(app)).toEqual([nuovoId, 'p2', 'p3']);
+    expect(await tolteDi(app)).toEqual([]);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 // Un link si scrive quasi sempre senza «https://»: si completa come per aprirlo, e va in lista com'è.
 test('dalla chat: «salvami per dopo» un link scritto senza https lo mette in lista completo', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
