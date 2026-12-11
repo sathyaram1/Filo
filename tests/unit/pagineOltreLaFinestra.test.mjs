@@ -10,10 +10,14 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'filoContesto.js'));
 require(join(ROOT, 'src', 'shared', 'chatErrors.js'));
+require(join(ROOT, 'src', 'main', 'services', 'providers', 'index.js'));
+require(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'));
 const FC = globalThis.SN_FILO_CONTESTO;
 const CE = globalThis.SN_CHAT_ERRORS;
+const OR = globalThis.SN_PROVIDER_OPENROUTER;
 
 const somma = (l) => l.reduce((n, x) => n + x, 0);
 
