@@ -761,7 +761,7 @@
         || numeroDa(s, new RegExp(`model token limit:?\\s*${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`maximum number of tokens allowed\\s*\\(?${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`maximum prompt length (?:is|of)\\s*${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`must be <=\\s*${NUMERO}`, 'i')),
+        || numeroDa(s, new RegExp(`max_new_tokens\`? must be <=\\s*${NUMERO}`, 'i')),
       chiesti: numeroDa(s, new RegExp(`requested:?\\s*(?:about )?${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`(?:prompt|input) (?:is|has|contains) ${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i'))
