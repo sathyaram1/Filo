@@ -783,6 +783,7 @@
 
   function runProb() {
     const runId = ++probRunId;
+    probResume = null;
     const out = $('probResult');
     $('probMullNote').hidden = !Stats.resolveConditions(probConditions()).mulliganUncounted;
     const want = probWants();
