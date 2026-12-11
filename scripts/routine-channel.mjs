@@ -2082,6 +2082,9 @@ if (isMain) {
     const vecchia = sessioneDaChiudere(ROOT);
     if (vecchia.chiudi) { console.error(vecchia.testo); process.exit(2); }
     if (vecchia.avviso) console.error(vecchia.avviso);
+    const { limiteQui, sessioneAllaFine } = await import('./lib/limite-sessione.mjs');
+    const allaFine = sessioneAllaFine(limiteQui());
+    if (allaFine) { console.error(allaFine); process.exit(2); }
     const r = await ticket(args[0], feedback ? { feedback } : undefined);
     // Un server che non conosce la richiesta per numero dà il primo della coda: quel biglietto si restituisce subito,
     // o la sessione accesa per un feedback lavorerebbe su un altro.
