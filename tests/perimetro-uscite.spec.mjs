@@ -110,7 +110,7 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
     await page.locator('.dash-action-btn-primary').filter({ hasText: /sveglia/i }).first().click({ timeout: 20000 });
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10000 });
     const testo = await confirmText(page);
-    expect(testo).toContain('la tua richiesta non prevedeva di mettere timer, sveglie ed eventi in calendario');
+    expect(testo).toContain('la tua richiesta non prevedeva di mettere, spostare o togliere timer, sveglie ed eventi in calendario');
     expect(testo).toContain('Se dici sì, vale per questa richiesta e basta.');
     expect(await sveglie(app), 'prima del sì la sveglia non c\'è').not.toContain('Ripasso di fisica');
     await clickConfirm(page, 'ok');
