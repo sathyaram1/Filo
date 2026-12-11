@@ -117,7 +117,7 @@ test('esplora: Wi-Fi spento, l\'app e il clic su una conosciuta', async ({ app }
   await page.screenshot({ path: join(SHOTS, 'v2400-spento.png') });
   await appWifi(page).screenshot({ path: join(SHOTS, 'v2400-spento-colonna.png') });
   const testo = await appWifi(page).innerText();
-  test.info().annotations.push({ type: 'app col wifi spento', description: testo });
+  console.log('APP SPENTO:\n', testo);
   await riga(page, 'TIM-1234').click();
   await expect.poll(async () => (await chiamate(app)).map((c) => c[0]), { timeout: 8_000 }).toContain('wifiCollega');
   await expect(riga(page, 'TIM-1234')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
