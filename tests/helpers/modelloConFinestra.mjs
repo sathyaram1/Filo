@@ -104,5 +104,5 @@ export async function modelloConFinestra(app, {
       for (const c of toolCalls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
       return { ...base, text: '', toolCalls, finishReason: 'tool_calls' };
     };
-  }, { finestra, posto, listino, misure, piani, anthropic, pesante, marchi });
+  }, { finestra, posto, listino, misure, piani, anthropic, forma, pesante, marchi });
 }
