@@ -744,8 +744,8 @@
       const [a, b, f] = somma.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
       if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
     }
-    const together = s.match(new RegExp(`must be <=\\s*${NUMERO}[^]*?Given:?\\s*${NUMERO}\\s*\`?inputs\`? tokens and ${NUMERO}`, 'i'));
-    if (together && /max_new_tokens/i.test(s)) {
+    const together = s.match(new RegExp(`max_new_tokens\`? must be <=\\s*${NUMERO}[^]*?Given:?\\s*${NUMERO}\\s*\`?inputs\`? tokens and ${NUMERO}`, 'i'));
+    if (together) {
       const [f, a, b] = together.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
       if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
     }
