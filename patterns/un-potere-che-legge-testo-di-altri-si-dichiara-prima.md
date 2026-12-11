@@ -45,7 +45,9 @@ La porta delle uscite riconosce un dato dell'utente dentro un indirizzo o una ri
 Quel corpus era un elenco a mano di due posti (memoria e file dell'editor), mentre davanti al modello c'era anche il
 diario del filo: un dato che stava lì usciva senza che nessuno lo vedesse (#533, rilievo del giro 11). Ora ogni sezione
 del CONTESTO dichiara i dati dell'utente che porta (`dati` in `filoTrattoVivo.js`) e il corpus è `datiDellUtente` delle
-stesse sezioni: una sezione nuova si dichiara dove nasce, non in un elenco che resta indietro.
+stesse sezioni: una sezione nuova si dichiara dove nasce, non in un elenco che resta indietro. La porta ricompone le
+sezioni coi suoi ingressi: quali ingressi portano dati lo dice `INGRESSI_CON_DATI`, e una sentinella lo ricava dalle
+sezioni e lo confronta con gli ingressi che la porta passa (giro 12).
 
 ## Il tranello
 
