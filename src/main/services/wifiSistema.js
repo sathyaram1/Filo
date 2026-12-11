@@ -524,7 +524,7 @@ function interpretaWifiElenco(u, piattaforma) {
     reti = righe.filter((r) => /^\s/.test(r) && r.trim()).map((r) => ({ nome: r.replace(/^\t/, '').replace(/^\s+/, ''), attiva: false }));
     const mac = acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'scansione') ? scansioneMac(u.blocco('scansione')) : null;
     if (mac) {
-      scansione = mac.viste;
+      if (mac.viste) scansione = mac.viste;
       if (mac.attuale) reti = reti.map((r) => (r.nome === mac.attuale ? { ...r, attiva: true } : r));
     }
   }
