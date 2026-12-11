@@ -1404,7 +1404,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         azioniViste.push(rendered);
         ricordaLettoInChat([rendered]);
         await segnaFonteLetta(chatId, fontiLette, rendered);
-        registraNelCompito(rendered, res);
+        registraNelCompito(rendered);
       };
       // Le letture di un giro valgono dal giro dopo: il modello ha scelto le azioni di questo prima di vederne l'esito.
       await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
