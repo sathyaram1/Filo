@@ -2231,10 +2231,6 @@ if (isMain) {
       const morta = corsaInterrotta(ROOT);
       if (morta) console.log(`\n${testoPerIlWorker(morta, letturaMemoria())}`);
     }
-    // Chi aspetta non chiama altri strumenti, e il gancio del limite non lo raggiunge: all'ultimo livello lo dice qui (#3108).
-    const { limiteQui, testoLimite } = await import('./lib/limite-sessione.mjs');
-    const limite = limiteQui();
-    if (limite.livello >= 2) console.log(`\n${testoLimite(limite)}`);
     process.exit(esito.uscita);
   } else if (cmd === 'release') {
     // `--guasto "motivo"`: il guasto si dichiara AL CANALE nel rilascio, non a
