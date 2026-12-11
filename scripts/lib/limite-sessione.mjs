@@ -122,7 +122,7 @@ function leggiStato(file) {
  * Lo stato del limite qui: livello 0 fuori dal cloud, dove la macchina non si spegne da sola. `transcript` aggiorna
  * l'inizio memorizzato, che vale poi anche per chi non ha il transcript (aspetta, finish:check).
  */
-export function limiteQui({ env = process.env, ora = Date.now(), uptimeS = uptime(), transcript = '', file = join(tmpdir(), FILE_STATO) } = {}) {
+export function limiteQui({ env = process.env, ora = Date.now(), uptimeS = etaContenitoreS({ ora }), transcript = '', file = join(tmpdir(), FILE_STATO) } = {}) {
   if (!sessioneCloud(env)) return { livello: 0, etaMin: NaN, restantiMin: Infinity, file, memoria: {} };
   const memoria = leggiStato(file);
   const inizioTranscript = inizioDelTranscript(transcript);
