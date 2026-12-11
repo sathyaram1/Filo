@@ -3221,7 +3221,11 @@ if (isMainModule) {
       // Un pass senza nota si ferma PRIMA di consegnare, con cosa scrivere.
       const ferma = secauditSenzaNota(verdict, testo.testo);
       if (ferma) { console.error(ferma); process.exit(1); }
-      const s = await recordSecaudit(id, verdict, testo.testo);
+      const mot = opz['--motivi'] ? leggiMotivi(opz['--motivi']) : { ok: true, motivi: [] };
+      if (!mot.ok) { console.error(mot.message); process.exit(1); }
+      const fuori = motiviFuoriPosto(verdict, mot.motivi);
+      if (fuori) { console.error(fuori); process.exit(1); }
+      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi);
       if (s.rejected) esciRespinto(s);
       console.log(`stato ${id}: secaudit=${s.secauditVerdict}`);
       process.exit(0);
