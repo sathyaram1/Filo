@@ -480,12 +480,17 @@
   }
 
   // Refresh prezzi in background (§9.2): aggiorna le sole parti che dipendono dal prezzo.
-  // Il token scarta un refresh in corso se intanto si è cambiato mazzo.
+  // Il token scarta un refresh in corso se intanto si è cambiato mazzo. Una volta all'apertura e poi al più ogni
+  // PRICE_REFRESH_EVERY_MS: a ogni salvataggio richiedeva a Scryfall tutto il mazzo e ridisegnava di nuovo (#1604).
+  const PRICE_REFRESH_EVERY_MS = 10 * 60 * 1000;
   let priceRefreshToken = 0;
+  let pricesAskedFor = { deckId: '', at: 0 };
   async function refreshPrices() {
     if (!current || !current.carte.length) return;
-    const token = ++priceRefreshToken;
     const deckId = current.id;
+    if (pricesAskedFor.deckId === deckId && Date.now() - pricesAskedFor.at < PRICE_REFRESH_EVERY_MS) return;
+    pricesAskedFor = { deckId, at: Date.now() };
+    const token = ++priceRefreshToken;
     await loadDeckCards({ freshPrices: true });
     if (token !== priceRefreshToken || !current || current.id !== deckId) return;
     renderDeckList();
