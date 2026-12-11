@@ -36,7 +36,8 @@ non prevedeva.**
   registro su disco. Un compito nato in incognito non va su disco né nell'elenco di una finestra normale.
 - `eseguiAzioneFilo` (`src/main/services/handlers.js`) — il gate, dove passano tutte le azioni: chat, Aiuto, conferme.
   Il nome del compito che un'azione si porta dietro vale solo alla conferma e da una pagina di Filo.
-- La pagina Sicurezza, «Cosa poteva fare Filo»: cosa ogni richiesta che ha letto poteva fare, non solo cosa ha fatto.
+- La pagina Sicurezza, «Cosa poteva fare Filo»: cosa ogni richiesta che ha letto poteva fare, da quali siti ha letto
+  (solo il nome) e cosa ha fatto, comprese le uscite partite dopo un sì.
 
 ## I dati dell'utente che non devono uscire sono quelli davanti al modello
 
