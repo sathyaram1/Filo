@@ -153,15 +153,18 @@ function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {}, id = (d) => d.i
   const presi = new Set([...out.values()].filter((x) => x.daUtente).map((x) => chiaveNome(x.mostrato)));
   for (const [k, membri] of gruppi) {
     if (membri.length < 2 && !presi.has(k)) continue;
-    const arrivo = (d) => t(voci[d.indirizzo] && voci[d.indirizzo].primaVista);
-    const ordinati = [...membri].sort((a, b) => (arrivo(a) - arrivo(b)) || String(a.indirizzo).localeCompare(String(b.indirizzo)));
+    const arrivo = (d) => t(voci[id(d)] && voci[id(d)].primaVista);
+    const ordinati = [...membri].sort((a, b) => (arrivo(a) - arrivo(b)) || String(id(a)).localeCompare(String(id(b))));
     const noto = ordinati.every((d) => arrivo(d)) && ordinati.every((d, i) => i === 0 || arrivo(d) - arrivo(ordinati[i - 1]) > 60 * 1000);
     ordinati.forEach((d, i) => {
-      const x = out.get(d.indirizzo);
+      const x = out.get(id(d));
       if (i === 0 && !presi.has(k)) return;
-      const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
+      const m = voci[id(d)] && voci[id(d)].modello;
       const nuovo = m && typeof m.nomeNuovo === 'string' && m.nomeNuovo.trim() && chiaveNome(m.nomeNuovo) !== k ? m.nomeNuovo.trim() : '';
+      const secondo = altro ? altro(d, x.mostrato) : '';
+      const usati = new Set(membri.filter((o) => o !== d).map((o) => chiaveNome(out.get(id(o)).mostrato)));
       if (noto && ordinati.length === 2 && i === 1 && nuovo) x.mostrato = nuovo;
+      else if (secondo && !usati.has(chiaveNome(secondo)) && !presi.has(chiaveNome(secondo))) x.mostrato = secondo;
       else x.mostrato = `${x.mostrato} ${lettera(presi.has(k) ? i + 1 : i)}`;
     });
   }
