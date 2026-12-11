@@ -18,16 +18,22 @@ export const VAR_TETTO = 'FILO_TETTO_CONTROLLI_MIN';
 
 /**
  * Il tetto del lancio in minuti, o 0 se non ce n'è: `FILO_TETTO_CONTROLLI_MIN` se c'è (0 lo spegne), altrimenti
- * TETTO_LANCIO_MIN dentro Claude Code (CLAUDECODE=1) e nessuno in un terminale. PURA.
+ * TETTO_LANCIO_MIN dentro Claude Code (CLAUDECODE=1) e nessuno in un terminale. Una sessione che si spegne prima
+ * (`restantiSessioneMin`, lib/limite-sessione) lo accorcia, anche spento: lì il lancio morirebbe senza dirlo (#3108). PURA.
  */
-export function minutiDelTetto(env = {}) {
+export function minutiDelTetto(env = {}, { restantiSessioneMin = Infinity } = {}) {
   const scritto = env && env[VAR_TETTO] !== undefined ? String(env[VAR_TETTO]).trim() : '';
+  let minuti = env && env.CLAUDECODE === '1' ? TETTO_LANCIO_MIN : 0;
   if (scritto) {
     const n = Number(scritto);
     if (!Number.isFinite(n) || n < 0) return { minuti: 0, errore: `${VAR_TETTO}=${scritto} non è un numero di minuti (0 toglie il tetto): non ho fatto niente.` };
-    return { minuti: n };
+    minuti = n;
   }
-  return { minuti: env && env.CLAUDECODE === '1' ? TETTO_LANCIO_MIN : 0 };
+  if (Number.isFinite(restantiSessioneMin)) {
+    const perSessione = Math.max(1, Math.floor(restantiSessioneMin - MARGINE_RILASCIO_MIN));
+    if (!minuti || perSessione < minuti) return { minuti: perSessione, perSessione: true };
+  }
+  return { minuti };
 }
 
 /** I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi. PURA. */
