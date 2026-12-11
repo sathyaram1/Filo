@@ -317,6 +317,6 @@ test('#2400 la password scritta con calma resta nel suo campo mentre l\'app rile
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1].password), { timeout: 8_000 }).toEqual(['giusta123']);
   await page.waitForTimeout(1500);
-  console.log(JSON.stringify((await chiamate(app)).map((c) => c[0])), await appWifi(page).innerText(), await page.evaluate(() => document.activeElement && document.activeElement.className));
+  console.log(JSON.stringify(await page.evaluate(() => window.__log)));
   await expect(riga(page, 'Bar Sole')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
 });
