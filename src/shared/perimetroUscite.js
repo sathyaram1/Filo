@@ -172,6 +172,8 @@
     scrivi(c, { tipo: 'azione', azione: tipoDi(type), uscita: String(famiglia || ''), esito: String(esito || ''), ...(frase ? { cosa: frase } : {}) });
   }
 
+  // Le ultime azioni fatte, per frase: le altre restano contate in `fatte`, e la pagina dice quante mancano.
+  const MAX_COSE = 30;
   // Quello che va su disco e nella pagina Sicurezza: cosa il compito poteva fare, cosa ha letto, cosa ha chiesto o fermato.
   function riassunto(c) {
     if (!c) return null;
