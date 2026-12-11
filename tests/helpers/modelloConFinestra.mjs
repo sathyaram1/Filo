@@ -11,11 +11,12 @@
 // al posto di `finestra`, i caratteri liberi oltre la prima richiesta della chat (la finestra si misura lì, e il listino
 // la dice da allora: Filo lo legge prima di mandare le letture).
 // `anthropic`: il rifiuto arriva com'è dietro OpenRouter, dentro «Provider returned error», e passa dal lettore vero
-// degli errori; `pesante`: il fornitore conta il testo più pesante di come lo stima Filo.
+// degli errori; `forma` 'together' o 'gemini': lo stesso, con le parole di quel fornitore (#1596.3; Gemini conta il solo
+// ingresso, contro la finestra meno il tetto); `pesante`: il fornitore conta il testo più pesante di come lo stima Filo.
 export async function modelloConFinestra(app, {
-  finestra = 0, posto = 0, listino = false, misure = true, piani, anthropic = false, pesante = false, marchi = ['ALFA', 'BETA', 'GAMMA'],
+  finestra = 0, posto = 0, listino = false, misure = true, piani, anthropic = false, forma = '', pesante = false, marchi = ['ALFA', 'BETA', 'GAMMA'],
 }) {
-  await app.evaluate(async (_e, { finestra, posto, listino, misure, piani, anthropic, pesante, marchi }) => {
+  await app.evaluate(async (_e, { finestra, posto, listino, misure, piani, anthropic, forma, pesante, marchi }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
