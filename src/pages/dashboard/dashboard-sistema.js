@@ -497,7 +497,7 @@
     questo.elencoMostrato = true;
     questo.firmaElenco = firmaDi(r);
     // #2400 — le reti nuove in vista le disegna l'app Wi-Fi, nel suo inserto.
-    if (questo.conElenco) questo.conElenco(r, { aggiorno });
+    if (questo.conElenco) questo.conElenco(r, { aggiorno, questo });
   }
 
   // Le righe delle reti (#2400) sono di dashboard-wifi.js, nel riquadro come nell'app.
