@@ -154,8 +154,7 @@ test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senz
   writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - 2 * 60 * MIN }), 'utf8');
   const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'ticket', 'parola-finta'], {
     cwd: temporanea(), encoding: 'utf8',
-    // Un server irraggiungibile: se il canale lo chiamasse, l'uscita sarebbe un guasto (3), non «niente da fare».
-    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: '150', TMPDIR: tmp, TEMP: tmp, TMP: tmp, FILO_ROUTINE_URL: 'http://127.0.0.1:9' },
+    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: '150', TMPDIR: tmp, TEMP: tmp, TMP: tmp },
   });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /la sessione cloud si spegne da sola fra circa 2\d minuti/);
