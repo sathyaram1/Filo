@@ -93,8 +93,12 @@ async function navExfilCorpus() {
     let notes = '';
     try { const EF = require('./editorFiles'); notes = await EF.notesCorpusText(); } catch (_) {}
     const TV = globalThis.SN_TRATTO_VIVO;
-    const dati = TV.datiDellUtente(TV.sezioniUtente({ profilo, preferenze, espansioni, filo: diario, stile }));
-    return [dati, notes].filter(Boolean).join('\n');
+    // Un ingresso per ognuno di INGRESSI_CON_DATI (dei file il testo intero, non il riassunto della chat): la sentinella
+    // in tests/unit/perimetroUscite.test.mjs confronta le chiavi di questo oggetto con quelle che le sezioni dichiarano.
+    const ingressi = { profilo, preferenze, espansioni, filo: diario, stile, files: notes };
+    const mancano = TV.INGRESSI_CON_DATI.filter((k) => !Object.hasOwn(ingressi, k));
+    if (mancano.length) console.warn('[Filo] corpus delle uscite senza', mancano.join(', '));
+    return TV.datiDellUtente(TV.sezioniUtente(ingressi));
   } catch (_) { return ''; }
 }
 
