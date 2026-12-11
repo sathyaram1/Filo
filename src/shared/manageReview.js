@@ -2110,8 +2110,9 @@
    */
   function fusioniSenzaFeedback(richieste, feedbacks) {
     const list = Array.isArray(feedbacks) ? feedbacks : [];
+    // Quelle che decide il manutentore su un lavoro fidato dall'owner (#3139) non aspettano l'owner: niente riquadro.
     return (Array.isArray(richieste) ? richieste : [])
-      .filter((r) => !list.some((fb) => richiestaDiQuesto(r, fb)));
+      .filter((r) => !(r && r.delManutentore) && !list.some((fb) => richiestaDiQuesto(r, fb)));
   }
 
   // ── Registro dei rifiuti delle routine (#773.2) ────────────────────────────
