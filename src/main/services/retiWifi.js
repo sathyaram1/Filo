@@ -181,7 +181,7 @@ function leggiScelta(testo) {
   if (!m) return null;
   let j;
   try { j = JSON.parse(m[0]); } catch (_) { return null; }
-  const nome = typeof (j && j.nome) === 'string' ? j.nome.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '';
+  const nome = V.pulito(j && j.nome);
   const icona = j && ICONE.includes(j.icona) ? j.icona : null;
   if (!nome && !icona) return null;
   return { icona: icona || 'altro', nome };
