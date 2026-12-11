@@ -2291,7 +2291,7 @@
       const row = a.closest('.dk-row[data-card-id]');
       return row ? row.dataset.cardId : '';
     }
-    const id = detailState === 'preview' ? $('previewImg').dataset.cardId : '';
+    const id = detailState === 'preview' && previewFromDeck ? $('previewImg').dataset.cardId : '';
     return id && $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`) ? id : null;
   }
 
