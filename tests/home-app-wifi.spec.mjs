@@ -308,6 +308,12 @@ test('#2400 la password scritta con calma resta nel suo campo mentre l\'app rile
   expect(await letture()).toBeGreaterThan(prima);
   await expect(page.locator('#input')).toHaveValue('');
   await expect(campo).toHaveValue('giusta123');
+  await page.evaluate(() => {
+    const S = window.SN_DASH_SISTEMA;
+    window.__log = [];
+    const rv = S.ricaricaVista; S.ricaricaVista = (q) => { window.__log.push('ricarica'); return rv(q); };
+    const cm = S.comanda; S.comanda = async (r) => { window.__log.push('comanda ' + JSON.stringify({ ...r, password: !!r.password })); const x = await cm(r); window.__log.push('esito ' + JSON.stringify(x).slice(0, 200)); return x; };
+  });
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1].password), { timeout: 8_000 }).toEqual(['giusta123']);
   await page.waitForTimeout(1500);
