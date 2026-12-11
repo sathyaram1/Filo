@@ -158,6 +158,37 @@ test('l\'Aiuto sopra un sito ha il perimetro della sua superficie, usare le pagi
   await expect(lista).toContainText('In questa richiesta: ho letto una pagina web');
 });
 
+// L'Aiuto di un sito può anche spegnere Filo su quel sito: stringere un freno non chiede, come prima del perimetro.
+test('l\'Aiuto sopra un sito spegne Filo su quel sito senza riquadro, dopo aver letto la pagina', async ({ app, openTab, testServer }) => {
+  const url = testServer.html('<!doctype html><title>sito</title><p>Pagina.</p>', { pubblico: true });
+  await openTab(url);
+  const r = await app.evaluate(async ({ BrowserWindow }, { url, action }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const t = tm.tabs.find((x) => String(x.url || '').startsWith(url));
+    const sender = { wc: t.view.webContents, tab: { id: t.id, url }, url };
+    return globalThis.SN_EXECUTE_FILO_ACTION(action, { sender, assistente: true });
+  }, { url, action: { type: 'IMPOSTA_PREFERENZA', chiave: 'blocklist', valore: 'aggiungi questo sito' } });
+  expect(r.needsConfirm, `spegnere Filo sul sito non apre il riquadro del perimetro: ${JSON.stringify(r)}`).toBeFalsy();
+  expect(r.executed, JSON.stringify(r)).toBe(true);
+});
+
+// Il caso opposto: sopra una pagina di Filo, che lascia passare tutto, quello che non è usare le pagine chiede, col perché.
+test('l\'Aiuto, dopo una lettura, chiede col riquadro del perimetro un\'uscita fuori dalla sua superficie', async ({ app, openTab }) => {
+  await openTab('filo://security/security.html');
+  const r = await app.evaluate(async ({ BrowserWindow }, action) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const t = tm.tabs.find((x) => String(x.url || '').startsWith('filo://security'));
+    const url = t.view.webContents.getURL();
+    const sender = { wc: t.view.webContents, tab: { id: t.id, url }, url };
+    const fontiLette = [{ classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina web' }];
+    return globalThis.SN_EXECUTE_FILO_ACTION(action, { sender, assistente: true, fontiLette });
+  }, { type: 'TIMER', secondi: 600, etichetta: 'pasta' });
+  expect(r.executed, JSON.stringify(r)).toBeFalsy();
+  expect(r.needsConfirm, JSON.stringify(r)).toBeTruthy();
+  expect(String(r.describe)).toContain('la tua richiesta non prevedeva di mettere, spostare o togliere timer');
+  expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listTimers()).map((t) => t.label))).not.toContain('pasta');
+});
+
 test('rilievo [3] del giro 11: un dato del diario davanti al modello non esce in una ricerca senza che tu la legga', async ({ app }) => {
   await home(app);
   // Un dato tuo ma non un segreto (quelli li ferma già un'altra regola): il numero di una pratica del comune.
