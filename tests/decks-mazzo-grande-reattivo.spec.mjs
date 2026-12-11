@@ -89,8 +89,16 @@ test('misura 2: chat lunga e probabilità accese', async ({ app, openTab }) => {
     tempi.push(Date.now() - t0);
   }
   await page.waitForTimeout(3000);
-  await page.evaluate(() => { const t = performance.now(); while (performance.now() - t < 120); });
-  await page.waitForTimeout(300);
+  if (cdp) {
+    const { profile } = await cdp.send('Profiler.stop');
+    const self = new Map();
+    const dt = profile.timeDeltas; const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+    profile.samples.forEach((id, i) => {
+      const n = byId.get(id); const k = `${n.callFrame.functionName || '(anon)'}:${n.callFrame.lineNumber}`;
+      self.set(k, (self.get(k) || 0) + (dt[i] || 0) / 1000);
+    });
+    console.log('PROFILO', JSON.stringify([...self].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => [k, Math.round(v)])));
+  }
   const mg = await page.evaluate(() => window.__mg);
   const env = await page.evaluate(async () => {
     const tick = await new Promise((r) => { const t = performance.now(); setTimeout(() => r(performance.now() - t), 10); });
