@@ -664,6 +664,17 @@ function apriPortale(url) {
 
 // ── Il comando: la stessa porta per la chat e per la home ──
 
+// La rete chiesta, per la conferma della chat e per il comando: il nome vero esatto prima (lo mandano la riga della
+// home e la conferma), poi il nome detto fra le conosciute e, tranne per dimenticare, fra le nuove.
+function scegliRete(chiesto, elenco, nuove, { dimentica = false, scegliDispositivo }) {
+  const tutte = dimentica ? elenco : [...elenco, ...nuove];
+  const esatte = tutte.filter((x) => x.nome === chiesto);
+  if (esatte.length === 1) return { d: esatte[0] };
+  const s = scegliDispositivo(chiesto, elenco);
+  if (s.d || s.candidati || dimentica || !nuove.length) return s;
+  return scegliDispositivo(chiesto, nuove);
+}
+
 // `aiuti` da comandiSistema.js: il computer (vero o delle prove), la radio, le frasi, la scelta di un nome.
 async function wifi(q, aiuti) {
   const { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome } = aiuti;
