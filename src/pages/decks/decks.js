@@ -577,7 +577,10 @@
     const top = body ? body.scrollTop : 0;
     const active = document.activeElement;
     const focusedId = active && list.contains(active) && active.dataset ? active.dataset.cardId : '';
-    if ([...deckGroupsDom.values()].some((d) => d.el.parentNode !== list)) deckGroupsDom = new Map();
+    if ([...deckGroupsDom.values()].some((d) => d.el.parentNode !== list)) {
+      for (const d of deckGroupsDom.values()) d.el.remove();
+      deckGroupsDom = new Map();
+    }
     const next = new Map();
     let prev = null;
     for (const g of Decks.groupDeck(current, cardsById)) {
