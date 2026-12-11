@@ -693,14 +693,8 @@ async function wifi(q, aiuti) {
   const parziale = letto.parziale ? { parziale: true } : {};
   if (q.elenca) return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale, ...parziale };
   const nomi = elenco.map((x) => x.mostrato || x.nome);
-  // Prima fra le conosciute (anche col nome della home); una nuova solo per collegarsi o per darle un nome.
-  let s = scegliDispositivo(q.nome, elenco);
-  let rete = s.d || null;
-  if (!rete && !q.dimentica && !s.candidati) {
-    const n = scegliDispositivo(q.nome, nuove);
-    rete = n.d || null;
-    if (n.candidati) s = n;
-  }
+  const s = scegliRete(q.nome, elenco, nuove, { dimentica: !!q.dimentica, scegliDispositivo });
+  const rete = s.d || null;
   if (!rete) {
     const tutte = [...nomi, ...nuove.map((x) => x.mostrato || x.nome)];
     const f = fallito(s.candidati ? 'ambiguo' : letto.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi: tutte });
