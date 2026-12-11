@@ -55,7 +55,7 @@ for (const caso of [
   { nome: 'Anthropic, ingresso più tetto oltre la finestra', listino: false, anthropic: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
   { nome: 'Anthropic, finestra nota ma testo contato più pesante', listino: true, anthropic: true, pesante: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
 ]) {
-  test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, (fixtures) => trePagineEnormi(fixtures, caso));
+  test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, ({ app, openTab, testServer }) => trePagineEnormi({ app, openTab, testServer }, caso));
 }
 
 // #1596.3 — il rifiuto scritto da un fornitore in un'altra forma: Together, che prima passava per il tetto della risposta,
