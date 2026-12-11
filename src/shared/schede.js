@@ -105,7 +105,8 @@
   }
 
   global.SN_SCHEDE = {
-    VERSIONE, STATI_CHIUSI, VALIDI, TIPI, AREE, MAX_BYTE, RIASSUNTO_MAX,
+    VERSIONE, STATI_CHIUSI, VALIDI, TIPI, AREE, MAX_BYTE, RIASSUNTO_TOKEN,
+    get RIASSUNTO_MAX() { return riassuntoMax(); },
     validaScheda, campiDellAgente, perIlDocumento, dalDocumento, numeroPulito, fileNormale, fileStorto,
   };
 
