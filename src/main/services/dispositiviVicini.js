@@ -220,7 +220,6 @@ function leggiScelta(testo) {
   if (!m) return null;
   let j;
   try { j = JSON.parse(m[0]); } catch (_) { return null; }
-  const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
   const nome = pulito(j && j.nome);
   const ic = j && ICONE.includes(j.icona) ? j.icona : null;
   if (!nome && !ic) return null;
