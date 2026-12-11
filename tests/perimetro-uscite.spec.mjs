@@ -125,7 +125,7 @@ test('senza dichiarazione, dopo la lettura la sveglia chiede; il sì la mette e 
     await expect(lista).toContainText('In questa richiesta: ho letto una pagina web');
     // Da dove ha letto (solo il sito) e cosa ha fatto, anche l'uscita partita dopo il sì.
     await expect(lista).toContainText(`Ha letto da: ${new URL(url).hostname}`);
-    await expect(lista).toContainText(/Ha fatto: .*Ripasso di fisica/);
+    await expect(lista).toContainText(/Ha fatto: [^\n]*sveglia[^\n]*06:30/);
     mkdirSync(SHOTS, { recursive: true });
     await sic.locator('#sec-compiti').scrollIntoViewIfNeeded();
     await sic.locator('#sec-compiti').screenshot({ path: join(SHOTS, 'perimetro-uscite-sicurezza.png') });
