@@ -766,10 +766,14 @@
   //               l'errore statistico è ~0,05 punti percentuali (ben sotto
   //               l'oscillazione di ~1 punto segnalata): salire oltre non
   //               cambierebbe la cifra mostrata, costerebbe solo CPU.
+  //   PROB_SLICE_MS  durata di un giro: le mani per giro si adattano alla macchina, fino a PROB_BATCH. Coi giri
+  //               fissi da PROB_BATCH un PC lento restava occupato a pezzi lunghi e la pagina non rispondeva (#1604).
   const PROB_BATCH = Stats.PROB_BATCH;
   const PROB_CAP = 1000000;
+  const PROB_SLICE_MS = 12;
   let probRunId = 0;         // invalida i batch di run precedenti
   let probDebounce = null;
+  let probResume = null;     // il giro fermo mentre le statistiche non si vedono
 
   function probWants() {
     return [...$('probNeeds').querySelectorAll('input[data-tag]')]
