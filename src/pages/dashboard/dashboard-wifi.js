@@ -68,6 +68,7 @@
     clearTimeout(rilettura);
     rilettura = null;
     password = null;
+    daChiedere = null;
     S().lasciaColonna();
     host.replaceChildren();
     vista = null;
