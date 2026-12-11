@@ -165,9 +165,11 @@
       + 'Se dici sì, vale per questa richiesta e basta.';
   }
 
-  function azione(c, { type, famiglia = '', esito = '' } = {}) {
+  // `cosa`: la frase dell'azione fatta come la legge l'utente nel diario, una riga.
+  function azione(c, { type, famiglia = '', esito = '', cosa = '' } = {}) {
     if (!c) return;
-    scrivi(c, { tipo: 'azione', azione: tipoDi(type), uscita: String(famiglia || ''), esito: String(esito || '') });
+    const frase = rigaRichiesta(cosa).slice(0, MAX_RICHIESTA);
+    scrivi(c, { tipo: 'azione', azione: tipoDi(type), uscita: String(famiglia || ''), esito: String(esito || ''), ...(frase ? { cosa: frase } : {}) });
   }
 
   // Quello che va su disco e nella pagina Sicurezza: cosa il compito poteva fare, cosa ha letto, cosa ha chiesto o fermato.
