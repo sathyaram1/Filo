@@ -1953,6 +1953,35 @@ test('fusioniSenzaFeedback: restano solo quelle che non hanno una scheda dove vi
   // Senza la lista dei feedback non si può dire di nessuna che ha una scheda:
   // si mostrano tutte, invece di perderne una.
   assert.equal(MR.fusioniSenzaFeedback([RICHIESTA, locale], []).length, 2);
+  // #3139: quella che decide il manutentore non ha un riquadro dell'owner, anche senza scheda.
+  assert.deepEqual(MR.fusioniSenzaFeedback([Object.assign({}, locale, { delManutentore: true })], []), []);
+});
+
+test('#3139: il segno «aspetta il manutentore» vale solo finché c’è la decisione, e dice da quanto', () => {
+  const ora = Date.parse('2026-12-11T12:00:00Z');
+  const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora - 3 * 3600e3 } };
+  assert.deepEqual(MR.attesaDelManutentore(l4, {}), { livello: 'L4', dalMs: ora - 3 * 3600e3 });
+  assert.equal(MR.manageTabFor(l4, {}), 'waiting');
+  assert.equal(MR.manageTabFor(Object.assign({}, l4, { attesaManutentore: undefined }), {}), 'inbox');
+  // Rimandato in correzione: il segno resta scritto ma non vale più.
+  assert.equal(MR.attesaDelManutentore(Object.assign({}, l4, { status: 'todo', statusReason: '' }), {}), null);
+  const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5' } };
+  const fusioni = { pending: [{ id: 'r', feedbackId: 'q5', used: false }] };
+  assert.deepEqual(MR.attesaDelManutentore(l5, { fusioni }), { livello: 'L5', dalMs: null });
+  assert.equal(MR.attesaDelManutentore(l5, { fusioni: { pending: [] } }), null);
+  assert.equal(MR.fusioneInAttesa(l5, { fusioni }), false, 'non è una decisione dell’owner');
+  assert.equal(MR.attesaManutentoreText(null, ora), 'aspetta il manutentore da —');
+  assert.equal(MR.attesaManutentoreText(ora - 20 * 60e3, ora), 'aspetta il manutentore da 20 min');
+  assert.equal(MR.attesaManutentoreText(ora - 3 * 3600e3, ora), 'aspetta il manutentore da 3 h');
+  assert.equal(MR.attesaManutentoreText(ora - 72 * 3600e3, ora), 'aspetta il manutentore da 3 giorni');
+});
+
+test('#3139: un fidato aperto dal manutentore si può segnare fidato dall’owner; uno già suo no', () => {
+  const delManutentore = { fiducia: 'fidato', fidatoDallOwner: false, statusPublic: 'open', status: 'todo' };
+  assert.deepEqual(MR.fiduciaCheck(delManutentore), { ok: true, adotta: true });
+  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: true })).ok, false);
+  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: undefined })).ok, false);
+  assert.equal(MR.fiduciaTogliCheck(delManutentore).ok, true, 'e si può sempre togliere');
 });
 
 // #1517: un documento estraneo col numero della pratica non riceve la richiesta (e il suo via libera) nel dettaglio.
