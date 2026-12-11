@@ -116,6 +116,7 @@ test('le frecce cambiano la carta selezionata nella lista e portano la riga in v
   }, { sel: CORPO_LISTA, cid: lontana });
   expect(dentro).toBe(true);
   expect(await scrollLista(page)).toBeGreaterThan(0);
+  await page.screenshot({ path: 'tests/.shots/decks-lista-frecce.png' });
 
   // Il carosello tiene i suoi tasti: Esc lo chiude, come prima.
   await page.keyboard.press('Escape');
