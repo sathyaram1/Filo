@@ -1272,9 +1272,9 @@ function nelFilo(richiesta, r) {
 // passa dal permesso del Bluetooth, che si chiede solo a un gesto dell'utente). #2400 — le reti in vista: su Linux
 // sempre; su Windows vogliono la posizione, e la home le legge prima solo se una lettura chiesta dall'utente è riuscita.
 const PRECARICABILE = { bluetooth: ['win32', 'linux'], wifi: ['linux'] };
-async function precaricabile(cosa) {
-  if ((PRECARICABILE[cosa] || []).includes(process.platform)) return true;
-  return cosa === 'wifi' && process.platform === 'win32' && require('./retiWifi').lettaPrima();
+async function precaricabile(cosa, piattaforma = process.platform) {
+  if ((PRECARICABILE[cosa] || []).includes(piattaforma)) return true;
+  return cosa === 'wifi' && piattaforma === 'win32' && require('./retiWifi').lettaPrima();
 }
 
 function comanda(richiesta) {
