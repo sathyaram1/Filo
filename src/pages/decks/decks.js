@@ -2253,12 +2253,46 @@
     renderCarousel();
   }
 
-  // La lista è l'ordine VISIBILE delle righe del contenitore di partenza.
+  // La lista è l'ordine VISIBILE delle righe del contenitore di partenza: le righe dei gruppi chiusi non ci sono.
   function openCarouselFromRow(row, containerSel) {
     const box = row.closest(containerSel);
     if (!box) return;
-    const ids = [...box.querySelectorAll('.dk-row[data-card-id]')].map((r) => r.dataset.cardId);
+    const ids = [...box.querySelectorAll('.dk-row[data-card-id]')]
+      .filter((r) => r === row || !r.closest('[hidden]')).map((r) => r.dataset.cardId);
     openCarousel(ids, ids.indexOf(row.dataset.cardId));
+    if (carousel) carousel.source = containerSel;
+  }
+
+  // Frecce nella lista del mazzo (#1603): la riga prima o dopo fra quelle che si vedono adesso, perché il mazzo
+  // cambia sotto il carosello. Se la carta di partenza è uscita dal mazzo si prosegue dall'ordine di prima.
+  function nextDeckRow(fromId, delta, before) {
+    const rows = [...$('deckList').querySelectorAll('.dk-row[data-card-id]')].filter((r) => !r.closest('[hidden]'));
+    const at = rows.findIndex((r) => r.dataset.cardId === fromId);
+    if (at >= 0) return rows[at + delta] || null;
+    if (!before) return rows[delta > 0 ? 0 : rows.length - 1] || null;
+    const live = new Map(rows.map((r) => [r.dataset.cardId, r]));
+    for (let j = before.i + delta; j >= 0 && j < before.ids.length; j += delta) {
+      if (live.has(before.ids[j])) return live.get(before.ids[j]);
+    }
+    return null;
+  }
+
+  function selectDeckRow(row) {
+    openCarouselFromRow(row, '#deckList');
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  // La carta della lista del mazzo da cui partono le frecce fuori dal carosello: la riga col fuoco, o quella
+  // in anteprima. Null se le frecce non riguardano la lista.
+  function deckListArrowOrigin() {
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('#deckList')) {
+      const row = a.closest('.dk-row[data-card-id]');
+      return row ? row.dataset.cardId : '';
+    }
+    const id = detailState === 'preview' ? $('previewImg').dataset.cardId : '';
+    return id && $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`) ? id : null;
   }
 
   // Carosello dal testo libero (#343): naviga TUTTE le carte citate nella bolla, in parità
