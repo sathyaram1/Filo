@@ -355,6 +355,27 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
   }
 });
 
+test('un nome dato a una rete: la riga in chat dice quale rete e come si chiama, e «Annulla» ridà il nome di prima', () => {
+  for (const m of ['esitoAzione', 'cambi', 'righeAttivita', 'storage']) require(`../../src/shared/${m}.js`);
+  const R = globalThis.SN_RIGHE_ATTIVITA;
+  const K = globalThis.SN_CAMBI;
+  assert.equal(R.riga({ type: 'WIFI', _output: { ok: true, cosa: 'wifi', rete: 'TIM-1234', rinominato: 'Casa' } }).text, 'Rinominato · TIM-1234 → Casa');
+  assert.match(R.riga({ type: 'WIFI', _output: { ok: true, cosa: 'wifi', rete: 'TIM-1234', rinominato: '' } }).text, /Col nome di Filo · TIM-1234/);
+  // Anche un dispositivo Bluetooth rinominato si racconta come nome dato, non come «Collegato».
+  assert.equal(R.riga({ type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', dispositivo: 'WH-1000', rinominato: 'Cuffie' } }).text, 'Rinominato · WH-1000 → Cuffie');
+  // Il nome sta nelle impostazioni: il registro dei cambi lo vede e l'annullamento tocca solo quella rete.
+  const prima = { wifiNomi: { Bar: 'Il bar' } };
+  const dopo = { wifiNomi: { Bar: 'Il bar', 'TIM-1234': 'Casa' } };
+  const cambi = K.cambiImpostazioni(prima, dopo);
+  assert.deepEqual(cambi.map((c) => c.chiave), ['wifiNomi.TIM-1234']);
+  assert.ok(K.annullabile({ cambi }));
+  assert.match(String(K.fraseCambio(cambi[0])), /TIM-1234.*Casa/);
+  assert.deepEqual(K.annulloImpostazioni({ cambi }, dopo, globalThis.SN_STORAGE.REPLACE_KEYS), { wifiNomi: { Bar: 'Il bar' } });
+  // Togliere il nome dato si annulla ridando quello di prima.
+  const tolto = K.cambiImpostazioni(dopo, prima);
+  assert.deepEqual(K.annulloImpostazioni({ cambi: tolto }, prima, globalThis.SN_STORAGE.REPLACE_KEYS), dopo);
+});
+
 test('Windows: la home legge le reti prima del clic solo dopo una lettura riuscita, che resta ricordata; Linux sempre, Mac mai', async () => {
   let salvato = null;
   globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async (k, v) => { salvato = v; }, getSettings: async () => ({}) };
