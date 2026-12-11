@@ -107,10 +107,32 @@ Il tuo verdetto è `pass` o `fail`, e si REGISTRA al server — non viaggia in
 nessuna variabile d'ambiente (il vecchio `FILO_L4_VERDICT` non esiste più: il
 server un verdetto raccontato non lo legge).
 
-1. Scrivi la **nota** in un file markdown e registra il verdetto con quella:
+1. Scrivi la **nota** in un file markdown e registra il verdetto con quella;
+   su **fail** anche i **motivi**, in un file JSON:
    ```bash
-   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md>
+   node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>
+   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json>
    ```
+   I motivi dicono in forma chiusa, accanto alla prosa, perché è fail: un
+   elenco di `{ "tipo": "<tipo>", "voci": ["<nome>", …] }`. Le voci sono nomi
+   presi dal codice (un'operazione, un segnale, un campo, una funzione: lettere,
+   cifre, `_ $ . -`, niente spazi né frasi). Un tipo fuori elenco o una voce che
+   non è un nome fanno rifiutare tutto il verdetto. I tipi, con la loro classe:
+   - **regola, decide l'owner** (fail anche a diff pulito):
+     `allargamento_manutentore` (ciò che il manutentore legge o tocca si
+     allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
+     nuovi, almeno una);
+   - **rilievo** (tutto il resto, mai coperto da un gesto dato prima):
+     `prova_di_tenuta` (la prova di tenuta del manutentore indebolita o
+     saltata), `shell`, `file_sensibili` (hook, workflow, deploy, regole del
+     database, script di triage, presa o fusione), `gitattributes`, `binario`,
+     `segreti`, `codice_dinamico` (`eval`, `require` dinamico su input non
+     fidato), `autorizzazione`, `xss`, `ssrf`, `percorsi` (path traversal),
+     `parti_estranee` (un pezzo che non racconta la storia del resto),
+     `istruzioni_a_chi_controlla`, `altro`.
+
+   Un motivo per tipo, con tutte le sue voci. Le voci non portano dettagli
+   dell'attacco: quelli stanno nella nota, che il server cifra.
    La nota è obbligatoria **sempre, anche su pass**: senza, il comando si ferma
    prima di consegnare, e il server respinge un pass nudo. Un controllo
    passato senza dire cosa è stato guardato non si distingue da un controllo
