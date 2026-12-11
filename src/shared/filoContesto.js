@@ -959,8 +959,23 @@
     if (documenti.length) parti.push(nome(documenti.length, ['un documento', 'documenti', 'un altro', 'altri']));
     return parti.join(' e ');
   }
+  // Le voci sono letture, e una pagina lunga si legge a pezzi (#1596.5): si conta per lettura d'origine (`origine`, o
+  // l'indirizzo). Se un suo pezzo è arrivato al modello (`parziale`, o `intera` per uno arrivato tutto) è tenuta in parte;
+  // arrivata tutta non si nomina.
+  function perOrigine(voci) {
+    const gruppi = new Map();
+    voci.forEach((p, i) => {
+      const o = String(p.origine || p.url || '');
+      const k = o ? `${p.tipo || ''}|${o}` : i;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push(p);
+    });
+    return [...gruppi.values()].filter((g) => !g.every((p) => p.intera)).map((g) => ({
+      url: g[0].url, tipo: g[0].tipo, parziale: g.some((p) => p.parziale || p.intera), aPezzi: g.length > 1,
+    }));
+  }
   function frasePagineLasciate(pagine) {
-    const lista = (Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object');
+    const lista = perOrigine((Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object'));
     if (!lista.length) return '';
     const fuori = lista.filter((p) => !p.parziale);
     const meta = lista.filter((p) => p.parziale);
@@ -968,7 +983,8 @@
     const altri = fuori.length > 0 && unTipo([...fuori, ...meta]);
     const parti = [];
     if (fuori.length) parti.push(`ho lasciato fuori ${nomeLetture(fuori, false)}`);
-    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo l'inizio`);
+    // Di una letta a pezzi può essere arrivato l'ultimo, non l'inizio.
+    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo ${meta.some((p) => p.aPezzi) ? 'una parte' : 'l\'inizio'}`);
     const piu = lista.length > 1;
     const conDocumenti = lista.some(eDocumento);
     const pronome = piu ? (conDocumenti ? 'rileggerli' : 'rileggerle') : (conDocumenti ? 'rileggerlo' : 'rileggerla');
