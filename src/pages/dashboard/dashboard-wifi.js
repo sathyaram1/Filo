@@ -112,6 +112,7 @@
     spento = r.acceso === false;
     nuove = Array.isArray(r.nuove) ? r.nuove : [];
     ridisegnaNuove();
+    passwordChiesta();
     if (!aggiorno && !rilettura) rilettura = setTimeout(() => { if (aperta) S().ricaricaVista(vista); }, RILETTURA_MS);
   }
 
