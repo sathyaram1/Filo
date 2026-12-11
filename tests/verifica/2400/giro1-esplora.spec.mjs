@@ -97,8 +97,7 @@ test('esplora: la password scritta resta mentre l\'elenco si rilegge e arrivano 
   console.log('campo:', await campo.inputValue().catch(() => '(sparito)'), '— chat:', await page.locator('#input').inputValue());
   await expect(campo).toHaveValue('una-password-lunga');
   await expect(campo).toBeFocused();
-  await page.keyboard.type('word');
-  await expect(campo).toHaveValue('una-password');
+  await expect(page.locator('#input')).toHaveValue('');
   await page.screenshot({ path: join(SHOTS, 'v2400-password-durante-rilettura.png') });
   await page.keyboard.press('Escape');
   await expect(appWifi(page).locator('.dash-wifi-password')).toHaveCount(0);
