@@ -463,7 +463,8 @@ service cloud.firestore {
            'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
            'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
            'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
-           'updatedAt'       // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
+           'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
+           'diagnosi'        // #2117: versione ed errori recenti dell'app, cifrati come il testo
           ]
         )
         // Le due date le mette Firestore (REQUEST_TIME, #1517): chi scrive senza account non sceglie
@@ -488,6 +489,9 @@ service cloud.firestore {
         && request.resource.data.get('name', '').size() <= 200
         && request.resource.data.get('userAgent', '') is string
         && request.resource.data.get('userAgent', '').size() <= 500
+        // #2117: il tetto è quello del client (DIAGNOSI_MAX in src/shared/feedback.js) cifrato, coi caratteri più larghi.
+        && request.resource.data.get('diagnosi', '') is string
+        && request.resource.data.get('diagnosi', '').size() <= 130000
         // S1.F2.2: clientId può essere raw (<=100) o cifrato FENC1: (<=300).
         && request.resource.data.get('clientId', '') is string
         && request.resource.data.get('clientId', '').size() <= 300

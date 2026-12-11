@@ -288,6 +288,29 @@
   color: var(--sn-muted);
   min-height: 16px;
 }
+
+/* Cosa parte da sé col feedback (#2117): una riga sommessa come lo stato, che si apre sul testo esatto. */
+.sn-fb-diagnosi { font-size: 12px; color: var(--sn-muted); }
+.sn-fb-diagnosi > summary {
+  cursor: pointer;
+  width: fit-content;
+  border-radius: 4px;
+  transition: color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-fb-diagnosi > summary:hover { color: var(--sn-fg); }
+.sn-fb-diagnosi-testo {
+  margin: 6px 0 0;
+  max-height: 160px;
+  overflow: auto;
+  padding: 6px 8px;
+  font: 11px/1.45 ui-monospace, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--sn-fg);
+  background: var(--sn-bg);
+  border: 1px solid var(--sn-border);
+  border-radius: 6px;
+}
 /* L'invio aspetta la consegna (#1667): la rotella dice che sta succedendo qualcosa. */
 .sn-fb-status--attesa { display: flex; align-items: center; gap: 6px; }
 .sn-fb-status--attesa::before {

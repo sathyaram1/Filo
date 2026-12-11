@@ -703,7 +703,10 @@
   // token rifiutato (401/403) → si riparte anonimi e il risultato lo dice (`authRefused`).
   // I nomi che valgono solo con la prova (gemello di RESERVED_SENDER_RE in feedbackThread.js).
   const NOME_RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId }, opts = {}) {
+  // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto delle regole
+  // (firestore.rules, `diagnosi`) anche tutto in caratteri da tre byte.
+  const DIAGNOSI_MAX = 30000;
+  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
     const localOnly = (opts && opts.localOnly && typeof opts.localOnly === 'object') ? opts.localOnly : null;
@@ -770,9 +773,17 @@
 
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
-    const [encText, encUrl] = await Promise.all([
+    // Versione ed errori (#2117): gli errori partono solo dal riquadro, dove chi scrive li vede; chi non la porta (chat,
+    // segnalazione automatica, riapertura) prende dal main la sola riga delle versioni, perché gli errori portano gli
+    // indirizzi delle pagine aperte. Fuori dall'app (lo script delle sessioni) il modulo non c'è e il campo non parte.
+    let testoDiagnosi = typeof diagnosi === 'string' ? diagnosi : '';
+    if (diagnosi === undefined && global.SN_FEEDBACK_DIAGNOSI && typeof global.SN_FEEDBACK_DIAGNOSI.versioni === 'function') {
+      try { testoDiagnosi = global.SN_FEEDBACK_DIAGNOSI.versioni() || ''; } catch (_) {}
+    }
+    const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
       maybeEncrypt(url || ''),
+      maybeEncrypt(testoDiagnosi.length > DIAGNOSI_MAX ? `${testoDiagnosi.slice(0, DIAGNOSI_MAX)}… [tagliato]` : testoDiagnosi),
     ]);
 
     // L'hash del clientId si calcola SEMPRE, anche a cifratura spenta: il match passa da lì.
@@ -827,6 +838,7 @@
     if (walletPseudonym) {
       doc.fields.walletPseudonym = toFsValue(walletPseudonym);
     }
+    if (encDiagnosi) doc.fields.diagnosi = toFsValue(encDiagnosi);
     // F4 — auto-feedback: id strutturale del gap di capacità (per dedup F5).
     // Solo per feedback auto (`clientId` inizia con 'auto:'), non per quelli utente.
     if (capabilityGapId && String(clientId || '').startsWith('auto:')) {
@@ -902,6 +914,11 @@
       }
       res = await scrivi();
     }
+    // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
+    if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
+      delete doc.fields.diagnosi;
+      res = await scrivi();
+    }
     if (!senderProof && res.status === 403 && dateDelServer.includes('updatedAt')) {
       // Regole senza `updatedAt` ancora in produzione: si toglie solo quello,
       // non numero e titolo con tutto lo schema.
@@ -951,7 +968,7 @@
   // feedback senza `name` ed è il campo su cui cercano tutte e due le pagine.
   // Toglierlo svuoterebbe la ricerca invece di alleggerirla.
   // `noteFidate` va con `notes`: le impronte delle note fidate (#1919) contano solo accanto al testo che le ha.
-  const CAMPI_DETTAGLIO = ['notes', 'noteFidate', 'livelli', 'reviewComment', 'images', 'files', 'consegna'];
+  const CAMPI_DETTAGLIO = ['notes', 'noteFidate', 'livelli', 'reviewComment', 'images', 'files', 'consegna', 'diagnosi'];
 
   // I campi che un elenco mostra, ordina o filtra: tutti quelli che le regole
   // Firestore ammettono meno quelli di dettaglio, più `pipeline` (lo scrive il

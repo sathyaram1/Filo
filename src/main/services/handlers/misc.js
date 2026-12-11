@@ -9,6 +9,7 @@ const { luogoDownload } = require('../contatoriFinestra');
 const Rimessa = require('../segnalazioneRimessa');
 const Foto = require('../fotoDellaPagina');
 const Mittente = require('../feedbackMittente');
+const Diagnosi = require('../diagnosiFeedback');
 // L'identità da allegare a un invio che il server limita per identità: la
 // chiede la coda dei percorsi condivisi, al momento in cui spedisce.
 const identitaInvio = require('../../auth/identita-invio');
@@ -708,6 +709,13 @@ module.exports = function register(on, ctx) {
     if (partita) anticipi.push(ora);
     return { ok: true, partita };
   });
+  // L'anteprima di versione ed errori nel riquadro (#2117). Un riquadro dentro il documento di un sito (lo strato non
+  // c'era) non ne riceve il testo: la pagina lo leggerebbe, e gli errori del main parlano anche delle altre schede.
+  on(MSG.FEEDBACK_DIAGNOSI, async (msg, sender, origin) => {
+    const d = await Diagnosi.componi({ wc: sender?.wc || null });
+    const nelSito = require('./origine').daUnSito(origin, sender) && !sender?.strato;
+    return { ok: true, versioni: d.versioni, errori: d.errori, testo: nelSito ? '' : d.testo };
+  });
   // Il segno dell'installazione si crea solo qui: il riquadro del feedback non lo legge né lo scrive, in nessuna pagina.
   async function segnoDellInstallazione() {
     const S = globalThis.SN_STORAGE;
@@ -748,6 +756,10 @@ module.exports = function register(on, ctx) {
       const payload = msg.payload || {};
       // Un sito non sceglie il segno (impostazioniPerOrigine.js); una pagina di Filo che non lo porta lo prende qui.
       if (require('./origine').daUnSito(origin, sender) || !payload.clientId) Object.assign(payload, await segnoDellInstallazione());
+      // Versione ed errori li compone il main, con la pagina da cui parte (nello strato, quella sotto), mai il payload.
+      // Si compongono mentre la voce è già salvata e trattenuta: la prima pulizia dei segreti chiede un paio di secondi.
+      delete payload.diagnosi;
+      const diagnosi = Diagnosi.componi({ wc: sender?.wc || null }).then((d) => d.testo, () => '');
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
@@ -779,10 +791,12 @@ module.exports = function register(on, ctx) {
       const vivo = () => {
         try { return !!(chi && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
-      const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: msg.rileggi === true });
+      const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
       let tentativo = r?.tentativo;
       if (r?.trattenuta) {
-        const letto = await L0.controlla({ testo: payload.text, immagini: (payload.images || []).map((i) => i && i.dataUrl), allegati: payload.files });
+        const letto = msg.rileggi === true
+          ? await L0.controlla({ testo: payload.text, immagini: (payload.images || []).map((i) => i && i.dataUrl), allegati: payload.files })
+          : { stato: 'saltata' };
         if (letto.stato === 'trovato' && await Outbox.ritira(r.id)) {
           const id = String(payload.submissionId);
           // Il riquadro si riapre col testo intatto; senza riquadro la segnalazione resta fra le non partite, da rimandare.
@@ -795,6 +809,8 @@ module.exports = function register(on, ctx) {
           }
           return { ok: false, rilettura: letto.esito };
         }
+        const testoDiagnosi = await diagnosi;
+        if (testoDiagnosi) await Outbox.completa(r.id, { diagnosi: testoDiagnosi });
         tentativo = Outbox.rilascia(r.id, { attendiMs: ATTESA_CONSEGNA_MS }).tentativo;
       }
       const esito = tentativo ? await tentativo : { esito: 'in_coda' };
