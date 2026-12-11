@@ -278,5 +278,20 @@
     ridisegnaNuove();
   }
 
-  global.SN_DASH_WIFI = { init, apri, chiudi, riga, aperta: () => aperta };
+  // Una rete nuova chiesta a parole vuole la password: l'app si apre sul suo campo appena la riga c'è.
+  let daChiedere = null;
+  function chiediPasswordDi(rete) {
+    daChiedere = rete;
+    apri();
+    passwordChiesta();
+  }
+  function passwordChiesta() {
+    if (!daChiedere || !aperta || !righe) return;
+    const opt = [...righe.children].find((o) => o.dataset && o.dataset.rete === daChiedere);
+    if (!opt || !opt._collega) return;
+    daChiedere = null;
+    opt._collega();
+  }
+
+  global.SN_DASH_WIFI = { init, apri, chiudi, riga, chiediPasswordDi, aperta: () => aperta };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
