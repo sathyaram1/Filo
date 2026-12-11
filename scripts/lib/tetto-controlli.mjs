@@ -2,6 +2,8 @@
 // e un ramo largo ne chiede tre. I controlli si fermano da sé fra un lotto e l'altro e il rilancio riprende dai verdi.
 // Regole: tests/unit/tettoControlli.test.mjs.
 
+import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
+
 // Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
 export const SECONDI_PER_SPEC = [20, 30];
 export const MINUTI_UNIT = [4, 8];
@@ -18,16 +20,22 @@ export const VAR_TETTO = 'FILO_TETTO_CONTROLLI_MIN';
 
 /**
  * Il tetto del lancio in minuti, o 0 se non ce n'è: `FILO_TETTO_CONTROLLI_MIN` se c'è (0 lo spegne), altrimenti
- * TETTO_LANCIO_MIN dentro Claude Code (CLAUDECODE=1) e nessuno in un terminale. PURA.
+ * TETTO_LANCIO_MIN dentro Claude Code (CLAUDECODE=1) e nessuno in un terminale. Una sessione che si spegne prima
+ * (`restantiSessioneMin`, lib/limite-sessione) lo accorcia, anche spento: lì il lancio morirebbe senza dirlo (#3108). PURA.
  */
-export function minutiDelTetto(env = {}) {
+export function minutiDelTetto(env = {}, { restantiSessioneMin = Infinity } = {}) {
   const scritto = env && env[VAR_TETTO] !== undefined ? String(env[VAR_TETTO]).trim() : '';
+  let minuti = env && env.CLAUDECODE === '1' ? TETTO_LANCIO_MIN : 0;
   if (scritto) {
     const n = Number(scritto);
     if (!Number.isFinite(n) || n < 0) return { minuti: 0, errore: `${VAR_TETTO}=${scritto} non è un numero di minuti (0 toglie il tetto): non ho fatto niente.` };
-    return { minuti: n };
+    minuti = n;
   }
-  return { minuti: env && env.CLAUDECODE === '1' ? TETTO_LANCIO_MIN : 0 };
+  if (Number.isFinite(restantiSessioneMin)) {
+    const perSessione = Math.max(1, Math.floor(restantiSessioneMin - MARGINE_RILASCIO_MIN));
+    if (!minuti || perSessione < minuti) return { minuti: perSessione, perSessione: true };
+  }
+  return { minuti };
 }
 
 /** I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi. PURA. */
@@ -89,8 +97,17 @@ export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() 
 }
 
 /** Il messaggio di un lancio fermato dal suo tetto, con i verdi già in memoria. PURA. */
-export function testoAMeta({ minuti, rimasti, verdi = 0 }) {
+export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false, rigaVerdi = '' }) {
   const n = (rimasti || []).length;
+  if (perSessione) {
+    // La memoria dei verdi muore con la macchina della sessione: viaggia nel piano, o la sessione dopo li rifà tutti (#3108).
+    const riga = rigaVerdi
+      ? `  Nel piano copia questa riga così com'è: chi riprende sullo stesso contenuto non rifà i ${verdi} spec già verdi.\n  ${rigaVerdi}\n`
+      : '';
+    return `⏸ Controlli a metà, non ancora passati: la sessione cloud si spegne fra poco, e questo lancio si è fermato dopo ${minuti} minuti per lasciarti il tempo di consegnare. Restano ${n} spec da correre.\n`
+      + '  Non rilanciarlo qui: consegna il piano aggiornato (coi controlli fra le cose da fare) e rilascia il biglietto con --ripresa. Chi riprende li rilancia sul ramo. Non è un guasto.\n'
+      + riga;
+  }
   return `⏸ Controlli a metà, non ancora passati: questo lancio ha un tetto di ${minuti} minuti (un comando in sottofondo di Claude Code muore a ${TETTO_COMANDO_MIN}) e restano ${n} spec da correre${verdi ? `, ${verdi} sono già verdi su questo contenuto` : ''}.\n`
     + '  Rilancia lo stesso comando, in sottofondo e senza cambiare il ramo: riprende dagli spec non ancora verdi. Non è un guasto.';
 }
@@ -99,8 +116,8 @@ export function testoAMeta({ minuti, rimasti, verdi = 0 }) {
  * Come esce un lancio fermato dal tetto. Con i controlli di logica già rossi l'esito finale è rosso comunque: rilanciare
  * uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di sistemare. PURA.
  */
-export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false }) {
-  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi }) };
+export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, perSessione = false, rigaVerdi = '' }) {
+  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi, perSessione, rigaVerdi }) };
   const n = (rimasti || []).length;
   return {
     codice: 1,

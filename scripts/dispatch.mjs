@@ -2856,6 +2856,15 @@ async function finalizeBucket(bucket, fromServer) {
       }
       return emitHalt('transient', pos.message, { vivo: !!pos.vivo });
     }
+    // I controlli già verdi di una sessione finita arrivano solo nel piano: la sua macchina non c'è più (#3108).
+    const piano = fromServer && fromServer.payload && fromServer.payload.piano;
+    if (typeof piano === 'string' && piano) {
+      try {
+        const { seminaVerdiDalPiano } = await import('./lib/spec-verdi.mjs');
+        const n = seminaVerdiDalPiano(ROOT, piano);
+        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, dal piano: finish:check non li rifà\n`);
+      } catch (_) { /* senza i verdi i controlli si rifanno tutti, come prima */ }
+    }
   }
 
   // Il semaforo è del SERVER: l'ha preso lui rilasciando il biglietto, e vale

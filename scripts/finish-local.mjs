@@ -64,15 +64,13 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { verdictForCurrentBranch, readState, registraNelRegistro } from './verify-local.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
 import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
-import { leggiSpecVerdi, segnaSpecVerdi } from './lib/spec-verdi.mjs';
-import { dentroProveGiro } from './lib/solo-tolte.mjs';
+import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { readMarker } from './lib/routine-role.mjs';
 import { fileRiscritti } from './lib/su-main.mjs';
 import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
@@ -86,6 +84,7 @@ import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from '.
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
+import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
@@ -709,36 +708,7 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   return ok;
 }
 
-export { leggiSpecVerdi, segnaSpecVerdi };
-
-/**
- * Il contenuto di `sha` al netto delle prove del giro: chi verifica le committa mentre il controllo gira, e un
- * rilancio dopo il tetto deve ripartire dai verdi lo stesso (#2113). Senza git vale il commit.
- */
-export function chiaveDelContenuto(root, sha) {
-  const r = git(['ls-tree', '-r', '--full-tree', sha], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
-  if (!r.ok) return sha;
-  const righe = r.out.split('\n').filter((l) => !dentroProveGiro(l.split('\t')[1]));
-  return createHash('sha1').update(righe.join('\n')).digest('hex');
-}
-
-/** PURA. */
-export function specDaRiprendere(specs, verdi) {
-  const gia = verdi instanceof Set ? verdi : new Set(verdi || []);
-  const restano = [];
-  const saltati = [];
-  for (const s of specs || []) (gia.has(s) ? saltati : restano).push(s);
-  return { restano, saltati };
-}
-
-/** La memoria dei verdi sul contenuto di `sha`, nella cartella git di `root`: fuori dall'albero, mai committata. */
-export function memoriaSpecVerdi(root, sha) {
-  const r = git(['rev-parse', '--git-path', 'filo-spec-verdi.json'], { cwd: root });
-  if (!r.ok || !r.out) return null;
-  const file = resolve(root, r.out);
-  const chiave = chiaveDelContenuto(root, sha);
-  return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
-}
+export { leggiSpecVerdi, segnaSpecVerdi, chiaveDelContenuto, specDaRiprendere, memoriaSpecVerdi };
 
 
 /**
@@ -969,7 +939,8 @@ async function main() {
   }
   const checkOnly = argv.includes('--check');
   const inizio = Date.now();
-  const tettoLetto = minutiDelTetto(process.env);
+  const tettoLetto = minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
+  if (tettoLetto.perSessione) console.log(`▸ La sessione cloud si spegne fra poco: questo lancio si ferma dopo ${tettoLetto.minuti} minuti, in tempo per consegnare.`);
   if (tettoLetto.errore) { console.error(tettoLetto.errore); process.exit(1); }
   const tetto = apriTetto(tettoLetto.minuti, { inizio });
   // Un numero sbagliato si scopre adesso, non dopo i controlli.
@@ -1125,7 +1096,8 @@ async function main() {
     }
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
-      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0, unitRossi });
+      const verdi = memoria ? leggiSpecVerdi(memoria.file, memoria.chiave) : new Set();
+      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, rigaVerdi: memoria ? rigaDeiVerdi(memoria.chiave, verdi) : '', unitRossi });
       (fine.codice === USCITA_A_META ? console.log : console.error)(`\n${fine.testo}`);
       process.exit(fine.codice);
     }
