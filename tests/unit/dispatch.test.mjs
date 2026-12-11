@@ -1145,7 +1145,9 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   const istruzioni = ruoloConsegnato(JSON.parse(out));
   const t = istruzioni.replace(/\s+/g, ' ');
   assert.match(t, /Ruolo: secaudit/);
-  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> <pass\|fail> --nota <file\.md>/);
+  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> pass --nota <file\.md>/);
+  // #3142: un fail porta anche i motivi in forma chiusa.
+  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
   assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
   assert.match(t, /Su \*\*pass\*\* il seguito è del server: fa girare gli unit sul risultato della fusione/);
   assert.match(t, /rilascio del biglietto/);
