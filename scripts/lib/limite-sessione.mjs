@@ -7,6 +7,7 @@ import { tmpdir, uptime } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sessioneCloud } from './sessione-cloud.mjs';
+import { avvioContenitoreS } from './memoria-contenitore.mjs';
 
 // Le sessioni di #1908 sono morte due volte a 7 h 59 dal lancio del worker: è il limite osservato, non uno documentato.
 export const DURATA_SESSIONE_MIN = 480;
