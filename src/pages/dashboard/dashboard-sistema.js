@@ -437,8 +437,10 @@
     const prima = ultimiElenchi[cosa];
     if (prima && !questo.elencoMostrato) disegnaElenco(questo, cosa, prima.r, { aggiorno: true });
     else if (!questo.elencoMostrato) {
-      lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti…' : 'Leggo i dispositivi abbinati…'));
-      conInserto(questo);
+      rifaiElenco(questo, () => {
+        lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti…' : 'Leggo i dispositivi abbinati…'));
+        conInserto(questo);
+      });
     } else {
       const segno = lista.querySelector('.dash-sis-aggiorno');
       if (segno) segno.hidden = false;
