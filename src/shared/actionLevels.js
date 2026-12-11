@@ -1082,6 +1082,30 @@
         return url ? `Trascritto l'audio di ${url}` : 'Trascritto un audio';
       },
     },
+    RITAGLIA_VIDEO: {
+      // #3076 — scarica il video come TRASCRIVI_MEDIA e ne salva dei pezzi nei Download: ogni file resta lì, da aprire
+      // o cancellare. Nell'esito non torna testo del sito, solo tempi e i titoli scelti dal modello.
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
+      campo: 'web',
+      uscita: indirizzoCheEsce,
+      describe: (a) => {
+        const url = indirizzoDi(a);
+        const n = Array.isArray(a && a.pezzi) ? a.pezzi.length : 0;
+        const quante = n === 1 ? 'una clip' : n ? `${n} clip` : 'delle clip';
+        if (!url && a && a.scheda) return [`Tagliare ${quante} dal video della scheda `, cit(a.scheda)];
+        if (a && a._nonCompare) return ['Tagliare un video da un indirizzo scritto a memoria da Filo:\n', cit(url, true), `\n\n${RISCHIO_INVENTATO}`];
+        if (a && a._exfil) {
+          const why = a._exfilReason ? ` (${a._exfilReason})` : '';
+          return [`Filo sta per scaricare un video il cui indirizzo${why}:\n`, cit(url, true),
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno. Conferma solo se l\'hai chiesto tu.'];
+        }
+        return url ? [`Tagliare ${quante} da `, cit(url, true)] : `Tagliare ${quante} da un video`;
+      },
+      describeDone: (a) => {
+        const n = Array.isArray(a && a._output && a._output.clip) ? a._output.clip.length : 0;
+        return n === 1 ? 'Salvata una clip nei Download' : n ? `Salvate ${n} clip nei Download` : 'Nessuna clip salvata';
+      },
+    },
     VEDI_SCHERMO: {
       // #778 — guardare una finestra non cambia niente: costo 0. Leggere fuori da Filo è un fatto di privacy, quindi
       // la prima lettura di ogni finestra esterna (o di una pagina delicata in Filo) in una richiesta sta fuori dal

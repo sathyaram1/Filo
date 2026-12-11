@@ -214,6 +214,9 @@ test('in chat: «trascrivi <indirizzo>» risponde col parlato; un indirizzo che 
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la trascrizione: PEZZO-1 PEZZO-2' })).toBeVisible({ timeout: 60_000 });
   const esiti = await app.evaluate(() => globalThis.__esiti);
   expect(esiti.join('\n')).toMatch(/0:40/);
+  // #3076 — ogni pezzo porta il suo tempo nel video, come i sottotitoli: il modello sa dove tagliare un momento.
+  expect(esiti.join('\n')).toContain('[0:00] PEZZO-1');
+  expect(esiti.join('\n')).toMatch(/\[0:[23]\d\] PEZZO-2/);
 
   const pagina = testServer.html('<!doctype html><html><body><p>Solo testo, nessun audio.</p></body></html>');
   await chiedi(page, `trascrivi ${pagina}`);

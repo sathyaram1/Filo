@@ -400,6 +400,7 @@ function publicRecord(r) {
     via: r.via || '',
     nota: r.nota || '',
     ...(r.paese ? { paese: r.paese } : {}),
+    ...(r.clip ? { clip: r.clip } : {}),
     // #2294 — aspetta perché il sito scarica più file senza un clic; `fermati`: quelli oltre il tetto, non scesi.
     ...(r._piuFile && r.state === 'pending' ? { chiede: 'piuFile', fermati: r._fermati || 0 } : {}),
     // #1287 — byte al secondo e secondi che restano, solo mentre scende (0 e null altrimenti).
@@ -1203,7 +1204,8 @@ function annunciaStreaming(rec, state) {
 // `via: 'streaming'` (#1488): la voce la riempie salvaVideoStreaming.js, e «Riprova» passa da lui. `riusa`: l'id della
 // voce chiusa da riempire di nuovo, quella su cui l'utente ha premuto «Riprova». `pagina` e `sessione` valgono senza
 // scheda (il «Riprova» di riprovaConPagina.js); `annuncia`: via, arrivo e fallimento si dicono come per un link.
-function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false } = {}) {
+// `via: 'clip'` (#3076): una clip tagliata da un video, con `clip` = { da, a, formato, titolo }; «Riprova» la ritaglia.
+function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false, clip = null } = {}) {
   const vecchia = riusa ? records.get(riusa) : null;
   const id = vecchia && !NON_TERMINAL.has(vecchia.state) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
   const nome = safeName(filename || 'download');
@@ -1233,7 +1235,10 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     canPause: false,
     _scope: scope || '',
     _sessione: webContents && !webContents.isDestroyed?.() ? webContents.session : sessione,
-    via: via === 'streaming' ? 'streaming' : '',
+    via: via === 'streaming' || via === 'clip' ? via : '',
+    ...(via === 'clip' && clip ? {
+      clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120) },
+    } : {}),
     nota: '',
   };
   campiona(rec);
@@ -1477,6 +1482,8 @@ function prendiRiprova(scope, url) {
 
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
+let rifaiClip = null;
+function quandoRiprovaClip(fn) { rifaiClip = typeof fn === 'function' ? fn : null; }
 
 // Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
 // dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), con la pagina da cui
@@ -1499,13 +1506,15 @@ function riprova(id, scope = '') {
   if (rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
   // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
   // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
-  if (rec.via === 'streaming' && !NON_TERMINAL.has(rec.state)) {
-    if (!rifaiStreaming || !/^https?:/i.test(String(rec.url || ''))) {
+  // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
+  if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
+    const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
+    if (!rifai || !/^https?:/i.test(String(rec.url || ''))) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
     }
-    rifaiStreaming({
+    rifai({
       id: rec.state === 'completed' ? '' : rec.id, url: rec.url, filename: rec.filename, scope: rec._scope || scope || '',
-      sessione: rec._sessione || null, paese: rec.paese || null,
+      sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}),
     });
     return { ok: true, ...elenco(scope) };
   }
@@ -1553,7 +1562,7 @@ function riprova(id, scope = '') {
 function riscarica(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
-  if (rec.via === 'streaming') return riprova(id, scope);
+  if (rec.via === 'streaming' || rec.via === 'clip') return riprova(id, scope);
   const { errore, ses, indirizzo, conPagina } = rifacimento(rec, '');
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
@@ -1873,6 +1882,7 @@ module.exports = {
   riprova,
   riscarica,
   quandoRiprovaStreaming,
+  quandoRiprovaClip,
   trascina,
   trattieniChiusura,
   rispondiChiusura,

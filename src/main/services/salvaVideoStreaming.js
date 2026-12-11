@@ -14,7 +14,7 @@ const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_)
 
 // Le frasi dei motivi stanno in i18n.js come `streaming_<motivo>`; le pagine le mostrano tali e quali.
 const MOTIVI = Object.freeze(['eta', 'accesso', 'robot', 'protetto', 'spazio', 'diretta', 'sito', 'elenco',
-  'non_disponibile', 'rete', 'aggiornare', 'programma', 'firma', 'piattaforma', 'proxy', 'generico']);
+  'non_disponibile', 'rete', 'aggiornare', 'programma', 'programma_sito', 'bloccato', 'firma', 'piattaforma', 'proxy', 'generico']);
 const frase = (motivo) => t(`streaming_${MOTIVI.includes(motivo) ? motivo : 'generico'}`);
 // Quelli che ripetere non cambia: il video resta com'è.
 const DEFINITIVI = Object.freeze(['eta', 'accesso', 'protetto', 'sito', 'elenco', 'piattaforma']);
@@ -165,14 +165,15 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
   const prendi = async (forza) => {
     const prova = comandoDiProva();
     if (prova) return { comando: prova, ffmpeg: process.env.FILO_FFMPEG || '' };
-    const p = await strumenti().pronti({ forza, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
+    // L'audio scende senza unire niente: non aspetta ffmpeg, che pesa più di yt-dlp (#3076).
+    const p = await strumenti().pronti({ forza, ffmpeg: !audio, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
     return { comando: [p.ytdlp], ffmpeg: p.ffmpeg };
   };
   let programmi;
   try {
     programmi = await prendi(false);
   } catch (e) {
-    return { motivo: e && e.motivo ? e.motivo : 'programma', dettaglio: e && e.message };
+    return { motivo: e && e.motivo ? e.motivo : Y.motivoProgramma(e), dettaglio: e && e.message };
   }
   if (su.fermato()) return { annullato: true };
 
@@ -205,7 +206,8 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
         suRiga(ev, lavoro);
       },
     });
-    if (esito.avvio) return { motivo: 'programma', dettaglio: esito.avvio.message };
+    // Un programma arrivato che non parte non è la rete: è il computer che lo ferma, o il disco pieno.
+    if (esito.avvio) return { motivo: Y.motivoProgramma(esito.avvio) === 'spazio' ? 'spazio' : 'bloccato', dettaglio: `${esito.avvio.code || ''} ${esito.avvio.message || ''}`.trim() };
     if (su.fermato()) return { annullato: true };
     const uscito = fileUscito(lavoro);
     if (esito.codice === 0 && uscito && !motivo) return { uscito };
@@ -371,4 +373,7 @@ function indirizzoPerScheda(sender, delVideo = '') {
   return indirizzoDaSalvare(pagina, typeof delVideo === 'string' ? delVideo.slice(0, 4000) : '');
 }
 
-module.exports = { salva, audioDaTrascrivere, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare, indirizzoPerScheda, fermaAlbero };
+module.exports = {
+  salva, audioDaTrascrivere, scaricaInLavoro, comandoDiProva, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi,
+  indirizzoDaSalvare, indirizzoPerScheda, fermaAlbero,
+};

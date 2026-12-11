@@ -437,6 +437,12 @@
       description: 'il parlato di un audio o video (file, pagina o scheda); da: il seguito.',
       properties: { url: S(), scheda: I(), da: I() }, required: [],
     },
+    // #3076 — i momenti li sceglie il modello dai tempi di web(trascrivi); il taglio lo fa ffmpeg (clipVideo.js).
+    RITAGLIA_VIDEO: {
+      via: ['web', 'ritaglia'], risultato: true,
+      description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
+      properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {

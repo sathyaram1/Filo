@@ -260,3 +260,29 @@ test('#376 — i passi intermedi di Filo non sono bottoni (una sola cosa cliccab
   await expect(page.locator('#bubbles .dash-action-btn')).toHaveCount(1);
   await expect(page.locator('#bubbles .dash-action-btn')).toContainText('Giorgio Gaber');
 });
+
+// #3076 — nello stesso turno la scheda aperta dietro ha un numero, e web(leggi) la legge con quel numero: i numeri
+// del turno sono la foto del suo inizio, e prima la scheda nuova non c'era.
+test('#3076 — la scheda aperta dietro si legge subito col numero che scheda(apri) ha dato', async ({ app, testServer, openTab }) => {
+  await openTab(NEWTAB);
+  const url = testServer.html('<!doctype html><title>Video da leggere</title><h1>Parola segreta: girasole</h1>');
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito);
+    const viste = (await globalThis.SN_FILO_STATE.listTabs({ windowId: win.id })).map((t) => t.id);
+    return { prima: viste.length, viste };
+  });
+  const esito = await app.evaluate(async (_e, { url, viste }) => {
+    const azione = { type: 'NAVIGA', url, background: true };
+    const apri = await globalThis.SN_EXECUTE_FILO_ACTION(azione, { schedeViste: viste });
+    // Il testo che il modello legge dopo l'apertura: il numero ci deve essere, o non sa come chiamarla.
+    const rq = process.mainModule.require;
+    const perModello = rq(rq('node:path').join(process.cwd(), 'src/main/services/osservazioniPerModello.js'))
+      .toolResultText({ action: azione, res: apri, rendered: { ...azione, _output: apri.output } });
+    const leggi = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'LEGGI_PAGINA', scheda: apri.output && apri.output.scheda }, { schedeViste: viste });
+    return { apri: apri.output, leggi: leggi.output, perModello };
+  }, { url, viste: r.viste });
+  expect(esito.apri.scheda).toBe(r.prima + 1);
+  expect(esito.perModello).toContain(`scheda: ${r.prima + 1}`);
+  expect(esito.leggi.ok).toBe(true);
+  expect(esito.leggi.testo).toContain('girasole');
+});

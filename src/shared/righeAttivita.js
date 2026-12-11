@@ -290,6 +290,10 @@
       const o = a._output || {};
       return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
     },
+    RITAGLIA_VIDEO: (a) => {
+      const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
+      return { icon: '✂', text: n === 1 ? 'Salvata una clip nei Download' : `Salvate ${n} clip nei Download` };
+    },
     RINOMINA_FILE: (a) => ({ icon: '✎', text: testoRinominati(a._output) }),
     ELIMINA_FILE: (a) => aPezzi('🗑', pezziEliminati(a._output)),
     // Le azioni che non lasciano niente da cliccare in chat: prima sparivano
@@ -612,6 +616,7 @@
     LEGGI_PAGINA: 'Pagina non letta',
     ELEMENTI_PAGINA: 'Pagina non guardata', CLICCA: 'Non cliccato', SCRIVI_NELLA_PAGINA: 'Campo non scritto',
     TRASCRIVI_MEDIA: 'Audio non trascritto',
+    RITAGLIA_VIDEO: 'Clip non tagliate',
     VEDI_SCHERMO: 'Finestra non guardata',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',

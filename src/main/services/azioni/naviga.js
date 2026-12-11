@@ -17,7 +17,7 @@ const {
   apriPaginaSalvata, leggiPaginaDa, contoRestano,
 } = require('../osservazioniPerModello');
 
-async function azioneNaviga(action, { sender, assistente, parole }) {
+async function azioneNaviga(action, { sender, assistente, parole, schedeViste }) {
   // #162 — Filo apre il link DIRETTAMENTE in una nuova scheda, invece di
   // limitarsi a mostrare un bottone che l'utente deve cliccare. La chat di
   // Filo vive nella dashboard (scheda interna): apriamo nel TabManager
@@ -67,6 +67,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
     ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   let opened = false;
   let tabId = null;
+  let numero = 0;
   try {
     const win = winOf(sender);
     const tm = win && win._filoTabs;
@@ -105,6 +106,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
       const esito = typeof tm.esitoApertura === 'function' ? await tm.esitoApertura(tabId) : null;
       if (esito && esito.bloccata) return fermata(esito.bloccata.host, esito.bloccata.reason, esito.bloccata.target);
       opened = true;
+      numero = numeraNelTurno(schedeViste, tabId);
       // Una scheda chiusa che la chat riapre col suo indirizzo è riaperta come dalla home (#1467, #1476).
       if (typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, tabId);
     }
@@ -115,8 +117,16 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   // chip in chat ci porta invece di aprirne una seconda.
   // Un file dal nome quasi giusto: il modello deve sapere che ne ha aperto un altro, e dirlo (#1905.2).
   const quasi = opened && file && action._fileRichiesto ? { richiesto: action._fileRichiesto, file: action._fileDelComputer } : null;
-  const output = (opened && (background || quasi)) ? { ...(background ? { background: true, tabId } : {}), ...quasi } : null;
+  const output = (opened && (background || quasi)) ? { ...(background ? { background: true, tabId, ...(numero ? { scheda: numero } : {}) } : {}), ...quasi } : null;
   return { executed: opened, kept: true, opened, background, ...(output ? { output } : {}) };
+}
+
+// #3076 — i numeri delle schede valgono per tutto il turno (la foto del suo inizio): una scheda aperta nel turno prende
+// il numero dopo l'ultimo, così le azioni che seguono (web(leggi) con `scheda`) la trovano. → il numero, o 0.
+function numeraNelTurno(schedeViste, tabId) {
+  if (!Array.isArray(schedeViste) || tabId == null) return 0;
+  if (!schedeViste.includes(tabId)) schedeViste.push(tabId);
+  return schedeViste.indexOf(tabId) + 1;
 }
 
 async function azioneCercaWeb(action) {
@@ -343,19 +353,42 @@ async function schedaDelNumero(numero, sender, schedeViste) {
 }
 
 // #519 — il parlato di un audio o un video: file diretto, pagina che lo contiene, o scheda aperta (per numero o indirizzo).
-async function azioneTrascriviMedia(action, { sender, schedeViste }) {
+// L'indirizzo di un media: quello scritto, o quello della scheda col numero del turno. → { url } o { esito } col perché.
+async function indirizzoDelMedia(action, sender, schedeViste) {
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   const numero = Number(action.scheda ?? action.tab ?? 0);
   if (!String(url || '').trim() && Number.isInteger(numero) && numero > 0) {
     const t = await schedaDelNumero(numero, sender, schedeViste);
-    if (!t) return { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } };
+    if (!t) return { esito: { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } } };
     url = t.url || '';
   }
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
+  return { url };
+}
+
+async function azioneTrascriviMedia(action, { sender, schedeViste }) {
+  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+  if (esito) return esito;
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
     url, da, origin: 'chat', schede: schedeLeggibili(sender), incognito, analizza: require('../porteUscita').analizzaPer(sender),
+  });
+}
+
+// #3076 — le clip di un video: i momenti li sceglie il modello dalla trascrizione, il taglio è di clipVideo.js.
+async function azioneRitagliaVideo(action, { sender, schedeViste }) {
+  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+  if (esito) return esito;
+  // Lo stesso fermo della lettura e della trascrizione: da un sito segnalato come pericoloso non si scarica.
+  const p = url ? PageRead.pericoloso(url, require('../porteUscita').analizzaPer(sender)) : null;
+  if (p) return { executed: false, kept: true, output: require('../trascriviMedia').PERICOLOSO(url, p) };
+  const aperta = url ? PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file)) : null;
+  return require('../clipVideo').perLaChat({
+    url, pezzi: action.pezzi ?? action.clip,
+    formato: action.originale === true || /^(true|1|si|sì)$/i.test(String(action.originale ?? '')) ? 'originale' : action.formato,
+    webContents: aperta && aperta.wc && !aperta.wc.isDestroyed() ? aperta.wc : null,
+    scope: require('../downloads').scopeOfWindow(winOf(sender)),
   });
 }
 
@@ -745,6 +778,7 @@ module.exports = {
   APRI_SALVATA: azioneApriSalvata,
   LEGGI_PAGINA: azioneLeggiPagina,
   TRASCRIVI_MEDIA: azioneTrascriviMedia,
+  RITAGLIA_VIDEO: azioneRitagliaVideo,
   PULISCI_TAB: azionePulisciTab,
   TIENI_APERTA: azioneTieniAperta,
   NON_TENERE_APERTA: azioneNonTenereAperta,

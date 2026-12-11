@@ -47,6 +47,7 @@
     CLICCA: 'click',
     SCRIVI_NELLA_PAGINA: 'typeText',
     TRASCRIVI_MEDIA: 'transcribe',
+    RITAGLIA_VIDEO: 'cut',
     CERCA_DOCUMENTI: 'search',
     LEGGI_TRASPARENZA: 'transparency',
     LEGGI_IMPOSTAZIONI: 'options',

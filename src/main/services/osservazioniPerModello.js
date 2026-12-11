@@ -1377,7 +1377,8 @@ function observationsForPrompt(tutte) {
   const actions = Array.isArray(tutte) ? tutte.filter((a) => !(a && a._gettone)) : tutte;
   return [
     commandOutputsForPrompt(actions), capabilityDetailsForPrompt(actions), impostazioniLetteForPrompt(actions), memoriaLettaForPrompt(actions), webSearchResultsForPrompt(actions),
-    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
+    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), require('./clipVideo').esitiPerModello(actions),
+    fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions),
     transparencyDocsForPrompt(actions),
@@ -1671,6 +1672,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'NAVIGA' && res.executed && res.output && res.output.richiesto) {
     return `Aperto in una scheda il file ${res.output.file}: a ${res.output.richiesto} non c'era niente, e questo è l'unico `
       + 'file col nome quasi uguale. Di\' all\'utente in una riga quale file hai aperto.';
+  }
+  // #3076 — la scheda aperta dietro ha il numero dopo l'ultimo dello STATO: senza, il modello la cercava fra quelli.
+  if (type === 'NAVIGA' && res.executed && res.output && res.output.background && res.output.scheda) {
+    return `Aperta dietro, nella scheda ${res.output.scheda}: per leggerla o agirci usa scheda: ${res.output.scheda}, o il suo url.`;
   }
   if (type === 'PULISCI_TAB' && res.executed && res.output) {
     const n = Number(res.output.archived) || 0;

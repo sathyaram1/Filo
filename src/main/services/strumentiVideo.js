@@ -21,13 +21,27 @@ function errore(motivo, messaggio) {
   return e;
 }
 
+// Un errore senza motivo prende quello della sua causa vera (#3076): «controlla la connessione» a chi ha la rete buona
+// e l'antivirus che blocca il file non lo aiuta.
+const daErrore = (e) => (e && e.motivo ? e : Object.assign(errore(Y.motivoProgramma(e), e && e.message), { code: e && e.code }));
+
+// Un file appena scritto su Windows lo tiene aperto l'antivirus per qualche secondo: la rinomina si ritenta.
+async function rinomina(da, a, { tentativi = 20, pausa = 250 } = {}) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(da, a); return; } catch (e) {
+      if (i >= tentativi || !/^(EPERM|EBUSY|EACCES)$/.test(String(e && e.code))) throw e;
+      await new Promise((ok) => setTimeout(ok, pausa));
+    }
+  }
+}
+
 // `scarica(url)` → { totale, corpo: AsyncIterable<Uint8Array> }; in Electron la dà netFetch qui sotto.
 // `verificaFirma` e `hashFfmpeg` si cambiano solo nelle prove, che non hanno la chiave privata degli autori.
+// `pausaRiprova`: quanto aspettare prima di riprovare uno scaricamento che la rete ha interrotto.
 function crea({ cartella, scarica, platform = process.platform, arch = process.arch, ora = Date.now,
-  verificaFirma = Firma.verifica, hashFfmpeg = Y.FFMPEG_SHA256 }) {
+  verificaFirma = Firma.verifica, hashFfmpeg = Y.FFMPEG_SHA256, pausaRiprova = 2000 }) {
   const fileStato = path.join(cartella, 'stato.json');
   const exe = platform === 'win32' ? '.exe' : '';
-  let inCorso = null;
 
   const leggiStato = () => { try { return JSON.parse(fs.readFileSync(fileStato, 'utf8')) || {}; } catch (_) { return {}; } };
   const scriviStato = (s) => {
@@ -45,7 +59,7 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     for await (const c of r.corpo) {
       n += c.length;
       // SHA2-256SUMS e la sua firma pesano pochi KB: oltre il mega è un'altra cosa.
-      if (n > 1024 * 1024) throw errore('programma', `risposta troppo grande da ${url}`);
+      if (n > 1024 * 1024) throw errore('programma_sito', `risposta troppo grande da ${url}`);
       parti.push(Buffer.from(c));
     }
     return Buffer.concat(parti);
@@ -75,7 +89,7 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
       await finito;
       if (h.digest('hex') !== atteso) throw errore('firma', `hash diverso da quello atteso per ${path.basename(dest)}`);
       if (platform !== 'win32') fs.chmodSync(tmp, 0o755);
-      fs.renameSync(tmp, dest);
+      await rinomina(tmp, dest);
     } catch (e) {
       try { scrivi.destroy(); } catch (_) {}
       try { fs.unlinkSync(tmp); } catch (_) {}
@@ -102,10 +116,10 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     } catch (e) {
       // Senza rete quello che c'è basta; una firma che non torna invece non si scavalca, ma il vecchio resta buono.
       if (attuale) return attuale;
-      throw e.motivo ? e : errore('programma', e.message);
+      throw daErrore(e);
     }
     const hash = somme.get(asset);
-    if (!hash) throw errore('programma', `${asset} manca da SHA2-256SUMS`);
+    if (!hash) throw errore('programma_sito', `${asset} manca da SHA2-256SUMS`);
     if (attuale && stato.ytdlp.sha256 === hash) {
       stato.ytdlp.controllatoIl = ora();
       return attuale;
@@ -131,37 +145,56 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     return dentro(file);
   }
 
-  // → { ytdlp, ffmpeg } (ffmpeg '' dove non c'è una build). `avanza({ ricevuti, totale })` solo se scende qualcosa.
-  // Due salvataggi insieme aspettano lo stesso scaricamento, e lo vedono avanzare tutti e due.
+  // Ogni programma scende per conto suo: l'audio non aspetta ffmpeg (#3076), e due salvataggi insieme aspettano lo
+  // stesso scaricamento, vedendolo avanzare tutti e due. Lo stato su disco si riscrive per la sola voce che cambia.
   const ascolta = new Set();
-  async function pronti({ forza = false, avanza = null } = {}) {
+  const pezzi = new Map();
+  const inCorso = { ytdlp: null, ffmpeg: null };
+  const somma = (k) => (r, t) => {
+    pezzi.set(k, [r, t]);
+    const v = [...pezzi.values()];
+    const ricevuti = v.reduce((s, p) => s + p[0], 0);
+    // Un peso ignoto rende falsa la percentuale: la barra gira senza numero.
+    const totale = v.every((p) => p[1] > 0) ? v.reduce((s, p) => s + p[1], 0) : 0;
+    for (const f of ascolta) { try { f({ ricevuti, totale }); } catch (_) {} }
+  };
+  const uno = (k, lavoro) => {
+    if (!inCorso[k]) {
+      inCorso[k] = (async () => {
+        fs.mkdirSync(cartella, { recursive: true });
+        // Una rete che cade a metà di un file da decine di mega si riprova una volta, da capo, prima di dirlo.
+        for (let tentativo = 0; ; tentativo++) {
+          const stato = leggiStato();
+          try {
+            return await lavoro(stato, somma(k));
+          } catch (e) {
+            const d = daErrore(e);
+            if (tentativo >= 1 || d.motivo !== 'programma') throw d;
+          } finally {
+            const s = leggiStato();
+            if (stato[k]) s[k] = stato[k];
+            try { scriviStato(s); } catch (_) {}
+          }
+          await new Promise((ok) => setTimeout(ok, pausaRiprova));
+        }
+      })().finally(() => {
+        inCorso[k] = null;
+        if (!inCorso.ytdlp && !inCorso.ffmpeg) pezzi.clear();
+      });
+    }
+    return inCorso[k];
+  };
+
+  // → { ytdlp, ffmpeg } (ffmpeg '' dove non c'è una build, o con `ffmpeg: false`, per chi prende solo l'audio).
+  // `avanza({ ricevuti, totale })` solo se scende qualcosa.
+  async function pronti({ forza = false, avanza = null, ffmpeg: conFfmpeg = true } = {}) {
     if (avanza) ascolta.add(avanza);
     try {
-      if (!inCorso) {
-        inCorso = (async () => {
-          fs.mkdirSync(cartella, { recursive: true });
-          const stato = leggiStato();
-          const pezzi = new Map();
-          const somma = (k) => (r, t) => {
-            pezzi.set(k, [r, t]);
-            const v = [...pezzi.values()];
-            const ricevuti = v.reduce((s, p) => s + p[0], 0);
-            // Un peso ignoto rende falsa la percentuale: la barra gira senza numero.
-            const totale = v.every((p) => p[1] > 0) ? v.reduce((s, p) => s + p[1], 0) : 0;
-            for (const f of ascolta) { try { f({ ricevuti, totale }); } catch (_) {} }
-          };
-          try {
-            const [y, f] = await Promise.all([ytdlp(stato, forza, somma('y')), ffmpeg(stato, somma('f'))]);
-            return { ytdlp: y, ffmpeg: f };
-          } catch (e) {
-            // Una rete che cade a metà non ha un motivo suo: per l'utente è il programma che non è arrivato.
-            throw e && e.motivo ? e : errore('programma', e && e.message);
-          } finally {
-            try { scriviStato(stato); } catch (_) {}
-          }
-        })().finally(() => { inCorso = null; });
-      }
-      return await inCorso;
+      const [y, f] = await Promise.all([
+        uno('ytdlp', (stato, av) => ytdlp(stato, forza, av)),
+        conFfmpeg ? uno('ffmpeg', (stato, av) => ffmpeg(stato, av)) : '',
+      ]);
+      return { ytdlp: y, ffmpeg: f };
     } finally {
       if (avanza) ascolta.delete(avanza);
     }
@@ -174,7 +207,7 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
 async function netFetch(url) {
   const { net } = require('electron');
   const r = await net.fetch(url, { redirect: 'follow', cache: 'no-store' });
-  if (!r.ok || !r.body) throw errore('programma', `HTTP ${r.status} da ${url}`);
+  if (!r.ok || !r.body) throw Object.assign(new Error(`HTTP ${r.status} da ${url}`), { status: r.status });
   const totale = Number(r.headers.get('content-length')) || 0;
   const reader = r.body.getReader();
   const corpo = {
