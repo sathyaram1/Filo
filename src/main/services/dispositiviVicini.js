@@ -562,7 +562,7 @@ globalThis.SN_DISPOSITIVI_VICINI = api;
 
 module.exports = {
   ...api,
-  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE,
-  piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
+  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE, RIPROVA_MODELLO_MS,
+  piega, pulito, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
   preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
 };
