@@ -1323,8 +1323,8 @@ async function risolviNome(richiesta) {
   // #2400 — una rete nuova in vista si nomina anche lei, per collegarsi o per darle un nome; dimenticare no.
   const nuove = q.cosa === 'wifi' && !q.dimentica && Array.isArray(r.nuove) ? r.nuove : [];
   const nomi = [...r.elenco, ...nuove].map((x) => x.mostrato || x.nome);
-  let s = scegliDispositivo(q.nome, r.elenco);
-  if (!s.d && !s.candidati && nuove.length) s = scegliDispositivo(q.nome, nuove);
+  const s = q.cosa === 'wifi' ? Wifi.scegliRete(q.nome, r.elenco, nuove, { dimentica: !!q.dimentica, scegliDispositivo })
+    : scegliDispositivo(q.nome, r.elenco);
   if (s.d) {
     const x = s.d;
     // Dimenticare non è mai «già fatto»: quello che si legge nell'elenco è ancora abbinato o conosciuto.
