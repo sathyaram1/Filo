@@ -355,6 +355,24 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
   }
 });
 
+test('Windows: la home legge le reti prima del clic solo dopo una lettura riuscita, che resta ricordata; Linux sempre, Mac mai', async () => {
+  let salvato = null;
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async (k, v) => { salvato = v; }, getSettings: async () => ({}) };
+  W._perProve.azzera();
+  assert.equal(await C.precaricabile('wifi', 'win32'), false, 'prima: la posizione si chiede solo a un gesto dell\'utente');
+  assert.equal(await C.precaricabile('wifi', 'linux'), true);
+  assert.equal(await C.precaricabile('wifi', 'darwin'), false);
+  await W.segnaLetta();
+  assert.equal(await C.precaricabile('wifi', 'win32'), true, 'dopo la prima lettura riuscita: già all\'apertura della home');
+  // Ricordata anche al riavvio: l'archivio salvato la porta con sé.
+  await new Promise((r) => setTimeout(r, 1100));
+  assert.equal(salvato && salvato.letta, true);
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => (k === 'retiWifi' ? salvato : def), setRaw: async () => {}, getSettings: async () => ({}) };
+  W._perProve.azzera();
+  assert.equal(await C.precaricabile('wifi', 'win32'), true);
+  archivioVuoto();
+});
+
 test('la pagina d\'accesso: un rimando la apre lì, una pagina diversa da quella attesa apre la prova, la rete libera e la rete muta no', async () => {
   const risposta = (status, corpo = '', location = null) => ({ status, headers: { get: (h) => (h.toLowerCase() === 'location' ? location : null) }, text: async () => corpo });
   const net = (r) => ({ fetch: async (url, opz) => {
