@@ -17,6 +17,7 @@
       fixes: [
         { testo: 'Quando il programma che salva i video non arriva, l\'avviso dice la causa vera, per esempio l\'antivirus che lo ferma, invece di chiederti di controllare la connessione. Una rete che cade a metà si riprova da sola, e trascrivere un video non aspetta più il programma che unisce video e audio.', segnalazione: 3076 },
         { testo: 'Filo legge subito una pagina che ha appena aperto dietro, senza dirti che quella scheda non c\'è.', segnalazione: 3076 },
+        { testo: 'Nei mazzi, aggiungendo o togliendo carte la lista resta dove eri, le frecce su e giù passano alla carta prima o dopo e la mostrano, e un mazzo grande non rallenta più la pagina a ogni modifica.', segnalazione: [1603, 1604] },
       ],
     },
     {
