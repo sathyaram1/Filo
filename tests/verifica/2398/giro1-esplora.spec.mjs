@@ -121,12 +121,7 @@ test('C un nome col markup si legge com\'è nel toast', async ({ app, avvisi }) 
 
 test('E l\'audio che non si è spostato non si dice spostato', async ({ app, avvisi }) => {
   await computerFinto(app, { cassaCollegata: false });
-  await app.evaluate(() => {
-    const C = globalThis.SN_COMANDI_SISTEMA._perProve;
-    // Il sistema rifiuta di cambiare l'uscita: le cuffie sono collegate, l'audio resta dov'era.
-    const vero = globalThis.__pcChiamate;
-    void vero;
-  });
+  // Il sistema rifiuta di cambiare l'uscita: le cuffie sono collegate, l'audio resta dov'era.
   await app.evaluate(async () => {
     const disp = [
       { indirizzo: 'AA:BB:CC:00:00:01', nome: 'i17', collegato: false, classe: 0x240418 },
