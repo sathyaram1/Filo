@@ -410,17 +410,13 @@
   function conInserto(q) {
     if (q.inserto && q.inserto.parentNode !== q.elenco) q.elenco.appendChild(q.inserto);
   }
-  // #2400 — ridisegnare l'elenco stacca e rimette l'inserto: un campo che ci si sta scrivendo (la password del Wi-Fi,
-  // il codice del Bluetooth) perderebbe il fuoco e i tasti dopo finirebbero nella chat. Ogni ridisegno passa da qui.
+  // #2400 — il ridisegno stacca e rimette l'inserto: un campo in cui si scrive (password del Wi-Fi, codice del
+  // Bluetooth) perderebbe il fuoco, e i tasti dopo finirebbero nella chat. Ogni ridisegno dell'elenco passa da qui.
   function rifaiElenco(q, disegna) {
-    const a = document.activeElement;
-    const campo = a && q.inserto && q.inserto.contains(a) ? a : null;
-    const sel = campo && typeof campo.selectionStart === 'number' ? [campo.selectionStart, campo.selectionEnd, campo.selectionDirection] : null;
+    const c = q.inserto && q.inserto.contains(document.activeElement) ? document.activeElement : null;
+    const sel = c && typeof c.selectionStart === 'number' ? [c.selectionStart, c.selectionEnd] : null;
     try { disegna(); } finally {
-      if (campo && campo.isConnected && document.activeElement !== campo) {
-        campo.focus({ preventScroll: true });
-        if (sel) { try { campo.setSelectionRange(...sel); } catch (_) {} }
-      }
+      if (c && c.isConnected && document.activeElement !== c) { c.focus({ preventScroll: true }); if (sel) c.setSelectionRange(...sel); }
     }
   }
 
