@@ -142,6 +142,27 @@ test('un video che non arriva dice perché, sulle righe e al modello, senza file
   rmSync(caso, { force: true });
 });
 
+test('«Annulla» su tutte le clip mentre il video scende ferma lo scarico e non lascia file', async () => {
+  ilCaso({ titolo: 'Video lungo', pausaMs: 150, passi: 200, contenuto: sorgente });
+  const corsa = C.perLaChat({ url: URL_SEGNALATO, pezzi: ['0:01-0:03 Annullata uno', '0:04-0:06 Annullata due'] });
+  let righe = [];
+  for (let i = 0; i < 200; i++) {
+    await new Promise((r) => setTimeout(r, 25));
+    righe = voci(2);
+    if (righe.length === 2 && righe.every((v) => v.filename.startsWith('Annullata') && v.receivedBytes > 0)) break;
+  }
+  assert.ok(righe.every((v) => v.receivedBytes > 0), 'lo scarico è partito');
+  const annullato = Date.now();
+  for (const v of righe) DL.cancel(v.id);
+  const r = await corsa;
+  assert.ok(Date.now() - annullato < 10_000, `lo scarico è andato avanti ${Date.now() - annullato} ms dopo «Annulla»`);
+  assert.equal(r.executed, false);
+  assert.equal(r.output.annullato, true);
+  assert.deepEqual(righe.map((v) => DL.list().find((x) => x.id === v.id).state), ['cancelled', 'cancelled']);
+  assert.ok(!existsSync(join(scaricati, 'Annullata uno.mp4')));
+  assert.deepEqual(lavoriRimasti(), []);
+});
+
 test('un indirizzo che non è web o dei momenti sbagliati non fanno partire niente', async () => {
   const prima = DL.list().length;
   assert.match((await C.perLaChat({ url: 'file:///etc/passwd', pezzi: [{ da: 0, a: 1 }] })).output.frase, /non è l'indirizzo di un video/);
