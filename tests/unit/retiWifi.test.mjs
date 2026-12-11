@@ -192,7 +192,10 @@ test('il posto si ricorda al collegamento: le reti viste intorno, e se è un gio
 
 test('la richiesta di una rete nuova: la password resta com\'è e non entra nel filo; nome e password validati prima del sistema', () => {
   assert.deepEqual(C.normalizzaRichiesta({ cosa: 'wifi', rete: 'Bar', password: ' segreta 1 ' }), { cosa: 'wifi', nome: 'Bar', password: ' segreta 1 ' });
-  assert.match(C.normalizzaRichiesta({ cosa: 'wifi', rete: 'Bar', password: 'x'.repeat(65) }).errore, /64/);
+  // La lunghezza la giudica una regola sola, quella che dice il motivo all'utente.
+  assert.equal(C.normalizzaRichiesta({ cosa: 'wifi', rete: 'Bar', password: 'x'.repeat(65) }).password, 'x'.repeat(65));
+  assert.equal(S.passwordValida('x'.repeat(64), 'personale'), 'lunga');
+  assert.equal(S.passwordValida('x'.repeat(65), 'personale'), 'lunga');
   assert.deepEqual(C.normalizzaRichiesta({ cosa: 'wifi', rete: 'TIM', rinomina: ' Casa ' }), { cosa: 'wifi', nome: 'TIM', rinomina: 'Casa' });
   assert.equal(S.passwordValida('corta', 'personale'), 'corta');
   assert.equal(S.passwordValida('a'.repeat(64).replace(/a/g, 'f'), 'personale'), null);
