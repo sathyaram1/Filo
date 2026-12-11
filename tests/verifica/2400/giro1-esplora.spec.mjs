@@ -84,9 +84,18 @@ test('esplora: la password scritta resta mentre l\'elenco si rilegge e arrivano 
   await riga(page, 'Rete-3').click();
   const campo = appWifi(page).locator('.dash-wifi-password input');
   await expect(campo).toBeFocused({ timeout: 8_000 });
-  await page.keyboard.type('una-pass', { delay: 80 });
-  await page.waitForTimeout(6000);
-  await expect(campo).toHaveValue('una-pass');
+  const tracce = [];
+  for (const c of 'una-password-lunga') {
+    await page.keyboard.type(c);
+    tracce.push(await page.evaluate(() => {
+      const a = document.activeElement;
+      return `${a ? a.tagName + (a.id ? '#' + a.id : '') + '.' + a.className : 'nessuno'}`;
+    }));
+    await page.waitForTimeout(400);
+  }
+  console.log('fuoco dopo ogni tasto:', tracce.join(' | '));
+  console.log('campo:', await campo.inputValue().catch(() => '(sparito)'), '— chat:', await page.locator('#input').inputValue());
+  await expect(campo).toHaveValue('una-password-lunga');
   await expect(campo).toBeFocused();
   await page.keyboard.type('word');
   await expect(campo).toHaveValue('una-password');
