@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodi per tipo</title>
+<!-- Banco di prova di #1374 (pacchetto #1873): da far scegliere all'owner, NON si fonde così com'è. -->
+<style>
+:root {
+  --dash-paper: #f2ece0; --dash-card: #f7f2e8; --dash-ink: #221e19;
+  --dash-ink-soft: #5b554b; --dash-ink-mute: #8c8273;
+  --dash-line: rgba(34,30,25,0.10); --dash-line-strong: rgba(34,30,25,0.18);
+  --dash-accent: #c0552b;
+}
+body.scuro {
+  --dash-paper: #1c1916; --dash-card: #25211c; --dash-ink: #ece6da;
+  --dash-ink-soft: #b8b0a1; --dash-ink-mute: #7e7567;
+  --dash-line: rgba(236,230,218,0.10); --dash-line-strong: rgba(236,230,218,0.20);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--dash-paper); color: var(--dash-ink);
+  font: 14px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; padding: 0 0 60px;
+}
+.barra {
+  position: sticky; top: 0; z-index: 10; background: var(--dash-paper);
+  border-bottom: 1px solid var(--dash-line); padding: 12px 22px;
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+}
+.barra h1 { font-size: 15px; font-weight: 600; margin: 0 8px 0 0; }
+.barra label, .cur { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dash-ink-soft); cursor: pointer; }
+.cur input[type=range] { width: 100px; accent-color: var(--dash-accent); }
+.barra input[type=checkbox] { accent-color: var(--dash-accent); }
+.barra button, .riga button {
+  font: inherit; font-size: 12px; border: 1px solid var(--dash-line-strong);
+  background: transparent; color: var(--dash-ink); border-radius: 14px; padding: 3px 11px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.barra button:hover, .riga button:hover { background: var(--dash-ink); color: var(--dash-paper); }
+main { padding: 18px 22px; display: flex; flex-direction: column; gap: 30px; }
+h2 { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dash-ink-mute); margin: 0 0 10px; }
+.serie { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.carta { background: var(--dash-card); border: 1px solid var(--dash-line); border-radius: 14px; padding: 12px 14px 10px; }
+.carta h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.carta h3 small { font-weight: 400; color: var(--dash-ink-mute); margin-left: 6px; }
+/* Il blocco di attività finto: colonna del filo a sinistra (26 px, come in chat) e righe a destra. */
+.blocco { position: relative; padding-left: 26px; }
+.blocco svg.filo { position: absolute; left: 0; top: 0; overflow: visible; }
+.riga { height: 24px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dash-ink-soft); }
+.riga .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.riga.disfatta .t { text-decoration: line-through; color: var(--dash-ink-mute); }
+.riga button { padding: 1px 9px; font-size: 11.5px; }
+.riga.disfatta button { visibility: hidden; }
+.coda { height: 14px; }
+.tratto { fill: none; stroke: var(--dash-accent); stroke-width: 1.7; stroke-linecap: round; }
+.g { fill: none; stroke: var(--dash-accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gp { fill: var(--dash-accent); stroke: none; }
+.guaina { fill: none; stroke: var(--dash-card); stroke-linecap: round; stroke-linejoin: round; }
+.copri { fill: var(--dash-card); stroke: none; }
+.sciolto { fill: none; stroke: var(--dash-ink-mute); stroke-width: 1.2; }
+.presa { fill: transparent; cursor: grab; }
+.presa.fiocco { cursor: ns-resize; }
+.hint {
+  position: fixed; z-index: 30; pointer-events: none; background: var(--dash-ink); color: var(--dash-paper);
+  font-size: 12px; padding: 3px 8px; border-radius: 7px; opacity: 0; transition: opacity .12s; transform: translate(-50%, -130%);
+}
+.hint.vis { opacity: 1; }
+.grandi { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--dash-line); }
+.grandi figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.grandi figcaption { font-size: 11px; color: var(--dash-ink-mute); }
+.nota { font-size: 12.5px; color: var(--dash-ink-mute); max-width: 760px; margin: 0; }
+</style>
+</head>
+<body>
+<div class="barra">
+  <h1>Nodi per tipo</h1>
+  <div class="cur">lentezza <input type="range" id="lento" min="1" max="8" step="0.5" value="1"></div>
+  <div class="cur">ingrandito <input type="range" id="zoom" min="3" max="10" step="1" value="6"></div>
+  <button id="rigioca">rigioca</button>
+  <button id="rifai">rifai le azioni annullate</button>
+  <label><input type="checkbox" id="tema"> scuro</label>
+</div>
+<main>
+  <p class="nota">Tre righe per serie: una lettura, un cambio che si può annullare, un'azione verso l'esterno. Il fiocco si tira
+    (trascinalo in giù o cliccalo) e fa quello che fa «Annulla»; anche «Annulla» scioglie il fiocco. Il nodo nasce grande e si
+    stringe alla misura vera, come il cappio di oggi. Passa sopra un nodo per il suo nome.</p>
+  <section><h2>Le tre serie, a misura vera</h2><div class="serie" id="serie"></div></section>
+</main>
+<div class="hint" id="hint"></div>
+<script>
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var X = 13, RIGA = 12, ALTO = 24;
+function facile(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function f(n) { return n.toFixed(2); }
+
+/* Ogni segno è disegnato attorno a (0,0), sul filo verticale. `u` è quanto è tirato (0 legato, 1 sciolto): conta
+   solo per i fiocchi. `copre` nasconde il tratto dritto dove il segno rifà il filo da sé. */
+var SEGNI = {
+  ricciolo: {
+    A: { nome: 'occhiello', copre: [-5, 4], disegna: function () {
+      return path('M0,-5 C0,-1.6 1.6,1.8 4,1.6 C6.4,1.4 6.4,-3.4 3.8,-3.4 C1.6,-3.4 0,-0.6 0,1.6 L0,4');
+    } },
+    B: { nome: 'ricciolo di lato', disegna: function () {
+      return path('M0,-0.5 C2.4,-2.2 5.6,-1 5.4,1.6 C5.2,3.8 2.6,4 2.4,2.4 C2.3,1.4 3.4,1 3.9,1.7');
+    } },
+    C: { nome: 'anello vuoto', copre: [-2.9, 2.9], disegna: function () {
+      return '<circle class="g" cx="0" cy="0" r="2.7"/>';
+    } },
+  },
+  fiocco: {
+    A: { nome: 'fiocco a due anse', fiocco: true, disegna: function (u) {
+      var k = 1 - facile(u), giu = 4 * facile(u);
+      var s = '';
+      if (k > 0.02) {
+        s += path('M0,0 C' + f(-2.6 * k) + ',-4 ' + f(-7.4 * k) + ',-3.6 ' + f(-6.8 * k) + ',-0.2 C' + f(-6.3 * k) + ',2.2 ' + f(-2.6 * k) + ',1.4 0,0');
+        s += path('M0,0 C' + f(2.6 * k) + ',-4 ' + f(7.4 * k) + ',-3.6 ' + f(6.8 * k) + ',-0.2 C' + f(6.3 * k) + ',2.2 ' + f(2.6 * k) + ',1.4 0,0');
+        s += path('M0,0.4 C-0.8,2.4 ' + f(-2.4 * k) + ',' + f(3.8 + giu) + ' ' + f(-3.6 * k) + ',' + f(6.2 + giu));
+        s += path('M0,0.4 C0.8,2.4 ' + f(2.4 * k) + ',' + f(3.8 + giu) + ' ' + f(3.6 * k) + ',' + f(6.2 + giu));
+        s += '<circle class="gp" cx="0" cy="0" r="' + f(1.7 * k) + '"/>';
+      }
+      return s + sciolto(u);
+    } },
+    B: { nome: 'mezzo fiocco, col capo da tirare', fiocco: true, disegna: function (u) {
+      var k = 1 - facile(u), giu = 5 * facile(u);
+      var s = '';
+      if (k > 0.02) {
+        s += path('M0,0 C' + f(2.8 * k) + ',-4.4 ' + f(8 * k) + ',-3.8 ' + f(7.6 * k) + ',-0.4 C' + f(7.2 * k) + ',2.2 ' + f(3 * k) + ',1.6 0,0');
+        s += path('M0,0.3 C' + f(1.4 * k) + ',2 ' + f(3.4 * k) + ',' + f(3 + giu) + ' ' + f(5.6 * k + 1) + ',' + f(5.6 + giu));
+        s += '<circle class="gp" cx="0" cy="0" r="' + f(1.8 * k) + '"/>';
+      }
+      return s + sciolto(u);
+    } },
+    C: { nome: 'fiocco a nastro', fiocco: true, disegna: function (u) {
+      var k = 1 - facile(u);
+      var s = '';
+      if (k > 0.02) {
+        s += '<path class="gp" d="M0,0 L' + f(-6 * k) + ',-3.4 Q' + f(-7.2 * k) + ',0 ' + f(-6 * k) + ',3.4 Z"/>';
+        s += '<path class="gp" d="M0,0 L' + f(6 * k) + ',-3.4 Q' + f(7.2 * k) + ',0 ' + f(6 * k) + ',3.4 Z"/>';
+        s += '<circle class="gp" cx="0" cy="0" r="' + f(2 * k) + '"/>';
+        s += '<circle class="guaina" stroke-width="0.9" cx="0" cy="0" r="' + f(2.4 * k) + '"/>';
+        s += '<circle class="gp" cx="0" cy="0" r="' + f(1.7 * k) + '"/>';
+      }
+      return s + sciolto(u);
+    } },
+  },
+  fili: {
+    A: { nome: 'un altro filo, legato e che esce', disegna: function () {
+      return '<path class="guaina" stroke-width="3.4" d="M-4.2,-5.6 C-1.6,-2.4 1.4,1.2 9.4,4.8"/>'
+        + path('M-4.2,-5.6 C-1.6,-2.4 1.4,1.2 9.4,4.8') + '<circle class="gp" cx="0" cy="0" r="2.1"/>';
+    } },
+    B: { nome: 'nodo piano, due anse incastrate', copre: [-6, 6], disegna: function () {
+      var su = 'M0,-6 L0,-1.4 C0,2.6 5,2.6 5,-1.4 L5,-3.8';
+      var giu = 'M5,3.8 L5,1.4 C5,-2.6 0,-2.6 0,1.4 L0,6';
+      return path(giu) + '<path class="guaina" stroke-width="3.2" d="M0.2,0.6 C1.2,1.6 3.8,1.6 4.8,0.6"/>' + path(su);
+    } },
+    C: { nome: 'un ramo che esce dalla colonna', disegna: function () {
+      return path('M0,0 C3,0.2 5.6,-1.2 10.6,-4.6') + path('M10.6,-4.6 L8.4,-4.5 M10.6,-4.6 L9.9,-2.5')
+        + '<circle class="gp" cx="0" cy="0" r="2.2"/>';
+    } },
+  },
+};
+function path(d) { return '<path class="g" d="' + d + '"/>'; }
+// Sciolto: resta una piccola piega grigia, così si vede che lì c'era un'azione e che è stata disfatta.
+function sciolto(u) {
+  if (u < 0.6) return '';
+  var a = (u - 0.6) / 0.4;
+  return '<path class="sciolto" opacity="' + f(a) + '" d="M0,-2.6 C1.6,-1.6 1.6,1.6 0,2.6"/>';
+}
+var NOMI = { ricciolo: 'Lettura', fiocco: 'Si può annullare', fili: 'Verso l\'esterno' };
+var RIGHE = [
+  { tipo: 'ricciolo', testo: 'Letta una pagina · orari dei treni' },
+  { tipo: 'fiocco', testo: 'Cambiato l\'aspetto · tema scuro', annulla: true },
+  { tipo: 'fili', testo: 'Mandata una mail · a Giulia' },
+];
+
+var tutti = [];
+var hint = document.getElementById('hint');
+function lento() { return Number(document.getElementById('lento').value); }
+
+function costruisciSerie(lettera) {
+  var carta = document.createElement('div');
+  carta.className = 'carta';
+  var h = document.createElement('h3');
+  h.textContent = 'Serie ' + lettera;
+  var sm = document.createElement('small');
+  sm.textContent = RIGHE.map(function (r) { return SEGNI[r.tipo][lettera].nome; }).join(' · ');
+  h.append(sm);
+  var blocco = document.createElement('div');
+  blocco.className = 'blocco';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'filo');
+  svg.setAttribute('width', '26');
+  var alto = RIGHE.length * ALTO + 14;
+  svg.setAttribute('height', String(alto));
+  var tratto = document.createElementNS(NS, 'path');
+  tratto.setAttribute('class', 'tratto');
+  tratto.setAttribute('d', 'M' + X + ',0 L' + X + ',' + (alto - 4));
+  svg.append(tratto);
+  blocco.append(svg);
+  RIGHE.forEach(function (r, i) {
+    var riga = document.createElement('div');
+    riga.className = 'riga';
+    var t = document.createElement('span');
+    t.className = 't';
+    t.textContent = r.testo;
+    riga.append(t);
+    var nodo = { tipo: r.tipo, segno: SEGNI[r.tipo][lettera], y: i * ALTO + RIGA, u: 0, ua: 0, nato: performance.now(), riga: riga };
+    nodo.g = document.createElementNS(NS, 'g');
+    nodo.presa = document.createElementNS(NS, 'circle');
+    nodo.presa.setAttribute('class', 'presa' + (nodo.segno.fiocco ? ' fiocco' : ''));
+    nodo.presa.setAttribute('cx', X);
+    nodo.presa.setAttribute('cy', nodo.y);
+    nodo.presa.setAttribute('r', '9');
+    svg.append(nodo.g, nodo.presa);
+    nodo.presa.addEventListener('mouseenter', function () { mostra(nodo); });
+    nodo.presa.addEventListener('mouseleave', function () { hint.classList.remove('vis'); });
+    if (r.annulla) {
+      var b = document.createElement('button');
+      b.textContent = 'Annulla';
+      b.addEventListener('click', function () { disfa(nodo); });
+      riga.append(b);
+      tiraFiocco(nodo);
+    }
+    blocco.append(riga);
+    tutti.push(nodo);
+  });
+  var coda = document.createElement('div');
+  coda.className = 'coda';
+  blocco.append(coda);
+  carta.append(h, blocco);
+  var grandi = document.createElement('div');
+  grandi.className = 'grandi';
+  RIGHE.forEach(function (r) {
+    var fig = document.createElement('figure');
+    var s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '-12 -9 24 18');
+    var gr = { tipo: r.tipo, segno: SEGNI[r.tipo][lettera], grande: s, u: 0, ua: 0, nato: performance.now() };
+    var cap = document.createElement('figcaption');
+    cap.textContent = NOMI[r.tipo];
+    fig.append(s, cap);
+    grandi.append(fig);
+    tutti.push(gr);
+  });
+  carta.append(grandi);
+  document.getElementById('serie').append(carta);
+}
+
+function mostra(nodo) {
+  var r = nodo.presa.getBoundingClientRect();
+  hint.textContent = nodo.ua ? 'Annullata' : NOMI[nodo.tipo];
+  hint.style.left = (r.left + r.width / 2) + 'px';
+  hint.style.top = r.top + 'px';
+  hint.classList.add('vis');
+}
+// Tirare il fiocco: trascinarlo in giù oltre metà riga, o cliccarlo. Fa la stessa cosa di «Annulla».
+function tiraFiocco(nodo) {
+  var da = null;
+  nodo.presa.addEventListener('pointerdown', function (e) {
+    da = e.clientY; nodo.presa.setPointerCapture(e.pointerId);
+  });
+  nodo.presa.addEventListener('pointermove', function (e) {
+    if (da == null || nodo.ua) return;
+    nodo.tiro = Math.max(0, Math.min(1, (e.clientY - da) / 14));
+    disegnaTutto();
+  });
+  nodo.presa.addEventListener('pointerup', function (e) {
+    if (da == null) return;
+    var mosso = Math.abs(e.clientY - da);
+    da = null;
+    if (nodo.tiro > 0.5 || mosso < 3) disfa(nodo); else { nodo.tiro = 0; avvia(); }
+  });
+}
+function disfa(nodo) {
+  if (nodo.ua) return;
+  nodo.ua = 1; nodo.t0 = performance.now(); nodo.da = nodo.tiro || 0; nodo.tiro = 0;
+  nodo.riga.classList.add('disfatta');
+  tutti.forEach(function (n) { if (n.grande && n.tipo === 'fiocco' && n.segno === nodo.segno) { n.ua = 1; n.t0 = nodo.t0; n.da = 0; } });
+  avvia();
+}
+
+function disegnaTutto() {
+  var ora = performance.now();
+  var vivo = false;
+  var dur = 450 * lento();
+  tutti.forEach(function (n) {
+    var p = Math.min(1, (ora - n.nato) / dur);
+    if (p < 1) vivo = true;
+    if (n.ua) {
+      var q = Math.min(1, (ora - n.t0) / (500 * lento()));
+      n.u = lerp(n.da, 1, q);
+      if (q < 1) vivo = true;
+    } else n.u = n.tiro || 0;
+    var corpo = n.segno.disegna(n.u);
+    // Nasce grande (2,6 volte) e si stringe: la forma si legge mentre è grande, poi resta il segno.
+    var s = lerp(2.6, 1, facile(p));
+    var op = Math.min(1, p * 3);
+    var copre = n.segno.copre ? '<rect class="copri" x="-1.4" y="' + n.segno.copre[0] + '" width="2.8" height="' + (n.segno.copre[1] - n.segno.copre[0]) + '"/>' : '';
+    if (n.grande) {
+      var z = Number(document.getElementById('zoom').value);
+      n.grande.setAttribute('width', String(24 * z));
+      n.grande.setAttribute('height', String(18 * z));
+      n.grande.innerHTML = '<rect class="copri" x="-12" y="-9" width="24" height="18"/>'
+        + '<path class="tratto" d="M0,-9 L0,9"/>' + '<g transform="scale(' + f(s) + ')" opacity="' + f(op) + '">' + copre + corpo + '</g>';
+    } else {
+      n.g.setAttribute('transform', 'translate(' + X + ',' + f(n.y + (n.tiro || 0) * 3) + ') scale(' + f(s) + ')');
+      n.g.setAttribute('opacity', f(op));
+      n.g.innerHTML = copre + corpo;
+    }
+  });
+  return vivo;
+}
+var corre = false;
+function giro() { corre = disegnaTutto(); if (corre) requestAnimationFrame(giro); }
+function avvia() { if (!corre) { corre = true; requestAnimationFrame(giro); } }
+
+['A', 'B', 'C'].forEach(costruisciSerie);
+document.getElementById('rigioca').addEventListener('click', function () {
+  var ora = performance.now();
+  tutti.forEach(function (n) { n.nato = ora; });
+  avvia();
+});
+document.getElementById('rifai').addEventListener('click', function () {
+  tutti.forEach(function (n) { n.ua = 0; n.u = 0; n.tiro = 0; if (n.riga) n.riga.classList.remove('disfatta'); });
+  avvia();
+});
+document.getElementById('zoom').addEventListener('input', avvia);
+document.getElementById('tema').addEventListener('change', function (e) { document.body.classList.toggle('scuro', e.target.checked); });
+avvia();
+</script>
+</body>
+</html>
