@@ -322,3 +322,48 @@ test('#2400 la password scritta con calma resta nel suo campo mentre l\'app rile
   // Collegata: l'app si rilegge e la rete passa fra le conosciute (anche se le righe nuove erano nate dall'elenco già letto).
   await expect(riga(page, 'Bar Sole')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
 });
+
+test('#2400 un comando dalla riga arriva a quella rete anche se un\'altra si chiama, nella home, come un pezzo del suo nome vero', async ({ app }) => {
+  // Casa e la casa dei genitori, tutte e due di TIM: il modello chiama la seconda col nome del gestore.
+  await computerFinto(app, {
+    stato: { ...PARTENZA, rete: { online: true, tipo: 'wifi', nome: 'TIM-87654321' } },
+    reti: [{ nome: 'TIM-87654321', attiva: true }, { nome: 'TIM-12345678', attiva: false }],
+    scansione: [{ ssid: 'TIM-87654321', segnale: 90, sicurezza: 'personale' }, { ssid: 'TIM-12345678', segnale: 60, sicurezza: 'personale' }],
+    nomi: { 'TIM-12345678': ['Casa', 'casa'], 'TIM-87654321': ['TIM', 'altro'] },
+  });
+  const page = await home(app);
+  await apri(page);
+  const casa = riga(page, 'TIM-12345678');
+  await expect(casa.locator('.dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
+  await expect(riga(page, 'TIM-87654321').locator('.dash-sis-disp-nome')).toHaveText('TIM', { timeout: 8_000 });
+  await casa.click({ button: 'right' });
+  await menuDi(page).voce('Rinomina…').first().click();
+  await casa.locator('.dash-sis-rinomina').fill('Casa mia');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).wifiNomi), { timeout: 8_000 })
+    .toEqual({ 'TIM-12345678': 'Casa mia' });
+  await expect(casa.locator('.dash-sis-disp-nome')).toHaveText('Casa mia', { timeout: 8_000 });
+  await casa.click();
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiCollega').map((c) => c[1].rete), { timeout: 8_000 })
+    .toEqual(['TIM-12345678']);
+  const tim = riga(page, 'TIM-87654321');
+  await expect(tim).not.toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
+  await tim.click({ button: 'right' });
+  await menuDi(page).voce('Dimentica la rete…').first().click();
+  await clickConfirm(page, 'ok');
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiDimentica').map((c) => c[1].rete), { timeout: 8_000 })
+    .toEqual(['TIM-87654321']);
+});
+
+test('#2400 la pagina d\'accesso di una rete aperta si apre davvero in una scheda di Filo', async ({ app, testServer }) => {
+  const pagina = testServer.html('<title>Accedi</title><p>Accedi alla rete della stazione</p>');
+  await computerFinto(app, { portale: pagina, apriVero: true });
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'Stazione FS').click();
+  await expect(riga(page, 'Stazione FS')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return w ? w._filoTabs.tabs.map((t) => String(t.url || '')) : [];
+  }), { timeout: 8_000 }).toContain(pagina);
+});
