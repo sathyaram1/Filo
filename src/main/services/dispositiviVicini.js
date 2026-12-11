@@ -227,8 +227,7 @@ function leggiScelta(testo, icone = ICONE) {
   const nome = pulito(j && j.nome);
   const ic = j && icone.includes(j.icona) ? j.icona : null;
   if (!nome && !ic) return null;
-  const nuovo = pulito(j.nomeNuovo);
-  return { icona: ic || 'altro', nome, ...(nuovo ? { nomeNuovo: nuovo } : {}) };
+  return { icona: ic || 'altro', nome, nomeNuovo: pulito(j.nomeNuovo) };
 }
 
 const CLASSI = { 1: 'computer', 2: 'telefono', 3: 'rete', 4: 'audio o video', 5: 'periferica', 6: 'stampante o fotocamera', 7: 'indossabile', 8: 'giocattolo', 9: 'salute' };
