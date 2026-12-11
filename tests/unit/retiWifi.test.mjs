@@ -354,3 +354,21 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
     archivioVuoto();
   }
 });
+
+test('la pagina d\'accesso: un rimando la apre lì, una pagina diversa da quella attesa apre la prova, la rete libera e la rete muta no', async () => {
+  const risposta = (status, corpo = '', location = null) => ({ status, headers: { get: (h) => (h.toLowerCase() === 'location' ? location : null) }, text: async () => corpo });
+  const net = (r) => ({ fetch: async (url, opz) => {
+    assert.equal(url, S.PROVA_PORTALE);
+    assert.equal(opz.redirect, 'manual', 'il rimando si legge, non si segue');
+    if (r instanceof Error) throw r;
+    return r;
+  } });
+  const cerca = (r) => S.cercaPortale({ attesaMs: 0, net: net(r) });
+  assert.equal(await cerca(risposta(200, 'success\n')), null, 'rete libera: niente scheda');
+  assert.equal(await cerca(risposta(302, '', 'https://accedi.hotel.test/login?x=1')), 'https://accedi.hotel.test/login?x=1');
+  assert.equal(await cerca(risposta(302, '', '/entra')), 'http://detectportal.firefox.com/entra', 'un rimando relativo si completa');
+  assert.equal(await cerca(risposta(302, '', 'javascript:alert(1)')), S.PROVA_PORTALE, 'un rimando che non è una pagina web apre la prova, che la rete rimanda da sé');
+  assert.equal(await cerca(risposta(200, '<html>Benvenuto sul treno</html>')), S.PROVA_PORTALE, 'la rete risponde al posto della prova');
+  assert.equal(await cerca(risposta(511, 'success')), S.PROVA_PORTALE);
+  assert.equal(await cerca(new Error('ERR_INTERNET_DISCONNECTED')), null, 'senza rete non si apre niente');
+});
