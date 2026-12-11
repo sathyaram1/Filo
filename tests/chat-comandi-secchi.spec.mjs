@@ -137,7 +137,8 @@ test('un timer messo dopo una ricerca non chiude il turno: il modello dice ancor
   const page = await home(app);
   await ricercaFinta(app);
   await modelloFinto(app, [
-    { text: '', toolCalls: [{ id: 'w1', name: 'CERCA_WEB', arguments: '{"query":"quando piove domani"}' }] },
+    // #533 — il timer viene dopo la ricerca: la richiesta lo dichiara prima di leggere.
+    { text: '', toolCalls: [{ id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["promemoria"]}' }, { id: 'w1', name: 'CERCA_WEB', arguments: '{"query":"quando piove domani"}' }] },
     { text: '', toolCalls: [{ id: 's1', ...timer(900, 'Pioggia') }] },
     { text: 'Domani piove alle 15: timer messo.' },
   ]);

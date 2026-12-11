@@ -981,7 +981,9 @@ test('la password che Filo propone si usa al messaggio dopo: non l’ha letta da
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ti propongo' })).toBeVisible({ timeout: 20_000 });
   const comando = { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo Tr7#kq29Lm' }) }] };
-  await modelloFinto(app, { giri: [comando, { text: 'Eccola nel terminale.' }] });
+  // #533 — l'uscita del comando è una lettura: la richiesta dichiara prima il terminale, e il messaggio dopo lo eredita.
+  const dichiara = { id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["computer"]}' };
+  await modelloFinto(app, { giri: [{ toolCalls: [dichiara, ...comando.toolCalls] }, { text: 'Eccola nel terminale.' }] });
   await page.locator('#input').fill('ok, scrivila nel terminale così la copio');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccola nel terminale.' })).toBeVisible({ timeout: 20_000 });

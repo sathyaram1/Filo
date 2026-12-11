@@ -824,6 +824,8 @@
   // turno lavora) sia a fine turno per le azioni arrivate senza evento.
   function tellActionInActivity(activity, a) {
     if (!activity || !a) return false;
+    // #533 — la dichiarazione delle uscite è conto del motore, non un passo del lavoro: la racconta la pagina Sicurezza.
+    if (String(a.type || '').toUpperCase() === 'DICHIARA_USCITE') return true;
     // Comando già eseguito (livello 1): il suo esito è un passo del lavoro e
     // va nella cronologia del blocco, non sotto la risposta. Se è stato
     // bloccato (terminale spento) resta in vista: è un problema da leggere.

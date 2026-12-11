@@ -55,13 +55,15 @@
     metti('COMPUTER', P().filoChatComputer(sistema, terminale));
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
-    metti('STILE', P().filoChatStile(stile), { rifai: true });
+    // `dati`: quello che la sezione porta dell'utente, il corpus che la porta delle uscite riconosce (#533, datiDellUtente).
+    metti('STILE', P().filoChatStile(stile), { rifai: true, dati: String(stile || '') });
     metti('MODELLO', C().rigaNomeModello(modelName));
     metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni }), {
       righe: righeMemoria({ profilo, preferenze, espansioni }),
+      dati: righeMemoria({ profilo, preferenze, espansioni }).join('\n'),
     });
     // Il filo compattato cambia solo alla compattazione e una volta al giorno: ogni cambio rifà la fotografia.
-    metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true });
+    metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true, dati: String(filo || '') });
     const sezStato = Array.isArray(statoSezioni) ? statoSezioni : (stato ? [{ chiave: 'STATO', testo: stato }] : []);
     for (const x of sezStato) {
       if (x && stringa(x.chiave)) {
@@ -76,9 +78,18 @@
     const perId = lista ? lista.map((f) => [String(f.id), `- [${f.id}] ${f.title}: ${f.summary}`]) : null;
     // Titoli e riassunti dei file dell'Editor: un appunto lo può scrivere un modello che leggeva una pagina (#592.4).
     const dalleNote = perId ? [{ testi: perId.map(([, r]) => E().neutralizza(r, { unaRiga: true })), fonte: 'dai file dell\'editor' }] : [];
-    metti('FILE', P().filoChatFile(files), { ...(perId ? { perId } : {}), ...conDaFuori(dalleNote) });
+    metti('FILE', P().filoChatFile(files), { ...(perId ? { perId } : {}), ...conDaFuori(dalleNote), dati: String(files || '') });
     return out;
   }
+
+  // I dati dell'utente che le sezioni mettono davanti al modello: sono quelli, e non un elenco a parte, che un'uscita non
+  // deve portare fuori (#533, rilievo del giro 11).
+  function datiDellUtente(sezioni) {
+    return (Array.isArray(sezioni) ? sezioni : []).map((s) => String((s && s.dati) || '').trim()).filter(Boolean).join('\n');
+  }
+  // Gli ingressi di sezioniUtente che finiscono in un `dati`: chi ricompone il corpus delle uscite li passa tutti. La
+  // sentinella (tests/unit/perimetroUscite.test.mjs) li ricava dalle sezioni e li confronta con questo elenco.
+  const INGRESSI_CON_DATI = Object.freeze(['stile', 'profilo', 'preferenze', 'espansioni', 'filo', 'files']);
 
   function quando(ts) {
     const FC = global.SN_FILO_CONTESTO;
@@ -519,7 +530,7 @@
   }
 
   global.SN_TRATTO_VIVO = {
-    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
+    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
     rendiEventi, rendiPagine, rigaDi, daFuoriDi, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -64,6 +64,8 @@ async function serverDelleProve() {
 }
 
 const chiamata = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
+// #533 — usare la pagina dopo averla letta è un'uscita: la richiesta la dichiara prima della prima lettura.
+const dichiaraSchede = chiamata('d', 'filo_su_di_se', { azione: 'dichiara', uscite: ['scheda'] });
 // Quello che il modello ha letto come esito delle sue azioni, chiamata per chiamata.
 const esitiLetti = async (app) => (await chiamateAlModello(app)).map((m) => m.filter((x) => x.role === 'tool').map((x) => String(x.content)).join('\n'));
 const schedaSu = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
@@ -115,7 +117,7 @@ test('«aprimi l\'episodio 2»: in una scheda dietro Filo clicca fino al video, 
     const lista = `${s.base}/episodi`;
     const ep = `${s.base}/ep/2`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url: lista, background: true })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url: lista, background: true })] },
       { toolCalls: [chiamata('g', 'ELEMENTI_PAGINA', { url: lista })] },
       { toolCalls: [chiamata('c1', 'CLICCA', { url: lista, elemento: 2 })] },
       { toolCalls: [chiamata('c2', 'CLICCA', { url: ep, elemento: 1 })] },
@@ -152,7 +154,7 @@ test('un dato che compare solo dopo un clic arriva al modello', async ({ app }) 
     const page = await home(app);
     const url = `${s.base}/dettagli`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
       { toolCalls: [chiamata('a', 'ELEMENTI_PAGINA', { url, cerca: 'codice:' })] },
       { text: 'Il codice è ZETA-42.' },
@@ -184,7 +186,7 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
     await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/crea`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('s', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'Commander del venerdì' })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 2 })] },
       { text: 'Partita creata.' },
@@ -260,7 +262,7 @@ test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'ac
     const page = await home(app);
     const url = `${s.base}/accesso`;
     await modelloFinto(app, [
-      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('e', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'marco@example.com' }), chiamata('p', 'SCRIVI_NELLA_PAGINA', { url, elemento: 2, testo: 'segreta123' })] },
       { text: 'Scrivi tu la password nella scheda.' },
     ]);

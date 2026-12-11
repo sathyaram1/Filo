@@ -404,7 +404,7 @@ const SEGNO_DAI_TASTI = {
   // di Filo.
   barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA'],
   // Nessun tasto la fa: letture, proposte e comandi che si chiedono solo a parole.
-  soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
+  soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'DICHIARA_USCITE', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
     'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
     // #575 — dentro una pagina l'utente clicca e scrive da sé: è il sito, non un tasto di Filo.
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',

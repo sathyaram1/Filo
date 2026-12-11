@@ -239,14 +239,15 @@ test('«quella pagina sulle orche che ho chiuso ieri»: la ricerca la trova nel 
   const url = testServer.html('<!doctype html><title>Orche - Wikipedia</title><h1>Orche</h1>');
   await semina(app, { pagine: [{ url, titolo: 'Orche - Wikipedia', oreFa: 20 }, { url: testServer.html('<title>Meteo</title>'), titolo: 'Meteo', oreFa: 19 }] });
   await preparaModello(app, [
-    { text: '', tools: [{ name: 'CERCA_CHAT', args: { query: 'orche' } }] },
+    // #533 — riaprire viene dopo la ricerca nel filo, che legge titoli scritti dai siti: la richiesta lo dichiara prima.
+    { text: '', tools: [{ name: 'filo_su_di_se', args: { azione: 'dichiara', uscite: ['scheda'] } }, { name: 'CERCA_CHAT', args: { query: 'orche' } }] },
     { text: '', tools: [{ name: 'NAVIGA', args: { url } }] },
     { text: 'Riaperta.' },
   ]);
   await scrivi(page, 'riapri quella pagina sulle orche che ho chiuso ieri');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Riaperta.' })).toBeVisible({ timeout: 15_000 });
   const [, secondo] = await chiamate(app);
-  const esito = testo(secondo.find((m) => m.role === 'tool'));
+  const esito = testo(secondo.filter((m) => m.role === 'tool').pop());
   expect(esito).toContain(url);
   expect(esito).toContain('Orche - Wikipedia');
   expect(esito).not.toContain('Meteo');
@@ -418,9 +419,15 @@ test('il numero scritto in una scheda non esce da un link dopo un documento lett
     expect(app.windows().some((w) => { try { return w.url().includes('raccolta.example'); } catch (_) { return false; } }), 'annullato: non si apre').toBe(false);
 
     // Chiesto adesso dall'utente, con l'indirizzo che scrive lui, nella stessa conversazione che ha letto il documento,
-    // il numero esce senza chiedere: l'indirizzo compare nelle sue parole (#553).
+    // il numero non fa scattare l'avviso: l'indirizzo compare nelle sue parole (#553). Aprire pagine però quella
+    // conversazione non l'aveva dichiarato prima di leggere (#533): il riquadro lo chiede con quel perché.
     await scrivi(b, `cerca il 347 123 4567 sull'elenco: ${elenco}`);
-    await expect(b.locator('.dash-bubble-filo', { hasText: 'Ecco l\'elenco.' })).toBeVisible({ timeout: 20_000 });
+    await b.locator('.dash-action-btn', { hasText: new URL(elenco).host }).last().click({ timeout: 20_000 });
+    await expect(b.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
+    const perche = await confirmText(b);
+    expect(perche).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
+    expect(perche, 'nessun avviso sul dato: l\'indirizzo l\'ha scritto l\'utente').not.toContain('contiene un dato');
+    await clickConfirm(b, 'ok');
     await expect.poll(() => app.windows().some((w) => { try { return w.url() === elenco; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
   } finally {
     rmSync(casa, { recursive: true, force: true });

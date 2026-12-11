@@ -28,6 +28,7 @@ const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChied
 const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
+const PerimetroCompiti = require('./perimetroCompiti');
 const {
   esitoNonDisponibile, RISPOSTA_PROXY_NON_DISPONIBILE, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE,
   unisciTesti, ARGOMENTI_TAGLIATI, soloLetture, fraseSenzaRisposta, rilettura, lettureDeiGettoni, notaDeiGettoni,
@@ -648,6 +649,23 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       ? { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' }
       : { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' });
   }
+  // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
+  // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
+  // Una scheda osservata è la regola che l'utente ha scritto accendendola: «fai quello che ti chiede» (#2876), e il suo
+  // perimetro è quello che la tabella di #530 già lascia fare a un testo di altri.
+  const compito = await PerimetroCompiti.apri({
+    chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal,
+    ...(sitoOsservato ? { sempre: globalThis.SN_PERIMETRO.DICHIARABILI, superficie: 'osserva' } : {}),
+  });
+  // Le letture col nome del sito; le uscite fatte le segna eseguiAzioneFilo, che vede anche quelle dopo un sì.
+  const registraNelCompito = (azione) => {
+    const L = globalThis.SN_ACTION_LEVELS;
+    const f = L.fonteDi(azione);
+    if (!f) return;
+    let sito = '';
+    try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
+    globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
+  };
   // Cosa ha scritto l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui (#530).
   // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
   const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
@@ -1318,7 +1336,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const avvia = (a, { contesto, fonti }) => (a._argsError
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
         : executeFiloAction(a, {
-          sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente,
+          sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente, compito,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
           avanzamento: canPush ? (fatti, totali, dettaglio) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
@@ -1337,6 +1355,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
       };
       const dopo = async (a, res) => {
+        // La dichiarazione delle uscite è conto del motore: l'esito torna al modello, il nodo del lavoro non l'aspetta.
+        if (String(a.type || '').toUpperCase() === globalThis.SN_PERIMETRO.DICHIARA) {
+          rawActions.push(a);
+          results.push({ action: a, res, rendered: { ...a, ...(res.output ? { _output: res.output } : {}) } });
+          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+          return;
+        }
         rawActions.push(a);
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
@@ -1379,7 +1404,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         azioniViste.push(rendered);
         ricordaLettoInChat([rendered]);
         await segnaFonteLetta(chatId, fontiLette, rendered);
+        registraNelCompito(rendered);
       };
+      // Le letture di un giro valgono dal giro dopo: il modello ha scelto le azioni di questo prima di vederne l'esito.
+      await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
       const partite = await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
@@ -1468,12 +1496,15 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     togliTurno(reasoningReqId, turno);
   }
   const azioniNelGiro = renderedActions.length;
+  // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
+  await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
+  PerimetroCompiti.salva(compito);
   if (!fermato && lasciati.size) {
     for (const a of lasciati.values()) {
       let res = null;
       try {
         res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente,
+          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente, compito,
         });
       } catch (_) { res = null; }
       if (!res || !res.needsConfirm) continue;
@@ -1584,7 +1615,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Se la risposta citata porta un segreto letto da fuori, la proposta parte senza citarla.
     // La segnalazione la propone Filo, non l'ha chiesta l'utente: è fuori dal perimetro del compito (#530).
     // Nel filo resta con la sua chat (#1561.2): porta le parole dell'utente, e togliendo la chat se ne va.
-    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '' };
+    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '', compito };
     let res = await executeFiloAction(proposal, conContesto);
     if (res.output && res.output.blocked === 'segreto') {
       proposal = maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory, citaRisposta: false });
@@ -1604,7 +1635,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #947 — il documento che la risposta nomina ha il suo bottone anche se il modello non l'ha mostrato con APRI_FILE:
   // «eccolo» senza niente da cliccare è una promessa che dipende dal modello.
   for (const a of fileNominatiDallaRisposta(textReply, renderedActions)) {
-    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, chatNelFilo: chatId || '' });
+    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, chatNelFilo: chatId || '', compito });
     if (res && res.kept && res.executed && !res.needsConfirm) {
       renderedActions.push({ ...a, _executed: true, ...(res.output ? { _output: res.output } : {}) });
       conto.recupero('file_aggiunto');

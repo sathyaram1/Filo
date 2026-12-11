@@ -33,6 +33,10 @@ module.exports = function register(on, ctx) {
   // L'ultima è la richiesta di adesso: i dati che porta possono uscire, quelli detti prima chiedono l'OK (#868.6).
   const domandaDa = (msg) => (Array.isArray(msg && msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').slice(-1).join('');
 
+  // #533 — cosa ogni richiesta che ha letto poteva fare: la pagina Sicurezza lo mostra e lo svuota.
+  on(MSG.FILO_COMPITI_RECENTI, soloFilo(async (msg) => ({ ok: true, ...(await require('../perimetroCompiti').recenti(Number(msg && msg.max) || 200)) })));
+  on(MSG.FILO_COMPITI_SVUOTA, soloFilo(async () => require('../perimetroCompiti').svuota()));
+
   // #525 — «l'elenco delle chat è cambiato». Lo ascolta la Cronologia aperta.
   const annunciaChat = () => {
     try { ctx.broadcastToTabs({ type: MSG.FILO_CHATS_UPDATED }); } catch (_) {}
