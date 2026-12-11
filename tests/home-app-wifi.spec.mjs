@@ -62,7 +62,7 @@ async function computerFinto(app, { reti = RETI, scansione = SCANSIONE, nomi = N
       },
       async wifiDimentica(p) { traccia('wifiDimentica', p); const i = reti.findIndex((r) => r.nome === p.rete); if (i >= 0) reti.splice(i, 1); return { ok: true }; },
       async portale() { traccia('portale'); return a.portale; },
-      apriPortale(url) { traccia('apriPortale', url); return true; },
+      ...(a.apriVero ? {} : { apriPortale(url) { traccia('apriPortale', url); return true; } }),
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
     globalThis.SN_RETI_WIFI._perProve.usaModelloFinto(async (messaggi) => {
