@@ -131,6 +131,30 @@ test('Mac: le reti in vista da system_profiler, senza quelle coi nomi nascosti; 
   assert.deepEqual(c.elenco.map((x) => [x.nome, x.gruppo]), [['Casa', 'primi'], ['Albergo', 'lontani']]);
   assert.equal(W.segnaleDa(-50), 100);
   assert.equal(W.segnaleDa(-80), 40);
+  // Senza il permesso della posizione macOS nasconde tutti i nomi: la scansione non dice niente, nessuna è lontana.
+  const cieco = { SPAirPortDataType: [{ spairport_airport_interfaces: [{
+    _name: 'en0',
+    spairport_current_network_information: { _name: '<redacted>', spairport_signal_noise: '-50 dBm / -90 dBm' },
+    spairport_airport_other_local_wireless_networks: [{ _name: '<redacted>' }, { _name: '<redacted>' }],
+  }] }] };
+  const righeCieco = JSON.stringify(cieco, null, 2).split('\n').map((x) => `| ${x}`);
+  const rc = S.interpretaWifiElenco(C.leggiUscita(['FILO:acceso=1', 'FILO:blocco=reti', '| Preferred networks on en0:', '| \tCasa', '| \tUfficio', 'FILO:blocco=scansione', ...righeCieco].join('\n')), 'darwin');
+  assert.equal(rc.scansione, undefined);
+  const cc = W.componi(rc.reti, rc.scansione, { ora: ORA });
+  assert.ok(cc.elenco.every((x) => x.gruppo !== 'lontani'), JSON.stringify(cc.elenco));
+  assert.deepEqual(cc.nuove, []);
+});
+
+test('la rete di un comando: il nome vero esatto prima di quello mostrato, anche se un\'altra rete si chiama come un suo pezzo', () => {
+  const { scegliDispositivo } = require('../../src/main/services/nomiDetti.js');
+  const elenco = [{ nome: 'TIM-87654321', mostrato: 'TIM' }, { nome: 'TIM-12345678', mostrato: 'Casa' }];
+  const nuove = [{ nome: 'Bar Sole', mostrato: 'Bar Sole', nuova: true }];
+  const scegli = (chiesto, o = {}) => S.scegliRete(chiesto, elenco, nuove, { scegliDispositivo, ...o });
+  assert.equal(scegli('TIM-12345678').d.nome, 'TIM-12345678');
+  assert.equal(scegli('TIM-12345678', { dimentica: true }).d.nome, 'TIM-12345678');
+  assert.equal(scegli('casa').d.nome, 'TIM-12345678', 'a parole vale il nome della home');
+  assert.equal(scegli('Bar Sole').d.nome, 'Bar Sole');
+  assert.equal(scegli('Bar Sole', { dimentica: true }).d, undefined, 'una nuova non si dimentica');
 });
 
 test('i nomi: quello dato dall\'utente vince, poi quello del modello, poi il vero; due nomi uguali si distinguono', () => {
