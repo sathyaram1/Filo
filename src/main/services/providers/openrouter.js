@@ -765,6 +765,7 @@
       return { ...(limite && limite < maxTokens ? { limite } : {}), ...(/\btools?\b/i.test(s) ? { strumenti: true } : {}) };
     }
     const { finestra, testo } = sforo;
+    if (sforo.soloTesto) return null;
     if (!finestra) return { memoria: true, stringibile: true };
     if (testo && testo >= finestra) return null;
     if (maxTokens > finestra / 2) {
