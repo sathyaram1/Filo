@@ -66,7 +66,7 @@ test('tre pagine enormi nello stesso turno, rifiutate da Gemini con «input toke
   trePagineEnormi({ app, openTab, testServer }, { listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
 
 async function trePagineEnormi({ app, openTab, testServer }, caso) {
-  {
+  { // eslint-disable-line no-lone-blocks -- il corpo era quello del test nel ciclo: resta com'era
     test.setTimeout(120_000);
     const page = await openTab(NEWTAB);
     const urls = await preparaPagine(app, testServer);
