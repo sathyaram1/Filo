@@ -97,7 +97,7 @@ async function trePagineEnormi({ app, openTab, testServer }, caso) {
     expect(ultima).toContain('Titolo: Guida GAMMA');
     expect(ultima).toContain(`Indirizzo: ${urls[2]}`);
     expect(ultima).not.toContain('MARCHIO_GAMMA');
-  });
+  }
 }
 
 test('le pagine lasciate fuori si rileggono chiedendolo, e la pagina riletta arriva al modello', async ({ app, openTab, testServer }) => {
