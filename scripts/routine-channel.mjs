@@ -2001,7 +2001,8 @@ if (isMain) {
         : data.fusione !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--fusione vale solo con deliver status --status done --reason gia_risolto'
           : data['doppione-di'] !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--doppione-di vale solo con deliver status --status done --reason gia_risolto --fusione <sha>'
             : data.prova !== undefined && !(cmd === 'deliver' && INTENTI_CON_PROVA.includes(intentoDi())) ? `--prova vale solo con deliver ${INTENTI_CON_PROVA.join(', ')}`
-              : '';
+              : data.ripresa !== undefined && cmd !== 'release' ? '--ripresa vale solo con release'
+                : '';
     if (fuori) { console.error(`${fuori}: non ho fatto niente.`); process.exit(1); }
   }
 
