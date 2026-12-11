@@ -182,7 +182,8 @@
 
   // ── Collegarsi ──
 
-  const chiedePassword = (v) => v.sicurezza === 'personale' || v.sicurezza === 'wpa3';
+  // Quali protezioni vogliono la password lo dice il main in ogni riga (retiWifi.js).
+  const chiedePassword = (v) => v.chiedePassword === true;
 
   // Una conosciuta come dal riquadro; una nuova con la password chiesta qui, e l'errore accanto alle nuove.
   async function collega(opt, questo, v, pw) {
