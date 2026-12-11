@@ -287,4 +287,28 @@ test('#2400 trascinata in chat, una rete porta il suo nome; a parole si rinomina
   const fatta = await esegui(azione, { confirmed: true });
   expect(fatta.output, JSON.stringify(fatta)).toMatchObject({ ok: false, errore: 'serve-password', rete: 'Bar Sole' });
   expect((await chiamate(app)).filter((c) => c[0] === 'wifiNuova')).toEqual([]);
+  // La home apre già l'app sul campo della password di quella rete.
+  const campo = appWifi(page).locator('.dash-wifi-password input');
+  await expect(campo).toBeVisible({ timeout: 8_000 });
+  await expect(campo).toHaveAttribute('aria-label', /Bar Sole/);
+});
+
+test('#2400 la password scritta con calma resta nel suo campo mentre l\'app rilegge le reti e arrivano i nomi; Invio la usa e la chat resta vuota', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  const letture = async () => (await chiamate(app)).filter((c) => c[0] === 'wifiElenco').length;
+  await riga(page, 'Bar Sole').click();
+  const prima = await letture();
+  const campo = appWifi(page).locator('.dash-wifi-password input');
+  await expect(campo).toBeFocused({ timeout: 8_000 });
+  // Chi legge la password dal cartellino del router: un tasto ogni mezzo secondo, mentre l'elenco si ridisegna.
+  for (const c of 'giusta123') { await page.keyboard.type(c); await page.waitForTimeout(600); }
+  // La seconda lettura, qualche secondo dopo l'apertura, è passata mentre si scriveva.
+  expect(await letture()).toBeGreaterThan(prima);
+  await expect(page.locator('#input')).toHaveValue('');
+  await expect(campo).toHaveValue('giusta123');
+  await page.keyboard.press('Enter');
+  await expect(riga(page, 'Bar Sole')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
+  expect((await chiamate(app)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1].password)).toEqual(['giusta123']);
 });
