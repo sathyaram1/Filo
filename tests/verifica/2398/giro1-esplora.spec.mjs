@@ -82,7 +82,12 @@ for (const [nome, attesa] of [['subito', 2_000], ['dopo mezzo minuto', 25_000]])
     await expect.poll(() => registro(app), { timeout: 8_000 }).toEqual([expect.objectContaining({ testo: expect.stringMatching(/^Collego .+\?$/) })]);
     // L'utente sta ascoltando da un'altra app: vede la notifica e ci clicca.
     await pagina.waitForTimeout(attesa);
+    const modello = () => shell.evaluate(() => [...document.querySelectorAll('.shell-notif')]
+      .map((c) => ({ t: c.textContent.slice(0, 80), luogo: c.dataset.luogo || '', closing: c.dataset.closing || '' })));
+    console.log('[A prima del clic]', nome, JSON.stringify(await modello()));
     await app.evaluate(() => { globalThis.__filoAvvisoSistema.impostaPerProva(true); globalThis.__filoAvvisoSistema.registroProva[0].clic(); });
+    await pagina.waitForTimeout(1500);
+    console.log('[A dopo il clic]', nome, JSON.stringify(await modello()));
     const az = pagina.locator('#accade .dash-carta .dash-carta-az', { hasText: 'Collega' });
     await expect(az).toBeVisible({ timeout: 8_000 });
     await az.click();
