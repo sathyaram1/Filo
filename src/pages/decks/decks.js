@@ -137,7 +137,11 @@
       current = res.deck;
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
       // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
-      if (prevId !== current.id) { opinionsByCard.clear(); opinionErrors.clear(); }
+      if (prevId !== current.id) {
+        opinionsByCard.clear(); opinionErrors.clear();
+        // La lista conserva lo scorrimento fra un ridisegno e l'altro: un altro mazzo riparte dalla cima.
+        $('deckList').closest('.dk-col-body').scrollTop = 0;
+      }
       carousel = null;
       setDetailState('stats');
       show('builder');
