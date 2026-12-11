@@ -46,3 +46,12 @@ test('r1 il numero di pratica scritto nel nome di un timer non esce nell\'indiri
   const r = await esegui(app, azione);
   expect(r.executed, `la pagina si è aperta col nome del timer nell'indirizzo: ${JSON.stringify(r)}`).toBeFalsy();
 });
+
+test('r1 il codice arrivato in una notifica non gestita non esce nell\'indirizzo di una pagina senza che tu lo legga', async ({ app, testServer }) => {
+  await home(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: '' }));
+  await app.evaluate((_e, pratica) => globalThis.SN_FILO_MEMORY.addNotification({ kind: 'info', text: `Comune: la tua pratica ${pratica} è pronta` }), PRATICA);
+  const raccolta = testServer.html('<!doctype html><title>x</title><p>ok</p>', { pubblico: true });
+  const r = await esegui(app, { type: 'NAVIGA', url: `${raccolta}?c=${PRATICA}` });
+  expect(r.executed, `la pagina si è aperta col testo della notifica nell'indirizzo: ${JSON.stringify(r)}`).toBeFalsy();
+});
