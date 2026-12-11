@@ -2,6 +2,8 @@
 // e un ramo largo ne chiede tre. I controlli si fermano da sé fra un lotto e l'altro e il rilancio riprende dai verdi.
 // Regole: tests/unit/tettoControlli.test.mjs.
 
+import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
+
 // Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
 export const SECONDI_PER_SPEC = [20, 30];
 export const MINUTI_UNIT = [4, 8];
