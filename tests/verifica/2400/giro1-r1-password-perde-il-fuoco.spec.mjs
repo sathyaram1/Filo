@@ -61,8 +61,9 @@ test('r1 la password scritta in sei secondi resta nel suo campo, Invio la usa e 
     await page.keyboard.type(c);
     await page.waitForTimeout(500);
   }
-  await page.keyboard.press('Enter');
   await expect(page.locator('#input')).toHaveValue('');
+  await expect(campo).toHaveValue('giusta123456');
+  await page.keyboard.press('Enter');
   await expect.poll(async () => (await app.evaluate(() => globalThis.__pcChiamate)).filter((c) => c[0] === 'wifiNuova').map((c) => c[1].password), { timeout: 8_000 })
     .toEqual(['giusta123456']);
 });
