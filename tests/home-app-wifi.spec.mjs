@@ -70,7 +70,7 @@ async function computerFinto(app, { reti = RETI, scansione = SCANSIONE, nomi = N
       const k = Object.keys(a.nomi).find((n) => dati.includes(`Nome della rete: ${n}`));
       return k ? JSON.stringify({ nome: a.nomi[k][0], icona: a.nomi[k][1] }) : '{}';
     });
-  }, { stato: PARTENZA, reti: RETI, scansione: SCANSIONE, portale: PORTALE, nomi: NOMI });
+  }, { stato, reti, scansione, portale, nomi, apriVero });
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
