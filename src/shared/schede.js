@@ -14,8 +14,13 @@
     'server-filo-security', 'routine-script', 'test', 'sito', 'pacchetti-rilasci', 'deck-builder', 'altro']);
   // Una scheda sta sotto i 200 token di riassunto: 32 KB serializzata sono dieci volte il massimo dei suoi campi.
   const MAX_BYTE = 32 * 1024;
-  // I 200 token della spec coi caratteri per token di SN_FILO_CONTESTO (la sentinella in schede.test.mjs li tiene uguali).
-  const RIASSUNTO_MAX = 700;
+  // I 200 token della spec, in caratteri col fattore di tutto Filo: il tetto non si scrive a mano, segue SN_FILO_CONTESTO.
+  // Dove filoContesto non è caricato (il server lo incorpora accanto a questo) la scheda si rifiuta forte, non senza tetto.
+  const RIASSUNTO_TOKEN = 200;
+  function riassuntoMax() {
+    if (!global.SN_FILO_CONTESTO && typeof require === 'function') require('./filoContesto.js');
+    return Math.floor(RIASSUNTO_TOKEN * global.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN);
+  }
   // Gli incroci confrontano i file probabili coi rami solo nella forma di git: un glob, una graffa, un numero di riga, un
   // percorso fuori dal repo non si confrontano, e una scheda che li porta non è buona.
   const FILE_NON_CONFRONTABILE = /[*?[\]{}]|:\d+(?::\d+)?$/;
