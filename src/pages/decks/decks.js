@@ -1750,7 +1750,7 @@
     if (s !== 'carousel') syncCarouselHighlight();
     if (s === 'stats' && current) {
       if (statsDirty) renderStats();
-      else if (probResume) { const go = probResume; probResume = null; setTimeout(go, 0); }
+      else Prob.riprendi();
     }
   }
 
