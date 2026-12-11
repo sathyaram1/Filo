@@ -346,5 +346,5 @@ module.exports = {
   ...api,
   ICONE, PRIMI, NOME_MAX, NUOVE_DA_NOMINARE, RINOMINA_DOPO_VOLTE,
   sicurezzaDa, segnaleDa, tacche, pulisciScansione, posto, probabilita, iconaDaNome, nomiMostrati, componi, messaggi,
-  leggiScelta, nomiDi, protetta,
+  leggiScelta, nomiDi, protetta, chiedePassword,
 };
