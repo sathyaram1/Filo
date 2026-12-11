@@ -4003,6 +4003,7 @@
       ora.fiducia = r.fiducia === 'fidato' || r.fiducia === 'non_fidato' ? r.fiducia : (valore ? 'fidato' : 'non_fidato');
       RAD.invalida();
       ora.fiduciaDa = { by: 'owner', at: Date.now() };
+      ora.fidatoDallOwner = valore && ora.fiducia === 'fidato';
       // Chi aspettava la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358).
       if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
       // Un allineato fuori dalla coda solo per la fiducia ci entra con lei, come un fidato dalla nascita (#2617).
