@@ -407,7 +407,10 @@ test('la pagina d\'accesso: un rimando la apre lì, una pagina diversa da quella
     return r;
   } });
   const cerca = (r) => S.cercaPortale({ attesaMs: 0, net: net(r) });
-  assert.equal(await cerca(risposta(200, 'success\n')), null, 'rete libera: niente scheda');
+  // Il corpo vero della pagina di Firefox a rete libera: un rimando fisso alla guida di Mozilla, non «success».
+  assert.equal(await cerca(risposta(200, `${S.CANONICO}\n`)), null, 'rete libera: niente scheda');
+  assert.equal(S.CANONICO, '<meta http-equiv="refresh" content="0;url=https://support.mozilla.org/kb/captive-portal"/>');
+  assert.equal(await cerca(risposta(200, 'success\n')), S.PROVA_PORTALE, 'una pagina diversa da quella fissa è la rete che risponde');
   assert.equal(await cerca(risposta(302, '', 'https://accedi.hotel.test/login?x=1')), 'https://accedi.hotel.test/login?x=1');
   assert.equal(await cerca(risposta(302, '', '/entra')), 'http://detectportal.firefox.com/entra', 'un rimando relativo si completa');
   assert.equal(await cerca(risposta(302, '', 'javascript:alert(1)')), S.PROVA_PORTALE, 'un rimando che non è una pagina web apre la prova, che la rete rimanda da sé');
