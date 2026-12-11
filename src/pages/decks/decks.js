@@ -540,13 +540,9 @@
     preloadCardImages(rows.map((r) => r.dataset.cardId));
   }
 
-  function renderDeckList() {
-    $('deckListEmpty').hidden = current.carte.length > 0;
-    $('groupBy').textContent = `per ${VIEW_LABEL[current.raggruppamento] || 'tipo'} ▾`;
-    const groups = Decks.groupDeck(current, cardsById);
-    $('deckList').innerHTML = groups.map((g) => {
-      const closed = collapsedGroups.has(g.name);
-      return `
+  function groupHtml(g) {
+    const closed = collapsedGroups.has(g.name);
+    return `
       <div class="dk-group" data-group="${esc(g.name)}">
         <div class="dk-group-head" data-g="${esc(g.name)}">
           <span>${closed ? '▸' : '▾'}</span><span>${esc(g.name)}</span>
@@ -556,7 +552,45 @@
           ${g.entries.map(rowHtml).join('')}
         </div>
       </div>`;
-    }).join('');
+  }
+
+  // Si rifà solo il gruppo il cui HTML è cambiato (#1604): la lista resta dove l'utente l'ha lasciata, la riga col
+  // fuoco lo ritrova e un mazzo da 100 carte non si ricostruisce a ogni clic (#1603).
+  let deckGroupsDom = new Map(); // nome del gruppo → { html, el }
+  function renderDeckList() {
+    $('deckListEmpty').hidden = current.carte.length > 0;
+    $('groupBy').textContent = `per ${VIEW_LABEL[current.raggruppamento] || 'tipo'} ▾`;
+    const list = $('deckList');
+    const body = list.closest('.dk-col-body');
+    const top = body ? body.scrollTop : 0;
+    const active = document.activeElement;
+    const focusedId = active && list.contains(active) && active.dataset ? active.dataset.cardId : '';
+    if ([...deckGroupsDom.values()].some((d) => d.el.parentNode !== list)) deckGroupsDom = new Map();
+    const next = new Map();
+    let prev = null;
+    for (const g of Decks.groupDeck(current, cardsById)) {
+      const html = groupHtml(g);
+      let d = deckGroupsDom.get(g.name);
+      if (!d || d.html !== html) {
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        const el = t.content.firstElementChild;
+        if (d) d.el.replaceWith(el);
+        d = { html, el };
+      }
+      if (prev ? prev.nextElementSibling !== d.el : list.firstElementChild !== d.el) {
+        if (prev) prev.after(d.el); else list.prepend(d.el);
+      }
+      next.set(g.name, d);
+      prev = d.el;
+    }
+    for (const [name, d] of deckGroupsDom) if (!next.has(name)) d.el.remove();
+    deckGroupsDom = next;
+    if (focusedId && !list.contains(document.activeElement)) {
+      const row = list.querySelector(`.dk-row[data-card-id="${CSS.escape(focusedId)}"]`);
+      if (row) row.focus({ preventScroll: true });
+    }
+    if (body && body.scrollTop !== top) body.scrollTop = top;
     renderLegality();
     syncCarouselHighlight();
     preloadVisibleCards();
