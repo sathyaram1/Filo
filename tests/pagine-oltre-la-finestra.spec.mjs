@@ -60,8 +60,8 @@ for (const caso of [
 
 // #1596.3 — il rifiuto scritto da un fornitore in un'altra forma: Together, che prima passava per il tetto della risposta,
 // e Gemini, che conta il solo ingresso.
-test('tre pagine enormi nello stesso turno, rifiutate da Together con «inputs tokens + max_new_tokens»: la risposta arriva con l\'avviso, non col messaggio sul tetto', (fixtures) => (
-  trePagineEnormi(fixtures, { listino: false, forma: 'together', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
+test('tre pagine enormi nello stesso turno, rifiutate da Together con «inputs tokens + max_new_tokens»: la risposta arriva con l\'avviso, non col messaggio sul tetto', ({ app, openTab, testServer }) => (
+  trePagineEnormi({ app, openTab, testServer }, { listino: false, forma: 'together', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
 test('tre pagine enormi nello stesso turno, rifiutate da Gemini con «input token count exceeds»: la risposta arriva con l\'avviso, non con l\'errore generico', (fixtures) => (
   trePagineEnormi(fixtures, { listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
 
