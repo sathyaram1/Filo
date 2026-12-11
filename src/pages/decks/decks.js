@@ -797,11 +797,18 @@
     const cond = probConditions();
     const library = Stats.buildLibrary(current, cardsById);
     let hits = 0; let iters = 0; let batchSeed = 1; let seen = 0;
+    let batch = Math.min(PROB_BATCH, 2000);
     out.classList.add('dk-prob-refining');
 
     const step = () => {
       if (runId !== probRunId) return; // le condizioni sono cambiate: molla
-      const r = Stats.simulate({ library, want, turn, ...cond, iterations: PROB_BATCH, seed: batchSeed++ });
+      // Nessuno guarda il pannello (anteprima o carosello): si riprende da qui quando torna.
+      if (detailState !== 'stats') { probResume = step; return; }
+      const t0 = performance.now();
+      const r = Stats.simulate({ library, want, turn, ...cond, iterations: batch, seed: batchSeed++ });
+      const dt = performance.now() - t0;
+      if (dt > PROB_SLICE_MS) batch = Math.max(200, Math.floor(batch / 2));
+      else if (dt < PROB_SLICE_MS / 2) batch = Math.min(PROB_BATCH, batch * 2);
       hits += r.hits; iters += r.iterations; seen = r.seen;
       const p = hits / iters;
       out.textContent = `≈ ${(p * 100).toFixed(1).replace('.', ',')}%`;
