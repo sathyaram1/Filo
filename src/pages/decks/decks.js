@@ -724,9 +724,9 @@
     $('statTotal').textContent = `Totale: ${total}/100 (commander incluso)`;
     renderStatLegality();
     renderBudget();
-    renderProbForm();
+    Prob.disegnaModulo();
     // Mazzo cambiato: riraffina da sé, senza che l'utente debba ricalcolare.
-    scheduleProb();
+    Prob.ricalcola();
   }
 
   async function removeFromDeck(cardId) {
