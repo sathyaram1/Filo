@@ -410,6 +410,19 @@
   function conInserto(q) {
     if (q.inserto && q.inserto.parentNode !== q.elenco) q.elenco.appendChild(q.inserto);
   }
+  // #2400 — ridisegnare l'elenco stacca e rimette l'inserto: un campo che ci si sta scrivendo (la password del Wi-Fi,
+  // il codice del Bluetooth) perderebbe il fuoco e i tasti dopo finirebbero nella chat. Ogni ridisegno passa da qui.
+  function rifaiElenco(q, disegna) {
+    const a = document.activeElement;
+    const campo = a && q.inserto && q.inserto.contains(a) ? a : null;
+    const sel = campo && typeof campo.selectionStart === 'number' ? [campo.selectionStart, campo.selectionEnd, campo.selectionDirection] : null;
+    try { disegna(); } finally {
+      if (campo && campo.isConnected && document.activeElement !== campo) {
+        campo.focus({ preventScroll: true });
+        if (sel) { try { campo.setSelectionRange(...sel); } catch (_) {} }
+      }
+    }
+  }
 
   // Gli elenchi (dispositivi abbinati, reti conosciute) si chiedono all'apertura: il primo che l'utente cerca è lì.
   // `daCapo`: la radio è cambiata, l'elenco mostrato non vale più (un «Scollega» con la radio spenta).
