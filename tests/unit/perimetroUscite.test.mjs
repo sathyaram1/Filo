@@ -152,5 +152,37 @@ test('i dati dell\'utente che la porta delle uscite riconosce sono quelli delle 
   for (const x of ['IT60X0542811101000000123456', 'RSSMRA85T10A562S', 'Giulia', '812,40']) assert.ok(dati.includes(x), x);
   assert.ok(!dati.includes('titolo di un sito'), 'il testo dei siti non è un dato dell\'utente');
   const porta = readFileSync(join(ROOT, 'src/main/services/porteUscita.js'), 'utf8');
-  assert.match(porta, /datiDellUtente\(TV\.sezioniUtente\(/, 'il corpus delle uscite nasce dalle stesse sezioni del CONTESTO');
+  assert.match(porta, /datiDellUtente\(TV\.sezioniUtente\(ingressi\)\)/, 'il corpus delle uscite nasce dalle stesse sezioni del CONTESTO');
+});
+
+test('sentinella: il corpus delle uscite passa alle sezioni ogni ingresso che porta un dato dell\'utente, nessuno escluso', () => {
+  const TV = globalThis.SN_TRATTO_VIVO;
+  // Ogni ingresso di sezioniUtente con un segno suo: quelli il cui segno finisce nei `dati` sono gli ingressi coi dati.
+  const segno = (k) => `SEGNO${k.toUpperCase()}X`;
+  const stringhe = ['sistema', 'capacita', 'stile', 'modelName', 'profilo', 'preferenze', 'espansioni', 'stato', 'cambi', 'files', 'filo'];
+  const ingressi = Object.fromEntries(stringhe.map((k) => [k, segno(k)]));
+  ingressi.statoSezioni = [{ chiave: 'PROVA', testo: segno('statoSezioni') }];
+  ingressi.filesList = [{ id: 'n1', title: segno('filesList'), summary: segno('filesList') }];
+  const dati = TV.datiDellUtente(TV.sezioniUtente(ingressi));
+  const coiDati = Object.keys(ingressi).filter((k) => dati.includes(segno(k)));
+  assert.deepEqual([...coiDati].sort(), [...TV.INGRESSI_CON_DATI].sort(), 'INGRESSI_CON_DATI è l\'elenco degli ingressi che le sezioni dichiarano come dati');
+  const porta = readFileSync(join(ROOT, 'src/main/services/porteUscita.js'), 'utf8');
+  const letterale = porta.match(/const ingressi = \{([^}]*)\};/);
+  assert.ok(letterale, 'il corpus delle uscite raccoglie i suoi ingressi in un oggetto solo');
+  const chiavi = letterale[1].split(',').map((p) => p.split(':')[0].trim()).filter(Boolean);
+  assert.deepEqual([...chiavi].sort(), [...TV.INGRESSI_CON_DATI].sort(), 'il corpus delle uscite passa tutti gli ingressi coi dati, e solo quelli');
+});
+
+test('la traccia di un compito dice da quali siti ha letto e cosa ha fatto; i promemoria dicono anche togliere e spostare', () => {
+  const c = letto(['promemoria']);
+  P.lettura(c, PAGINA, { sito: 'Esami.Example.it' });
+  P.lettura(c, PAGINA, { sito: 'esami.example.it' });
+  P.azione(c, { type: 'SVEGLIA', famiglia: 'promemoria', esito: 'fatta', cosa: 'Sveglia messa alle 7:00' });
+  const r = P.riassunto(c);
+  assert.deepEqual(r.siti, ['esami.example.it']);
+  assert.deepEqual(r.cose, ['Sveglia messa alle 7:00']);
+  assert.equal(r.fatte, 1);
+  const etichetta = P.etichetta(P.classeDi('CANCELLA_SVEGLIA').famiglia);
+  assert.match(etichetta, /togliere/);
+  assert.match(etichetta, /spostare/);
 });
