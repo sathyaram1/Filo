@@ -18,7 +18,8 @@
 //   Si usa la STESSA strada dell'app (`src/shared/feedback.js`), testo cifrato
 //   verso l'owner, con la create autenticata che porta `senderProof: 'admin'`:
 //   senza quella prova il prefisso `local:` lo può scrivere chiunque. Porta l'impronta del biglietto della sessione
-//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì, e senza biglietto nasce non fidato. Chi lo
+//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì, e senza biglietto nasce non fidato. Com'è nato
+//   lo rilegge dal documento e lo dice col perché, prima di uscire (#3143, lib/fiducia-alla-nascita.mjs). Chi lo
 //   lavora si sceglie ogni volta: `--locale` mette il segno `localOnly` (il
 //   lavoro di questa sessione: nessuna routine lo prende), `--non-locale` lo apre per le routine. Fidati,
 //   tutti e due saltano i giudici e vanno In coda, il primo con l'etichetta «server». Una routine non lo usa. Senza scelta
@@ -59,6 +60,7 @@ import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRIORITA_AMMESSE, parsePriorita } from './lib/priorita.mjs';
 import { trovaBiglietto } from './lib/biglietto-locale.mjs';
+import { avvisoDiNascita, leggiNascita } from './lib/fiducia-alla-nascita.mjs';
 // Moduli IIFE: importarli li registra su globalThis.
 import '../src/shared/feedbackThread.js';
 // La PUBBLICA va caricata PRIMA della cifratura, come in owner-feedback.mjs:
@@ -220,8 +222,14 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
+    datiBiglietto: b || null,
   };
 }
+
+/** Com'è nato il feedback, letto dal documento dopo che il server l'ha scritto. Oggetto: i test lo sostituiscono. */
+export const nascita = {
+  leggi(id, idToken) { return leggiNascita(id, idToken); },
+};
 
 /**
  * Il token admin dell'owner: { idToken } oppure { idToken: '', motivo }.
@@ -438,10 +446,8 @@ export async function main(argvIn) {
     ? `OK: feedback #${r.seq} aperto (${r.id}), mittente ${r.clientId}.`
     : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Numero non assegnato (la numerazione non ha risposto).`);
   console.log(rigaAperto({ soloLocale, server, r }));
-  // La fiducia la decide il server dal biglietto (#1148): pulito salta i giudici, sporco o assente ci passa.
-  console.log(r.biglietto === 'pulito' ? 'Biglietto della sessione pulito: nasce fidato, niente giudici.'
-      : r.biglietto === 'sporco' ? 'Biglietto della sessione sporco: nasce non fidato, passa dai giudici e la fusione aspetta il tuo sì.'
-        : 'Nessun biglietto della sessione: nasce non fidato (node scripts/biglietto.mjs stato).');
+  // Detto alla nascita, non al clic dell'owner su «Segna fidato» (#3143).
+  console.log(avvisoDiNascita({ nato: await nascita.leggi(r.id, cred.idToken).catch(() => null), biglietto: r.datiBiglietto }));
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);
