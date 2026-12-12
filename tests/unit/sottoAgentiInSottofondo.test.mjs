@@ -121,7 +121,7 @@ test('il contratto dei worker dice come si aspetta un sotto-agente, e lo dice a 
   assert.match(sezione, /mai con controlli ripetuti/);
   assert.match(contratto, /nessun tuo sotto-agente è al lavoro/, 'l\'uscita 0 di aspetta li comprende');
   assert.match(contratto, /si aspetta prima del rilascio/);
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   for (const ruolo of ['compito', 'verifier', 'secaudit', 'new-work', 'fixer', 'manutentore']) {
     assert.match(dispatch, new RegExp(`RUOLI_LAVORABILI = \\[[^\\]]*'${ruolo}'`), `${ruolo} riceve il contratto`);
   }
