@@ -485,7 +485,7 @@ test('FORCE nell\'ambiente del processo: si riconosce come lo legge Claude Code,
   assert.equal(modelloForzato({}), '');
   assert.match(avvisoForzatura(env('1', 'sonnet')), /ogni sotto-agente gira su sonnet.*non si applica \(lo sforzo sì\).*variabili dell'ambiente cloud/);
   assert.equal(avvisoForzatura(env('0')), '');
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   const stampa = dispatch.indexOf('avvisoForzatura()');
   assert.ok(stampa > 0 && stampa < dispatch.indexOf("console.log('Le tue istruzioni:"), 'il preflight lo stampa prima delle istruzioni');
 });
@@ -530,7 +530,7 @@ test('cablaggio: il preflight installa prima di consegnare le istruzioni; nel pr
   }
   for (const [k, v] of Object.entries(AMBIENTE)) assert.equal(s.env[k], v, k);
   for (const k of AMBIENTE_TOLTO) assert.equal(k in s.env, false, `${k} nel progetto farebbe ignorare il modello deciso dal server`);
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   const chiamata = dispatch.indexOf('installaCecita({');
   assert.ok(chiamata > 0 && chiamata < dispatch.indexOf("console.log('Le tue istruzioni:"), 'il preflight installa prima di consegnare le istruzioni');
 });
