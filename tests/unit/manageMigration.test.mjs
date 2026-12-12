@@ -65,7 +65,7 @@ test('migrazione: ogni stato finisce nella tab attesa', () => {
     'draft-1': 'inbox',       // Bozze rimosse → draft resta sotto Ricevuti
     'todo-1': 'queue',        // approvato a mano dall'owner
     'review-1': 'queue',      // legacy review → revision_capability (In coda)
-    'blocked-1': 'inbox',     // blocco worker: richiede la mia approvazione
+    'blocked-1': 'waiting',   // blocco worker su un lavoro iniziato: aspetta la mia approvazione (#3114)
     'pipe-block': 'inbox',    // blocco di sicurezza: richiede la mia approvazione
     'done-1': 'resolved',
     'verified-1': 'archived', // macchina a stati: verificato dall'owner = archiviato
