@@ -83,11 +83,11 @@ test('sonda: la voce scelta si ricorda a pagina riaperta', async ({ openTab }) =
   await voce(page, 0).click();
   await expect(voce(page, 0)).toHaveAttribute('aria-pressed', 'true');
   await expect(await ids(page)).toEqual(['catal']);
-  const page2 = await openTab(URL);
-  await prepara(page2);
-  await page2.evaluate(() => window.__mgTest.setTab('queue'));
-  await expect(voce(page2, 0)).toHaveAttribute('aria-pressed', 'true');
-  expect(await ids(page2)).toEqual(['catal']);
+  await page.reload();
+  await prepara(page);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(voce(page, 0)).toHaveAttribute('aria-pressed', 'true');
+  expect(await ids(page)).toEqual(['catal']);
 });
 
 test('sonda: trattini, attese in fila, ordine per prossimo letto', async ({ openTab }) => {
@@ -97,22 +97,22 @@ test('sonda: trattini, attese in fila, ordine per prossimo letto', async ({ open
   expect(await ids(page)).toEqual(['domanda']);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   await voce(page, 2).click();
-  console.log('voce2', await ids(page));
+  console.log('SONDA voce2', await ids(page));
   await expect(riga(page, 'senzavoce').locator('.mg-posto')).toHaveText('in fila: -');
   await expect(riga(page, 'attende')).toBeVisible();
   await voce(page, 1).click();
-  console.log('voce1 smart', await ids(page));
+  console.log('SONDA voce1 smart', await ids(page));
   await page.locator('#mgSortBtn').click();
   await page.locator('.sn-select-option', { hasText: 'Per prossimo letto' }).click();
   expect(await ids(page)).toEqual(['letto0', 'letto5']);
   // Torno alla voce 2 e ai Ricevuti: cosa dice l'ordinamento?
   await voce(page, 2).click();
-  console.log('voce2 dopo lettura', await ids(page), await page.locator('#mgSortBtn').getAttribute('title'));
+  console.log('SONDA voce2 dopo lettura', await ids(page), await page.locator('#mgSortBtn').getAttribute('title'));
   await page.locator('#mgSortBtn').click();
-  console.log('menu voce 2', await page.locator('.sn-select-option').evaluateAll((els) => els.map((e) => `${e.textContent.trim()}:${e.getAttribute('aria-checked')}`)));
+  console.log('SONDA menu voce 2', await page.locator('.sn-select-option').evaluateAll((els) => els.map((e) => `${e.textContent.trim()}:${e.getAttribute('aria-checked')}`)));
   await page.keyboard.press('Escape');
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
-  console.log('ricevuti titolo sort', await page.locator('#mgSortBtn').getAttribute('title'));
+  console.log('SONDA ricevuti titolo sort', await page.locator('#mgSortBtn').getAttribute('title'));
 });
 
 test('sonda: risposta data, esce da Aspettano e torna in fila', async ({ openTab }) => {
@@ -121,7 +121,7 @@ test('sonda: risposta data, esce da Aspettano e torna in fila', async ({ openTab
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const t0 = Date.now();
   await expect(riga(page, 'domanda')).toBeVisible();
-  console.log('aspettano visibile in ms', Date.now() - t0);
+  console.log('SONDA aspettano visibile in ms', Date.now() - t0);
   await page.screenshot({ path: join(SHOTS, 'v3114-aspettano.png') });
   await riga(page, 'domanda').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
@@ -135,7 +135,7 @@ test('sonda: risposta data, esce da Aspettano e torna in fila', async ({ openTab
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   await voce(page, 2).click();
   await expect(riga(page, 'domanda')).toBeVisible();
-  console.log('posto dopo risposta:', await riga(page, 'domanda').locator('.mg-posto').textContent());
+  console.log('SONDA posto dopo risposta:', await riga(page, 'domanda').locator('.mg-posto').textContent());
 });
 
 test('sonda: tempi di apertura e fila spenta', async ({ openTab }) => {
@@ -162,8 +162,8 @@ test('sonda: fila spenta dopo essere stata accesa', async ({ openTab }) => {
   await prepara(p2, { quanto: { ok: true, accesa: false, voci: {} } });
   await p2.evaluate(() => window.__mgTest.setTab('queue'));
   await p2.waitForTimeout(1500);
-  console.log('SONDA fila spenta dati', JSON.stringify(await p2.evaluate(() => window.SN_MANAGE_FILA.dati())));
-  console.log('SONDA fila spenta selettore visibile', await p2.locator('#mgFilaVoci').isVisible(), await ids(p2));
+  console.log('SONDA SONDA fila spenta dati', JSON.stringify(await p2.evaluate(() => window.SN_MANAGE_FILA.dati())));
+  console.log('SONDA SONDA fila spenta selettore visibile', await p2.locator('#mgFilaVoci').isVisible(), await ids(p2));
 });
 
 test('sonda: un lavoro che aspetta il feedback da cui nasce non sta nei Ricevuti', async ({ openTab }) => {
@@ -171,7 +171,7 @@ test('sonda: un lavoro che aspetta il feedback da cui nasce non sta nei Ricevuti
   const deriv = fb('derivato', 730, { status: 'unlabeled', statusReason: 'attesa_origine', parentId: 'primo', priority: 2 });
   await prepara(page, { righe: [...RIGHE, deriv] });
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
-  console.log('SONDA ricevuti', await ids(page));
+  console.log('SONDA SONDA ricevuti', await ids(page));
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
-  console.log('SONDA aspettano', await ids(page));
+  console.log('SONDA SONDA aspettano', await ids(page));
 });
