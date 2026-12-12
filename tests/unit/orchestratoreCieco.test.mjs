@@ -241,7 +241,7 @@ test('giro simulato: preflight, ticket e lancio del worker con modello e sforzo 
     assert.equal(t.code, 0, t.se);
     const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
     const gruppo = s.hooks.PreToolUse.find((g) => g.hooks[0].command.includes(ETICHETTA));
-    for (const nome of ['Agent', 'Task', 'PushNotification', 'SendUserFile']) assert.ok(combacia(gruppo.matcher, nome), `il gancio deve vedere ${nome}`);
+    for (const nome of ['Agent', 'Task', 'PushNotification', 'SendUserFile', 'TaskStop']) assert.ok(combacia(gruppo.matcher, nome), `il gancio deve vedere ${nome}`);
     for (const nome of ['Bash', 'TaskCreate', 'Push']) assert.ok(!combacia(gruppo.matcher, nome), nome);
     const cmd = gruppo.hooks[0].command;
     const prompt = `Dichiarati routine: \`export FILO_ROUTINE=1\`. Poi lancia \`node "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${JSON.parse(t.so).ticket}\`.`;
