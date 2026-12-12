@@ -84,7 +84,7 @@ scelta dell'owner protegge dal giudice automatico, non da lui. Una 3 resta
 intoccabile.
 
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
-priorità 2) spariscono: li sostituiscono le priorità 3 che partono sempre e il
+priorità 2) spariscono: li sostituiscono le priorità 3 che passano N e il
 **parallelismo N** scritto dal manutentore per il resto. Resta un solo freno
 d'emergenza dell'owner in Gestione → Automazioni: il massimo di sessioni
 insieme (default 20), che il manutentore non può alzare. Restano la pausa
