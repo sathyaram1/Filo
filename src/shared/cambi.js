@@ -639,12 +639,11 @@
       const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
-<<<<<<< b9d4839d74:src/shared/cambi.js
     // #2400 — la chiave è già il nome vero della rete (lo sceglie chi la gestisce).
     if (k.startsWith('wifiNomi.')) {
       const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
-=======
+    }
     // #2398 — cosa fa Filo quando quel dispositivo si accende.
     if (k.startsWith('bluetoothAccesiPer.')) {
       const V = global.SN_DISPOSITIVI_VICINI;
