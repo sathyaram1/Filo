@@ -815,7 +815,7 @@
   function fiduciaCheck(fb) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     // Fidato ma non da te (l'ha aperto il manutentore): il tuo sì lo fa fidato dall'owner (#3139), `adotta`.
-    const adotta = isFidato(fb) && fb.fidatoDallOwner === false;
+    const adotta = isFidato(fb) && fb.fidatoDallOwner !== true && !dallOwnerDiPrima(fb);
     if (isFidato(fb) && !adotta) return { ok: false, motivo: 'è già fidato' };
     if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
     if (adotta) return { ok: true, adotta: true };
