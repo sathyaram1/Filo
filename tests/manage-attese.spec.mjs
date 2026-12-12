@@ -264,7 +264,7 @@ test('otto attese stanno dentro la scheda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((l) => window.__mgTest.setData(l), [fb({ seq: 934, waitsFor: ATTESE_OTTO }), ...ASPETTATI]);
-  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
   const scheda = page.locator('.mg-item', { hasText: '#934' });
   await expect(scheda.locator('.mg-attesa-badge')).toContainText('#967');
   const m = await scheda.evaluate((it) => ({ scheda: it.scrollWidth - it.clientWidth, colonna: it.parentElement.scrollWidth - it.parentElement.clientWidth }));
