@@ -154,6 +154,69 @@ test('nella sessione del giro nessuna notifica all\'owner: PushNotification e fi
   assert.deepEqual([h.updatedInput.model, h.updatedInput.effort], ['fable', 'max']);
 });
 
+// #3107: chi guida il giro ha fermato con TaskStop un worker che la veglia dava al lavoro, e un giro di verifica è finito
+// in un guasto. Lo ferma solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo.
+const MIN = 60_000;
+const ferma = (extra = {}) => ({ hook_event_name: 'PreToolUse', tool_name: 'TaskStop', session_id: 's1', tool_input: { task_id: 'a1b2c3' }, ...extra });
+const segno = (extra = {}) => ({ testo: JSON.stringify({ impronta: impronta(B), ora: new Date(ADESSO - MIN).toISOString(), sessione: 's1', ...extra }) });
+const GIRO = { ...OPZ, creato: ADESSO - 30 * MIN };
+
+test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, e il rifiuto dice di rilanciare la veglia', () => {
+  assert.equal(rifiuto(ferma(), GIRO), MOTIVO_FERMATA);
+  assert.match(MOTIVO_FERMATA, /rilancia la veglia/);
+  assert.equal(rifiuto(ferma(), { ...GIRO, fermata: { errore: 'ENOENT' } }), MOTIVO_FERMATA);
+  assert.equal(decidi(ferma(), { ...GIRO, fermata: segno() }), null, 'col segno della veglia passa');
+  assert.equal(decidi(ferma({ tool_input: { shell_id: 'b9' } }), { ...GIRO, fermata: segno({ sessione: undefined }) }), null, 'un segno senza sessione vale');
+  const no = {
+    'segno di un altro biglietto': { fermata: segno({ impronta: impronta(ALTRO) }) },
+    'segno di prima del giro': { fermata: segno({ ora: new Date(ADESSO - 31 * MIN).toISOString() }) },
+    'segno di un altra sessione': { fermata: segno({ sessione: 's2' }) },
+    'segno senza ora': { fermata: segno({ ora: 'ieri' }) },
+    'segno rotto': { fermata: { testo: '{rotto' } },
+    'segno senza impronta': { fermata: segno({ impronta: undefined }) },
+    'registro illeggibile': { fermata: segno(), registro: { errore: 'ENOENT' } },
+    'un biglietto chiesto dopo il segno, per un altro worker': {
+      fermata: segno(), registro: registro(voce(), voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - MIN / 2).toISOString() })),
+    },
+  };
+  for (const [caso, o] of Object.entries(no)) assert.equal(rifiuto(ferma(), { ...GIRO, ...o }), MOTIVO_FERMATA, caso);
+  const prima = registro(voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - 20 * MIN).toISOString() }), voce());
+  assert.equal(decidi(ferma(), { ...GIRO, registro: prima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
+});
+
+test('TaskStop dei worker sui loro sotto-agenti resta libero; fuori dal giro il gancio tace', () => {
+  assert.equal(decidi(ferma({ agent_id: 'w1' }), GIRO), null);
+  assert.equal(decidi(ferma({ agent_id: 'w1' }), { ...GIRO, registro: { errore: 'ENOENT' } }), null);
+  assert.equal(decidi(ferma({ hook_event_name: 'PostToolUse' }), GIRO), null);
+  assert.equal(decidi(ferma({ session_id: 's2' }), GIRO), null);
+  assert.equal(decidi(ferma(), { ...GIRO, creato: ADESSO - VALIDITA_MS - 1 }), null);
+  assert.ok(combacia(MATCHER_PRIMA, 'TaskStop'));
+  assert.ok(!combacia(MATCHER_PRIMA, 'TaskCreate'));
+});
+
+test('dal gancio installato: la veglia scrive il segno accanto al registro e da lì TaskStop passa', () => {
+  const utente = cartellaTemporanea('filo-cieco-fermata-');
+  try {
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.hooks[0].command.includes(ETICHETTA));
+    const corri = (input) => { const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(input), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente }).ok, true);
+    assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecisionReason, MOTIVO_FERMATA, 'senza segno');
+    assert.equal(corri(ferma({ agent_id: 'w1' })), '', 'il worker ferma i suoi figli');
+    const scritto = segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente });
+    assert.equal(scritto.ok, true);
+    assert.equal(scritto.file, join(utente, FILE_FERMATA));
+    assert.ok(!readFileSync(scritto.file, 'utf8').includes(B), 'il biglietto in chiaro non sta nel segno');
+    assert.equal(corri(ferma()), '', 'col segno della veglia passa');
+    assert.equal(registraDecisione({ ticket: ALTRO, role: 'fixer' }, { dir: utente, adesso: Date.now() + 1000 }).ok, true);
+    assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecision, 'deny', 'un worker nuovo non eredita il segno');
+    const occupata = join(utente, 'file-non-cartella');
+    writeFileSync(occupata, 'x');
+    assert.equal(segnaFermata({ ticket: B }, { dir: occupata }).ok, false);
+  } finally { togliCartella(utente); }
+});
+
 test('fuori dal giro è inerte: altra sessione o installazione scaduta; senza sessione nota vale per tutte', () => {
   assert.equal(decidi(dopo({ session_id: 's2' }), OPZ), null);
   assert.equal(decidi(prima(false, { session_id: 's2' }, { prompt: 'niente' }), OPZ), null);
