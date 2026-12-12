@@ -114,6 +114,28 @@ test('il giro dal vivo aggiorna la stessa copia: dopo, l\'apertura non riapre la
   assert.equal(out[2].status, 'working');
 });
 
+test('le righe arrivate da una pagina (`ricorda: false`) leggono la copia ma non la scrivono: una busta forgiata non resta', async () => {
+  const { pub, priv } = chiavi();
+  const cifra = sigillatore(pub);
+  const lista = righe(3, cifra);
+  const { d, deps } = disco();
+  const chiaro = CG.creaChiaro(deps);
+  await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  await chiaro.scritto();
+  const prima = d.scritture;
+  const forgiata = { ...lista[1], _updateTime: '2027-01-01T00:00:00.000000Z', status: cifra('done') };
+  const [letta] = await chiaro.decifra([forgiata], { chi: 'o@x', campi: CAMPI, priv, ricorda: false });
+  assert.equal(letta.status, 'done', 'chi la manda riceve il suo chiaro');
+  const stessa = { ...lista[2], status: cifra('qualunque') };
+  const [dallaCopia] = await chiaro.decifra([stessa], { chi: 'o@x', campi: CAMPI, priv, ricorda: false });
+  assert.equal(dallaCopia.status, 'revision_capability', 'stessa versione: vale la copia');
+  const ancora = await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(chiaro.aperteUltima(), 0);
+  assert.equal(ancora[1].status, 'revision_capability');
+  await chiaro.scritto();
+  assert.equal(d.scritture, prima);
+});
+
 test('una riga sparita esce anche dalla copia del chiaro, sul disco', async () => {
   const { pub, priv } = chiavi();
   const lista = righe(6, sigillatore(pub));
