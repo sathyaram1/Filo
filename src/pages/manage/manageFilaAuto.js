@@ -45,8 +45,9 @@
   let owner = false;
   let doc = null;
   let tick = 0;
-  const NF = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1, useGrouping: true });
-  const num = (v) => (Number.isFinite(v) ? NF.format(v) : '-');
+  // Le parole dei numeri (singolare, trattino) e i conti per posto sono quelli delle righe della Fila.
+  const P = window.SN_FILA_POSTI;
+  const Q = window.SN_FILA_QUANTO;
 
   function send(m) {
     if (window.filo && window.filo.message) return window.filo.message(m);
