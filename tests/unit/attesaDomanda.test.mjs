@@ -68,11 +68,13 @@ test('senza domandaId tutto resta com’era: Ricevuti, rombo e casella', () => {
   assert.equal(MR.manageTabFor(fb('aligned', 'origine_chiusa')), 'inbox');
 });
 
-test('i blocchi di sicurezza e la richiesta di fiducia restano nei Ricevuti anche con un domandaId', () => {
+test('i blocchi di sicurezza e la richiesta di fiducia non aspettano la domanda anche con un domandaId', () => {
   for (const [status, motivo] of [['design', 'secaudit'], ['design', 'l5'], ['design', 'fidato'], ['attack', ''], ['spam', 'worker'], ['suspicious_file', ''], ['aligned', '']]) {
     const f = fb(status, motivo, { domandaId: 'D-9' });
     assert.equal(MR.aspettaDomanda(f), '', `${status}/${motivo}`);
-    assert.equal(MR.manageTabFor(f), 'inbox', `${status}/${motivo}`);
+    assert.equal(MR.schedaDiStato(f), 'inbox', `${status}/${motivo}: si decide come nei Ricevuti`);
+    // #3114: L4 e L5 sono lavori fermi sull'owner, in Aspettano; gli altri restano nei Ricevuti.
+    assert.equal(MR.manageTabFor(f), ['secaudit', 'l5'].includes(motivo) ? 'waiting' : 'inbox', `${status}/${motivo}`);
   }
   assert.equal(MR.aspettaDomanda(fb('design', 'clarify', { domandaId: 'D-0' })), '', 'un id storto non vale');
   assert.equal(MR.aspettaDomanda(fb('design', 'clarify', { domandaId: '<b>D-1</b>' })), '');
