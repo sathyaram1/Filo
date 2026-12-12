@@ -218,7 +218,7 @@
     }
 
     const cost = document.createElement('span');
-    cost.textContent = it.costEur ? `€${it.costEur.toFixed(4)}` : '—';
+    cost.textContent = it.costEur ? window.SN_NUMERI.euro(it.costEur, 4) : '—';
     right.appendChild(cost);
 
     // Compare all'hover per non appesantire la lista.
