@@ -83,7 +83,7 @@ test('«Rimanda in correzione» rifiutato: sotto i tasti il motivo vero e il fee
   console.log(`[3093] motivo del rifiuto sotto i tasti in ${Date.now() - t0} ms`);
   await expect(esito).toHaveClass(/mg-err/);
   await expect(esito).not.toContainText('is not defined');
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (1)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
   const prima = await app.evaluate(() => globalThis.__scritture);
   expect(prima).toHaveLength(1);
   expect(prima[0]).toMatchObject({ id: 'fb-3033', status: 'todo', reviewDecision: 'accepted', reviewComment: 'Niente host nuovi: tieni i dati in locale.' });
