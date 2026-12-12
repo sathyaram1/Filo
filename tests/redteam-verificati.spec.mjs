@@ -202,12 +202,22 @@ async function riscatta(openTab) {
   await expect(rt.locator('#statsContent')).toBeVisible();
 }
 
-test('#991 — riscattato il codice, la scheda già aperta ha la voce al primo tasto destro', async ({ app, openTab, testServer }) => {
+// Si torna alla scheda come l'utente, dalla barra delle schede: il menu sta nello strato sopra la scheda davanti
+// (#1055), e `bringToFront` non la porta davanti.
+async function tornaAllaScheda(shell, page) {
+  const url = page.url();
+  const id = await shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.find((t) => t.url === u)?.id, url);
+  expect(id, `nessuna scheda su ${url}`).toBeTruthy();
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
+  await expect.poll(() => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId)).toBe(id);
+}
+
+test('#991 — riscattato il codice, la scheda già aperta ha la voce al primo tasto destro', async ({ app, shell, openTab, testServer }) => {
   expect(await entra(app)).toBe(true);
   const page = await sito(openTab, testServer);
   await riscatta(openTab);
 
-  await page.bringToFront();
+  await tornaAllaScheda(shell, page);
   await expect((await menuSulSito(page)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toHaveCount(1);
 });
 
