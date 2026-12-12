@@ -399,12 +399,9 @@
     await loadLibrary();
   }
 
-  // Budget: «1.500» se tondo, «40,50» se no; il campo lo rilegge uguale (Decks.parseBudgetInput).
-  function fmtBudgetShort(n) {
-    return window.SN_NUMERI.cifra(n, Number.isInteger(n) ? 0 : 2);
-  }
+  // Il campo parte dal tetto come lo mostra l'intestazione: Decks.parseBudgetInput lo rilegge uguale.
   function fmtBudgetInput(b) {
-    return (b === null || b === undefined) ? '' : fmtBudgetShort(b);
+    return (b === null || b === undefined) ? '' : Decks.budgetTesto(b);
   }
 
   // `stickChat`: all'apertura del mazzo la chat mostra l'ultimo scambio; nei refresh dopo
