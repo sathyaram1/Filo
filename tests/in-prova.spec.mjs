@@ -40,7 +40,6 @@ test('la sezione mostra la prova della riga del nome, e girare il comando lì ca
   const scelte = (sel) => pref.locator(sel).evaluate((s) => [...s.options].map((o) => [o.value, o.textContent]));
   expect(await riga.locator('select').evaluate((s) => [...s.options].map((o) => [o.value, o.textContent]))).toEqual(await scelte('#menuIconeNome'));
   await expect(riga).toHaveAttribute('title', /«sempre» e «solo al passaggio».*Di serie: «sempre»/);
-  await pref.screenshot({ path: resolve(SHOTS, 'in-prova-3073.png') });
 
   const t0 = Date.now();
   await scegli(riga, 'Solo al passaggio');
