@@ -7743,16 +7743,9 @@
   // so». I conti tornano `null` quando la sorgente non ha risposto.
   // I numeri si scrivono all'italiana, come ovunque in Filo: il punto separa
   // le migliaia e la virgola i decimali (regola: tests/unit/numeriItaliani.test.mjs).
-  const FS_FMT = (() => {
-    try { return new Intl.NumberFormat('it-IT', { useGrouping: true }); } catch (_) { return null; }
-  })();
   function fsCifra(v, decimali) {
     if (typeof v !== 'number' || !Number.isFinite(v)) return String(v);
-    try {
-      return decimali
-        ? v.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: decimali, maximumFractionDigits: decimali })
-        : (FS_FMT ? FS_FMT.format(v) : String(v));
-    } catch (_) { return decimali ? v.toFixed(decimali) : String(v); }
+    return window.SN_NUMERI.cifra(v, decimali ? decimali : { min: 0, max: 3 });
   }
   function fsNum(v) { return v == null ? '—' : fsCifra(v); }
   // «Nome: conto», per ogni etichetta che porta un numero, compresi i
