@@ -590,23 +590,25 @@
       ? { type: 'board_clear_vote', id }
       : { type: 'board_cast_vote', id, vote };
 
+    // Un ritiro fallito lascia il voto dato: la frase non deve dire che manca (#678.3).
+    const nonRiuscito = clearing ? 'Il voto non è stato ritirato: riprova.' : 'Il voto non è stato registrato: riprova.';
     sendToMain(msg)
       .then((r) => {
         if (r && r.ok) {
           // Tally autorevole dal server: può includere voti di altri arrivati nel frattempo.
           fb.votes = (r.votes && typeof r.votes === 'object') ? r.votes : fb.votes;
           if (r.uid) uid = r.uid;
-          if (r.awarded && r.credits) flyCreditsFromButton(originRect, r.credits);
+          if (r.awarded && r.credits) window.SN_BOARD_VOLO.daPulsante(originRect, r.credits);
           salvaCache(); // il proprio voto si rivede anche riaprendo la pagina
         } else {
           // Errore: torna allo stato precedente al click, e dice perché.
           fb.votes = prevVotes;
-          ricordaRifiuto(id, r, 'Il voto non è stato registrato: riprova.');
+          ricordaRifiuto(id, r, nonRiuscito);
         }
       })
       .catch(() => {
         fb.votes = prevVotes;
-        ricordaRifiuto(id, null, 'Il voto non è stato registrato: riprova.');
+        ricordaRifiuto(id, null, nonRiuscito);
       })
       .finally(() => {
         pending.delete(id);
