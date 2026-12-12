@@ -7,6 +7,7 @@ const { ownerSlotFor } = require('./resolveSupportModel');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriSicurezza = require('./contatoriSicurezza');
 const ContatoriServizio = require('./contatoriServizio');
+require('../../shared/numeri.js');
 const FiloParla = require('./filoParla');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
