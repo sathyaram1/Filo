@@ -697,6 +697,8 @@
     // L'esito di un giro alle ALTRE pagine iscritte:
     //   { kind:'changed', rows } | { kind:'reconcile', versions, complete }, + avvisi?
     FEEDBACK_LIVE_CHANGED: 'feedback_live_changed',
+    // #3129 — dal main alla sola Gestione che carica: quante righe sono già in chiaro. { fatte, di }
+    FEEDBACK_LISTA_AVANZAMENTO: 'feedback_lista_avanzamento',
     // S1.3: decifratura campi feedback lato main (la chiave privata NON lascia
     // mai il main process). Il renderer manda i campi con valori potenzialmente
     // cifrati; il main li decifra e torna il plaintext. Owner-only.

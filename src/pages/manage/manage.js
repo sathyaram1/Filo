@@ -571,7 +571,7 @@
         if (ancoraVera(foto, 'routinesEnabled')) reflectRoutines(r.routinesEnabled !== false);
         if (mgLavoriServer && ancoraVera(foto, 'lavoriServer') && mgLavoriServer.checked !== (r.lavoriServer === true)) {
           mgLavoriServer.checked = r.lavoriServer === true;
-          renderList();
+          if (dataLoaded) renderList();
         }
       }
     } catch (_) { /* resta la cache */ }
@@ -6504,7 +6504,20 @@
     return FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true });
   }
 
+  // Mentre il main apre le buste dice a che punto è (#3129): un numero vero invece della sola attesa.
+  const AVANZAMENTO = window.SN_MSG?.MSG?.FEEDBACK_LISTA_AVANZAMENTO || 'feedback_lista_avanzamento';
+  // `always`: in italiano le cifre si raggruppano solo da 10.000, e «2300 di 5867» si legge peggio.
+  const conPunti = (n) => Number(n).toLocaleString('it-IT', { useGrouping: 'always' });
+  if (window.filo && typeof window.filo.onBroadcast === 'function') {
+    window.filo.onBroadcast((m) => {
+      if (!m || m.type !== AVANZAMENTO || mgListLoading.hidden) return;
+      if (!Number.isInteger(m.fatte) || !Number.isInteger(m.di) || m.di <= 0) return;
+      mgListLoading.textContent = `Caricamento… ${conPunti(Math.min(m.fatte, m.di))} di ${conPunti(m.di)}`;
+    });
+  }
+
   async function loadData() {
+    mgListLoading.textContent = 'Caricamento…';
     mgListLoading.hidden = false;
     mgList.hidden = true;
     mgListEmpty.hidden = true;
@@ -6552,17 +6565,7 @@
       return;
     }
 
-    // S1.3: decifratura batch dei campi FENC1: — una sola IPC per tutta la lista. Non admin o
-    // modulo assente → valori invariati: la dashboard non si rompe, mostra il ciphertext.
-    if (isAdmin && allFeedbacks.length > 0) {
-      try {
-        const r = await sendToMain({ type: 'feedback_decrypt_fields', list: allFeedbacks });
-        if (testDataInjected) return;
-        if (r && r.ok && Array.isArray(r.list)) allFeedbacks = r.list;
-      } catch (_) { /* fallback: render con valori cifrati */ }
-    }
-    if (testDataInjected) return;
-
+    // Le righe arrivano già in chiaro dal main (#3129): niente secondo viaggio della lista.
     reindexByClient();
     domandeRileggonoLista();
     renderList();
@@ -9037,8 +9040,12 @@
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
     // il proprio errore; allSettled è la cintura).
     impostazioniAvviate = true;
-    await Promise.allSettled([caricaImpostazioni(), loadSortMode()]);
+    // La lista si disegna appena è pronta (#3129): delle impostazioni le serve solo l'ordine, le altre si
+    // riflettono da sé quando arrivano.
+    const impostazioni = caricaImpostazioni();
+    await loadSortMode();
     await loadData();
+    await impostazioni;
     await domandePronte;
     sceltaApertura();
     apriDomandaDallIndirizzo();
