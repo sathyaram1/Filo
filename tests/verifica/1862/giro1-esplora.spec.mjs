@@ -105,7 +105,7 @@ test('testo intero di una riga propria tagliata in alto: si apre dentro la fines
 for (const togli of [false, true]) test(`chat: voce ${togli ? 'tolta' : 'tenuta'} nell'elenco e poi chiusa dal server, la home la annuncia?`, async ({ app }) => {
   const home = await aspettaFinestra(app, (w) => w.url().startsWith('filo://newtab'), 'home');
   await home.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
-  await app.evaluate(async () => {
+  await app.evaluate(async (_e, togli) => {
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: 'installazione-x' });
     const fresh = globalThis.SN_CREDITS.freshState();
     fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
