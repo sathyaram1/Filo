@@ -188,10 +188,13 @@
     giroMaxFila: 20,
     giroControlloDopoGiorni: 30,
   };
+  // Quanto una 3 fuori dall'ordine aspetta che il manutentore ce la metta (#2970), in config/routines: assente vale
+  // `minuti`; fuori da min..max il server la fa partire subito, mai un'attesa senza fine.
+  const TRE_ATTESA = { campo: 'treAttesaMinuti', minuti: 30, min: 0, max: 1440 };
 
   global.SN_FB_TRANSITIONS = {
     STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
-    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG,
+    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG, TRE_ATTESA,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);
