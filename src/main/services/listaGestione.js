@@ -1,11 +1,11 @@
 // La lista della Gestione e le schede pubbliche tenute dal main fra un'apertura e l'altra, anche su disco (#2470):
 // all'apertura si chiedono i cambiati e il conto, non tutto. Non legge da sé: le letture le passa chi lo crea.
-// Il conto fra cambiati, conto e lettura intera sta qui; i tempi in PIENO_MS e MARGINE_MS.
+// Il conto fra cambiati, conto, versioni e lettura intera sta qui; i tempi in PIENO_MS e MARGINE_MS.
 
 'use strict';
 
-// Oltre questo tempo dall'ultima lettura intera si rilegge tutto: è il ritardo massimo con cui si vede chi
-// scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
+// Oltre questo tempo dall'ultimo riallineamento si confrontano tutte le versioni (#3129): è il ritardo massimo con cui
+// si vede chi scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
 const PIENO_MS = 6 * 60 * 60 * 1000;
 // Margine sull'ora della lettura precedente del server, per chi firma con l'orologio un po' indietro.
 const MARGINE_MS = 20 * 1000;
@@ -25,16 +25,21 @@ function leggiJson(leggiFile) {
   } catch (_) { return null; }
 }
 
+// Quanti documenti per richiesta quando si rileggono le righe cambiate per versione.
+const RIGHE_PER_VOLTA = 100;
+
 /**
  * Le righe della Gestione. `carica` torna { rows, complete, readTime, pienoAt, daCopia }:
- * `pienoAt` è l'ora dell'ultima lettura intera, che il giro usa per contare il prossimo riallineamento.
+ * `pienoAt` è l'ora dell'ultimo riallineamento completo, che il giro usa per contare il prossimo.
  *   leggiTutti({ fields })                → { rows, complete, readTime }
  *   leggiCambiati({ since, fields })      → { rows, complete, readTime }
  *   conta()                               → intero | null
+ *   leggiVersioni()                       → { versions: [{ _id, _updateTime }], complete, readTime }  (facoltativa)
+ *   leggiRighe(ids, { fields })           → [riga]                                               (facoltativa)
  *   leggiFile() / scriviFile(testo) / togliFile()
  */
 function creaLista({
-  leggiTutti, leggiCambiati, conta,
+  leggiTutti, leggiCambiati, conta, leggiVersioni = null, leggiRighe = null,
   leggiFile = () => null, scriviFile = () => {}, togliFile = () => {},
   adesso = () => Date.now(), pienoMs = PIENO_MS, margineMs = MARGINE_MS,
 } = {}) {
@@ -45,13 +50,13 @@ function creaLista({
     if (copia === undefined) copia = leggiJson(leggiFile);
     const c = copia;
     if (!c || c.chi !== chi || c.campi !== firma(campi) || !Array.isArray(c.rows) || !c.readTime) return null;
-    if (!(adesso() - Number(c.pienoAt) < pienoMs)) return null;
     return c;
   }
 
-  function metti(c) {
+  // Il file (decine di MB) si riscrive solo quando una riga è cambiata o il riallineamento si è spostato.
+  function metti(c, { scrivi = true } = {}) {
     copia = c;
-    Promise.resolve().then(() => scriviFile(JSON.stringify(c))).catch(() => {});
+    if (scrivi) Promise.resolve().then(() => scriviFile(JSON.stringify(c))).catch(() => {});
   }
 
   async function daCapo(chi, campi) {
@@ -72,25 +77,56 @@ function creaLista({
     ]);
     if (!cambiati || cambiati.complete === false || !cambiati.readTime || !Number.isInteger(n)) return null;
     const perId = new Map(c.rows.filter((r) => r && r._id).map((r) => [String(r._id), r]));
+    let cambiata = false;
     for (const r of Array.isArray(cambiati.rows) ? cambiati.rows : []) {
       if (!r || !r._id) continue;
       const mia = perId.get(String(r._id));
       if (mia && mia._updateTime && r._updateTime && r._updateTime < mia._updateTime) continue;
+      if (!mia || !r._updateTime || mia._updateTime !== r._updateTime) cambiata = true;
       perId.set(String(r._id), r);
     }
-    // Un conto diverso è una cancellazione o un arrivo che i cambiati non dicono: si rilegge tutto.
+    // Un conto diverso è una cancellazione o un arrivo che i cambiati non dicono: decidono le versioni.
     if (perId.size !== n) return null;
     const rows = Array.from(perId.values());
     const readTime = String(cambiati.readTime);
-    metti({ ...c, readTime, rows });
+    metti({ ...c, readTime, rows }, { scrivi: cambiata });
     return { rows, complete: true, readTime, pienoAt: Number(c.pienoAt), daCopia: true };
+  }
+
+  // Il riallineamento con le sole versioni (id e `_updateTime`): si rileggono le righe diverse o nuove, si tolgono
+  // quelle sparite. null se una lettura non torna intera: allora si rilegge tutto.
+  async function daVersioni(c, campi) {
+    if (typeof leggiVersioni !== 'function' || typeof leggiRighe !== 'function') return null;
+    const inizio = adesso();
+    const v = await leggiVersioni();
+    if (!v || v.complete === false || !v.readTime || !Array.isArray(v.versions)) return null;
+    const mie = new Map(c.rows.filter((r) => r && r._id).map((r) => [String(r._id), r]));
+    const ids = v.versions.filter((x) => x && x._id).map((x) => String(x._id));
+    const daLeggere = v.versions.filter((x) => {
+      const mia = x && x._id && mie.get(String(x._id));
+      return x && x._id && (!mia || !x._updateTime || mia._updateTime !== x._updateTime);
+    }).map((x) => String(x._id));
+    const cambiate = new Set(daLeggere);
+    const lette = new Map();
+    for (let i = 0; i < daLeggere.length; i += RIGHE_PER_VOLTA) {
+      // eslint-disable-next-line no-await-in-loop
+      const righe = await leggiRighe(daLeggere.slice(i, i + RIGHE_PER_VOLTA), { fields: campi });
+      for (const r of Array.isArray(righe) ? righe : []) if (r && r._id) lette.set(String(r._id), r);
+    }
+    // Una riga cambiata che non torna è sparita fra le due letture: resta fuori, come una cancellata.
+    const rows = ids.map((id) => lette.get(id) || (cambiate.has(id) ? null : mie.get(id))).filter(Boolean);
+    const readTime = String(v.readTime);
+    metti({ ...c, readTime, pienoAt: inizio, rows });
+    return { rows, complete: true, readTime, pienoAt: inizio, daCopia: true };
   }
 
   async function carica({ chi = '', campi = null } = {}) {
     const c = copiaPer(String(chi || ''), campi);
     if (c) {
       let r = null;
-      try { r = await dallaCopia(c, campi); } catch (_) { r = null; }
+      const fresca = adesso() - Number(c.pienoAt) < pienoMs;
+      if (fresca) { try { r = await dallaCopia(c, campi); } catch (_) { r = null; } }
+      if (!r) { try { r = await daVersioni(copia || c, campi); } catch (_) { r = null; } }
       if (r) return r;
     }
     return daCapo(String(chi || ''), campi);
@@ -201,4 +237,4 @@ function creaSchede({
   };
 }
 
-module.exports = { creaLista, creaSchede, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };
+module.exports = { creaLista, creaSchede, firma, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };

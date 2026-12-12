@@ -153,8 +153,6 @@ const { getPrivateKey } = require('../chiaveFeedback');
 // due strade per la stessa domanda è il difetto che questo confine ha già pagato.
 
 const { decryptFeedbackObject } = require('../decifraFeedback');
-// Il pool di thread di Node ha 4 posti di default: oltre non si guadagna.
-const DECRYPT_CONCURRENCY = 4;
 
 // `admins` è leggibile solo da un admin: 200 = admin, 403 = no. null se la risposta non è
 // concludente, così il chiamante mostra il dubbio invece di affermare il falso.
@@ -299,8 +297,9 @@ module.exports = function register(on, ctx) {
   on(MSG.AUTH_SIGNOUT, soloFilo(async () => {
     try {
       auth.signOut();
-      // La copia dei feedback non resta sul disco di chi è uscito.
+      // La copia dei feedback, cifrata e in chiaro, non resta sul disco di chi è uscito.
       listaInMano.dimentica();
+      chiaroInMano.dimentica();
       avvisaLeSuperficiDiFilo();
       giudiciFermi?.colpo('accesso');
       return { ok: true };
@@ -490,20 +489,10 @@ module.exports = function register(on, ctx) {
   // Il batch serve alle dashboard che caricano centinaia di feedback: una IPC invece di N.
   on(MSG.FEEDBACK_DECRYPT_FIELDS, ownerOnly(async (msg) => {
     try {
-      // Nel batch la chiave si legge UNA volta e i documenti vanno a gruppi in parallelo: la
-      // crittografia gira nel pool di thread, in sequenza 500 feedback costavano secondi.
+      // Il batch (le statistiche, le righe rilette dalla pagina) legge dalla copia in chiaro senza scriverci: le righe
+      // arrivano dalla pagina (regola in chiaroGestione.decifra).
       if (Array.isArray(msg.list)) {
-        const priv = await getPrivateKey();
-        const list = new Array(msg.list.length);
-        let next = 0;
-        const worker = async () => {
-          while (next < msg.list.length) {
-            const i = next++;
-            list[i] = await decryptFeedbackObject(msg.list[i] || {}, priv);
-          }
-        };
-        await Promise.all(Array.from({ length: DECRYPT_CONCURRENCY }, worker));
-        return { ok: true, list };
+        return { ok: true, list: await inChiaro(msg.list, { ricorda: false }) };
       }
       const fields = msg.fields || {};
       const decrypted = await decryptFeedbackObject(fields);
@@ -1000,8 +989,33 @@ module.exports = function register(on, ctx) {
     leggiTutti: async ({ fields }) => FEEDBACK().listAllPaged({ idToken: await liveToken(), fields }),
     leggiCambiati: async ({ since, fields }) => FEEDBACK().listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields }),
     conta: async () => FEEDBACK().countAll({ timeoutMs: 20000, idToken: await liveToken() }),
+    leggiVersioni: async () => {
+      const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['__name__'] });
+      return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
+    },
+    leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
     ...discoDi('gestione-lista.json'),
   });
+
+  // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
+  const chiaroInMano = require('../chiaroGestione').creaChiaro(discoDi('gestione-chiaro.json'));
+  if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
+  const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
+  async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
+    return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso, ricorda });
+  }
+  // Due Gestioni aperte insieme ricevono le stesse righe da `listaInMano.carica`: le buste si aprono una volta.
+  let chiaroInVolo = null;
+  function listaInChiaro(rows, { campi, complete, progresso }) {
+    if (chiaroInVolo && chiaroInVolo.rows === rows) return chiaroInVolo.promessa;
+    const promessa = inChiaro(rows, { campi, progresso }).then((out) => {
+      if (complete) chiaroInMano.pota(rows.map((r) => r && r._id).filter(Boolean));
+      return out;
+    });
+    chiaroInVolo = { rows, promessa };
+    promessa.catch(() => {}).finally(() => { if (chiaroInVolo && chiaroInVolo.promessa === promessa) chiaroInVolo = null; });
+    return promessa;
+  }
 
   // Per pochi feedback si chiedono le loro sole schede: il giro della Gestione
   // rileggeva tutte le schede (centinaia di letture) per riunirne due o tre.
@@ -1032,7 +1046,7 @@ module.exports = function register(on, ctx) {
     return V.mergeUserFields(rows, cards);
   }
 
-  on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg) => {
+  on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg, sender) => {
     const FB = FEEDBACK();
     if (!FB) throw new Error('SN_FEEDBACK non caricato nel main process');
     const idToken = await auth.getIdToken();
@@ -1063,12 +1077,18 @@ module.exports = function register(on, ctx) {
       }
       // `lista`: è il caricamento della Gestione (#676). Tutti i feedback, ricomposti dalla copia in mano più i
       // cambiati quando il conto torna (#2470): le schede si riuniscono, la vista si rimette in pari e il giro riparte da qui.
+      // Tornano già in chiaro (#3129): la pagina non rimanda la lista indietro, e vede quante righe mancano.
       const startedAt = Date.now();
       const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi: fields });
       scheduleViewSync({ rows });
       const w = liveWatcherDi();
       if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
-      return { ok: true, rows: await mergeCardFields(rows, { campi: fields }), complete, readTime };
+      const wc = sender && sender.wc;
+      const progresso = ({ fatte, di }) => {
+        try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
+      };
+      const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
+      return { ok: true, rows: await mergeCardFields(chiare, { campi: fields }), complete, readTime };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 
@@ -1123,9 +1143,10 @@ module.exports = function register(on, ctx) {
         return Array.from(out);
       },
       versionsOf: async (ids) => FB.versionsOf(ids, { timeoutMs: 20000, idToken: await liveToken() }),
+      // Le righe del giro arrivano alle pagine già in chiaro, e aggiornano la copia in chiaro della lista (#3129).
       readRows: async (ids) => {
         const rows = await FB.getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields: campi });
-        return mergeCardFields(rows, { mirate: true });
+        return mergeCardFields(await inChiaro(rows), { mirate: true });
       },
       submissionCount: async () => FB.submissionCount({ timeoutMs: 20000, idToken: await liveToken() }),
       controlloLeggero: async () => FB.controlloLeggero({ timeoutMs: 20000, idToken: await liveToken() }),
@@ -1138,7 +1159,7 @@ module.exports = function register(on, ctx) {
       },
       listChangedSince: async ({ since }) => {
         const out = await FB.listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields: campi });
-        const rows = await mergeCardFields(out.rows, { mirate: true });
+        const rows = await mergeCardFields(await inChiaro(out.rows), { mirate: true });
         return { rows, complete: out.complete, readTime: out.readTime };
       },
     });
@@ -1433,15 +1454,9 @@ module.exports = function register(on, ctx) {
       const published = await publicCards();
       await caricaUltimaSincro();
       const { rows: raw, aggiunti, schedeCoperte, chiusiLetti } = await conLeSegnalazioniFuoriPagina(base, idToken, published, ultimaSincroIso());
-      const decifrati = new Array(raw.length);
-      let next = 0;
-      const worker = async () => {
-        while (next < raw.length) {
-          const i = next++;
-          decifrati[i] = await decryptFeedbackObject(raw[i] || {}, priv);
-        }
-      };
-      await Promise.all(Array.from({ length: DECRYPT_CONCURRENCY }, worker));
+      // Sono le righe della Gestione appena aperta: il chiaro c'è già, o lo sta facendo l'apertura (#3129).
+      if (chiaroInVolo) await chiaroInVolo.promessa.catch(() => {});
+      const decifrati = await inChiaro(raw);
       const feedbacks = decifrati.filter(
         (f) => !aggiunti.has(String((f && f._id) || '')) || statusLeggibile(f),
       );
