@@ -399,7 +399,7 @@ describe('la misura per il battito', () => {
 
   // #3110, controllo di sicurezza: le righe di comando portano biglietti e chiavi, e il battito le deposita sul server.
   test('biglietti e chiavi nelle righe in sottofondo e nella descrizione del sotto-agente escono accorciati', () => {
-    const biglietto = 'Mf7jB3biVX5jobLWaGMQAUvG4XkLsSoNxKNP9WQhnCk';
+    const biglietto = `Zq9fintoBiglietto${'Xy7'.repeat(9)}`;
     const chiave = `sk-or-v1-${'a1b2c3d4'.repeat(8)}`;
     const m = attivitaPerBattito({
       mio: true, processi: 2, tempi: [ADESSO - MIN],
