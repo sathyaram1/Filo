@@ -267,12 +267,13 @@
     item.draggable = true;
     item.addEventListener('dragstart', (e) => {
       const num = ganci.numero(fb);
-      e.dataTransfer.setData(TIPO_TRASCINA, String(fb._id));
+      trascinata = String(fb._id);
       e.dataTransfer.setData('text/plain', `${num ? `#${num} ` : ''}${fb.name || ''}`.trim());
       e.dataTransfer.effectAllowed = 'move';
       item.classList.add('mg-item--trascinata');
     });
-    item.addEventListener('dragend', () => { item.classList.remove('mg-item--trascinata'); segnaSopra(null); });
+    // Il drop arriva prima del dragend: qui la riga si dimentica anche quando cade fuori dalle voci.
+    item.addEventListener('dragend', () => { trascinata = null; item.classList.remove('mg-item--trascinata'); segnaSopra(null); });
   }
 
   function collega(g) {
