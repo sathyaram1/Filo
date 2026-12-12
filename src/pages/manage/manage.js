@@ -2861,7 +2861,8 @@
     // Una fusione ferma È una decisione dell'owner: sale in cima con QUALSIASI
     // ordinamento. Fatto prima dell'ordinamento, «per numero» la rimandava a
     // metà lista e una pratica appena fermata non si vedeva arrivare.
-    currentList = pinFusioniFerme(currentList);
+    // In Aspettano ogni riga aspetta l'owner: lì vale solo l'età (#3114).
+    if (currentTab !== 'waiting') currentList = pinFusioniFerme(currentList);
 
     // #495: quante ne contiene ogni scheda, senza doverle aprire. L'ordinamento
     // non cambia il numero, quindi si può contare qui.
