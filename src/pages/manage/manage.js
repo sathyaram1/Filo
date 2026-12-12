@@ -2823,6 +2823,18 @@
     if (soloNonFidate && base.length && !currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
     aggiornaFiltroFiducia(base);
 
+    // La Fila a fila accesa mostra un posto alla volta (#3114): il selettore conta le righe di ogni posto, la testa
+    // dice il nome di quello scelto.
+    const conPosti = isAdmin && filaConPosti();
+    if (FILA) FILA.mostraSelettore(conPosti);
+    let nomeVoce = '';
+    if (conPosti) {
+      const v = FILA.vista(currentList, sortMode);
+      currentList = v.lista;
+      nomeVoce = v.nome;
+      mgListEmpty.textContent = v.vuota;
+    }
+
     // Override di ordinamento scelto dall'owner dal menu contestuale (tasto
     // destro sull'intestazione). In 'smart' resta l'ordine predefinito sopra.
     currentList = applySortMode(currentList);
