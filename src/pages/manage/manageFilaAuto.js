@@ -139,7 +139,7 @@
     doc = Object.assign(doc || RS.leggiDoc({}), RS.leggiDoc(Object.assign({}, doc || {}, r)));
     esito(el, 'Salvato.', 'ok');
     // Accesa o spenta la fila, i posti delle righe cambiano: si rileggono subito.
-    if ('filaAccesa' in v.valori) FILA.chiedi({ forza: true });
+    if ('filaAccesa' in v.valori) FILA.chiedi({ forza: true, subito: true });
     rifletti();
     return true;
   }
