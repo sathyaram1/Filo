@@ -28,8 +28,6 @@ const QUANTO = {
   },
   fila: { tetto: 200, inFila: 1, emergenze: 0, lavori: [{ numero: '701', giorni: 1 }], incagliati: [] },
 };
-// Lo stato della fila porta i giorni dell'ultimo lavoro: un giorno esatto.
-QUANTO.fila.giorni = 1;
 
 async function prepara(page, righe = RIGHE) {
   await page.waitForLoadState('domcontentloaded');
