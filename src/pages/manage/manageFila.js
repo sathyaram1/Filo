@@ -70,7 +70,8 @@
   /** Chiede la fila al server; `forza` rilegge subito (un cambio visto dal vivo), con un tetto alla frequenza. */
   async function chiedi(opts) {
     const ora = Date.now();
-    const forza = !!(opts && opts.forza) && ora - forzataAt >= FORZA_MIN_MS;
+    // `subito`: l'owner ha appena spostato una riga, e il nuovo posto lo vuole vedere.
+    const forza = !!(opts && opts.forza) && (!!opts.subito || ora - forzataAt >= FORZA_MIN_MS);
     if (inVolo || (!forza && ora - chiestaAt < RINNOVO_MS)) return;
     inVolo = true;
     chiestaAt = ora;
