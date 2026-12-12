@@ -382,6 +382,21 @@ describe('la misura per il battito', () => {
     assert.equal(lancioInAttesa(r), null);
   });
 
+  // #3110 giro 1: le prove lunghe girano in sottofondo, e lo strumento in primo piano è solo l'attesa.
+  test('il battito porta i comandi che girano in sottofondo nella cartella, i primi tre e quanti altri', () => {
+    const attesa = { nome: 'Bash', comando: 'node routine-channel.mjs aspetta abc', ms: ADESSO - 2 * MIN };
+    const segni = (comandi) => ({ mio: true, processi: comandi.length, comandi, tempi: [ADESSO - MIN], tracce: { viste: true, attesa, lancio: null } });
+    const m = attivitaPerBattito(segni(['npm run finish:check', 'node finish-local.mjs --check', 'npm run finish:check']), ADESSO);
+    assert.equal(m.inAttesa, 'Bash «node routine-channel.mjs aspetta abc»');
+    assert.equal(m.inSottofondo, 'npm run finish:check · node finish-local.mjs --check');
+    const tanti = attivitaPerBattito(segni(['a', 'b', 'c', 'd', 'e']), ADESSO);
+    assert.equal(tanti.inSottofondo, 'a · b · c (e altri 2)');
+    const lungo = attivitaPerBattito(segni(['x'.repeat(400)]), ADESSO);
+    assert.equal(lungo.inSottofondo.length, 300);
+    assert.ok(lungo.inSottofondo.endsWith('…'), 'il taglio si vede');
+    assert.equal(attivitaPerBattito(segni([]), ADESSO).inSottofondo, undefined);
+  });
+
   test('un processo nella cartella vale adesso; un biglietto altrui, finito o senza transcript non manda niente', () => {
     const viste = { viste: true, ultimoMs: ADESSO - 30 * MIN, attesa: null };
     assert.deepEqual(attivitaPerBattito({ mio: true, processi: 1, tempi: [ADESSO - 90 * MIN], tracce: viste }, ADESSO), { attivitaMs: ADESSO });
