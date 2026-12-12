@@ -1713,6 +1713,8 @@
   // preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
   Dispositivi.init({ $, MSG, righeConCrocetta, flashSaved });
+  // Le prove aperte e i loro comandi, copie di quelli di Avanzate (#3073): preferences-in-prova.js.
+  const InProva = window.SN_PREF_IN_PROVA;
 
   // ── Siti dove il tasto destro apre il loro menu (#975) ───────────────────
   // Si aggiungono dal tasto destro sul sito o chiedendolo a Filo; qui si vedono tutti e si tolgono.
