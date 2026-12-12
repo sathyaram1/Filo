@@ -2264,13 +2264,7 @@
     const sitiMenu = settings.menuDelSito && settings.menuDelSito.siti;
     if (JSON.stringify(sitiMenu || []) !== JSON.stringify(sitiMenuSalvati || [])) disegnaSitiMenu(sitiMenu);
     if (JSON.stringify(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).lettere) !== JSON.stringify(lettereSalvate)) disegnaLettere(settings.doppioTocco);
-<<<<<<< b9d4839d74:src/pages/preferences/preferences.js
     Dispositivi.aggiorna(settings);
-=======
-    if (JSON.stringify(settings.bluetoothPreferiti || []) !== JSON.stringify(preferitiBtSalvati || [])) disegnaPreferitiBt(settings.bluetoothPreferiti);
-    if (JSON.stringify(settings.bluetoothNomi || {}) !== JSON.stringify(nomiDatiBtSalvati || {})) disegnaNomiDatiBt(settings.bluetoothNomi);
-    if (JSON.stringify(window.SN_CONST.accesiPerDispositivo(settings.bluetoothAccesiPer)) !== JSON.stringify(accesiBtSalvati || {})) disegnaAccesiBt(settings.bluetoothAccesiPer);
->>>>>>> origin/main:src/pages/preferences/preferences.js
     if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
   }
 
