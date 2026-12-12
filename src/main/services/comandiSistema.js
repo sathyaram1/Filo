@@ -624,15 +624,11 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
 // #2400 — le reti Wi-Fi: in wifiSistema.js.
 {
   const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
-<<<<<<< b9d4839d74:src/main/services/comandiSistema.js
   const reti = Wifi.script({ PS_INIZIO, SH_INIZIO, psCompila });
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
-=======
-  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p]);
   // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
   const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
->>>>>>> origin/main:src/main/services/comandiSistema.js
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
