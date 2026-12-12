@@ -158,7 +158,8 @@ test('sonda: fila spenta dopo essere stata accesa', async ({ openTab }) => {
   await prepara(page);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   await expect(page.locator('#mgFilaVoci')).toBeVisible();
-  const p2 = await openTab(URL);
+  const p2 = page;
+  await p2.reload();
   await prepara(p2, { quanto: { ok: true, accesa: false, voci: {} } });
   await p2.evaluate(() => window.__mgTest.setTab('queue'));
   await p2.waitForTimeout(1500);
