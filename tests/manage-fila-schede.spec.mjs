@@ -77,16 +77,18 @@ async function prepara(page, { quanto = QUANTO, righe = [...RIGHE, ...ALTRE], se
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady && window.filo && window.SN_MANAGE_FILA);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(({ quanto, sessioni }) => {
-    window.__fq = { chieste: 0, scritte: [], sessioni: [] };
+    // `quanto` e `rifiuta` si cambiano a metà prova: la fila che il server dà dopo un gesto, un salvataggio rifiutato.
+    window.__fq = { chieste: 0, scritte: [], sessioni: [], quanto: null, rifiuta: '' };
     const orig = window.filo.message.bind(window.filo);
     window.filo.message = async (msg) => {
       const t = msg && msg.type;
       if (t === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
-      if (t === 'fila_quanto_get') { window.__fq.chieste += 1; return quanto; }
+      if (t === 'fila_quanto_get') { window.__fq.chieste += 1; return window.__fq.quanto || quanto; }
       if (t === 'feedback_update') { window.__fq.scritte.push({ id: msg.id, priority: msg.priority, priorityManual: msg.priorityManual }); return { ok: true }; }
       if (t === 'merge_approvals_get') return { ok: true, pending: [], failed: [], recent: [], preapproved: [], ttlMs: 1 };
       if (t === 'automation_sessions_get' && sessioni) return Object.assign({ ok: true, letto: true }, sessioni);
       if (t === 'automation_sessions_set' && sessioni) {
+        if (window.__fq.rifiuta) return { ok: false, error: window.__fq.rifiuta };
         const patch = {};
         for (const k of ['filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']) if (msg[k] !== undefined) patch[k] = msg[k];
         window.__fq.sessioni.push(patch);
