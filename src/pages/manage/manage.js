@@ -6509,7 +6509,7 @@
   const conPunti = (n) => Number(n).toLocaleString('it-IT');
   if (window.filo && typeof window.filo.onBroadcast === 'function') {
     window.filo.onBroadcast((m) => {
-      if (!m || m.type !== AVANZAMENTO || dataLoaded || mgListLoading.hidden) return;
+      if (!m || m.type !== AVANZAMENTO || mgListLoading.hidden) return;
       if (!Number.isInteger(m.fatte) || !Number.isInteger(m.di) || m.di <= 0) return;
       mgListLoading.textContent = `Caricamento… ${conPunti(Math.min(m.fatte, m.di))} di ${conPunti(m.di)}`;
     });
