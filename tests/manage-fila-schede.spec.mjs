@@ -184,7 +184,7 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await expect(riga(page, 'letto5').locator('.mg-posto')).toHaveAttribute('title', 'Fuori dalla fila\n5 verranno letti prima di lui');
   // Per prossimo letto: prima chi il giro legge prima, i fermi dopo.
   await page.locator('#mgSortBtn').click();
-  await menuDi(page).scegli('Per prossimo letto');
+  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per prossimo letto' }).click();
   expect(await ids(page)).toEqual(['letto0', 'letto5', 'fermo']);
   await page.screenshot({ path: join(SHOTS, 'manage-fila-voce-1.png') });
 
