@@ -2219,6 +2219,7 @@ if (isMain) {
         return costoDeiFile((s.tracce && s.tracce.file) || [], { since: Number.isFinite(s.dalMs) ? new Date(s.dalMs).toISOString() : '' });
       },
       rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),
+      segnaFermata: () => segnaFermata({ ticket }),
     });
     console.log(esito.testo);
     process.exit(esito.uscita);
