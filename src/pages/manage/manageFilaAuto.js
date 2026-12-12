@@ -172,7 +172,7 @@
       if (CAMPI[k] && partenza && partenza[k] !== undefined) {
         voci.push({ label: 'Valore di partenza', onClick: () => { salva({ [k]: partenza[k] }, CAMPI[k].msg).then(() => { if (doc) CAMPI[k].input.value = scrivi[k](doc); }); } });
       }
-      voci.push({ label: 'Rileggi dal server', onClick: () => { FILA.chiedi({ forza: true }); carica(); } });
+      voci.push({ label: 'Rileggi dal server', onClick: () => { FILA.chiedi({ forza: true, subito: true }); carica(); } });
       const I = window.SN_MENU_ICONS;
       if (I && I.apriVoci && I.apriVoci({ x: e.clientX, y: e.clientY, voci, elemento: riga, spiegazione: SPIEGA[k] || '' })) {
         e.preventDefault();
