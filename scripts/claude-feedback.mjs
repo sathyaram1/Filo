@@ -60,6 +60,7 @@ import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRIORITA_AMMESSE, parsePriorita } from './lib/priorita.mjs';
 import { trovaBiglietto } from './lib/biglietto-locale.mjs';
+import { avvisoDiNascita, leggiNascita } from './lib/fiducia-alla-nascita.mjs';
 // Moduli IIFE: importarli li registra su globalThis.
 import '../src/shared/feedbackThread.js';
 // La PUBBLICA va caricata PRIMA della cifratura, come in owner-feedback.mjs:
