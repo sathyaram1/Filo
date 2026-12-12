@@ -857,6 +857,15 @@ export function avviaFine({ input = {}, env = process.env, avvia = avviaInSottof
   return true;
 }
 
+// Gli avvii che continuano una conversazione già vissuta, col nome che il motivo dà al caso.
+const RIPRESE = Object.freeze({ resume: 'ripresa', compact: 'compattazione', fork: 'biforcazione' });
+
+function bigliettiIn(cartella, tranne) {
+  let nomi = [];
+  try { nomi = readdirSync(cartella).filter((n) => n.endsWith('.json') && n !== tranne); } catch (_) { return []; }
+  return nomi.map((n) => leggiFile(join(cartella, n))).filter(Boolean);
+}
+
 /**
  * L'hook di avvio (contratto #1148 §1.3). `input` = lo stdin dell'hook ({ session_id, source, transcript_path }). Solo con la
  * credenziale dell'owner e fuori dalle routine. Eredita il biglietto del padre (che non si legge: nasce sporco); alla
