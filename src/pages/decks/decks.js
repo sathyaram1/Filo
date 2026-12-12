@@ -513,8 +513,7 @@
   function rowHtml({ entry, card }) {
     const name = card ? card.name : entry.scryfall_id;
     const qty = entry.qty > 1 ? `<span class="dk-row-qty">${entry.qty}×</span>` : '';
-    const price = card && card.priceEur != null
-      ? `${card.priceEur.toFixed(2).replace('.', ',')} €` : '';
+    const price = card && card.priceEur != null ? fmtEur(card.priceEur) : '';
     const mana = card ? manaHtml(card.manaCost) : '';
     return `
       <div class="dk-row" data-card-id="${esc(entry.scryfall_id)}" tabindex="0" draggable="true">
