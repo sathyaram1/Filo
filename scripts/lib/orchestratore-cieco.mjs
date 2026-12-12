@@ -198,17 +198,22 @@ const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_M
 // finiscono senza virgolette nel comando di veglia: una cartella con spazi o apici resta fuori, e vale il ruolo.
 export function comando({ sessione = '', creato, registro = '', strumenti = '' }) {
   const dove = String(strumenti || '').split('\\').join('/').replace(/\/+$/, '');
+  const fileRegistro = String(registro).split('\\').join('/');
+  // Il segno della veglia sta accanto al registro, nella cartella delle impostazioni utente.
+  const fileFermata = fileRegistro ? `${fileRegistro.slice(0, fileRegistro.lastIndexOf('/') + 1)}${FILE_FERMATA}` : '';
   const opz = JSON.stringify({
     sessione: String(sessione).replace(/[^A-Za-z0-9-]/g, ''),
     creato: Number(creato) || 0,
-    fileRegistro: String(registro).split('\\').join('/'),
+    fileRegistro,
+    fileFermata,
     strumenti: /^[A-Za-z0-9_.:/-]+$/.test(dove) ? dove : '',
   });
   const avvio = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}'
-    + `const k=${opz};let r;try{r={testo:require("fs").readFileSync(k.fileRegistro,"utf8")}}catch(e){r={errore:String((e&&e.code)||e)}}`
+    + 'const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};'
+    + `const k=${opz};const r=leggi(k.fileRegistro);const f=i&&i.tool_name==="TaskStop"?leggi(k.fileFermata):null;`
     + 'const imp=(t)=>require("crypto").createHash("sha256").update(t).digest("hex");'
-    + 'const o=decidi(i,{...k,registro:r,impronta:imp});if(o)process.stdout.write(JSON.stringify(o))});';
-  return `node -e '${PRELUDIO}const vocePer=${vocePer};const decidi=${decidi};${avvio}'`;
+    + 'const o=decidi(i,{...k,registro:r,impronta:imp,fermata:f});if(o)process.stdout.write(JSON.stringify(o))});';
+  return `node -e '${PRELUDIO}const vocePer=${vocePer};const fermataChiesta=${fermataChiesta};const decidi=${decidi};${avvio}'`;
 }
 
 export function dirImpostazioniUtente(env = process.env) {
