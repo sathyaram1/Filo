@@ -4,22 +4,33 @@
 (function (global) {
   'use strict';
 
+  // I posti e i motivi del posto 1 sono un dato condiviso col server (FEEDBACK-STATES.md §3c): si leggono, mai si ricopiano.
+  if (!global.SN_FB_TRANSITIONS && typeof require === 'function') require('./feedbackTransitions.js');
+  const T = global.SN_FB_TRANSITIONS;
+  if (!T || !T.POSTI) throw new Error('SN_FB_TRANSITIONS mancante: carica shared/feedbackTransitions.js prima di filaQuanto.js');
+  const RUOLO = (posto) => (Number.isInteger(posto) ? T.POSTI[posto] || '' : '');
+
   const una = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const numero = (v) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? String(v).replace('.', ',') : '-');
+  /** «1 giorno», «3 lavori»: la parola segue il numero; con un numero che non si sa resta il plurale. PURA. */
+  const conta = (n, uno, tanti) => `${numero(n)} ${Number(n) === 1 && n !== null && n !== '' ? uno : tanti}`;
+  /** «circa 1 giorno», «circa 1,5 giorni»; '' se i giorni non si sanno. PURA. */
+  const circaGiorni = (g) => (Number.isFinite(g) ? `circa ${conta(g, 'giorno', 'giorni')}` : '');
 
   /** «2 davanti, circa 1,5 giorni»: i giorni solo se il server li sa (con zero fusioni non li manda). PURA. */
   function quantoManca(l) {
     if (!l || !Number.isInteger(l.davanti)) return '';
-    return `${l.davanti} davanti${Number.isFinite(l.giorni) ? `, circa ${numero(l.giorni)} giorni` : ', giorni -'}`;
+    return `${l.davanti} davanti${Number.isFinite(l.giorni) ? `, ${circaGiorni(l.giorni)}` : ', giorni -'}`;
   }
 
   /** Una voce di quanto manca (dal server) in parole, '' se non ha posto. PURA. */
   function testoVoce(v) {
     if (!v || typeof v !== 'object') return '';
-    if (v.posto === 2 || v.posto === 3) return `in fila (${v.posto}): ${quantoManca(v) || 'posto non stimato'}`;
-    if (v.posto === 1 && v.motivo === 'fermo') return `a 1, fermo${v.su ? `: ${una(v.su)}` : ''}`;
-    if (v.posto === 1) return `a 1, da giudicare: ${Number.isInteger(v.lettiPrima) ? v.lettiPrima : '-'} letti prima di lui`;
-    if (v.posto === 0) return 'a 0, nel catalogo: non si legge a giro';
+    const ruolo = RUOLO(v.posto);
+    if (ruolo === 'emergenza' || ruolo === 'fila') return `in fila (${v.posto}): ${quantoManca(v) || 'posto non stimato'}`;
+    if (ruolo === 'fuori' && v.motivo === 'fermo') return `a ${v.posto}, fermo${v.su ? `: ${una(v.su)}` : ''}`;
+    if (ruolo === 'fuori') return `a ${v.posto}, da giudicare: ${Number.isInteger(v.lettiPrima) ? conta(v.lettiPrima, 'letto', 'letti') : '- letti'} prima di lui`;
+    if (ruolo === 'catalogo') return `a ${v.posto}, nel catalogo: non si legge a giro`;
     return '';
   }
 
