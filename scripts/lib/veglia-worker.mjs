@@ -450,17 +450,20 @@ export function autopsiaDelWorker(root, segni, { memoria = letturaMemoria } = {}
 
 export const FERMA_IL_WORKER = 'Il worker però è ancora acceso e spende: fermalo adesso con lo strumento TaskStop (se non lo vedi, caricalo con ToolSearch «select:TaskStop»), passandogli l’id che ti ha dato il suo lancio.';
 
+export const SEGNO_MANCATO = 'Se il gancio rifiuta TaskStop, il segno della veglia non si è scritto: chiudi il giro lo stesso, il worker finisce da solo.';
+
 export const TESTO_FINITO ='Worker finito: ha rilasciato il suo biglietto. Riparti dal passo 0 del tuo ruolo.';
 
 /**
  * Veglia per una fetta: torna appena il worker ha finito o risulta fermo (e allora `rilascia(guasto, mio, quadro)`
  * dichiara il guasto), altrimenti alla fine della fetta. Un compito col tetto di costo (#2303) si misura con `costo(s)`
- * una volta per fetta, e oltre il tetto `rilasciaOltre(oltre, mio)` lo ferma. I testi sono fissi: niente del worker
+ * una volta per fetta, e oltre il tetto `rilasciaOltre(oltre, mio)` lo ferma e `segnaFermata()` lascia al gancio il
+ * permesso di TaskStop. I testi sono fissi: niente del worker
  * arriva a chi guida il giro.
  * @returns {Promise<{ uscita: number, testo: string, guasto?: string, oltreTetto?: object }>}
  */
 export async function veglia({
-  leggi, rilascia, costo = null, rilasciaOltre = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+  leggi, rilascia, costo = null, rilasciaOltre = null, segnaFermata = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
   fetta = FETTA_MS, passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
 } = {}) {
   const fine = adesso() + fetta;
@@ -477,11 +480,14 @@ export async function veglia({
         const esito = r && r.ok
           ? 'biglietto rilasciato, il compito non riparte'
           : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;
+        // Senza il segno il gancio di chi guida il giro rifiuta TaskStop (#3107).
+        const segno = segnaFermata ? segnaFermata() : { ok: true };
+        const ferma = segno && segno.ok ? FERMA_IL_WORKER : `${FERMA_IL_WORKER} ${SEGNO_MANCATO}`;
         return {
           uscita: USCITA_FERMO,
           oltreTetto: oltre,
           // Un worker in sottofondo sopravvive al giro chiuso e spenderebbe ancora col biglietto già chiuso (#2303).
-          testo: `Compito oltre il tetto di costo della corsa (${oltre.usd} $ su ${oltre.tettoUsd} $): ${esito}. ${FERMA_IL_WORKER} Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.`,
+          testo: `Compito oltre il tetto di costo della corsa (${oltre.usd} $ su ${oltre.tettoUsd} $): ${esito}. ${ferma} Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.`,
         };
       }
     }

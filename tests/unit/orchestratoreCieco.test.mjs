@@ -14,7 +14,8 @@ const {
   decidi, comando, installa, registraDecisione, impronta, AL_POSTO_DEL_TESTO, AL_POSTO_VIVO, VALIDITA_MS, DURATA_VOCE_MS, AMBIENTE,
   AMBIENTE_TOLTO, ETICHETTA, FILE_REGISTRO, MODELLI, SFORZI, MOTIVO_SOTTOFONDO, MOTIVO_SENZA_BIGLIETTO, MOTIVO_DUE_BIGLIETTI,
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
-  modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto,
+  modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
+  decidiFermata, comandoFermata, MATCHER_FERMATA,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
@@ -154,6 +155,84 @@ test('nella sessione del giro nessuna notifica all\'owner: PushNotification e fi
   assert.deepEqual([h.updatedInput.model, h.updatedInput.effort], ['fable', 'max']);
 });
 
+// #3107: chi guida il giro ha fermato con TaskStop un worker che la veglia dava al lavoro, e un giro di verifica è finito
+// in un guasto. Lo ferma solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo.
+const MIN = 60_000;
+const ferma = (extra = {}) => ({ hook_event_name: 'PreToolUse', tool_name: 'TaskStop', session_id: 's1', tool_input: { task_id: 'a1b2c3' }, ...extra });
+const segno = (extra = {}) => ({ testo: JSON.stringify({ impronta: impronta(B), ora: new Date(ADESSO - MIN).toISOString(), sessione: 's1', ...extra }) });
+const GIRO = { ...OPZ, creato: ADESSO - 30 * MIN };
+const fermato = (input, o) => { const h = decidiFermata(input, o).hookSpecificOutput; assert.equal(h.permissionDecision, 'deny'); return h.permissionDecisionReason; };
+
+test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, e il rifiuto dice di rilanciare la veglia', () => {
+  assert.equal(fermato(ferma(), GIRO), MOTIVO_FERMATA);
+  assert.match(MOTIVO_FERMATA, /rilancia la veglia/);
+  assert.equal(fermato(ferma(), { ...GIRO, fermata: { errore: 'ENOENT' } }), MOTIVO_FERMATA);
+  assert.equal(decidiFermata(ferma(), { ...GIRO, fermata: segno() }), null, 'col segno della veglia passa');
+  assert.equal(decidiFermata(ferma({ tool_input: { shell_id: 'b9' } }), { ...GIRO, fermata: segno({ sessione: undefined }) }), null, 'un segno senza sessione vale');
+  const no = {
+    'segno di un altro biglietto': { fermata: segno({ impronta: impronta(ALTRO) }) },
+    'segno di prima del giro': { fermata: segno({ ora: new Date(ADESSO - 31 * MIN).toISOString() }) },
+    'segno di un altra sessione': { fermata: segno({ sessione: 's2' }) },
+    'segno senza ora': { fermata: segno({ ora: 'ieri' }) },
+    'segno rotto': { fermata: { testo: '{rotto' } },
+    'segno senza impronta': { fermata: segno({ impronta: undefined }) },
+    'registro illeggibile': { fermata: segno(), registro: { errore: 'ENOENT' } },
+    'un biglietto chiesto dopo il segno, per un altro worker': {
+      fermata: segno(), registro: registro(voce(), voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - MIN / 2).toISOString() })),
+    },
+  };
+  for (const [caso, o] of Object.entries(no)) assert.equal(fermato(ferma(), { ...GIRO, ...o }), MOTIVO_FERMATA, caso);
+  const vecchioPrima = registro(voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - 20 * MIN).toISOString() }), voce());
+  assert.equal(decidiFermata(ferma(), { ...GIRO, registro: vecchioPrima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
+});
+
+test('TaskStop dei worker sui loro sotto-agenti resta libero; fuori dal giro il gancio tace', () => {
+  assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), GIRO), null);
+  assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), { ...GIRO, registro: { errore: 'ENOENT' } }), null);
+  assert.equal(decidiFermata(ferma({ hook_event_name: 'PostToolUse' }), GIRO), null);
+  assert.equal(decidiFermata(ferma({ session_id: 's2' }), GIRO), null);
+  assert.equal(decidiFermata(ferma(), { ...GIRO, creato: ADESSO - VALIDITA_MS - 1 }), null);
+  assert.equal(decidiFermata(prima(false), GIRO), null, 'gli altri strumenti li decide decidi');
+  assert.ok(combacia(MATCHER_FERMATA, 'TaskStop'));
+  assert.ok(!combacia(MATCHER_FERMATA, 'TaskCreate'));
+  assert.ok(!combacia(MATCHER_PRIMA, 'TaskStop'), 'TaskStop ha la sua voce, fuori dal comando di decidi');
+});
+
+// Il cancello Windows è diventato rosso quando il comando di decidi è passato da circa 8.000 a 9.600 caratteri (#3107):
+// cmd.exe regge 8.191 caratteri per riga. Il percorso è quello lungo di una cartella temporanea di Windows.
+const LIMITE_COMANDO = 8191;
+test('ogni comando del gancio sta in una riga di comando di Windows', () => {
+  const o = { sessione: '0123456789abcdef-0123456789abcdef-0123', creato: Date.now(), registro: 'C:\\Users\\agenti AI\\AppData\\Local\\Temp\\filo-cieco-giro-AbCdEf\\filo-decisioni-worker.json', strumenti: '/tmp/filo-strumenti-12' };
+  for (const [nome, c] of [['decidi', comando(o)], ['fermata', comandoFermata(o)]]) {
+    assert.ok(c.length < LIMITE_COMANDO, `${nome}: ${c.length} caratteri, oltre ${LIMITE_COMANDO}`);
+    assert.equal((c.match(/'/g) || []).length, 2, `${nome}: un apostrofo nel corpo chiude gli apici della shell`);
+    assert.ok(!c.includes('\\'), `${nome}: una barra rovesciata la mangia la riga di comando di Windows`);
+  }
+});
+
+test('dal gancio installato: la veglia scrive il segno accanto al registro e da lì TaskStop passa', () => {
+  const utente = cartellaTemporanea('filo-cieco-fermata-');
+  try {
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
+    const corri = (input) => { const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(input), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente }).ok, true);
+    assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecisionReason, MOTIVO_FERMATA, 'senza segno');
+    assert.equal(corri(ferma({ agent_id: 'w1' })), '', 'il worker ferma i suoi figli');
+    const scritto = segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente });
+    assert.equal(scritto.ok, true);
+    assert.equal(scritto.file, join(utente, FILE_FERMATA));
+    assert.ok(!readFileSync(scritto.file, 'utf8').includes(B), 'il biglietto in chiaro non sta nel segno');
+    assert.equal(corri(ferma()), '', 'col segno della veglia passa');
+    assert.equal(registraDecisione({ ticket: ALTRO, role: 'fixer' }, { dir: utente, adesso: Date.now() + 1000 }).ok, true);
+    assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecision, 'deny', 'un worker nuovo non eredita il segno');
+    const occupata = join(utente, 'file-non-cartella');
+    writeFileSync(occupata, 'x');
+    assert.equal(segnaFermata({ ticket: B }, { dir: occupata }).ok, false);
+  } finally { togliCartella(utente); }
+});
+
 test('fuori dal giro è inerte: altra sessione o installazione scaduta; senza sessione nota vale per tutte', () => {
   assert.equal(decidi(dopo({ session_id: 's2' }), OPZ), null);
   assert.equal(decidi(prima(false, { session_id: 's2' }, { prompt: 'niente' }), OPZ), null);
@@ -243,6 +322,7 @@ test('giro simulato: preflight, ticket e lancio del worker con modello e sforzo 
     const gruppo = s.hooks.PreToolUse.find((g) => g.hooks[0].command.includes(ETICHETTA));
     for (const nome of ['Agent', 'Task', 'PushNotification', 'SendUserFile']) assert.ok(combacia(gruppo.matcher, nome), `il gancio deve vedere ${nome}`);
     for (const nome of ['Bash', 'TaskCreate', 'Push']) assert.ok(!combacia(gruppo.matcher, nome), nome);
+    assert.ok(s.hooks.PreToolUse.some((g) => combacia(g.matcher, 'TaskStop') && g.hooks[0].command.includes(ETICHETTA)), 'il gancio deve vedere TaskStop');
     const cmd = gruppo.hooks[0].command;
     const prompt = `Dichiarati routine: \`export FILO_ROUTINE=1\`. Poi lancia \`node "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${JSON.parse(t.so).ticket}\`.`;
     const corri = (input) => spawnSync('bash', ['-c', cmd], { input: JSON.stringify(input), encoding: 'utf8' });
@@ -317,11 +397,15 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
     assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT] }, 'le regole dell utente restano, quelle git una volta sola');
     assert.deepEqual(s.env, { MIO: '1', ...AMBIENTE }, 'FORCE farebbe ignorare a Claude Code il modello deciso dal server');
     assert.deepEqual(s.hooks.PreToolUse[0], altrui);
-    for (const [ev, matcher] of [['PreToolUse', MATCHER_PRIMA], ['PostToolUse', 'Agent|Task'], ['ConfigChange', undefined]]) {
+    const cmd = comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) });
+    const attese = {
+      PreToolUse: [[MATCHER_PRIMA, cmd], [MATCHER_FERMATA, comandoFermata({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) })]],
+      PostToolUse: [['Agent|Task', cmd]],
+      ConfigChange: [[undefined, cmd]],
+    };
+    for (const [ev, voci] of Object.entries(attese)) {
       const nostri = s.hooks[ev].filter((g) => g.hooks.some((h) => h.command.includes(ETICHETTA)));
-      assert.equal(nostri.length, 1, `${ev}: una voce sola anche dopo due installazioni`);
-      assert.equal(nostri[0].matcher, matcher);
-      assert.equal(nostri[0].hooks[0].command, comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) }));
+      assert.deepEqual(nostri.map((g) => [g.matcher, g.hooks[0].command]), voci, `${ev}: le nostre voci una volta sola anche dopo due installazioni`);
     }
   } finally { togliCartella(dir); }
 });

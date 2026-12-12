@@ -603,6 +603,30 @@ describe('il tetto di costo di un compito', () => {
     assert.match(e.testo, /fermalo adesso con lo strumento TaskStop[^.]*id che ti ha dato il suo lancio/);
   });
 
+  // #3107: il gancio di chi guida il giro rifiuta TaskStop senza il segno della veglia.
+  test('oltre il tetto la veglia lascia il segno che apre TaskStop, e se non riesce lo dice', async () => {
+    const segni = [];
+    const conSegno = (ok) => veglia({
+      ...orologio(), leggi: () => s({ tettoUsd: 120 }), rilascia: () => assert.fail('nessun guasto'),
+      costo: async () => ({ usd: 131.2 }), rilasciaOltre: () => ({ ok: true }),
+      segnaFermata: () => { segni.push(ok); return { ok }; },
+    });
+    const e = await conSegno(true);
+    assert.deepEqual(segni, [true]);
+    assert.equal(e.uscita, USCITA_FERMO);
+    assert.doesNotMatch(e.testo, /segno della veglia non si è scritto/);
+    const senza = await conSegno(false);
+    assert.equal(senza.uscita, USCITA_FERMO);
+    assert.match(senza.testo, /segno della veglia non si è scritto: chiudi il giro lo stesso/);
+    const sotto = await veglia({
+      ...orologio(), fetta: 20_000, leggi: () => s({ tettoUsd: 120 }), rilascia: () => assert.fail('nessun guasto'),
+      costo: async () => ({ usd: 80 }), rilasciaOltre: () => assert.fail('sotto il tetto'), segnaFermata: () => assert.fail('sotto il tetto nessun segno'),
+    });
+    assert.equal(sotto.uscita, USCITA_LAVORA);
+    const canale = readFileSync(join(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+    assert.match(canale, /segnaFermata: \(\) => segnaFermata\(\{ ticket \}\)/, 'il comando veglia scrive il segno del suo biglietto');
+  });
+
   test('le istruzioni di chi guida il giro dicono di fermare il worker oltre il tetto, e con cosa', async () => {
     const { AL_POSTO_VIVO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
     const ruolo = readFileSync(join(REPO, 'routines', 'roles', '_veglia.md'), 'utf8');

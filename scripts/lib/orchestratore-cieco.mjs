@@ -35,7 +35,14 @@ export const MOTIVO_IGNOTO = 'Lancio rifiutato: il server ha deciso un modello o
 // Un giro chiuso per guasto è avanzamento normale e l'owner non si chiama (#1496): ciò che gli chiede un intervento è una
 // domanda in Gestione. SendUserFile conta solo con status proactive, l'unico che arriva al telefono.
 export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notifiche. Un giro chiuso per un guasto è avanzamento normale: lo riaccende il pacemaker, e il motivo sta nei log del run. Una decisione che serve davvero si chiede con una domanda in Gestione, se il tuo ruolo la prevede.';
+// Fermare il worker vivo butta il suo lavoro e passa per un guasto del contenitore (#3107): chi guida il giro lo ferma
+// solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
+export const FILE_FERMATA = 'filo-ferma-worker.json';
+export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
 export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile';
+// TaskStop ha una voce e un comando suoi: il comando di decidi sta già vicino al tetto della riga di comando di Windows,
+// e con dentro la fermata il cancello Windows è diventato rosso (#3107). Sentinella: LIMITE_COMANDO nel test.
+export const MATCHER_FERMATA = 'TaskStop';
 // Il server sceglie il modello e il gancio lo mette; opus resta il default di chi lancia senza dirlo, perché senza un
 // sotto-agente girerebbe sul modello della sessione principale. Profondità fissata: Claude Code l'ha già cambiata tre volte.
 export const AMBIENTE = Object.freeze({
@@ -94,6 +101,23 @@ export function regoleGit(clone = '') {
 // decidi, con le sue stesse regole qui sotto.
 export function vocePer(voci, mia, adesso) {
   return (Array.isArray(voci) ? voci : []).find((v) => v && mia && v.impronta === mia && adesso - Date.parse(v.ora) < DURATA_VOCE_MS) || null;
+}
+
+// Il segno della veglia vale nel giro di questa installazione, nella sua sessione, e per il worker vegliato: un biglietto
+// chiesto dopo il segno è di un altro worker. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
+// fermata e registro = { testo } del file o { errore }.
+export function fermataChiesta(fermata, registro, { sessione = "", creato = 0, adesso = Date.now() } = {}) {
+  let f = null;
+  let voci = null;
+  try { f = JSON.parse(fermata && fermata.testo); } catch (_) { f = null; }
+  try { voci = JSON.parse(registro && registro.testo).voci; } catch (_) { voci = null; }
+  if (!f || typeof f !== "object" || typeof f.impronta !== "string" || !Array.isArray(voci)) return false;
+  const ms = Date.parse(String(f.ora));
+  if (!(ms >= Number(creato) && adesso - ms < VALIDITA_MS)) return false;
+  if (f.sessione && sessione && f.sessione !== sessione) return false;
+  const datate = voci.filter((v) => v && typeof v.impronta === "string" && Number.isFinite(Date.parse(String(v.ora))));
+  const ultima = datate.reduce((a, v) => (!a || Date.parse(String(v.ora)) >= Date.parse(String(a.ora)) ? v : a), null);
+  return !!ultima && ultima.impronta === f.impronta;
 }
 
 // Il corpo finisce fra apici singoli nella shell del gancio: solo virgolette doppie, niente apostrofi nemmeno nei
@@ -160,6 +184,15 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
   return null;
 }
 
+// Il TaskStop di chi guida il giro, con le regole di decidi su sessione e scadenza; quello di un worker resta libero.
+export function decidiFermata(input, { sessione = "", creato = 0, adesso = Date.now(), registro = null, fermata = null } = {}) {
+  if (!input || !(adesso - Number(creato) < VALIDITA_MS)) return null;
+  if (sessione && input.session_id && input.session_id !== sessione) return null;
+  if (input.tool_name !== "TaskStop" || input.hook_event_name !== "PreToolUse" || input.agent_id) return null;
+  if (fermataChiesta(fermata, registro, { sessione: input.session_id || sessione, creato, adesso })) return null;
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: MOTIVO_FERMATA } };
+}
+
 const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_MS=${DURATA_VOCE_MS},`
   + `MODELLI=${JSON.stringify(MODELLI)},SFORZI=${JSON.stringify(SFORZI)},AL_POSTO_DEL_TESTO=${JSON.stringify(AL_POSTO_DEL_TESTO)},`
   + `AL_POSTO_VIVO=${JSON.stringify(AL_POSTO_VIVO)},FIGLIO_IN_SOTTOFONDO=${JSON.stringify(FIGLIO_IN_SOTTOFONDO)},`
@@ -169,21 +202,40 @@ const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_M
   + `MOTIVO_SCONOSCIUTO=${JSON.stringify(MOTIVO_SCONOSCIUTO)},MOTIVO_IGNOTO=${JSON.stringify(MOTIVO_IGNOTO)},`
   + `MOTIVO_NOTIFICA=${JSON.stringify(MOTIVO_NOTIFICA)};`;
 
+const AVVIO = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}';
+const fileDi = (registro) => String(registro).split('\\').join('/');
+const sessionePulita = (sessione) => String(sessione).replace(/[^A-Za-z0-9-]/g, '');
+
 // Le barre di Windows diventano normali (Node le accetta), così il corpo resta senza barre rovesciate. Gli strumenti
 // finiscono senza virgolette nel comando di veglia: una cartella con spazi o apici resta fuori, e vale il ruolo.
 export function comando({ sessione = '', creato, registro = '', strumenti = '' }) {
   const dove = String(strumenti || '').split('\\').join('/').replace(/\/+$/, '');
   const opz = JSON.stringify({
-    sessione: String(sessione).replace(/[^A-Za-z0-9-]/g, ''),
+    sessione: sessionePulita(sessione),
     creato: Number(creato) || 0,
-    fileRegistro: String(registro).split('\\').join('/'),
+    fileRegistro: fileDi(registro),
     strumenti: /^[A-Za-z0-9_.:/-]+$/.test(dove) ? dove : '',
   });
-  const avvio = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}'
-    + `const k=${opz};let r;try{r={testo:require("fs").readFileSync(k.fileRegistro,"utf8")}}catch(e){r={errore:String((e&&e.code)||e)}}`
+  const avvio = `${AVVIO}const k=${opz};let r;try{r={testo:require("fs").readFileSync(k.fileRegistro,"utf8")}}catch(e){r={errore:String((e&&e.code)||e)}}`
     + 'const imp=(t)=>require("crypto").createHash("sha256").update(t).digest("hex");'
     + 'const o=decidi(i,{...k,registro:r,impronta:imp});if(o)process.stdout.write(JSON.stringify(o))});';
   return `node -e '${PRELUDIO}const vocePer=${vocePer};const decidi=${decidi};${avvio}'`;
+}
+
+// Il segno della veglia sta accanto al registro, nella cartella delle impostazioni utente.
+export function comandoFermata({ sessione = '', creato, registro = '' }) {
+  const fileRegistro = fileDi(registro);
+  const opz = JSON.stringify({
+    sessione: sessionePulita(sessione),
+    creato: Number(creato) || 0,
+    fileRegistro,
+    fileFermata: fileRegistro ? `${fileRegistro.slice(0, fileRegistro.lastIndexOf('/') + 1)}${FILE_FERMATA}` : '',
+  });
+  const avvio = `${AVVIO}const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};`
+    + `const k=${opz};const o=decidiFermata(i,{...k,registro:leggi(k.fileRegistro),fermata:leggi(k.fileFermata)});`
+    + 'if(o)process.stdout.write(JSON.stringify(o))});';
+  const preludio = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)};`;
+  return `node -e '${preludio}const fermataChiesta=${fermataChiesta};const decidiFermata=${decidiFermata};${avvio}'`;
 }
 
 export function dirImpostazioniUtente(env = process.env) {
@@ -228,6 +280,22 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
   return { ok: true, file };
 }
 
+/**
+ * Il segno con cui la veglia chiede di fermare il worker di `ticket`, letto dal gancio prima di un TaskStop: l'impronta,
+ * mai il biglietto in chiaro. @returns {{ ok: boolean, file: string, why?: string }}
+ */
+export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID || '' }, { dir = dirImpostazioniUtente(), adesso = Date.now() } = {}) {
+  const file = join(dir, FILE_FERMATA);
+  const segno = { impronta: impronta(ticket), ora: new Date(adesso).toISOString(), ...(sessione ? { sessione: String(sessione) } : {}) };
+  try {
+    mkdirSync(dir, { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, `${JSON.stringify(segno)}\n`);
+    renameSync(tmp, file);
+  } catch (e) { return { ok: false, file, why: e.message }; }
+  return { ok: true, file };
+}
+
 const nostro = (gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
 
 // Unisce senza toccare il resto delle impostazioni dell'utente; un file illeggibile non si riscrive. I ganci del checkout
@@ -241,11 +309,12 @@ export function installa({ dir = dirImpostazioniUtente(), sessione = '', creato 
   }
   const cmd = comando({ sessione, creato, registro: join(dir, FILE_REGISTRO), strumenti });
   const hooks = unisciGanci(s.hooks, progetto ? ganciDelProgetto(progetto).hooks : {});
+  const fermata = comandoFermata({ sessione, creato, registro: join(dir, FILE_REGISTRO) });
   // ConfigChange senza matcher: ogni fonte arriva a decidi, che sceglie cosa fermare.
-  const voci = { PreToolUse: MATCHER_PRIMA, PostToolUse: 'Agent|Task', ConfigChange: '' };
-  for (const [ev, matcher] of Object.entries(voci)) {
-    const gruppo = { ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: cmd }] };
-    hooks[ev] = [...(hooks[ev] || []).filter((g) => !nostro(g)), gruppo];
+  const voci = { PreToolUse: [[MATCHER_PRIMA, cmd], [MATCHER_FERMATA, fermata]], PostToolUse: [['Agent|Task', cmd]], ConfigChange: [['', cmd]] };
+  for (const [ev, gruppi] of Object.entries(voci)) {
+    const nuovi = gruppi.map(([matcher, command]) => ({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command }] }));
+    hooks[ev] = [...(hooks[ev] || []).filter((g) => !nostro(g)), ...nuovi];
   }
   const env = { ...(s.env || {}), ...AMBIENTE };
   for (const k of AMBIENTE_TOLTO) delete env[k];
