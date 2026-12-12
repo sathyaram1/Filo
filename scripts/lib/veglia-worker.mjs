@@ -450,6 +450,8 @@ export function autopsiaDelWorker(root, segni, { memoria = letturaMemoria } = {}
 
 export const FERMA_IL_WORKER = 'Il worker però è ancora acceso e spende: fermalo adesso con lo strumento TaskStop (se non lo vedi, caricalo con ToolSearch «select:TaskStop»), passandogli l’id che ti ha dato il suo lancio.';
 
+export const SEGNO_MANCATO = 'Se il gancio rifiuta TaskStop, il segno della veglia non si è scritto: chiudi il giro lo stesso, il worker finisce da solo.';
+
 export const TESTO_FINITO ='Worker finito: ha rilasciato il suo biglietto. Riparti dal passo 0 del tuo ruolo.';
 
 /**
