@@ -204,7 +204,7 @@
     // Solo per le richieste in diretta che li hanno misurati.
     const tm = it.timing;
     if (tm && Number(tm.totalMs) > 0) {
-      const fmt = (ms) => (ms == null ? '—' : `${(Number(ms) / 1000).toFixed(1)} s`);
+      const fmt = (ms) => (ms == null ? '—' : window.SN_NUMERI.secondi(ms));
       const first = tm.firstTextMs != null ? tm.firstTextMs : tm.firstToolMs;
       const chip = document.createElement('span');
       chip.className = 'sn-history-timing';
