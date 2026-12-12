@@ -12,8 +12,9 @@
   // Il server ricalcola i da giudicare al più ogni dieci minuti: chiederlo più spesso non porta numeri nuovi.
   const RINNOVO_MS = 5 * 60 * 1000;
   const RIPROVA_MS = 60 * 1000;
-  // Un cambio arrivato dal vivo rilegge la fila, ma non più di una volta ogni tanto (una raffica di righe è un giro).
-  const FORZA_MIN_MS = 20 * 1000;
+  // Un cambio arrivato dal vivo rilegge la fila, al più ogni due minuti: anche il battito di un lavoro è un cambio, e
+  // ogni lettura costa al server la fila intera.
+  const FORZA_MIN_MS = 2 * 60 * 1000;
   const VOCE_KEY = 'filo_manage_fila_voce';
   const ACCESA_KEY = 'filo_manage_fila_accesa';
   const TIPO_TRASCINA = 'application/x-filo-feedback';
