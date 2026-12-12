@@ -112,7 +112,7 @@ for (const togli of [false, true]) test(`chat: voce ${togli ? 'tolta' : 'tenuta'
     await globalThis.SN_CREDITS.writeState(fresh);
     await globalThis.SN_FEEDBACK_MINE.ricordaId('fbChat-1');
     await globalThis.SN_SEGNALAZIONI_MIE.registra({ id: 'fbChat-1', feedbackId: 'fbChat-1', testo: 'barra a schermo intero', titolo: 'Schermo intero', stato: 'inviata' });
-    await globalThis.SN_SEGNALAZIONI_MIE.togli('fbChat-1');
+    if (togli) await globalThis.SN_SEGNALAZIONI_MIE.togli('fbChat-1');
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const V = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
     const adesso = new Date().toISOString();
