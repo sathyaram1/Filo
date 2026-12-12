@@ -41,7 +41,7 @@ test('la sezione mostra la prova della riga del nome, e girare il comando lì ca
   await pref.screenshot({ path: resolve(SHOTS, 'in-prova-3073.png') });
 
   const t0 = Date.now();
-  await scegli(pref, tendina(riga), 'Solo al passaggio');
+  await scegli(riga, 'Solo al passaggio');
   await expect.poll(() => nomeSalvato(app)).toBe('passaggio');
   test.info().annotations.push({ type: 'tempo', description: `dal clic all'impostazione salvata: ${Date.now() - t0} ms` });
   await expect(pref.locator('#menuIconeNome')).toHaveValue('passaggio');
