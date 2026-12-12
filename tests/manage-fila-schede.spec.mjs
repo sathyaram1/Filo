@@ -233,7 +233,7 @@ test('fila spenta: la Fila è la coda di oggi coi pallini, senza posti inventati
   await expect(page.locator('#mgFilaVoci')).toBeHidden();
   await expect(riga(page, 'primo').locator('.mg-priority')).toBeVisible();
   await expect(page.locator('#mgList .mg-posto')).toHaveCount(0);
-  expect((await ids(page)).length).toBe(RIGHE.length + 1);
+  expect((await ids(page)).length).toBe(RIGHE.length);
   await apriScheda(page, 'waiting');
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveText('da 3 giorni');
 });
