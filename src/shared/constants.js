@@ -318,6 +318,8 @@
     FILE_NAME: 'file_name',
     // Icona e nome leggibile di un dispositivo Bluetooth abbinato (#2395): una chiamata per dispositivo nuovo.
     BT_DISPOSITIVO: 'bluetooth_device',
+    // Icona e nome leggibile di una rete Wi-Fi (#2400): una chiamata per rete, e una seconda quando la si usa.
+    WIFI_RETE: 'wifi_network',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
@@ -731,6 +733,9 @@
     // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
     // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
     bluetoothNomi: {},
+    // #2400 — i nomi dati dall'utente alle reti Wi-Fi nella home, per nome vero della rete: vincono su quello del
+    // modello. In REPLACE_KEYS come bluetoothNomi.
+    wifiNomi: {},
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
     // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
     bluetoothSondaggio: 'normale',

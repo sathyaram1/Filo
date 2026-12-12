@@ -145,8 +145,8 @@ test('il riquadro di sistema non ha più «Copia»: restano Nascondi e, sulla ri
   const page = await home(app);
   for (const v of ['batteria', 'rete', 'bluetooth', 'volume']) {
     await expect(voce(page, v)).toBeVisible({ timeout: 8_000 });
-    // Il riquadro del Bluetooth sta al tasto destro: il clic apre la sua app (#2396).
-    await voce(page, v).click(v === 'bluetooth' ? { button: 'right' } : {});
+    // Il riquadro di Bluetooth e rete sta al tasto destro: il clic apre la loro app (#2396, #2400).
+    await voce(page, v).click(v === 'bluetooth' || v === 'rete' ? { button: 'right' } : {});
     await expect(riquadro(page).locator('.dash-sis-altre .sn-select-option').first()).toBeVisible();
     await expect(riquadro(page).locator('.sn-select-option', { hasText: /^Copia$/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -436,7 +436,8 @@ test('#2395 Wi-Fi: le reti salvate che il computer non vede stanno chiuse sotto 
   const page = await home(app);
   const rete = page.locator('#altro .dash-sis-voce[data-voce="rete"], #altro .dash-sis-voce[data-voce="wifi"]').first();
   await expect(rete).toBeVisible({ timeout: 8_000 });
-  await rete.click();
+  // #2400 — il clic apre l'app Wi-Fi: il riquadro rapido è al tasto destro.
+  await rete.click({ button: 'right' });
   await expect(opzione(page, 'Ufficio')).toBeVisible({ timeout: 8_000 });
   const lontane = riquadro(page).locator('.dash-sis-gruppo[data-gruppo="lontani"]');
   await expect(lontane).toContainText('Non in vista');

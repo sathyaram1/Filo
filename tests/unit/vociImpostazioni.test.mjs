@@ -92,14 +92,15 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  preferences: 'src/pages/preferences/preferences.js',
+  // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina.
+  preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
 };
 test('sentinella: ogni canale che una pagina delle impostazioni usa ha la sua strada dalla chat (o dice perché non serve)', () => {
   for (const [pagina, file] of Object.entries(JS)) {
-    const src = fs.readFileSync(path.join(radice, file), 'utf8');
+    const src = [].concat(file).map((f) => fs.readFileSync(path.join(radice, f), 'utf8')).join('\n');
     const usati = new Set([...src.matchAll(/type:\s*MSG\.([A-Z_]+)/g)].map((m) => m[1]));
     usati.delete('UPDATE_SETTINGS');
     const def = V.PAGINE[pagina].messaggi || {};
@@ -187,6 +188,7 @@ const FUORI_DALLA_CHAT = {
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
   usdToEur: 'il cambio dollaro-euro serve ai conti e nessuna pagina lo scrive',
   bluetoothNomi: 'i nomi dei dispositivi Bluetooth si danno dalla chat con l\'azione BLUETOOTH (rinomina), che trova l\'indirizzo vero dal nome detto (#2395)',
+  wifiNomi: 'i nomi delle reti Wi-Fi si danno dalla chat con l\'azione WIFI (rinomina), che trova il nome vero della rete da quello detto (#2400)',
   bluetoothAccesiPer: 'la scelta all\'accensione di un dispositivo solo si dà dalla chat con l\'azione BLUETOOTH (accensione), che trova l\'indirizzo vero dal nome detto (#2398)',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
   'security.safeBrowse.safeBrowsingKey': 'la chiave di Google Safe Browsing arriva con la configurazione di Filo e nessuna pagina la mostra',

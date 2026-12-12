@@ -100,5 +100,31 @@
     el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
   }
 
-  global.SN_DASH_SIS_PEZZI = { init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona };
+  // Il menu di una riga delle app della colonna (#2396, #2400): i tre puntini con le stesse voci del suo tasto destro,
+  // per chi non lo usa. `voci(opt)` le dà.
+  function conMenu(opt, voci) {
+    if (!opt || opt.querySelector('.dash-bt-piu')) return;
+    const b = document.createElement('button');
+    b.className = 'dash-bt-piu';
+    b.type = 'button';
+    b.title = 'Altro';
+    b.setAttribute('aria-label', 'Altri comandi');
+    const icone = global.SN_ICONS || {};
+    b.innerHTML = typeof icone.puntini === 'function' ? icone.puntini(16) : '';
+    const apriMenu = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const M = global.SN_MENU;
+      const items = voci(opt);
+      if (!M || !items.length) return;
+      const r = b.getBoundingClientRect();
+      M.open({ x: r.left, y: r.bottom, items });
+    };
+    b.addEventListener('click', apriMenu);
+    b.addEventListener('mousedown', (e) => e.stopPropagation());
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') apriMenu(e); else if (e.key !== 'Tab') e.stopPropagation(); });
+    opt.appendChild(b);
+  }
+
+  global.SN_DASH_SIS_PEZZI = { init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

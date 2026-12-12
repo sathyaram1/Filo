@@ -80,6 +80,7 @@
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Chat con Filo',
     [ACTIONS.FILE_NAME]: 'Nomi dei file',
     [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
+    [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
   };
@@ -137,6 +138,7 @@
     [ACTIONS.PROVIDER_TEST]: 'Prova di un fornitore',
     [ACTIONS.FILE_NAME]: 'Nome sensato a un file',
     [ACTIONS.BT_DISPOSITIVO]: 'Icona e nome dei dispositivi Bluetooth',
+    [ACTIONS.WIFI_RETE]: 'Icona e nome delle reti Wi-Fi',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
   };
@@ -197,6 +199,7 @@
     [ACTIONS.PROVIDER_TEST]: '',
     [ACTIONS.FILE_NAME]: '',
     [ACTIONS.BT_DISPOSITIVO]: '',
+    [ACTIONS.WIFI_RETE]: '',
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
   };

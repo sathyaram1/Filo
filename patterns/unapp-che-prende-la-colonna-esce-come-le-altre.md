@@ -2,7 +2,7 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**La regola.** Un'app che prende la colonna destra della home (Cerca, il Bluetooth) la chiede a
+**La regola.** Un'app che prende la colonna destra della home (Cerca, il Bluetooth, il Wi-Fi) la chiede a
 `SN_DASH_COLONNA.prendi(nome, { host, chiudi, clicFuori })` e la rende con `lascia(nome)` dalla sua
 chiusura (`src/pages/dashboard/dashboard-colonna.js`). Da lì vengono, uguali per tutte: Esc col fuoco
 nell'app, Indietro (il tasto del mouse, Alt+freccia, la barra), l'entrata animata, una sola app alla

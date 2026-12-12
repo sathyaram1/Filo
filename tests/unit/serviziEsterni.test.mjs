@@ -41,6 +41,8 @@ const ESEMPI = [
   { file: 'src/main/services/providers/openrouter.js', url: 'https://filo.local', perche: 'intestazione HTTP-Referer' },
   { file: 'src/main/services/scryfall.js', url: 'https://singolarita.com', perche: 'recapito nello User-Agent' },
   { file: 'src/main/services/accessoGoogle.js', url: 'https://accounts.google.com/', perche: 'sceglie la sessione delle schede in cui vivono i cookie di Google' },
+  { file: 'src/main/services/wifiSistema.js', url: 'http://www.microsoft.com/networking/WLAN/profile/v1', perche: 'nome di spazio del profilo Wi-Fi che Windows legge (#2400)' },
+  { file: 'src/main/services/wifiSistema.js', url: 'https://support.mozilla.org/kb/captive-portal', perche: 'il testo che la pagina di prova delle reti aperte dà a rete libera, confrontato e mai aperto (#2400)' },
 ];
 
 // Indirizzi con l'host composto da un'espressione: quale servizio contattano, o perché non contattano niente.
@@ -129,8 +131,7 @@ const NOMI_NON_CONTATTATI = [
   { file: 'src/main/services/adblock.js', costante: 'BASE_WHITELIST', perche: 'i siti che il blocco della pubblicità non blocca mai' },
   { file: 'src/shared/feedback.js', costante: 'BUCKET', perche: 'il nome del deposito degli allegati, che sta nel percorso dell’indirizzo' },
   { file: 'src/main/services/trascrizioneYoutube.js', costante: 'HOST_BREVE', perche: 'riconosce l’indirizzo breve di un video; la trascrizione si chiede a www.youtube.com' },
-  { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },
-];
+  { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },];
 // Un nome di file ha la stessa forma di un dominio: queste estensioni non sono domini di primo livello.
 const ESTENSIONI_DI_FILE = new Set(['json', 'html', 'htm', 'js', 'mjs', 'cjs', 'css', 'bin', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'txt', 'log', 'wasm', 'pdf', 'map']);
 

@@ -123,7 +123,20 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       frase: 'È fermo il servizio di Windows che gestisce il Wi-Fi (Configurazione automatica WLAN).',
       dove: 'Riparte riavviando il computer, o da services.msc.',
     },
-    'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è fra quelle che il computer conosce: la prima volta ci si collega dalle impostazioni del sistema, con la password.` },
+    'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è più fra quelle che il computer conosce.`, dove: 'Se è in vista la trovi fra le reti nuove dell\'app Wi-Fi della home: un clic, e la password se la chiede.' },
+    // #2400 — collegarsi a una rete mai usata.
+    'serve-password': { frase: `${nome ? `«${nome}»` : 'Quella rete'} vuole la password.`, dove: 'L\'app Wi-Fi della home si è aperta sul campo della sua password: scrivila lì.' },
+    'password-non-valida': { frase: 'Una password del Wi-Fi va da 8 a 63 caratteri.', dove: 'Controlla di averla scritta tutta e riprova.' },
+    'nuova-non-collegata': {
+      frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: di solito è la password sbagliata, o la rete è troppo lontana.`,
+      dove: 'Riprova con la password giusta; la rete non è stata salvata.',
+    },
+    'rete-non-gestita': {
+      frase: `${nome ? `«${nome}»` : 'Quella rete'} chiede un utente e una password aziendali, o usa una protezione vecchia che Filo non configura.`,
+      dove: pannello ? 'Ci si collega dalle impostazioni Wi-Fi del sistema.' : 'Ci si collega dal menu di rete del desktop.',
+      apri: pannello,
+    },
+    'non-creata': { frase: `Il sistema non ha accettato la rete nuova ${nome ? `«${nome}»` : ''}.`.replace(/ \.$/, '.'), dove: dalSistema, apri: pannello },
     'radio-spenta': { frase: 'Il Wi-Fi è spento.' },
     tempo: { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
     'non-collegato': { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
@@ -172,7 +185,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
         : pieno ? 'Non si sa quale dei dispositivi abbinati si intende.' : 'Non ci sono dispositivi Bluetooth abbinati.',
     },
     'nessuna-rete': {
-      frase: nome ? `Nessuna rete conosciuta si chiama «${nome}».`
+      frase: nome ? `Nessuna rete conosciuta o in vista si chiama «${nome}».`
         : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
     },
     ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
@@ -223,11 +236,16 @@ function perModello(o) {
   }
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
-    if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
     // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
-    const righe = o.elenco.map((x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
-      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`);
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
+    const riga = (x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
+      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${x.nuova ? (x.protetta ? ' (con password)' : x.sicurezza === 'aperta' ? ' (aperta)' : '') : ''}`;
+    // #2400 — le reti nuove in vista: ci si collega col loro nome; quelle con la password la chiedono nell'app Wi-Fi.
+    const nuove = Array.isArray(o.nuove) && o.nuove.length
+      ? `\nReti nuove in vista, mai usate (ci si collega col loro nome; la password, se serve, l'utente la scrive nell'app Wi-Fi della home):\n${busta(o.nuove.map(riga))}`
+      : '';
+    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove;
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}`;
   }
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;
@@ -251,8 +269,10 @@ function perModello(o) {
       : o.audio === false ? ' L\'audio però è rimasto sull\'uscita di prima: si sposta dalle impostazioni audio del sistema.' : '';
     return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}${audio}\n${busta([nome])}`;
   }
-  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-  return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
+  // #2400 — la pagina d'accesso di una rete aperta (albergo, treno) si è aperta in una scheda: lì si entra.
+  const portale = o.portale ? ' La rete chiede di entrare da una sua pagina: Filo l\'ha aperta in una scheda, dillo all\'utente.' : '';
+  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}${portale}\n${busta([nome])}`;
+  return `Collegato alla rete Wi-Fi:${acceso}${portale}\n${busta([nome])}`;
 }
 
 module.exports = { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega, perModello };

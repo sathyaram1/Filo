@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="dashboard.css" />
   <link rel="stylesheet" href="dashboard-bluetooth.css" />
+  <link rel="stylesheet" href="dashboard-wifi.css" />
   <link rel="stylesheet" href="filo://style/voce.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/aestheticRefiner.js"></script>
@@ -99,6 +100,8 @@
       <div class="dash-cerca" id="cercaFilo" hidden></div>
       <!-- L'app Bluetooth (#2396): aperta dalla sua voce, prende la colonna come la ricerca (dashboard-bluetooth.js). -->
       <div class="dash-bt" id="bluetoothApp" hidden></div>
+      <!-- L'app Wi-Fi (#2400): aperta dalla voce della rete, prende la colonna come il Bluetooth (dashboard-wifi.js). -->
+      <div class="dash-bt dash-wifi" id="wifiApp" hidden></div>
       <!-- La griglia delle app (#2781) in cima, le carte sotto. -->
       <section class="dash-altro" id="altro" aria-label="App"></section>
       <div class="dash-carte" id="tieni"></div>
@@ -148,6 +151,7 @@
   <script src="dashboard-sistema-pezzi.js"></script>
   <script src="dashboard-sistema.js"></script>
   <script src="dashboard-bluetooth.js"></script>
+  <script src="dashboard-wifi.js"></script>
   <script src="dashboard-rispondi.js"></script>
   <script src="dashboard-tastiera.js"></script>
   <!-- Le fette di dashboard.js: solo funzioni, nello scope che dashboard.js riempie subito dopo con stato e cablaggio. -->
