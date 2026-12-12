@@ -717,24 +717,36 @@
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────
-  // Il rifiuto di un fornitore perché la richiesta supera la finestra del modello: null se è un altro errore.
-  // Le misure, quando il messaggio le dice, servono a stringere il tratto quanto basta e non di più.
+  // Il rifiuto di un fornitore perché la richiesta supera la finestra del modello, letto dal solo testo: null se è un
+  // altro errore. Lo usano anche i fornitori (openrouter.js) per decidere se la colpa è del tetto della risposta: due
+  // riconoscitori diversi lasciavano un cammino col vecchio errore (#1596.3). Le misure servono a stringere quanto basta.
   const NUMERO = '(\\d[\\d,.\']*)';
   const numeroDa = (s, re) => {
     const m = s.match(re);
     const n = m ? Number(String(m[1]).replace(/[,.']/g, '')) : NaN;
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  function troppoLungo(err) {
-    const st = Number(err && err.status);
-    if (Number.isFinite(st) && st > 0 && ![400, 413, 422].includes(st)) return null;
-    const s = String((err && (err.message || err.error)) || err || '');
-    if (!/maximum context|context[ _-]?(length|window)|context limit:|too many tokens|prompt is too long|input is too long|reduce the length of the (messages|prompt)/i.test(s)) return null;
+  // Forme in cui la finestra conta anche il tetto della risposta; Together: «`inputs` tokens + `max_new_tokens` must be
+  // <= 32769. Given: 30000 `inputs` tokens and 4096 `max_new_tokens`», Moonshot: «exceeded model token limit: 131072».
+  const FINESTRA = /maximum context|context[ _-]?(?:length|window)|context limit:|tokens? limit exceeded|model token limit|`?inputs`? tokens \+ `?max_new_tokens/i;
+  // Forme in cui sfora il solo testo: Gemini «The input token count (1196265) exceeds the maximum number of tokens allowed
+  // (1048575)», xAI «maximum prompt length is 131072 but the request contains 145000 tokens». `soloTesto`: il tetto non c'entra.
+  const SOLO_TESTO = /too many tokens|prompt is too long|input is too long|reduce the length of the (?:messages|prompt)|input token count|maximum prompt length/i;
+  function finestraPiena(testo) {
+    const s = String(testo == null ? '' : testo);
+    const conTetto = FINESTRA.test(s);
+    if (!conTetto && !SOLO_TESTO.test(s)) return null;
+    const soloTesto = conTetto ? {} : { soloTesto: true };
     // Anthropic ha due forme: «prompt is too long: 214263 tokens > 200000 maximum» (il solo ingresso) e, quando a far
     // sforare è il tetto della risposta, «exceed context limit: 188240 + 21333 > 200000» (ingresso + tetto > finestra).
     const somma = s.match(new RegExp(`context limit:?\\s*${NUMERO}\\s*\\+\\s*${NUMERO}\\s*>\\s*${NUMERO}`, 'i'));
     if (somma) {
       const [a, b, f] = somma.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
+      if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
+    }
+    const together = s.match(new RegExp(`max_new_tokens\`? must be <=\\s*${NUMERO}[^]*?Given:?\\s*${NUMERO}\\s*\`?inputs\`? tokens and ${NUMERO}`, 'i'));
+    if (together) {
+      const [f, a, b] = together.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
       if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
     }
     // OpenRouter mette nel chiesto anche il tetto della risposta e dice a parte l'ingresso («69000 of text input»):
@@ -744,11 +756,28 @@
       ...(ingresso ? { ingresso } : {}),
       max: numeroDa(s, new RegExp(`maximum context (?:length|window) (?:is|of) ${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`context (?:length|window|limit)[^0-9]{0,24}${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`tokens? > ${NUMERO} maximum`, 'i')),
-      chiesti: numeroDa(s, new RegExp(`requested (?:about )?${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`tokens? > ${NUMERO} maximum`, 'i'))
+        || numeroDa(s, new RegExp(`limit exceeded:?\\s*${NUMERO.replace('(', '(?:')}\\s*>\\s*${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`model token limit:?\\s*${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`maximum number of tokens allowed\\s*\\(?${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`maximum prompt length (?:is|of)\\s*${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`max_new_tokens\`? must be <=\\s*${NUMERO}`, 'i')),
+      chiesti: numeroDa(s, new RegExp(`requested:?\\s*(?:about )?${NUMERO}`, 'i'))
         || numeroDa(s, new RegExp(`(?:prompt|input) (?:is|has|contains) ${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i')),
+        || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i'))
+        || numeroDa(s, new RegExp(`limit exceeded:?\\s*${NUMERO}\\s*>`, 'i'))
+        || numeroDa(s, new RegExp(`input token count\\s*\\(?${NUMERO}`, 'i'))
+        || numeroDa(s, new RegExp(`request contains ${NUMERO}`, 'i')),
+      ...soloTesto,
     };
+  }
+  function troppoLungo(err) {
+    const st = Number(err && err.status);
+    if (Number.isFinite(st) && st > 0 && ![400, 413, 422].includes(st)) return null;
+    const m = finestraPiena((err && (err.message || err.error)) || err || '');
+    if (!m) return null;
+    const { soloTesto: _s, ...misure } = m;
+    return misure;
   }
 
   // Il rifiuto di una richiesta per le immagini che porta: modello di solo testo, troppe immagini, richiesta troppo grossa.
@@ -908,7 +937,7 @@
     });
   }
 
-  // La riga sotto la risposta sulle letture rimaste fuori (#1596): `pagine` è [{ url, parziale, tipo }], `tipo`
+  // La riga sotto la risposta sulle letture rimaste fuori (#1596): `pagine` è [{ url, origine, parziale, intera, tipo }], `tipo`
   // 'documento' per i documenti e i file dell'Editor (#1596.1). Nomina i siti e non i titoli né i nomi dei file, perché la
   // frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina o chi ha mandato il file.
   function sitoDi(url) {
@@ -930,8 +959,23 @@
     if (documenti.length) parti.push(nome(documenti.length, ['un documento', 'documenti', 'un altro', 'altri']));
     return parti.join(' e ');
   }
+  // Le voci sono letture, e una pagina lunga si legge a pezzi (#1596.5): si conta per lettura d'origine (`origine`, o
+  // l'indirizzo). Se un suo pezzo è arrivato al modello (`parziale`, o `intera` per uno arrivato tutto) è tenuta in parte;
+  // arrivata tutta non si nomina.
+  function perOrigine(voci) {
+    const gruppi = new Map();
+    voci.forEach((p, i) => {
+      const o = String(p.origine || p.url || '');
+      const k = o ? `${p.tipo || ''}|${o}` : i;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push(p);
+    });
+    return [...gruppi.values()].filter((g) => !g.every((p) => p.intera)).map((g) => ({
+      url: g[0].url, tipo: g[0].tipo, parziale: g.some((p) => p.parziale || p.intera), aPezzi: g.length > 1,
+    }));
+  }
   function frasePagineLasciate(pagine) {
-    const lista = (Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object');
+    const lista = perOrigine((Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object'));
     if (!lista.length) return '';
     const fuori = lista.filter((p) => !p.parziale);
     const meta = lista.filter((p) => p.parziale);
@@ -939,7 +983,8 @@
     const altri = fuori.length > 0 && unTipo([...fuori, ...meta]);
     const parti = [];
     if (fuori.length) parti.push(`ho lasciato fuori ${nomeLetture(fuori, false)}`);
-    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo l'inizio`);
+    // Di una letta a pezzi può essere arrivato l'ultimo, non l'inizio.
+    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo ${meta.some((p) => p.aPezzi) ? 'una parte' : 'l\'inizio'}`);
     const piu = lista.length > 1;
     const conDocumenti = lista.some(eDocumento);
     const pronome = piu ? (conDocumenti ? 'rileggerli' : 'rileggerle') : (conDocumenti ? 'rileggerlo' : 'rileggerla');
@@ -1123,7 +1168,7 @@
     ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
     provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,
-    troppoLungo, tettoDopoRifiuto, rifiutaImmagini, pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
+    finestraPiena, troppoLungo, tettoDopoRifiuto, rifiutaImmagini, pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
     RILETTURA_MIN, capRilettura, rilettureDopoRifiuto, giaDavanti, senzaCancellati, ricordoComeAzione,
     eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO, pagineDaTenere, frasePagineLasciate, avvisoRipartizione,
   };

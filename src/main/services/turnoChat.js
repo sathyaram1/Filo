@@ -1109,15 +1109,21 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const eccesso = FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tettoRispostaChat, margine: FC.MARGINE_PAGINE });
     if (eccesso > 0 && eccesso <= altre) lasciaFuoriPagine(eccesso);
   };
-  // Le letture rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
+  // Le letture del turno per la frase sotto la risposta: non quelle rilette poi per intero. Ci sono anche i pezzi arrivati
+  // interi (`intera`): la frase conta le pagine, e di una letta a pezzi ne è arrivata una parte (#1596.5).
   const pagineLasciate = () => {
-    const chiave = (p) => {
-      const o = p.x.res.output;
-      return `${p.tipo}|${o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''}|${Number(o.da) || 0}`;
-    };
-    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map(chiave));
-    return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
-      .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
+    const origine = (p) => { const o = p.x.res.output; return String(o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''); };
+    const chiave = (p) => `${p.tipo}|${origine(p)}|${Number(p.x.res.output.da) || 0}`;
+    const intera = (p) => !Number.isFinite(p.x.res.output.tenuti);
+    const intere = new Set(pagineLette.filter(intera).map(chiave));
+    return pagineLette.filter((p) => intera(p) || !intere.has(chiave(p)))
+      .map((p) => ({
+        url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '',
+        origine: origine(p),
+        tipo: p.tipo,
+        parziale: p.x.res.output.tenuti > 0,
+        ...(intera(p) ? { intera: true } : {}),
+      }));
   };
   // #1475.1, #2885 — un file dell'Editor o un documento oltre il tetto di una lettura: lo dice Filo sotto la risposta, non
   // il modello se vuole.
