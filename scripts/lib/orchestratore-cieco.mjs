@@ -137,10 +137,6 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
   const nega = (motivo) => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: motivo } });
   const notifica = strumento === "PushNotification" || (strumento === "SendUserFile" && ti.status === "proactive");
   if (notifica && input.hook_event_name === "PreToolUse") return nega(MOTIVO_NOTIFICA);
-  if (strumento === "TaskStop") {
-    if (input.hook_event_name !== "PreToolUse" || input.agent_id) return null;
-    return fermataChiesta(fermata, registro, { sessione: input.session_id || sessione, creato, adesso }) ? null : nega(MOTIVO_FERMATA);
-  }
   if (strumento !== "Agent" && strumento !== "Task") return null;
   const tornato = (r) => {
     const stato = !!r && typeof r === "object" && !Array.isArray(r) && typeof r.status === "string" ? r.status : "";
