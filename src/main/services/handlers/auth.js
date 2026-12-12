@@ -1452,15 +1452,8 @@ module.exports = function register(on, ctx) {
       const published = await publicCards();
       await caricaUltimaSincro();
       const { rows: raw, aggiunti, schedeCoperte, chiusiLetti } = await conLeSegnalazioniFuoriPagina(base, idToken, published, ultimaSincroIso());
-      const decifrati = new Array(raw.length);
-      let next = 0;
-      const worker = async () => {
-        while (next < raw.length) {
-          const i = next++;
-          decifrati[i] = await decryptFeedbackObject(raw[i] || {}, priv);
-        }
-      };
-      await Promise.all(Array.from({ length: DECRYPT_CONCURRENCY }, worker));
+      // Sono le righe della Gestione appena aperta: il chiaro c'è già (#3129).
+      const decifrati = await inChiaro(raw);
       const feedbacks = decifrati.filter(
         (f) => !aggiunti.has(String((f && f._id) || '')) || statusLeggibile(f),
       );
