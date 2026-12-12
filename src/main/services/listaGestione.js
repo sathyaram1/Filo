@@ -77,25 +77,55 @@ function creaLista({
     ]);
     if (!cambiati || cambiati.complete === false || !cambiati.readTime || !Number.isInteger(n)) return null;
     const perId = new Map(c.rows.filter((r) => r && r._id).map((r) => [String(r._id), r]));
+    let cambiata = false;
     for (const r of Array.isArray(cambiati.rows) ? cambiati.rows : []) {
       if (!r || !r._id) continue;
       const mia = perId.get(String(r._id));
       if (mia && mia._updateTime && r._updateTime && r._updateTime < mia._updateTime) continue;
+      if (!mia || !r._updateTime || mia._updateTime !== r._updateTime) cambiata = true;
       perId.set(String(r._id), r);
     }
-    // Un conto diverso è una cancellazione o un arrivo che i cambiati non dicono: si rilegge tutto.
+    // Un conto diverso è una cancellazione o un arrivo che i cambiati non dicono: decidono le versioni.
     if (perId.size !== n) return null;
     const rows = Array.from(perId.values());
     const readTime = String(cambiati.readTime);
-    metti({ ...c, readTime, rows });
+    metti({ ...c, readTime, rows }, { scrivi: cambiata });
     return { rows, complete: true, readTime, pienoAt: Number(c.pienoAt), daCopia: true };
+  }
+
+  // Il riallineamento con le sole versioni (id e `_updateTime`): si rileggono le righe diverse o nuove, si tolgono
+  // quelle sparite. null se una lettura non torna intera: allora si rilegge tutto.
+  async function daVersioni(c, campi) {
+    if (typeof leggiVersioni !== 'function' || typeof leggiRighe !== 'function') return null;
+    const inizio = adesso();
+    const v = await leggiVersioni();
+    if (!v || v.complete === false || !v.readTime || !Array.isArray(v.versions)) return null;
+    const mie = new Map(c.rows.filter((r) => r && r._id).map((r) => [String(r._id), r]));
+    const ids = v.versions.filter((x) => x && x._id).map((x) => String(x._id));
+    const daLeggere = v.versions.filter((x) => {
+      const mia = x && x._id && mie.get(String(x._id));
+      return x && x._id && (!mia || !x._updateTime || mia._updateTime !== x._updateTime);
+    }).map((x) => String(x._id));
+    const lette = new Map();
+    for (let i = 0; i < daLeggere.length; i += RIGHE_PER_VOLTA) {
+      // eslint-disable-next-line no-await-in-loop
+      const righe = await leggiRighe(daLeggere.slice(i, i + RIGHE_PER_VOLTA), { fields: campi });
+      for (const r of Array.isArray(righe) ? righe : []) if (r && r._id) lette.set(String(r._id), r);
+    }
+    // Una riga cambiata che non torna è sparita fra le due letture: resta fuori, come una cancellata.
+    const rows = ids.map((id) => lette.get(id) || (daLeggere.includes(id) ? null : mie.get(id))).filter(Boolean);
+    const readTime = String(v.readTime);
+    metti({ ...c, readTime, pienoAt: inizio, rows });
+    return { rows, complete: true, readTime, pienoAt: inizio, daCopia: true };
   }
 
   async function carica({ chi = '', campi = null } = {}) {
     const c = copiaPer(String(chi || ''), campi);
     if (c) {
       let r = null;
-      try { r = await dallaCopia(c, campi); } catch (_) { r = null; }
+      const fresca = adesso() - Number(c.pienoAt) < pienoMs;
+      if (fresca) { try { r = await dallaCopia(c, campi); } catch (_) { r = null; } }
+      if (!r) { try { r = await daVersioni(copia || c, campi); } catch (_) { r = null; } }
       if (r) return r;
     }
     return daCapo(String(chi || ''), campi);
