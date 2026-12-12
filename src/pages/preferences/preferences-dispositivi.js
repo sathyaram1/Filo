@@ -100,18 +100,24 @@
     bluetoothPreferiti: disegnaPreferitiBt,
     bluetoothNomi: (v) => disegnaNomi('bluetoothNomi', v),
     wifiNomi: (v) => disegnaNomi('wifiNomi', v),
+    bluetoothAccesiPer: disegnaAccesiBt,
   };
+  const HINT = { bluetoothAccesiPer: 'bluetoothAccesiHint' };
   async function salva(chi, nuovo) {
     DISEGNA[chi](nuovo);
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { [chi]: nuovo } });
-    flashSaved(`${chi}Hint`);
+    flashSaved(HINT[chi] || `${chi}Hint`);
   }
 
-  const salvati = { bluetoothPreferiti: () => preferitiBt || [], bluetoothNomi: () => nomiDati.bluetoothNomi || {}, wifiNomi: () => nomiDati.wifiNomi || {} };
+  const salvati = {
+    bluetoothPreferiti: () => preferitiBt || [], bluetoothNomi: () => nomiDati.bluetoothNomi || {}, wifiNomi: () => nomiDati.wifiNomi || {},
+    bluetoothAccesiPer: () => accesiBt || {},
+  };
   // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
   function aggiorna(settings, { tutto = false } = {}) {
     for (const chi of Object.keys(DISEGNA)) {
-      const v = settings[chi] || (chi === 'bluetoothPreferiti' ? [] : {});
+      const v = chi === 'bluetoothAccesiPer' ? window.SN_CONST.accesiPerDispositivo(settings[chi])
+        : settings[chi] || (chi === 'bluetoothPreferiti' ? [] : {});
       if (tutto || JSON.stringify(v) !== JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
     }
   }
