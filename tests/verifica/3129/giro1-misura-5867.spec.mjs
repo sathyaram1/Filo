@@ -104,6 +104,7 @@ test('5.867 righe come sul PC dell\'owner: prima apertura col main libero, secon
 
   // Riavvio: un'istanza nuova che legge solo il file scritto dall'app.
   const riavvio = await app.evaluate(async ({ app: a }, priv) => {
+    const require = process.mainModule.require.bind(process.mainModule);
     const path = require('node:path');
     const fs = require('node:fs');
     const f = path.join(a.getPath('userData'), 'gestione-chiaro.json');
