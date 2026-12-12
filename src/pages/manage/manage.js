@@ -5679,7 +5679,7 @@
       // una cifrata è la macchina a inventarsi che aspetta, perché la sezione
       // qui non si legge. Senza il criterio si dice solo il fatto: nessun
       // verdetto è mai arrivato, punto. La gemella quella frase non la scrive.
-      else if (statoLeggibile(fb) && MR.manageTabFor(fb, opzSezioni()) === 'inbox') {
+      else if (statoLeggibile(fb) && MR.schedaDiStato(fb, opzSezioni()) === 'inbox') {
         opinionHtml = '<em>Filo non ha ancora un parere su questo feedback (giudici non attivi).</em>';
       } else {
         opinionHtml = '<em>I giudici non hanno mai valutato questo feedback.</em>';
