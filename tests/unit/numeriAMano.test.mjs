@@ -25,6 +25,7 @@ const ECCEZIONI = [
   ['src/main/services/clipVideo.js', "'-ss', da.toFixed(3)", 'argomenti di ffmpeg, che vuole il punto'],
   ['src/main/services/downloads.js', 'const firma = ', 'firma interna dello zoom, mai mostrata'],
   ['src/pages/manage/manageAndamento.js', 'tratto.push(', 'punti della linea SVG del grafico'],
+  ['src/pages/dashboard/filo-attesa.js', "d += `${i ? 'L' : 'M'}", 'tracciato SVG del filo che aspetta'],
   ['src/shared/calcMarkers.js', '? n.toFixed(2)', 'la calcolatrice raggruppa da sé: sotto 10.000 un numero nudo è spesso un anno'],
 ];
 
