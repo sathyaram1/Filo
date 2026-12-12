@@ -60,9 +60,9 @@ test('ogni pulsante filtra il suo livello, più pulsanti l’unione, spenti tutt
   await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1']);
   await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (2)');
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (2)');
-  // I numeri dei pulsanti e della sezione restano quelli a filtro spento.
+  // I numeri dei pulsanti e della sezione restano quelli a filtro spento; la sezione conta anche Aspettano.
   await expect(pulsante(page, 'l3')).toHaveText('L3 (1)');
-  await expect(page.locator('.mg-sezione[data-sezione="feedback"] .mg-sezione-count')).toHaveText('(4)');
+  await expect(page.locator('.mg-sezione[data-sezione="feedback"] .mg-sezione-count')).toHaveText('(6)');
 
   await pulsante(page, 'l3').click();
   await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l3']);
