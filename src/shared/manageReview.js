@@ -890,7 +890,8 @@
   function ownerActions(fb, opts) {
     if (statusUnreadable(fb)) return [];
     const { status, statusReason } = normalizeStatus(fb);
-    const tab = manageTabFor(fb, opts);
+    // Le azioni le decide lo stato: un lavoro fermo sull'owner si elenca in Aspettano e si decide come nei Ricevuti.
+    const tab = schedaDiStato(fb, opts);
     if (tab === 'inbox') {
       // Aspetta una decisione: approvare È scrivere `todo`.
       const acts = [{ key: 'accept', kind: 'accept', to: 'todo', label: '→ In coda', primary: true }];
