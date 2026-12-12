@@ -32,14 +32,14 @@ test('design con la domanda: in Aspettano, nessun segno dei Ricevuti, nessuna ca
   }
   for (const motivo of ['origine_chiusa', 'origine_mancante']) {
     const f = fb('aligned', motivo, { domandaId: 'D-3' });
-    assert.equal(MR.manageTabFor(f), 'queue', motivo);
+    assert.equal(MR.manageTabFor(f), 'waiting', motivo);
     assert.equal(MR.segnoFermata(f), null, motivo);
   }
 });
 
-test('un lavoro server fermo su un passo dell’owner aspetta In coda, col segno; la scheda pubblica resta', () => {
+test('un lavoro server fermo su un passo dell’owner sta in Aspettano, col segno; la scheda pubblica resta', () => {
   const f = fb('design', 'locale', { domandaId: 'D-6', localOnly: { by: 'routine', at: 1 } });
-  assert.equal(MR.manageTabFor(f), 'queue');
+  assert.equal(MR.manageTabFor(f), 'waiting');
   assert.deepEqual(MR.ownerActions(f).map((a) => a.key), ['archive']);
   assert.equal(MR.isPrivateLocalWork({ localOnly: { by: 'routine', at: 1 } }), false, 'passato ai lavori server da una routine: la scheda di chi l’ha mandato resta');
   assert.equal(MR.isPrivateLocalWork({ localOnly: { by: 'owner', at: 1 } }), true);
