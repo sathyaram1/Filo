@@ -120,29 +120,35 @@ test('Aspettano: i lavori fermi sull’owner dal più vecchio, con l’età; il 
   await expect(riga(page, 'domanda')).toBeVisible();
   console.log(`Aspettano aperta in ${Date.now() - t0} ms`);
   // Dal più vecchio; chi aspetta un altro feedback non sta qui.
-  expect(await ids(page)).toEqual(['domanda', 'l5', 'chiarire']);
+  expect(await ids(page)).toEqual(['domanda', 'l4', 'l5', 'chiarire']);
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveText('da 3 giorni');
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveAttribute('title', /^Aspetta la tua risposta alla domanda\nFermo dal /);
   await expect(riga(page, 'l5').locator('.mg-posto')).toHaveText('da ieri');
   await expect(riga(page, 'chiarire').locator('.mg-posto')).toHaveText('da oggi');
-  await expect(page.locator('.mg-tab[data-tab="waiting"] .mg-tab-count')).toHaveText('(3)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"] .mg-tab-count')).toHaveText('(4)');
   await page.screenshot({ path: join(SHOTS, 'manage-fila-aspettano.png') });
 
   // Il clic sulla riga apre la domanda.
   await riga(page, 'domanda').locator('.mg-item-title').click();
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
-  // L'approvazione si apre col suo pannello.
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
-  await apriScheda(page, 'waiting');
-  await riga(page, 'l5').locator('.mg-item-title').click();
-  await expect(page.locator('#mgDetail')).toBeVisible();
+  // Un'approvazione si apre col pannello del suo livello: la fusione (L5) e il controllo di sicurezza (L4).
+  for (const [id, livello] of [['l5', 'l5'], ['l4', 'l4']]) {
+    await page.locator('.mg-sezione[data-sezione="feedback"]').click();
+    await apriScheda(page, 'waiting');
+    await riga(page, id).locator('.mg-item-title').click();
+    await expect(page.locator('#mgDetail')).toBeVisible();
+    await expect(page.locator('#mgSide')).toBeVisible();
+    await expect(page.locator(`#mgForme .mg-forma[data-livello="${livello}"]`)).toHaveClass(/mg-forma--scelta/);
+    expect(await page.evaluate(() => window.__mgTest.livelloAperto()), id).toBe(livello);
+  }
+  await page.screenshot({ path: join(SHOTS, 'manage-fila-aspettano-l4.png') });
 
   // Risposta data: il server toglie la domanda che lo fermava, e il lavoro esce da Aspettano e torna al suo posto in fila.
   const risposto = { ...ALTRE[1], domandeBloccanti: [] };
-  await page.evaluate((docs) => window.__mgTest.setData(docs), [...RIGHE, ALTRE[0], risposto, ALTRE[2], ALTRE[3]]);
+  await page.evaluate((docs) => window.__mgTest.setData(docs), [...RIGHE, ALTRE[0], risposto, ALTRE[2], ALTRE[3], ALTRE[4]]);
   await apriScheda(page, 'waiting');
-  expect(await ids(page)).toEqual(['l5', 'chiarire']);
+  expect(await ids(page)).toEqual(['l4', 'l5', 'chiarire']);
   await apriScheda(page, 'queue');
   await voce(page, 2).click();
   await expect(riga(page, 'domanda')).toBeVisible();
