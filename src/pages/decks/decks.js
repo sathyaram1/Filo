@@ -420,7 +420,7 @@
       line.appendChild(name);
     }
     if (current.budget !== null && current.budget !== undefined) {
-      line.appendChild(document.createTextNode(` · Budget: ${fmtBudgetShort(current.budget)} €`));
+      line.appendChild(document.createTextNode(` · Budget: ${Decks.budgetTesto(current.budget)} €`));
     }
     // Suggerisce, senza ingombrare, come tornare indietro (feedback #302).
     $('commanderLine').title = current.commander
