@@ -1159,7 +1159,7 @@ module.exports = function register(on, ctx) {
       },
       listChangedSince: async ({ since }) => {
         const out = await FB.listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields: campi });
-        const rows = await mergeCardFields(out.rows, { mirate: true });
+        const rows = await mergeCardFields(await inChiaro(out.rows), { mirate: true });
         return { rows, complete: out.complete, readTime: out.readTime };
       },
     });
