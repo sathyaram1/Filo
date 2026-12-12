@@ -5839,6 +5839,14 @@
     }
     el.textContent = String(text || '');
     el.dataset.kind = kind || '';
+    if (azione && typeof azione.fai === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn mg-toast-azione';
+      b.textContent = String(azione.testo || 'Annulla');
+      b.addEventListener('click', (e) => { e.stopPropagation(); nascondiToast(el); azione.fai(); });
+      el.appendChild(b);
+    }
     void el.offsetWidth;
     el.classList.add('show');
     if (mgToastTempo) mgToastTempo.annulla();
