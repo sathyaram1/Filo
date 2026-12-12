@@ -26,6 +26,8 @@ module.exports = function register(on, ctx) {
   // messaggio grezzo resta nei log. `code` serve alla pagina per reagire.
   const SESSIONE_SCADUTA = { ok: false, code: 'auth', error: 'Sessione scaduta: rifai l\'accesso.' };
   const VOTO_NON_REGISTRATO = 'Il voto non è stato registrato: riprova.';
+  // #678.3 — un ritiro fallito lascia il voto com'era: «non registrato» farebbe credere di averlo perso.
+  const VOTO_NON_RITIRATO = 'Il voto non è stato ritirato: riprova.';
   const RIAPERTURA_NON_PARTITA = 'La segnalazione non è partita: riprova.';
   const TORNATO_IN_LAVORAZIONE = {
     ok: false, code: 'gone',
@@ -288,7 +290,7 @@ module.exports = function register(on, ctx) {
       if (!id) return { ok: false, error: 'Feedback non valido.' };
       const cr = await credenziali();
       if (cr.esito) return cr.esito;
-      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_REGISTRATO);
+      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_RITIRATO);
       const { uid, idToken } = cr;
       if (!FB?.clearVote) throw new Error('SN_FEEDBACK non caricato nel main process');
 
@@ -297,7 +299,7 @@ module.exports = function register(on, ctx) {
       const votes = await fetchVotes(id);
       return { ok: true, uid, votes };
     } catch (e) {
-      return esitoFallito(e, id, VOTO_NON_REGISTRATO);
+      return esitoFallito(e, id, VOTO_NON_RITIRATO);
     }
   }));
 
