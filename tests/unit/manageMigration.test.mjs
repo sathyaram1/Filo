@@ -25,7 +25,7 @@ require(join(__dirname, '..', '..', 'src', 'shared', 'manageReview.js'));
 
 const MR = globalThis.SN_MANAGE_REVIEW;
 
-const LIST_TABS = ['inbox', 'queue', 'resolved', 'archived'];
+const LIST_TABS = ['inbox', 'waiting', 'queue', 'resolved', 'archived'];
 
 // Un campione che rappresenta TUTTE le superfici della vecchia dashboard,
 // con i clientId tipici (tester reale, ritrovamento routine, agente LLM).
