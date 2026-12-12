@@ -4443,6 +4443,19 @@
       });
       mgActionsRow.appendChild(b);
     }
+    // Su un non fidato di una sessione locale l'owner fa sempre i due gesti: qui uno, primo e pieno; «→ In coda» resta.
+    if (isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn';
+      b.id = 'mgFidatoInCodaBtn';
+      b.textContent = '🤝 Fidato e in coda';
+      b.title = TITOLO_FIDATO_IN_CODA;
+      b.addEventListener('click', () => fidatoEInCodaGesto(fb._id));
+      const coda = mgActionsRow.querySelector('#mgAcceptBtn');
+      if (coda) coda.className = 'sn-btn sn-btn-secondary';
+      mgActionsRow.insertBefore(b, coda || mgActionsRow.firstChild);
+    }
     aggiornaBottoneSegno(fb);
   }
 
