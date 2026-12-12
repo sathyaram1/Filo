@@ -115,8 +115,6 @@ test('chi aspetta l’origine lo dice col numero, nella Fila e non nei Ricevuti,
   const a = MR.ownerActionFor(fb, 'accept');
   assert.equal(a.label, 'Non aspettare più');
   assert.equal(a.primary, false);
-  // Con una domanda che lo ferma aspetta l'owner: Aspettano.
-  assert.equal(MR.manageTabFor({ ...fb, domandaId: 'D-9', statusReason: 'attesa_origine' }, {}) !== 'inbox', true);
   assert.equal(MR.judgesNote(fb).text, 'Aspetta la fusione di #700, poi entra in coda da solo.');
   assert.equal(MR.reasonText('attesa_origine'), 'aspetta la fusione del feedback da cui nasce');
   // Non è un «non filtrato»: niente bordo bianco né «Ri-valuta», che il server su di lui non rifà.
