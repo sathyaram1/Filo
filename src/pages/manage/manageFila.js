@@ -223,7 +223,8 @@
 
   // ── Spostare di posto ─────────────────────────────────────────────────────
 
-  const FRASE = { 3: 'è un’emergenza', 2: 'è in fila', 1: 'è da giudicare', 0: 'è nel catalogo' };
+  const FRASE = { emergenza: 'è un’emergenza', fila: 'è in fila', fuori: 'è da giudicare', catalogo: 'è nel catalogo' };
+  const fraseDi = (n) => FRASE[(window.SN_FB_TRANSITIONS.POSTI || {})[n]] || `è al posto ${n}`;
 
   /** Scrive il posto `n` (la priorità) di `id`, subito sulla riga, con «Annulla» nell'avviso. */
   async function sposta(id, n, opts) {
