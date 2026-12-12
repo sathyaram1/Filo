@@ -84,6 +84,25 @@ test('i campi che una riga mostra, ordina o filtra ci sono', () => {
   }
 });
 
+test('i campi della fila vengono dal dato della macchina a stati, non da una copia (#3114.1)', () => {
+  const T = globalThis.SN_FB_TRANSITIONS;
+  assert.ok(T && Array.isArray(T.CAMPI_FILA) && T.CAMPI_FILA.length, 'CAMPI_FILA non letto');
+  for (const f of T.CAMPI_FILA) assert.ok(FB.CAMPI_LISTA.includes(f), `${f} (CAMPI_FILA) manca dalla lista`);
+  const src = readFileSync(resolve(ROOT, 'src', 'shared', 'feedback.js'), 'utf8');
+  const lista = src.slice(src.indexOf('const CAMPI_LISTA = ['), src.indexOf('];', src.indexOf('const CAMPI_LISTA = [')));
+  for (const f of T.CAMPI_FILA) assert.doesNotMatch(lista, new RegExp(`'${f}'`), `${f} ricopiato a mano in CAMPI_LISTA`);
+});
+
+test('ogni pagina che carica feedback.js carica prima feedbackTransitions.js, o la lista perde i campi della fila', () => {
+  for (const pagina of ['src/pages/manage/manage.html', 'src/pages/board/board.html']) {
+    const html = readFileSync(resolve(ROOT, pagina), 'utf8');
+    const fb = html.indexOf('filo://shared/feedback.js"');
+    const tr = html.indexOf('filo://shared/feedbackTransitions.js"');
+    assert.ok(fb > 0, `${pagina}: feedback.js non trovato`);
+    assert.ok(tr > 0 && tr < fb, `${pagina}: feedbackTransitions.js va caricato prima di feedback.js`);
+  }
+});
+
 test('una riga proiettata si riconosce, una intera no', () => {
   assert.equal(FB.soloLista({ _id: 'x', _proiezione: true }), true);
   assert.equal(FB.soloLista({ _id: 'x' }), false);
