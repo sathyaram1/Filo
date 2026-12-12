@@ -321,7 +321,22 @@ module.exports = function register(on, ctx) {
         // La scansione dell'eredità è anche il momento in cui il registro
         // impara gli id di prima: dalla volta dopo bastano quelli.
         if (scansione && fid) { imparati.push(fid); guardati.push(fid); }
-        if (!fid || rewarded[fid]) continue;            // già premiato: niente doppio premio
+        if (!fid) continue;
+        const giaPremiata = !!rewarded[fid];
+        if (giaPremiata && !proprie.has(fid)) continue;
+        const num = FB.formatNum ? FB.formatNum(f.seq, f.subSeq) : '';
+        const name = String(f.name || '').slice(0, 200);
+        const explanation = resolutionExplanation(f);
+        // Risolta o chiusa senza modifiche: il riquadro non le racconta uguali.
+        const status = f.status === 'done' || !f.status ? 'done' : 'closed';
+        // #986, #1338 — la copia locale passa a «risolta» o «chiusa» appena la scheda lo è, premio o no: dopo, non torna.
+        try {
+          await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
+            stato: status === 'closed' ? 'chiusa' : 'risolta',
+            creataIl: f.createdAt, num, titolo: name, risposta: explanation,
+          });
+        } catch (_) {}
+        if (giaPremiata) continue;                       // già premiato: niente doppio premio né doppio annuncio
         // #583 — quanto vale la segnalazione lo dice la SCHEDA (`reward`), non
         // il feedback: la priorità è un giudizio interno e sulla scheda non
         // c'è. Letta dal feedback, qui sarebbe sempre assente e ogni
