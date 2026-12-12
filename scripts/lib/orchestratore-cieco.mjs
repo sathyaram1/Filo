@@ -258,6 +258,22 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
   return { ok: true, file };
 }
 
+/**
+ * Il segno con cui la veglia chiede di fermare il worker di `ticket`, letto dal gancio prima di un TaskStop: l'impronta,
+ * mai il biglietto in chiaro. @returns {{ ok: boolean, file: string, why?: string }}
+ */
+export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID || '' }, { dir = dirImpostazioniUtente(), adesso = Date.now() } = {}) {
+  const file = join(dir, FILE_FERMATA);
+  const segno = { impronta: impronta(ticket), ora: new Date(adesso).toISOString(), ...(sessione ? { sessione: String(sessione) } : {}) };
+  try {
+    mkdirSync(dir, { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, `${JSON.stringify(segno)}\n`);
+    renameSync(tmp, file);
+  } catch (e) { return { ok: false, file, why: e.message }; }
+  return { ok: true, file };
+}
+
 const nostro = (gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
 
 // Unisce senza toccare il resto delle impostazioni dell'utente; un file illeggibile non si riscrive. I ganci del checkout
