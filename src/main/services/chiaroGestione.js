@@ -165,7 +165,7 @@ function creaChiaro({
     };
     const out = await Promise.all(lista.map((r) => decryptFeedbackObject(r || {}, priv, { apri: apriUna })));
 
-    if (c !== copia) return out;
+    if (!ricorda || c !== copia) return out;
     let cambiata = false;
     lista.forEach((r, i) => {
       if (!r || !r._id || !r._updateTime) return;
