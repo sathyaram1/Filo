@@ -388,7 +388,7 @@ test('#2931: una cartella dove il ramo ha scritto, o quella del giro, resta prop
 
 test('le due consegne, locale e routine, passano da questo controllo, con la pulizia come base', () => {
   const locale = readFileSync(resolve(ROOT, 'scripts', 'verify-local.mjs'), 'utf8');
-  const routine = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  const routine = sorgenteDispatch(ROOT);
   assert.match(locale, /baseDelConfronto\(aperto\.pending\.sha, aperto\.pending\.shaPulizia/);
   assert.match(locale, /controllaProveTolte\(\{ shaPrima: base, root: ROOT,[^}]*cartella: cartellaProveGiro\(branch\) \}\)/, 'in locale la cartella del giro è propria anche se main la conosce (#2931)');
   assert.match(routine, /testoProveAltrui\(proveAltruiDelRamo\(numGiro, ROOT\), \{ chi: 'verifica' \}\)/, 'chi verifica riceve l\'elenco delle prove altrui toccate (#2931)');
