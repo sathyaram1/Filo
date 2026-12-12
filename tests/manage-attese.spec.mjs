@@ -103,10 +103,10 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(toggle).toHaveText('⏳ Aspetta #12, #13');
   await expect(page.locator('#mgAtteseInput')).toHaveValue('');
 
-  // Fuori da «In coda»: sta fra quelli che aspettano, col numero ancora aperto sulla scheda.
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (1)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
-  await tabBtn(page, 'waiting').click();
+  // Resta nella Fila al suo posto (#3114), col numero ancora aperto sulla scheda; Aspettano è dei fermi sull'owner.
+  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await tabBtn(page, 'queue').click();
   const riga = page.locator('.mg-item[data-id="f903"]');
   await expect(riga).toBeVisible();
   await expect(riga.locator('.mg-attesa-badge')).toHaveText('⏳ #12');
