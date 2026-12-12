@@ -1085,7 +1085,8 @@ export function rigaSchedaServer(s, locale = null) {
   if (s && s.illeggibile) return `#${unaRiga(s.num)} · illeggibile sul server`;
   const pezzi = [
     `#${unaRiga(s.num)}`,
-    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : 'p?',
+    // Mai assegnata non è lo 0 scelto né un'illeggibile (#2970): va assegnata.
+    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : s.prioritaMaiScritta ? 'p– (mai assegnata)' : 'p?',
     unaRiga(s.stato) || '?',
     s.fermo ? testoFermo(s.fermo) : '',
     s.attesa ? `aspetta il server (${unaRiga(s.attesa)})` : '',
