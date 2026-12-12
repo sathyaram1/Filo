@@ -399,9 +399,9 @@
     await loadLibrary();
   }
 
-  // Budget: formato italiano come ogni altro prezzo dell'app («40,50», non «40.5»).
+  // Budget: «1.500» se tondo, «40,50» se no; il campo lo rilegge uguale (Decks.parseBudgetInput).
   function fmtBudgetShort(n) {
-    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
+    return window.SN_NUMERI.cifra(n, Number.isInteger(n) ? 0 : 2);
   }
   function fmtBudgetInput(b) {
     return (b === null || b === undefined) ? '' : fmtBudgetShort(b);
