@@ -26,6 +26,8 @@ test('la sezione mostra la prova della riga del nome, e girare il comando lì ca
   test.setTimeout(120_000);
   const pref = await openTab('filo://preferences/preferences.html');
   await pronta(pref);
+  // Prima delle attese: su main (senza la sezione) è la foto del «prima».
+  await pref.screenshot({ path: resolve(SHOTS, 'in-prova-3073.png') });
   const sezione = pref.locator('#sec-in-prova');
   await expect(sezione).toBeVisible();
   // In cima, prima del tema.
