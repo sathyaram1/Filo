@@ -243,7 +243,7 @@ test('coi numeri il tasto delle attese non allunga la fila dei tasti; con uno so
 const ASPETTATI = Array.from({ length: 8 }, (_, i) => fb({ _id: `w${i}`, seq: 960 + i, name: `Aspettato ${i}` }));
 const ATTESE_OTTO = ASPETTATI.map((a) => ({ id: a._id, num: String(a.seq) }));
 
-test('nella sezione Aspettano la scheda di una pratica avviata dice che aspetta, non che arriva qualcuno', async ({ openTab }) => {
+test('nella Fila la scheda di una pratica avviata che aspetta dice che aspetta, non che arriva qualcuno', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((l) => window.__mgTest.setData(l), [
@@ -251,7 +251,7 @@ test('nella sezione Aspettano la scheda di una pratica avviata dice che aspetta,
     fb({ _id: 'sec', seq: 941, status: 'revision_security', waitsFor: [{ id: 'w0', num: '960' }] }),
     ...ASPETTATI,
   ]);
-  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
   for (const n of ['#940', '#941']) {
     const scheda = page.locator('.mg-item', { hasText: n });
     await expect(scheda).toContainText('riparte quando quelli che aspetta sono fusi');
