@@ -727,10 +727,11 @@ test('Lavori server: le azioni sono quelle della coda', () => {
   assert.deepEqual(MR.ownerActions(fb).map((a) => a.key), ['resolve', 'archive']);
 });
 
-test('Lavori server: una fusione che aspetta l’owner lo porta nei Ricevuti anche col segno', () => {
+test('Lavori server: una fusione che aspetta l’owner lo porta in Aspettano anche col segno', () => {
   const fb = locale({ localOnly: SEGNO, seq: 12 });
   const fusioni = { pending: [{ id: 'r1', feedbackId: 'l1', num: '12', branch: 'claude/x' }] };
-  assert.equal(MR.manageTabFor(fb, { fusioni }), 'inbox');
+  assert.equal(MR.manageTabFor(fb, { fusioni }), 'waiting');
+  assert.equal(MR.schedaDiStato(fb, { fusioni }), 'inbox', 'si decide come nei Ricevuti');
 });
 
 test('localSignCheck: il segno si mette su un fidato o un approvato, mai sulla sola prova (#1148)', () => {
