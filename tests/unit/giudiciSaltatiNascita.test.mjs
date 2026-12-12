@@ -103,10 +103,20 @@ const conOrigine = (status, statusReason, extra = {}) => routine({
   pipeline: { ...pipeline('routine_proven'), origine: { id: 'o1', num: '#700', stato: 'aperta' }, ...extra },
 });
 
-test('chi aspetta l’origine lo dice col numero, nei Ricevuti, senza «da ri-giudicare»', () => {
+test('chi aspetta l’origine lo dice col numero, nella Fila e non nei Ricevuti, senza «da ri-giudicare» (#3114.1)', () => {
   const fb = conOrigine('unlabeled', 'attesa_origine');
   assert.equal(MR.classifyLegacyBlock(fb), null);
-  assert.equal(MR.manageTabFor(fb), 'inbox');
+  // Un'attesa fra feedback: non chiede un giudizio all'owner, entra in coda da sola.
+  assert.equal(MR.manageTabFor(fb), 'queue');
+  assert.deepEqual(MR.listForManageTab([fb], 'inbox'), []);
+  assert.deepEqual(MR.listForManageTab([fb], 'queue').map((x) => x._id), [fb._id]);
+  assert.equal(MR.manageTabCounts([fb]).inbox, 0);
+  // Approvarlo resta possibile, ma non promette una scheda in cui è già.
+  const a = MR.ownerActionFor(fb, 'accept');
+  assert.equal(a.label, 'Non aspettare più');
+  assert.equal(a.primary, false);
+  // Con una domanda che lo ferma aspetta l'owner: Aspettano.
+  assert.equal(MR.manageTabFor({ ...fb, domandaId: 'D-9', statusReason: 'attesa_origine' }, {}) !== 'inbox', true);
   assert.equal(MR.judgesNote(fb).text, 'Aspetta la fusione di #700, poi entra in coda da solo.');
   assert.equal(MR.reasonText('attesa_origine'), 'aspetta la fusione del feedback da cui nasce');
   // Non è un «non filtrato»: niente bordo bianco né «Ri-valuta», che il server su di lui non rifà.
