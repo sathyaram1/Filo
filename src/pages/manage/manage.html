@@ -1143,6 +1143,15 @@
     .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
     .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
     .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
+    /* Mai assegnata (#2970): un trattino al posto dei pallini, nello stesso spazio; sotto il puntatore tornano per sceglierla. */
+    .mg-priority--mai { position: relative; }
+    .mg-prio-trattino {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--sn-muted); pointer-events: none;
+    }
+    .mg-priority--mai .mg-dot { opacity: 0; }
+    .mg-priority--mai:is(:hover, :focus-within) .mg-dot { opacity: 1; }
+    .mg-priority--mai:is(:hover, :focus-within) .mg-prio-trattino { opacity: 0; }
     /* A fila accesa il posto prende il posto dei pallini (#3114): parole piccole nel grigio di servizio, l'emergenza
        nel colore della priorità alta. In Aspettano lo stesso posto dice da quanto il lavoro è fermo. */
     .mg-posto {
