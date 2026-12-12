@@ -2992,6 +2992,14 @@
                   <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
                 </div>
+                <!-- #2970: una 3 aspetta che il manutentore la metta nell'ordine; oltre, parte da sola e nasce un allarme. -->
+                <div class="mg-auto-field-row">
+                  <label class="mg-auto-sub-label" for="mgTreAttesa">Attesa di una priorità 3, minuti</label>
+                  <input type="number" id="mgTreAttesa" class="mg-auto-number" step="1" inputmode="numeric"
+                    title="Una priorità 3 aspetta che il manutentore la metta nell'ordine, dove non incrocia i lavori in corso. Se dopo questi minuti non c'è, parte da sola e in Gestione compare un allarme. Vuoto: il valore di partenza." />
+                  <button type="button" class="sn-btn" id="mgTreAttesaSave">Salva</button>
+                  <span class="mg-action-msg" id="mgTreAttesaMsg" role="status"></span>
+                </div>
               </section>
 
               <!-- La fila (SPEC-FILA § 2, #3114): l'interruttore, quanto è lunga, quanti per posto, i numeri dell'owner e i
