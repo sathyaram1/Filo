@@ -809,13 +809,12 @@
   }
 
   /**
-   * Un fidato nato prima del segno `fidatoDallOwner` che l'owner ha già dato lui (#3139): la regola del server
-   * (fidatoDallOwner.diDocumento), che una sua prova confronta con questa. PURA.
+   * Il tuo sì può farlo fidato dall'owner (#3139)? Lo dice il server col segno; un fidato nato prima del segno e
+   * aperto da una routine si offre lo stesso: di chi è la fiducia lo decide il server al sì, qui non si ricalcola. PURA.
    */
-  function dallOwnerDiPrima(fb) {
-    if (fb.fidatoDallOwner === false) return false;
-    const da = String((fb.fiduciaDa && fb.fiduciaDa.by) || '');
-    return ['nascita', 'owner', 'sessione'].includes(da) || fb.mittenteClasse === 'owner';
+  function daAdottare(fb) {
+    if (!isFidato(fb) || fb.fidatoDallOwner === true) return false;
+    return fb.fidatoDallOwner === false || fb.mittenteClasse === 'routine';
   }
 
   /**
