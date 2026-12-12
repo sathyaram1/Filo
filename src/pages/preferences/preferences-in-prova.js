@@ -16,10 +16,10 @@
   const originaleDi = (p) => (p && p.controllo ? document.getElementById(p.controllo) : null);
 
   function riga(p, orig) {
-    const label = document.createElement('div');
-    label.className = 'prova-riga';
-    label.dataset.prova = p.id;
-    label.title = window.SN_PROVE.spiegazione(p);
+    const div = document.createElement('div');
+    div.className = 'prova-riga';
+    div.dataset.prova = p.id;
+    div.title = window.SN_PROVE.spiegazione(p);
     const domanda = document.createElement('span');
     domanda.className = 'prova-domanda';
     domanda.textContent = p.domanda;
