@@ -94,8 +94,17 @@ test('un download da 12,3 MB si legge con la virgola nella pagina Download e nel
     const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
     await expect.poll(() => (existsSync(dir) ? readdirSync(dir) : []), { timeout: 20_000 }).toContain('grande.bin');
 
-    const riga = shell.locator('#dl-panel .dl-row', { hasText: 'grande.bin' });
-    await expect(riga.locator('.dl-row-meta')).toContainText('12,3 MB', { timeout: 15_000 });
+    await expect.poll(async () => {
+      const r = await shell.evaluate(() => window.filoShell.downloads.list());
+      return (((r && r.items) || []).find((it) => it.filename === 'grande.bin') || {}).state ?? null;
+    }, { timeout: 20_000 }).toBe('completed');
+
+    // La barra non ha più un indicatore (#941): i download finiti stanno nella home e nella pagina Download.
+    await shell.locator('#tabs .tab', { hasText: 'Home' }).click();
+    let home = null;
+    await expect.poll(() => { home = app.windows().find((w) => w.url().startsWith('filo://newtab')); return !!home; }, { timeout: 10_000 }).toBe(true);
+    const carta = home.locator('.dash-carta[data-tipo="download"]', { hasText: 'grande.bin' });
+    await expect(carta).toContainText('12,3 MB', { timeout: 15_000 });
 
     const dl = await openTab('filo://downloads/downloads.html');
     const voce = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'grande.bin' }) });
