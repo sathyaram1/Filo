@@ -39,7 +39,10 @@ export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notif
 // solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
 export const FILE_FERMATA = 'filo-ferma-worker.json';
 export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
-export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile|TaskStop';
+export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile';
+// TaskStop ha una voce e un comando suoi: il comando di decidi sta già vicino al tetto della riga di comando di Windows,
+// e con dentro la fermata il cancello Windows è diventato rosso (#3107). Sentinella: LIMITE_COMANDO nel test.
+export const MATCHER_FERMATA = 'TaskStop';
 // Il server sceglie il modello e il gancio lo mette; opus resta il default di chi lancia senza dirlo, perché senza un
 // sotto-agente girerebbe sul modello della sessione principale. Profondità fissata: Claude Code l'ha già cambiata tre volte.
 export const AMBIENTE = Object.freeze({
