@@ -99,7 +99,7 @@ test('il tasto destro sulla riga porta all\'impostazione in Avanzate e la rimett
 
   await pref.evaluate(() => window.scrollTo(0, 0));
   await riga.locator('.prova-domanda').click({ button: 'right' });
-  await menuDi(pref).voce('Rimetti di serie').first().click();
+  await menuDi(pref).scegli('Rimetti di serie');
   await expect.poll(() => nomeSalvato(app)).toBe('sempre');
   await expect(riga.locator('select')).toHaveValue('sempre');
 });
