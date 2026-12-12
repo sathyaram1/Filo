@@ -58,6 +58,7 @@ async function dallaChat(home, testo) {
   }, testo);
   await expect(home.locator(CONFIRM_HOST)).toBeVisible();
   await clickConfirm(home, 'ok');
+  await expect.poll(() => home.context().app ? 0 : 0).toBe(0);
 }
 
 async function ancoraRotto(openTab, testo) {
