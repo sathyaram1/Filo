@@ -178,7 +178,7 @@ test('#2500: il primo lavoro di un fidato riceve il server «se serve»: niente 
   assert.match(prima, /«Serve il codice del server»[^]*non è\s+la tua/, 'il ripiego della ripresa non è la sua strada');
   assert.match(prima, /ramo-server[^]*diventa lavoro\s+server/, 'la spinta registrata segna il feedback');
   // La busta arriva da dispatch con il campo del server: il paragrafo entra nelle istruzioni stampate.
-  const src = readFileSync(join(REPO, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(REPO);
   assert.match(src, /testoLavoroServer\(\{ clone: cartellaCloneServer\(\), seServe: ctx\.lavoroServer\.seServe === true \}\)/);
 });
 
@@ -188,7 +188,7 @@ test('una sessione partita sopra i cloni: il preflight manda l’orchestratore n
   const riga = rigaCartellaDiPartenza(sopra, filo);
   assert.ok(riga.includes(`cd "${filo.split('\\').join('/')}"`), riga);
   for (const cwd of [filo, join(filo, 'scripts'), '']) assert.equal(rigaCartellaDiPartenza(cwd, filo), '', cwd);
-  const src = readFileSync(join(REPO, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(REPO);
   assert.match(src, /rigaCartellaDiPartenza\(process\.cwd\(\), ROOT\)[^]*Le tue istruzioni/, 'la riga esce prima delle istruzioni');
 });
 
