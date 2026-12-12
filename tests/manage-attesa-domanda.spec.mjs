@@ -93,7 +93,8 @@ test('nel dettaglio si risponde in un posto solo: niente casella, il tasto porta
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
-  await riga(page, 'Colore del tema').locator('.mg-item-title').click();
+  // In Aspettano il clic sulla riga apre la domanda (#3114): il dettaglio si apre da sé.
+  await page.evaluate(() => window.__mgTest.openDetail('fb-att'));
   await expect(page.locator('#mgDomandaBtn')).toHaveText('Rispondi alla domanda D-7');
   await expect(page.locator('#mgSideRispostaText')).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/manage-attesa-domanda-dettaglio.png' });
