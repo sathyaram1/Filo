@@ -98,16 +98,18 @@ function creaChiaro({
     return copia;
   }
 
+  // Una scrittura sola per giro di eventi, in fila alla precedente: il file non si scrive mentre si sta scrivendo.
   function salva() {
-    if (inCoda) return;
+    if (programmata) return;
+    programmata = true;
     const mio = giro;
-    inCoda = new Promise((r) => setImmediate(r)).then(async () => {
-      inCoda = null;
+    scrittura = scrittura.then(() => new Promise((r) => setImmediate(r))).then(async () => {
+      programmata = false;
       const c = copia;
       if (!c || !c.impronta || mio !== giro) return;
       await scriviFile(JSON.stringify({ v: 1, chi: c.chi, campi: c.campi, impronta: c.impronta, righe: Object.fromEntries(c.righe) }));
       if (mio !== giro) togliFile();
-    }).catch(() => {});
+    }).catch(() => { programmata = false; });
   }
 
   function togli() {
