@@ -4541,10 +4541,10 @@
       setActionsBusy(false);
       setActionMsg('La frase per chi ha segnalato non si è salvata: riprova prima di cambiare stato.', 'err');
       mostraFrase(true);
-      return;
+      return { ok: false, motivo: 'la frase per chi ha segnalato non si è salvata' };
     }
     // Nell'attesa l'owner può essere passato a un'altra segnalazione: l'azione era per questa.
-    if (selectedId !== id) { setActionsBusy(false); return; }
+    if (selectedId !== id) { setActionsBusy(false); return { ok: false, motivo: 'hai aperto un altro feedback prima che partisse' }; }
     const payload = { type: 'feedback_update', id, status: action.to };
     const locale = { status: action.to };
     if (action.kind === 'accept' || action.kind === 'reject') {
