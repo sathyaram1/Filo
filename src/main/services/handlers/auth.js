@@ -297,8 +297,9 @@ module.exports = function register(on, ctx) {
   on(MSG.AUTH_SIGNOUT, soloFilo(async () => {
     try {
       auth.signOut();
-      // La copia dei feedback non resta sul disco di chi è uscito.
+      // La copia dei feedback, cifrata e in chiaro, non resta sul disco di chi è uscito.
       listaInMano.dimentica();
+      chiaroInMano.dimentica();
       avvisaLeSuperficiDiFilo();
       giudiciFermi?.colpo('accesso');
       return { ok: true };
