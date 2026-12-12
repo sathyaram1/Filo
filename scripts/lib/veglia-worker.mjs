@@ -461,6 +461,13 @@ export function attivitaPerBattito(segni, adesso = Date.now()) {
   const out = { attivitaMs: Math.round(attivitaMs) };
   const a = tracce.attesa;
   if (a && a.nome) out.inAttesa = pulito(a.comando ? `${a.nome} «${comandoLeggibile(a.comando)}»` : a.nome).slice(0, 300);
+  // Le ore d'inizio e il sotto-agente in corso: il recupero di una sessione morta li scrive nel guasto (#3110).
+  if (out.inAttesa && Number.isFinite(a.ms)) out.inAttesaMs = a.ms;
+  const l = tracce.lancio;
+  if (l && l.nome) {
+    out.sottoAgente = pulito(l.descrizione ? `${l.nome} «${l.descrizione}»` : l.nome).slice(0, 300);
+    if (Number.isFinite(l.ms)) out.sottoAgenteMs = l.ms;
+  }
   return out;
 }
 
