@@ -225,6 +225,26 @@ test('spostare di posto: tasto destro e trascinamento sulla voce, con «Annulla�
   expect(await page.evaluate(() => window.__fq.scritte.map((s) => [s.id, s.priority]))).toEqual([['secondo', 3], ['primo', 0], ['primo', 2]]);
 });
 
+test('la pagina aperta segue la fila: una riga spostata altrove cambia voce, e i posti si rileggono', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await apriScheda(page, 'queue');
+  await expect(riga(page, 'terzo').locator('.mg-posto')).toHaveText('in fila: -');
+  const prima = await page.evaluate(() => window.__fq.chieste);
+  await page.mouse.move(900, 700);
+  const terzo = { ...RIGHE[3], priority: 0, _updateTime: 't2' };
+  await page.evaluate(({ righe, d }) => {
+    window.__mgTest.setLiveSources({
+      listVersions: async () => righe.map((r) => ({ _id: r._id, _updateTime: r._id === d._id ? d._updateTime : r._updateTime })),
+      getMany: async () => [d],
+    });
+  }, { righe: [...RIGHE, ...ALTRE], d: terzo });
+  expect((await page.evaluate(() => window.__mgTest.pollNow())).changed).toBe(1);
+  await expect(riga(page, 'terzo')).toHaveCount(0);
+  await expect(voce(page, 0)).toHaveText('0 (2)');
+  await expect.poll(() => page.evaluate(() => window.__fq.chieste)).toBe(prima + 1);
+});
+
 test('fila spenta: la Fila è la coda di oggi coi pallini, senza posti inventati; Aspettano resta', async ({ openTab }) => {
   const page = await openTab(URL);
   await prepara(page, { quanto: { ok: true, accesa: false, voci: {} } });
