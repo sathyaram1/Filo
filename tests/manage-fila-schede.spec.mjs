@@ -205,6 +205,7 @@ test('spostare di posto: tasto destro e trascinamento sulla voce, con Â«AnnullaÂ
   const page = await openTab(URL);
   await prepara(page);
   await apriScheda(page, 'queue');
+  await voce(page, 2).click();
   await expect(riga(page, 'primo').locator('.mg-posto')).toBeVisible();
 
   await riga(page, 'secondo').click({ button: 'right' });
