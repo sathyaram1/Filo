@@ -639,9 +639,12 @@
   }
 
   // La scheda in cui la riga si elenca: Ricevuti i soli nuovi da giudicare, Aspettano i lavori fermi sull'owner (#3114).
+  // Chi aspetta la fusione del feedback da cui nasce non chiede un giudizio: è un'attesa fra feedback, nella Fila.
   // Il segno dei lavori server non sposta di scheda (#1575): lo dice l'etichetta «server» sulla riga.
   function manageTabFor(fb, opts) {
-    return fermoSullOwner(fb, opts) ? 'waiting' : schedaDiStato(fb, opts);
+    if (fermoSullOwner(fb, opts)) return 'waiting';
+    const tab = schedaDiStato(fb, opts);
+    return tab === 'inbox' && inAttesaOrigine(fb) ? 'queue' : tab;
   }
 
   // «Aspetta una domanda» è SN_DOMANDE.domandaCheAspetta (src/shared/domande.js): lo stesso conto del server (#2193.1).
