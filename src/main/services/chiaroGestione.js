@@ -194,8 +194,9 @@ function creaChiaro({
       if (tolte) salva();
     },
     dimentica: togli,
-    /** Le buste aperte dall'ultima decifratura: le prove contano quelle. */
+    /** Le buste aperte dall'ultima decifratura, e da sempre: le prove contano quelle. */
     aperteUltima: () => aperteUltima,
+    aperteInTutto: () => aperteInTutto,
     righeTenute: () => (copia ? copia.righe.size : 0),
     scritto: () => scrittura,
   };
