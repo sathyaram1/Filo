@@ -74,7 +74,7 @@ test('se «In coda» fallisce resta fidato, e il messaggio dice che non è in co
   await apri(page, [fb], { updateErr: 'Il server non ha accettato il cambio di stato' });
   await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
   await page.locator('#mgFidatoInCodaBtn').click();
-  await expect(page.locator('#mgActionMsg')).toContainText('È fidato (#3140), ma non è entrato in coda: Il server non ha accettato il cambio di stato. Riprova con «→ In coda».');
+  await expect(page.locator('#mgActionMsg')).toContainText('È fidato (#3140), ma non è entrato nella Fila: Il server non ha accettato il cambio di stato. Riprova con «→ Fila».');
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'true');
   // Ormai fidato, il gesto doppio non serve più: resta «→ In coda» per riprovare.
   await expect(page.locator('#mgFidatoInCodaBtn')).toHaveCount(0);
