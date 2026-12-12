@@ -89,7 +89,10 @@ test('sui feedback degli utenti, e su un locale già fidato, il tasto e la voce 
   // Un `local:` senza la prova del mittente è un utente che si dà quel nome.
   const finto = pratica({ _id: 'finto-1', seq: 3142, senderProof: '' });
   const fidato = pratica({ _id: 'fidato-1', seq: 3143, fiducia: 'fidato' });
-  await apri(page, [utente, finto, fidato]);
+  await apri(page, [pratica(), utente, finto, fidato]);
+  // Il controllo: sul non fidato della sessione locale accanto c'è.
+  await page.evaluate((x) => window.__mgTest.openDetail(x), pratica()._id);
+  await expect(page.locator('#mgFidatoInCodaBtn')).toBeVisible();
   for (const id of ['utente-1', 'finto-1', 'fidato-1']) {
     await page.evaluate((x) => window.__mgTest.openDetail(x), id);
     await expect(page.locator('#mgAcceptBtn')).toBeVisible();
