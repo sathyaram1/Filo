@@ -4276,9 +4276,10 @@
       else if (fb.waitsFor) atteseApertePer = id;
       renderList();
       if (selectedId === id) reflectAttese(fb);
-      const dove = MR.manageTabFor(fb, opzSezioni());
+      // Nel lavoro (Fila) l'attesa trattiene le routine; nei Ricevuti aspetta comunque l'owner.
+      const nelLavoro = MR.schedaDiStato(fb, opzSezioni()) === 'queue' && ATT.aspettaAncora(fb, trovaAtteso);
       setManageMsg(fb.waitsFor
-        ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${dove === 'waiting' ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
+        ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${nelLavoro ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
         : `${chi} non aspetta più niente.`, 'ok');
       return true;
     } catch (e) {
