@@ -11,10 +11,11 @@ non può sapere quali siano i più importanti fra tutti.
 
 | | cosa | chi la mette | come si lavora |
 |---|---|---|---|
-| **3** | urgentissimo: sicurezza attaccabile oggi (non un irrobustimento), dati dell'utente, Filo inutilizzabile, una funzione che l'owner vuole subito | owner, giudici, manutentore (crearne sì, toglierne mai) | parte subito, fuori da ogni ordine, in parallelo salvo sui file di un'altra 3 aperta (FEEDBACK-STATES.md, la scala; #2680) |
+| **3** | urgentissimo: sicurezza attaccabile oggi (non un irrobustimento), dati dell'utente, Filo inutilizzabile, una funzione che l'owner vuole subito | owner, giudici, manutentore (crearne sì, toglierne mai) | sveglia subito il manutentore, che la mette in cima all'ordine dove non incrocia i lavori in corso; fuori dall'ordine parte da sola solo dopo l'attesa di Automazioni, con un allarme (#2970: il 27/11 le 3 partite subito avevano fatto 36 fusioni su 46 e 803 $ di riallineamenti) |
 | **2** | importante | manutentore, owner | come la 1; senza un ordine pronto la coda per urgenza la dà anche a basse chiuse |
 | **1** | da fare | giudici (il valore che lasciano), manutentore, owner | parte quando il manutentore la mette nell'ordine |
 | **0** | rimandato a lungo: difetti minori che oggi non valgono lo sforzo | manutentore, owner | non entra nell'ordine |
+| **mai assegnata** | una dimenticanza, non uno 0 (#2970) | nessuno | il manutentore la assegna a ogni giro; Gestione la mostra col trattino; nella coda per urgenza vale 1 |
 
 - **A cominciare lo decide l'ordine, non la priorità** (#2269, al posto della rosa
   delle 2 del 31/10, che faceva scrivere la stessa scelta tre volte). Dentro
