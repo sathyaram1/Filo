@@ -81,8 +81,8 @@ test('In coda: una fusione approvata in conflitto che la routine riallinea non Ã
   expect(await riallinea.getAttribute('title')).not.toMatch(/via libera/);
   await expect(riallinea.locator('.mg-segno-fermata')).toHaveCount(0);
 
-  // Nei Ricevuti: la richiesta da decidere rossa e prima, l'approvata e fusa senza rosso e dopo.
-  await apriScheda(page, 'inbox');
+  // In Aspettano (#3114, prima nei Ricevuti): la richiesta da decidere rossa e prima, l'approvata e fusa senza rosso e dopo.
+  await apriScheda(page, 'waiting');
   const decidere = scheda(page, 'decidere');
   const fusa = scheda(page, 'fusa');
   await expect(decidere).toHaveClass(/mg-item--fusione/);
