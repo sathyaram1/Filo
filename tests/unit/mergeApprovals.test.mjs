@@ -511,7 +511,7 @@ test('dopoIlConflitto: il lavoro di una routine si riallinea da solo, il resto d
   assert.equal(UI.siRiallineaDaSola({ origin: 'locale', feedbackId: 'x' }), false);
   assert.match(UI.dopoIlConflitto({ origin: 'routine', feedbackId: 'x' }), /da solo/);
   assert.match(UI.dopoIlConflitto({ origin: 'locale' }), /npm run finish/);
-  assert.match(UI.dopoIlConflitto({ origin: 'routine' }), /In coda/);
+  assert.match(UI.dopoIlConflitto({ origin: 'routine' }), /nella Fila/);
   // L'esito al clic e la scheda delle fusioni non avvenute dicono la stessa cosa.
   const m = UI.outcomeMessage({ ok: true, result: 'conflict' }, { origin: 'routine', feedbackId: 'x' });
   assert.ok(m.text.includes(UI.RIALLINEA_DA_SOLA));
