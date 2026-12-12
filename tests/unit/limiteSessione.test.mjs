@@ -201,7 +201,7 @@ test('i controlli già verdi passano alla sessione dopo nel piano, solo sullo st
   assert.equal(memoriaSpecVerdi(altro, g(altro, 'rev-parse', 'HEAD')).verdi.size, 0);
 
   // Chi prende il biglietto semina dal piano prima di lavorare; finish:check passa la riga alla fermata.
-  const dispatch = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(ROOT);
   assert.match(dispatch, /seminaVerdiDalPiano\(ROOT, piano\)/);
   const finish = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   assert.match(finish, /uscitaAlTetto\(\{[^}]*rigaVerdi: memoria \? rigaDeiVerdi\(memoria\.chiave, verdi\)/);
