@@ -161,6 +161,9 @@ test('sonda: foto delle quattro voci, di Aspettano e di Automazioni', async ({ o
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   for (const n of [3, 2, 1, 0]) {
     await voce(page, n).click();
+    await page.mouse.move(700, 600);
+    await page.waitForTimeout(400);
+    console.log('SONDA premute', n, await page.locator('#mgFilaVoci [aria-pressed="true"]').evaluateAll((els) => els.map((e) => e.dataset.posto)));
     await page.screenshot({ path: join(SHOTS, `v3114-voce${n}.png`) });
   }
   await voce(page, 2).hover();
