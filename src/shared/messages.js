@@ -1067,7 +1067,6 @@
     SISTEMA_ABBINA: 'sistema_abbina',
     // pagina filo:// → main: la risposta al codice. { giro, si, pin? } → { ok }. Vale solo per la domanda aperta.
     SISTEMA_ABBINA_RISPOSTA: 'sistema_abbina_risposta',
-<<<<<<< b9d4839d74:src/shared/messages.js
     // main → pagine filo:// (#2400): una rete Wi-Fi nuova chiesta a parole vuole la password; la home apre l'app Wi-Fi
     // sul suo campo. { rete } (il nome vero). La password non passa mai di qui.
     SISTEMA_WIFI_PASSWORD: 'sistema_wifi_password',
