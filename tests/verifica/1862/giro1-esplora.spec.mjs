@@ -119,7 +119,7 @@ for (const togli of [false, true]) test(`chat: voce ${togli ? 'tolta' : 'tenuta'
     const scheda = { _id: 'fbChat-1', ...V.cardFor({ _id: 'fbChat-1', name: 'Schermo intero', text: 't', seq: 1400, subSeq: 0, status: 'done', priority: 2, resolvedInVersion: '0.2.300', createdAt: adesso, resolvedAt: adesso, userNote: 'ok', clientIdHash: await H.hashClientId('filo:chat') }) };
     globalThis.SN_FEEDBACK.getManyPublic = async (ids) => [scheda].filter((c) => (ids || []).includes(c._id));
     globalThis.SN_FEEDBACK.listPublic = async () => [scheda];
-  });
+  }, togli);
   const r = await home.evaluate(() => window.filo.message({ type: 'get_feedback_rewards' }));
   console.log('rewards', JSON.stringify(r));
   expect(r.rewards.length).toBe(1);
