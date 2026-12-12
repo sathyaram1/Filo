@@ -17,8 +17,9 @@
   const FORZA_MIN_MS = 2 * 60 * 1000;
   const VOCE_KEY = 'filo_manage_fila_voce';
   const ACCESA_KEY = 'filo_manage_fila_accesa';
-  const TIPO_TRASCINA = 'application/x-filo-feedback';
   const GIORNO_MS = 24 * 60 * 60 * 1000;
+  // L'id della riga che l'owner sta trascinando da questa lista, null fuori da un trascinamento.
+  let trascinata = null;
 
   const leggi = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const scrivi = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* resta per questa apertura */ } };
