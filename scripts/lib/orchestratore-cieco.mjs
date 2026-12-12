@@ -309,11 +309,12 @@ export function installa({ dir = dirImpostazioniUtente(), sessione = '', creato 
   }
   const cmd = comando({ sessione, creato, registro: join(dir, FILE_REGISTRO), strumenti });
   const hooks = unisciGanci(s.hooks, progetto ? ganciDelProgetto(progetto).hooks : {});
+  const fermata = comandoFermata({ sessione, creato, registro: join(dir, FILE_REGISTRO) });
   // ConfigChange senza matcher: ogni fonte arriva a decidi, che sceglie cosa fermare.
-  const voci = { PreToolUse: MATCHER_PRIMA, PostToolUse: 'Agent|Task', ConfigChange: '' };
-  for (const [ev, matcher] of Object.entries(voci)) {
-    const gruppo = { ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: cmd }] };
-    hooks[ev] = [...(hooks[ev] || []).filter((g) => !nostro(g)), gruppo];
+  const voci = { PreToolUse: [[MATCHER_PRIMA, cmd], [MATCHER_FERMATA, fermata]], PostToolUse: [['Agent|Task', cmd]], ConfigChange: [['', cmd]] };
+  for (const [ev, gruppi] of Object.entries(voci)) {
+    const nuovi = gruppi.map(([matcher, command]) => ({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command }] }));
+    hooks[ev] = [...(hooks[ev] || []).filter((g) => !nostro(g)), ...nuovi];
   }
   const env = { ...(s.env || {}), ...AMBIENTE };
   for (const k of AMBIENTE_TOLTO) delete env[k];
