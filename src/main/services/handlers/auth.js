@@ -153,8 +153,6 @@ const { getPrivateKey } = require('../chiaveFeedback');
 // due strade per la stessa domanda è il difetto che questo confine ha già pagato.
 
 const { decryptFeedbackObject } = require('../decifraFeedback');
-// Il pool di thread di Node ha 4 posti di default: oltre non si guadagna.
-const DECRYPT_CONCURRENCY = 4;
 
 // `admins` è leggibile solo da un admin: 200 = admin, 403 = no. null se la risposta non è
 // concludente, così il chiamante mostra il dubbio invece di affermare il falso.
