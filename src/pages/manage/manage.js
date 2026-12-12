@@ -2520,16 +2520,19 @@
   // si vede se la lista è riordinata.
   function reflectSortBtn() {
     if (!mgSortBtn) return;
-    const active = sortMode !== 'smart';
+    const modo = ordineInVigore();
+    const active = modo !== 'smart';
     mgSortBtn.classList.toggle('mg-sort-btn--active', active);
     mgSortBtn.title = active
-      ? `Ordinamento: ${SORT_MODES[sortMode]} — clic o tasto destro per cambiare`
+      ? `Ordinamento: ${SORT_MODES[modo]} — clic o tasto destro per cambiare`
       : 'Riordina i feedback — clic o tasto destro';
   }
   function openSortMenu(x, y) {
-    const modi = filaConPosti() && FILA.voce() === 1 ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    const lettura = filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), 'lettura');
+    const modi = lettura ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    const modo = ordineInVigore();
     apriMenu(x, y, modi.map((mode) => ({
-      testo: SORT_MODES[mode], acceso: mode === sortMode, radio: true, azione: () => chooseSort(mode),
+      testo: SORT_MODES[mode], acceso: mode === modo, radio: true, azione: () => chooseSort(mode),
     })));
   }
   // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
