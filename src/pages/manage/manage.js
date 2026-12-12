@@ -4767,9 +4767,10 @@
     reflectManage(ora);
     renderActions(ora);
     const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
-    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: 'questa scheda non offre più «→ In coda»' };
-    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok'); return; }
-    dove(`È fidato${chi}, ma non è entrato in coda: ${esito.motivo}. Riprova con «→ In coda».`, 'err');
+    const verso = `→ ${TAB_LABELS.queue}`;
+    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: `questa scheda non offre più «${verso}»` };
+    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`, 'ok'); return; }
+    dove(`È fidato${chi}, ma non è entrato nella ${TAB_LABELS.queue}: ${esito.motivo}. Riprova con «${verso}».`, 'err');
   }
 
   // Riapertura di un fix già uscito. Come la gemella: chiede COSA manca e lo appende alla
