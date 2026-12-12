@@ -70,7 +70,7 @@ test('il lavoro col segno sta «In coda» con l’etichetta «server», e la sch
 
   await expect(tabBtn(page, 'local')).toHaveCount(0);
   await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
   await expect(page.locator('.mg-item')).toHaveCount(2);
   const conSegno = page.locator('.mg-item[data-id="loc-1"]');
   await expect(conSegno).toContainText('#908');
