@@ -26,7 +26,7 @@ const QUANTO = {
     letto5: { numero: '704', posto: 1, motivo: 'da_giudicare', lettiPrima: 5 },
     letto0: { numero: '705', posto: 1, motivo: 'da_giudicare', lettiPrima: 0 },
   },
-  fila: { tetto: 200, inFila: 1, emergenze: 0, lavori: { 701: { numero: '701' } }, incagliati: [] },
+  fila: { tetto: 200, inFila: 1, emergenze: 0, lavori: [{ numero: '701', giorni: 1 }], incagliati: [] },
 };
 // Lo stato della fila porta i giorni dell'ultimo lavoro: un giorno esatto.
 QUANTO.fila.giorni = 1;
