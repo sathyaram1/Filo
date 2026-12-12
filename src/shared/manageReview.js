@@ -624,6 +624,20 @@
     return base === 'inbox' && typeof fb.branch === 'string' && fb.branch.trim() ? 'decisione' : '';
   }
 
+  /**
+   * Da quando un lavoro è fermo: l'istante che il server scrive quando lo ferma (`posto1.dalMs`), altrimenti l'ultima
+   * scrittura del documento (lo stop è di solito l'ultima). null se non si sa. PURA.
+   */
+  function fermoDalMs(fb) {
+    const p = fb && fb.posto1;
+    const dal = p && typeof p === 'object' && p.motivo === 'fermo' ? Number(p.dalMs) : NaN;
+    if (Number.isFinite(dal) && dal > 0) return dal;
+    const u = fb && fb.updatedAt;
+    const ms = typeof u === 'number' ? u
+      : (u && typeof u === 'object' ? Number(u.seconds ?? u._seconds) * 1000 : Date.parse(u));
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
+  }
+
   // La scheda in cui la riga si elenca: Ricevuti i soli nuovi da giudicare, Aspettano i lavori fermi sull'owner (#3114).
   // Il segno dei lavori server non sposta di scheda (#1575): lo dice l'etichetta «server» sulla riga.
   function manageTabFor(fb, opts) {
