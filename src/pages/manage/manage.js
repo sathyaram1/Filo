@@ -2544,6 +2544,24 @@
   }
   // Lo stesso menu per le schede che vivono in un file loro (manageRedteam.js).
   window.SN_MANAGE_MENU = { apri: apriMenu };
+  // La fila (manageFila.js) disegna e scrive coi pezzi della pagina: una scelta dell'owner ridisegna subito, i numeri
+  // arrivati dal server aspettano che il puntatore lasci la lista (un clic, una scheda).
+  if (FILA) {
+    FILA.collega({
+      ridisegna: (o) => {
+        if (!dataLoaded || searchMode) return;
+        if (o && o.subito) renderList();
+        else if (listaOccupata()) rimandaLista();
+        else ridisegnaListaAlSuoPosto();
+      },
+      admin: () => isAdmin,
+      riga: (id) => allFeedbacks.find((f) => f._id === id) || null,
+      numero: (fb) => FB.formatNum(fb.seq, fb.subSeq),
+      conto: (n) => countText(n),
+      toast: (t, k, ms, a) => toast(t, k, ms, a),
+      invia: (m) => sendToMain(m),
+    });
+  }
   window.SN_MANAGE_FEEDBACK = { apri: (id) => apriFeedback(allFeedbacks.find((f) => f._id === String(id || ''))) };
   // Lo stesso cammino del tasto nel dettaglio (applyAction), che scrive solo la pratica aperta: l'esito si legge lì.
   function approvaDalMenu(fb, azione) {
