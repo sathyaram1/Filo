@@ -153,10 +153,11 @@
       const b = e.target.closest('[data-posto]');
       if (b) scegli(Number(b.dataset.posto));
     });
-    // Una riga lasciata su una voce va in quel posto (solo l'owner): la voce si accende sotto il puntatore.
+    // Una riga lasciata su una voce va in quel posto (solo l'owner): la voce si accende sotto il puntatore. La riga è
+    // quella partita da questa lista (`trascinata`): un trascinamento da fuori porta dati che chiunque può scrivere (#1544).
     gruppo.addEventListener('dragover', (e) => {
       const b = e.target.closest('[data-posto]');
-      if (!b || !ganci.admin() || !Array.from(e.dataTransfer.types || []).includes(TIPO_TRASCINA)) return;
+      if (!b || !ganci.admin() || !trascinata) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       segnaSopra(b);
