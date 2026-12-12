@@ -145,6 +145,7 @@ function creaChiaro({
       if (apre) fineRiga.push(daAprire.length); else pronte += 1;
     });
     aperteUltima = daAprire.length;
+    aperteInTutto += daAprire.length;
 
     if (daAprire.length) {
       let riga = 0;
