@@ -88,8 +88,11 @@
     .bd-card {
       border: 1px solid var(--sn-border); border-radius: 12px;
       background: var(--sn-card); padding: 14px 16px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px;
     }
+    /* Il voto sta sempre in alto a destra, sulla riga del titolo, qualunque sia la lunghezza del testo (#987.2):
+       chi scorre per votare lo trova nello stesso punto. Il resto della scheda va a tutta riga. */
+    .bd-card > :not(.bd-card-main):not(.bd-vote) { grid-column: 1 / -1; }
     .bd-card-main { min-width: 0; flex: 1 1 auto; }
     .bd-card-title {
       font-size: 15px; font-weight: 600; color: var(--sn-fg);
