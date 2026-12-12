@@ -780,6 +780,11 @@
       input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
       min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
     },
+    // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
+    treAttesaMinuti: {
+      input: mgTreAttesa, save: mgTreAttesaSave, msg: mgTreAttesaMsg, cacheKey: 'filo_automation_tre_attesa',
+      min: TRE_ATTESA.min, max: TRE_ATTESA.max, facoltativo: true, tolto: `Tolto: vale la partenza, ${TRE_ATTESA.minuti} minuti.`,
+    },
   };
 
   function setCapMsg(field, text, kind) {
