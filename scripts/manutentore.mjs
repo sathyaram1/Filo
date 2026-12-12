@@ -1148,6 +1148,7 @@ export function righeStato(st) {
   return [
     // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
     rigaFermiStato(s.fermiOwner),
+    ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
