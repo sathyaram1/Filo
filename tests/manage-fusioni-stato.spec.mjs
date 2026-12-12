@@ -96,8 +96,9 @@ test('In coda: una fusione approvata in conflitto che la routine riallinea non �
   expect(await fusa.evaluate((e) => getComputedStyle(e).borderLeftColor)).not.toBe(rosso);
   expect(await decidere.evaluate((e) => getComputedStyle(e).borderLeftColor)).toBe(rosso);
   expect(await fusa.getAttribute('title')).not.toMatch(/via libera/);
-  const ordine = await page.locator('#mgList .mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
-  expect(ordine[0]).toBe('decidere');
+  // In Aspettano l'ordine è l'età del fermo (#3114): qui conta che ci siano tutte e due, e la da riallineare no.
+  const ordine = await page.locator('#mgList .mg-item').evaluateAll((els) => els.map((e) => e.dataset.id).sort());
+  expect(ordine).toEqual(['decidere', 'fusa']);
 
   // Il pannello della fusione non avvenuta dice che la riallinea la routine, senza allarme.
   await page.evaluate(() => window.__mgTest.openDetail('riallinea'));
