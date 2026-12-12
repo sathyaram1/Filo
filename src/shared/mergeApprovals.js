@@ -1006,7 +1006,7 @@
   // senza pratica in lista): allora la frase non promette niente e dice dove guardare.
   // Dopo #2193 In coda riallinea il ramo approvato, non rifà il lavoro.
   var RIALLINEAMENTO_NON_ANDATO = 'Rimettendo la sua pratica nella Fila la routine riallinea il ramo che avevi approvato, senza rifare il lavoro; se ci hai già pensato tu, segna la fusione come sistemata.';
-  var RIALLINEAMENTO_DA_GUARDARE = 'Se la sua pratica è in lavorazione, o aspetta una tua risposta, la routine riallinea il ramo da sola e ti arriva una richiesta nuova solo se c’è qualcosa che non hai ancora visto; se in Gestione è ferma, rimettila In coda e la routine riallinea il ramo che avevi approvato.';
+  var RIALLINEAMENTO_DA_GUARDARE = 'Se la sua pratica è in lavorazione, o aspetta una tua risposta, la routine riallinea il ramo da sola e ti arriva una richiesta nuova solo se c’è qualcosa che non hai ancora visto; se in Gestione è ferma, rimettila nella Fila e la routine riallinea il ramo che avevi approvato.';
   // Il fermo che il server scrive sulla richiesta quando non riallinea (`realignBlocked.motivo`, #2193). Restano
   // all'owner solo questi: gli altri fermi passano da soli quando la pratica torna lavorabile.
   var FERMI_DELL_OWNER = {
