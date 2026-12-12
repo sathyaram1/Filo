@@ -4529,8 +4529,8 @@
       b.dataset.actionKey = a.key;
       if (a.correzione) b.dataset.correzione = '1';
       b.textContent = a.label;
-      b.title = a.correzione ? TITOLO_CORREZIONE
-        : a.key === 'accept_local' ? titoloLavoroLocale(fb) : (ACTION_TITLE[a.key] || a.label);
+      b.title = a.titolo || (a.correzione ? TITOLO_CORREZIONE
+        : a.key === 'accept_local' ? titoloLavoroLocale(fb) : titoloApprova(a, fb));
       b.addEventListener('click', (e) => {
         if (a.kind === 'reopen') { apriRiapertura(); return; }
         applyAction(a, null, { btn: b, detail: e.detail });
