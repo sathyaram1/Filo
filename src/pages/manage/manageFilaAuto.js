@@ -147,7 +147,6 @@
     if (!(await salva({ filaAccesa: voluto }, msg))) interruttore.checked = !voluto;
   });
 
-  const caselle = window.SN_CASELLE.crea();
   for (const [k, c] of Object.entries(CAMPI)) {
     if (!c.input) continue;
     caselle.registra(k, (avvisi) => {
