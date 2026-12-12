@@ -37,7 +37,29 @@
       if (!nomiBt.size) return;
       disegnaPreferitiBt(preferitiBt);
       disegnaNomi('bluetoothNomi', nomiDati.bluetoothNomi);
+      disegnaAccesiBt(accesiBt);
     }).catch(() => {});
+  }
+
+  // Cosa fa Filo quando un dispositivo si accende, per uno solo (#2398): tolta una scelta, vale di nuovo quella per tutti.
+  let accesiBt = null;
+  function disegnaAccesiBt(per) {
+    const box = $('bluetoothAccesiPer');
+    if (!box) return;
+    accesiBt = window.SN_CONST.accesiPerDispositivo(per);
+    const indirizzi = Object.keys(accesiBt);
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. La scegli col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiBt.get(ind) || ind} · ${window.SN_CONST.ACCESI_DETTI[accesiBt[ind]]}`,
+      aria: (t) => `Togli la scelta di ${t}`,
+      togli: (ind) => {
+        const dopo = { ...accesiBt };
+        delete dopo[ind];
+        salva('bluetoothAccesiPer', dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
   }
 
   // I nomi dati: dei dispositivi per indirizzo (accanto il nome vero, se letto), delle reti per nome vero della rete.
