@@ -446,10 +446,8 @@ export async function main(argvIn) {
     ? `OK: feedback #${r.seq} aperto (${r.id}), mittente ${r.clientId}.`
     : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Numero non assegnato (la numerazione non ha risposto).`);
   console.log(rigaAperto({ soloLocale, server, r }));
-  // La fiducia la decide il server dal biglietto (#1148): pulito salta i giudici, sporco o assente ci passa.
-  console.log(r.biglietto === 'pulito' ? 'Biglietto della sessione pulito: nasce fidato, niente giudici.'
-      : r.biglietto === 'sporco' ? 'Biglietto della sessione sporco: nasce non fidato, passa dai giudici e la fusione aspetta il tuo sì.'
-        : 'Nessun biglietto della sessione: nasce non fidato (node scripts/biglietto.mjs stato).');
+  // Detto alla nascita, non al clic dell'owner su «Segna fidato» (#3143).
+  console.log(avvisoDiNascita({ nato: await nascita.leggi(r.id, cred.idToken).catch(() => null), biglietto: r.datiBiglietto }));
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);
