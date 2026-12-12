@@ -58,6 +58,10 @@
   const mgCostiTetto     = document.getElementById('mgCostiTetto');
   const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
   const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
+  // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
+  const mgTreAttesa     = document.getElementById('mgTreAttesa');
+  const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
+  const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
   const mgFixInstructions     = document.getElementById('mgFixInstructions');
   const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
   const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
