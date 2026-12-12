@@ -477,11 +477,14 @@ export async function veglia({
         const esito = r && r.ok
           ? 'biglietto rilasciato, il compito non riparte'
           : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;
+        // Senza il segno il gancio di chi guida il giro rifiuta TaskStop (#3107).
+        const segno = segnaFermata ? segnaFermata() : { ok: true };
+        const ferma = segno && segno.ok ? FERMA_IL_WORKER : `${FERMA_IL_WORKER} ${SEGNO_MANCATO}`;
         return {
           uscita: USCITA_FERMO,
           oltreTetto: oltre,
           // Un worker in sottofondo sopravvive al giro chiuso e spenderebbe ancora col biglietto già chiuso (#2303).
-          testo: `Compito oltre il tetto di costo della corsa (${oltre.usd} $ su ${oltre.tettoUsd} $): ${esito}. ${FERMA_IL_WORKER} Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.`,
+          testo: `Compito oltre il tetto di costo della corsa (${oltre.usd} $ su ${oltre.tettoUsd} $): ${esito}. ${ferma} Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.`,
         };
       }
     }
