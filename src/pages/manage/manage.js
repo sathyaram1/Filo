@@ -4512,20 +4512,21 @@
   }
 
   // Il cammino UNICO di ogni azione di stato del pannello. `gesto` ({ btn, detail }): il tasto premuto, per l'avviso sul posto.
+  // → { ok, motivo }: chi la compone con un altro gesto (Fidato e in coda) dice perché non è andata.
   async function applyAction(action, extra, gesto) {
-    if (!selectedId || !action) return;
+    if (!selectedId || !action) return { ok: false, motivo: 'nessun feedback aperto' };
     const id = selectedId;
     const fb = allFeedbacks.find((f) => f._id === id);
-    if (!fb) return;
+    if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     // Il guardiano sta SOTTO ai pulsanti: si scrive solo uno stato che la segnalazione offre
     // adesso, o un pannello rimasto aperto riscrive un attacco confermato ad «archiviato».
     if (!MR.ownerActionAllowsStatus(fb, action.to, opzSezioni())) {
       renderActions(fb);
       setActionMsg('Lo stato di questa segnalazione è cambiato: questa azione non è più disponibile.', 'err');
-      return;
+      return { ok: false, motivo: 'il suo stato è cambiato e l’azione non c’è più' };
     }
     const testoCorrezione = (mgAcceptComment && !mgAcceptComment.hidden) ? (mgAcceptComment.value || '').trim() : '';
-    if (correzioneDaConfermare(action, testoCorrezione, gesto)) return;
+    if (correzioneDaConfermare(action, testoCorrezione, gesto)) return { ok: false, motivo: 'aspetta la conferma' };
     // La riga per chi ha segnalato parte PRIMA del cambio di stato, e il
     // cambio di stato non parte se lei non è arrivata: chiudere una
     // segnalazione buttando via l'unica frase che il mittente leggerà è il
