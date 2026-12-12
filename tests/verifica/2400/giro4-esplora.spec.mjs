@@ -210,6 +210,34 @@ test('esplora E: dimentica la collegata; rinomina a parole e annulla', async ({ 
   log('E chiamate', (await chiamate(app)).filter((c) => c[0] !== 'wifiElenco'));
 });
 
+test('esplora G: apri e chiudi in fretta, Bluetooth in mezzo, poi la password al buio', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  for (let i = 0; i < 6; i++) { await voce(page).click(); await page.keyboard.press('Escape'); }
+  await voce(page).click();
+  await page.evaluate(() => window.SN_DASH_BLUETOOTH.apri());
+  await page.evaluate(() => window.SN_DASH_WIFI.apri());
+  await page.waitForTimeout(6000);
+  const conta = await appWifi(page).evaluate((h) => {
+    const c = {};
+    for (const n of h.querySelectorAll('.dash-wifi-rete')) c[n.dataset.rete] = (c[n.dataset.rete] || 0) + 1;
+    return { c, nuove: h.querySelectorAll('.dash-wifi-nuove').length, titoli: [...h.querySelectorAll('.dash-sis-titolo')].map((t) => t.textContent) };
+  });
+  log('G righe', conta);
+  log('G letture', String((await chiamate(app)).filter((c) => c[0] === 'wifiElenco').length));
+  log('G modello', String(await app.evaluate(() => globalThis.__modello.length)));
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await riga(page, 'Bar Sole').click();
+  await page.keyboard.type('sbagliata1');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1500);
+  await appWifi(page).screenshot({ path: join(SHOTS, 'g4-G-password-scuro.png') });
+  // Il Wi-Fi viene tolto dalla portata mentre si scrive: nessuna rete nuova in vista.
+  await app.evaluate(() => { globalThis.__scan = globalThis.__scan.filter((s) => s.ssid !== 'Bar Sole'); });
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'light' } }));
+});
+
 test('esplora F: una rete nuova con lo stesso nome vero di una nota rinominata', async ({ app }) => {
   const scansione = [...SCANSIONE, { ssid: 'Casa', segnale: 50, sicurezza: 'personale' }];
   await computerFinto(app, { scansione });
