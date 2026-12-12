@@ -1045,6 +1045,11 @@
   function listForManageTab(feedbacks, tab, opts) {
     const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts) === tab), opts && opts.soloNonFidate);
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
+    // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
+    if (tab === 'waiting') {
+      const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
+      return sortReview(items).sort((a, b) => dal(a) - dal(b));
+    }
     // In coda: priorità DESC come criterio primario tra i non-in-lavorazione.
     // `sort` è stabile, quindi a parità di priorità si conserva l'ordine di
     // sortReview (severità poi recenza), e il pinning finale conserva a sua
