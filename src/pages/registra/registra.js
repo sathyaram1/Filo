@@ -305,7 +305,7 @@
   const peso = (n) => {
     const b = Number(n);
     if (!Number.isFinite(b)) return '–';
-    return b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} kB`;
+    return window.SN_NUMERI.byte(b);
   };
 
   function mostraSalvati(file) {
