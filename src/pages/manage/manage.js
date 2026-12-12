@@ -343,8 +343,15 @@
     num:      'Per numero (recenti prima)',
     priority: 'Per priorità',
     creator:  'Per creatore',
+    // Solo fra i «fuori dalla fila» della Fila (#3114): l'ordine del giro di lettura. Altrove vale il predefinito.
+    lettura:  'Per prossimo letto',
   };
   let sortMode = 'smart';
+  const FILA = window.SN_MANAGE_FILA;
+  // La Fila a fila accesa, col selettore dei posti (#3114).
+  const filaConPosti = () => !!FILA && FILA.attiva() && currentTab === 'queue' && !searchMode && mostraSezioniFila();
+  const mostraSezioniFila = () => MR.sectionsReliable(allFeedbacks);
+  const lettura = () => filaConPosti() && FILA.voce() === 1;
 
   // Chiave per l'ordinamento per numero: seq.subSeq (#12.3 → 12003). Senza numero → in fondo.
   function seqKey(fb) {
