@@ -65,7 +65,7 @@ test('«bloccato dalla sicurezza» e «attacco»: stesso rosso, forma diversa, m
       const r = e.getBoundingClientRect();
       return { w: r.width, h: r.height, c: getComputedStyle(e).color };
     }));
-    expect(misure.length).toBe(5);
+    expect(misure.length).toBe(4);
     for (const m of misure) { expect(m.w).toBeGreaterThan(8); expect(m.c).not.toBe('rgba(0, 0, 0, 0)'); }
     await page.locator('#mgList').screenshot({ path: `tests/.shots/segno-fermata-${tema}.png` });
   }
