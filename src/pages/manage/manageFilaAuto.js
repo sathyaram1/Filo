@@ -81,7 +81,8 @@
     lunghezza.textContent = `Lunghezza: ${num(lavori)} lavori, ${s && Number.isFinite(s.giorni) ? `circa ${num(s.giorni)} giorni` : 'giorni -'}`;
     const n = contaPosti(d.voci, d.accesa);
     const c = (k) => (n ? num(n[k]) : '-');
-    posti.textContent = `Emergenze ${c(3)} · In fila ${c(2)} · Fuori dalla fila ${c(1)} (${c('da_giudicare')} da giudicare, ${c('fermo')} fermi) · Catalogo ${c(0)}`;
+    const fermi = n && n.fermo === 1 ? 'fermo' : 'fermi';
+    posti.textContent = `Emergenze ${c(3)} · In fila ${c(2)} · Fuori dalla fila ${c(1)} (${c('da_giudicare')} da giudicare, ${c('fermo')} ${fermi}) · Catalogo ${c(0)}`;
     incagliati.textContent = '';
     const lista = s && Array.isArray(s.incagliati) ? s.incagliati : [];
     for (const x of lista) {
