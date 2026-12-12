@@ -36,7 +36,8 @@
     for (const [id, v] of grezze) {
       if (!ID_RE.test(id) || !v || typeof v !== 'object' || ![0, 1, 2, 3].includes(v.posto)) continue;
       const voce = { numero: una(v.numero).slice(0, 20), posto: v.posto };
-      for (const k of ['davanti', 'lettiPrima']) if (intero(v[k]) !== undefined) voce[k] = v[k];
+      // `rimandi`: quante volte il giro di lettura l'ha rimandato (SPEC-FILA § 3.5), quando il server lo scrive.
+      for (const k of ['davanti', 'lettiPrima', 'rimandi']) if (intero(v[k]) !== undefined) voce[k] = v[k];
       if (Number.isFinite(v.giorni) && v.giorni >= 0) voce.giorni = v.giorni;
       if (v.motivo === 'fermo' || v.motivo === 'da_giudicare') voce.motivo = v.motivo;
       if (typeof v.su === 'string' && v.su.trim()) voce.su = una(v.su).slice(0, 200);
@@ -45,5 +46,41 @@
     return { accesa: true, voci };
   }
 
-  global.SN_FILA_QUANTO = Object.freeze({ numero, quantoManca, testoVoce, rispostaPulita });
+  const NUM_RE = /^\d{1,7}(\.\d{1,4})?$/;
+  const numDi = (v) => { const n = una(v).replace(/^#/, ''); return NUM_RE.test(n) ? n : ''; };
+  const MAX_LAVORI = 5000;
+
+  /**
+   * `fila` dello stato del manutentore (ownerManutentore `stato`) nella forma che Gestione usa: lunghezza, tetto, perché
+   * ogni lavoro in fila non parte (per numero), incagliati. null se non c'è o ha dato errore. PURA.
+   */
+  function statoPulito(f) {
+    if (!f || typeof f !== 'object' || f.errore) return null;
+    const lavori = {};
+    let ultimo = null;
+    for (const l of (Array.isArray(f.lavori) ? f.lavori : []).slice(0, MAX_LAVORI)) {
+      const n = l && numDi(l.numero);
+      if (!n) continue;
+      ultimo = l;
+      const voce = {};
+      if (l.partito === true) voce.partito = true;
+      else if (l.parte === true) voce.parte = true;
+      if (typeof l.perche === 'string' && l.perche.trim()) voce.perche = una(l.perche).slice(0, 300);
+      lavori[n] = voce;
+    }
+    const incagliati = (Array.isArray(f.incagliati) ? f.incagliati : []).slice(0, 200).map((x) => ({
+      numero: numDi(x && x.numero),
+      ore: intero(x && x.ore) !== undefined ? x.ore : null,
+      dietro: (Array.isArray(x && x.dietro) ? x.dietro : []).map(numDi).filter(Boolean).slice(0, 50),
+    })).filter((x) => x.numero);
+    const intOnull = (v) => (intero(v) !== undefined ? v : null);
+    return {
+      tetto: intOnull(f.tetto), inFila: intOnull(f.inFila), emergenze: intOnull(f.emergenze),
+      // La fila in giorni è quanto manca all'ultimo lavoro: la stessa stima del server, senza una regola nuova.
+      giorni: ultimo && Number.isFinite(ultimo.giorni) && ultimo.giorni >= 0 ? ultimo.giorni : null,
+      lavori, incagliati,
+    };
+  }
+
+  global.SN_FILA_QUANTO = Object.freeze({ numero, quantoManca, testoVoce, rispostaPulita, statoPulito });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
