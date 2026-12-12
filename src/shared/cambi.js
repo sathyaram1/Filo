@@ -651,7 +651,6 @@
       const chi = vero ? ['quando si accende ', suo(breve(vero, 40))] : ['quando si accende un dispositivo Bluetooth'];
       const detto = global.SN_CONST.ACCESI_DETTI[c.dopo];
       return [...chi, `: ${detto || 'come per gli altri dispositivi'}`];
->>>>>>> origin/main:src/shared/cambi.js
     }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
