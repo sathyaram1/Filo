@@ -26,6 +26,8 @@ module.exports = function register(on, ctx) {
   // messaggio grezzo resta nei log. `code` serve alla pagina per reagire.
   const SESSIONE_SCADUTA = { ok: false, code: 'auth', error: 'Sessione scaduta: rifai l\'accesso.' };
   const VOTO_NON_REGISTRATO = 'Il voto non è stato registrato: riprova.';
+  // #678.3 — un ritiro fallito lascia il voto com'era: «non registrato» farebbe credere di averlo perso.
+  const VOTO_NON_RITIRATO = 'Il voto non è stato ritirato: riprova.';
   const RIAPERTURA_NON_PARTITA = 'La segnalazione non è partita: riprova.';
   const TORNATO_IN_LAVORAZIONE = {
     ok: false, code: 'gone',
