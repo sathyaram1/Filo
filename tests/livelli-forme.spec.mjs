@@ -370,7 +370,8 @@ test('fermo su una scelta dell’owner: sta in Aspettano con la casella di rispo
   };
   const page = await openTab(MANAGE);
   await apri(page, [fb]);
-  // È fra i Ricevuti, la scheda che si apre per prima, e la scheda dice perché.
+  // È un lavoro iniziato fermo sull'owner: sta in Aspettano, e la scheda dice perché.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const card = page.locator(`.mg-item[data-id="${fb._id}"]`).first();
   await expect(card).toBeVisible();
   expect(await card.getAttribute('title')).toMatch(/aspetta una tua scelta/);
