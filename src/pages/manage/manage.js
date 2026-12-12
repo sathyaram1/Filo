@@ -5820,7 +5820,8 @@
     el.classList.remove('show');
     mgToastTempi.lascia(el);
   }
-  function toast(text, kind, ms) {
+  // `azione` ({ testo, fai }): un tasto nell'avviso, come «Annulla» dopo uno spostamento di posto (#3114).
+  function toast(text, kind, ms, azione) {
     let el = document.getElementById('mgToast');
     if (!el) {
       el = document.createElement('div');
