@@ -42,13 +42,10 @@
     return Math.max(0, Math.ceil((tot - (Number(ricevuti) || 0)) / v));
   }
 
-  // Lo stesso formato delle altre cifre delle righe (il punto dei decimali compreso), così la riga si legge di fila.
+  // Lo stesso formato di ogni altra dimensione di Filo, così la riga si legge di fila.
   function peso(n) {
-    const x = Math.max(0, Number(n) || 0);
-    if (x < 1024) return `${Math.round(x)} B`;
-    if (x < 1024 * 1024) return `${(x / 1024).toFixed(0)} KB`;
-    if (x < 1024 * 1024 * 1024) return `${(x / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(x / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.byte(n);
   }
 
   function testoVelocita(bps) {
