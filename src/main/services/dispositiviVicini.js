@@ -655,13 +655,7 @@ require('./bluetoothAccesi');
 
 module.exports = {
   ...api,
-<<<<<<< b9d4839d74:src/main/services/dispositiviVicini.js
   ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE, RIPROVA_MODELLO_MS,
   piega, pulito, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
-  preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
-=======
-  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE,
-  piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
   ritmoFuori, RITMI_FUORI_MS, preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
->>>>>>> origin/main:src/main/services/dispositiviVicini.js
 };
