@@ -9039,8 +9039,12 @@
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
     // il proprio errore; allSettled è la cintura).
     impostazioniAvviate = true;
-    await Promise.allSettled([caricaImpostazioni(), loadSortMode()]);
+    // La lista si disegna appena è pronta (#3129): delle impostazioni le serve solo l'ordine, le altre si
+    // riflettono da sé quando arrivano.
+    const impostazioni = caricaImpostazioni();
+    await loadSortMode();
     await loadData();
+    await impostazioni;
     await domandePronte;
     sceltaApertura();
     apriDomandaDallIndirizzo();
