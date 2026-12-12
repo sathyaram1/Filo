@@ -870,8 +870,8 @@ function bigliettiIn(cartella, tranne) {
 /**
  * L'hook di avvio (contratto #1148 §1.3). `input` = lo stdin dell'hook ({ session_id, source, transcript_path }). Solo con la
  * credenziale dell'owner e fuori dalle routine. Eredita il biglietto del padre (che non si legge: nasce sporco); alla
- * ripresa riusa il suo, o ne prende
- * uno nato sporco; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
+ * ripresa riusa il suo, una biforcazione quello della madre, e senza nessuno dei due ne prende uno nato sporco col motivo
+ * della ricerca fallita; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
  * @returns {Promise<{ riga: string, path?: string }>} la riga da stampare ('' = niente)
  */
 export async function avvio({ input = {}, env = process.env, cwd = process.cwd(), nowMs = Date.now(), deps = {}, haCredenziale = haCredenzialeOwner } = {}) {
