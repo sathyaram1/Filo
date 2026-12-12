@@ -204,7 +204,7 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
   await expect(page.locator('#mgSortBtn')).not.toHaveClass(/mg-sort-btn--active/);
   await page.locator('#mgSortBtn').click();
-  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Ordine predefinito' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Ordine predefinito' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per prossimo letto' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await apriScheda(page, 'inbox');
