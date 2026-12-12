@@ -1,6 +1,6 @@
-// Le attese che diventano domande (#1358, SPEC-DOMANDE §3.8): un design (o aligned) fermo con la sua domanda sta In coda
-// col segno che porta lì, e non offre una seconda casella di risposta; i blocchi di sicurezza restano nei Ricevuti anche
-// con un domandaId; attacco e spam del worker sono L3. domandaId lo scrive solo il server: nessun hasOnly lo ammette.
+// Le attese che diventano domande (#1358, SPEC-DOMANDE §3.8): un design (o aligned) fermo con la sua domanda sta in
+// Aspettano (#3114) col segno che porta lì, e non offre una seconda casella di risposta; i blocchi di sicurezza non
+// aspettano un domandaId; attacco e spam del worker sono L3. domandaId lo scrive solo il server: nessun hasOnly lo ammette.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
