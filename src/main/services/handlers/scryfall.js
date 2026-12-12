@@ -2,6 +2,7 @@
 // direttamente, così rate limit e cache restano condivisi fra tutte le superfici.
 
 const { soloFilo } = require('./origine');
+require('../../../shared/numeri.js');
 
 module.exports = function register(on, ctx) {
   const { MSG, handleAIRequest } = ctx;
