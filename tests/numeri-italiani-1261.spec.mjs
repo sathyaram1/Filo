@@ -75,7 +75,7 @@ test('un mazzo da 1.234,50 € si legge col punto delle migliaia nel budget, nel
   await expect(riquadro('cap')).toHaveText('2.500,00 €');
 });
 
-test('un download da 12,3 MB si legge con la virgola nella pagina Download e nel pannello della barra', async ({ app, shell, openTab, testServer }) => {
+test('un download da 12,3 MB si legge con la virgola nella pagina Download e nella carta della home', async ({ app, shell, openTab, testServer }) => {
   const FILE = Buffer.alloc(Math.round(12.3 * 1024 * 1024), 0x61);
   const srv = createServer((req, res) => {
     res.writeHead(200, {
