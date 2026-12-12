@@ -716,8 +716,8 @@ test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () =>
   // Aspetta ancora l'owner: resta nei Ricevuti, e l'approvazione porta In coda.
   const allineato = locale({ status: 'aligned', localOnly: SEGNO });
   assert.equal(MR.manageTabFor(allineato), 'inbox');
-  assert.equal(MR.ownerActionFor(allineato, 'accept').label, '→ In coda');
-  assert.equal(MR.ownerActionFor(locale({ status: 'aligned' }), 'accept').label, '→ In coda');
+  assert.equal(MR.ownerActionFor(allineato, 'accept').label, '→ Fila');
+  assert.equal(MR.ownerActionFor(locale({ status: 'aligned' }), 'accept').label, '→ Fila');
   assert.equal(MR.manageTabFor(locale({ status: 'archived', localOnly: SEGNO })), 'archived');
   assert.equal(MR.manageTabFor(locale({ status: 'done', localOnly: SEGNO, resolvedInVersion: '1.0.0' }), { releasedVersion: '2.0.0' }), 'resolved');
 });
