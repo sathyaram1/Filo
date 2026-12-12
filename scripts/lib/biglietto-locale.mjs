@@ -873,7 +873,23 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
     const trascrizione = String((input && input.transcript_path) || '').trim();
     let path = '';
     let fiducia = '';
-    const daEnv = percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessionId });
+    let daEnv = percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessionId });
+    let di = 'del padre';
+    let suo = null;
+    let ricercaFallita = '';
+    const ripresa = RIPRESE[source];
+    if (!daEnv && ripresa) {
+      const radice = radiceCondivisa(cwd);
+      const cartella = radice ? cartellaBiglietti(radice) : '';
+      suo = cartella && ID_RE.test(sessionId) ? leggiFile(join(cartella, `${sessionId}.json`)) : null;
+      if (!suo) {
+        // Una biforcazione ha un id nuovo e non nomina la madre (misurato, #3140): la si riconosce dalla trascrizione.
+        const madre = radice ? madreDellaConversazione({ radice, input, sessionId, nowMs }) : { motivo: 'fuori da un repo' };
+        if (madre.b) { daEnv = madre.b.path; di = 'della sessione madre'; } else {
+          ricercaFallita = `${ripresa} senza biglietto: nessun ${ID_RE.test(sessionId) ? sessionId : '(id della sessione non valido)'}.json in ${cartella || cwd}; ${madre.motivo}`.slice(0, 300);
+        }
+      }
+    }
     if (daEnv) {
       // Un figlio, dell'orchestratore o lanciato a mano da una sessione: eredita la fiducia del padre adesso (§12.2). Padre
       // chiuso, file sparito o server che non risponde: non si sa da cosa nasce, quindi nasce sporco; senza server resta il padre, se c'è.
@@ -884,7 +900,7 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         path = ereditato.path;
         fiducia = s.fiducia === 'fidato' && !attesa ? 'fidato' : 'non_fidato';
       } else {
-        const motivo = !ereditato ? 'file del biglietto del padre illeggibile' : s ? 'biglietto del padre chiuso' : 'biglietto del padre illeggibile';
+        const motivo = !ereditato ? `file del biglietto ${di} illeggibile` : s ? `biglietto ${di} chiuso` : `biglietto ${di} illeggibile`;
         // La conversazione del padre ha forse letto dati privati: il segno riservato segue, e senza il padre si presume (#2027).
         const riservato = !s || s.riservato === true;
         const p = await prendi({ sporco: true, riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
