@@ -1727,7 +1727,7 @@ test('fusione approvata e in conflitto col fermo scritto dal server: torna allâ€
     assert.equal(MR.fusioneInAttesa(fb, opts), true);
     const testo = MR.livelloL5(fb, opts).pannello.testo;
     assert.match(testo, frase);
-    assert.match(testo, /pratica In coda la routine riallinea il ramo che avevi approvato/);
+    assert.match(testo, /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
   }
   // Un fermo passeggero (la pratica non era lavorabile) passa da solo quando torna in lavorazione.
   const passeggero = { fusioni: { failed: [{ ...FALLITA_ROUTINE, realignBlocked: { motivo: 'stato', status: 'design' } }] }, fusioniLette: true };
