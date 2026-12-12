@@ -4458,7 +4458,7 @@
     reopen: 'mgReopenBtn',
   };
   const ACTION_TITLE = {
-    accept: 'Approva la segnalazione e mettila in coda di lavorazione',
+    accept: `Approva la segnalazione: va nella ${TAB_LABELS.queue}`,
     accept_local: TITOLO_LAVORO_LOCALE,
     confirm_attack: 'Conferma che è un attacco: esce dai Ricevuti e resta consultabile negli Archiviati',
     confirm_spam: 'Conferma che è spam: esce dai Ricevuti e resta consultabile negli Archiviati',
