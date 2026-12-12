@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, SONDAGGIO_BT, sondaggioBluetooth, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
@@ -984,6 +984,8 @@
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
+      case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare({ dimenticaDopoMin: $('dimenticaSitoDopo').value });
       case 'descriviImmagini.enabled': return $('descriviImmagini').checked;
@@ -1118,6 +1120,8 @@
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
+      case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
       case 'descriviImmagini.enabled': return !(s.descriviImmagini && s.descriviImmagini.enabled === false);
@@ -1395,6 +1399,8 @@
     if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
+    if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
+    if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
     if (vuole('security.cookies.dimenticaDopoMin')) $('dimenticaSitoDopo').value = String(minutiPrimaDiDimenticare(settings.security && settings.security.cookies));
     if (vuole('descriviImmagini.enabled')) $('descriviImmagini').checked = !(settings.descriviImmagini && settings.descriviImmagini.enabled === false);
@@ -1674,9 +1680,103 @@
     await salvaCartelle([...(cartelleSalvate || []), r.percorso]);
   }
 
+<<<<<<< b9d4839d74:src/pages/preferences/preferences.js
   // I preferiti Bluetooth e i nomi dati a dispositivi e reti (#2096, #2395, #2400): preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
   Dispositivi.init({ $, MSG, righeConCrocetta, flashSaved });
+=======
+  // ── Dispositivi Bluetooth preferiti (#2096) ────────────────────────────────
+  // Si mettono dal tasto destro sul dispositivo nella home o chiedendolo a Filo; qui si vedono tutti e si tolgono. Il
+  // nome lo dice l'elenco dei dispositivi abbinati, letto solo se ce n'è almeno uno; senza, resta l'indirizzo.
+  let preferitiBtSalvati = null;
+  const nomiBt = new Map();
+  let nomiBtLetti = false;
+  function disegnaPreferitiBt(elenco) {
+    const box = $('bluetoothPreferiti');
+    if (!box) return;
+    preferitiBtSalvati = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x) : [];
+    righeConCrocetta(box, preferitiBtSalvati, {
+      vuoto: 'Nessuno. Li metti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => (nomiBt.has(ind) ? `${nomiBt.get(ind)} · ${ind}` : ind),
+      aria: (t) => `Togli ${t} dai preferiti`,
+      togli: (ind) => salvaPreferitiBt((preferitiBtSalvati || []).filter((x) => x !== ind)),
+    });
+    if (preferitiBtSalvati.length) leggiNomiBt();
+  }
+  function leggiNomiBt() {
+    if (nomiBtLetti) return;
+    nomiBtLetti = true;
+    chrome.runtime.sendMessage({ type: MSG.SISTEMA_COMANDA, richiesta: { cosa: 'bluetooth', elenca: true } }).then((r) => {
+      for (const d of (r && r.ok && Array.isArray(r.elenco) ? r.elenco : [])) if (d && d.indirizzo) nomiBt.set(d.indirizzo, String(d.nome || ''));
+      if (!nomiBt.size) return;
+      disegnaPreferitiBt(preferitiBtSalvati);
+      disegnaNomiDatiBt(nomiDatiBtSalvati);
+      disegnaAccesiBt(accesiBtSalvati);
+    }).catch(() => {});
+  }
+
+  // ── Cosa fa Filo quando un dispositivo si accende, per uno solo (#2398) ─────
+  // Si sceglie col tasto destro sul dispositivo nella home o chiedendolo a Filo; qui si vedono tutte, e togliendone
+  // una vale di nuovo la scelta qui sopra.
+  let accesiBtSalvati = null;
+  function disegnaAccesiBt(per) {
+    const box = $('bluetoothAccesiPer');
+    if (!box) return;
+    accesiBtSalvati = window.SN_CONST.accesiPerDispositivo(per);
+    const indirizzi = Object.keys(accesiBtSalvati);
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. La scegli col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiBt.get(ind) || ind} · ${window.SN_CONST.ACCESI_DETTI[accesiBtSalvati[ind]]}`,
+      aria: (t) => `Togli la scelta di ${t}`,
+      togli: (ind) => {
+        const dopo = { ...accesiBtSalvati };
+        delete dopo[ind];
+        salvaAccesiBt(dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
+  }
+  async function salvaAccesiBt(nuovo) {
+    disegnaAccesiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothAccesiPer: nuovo } });
+    flashSaved('bluetoothAccesiHint');
+  }
+  async function salvaPreferitiBt(nuovo) {
+    disegnaPreferitiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothPreferiti: nuovo } });
+    flashSaved('bluetoothPreferitiHint');
+  }
+
+  // ── I nomi dati ai dispositivi Bluetooth (#2395) ─────────────────────────────
+  // Si danno da «Rinomina…» nella home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo dimenticato, e
+  // si tolgono: torna il nome scelto da Filo.
+  let nomiDatiBtSalvati = null;
+  function disegnaNomiDatiBt(nomi) {
+    const box = $('bluetoothNomi');
+    if (!box) return;
+    nomiDatiBtSalvati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    const indirizzi = Object.keys(nomiDatiBtSalvati).filter((k) => typeof nomiDatiBtSalvati[k] === 'string' && nomiDatiBtSalvati[k].trim());
+    righeConCrocetta(box, indirizzi, {
+      vuoto: 'Nessuno. Li dai col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
+      chiave: 'indirizzo',
+      testo: (ind) => `${nomiDatiBtSalvati[ind]} · ${nomiBt.get(ind) || ind}`,
+      aria: (t) => `Togli il nome dato ${t}`,
+      togli: (ind) => {
+        const dopo = { ...nomiDatiBtSalvati };
+        delete dopo[ind];
+        salvaNomiDatiBt(dopo);
+      },
+    });
+    if (indirizzi.length) leggiNomiBt();
+  }
+  async function salvaNomiDatiBt(nuovo) {
+    disegnaNomiDatiBt(nuovo);
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { bluetoothNomi: nuovo } });
+    flashSaved('bluetoothNomiHint');
+  }
+>>>>>>> origin/main:src/pages/preferences/preferences.js
 
   // ── Siti dove il tasto destro apre il loro menu (#975) ───────────────────
   // Si aggiungono dal tasto destro sul sito o chiedendolo a Filo; qui si vedono tutti e si tolgono.
@@ -2125,7 +2225,13 @@
     caricaStatoDocumenti();
     disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
     disegnaLettere(settings.doppioTocco);
+<<<<<<< b9d4839d74:src/pages/preferences/preferences.js
     Dispositivi.disegna(settings);
+=======
+    disegnaPreferitiBt(settings.bluetoothPreferiti);
+    disegnaNomiDatiBt(settings.bluetoothNomi);
+    disegnaAccesiBt(settings.bluetoothAccesiPer);
+>>>>>>> origin/main:src/pages/preferences/preferences.js
     disegnaScorciatoie(settings.scorciatoie);
 
     Bootstrap.applyTheme(settings.theme);
@@ -2164,7 +2270,13 @@
     const sitiMenu = settings.menuDelSito && settings.menuDelSito.siti;
     if (JSON.stringify(sitiMenu || []) !== JSON.stringify(sitiMenuSalvati || [])) disegnaSitiMenu(sitiMenu);
     if (JSON.stringify(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).lettere) !== JSON.stringify(lettereSalvate)) disegnaLettere(settings.doppioTocco);
+<<<<<<< b9d4839d74:src/pages/preferences/preferences.js
     Dispositivi.aggiorna(settings);
+=======
+    if (JSON.stringify(settings.bluetoothPreferiti || []) !== JSON.stringify(preferitiBtSalvati || [])) disegnaPreferitiBt(settings.bluetoothPreferiti);
+    if (JSON.stringify(settings.bluetoothNomi || {}) !== JSON.stringify(nomiDatiBtSalvati || {})) disegnaNomiDatiBt(settings.bluetoothNomi);
+    if (JSON.stringify(window.SN_CONST.accesiPerDispositivo(settings.bluetoothAccesiPer)) !== JSON.stringify(accesiBtSalvati || {})) disegnaAccesiBt(settings.bluetoothAccesiPer);
+>>>>>>> origin/main:src/pages/preferences/preferences.js
     if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
   }
 
@@ -2172,6 +2284,9 @@
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
     for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
     for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
+    for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
+    // #2398 — solo Windows sa accorgersi che un dispositivo Bluetooth si è acceso: altrove quelle voci non servono.
+    if (!/Windows/.test(navigator.userAgent)) for (const el of document.querySelectorAll('.solo-windows')) el.hidden = true;
     // Prima di ogni altro ascoltatore: quando parte persist() il campo è già segnato.
     for (const [id, k] of Object.entries(CAMPO_DI)) {
       const el = $(id);
@@ -2292,6 +2407,8 @@
     $('menuNelloStrato').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
+    $('bluetoothSondaggioFuori').addEventListener('change', persist);
+    $('bluetoothAccesi').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
     $('dimenticaSitoDopo').addEventListener('change', persist);
     $('descriviImmagini').addEventListener('change', persist);

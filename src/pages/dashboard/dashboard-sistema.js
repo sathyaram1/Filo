@@ -123,7 +123,12 @@
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
     preferiti = Array.isArray(settings && settings.bluetoothPreferiti) ? settings.bluetoothPreferiti.filter((p) => typeof p === 'string' && p) : [];
+<<<<<<< b9d4839d74:src/pages/dashboard/dashboard-sistema.js
     nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.wifiNomi) || {}]);
+=======
+    // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
+    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
+>>>>>>> origin/main:src/pages/dashboard/dashboard-sistema.js
     cambiaVisibili(Sis().vociVisibili(settings));
     // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
     if (prima === JSON.stringify(preferiti) + nomiDati) return;
@@ -703,6 +708,8 @@
     return dallaRiga(opt, richiestaDi(opt, { dimentica: true }));
   }
 
+  const ACCENSIONI = [['collega', 'Quando si accende: collegalo', 'check'], ['chiedi', 'Quando si accende: chiedi', 'bell'],
+    ['niente', 'Quando si accende: niente', 'blocked']];
   function vociRiga(opt) {
     const { cosa, v, collegato } = opt._riga;
     const out = [];
@@ -710,10 +717,25 @@
     if (bt) {
       out.push(voceMenu(collegato ? 'Scollega' : 'Collega', 'bluetooth', () => dallaRiga(opt, richiestaDi(opt, { collega: !collegato }))));
       const fra = preferito(v);
+<<<<<<< b9d4839d74:src/pages/dashboard/dashboard-sistema.js
       out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin', () => dallaRiga(opt, richiestaDi(opt, { preferito: !fra }))));
     } else if (!collegato) {
       // #2400 — una rete nuova la collega l'app (la password, la pagina d'accesso).
       out.push(voceMenu('Collegati', 'wifi', () => (opt._collega ? opt._collega() : dallaRiga(opt, richiestaDi(opt, {})))));
+=======
+      out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin',
+        () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
+      out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
+      if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
+      // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
+      for (const [scelta, label, ic] of ACCENSIONI) {
+        if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, accensione: scelta })));
+      }
+      out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
+      out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
+      if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
+      return out;
+>>>>>>> origin/main:src/pages/dashboard/dashboard-sistema.js
     }
     out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
     if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, richiestaDi(opt, { rinomina: '' }))));

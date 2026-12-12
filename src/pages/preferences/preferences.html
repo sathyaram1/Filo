@@ -221,9 +221,27 @@
       <p class="sn-muted">Nomi che hai dato ai dispositivi Bluetooth nella home</p>
       <div id="bluetoothNomi" class="mem-box"></div>
       <span id="bluetoothNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+<<<<<<< b9d4839d74:src/pages/preferences/preferences.html
       <p class="sn-muted">Nomi che hai dato alle reti Wi-Fi nella home</p>
       <div id="wifiNomi" class="mem-box"></div>
       <span id="wifiNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+=======
+      <!-- #2398 — vale per cuffie, casse e impianti abbinati: il resto il sistema lo collega da sé. Solo Windows sa
+           accorgersi che un dispositivo si è acceso: altrove queste voci non compaiono. -->
+      <div class="solo-windows">
+      <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quando accendi cuffie, una cassa o un impianto che il computer conosce, Filo se ne accorge in pochi minuti. Se nessun altro dispositivo audio è collegato lo collega e porta lì l'audio; se ne suona già un altro, prima chiede. Un toast ignorato non torna finché non lo spegni e riaccendi.">
+        <span>Quando accendi un dispositivo Bluetooth audio che conosci</span>
+        <select id="bluetoothAccesi" style="width:460px;max-width:100%;">
+          <option value="collega">Collegalo (se ne suona già un altro, chiedi prima)</option>
+          <option value="chiedi">Chiedi sempre prima di collegarlo</option>
+          <option value="niente">Non fare niente</option>
+        </select>
+      </label>
+      <p class="sn-muted">Dispositivi Bluetooth con una scelta tutta loro all'accensione</p>
+      <div id="bluetoothAccesiPer" class="mem-box"></div>
+      <span id="bluetoothAccesiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+>>>>>>> origin/main:src/pages/preferences/preferences.html
     </section>
 
     <section>
@@ -855,6 +873,16 @@
             <option data-modo="NORMALE">Controlla spesso (nessun costo, elenco aggiornato in circa 2 minuti, 8 con cuffie o casse collegate)</option>
             <option data-modo="LENTO">Controlla di rado (nessun costo, elenco aggiornato in circa 8 minuti)</option>
             <option data-modo="SPENTO">Non controllare (vale l'ultima volta che il computer li ha visti)</option>
+          </select>
+        </label>
+        <!-- #2398 — un giro accende per pochi secondi il lettore del sistema e chiama ogni dispositivo non collegato
+             (fino a 8 s l'uno): nessun costo, un po' di lavoro per il computer. Solo Windows sa chiamarli. -->
+        <label class="sn-muted solo-windows" style="display:flex;flex-direction:column;gap:4px;" title="Con la home chiusa, finché usi il computer, Filo chiama ogni tanto i dispositivi abbinati non collegati: così si accorge di quelli che accendi e li collega o chiede se collegarli. Ogni giro tiene impegnato il Bluetooth qualche secondo per dispositivo.">
+          <span>Con la home chiusa</span>
+          <select id="bluetoothSondaggioFuori" style="width:460px;max-width:100%;">
+            <option data-modo="NORMALE">Controlla ogni 2 minuti (nessun costo, cuffie accese riconosciute entro circa 2 minuti)</option>
+            <option data-modo="LENTO">Controlla ogni 10 minuti (nessun costo, entro circa 10 minuti, meno lavoro per il computer)</option>
+            <option data-modo="SPENTO">Non controllare (si accorge delle cuffie accese solo con la home aperta)</option>
           </select>
         </label>
       </section>

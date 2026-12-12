@@ -624,8 +624,15 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
 // #2400 — le reti Wi-Fi: in wifiSistema.js.
 {
   const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
+<<<<<<< b9d4839d74:src/main/services/comandiSistema.js
   const reti = Wifi.script({ PS_INIZIO, SH_INIZIO, psCompila });
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
+=======
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p]);
+  // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
+  const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
+>>>>>>> origin/main:src/main/services/comandiSistema.js
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
@@ -642,6 +649,7 @@ const AMBIENTE = {
   'wifi-nuova': ['RETE', 'PAROLA', 'SICUREZZA'],
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
+  'bt-uscita': ['INDIRIZZO', 'NOME'],
 };
 
 const INDIRIZZO = {
@@ -700,10 +708,16 @@ function parametri(comando, p, piattaforma) {
     if (typeof q.collega !== 'boolean') throw new Error('collega dev\'essere sì o no');
     fuori.INDIRIZZO = ind;
     fuori.COLLEGA = q.collega ? '1' : '0';
-  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina') {
+  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina' || comando === 'bt-uscita') {
     const ind = String(q.indirizzo || '');
     if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
     fuori.INDIRIZZO = ind;
+    // Su Mac l'uscita audio si sceglie per nome: quello vero del dispositivo, che macOS dà anche all'uscita.
+    if (comando === 'bt-uscita' && piattaforma === 'darwin' && q.nome != null) {
+      const errore = nomeValido(q.nome);
+      if (errore) throw new Error(`nome del dispositivo ${errore}`);
+      fuori.NOME = q.nome;
+    }
     // Windows cerca un LE e un classico con due chiamate diverse; altrove l'indirizzo basta.
     if (comando === 'bt-abbina' && q.le != null && piattaforma === 'win32') {
       if (typeof q.le !== 'boolean') throw new Error('le dev\'essere sì o no');
@@ -935,9 +949,9 @@ function interpretaBtDimentica(u, piattaforma) {
 
 const { interpretaWifiElenco, elencoWifiWindows, erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, campiNmcli } = Wifi;
 
-// ── Cosa dire quando non riesce: frasiSistema.js ──
+// ── Cosa dire quando non riesce, e l'esito per il modello: frasiSistema.js ──
 
-const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega } = require('./frasiSistema');
+const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega, perModello } = require('./frasiSistema');
 // Le prove su Linux fingono Windows o Mac per attraversare la strada vera dalla voce del menu all'indirizzo aperto.
 let piattaformaPannelli = null;
 function pannelliImpostazioni(piattaforma = piattaformaPannelli || process.platform) {
@@ -951,7 +965,7 @@ const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
 const TEMPI_MS = {
   volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000, 'wifi-nuova': 60000,
   // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
-  'bt-cerca': 70000, 'bt-abbina': 120000,
+  'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
 };
 
 let computerFinto = null;
@@ -1029,6 +1043,7 @@ const COMPUTER = {
   // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
   async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
   async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
+  async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
 };
 const computer = () => computerFinto || COMPUTER;
 
@@ -1126,6 +1141,15 @@ function normalizzaRichiesta(r) {
         if (n.length > NOME_DATO_MAX) return { errore: `rinomina troppo lungo: al più ${NOME_DATO_MAX} caratteri` };
         if (/[\u0000-\u001f\u007f]/.test(n)) return { errore: 'rinomina non valido: niente caratteri di controllo' };
         out.rinomina = n;
+        return out;
+      }
+      // #2398 — cosa fa Filo quando il dispositivo si accende; «predefinita» torna alla scelta per tutti.
+      if (cosa === 'bluetooth' && q.accensione != null && q.accensione !== '') {
+        const v = testo(q.accensione).toLowerCase();
+        const scelte = Object.values(globalThis.SN_CONST.ACCESI_BT);
+        if (v === 'predefinita') out.accensione = null;
+        else if (scelte.includes(v)) out.accensione = v;
+        else return { errore: `accensione non capita: ${scelte.join(', ')} o predefinita` };
         return out;
       }
       if (cosa === 'bluetooth') {
@@ -1227,6 +1251,15 @@ async function bluetooth(q) {
     await segnaNome(d, q.rinomina);
     return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, rinominato: q.rinomina, prima: d.mostrato || d.nome };
   }
+  if (q.accensione !== undefined) {
+    // Filo collega da sé solo l'audio (bluetoothAccesi.js), e si accorge delle accensioni solo dove sonda.
+    if (!d.accensione) {
+      const errore = require('./bluetoothAccesi').tipo(d.icona) === 'audio' ? 'non-supportato' : 'accensione-non-audio';
+      return { ...fallito(errore, { ...q, nome: d.nome }), dispositivo: d.nome };
+    }
+    await require('./bluetoothAccesi').segnaScelta(d, q.accensione);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, accensione: q.accensione };
+  }
   if (q.dimentica) {
     const r = await computer().btDimentica({ indirizzo: d.indirizzo });
     if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome };
@@ -1245,7 +1278,14 @@ async function bluetooth(q) {
   const r = await computer().btCollega({ indirizzo: d.indirizzo, collega: q.collega });
   if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome, accesoPrima: acceso };
   annunciaCambio({ bluetooth: {} });
-  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso };
+  // #2398 — collegato un dispositivo che suona, l'audio va lì se il sistema non ce l'ha portato da sé.
+  let audio = null;
+  if (q.collega && r.collegato !== false && require('./bluetoothAccesi').tipo(d.icona) === 'audio' && typeof computer().btUscita === 'function') {
+    try {
+      audio = require('./uscitaAudio').audioSpostato(await computer().btUscita({ indirizzo: d.indirizzo, nome: d.nome }));
+    } catch (_) { audio = null; }
+  }
+  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso, ...(audio !== null ? { audio } : {}) };
 }
 
 // #2400 — il nome dato a una rete nella home (wifiNomi, per nome vero): come per i dispositivi, un cambio del filo.
@@ -1338,6 +1378,7 @@ async function risolviNome(richiesta) {
   return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
 }
 
+<<<<<<< b9d4839d74:src/main/services/comandiSistema.js
 // L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
 // busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
 function perModello(o) {
@@ -1406,6 +1447,8 @@ function perModello(o) {
   return `Collegato alla rete Wi-Fi:${acceso}${portale}\n${busta([nome])}`;
 }
 
+=======
+>>>>>>> origin/main:src/main/services/comandiSistema.js
 function uriImpostazioni(chiave) {
   return Object.prototype.hasOwnProperty.call(IMPOSTAZIONI, chiave) ? IMPOSTAZIONI[chiave] : null;
 }
