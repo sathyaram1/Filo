@@ -45,7 +45,7 @@
     const voci = {};
     const grezze = r.voci && typeof r.voci === 'object' ? Object.entries(r.voci).slice(0, MAX_VOCI) : [];
     for (const [id, v] of grezze) {
-      if (!ID_RE.test(id) || !v || typeof v !== 'object' || ![0, 1, 2, 3].includes(v.posto)) continue;
+      if (!ID_RE.test(id) || !v || typeof v !== 'object' || !RUOLO(v.posto)) continue;
       const voce = { numero: una(v.numero).slice(0, 20), posto: v.posto };
       // `rimandi`: quante volte il giro di lettura l'ha rimandato (SPEC-FILA § 3.5), quando il server lo scrive.
       for (const k of ['davanti', 'lettiPrima', 'rimandi']) if (intero(v[k]) !== undefined) voce[k] = v[k];
