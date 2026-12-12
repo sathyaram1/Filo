@@ -13,7 +13,7 @@
   const una = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const numero = (v) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? String(v).replace('.', ',') : '-');
   /** «1 giorno», «3 lavori»: la parola segue il numero; con un numero che non si sa resta il plurale. PURA. */
-  const conta = (n, uno, tanti) => `${numero(n)} ${Number(n) === 1 && n !== null && n !== '' ? uno : tanti}`;
+  const conta = (n, uno, tanti) => `${numero(n)} ${Number(n) === 1 ? uno : tanti}`;
   /** «circa 1 giorno», «circa 1,5 giorni»; '' se i giorni non si sanno. PURA. */
   const circaGiorni = (g) => (Number.isFinite(g) ? `circa ${conta(g, 'giorno', 'giorni')}` : '');
 
