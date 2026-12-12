@@ -129,7 +129,7 @@ test('nei Ricevuti col segno: resta lì, la scheda lo dice, l’approvazione lo 
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveCount(0);
   await page.locator('#mgAcceptBtn').click();
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   const scritte = await page.evaluate(() => window.__updates);
   expect(scritte).toHaveLength(1);
   expect(scritte[0]).toMatchObject({ type: 'feedback_update', id: 'loc-1', status: 'todo' });
