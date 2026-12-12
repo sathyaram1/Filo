@@ -372,7 +372,8 @@ da dove si è messo.
 Chi scrive con un biglietto ne prende fiducia e radici con una regola sola
 (`radici.diChiScrive` in filo-security): un biglietto locale chiuso non vale
 più pulito ma tiene le sue radici; uno sparito, o non fidato senza radici, vale
-`ignota`. Un feedback nuovo non la prende mai, nemmeno accanto ad altre radici:
+`ignota`. Un feedback che una sessione locale apre non la prende mai, nemmeno
+accanto ad altre radici:
 al suo posto è radice di sé, perché l'owner ne legge il testo prima di timbrarlo
 (#3143), e chi lo apre dalla sessione locale sa subito com'è nato e se «Segna
 fidato» lo potrà fare fidato. Ciò che il server
