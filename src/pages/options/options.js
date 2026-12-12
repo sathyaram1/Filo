@@ -584,8 +584,8 @@
       const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
       if (r && r.ok && Number.isFinite(Number(r.perIlLimite))) {
         const box = $('spentBox');
-        box.textContent = `€${Number(r.perIlLimite).toFixed(4)}`;
-        box.title = I18n.t('options_spent_total', `€${(Number(r.monthly && r.monthly.totalEur) || 0).toFixed(4)}`);
+        box.textContent = window.SN_NUMERI.euro(Number(r.perIlLimite), 4);
+        box.title = I18n.t('options_spent_total', window.SN_NUMERI.euro(Number(r.monthly && r.monthly.totalEur) || 0, 4));
       }
     } catch (_) {}
   }
