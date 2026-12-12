@@ -2572,7 +2572,7 @@
       voci.push({ testo: lavoroLocale.label, titolo: titoloLavoroLocale(fb), azione: () => approvaDalMenu(fb, lavoroLocale) });
     }
     if (isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
-      voci.push({ testo: '🤝 Fidato e in coda', titolo: TITOLO_FIDATO_IN_CODA, azione: () => fidatoEInCodaGesto(fb._id) });
+      voci.push({ testo: '🤝 Fidato e in coda', verbo: 'trust', titolo: TITOLO_FIDATO_IN_CODA, azione: () => fidatoEInCodaGesto(fb._id) });
     }
     if (isAdmin && MR.fiduciaCheck(fb).ok) {
       voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
