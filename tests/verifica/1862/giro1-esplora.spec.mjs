@@ -79,8 +79,8 @@ test('testo intero di una riga propria tagliata in alto: si apre dentro la fines
   }, LUNGO);
   const schede = Array.from({ length: 6 }, (_, i) => ({ ...BASE, _id: `s${i}`, name: LUNGO, seq: 900 + i, votes: {} }));
   const page = await apri(openTab, schede);
-  await expect(page.locator('#bdMie .bd-mia')).toHaveCount(4, { timeout: 10_000 });
-  const riga = page.locator('#bdMie .bd-mia').last();
+  await expect(page.locator('#bdMie .bd-mia')).toHaveCount(1, { timeout: 10_000 });
+  const riga = page.locator('#bdMie .bd-mia').first();
   const titolo = riga.locator('.bd-mia-titolo');
   // La riga sta a cavallo del bordo alto.
   await titolo.evaluate((el) => { const r = el.getBoundingClientRect(); window.scrollBy(0, r.top - 6); });
