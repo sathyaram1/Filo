@@ -75,9 +75,7 @@ for (const larghezza of [1000, 560, 420]) {
 test('testo intero di una riga propria tagliata in alto: si apre dentro la finestra', async ({ app, openTab }) => {
   await app.evaluate(({ BrowserWindow }) => { for (const x of BrowserWindow.getAllWindows()) if (x._filoTabs) x.setSize(900, 540); });
   await app.evaluate(async (_e, lungo) => {
-    for (let i = 0; i < 4; i++) {
-      await globalThis.SN_SEGNALAZIONI_MIE.registra({ id: `m${i}`, feedbackId: `m${i}`, testo: (lungo + ' ').repeat(i === 0 ? 6 : 1), stato: 'inviata' });
-    }
+    await globalThis.SN_SEGNALAZIONI_MIE.registra({ id: 'm0', feedbackId: 'm0', testo: (lungo + ' ').repeat(8), stato: 'inviata' });
   }, LUNGO);
   const schede = Array.from({ length: 6 }, (_, i) => ({ ...BASE, _id: `s${i}`, name: LUNGO, seq: 900 + i, votes: {} }));
   const page = await apri(openTab, schede);
