@@ -2468,6 +2468,6 @@ test('ownerActions: una bocciatura del controllo di sicurezza si rimanda in corr
   assert.deepEqual(chiavi(bocciata), ['accept', 'archive']);
   for (const statusReason of ['clarify', 'decisione', 'loop', '']) {
     const altra = MR.ownerActionFor({ status: 'design', statusReason, fiducia: 'fidato' }, 'accept');
-    assert.deepEqual([altra.label, !!altra.correzione], ['→ In coda', false], statusReason);
+    assert.deepEqual([altra.label, !!altra.correzione], ['→ Fila', false], statusReason);
   }
 });
