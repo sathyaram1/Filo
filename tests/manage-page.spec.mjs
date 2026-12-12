@@ -92,7 +92,7 @@ test('le tab-lista condividono panel-list; le altre hanno il loro pannello (DB1)
 
   // Le 4 tab-lista usano lo STESSO pannello (panel-list), cambia solo
   // l'intestazione — che dice anche quanti feedback sta mostrando (#495).
-  for (const [tab, head] of [['queue', 'In coda'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
+  for (const [tab, head] of [['queue', 'Fila'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
     await apriScheda(page, tab);
     await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
     await expect(page.locator('#mgListHead')).toHaveText(`${head} (0)`);
