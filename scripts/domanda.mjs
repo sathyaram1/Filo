@@ -27,6 +27,7 @@ const USO = [
   '  elenco [--tutte] [--titoli-non-fidati]   le domande aperte, in smistamento e in lavorazione, coi conteggi (--tutte: anche chiuse)',
   '                                        senza --titoli-non-fidati le domande e i principi non fidati escono senza testo,',
   '                                        e la sessione resta pulita; con l\'opzione escono interi, e la sporcano',
+  '  elenco --testata [--tutte]            solo numero, stato, priorità e feedback legato: non sporca la sessione',
   '  rispondi D-n [--scelta N] [--testo "…" | --testo -]   --scelta applica l\'opzione N, numerata come in «mostra»;',
   '                                        il testo da solo resta parole e non applica niente',
   '  consiglio D-1 [D-2 …]                 applica l\'opzione consigliata',
