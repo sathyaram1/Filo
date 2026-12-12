@@ -13,6 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { cartellaTemporanea, collegaCartella, collegaFile } from '../helpers/percorsi.mjs';
 
