@@ -445,7 +445,7 @@ test('permessi git: dopo l installazione fetch, rebase e merge restano coperti a
 });
 
 test('cablaggio: il preflight passa il clone del server a chi installa i permessi, e gli strumenti fissati per la veglia', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   assert.match(src, /installaCecita\(\{[^}]*clone: cartellaCloneServer\(\)/);
   assert.match(src, /installaCecita\(\{[^}]*strumenti: tools/);
   const dir = cartellaTemporanea('filo-cieco-strumenti-');
@@ -599,7 +599,7 @@ test('i worker chiudono solo con FATTO, sia come ultimo testo sia come rapporto 
 });
 
 test('il preflight installa il gancio nelle impostazioni utente solo in cloud, mai sulla macchina dell\'owner', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   const chiamata = src.indexOf('installaCecita({');
   const guardia = src.lastIndexOf('sessioneCloud(process.env)', chiamata);
   assert.ok(chiamata > 0 && guardia > 0 && chiamata - guardia < 200, 'installaCecita deve stare dietro la guardia del cloud');
