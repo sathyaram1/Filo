@@ -2847,7 +2847,8 @@
     // #495: quante ne contiene ogni scheda, senza doverle aprire. L'ordinamento
     // non cambia il numero, quindi si può contare qui.
     updateTabCounts();
-    setListHead(TAB_LABELS[currentTab] || '', dataLoaded ? currentList.length : null);
+    if (conPosti) setListHead(nomeVoce, null);
+    else setListHead(TAB_LABELS[currentTab] || '', dataLoaded ? currentList.length : null);
     renderListBody();
     // Chi è «senza feedback» dipende da quali feedback ci sono: quando la lista cambia,
     // l'elenco in Automazioni si rifà, o una richiesta si leggerebbe due volte.
