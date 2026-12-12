@@ -45,7 +45,7 @@
   let owner = false;
   let doc = null;
   let tick = 0;
-  const NF = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+  const NF = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1, useGrouping: true });
   const num = (v) => (Number.isFinite(v) ? NF.format(v) : '-');
 
   function send(m) {
