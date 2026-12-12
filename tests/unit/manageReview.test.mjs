@@ -710,9 +710,9 @@ test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () =>
   for (const status of ['todo', 'working', 'revision_capability', 'revision_security']) {
     assert.equal(MR.manageTabFor(locale({ status, localOnly: SEGNO })), 'queue', status);
   }
-  // Un'attesa con la sua domanda: In coda, col segno o senza.
+  // Un'attesa con la sua domanda: in Aspettano (#3114), col segno o senza.
   const conDomanda = locale({ status: 'design', statusReason: 'locale', domandaId: 'D-7', localOnly: SEGNO });
-  assert.equal(MR.manageTabFor(conDomanda), 'queue');
+  assert.equal(MR.manageTabFor(conDomanda), 'waiting');
   // Aspetta ancora l'owner: resta nei Ricevuti, e l'approvazione porta In coda.
   const allineato = locale({ status: 'aligned', localOnly: SEGNO });
   assert.equal(MR.manageTabFor(allineato), 'inbox');
