@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { claudeConSottoAgenti } from '../helpers/sottoAgenti.mjs';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { sottoAgentiAlLavoro, sottoAgentiVivi, vociSottoAgenti, cartellaSottoAgenti, SOGLIA_FERMO_MS } from '../../scripts/lib/veglia-worker.mjs';
 import { USCITA_LAVORO_VIVO, testoLavoroVivo, processiDiSistema } from '../../scripts/lib/branch-integrity.mjs';
 import { USCITA_LIBERA } from '../../scripts/lib/aspetta-cartella.mjs';
