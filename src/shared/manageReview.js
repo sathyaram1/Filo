@@ -679,10 +679,6 @@
   function domandeBloccantiDi(fb) {
     return DOM().domandeBloccantiDi(fb);
   }
-  function fermoSuDomanda(fb) {
-    return !!fb && statoCheAspetta(normalizeStatus(fb).status) && !!aspettaDomanda(fb);
-  }
-
   /** L'id della domanda che questo feedback aspetta (`D-12`), o '': quella della sua attesa, o la prima che lo ferma in coda. PURA. */
   function aspettaDomanda(fb) {
     if (!fb || statusUnreadable(fb)) return '';
