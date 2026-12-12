@@ -63,34 +63,19 @@
 
   // ── I numeri del server ───────────────────────────────────────────────────
 
-  /** Quanti per posto dalle voci del server; null se il server non le ha date. PURA. */
-  function contaPosti(voci, accesa) {
-    if (!accesa) return null;
-    const n = { 3: 0, 2: 0, 1: 0, da_giudicare: 0, fermo: 0, 0: 0 };
-    for (const v of Object.values(voci || {})) {
-      if (!v || ![0, 1, 2, 3].includes(v.posto)) continue;
-      n[v.posto] += 1;
-      if (v.posto === 1) n[v.motivo === 'fermo' ? 'fermo' : 'da_giudicare'] += 1;
-    }
-    return n;
-  }
-
   function riflettiFila() {
     const d = FILA.dati();
     const s = d.accesa ? d.stato : null;
     const lavori = s && Number.isInteger(s.inFila) ? s.inFila + (Number.isInteger(s.emergenze) ? s.emergenze : 0) : null;
-    lunghezza.textContent = `Lunghezza: ${num(lavori)} lavori, ${s && Number.isFinite(s.giorni) ? `circa ${num(s.giorni)} giorni` : 'giorni -'}`;
-    const n = contaPosti(d.voci, d.accesa);
-    const c = (k) => (n ? num(n[k]) : '-');
-    const fermi = n && n.fermo === 1 ? 'fermo' : 'fermi';
-    posti.textContent = `Emergenze ${c(3)} · In fila ${c(2)} · Fuori dalla fila ${c(1)} (${c('da_giudicare')} da giudicare, ${c('fermo')} ${fermi}) · Catalogo ${c(0)}`;
+    lunghezza.textContent = `Lunghezza: ${Q.conta(lavori, 'lavoro', 'lavori')}, ${(s && Q.circaGiorni(s.giorni)) || 'giorni -'}`;
+    posti.textContent = P.testoConteggi(P.contaVoci(d.voci, d.accesa));
     incagliati.textContent = '';
     const lista = s && Array.isArray(s.incagliati) ? s.incagliati : [];
     for (const x of lista) {
       const p = document.createElement('p');
       p.className = 'mg-auto-warn';
       const dietro = x.dietro && x.dietro.length ? `: lo aspettano ${x.dietro.map((k) => `#${k}`).join(', ')}` : '';
-      p.textContent = `#${x.numero} tiene i suoi file da ${x.ore === null ? '-' : x.ore} ore${dietro}.`;
+      p.textContent = `#${x.numero} tiene i suoi file da ${Q.conta(x.ore, 'ora', 'ore')}${dietro}.`;
       incagliati.appendChild(p);
     }
     incagliati.hidden = !lista.length;
