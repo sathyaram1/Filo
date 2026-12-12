@@ -6504,7 +6504,19 @@
     return FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true });
   }
 
+  // Mentre il main apre le buste dice a che punto è (#3129): un numero vero invece della sola attesa.
+  const AVANZAMENTO = window.SN_MSG?.MSG?.FEEDBACK_LISTA_AVANZAMENTO || 'feedback_lista_avanzamento';
+  const conPunti = (n) => Number(n).toLocaleString('it-IT');
+  if (window.filo && typeof window.filo.onBroadcast === 'function') {
+    window.filo.onBroadcast((m) => {
+      if (!m || m.type !== AVANZAMENTO || dataLoaded || mgListLoading.hidden) return;
+      if (!Number.isInteger(m.fatte) || !Number.isInteger(m.di) || m.di <= 0) return;
+      mgListLoading.textContent = `Caricamento… ${conPunti(Math.min(m.fatte, m.di))} di ${conPunti(m.di)}`;
+    });
+  }
+
   async function loadData() {
+    mgListLoading.textContent = 'Caricamento…';
     mgListLoading.hidden = false;
     mgList.hidden = true;
     mgListEmpty.hidden = true;
