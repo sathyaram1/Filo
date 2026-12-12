@@ -146,9 +146,19 @@
     for (const x of gruppo.querySelectorAll('[data-posto]')) x.classList.toggle('mg-fila-voce--sopra', x === b);
   }
   if (gruppo) {
-    for (const b of gruppo.querySelectorAll('[data-posto]')) {
-      const v = P.VOCI[b.dataset.posto];
-      if (v) b.title = `${v.nome}: ${v.riga}`;
+    // Una voce per posto del dato condiviso, dal più alto: un posto nuovo ha la sua voce senza toccare la pagina.
+    for (const n of P.POSTI) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mg-livello-btn mg-fila-voce';
+      b.dataset.posto = String(n);
+      b.setAttribute('aria-pressed', n === voce ? 'true' : 'false');
+      b.title = `${P.VOCI[n].nome}: ${P.VOCI[n].riga}`;
+      b.append(String(n));
+      const c = document.createElement('span');
+      c.className = 'mg-livello-count';
+      b.appendChild(c);
+      gruppo.appendChild(b);
     }
     gruppo.addEventListener('click', (e) => {
       const b = e.target.closest('[data-posto]');
