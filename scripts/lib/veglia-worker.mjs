@@ -72,8 +72,8 @@ export function chiusuraDi(righe) {
   return chiuso;
 }
 
-/** L'ultimo strumento chiesto e rimasto senza risposta, dalle righe di un transcript. PURA. */
-export function strumentoInAttesa(righe) {
+/** Gli strumenti chiesti e rimasti senza risposta, dalle righe di un transcript: un solo abbinamento per tutti. PURA. */
+function senzaRisposta(righe) {
   const aperti = new Map();
   for (const r of righe) {
     let o;
@@ -87,12 +87,25 @@ export function strumentoInAttesa(righe) {
       }
     }
   }
-  const voci = [...aperti.values()].filter((v) => !LANCI.has(v.nome));
-  if (!voci.length) return null;
-  const v = voci.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a));
+  return [...aperti.values()];
+}
+
+/** La voce più recente per `ms` (a parità l'ultima), o null. PURA. */
+const piuRecente = (xs) => (xs.length ? xs.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null);
+
+/** L'ultimo strumento chiesto e rimasto senza risposta, dalle righe di un transcript. PURA. */
+export function strumentoInAttesa(righe) {
+  const v = piuRecente(senzaRisposta(righe).filter((x) => !LANCI.has(x.nome)));
+  if (!v) return null;
   const i = v.input;
   const cosa = typeof i.command === 'string' ? i.command : (i.url || i.file_path || i.pattern || '');
   return { nome: v.nome, comando: String(cosa || ''), ms: v.ms };
+}
+
+/** Il sotto-agente lanciato per ultimo e ancora senza risposta, con la sua descrizione e l'ora del lancio. PURA. */
+export function lancioInAttesa(righe) {
+  const v = piuRecente(senzaRisposta(righe).filter((x) => LANCI.has(x.nome)));
+  return v ? { nome: v.nome, descrizione: String(v.input.description || v.input.subagent_type || ''), ms: v.ms } : null;
 }
 
 /** Il programma di un comando di shell, per il gruppo del guasto: dopo cd, export e assegnazioni. PURA. */
@@ -306,18 +319,18 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
   try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith('.jsonl')) : []; } catch (_) { nomi = []; }
   const file = nomi.map((n) => { const p = join(dir, n); try { return { p, m: statSync(p).mtimeMs }; } catch (_) { return null; } })
     .filter((f) => f && f.m >= dopoMs);
-  if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
+  if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, lancio: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
   const ultimoMs = Math.max(...file.map((f) => f.m));
   const lette = file.map((f) => ({ f, righe: codaDi(f.p) }));
-  const attese = lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean);
-  const attesa = attese.length ? attese.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null;
+  const attesa = piuRecente(lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean));
+  const lancio = piuRecente(lette.map((l) => lancioInAttesa(l.righe)).filter(Boolean));
   const elenco = lette.map(({ f, righe }) => ({ nome: nomeTraccia(f.p), ms: f.m, ...ultimoPasso(righe) })).sort((a, b) => b.ms - a.ms);
   // Il worker è la traccia lanciata da chi guida il giro (senza lanciatore nel meta); i suoi figli ne hanno uno.
   const worker = lette.filter(({ f }) => { const m = leggiMeta(f.p); return !(m && typeof m.parentAgentId === 'string' && m.parentAgentId.trim()); })
     .reduce((a, b) => (!a || b.f.m >= a.f.m ? b : a), null);
   const fini = elenco.map((e) => (e.attesa ? e.attesa.finoMs : NaN)).filter(Number.isFinite);
   return {
-    viste: true, ultimoMs, attesa, elenco,
+    viste: true, ultimoMs, attesa, lancio, elenco,
     chiusoMs: worker ? chiusuraDi(worker.righe) : NaN,
     fornitoreFinoMs: fini.length ? Math.max(...fini) : NaN,
     file: file.map((f) => f.p),
@@ -440,6 +453,20 @@ export function attivitaPerBattito(segni, adesso = Date.now()) {
   const out = { attivitaMs: Math.round(attivitaMs) };
   const a = tracce.attesa;
   if (a && a.nome) out.inAttesa = pulito(a.comando ? `${a.nome} «${comandoLeggibile(a.comando)}»` : a.nome).slice(0, 300);
+  // Le ore d'inizio e il sotto-agente in corso: il recupero di una sessione morta li scrive nel guasto (#3110).
+  if (out.inAttesa && Number.isFinite(a.ms)) out.inAttesaMs = a.ms;
+  const l = tracce.lancio;
+  if (l && l.nome) {
+    out.sottoAgente = pulito(l.descrizione ? `${l.nome} «${comandoLeggibile(l.descrizione)}»` : l.nome).slice(0, 300);
+    if (Number.isFinite(l.ms)) out.sottoAgenteMs = l.ms;
+  }
+  // Le prove lunghe girano in sottofondo, dove lo strumento in primo piano è solo l'attesa: i primi processi della cartella.
+  // Le righe di comando portano biglietti e chiavi: escono accorciate come l'attesa e il quadro del fermo (#3110).
+  const sottofondo = [...new Set((s.comandi || []).map((c) => pulito(comandoLeggibile(c))).filter(Boolean))];
+  if (sottofondo.length) {
+    const testo = sottofondo.slice(0, 3).join(' · ') + (sottofondo.length > 3 ? ` (e altri ${sottofondo.length - 3})` : '');
+    out.inSottofondo = testo.length > 300 ? `${testo.slice(0, 299)}…` : testo;
+  }
   return out;
 }
 
