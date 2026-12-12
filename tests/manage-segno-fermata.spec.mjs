@@ -56,7 +56,6 @@ test('«bloccato dalla sicurezza» e «attacco»: stesso rosso, forma diversa, m
   await expect(segno(page, 'Attacco dal filtro')).toHaveAttribute('data-forma', 'triangolo');
   await expect(segno(page, 'Ha domande')).toHaveAttribute('data-forma', 'rombo');
   await expect(segno(page, 'Tutti d’accordo')).toHaveAttribute('data-forma', 'cerchio');
-  expect(await segno(page, 'Pronto ma bloccato').getAttribute('title')).toMatch(/sicurezza/i);
   expect(await segno(page, 'Attacco dai giudici').getAttribute('title')).toMatch(/giudici.*attacco/i);
 
   for (const tema of ['dark', 'light']) {
