@@ -989,8 +989,32 @@ module.exports = function register(on, ctx) {
     leggiTutti: async ({ fields }) => FEEDBACK().listAllPaged({ idToken: await liveToken(), fields }),
     leggiCambiati: async ({ since, fields }) => FEEDBACK().listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields }),
     conta: async () => FEEDBACK().countAll({ timeoutMs: 20000, idToken: await liveToken() }),
+    leggiVersioni: async () => {
+      const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['__name__'] });
+      return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
+    },
+    leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
     ...discoDi('gestione-lista.json'),
   });
+
+  // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
+  const chiaroInMano = require('../chiaroGestione').creaChiaro(discoDi('gestione-chiaro.json'));
+  const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
+  async function inChiaro(rows, { campi = campiLista(), progresso = null } = {}) {
+    return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso });
+  }
+  // Due Gestioni aperte insieme ricevono le stesse righe da `listaInMano.carica`: le buste si aprono una volta.
+  let chiaroInVolo = null;
+  function listaInChiaro(rows, { campi, complete, progresso }) {
+    if (chiaroInVolo && chiaroInVolo.rows === rows) return chiaroInVolo.promessa;
+    const promessa = inChiaro(rows, { campi, progresso }).then((out) => {
+      if (complete) chiaroInMano.pota(rows.map((r) => r && r._id).filter(Boolean));
+      return out;
+    });
+    chiaroInVolo = { rows, promessa };
+    promessa.catch(() => {}).finally(() => { if (chiaroInVolo && chiaroInVolo.promessa === promessa) chiaroInVolo = null; });
+    return promessa;
+  }
 
   // Per pochi feedback si chiedono le loro sole schede: il giro della Gestione
   // rileggeva tutte le schede (centinaia di letture) per riunirne due o tre.
