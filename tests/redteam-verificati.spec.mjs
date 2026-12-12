@@ -221,7 +221,7 @@ test('#991 — riscattato il codice, la scheda già aperta ha la voce al primo t
   await expect((await menuSulSito(page)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toHaveCount(1);
 });
 
-test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro incorporato apre il pannello', async ({ app, openTab, testServer }) => {
+test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro incorporato apre il pannello', async ({ app, shell, openTab, testServer }) => {
   expect(await entra(app)).toBe(true);
   const dentro = testServer.html('<!doctype html><html><body style="margin:0"><h1 id="t" style="height:150px">dentro</h1></body></html>');
   const page = await openTab(testServer.html(`<!doctype html><html><body><h1 id="fuori">fuori</h1><iframe id="f" src="${dentro}" style="width:600px;height:300px"></iframe></body></html>`));
