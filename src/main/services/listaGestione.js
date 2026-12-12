@@ -106,6 +106,7 @@ function creaLista({
       const mia = x && x._id && mie.get(String(x._id));
       return x && x._id && (!mia || !x._updateTime || mia._updateTime !== x._updateTime);
     }).map((x) => String(x._id));
+    const cambiate = new Set(daLeggere);
     const lette = new Map();
     for (let i = 0; i < daLeggere.length; i += RIGHE_PER_VOLTA) {
       // eslint-disable-next-line no-await-in-loop
