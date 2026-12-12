@@ -2971,13 +2971,16 @@
       item.innerHTML = progress || (leggibile && fermoRestaLocale(fb, progress))
         ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
         : rowHtml;
+      const inAspettano = currentTab === 'waiting' && !searchMode && leggibile;
       item.addEventListener('click', (e) => {
         // Il click su un pallino priorità non apre il dettaglio (lo gestisce il listener delegato).
         if (e.target.closest('.mg-dot')) return;
         const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
         if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
+        if (inAspettano) { apriFermoSullOwner(fb); return; }
         openDetail(fb._id);
       });
+      if (FILA && filaConPosti()) FILA.preparaRiga(item, fb);
       mgList.appendChild(item);
     }
   }
