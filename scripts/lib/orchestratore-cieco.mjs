@@ -202,8 +202,7 @@ const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_M
   + `MOTIVO_SCONOSCIUTO=${JSON.stringify(MOTIVO_SCONOSCIUTO)},MOTIVO_IGNOTO=${JSON.stringify(MOTIVO_IGNOTO)},`
   + `MOTIVO_NOTIFICA=${JSON.stringify(MOTIVO_NOTIFICA)};`;
 
-const AVVIO = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}'
-  + 'const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};';
+const AVVIO = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}';
 const fileDi = (registro) => String(registro).split('\\').join('/');
 const sessionePulita = (sessione) => String(sessione).replace(/[^A-Za-z0-9-]/g, '');
 
