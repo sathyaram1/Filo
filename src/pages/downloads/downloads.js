@@ -17,7 +17,7 @@
   const isActive = (r) => r && ACTIVE.has(r.state);
   const isHttp = (u) => /^https?:/i.test(String(u || ''));
 
-  const fmtBytes = (n) => window.SN_NUMERI.byte(n);
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   function pct(r) {
     if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
     return null; // indeterminato (server senza Content-Length)
