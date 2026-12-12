@@ -267,10 +267,10 @@
     const p = P.postoDi(fb);
     const ora = p ? p.posto : null;
     return [
-      { posto: 2, testo: 'Metti in fila', titolo: 'Entra in fila in fondo, o torna al posto che aveva' },
-      { posto: 0, testo: 'Metti in catalogo', titolo: 'Fuori dalla fila: si pesca quando la fila è corta' },
-      { posto: 3, testo: 'Emergenza', titolo: 'Parte appena possibile, davanti a tutta la fila' },
-    ].filter((x) => x.posto !== ora).map((x) => ({ testo: x.testo, titolo: x.titolo, azione: () => sposta(fb._id, x.posto) }));
+      { posto: P.POSTO.fila, testo: 'Metti in fila', titolo: 'Entra in fila in fondo, o torna al posto che aveva' },
+      { posto: P.POSTO.catalogo, testo: 'Metti in catalogo', titolo: 'Fuori dalla fila: si pesca quando la fila è corta' },
+      { posto: P.POSTO.emergenza, testo: 'Emergenza', titolo: 'Parte appena possibile, davanti a tutta la fila' },
+    ].filter((x) => Number.isInteger(x.posto) && x.posto !== ora).map((x) => ({ testo: x.testo, titolo: x.titolo, azione: () => sposta(fb._id, x.posto) }));
   }
 
   /** Una riga della lista si trascina (solo owner): su una voce del selettore cambia posto. */
