@@ -230,6 +230,9 @@
       // Solo virgole: una sola è il decimale italiano, più d'una non è un numero.
       if (s.indexOf(',') !== lastComma) return { ok: false };
       s = s.replace(',', '.');
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+      // Solo punti a gruppi di tre: sono le migliaia, come le scrive l'intestazione («Budget: 1.500 €»).
+      s = s.split('.').join('');
     }
     if (!/^\d+(\.\d+)?$/.test(s)) return { ok: false };
     const n = Number(s);
