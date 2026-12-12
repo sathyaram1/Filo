@@ -222,8 +222,14 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
+    datiBiglietto: b || null,
   };
 }
+
+/** Com'è nato il feedback, letto dal documento dopo che il server l'ha scritto. Oggetto: i test lo sostituiscono. */
+export const nascita = {
+  leggi(id, idToken) { return leggiNascita(id, idToken); },
+};
 
 /**
  * Il token admin dell'owner: { idToken } oppure { idToken: '', motivo }.
