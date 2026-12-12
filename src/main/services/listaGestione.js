@@ -1,6 +1,6 @@
 // La lista della Gestione e le schede pubbliche tenute dal main fra un'apertura e l'altra, anche su disco (#2470):
 // all'apertura si chiedono i cambiati e il conto, non tutto. Non legge da sé: le letture le passa chi lo crea.
-// Il conto fra cambiati, conto e lettura intera sta qui; i tempi in PIENO_MS e MARGINE_MS.
+// Il conto fra cambiati, conto, versioni e lettura intera sta qui; i tempi in PIENO_MS e MARGINE_MS.
 
 'use strict';
 
