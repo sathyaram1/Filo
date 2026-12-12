@@ -809,6 +809,16 @@
   }
 
   /**
+   * Un fidato nato prima del segno `fidatoDallOwner` che l'owner ha già dato lui (#3139): la regola del server
+   * (fidatoDallOwner.diDocumento), che una sua prova confronta con questa. PURA.
+   */
+  function dallOwnerDiPrima(fb) {
+    if (fb.fidatoDallOwner === false) return false;
+    const da = String((fb.fiduciaDa && fb.fiduciaDa.by) || '');
+    return ['nascita', 'owner', 'sessione'].includes(da) || fb.mittenteClasse === 'owner';
+  }
+
+  /**
    * L'owner può segnare fidato questo feedback ADESSO (#1148)? PURA. Non su uno già fidato né su una pratica chiusa
    * (vale per il lavoro che verrà). `segnalato`: il motivo per guardarlo prima; da Gestione l'owner lo segna lo stesso.
    */
