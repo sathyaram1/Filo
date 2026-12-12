@@ -349,9 +349,7 @@
   let sortMode = 'smart';
   const FILA = window.SN_MANAGE_FILA;
   // La Fila a fila accesa, col selettore dei posti (#3114).
-  const filaConPosti = () => !!FILA && FILA.attiva() && currentTab === 'queue' && !searchMode && mostraSezioniFila();
-  const mostraSezioniFila = () => MR.sectionsReliable(allFeedbacks);
-  const lettura = () => filaConPosti() && FILA.voce() === 1;
+  const filaConPosti = () => !!FILA && FILA.attiva() && currentTab === 'queue' && !searchMode && sezioniAttendibili();
 
   // Chiave per l'ordinamento per numero: seq.subSeq (#12.3 → 12003). Senza numero → in fondo.
   function seqKey(fb) {
