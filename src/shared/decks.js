@@ -240,6 +240,12 @@
     return { ok: true, value: n };
   }
 
+  // Il tetto come lo legge l'utente, nell'intestazione e in chat: «1.500» se tondo, «40,50» se no.
+  function budgetTesto(n) {
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.cifra(n, Number.isInteger(n) ? 0 : 2);
+  }
+
   function setBudget(deck, budget) {
     let b;
     if (typeof budget === 'string') {
