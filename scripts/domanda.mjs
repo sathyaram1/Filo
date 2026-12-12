@@ -99,8 +99,10 @@ export function leggiArgomenti(argv) {
     for (const x of a.slice(1)) {
       if (x === '--tutte') out.tutte = true;
       else if (OPZIONI_TESTI.includes(x)) out.testiNonFidati = true;
+      else if (x === '--testata') out.testata = true;
       else return { errore: `"${x.slice(0, 40)}" non vale qui.\n${USO}` };
     }
+    if (out.testata && out.testiNonFidati) return { errore: `--testata stampa solo numero, stato, priorità e feedback legato: non va con ${OPZIONE_TESTI}.` };
     return out;
   }
   if (cmd === 'rispondi') {
