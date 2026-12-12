@@ -1103,6 +1103,12 @@
     return p >= 1 && p <= 3 ? p : 0;
   }
 
+  // Nessuno ha mai scritto una priorità (#2970): non è lo 0 scelto. Gemello di senzaPriorita.maiScritta del server.
+  function prioritaMaiScritta(fb) {
+    const v = fb && fb.priority;
+    return !!fb && (v === undefined || v === null || v === '');
+  }
+
   // L'iter ha tre passaggi in ordine: implementazione, controllo funzionalità, controllo
   // sicurezza. Lo status dice quale; claim*/workingSince dicono se qualcuno ci lavora ORA.
   const WORK_STAGES = ['working', 'revision_capability', 'revision_security'];
