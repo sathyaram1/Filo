@@ -1198,7 +1198,8 @@ export function testoIntero({
   const senzaTimbro = (locali || []).filter((s) => s[TIMBRATA] === false).map((s) => `#${unaRiga(s.numero).replace(/^#/, '')}`);
   const perNum = new Map((locali || []).filter((s) => s[TIMBRATA] !== false).map((s) => [String(s.numero).replace(/^#/, ''), s]));
   const elenco = [...(schede || [])].sort((a, b) => Number(String(a.num).split('.')[0]) - Number(String(b.num).split('.')[0]));
-  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`).join(', ');
+  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`)
+    .concat([`${elenco.filter((s) => s.prioritaMaiScritta).length} mai assegnate`]).join(', ');
   const giro = schedeDelGiro(elenco.map((s) => ({ ...s, numero: s.num, urgente: (perNum.get(String(s.num)) || {}).urgente === true })),
     new Map(elenco.map((s) => [String(s.num), { priorita: s.priorita }])), filtro);
   const testa = [
