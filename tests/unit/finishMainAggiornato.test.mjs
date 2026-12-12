@@ -60,7 +60,7 @@ test('finish:check stampa il commit di main prima di provare la fusione e scegli
   assert.ok(riga < main.indexOf('cambiatiPerLaScelta('), 'e prima della scelta degli spec');
   // Un fetch di main senza il refspec, in uno strumento di chi lavora, lascia origin/main indietro in silenzio.
   for (const f of ['finish-local.mjs', 'verify-local.mjs', 'dispatch.mjs', 'spec-su-main.mjs', 'lib/unit-sulla-fusione.mjs']) {
-    const testo = readFileSync(resolve(ROOT, 'scripts', f), 'utf8');
+    const testo = f === 'dispatch.mjs' ? sorgenteDispatch(ROOT) : readFileSync(resolve(ROOT, 'scripts', f), 'utf8');
     assert.doesNotMatch(testo, /\['fetch',(?: '--quiet',)? 'origin', (?:MAIN|main|'main')\]/, f);
   }
 });
