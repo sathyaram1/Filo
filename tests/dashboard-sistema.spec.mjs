@@ -196,9 +196,10 @@ test('tasto destro: dettagli, nascondi; la voce torna dallo stesso riquadro e da
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0);
 
-  // Da tastiera: Invio apre lo stesso riquadro, le frecce scorrono le voci. «Copia» non c'è più (#2394).
+  // Da tastiera: il tasto del menu apre lo stesso riquadro (Invio sulla rete apre la sua app, #2400), le frecce scorrono
+  // le voci. «Copia» non c'è più (#2394).
   await voce(page, 'rete').focus();
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+F10');
   await expect(box.locator('.dash-sis-info')).toContainText('Collegato al Wi-Fi «Casa di Anna»');
   await expect(box.getByText('Copia', { exact: true })).toHaveCount(0);
   // Prima di Nascondi ci sono i comandi della voce (#874): le frecce li attraversano.
@@ -222,7 +223,7 @@ test('tasto destro: dettagli, nascondi; la voce torna dallo stesso riquadro e da
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
   await expect(voce(page, 'batteria')).toBeHidden();
 
-  await voce(page, 'rete').click();
+  await voce(page, 'rete').click({ button: 'right' });
   await expect(box.getByText('Mostra la batteria', { exact: true })).toBeVisible();
   await box.getByText('Mostra la batteria', { exact: true }).click();
   await expect(voce(page, 'batteria')).toBeVisible();

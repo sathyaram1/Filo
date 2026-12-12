@@ -121,6 +121,8 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `volume` | Altoparlante a cono con due onde: il volume del computer |
 | `volumeMute` | Lo stesso altoparlante con una croce al posto delle onde: muto |
 | `dispInEar`, `dispCuffie`, `dispCassaPiccola`, `dispCassaGrande`, `dispHifi`, `dispTelefono`, `dispTablet`, `dispComputer`, `dispAuto`, `dispOrologio`, `dispTastiera`, `dispMouse`, `dispController`, `dispAltro` | La serie dei dispositivi Bluetooth nel riquadro della home (#2395): cuffiette, cuffie, cassa piccola e grande, impianto, telefono, tablet, portatile, auto, orologio, tastiera, mouse, controller; «altro» è la runa |
+| `reteCasa`, `reteUfficio`, `reteHotspot`, `retePubblico`, `reteViaggio`, `reteAltro` | La serie delle reti Wi-Fi nell'app Wi-Fi della home (#2400): casa, palazzo d'uffici, telefono che trasmette, tazza di un locale, treno visto di fronte; «altro» sono gli archi del Wi-Fi |
+| `reteSegnale(size, tacche)` | Gli archi del Wi-Fi con quelli che il segnale non raggiunge velati: la forza di una rete, da 1 a 4 |
 | `windowFrame` | Cornice con barra del titolo e due pallini: comando della finestra |
 | `desktopIcons` | Schermo col piede e piccole icone in fila: le icone del desktop messe in ordine |
 | `brush` | Pennello: stile della pagina |

@@ -479,7 +479,7 @@ __WLAN__'@
       }
       $w = [FiloWlan.Wlan]::Elenco()
       $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale
-      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine) }
+      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine); $r.scansione = @($w.Scansione) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
   }
@@ -616,10 +616,12 @@ while ($true) {
 `;
 
 // Il volume, gli abbinati e le reti si leggono con lo stesso codice degli script di comandiSistema.js: una copia sola.
+// Delle reti solo la lettura (wifiSistema.js): collegarsi lo fanno gli script.
 function scriptWindows(pid) {
-  const { CS_VOLUME, PS_ELENCO_BT, CS_WLAN } = require('./comandiSistema')._interni;
+  const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
+  const { CS_WLAN_ELENCO } = require('./wifiSistema');
   return SCRIPT_WINDOWS.replace('__GENITORE__', String(Math.trunc(Number(pid)) || 0))
-    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN);
+    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO);
 }
 
 // Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}.
@@ -934,7 +936,12 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
     try {
       const V = require('./dispositiviVicini');
       if (nuovo.bluetooth && Array.isArray(nuovo.bluetooth.dispositivi)) V.collegatiLetti(nuovo.bluetooth.dispositivi).catch(() => {});
-      if (nuovo.rete) V.reteLetta(nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null).catch(() => {});
+      if (nuovo.rete) {
+        const rete = nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null;
+        V.reteLetta(rete).catch(() => {});
+        // #2400 — il posto della rete (le reti intorno) e il giorno, per l'ordine e il nome dell'app Wi-Fi.
+        require('./retiWifi').collegataLetta(rete).catch(() => {});
+      }
     } catch (_) {}
   }
   const f = JSON.stringify(nuovo);

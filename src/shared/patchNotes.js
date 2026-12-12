@@ -9,6 +9,16 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.10', date: '2026-12-12',
+      features: [
+        { testo: 'Anche il Wi-Fi della home è un\'app: un clic sulla voce della rete mostra solo le reti che vedi adesso, con in cima quelle che usi di più a quell\'ora e in quel posto, ognuna con un\'icona e un nome che capisci («Casa» al posto di TIM-12345678). Ti colleghi con un clic anche a una rete nuova: la password la scrivi lì, e la pagina d\'accesso di un albergo o di un treno si apre in una scheda. Ogni rete si rinomina e si dimentica dal suo menu, o chiedendolo a Filo.', segnalazione: 2400 },
+      ],
+      fixes: [
+        { testo: 'Nei mazzi, aggiungendo o togliendo carte la lista resta dove eri, le frecce su e giù passano alla carta prima o dopo e la mostrano, e un mazzo grande non rallenta più la pagina a ogni modifica.', segnalazione: [1603, 1604] },
+        { testo: 'Quando le pagine lette sono troppe per il modello, Filo le accorcia e risponde anche se il servizio del modello lo dice a modo suo, invece di mostrarti un errore. Se legge a pezzi una sola pagina lunga, sotto la risposta dice che ne ha tenuta una parte, invece di contare i pezzi come pagine.', segnalazione: [1874, 1596] },
+      ],
+    },
+    {
       version: '0.3.9', date: '2026-12-11',
       features: [
         { testo: 'Quando legge una pagina, un documento o una ricerca, Filo fa da solo solo quello che gli avevi chiesto: se il testo letto gli dice di salvare qualcosa in memoria o di aprire un sito, prima te lo chiede. In Sicurezza, sotto «Cosa poteva fare Filo», vedi per ogni richiesta cosa poteva fare e cosa ha letto.', segnalazione: 533 },

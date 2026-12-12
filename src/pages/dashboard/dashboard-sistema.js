@@ -1,6 +1,6 @@
-// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e il Bluetooth
-// dalla sua app della colonna (#2396), si comandano (#874). Non legge né comanda il computer (il main), non sceglie le parole
-// (src/shared/sistema.js) né il posto (dashboard-carte.js): disegna le voci e le aggiorna senza rifare i nodi.
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e Bluetooth e
+// Wi-Fi dalla loro app della colonna (#2396, #2400), si comandano (#874). Non legge né comanda il computer (il main), non
+// sceglie le parole (src/shared/sistema.js) né il posto (dashboard-carte.js): disegna le voci senza rifare i nodi.
 (function (global) {
   'use strict';
 
@@ -124,27 +124,30 @@
     const prima = JSON.stringify(preferiti) + nomiDati;
     preferiti = Array.isArray(settings && settings.bluetoothPreferiti) ? settings.bluetoothPreferiti.filter((p) => typeof p === 'string' && p) : [];
     // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
-    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
+    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.wifiNomi) || {},
+      (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
     cambiaVisibili(Sis().vociVisibili(settings));
     // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
     if (prima === JSON.stringify(preferiti) + nomiDati) return;
-    for (const q of viste()) if (q.voce === 'bluetooth' && q.elenco) caricaElenco(q);
+    for (const q of viste()) if (q.elenco) caricaElenco(q);
   }
 
-  // #2395 — l'elenco Bluetooth ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e il riquadro
-  // aperto lo ridisegna.
+  // #2395, #2400 — l'elenco ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e la vista
+  // aperta lo ridisegna.
   function elencoArrivato(msg) {
     if (msg && msg.cosa === 'bluetooth-nuovi') { if (global.SN_DASH_BLUETOOTH) global.SN_DASH_BLUETOOTH.nuoviArrivati(msg.nuovi); return; }
-    if (!msg || msg.cosa !== 'bluetooth' || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
-    ultimiElenchi.bluetooth = { r: msg.r, quando: Date.now() };
+    if (!msg || !['bluetooth', 'wifi'].includes(msg.cosa) || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
+    ultimiElenchi[msg.cosa] = { r: msg.r, quando: Date.now() };
     // Le righe si rifanno solo se il dato è cambiato, e mai sotto un comando in corso: un clic non attraversa la
     // sostituzione della sua riga (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
     for (const q of viste()) {
-      if (q.voce !== 'bluetooth' || !q.elenco || !q.elencoMostrato) continue;
-      if (q.firmaElenco === JSON.stringify(msg.r.elenco) || q.elenco.querySelector('.dash-sis-occupato')) continue;
-      disegnaElenco(q, 'bluetooth', msg.r, { aggiorno: !!q.leggendo });
+      if (cosaDi(q) !== msg.cosa || !q.elenco || !q.elencoMostrato) continue;
+      if (q.firmaElenco === firmaDi(msg.r) || q.el.querySelector('.dash-sis-occupato')) continue;
+      disegnaElenco(q, msg.cosa, msg.r, { aggiorno: !!q.leggendo });
     }
   }
+  const cosaDi = (q) => (q.voce === 'rete' ? 'wifi' : 'bluetooth');
+  const firmaDi = (r) => JSON.stringify([r.elenco, r.nuove || null]);
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
   function contaGesto(campi) {
@@ -167,8 +170,9 @@
     const testo = document.createElement('span');
     testo.className = 'dash-sis-testo dash-altro-nome';
     el.append(icona, testo);
-    // #2396 — il Bluetooth è un'app: il clic le dà la colonna; il tasto destro resta il riquadro rapido.
-    const apriVoce = () => (v === 'bluetooth' && global.SN_DASH_BLUETOOTH ? global.SN_DASH_BLUETOOTH.apri() : apriBox(v, el));
+    // #2396, #2400 — Bluetooth e Wi-Fi sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI }[v];
+    const apriVoce = () => (app ? app.apri() : apriBox(v, el));
     el.addEventListener('click', () => { contaVoce(v, 'clic'); apriVoce(); });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -393,18 +397,29 @@
     p.then((r) => { if (r && r.ok && Array.isArray(r.elenco)) ultimiElenchi[cosa] = { r, quando: Date.now() }; });
     return p;
   }
-  // Solo gli abbinati, e dove leggerli non chiede permessi (lo decide il main): le reti conosciute su Windows vogliono
-  // la posizione (patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md).
+  // Abbinati e reti in vista, dove leggerli non chiede permessi: lo decide il main (su Windows le reti vogliono la
+  // posizione, patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md).
   function precaricaElenchi() {
-    if (document.visibilityState === 'hidden' || visibili.bluetooth === false) return;
-    const u = ultimiElenchi.bluetooth;
-    if (!u || Date.now() - u.quando > ELENCO_FRESCO_MS) leggiElenco('bluetooth', { precarica: true }).catch(() => {});
+    if (document.visibilityState === 'hidden') return;
+    for (const [cosa, voce] of [['bluetooth', 'bluetooth'], ['wifi', 'rete']]) {
+      const u = ultimiElenchi[cosa];
+      if (visibili[voce] !== false && (!u || Date.now() - u.quando > ELENCO_FRESCO_MS)) leggiElenco(cosa, { precarica: true }).catch(() => {});
+    }
   }
 
   // #2396 — i nuovi dell'app Bluetooth (`inserto`, un nodo dell'app) stanno sotto i conosciuti in vista e sopra «Non in
   // vista»: anche mentre l'elenco si legge o non arriva.
   function conInserto(q) {
     if (q.inserto && q.inserto.parentNode !== q.elenco) q.elenco.appendChild(q.inserto);
+  }
+  // #2400 — il ridisegno stacca e rimette l'inserto: un campo in cui si scrive (password del Wi-Fi, codice del
+  // Bluetooth) perderebbe il fuoco, e i tasti dopo finirebbero nella chat. Ogni ridisegno dell'elenco passa da qui.
+  function rifaiElenco(q, disegna) {
+    const c = q.inserto && q.inserto.contains(document.activeElement) ? document.activeElement : null;
+    const sel = c && typeof c.selectionStart === 'number' ? [c.selectionStart, c.selectionEnd] : null;
+    try { disegna(); } finally {
+      if (c && c.isConnected && document.activeElement !== c) { c.focus({ preventScroll: true }); if (sel) c.setSelectionRange(...sel); }
+    }
   }
 
   // Gli elenchi (dispositivi abbinati, reti conosciute) si chiedono all'apertura: il primo che l'utente cerca è lì.
@@ -420,8 +435,10 @@
     const prima = ultimiElenchi[cosa];
     if (prima && !questo.elencoMostrato) disegnaElenco(questo, cosa, prima.r, { aggiorno: true });
     else if (!questo.elencoMostrato) {
-      lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti conosciute…' : 'Leggo i dispositivi abbinati…'));
-      conInserto(questo);
+      rifaiElenco(questo, () => {
+        lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti…' : 'Leggo i dispositivi abbinati…'));
+        conInserto(questo);
+      });
     } else {
       const segno = lista.querySelector('.dash-sis-aggiorno');
       if (segno) segno.hidden = false;
@@ -432,13 +449,15 @@
     if (!viva(questo) || questo.letture !== giro) return;
     if (!r.ok) {
       questo.elencoMostrato = false;
-      lista.replaceChildren();
-      const err = document.createElement('div');
-      err.className = 'dash-sis-errore';
-      lista.appendChild(err);
-      mostraErrore(err, r);
-      lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
-      conInserto(questo);
+      rifaiElenco(questo, () => {
+        lista.replaceChildren();
+        const err = document.createElement('div');
+        err.className = 'dash-sis-errore';
+        lista.appendChild(err);
+        mostraErrore(err, r);
+        lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
+        conInserto(questo);
+      });
       return;
     }
     disegnaElenco(questo, cosa, r);
@@ -448,6 +467,9 @@
   // disegno aspetta che finisca.
   function disegnaElenco(questo, cosa, r, { aggiorno = false } = {}) {
     if (questo.rinominando) { questo.daRidisegnare = { cosa, r, aggiorno }; return; }
+    rifaiElenco(questo, () => disegnaElencoOra(questo, cosa, r, aggiorno));
+  }
+  function disegnaElencoOra(questo, cosa, r, aggiorno) {
     const lista = questo.elenco;
     const voci = Array.isArray(r.elenco) ? r.elenco : [];
     lista.replaceChildren();
@@ -475,28 +497,18 @@
       lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
     }
     questo.elencoMostrato = true;
-    questo.firmaElenco = JSON.stringify(voci);
+    questo.firmaElenco = firmaDi(r);
+    // #2400 — le reti nuove in vista le disegna l'app Wi-Fi, nel suo inserto.
+    if (questo.conElenco) questo.conElenco(r, { aggiorno, questo });
   }
 
-  function voceElenco(questo, cosa, v) {
-    if (cosa === 'wifi') {
-      if (v.attiva && !(questo.ultimo && questo.ultimo.wifi === false)) {
-        const opt = creaOpzione(`Collegato a ${v.nome}`, () => {}, 'dash-sis-attuale');
-        opt.setAttribute('aria-disabled', 'true');
-        opt._riga = { cosa, v, questo, collegato: true };
-        return opt;
-      }
-      const opt = creaOpzione(`Collegati a ${v.nome}`, (o) => esegui(o, { cosa: 'wifi', rete: v.nome }, () => caricaElenco(questo)));
-      opt.title = v.nome;
-      opt._riga = { cosa, v, questo, collegato: false };
-      return opt;
-    }
-    return rigaDispositivo(questo, v);
-  }
+  // Le righe delle reti (#2400) sono di dashboard-wifi.js, nel riquadro come nell'app.
+  const voceElenco = (questo, cosa, v) => (cosa === 'wifi' ? global.SN_DASH_WIFI.riga(questo, v) : rigaDispositivo(questo, v));
 
   // ── Le righe dei dispositivi (#2395): la riga è il dispositivo, il clic lo collega o lo scollega ──
   // L'ordine, i gruppi, il nome mostrato e l'icona li decide il main (dispositiviVicini.js): qui si disegnano.
   const GRUPPI = [['altri', 'Altri'], ['lontani', 'Non in vista']];
+  const etichettaGruppo = (g, etichetta, cosa) => (cosa === 'wifi' && g === 'altri' ? 'Altre reti conosciute' : etichetta);
   const nomeDi = (v) => (typeof v.mostrato === 'string' && v.mostrato.trim() ? v.mostrato : v.nome);
   function iconaDispositivo(v) {
     const k = typeof v.icona === 'string' && v.icona ? `disp${v.icona[0].toUpperCase()}${v.icona.slice(1)}` : '';
@@ -504,12 +516,12 @@
     return typeof f === 'function' ? f(18) : '';
   }
 
-  // Bluetooth e Wi-Fi (#2395): i primi, poi «Altri» e «Non in vista» chiusi. Le reti hanno solo «Non in vista».
+  // Bluetooth e Wi-Fi (#2395, #2400): i primi, poi «Altri» e «Non in vista» chiusi; fra i due, i nuovi dell'app.
   function disegnaGruppi(questo, lista, voci, cosa) {
     questo.aperti = questo.aperti || {};
     const spiega = (g) => (g === 'lontani'
       ? (cosa === 'wifi' ? 'Le reti salvate che il computer adesso non vede' : 'I dispositivi abbinati che Filo adesso non trova')
-      : 'Gli altri dispositivi in vista');
+      : cosa === 'wifi' ? 'Le altre reti salvate in vista' : 'Gli altri dispositivi in vista');
     // Senza gruppo (l'ordine non è arrivato) tutti sono «primi»: meglio un elenco lungo che uno nascosto.
     for (const v of voci.filter((x) => !x.gruppo || x.gruppo === 'primi')) lista.appendChild(voceElenco(questo, cosa, v));
     for (const [g, etichetta] of GRUPPI) {
@@ -533,7 +545,7 @@
       const quanti = document.createElement('span');
       quanti.className = 'dash-sis-quanti';
       quanti.textContent = String(dentro.length);
-      testa.append(freccia, document.createTextNode(etichetta), quanti);
+      testa.append(freccia, document.createTextNode(etichettaGruppo(g, etichetta, cosa)), quanti);
       lista.appendChild(testa);
       const righe = dentro.map((v) => {
         const riga = voceElenco(questo, cosa, v);
@@ -620,12 +632,12 @@
         n.textContent = nuovo || v.nome;
         campo.replaceWith(n);
         inAttesa(opt, true);
-        const r = await comanda({ cosa: 'bluetooth', dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: nuovo });
+        const r = await comanda(richiestaDi(opt, { rinomina: nuovo }));
         inAttesa(opt, false);
         questo.rinominando = false;
         if (viva(questo)) {
           mostraErrore(questo.errore, r.ok ? null : r);
-          if (r.ok) contaVoce('bluetooth', 'comando_dato');
+          if (r.ok) contaVoce(questo.voce, 'comando_dato');
           caricaElenco(questo);
         }
         return;
@@ -660,6 +672,11 @@
   async function copiaNome(nome) {
     try { await navigator.clipboard.writeText(nome); } catch (_) {}
   }
+  // Il comando su una riga: il dispositivo col suo indirizzo, la rete col suo nome vero.
+  const richiestaDi = (opt, resto) => {
+    const { cosa, v } = opt._riga;
+    return cosa === 'bluetooth' ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, ...resto } : { cosa, rete: v.nome, ...resto };
+  };
   // Un comando dato dal menu di una riga: la riga mostra l'attesa, il riquadro l'errore, e l'elenco si rilegge.
   async function dallaRiga(opt, richiesta) {
     const q = opt._riga && opt._riga.questo;
@@ -674,18 +691,18 @@
     const C = global.SN_CONFIRM_UI;
     const bt = cosa === 'bluetooth';
     // Col nome della riga, che distingue due omonimi; il nome vero accanto, quello che il sistema mostrerà.
-    const detto = bt ? nomeDi(v) : v.nome;
+    const detto = nomeDi(v);
     const chi = detto !== v.nome ? `${detto} (${v.nome})` : v.nome;
     const ok = C ? await C.confirm({
       title: bt ? 'Dimenticare il dispositivo?' : 'Dimenticare la rete?',
       parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
         bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password.'],
       text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.`
-        : `Il computer dimentica la rete «${v.nome}». Per ricollegarti servirà di nuovo la password.`,
+        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password.`,
       okLabel: 'Dimentica',
     }) : false;
     if (!ok) return null;
-    return dallaRiga(opt, bt ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, dimentica: true } : { cosa, rete: v.nome, dimentica: true });
+    return dallaRiga(opt, richiestaDi(opt, { dimentica: true }));
   }
 
   const ACCENSIONI = [['collega', 'Quando si accende: collegalo', 'check'], ['chiedi', 'Quando si accende: chiedi', 'bell'],
@@ -693,26 +710,27 @@
   function vociRiga(opt) {
     const { cosa, v, collegato } = opt._riga;
     const out = [];
-    if (cosa === 'bluetooth') {
-      out.push(voceMenu(collegato ? 'Scollega' : 'Collega', 'bluetooth', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, collega: !collegato })));
+    const bt = cosa === 'bluetooth';
+    if (bt) {
+      out.push(voceMenu(collegato ? 'Scollega' : 'Collega', 'bluetooth', () => dallaRiga(opt, richiestaDi(opt, { collega: !collegato }))));
       const fra = preferito(v);
-      out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin',
-        () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, preferito: !fra })));
-      out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
-      if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, rinomina: '' })));
-      // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
-      for (const [scelta, label, ic] of ACCENSIONI) {
-        if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, accensione: scelta })));
-      }
-      out.push(voceMenu('Dimentica…', 'trash', () => dimentica(opt)));
-      out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(nomeDi(v))));
-      if (pannelli.includes('bluetooth')) out.push(voceMenu('Impostazioni Bluetooth del sistema', 'options', () => apriPannello('bluetooth')));
-      return out;
+      out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin', () => dallaRiga(opt, richiestaDi(opt, { preferito: !fra }))));
+    } else if (!collegato) {
+      // #2400 — una rete nuova la collega l'app (la password, la pagina d'accesso).
+      out.push(voceMenu('Collegati', 'wifi', () => (opt._collega ? opt._collega() : dallaRiga(opt, richiestaDi(opt, {})))));
     }
-    if (!collegato) out.push(voceMenu('Collegati', 'wifi', () => dallaRiga(opt, { cosa, rete: v.nome })));
-    out.push(voceMenu('Dimentica la rete…', 'trash', () => dimentica(opt)));
-    out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(v.nome)));
-    if (pannelli.includes('wifi')) out.push(voceMenu('Impostazioni Wi-Fi del sistema', 'options', () => apriPannello('wifi')));
+    out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
+    if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, richiestaDi(opt, { rinomina: '' }))));
+    // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
+    if (bt) {
+      for (const [scelta, label, ic] of ACCENSIONI) {
+        if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, richiestaDi(opt, { accensione: scelta }))));
+      }
+    }
+    if (!v.nuova) out.push(voceMenu(bt ? 'Dimentica…' : 'Dimentica la rete…', 'trash', () => dimentica(opt)));
+    out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(bt ? nomeDi(v) : v.nome)));
+    const pannello = bt ? 'bluetooth' : 'wifi';
+    if (pannelli.includes(pannello)) out.push(voceMenu(bt ? 'Impostazioni Bluetooth del sistema' : 'Impostazioni Wi-Fi del sistema', 'options', () => apriPannello(pannello)));
     return out;
   }
 
@@ -852,26 +870,28 @@
     }
   }
 
-  // #2396 — l'app Bluetooth della colonna: le stesse parti del riquadro (stato, interruttore, elenco, errore) montate in
-  // `host`, senza «Nascondi» e senza posizione. `estra`: { inserto, decoraRiga, radioCambiata } dell'app.
+  // #2396, #2400 — le app Bluetooth e Wi-Fi della colonna: le stesse parti del riquadro (stato, interruttore, elenco,
+  // errore) montate in `host`, senza «Nascondi» e senza posizione. `estra`: { voce, inserto, decoraRiga, radioCambiata,
+  // conElenco } dell'app.
   function vistaInColonna(host, estra = {}) {
     lasciaColonna();
-    const x = descrizione().bluetooth || { dettaglio: ['Bluetooth'] };
+    const voce = estra.voce || 'bluetooth';
+    const x = descrizione()[voce] || { dettaglio: [voce === 'rete' ? 'Wi-Fi' : 'Bluetooth'] };
     const el = document.createElement('div');
     el.className = 'dash-sis-box dash-bt-vista';
-    el.dataset.voce = 'bluetooth';
+    el.dataset.voce = voce;
     const info = document.createElement('div');
     info.className = 'dash-sis-info';
     righeInfo(info, x);
     info.dataset.testo = x.dettaglio.join('\n');
-    const q = { el, info, voce: 'bluetooth', inColonna: true, ...estra };
+    const q = { el, info, inColonna: true, ...estra, voce };
     const comandi = creaComandi(q, x);
     el.append(info, comandi);
     q.comandi = comandi;
     host.appendChild(el);
     app = q;
     // Senza una lettura della radio nessun interruttore: quale dei due lo dirà la prima lettura.
-    if (descrizione().bluetooth) aggiornaComandi(q, x);
+    if (descrizione()[voce]) aggiornaComandi(q, x);
     else q.radio.hidden = true;
     caricaElenco(q);
     return q;
@@ -982,8 +1002,9 @@
     dice: (v) => !!descrizione()[v],
     visibili: () => ({ ...visibili }),
     quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
-    // #2396 — per l'app Bluetooth della colonna (dashboard-bluetooth.js).
-    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore,
+    // #2396, #2400 — per le app Bluetooth e Wi-Fi della colonna (dashboard-bluetooth.js, dashboard-wifi.js).
+    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore, esegui,
     ricarica: () => { if (app) caricaElenco(app); },
+    ricaricaVista: (q) => { if (viva(q)) caricaElenco(q); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

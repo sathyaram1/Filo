@@ -187,45 +187,7 @@ test('la chat: «le altre i17» si trova dal nome mostrato, due nomi veri uguali
   assert.match(C.normalizzaRichiesta({ cosa: 'bluetooth', dispositivo: 'i17', rinomina: 'x'.repeat(C.NOME_DATO_MAX + 1) }).errore, new RegExp(String(C.NOME_DATO_MAX)));
 });
 
-test('Wi-Fi: la collegata in cima, poi la rete usata più spesso e di recente; una rete rivista dal lettore non conta due volte', async () => {
-  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({}) };
-  V._perProve.azzera();
-  for (let i = 0; i < 3; i += 1) { await V.reteLetta('Ufficio', ORA - (i + 1) * GIORNO); await V.reteLetta(null); }
-  await V.reteLetta('Albergo', ORA - 90 * GIORNO);
-  await V.reteLetta('Albergo', ORA - 90 * GIORNO + MIN);
-  assert.equal(V._perProve.archivio().reti.Albergo.volte, 1);
-  const reti = [{ nome: 'Albergo' }, { nome: 'Bar' }, { nome: 'Ufficio' }, { nome: 'Casa', attiva: true }];
-  assert.deepEqual((await V.ordinaReti(reti, ORA)).map((r) => r.nome), ['Casa', 'Ufficio', 'Albergo', 'Bar']);
-  V._perProve.azzera();
-});
-
-// #2395 r2 — solo le reti in vista: quelle che la scansione non vede vanno chiuse sotto «Non in vista».
-test('Wi-Fi: le reti salvate che la scansione non vede vanno fra i lontani, su Windows e su Linux; senza il dato nessuna', async () => {
-  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({}) };
-  V._perProve.azzera();
-  const C = require('../../src/main/services/comandiSistema.js');
-  const win = C.elencoWifiWindows({ codice: 0, interfacce: 1, reti: ['Casa', 'Albergo Roma', 'Ufficio'], vicine: ['Casa', 'Ufficio'], attuale: 'Casa' });
-  const ordinate = await V.ordinaReti(win.reti, ORA);
-  assert.deepEqual(ordinate.map((r) => [r.nome, r.gruppo || 'primi']), [['Casa', 'primi'], ['Ufficio', 'primi'], ['Albergo Roma', 'lontani']]);
-  // Un lettore vecchio che non dice le vicine: nessuna è lontana.
-  const senza = C.elencoWifiWindows({ codice: 0, interfacce: 1, reti: ['Casa', 'Albergo Roma'], attuale: 'Casa' });
-  assert.ok((await V.ordinaReti(senza.reti, ORA)).every((r) => !r.gruppo));
-  // Linux: il nome della connessione può non essere l'SSID; vale l'SSID.
-  const testo = [
-    'FILO:acceso=1', 'FILO:blocco=reti',
-    '| 802-11-wireless:u-1:yes:Casa', '| 802-11-wireless:u-2:no:Albergo', '| 802-11-wireless:u-3:no:Lavoro 1',
-    'FILO:blocco=vicine', '| Casa', '| Ufficio\\:5G',
-    'FILO:blocco=ssid', '| u-1:Casa', '| u-2:Albergo Roma', '| u-3:Ufficio\\:5G',
-  ].join('\n');
-  const lin = C.interpretaWifiElenco(C.leggiUscita(testo), 'linux');
-  assert.deepEqual(lin.reti.map((r) => [r.nome, r.inVista]), [['Casa', true], ['Albergo', false], ['Lavoro 1', true]]);
-  // Senza scansione (nmcli che non la dà) o con la radio spenta non si sa.
-  const cieco = C.interpretaWifiElenco(C.leggiUscita(testo.split('\nFILO:blocco=vicine')[0]), 'linux');
-  assert.ok(cieco.reti.every((r) => r.inVista === undefined));
-  const spento = C.interpretaWifiElenco(C.leggiUscita(testo.replace('FILO:acceso=1', 'FILO:acceso=0')), 'linux');
-  assert.ok(spento.reti.every((r) => r.inVista === undefined));
-  V._perProve.azzera();
-});
+// Le reti Wi-Fi (ordine, gruppi, nomi): tests/unit/retiWifi.test.mjs.
 
 // #2395 r3 — si rallenta per l'audio, non per un mouse o una tastiera collegati.
 test('il passo lento vale con cuffie o casse collegate, non con un mouse', async () => {

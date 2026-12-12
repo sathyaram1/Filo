@@ -104,9 +104,14 @@ conosciute) si chiedono al PowerShell del lettore, una riga su stdin, e la
 risposta torna come riga `{"elenco": …}`; lo script a parte resta la riserva se
 il lettore non può. Un PowerShell che non risponde in tempo resta segnato lui
 solo, finché non arriva una sua risposta: quello nuovo non eredita il segno.
-Le reti conosciute usano wlanapi, che vuole la posizione:
-il lettore le legge solo su richiesta, mai nel suo giro, e la home non le
-precarica (gli abbinati sì, all'apertura). La sentinella è in
+Le reti conosciute e quelle in vista usano wlanapi, che vuole la posizione:
+il lettore le legge solo su richiesta, mai nel suo giro. La home le precarica
+(come gli abbinati, all'apertura) solo dopo che una lettura chiesta
+dall'utente, aprendo l'app Wi-Fi o il riquadro, è riuscita: così la richiesta
+del sistema, se c'è, arriva a un suo gesto e non all'apertura della home
+(#2400; su Linux sempre, su Mac mai: `system_profiler` è lento). Il lettore
+incorpora solo la parte che legge (`CS_WLAN_ELENCO` in `wifiSistema.js`):
+collegarsi lo fanno gli script. La sentinella è in
 `tests/unit/statoSistema.test.mjs`.
 
 ## Su Windows lo script raccoglie, la scelta la fa il JavaScript (#1114)

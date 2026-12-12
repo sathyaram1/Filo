@@ -513,6 +513,8 @@ let geoClassifierCache = null;
 require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.EMBED_COOKIE_CHECK, messages }));
 // #2395 — icona e nome di un dispositivo Bluetooth nuovo, una volta per dispositivo.
 require('./dispositiviVicini').usaModello((messages) => Gate.text({ action: ACTIONS.BT_DISPOSITIVO, messages }));
+// #2400 — icona e nome di una rete Wi-Fi, una volta per rete.
+require('./retiWifi').usaModello((messages) => Gate.text({ action: ACTIONS.WIFI_RETE, messages }));
 // #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
 require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
 globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');

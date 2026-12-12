@@ -286,27 +286,7 @@
 
   // ── Il menu della riga: gli stessi comandi del tasto destro, per chi non lo usa ──
 
-  function conMenu(opt) {
-    if (!opt || opt.querySelector('.dash-bt-piu')) return;
-    const b = el('button', 'dash-bt-piu');
-    b.type = 'button';
-    b.title = 'Altro';
-    b.setAttribute('aria-label', 'Altri comandi');
-    b.innerHTML = icona('puntini', 16);
-    const apriMenu = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const M = global.SN_MENU;
-      const items = vociRiga(opt);
-      if (!M || !items.length) return;
-      const r = b.getBoundingClientRect();
-      M.open({ x: r.left, y: r.bottom, items });
-    };
-    b.addEventListener('click', apriMenu);
-    b.addEventListener('mousedown', (e) => e.stopPropagation());
-    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') apriMenu(e); else if (e.key !== 'Tab') e.stopPropagation(); });
-    opt.appendChild(b);
-  }
+  const conMenu = (opt) => P().conMenu(opt, vociRiga);
 
   function vociRiga(opt) {
     if (opt._riga) return S().vociRiga(opt);

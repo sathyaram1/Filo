@@ -1,5 +1,5 @@
-// I dispositivi Bluetooth e le reti Wi-Fi come li vede l'utente (#2395): chi è in vista, in che ordine, con che icona
-// e che nome. Non legge il sistema e non lo comanda (statoSistema.js, comandiSistema.js): decide sui dati che riceve,
+// I dispositivi Bluetooth come li vede l'utente (#2395): chi è in vista, in che ordine, con che icona e che nome; delle
+// reti Wi-Fi solo la storia dei collegamenti (il resto in retiWifi.js). Non legge il sistema e non lo comanda (statoSistema.js, comandiSistema.js): decide sui dati che riceve,
 // ricorda storia, sondaggi e scelte del modello. Regole: tests/unit/dispositiviVicini.test.mjs.
 'use strict';
 
@@ -133,15 +133,18 @@ const lettera = (k) => String.fromCharCode(65 + (k % 26));
 // Il nome che si vede. Quello dato dall'utente vince; poi quello del modello; poi il nome vero. Due nomi uguali non
 // restano uguali: se si sa chi è arrivato dopo (Filo li ha visti comparire in momenti diversi) il secondo prende la
 // forma «nuova» del modello, altrimenti una lettera («Cuffiette B»). L'indirizzo è unico: decide l'ordine a parità.
-function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
+// La stessa regola vale per le reti Wi-Fi (retiWifi.js): `id` è la chiave (il nome vero della rete), `altro` un secondo
+// nome prima della lettera («Casa 5G»).
+function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {}, id = (d) => d.indirizzo, altro = null } = {}) {
   const out = new Map();
   const gruppi = new Map();
   for (const d of Array.isArray(dispositivi) ? dispositivi : []) {
-    const utente = typeof nomiUtente[d.indirizzo] === 'string' && nomiUtente[d.indirizzo].trim() ? nomiUtente[d.indirizzo].trim() : '';
-    if (utente) { out.set(d.indirizzo, { mostrato: utente, daUtente: true }); continue; }
-    const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
+    const chi = id(d);
+    const utente = typeof nomiUtente[chi] === 'string' && nomiUtente[chi].trim() ? nomiUtente[chi].trim() : '';
+    if (utente) { out.set(chi, { mostrato: utente, daUtente: true }); continue; }
+    const m = voci[chi] && voci[chi].modello;
     const base = (m && typeof m.nome === 'string' && m.nome.trim()) || d.nome;
-    out.set(d.indirizzo, { mostrato: base, daUtente: false });
+    out.set(chi, { mostrato: base, daUtente: false });
     const k = chiaveNome(base);
     if (!gruppi.has(k)) gruppi.set(k, []);
     gruppi.get(k).push(d);
@@ -150,15 +153,18 @@ function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
   const presi = new Set([...out.values()].filter((x) => x.daUtente).map((x) => chiaveNome(x.mostrato)));
   for (const [k, membri] of gruppi) {
     if (membri.length < 2 && !presi.has(k)) continue;
-    const arrivo = (d) => t(voci[d.indirizzo] && voci[d.indirizzo].primaVista);
-    const ordinati = [...membri].sort((a, b) => (arrivo(a) - arrivo(b)) || String(a.indirizzo).localeCompare(String(b.indirizzo)));
+    const arrivo = (d) => t(voci[id(d)] && voci[id(d)].primaVista);
+    const ordinati = [...membri].sort((a, b) => (arrivo(a) - arrivo(b)) || String(id(a)).localeCompare(String(id(b))));
     const noto = ordinati.every((d) => arrivo(d)) && ordinati.every((d, i) => i === 0 || arrivo(d) - arrivo(ordinati[i - 1]) > 60 * 1000);
     ordinati.forEach((d, i) => {
-      const x = out.get(d.indirizzo);
+      const x = out.get(id(d));
       if (i === 0 && !presi.has(k)) return;
-      const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
+      const m = voci[id(d)] && voci[id(d)].modello;
       const nuovo = m && typeof m.nomeNuovo === 'string' && m.nomeNuovo.trim() && chiaveNome(m.nomeNuovo) !== k ? m.nomeNuovo.trim() : '';
+      const secondo = altro ? altro(d, x.mostrato) : '';
+      const usati = new Set(membri.filter((o) => o !== d).map((o) => chiaveNome(out.get(id(o)).mostrato)));
       if (noto && ordinati.length === 2 && i === 1 && nuovo) x.mostrato = nuovo;
+      else if (secondo && !usati.has(chiaveNome(secondo)) && !presi.has(chiaveNome(secondo))) x.mostrato = secondo;
       else x.mostrato = `${x.mostrato} ${lettera(presi.has(k) ? i + 1 : i)}`;
     });
   }
@@ -208,15 +214,18 @@ function ordinaNuovi(lista) {
     || (segnale(b) - segnale(a)) || String(a.nome).localeCompare(String(b.nome)));
 }
 
-// La risposta del modello: icona dalla serie, nome corto su una riga. null se non serve.
-function leggiScelta(testo) {
+// Un nome dato dal modello (anche per le reti Wi-Fi): su una riga, senza markup, al più NOME_MAX caratteri.
+const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
+
+// La risposta del modello: icona dalla serie (`icone`: quella dei dispositivi o delle reti, retiWifi.js), nome corto su
+// una riga. null se non serve.
+function leggiScelta(testo, icone = ICONE) {
   const m = /\{[\s\S]*\}/.exec(String(testo || ''));
   if (!m) return null;
   let j;
   try { j = JSON.parse(m[0]); } catch (_) { return null; }
-  const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
   const nome = pulito(j && j.nome);
-  const ic = j && ICONE.includes(j.icona) ? j.icona : null;
+  const ic = j && icone.includes(j.icona) ? j.icona : null;
   if (!nome && !ic) return null;
   return { icona: ic || 'altro', nome, nomeNuovo: pulito(j.nomeNuovo) };
 }
@@ -388,14 +397,10 @@ async function statoPerAccesi() {
 }
 const collegatoAdesso = (d) => (collegatiPrima ? collegatiPrima.has(d.indirizzo) : d.collegato === true);
 
-// Le reti conosciute: la collegata in cima, poi per probabilità; l'ordine del sistema a parità. Quelle che la scansione
-// non vede (`inVista: false`) vanno in fondo, nei «lontani»; senza il dato nessuna lo è.
-async function ordinaReti(reti, ora = Date.now()) {
+// La storia dei collegamenti alle reti (volte, ore, ultima), per nome: l'ordine delle reti lo decide retiWifi.js (#2400).
+async function storiaReti() {
   await carica();
-  const lontana = (r) => r.inVista === false && !r.attiva;
-  return (Array.isArray(reti) ? reti : []).map((r, i) => ({ r, i, p: (r.attiva ? 2 : 0) + probabilita(archivio.reti[r.nome], ora) }))
-    .sort((a, b) => (lontana(a.r) - lontana(b.r)) || (b.p - a.p) || (a.i - b.i))
-    .map((x) => (lontana(x.r) ? { ...x.r, gruppo: 'lontani' } : x.r));
+  return archivio.reti;
 }
 
 // L'elenco ridecorato senza rileggerlo, per la home aperta: un sondaggio o un nome nuovo cambia l'ordine o la riga.
@@ -643,14 +648,14 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, storiaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 // Chi decide all'accensione (#2398) c'è da subito: il pulsante di un toast può arrivare prima di ogni altra sua chiamata.
 require('./bluetoothAccesi');
 
 module.exports = {
   ...api,
-  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE,
-  piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
+  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE, RIPROVA_MODELLO_MS,
+  piega, pulito, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
   ritmoFuori, RITMI_FUORI_MS, preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
 };

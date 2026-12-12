@@ -416,6 +416,15 @@
       dove: ['src/main/services/fxRates.js'],
     },
     {
+      id: 'pagina-accesso-wifi', nome: 'Mozilla, per la pagina d’accesso di un Wi-Fi',
+      base: ['http://detectportal.firefox.com/'],
+      quando: 'funzione',
+      occasione: 'quando ti colleghi da Filo a una rete Wi-Fi aperta, una volta',
+      riceve: 'niente di tuo: la richiesta di una pagina fissa, come quella che fa Firefox, dalla rete appena collegata',
+      frase: 'Mozilla, per la pagina d\'accesso di un Wi-Fi',
+      dove: ['src/main/services/wifiSistema.js'],
+    },
+    {
       id: 'scryfall', nome: 'Scryfall, per le carte di Magic',
       base: ['https://api.scryfall.com'],
       quando: 'funzione',

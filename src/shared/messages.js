@@ -1067,6 +1067,9 @@
     SISTEMA_ABBINA: 'sistema_abbina',
     // pagina filo:// → main: la risposta al codice. { giro, si, pin? } → { ok }. Vale solo per la domanda aperta.
     SISTEMA_ABBINA_RISPOSTA: 'sistema_abbina_risposta',
+    // main → pagine filo:// (#2400): una rete Wi-Fi nuova chiesta a parole vuole la password; la home apre l'app Wi-Fi
+    // sul suo campo. { rete } (il nome vero). La password non passa mai di qui.
+    SISTEMA_WIFI_PASSWORD: 'sistema_wifi_password',
     // cornice → main (#2398): il pulsante del toast di un dispositivo Bluetooth acceso. { id, fai: 'collega'|'annulla' }
     // → { ok }. `id` è una proposta fatta dal main in questa sessione: indirizzi e nomi non arrivano da chi chiede.
     BLUETOOTH_ACCESO: 'bluetooth_acceso',
