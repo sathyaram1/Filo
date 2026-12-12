@@ -1143,9 +1143,10 @@ module.exports = function register(on, ctx) {
         return Array.from(out);
       },
       versionsOf: async (ids) => FB.versionsOf(ids, { timeoutMs: 20000, idToken: await liveToken() }),
+      // Le righe del giro arrivano alle pagine già in chiaro, e aggiornano la copia in chiaro della lista (#3129).
       readRows: async (ids) => {
         const rows = await FB.getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields: campi });
-        return mergeCardFields(rows, { mirate: true });
+        return mergeCardFields(await inChiaro(rows), { mirate: true });
       },
       submissionCount: async () => FB.submissionCount({ timeoutMs: 20000, idToken: await liveToken() }),
       controlloLeggero: async () => FB.controlloLeggero({ timeoutMs: 20000, idToken: await liveToken() }),
