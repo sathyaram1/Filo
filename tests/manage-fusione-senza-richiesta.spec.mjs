@@ -38,7 +38,8 @@ async function apri(page, lista, { pending = [], updateErr = '' } = {}) {
   }, { pending, updateErr });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, lista);
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  // Un lavoro fermo al cancello aspetta l'owner: sta in Aspettano (#3114).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 }
 
 const quadrato = (page) => page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]');
