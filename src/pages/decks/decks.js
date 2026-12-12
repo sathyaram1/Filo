@@ -1838,8 +1838,7 @@
     default: {
       label: 'Dati carta',
       render(card, host) {
-        const price = card.priceEur != null
-          ? `${card.priceEur.toFixed(2).replace('.', ',')} €` : 'n.d.';
+        const price = card.priceEur != null ? fmtEur(card.priceEur) : 'n.d.';
         host.innerHTML = `
           <p class="dk-module-title">${esc(card.name)}</p>
           <p>${esc(card.typeLine)}</p>
