@@ -1076,12 +1076,18 @@ module.exports = function register(on, ctx) {
       }
       // `lista`: è il caricamento della Gestione (#676). Tutti i feedback, ricomposti dalla copia in mano più i
       // cambiati quando il conto torna (#2470): le schede si riuniscono, la vista si rimette in pari e il giro riparte da qui.
+      // Tornano già in chiaro (#3129): la pagina non rimanda la lista indietro, e vede quante righe mancano.
       const startedAt = Date.now();
       const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi: fields });
       scheduleViewSync({ rows });
       const w = liveWatcherDi();
       if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
-      return { ok: true, rows: await mergeCardFields(rows, { campi: fields }), complete, readTime };
+      const wc = sender && sender.wc;
+      const progresso = ({ fatte, di }) => {
+        try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
+      };
+      const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
+      return { ok: true, rows: await mergeCardFields(chiare, { campi: fields }), complete, readTime };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 
