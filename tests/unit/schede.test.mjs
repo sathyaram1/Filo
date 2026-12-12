@@ -18,6 +18,8 @@ const buona = (num, extra = {}) => ({
   file_probabili: ['src/content/menu.js'], urgente: false, valido: 'si', prova: 'Letto il gestore: il caso manca.',
   risolto_su_main: null, doppione_di: [], parole_chiave: ['menu'], note: '', ...extra,
 });
+// I campi della lettura (SPEC-FILA § 3.5), che la risposta di chi scrive la scheda adesso porta sempre.
+const LETTURA = Object.freeze({ tester: 'a_volte', grandezza: 'piccolo', decisioni_owner: false, residuo: false });
 
 test('l\'indice tiene solo gli aperti, dal numero più basso, con stato e priorità', () => {
   const righe = [
@@ -53,8 +55,8 @@ test('l\'indice porta le attese e le unite di ogni aperto, e riconosce uno stato
 test('una scheda è buona solo coi campi del ruolo; ogni difetto è detto', () => {
   assert.deepEqual(S.validaScheda(buona(12), '12'), []);
   assert.deepEqual(S.validaScheda(buona(12, { valido: 'non letto', tipo: '', area: '' }), '12'), [], 'un feedback non letto non ha tipo né area');
-  const male = S.validaScheda(buona(12, { numero: '13', valido: 'forse', area: 'cucina', urgente: 'no', file_probabili: ['a', 'b', 'c', 'd', 'e', 'f'], riassunto: '' }), '12');
-  for (const atteso of [/«numero»/, /«valido»/, /«area»/, /«urgente»/, /«file_probabili» ha 6 voci/, /manca «riassunto»/]) {
+  const male = S.validaScheda(buona(12, { numero: '13', valido: 'forse', area: 'cucina', urgente: 'no', file_probabili: Array.from({ length: 31 }, (_, i) => `f${i}.js`), riassunto: '' }), '12');
+  for (const atteso of [/«numero»/, /«valido»/, /«area»/, /«urgente»/, /«file_probabili» ha 31 voci, il massimo è 30/, /manca «riassunto»/]) {
     assert.ok(male.some((m) => atteso.test(m)), `${atteso}: ${male.join(' | ')}`);
   }
   assert.deepEqual(S.validaScheda(null, '1'), ['non è un oggetto JSON']);
@@ -121,9 +123,11 @@ test('la scheda arriva dalla risposta dell\'agente: senza JSON, non buona, o una
   assert.equal(S.schedaDaRisposta('12: si — Menu'), null);
   assert.equal(S.schedaDaRisposta('[1, 2]'), null);
   assert.deepEqual(S.difettiDopoAgente({ scheda: null, num: '12' }), ['la risposta dell\'agente non è una scheda in JSON']);
-  assert.deepEqual(S.difettiDopoAgente({ scheda: buona(12), num: '12' }), []);
-  assert.deepEqual(S.difettiDopoAgente({ scheda: buona(12), num: '12', rilettura: true }), ['manca «riletta»']);
-  assert.deepEqual(S.difettiDopoAgente({ scheda: buona(12, { riletta: 'confermata' }), num: '12', rilettura: true }), []);
+  // Chi la scrive adesso porta anche i campi della lettura (SPEC-FILA § 3.5): senza, resta da rifare.
+  assert.ok(S.difettiDopoAgente({ scheda: buona(12), num: '12' }).some((m) => m.includes('«tester»')));
+  assert.deepEqual(S.difettiDopoAgente({ scheda: buona(12, LETTURA), num: '12' }), []);
+  assert.deepEqual(S.difettiDopoAgente({ scheda: buona(12, LETTURA), num: '12', rilettura: true }), ['manca «riletta»']);
+  assert.deepEqual(S.difettiDopoAgente({ scheda: buona(12, { ...LETTURA, riletta: 'confermata' }), num: '12', rilettura: true }), []);
 });
 
 test('il timbro lo scrive solo lo script: una fonte o una rilettura inventate dall\'agente spariscono', () => {
@@ -180,7 +184,7 @@ test('un agente che scrive nella cartella delle schede non lascia traccia: la gu
       writeFileSync(join(dir, S.INDICE), JSON.stringify([indice[0]]));
       writeFileSync(join(dir, '77.json'), JSON.stringify(buona(77)));
     }
-    return { ok: true, costo: 0.01, testo: JSON.stringify(buona(num)) };
+    return { ok: true, costo: 0.01, testo: JSON.stringify(buona(num, LETTURA)) };
   };
   const esito = await S.lanciaAgenti([indice[0]], { cartella: dir, modello: 'haiku', paralleli: 2, rilettura: false, dryRun: false, agente, salva: salvaCome(indice), log: (m) => log.push(m), err: (m) => err.push(m) });
   assert.equal(esito, 3);
@@ -208,7 +212,7 @@ test('un agente che riscrive l\'indice mentre un altro salva non lo fa passare p
       fatto();
       await new Promise((r) => setTimeout(r, 50));
     }
-    return { ok: true, costo: 0, testo: JSON.stringify(buona(num)) };
+    return { ok: true, costo: 0, testo: JSON.stringify(buona(num, LETTURA)) };
   };
   const salva = async (d) => {
     if (d.numero === '13') { partito(); await manomesso; }
@@ -230,7 +234,7 @@ test('un agente onesto: la scheda la scrive lo script dalla risposta, col timbro
   const voci = [{ id: 'a', num: '12', stato: 'todo', aggiornato: 't1' }, { id: 'b', num: '13', stato: 'todo', aggiornato: 't1' }];
   const agente = async ({ num, prompt }) => {
     assert.doesNotMatch(prompt, new RegExp(dir.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')), 'l\'agente non sa dove stanno le schede');
-    return num === '12' ? { ok: true, costo: 0, testo: JSON.stringify(buona(12)) } : { ok: false, costo: 0, errore: 'tempo scaduto' };
+    return num === '12' ? { ok: true, costo: 0, testo: JSON.stringify(buona(12, LETTURA)) } : { ok: false, costo: 0, errore: 'tempo scaduto' };
   };
   const log = []; const err = [];
   assert.equal(await S.lanciaAgenti(voci, { cartella: dir, modello: 'haiku', paralleli: 2, rilettura: false, dryRun: false, agente, salva: salvaCome(voci), log: (m) => log.push(m), err: (m) => err.push(m) }), 3);
@@ -287,7 +291,7 @@ test('una scheda riscritta dopo il giro non ha il timbro: chi legge non le crede
   t.after(() => { togliCartella(dir); rmSync(S.fileChiave(dir), { force: true }); });
   mkdirSync(dir, { recursive: true });
   const voci = [{ id: 'a', num: '12', stato: 'todo', aggiornato: 't1' }, { id: 'b', num: '903', stato: 'todo', aggiornato: 't2' }];
-  const agente = async ({ num }) => ({ ok: true, costo: 0, testo: JSON.stringify(buona(num)) });
+  const agente = async ({ num }) => ({ ok: true, costo: 0, testo: JSON.stringify(buona(num, LETTURA)) });
   assert.equal(await S.lanciaAgenti(voci, { cartella: dir, modello: 'haiku', paralleli: 2, rilettura: false, dryRun: false, agente, salva: salvaCome(voci), log() {}, err() {} }), 0);
   assert.ok(existsSync(S.fileChiave(dir)) && !readdirSync(dir).some((n) => /chiave/.test(n)), 'la chiave sta fuori dalla cartella');
   const lette = () => new Map(S.leggiSchede(dir).map((s) => [s.numero, s]));
@@ -353,7 +357,7 @@ test('mentre lavorano gli agenti anche la sola data di un file conta: la guardia
   const vecchia = new Date('2026-10-01T08:00:00Z');
   utimesSync(f, vecchia, vecchia);
   const err = [];
-  const agente = async ({ num }) => { utimesSync(f, new Date(), new Date()); return { ok: true, costo: 0, testo: JSON.stringify(buona(num)) }; };
+  const agente = async ({ num }) => { utimesSync(f, new Date(), new Date()); return { ok: true, costo: 0, testo: JSON.stringify(buona(num, LETTURA)) }; };
   await S.lanciaAgenti([{ id: 'a', num: '12', stato: 'todo', aggiornato: 't1' }], { cartella: dir, modello: 'haiku', paralleli: 1, rilettura: false, dryRun: false, agente, salva: salvaCome([{ id: 'a', num: '12', stato: 'todo', aggiornato: 't1' }]), log() {}, err: (m) => err.push(m) });
   assert.equal(statSync(f).mtime.getTime(), vecchia.getTime());
   assert.match(err.join('\n'), /CARTELLA DELLE SCHEDE TOCCATA .*indice\.json rimesso com'era/);

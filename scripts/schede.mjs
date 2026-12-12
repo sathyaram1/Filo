@@ -79,8 +79,8 @@ export function apertiDaRighe(righe, { segnalati = new Map(), soloAperti = false
 }
 
 /** I motivi per cui una scheda non è buona (vuoto = buona): la regola sola, condivisa col server e con gli incroci. PURA. */
-export function validaScheda(s, num) {
-  return SS.validaScheda(s, num);
+export function validaScheda(s, num, opzioni) {
+  return SS.validaScheda(s, num, opzioni);
 }
 
 /** La scheda va (ri)scritta? Manca, non è buona, non ha il timbro dello script o la fonte del feedback di adesso. PURA. */
@@ -105,7 +105,8 @@ export function schedaDaRisposta(testo) {
 /** Cosa non va nella scheda che l'agente ha risposto: nessuna, non buona, o una rilettura senza «riletta». PURA. */
 export function difettiDopoAgente({ scheda, num, rilettura = false }) {
   if (!scheda) return ['la risposta dell\'agente non è una scheda in JSON'];
-  return [...validaScheda(scheda, num), ...(rilettura && !String(scheda.riletta || '').trim() ? ['manca «riletta»'] : []),
+  // Chi la scrive adesso ha il ruolo coi campi della lettura (SPEC-FILA § 3.5); le schede di prima restano buone senza.
+  return [...validaScheda(scheda, num, { completa: true }), ...(rilettura && !String(scheda.riletta || '').trim() ? ['manca «riletta»'] : []),
     ...troppoGrande(scheda)];
 }
 

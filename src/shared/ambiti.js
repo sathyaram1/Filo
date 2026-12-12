@@ -56,6 +56,7 @@
     'posta.bozza': op('aprire domande con bozze di mail, solo per l’owner', NON_ANCORA),
     'esperimento.consegna': op('consegnare l’esito di un esperimento, come dati', NON_ANCORA),
     'giudizio.consegna': op('consegnare il verdetto di un giudizio cieco', NON_ANCORA),
+    'giro.consegna': op('consegnare l’esito a scelte fisse del giro di lettura, le schede e le domande dei fermi'),
   });
 
   // Le ha ogni biglietto (segnala) o ogni compito (rapporto), fuori dagli ambiti: non leggono e non escono.
@@ -94,6 +95,9 @@
       'cancellare rami: lo fa la regola del server'),
     audit: ambito(['feedback.metadati', 'feedback.leggi', 'feedback.apri', 'domanda.apri'],
       'spingere rami, chiedere fusioni, cambiare feedback'),
+    // Il giro di lettura (#3042): legge i testi fuori dal processo del manutentore, che ne applica solo l'esito.
+    giro_lettura: ambito(['feedback.leggi', 'giro.consegna'],
+      'cambiare priorità o archiviare (lo fa il manutentore dall’esito), aprire feedback, spingere rami'),
     opportunita: ambito(['web.cerca', 'posta.bozza'], 'ricevere la casella; mandare mail', { attivo: false }),
     posta: ambito(['posta.leggi', 'posta.bozza', 'feedback.apri'], 'uscire in rete; mandare mail; vedere le credenziali della casella', { attivo: false }),
     esperimento: ambito(['esperimento.consegna'], 'fondere, aprire feedback o domande, spingere su GitHub, uscire in rete', { attivo: false }),
