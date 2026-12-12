@@ -247,5 +247,8 @@ test('esplora F: una rete nuova con lo stesso nome vero di una nota rinominata',
   log('F nomi', await appWifi(page).evaluate((h) => [...h.querySelectorAll('.dash-wifi-rete')].map((n) => `${n.dataset.rete}=>${n.querySelector('.dash-sis-disp-nome').textContent}`)));
   const esegui = (azione, opts = {}) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
   const r = await esegui({ type: 'WIFI', rete: 'Casa' }, { confirmed: true });
-  log('F collega «Casa»', { ok: r.output && r.output.ok, rete: r.output && r.output.rete, gia: r.output && r.output.gia, err: r.output && r.output.errore });
+  log('F collega «Casa»', r);
+  const r2 = await esegui({ type: 'WIFI', rete: 'casa' });
+  log('F collega «casa» senza conferma', r2);
+  log('F chiamate', (await chiamate(app)).filter((c) => c[0] !== 'wifiElenco'));
 });
