@@ -489,20 +489,10 @@ module.exports = function register(on, ctx) {
   // Il batch serve alle dashboard che caricano centinaia di feedback: una IPC invece di N.
   on(MSG.FEEDBACK_DECRYPT_FIELDS, ownerOnly(async (msg) => {
     try {
-      // Nel batch la chiave si legge UNA volta e i documenti vanno a gruppi in parallelo: la
-      // crittografia gira nel pool di thread, in sequenza 500 feedback costavano secondi.
+      // Il batch (il giro dal vivo, le statistiche) passa dalla copia in chiaro: le righe già viste non si riaprono, e
+      // quelle cambiate la aggiornano.
       if (Array.isArray(msg.list)) {
-        const priv = await getPrivateKey();
-        const list = new Array(msg.list.length);
-        let next = 0;
-        const worker = async () => {
-          while (next < msg.list.length) {
-            const i = next++;
-            list[i] = await decryptFeedbackObject(msg.list[i] || {}, priv);
-          }
-        };
-        await Promise.all(Array.from({ length: DECRYPT_CONCURRENCY }, worker));
-        return { ok: true, list };
+        return { ok: true, list: await inChiaro(msg.list) };
       }
       const fields = msg.fields || {};
       const decrypted = await decryptFeedbackObject(fields);
