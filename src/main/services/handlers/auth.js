@@ -1001,8 +1001,8 @@ module.exports = function register(on, ctx) {
   const chiaroInMano = require('../chiaroGestione').creaChiaro(discoDi('gestione-chiaro.json'));
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
   const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
-  async function inChiaro(rows, { campi = campiLista(), progresso = null } = {}) {
-    return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso });
+  async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
+    return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso, ricorda });
   }
   // Due Gestioni aperte insieme ricevono le stesse righe da `listaInMano.carica`: le buste si aprono una volta.
   let chiaroInVolo = null;
