@@ -922,9 +922,9 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       }
       // Il figlio ha un nome di sessione suo: la copia sotto quel nome lo fa trovare ai comandi che non hanno la variabile.
       const radice = radiceCondivisa(cwd);
-      const suo = radice && ID_RE.test(sessionId) ? join(cartellaBiglietti(radice), `${sessionId}.json`) : '';
-      const ereditatoOra = suo && resolve(suo) !== resolve(path) ? leggiFile(path) : null;
-      if (ereditatoOra) { try { scriviFile(suo, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
+      const copia = radice && ID_RE.test(sessionId) ? join(cartellaBiglietti(radice), `${sessionId}.json`) : '';
+      const ereditatoOra = copia && resolve(copia) !== resolve(path) ? leggiFile(path) : null;
+      if (ereditatoOra) { try { scriviFile(copia, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
     }
     // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: nasce sporca, e il motivo dice la ricerca.
     if (!path && ripresa) {
