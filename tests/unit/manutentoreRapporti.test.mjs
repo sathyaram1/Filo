@@ -107,7 +107,7 @@ test('un feedback a pagine: --tutte segue il cursore fino all ultima e stampa tu
   };
   const s = serverFinto(t, { rapporti: (b) => [200, pagine[b.dati.cursore || '']] });
   assert.equal(await M.main(['rapporti', '1790', '--limite', '2', '--tutte'], CHIAVE), 0);
-  assert.deepEqual(s.corpi.map((c) => c.dati), [{ numero: '1790', limite: 2 }, { numero: '1790', limite: 2, cursore: 'b' }]);
+  assert.deepEqual(s.corpi.map((c) => c.dati), [{ numero: '1790', limite: 2, tutte: true }, { numero: '1790', limite: 2, tutte: true, cursore: 'b' }]);
   const stampato = JSON.parse(s.out.join('\n'));
   assert.deepEqual(stampato.rapporti.map((r) => r.ticket), ['c', 'b', 'a']);
   assert.deepEqual(stampato.costo, { usd: 79.5, biglietti: 3, conRapporto: 3 });
