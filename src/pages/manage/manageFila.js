@@ -168,7 +168,8 @@
     gruppo.addEventListener('drop', (e) => {
       const b = e.target.closest('[data-posto]');
       segnaSopra(null);
-      const id = e.dataTransfer.getData(TIPO_TRASCINA);
+      const id = trascinata;
+      trascinata = null;
       if (!b || !id || !ganci.admin()) return;
       e.preventDefault();
       sposta(id, Number(b.dataset.posto));
