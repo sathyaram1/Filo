@@ -35,12 +35,29 @@ function mondo(n = 2000) {
     },
     conta: async () => { letture.conti += 1; letture.documenti += Math.ceil(docs.size / 1000); return docs.size; },
     leggiFile: () => disco,
-    scriviFile: (t) => { disco = t; },
+    scriviFile: (t) => { disco = t; scritture += 1; },
     togliFile: () => { disco = null; },
   };
+  let scritture = 0;
+  // Il riallineamento a versioni: id e `_updateTime` di tutti, poi i soli documenti diversi.
+  const conVersioni = {
+    ...deps,
+    leggiVersioni: async () => {
+      letture.versioni += 1;
+      return { versions: [...docs.values()].map((d) => ({ _id: d._id, _updateTime: d._updateTime })), complete: true, readTime: iso(ora) };
+    },
+    leggiRighe: async (ids, { fields }) => {
+      assert.deepEqual(fields, CAMPI);
+      letture.righe += ids.length;
+      return ids.filter((id) => docs.has(id)).map((id) => ({ ...docs.get(id) }));
+    },
+  };
+  letture.versioni = 0;
+  letture.righe = 0;
   return {
-    deps, letture, docs,
+    deps, conVersioni, letture, docs,
     disco: () => disco,
+    scritture: () => scritture,
     avanza: (ms) => { ora += ms; },
     scrivi: (id, extra = {}) => { ora += 1; docs.set(id, { ...(docs.get(id) || { _id: id }), ...extra, _updateTime: iso(ora), updatedAt: iso(ora) }); },
   };
