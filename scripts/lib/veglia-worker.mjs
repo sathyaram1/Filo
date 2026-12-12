@@ -326,11 +326,12 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
   try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith('.jsonl')) : []; } catch (_) { nomi = []; }
   const file = nomi.map((n) => { const p = join(dir, n); try { return { p, m: statSync(p).mtimeMs }; } catch (_) { return null; } })
     .filter((f) => f && f.m >= dopoMs);
-  if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
+  if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, lancio: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
   const ultimoMs = Math.max(...file.map((f) => f.m));
   const lette = file.map((f) => ({ f, righe: codaDi(f.p) }));
-  const attese = lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean);
-  const attesa = attese.length ? attese.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null;
+  const piuRecente = (xs) => (xs.length ? xs.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null);
+  const attesa = piuRecente(lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean));
+  const lancio = piuRecente(lette.map((l) => lancioInAttesa(l.righe)).filter(Boolean));
   const elenco = lette.map(({ f, righe }) => ({ nome: nomeTraccia(f.p), ms: f.m, ...ultimoPasso(righe) })).sort((a, b) => b.ms - a.ms);
   // Il worker è la traccia lanciata da chi guida il giro (senza lanciatore nel meta); i suoi figli ne hanno uno.
   const worker = lette.filter(({ f }) => { const m = leggiMeta(f.p); return !(m && typeof m.parentAgentId === 'string' && m.parentAgentId.trim()); })
