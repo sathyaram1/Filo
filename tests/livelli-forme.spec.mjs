@@ -986,9 +986,8 @@ test('una segnalazione con la fusione ferma si riconosce nella lista e sta fra q
   const rgb = bordo.match(/\d+/g).map(Number);
   expect(rgb[0]).toBeGreaterThan(rgb[1]);
   expect(rgb[0]).toBeGreaterThan(rgb[2]);
-  // E in cima, prima di quella che non aspetta niente.
   const ordine = await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
-  expect(ordine[0]).toBe('fb-ferma');
+  expect(ordine).toEqual(['fb-ferma']);
 });
 
 test('una fusione senza segnalazione non sparisce: resta in Automazioni', async ({ openTab }) => {
