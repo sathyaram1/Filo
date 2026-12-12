@@ -236,7 +236,7 @@
       ganci.toast(`${chi} non ha cambiato posto: ${(e && e.message) || 'errore'}. Riprova.`, 'err');
       return false;
     }
-    chiedi({ forza: true });
+    chiedi({ forza: true, subito: true });
     if (annulla) {
       ganci.toast(`${chi} è tornato com’era.`, 'ok');
       return true;
