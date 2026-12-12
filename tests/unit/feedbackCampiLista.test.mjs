@@ -94,13 +94,17 @@ test('i campi della fila vengono dal dato della macchina a stati, non da una cop
 });
 
 test('ogni pagina che carica feedback.js carica prima feedbackTransitions.js, o la lista perde i campi della fila', () => {
-  for (const pagina of ['src/pages/manage/manage.html', 'src/pages/board/board.html']) {
-    const html = readFileSync(resolve(ROOT, pagina), 'utf8');
-    const fb = html.indexOf('filo://shared/feedback.js"');
-    const tr = html.indexOf('filo://shared/feedbackTransitions.js"');
-    assert.ok(fb > 0, `${pagina}: feedback.js non trovato`);
+  const pagine = readdirSync(resolve(ROOT, 'src'), { recursive: true }).filter((p) => String(p).endsWith('.html'));
+  let viste = 0;
+  for (const pagina of pagine) {
+    const html = readFileSync(resolve(ROOT, 'src', String(pagina)), 'utf8');
+    const fb = html.indexOf('shared/feedback.js"');
+    if (fb < 0) continue;
+    viste += 1;
+    const tr = html.indexOf('shared/feedbackTransitions.js"');
     assert.ok(tr > 0 && tr < fb, `${pagina}: feedbackTransitions.js va caricato prima di feedback.js`);
   }
+  assert.ok(viste >= 2, 'nessuna pagina che carica feedback.js trovata: il controllo non controlla niente');
 });
 
 test('una riga proiettata si riconosce, una intera no', () => {
