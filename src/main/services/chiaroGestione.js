@@ -76,7 +76,8 @@ function creaChiaro({
 } = {}) {
   let copia;          // undefined = disco non ancora letto; null = niente
   let giro = 0;       // cambia a ogni dimentica: una scrittura partita prima non rimette il file
-  let inCoda = null;
+  let programmata = false;
+  let scrittura = Promise.resolve();
   let aperteUltima = 0;
 
   function dalDisco() {
