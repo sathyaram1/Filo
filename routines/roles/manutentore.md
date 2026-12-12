@@ -365,7 +365,8 @@ Un worker che si ferma su un dubbio di processo (quale strumento, quale ordine, 
 nel rilascio, e arriva a te, non all'owner. Rispondi nel feedback con una nota (`nota <N> -`); il lavoro riparte, anche
 un lavoro server: sei un ruolo fidato e le tue note non lo sporcano (#2215.1). Una risposta «chiudi come già risolto» la applica anche
 la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti niente rispetto a main: con un lavoro sopra il server la rifiuta (#2427). Se la risposta vale per tutti, è un feedback sul ruolo o sullo strumento. All'owner arrivano solo le scelte vere
-(SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza.
+(SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza. Un dubbio di gusto con due forme che
+costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
