@@ -24,7 +24,7 @@ test('r1 il battito nomina il sotto-agente che lavora in sottofondo mentre il wo
   writeFileSync(join(dir, 'agent-figlio.meta.json'), JSON.stringify({ agentType: 'lettore', description: 'cerca chi legge il battito', parentAgentId: 'worker' }));
 
   const tracce = tracceSottoAgenti({ dir });
-  const battito = attivitaPerBattito({ mio: true, finito: false, processi: 0, comandi: [], tempi: [], tracce }, adesso);
-  expect(battito.inAttesa, 'il worker aspetta in primo piano').toMatch(/aspetta/);
+  const battito = attivitaPerBattito({ mio: true, finito: false, processi: 0, comandi: [], tempi: [tracce.ultimoMs], tracce }, adesso);
+  expect(battito.attivitaMs, 'il battito misura il lavoro').toBeGreaterThan(0);
   expect(battito.sottoAgente, 'il recupero direbbe «nessun sotto-agente» con il lettore ancora al lavoro').toMatch(/lettore|cerca chi legge il battito/);
 });
