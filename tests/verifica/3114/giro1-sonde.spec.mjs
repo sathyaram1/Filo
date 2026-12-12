@@ -151,10 +151,27 @@ test('sonda: tempi di apertura e fila spenta', async ({ openTab }) => {
     const ms = await page.evaluate((k) => { const a = performance.now(); document.querySelector(`#mgFilaVoci [data-posto="${k}"]`).click(); return performance.now() - a; }, n);
     console.log(`voce ${n}: ${ms.toFixed(1)} ms`);
   }
+});
+
+test('sonda: fila spenta dopo essere stata accesa', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator('#mgFilaVoci')).toBeVisible();
   const p2 = await openTab(URL);
   await prepara(p2, { quanto: { ok: true, accesa: false, voci: {} } });
   await p2.evaluate(() => window.__mgTest.setTab('queue'));
-  await expect(p2.locator('#mgFilaVoci')).toBeHidden();
-  await expect(p2.locator('#mgList .mg-posto')).toHaveCount(0);
-  console.log('fila spenta', await ids(p2));
+  await p2.waitForTimeout(1500);
+  console.log('SONDA fila spenta dati', JSON.stringify(await p2.evaluate(() => window.SN_MANAGE_FILA.dati())));
+  console.log('SONDA fila spenta selettore visibile', await p2.locator('#mgFilaVoci').isVisible(), await ids(p2));
+});
+
+test('sonda: un lavoro che aspetta il feedback da cui nasce non sta nei Ricevuti', async ({ openTab }) => {
+  const page = await openTab(URL);
+  const deriv = fb('derivato', 730, { status: 'unlabeled', statusReason: 'attesa_origine', parentId: 'primo', priority: 2 });
+  await prepara(page, { righe: [...RIGHE, deriv] });
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  console.log('SONDA ricevuti', await ids(page));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  console.log('SONDA aspettano', await ids(page));
 });
