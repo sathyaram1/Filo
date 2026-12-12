@@ -195,7 +195,7 @@ function creaChiaro({
     /** Le buste aperte dall'ultima decifratura: le prove contano quelle. */
     aperteUltima: () => aperteUltima,
     righeTenute: () => (copia ? copia.righe.size : 0),
-    scritto: () => inCoda || Promise.resolve(),
+    scritto: () => scrittura,
   };
 }
 
