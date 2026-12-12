@@ -1959,7 +1959,7 @@
     const entry = current.carte.find((c) => c.scryfall_id === card.id);
     const parts = [];
     if (card.priceEur != null) {
-      parts.push(`<span>${esc(card.priceEur.toFixed(2).replace('.', ','))} €</span>`);
+      parts.push(`<span>${esc(fmtEur(card.priceEur))}</span>`);
     }
     for (const t of (entry && entry.tags) || []) {
       parts.push(`<span class="dk-tag">${esc(t)}</span>`);
