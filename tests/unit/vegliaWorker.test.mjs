@@ -353,6 +353,35 @@ describe('la misura per il battito', () => {
     assert.ok(Math.abs(dopo.attivitaMs - (fine + 1000)) < 2000, `ultimo segno ${dopo.attivitaMs}`);
   });
 
+  // #3110: il recupero di una sessione morta scrive nel guasto cosa era in corso e da quando: il battito porta l'ora
+  // d'inizio del comando in attesa e il sotto-agente lanciato e non ancora tornato, con la sua.
+  test('il battito porta l\'ora d\'inizio del comando in attesa e il sotto-agente in corso', () => {
+    const { work } = clone({ prima: 90 });
+    const configDir = claude({ fa: 60, comando: 'npm run finish:check' });
+    const sub = join(configDir, 'projects', '-home-user-Filo', SID, 'subagents');
+    const lancio = Date.now() - 50 * MIN;
+    const f = join(sub, 'agent-lanciatore.jsonl');
+    writeFileSync(f, righe(
+      uso('a1', 'Agent', { description: 'spec lunghi', prompt: 'x', subagent_type: 'lettore' }, lancio),
+      uso('a0', 'Agent', { description: 'già tornato', prompt: 'x' }, lancio - 5 * MIN), risposta('a0', lancio - MIN),
+    ));
+    utimesSync(f, new Date(lancio), new Date(lancio));
+    const m = attivitaPerBattito(segniDiVita({ root: work, ticket: B, sessione: SID, configDir }));
+    assert.equal(m.inAttesa, 'Bash «npm run finish:check»');
+    assert.ok(Math.abs(Date.now() - 60 * MIN - m.inAttesaMs) < 2 * MIN, `inizio del comando ${m.inAttesaMs}`);
+    assert.equal(m.sottoAgente, 'Agent «spec lunghi»');
+    assert.equal(m.sottoAgenteMs, lancio);
+  });
+
+  test('un sotto-agente tornato non è in corso, e senza ora non se ne inventa una', () => {
+    const base = { mio: true, tempi: [ADESSO - 30 * MIN] };
+    const tracce = (lancio) => ({ viste: true, ultimoMs: ADESSO - 30 * MIN, attesa: null, lancio });
+    assert.deepEqual(attivitaPerBattito({ ...base, tracce: tracce(null) }, ADESSO), { attivitaMs: ADESSO - 30 * MIN });
+    assert.deepEqual(attivitaPerBattito({ ...base, tracce: tracce({ nome: 'Task', descrizione: '', ms: NaN }) }, ADESSO), { attivitaMs: ADESSO - 30 * MIN, sottoAgente: 'Task' });
+    const r = [uso('a1', 'Agent', { description: 'x' }, ADESSO - 10 * MIN), risposta('a1', ADESSO - 5 * MIN)];
+    assert.equal(lancioInAttesa(r), null);
+  });
+
   test('un processo nella cartella vale adesso; un biglietto altrui, finito o senza transcript non manda niente', () => {
     const viste = { viste: true, ultimoMs: ADESSO - 30 * MIN, attesa: null };
     assert.deepEqual(attivitaPerBattito({ mio: true, processi: 1, tempi: [ADESSO - 90 * MIN], tracce: viste }, ADESSO), { attivitaMs: ADESSO });
