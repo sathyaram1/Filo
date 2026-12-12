@@ -580,8 +580,7 @@ module.exports = function register(on, ctx) {
         edits.push((d) => Decks.setBudget(d, parsed.budget));
         reply = [reply, parsed.budget === null
           ? 'Budget rimosso.'
-          // Formato italiano come il resto dei prezzi («40,50 €»).
-          : `Budget impostato a ${String(parsed.budget).replace('.', ',')} €.`].filter(Boolean).join('\n');
+          : `Budget impostato a ${Decks.budgetTesto(parsed.budget)} €.`].filter(Boolean).join('\n');
       }
 
       // Calcolatore di probabilità via chat (§9.3): la simulazione Monte Carlo
