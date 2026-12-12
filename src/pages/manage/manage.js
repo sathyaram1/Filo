@@ -2503,7 +2503,7 @@
     // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
     const I = window.SN_MENU_ICONS;
     if (!voci.some((v) => v.radio) && I && I.apriVoci
-      && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '' })) })) return;
+      && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
     sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop mg-ctxmenu';
@@ -2570,6 +2570,9 @@
     const lavoroLocale = isAdmin ? MR.ownerActionFor(fb, 'accept_local', opzSezioni()) : null;
     if (lavoroLocale) {
       voci.push({ testo: lavoroLocale.label, titolo: titoloLavoroLocale(fb), azione: () => approvaDalMenu(fb, lavoroLocale) });
+    }
+    if (isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
+      voci.push({ testo: '🤝 Fidato e in coda', verbo: 'trust', titolo: TITOLO_FIDATO_IN_CODA, azione: () => fidatoEInCodaGesto(fb._id) });
     }
     if (isAdmin && MR.fiduciaCheck(fb).ok) {
       voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
@@ -4443,6 +4446,19 @@
       });
       mgActionsRow.appendChild(b);
     }
+    // Su un non fidato di una sessione locale l'owner fa sempre i due gesti: qui uno, primo e pieno; «→ In coda» resta.
+    if (isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn';
+      b.id = 'mgFidatoInCodaBtn';
+      b.textContent = '🤝 Fidato e in coda';
+      b.title = TITOLO_FIDATO_IN_CODA;
+      b.addEventListener('click', () => fidatoEInCodaGesto(fb._id));
+      const coda = mgActionsRow.querySelector('#mgAcceptBtn');
+      if (coda) coda.className = 'sn-btn sn-btn-secondary';
+      mgActionsRow.insertBefore(b, coda || mgActionsRow.firstChild);
+    }
     aggiornaBottoneSegno(fb);
   }
 
@@ -4512,20 +4528,21 @@
   }
 
   // Il cammino UNICO di ogni azione di stato del pannello. `gesto` ({ btn, detail }): il tasto premuto, per l'avviso sul posto.
+  // → { ok, motivo }: chi la compone con un altro gesto (Fidato e in coda) dice perché non è andata.
   async function applyAction(action, extra, gesto) {
-    if (!selectedId || !action) return;
+    if (!selectedId || !action) return { ok: false, motivo: 'nessun feedback aperto' };
     const id = selectedId;
     const fb = allFeedbacks.find((f) => f._id === id);
-    if (!fb) return;
+    if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     // Il guardiano sta SOTTO ai pulsanti: si scrive solo uno stato che la segnalazione offre
     // adesso, o un pannello rimasto aperto riscrive un attacco confermato ad «archiviato».
     if (!MR.ownerActionAllowsStatus(fb, action.to, opzSezioni())) {
       renderActions(fb);
       setActionMsg('Lo stato di questa segnalazione è cambiato: questa azione non è più disponibile.', 'err');
-      return;
+      return { ok: false, motivo: 'il suo stato è cambiato e l’azione non c’è più' };
     }
     const testoCorrezione = (mgAcceptComment && !mgAcceptComment.hidden) ? (mgAcceptComment.value || '').trim() : '';
-    if (correzioneDaConfermare(action, testoCorrezione, gesto)) return;
+    if (correzioneDaConfermare(action, testoCorrezione, gesto)) return { ok: false, motivo: 'aspetta la conferma' };
     // La riga per chi ha segnalato parte PRIMA del cambio di stato, e il
     // cambio di stato non parte se lei non è arrivata: chiudere una
     // segnalazione buttando via l'unica frase che il mittente leggerà è il
@@ -4540,10 +4557,10 @@
       setActionsBusy(false);
       setActionMsg('La frase per chi ha segnalato non si è salvata: riprova prima di cambiare stato.', 'err');
       mostraFrase(true);
-      return;
+      return { ok: false, motivo: 'la frase per chi ha segnalato non si è salvata' };
     }
     // Nell'attesa l'owner può essere passato a un'altra segnalazione: l'azione era per questa.
-    if (selectedId !== id) { setActionsBusy(false); return; }
+    if (selectedId !== id) { setActionsBusy(false); return { ok: false, motivo: 'hai aperto un altro feedback prima che partisse' }; }
     const payload = { type: 'feedback_update', id, status: action.to };
     const locale = { status: action.to };
     if (action.kind === 'accept' || action.kind === 'reject') {
@@ -4594,7 +4611,7 @@
       // salvato lo stesso e la lista si ridisegna, ma il pannello NON si tocca:
       // chiuderlo adesso chiuderebbe il dettaglio dell'altro feedback, che
       // sparirebbe sotto le mani senza motivo apparente.
-      if (selectedId !== id) { renderList(); return; }
+      if (selectedId !== id) { renderList(); return { ok: true }; }
       // La segnalazione cambia sezione: chiudi il dettaglio e ricalcola la lista.
       selectedId = null;
       mgDetail.hidden = true;
@@ -4607,11 +4624,61 @@
       chiudiConfermaSegno();
       closeSidebar();
       renderList();
+      return { ok: true };
     } catch (e) {
       setActionsBusy(false);
-      if (selectedId !== id) return;
-      setActionMsg(e.message || 'Errore', 'err');
+      if (selectedId === id) setActionMsg(e.message || 'Errore', 'err');
+      return { ok: false, motivo: e.message || 'errore' };
     }
+  }
+
+  // «Fidato e in coda» (#3140): Segna fidato e poi «→ In coda», i due cammini di sempre. Se il secondo non va resta
+  // fidato, e il messaggio dice che non è in coda e perché.
+  const TITOLO_FIDATO_IN_CODA = 'Segna fidato e mette in coda';
+  async function fidatoEInCodaGesto(id) {
+    const fb = allFeedbacks.find((f) => f._id === id);
+    if (!fb || !isAdmin || azioniInVolo || !MR.fidatoEInCoda(fb, opzSezioni())) return;
+    const num = FB.formatNum(fb.seq, fb.subSeq);
+    const chi = num ? ` (#${num})` : '';
+    const dove = (testo, tono) => { if (selectedId === id) setActionMsg(testo, tono); else setManageMsg(testo, tono); };
+    setActionsBusy(true);
+    dove('Lo segno fidato…', '');
+    let r;
+    try {
+      r = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id });
+      if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
+    } catch (e) {
+      setActionsBusy(false);
+      dove(`Non segnato fidato${chi}, quindi nemmeno messo in coda: ${e.message || 'Errore'}`, 'err');
+      return;
+    }
+    const ora = allFeedbacks.find((f) => f._id === id) || fb;
+    ora.fiducia = r.fiducia === 'non_fidato' ? 'non_fidato' : 'fidato';
+    ora.fiduciaDa = { by: 'owner', at: Date.now() };
+    RAD.invalida();
+    if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
+    if (r.inCoda) ora.status = 'todo';
+    setActionsBusy(false);
+    renderList();
+    updateTabCounts();
+    if (ora.fiducia !== 'fidato') {
+      if (selectedId === id) { reflectManage(ora); renderActions(ora); }
+      dove(`Resta non fidato${chi}: porta una radice che nessun timbro toglie, la vedi qui sotto. Non l’ho messo in coda.`, 'err');
+      return;
+    }
+    // Il server l'ha già messo in coda con la fiducia (#2617): il secondo gesto non serve.
+    if (r.rimessoInCoda || r.inCoda) {
+      if (selectedId === id) openDetail(id, { ridisegno: true });
+      toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok');
+      return;
+    }
+    if (selectedId !== id) openDetail(id);
+    reflectManage(ora);
+    renderActions(ora);
+    const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
+    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: 'questa scheda non offre più «→ In coda»' };
+    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok'); return; }
+    dove(`È fidato${chi}, ma non è entrato in coda: ${esito.motivo}. Riprova con «→ In coda».`, 'err');
   }
 
   // Riapertura di un fix già uscito. Come la gemella: chiede COSA manca e lo appende alla

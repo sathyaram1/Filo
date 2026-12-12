@@ -85,9 +85,10 @@ test('chi scrive le schede tratta il rifiuto per mai giudicato come quello di un
 });
 
 test('gli argomenti della lettura: un riferimento, e l’opzione per il mai giudicato', () => {
-  assert.deepEqual(mod.argomentiLettura(['1514']), { rif: '1514', ancheMaiGiudicato: false });
-  assert.deepEqual(mod.argomentiLettura(['--anche-mai-giudicato', '#1514']), { rif: '#1514', ancheMaiGiudicato: true });
-  for (const no of [[], ['1', '2'], ['1514', '--tutto'], ['--anche-mai-giudicato']]) assert.equal(mod.argomentiLettura(no), null, no.join(' '));
+  assert.deepEqual(mod.argomentiLettura(['1514']), { rif: '1514', ancheMaiGiudicato: false, testata: false });
+  assert.deepEqual(mod.argomentiLettura(['--anche-mai-giudicato', '#1514']), { rif: '#1514', ancheMaiGiudicato: true, testata: false });
+  assert.deepEqual(mod.argomentiLettura(['1514', '--testata']), { rif: '1514', ancheMaiGiudicato: false, testata: true });
+  for (const no of [[], ['1', '2'], ['1514', '--tutto'], ['--anche-mai-giudicato'], ['1514', '--testata', '--anche-mai-giudicato']]) assert.equal(mod.argomentiLettura(no), null, no.join(' '));
 });
 
 test('su un attacco lo stato si decifra, il testo mai', async () => {

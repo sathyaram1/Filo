@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { visibile } from './routine-domanda.mjs';
 import { absolutizeOutput } from './lib/tools-pin.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
+import { testoTestataDomande } from './lib/testata-feedback.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,7 @@ const USO = [
   '  elenco [--tutte] [--titoli-non-fidati]   le domande aperte, in smistamento e in lavorazione, coi conteggi (--tutte: anche chiuse)',
   '                                        senza --titoli-non-fidati le domande e i principi non fidati escono senza testo,',
   '                                        e la sessione resta pulita; con l\'opzione escono interi, e la sporcano',
+  '  elenco --testata [--tutte]            solo numero, stato, priorità e feedback legato: non sporca la sessione',
   '  rispondi D-n [--scelta N] [--testo "…" | --testo -]   --scelta applica l\'opzione N, numerata come in «mostra»;',
   '                                        il testo da solo resta parole e non applica niente',
   '  consiglio D-1 [D-2 …]                 applica l\'opzione consigliata',
@@ -99,8 +101,10 @@ export function leggiArgomenti(argv) {
     for (const x of a.slice(1)) {
       if (x === '--tutte') out.tutte = true;
       else if (OPZIONI_TESTI.includes(x)) out.testiNonFidati = true;
+      else if (x === '--testata') out.testata = true;
       else return { errore: `"${x.slice(0, 40)}" non vale qui.\n${USO}` };
     }
+    if (out.testata && out.testiNonFidati) return { errore: `--testata stampa solo numero, stato, priorità e feedback legato: non va con ${OPZIONE_TESTI}.` };
     return out;
   }
   if (cmd === 'rispondi') {
@@ -861,6 +865,16 @@ export async function esegui(argv, io = {}) {
       const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda]);
       if (riga) errore(riga);
       scrivi(formattaDomanda(r.domanda, r.riferimenti));
+      return 0;
+    }
+    if (a.cmd === 'elenco' && a.testata) {
+      // Solo testate (#3140): niente testo scritto da altri esce, quindi niente biglietto nella lettura e niente sporco.
+      const r = await parla(Object.assign(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' }, { senzaTestiNonFidati: true }));
+      const tutte = Array.isArray(r.domande) ? r.domande : [];
+      scrivi(formattaConteggi(conteggiDi(tutte.map((d) => D.senzaTestoNonFidato(d)), r.conteggi)));
+      scrivi('');
+      scrivi(testoTestataDomande(tutte));
+      if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${tutte.length}: il server non le ha mandate tutte.`);
       return 0;
     }
     if (a.cmd === 'elenco') {
