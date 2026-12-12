@@ -2884,7 +2884,7 @@
     if (FILA) FILA.mostraSelettore(conPosti);
     let nomeVoce = '';
     if (conPosti) {
-      const v = FILA.vista(currentList, sortMode);
+      const v = FILA.vista(currentList, ordineInVigore());
       currentList = v.lista;
       nomeVoce = v.nome;
       mgListEmpty.textContent = v.vuota;
