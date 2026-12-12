@@ -29,7 +29,7 @@ export function nascitaDaCampi(fields) {
  */
 export async function leggiNascita(id, idToken, { fetchImpl, base = FIRESTORE_BASE, attesaMs = ATTESA_MS, passoMs = PASSO_MS, dormi = dormiDavvero, ora = Date.now } = {}) {
   if (!id || !idToken) return null;
-  const url = `${base}/feedback/${encodeURIComponent(id)}?mask.fieldPaths=fiducia&mask.fieldPaths=radici`;
+  const url = `${base}/feedback/${encodeURIComponent(id)}`;
   if (serverVeroInProva({ fetchImpl, url })) return null;
   const f = fetchImpl || fetch;
   const fine = ora() + attesaMs;
