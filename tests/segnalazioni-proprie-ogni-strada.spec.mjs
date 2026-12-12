@@ -121,7 +121,7 @@ const stati = async (app) => (await elenco(app)).map((v) => [v.titolo, v.stato])
 test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «risolta» e la home le annuncia col premio', async ({ app, openTab }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
-  await dallaChat(home, 'A schermo intero resta la barra in alto');
+  await dallaChat(app, home, 'A schermo intero resta la barra in alto');
   const bacheca = await ancoraRotto(openTab, 'Condividi non si apre ancora.');
 
   // Partono con l'impronta della chat e quella della persona, non con quella dell'installazione.
