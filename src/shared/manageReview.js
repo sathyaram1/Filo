@@ -638,6 +638,10 @@
     return Number.isFinite(ms) && ms > 0 ? ms : null;
   }
 
+  // Il nome di ogni scheda dei feedback, uno solo: la pagina e ogni testo che nomina una scheda lo prendono da qui
+  // (sentinella: tests/unit/nomiSchede.test.mjs).
+  const NOMI_SCHEDE = Object.freeze({ inbox: 'Ricevuti', waiting: 'Aspettano', queue: 'Fila', resolved: 'Risolti', archived: 'Archiviati' });
+
   // La scheda in cui la riga si elenca: Ricevuti i soli nuovi da giudicare, Aspettano i lavori fermi sull'owner (#3114).
   // Chi aspetta la fusione del feedback da cui nasce non chiede un giudizio: è un'attesa fra feedback, nella Fila.
   // Il segno dei lavori server non sposta di scheda (#1575): lo dice l'etichetta «server» sulla riga.
