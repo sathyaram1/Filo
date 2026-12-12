@@ -397,11 +397,15 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
     assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT] }, 'le regole dell utente restano, quelle git una volta sola');
     assert.deepEqual(s.env, { MIO: '1', ...AMBIENTE }, 'FORCE farebbe ignorare a Claude Code il modello deciso dal server');
     assert.deepEqual(s.hooks.PreToolUse[0], altrui);
-    for (const [ev, matcher] of [['PreToolUse', MATCHER_PRIMA], ['PostToolUse', 'Agent|Task'], ['ConfigChange', undefined]]) {
+    const cmd = comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) });
+    const attese = {
+      PreToolUse: [[MATCHER_PRIMA, cmd], [MATCHER_FERMATA, comandoFermata({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) })]],
+      PostToolUse: [['Agent|Task', cmd]],
+      ConfigChange: [[undefined, cmd]],
+    };
+    for (const [ev, voci] of Object.entries(attese)) {
       const nostri = s.hooks[ev].filter((g) => g.hooks.some((h) => h.command.includes(ETICHETTA)));
-      assert.equal(nostri.length, 1, `${ev}: una voce sola anche dopo due installazioni`);
-      assert.equal(nostri[0].matcher, matcher);
-      assert.equal(nostri[0].hooks[0].command, comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) }));
+      assert.deepEqual(nostri.map((g) => [g.matcher, g.hooks[0].command]), voci, `${ev}: le nostre voci una volta sola anche dopo due installazioni`);
     }
   } finally { togliCartella(dir); }
 });
