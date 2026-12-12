@@ -18,27 +18,6 @@ const CG = require(join(ROOT, 'src', 'main', 'services', 'chiaroGestione.js'));
 
 const CAMPI = ['name', 'status', 'text', 'pipeline', 'priority', 'clientId', 'updatedAt'];
 
-function chiavi() {
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-  const jwk = publicKey.export({ format: 'jwk' });
-  const raw = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]);
-  return { pub: raw.toString('base64url'), priv: privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64') };
-}
-
-// La stessa busta di feedbackCrypto.encryptForOwner, sincrona: cifrare migliaia di campi con WebCrypto costa secondi.
-function sigillatore(pubB64url) {
-  const pub = Buffer.from(pubB64url, 'base64url');
-  return (testo) => {
-    const eph = crypto.createECDH('prime256v1');
-    const ephRaw = eph.generateKeys();
-    const k = Buffer.from(crypto.hkdfSync('sha256', eph.computeSecret(pub), Buffer.alloc(0), ephRaw, 32));
-    const iv = crypto.randomBytes(12);
-    const c = crypto.createCipheriv('aes-256-gcm', k, iv);
-    const ct = Buffer.concat([c.update(Buffer.from(String(testo), 'utf8')), c.final(), c.getAuthTag()]);
-    return 'FENC1:' + Buffer.concat([Buffer.from([1]), ephRaw, iv, ct]).toString('base64url');
-  };
-}
-
 const ORA = '2026-12-11T10:00:00.000000Z';
 function righe(n, cifra, u = ORA) {
   return Array.from({ length: n }, (_, i) => ({
