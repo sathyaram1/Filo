@@ -113,10 +113,12 @@ test('«Spiega la prova» chiede all\'Aiuto della prova, con le sue forme', asyn
   await expect(pref.locator('.sn-sidebar-msg-user').last()).toHaveText(/^Cos'è la prova «Nel tasto destro, la riga del nome.*«sempre» e «solo al passaggio»/, { timeout: 8_000 });
 });
 
-test('senza prove aperte la sezione non c\'è', async ({ openTab }) => {
+test('senza prove aperte la sezione non c\'è', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
   const pref = await openTab('filo://preferences/preferences.html');
   await pronta(pref);
   await expect(pref.locator('#sec-in-prova')).toBeVisible();
+  await pref.screenshot({ path: resolve(SHOTS, 'in-prova-3073-scuro.png') });
   // Lo stesso disegno con l'elenco vuoto, e con una prova il cui comando la pagina non ha più.
   await pref.evaluate(() => window.SN_PREF_IN_PROVA.disegna([]));
   await expect(pref.locator('#sec-in-prova')).toBeHidden();
