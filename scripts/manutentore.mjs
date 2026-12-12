@@ -1114,7 +1114,8 @@ export async function chiama(cred, op, dati = {}, opts = {}) {
   const bigliettoLocale = cred && cred.passphrase ? await bigliettoDellaSessione() : '';
   const { status, body } = await call('routineManutentore', corpoManutentore(cred, op, dati, { bigliettoLocale }), opts);
   if (status === 200 && body && body.ok !== false) return body;
-  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || '') };
+  const attesa = body && body.riprovaFraMs !== undefined && body.riprovaFraMs !== null ? { riprovaFraMs: Number(body.riprovaFraMs) } : {};
+  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || ''), ...attesa };
 }
 
 const rifiuto = (r) => `RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`;
