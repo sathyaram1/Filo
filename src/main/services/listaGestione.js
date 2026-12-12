@@ -114,7 +114,7 @@ function creaLista({
       for (const r of Array.isArray(righe) ? righe : []) if (r && r._id) lette.set(String(r._id), r);
     }
     // Una riga cambiata che non torna è sparita fra le due letture: resta fuori, come una cancellata.
-    const rows = ids.map((id) => lette.get(id) || (daLeggere.includes(id) ? null : mie.get(id))).filter(Boolean);
+    const rows = ids.map((id) => lette.get(id) || (cambiate.has(id) ? null : mie.get(id))).filter(Boolean);
     const readTime = String(v.readTime);
     metti({ ...c, readTime, pienoAt: inizio, rows });
     return { rows, complete: true, readTime, pienoAt: inizio, daCopia: true };
