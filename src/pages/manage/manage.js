@@ -237,12 +237,10 @@
   let atteseApertePer = '';     // la pratica su cui l'owner ha aperto la casella delle attese
 
   // Etichette/testi vuoto per le tab-lista (DB1).
-  const TAB_LABELS = {
-    inbox: 'Ricevuti', queue: 'Fila', waiting: 'Aspettano', resolved: 'Risolti', archived: 'Archiviati',
-  };
+  const TAB_LABELS = window.SN_MANAGE_REVIEW.NOMI_SCHEDE;
   const TAB_EMPTY = {
     inbox:    'Nessun feedback ricevuto.',
-    queue:    'Nessun feedback in coda.',
+    queue:    `Nessun feedback nella ${TAB_LABELS.queue}.`,
     waiting:  'Nessun lavoro aspetta una tua decisione.',
     resolved: 'Nessun feedback risolto.',
     archived: 'Nessun feedback archiviato.',
