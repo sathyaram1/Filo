@@ -1090,6 +1090,13 @@ di decifratura, quindi li dà il server.
   scrittura, uguale all'aggiornamento del feedback finché nessuno lo tocca.
 - **`ownerSchede` (callable owner)** `{ op: 'scheda', … }`: la stessa scrittura
   dalla macchina dell'owner.
+- **Il giro di lettura (#3042)**: `{ ticket, op: 'giro' }` dà i feedback da
+  leggere coi soli numeri, `{ ticket, op: 'giro.consegna', esito, domande, schede }`
+  salva l'esito a scelte fisse in `giriLettura`, con schede e domande cifrate
+  per l'owner. Solo un biglietto con l'ambito `giro_lettura`, mai quello del
+  manutentore, e solo nell'ambiente dei riservati. Il manutentore lo legge come
+  numeri (`giro`) e lo applica per id (`giro.applica { giro }`): le schede si
+  salvano allora, con la fiducia di chi le ha consegnate e del feedback.
 - **Registro**: ogni lettura con schede o testi e ogni scheda scritta vanno in
   `routine-letture` (biglietto, ruolo e tutti i numeri usciti con testo o scheda,
   senza i rifiutati), che `routineLog` rimanda in `letture`.

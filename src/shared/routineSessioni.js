@@ -7,9 +7,17 @@
 
   // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
   // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
-  // `fila*`: la fila (SPEC-FILA § 2.4, § 2.11, § 2.12, #3033), coi valori di partenza in SN_FB_TRANSITIONS.FILA_CONFIG.
+  // `fila*` e `giro*`: la fila e il giro di lettura (SPEC-FILA § 2-3, #3033, #3042), coi valori di partenza in
+  // SN_FB_TRANSITIONS.FILA_CONFIG.
   const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
-    'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']);
+    'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre', 'filaMinimo', 'giroQuanti', 'giroMaxFila', 'giroControlloDopoGiorni']);
+  // I numeri interi del giro di lettura: [minimo, massimo] contro un valore scritto male, con la parola per il rifiuto.
+  const GIRO_NUMERI = Object.freeze({
+    filaMinimo: [0, 100000, 'Fila minima'],
+    giroQuanti: [1, 500, 'Feedback letti per giro'],
+    giroMaxFila: [1, 500, 'Promossi al massimo per giro'],
+    giroControlloDopoGiorni: [0, 3650, 'Giorni dopo cui parte il controllo di Haiku'],
+  });
   // Tetti larghi contro un valore scritto male, non scelte: la fila ha 200 lavori alla partenza, una soglia di 12 ore.
   const FILA_TETTO_MAX = 100000;
   const FILA_ESCLUSI_MAX = 500;
@@ -61,7 +69,19 @@
         ? vociPulite(d.filaEsclusi.filter((v) => typeof v === 'string')).filter((v) => v.length <= FILA_VOCE_MAX).slice(0, FILA_ESCLUSI_MAX)
         : (P.filaEsclusi || []).slice(),
       filaSogliaIncagliatoOre: Number.isFinite(soglia) && soglia > 0 ? soglia : P.filaSogliaIncagliatoOre,
+      ...giroDi(d, P),
     };
+  }
+
+  /** I numeri del giro di lettura come li legge il server (fila.configDa): fuori intervallo vale la partenza. PURA. */
+  function giroDi(d, P) {
+    const out = {};
+    for (const k of Object.keys(GIRO_NUMERI)) {
+      const [min, max] = GIRO_NUMERI[k];
+      const n = Number(d[k]);
+      out[k] = Number.isInteger(n) && n >= min && n <= max ? n : P[k];
+    }
+    return out;
   }
 
   const vociPulite = (lista) => [...new Set(lista.map((v) => String(v == null ? '' : v).trim().replace(/\\+/g, '/').replace(/^\.\//, '')).filter(Boolean))];
@@ -144,6 +164,14 @@
       const e = esclusiValidi(p.filaEsclusi);
       if (!e.ok) return e;
       valori.filaEsclusi = e.voci;
+    }
+    for (const k of Object.keys(GIRO_NUMERI)) {
+      if (p[k] == null) continue;
+      const [min, max, nome] = GIRO_NUMERI[k];
+      const scritto = String(p[k]).trim();
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!Number.isInteger(n) || n < min || n > max) return { ok: false, testo: `${nome}: ci vuole un numero intero da ${min} a ${max}. Non salvato.` };
+      valori[k] = n;
     }
     for (const chiave of ['accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'filaAccesa']) {
       if (p[chiave] == null) continue;

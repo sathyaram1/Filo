@@ -29,7 +29,13 @@ test('le operazioni vietate non esistono nell’elenco, e nessun ambito né prop
 
 test('chi riceve testo riservato gira nell’ambiente dei riservati; lavoro, server e unione no', () => {
   const riservati = A.elenco().filter((a) => a.riservato).map((a) => a.nome).sort();
-  assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'posta', 'rami']);
+  assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
+});
+
+test('il giro di lettura legge e consegna l’esito, ma non cambia priorità né archivia (#3042)', () => {
+  assert.equal(A.consente(['giro_lettura'], 'giro.consegna').ok, true);
+  assert.equal(A.consente(['giro_lettura'], 'feedback.leggi').ok, true);
+  for (const op of ['coda.priorita', 'coda.archivia', 'feedback.apri', 'ramo.spingi']) assert.equal(A.consente(['giro_lettura'], op).ok, false, op);
 });
 
 test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le universali valgono per tutti', () => {

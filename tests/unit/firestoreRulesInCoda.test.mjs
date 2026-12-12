@@ -14,7 +14,7 @@ const RULES = readFileSync(join(ROOT, 'firestore.rules'), 'utf8').replace(/\/\/[
 const CAMPI = ['inCoda', 'programma', ...globalThis.SN_FB_TRANSITIONS.CAMPI_FILA];
 
 test('i campi della fila sono quelli che scrive il server', () => {
-  assert.deepEqual([...globalThis.SN_FB_TRANSITIONS.CAMPI_FILA].sort(), ['filaDal', 'inFila', 'posto1']);
+  assert.deepEqual([...globalThis.SN_FB_TRANSITIONS.CAMPI_FILA].sort(), ['filaDal', 'giroLettura', 'inFila', 'posto1']);
 });
 
 function scritture() {

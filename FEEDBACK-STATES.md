@@ -340,6 +340,14 @@ all'owner, il freno.
   rientra torna al suo posto. `inFila` segna chi è aperto a 2 o 3 (la fila si legge da lì, senza sfogliare il deposito).
   Li scrive solo il server, dal trigger della scrittura del feedback, qualunque strada abbia cambiato la priorità;
   `firestore.rules` li vieta ai client (`CAMPI_FILA`). Le 3 stanno davanti, fra loro per ingresso; poi le 2.
+- **Il giro di lettura** (#3042, `npm run manutentore -- giro lancia`). Lo fa un compito con l'ambito `giro_lettura`.
+  Il server gli dà i `giroQuanti` feedback a 1 `da giudicare`
+  in coda e mai partiti, i mai letti per primi dal più vecchio, poi i letti meno di recente, coi conteggi per posto e le
+  fusioni al giorno. Un agente Opus senza credenziali li legge (Haiku guarda prima main per i nati da più di
+  `giroControlloDopoGiorni` giorni) e risponde a scelte fisse: fila, rimandato, catalogo, fermo con la domanda, archivia.
+  Il compito consegna l'esito al server; il manutentore lo applica per id (`giro applica <id>`). Il server ne promuove
+  al più `giroMaxFila` e mai oltre il tetto, nell'ordine dell'agente (`filaDal` uno dopo l'altro), e conta letture e
+  rimandi in `giroLettura`. Regole dell'esito: `src/shared/schede.js`; numeri in `config/routines`.
 - **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
   aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
   Prenotati: i file di ogni 3 non partita che non aspetta un altro lavoro (chi aspetta non prenota, o l'aspettato si

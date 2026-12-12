@@ -470,6 +470,8 @@ npm run manutentore -- ordine                      # com'è adesso, quali numeri
 npm run manutentore -- accendi 812,C-12,815 | accendi --niente   # numeri di feedback e id di compiti
 npm run manutentore -- parallelo <N>               # quante sessioni insieme, sotto il freno dell'owner
 npm run manutentore -- priorita <N> <0|1|2|3>      # una 3 non si abbassa
+npm run manutentore -- giro                        # giro di lettura (SPEC-FILA § 3): numeri della fila ed esiti consegnati, a scelte fisse
+npm run manutentore -- giro lancia [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
 npm run manutentore -- attesa <B> <A|C-12> [--togli]   # B aspetta A, o il compito C-12
 npm run manutentore -- compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
 npm run manutentore -- pacchetto <N,M,…> [--server]   # nasce un feedback nuovo che assorbe gli originali non iniziati
@@ -501,6 +503,13 @@ npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # 
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
 npm run manutentore -- transizione [--applica]     # solo l'owner, una volta: le 2 di prima scendono a 1
 ```
+
+Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo biglietto non arrivano, e chi li legge
+non deve avere le tue credenziali. Lo fa un compito con l'ambito `giro_lettura` e il biglietto suo, che legge, si sporca,
+fa partire gli agenti senza credenziali e consegna al server l'esito a scelte fisse, con schede e domande dei fermi. Tu
+leggi solo quell'esito (numeri e valori da elenco) e lo applichi con `giro applica <id>`: il server ci salva le schede,
+non fidate, e fa nascere le domande dei fermi, non fidate. Un giro alla volta: prima di lanciarne un altro, applica o
+lascia cadere l'esito di quello prima.
 
 Il costo dei lavori sta sul server, senza limite di età. Il costo di un biglietto è quello della sessione più quello
 dell'orchestratore; un pacchetto lo conta tutto sul suo numero.

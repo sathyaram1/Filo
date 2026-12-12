@@ -203,7 +203,8 @@ const buona = (num, extra = {}) => ({
   numero: String(num), stato: 'todo', mittente: 'utente', titolo_breve: 'Menu che non si apre',
   riassunto: 'Il menu del tasto destro non si apre sulle immagini.', tipo: 'bug', area: 'browser-schede',
   file_probabili: ['src/content/menu.js'], urgente: false, valido: 'si', prova: 'Letto il gestore: il caso manca.',
-  risolto_su_main: null, doppione_di: [], parole_chiave: ['menu'], note: '', ...extra,
+  risolto_su_main: null, doppione_di: [], parole_chiave: ['menu'], note: '',
+  tester: 'subito', grandezza: 'piccolo', decisioni_owner: false, residuo: false, ...extra,
 });
 
 test('la scheda salvata nel feedback torna nella forma dei file, fresca finché il feedback non cambia', () => {
