@@ -127,7 +127,7 @@ test('Claude solo da Anthropic: la richiesta lo impone, un altro host è marcato
   await expect(avviso).toHaveCount(1);
   await expect(avviso).toHaveText('⚠ fornitore non ammesso');
   await expect(page.locator('.sn-history-meta').filter({ has: avviso })).toContainText('via Amazon Bedrock');
-  await expect(page.locator('body')).toContainText(`€${out.voceAnthropic.costEur.toFixed(4)}`);
+  await expect(page.locator('body')).toContainText(`${out.voceAnthropic.costEur.toFixed(4).replace('.', ',')} €`);
   await page.screenshot({ path: 'tests/.shots/904-cronologia-host-non-ammesso.png' });
 });
 
