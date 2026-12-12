@@ -24,6 +24,7 @@
     filaSogliaIncagliatoOre: { input: $('mgFilaSoglia'), msg: $('mgFilaSogliaMsg'), leggi: (v) => v.trim() },
     filaEsclusi: { input: $('mgFilaEsclusi'), msg: $('mgFilaEsclusiMsg'), leggi: (v) => v.split('\n') },
   };
+  const caselle = window.SN_CASELLE.crea();
   const scrivi = {
     filaTetto: (d) => String(d.filaTetto),
     filaSogliaIncagliatoOre: (d) => String(d.filaSogliaIncagliatoOre),
