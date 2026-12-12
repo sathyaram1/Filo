@@ -118,6 +118,7 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
   const prima = await misura(page);
   expect(prima.nome).toBe('Feedback 9');
   expect(prima.rttMax, `il main ha risposto in ${Math.round(prima.rttMax)} ms al più, su ${Math.round(prima.ms)} ms di apertura`).toBeLessThan(500);
+  console.log(`[misura #3129] ${N} righe, ${N * 4} buste: prima apertura ${Math.round(prima.ms)} ms (main al più ${Math.round(prima.rttMax)} ms), seconda ${Math.round(seconda.ms)} ms`);
   test.info().annotations.push({ type: 'misura', description: `${N} righe, ${N * 4} buste: prima apertura ${Math.round(prima.ms)} ms (main al più ${Math.round(prima.rttMax)} ms), seconda ${Math.round(seconda.ms)} ms` });
 
   // Il progresso vero nella pagina che carica: si ricarica senza copia e si legge il riquadro mentre il main lavora.
