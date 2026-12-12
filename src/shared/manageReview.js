@@ -690,11 +690,6 @@
   function statoCheAspetta(status) {
     return DOM().STATI_CHE_ASPETTANO.includes(status);
   }
-  // `opts.trovaAtteso(id)` → il documento dell'aspettato, se la pagina lo conosce. Senza il modulo nessuna attesa.
-  function aspettaAncora(fb, opts) {
-    const A = global.SN_FB_ATTESE;
-    return !!A && A.aspettaAncora(fb, opts && opts.trovaAtteso);
-  }
 
   // Gli stati in cui una pratica aspetta l'owner: le sessioni locali non la spostano da lì (#908).
   function isRicevutiStatus(status) {
