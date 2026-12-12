@@ -54,6 +54,10 @@
   const mgTettoVerifiche     = document.getElementById('mgTettoVerifiche');
   const mgTettoVerificheSave = document.getElementById('mgTettoVerificheSave');
   const mgTettoVerificheMsg  = document.getElementById('mgTettoVerificheMsg');
+  // Il tetto giornaliero della spesa a consumo (#3116): sopra, il server sveglia il manutentore.
+  const mgCostiTetto     = document.getElementById('mgCostiTetto');
+  const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
+  const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
   const mgFixInstructions     = document.getElementById('mgFixInstructions');
   const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
   const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
@@ -686,7 +690,7 @@
     if (mgGiroStrettoSwitch) mgGiroStrettoSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
     if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
     if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave,
+    for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
       mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgGiroStretto, mgMaxSessions, mgMaxSessionsSave,
       mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
       mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
@@ -724,6 +728,11 @@
     tettoVerifiche: {
       input: mgTettoVerifiche, save: mgTettoVerificheSave, msg: mgTettoVerificheMsg, cacheKey: TETTO_KEY,
       min: AUTOMATION.TETTO_VERIFICHE_MIN, max: AUTOMATION.TETTO_VERIFICHE_MAX,
+    },
+    // Facoltativo (#3116): vuoto vuol dire nessun tetto, e salvarlo vuoto lo toglie.
+    costiTettoGiorno: {
+      input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
+      min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
     },
   };
 
@@ -766,7 +775,8 @@
       // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
       // verifica (server e locale) si ferma con un errore, non usa un default.
       f.input.value = val === null ? '' : String(val);
-      if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
+      if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
+      else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
       else if (val !== null) setCapMsg(field, '', null);
     }
     if (mgFixInstructions && typeof remote.fixInstructions === 'string') mgFixInstructions.value = remote.fixInstructions;
@@ -786,6 +796,18 @@
     // al primo rilievo) e non è nemmeno «torno al default»: un default non
     // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
     const val = clampCap(f.input.value, f.min, f.max);
+    if (val === null && f.facoltativo && !String(f.input.value).trim()) {
+      try {
+        const r = await sendToMain({ type: CAPS_SET, [field]: false });
+        if (!r || !r.ok) { setCapMsg(field, 'Salvataggio fallito.', 'err'); return; }
+        chrome.storage.local.remove(f.cacheKey).catch(() => {});
+        setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+      } catch (err) {
+        setCapMsg(field, 'Salvataggio fallito.', 'err');
+        console.error(`[manage] salvataggio ${field} fallito:`, err);
+      }
+      return;
+    }
     if (val === null) {
       setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
       return;

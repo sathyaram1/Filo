@@ -625,9 +625,19 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', giroStretto: false, tettoVerifiche: null };
+  const out = { fixInstructions: '', giroStretto: false, tettoVerifiche: null, costiTettoGiorno: null };
   for (const k of CAP_KEYS) out[k] = null;
   return out;
+}
+
+/** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
+function clampCostiTetto(n) {
+  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
+  const min = Number.isFinite(A.COSTI_TETTO_MIN) ? A.COSTI_TETTO_MIN : 1;
+  const max = Number.isFinite(A.COSTI_TETTO_MAX) ? A.COSTI_TETTO_MAX : 100000;
+  const v = Math.round(Number(n));
+  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
+  return Math.min(max, Math.max(min, v));
 }
 
 /** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
@@ -668,6 +678,7 @@ async function getRoutineCaps(idToken) {
     if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
   }
   if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
+  if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
   // Spento di serie: solo un true esplicito nel documento lo accende.
   out.giroStretto = !!doc && doc.giroStretto === true;
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
@@ -694,6 +705,14 @@ async function setRoutineCaps(patch, idToken) {
     fields.tettoVerifiche = toFsValue(v);
     mask.push('tettoVerifiche');
   }
+  // Facoltativo: `false` lo toglie (il campo nella maschera senza valore si cancella), un numero lo scrive.
+  if (p.costiTettoGiorno === false) mask.push('costiTettoGiorno');
+  else if (p.costiTettoGiorno != null) {
+    const v = clampCostiTetto(p.costiTettoGiorno);
+    if (v === null) throw new Error(`costiTettoGiorno: serve un numero di dollari, non «${String(p.costiTettoGiorno)}».`);
+    fields.costiTettoGiorno = toFsValue(v);
+    mask.push('costiTettoGiorno');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
@@ -709,7 +728,10 @@ async function setRoutineCaps(patch, idToken) {
     // Scritto ma non riletto: un salvataggio riuscito non deve sembrare fallito. Tornano i soli campi scritti.
     if (!mask.length) throw e;
     const scritto = capsVuoti();
-    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : k === 'tettoVerifiche' ? clampTetto(p[k]) : clampCap(p[k]));
+    for (const k of mask) {
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : k === 'tettoVerifiche' ? clampTetto(p[k])
+        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k])) : clampCap(p[k]));
+    }
     return scritto;
   }
 }
