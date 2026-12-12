@@ -4474,7 +4474,7 @@
     if (a.key !== 'accept' || !FILA || !FILA.attiva() || !P) return base;
     const p = P.postoDi(fb);
     if (!p || p.posto !== P.POSTO.fuori) return base;
-    return `${base}. Senza priorità resta ${P.VOCI[p.posto].nome.toLowerCase()}, da giudicare, finché non gli dai un posto col tasto destro sulla riga.`;
+    return `${base}. Senza priorità resta ${P.VOCI[p.posto].nome.toLowerCase()}, da giudicare, finché non riceve un posto: dal giro di lettura, o da te col tasto destro sulla riga.`;
   }
   const TASTO_MANDA_CORREZIONE = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl+Invio') : 'Ctrl+Invio';
   const TITOLO_CORREZIONE = `Torna a chi corregge, col testo scritto sopra (${TASTO_MANDA_CORREZIONE})`;
