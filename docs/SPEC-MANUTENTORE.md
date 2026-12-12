@@ -69,6 +69,20 @@ prova a secco e chiede il sì dell'owner. Una settimana dopo l'accensione senza
 ritorni apre il lavoro che toglie l'ordine scritto a mano da server e
 strumenti.
 
+Finché il server legge l'ordine scritto valgono le regole di #2970. Una 3
+sveglia subito il manutentore (`priorita_tre`), che la mette in cima
+all'ordine dove non incrocia i lavori in corso, se serve con un'attesa;
+dall'ordine parte oltre N. Fuori dall'ordine parte da sola solo dopo l'attesa
+di Automazioni (`treAttesaMinuti`, 30 di partenza), con un allarme in
+Gestione; fra due 3 vale l'incrocio sui file (FEEDBACK-STATES.md, la scala;
+#2680). Una priorità **mai assegnata** non è uno 0 ma una dimenticanza: il
+manutentore la assegna a ogni giro (`stato` → `senzaPriorita`, deposito
+compreso); nella scheda è `null` con `prioritaMaiScritta`, in Gestione un
+trattino, nella coda per urgenza vale 1. Il manutentore cambia anche una
+priorità da 0 a 2 messa dall'owner (confermato dall'owner il 07/12/2026): la
+scelta dell'owner protegge dal giudice automatico, non da lui. Una 3 resta
+intoccabile.
+
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
 priorità 2) spariscono: li sostituiscono le priorità 3 che partono sempre e il
 **parallelismo N** scritto dal manutentore per il resto. Resta un solo freno
