@@ -652,23 +652,7 @@ export function righeCosto(r, schede = []) {
   return out;
 }
 
-/** Le pagine di `rapporti --tutte`, col cursore, fino all'ultima: { ok, ...ultima, rapporti, pagine } | il rifiuto. */
-export async function tutteLePagine(chiamata, dati) {
-  let r = await chiamata(dati);
-  if (r.ok === false) return r;
-  const rapporti = [...(r.rapporti || [])];
-  let pagine = 1;
-  while (r.cursore) {
-    if (pagine >= RAPPORTI_PAGINE_MAX) return { ok: false, reason: 'troppe_pagine', detail: `oltre ${RAPPORTI_PAGINE_MAX} pagine: stringi la finestra (--da, --a)` };
-    r = await chiamata(Object.assign({}, dati, { cursore: r.cursore }));
-    if (r.ok === false) return r;
-    rapporti.push(...(r.rapporti || []));
-    pagine += 1;
-  }
-  return Object.assign({}, r, { rapporti, cursore: null, pagine });
-}
-
-export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
+export { RAPPORTI_PAGINE_MAX, tutteLePagine, SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
 
 // Le famiglie dei comandi di prova che i ruoli fanno lanciare (#2793), in ordine: vince la prima che il comando nomina.
 export const FAMIGLIE_COMANDO = Object.freeze([
