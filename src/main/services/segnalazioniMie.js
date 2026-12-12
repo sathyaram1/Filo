@@ -1,5 +1,5 @@
 // Copia locale delle segnalazioni mandate da questo computer (#986): testo, nomi degli allegati, data, numero e stato, in file propri (userData/segnalazioni-mie).
-// Non spedisce e non legge niente dal server: «risolta» arriva dall'annuncio all'avvio. L'incognito non scrive e non legge.
+// Non spedisce e non legge niente dal server: «risolta» arriva dal controllo delle proprie schede all'avvio della home. L'incognito non scrive e non legge.
 // Regole: patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md; prove: tests/unit/segnalazioniMie.test.mjs, tests/segnalazioni-mie.spec.mjs.
 
 (function (global) {
