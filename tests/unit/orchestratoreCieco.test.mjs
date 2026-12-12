@@ -161,13 +161,14 @@ const MIN = 60_000;
 const ferma = (extra = {}) => ({ hook_event_name: 'PreToolUse', tool_name: 'TaskStop', session_id: 's1', tool_input: { task_id: 'a1b2c3' }, ...extra });
 const segno = (extra = {}) => ({ testo: JSON.stringify({ impronta: impronta(B), ora: new Date(ADESSO - MIN).toISOString(), sessione: 's1', ...extra }) });
 const GIRO = { ...OPZ, creato: ADESSO - 30 * MIN };
+const fermato = (input, o) => { const h = decidiFermata(input, o).hookSpecificOutput; assert.equal(h.permissionDecision, 'deny'); return h.permissionDecisionReason; };
 
 test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, e il rifiuto dice di rilanciare la veglia', () => {
-  assert.equal(rifiuto(ferma(), GIRO), MOTIVO_FERMATA);
+  assert.equal(fermato(ferma(), GIRO), MOTIVO_FERMATA);
   assert.match(MOTIVO_FERMATA, /rilancia la veglia/);
-  assert.equal(rifiuto(ferma(), { ...GIRO, fermata: { errore: 'ENOENT' } }), MOTIVO_FERMATA);
-  assert.equal(decidi(ferma(), { ...GIRO, fermata: segno() }), null, 'col segno della veglia passa');
-  assert.equal(decidi(ferma({ tool_input: { shell_id: 'b9' } }), { ...GIRO, fermata: segno({ sessione: undefined }) }), null, 'un segno senza sessione vale');
+  assert.equal(fermato(ferma(), { ...GIRO, fermata: { errore: 'ENOENT' } }), MOTIVO_FERMATA);
+  assert.equal(decidiFermata(ferma(), { ...GIRO, fermata: segno() }), null, 'col segno della veglia passa');
+  assert.equal(decidiFermata(ferma({ tool_input: { shell_id: 'b9' } }), { ...GIRO, fermata: segno({ sessione: undefined }) }), null, 'un segno senza sessione vale');
   const no = {
     'segno di un altro biglietto': { fermata: segno({ impronta: impronta(ALTRO) }) },
     'segno di prima del giro': { fermata: segno({ ora: new Date(ADESSO - 31 * MIN).toISOString() }) },
