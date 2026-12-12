@@ -86,4 +86,5 @@ test('r3 un giorno si scrive al singolare, sulla riga e in Automazioni', async (
   await page.evaluate(() => window.__mgTest.setTab('automation'));
   await expect(page.locator('#mgFilaLunghezza')).toContainText('circa 1 giorno');
   await expect(page.locator('#mgFilaLunghezza')).not.toContainText('1 giorni');
+  await expect(page.locator('#mgFilaLunghezza')).not.toContainText('1 lavori');
 });
