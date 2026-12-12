@@ -102,7 +102,7 @@ test('testo intero di una riga propria tagliata in alto: si apre dentro la fines
   expect(tip.r.top).toBeGreaterThanOrEqual(0);
 });
 
-test('chat: voce tolta dall\'elenco e poi chiusa dal server, la home la annuncia?', async ({ app }) => {
+for (const togli of [false, true]) test(`chat: voce ${togli ? 'tolta' : 'tenuta'} nell'elenco e poi chiusa dal server, la home la annuncia?`, async ({ app }) => {
   const home = await aspettaFinestra(app, (w) => w.url().startsWith('filo://newtab'), 'home');
   await home.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
   await app.evaluate(async () => {
