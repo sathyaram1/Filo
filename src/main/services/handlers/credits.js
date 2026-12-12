@@ -324,7 +324,7 @@ module.exports = function register(on, ctx) {
         if (scansione && fid) { imparati.push(fid); guardati.push(fid); }
         if (!fid) continue;
         const giaPremiata = !!rewarded[fid];
-        if (giaPremiata && !proprie.has(fid)) continue;
+        if (giaPremiata && !aperte.has(fid)) continue;
         const num = FB.formatNum ? FB.formatNum(f.seq, f.subSeq) : '';
         const name = String(f.name || '').slice(0, 200);
         const explanation = resolutionExplanation(f);
