@@ -81,7 +81,7 @@ const gesto = (u) => (u.waitsAggiungi !== undefined ? u.waitsAggiungi : u.waitsT
 test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno, e si toglie', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
   await page.evaluate(() => window.__mgTest.openDetail('f903'));
 
   const toggle = page.locator('#mgAtteseToggle');
