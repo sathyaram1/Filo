@@ -1,0 +1,116 @@
+// «FIDATO E IN CODA» IN GESTIONE (#3140): sui feedback non fidati di una sessione locale dell'owner un gesto solo fa
+// «Segna fidato» e poi «→ In coda». Se il secondo non va resta fidato e il messaggio dice che non è in coda e perché;
+// sui feedback degli utenti il tasto non c'è. Come segna-fidato.spec.mjs: canale verso il main finto, pagina vera.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+
+const MANAGE = 'filo://manage/manage.html';
+
+function pratica(over = {}) {
+  return Object.assign({
+    _id: 'sessione-3140',
+    name: 'Le sessioni locali nascono non fidate',
+    text: 'Testo scritto da una sessione locale.',
+    seq: 3140, subSeq: 0,
+    status: 'aligned', statusPublic: 'open',
+    clientId: 'local:sessione-abc', senderProof: 'admin',
+    createdAt: '2026-12-11T19:49:54Z',
+    images: [],
+  }, over);
+}
+
+async function apri(page, fbs, { updateErr = '' } = {}) {
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.filo);
+  await page.evaluate(() => window.__mgTest.whenReady());
+  await page.evaluate((cfg) => {
+    window.__gesti = [];
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      const t = msg && msg.type;
+      if (t === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
+      if (t === 'fiducia_segna') { window.__gesti.push(msg); return { ok: true, fiducia: 'fidato' }; }
+      if (t === 'feedback_update') {
+        window.__gesti.push({ type: t, id: msg.id, status: msg.status, reviewDecision: msg.reviewDecision });
+        return cfg.updateErr ? { ok: false, error: cfg.updateErr } : { ok: true };
+      }
+      return orig(msg);
+    };
+  }, { updateErr });
+  await page.evaluate((list) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(list); window.__mgTest.setTab('inbox'); }, fbs);
+}
+
+test('un clic: fidato e in coda, coi due gesti di sempre nell’ordine', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica();
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  const btn = page.locator('#mgFidatoInCodaBtn');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveText('🤝 Fidato e in coda');
+  await expect(btn).toHaveAttribute('title', 'Segna fidato e mette in coda');
+  // I due tasti separati restano.
+  await expect(page.locator('#mgAcceptBtn')).toBeVisible();
+  await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
+  await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
+  const t0 = Date.now();
+  await btn.click();
+  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è In coda.');
+  console.log(`[fidato-e-in-coda] dal clic al messaggio: ${Date.now() - t0} ms`);
+  expect(await page.evaluate(() => window.__gesti)).toEqual([
+    { type: 'fiducia_segna', feedbackId: fb._id },
+    { type: 'feedback_update', id: fb._id, status: 'todo', reviewDecision: 'accepted' },
+  ]);
+  // È uscito dai Ricevuti ed è In coda.
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toHaveCount(0);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
+});
+
+test('se «In coda» fallisce resta fidato, e il messaggio dice che non è in coda e perché', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica();
+  await apri(page, [fb], { updateErr: 'Il server non ha accettato il cambio di stato' });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  await page.locator('#mgFidatoInCodaBtn').click();
+  await expect(page.locator('#mgActionMsg')).toContainText('È fidato (#3140), ma non è entrato in coda: Il server non ha accettato il cambio di stato. Riprova con «→ In coda».');
+  await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'true');
+  // Ormai fidato, il gesto doppio non serve più: resta «→ In coda» per riprovare.
+  await expect(page.locator('#mgFidatoInCodaBtn')).toHaveCount(0);
+  await expect(page.locator('#mgAcceptBtn')).toBeEnabled();
+  await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-fallito.png' });
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
+});
+
+test('sui feedback degli utenti, e su un locale già fidato, il tasto e la voce del tasto destro non ci sono', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const utente = pratica({ _id: 'utente-1', seq: 3141, clientId: 'tester@esempio', senderProof: '' });
+  // Un `local:` senza la prova del mittente è un utente che si dà quel nome.
+  const finto = pratica({ _id: 'finto-1', seq: 3142, senderProof: '' });
+  const fidato = pratica({ _id: 'fidato-1', seq: 3143, fiducia: 'fidato' });
+  await apri(page, [utente, finto, fidato]);
+  for (const id of ['utente-1', 'finto-1', 'fidato-1']) {
+    await page.evaluate((x) => window.__mgTest.openDetail(x), id);
+    await expect(page.locator('#mgAcceptBtn')).toBeVisible();
+    await expect(page.locator('#mgFidatoInCodaBtn'), id).toHaveCount(0);
+  }
+  await page.locator('.mg-item[data-id="utente-1"]').click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).join('\n')).not.toContain('Fidato e in coda');
+});
+
+test('dal tasto destro sulla scheda fa la stessa cosa del tasto', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica();
+  await apri(page, [fb]);
+  await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
+  const menu = menuDi(page);
+  await menu.scegli('Fidato e in coda');
+  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è In coda.');
+  expect(await page.evaluate(() => window.__gesti)).toEqual([
+    { type: 'fiducia_segna', feedbackId: fb._id },
+    { type: 'feedback_update', id: fb._id, status: 'todo', reviewDecision: 'accepted' },
+  ]);
+});
