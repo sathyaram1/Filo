@@ -24,7 +24,12 @@ test('la velocità è quella degli ultimi secondi, e il tempo che resta ne segue
   const v = A.velocita(c, 2000);
   assert.equal(Math.round(v), MB);
   assert.equal(A.restano(2 * MB, 10 * MB, v), 8);
-  assert.equal(A.velocitaEResto({ state: 'progressing', velocita: v, restano: 8 }), '1.0 MB/s · ancora 8 s');
+  assert.equal(A.velocitaEResto({ state: 'progressing', velocita: v, restano: 8 }), '1,0 MB/s · ancora 8 s');
+  // Le cifre all'italiana come il resto di Filo (#1261): la virgola nei decimali, il punto nelle migliaia.
+  assert.equal(A.peso(12.3 * MB), '12,3 MB');
+  assert.equal(A.peso(1.25 * 1024 * MB), '1,25 GB');
+  assert.equal(A.peso(1500 * 1024), '1,5 MB');
+  assert.equal(A.peso(1023 * MB), '1.023,0 MB');
 });
 
 test('una rete che rallenta si legge subito: i campioni vecchi escono dalla finestra', () => {
