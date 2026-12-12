@@ -176,7 +176,7 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
   }
 
-  window.__mgFilaAuto = { carica, contaPosti, spiegazione: (k) => SPIEGA[k] || '' };
+  window.__mgFilaAuto = { carica, spiegazione: (k) => SPIEGA[k] || '' };
   rifletti();
   if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) carica();
 })();
