@@ -391,10 +391,24 @@ describe('la misura per il battito', () => {
     assert.equal(m.inSottofondo, 'npm run finish:check · node finish-local.mjs --check');
     const tanti = attivitaPerBattito(segni(['a', 'b', 'c', 'd', 'e']), ADESSO);
     assert.equal(tanti.inSottofondo, 'a · b · c (e altri 2)');
-    const lungo = attivitaPerBattito(segni(['x'.repeat(400)]), ADESSO);
+    const lungo = attivitaPerBattito(segni(['1 x '.repeat(100), '2 x '.repeat(100), '3 x '.repeat(100)]), ADESSO);
     assert.equal(lungo.inSottofondo.length, 300);
     assert.ok(lungo.inSottofondo.endsWith('…'), 'il taglio si vede');
     assert.equal(attivitaPerBattito(segni([]), ADESSO).inSottofondo, undefined);
+  });
+
+  // #3110, controllo di sicurezza: le righe di comando portano biglietti e chiavi, e il battito le deposita sul server.
+  test('biglietti e chiavi nelle righe in sottofondo e nella descrizione del sotto-agente escono accorciati', () => {
+    const biglietto = 'Mf7jB3biVX5jobLWaGMQAUvG4XkLsSoNxKNP9WQhnCk';
+    const chiave = `sk-or-v1-${'a1b2c3d4'.repeat(8)}`;
+    const m = attivitaPerBattito({
+      mio: true, processi: 2, tempi: [ADESSO - MIN],
+      comandi: [`node dispatch.mjs --ticket ${biglietto}`, `OPENROUTER_API_KEY=${chiave} npm run test:prova`],
+      tracce: { viste: true, attesa: null, lancio: { nome: 'Agent', descrizione: `rilascia ${biglietto}`, ms: ADESSO - MIN } },
+    }, ADESSO);
+    assert.equal(m.inSottofondo, 'node dispatch.mjs --ticket Mf7jB3… · OPENROUTER_API_KEY=sk-or-… npm run test:prova');
+    assert.equal(m.sottoAgente, 'Agent «rilascia Mf7jB3…»');
+    for (const segreto of [biglietto, chiave]) assert.ok(!JSON.stringify(m).includes(segreto), 'nessun segreto intero nella misura');
   });
 
   test('un processo nella cartella vale adesso; un biglietto altrui, finito o senza transcript non manda niente', () => {
