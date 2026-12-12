@@ -47,7 +47,7 @@ test('oltre il tetto la critica è respinta, non tagliata: niente mezza emoji (i
   assert.match(criticaTroppoLunga(critica), /troppo lunga/);
   // Le due strade che registrano una critica usano questa regola, e nessuna la taglia prima.
   for (const file of ['scripts/dispatch.mjs', 'scripts/verify-local.mjs']) {
-    const src = readFileSync(join(ROOT, file), 'utf8');
+    const src = file === 'scripts/dispatch.mjs' ? sorgenteDispatch(ROOT) : readFileSync(join(ROOT, file), 'utf8');
     assert.match(src, /criticaTroppoLunga\(/, `${file}: il controllo della lunghezza è quello in byte`);
     assert.doesNotMatch(src, /MAX_CRITIQUE_CHARS|critique\.trim\(\)\.slice\(/, `${file}: niente tetto in caratteri né taglio della critica`);
   }
