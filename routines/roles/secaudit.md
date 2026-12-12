@@ -60,6 +60,19 @@ poi il ramo del server su main di filo-security.
 
 ## Passi
 
+0. **Un lavoro già controllato parte dall'esito precedente** (#3142). Se il
+   payload porta `controlloPrecedente` (`esito`, `sha`, `at`, `motivi`), il
+   lavoro è già passato da un controllo, di solito prima di un riallineamento:
+   non si rigiudica da zero, si confronta. Se lo sha precedente si legge nel
+   clone, guarda cosa è cambiato da lì (`git diff <sha> <diffHead>`), poi
+   rileggi il diff intero con quell'esito davanti. Un allargamento che c'era
+   già e non è cambiato riceve lo stesso giudizio di prima: la regola qui
+   sotto non dipende da chi controlla né dal giro, e lo stesso allargamento
+   non è pass a un giro e fail al successivo. Se un esito di prima ti pare
+   sbagliato, nella nota dici quale e perché, in una riga. In
+   `controlloPrecedente.saltoDellOwner` ci sono i motivi che l'owner ha già
+   accettato saltando il controllo: dichiara i motivi come sempre, tutti;
+   è il server a confrontarli e a dire all'owner solo cosa è nuovo.
 1. Leggi il diff riga per riga (è intero nel file `diffFile` del payload).
 2. Cerca **pattern di sicurezza critici**:
    - shell command con input utente; scritture su file sensibili;
@@ -94,10 +107,32 @@ Il tuo verdetto è `pass` o `fail`, e si REGISTRA al server — non viaggia in
 nessuna variabile d'ambiente (il vecchio `FILO_L4_VERDICT` non esiste più: il
 server un verdetto raccontato non lo legge).
 
-1. Scrivi la **nota** in un file markdown e registra il verdetto con quella:
+1. Scrivi la **nota** in un file markdown e registra il verdetto con quella;
+   su **fail** anche i **motivi**, in un file JSON:
    ```bash
-   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md>
+   node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>
+   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json>
    ```
+   I motivi dicono in forma chiusa, accanto alla prosa, perché è fail: un
+   elenco di `{ "tipo": "<tipo>", "voci": ["<nome>", …] }`. Le voci sono nomi
+   presi dal codice (un'operazione, un segnale, un campo, una funzione: lettere,
+   cifre, `_ $ . -`, niente spazi né frasi). Un tipo fuori elenco o una voce che
+   non è un nome fanno rifiutare tutto il verdetto. I tipi, con la loro classe:
+   - **regola, decide l'owner** (fail anche a diff pulito):
+     `allargamento_manutentore` (ciò che il manutentore legge o tocca si
+     allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
+     nuovi, almeno una);
+   - **rilievo** (tutto il resto, mai coperto da un gesto dato prima):
+     `prova_di_tenuta` (la prova di tenuta del manutentore indebolita o
+     saltata), `shell`, `file_sensibili` (hook, workflow, deploy, regole del
+     database, script di triage, presa o fusione), `gitattributes`, `binario`,
+     `segreti`, `codice_dinamico` (`eval`, `require` dinamico su input non
+     fidato), `autorizzazione`, `xss`, `ssrf`, `percorsi` (path traversal),
+     `parti_estranee` (un pezzo che non racconta la storia del resto),
+     `istruzioni_a_chi_controlla`, `altro`.
+
+   Un motivo per tipo, con tutte le sue voci. Le voci non portano dettagli
+   dell'attacco: quelli stanno nella nota, che il server cifra.
    La nota è obbligatoria **sempre, anche su pass**: senza, il comando si ferma
    prima di consegnare, e il server respinge un pass nudo. Un controllo
    passato senza dire cosa è stato guardato non si distingue da un controllo
@@ -126,7 +161,11 @@ server un verdetto raccontato non lo legge).
      devono andare (all'owner con la spiegazione, o al riallineamento).
    - Su **fail** il server, ricevuto il verdetto, porta già da solo il
      feedback in `design` con la tua nota, e decide l'owner: una consegna di
-     `design` in più verrebbe respinta. Anche qui, dopo, il rilascio del biglietto.
+     `design` in più verrebbe respinta. Se la punta non si fonde più con main
+     il lavoro va prima al riallineamento, e dopo un riallineamento un fail con
+     soli motivi «regola» già coperti dal salto dell'owner prosegue da sé
+     (#3142): lo decide il server dai tuoi motivi. Anche qui, dopo, il rilascio
+     del biglietto.
 
 **Quanto scrivere — dipende dall'esito:**
 

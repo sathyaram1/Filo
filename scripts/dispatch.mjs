@@ -52,7 +52,7 @@
 //   node scripts/dispatch.mjs --record-verifier <id> "<critica coi livelli>" [--domanda <file.json>] [--ticket <b>]
 //   node scripts/dispatch.mjs --record-pulizia <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--ticket <b>]
-//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--ticket <b>]
+//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]
 //   node scripts/dispatch.mjs --clear-state <id>
 //
 //   Nei --record-* le opzioni valgono in ogni posizione (leggiOpzioniRegistrazione). Il biglietto
@@ -104,6 +104,7 @@ import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } fr
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lib/lockfile-del-commit.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './lib/codice-fermo.mjs';
 import { MAX_LIVELLO_BYTES, SEGNALA_TOLTA, leggiTestoLivello } from './lib/livelli.mjs';
+import { leggiMotivi, motiviFuoriPosto } from './lib/motiviSecaudit.mjs';
 import { MAX_CRITIQUE_BYTES, criticaTroppoLunga } from './lib/tetto-critica.mjs';
 import { scaricaPayload, immaginiSenzaByte, STAMPA_MAX, STAMPA_TETTO, fileRuolo, rimandoAlRuolo, scriviRuolo, scriviRispostaVerifica } from './lib/consegna-file.mjs';
 import { sembraOpzioneNelReport } from './lib/argomenti.mjs';
@@ -429,6 +430,8 @@ export const OPZIONI_REGISTRAZIONE = {
   // La domanda per l'owner nel formato di SPEC-DOMANDE §3.1: per chi verifica una per rilievo col `?` (un elenco JSON).
   '--domanda': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-verifier', '--record-fixed'] },
   '--nota': { tipo: 'file', comandi: ['--record-secaudit'] },
+  // I motivi di un fail in forma chiusa (#3142, lib/motiviSecaudit.mjs).
+  '--motivi': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-secaudit'] },
   '--frase': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'la riga per chi ha segnalato' },
   // Perché il correttore è stato chiamato (SPEC-RIDISEGNO-LAVORO.md §3, regola 4): senza, la consegna non parte.
   '--motivo': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'il motivo della correzione ("conflitto: <file>", "prove rosse: <prove>", "ripresa" o "altro: <testo>")' },
@@ -675,9 +678,10 @@ export function fermaSenzaDomanda(ferma, domanda) {
  * Il campo c'è sempre: un verdetto senza il commit controllato non si
  * distingue da uno dato su un contenuto qualunque.
  */
-export function secauditPayload({ verdict, branch, testo, sha } = {}) {
+export function secauditPayload({ verdict, branch, testo, sha, motivi } = {}) {
   const p = { verdict: String(verdict || ''), branch: String(branch || ''), sha: String(sha || '') };
   if (String(testo || '').trim()) p.testo = String(testo).trim();
+  if (Array.isArray(motivi) && motivi.length) p.motivi = motivi;
   return p;
 }
 
@@ -2094,7 +2098,7 @@ async function recordPulizia(id) {
   sealTransition(r.state, 'pulizia');
   return { ...r.state, files: r.files, sha: controllo.sha, dopo: !!controllo.dopo };
 }
-async function recordSecaudit(id, verdict, testo = '') {
+async function recordSecaudit(id, verdict, testo = '', motivi = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // Un pass senza nota si ferma QUI, prima del server (che comunque lo
@@ -2122,7 +2126,7 @@ async function recordSecaudit(id, verdict, testo = '') {
   // Il server prima dello stato locale: vedi il commento in recordVerifier.
   // La nota (L4) va nel payload: il server la cifra in `livelli.l4`, anche su
   // pass, così il pentagono in dashboard ha qualcosa da mostrare.
-  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato }));
+  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi }));
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `verdetto non accettato (${motivoRifiuto(sent)})` };
   }
@@ -2357,7 +2361,8 @@ export function usageText() {
     '                         più tardi, per una prova dimenticata, il commit è l\'ultimo e da solo',
     '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--consegna <file.json>] [--ticket <b>]',
     '                         il report non è facoltativo: da qui esce un esito, e l’owner legge questo',
-    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--ticket <b>]',
+    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]',
+    '                         su fail --motivi è dovuto: i motivi in forma chiusa (ruolo secaudit);',
     '                         la nota dice cosa hai controllato e cosa hai trovato;',
     '                         su pass è obbligatoria (senza, il verdetto non parte)',
     '',
@@ -3210,7 +3215,7 @@ if (isMainModule) {
       // Qui non c'è altro da dire: un argomento in più veniva ignorato in
       // silenzio e il verdetto partiva lo stesso (feedback #565).
       if (avanzo.length) {
-        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci vanno solo l'identificativo, pass|fail e --nota <file.md>.`);
+        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci vanno solo l'identificativo, pass|fail, --nota <file.md> e su fail --motivi <file.json>.`);
         process.exit(1);
       }
       const testo = opz['--nota'] ? leggiTestoLivello(opz['--nota'], 'nota') : { ok: true, testo: '' };
@@ -3218,7 +3223,11 @@ if (isMainModule) {
       // Un pass senza nota si ferma PRIMA di consegnare, con cosa scrivere.
       const ferma = secauditSenzaNota(verdict, testo.testo);
       if (ferma) { console.error(ferma); process.exit(1); }
-      const s = await recordSecaudit(id, verdict, testo.testo);
+      const mot = opz['--motivi'] ? leggiMotivi(opz['--motivi']) : { ok: true, motivi: [] };
+      if (!mot.ok) { console.error(mot.message); process.exit(1); }
+      const fuori = motiviFuoriPosto(verdict, mot.motivi);
+      if (fuori) { console.error(fuori); process.exit(1); }
+      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi);
       if (s.rejected) esciRespinto(s);
       console.log(`stato ${id}: secaudit=${s.secauditVerdict}`);
       process.exit(0);
