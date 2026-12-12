@@ -522,7 +522,7 @@ test('testoRiallineamento: in corso, non andato, e non si sa; la Gestione e il b
   const ria = { origin: 'routine', feedbackId: 'x' };
   assert.equal(UI.testoRiallineamento(ria, true), UI.RIALLINEA_DA_SOLA);
   // #2193: In coda riallinea il ramo approvato, non rifà il lavoro da zero.
-  assert.match(UI.testoRiallineamento(ria, false), /pratica In coda la routine riallinea il ramo che avevi approvato/);
+  assert.match(UI.testoRiallineamento(ria, false), /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
   assert.doesNotMatch(UI.testoRiallineamento(ria, false), /giro nuovo/);
   const ignoto = UI.testoRiallineamento(ria, null);
   assert.notEqual(ignoto, UI.RIALLINEA_DA_SOLA);
