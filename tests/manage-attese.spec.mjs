@@ -155,12 +155,12 @@ test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casell
   await expect(page.locator('#mgAtteseInput')).toBeFocused();
   await page.locator('#mgAtteseInput').fill('12');
   await page.locator('#mgAtteseInput').press('Enter');
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (1)');
+  const badge = page.locator('.mg-item[data-id="f903"] .mg-attesa-badge');
+  await expect(badge).toHaveText('⏳ #12');
 
-  await tabBtn(page, 'waiting').click();
   await page.locator('.mg-item[data-id="f903"]').click({ button: 'right' });
   await menu.scegli('Non aspettare più');
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await expect(badge).toHaveCount(0);
   expect((await page.evaluate(() => window.__updates)).map(gesto)).toEqual(['12', ['f12']]);
 });
 
