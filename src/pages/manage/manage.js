@@ -372,7 +372,7 @@
   // ordinata col criterio predefinito della tab: in 'smart' la lasciamo intatta.
   // `sort` è stabile → a parità di chiave si conserva l'ordine predefinito.
   function applySortMode(list) {
-    if (sortMode === 'smart') return list;
+    if (sortMode === 'smart' || sortMode === 'lettura') return list;
     const arr = list.slice();
     if (sortMode === 'num') {
       arr.sort((a, b) => seqKey(b) - seqKey(a));
