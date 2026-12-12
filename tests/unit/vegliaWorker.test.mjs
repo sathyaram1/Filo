@@ -406,8 +406,8 @@ describe('la misura per il battito', () => {
       comandi: [`node dispatch.mjs --ticket ${biglietto}`, `OPENROUTER_API_KEY=${chiave} npm run test:prova`],
       tracce: { viste: true, attesa: null, lancio: { nome: 'Agent', descrizione: `rilascia ${biglietto}`, ms: ADESSO - MIN } },
     }, ADESSO);
-    assert.equal(m.inSottofondo, 'node dispatch.mjs --ticket Mf7jB3… · OPENROUTER_API_KEY=sk-or-… npm run test:prova');
-    assert.equal(m.sottoAgente, 'Agent «rilascia Mf7jB3…»');
+    assert.equal(m.inSottofondo, 'node dispatch.mjs --ticket Zq9fin… · OPENROUTER_API_KEY=sk-or-… npm run test:prova');
+    assert.equal(m.sottoAgente, 'Agent «rilascia Zq9fin…»');
     for (const segreto of [biglietto, chiave]) assert.ok(!JSON.stringify(m).includes(segreto), 'nessun segreto intero nella misura');
   });
 
