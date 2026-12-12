@@ -370,8 +370,9 @@ all'owner, il freno.
   giorni (davanti diviso le fusioni al giorno, `fusoIl` degli ultimi tre giorni; senza fusioni i giorni mancano). Il
   pacchetto prende il `filaDal` più vecchio degli originali. Un partito con un ramo nato da oltre la soglia e lavori
   fermi sui suoi file è segnalato come incagliato, niente si ferma. Per un «da giudicare», quanti verranno letti prima
-  (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (hover dei pallini di
-  priorità, `quanto` di `ownerManutentore`) leggono la stessa stima.
+  (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (il posto sulle righe e
+  Automazioni → Fila, #3114: `quanto` e `stato` di `ownerManutentore`) leggono la stessa stima. Le voci di `quanto`
+  possono portare `rimandi` (quante volte il giro di lettura l'ha rimandato, § 3.5): Gestione lo scrive quando c'è.
 
 ### 3a. Il ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md, #1680)
 
