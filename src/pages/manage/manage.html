@@ -2836,6 +2836,37 @@
                 <span class="mg-action-msg" id="mgManutentoreMsg" role="status"></span>
               </section>
 
+              <!-- La fila (SPEC-FILA § 2, #3114): l'interruttore, quanto è lunga, quanti per posto, i numeri dell'owner e i
+                 lavori incagliati. La scrive manageFilaAuto.js; il tasto destro su ogni riga la spiega. -->
+              <section class="mg-auto-block" id="mgFilaBlock">
+                <div data-fila-riga="filaAccesa">
+                  <label class="mg-switch" id="mgFilaSwitch" title="Accesa, l'ordine dei lavori lo dà la fila: chi entra prima esce prima">
+                    <span class="mg-switch-text">Fila</span>
+                    <input type="checkbox" id="mgFilaAccesa" />
+                    <span class="mg-switch-track"><span class="mg-switch-thumb"></span></span>
+                  </label>
+                  <span class="mg-action-msg" id="mgFilaMsg" role="status"></span>
+                </div>
+                <p class="mg-auto-block-desc" id="mgFilaLunghezza" data-fila-riga="lunghezza" role="status"></p>
+                <p class="mg-auto-block-desc" id="mgFilaPosti" data-fila-riga="posti" role="status"></p>
+                <div class="mg-auto-pause" id="mgFilaIncagliati" data-fila-riga="incagliati" role="status" hidden></div>
+                <div class="mg-auto-field-row" data-fila-riga="filaTetto">
+                  <label class="mg-auto-sub-label" for="mgFilaTetto">Tetto della fila</label>
+                  <input type="number" id="mgFilaTetto" class="mg-auto-number mg-auto-number--largo" min="1" step="1" inputmode="numeric" />
+                  <span class="mg-action-msg" id="mgFilaTettoMsg" role="status"></span>
+                </div>
+                <div class="mg-auto-field-row" data-fila-riga="filaSogliaIncagliatoOre">
+                  <label class="mg-auto-sub-label" for="mgFilaSoglia">Incagliato dopo (ore)</label>
+                  <input type="number" id="mgFilaSoglia" class="mg-auto-number" min="0.5" step="0.5" inputmode="decimal" />
+                  <span class="mg-action-msg" id="mgFilaSogliaMsg" role="status"></span>
+                </div>
+                <div data-fila-riga="filaEsclusi">
+                  <label class="mg-auto-sub-label mg-fila-esclusi-label" for="mgFilaEsclusi">File esclusi dal confronto</label>
+                  <textarea id="mgFilaEsclusi" class="mg-auto-textarea mg-fila-esclusi" rows="4" spellcheck="false"></textarea>
+                  <span class="mg-action-msg" id="mgFilaEsclusiMsg" role="status"></span>
+                </div>
+              </section>
+
               <!-- La routine riservati (#2069), una per account in «filo ricerca»: la sua voce del pacemaker, il tetto, lo stato. -->
               <section class="mg-auto-block" id="mgRiservatiBlock">
                 <label class="mg-switch" id="mgRiservatiSwitch" title="La routine di «filo ricerca» di ogni account: il manutentore e i compiti senza feedback partono da lì. Spenta, partono dalla routine normale come prima.">
