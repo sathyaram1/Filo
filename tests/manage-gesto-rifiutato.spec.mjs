@@ -63,7 +63,8 @@ async function apri(page, lista) {
     };
   });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, lista);
-  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  // Un lavoro bocciato dal controllo di sicurezza aspetta l'owner: sta in Aspettano (#3114).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await page.evaluate((id) => window.__mgTest.openDetail(id), lista[0]._id);
 }
 
