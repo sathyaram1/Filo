@@ -123,6 +123,46 @@ test('un rifiuto del server a metà delle pagine arriva com è, e un cursore che
   assert.match(giro.detail, new RegExp(`oltre ${M.RAPPORTI_PAGINE_MAX} pagine`));
 });
 
+// #3103: `rapporti --giorni 7 --cache` passava il tetto di chiamate del biglietto e moriva su «biglietto non vivo».
+test('rapporti --cache chiede la finestra a pagine piene e, sul tetto di chiamate, aspetta quanto dice il server e riprende dalla stessa pagina', async (t) => {
+  const finestra = { da: '2026-10-28T12:00:00.000Z', a: '2026-11-04T12:00:00.000Z' };
+  const pagine = {
+    '': { ok: true, finestra, rapporti: BIGLIETTI_CACHE.slice(0, 2), cursore: 'p2' },
+    p2: { ok: true, finestra, rapporti: BIGLIETTI_CACHE.slice(2), cursore: null },
+  };
+  const tetto = { ok: false, reason: 'rate_limited', detail: 'oltre 30 chiamate al minuto con questo biglietto: riprova fra 12 s', riprovaFraMs: 12000 };
+  let rifiutate = 0;
+  const s = serverFinto(t, { rapporti: (b) => (b.dati.cursore === 'p2' && rifiutate++ < 1 ? [429, tetto] : [200, pagine[b.dati.cursore || '']]) });
+  const attese = [];
+  const prima = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, ms, ...a) => { attese.push(ms); return prima(fn, 0, ...a); };
+  t.after(() => { globalThis.setTimeout = prima; });
+  assert.equal(await M.main(['rapporti', '--giorni', '7', '--cache'], CHIAVE), 0);
+  globalThis.setTimeout = prima;
+  assert.deepEqual(s.corpi.map((c) => [c.dati.tutte, c.dati.cursore]), [[true, undefined], [true, 'p2'], [true, 'p2']]);
+  assert.ok(attese.includes(13000), `pause: ${attese.join(', ')}`);
+  assert.match(s.err.join('\n'), /Pausa di 13 s alla pagina 2: oltre 30 chiamate al minuto con questo biglietto/);
+  assert.match(s.out.join('\n'), /\n {2}TOTALE: 3 biglietti/);
+});
+
+test('un tetto che non passa dopo le pause torna col suo numero; senza attesa dal server si aspetta il minuto intero', async () => {
+  const pause = [];
+  const avvisi = [];
+  const tetto = { ok: false, reason: 'rate_limited', detail: 'oltre 30 chiamate al minuto con questo biglietto: riprova fra 40 s', riprovaFraMs: 40000 };
+  let chiamate = 0;
+  const r = await M.tutteLePagine(async () => { chiamate += 1; return tetto; }, {}, { aspetta: async (ms) => pause.push(ms), avvisa: (x) => avvisi.push(x) });
+  assert.deepEqual(r, tetto);
+  assert.equal(chiamate, 4);
+  assert.deepEqual(pause, [41000, 41000, 41000]);
+  assert.equal(avvisi.length, 3);
+  const P = await import('../../scripts/lib/rapporti-pagine.mjs');
+  assert.equal(P.pausaDelTetto({ reason: 'rate_limited', detail: 'oltre 120 chiamate al minuto' }), 60000);
+  assert.equal(P.pausaDelTetto({ riprovaFraMs: 10 * 60 * 1000 }), 121000, 'un’attesa fuori misura non ferma il comando per dieci minuti');
+  // Un rifiuto che non è il tetto non aspetta.
+  const altro = await M.tutteLePagine(async () => ({ ok: false, reason: 'dead_ticket', detail: 'biglietto non vivo: rilasciato' }), {}, { aspetta: async () => assert.fail('ha aspettato') });
+  assert.equal(altro.reason, 'dead_ticket');
+});
+
 // #2121: la misura della cache dei sotto-agenti deve costare un comando, perché il confronto si rifà ogni settimana.
 const BIGLIETTI_CACHE = [
   {
