@@ -611,7 +611,7 @@ module.exports = function register(on, ctx) {
           }
           const pct = globalThis.SN_NUMERI.percento(hits / Math.max(1, iters) * 100);
           const wantsTxt = p.needs.map((w) => `${w.n} ${w.tag}`).join(' + ');
-          probTxt = `Probabilità di avere ${wantsTxt} al turno ${p.turn} (${Stats.describeConditions(cond)}): ≈ ${pct}% (${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate).`;
+          probTxt = `Probabilità di avere ${wantsTxt} al turno ${p.turn} (${Stats.describeConditions(cond)}): ≈ ${pct} (${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate).`;
         }
         reply = [reply, probTxt].filter(Boolean).join('\n');
       }
