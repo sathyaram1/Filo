@@ -60,7 +60,8 @@
   /** «1,60 $»; «almeno» davanti a una somma parziale, «meno di 0,01 $» per un costo vero ma minimo. */
   function costoTesto(n, parziale = false) {
     if (typeof n !== 'number' || !Number.isFinite(n)) return '';
-    const cifra = n > 0 && n < 0.005 ? 'meno di 0,01 $' : `${n.toFixed(2).replace('.', ',')} $`;
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    const cifra = n > 0 && n < 0.005 ? 'meno di 0,01 $' : global.SN_NUMERI.dollari(n);
     return parziale ? `almeno ${cifra}` : cifra;
   }
 
