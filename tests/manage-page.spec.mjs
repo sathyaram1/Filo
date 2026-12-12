@@ -1301,6 +1301,8 @@ test('fix bocciato dalla sicurezza (design/secaudit) → card ROSSA + frase acca
   await page.waitForFunction(() => window.__mgTest && window.SN_MANAGE_REVIEW);
 
   await page.evaluate((fb) => { window.__mgTest.setAdmin(true); window.__mgTest.setData([fb]); }, FAKE_FB_SECAUDIT);
+  // Un lavoro bocciato dal controllo di sicurezza aspetta l'owner: sta in Aspettano (#3114).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   // Card rossa: il canale R domina (niente più verde design).
   const border = await page.locator('.mg-item').evaluate((el) => getComputedStyle(el).borderLeftColor);
