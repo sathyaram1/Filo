@@ -6691,6 +6691,8 @@
   // ridisegnare". I chiamanti veri il valore lo ignorano.
   function rerenderAfterLive(touched) {
     if (!dataLoaded) return false;
+    // Una riga cambiata altrove può aver cambiato la fila: i posti si rileggono (#3114).
+    if (FILA && isAdmin && FILA.attiva() && touched && touched.size) FILA.chiedi({ forza: true });
     if (!searchMode) {
       if (listaOccupata()) rimandaLista();
       else ridisegnaListaAlSuoPosto();
