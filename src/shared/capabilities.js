@@ -1185,7 +1185,7 @@
     'home-filo': 'filo(cerca)', 'home-cards': 'home(carta)', 'home-doppio-tocco': 'impostazioni(imposta)', 'doppio-ctrl': 'impostazioni(imposta)', 'home-barra-siti': 'home(barra_siti)', 'patch-notes': 'scheda(apri)', 'segnalazioni-mie': 'scheda(apri)',
     'auto-update': 'impostazioni(aggiorna)', 'options-models': 'impostazioni(imposta)', 'model-per-feature': 'impostazioni(imposta)', 'chat-fast-lane': 'impostazioni(imposta)', 'model-cost-estimate': SOLO_A_MANO,
     'open-weights-only': 'impostazioni(imposta)', 'own-key-all-providers': 'impostazioni(imposta)',
-    'host-order': 'impostazioni(imposta)', 'model-usage-census': SOLO_A_MANO, preferences: 'impostazioni(pulsante)',
+    'host-order': 'impostazioni(imposta)', 'model-usage-census': SOLO_A_MANO, preferences: 'impostazioni(pulsante)', 'in-prova': 'scheda(apri)',
     'settings-by-chat': 'impostazioni(imposta)', 'undo-changes': 'filo(annulla)', security: 'impostazioni(imposta)',
     'categorie-siti': 'impostazioni(imposta)',
     'google-account': 'impostazioni(account)', 'accesso-ai-siti': SOLO_A_MANO, 'dangerous-sites': 'impostazioni(imposta)',
