@@ -93,5 +93,5 @@
     };
   }
 
-  global.SN_FILA_QUANTO = Object.freeze({ numero, quantoManca, testoVoce, rispostaPulita, statoPulito });
+  global.SN_FILA_QUANTO = Object.freeze({ numero, conta, circaGiorni, quantoManca, testoVoce, rispostaPulita, statoPulito });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
