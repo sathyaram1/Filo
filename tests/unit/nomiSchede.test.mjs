@@ -31,6 +31,7 @@ test('nessun testo di Gestione chiama una scheda «In coda», il suo nome vecchi
   const file = [
     ...readdirSync(join(ROOT, 'src', 'pages', 'manage')).filter((f) => f.endsWith('.js')).map((f) => join('src', 'pages', 'manage', f)),
     join('src', 'shared', 'manageReview.js'), join('src', 'shared', 'mergeApprovals.js'), join('src', 'shared', 'filaPosti.js'),
+    join('site', 'approvazioni', 'filo', 'mergeApprovals.js'),
   ];
   const stringa = /(['"`])(?:(?!\1)[^\\]|\\.)*?\bIn coda\b(?:(?!\1)[^\\]|\\.)*?\1/;
   const trovati = [];
