@@ -119,7 +119,7 @@
         if (dt > PROB_SLICE_MS) batch = Math.max(200, Math.floor(batch / 2));
         else if (dt < PROB_SLICE_MS / 2) batch = Math.min(PROB_BATCH, batch * 2);
         hits += r.hits; iters += r.iterations; seen = r.seen;
-        out.textContent = `≈ ${((hits / iters) * 100).toFixed(1).replace('.', ',')}%`;
+        out.textContent = `≈ ${window.SN_NUMERI.percento((hits / iters) * 100)}`;
         out.title = `${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate, ${seen} carte viste`
           + (cond.keep.length ? ' tenendo la prima mano' : '');
         // Un risultato esattamente 0 o 100% è deterministico (caso certo o impossibile): inutile insistere.
