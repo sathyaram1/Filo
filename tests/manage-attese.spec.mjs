@@ -308,6 +308,6 @@ test('un’attesa su un compito si legge aperta, non «cancellata», e si sciogl
     window.__mgTest.setTab('queue');
   });
   await expect.poll(() => page.evaluate(() => window.__elenchiCompiti)).toBe(2);
-  await expect(badge).not.toHaveAttribute('title', /\(aperto\)/);
+  await expect(badge).toHaveCount(0);
   await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
 });
