@@ -358,10 +358,9 @@ test('domande in attesa e segnalazione che qui non si decifra: il titolo copre l
   await expect(corpo).not.toContainText('FENC');
 });
 
-test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
-  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner
-  // deve trovarlo dove guarda i feedback nuovi, con la scelta da fare e il
-  // posto dove scriverla.
+test('fermo su una scelta dell’owner: sta in Aspettano con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
+  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner lo trova fra i lavori che aspettano lui
+  // (#3114), con la scelta da fare e il posto dove scriverla.
   const fb = {
     _id: 'fb-livelli-fermo', text: 'Il tasto salva anche col titolo vuoto.', name: 'Salva senza titolo',
     seq: 702, subSeq: 0, status: 'design', statusReason: 'decisione', branch: 'worker/fb-livelli-fermo',
