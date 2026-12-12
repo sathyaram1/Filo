@@ -40,7 +40,7 @@ async function apri(page) {
 
 const riga = (page, titolo) => page.locator('.mg-item', { hasText: titolo });
 
-test('chi aspetta una domanda sta In coda col segno; sicurezza e domande di prima restano nei Ricevuti', async ({ openTab }) => {
+test('chi aspetta una domanda sta in Aspettano col segno, col blocco di sicurezza; le domande di prima restano nei Ricevuti', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
@@ -50,11 +50,10 @@ test('chi aspetta una domanda sta In coda col segno; sicurezza e domande di prim
   await expect(segno).toHaveText('aspetta D-7');
   await expect(segno).toHaveAttribute('title', /domanda D-7/);
   await expect(riga(page, 'Colore del tema').locator('.mg-segno-fermata')).toHaveCount(0);
-  await expect(riga(page, 'Bloccato dalla sicurezza')).toHaveCount(0);
+  await expect(riga(page, 'Bloccato dalla sicurezza').locator('.mg-segno-fermata')).toHaveAttribute('data-forma', 'pentagono');
 
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
-  await expect(riga(page, 'Bloccato dalla sicurezza')).toBeVisible();
-  await expect(riga(page, 'Bloccato dalla sicurezza').locator('.mg-segno-fermata')).toHaveAttribute('data-forma', 'pentagono');
+  await expect(riga(page, 'Bloccato dalla sicurezza')).toHaveCount(0);
   await expect(riga(page, 'Domanda di prima').locator('.mg-segno-fermata')).toHaveAttribute('data-forma', 'rombo');
   await expect(riga(page, 'Colore del tema')).toHaveCount(0);
   const worker = riga(page, 'Segnalato da chi lavorava').locator('.mg-segno-fermata');
