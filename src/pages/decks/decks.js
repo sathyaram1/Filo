@@ -1880,8 +1880,7 @@
     price: {
       label: 'Prezzo e dati',
       render(card, host) {
-        const price = card.priceEur != null
-          ? `${card.priceEur.toFixed(2).replace('.', ',')} € (Cardmarket)` : 'n.d.';
+        const price = card.priceEur != null ? `${fmtEur(card.priceEur)} (Cardmarket)` : 'n.d.';
         const prints = printsByName.get(card.name);
         const fallite = prints == null && printsFailed.has(card.name);
         host.innerHTML = `
