@@ -865,6 +865,16 @@ export async function esegui(argv, io = {}) {
       scrivi(formattaDomanda(r.domanda, r.riferimenti));
       return 0;
     }
+    if (a.cmd === 'elenco' && a.testata) {
+      // Solo testate (#3140): niente testo scritto da altri esce, quindi niente biglietto nella lettura e niente sporco.
+      const r = await parla(Object.assign(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' }, { senzaTestiNonFidati: true }));
+      const tutte = Array.isArray(r.domande) ? r.domande : [];
+      scrivi(formattaConteggi(conteggiDi(tutte.map((d) => D.senzaTestoNonFidato(d)), r.conteggi)));
+      scrivi('');
+      scrivi(testoTestataDomande(tutte));
+      if (r.altre) scrivi(`\nCe ne sono altre oltre le prime ${tutte.length}: il server non le ha mandate tutte.`);
+      return 0;
+    }
     if (a.cmd === 'elenco') {
       const r = await lettura(Object.assign(a.tutte ? { op: 'elenco', tutte: true } : { op: 'elenco' }, senzaTesti));
       const tutte = Array.isArray(r.domande) ? r.domande : [];
