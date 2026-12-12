@@ -1045,7 +1045,7 @@ module.exports = function register(on, ctx) {
     return V.mergeUserFields(rows, cards);
   }
 
-  on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg) => {
+  on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg, sender) => {
     const FB = FEEDBACK();
     if (!FB) throw new Error('SN_FEEDBACK non caricato nel main process');
     const idToken = await auth.getIdToken();
