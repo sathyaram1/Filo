@@ -76,7 +76,7 @@ test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il s
   await btn.click();
   await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(page.locator('#mgToast')).toContainText('#913 è In coda come lavoro server.');
+  await expect(page.locator('#mgToast')).toContainText('#913 è nella Fila come lavoro server.');
   const updates = await page.evaluate(() => window.__updates);
   expect(updates).toHaveLength(1);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });
