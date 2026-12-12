@@ -271,6 +271,8 @@ test('scheda: il tempo cammina da solo fino a «scaduta», senza perdere un «Co
 test('scheda: in volo la rotella gira accanto a una frase leggibile; il ruolo si legge in italiano', async ({ openTab }) => {
   const docs = [fb('volo', 702, { status: 'revision_security' })];
   const page = await apri(openTab, docs, { pending: [richiesta('a'.repeat(24), 'volo', 702)] }, { approva: 'mai' });
+  // La richiesta aspetta l'owner: la pratica sta in Aspettano (#3114).
+  await apriScheda(page, 'waiting');
   await page.evaluate(() => window.__mgTest.openDetail('volo'));
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]').click();
   const card = page.locator('#mgSideBody .sn-mac-card');
