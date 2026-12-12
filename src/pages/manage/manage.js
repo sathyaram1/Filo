@@ -3282,7 +3282,7 @@
     const show = isAdmin && currentTab === 'inbox' && l2Visibili() && blues.length > 0;
     mgAlignedBar.hidden = !show;
     if (!show || !mgAlignedBtn) return;
-    mgAlignedBtn.textContent = `Approva tutti gli allineati (${blues.length}) → In coda`;
+    mgAlignedBtn.textContent = `Approva tutti gli allineati (${blues.length}) → ${TAB_LABELS.queue}`;
   }
   async function approveAllAligned() {
     const blues = alignedFeedbacks();
