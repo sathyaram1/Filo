@@ -6506,7 +6506,8 @@
 
   // Mentre il main apre le buste dice a che punto è (#3129): un numero vero invece della sola attesa.
   const AVANZAMENTO = window.SN_MSG?.MSG?.FEEDBACK_LISTA_AVANZAMENTO || 'feedback_lista_avanzamento';
-  const conPunti = (n) => Number(n).toLocaleString('it-IT');
+  // `always`: in italiano le cifre si raggruppano solo da 10.000, e «2300 di 5867» si legge peggio.
+  const conPunti = (n) => Number(n).toLocaleString('it-IT', { useGrouping: 'always' });
   if (window.filo && typeof window.filo.onBroadcast === 'function') {
     window.filo.onBroadcast((m) => {
       if (!m || m.type !== AVANZAMENTO || mgListLoading.hidden) return;
