@@ -290,7 +290,7 @@ module.exports = function register(on, ctx) {
       if (!id) return { ok: false, error: 'Feedback non valido.' };
       const cr = await credenziali();
       if (cr.esito) return cr.esito;
-      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_REGISTRATO);
+      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_RITIRATO);
       const { uid, idToken } = cr;
       if (!FB?.clearVote) throw new Error('SN_FEEDBACK non caricato nel main process');
 
@@ -299,7 +299,7 @@ module.exports = function register(on, ctx) {
       const votes = await fetchVotes(id);
       return { ok: true, uid, votes };
     } catch (e) {
-      return esitoFallito(e, id, VOTO_NON_REGISTRATO);
+      return esitoFallito(e, id, VOTO_NON_RITIRATO);
     }
   }));
 
