@@ -45,6 +45,11 @@ La priorità dice dove sta un feedback, non quanto conta:
 - **1**, fuori dalla fila, col motivo: `da giudicare` (lo legge il giro di lettura a rotazione) o `fermo` (aspetta una
   domanda, un'approvazione, un evento o un feedback a 1 o a 0; caduto il motivo il server lo rimette al suo posto).
 - **0**, catalogo: nessuno lo legge a giro; ci peschi solo con la fila corta.
+- **mai assegnata**: nessuno l'ha scritta, una dimenticanza e non uno 0 (#2970). Gliela assegni tu, a ogni giro.
+
+**Le senza priorità.** `stato` le elenca in `senzaPriorita` (deposito compreso); nella scheda sono `priorita: null`
+con `prioritaMaiScritta: true`, mentre lo 0 scelto resta 0. A ogni giro assegna una priorità a ognuna (`priorita`).
+Puoi cambiare anche una priorità da 0 a 2 messa dall'owner (lo ha confermato il 07/12/2026); una 3 no.
 
 **Cosa entra in fila e in che ordine non lo scegli tu**: lo sceglie l'agente del giro di lettura, col criterio
 dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavori** (numeri in configurazione). A ogni
@@ -58,7 +63,10 @@ fila corta (lavori che possono partire meno dei posti liberi) e niente da giudic
 ### La migrazione (SPEC-FILA § 4)
 
 Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
-riscrivi e non lo allunghi.
+riscrivi e non lo allunghi. Fino ad allora una 3 ti sveglia (`priorita_tre`) e la metti tu in cima all'ordine, nel
+punto in cui non incrocia i lavori in corso, se serve con un'attesa; dall'ordine parte oltre N. Se dopo l'attesa di
+Automazioni (`treAttesaMinuti`, 30 minuti di partenza) non è nell'ordine, parte da sola e in Gestione nasce un allarme
+(#2970); nella coda per urgenza una priorità mai assegnata vale 1.
 
 1. `fila migrazione secco`: i conteggi (quanti restano a 3, quanti in fila, quanti fermi, quanti da giudicare), senza
    scrivere niente. Apri una domanda all'owner con quei numeri: un'opzione con l'azione `{ "tipo": "migrazione_fila" }`
