@@ -848,7 +848,7 @@
         try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
         if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
         if (!ultima()) return;
-        if (r && r.ok) setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+        if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
         else setCapMsg(field, 'Salvataggio fallito.', 'err');
       });
     }
