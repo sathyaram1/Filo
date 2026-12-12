@@ -100,6 +100,23 @@ export function vocePer(voci, mia, adesso) {
   return (Array.isArray(voci) ? voci : []).find((v) => v && mia && v.impronta === mia && adesso - Date.parse(v.ora) < DURATA_VOCE_MS) || null;
 }
 
+// Il segno della veglia vale nel giro di questa installazione, nella sua sessione, e per il worker vegliato: un biglietto
+// chiesto dopo il segno è di un altro worker. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
+// fermata e registro = { testo } del file o { errore }.
+export function fermataChiesta(fermata, registro, { sessione = "", creato = 0, adesso = Date.now() } = {}) {
+  let f = null;
+  let voci = null;
+  try { f = JSON.parse(fermata && fermata.testo); } catch (_) { f = null; }
+  try { voci = JSON.parse(registro && registro.testo).voci; } catch (_) { voci = null; }
+  if (!f || typeof f !== "object" || typeof f.impronta !== "string" || !Array.isArray(voci)) return false;
+  const ms = Date.parse(String(f.ora));
+  if (!(ms >= Number(creato) && adesso - ms < VALIDITA_MS)) return false;
+  if (f.sessione && sessione && f.sessione !== sessione) return false;
+  const datate = voci.filter((v) => v && typeof v.impronta === "string" && Number.isFinite(Date.parse(String(v.ora))));
+  const ultima = datate.reduce((a, v) => (!a || Date.parse(String(v.ora)) >= Date.parse(String(a.ora)) ? v : a), null);
+  return !!ultima && ultima.impronta === f.impronta;
+}
+
 // Il corpo finisce fra apici singoli nella shell del gancio: solo virgolette doppie, niente apostrofi nemmeno nei
 // commenti, niente barre rovesciate (la riga di comando di Windows le mangia), nella regex solo classi di caratteri.
 // Si ferma ogni fonte di configurazione, anche ignota: il progetto vince sull'utente, e un disableAllHooks scritto lì
