@@ -2184,6 +2184,7 @@
       });
     }
     riempi(settings);
+    InProva.aggiorna();
     disegnaCartelle(settings.documenti && settings.documenti.cartelle);
     caricaStatoDocumenti();
     disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
