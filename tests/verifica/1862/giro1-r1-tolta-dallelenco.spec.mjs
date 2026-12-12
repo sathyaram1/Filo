@@ -46,7 +46,7 @@ test('r1 mandata dalla chat, tolta dall\'elenco, chiusa dal server: la home la a
     globalThis.SN_FEEDBACK.listPublic = async () => [scheda];
     const reg = await globalThis.SN_FEEDBACK_MINE.leggi();
     await globalThis.SN_FEEDBACK_MINE.scrivi({ ...reg, checkedAt: 0 });
-  });
+  }, !!process.env.V_CTRL);
 
   await home.reload();
   await home.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
