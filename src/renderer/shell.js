@@ -2501,13 +2501,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return `${n} B`;
-      if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
+    const fmtBytes = (n) => window.SN_NUMERI.byte(n);
     function pct(r) {
       if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
       return null; // indeterminato (server senza Content-Length)
