@@ -226,6 +226,47 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await apriScheda(page, 'queue');
   await expect(voce(page, 0)).toHaveAttribute('aria-pressed', 'true');
   expect(await ids(page)).toEqual(['catal']);
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
+});
+
+test('un lavoro che aspetta la fusione da cui nasce sta nella Fila, non nei Ricevuti; un giorno e un lavoro al singolare', async ({ openTab }) => {
+  const page = await openTab(URL);
+  const derivato = fb('derivato', 730, { status: 'unlabeled', statusReason: 'attesa_origine', parentId: 'primo', priority: 2 });
+  const quanto = {
+    ok: true, accesa: true,
+    voci: { primo: { numero: '701', posto: 2, davanti: 1, giorni: 1 }, derivato: { numero: '730', posto: 2, davanti: 4 } },
+    fila: { tetto: 200, inFila: 1, emergenze: 0, giorni: 1, lavori: {}, incagliati: [{ numero: '700', ore: 1, dietro: [] }] },
+  };
+  await prepara(page, { quanto, righe: [...RIGHE, ...ALTRE, derivato], sessioni: { filaAccesa: true } });
+  await apriScheda(page, 'inbox');
+  await expect(riga(page, 'nuovo')).toBeVisible();
+  expect(await ids(page)).toEqual(['nuovo']);
+  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(1)');
+  await apriScheda(page, 'queue');
+  await voce(page, 2).click();
+  await expect(riga(page, 'derivato')).toBeVisible();
+  await expect(riga(page, 'primo').locator('.mg-posto')).toHaveText('in fila: 2°, circa 1 giorno');
+  await expect(riga(page, 'primo').locator('.mg-posto')).toHaveAttribute('title', /\nCirca 1 giorno\n?/);
+  // Dal dettaglio non si «manda nella Fila» una pratica che ci sta già: si può solo smettere di aspettare.
+  await riga(page, 'derivato').locator('.mg-item-title').click();
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('Non aspettare più');
+  await apriScheda(page, 'automation');
+  await expect(page.locator('#mgFilaLunghezza')).toHaveText('Lunghezza: 1 lavoro, circa 1 giorno');
+  await expect(page.locator('#mgFilaIncagliati .mg-auto-warn')).toHaveText('#700 tiene i suoi file da 1 ora.');
+});
+
+test('approvare dice la scheda in cui va la pratica, e a fila accesa il posto che avrà davvero', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await apriScheda(page, 'queue');
+  await expect(riga(page, 'primo').locator('.mg-posto')).toBeVisible();
+  await apriScheda(page, 'inbox');
+  await riga(page, 'nuovo').locator('.mg-item-title').click();
+  const tasto = page.locator('#mgActions button').filter({ hasText: /^→ / }).first();
+  await expect(tasto).toHaveText('→ Fila');
+  await expect(tasto).toHaveAttribute('title', /va nella Fila\. Senza priorità resta fuori dalla fila, da giudicare/);
+  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText(/^Fila/);
+  await page.locator('#mgActions').screenshot({ path: join(SHOTS, 'manage-fila-approva.png') });
 });
 
 test('spostare di posto: tasto destro e trascinamento sulla voce, con «Annulla»', async ({ openTab }) => {
