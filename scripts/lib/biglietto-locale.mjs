@@ -884,7 +884,9 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       suo = cartella && ID_RE.test(sessionId) ? leggiFile(join(cartella, `${sessionId}.json`)) : null;
       if (!suo) {
         // Una biforcazione ha un id nuovo e non nomina la madre (misurato, #3140): la si riconosce dalla trascrizione.
-        const madre = radice ? madreDellaConversazione({ radice, input, sessionId, nowMs }) : { motivo: 'fuori da un repo' };
+        const madre = radice
+          ? madreDellaConversazione({ candidati: bigliettiIn(cartella, `${sessionId}.json`), input, nowMs })
+          : { motivo: 'fuori da un repo' };
         if (madre.b) { daEnv = madre.b.path; di = 'della sessione madre'; } else {
           ricercaFallita = `${ripresa} senza biglietto: nessun ${ID_RE.test(sessionId) ? sessionId : '(id della sessione non valido)'}.json in ${cartella || cwd}; ${madre.motivo}`.slice(0, 300);
         }
