@@ -334,7 +334,7 @@
   function dopoIlConflitto(req) {
     if (siRiallineaDaSola(req)) return RIALLINEA_DA_SOLA;
     return originOf(req) === 'routine'
-      ? 'Questo lavoro non si riallinea da solo: rimetti la sua pratica In coda per un giro nuovo.'
+      ? 'Questo lavoro non si riallinea da solo: rimetti la sua pratica nella Fila per un giro nuovo.'
       : 'Rifai la base del ramo e rilancia npm run finish.';
   }
 
