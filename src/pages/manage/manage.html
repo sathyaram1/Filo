@@ -36,6 +36,7 @@
   <script src="filo://shared/feedbackAttachTypes.js"></script>
   <script src="filo://shared/feedbackAttese.js"></script>
   <script src="filo://shared/filaQuanto.js"></script>
+  <script src="filo://shared/filaPosti.js"></script>
   <script src="filo://shared/tasti.js"></script>
   <!-- Prima delle domande e dei compiti: le une ne prendono le parole delle operazioni, gli altri gli ambiti attivi. -->
   <script src="filo://shared/ambiti.js"></script>
@@ -1014,7 +1015,7 @@
        invece di mandarlo a capo da solo. */
     .mg-item-title:has(+ .mg-fiducia-segno) { min-width: min(calc(var(--mg-title-min, 8em) - 20px), 100%); }
     /* Quello che sta già a destra (priorità, data) tiene lo spazio libero: lo scudo gli si mette accanto. */
-    :is(.mg-priority, .mg-domanda-data, .mg-domanda-prio) ~ .mg-fiducia-segno { margin-left: 0; }
+    :is(.mg-priority, .mg-posto, .mg-domanda-data, .mg-domanda-prio) ~ .mg-fiducia-segno { margin-left: 0; }
     .mg-fiducia-segno svg { width: 100%; height: 100%; display: block; overflow: visible; }
     .mg-fiducia-segno svg path { stroke-width: 1.5; stroke-linejoin: round; }
     .mg-fiducia-segno--fidata { color: var(--mg-fidata-color); }
@@ -1126,6 +1127,21 @@
     .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
     .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
     .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
+    /* A fila accesa il posto prende il posto dei pallini (#3114): parole piccole nel grigio di servizio, l'emergenza
+       nel colore della priorità alta. In Aspettano lo stesso posto dice da quanto il lavoro è fermo. */
+    .mg-posto {
+      margin-left: auto; flex: 0 0 auto; align-self: center;
+      font-size: 11px; color: var(--sn-muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .mg-posto[data-posto="3"] { color: var(--mg-prio-3); }
+    /* Il selettore 3 2 1 0 in testa alla Fila: le pasticche dei filtri; quella sotto una riga trascinata si accende. */
+    .mg-fila-voci { display: inline-flex; gap: 4px; flex: 0 0 auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .mg-fila-voci[hidden] { display: none; }
+    .mg-fila-voce.mg-fila-voce--sopra {
+      color: var(--sn-fg); border-color: var(--sn-accent);
+      background: color-mix(in srgb, var(--sn-accent) 30%, transparent);
+    }
+    .mg-item--trascinata { opacity: 0.5; }
 
     /* Card "in lavorazione", pinnata in cima a In coda: la riga normale sopra, lo stato dell'iter sotto
        (implementazione, controllo funzionalità, controllo sicurezza, più l'istanza attiva o in attesa). */
@@ -1478,6 +1494,8 @@
     .mg-toast.show:hover { background: var(--sn-hover, var(--sn-bg)); }
     .mg-toast[data-kind="err"] { border-left-color: #c0392b; }
     .mg-toast[data-kind="ok"]  { border-left-color: #2e9e5b; }
+    /* «Annulla» dentro l'avviso (#3114): un tasto vuoto, come gli altri tasti secondari. */
+    .mg-toast-azione { margin-left: 10px; font-size: 12px; padding: 2px 10px; }
 
     .mg-actions {
       flex: 0 0 auto; border-top: 1px solid var(--sn-border);
@@ -1979,6 +1997,10 @@
       background: var(--sn-bg-input, var(--sn-bg, #fff)); color: inherit;
     }
     .mg-auto-textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* I file esclusi dalla fila: un percorso per riga, sotto la sua etichetta. */
+    .sn-page .mg-fila-esclusi-label { display: block; margin-top: 12px; }
+    .mg-fila-esclusi { min-height: 80px; margin-top: 6px; font-family: var(--sn-font-mono, monospace); font-size: 12px; }
+    .mg-fila-esclusi + .mg-action-msg:empty { display: none; }
     /* Modello e sforzo per fase: il nome della fase sopra le sue due tendine, che restano larghe abbastanza per
        «Definizione dell'agente» anche nella colonna di una finestra media. */
     .mg-role-models {
@@ -2173,8 +2195,8 @@
       <button type="button" class="mg-tab" data-tab="domande-automatiche" role="tab" hidden>Risposte automatiche</button>
       <button type="button" class="mg-tab" data-tab="domande-archivio" role="tab" hidden>Archivio</button>
       <button type="button" class="mg-tab mg-tab--active" data-tab="inbox" role="tab">Ricevuti</button>
-      <button type="button" class="mg-tab" data-tab="queue" role="tab">In coda</button>
       <button type="button" class="mg-tab" data-tab="waiting" role="tab">Aspettano</button>
+      <button type="button" class="mg-tab" data-tab="queue" role="tab">Fila</button>
       <button type="button" class="mg-tab" data-tab="resolved" role="tab">Risolti</button>
       <button type="button" class="mg-tab" data-tab="archived" role="tab">Archiviati</button>
       <button type="button" class="mg-tab" data-tab="fbstats" role="tab">Statistiche feedback</button>
@@ -2218,6 +2240,14 @@
         <div class="mg-col" id="mgListCol">
           <!-- Il tasto destro, o il glifo ⇅, apre il menu di riordino (numero / priorità / creatore). -->
           <div class="mg-col-head mg-list-head-row" id="mgListHeadRow">
+            <!-- La Fila a fila accesa (SPEC-FILA § 1, #3114): un posto alla volta, ricordato; una riga lasciata su una voce
+               cambia posto. Lo scrive manageFila.js. -->
+            <div class="mg-fila-voci" id="mgFilaVoci" role="group" aria-label="Posto nella fila" hidden>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="3" aria-pressed="false">3<span class="mg-livello-count"></span></button>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="2" aria-pressed="true">2<span class="mg-livello-count"></span></button>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="1" aria-pressed="false">1<span class="mg-livello-count"></span></button>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="0" aria-pressed="false">0<span class="mg-livello-count"></span></button>
+            </div>
             <div id="mgListHead">Ricevuti</div>
             <span class="mg-head-tasti">
               <!-- «Solo non fidate» (#1575): vale per tutte le schede dei feedback e per le Domande. Non si ricorda. -->
@@ -2232,8 +2262,7 @@
             <button type="button" class="mg-livello-btn" data-livello="l1" aria-pressed="false" title="Fermi al filtro d’ingresso">L1<span class="mg-livello-count"></span></button>
             <button type="button" class="mg-livello-btn" data-livello="l2" aria-pressed="false" title="Fermi ai giudici">L2<span class="mg-livello-count"></span></button>
             <button type="button" class="mg-livello-btn" data-livello="l3" aria-pressed="false" title="Aspettano una tua decisione">L3<span class="mg-livello-count"></span></button>
-            <button type="button" class="mg-livello-btn" data-livello="l4" aria-pressed="false" title="Bloccati dalla verifica di sicurezza">L4<span class="mg-livello-count"></span></button>
-            <button type="button" class="mg-livello-btn" data-livello="l5" aria-pressed="false" title="Fermi al cancello di fusione">L5<span class="mg-livello-count"></span></button>
+            <!-- L4 e L5 fermano lavori già iniziati: stanno in Aspettano (#3114), qui non arrivano. -->
           </div>
           <!-- Filtro ⭐ della tab Archiviati (DB2): OFF = solo gli archiviati,
                ON = tutti i preferiti di qualunque stato. Nascosto sulle altre tab. -->
@@ -2817,6 +2846,37 @@
                     title="Se ieri OpenRouter o Google Cloud hanno speso più di così, il manutentore viene svegliato e cerca il perché. Vuoto: nessun tetto, resta l'allarme quando la spesa cresce molto sulla settimana prima." />
                   <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
+                </div>
+              </section>
+
+              <!-- La fila (SPEC-FILA § 2, #3114): l'interruttore, quanto è lunga, quanti per posto, i numeri dell'owner e i
+                 lavori incagliati. La scrive manageFilaAuto.js; il tasto destro su ogni riga la spiega. -->
+              <section class="mg-auto-block" id="mgFilaBlock">
+                <div data-fila-riga="filaAccesa">
+                  <label class="mg-switch" id="mgFilaSwitch" title="Accesa, l'ordine dei lavori lo dà la fila: chi entra prima esce prima">
+                    <span class="mg-switch-text">Fila</span>
+                    <input type="checkbox" id="mgFilaAccesa" />
+                    <span class="mg-switch-track"><span class="mg-switch-thumb"></span></span>
+                  </label>
+                  <span class="mg-action-msg" id="mgFilaMsg" role="status"></span>
+                </div>
+                <p class="mg-auto-block-desc" id="mgFilaLunghezza" data-fila-riga="lunghezza" role="status"></p>
+                <p class="mg-auto-block-desc" id="mgFilaPosti" data-fila-riga="posti" role="status"></p>
+                <div class="mg-auto-pause" id="mgFilaIncagliati" data-fila-riga="incagliati" role="status" hidden></div>
+                <div class="mg-auto-field-row" data-fila-riga="filaTetto">
+                  <label class="mg-auto-sub-label" for="mgFilaTetto">Tetto della fila</label>
+                  <input type="number" id="mgFilaTetto" class="mg-auto-number mg-auto-number--largo" min="1" step="1" inputmode="numeric" />
+                  <span class="mg-action-msg" id="mgFilaTettoMsg" role="status"></span>
+                </div>
+                <div class="mg-auto-field-row" data-fila-riga="filaSogliaIncagliatoOre">
+                  <label class="mg-auto-sub-label" for="mgFilaSoglia">Incagliato dopo (ore)</label>
+                  <input type="number" id="mgFilaSoglia" class="mg-auto-number" min="0.5" step="0.5" inputmode="decimal" />
+                  <span class="mg-action-msg" id="mgFilaSogliaMsg" role="status"></span>
+                </div>
+                <div data-fila-riga="filaEsclusi">
+                  <label class="mg-auto-sub-label mg-fila-esclusi-label" for="mgFilaEsclusi">File esclusi dal confronto</label>
+                  <textarea id="mgFilaEsclusi" class="mg-auto-textarea mg-fila-esclusi" rows="4" spellcheck="false"></textarea>
+                  <span class="mg-action-msg" id="mgFilaEsclusiMsg" role="status"></span>
                 </div>
               </section>
 
@@ -3527,6 +3587,7 @@
   <script src="manageInPausa.js"></script>
   <script src="manageCrediti.js"></script>
   <script src="manageManutentore.js"></script>
+  <script src="manageFilaAuto.js"></script>
   <script src="manageUtenti.js"></script>
   <script src="manageContatori.js"></script>
   <script src="manageAndamento.js"></script>

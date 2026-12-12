@@ -370,8 +370,9 @@ all'owner, il freno.
   giorni (davanti diviso le fusioni al giorno, `fusoIl` degli ultimi tre giorni; senza fusioni i giorni mancano). Il
   pacchetto prende il `filaDal` più vecchio degli originali. Un partito con un ramo nato da oltre la soglia e lavori
   fermi sui suoi file è segnalato come incagliato, niente si ferma. Per un «da giudicare», quanti verranno letti prima
-  (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (hover dei pallini di
-  priorità, `quanto` di `ownerManutentore`) leggono la stessa stima.
+  (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (il posto sulle righe e
+  Automazioni → Fila, #3114: `quanto` e `stato` di `ownerManutentore`) leggono la stessa stima. Le voci di `quanto`
+  possono portare `rimandi` (quante volte il giro di lettura l'ha rimandato, § 3.5): Gestione lo scrive quando c'è.
 
 ### 3a. Il ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md, #1680)
 
@@ -630,11 +631,20 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
 "Ricevuti (9)" di qua. Una superficie nuova non inventa sezioni: chiama
 `manageTabFor` / `listForManageTab` / `manageTabCounts`.
 
-`tabFor(status)` = lookup pura, senza `pipeline`, senza `isApproved`, senza `autoMode`:
-- Ricevuti: `unlabeled | suspicious_file | attack | spam | design | aligned`
-- In coda: `todo | working | revision_capability | revision_security | done(non rilasciato)`
+`tabFor(status)` = lookup pura, senza `pipeline`, senza `isApproved`, senza `autoMode`. È la scheda dello STATO
+(`schedaDiStato`), da cui vengono le azioni dell'owner; dove la riga si elenca lo dice `manageTabFor` (#3114):
+- Ricevuti: `unlabeled | suspicious_file | attack | spam | design | aligned`, solo i nuovi da giudicare.
+- Aspettano (#3114, `fermoSullOwner`): i lavori fermi su un gesto dell'owner, dal fermo più vecchio (`posto1.dalMs`,
+  altrimenti l'ultima scrittura): una domanda che lo aspetta (`domandaCheAspetta`), un'approvazione L4 o L5 (`design` per
+  `secaudit` o `l5`, o una richiesta di fusione che aspetta), un lavoro già iniziato (ha un `branch`) fermo su una sua
+  decisione. Le azioni restano quelle del suo stato; un clic sulla riga apre la domanda, o il dettaglio col pannello L4/L5.
+- Fila (prima «In coda»): `todo | working | revision_capability | revision_security | done(non rilasciato)`, comprese le
+  attese fra feedback (#903), che restano al loro posto. A fila accesa (`quanto` dice `accesa`) un selettore 3 2 1 0
+  mostra un posto alla volta (`SN_FILA_POSTI`), ricordato; la riga porta il posto al posto dei pallini («in fila: 34°,
+  circa 2 giorni», «da giudicare», «fermo: aspetta D-123»), e il perché di chi non parte dallo `stato` del manutentore.
+  Spenta, è la coda di prima coi pallini.
 - Il segno `localOnly` (#908) non sposta di scheda (#1575): la pratica sta nella scheda del suo stato con l'etichetta «server».
-- Aspettano (#903): `waitsFor: [{ id, num }]` (in chiaro, da 1 a 20, scrive l'admin da Gestione, `npm run feedback -- <n> --aspetta-anche 676,663.2` (aggiunge), `--aspetta 676,663.2` (l'elenco intero) / `--aspetta-niente` e `feedback:apri --aspetta`; inesistenti, sé stesso e giri si rifiutano; un'attesa già scritta non si rifiuta perché il suo aspettato è sparito; `--aspetta` che toglierebbe un'attesa non fusa si rifiuta senza scrivere, a meno di `--sostituisci` (#1756), e la risposta dice quelle che sostituisce; ogni scrittura (riga di comando, pacchetti, Gestione) ricalcola dall'elenco letto e scrive solo se nel frattempo il documento non è cambiato, altrimenti rilegge (#1756.1, `SN_FB_ATTESE.scriviSullaLettura`); `feedback:leggi` le stampa, una per riga col loro stato): finché un aspettato non è fuso (`done`, o `archived` con `resolvedInVersion`) né biglietti né accensioni per un `todo` o un ramo in revisione, poi entra in coda da solo; se uno si chiude senza fusione o sparisce, il pacemaker lo porta in `design` (`statusReason: attesa_chiusa`) con la domanda e toglie quell'attesa.
+- Le attese (#903): `waitsFor: [{ id, num }]` (in chiaro, da 1 a 20, scrive l'admin da Gestione, `npm run feedback -- <n> --aspetta-anche 676,663.2` (aggiunge), `--aspetta 676,663.2` (l'elenco intero) / `--aspetta-niente` e `feedback:apri --aspetta`; inesistenti, sé stesso e giri si rifiutano; un'attesa già scritta non si rifiuta perché il suo aspettato è sparito; `--aspetta` che toglierebbe un'attesa non fusa si rifiuta senza scrivere, a meno di `--sostituisci` (#1756), e la risposta dice quelle che sostituisce; ogni scrittura (riga di comando, pacchetti, Gestione) ricalcola dall'elenco letto e scrive solo se nel frattempo il documento non è cambiato, altrimenti rilegge (#1756.1, `SN_FB_ATTESE.scriviSullaLettura`); `feedback:leggi` le stampa, una per riga col loro stato): finché un aspettato non è fuso (`done`, o `archived` con `resolvedInVersion`) né biglietti né accensioni per un `todo` o un ramo in revisione, poi entra in coda da solo; se uno si chiude senza fusione o sparisce, il pacemaker lo porta in `design` (`statusReason: attesa_chiusa`) con la domanda e toglie quell'attesa.
   - **L'indice delle attese** (#2853): accanto a `waitsFor` il server tiene `idAttesi`, i soli id in chiaro. Chi cerca
     chi aspetta un feedback (la fusione che scioglie le attese, il pacchetto che le prende) interroga quello, non la
     raccolta intera. Lo scrive il server insieme alle attese; dopo una scrittura della Gestione o degli script lo

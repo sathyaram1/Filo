@@ -594,20 +594,54 @@
   // niente modalità automatica. Ingredienti extra: il gate DB3
   // (`opts.releasedVersion`): un `done` è "Risolti" solo se davvero spedito,
   // altrimenti resta visibile "In coda"; e `opts.fusioni` (vedi sotto).
-  function manageTabFor(fb, opts) {
+  // La scheda dello STATO: «inbox» vuol dire che aspetta una decisione dell'owner, «queue» che è nel lavoro. Ne
+  // derivano le azioni (ownerActions); dove la riga si elenca lo dice manageTabFor.
+  function schedaDiStato(fb, opts) {
     const { status } = normalizeStatus(fb);
     const shipped = status === 'done' ? isShipped(fb, opts && opts.releasedVersion) : false;
     const tab = FS().tabFor(status, { shipped });
-    // Una richiesta di fusione che aspetta l'owner è una sua decisione: Ricevuti anche se lo stato
-    // non è arrivato al cancello. Una fallita per conflitto solo se la routine non la riallinea (richiestaInAttesa).
+    // Una richiesta di fusione che aspetta l'owner è una sua decisione anche se lo stato non è arrivato al cancello.
+    // Una fallita per conflitto solo se la routine non la riallinea (richiestaInAttesa).
     if (tab && tab !== 'archived' && richiestaInAttesa(fb, opts)) return 'inbox';
     // Un'attesa con la sua domanda (SPEC-DOMANDE §3.8): si risponde nella domanda, il lavoro sta in coda col segno.
     if (tab === 'inbox' && aspettaDomanda(fb)) return 'queue';
-    // Il segno dei lavori server non sposta di scheda (#1575): lo dice l'etichetta «server» sulla riga.
-    // Chi aspetta un feedback non ancora fuso (#903), o una domanda aperta che lo ferma (#1577), la coda non lo dà a
-    // nessuno: sta fra quelli che aspettano.
-    if (tab === 'queue' && statoCheAspetta(status) && (aspettaAncora(fb, opts) || fermoSuDomanda(fb))) return 'waiting';
     return tab;
+  }
+
+  /**
+   * Il lavoro è fermo su un gesto dell'owner (#3114): una domanda che lo aspetta, un'approvazione L4 o L5 (lo stato, o
+   * una richiesta di fusione), o un lavoro già iniziato (ha un ramo) fermo su una sua decisione. Le attese fra
+   * feedback (#903) no: restano in fila al loro posto. → '' | 'domanda' | 'L4' | 'L5' | 'decisione'. PURA.
+   */
+  function fermoSullOwner(fb, opts) {
+    const base = schedaDiStato(fb, opts);
+    if (!base || base === 'archived') return '';
+    if (aspettaDomanda(fb)) return 'domanda';
+    if (richiestaInAttesa(fb, opts)) return 'L5';
+    const { status, statusReason } = normalizeStatus(fb);
+    if (status === 'design' && statusReason === 'l5') return 'L5';
+    if (status === 'design' && statusReason === 'secaudit') return 'L4';
+    return base === 'inbox' && typeof fb.branch === 'string' && fb.branch.trim() ? 'decisione' : '';
+  }
+
+  /**
+   * Da quando un lavoro è fermo: l'istante che il server scrive quando lo ferma (`posto1.dalMs`), altrimenti l'ultima
+   * scrittura del documento (lo stop è di solito l'ultima). null se non si sa. PURA.
+   */
+  function fermoDalMs(fb) {
+    const p = fb && fb.posto1;
+    const dal = p && typeof p === 'object' && p.motivo === 'fermo' ? Number(p.dalMs) : NaN;
+    if (Number.isFinite(dal) && dal > 0) return dal;
+    const u = fb && fb.updatedAt;
+    const ms = typeof u === 'number' ? u
+      : (u && typeof u === 'object' ? Number(u.seconds ?? u._seconds) * 1000 : Date.parse(u));
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
+  }
+
+  // La scheda in cui la riga si elenca: Ricevuti i soli nuovi da giudicare, Aspettano i lavori fermi sull'owner (#3114).
+  // Il segno dei lavori server non sposta di scheda (#1575): lo dice l'etichetta «server» sulla riga.
+  function manageTabFor(fb, opts) {
+    return fermoSullOwner(fb, opts) ? 'waiting' : schedaDiStato(fb, opts);
   }
 
   // «Aspetta una domanda» è SN_DOMANDE.domandaCheAspetta (src/shared/domande.js): lo stesso conto del server (#2193.1).
@@ -645,10 +679,6 @@
   function domandeBloccantiDi(fb) {
     return DOM().domandeBloccantiDi(fb);
   }
-  function fermoSuDomanda(fb) {
-    return !!fb && statoCheAspetta(normalizeStatus(fb).status) && !!aspettaDomanda(fb);
-  }
-
   /** L'id della domanda che questo feedback aspetta (`D-12`), o '': quella della sua attesa, o la prima che lo ferma in coda. PURA. */
   function aspettaDomanda(fb) {
     if (!fb || statusUnreadable(fb)) return '';
@@ -659,11 +689,6 @@
   // Gli stati in cui la coda delle routine darebbe lavoro: lì le attese contano (functions/src/routine/waits.js).
   function statoCheAspetta(status) {
     return DOM().STATI_CHE_ASPETTANO.includes(status);
-  }
-  // `opts.trovaAtteso(id)` → il documento dell'aspettato, se la pagina lo conosce. Senza il modulo nessuna attesa.
-  function aspettaAncora(fb, opts) {
-    const A = global.SN_FB_ATTESE;
-    return !!A && A.aspettaAncora(fb, opts && opts.trovaAtteso);
   }
 
   // Gli stati in cui una pratica aspetta l'owner: le sessioni locali non la spostano da lì (#908).
@@ -798,7 +823,7 @@
     if (statusUnreadable(fb)) return { ok: false, motivo: 'lo stato non si legge: non so dove sta la pratica' };
     if (isLocalApproved(fb)) return { ok: false, motivo: 'l’hai già approvato come lavoro server' };
     if (isFidato(fb)) return { ok: false, motivo: 'è fidato: basta il segno «solo in locale»' };
-    if (manageTabFor(fb, opts) !== 'inbox') return { ok: false, motivo: 'si approva come lavoro server dai Ricevuti' };
+    if (schedaDiStato(fb, opts) !== 'inbox') return { ok: false, motivo: 'si approva come lavoro server dai Ricevuti' };
     const status = normalizeStatus(fb).status;
     const segnalato = /^(attack|spam|suspicious_file)$/.test(status)
       ? `è segnalato come ${status === 'spam' ? 'spam' : status === 'attack' ? 'attacco' : 'file sospetto'}`
@@ -870,7 +895,8 @@
   function ownerActions(fb, opts) {
     if (statusUnreadable(fb)) return [];
     const { status, statusReason } = normalizeStatus(fb);
-    const tab = manageTabFor(fb, opts);
+    // Le azioni le decide lo stato: un lavoro fermo sull'owner si elenca in Aspettano e si decide come nei Ricevuti.
+    const tab = schedaDiStato(fb, opts);
     if (tab === 'inbox') {
       // Aspetta una decisione: approvare È scrivere `todo`.
       const acts = [{ key: 'accept', kind: 'accept', to: 'todo', label: '→ In coda', primary: true }];
@@ -1026,7 +1052,8 @@
   // Feedback di una singola tab, già ordinati:
   //   "Ricevuti" → severità del blocco poi recenza (come la Revisione): i
   //                non-filtrati (bianchi) e i bloccati gravi salgono in cima.
-  //   "In coda"  → i feedback IN LAVORAZIONE (working/revision_*) pinnati in
+  //   "Aspettano" → dal fermo più vecchio (#3114).
+  //   "Fila"     → i feedback IN LAVORAZIONE (working/revision_*) pinnati in
   //                cima — prima quelli con un'istanza attiva ora, poi per fase
   //                più avanzata — così l'owner vede subito a che punto è l'iter;
   //                sotto, il resto per priorità DESC (Claude affronta prima le
@@ -1037,11 +1064,16 @@
   function listForManageTab(feedbacks, tab, opts) {
     const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts) === tab), opts && opts.soloNonFidate);
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
-    // In coda: priorità DESC come criterio primario tra i non-in-lavorazione.
+    // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
+    if (tab === 'waiting') {
+      const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
+      return sortReview(items).sort((a, b) => (dal(a) === dal(b) ? 0 : (dal(a) < dal(b) ? -1 : 1)));
+    }
+    // Fila (prima «In coda»): priorità DESC come criterio primario tra i non-in-lavorazione.
     // `sort` è stabile, quindi a parità di priorità si conserva l'ordine di
     // sortReview (severità poi recenza), e il pinning finale conserva a sua
-    // volta l'ordine per priorità dentro ogni gruppo. Chi aspetta (#903) è la stessa coda, più tardi.
-    if (tab === 'queue' || tab === 'waiting') {
+    // volta l'ordine per priorità dentro ogni gruppo. Chi aspetta un altro feedback (#903) sta qui al suo posto.
+    if (tab === 'queue') {
       const now = (opts && opts.now) != null ? opts.now : Date.now();
       // Rango di pinning: istanza attiva ora > fase più avanzata > non in lavorazione (-1).
       // Il +10 separa nettamente gli attivi dagli inattivi.
@@ -2134,7 +2166,7 @@
   // le pagine dell'owner che avevano un ingresso loro (#1414): i loro vecchi indirizzi li rigira il protocollo.
   const SEZIONI = Object.freeze([
     { id: 'domande', nome: 'Domande', schede: ['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche', 'domande-archivio'] },
-    { id: 'feedback', nome: 'Feedback', schede: ['inbox', 'queue', 'waiting', 'resolved', 'archived', 'fbstats', 'stats'] },
+    { id: 'feedback', nome: 'Feedback', schede: ['inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats'] },
     { id: 'routine', nome: 'Routine', schede: ['automation', 'compiti', 'ricorrenti', 'crediti', 'log'] },
     { id: 'utenti', nome: 'Utenti', schede: ['utenti', 'contatori'] },
     { id: 'predefinite', nome: 'Impostazioni predefinite', schede: ['predefiniti'] },
@@ -2359,7 +2391,7 @@
     // stessa domanda, quindi la stessa funzione — una seconda copia sarebbe la
     // copia che un giorno dice di sì dove questa dice di no.
     classifyLegacyBlock,
-    classifyBlock, sortReview, REASONS, manageTabFor, assorbito, assorbitiDi, listForManageTab, priorityOf,
+    classifyBlock, sortReview, REASONS, manageTabFor, schedaDiStato, fermoSullOwner, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf,
     workProgress, WORK_STAGES,
     isStarred, listArchiveTab, manageTabCounts, isShipped, cmpVersion, listBoardTab,
     hasReopenRequest, canReopen, isApproved, isAligned, ALIGNED, ALIGNED_COLOR: ALIGNED.color,

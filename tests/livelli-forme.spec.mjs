@@ -358,10 +358,9 @@ test('domande in attesa e segnalazione che qui non si decifra: il titolo copre l
   await expect(corpo).not.toContainText('FENC');
 });
 
-test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
-  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner
-  // deve trovarlo dove guarda i feedback nuovi, con la scelta da fare e il
-  // posto dove scriverla.
+test('fermo su una scelta dell’owner: sta in Aspettano con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
+  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner lo trova fra i lavori che aspettano lui
+  // (#3114), con la scelta da fare e il posto dove scriverla.
   const fb = {
     _id: 'fb-livelli-fermo', text: 'Il tasto salva anche col titolo vuoto.', name: 'Salva senza titolo',
     seq: 702, subSeq: 0, status: 'design', statusReason: 'decisione', branch: 'worker/fb-livelli-fermo',
@@ -371,7 +370,8 @@ test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di ris
   };
   const page = await openTab(MANAGE);
   await apri(page, [fb]);
-  // È fra i Ricevuti, la scheda che si apre per prima, e la scheda dice perché.
+  // È un lavoro iniziato fermo sull'owner: sta in Aspettano, e la scheda dice perché.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const card = page.locator(`.mg-item[data-id="${fb._id}"]`).first();
   await expect(card).toBeVisible();
   expect(await card.getAttribute('title')).toMatch(/aspetta una tua scelta/);
@@ -968,13 +968,15 @@ test('salta su una versione già decisa: la scheda dice che non c’è niente da
 
 // ── 5. In lista: una fusione ferma si riconosce e sta in cima ───────────────
 
-test('una segnalazione con la fusione ferma si riconosce nella lista e sale in cima', async ({ openTab }) => {
+test('una segnalazione con la fusione ferma si riconosce nella lista e sta fra quelle che aspettano l’owner', async ({ openTab }) => {
   const page = await openTab(MANAGE);
-  // Due pratiche nella stessa scheda; solo la prima ha una fusione ferma, ed è
-  // la più VECCHIA — senza la regola resterebbe in fondo.
+  // Due pratiche; solo la seconda ha una fusione ferma: va in Aspettano (#3114), l'altra resta nei Ricevuti.
   const altra = { ...FB_VUOTO, _id: 'fb-altra', seq: 799, name: 'Senza fusione', status: 'unlabeled' };
   const ferma = { ...FB_VUOTO, _id: 'fb-ferma', seq: 700, name: 'Con fusione ferma', createdAt: '2026-01-01T08:00:00Z' };
   await apri(page, [altra, ferma], { pending: [richiesta()] });
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  expect(await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id))).toEqual(['fb-altra']);
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   const card = page.locator('.mg-item', { hasText: 'Con fusione ferma' });
   await expect(card.locator('.mg-fusione-badge')).toBeVisible();
@@ -984,9 +986,8 @@ test('una segnalazione con la fusione ferma si riconosce nella lista e sale in c
   const rgb = bordo.match(/\d+/g).map(Number);
   expect(rgb[0]).toBeGreaterThan(rgb[1]);
   expect(rgb[0]).toBeGreaterThan(rgb[2]);
-  // E in cima, prima di quella che non aspetta niente.
   const ordine = await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
-  expect(ordine[0]).toBe('fb-ferma');
+  expect(ordine).toEqual(['fb-ferma']);
 });
 
 test('una fusione senza segnalazione non sparisce: resta in Automazioni', async ({ openTab }) => {
@@ -1024,6 +1025,8 @@ test('una richiesta che arriva a pagina aperta cambia il quadrato e la card', as
   });
 
   await expect(page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]')).toHaveClass(/mg-forma--attack/, { timeout: 8_000 });
+  // La card è passata fra i lavori che aspettano l'owner (#3114), col segno.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item .mg-fusione-badge')).toBeVisible({ timeout: 8_000 });
 });
 

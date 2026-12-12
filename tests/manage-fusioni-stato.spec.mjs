@@ -81,8 +81,8 @@ test('In coda: una fusione approvata in conflitto che la routine riallinea non �
   expect(await riallinea.getAttribute('title')).not.toMatch(/via libera/);
   await expect(riallinea.locator('.mg-segno-fermata')).toHaveCount(0);
 
-  // Nei Ricevuti: la richiesta da decidere rossa e prima, l'approvata e fusa senza rosso e dopo.
-  await apriScheda(page, 'inbox');
+  // In Aspettano (#3114, prima nei Ricevuti): la richiesta da decidere rossa e prima, l'approvata e fusa senza rosso e dopo.
+  await apriScheda(page, 'waiting');
   const decidere = scheda(page, 'decidere');
   const fusa = scheda(page, 'fusa');
   await expect(decidere).toHaveClass(/mg-item--fusione/);
@@ -96,8 +96,9 @@ test('In coda: una fusione approvata in conflitto che la routine riallinea non �
   expect(await fusa.evaluate((e) => getComputedStyle(e).borderLeftColor)).not.toBe(rosso);
   expect(await decidere.evaluate((e) => getComputedStyle(e).borderLeftColor)).toBe(rosso);
   expect(await fusa.getAttribute('title')).not.toMatch(/via libera/);
-  const ordine = await page.locator('#mgList .mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
-  expect(ordine[0]).toBe('decidere');
+  // In Aspettano l'ordine è l'età del fermo (#3114): qui conta che ci siano tutte e due, e la da riallineare no.
+  const ordine = await page.locator('#mgList .mg-item').evaluateAll((els) => els.map((e) => e.dataset.id).sort());
+  expect(ordine).toEqual(['decidere', 'fusa']);
 
   // Il pannello della fusione non avvenuta dice che la riallinea la routine, senza allarme.
   await page.evaluate(() => window.__mgTest.openDetail('riallinea'));
@@ -271,6 +272,8 @@ test('scheda: il tempo cammina da solo fino a «scaduta», senza perdere un «Co
 test('scheda: in volo la rotella gira accanto a una frase leggibile; il ruolo si legge in italiano', async ({ openTab }) => {
   const docs = [fb('volo', 702, { status: 'revision_security' })];
   const page = await apri(openTab, docs, { pending: [richiesta('a'.repeat(24), 'volo', 702)] }, { approva: 'mai' });
+  // La richiesta aspetta l'owner: la pratica sta in Aspettano (#3114).
+  await apriScheda(page, 'waiting');
   await page.evaluate(() => window.__mgTest.openDetail('volo'));
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]').click();
   const card = page.locator('#mgSideBody .sn-mac-card');

@@ -710,9 +710,9 @@ test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () =>
   for (const status of ['todo', 'working', 'revision_capability', 'revision_security']) {
     assert.equal(MR.manageTabFor(locale({ status, localOnly: SEGNO })), 'queue', status);
   }
-  // Un'attesa con la sua domanda: In coda, col segno o senza.
+  // Un'attesa con la sua domanda: in Aspettano (#3114), col segno o senza.
   const conDomanda = locale({ status: 'design', statusReason: 'locale', domandaId: 'D-7', localOnly: SEGNO });
-  assert.equal(MR.manageTabFor(conDomanda), 'queue');
+  assert.equal(MR.manageTabFor(conDomanda), 'waiting');
   // Aspetta ancora l'owner: resta nei Ricevuti, e l'approvazione porta In coda.
   const allineato = locale({ status: 'aligned', localOnly: SEGNO });
   assert.equal(MR.manageTabFor(allineato), 'inbox');
@@ -727,10 +727,11 @@ test('Lavori server: le azioni sono quelle della coda', () => {
   assert.deepEqual(MR.ownerActions(fb).map((a) => a.key), ['resolve', 'archive']);
 });
 
-test('Lavori server: una fusione che aspetta l’owner lo porta nei Ricevuti anche col segno', () => {
+test('Lavori server: una fusione che aspetta l’owner lo porta in Aspettano anche col segno', () => {
   const fb = locale({ localOnly: SEGNO, seq: 12 });
   const fusioni = { pending: [{ id: 'r1', feedbackId: 'l1', num: '12', branch: 'claude/x' }] };
-  assert.equal(MR.manageTabFor(fb, { fusioni }), 'inbox');
+  assert.equal(MR.manageTabFor(fb, { fusioni }), 'waiting');
+  assert.equal(MR.schedaDiStato(fb, { fusioni }), 'inbox', 'si decide come nei Ricevuti');
 });
 
 test('localSignCheck: il segno si mette su un fidato o un approvato, mai sulla sola prova (#1148)', () => {
@@ -1733,12 +1734,13 @@ test('fusione approvata e in conflitto col fermo scritto dal server: torna all�
   assert.equal(MR.statoFusione(fb, passeggero), 'da_riallineare');
 });
 
-test('richiesta in attesa: rossa, in cima e nei Ricevuti (#1425)', () => {
+test('richiesta in attesa: rossa, in cima e in Aspettano (#1425, #3114)', () => {
   const opts = { fusioni: { pending: [RICHIESTA] }, fusioniLette: true };
   assert.equal(MR.statoFusione(FB_412, opts), 'da_decidere');
   assert.equal(MR.fusioneInAttesa(FB_412, opts), true);
   assert.equal(MR.fusioneDi(FB_412, opts).etichetta, 'fusione ferma');
-  assert.equal(MR.manageTabFor(FB_412, opts), 'inbox');
+  assert.equal(MR.manageTabFor(FB_412, opts), 'waiting');
+  assert.equal(MR.fermoSullOwner(FB_412, opts), 'L5');
   const s = MR.segnoFermata(FB_412, opts);
   assert.equal(s.classe, 'attack');
   assert.match(s.testo, /via libera/);
@@ -2095,17 +2097,22 @@ test('livelloRicevuti: ogni stato dei Ricevuti ha il livello del suo segno, fuor
   for (const fb of FUORI_DAI_RICEVUTI) assert.equal(MR.livelloRicevuti(fb), null);
 });
 
+// #3114: L4 e L5 sono lavori fermi sull'owner, elencati in Aspettano: nei Ricevuti restano i livelli dei nuovi.
+const IN_ASPETTANO = new Set(['d1', 'e1']);
+const NEI_RICEVUTI = RICEVUTI_PER_LIVELLO.filter((f) => !IN_ASPETTANO.has(f._id));
+
 test('filtro dei Ricevuti: spento = tutto, un livello = solo quello, più livelli = unione', () => {
   const tutti = RICEVUTI_PER_LIVELLO.concat(FUORI_DAI_RICEVUTI);
   const lista = (livelli) => soloId(MR.listForManageTab(tutti, 'inbox', { livelli }));
-  assert.deepEqual(lista([]), soloId(RICEVUTI_PER_LIVELLO));
-  assert.deepEqual(lista(undefined), soloId(RICEVUTI_PER_LIVELLO));
+  assert.deepEqual(lista([]), soloId(NEI_RICEVUTI));
+  assert.deepEqual(lista(undefined), soloId(NEI_RICEVUTI));
   assert.deepEqual(lista(['l1']), ['a1', 'a2']);
-  assert.deepEqual(lista(['l4']), ['d1']);
-  assert.deepEqual(lista(['l1', 'l5']), ['a1', 'a2', 'e1']);
+  assert.deepEqual(lista(['l4']), []);
+  assert.deepEqual(lista(['l1', 'l5']), ['a1', 'a2']);
   assert.deepEqual(lista(['l3', 'l2']), ['b1', 'b2', 'b3', 'c1', 'c2', 'c3']);
+  assert.deepEqual(soloId(MR.listForManageTab(tutti, 'waiting', {})), ['d1', 'e1']);
   // Un livello che non esiste vale come filtro spento, non nasconde tutto.
-  assert.deepEqual(lista(['l9']), soloId(RICEVUTI_PER_LIVELLO));
+  assert.deepEqual(lista(['l9']), soloId(NEI_RICEVUTI));
   // Le altre schede non conoscono il filtro.
   assert.deepEqual(soloId(MR.listForManageTab(tutti, 'queue', { livelli: ['l1'] })), ['q1']);
 });
@@ -2121,13 +2128,13 @@ test('filtro dei Ricevuti: una pratica senza livello si vede solo a filtro spent
 test('conteggi per livello: lunghezza della lista filtrata, e la scheda Ricevuti segue il filtro', () => {
   const tutti = RICEVUTI_PER_LIVELLO.concat(FUORI_DAI_RICEVUTI);
   const n = MR.contaLivelliRicevuti(tutti, {});
-  assert.deepEqual(n, { l1: 2, l2: 3, l3: 3, l4: 1, l5: 1, senza: 0 });
+  assert.deepEqual(n, { l1: 2, l2: 3, l3: 3, l4: 0, l5: 0, senza: 0 });
   for (const l of MR.LIVELLI_RICEVUTI) {
     assert.equal(n[l], MR.listForManageTab(tutti, 'inbox', { livelli: [l] }).length, l);
     assert.equal(MR.manageTabCounts(tutti, { livelli: [l] }).inbox, n[l], `scheda con ${l}`);
   }
-  assert.equal(MR.manageTabCounts(tutti, {}).inbox, RICEVUTI_PER_LIVELLO.length);
-  assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1', 'l4'] }).inbox, 3);
+  assert.equal(MR.manageTabCounts(tutti, {}).inbox, NEI_RICEVUTI.length);
+  assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1', 'l4'] }).inbox, 2);
   // Il filtro dei Ricevuti non tocca i numeri delle altre schede.
   assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1'] }).queue, 1);
 });

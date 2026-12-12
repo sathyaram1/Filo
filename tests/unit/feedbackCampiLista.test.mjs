@@ -77,6 +77,8 @@ test('i campi che una riga mostra, ordina o filtra ci sono', () => {
     'unisce', 'unitoIn',
     // Il server alla fusione (#3115): senza, il grafico delle fusioni del giorno nelle Statistiche resta vuoto.
     'fusoIl', 'fusioneSha',
+    // Il server (SPEC-FILA, #3114): senza, Gestione non sa il posto di una riga né su cosa è fermo.
+    'filaDal', 'inFila', 'posto1',
   ]) {
     assert.ok(FB.CAMPI_LISTA.includes(f), `${f} serve alle righe d'elenco`);
   }

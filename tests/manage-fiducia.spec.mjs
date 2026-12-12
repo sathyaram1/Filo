@@ -31,9 +31,10 @@ const ASPETTATO = fb({ seq: 990, name: 'Quello da fondere prima', ...FIDATO });
 const COPPIE = {
   inbox: [fb({ seq: 901, status: 'aligned', ...FIDATO }), fb({ seq: 902, status: 'spam', fiducia: 'non_fidato', pipeline: PANEL_SPAM })],
   queue: [fb({ seq: 911, ...FIDATO }), fb({ seq: 912, fiducia: 'non_fidato' })],
+  // Aspettano tiene i lavori fermi sull'owner (#3114): qui su una domanda.
   waiting: [
-    fb({ seq: 921, ...FIDATO, waitsFor: [{ id: ASPETTATO._id, num: '990' }] }),
-    fb({ seq: 922, waitsFor: [{ id: ASPETTATO._id, num: '990' }] }),
+    fb({ seq: 921, ...FIDATO, domandeBloccanti: ['D-5'] }),
+    fb({ seq: 922, domandeBloccanti: ['D-6'] }),
   ],
   resolved: [
     fb({ seq: 931, status: 'done', resolvedInVersion: '1.0.0', statusPublic: 'closed', ...FIDATO }),
@@ -118,7 +119,7 @@ test('nessuna scheda «Lavori server»: il lavoro col segno sta In coda con l’
   await expect(tabBtn(page, 'local')).toHaveCount(0);
   await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
   await apriScheda(page, 'queue');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (4)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
   const server = riga(page, SERVER);
   await expect(server).toBeVisible();
   await expect(server.locator('.mg-local-badge')).toHaveText('server');
@@ -181,7 +182,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(filtro).toHaveAttribute('aria-pressed', 'false');
   await expect(filtro).toContainText('Solo non fidate (1)');
   await expect(page.locator('#mgList .mg-item')).toHaveCount(4);
-  const prima = { inbox: 'Ricevuti (2)', queue: 'In coda (4)', waiting: 'Aspettano (2)', resolved: 'Risolti (2)', archived: 'Archiviati (2)' };
+  const prima = { inbox: 'Ricevuti (2)', queue: 'Fila (4)', waiting: 'Aspettano (2)', resolved: 'Risolti (2)', archived: 'Archiviati (2)' };
   for (const [t, testo] of Object.entries(prima)) await expect(tabBtn(page, t)).toHaveText(testo);
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-spento.png' });
 
@@ -190,9 +191,9 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(page.locator('#mgList .mg-item')).toHaveCount(1);
   await expect(riga(page, COPPIE.queue[1])).toBeVisible();
   await expect(page.locator('#mgList .mg-fiducia-segno--fidata')).toHaveCount(0);
-  const dopo = { inbox: 'Ricevuti (1)', queue: 'In coda (1)', waiting: 'Aspettano (1)', resolved: 'Risolti (1)', archived: 'Archiviati (1)' };
+  const dopo = { inbox: 'Ricevuti (1)', queue: 'Fila (1)', waiting: 'Aspettano (1)', resolved: 'Risolti (1)', archived: 'Archiviati (1)' };
   for (const [t, testo] of Object.entries(dopo)) await expect(tabBtn(page, t)).toHaveText(testo);
-  await expect(page.locator('#mgListHead')).toHaveText('In coda (1)');
+  await expect(page.locator('#mgListHead')).toHaveText('Fila (1)');
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-acceso.png' });
   // Vale in ogni scheda dei feedback, finché non si spegne.
   for (const [scheda, [si, no]] of Object.entries(COPPIE)) {
@@ -208,7 +209,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(l2).toHaveText(' (1)');
   await page.locator('#mgFiduciaFiltro').click();
   await expect(page.locator('#mgList .mg-item')).toHaveCount(2);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (4)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
 });
 
 test('con zero non fidate la scheda lo dice, e la ricerca non offre il filtro', async ({ openTab }) => {

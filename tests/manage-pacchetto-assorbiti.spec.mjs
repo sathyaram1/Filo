@@ -40,7 +40,7 @@ const tab = (page, name) => page.locator(`.mg-tab[data-tab="${name}"]`);
 
 test('gli assorbiti non stanno nelle liste né nei conteggi; il pacchetto sì', async ({ openTab }) => {
   const page = await apriPagina(openTab);
-  await expect(tab(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (2)');
   await expect(tab(page, 'archived')).toHaveText('Archiviati (1)');
   await expect(tab(page, 'resolved')).toContainText('(1)');
   await apriScheda(page, 'archived');

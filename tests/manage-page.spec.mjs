@@ -55,7 +55,7 @@ test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setData([]));
   await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
-  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('In coda (0)');
+  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('Fila (0)');
   await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
   await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
   await expect(page.locator('.mg-tab[data-tab="resolved"]')).toHaveText('Risolti (0)');
@@ -92,7 +92,7 @@ test('le tab-lista condividono panel-list; le altre hanno il loro pannello (DB1)
 
   // Le 4 tab-lista usano lo STESSO pannello (panel-list), cambia solo
   // l'intestazione — che dice anche quanti feedback sta mostrando (#495).
-  for (const [tab, head] of [['queue', 'In coda'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
+  for (const [tab, head] of [['queue', 'Fila'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
     await apriScheda(page, tab);
     await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
     await expect(page.locator('#mgListHead')).toHaveText(`${head} (0)`);
@@ -1301,6 +1301,8 @@ test('fix bocciato dalla sicurezza (design/secaudit) → card ROSSA + frase acca
   await page.waitForFunction(() => window.__mgTest && window.SN_MANAGE_REVIEW);
 
   await page.evaluate((fb) => { window.__mgTest.setAdmin(true); window.__mgTest.setData([fb]); }, FAKE_FB_SECAUDIT);
+  // Un lavoro bocciato dal controllo di sicurezza aspetta l'owner: sta in Aspettano (#3114).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   // Card rossa: il canale R domina (niente più verde design).
   const border = await page.locator('.mg-item').evaluate((el) => getComputedStyle(el).borderLeftColor);

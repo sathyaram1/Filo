@@ -42,4 +42,27 @@ test('la risposta del server si riduce alla forma attesa: id, posto, numeri, mot
   assert.deepEqual(r.voci.motivo, { numero: '9', posto: 1 });
   assert.deepEqual(Q.rispostaPulita({ ok: true, accesa: false }), { accesa: false, voci: {} });
   assert.deepEqual(Q.rispostaPulita(null), { accesa: false, voci: {} });
+  assert.equal(Q.rispostaPulita({ accesa: true, voci: { a: { posto: 1, rimandi: 2 } } }).voci.a.rimandi, 2);
+});
+
+test('lo stato della fila per Gestione: perché non parte per numero, lunghezza in giorni, incagliati (#3114)', () => {
+  const s = Q.statoPulito({
+    accesa: true, tetto: 200, inFila: 3, emergenze: 1, fusioniAlGiorno: 2,
+    lavori: [
+      { numero: '10', priorita: 3, davanti: 0, giorni: 0, partito: true },
+      { numero: '11', priorita: 2, davanti: 1, giorni: 0.5, parte: true },
+      { numero: '#12', priorita: 2, davanti: 2, giorni: 1, perche: 'file occupati da #10\n(src/x.js)' },
+      { numero: '<b>', perche: 'x' },
+      { numero: '13', priorita: 2, davanti: 3, giorni: 1.5, perche: 'posti finiti' },
+    ],
+    incagliati: [{ numero: '10', ore: 15, dietro: ['12', 'no!'] }, { numero: '' }],
+  });
+  assert.deepEqual(s.lavori, { 10: { partito: true }, 11: { parte: true }, 12: { perche: 'file occupati da #10 (src/x.js)' }, 13: { perche: 'posti finiti' } });
+  assert.equal(s.giorni, 1.5);
+  assert.deepEqual(s.incagliati, [{ numero: '10', ore: 15, dietro: ['12'] }]);
+  assert.deepEqual([s.tetto, s.inFila, s.emergenze], [200, 3, 1]);
+  // Senza fusioni i giorni non si sanno: null, che in pagina è un trattino.
+  assert.equal(Q.statoPulito({ lavori: [{ numero: '1', davanti: 0 }] }).giorni, null);
+  assert.equal(Q.statoPulito({ errore: 'boom' }), null);
+  assert.equal(Q.statoPulito(undefined), null);
 });

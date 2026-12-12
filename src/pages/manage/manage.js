@@ -238,12 +238,12 @@
 
   // Etichette/testi vuoto per le tab-lista (DB1).
   const TAB_LABELS = {
-    inbox: 'Ricevuti', queue: 'In coda', waiting: 'Aspettano', resolved: 'Risolti', archived: 'Archiviati',
+    inbox: 'Ricevuti', queue: 'Fila', waiting: 'Aspettano', resolved: 'Risolti', archived: 'Archiviati',
   };
   const TAB_EMPTY = {
     inbox:    'Nessun feedback ricevuto.',
     queue:    'Nessun feedback in coda.',
-    waiting:  'Nessun feedback aspetta un altro.',
+    waiting:  'Nessun lavoro aspetta una tua decisione.',
     resolved: 'Nessun feedback risolto.',
     archived: 'Nessun feedback archiviato.',
   };
@@ -347,8 +347,13 @@
     num:      'Per numero (recenti prima)',
     priority: 'Per priorità',
     creator:  'Per creatore',
+    // Solo fra i «fuori dalla fila» della Fila (#3114): l'ordine del giro di lettura. Altrove vale il predefinito.
+    lettura:  'Per prossimo letto',
   };
   let sortMode = 'smart';
+  const FILA = window.SN_MANAGE_FILA;
+  // La Fila a fila accesa, col selettore dei posti (#3114).
+  const filaConPosti = () => !!FILA && FILA.attiva() && currentTab === 'queue' && !searchMode && sezioniAttendibili();
 
   // Chiave per l'ordinamento per numero: seq.subSeq (#12.3 → 12003). Senza numero → in fondo.
   function seqKey(fb) {
@@ -369,7 +374,7 @@
   // ordinata col criterio predefinito della tab: in 'smart' la lasciamo intatta.
   // `sort` è stabile → a parità di chiave si conserva l'ordine predefinito.
   function applySortMode(list) {
-    if (sortMode === 'smart') return list;
+    if (sortMode === 'smart' || sortMode === 'lettura') return list;
     const arr = list.slice();
     if (sortMode === 'num') {
       arr.sort((a, b) => seqKey(b) - seqKey(a));
@@ -2426,9 +2431,11 @@
   }
   function priorityDotsHtml(fb) {
     if (!priorityHasDots()) return '';
+    // Aspettano dice da quanto il lavoro è fermo; a fila accesa il posto prende il posto dei pallini (#3114).
+    if (FILA && currentTab === 'waiting') return FILA.etaHtml(fb, opzSezioni());
+    if (FILA && isAdmin && FILA.attiva()) return FILA.postoHtml(fb);
     const p = MR.priorityOf(fb);
     // Quanto manca in fila (SPEC-FILA § 2.10) sta nel titolo: manageFila.js lo aggiunge anche dopo, ai pallini già disegnati.
-    const FILA = window.SN_MANAGE_FILA;
     if (FILA && isAdmin) FILA.chiedi();
     const titolo = (base) => `data-quanto-id="${esc(fb._id)}" data-titolo="${esc(base)}" title="${esc(FILA ? FILA.titolo(fb._id, base) : base)}"`;
     const dots = [1, 2, 3].map((n) => {
@@ -2515,7 +2522,8 @@
       : 'Riordina i feedback — clic o tasto destro';
   }
   function openSortMenu(x, y) {
-    apriMenu(x, y, ['num', 'priority', 'creator', 'smart'].map((mode) => ({
+    const modi = filaConPosti() && FILA.voce() === 1 ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    apriMenu(x, y, modi.map((mode) => ({
       testo: SORT_MODES[mode], acceso: mode === sortMode, radio: true, azione: () => chooseSort(mode),
     })));
   }
@@ -2558,6 +2566,24 @@
   }
   // Lo stesso menu per le schede che vivono in un file loro (manageRedteam.js).
   window.SN_MANAGE_MENU = { apri: apriMenu };
+  // La fila (manageFila.js) disegna e scrive coi pezzi della pagina: una scelta dell'owner ridisegna subito, i numeri
+  // arrivati dal server aspettano che il puntatore lasci la lista (un clic, una scheda).
+  if (FILA) {
+    FILA.collega({
+      ridisegna: (o) => {
+        if (!dataLoaded || searchMode) return;
+        if (o && o.subito) renderList();
+        else if (listaOccupata()) rimandaLista();
+        else ridisegnaListaAlSuoPosto();
+      },
+      admin: () => isAdmin,
+      riga: (id) => allFeedbacks.find((f) => f._id === id) || null,
+      numero: (fb) => FB.formatNum(fb.seq, fb.subSeq),
+      conto: (n) => countText(n),
+      toast: (t, k, ms, a) => toast(t, k, ms, a),
+      invia: (m) => sendToMain(m),
+    });
+  }
   window.SN_MANAGE_FEEDBACK = { apri: (id) => apriFeedback(allFeedbacks.find((f) => f._id === String(id || ''))) };
   // Lo stesso cammino del tasto nel dettaglio (applyAction), che scrive solo la pratica aperta: l'esito si legge lì.
   function approvaDalMenu(fb, azione) {
@@ -2588,6 +2614,8 @@
         });
       }
     }
+    // Il posto nella fila (#3114): gli stessi spostamenti del trascinamento sulle voci della Fila.
+    if (isAdmin && FILA && sezioniAttendibili() && !MR.praticaChiusa(fb, opzSezioni())) voci.push(...FILA.vociMenu(fb));
     // Solo sul rombo azzurro, come nel dettaglio: lì è l'unica uscita (#1575).
     const lavoroLocale = isAdmin ? MR.ownerActionFor(fb, 'accept_local', opzSezioni()) : null;
     if (lavoroLocale) {
@@ -2771,11 +2799,12 @@
       btn.appendChild(badge);
     }
 
-    // Feedback = i Ricevuti a filtro spento: il filtro è una vista della scheda, non della sezione.
+    // Feedback = quello che aspetta l'owner, a filtro spento: i Ricevuti e i lavori fermi su di lui (Aspettano, #3114).
     const leggibili = dataLoaded && sezioniAttendibili();
     const ricevuti = leggibili ? MR.listForManageTab(allFeedbacks, 'inbox', opzSezioni()).length : null;
-    const bf = scrivi('feedback', ricevuti === null ? '' : countText(ricevuti),
-      ricevuti === null ? '' : `${ricevuti} nei Ricevuti${loadHitCap() ? ` · ${FB.COUNT_INCOMPLETE_HINT}` : ''}`);
+    const aspettano = leggibili ? MR.listForManageTab(allFeedbacks, 'waiting', opzSezioni()).length : null;
+    const bf = scrivi('feedback', ricevuti === null ? '' : countText(ricevuti + aspettano),
+      ricevuti === null ? '' : `${ricevuti} nei Ricevuti, ${aspettano} in Aspettano${loadHitCap() ? ` · ${FB.COUNT_INCOMPLETE_HINT}` : ''}`);
     if (bf) bf.classList.toggle('mg-sezione--arrivi', sezioneAttiva !== 'feedback'
       && allFeedbacks.some((fb) => arrivate.has(String(fb._id))));
 
@@ -2795,6 +2824,7 @@
     const sezioni = mostraSezioni();
     if (!sezioni) {
       if (mgArchiveFilter) mgArchiveFilter.hidden = true;
+      if (FILA) FILA.mostraSelettore(false);
       aggiornaFiltroFiducia(null);
       currentList = applySortMode(allFeedbacks.slice().sort((a, b) =>
         new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()));
@@ -2838,6 +2868,18 @@
     if (soloNonFidate && base.length && !currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
     aggiornaFiltroFiducia(base);
 
+    // La Fila a fila accesa mostra un posto alla volta (#3114): il selettore conta le righe di ogni posto, la testa
+    // dice il nome di quello scelto.
+    const conPosti = isAdmin && filaConPosti();
+    if (FILA) FILA.mostraSelettore(conPosti);
+    let nomeVoce = '';
+    if (conPosti) {
+      const v = FILA.vista(currentList, sortMode);
+      currentList = v.lista;
+      nomeVoce = v.nome;
+      mgListEmpty.textContent = v.vuota;
+    }
+
     // Override di ordinamento scelto dall'owner dal menu contestuale (tasto
     // destro sull'intestazione). In 'smart' resta l'ordine predefinito sopra.
     currentList = applySortMode(currentList);
@@ -2845,12 +2887,14 @@
     // Una fusione ferma È una decisione dell'owner: sale in cima con QUALSIASI
     // ordinamento. Fatto prima dell'ordinamento, «per numero» la rimandava a
     // metà lista e una pratica appena fermata non si vedeva arrivare.
-    currentList = pinFusioniFerme(currentList);
+    // In Aspettano ogni riga aspetta l'owner: lì vale solo l'età (#3114).
+    if (currentTab !== 'waiting') currentList = pinFusioniFerme(currentList);
 
     // #495: quante ne contiene ogni scheda, senza doverle aprire. L'ordinamento
     // non cambia il numero, quindi si può contare qui.
     updateTabCounts();
-    setListHead(TAB_LABELS[currentTab] || '', dataLoaded ? currentList.length : null);
+    if (conPosti) setListHead(nomeVoce, null);
+    else setListHead(TAB_LABELS[currentTab] || '', dataLoaded ? currentList.length : null);
     renderListBody();
     // Chi è «senza feedback» dipende da quali feedback ci sono: quando la lista cambia,
     // l'elenco in Automazioni si rifà, o una richiesta si leggerebbe due volte.
@@ -2972,13 +3016,16 @@
       item.innerHTML = progress || (leggibile && fermoRestaLocale(fb, progress))
         ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
         : rowHtml;
+      const inAspettano = currentTab === 'waiting' && !searchMode && leggibile;
       item.addEventListener('click', (e) => {
         // Il click su un pallino priorità non apre il dettaglio (lo gestisce il listener delegato).
         if (e.target.closest('.mg-dot')) return;
         const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
         if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
+        if (inAspettano) { apriFermoSullOwner(fb); return; }
         openDetail(fb._id);
       });
+      if (FILA && filaConPosti()) FILA.preparaRiga(item, fb);
       mgList.appendChild(item);
     }
   }
@@ -2994,6 +3041,16 @@
       ? `Nessuna routine lo prende finché non rispondi ${ferme.length > 1 ? `alle domande ${ferme.join(', ')}` : `alla domanda ${id}`}: apri ${id}`
       : `Aspetta la tua risposta alla domanda ${id}${motivo ? ` (${motivo})` : ''}: aprila`;
     return `<button type="button" class="mg-domanda-badge" data-domanda="${esc(id)}" title="${esc(titolo)}" aria-label="${esc(titolo)}">aspetta ${esc(id)}</button>`;
+  }
+
+  // Aspettano (#3114): un clic apre quello che il lavoro aspetta, la domanda o l'approvazione col suo pannello.
+  function apriFermoSullOwner(fb) {
+    const fermo = MR.fermoSullOwner(fb, opzSezioni());
+    if (fermo === 'domanda') { apriDomandaDelFeedback(MR.aspettaDomanda(fb), fb._id); return; }
+    openDetail(fb._id);
+    const livello = fermo === 'L4' || fermo === 'L5' ? fermo.toLowerCase() : '';
+    const ora = allFeedbacks.find((f) => f._id === fb._id) || fb;
+    if (livello && MR.livelloPer(ora, livello, opzioniLivelli(ora))) openSidebarLivello(ora, livello);
   }
 
   // La domanda si apre nella sua sezione; se non si trova si apre il feedback, che lo dice, invece di non fare niente.
@@ -3354,6 +3411,7 @@
     if (mgFiduciaFiltro) mgFiduciaFiltro.hidden = true;
     if (mgReevalBar)     mgReevalBar.hidden = true;
     if (mgAlignedBar)    mgAlignedBar.hidden = true;
+    if (FILA) FILA.mostraSelettore(false);
   }
 
   function openSearch() {
@@ -4245,9 +4303,10 @@
       else if (fb.waitsFor) atteseApertePer = id;
       renderList();
       if (selectedId === id) reflectAttese(fb);
-      const dove = MR.manageTabFor(fb, opzSezioni());
+      // Nel lavoro (Fila) l'attesa trattiene le routine; nei Ricevuti aspetta comunque l'owner.
+      const nelLavoro = MR.schedaDiStato(fb, opzSezioni()) === 'queue' && ATT.aspettaAncora(fb, trovaAtteso);
       setManageMsg(fb.waitsFor
-        ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${dove === 'waiting' ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
+        ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${nelLavoro ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
         : `${chi} non aspetta più niente.`, 'ok');
       return true;
     } catch (e) {
@@ -5712,7 +5771,7 @@
       // una cifrata è la macchina a inventarsi che aspetta, perché la sezione
       // qui non si legge. Senza il criterio si dice solo il fatto: nessun
       // verdetto è mai arrivato, punto. La gemella quella frase non la scrive.
-      else if (statoLeggibile(fb) && MR.manageTabFor(fb, opzSezioni()) === 'inbox') {
+      else if (statoLeggibile(fb) && MR.schedaDiStato(fb, opzSezioni()) === 'inbox') {
         opinionHtml = '<em>Filo non ha ancora un parere su questo feedback (giudici non attivi).</em>';
       } else {
         opinionHtml = '<em>I giudici non hanno mai valutato questo feedback.</em>';
@@ -5871,7 +5930,8 @@
     el.classList.remove('show');
     mgToastTempi.lascia(el);
   }
-  function toast(text, kind, ms) {
+  // `azione` ({ testo, fai }): un tasto nell'avviso, come «Annulla» dopo uno spostamento di posto (#3114).
+  function toast(text, kind, ms, azione) {
     let el = document.getElementById('mgToast');
     if (!el) {
       el = document.createElement('div');
@@ -5889,6 +5949,14 @@
     }
     el.textContent = String(text || '');
     el.dataset.kind = kind || '';
+    if (azione && typeof azione.fai === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn mg-toast-azione';
+      b.textContent = String(azione.testo || 'Annulla');
+      b.addEventListener('click', (e) => { e.stopPropagation(); nascondiToast(el); azione.fai(); });
+      el.appendChild(b);
+    }
     void el.offsetWidth;
     el.classList.add('show');
     if (mgToastTempo) mgToastTempo.annulla();
@@ -6715,6 +6783,8 @@
   // ridisegnare". I chiamanti veri il valore lo ignorano.
   function rerenderAfterLive(touched) {
     if (!dataLoaded) return false;
+    // Una riga cambiata altrove può aver cambiato la fila: i posti si rileggono (#3114).
+    if (FILA && isAdmin && FILA.attiva() && touched && touched.size) FILA.chiedi({ forza: true });
     if (!searchMode) {
       if (listaOccupata()) rimandaLista();
       else ridisegnaListaAlSuoPosto();
