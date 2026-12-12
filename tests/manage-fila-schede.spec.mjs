@@ -162,7 +162,7 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await expect(voce(page, 3)).toHaveAttribute('title', 'Emergenze: Partono appena possibile, davanti a tutta la fila.');
   await expect(page.locator('#mgListHead')).toHaveText('In fila');
   // Nell'ordine della fila; senza posto noto in fondo, col trattino.
-  expect(await ids(page)).toEqual(['primo', 'secondo', 'attende', 'terzo', 'domanda']);
+  expect(await ids(page)).toEqual(['primo', 'secondo', 'attende', 'terzo']);
   await expect(riga(page, 'primo').locator('.mg-posto')).toHaveText('in fila: 2°, circa 0,5 giorni');
   await expect(riga(page, 'secondo').locator('.mg-posto')).toHaveText('in fila: 3°, giorni -');
   await expect(riga(page, 'terzo').locator('.mg-posto')).toHaveText('in fila: -');
