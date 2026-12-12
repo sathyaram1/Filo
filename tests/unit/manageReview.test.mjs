@@ -1734,12 +1734,13 @@ test('fusione approvata e in conflitto col fermo scritto dal server: torna allâ€
   assert.equal(MR.statoFusione(fb, passeggero), 'da_riallineare');
 });
 
-test('richiesta in attesa: rossa, in cima e nei Ricevuti (#1425)', () => {
+test('richiesta in attesa: rossa, in cima e in Aspettano (#1425, #3114)', () => {
   const opts = { fusioni: { pending: [RICHIESTA] }, fusioniLette: true };
   assert.equal(MR.statoFusione(FB_412, opts), 'da_decidere');
   assert.equal(MR.fusioneInAttesa(FB_412, opts), true);
   assert.equal(MR.fusioneDi(FB_412, opts).etichetta, 'fusione ferma');
-  assert.equal(MR.manageTabFor(FB_412, opts), 'inbox');
+  assert.equal(MR.manageTabFor(FB_412, opts), 'waiting');
+  assert.equal(MR.fermoSullOwner(FB_412, opts), 'L5');
   const s = MR.segnoFermata(FB_412, opts);
   assert.equal(s.classe, 'attack');
   assert.match(s.testo, /via libera/);
