@@ -1,6 +1,6 @@
-// Gestione: quanto manca a un feedback nella fila (SPEC-FILA § 2.10, #3034), nell'hover dei pallini di priorità. Il main è
-// finto in pagina (come manage-fusione-nei-ricevuti.spec.mjs); il server lo provano i suoi test, il testo
-// tests/unit/filaQuanto.test.mjs.
+// Gestione: quanto manca a un feedback nella fila (SPEC-FILA § 2.10, #3034), nell'hover del posto (#3114; a fila spenta
+// restano i pallini). Il main è finto in pagina (come manage-fusione-nei-ricevuti.spec.mjs); il server lo provano i suoi
+// test, il testo tests/unit/filaQuanto.test.mjs e tests/unit/filaPosti.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
