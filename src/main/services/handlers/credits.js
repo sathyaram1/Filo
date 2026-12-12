@@ -308,7 +308,7 @@ module.exports = function register(on, ctx) {
         if (!f || !isResolved) continue;
         // L'impronta sulla scheda è di QUELLA scheda, non dell'installazione: chi legge la bacheca
         // non può raggruppare i fix per segnalatore, quindi si ricalcola scheda per scheda (#583).
-        const matched = await (async () => {
+        const matched = proprie.has(String(f._id || '')) || await (async () => {
           if (!f.clientIdTag || !localIdHash) return false;
           try {
             const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
