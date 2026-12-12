@@ -2574,6 +2574,8 @@
         });
       }
     }
+    // Il posto nella fila (#3114): gli stessi spostamenti del trascinamento sulle voci della Fila.
+    if (isAdmin && FILA && sezioniAttendibili() && !MR.praticaChiusa(fb, opzSezioni())) voci.push(...FILA.vociMenu(fb));
     // Solo sul rombo azzurro, come nel dettaglio: lì è l'unica uscita (#1575).
     const lavoroLocale = isAdmin ? MR.ownerActionFor(fb, 'accept_local', opzSezioni()) : null;
     if (lavoroLocale) {
