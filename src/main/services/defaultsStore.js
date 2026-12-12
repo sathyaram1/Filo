@@ -740,6 +740,7 @@ async function getRoutineCaps(idToken) {
   }
   if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
   if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
+  if (doc && doc.treAttesaMinuti != null) out.treAttesaMinuti = clampTreAttesa(doc.treAttesaMinuti);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
