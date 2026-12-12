@@ -67,7 +67,9 @@ function apriTutte(buste, priv, { thread = false, avanzamento = () => {} } = {})
 
 /**
  * leggiFile() / scriviFile(testo) / togliFile(); `apri` sostituisce apriTutte nelle prove.
- *   decifra(righe, { chi, campi, priv, progresso({ fatte, di }) }) → righe in chiaro, nello stesso ordine
+ *   decifra(righe, { chi, campi, priv, progresso({ fatte, di }), ricorda }) → righe in chiaro, nello stesso ordine.
+ *     `ricorda: false` per le righe che arrivano da una pagina: la copia la scrive solo ciò che il main ha letto da sé,
+ *     o una busta cifrata da chiunque con la pubblica finirebbe nella lista e nella bacheca.
  *   pota(ids) toglie le righe sparite; dimentica() all'uscita dall'account
  */
 function creaChiaro({
