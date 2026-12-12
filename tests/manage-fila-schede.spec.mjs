@@ -42,6 +42,7 @@ const ALTRE = [
   fb('domanda', 721, { priority: 2, domandeBloccanti: ['D-21'], updatedAt: new Date(ORA - 3 * GIORNO).toISOString() }),
   fb('l5', 722, { status: 'design', statusReason: 'l5', branch: 'worker/l5', updatedAt: new Date(ORA - GIORNO).toISOString() }),
   fb('chiarire', 723, { status: 'design', statusReason: 'clarify', domandaId: 'D-22', updatedAt: new Date(ORA).toISOString() }),
+  fb('l4', 724, { status: 'design', statusReason: 'secaudit', branch: 'worker/l4', updatedAt: new Date(ORA - 2 * GIORNO).toISOString() }),
 ];
 
 const QUANTO = {
