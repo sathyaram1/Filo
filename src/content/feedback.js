@@ -563,12 +563,7 @@
       aggiornaEvidenze();
     }
 
-    function humanSize(n) {
-      const b = Number(n) || 0;
-      if (b < 1024) return `${b} B`;
-      if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
-      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
-    }
+    const humanSize = (n) => globalThis.SN_NUMERI.byte(n);
 
     // Un allegato lasciato fuori si dice col suo nome e il perché, anche in mezzo ad altri entrati (#1681). Ritornano
     // null se l'allegato è entrato, sennò { name, reason }.
