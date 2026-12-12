@@ -919,6 +919,10 @@
       }
       // Una bocciatura del controllo di sicurezza torna a chi corregge, col commento come istruzione (#2575).
       else if (status === 'design' && statusReason === 'secaudit') Object.assign(acts[0], { label: 'Rimanda in correzione', correzione: true });
+      // Chi aspetta la fusione da cui nasce sta già nella Fila (manageTabFor): approvarlo vuol dire non aspettarla più.
+      else if (inAttesaOrigine(fb)) {
+        Object.assign(acts[0], { label: 'Non aspettare più', primary: false, titolo: 'Smette di aspettare la fusione del feedback da cui nasce: da adesso è un lavoro come gli altri' });
+      }
       // Un attacco/spam segnalato si può CONFERMARE: stato terminale, esce dai
       // Ricevuti e resta consultabile negli Archiviati. Il file sospetto non è
       // ancora classificato: le conferme possibili sono DUE, non una.
