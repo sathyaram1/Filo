@@ -81,10 +81,10 @@ test('i blocchi di sicurezza e la richiesta di fiducia non aspettano la domanda 
 });
 
 // #1577: il guasto porta la sua domanda con la fermata; nei Ricevuti restano solo i blocchi di sicurezza e la fiducia.
-test('un guasto con la sua domanda sta In coda col segno; senza, nei Ricevuti', () => {
+test('un guasto con la sua domanda sta in Aspettano col segno; senza, nei Ricevuti', () => {
   const f = fb('design', 'guasto', { domandaId: 'D-21' });
   assert.equal(MR.aspettaDomanda(f), 'D-21');
-  assert.equal(MR.manageTabFor(f), 'queue');
+  assert.equal(MR.manageTabFor(f), 'waiting');
   assert.equal(MR.segnoFermata(f), null, 'non è un fermo dei Ricevuti');
   assert.deepEqual(MR.ownerActions(f).map((a) => a.key), ['archive'], 'si risponde alla domanda, o si archivia');
   assert.match(MR.livelloL3(f).titolo, /domanda D-21/);
