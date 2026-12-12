@@ -229,7 +229,7 @@ test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro
   await expect.poll(() => chiamate.includes('/redteamState')).toBe(true);
   await riscatta(openTab);
 
-  await page.bringToFront();
+  await tornaAllaScheda(shell, page);
   const fr = page.frameLocator('#f');
   await fr.locator('#t').click({ button: 'right' });
   const voce = menuDi(fr).voce('Invia attacco');
