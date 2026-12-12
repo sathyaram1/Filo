@@ -648,11 +648,7 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-<<<<<<< b9d4839d74:src/main/services/dispositiviVicini.js
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, storiaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
-=======
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
->>>>>>> origin/main:src/main/services/dispositiviVicini.js
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, storiaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 // Chi decide all'accensione (#2398) c'è da subito: il pulsante di un toast può arrivare prima di ogni altra sua chiamata.
 require('./bluetoothAccesi');
