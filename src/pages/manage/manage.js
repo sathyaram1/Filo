@@ -571,7 +571,7 @@
         if (ancoraVera(foto, 'routinesEnabled')) reflectRoutines(r.routinesEnabled !== false);
         if (mgLavoriServer && ancoraVera(foto, 'lavoriServer') && mgLavoriServer.checked !== (r.lavoriServer === true)) {
           mgLavoriServer.checked = r.lavoriServer === true;
-          renderList();
+          if (dataLoaded) renderList();
         }
       }
     } catch (_) { /* resta la cache */ }
