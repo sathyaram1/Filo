@@ -236,4 +236,4 @@ function creaSchede({
   };
 }
 
-module.exports = { creaLista, creaSchede, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };
+module.exports = { creaLista, creaSchede, firma, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };
