@@ -43,7 +43,7 @@ const riga = (page, titolo) => page.locator('.mg-item', { hasText: titolo });
 test('chi aspetta una domanda sta In coda col segno; sicurezza e domande di prima restano nei Ricevuti', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(riga(page, 'Colore del tema')).toBeVisible();
   await expect(riga(page, 'Rilievo rimasto senza origine')).toBeVisible();
   const segno = riga(page, 'Colore del tema').locator('.mg-domanda-badge');
@@ -66,7 +66,7 @@ test('chi aspetta una domanda sta In coda col segno; sicurezza e domande di prim
 test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio del feedback', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--active/);
@@ -74,7 +74,7 @@ test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio 
   await expect(page.locator('#mgDomandaDettaglio')).toContainText('Caldo o freddo?');
   // Anche la seconda, che nella lista non è la prima: si apre quella chiesta, non la più urgente.
   await page.locator('.mg-sezione[data-sezione="feedback"]').click();
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Rilievo rimasto senza origine').locator('.mg-domanda-badge').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-8"]')).toBeVisible();
 });
@@ -82,7 +82,7 @@ test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio 
 test('tasto destro sulla scheda: «Rispondi alla domanda» fa la stessa cosa del segno', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').click({ button: 'right' });
   await menuDi(page).scegli('Rispondi alla domanda D-7');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
@@ -92,7 +92,7 @@ test('tasto destro sulla scheda: «Rispondi alla domanda» fa la stessa cosa del
 test('nel dettaglio si risponde in un posto solo: niente casella, il tasto porta alla domanda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-item-title').click();
   await expect(page.locator('#mgDomandaBtn')).toHaveText('Rispondi alla domanda D-7');
   await expect(page.locator('#mgSideRispostaText')).toHaveCount(0);
@@ -106,7 +106,7 @@ test('una domanda che la pagina non conosce e il main non trova: si apre il feed
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate(() => window.__mgTest.setDomande([]));
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   await expect(page.locator('#mgManageMsg')).toContainText('La domanda D-7 non si apre adesso');
   await expect(page.locator('#mgManageMsg')).toBeVisible();
@@ -118,7 +118,7 @@ test('tema scuro: il segno resta leggibile', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const segno = riga(page, 'Colore del tema').locator('.mg-domanda-badge');
   await segno.hover();
   await page.screenshot({ path: 'tests/.shots/manage-attesa-domanda-scuro.png' });
@@ -151,7 +151,7 @@ test('la risposta alla domanda porta allegati: si caricano, si tolgono, e parton
       return orig(msg);
     };
   });
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"]');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
