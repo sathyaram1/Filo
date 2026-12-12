@@ -31,7 +31,7 @@ const CODA = [
 // Ricevuti 3 (unlabeled, attack, aligned) · In coda 4 (todo, working,
 // revision_capability, done-non-uscito) · Risolti 1 · Archiviati 2.
 const ATTESI = { inbox: 3, queue: 4, resolved: 1, archived: 2 };
-const NOMI = { inbox: 'Ricevuti', queue: 'In coda', resolved: 'Risolti', archived: 'Archiviati' };
+const NOMI = { inbox: 'Ricevuti', queue: 'Fila', resolved: 'Risolti', archived: 'Archiviati' };
 
 test('#509 — le sezioni si contano con la regola della macchina a stati', async ({ openTab }) => {
   const mg = await openTab(MANAGE);
