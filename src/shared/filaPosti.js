@@ -1,34 +1,51 @@
-// Il posto di un feedback nella fila come lo mostra Gestione (SPEC-FILA § 1, #3114): quale voce del selettore 3 2 1 0, il
-// testo sulla riga e nel suo hover, l'ordine dentro una voce. I numeri (davanti, giorni, letti prima) li dà il server
-// (`quanto`); un numero che non si sa è un trattino. Prove: tests/unit/filaPosti.test.mjs.
+// Il posto di un feedback nella fila come lo mostra Gestione (SPEC-FILA § 1, #3114): quale voce del selettore, il testo
+// sulla riga e nel suo hover, l'ordine dentro una voce, i conteggi per posto. I posti, il posto senza priorità e i motivi
+// del posto fuori dalla fila li legge da SN_FB_TRANSITIONS, mai ricopiati. Prove: tests/unit/filaPosti.test.mjs.
 (function (global) {
   'use strict';
 
+  if (!global.SN_FB_TRANSITIONS && typeof require === 'function') require('./feedbackTransitions.js');
+  if (!global.SN_FILA_QUANTO && typeof require === 'function') require('./filaQuanto.js');
+  const T = global.SN_FB_TRANSITIONS;
+  const Q = global.SN_FILA_QUANTO;
+  if (!T || !T.POSTI || !Q) throw new Error('carica shared/feedbackTransitions.js e shared/filaQuanto.js prima di filaPosti.js');
+
   const una = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
-  const POSTI = Object.freeze([3, 2, 1, 0]);
-  const VOCI = Object.freeze({
-    3: Object.freeze({ nome: 'Emergenze', riga: 'Partono appena possibile, davanti a tutta la fila.', vuota: 'Nessuna emergenza.' }),
-    2: Object.freeze({ nome: 'In fila', riga: 'Vengono fatti tutti, nell’ordine in cui sono entrati.', vuota: 'Nessun lavoro in fila.' }),
-    1: Object.freeze({ nome: 'Fuori dalla fila', riga: 'Da giudicare, o fermi su qualcosa che non è un lavoro in fila.', vuota: 'Niente da giudicare né fermo.' }),
-    0: Object.freeze({ nome: 'Catalogo', riga: 'Cose che possono aspettare: si pescano quando la fila è corta.', vuota: 'Il catalogo è vuoto.' }),
-  });
-  const VOCE_PREDEFINITA = 2;
+  // Dal più alto: l'ordine del selettore. POSTO dà il numero di ogni ruolo del dato (emergenza, fila, fuori, catalogo).
+  const POSTI = Object.freeze(Object.keys(T.POSTI).map(Number).filter(Number.isInteger).sort((a, b) => b - a));
+  const POSTO = Object.freeze(Object.fromEntries(POSTI.map((n) => [T.POSTI[n], n])));
+  const TESTI = {
+    emergenza: { nome: 'Emergenze', riga: 'Partono appena possibile, davanti a tutta la fila.', vuota: 'Nessuna emergenza.' },
+    fila: { nome: 'In fila', riga: 'Vengono fatti tutti, nell’ordine in cui sono entrati.', vuota: 'Nessun lavoro in fila.' },
+    fuori: { nome: 'Fuori dalla fila', riga: 'Da giudicare, o fermi su qualcosa che non è un lavoro in fila.', vuota: 'Niente da giudicare né fermo.' },
+    catalogo: { nome: 'Catalogo', riga: 'Cose che possono aspettare: si pescano quando la fila è corta.', vuota: 'Il catalogo è vuoto.' },
+  };
+  const VOCI = Object.freeze(Object.fromEntries(POSTI.map((n) => [n,
+    Object.freeze(TESTI[T.POSTI[n]] || { nome: `Posto ${n}`, riga: '', vuota: 'Nessun feedback qui.' })])));
+  const VOCE_PREDEFINITA = POSTO.fila;
+  // Il primo motivo dell'elenco è quello di chi non ne ha uno scritto (FEEDBACK-STATES.md §3c: «senza, da_giudicare»).
+  const MOTIVI = T.POSTO_UNO_MOTIVI;
+  const FERMO = 'fermo';
+  const PAROLE_MOTIVO = { da_giudicare: ['da giudicare', 'da giudicare'], fermo: ['fermo', 'fermi'] };
   const CIFRATA_RE = /^FENC\d*:/;
+  const ruolo = (posto) => T.POSTI[posto] || '';
+  const motivoDi = (m) => (MOTIVI.includes(m) ? m : MOTIVI[0]);
 
   /**
    * Il posto della riga dai suoi campi (la priorità già decifrata dalla pagina, `posto1` del server), come lo calcola il
-   * server (routine/fila.postoDi): senza priorità vale 1 «da giudicare». null se la priorità non si legge. PURA.
+   * server (routine/fila.postoDi): senza priorità vale `POSTO_SENZA_PRIORITA`. null se la priorità non si legge. PURA.
    */
   function postoDi(fb) {
     if (!fb || typeof fb !== 'object') return null;
     const raw = fb.priority;
     if (typeof raw === 'string' && CIFRATA_RE.test(raw)) return null;
-    const n = raw === undefined || raw === null || raw === '' ? 1 : Number(raw);
-    if (!Number.isInteger(n) || n < 0 || n > 3) return null;
-    if (n !== 1) return { posto: n };
+    const n = raw === undefined || raw === null || raw === '' ? T.POSTO_SENZA_PRIORITA : Number(raw);
+    if (!POSTI.includes(n)) return null;
+    if (n !== POSTO.fuori) return { posto: n };
     const p = fb.posto1 && typeof fb.posto1 === 'object' ? fb.posto1 : {};
-    if (p.motivo !== 'fermo') return { posto: 1, motivo: 'da_giudicare' };
-    return { posto: 1, motivo: 'fermo', su: una(p.su).slice(0, 200), causa: una(p.causa).slice(0, 40) };
+    const motivo = motivoDi(p.motivo);
+    if (motivo !== FERMO) return { posto: n, motivo };
+    return { posto: n, motivo, su: una(p.su).slice(0, 200), causa: una(p.causa).slice(0, 40) };
   }
 
   /** «domanda D-12» → «aspetta D-12», «approvazione L5 dell'owner» → «approvazione L5»; il resto com'è. PURA. */
@@ -41,8 +58,8 @@
     return s;
   }
 
-  const numero = (v) => String(v).replace('.', ',');
   const fuso = (fb) => String((fb && fb.status) || '') === 'done';
+  const inFila = (posto) => ruolo(posto) === 'emergenza' || ruolo(posto) === 'fila';
 
   /**
    * Il testo del posto sulla riga: «in fila: 34°, circa 2 giorni», «da giudicare», «fermo: aspetta D-12», «catalogo».
@@ -54,18 +71,18 @@
     if (!p) return 'posto: -';
     const v = voce && typeof voce === 'object' ? voce : {};
     const pos = Number.isInteger(v.davanti) ? `${v.davanti + 1}°` : '-';
-    if (p.posto === 3) return `emergenza: ${pos}`;
-    if (p.posto === 2) {
+    if (ruolo(p.posto) === 'emergenza') return `emergenza: ${pos}`;
+    if (ruolo(p.posto) === 'fila') {
       if (!Number.isInteger(v.davanti)) return 'in fila: -';
-      return `in fila: ${pos}, ${Number.isFinite(v.giorni) ? `circa ${numero(v.giorni)} giorni` : 'giorni -'}`;
+      return `in fila: ${pos}, ${Q.circaGiorni(v.giorni) || 'giorni -'}`;
     }
-    if (p.posto === 0) return 'catalogo';
-    if (p.motivo === 'fermo') {
+    if (ruolo(p.posto) === 'catalogo') return 'catalogo';
+    if (p.motivo === FERMO) {
       const su = p.su || una(v.su);
       return su ? `fermo: ${suInParole(su)}` : 'fermo';
     }
     const r = Number.isInteger(v.rimandi) && v.rimandi > 0 ? v.rimandi : 0;
-    return r ? `da giudicare, rimandato ${r} volt${r === 1 ? 'a' : 'e'}` : 'da giudicare';
+    return r ? `da giudicare, rimandato ${Q.conta(r, 'volta', 'volte')}` : 'da giudicare';
   }
 
   /**
@@ -78,33 +95,34 @@
     if (!p) return 'La priorità non si legge: il posto non si sa.';
     const v = voce && typeof voce === 'object' ? voce : {};
     const righe = [VOCI[p.posto].nome];
-    if (p.posto === 3 || p.posto === 2) {
+    if (inFila(p.posto)) {
       righe.push(Number.isInteger(v.davanti) ? `${v.davanti} davanti` : 'Davanti: -');
-      if (Number.isFinite(v.giorni)) righe.push(`Circa ${numero(v.giorni)} giorni`);
+      if (Number.isFinite(v.giorni)) righe.push(`C${Q.circaGiorni(v.giorni).slice(1)}`);
       const l = lavoro && typeof lavoro === 'object' ? lavoro : null;
       if (l && l.partito) righe.push('In corso');
       else if (l && l.parte) righe.push('Parte al prossimo giro');
       else if (l && l.perche) righe.push(`Non parte: ${una(l.perche)}`);
-    } else if (p.posto === 1 && p.motivo === 'da_giudicare') {
-      righe.push(`${Number.isInteger(v.lettiPrima) ? v.lettiPrima : '-'} verranno letti prima di lui`);
-    } else if (p.posto === 1) {
+    } else if (ruolo(p.posto) === 'fuori' && p.motivo !== FERMO) {
+      const n = v.lettiPrima;
+      righe.push(Number.isInteger(n) ? `${n} ${n === 1 ? 'verrà letto' : 'verranno letti'} prima di lui` : '- verranno letti prima di lui');
+    } else if (ruolo(p.posto) === 'fuori') {
       righe.push('Rientra al suo posto quando il motivo cade');
     } else {
-      righe.push(VOCI[0].riga);
+      righe.push(VOCI[p.posto].riga);
     }
     return righe.join('\n');
   }
 
-  /** La voce del selettore in cui si elenca una riga della Fila: il suo posto, un fuso nella 2, illeggibile nella 1. PURA. */
+  /** La voce del selettore in cui si elenca una riga della Fila: il suo posto, un fuso in fila, illeggibile fuori. PURA. */
   function voceDi(fb) {
-    if (fuso(fb)) return 2;
+    if (fuso(fb)) return POSTO.fila;
     const p = postoDi(fb);
-    return p ? p.posto : 1;
+    return p ? p.posto : POSTO.fuori;
   }
 
-  /** { 3: [], 2: [], 1: [], 0: [] } nell'ordine ricevuto. PURA. */
+  /** { posto: [] } per ogni posto, nell'ordine ricevuto. PURA. */
   function partiziona(lista) {
-    const out = { 3: [], 2: [], 1: [], 0: [] };
+    const out = Object.fromEntries(POSTI.map((n) => [n, []]));
     for (const fb of Array.isArray(lista) ? lista : []) out[voceDi(fb)].push(fb);
     return out;
   }
@@ -121,18 +139,21 @@
       .map((x) => x.fb);
   }
 
+  /** Il modo «lettura» dell'ordine vale solo fuori dalla fila: altrove non c'è. PURA. */
+  const ordineValido = (posto, modo) => modo !== 'lettura' || ruolo(posto) === 'fuori';
+
   /**
-   * L'ordine dentro una voce: 3 e 2 per posto in fila (i fusi in fondo); 1 col modo «lettura» per chi verrà letto prima
-   * (i fermi dopo); il resto com'era. `voci`: { id: voce del server }. PURA.
+   * L'ordine dentro una voce: emergenze e fila per posto in fila (i fusi in fondo); fuori dalla fila col modo «lettura»
+   * per chi verrà letto prima (i fermi dopo); il resto com'era. `voci`: { id: voce del server }. PURA.
    */
   function ordina(lista, posto, voci, modo) {
     const v = voci && typeof voci === 'object' ? voci : {};
     const items = Array.isArray(lista) ? lista.slice() : [];
-    if (posto === 3 || posto === 2) {
+    if (inFila(posto)) {
       return perChiave(items, (fb) => (fuso(fb) ? Infinity : (v[fb._id] && Number.isInteger(v[fb._id].davanti) ? v[fb._id].davanti : NaN)))
         .sort((a, b) => Number(fuso(a)) - Number(fuso(b)));
     }
-    if (posto === 1 && modo === 'lettura') {
+    if (ruolo(posto) === 'fuori' && modo === 'lettura') {
       return perChiave(items, (fb) => (v[fb._id] && Number.isInteger(v[fb._id].lettiPrima) ? v[fb._id].lettiPrima : NaN));
     }
     return items;
@@ -145,7 +166,35 @@
     return POSTI.includes(n) ? n : VOCE_PREDEFINITA;
   }
 
+  /** Quanti per posto e, fuori dalla fila, per motivo, dalle voci del server. null se la fila non c'è. PURA. */
+  function contaVoci(voci, accesa) {
+    if (!accesa) return null;
+    const posti = Object.fromEntries(POSTI.map((n) => [n, 0]));
+    const motivi = Object.fromEntries(MOTIVI.map((m) => [m, 0]));
+    for (const v of Object.values(voci || {})) {
+      if (!v || !POSTI.includes(v.posto)) continue;
+      posti[v.posto] += 1;
+      if (v.posto === POSTO.fuori) motivi[motivoDi(v.motivo)] += 1;
+    }
+    return { posti, motivi };
+  }
+
+  /** «Emergenze 1 · In fila 3 · Fuori dalla fila 3 (2 da giudicare, 1 fermo) · Catalogo 1»; senza conti, trattini. PURA. */
+  function testoConteggi(c) {
+    const n = (k, x) => (c ? Q.numero(c[k][x]) : '-');
+    return POSTI.map((p) => {
+      const base = `${VOCI[p].nome} ${n('posti', p)}`;
+      if (p !== POSTO.fuori) return base;
+      const motivi = MOTIVI.map((m) => {
+        const parole = PAROLE_MOTIVO[m] || [m, m];
+        return `${n('motivi', m)} ${c && c.motivi[m] === 1 ? parole[0] : parole[1]}`;
+      });
+      return `${base} (${motivi.join(', ')})`;
+    }).join(' · ');
+  }
+
   global.SN_FILA_POSTI = Object.freeze({
-    POSTI, VOCI, VOCE_PREDEFINITA, postoDi, suInParole, testoPosto, titoloPosto, voceDi, partiziona, ordina, voceSalvata,
+    POSTI, POSTO, VOCI, VOCE_PREDEFINITA, postoDi, suInParole, testoPosto, titoloPosto, voceDi, partiziona, ordina,
+    ordineValido, voceSalvata, contaVoci, testoConteggi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
