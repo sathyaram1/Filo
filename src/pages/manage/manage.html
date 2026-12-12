@@ -1997,6 +1997,10 @@
       background: var(--sn-bg-input, var(--sn-bg, #fff)); color: inherit;
     }
     .mg-auto-textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* I file esclusi dalla fila: un percorso per riga, sotto la sua etichetta. */
+    .sn-page .mg-fila-esclusi-label { display: block; margin-top: 12px; }
+    .mg-fila-esclusi { min-height: 80px; margin-top: 6px; font-family: var(--sn-font-mono, monospace); font-size: 12px; }
+    .mg-fila-esclusi + .mg-action-msg:empty { display: none; }
     /* Modello e sforzo per fase: il nome della fase sopra le sue due tendine, che restano larghe abbastanza per
        «Definizione dell'agente» anche nella colonna di una finestra media. */
     .mg-role-models {
