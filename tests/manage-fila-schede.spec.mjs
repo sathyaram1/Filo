@@ -354,6 +354,47 @@ test('Automazioni: lunghezza, quanti per posto, incagliati, i numeri che si salv
 
   await page.locator('[data-fila-riga="filaTetto"] .mg-auto-sub-label').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toContainText('il manutentore non ne aggiunge altri');
+  // «Valore di partenza» rimette quello del dato condiviso, e lo salva.
+  await menuDi(page).scegli('Valore di partenza');
+  await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ filaTetto: 200 });
+  await expect(page.locator('#mgFilaTetto')).toHaveValue('200');
+
+  // I file esclusi si salvano da soli, uno per riga.
+  await page.locator('#mgFilaEsclusi').fill('src/shared/patchNotes.js\ndocs/');
+  await page.locator('#mgFilaEsclusi').press('Tab');
+  await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ filaEsclusi: ['src/shared/patchNotes.js', 'docs/'] });
+  await expect(page.locator('#mgFilaEsclusiMsg')).toHaveText('Salvato.');
+});
+
+test('Automazioni, l’interruttore della fila: si salva, i posti delle righe si rileggono subito, un rifiuto lo rimette com’era', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page, { sessioni: { filaAccesa: true, filaTetto: 200, filaSogliaIncagliatoOre: 12, filaEsclusi: [] } });
+  await apriScheda(page, 'queue');
+  await expect(page.locator('#mgFilaVoci')).toBeVisible();
+  await apriScheda(page, 'automation');
+  await expect(page.locator('#mgFilaAccesa')).toBeChecked();
+
+  // Il server rifiuta: l'interruttore torna acceso e il perché si legge accanto.
+  await page.evaluate(() => { window.__fq.rifiuta = 'il server è in manutenzione'; });
+  await page.locator('#mgFilaSwitch').click();
+  await expect(page.locator('#mgFilaMsg')).toHaveText('Non salvato: il server è in manutenzione. Riprova.');
+  await expect(page.locator('#mgFilaAccesa')).toBeChecked();
+  expect(await page.evaluate(() => window.__fq.sessioni)).toEqual([]);
+
+  // Spenta davvero: si salva, la fila si rilegge subito e le righe tornano ai pallini.
+  const prima = await page.evaluate(() => window.__fq.chieste);
+  await page.evaluate(() => { window.__fq.rifiuta = ''; window.__fq.quanto = { ok: true, accesa: false, voci: {} }; });
+  const t0 = Date.now();
+  await page.locator('#mgFilaSwitch').click();
+  await expect(page.locator('#mgFilaMsg')).toHaveText('Salvato.');
+  await expect(page.locator('#mgFilaAccesa')).not.toBeChecked();
+  expect(await page.evaluate(() => window.__fq.sessioni)).toEqual([{ filaAccesa: false }]);
+  await expect.poll(() => page.evaluate(() => window.__fq.chieste)).toBeGreaterThan(prima);
+  await expect(page.locator('#mgFilaPosti')).toHaveText('Emergenze - · In fila - · Fuori dalla fila - (- da giudicare, - fermi) · Catalogo -');
+  console.log(`interruttore spento e fila riletta in ${Date.now() - t0} ms`);
+  await apriScheda(page, 'queue');
+  await expect(page.locator('#mgFilaVoci')).toBeHidden();
+  await expect(riga(page, 'primo').locator('.mg-priority')).toBeVisible();
 });
 
 test('Automazioni a fila spenta: i numeri che non si sanno sono trattini', async ({ openTab }) => {
