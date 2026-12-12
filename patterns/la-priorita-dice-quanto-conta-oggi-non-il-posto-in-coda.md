@@ -19,7 +19,7 @@ non può sapere quali siano i più importanti fra tutti.
 
 - **A cominciare lo decide l'ordine, non la priorità** (#2269, al posto della rosa
   delle 2 del 31/10, che faceva scrivere la stessa scelta tre volte). Dentro
-  l'ordine un primo lavoro parte a qualunque priorità da 0 a 2, fuori solo una 3;
+  l'ordine un primo lavoro parte a qualunque priorità da 0 a 2, fuori solo una 3 dopo l'attesa;
   un ordine vuoto o senza lavori pronti vale come nessun ordine, e solo in quella
   coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del
   rinnovo. Un rilievo interno messo da parte nasce a 1, a ogni livello.
