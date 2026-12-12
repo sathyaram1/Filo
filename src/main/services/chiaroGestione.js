@@ -79,6 +79,7 @@ function creaChiaro({
   let programmata = false;
   let scrittura = Promise.resolve();
   let aperteUltima = 0;
+  let aperteInTutto = 0;
 
   function dalDisco() {
     try {
