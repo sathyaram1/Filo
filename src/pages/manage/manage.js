@@ -2774,11 +2774,12 @@
       btn.appendChild(badge);
     }
 
-    // Feedback = i Ricevuti a filtro spento: il filtro è una vista della scheda, non della sezione.
+    // Feedback = quello che aspetta l'owner, a filtro spento: i Ricevuti e i lavori fermi su di lui (Aspettano, #3114).
     const leggibili = dataLoaded && sezioniAttendibili();
     const ricevuti = leggibili ? MR.listForManageTab(allFeedbacks, 'inbox', opzSezioni()).length : null;
-    const bf = scrivi('feedback', ricevuti === null ? '' : countText(ricevuti),
-      ricevuti === null ? '' : `${ricevuti} nei Ricevuti${loadHitCap() ? ` · ${FB.COUNT_INCOMPLETE_HINT}` : ''}`);
+    const aspettano = leggibili ? MR.listForManageTab(allFeedbacks, 'waiting', opzSezioni()).length : null;
+    const bf = scrivi('feedback', ricevuti === null ? '' : countText(ricevuti + aspettano),
+      ricevuti === null ? '' : `${ricevuti} nei Ricevuti, ${aspettano} in Aspettano${loadHitCap() ? ` · ${FB.COUNT_INCOMPLETE_HINT}` : ''}`);
     if (bf) bf.classList.toggle('mg-sezione--arrivi', sezioneAttiva !== 'feedback'
       && allFeedbacks.some((fb) => arrivate.has(String(fb._id))));
 
