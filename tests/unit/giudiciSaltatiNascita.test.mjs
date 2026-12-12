@@ -90,7 +90,7 @@ test('«richiede lavoro locale» dice il vero secondo la fiducia del feedback', 
   }
   // Routine e utenti (#913): la frase porta al sì dell'owner, che è anche il tasto principale nei Ricevuti.
   for (const t of [routine, utente, senzaProva, mioNonFidato]) {
-    assert.match(t, /decidi tu. Con «💻 Lavoro server» torna In coda come lavoro server/);
+    assert.match(t, /decidi tu. Con «💻 Lavoro server» torna nella Fila come lavoro server/);
     assert.doesNotMatch(t, /non si lavorano/);
   }
   const tasto = MR.ownerActions(rimandato({ clientId: 'routine:residuo', senderProof: 'server' })).find((a) => a.key === 'accept_local');
