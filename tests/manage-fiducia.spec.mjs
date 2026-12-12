@@ -31,9 +31,10 @@ const ASPETTATO = fb({ seq: 990, name: 'Quello da fondere prima', ...FIDATO });
 const COPPIE = {
   inbox: [fb({ seq: 901, status: 'aligned', ...FIDATO }), fb({ seq: 902, status: 'spam', fiducia: 'non_fidato', pipeline: PANEL_SPAM })],
   queue: [fb({ seq: 911, ...FIDATO }), fb({ seq: 912, fiducia: 'non_fidato' })],
+  // Aspettano tiene i lavori fermi sull'owner (#3114): qui su una domanda.
   waiting: [
-    fb({ seq: 921, ...FIDATO, waitsFor: [{ id: ASPETTATO._id, num: '990' }] }),
-    fb({ seq: 922, waitsFor: [{ id: ASPETTATO._id, num: '990' }] }),
+    fb({ seq: 921, ...FIDATO, domandeBloccanti: ['D-5'] }),
+    fb({ seq: 922, domandeBloccanti: ['D-6'] }),
   ],
   resolved: [
     fb({ seq: 931, status: 'done', resolvedInVersion: '1.0.0', statusPublic: 'closed', ...FIDATO }),
