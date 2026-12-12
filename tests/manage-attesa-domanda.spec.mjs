@@ -1,6 +1,6 @@
-// #1358 (SPEC-DOMANDE §3.8): un lavoro fermo che aspetta la sua domanda sta In coda col segno «aspetta D-n», il clic apre
-// la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di risposta.
-// I blocchi di sicurezza restano nei Ricevuti anche con un domandaId; il worker che segna un attacco è L3.
+// #1358 (SPEC-DOMANDE §3.8): un lavoro fermo che aspetta la sua domanda sta in Aspettano (#3114) col segno «aspetta D-n»,
+// il clic apre la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di
+// risposta. Il blocco di sicurezza sta in Aspettano col suo pentagono; il worker che segna un attacco è L3, nei Ricevuti.
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
