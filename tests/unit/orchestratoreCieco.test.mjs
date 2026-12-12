@@ -180,8 +180,8 @@ test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, 
     },
   };
   for (const [caso, o] of Object.entries(no)) assert.equal(rifiuto(ferma(), { ...GIRO, ...o }), MOTIVO_FERMATA, caso);
-  const prima = registro(voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - 20 * MIN).toISOString() }), voce());
-  assert.equal(decidi(ferma(), { ...GIRO, registro: prima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
+  const vecchioPrima = registro(voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - 20 * MIN).toISOString() }), voce());
+  assert.equal(decidi(ferma(), { ...GIRO, registro: vecchioPrima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
 });
 
 test('TaskStop dei worker sui loro sotto-agenti resta libero; fuori dal giro il gancio tace', () => {
