@@ -322,7 +322,6 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
   if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, lancio: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
   const ultimoMs = Math.max(...file.map((f) => f.m));
   const lette = file.map((f) => ({ f, righe: codaDi(f.p) }));
-  const piuRecente = (xs) => (xs.length ? xs.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null);
   const attesa = piuRecente(lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean));
   const lancio = piuRecente(lette.map((l) => lancioInAttesa(l.righe)).filter(Boolean));
   const elenco = lette.map(({ f, righe }) => ({ nome: nomeTraccia(f.p), ms: f.m, ...ultimoPasso(righe) })).sort((a, b) => b.ms - a.ms);
