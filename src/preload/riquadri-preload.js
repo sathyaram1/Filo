@@ -168,6 +168,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo riquadri] tipiImmagine.js', e); }
   try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo riquadri] indirizziTrascinati.js', e); }
   try { require(path.join(SHARED_DIR, 'riferimentiChat.js')); } catch (e) { console.error('[Filo riquadri] riferimentiChat.js', e); }
+  try { require(path.join(SHARED_DIR, 'numeri.js')); } catch (e) { console.error('[Filo riquadri] numeri.js', e); }
   try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo riquadri] allegatiSegnalazione.js', e); }
   try { require(path.join(SHARED_DIR, 'contenutoEsterno.js')); } catch (e) { console.error('[Filo riquadri] contenutoEsterno.js', e); }
   try { require(path.join(SHARED_DIR, 'filoUi.js')); } catch (e) { console.error('[Filo riquadri] filoUi.js', e); }
