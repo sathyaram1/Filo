@@ -122,7 +122,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(page.locator('#mgAttese')).toBeHidden();
   await expect(toggle).toHaveText('⏳ Aspetta');
   expect((await page.evaluate(() => window.__updates))[2]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f13'] });
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
 });
 
 test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', async ({ openTab }) => {
