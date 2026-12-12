@@ -2880,7 +2880,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
       const meta = root.querySelector('.sn-sidebar-meta');
       if (meta) {
-        const eur = res.costEur ? ` • €${res.costEur.toFixed(4)}` : '';
+        const eur = res.costEur ? ` • ${globalThis.SN_NUMERI.euro(res.costEur, 4)}` : '';
         const prov = res.provider ? ` • ${res.provider}` : '';
         meta.textContent = `${I18n.t('popup_model')}: ${res.model}${prov}${eur}`;
       }
