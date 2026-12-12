@@ -1053,13 +1053,13 @@
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
       const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
-      return sortReview(items).sort((a, b) => dal(a) - dal(b));
+      return sortReview(items).sort((a, b) => (dal(a) === dal(b) ? 0 : (dal(a) < dal(b) ? -1 : 1)));
     }
-    // In coda: priorità DESC come criterio primario tra i non-in-lavorazione.
+    // Fila (prima «In coda»): priorità DESC come criterio primario tra i non-in-lavorazione.
     // `sort` è stabile, quindi a parità di priorità si conserva l'ordine di
     // sortReview (severità poi recenza), e il pinning finale conserva a sua
-    // volta l'ordine per priorità dentro ogni gruppo. Chi aspetta (#903) è la stessa coda, più tardi.
-    if (tab === 'queue' || tab === 'waiting') {
+    // volta l'ordine per priorità dentro ogni gruppo. Chi aspetta un altro feedback (#903) sta qui al suo posto.
+    if (tab === 'queue') {
       const now = (opts && opts.now) != null ? opts.now : Date.now();
       // Rango di pinning: istanza attiva ora > fase più avanzata > non in lavorazione (-1).
       // Il +10 separa nettamente gli attivi dagli inattivi.
