@@ -62,7 +62,7 @@ test('#2179: il rifiuto dice, sotto ogni riga, il pezzo letto come livello', () 
 
 test('#2179: dispatch e verify-local stampano lo stesso rifiuto, scritto in un posto solo', () => {
   for (const f of ['scripts/dispatch.mjs', 'scripts/verify-local.mjs']) {
-    const src = readFileSync(resolve(ROOT, f), 'utf8');
+    const src = f === 'scripts/dispatch.mjs' ? sorgenteDispatch(ROOT) : readFileSync(resolve(ROOT, f), 'utf8');
     assert.match(src, /testoRilieviNonRiconosciuti\(/, f);
     assert.doesNotMatch(src, /Righe da sistemare/, f);
   }
