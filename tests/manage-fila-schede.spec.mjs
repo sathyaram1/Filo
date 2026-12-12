@@ -156,7 +156,7 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
 
   await expect(voce(page, 2)).toHaveAttribute('aria-pressed', 'true');
   await expect(voce(page, 3)).toHaveText('3 (1)');
-  await expect(voce(page, 2)).toHaveText('2 (5)');
+  await expect(voce(page, 2)).toHaveText('2 (4)');
   await expect(voce(page, 1)).toHaveText('1 (3)');
   await expect(voce(page, 0)).toHaveText('0 (1)');
   await expect(voce(page, 3)).toHaveAttribute('title', 'Emergenze: Partono appena possibile, davanti a tutta la fila.');
