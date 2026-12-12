@@ -29,8 +29,8 @@ test('r1 mandata dalla chat, tolta dall\'elenco, chiusa dal server: la home la a
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()).length)).toBe(1);
 
   // L'utente la toglie dal suo elenco; poi il server la chiude.
-  await app.evaluate(async (_e, ctrl) => {
-    if (!ctrl) await globalThis.SN_SEGNALAZIONI_MIE.togli('fbChat-r1');
+  await app.evaluate(async () => {
+    await globalThis.SN_SEGNALAZIONI_MIE.togli('fbChat-r1');
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const V = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
     const adesso = new Date().toISOString();
