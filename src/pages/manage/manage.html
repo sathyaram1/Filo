@@ -2219,6 +2219,14 @@
         <div class="mg-col" id="mgListCol">
           <!-- Il tasto destro, o il glifo ⇅, apre il menu di riordino (numero / priorità / creatore). -->
           <div class="mg-col-head mg-list-head-row" id="mgListHeadRow">
+            <!-- La Fila a fila accesa (SPEC-FILA § 1, #3114): un posto alla volta, ricordato; una riga lasciata su una voce
+               cambia posto. Lo scrive manageFila.js. -->
+            <div class="mg-fila-voci" id="mgFilaVoci" role="group" aria-label="Posto nella fila" hidden>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="3" aria-pressed="false">3<span class="mg-livello-count"></span></button>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="2" aria-pressed="true">2<span class="mg-livello-count"></span></button>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="1" aria-pressed="false">1<span class="mg-livello-count"></span></button>
+              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="0" aria-pressed="false">0<span class="mg-livello-count"></span></button>
+            </div>
             <div id="mgListHead">Ricevuti</div>
             <span class="mg-head-tasti">
               <!-- «Solo non fidate» (#1575): vale per tutte le schede dei feedback e per le Domande. Non si ricorda. -->
