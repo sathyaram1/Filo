@@ -63,10 +63,11 @@ fila corta (lavori che possono partire meno dei posti liberi) e niente da giudic
 ### La migrazione (SPEC-FILA § 4)
 
 Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
-riscrivi e non lo allunghi. Fino ad allora una 3 ti sveglia (`priorita_tre`) e la metti tu in cima all'ordine, nel
-punto in cui non incrocia i lavori in corso, se serve con un'attesa; dall'ordine parte oltre N. Se dopo l'attesa di
-Automazioni (`treAttesaMinuti`, 30 minuti di partenza) non è nell'ordine, parte da sola e in Gestione nasce un allarme
-(#2970); nella coda per urgenza una priorità mai assegnata vale 1.
+riscrivi e non lo allunghi, salvo per una 3. Fino ad allora una 3 ti sveglia (`priorita_tre`) e la metti tu in cima
+all'ordine, nel punto in cui non incrocia i lavori in corso, se serve con un'attesa; dall'ordine parte oltre N. Se dopo
+l'attesa di Automazioni (`treAttesaMinuti`, 30 minuti di partenza) non è nell'ordine, parte da sola e in Gestione nasce
+un allarme (#2970). Verifiche e correzioni di una 3 già partita non aspettano niente; nella coda per urgenza una
+priorità mai assegnata vale 1.
 
 1. `fila migrazione secco`: i conteggi (quanti restano a 3, quanti in fila, quanti fermi, quanti da giudicare), senza
    scrivere niente. Apri una domanda all'owner con quei numeri: un'opzione con l'azione `{ "tipo": "migrazione_fila" }`
