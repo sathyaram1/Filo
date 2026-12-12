@@ -1025,6 +1025,8 @@ test('una richiesta che arriva a pagina aperta cambia il quadrato e la card', as
   });
 
   await expect(page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]')).toHaveClass(/mg-forma--attack/, { timeout: 8_000 });
+  // La card è passata fra i lavori che aspettano l'owner (#3114), col segno.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item .mg-fusione-badge')).toBeVisible({ timeout: 8_000 });
 });
 
