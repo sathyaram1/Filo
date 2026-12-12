@@ -371,8 +371,15 @@
   // Applica l'override di ordinamento scelto dall'owner. `list` arriva GIÀ
   // ordinata col criterio predefinito della tab: in 'smart' la lasciamo intatta.
   // `sort` è stabile → a parità di chiave si conserva l'ordine predefinito.
+  // L'ordine che vale adesso: «per prossimo letto» c'è solo fuori dalla fila; altrove la scelta resta ricordata ma vale
+  // il predefinito, e il tasto dell'ordine dice quello.
+  function ordineInVigore() {
+    if (sortMode !== 'lettura') return sortMode;
+    return filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), sortMode) ? sortMode : 'smart';
+  }
   function applySortMode(list) {
-    if (sortMode === 'smart' || sortMode === 'lettura') return list;
+    const modo = ordineInVigore();
+    if (modo === 'smart' || modo === 'lettura') return list;
     const arr = list.slice();
     if (sortMode === 'num') {
       arr.sort((a, b) => seqKey(b) - seqKey(a));
