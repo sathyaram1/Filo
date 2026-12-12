@@ -149,7 +149,7 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
 test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia il premio quando il server lo accredita', async ({ app }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
-  await dallaChat(home, 'A schermo intero resta la barra in alto');
+  await dallaChat(app, home, 'A schermo intero resta la barra in alto');
   await expect.poll(() => stati(app)).toEqual([['Schermo intero', 'inviata']]);
 
   // Chiusa, ma il movimento del server non è ancora arrivato: lo stato non aspetta il premio.
