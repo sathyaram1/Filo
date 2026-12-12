@@ -72,8 +72,8 @@ export function chiusuraDi(righe) {
   return chiuso;
 }
 
-/** L'ultimo strumento chiesto e rimasto senza risposta, dalle righe di un transcript. PURA. */
-export function strumentoInAttesa(righe) {
+/** Gli strumenti chiesti e rimasti senza risposta, dalle righe di un transcript: un solo abbinamento per tutti. PURA. */
+function senzaRisposta(righe) {
   const aperti = new Map();
   for (const r of righe) {
     let o;
@@ -87,9 +87,16 @@ export function strumentoInAttesa(righe) {
       }
     }
   }
-  const voci = [...aperti.values()].filter((v) => !LANCI.has(v.nome));
-  if (!voci.length) return null;
-  const v = voci.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a));
+  return [...aperti.values()];
+}
+
+/** La voce più recente per `ms` (a parità l'ultima), o null. PURA. */
+const piuRecente = (xs) => (xs.length ? xs.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null);
+
+/** L'ultimo strumento chiesto e rimasto senza risposta, dalle righe di un transcript. PURA. */
+export function strumentoInAttesa(righe) {
+  const v = piuRecente(senzaRisposta(righe).filter((x) => !LANCI.has(x.nome)));
+  if (!v) return null;
   const i = v.input;
   const cosa = typeof i.command === 'string' ? i.command : (i.url || i.file_path || i.pattern || '');
   return { nome: v.nome, comando: String(cosa || ''), ms: v.ms };
@@ -97,22 +104,8 @@ export function strumentoInAttesa(righe) {
 
 /** Il sotto-agente lanciato per ultimo e ancora senza risposta, con la sua descrizione e l'ora del lancio. PURA. */
 export function lancioInAttesa(righe) {
-  const aperti = new Map();
-  for (const r of righe) {
-    let o;
-    try { o = typeof r === 'string' ? JSON.parse(r) : r; } catch (_) { continue; }
-    const c = o && o.message && Array.isArray(o.message.content) ? o.message.content : [];
-    for (const x of c) {
-      if (o.type === 'assistant' && x && x.type === 'tool_use' && x.id && LANCI.has(String(x.name || ''))) {
-        const i = x.input || {};
-        aperti.set(x.id, { nome: String(x.name), descrizione: String(i.description || i.subagent_type || ''), ms: Date.parse(String(o.timestamp || '')) });
-      } else if (o.type === 'user' && x && x.type === 'tool_result') {
-        aperti.delete(x.tool_use_id);
-      }
-    }
-  }
-  const voci = [...aperti.values()];
-  return voci.length ? voci.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null;
+  const v = piuRecente(senzaRisposta(righe).filter((x) => LANCI.has(x.nome)));
+  return v ? { nome: v.nome, descrizione: String(v.input.description || v.input.subagent_type || ''), ms: v.ms } : null;
 }
 
 /** Il programma di un comando di shell, per il gruppo del guasto: dopo cd, export e assegnazioni. PURA. */
