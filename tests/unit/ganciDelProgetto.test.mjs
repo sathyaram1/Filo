@@ -157,6 +157,6 @@ test('installa: i ganci del progetto entrano con la cecità, una volta sola, e q
 });
 
 test('cablaggio: il preflight passa il checkout di Filo a chi installa la cecità', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   assert.match(src, /installaCecita\(\{[^}]*progetto: ROOT/);
 });
