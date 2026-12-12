@@ -50,7 +50,7 @@
       // `rimandi`: quante volte il giro di lettura l'ha rimandato (SPEC-FILA § 3.5), quando il server lo scrive.
       for (const k of ['davanti', 'lettiPrima', 'rimandi']) if (intero(v[k]) !== undefined) voce[k] = v[k];
       if (Number.isFinite(v.giorni) && v.giorni >= 0) voce.giorni = v.giorni;
-      if (v.motivo === 'fermo' || v.motivo === 'da_giudicare') voce.motivo = v.motivo;
+      if (T.POSTO_UNO_MOTIVI.includes(v.motivo)) voce.motivo = v.motivo;
       if (typeof v.su === 'string' && v.su.trim()) voce.su = una(v.su).slice(0, 200);
       voci[id] = voce;
     }
