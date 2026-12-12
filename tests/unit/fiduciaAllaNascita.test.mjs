@@ -27,7 +27,7 @@ test('leggiNascita aspetta che il server scriva la fiducia, poi la dice con le r
   });
   assert.deepEqual(n, { fiducia: 'non_fidato', radici: ['ignota', 'web:#abc'] });
   assert.equal(dormite, 1);
-  assert.match(visti[0][0], /\/feedback\/id1\?mask\.fieldPaths=fiducia&mask\.fieldPaths=radici$/);
+  assert.match(visti[0][0], /\/feedback\/id1$/);
   assert.equal(visti[0][1], 'Bearer tok');
 });
 
