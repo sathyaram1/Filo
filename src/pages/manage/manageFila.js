@@ -257,7 +257,7 @@
     }
     // Annullare rimette il posto di prima: senza una priorità scritta, da giudicare.
     const torna = p ? p.posto : null;
-    ganci.toast(`${chi} ${FRASE[n]}.`, 'ok', 0, torna !== null ? { testo: 'Annulla', fai: () => sposta(fb._id, torna, { annulla: true }) } : null);
+    ganci.toast(`${chi} ${fraseDi(n)}.`, 'ok', 0, torna !== null ? { testo: 'Annulla', fai: () => sposta(fb._id, torna, { annulla: true }) } : null);
     return true;
   }
 
