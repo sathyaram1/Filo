@@ -119,7 +119,7 @@ function creaChiaro({
     try { togliFile(); } catch (_) {}
   }
 
-  async function decifra(righe, { chi = '', campi = null, priv = null, progresso = null } = {}) {
+  async function decifra(righe, { chi = '', campi = null, priv = null, progresso = null, ricorda = true } = {}) {
     const lista = Array.isArray(righe) ? righe : [];
     // Senza chiave non c'è chiaro da tenere, e quello di una chiave che non c'è più non resta sul disco.
     if (!priv) {
