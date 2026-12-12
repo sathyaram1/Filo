@@ -233,7 +233,7 @@ module.exports = function register(on, ctx) {
       // Le installazioni nuove non passano mai di qui.
       const scansione = MINE.toccaScansione(registro, adesso);
       if (!scansione && !MINE.scaduto(registro, adesso)) return empty;
-      // #1338 — sono proprie anche le voci aperte dell'elenco «Le tue segnalazioni», qualunque strada le abbia
+      // #1338 — sono proprie anche le voci dell'elenco «Le tue segnalazioni», qualunque strada le abbia
       // mandate: dalla chat e da «Ancora rotto?» partono con un'impronta che non è quella dell'installazione.
       let dallElenco = { tutti: [], aperti: [] };
       try { dallElenco = (await globalThis.SN_SEGNALAZIONI_MIE?.numeri?.()) || dallElenco; } catch (_) {}
