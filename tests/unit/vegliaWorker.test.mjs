@@ -16,7 +16,7 @@ const REPO = resolve(import.meta.dirname, '..', '..');
 const {
   giudica, strumentoInAttesa, programmaDi, testoGuasto, tracceSottoAgenti, segniDiVita, veglia, cartellaSottoAgenti, oltreIlTetto,
   attivitaPerBattito, ultimoPasso, quadroDelFermo, notaDelFermo, SOGLIA_FERMO_MS, USCITA_FINITO, USCITA_FERMO, USCITA_LAVORA, TESTO_FINITO,
-  chiusuraDi, SOGLIA_CHIUSO_MS,
+  chiusuraDi, SOGLIA_CHIUSO_MS, lancioInAttesa,
 } = await import('../../scripts/lib/veglia-worker.mjs');
 const { impronta, FILE_REGISTRO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 const { processiDiSistema } = await import('../../scripts/lib/branch-integrity.mjs');
@@ -351,6 +351,64 @@ describe('la misura per il battito', () => {
     const dopo = segni();
     assert.deepEqual(Object.keys(dopo), ['attivitaMs']);
     assert.ok(Math.abs(dopo.attivitaMs - (fine + 1000)) < 2000, `ultimo segno ${dopo.attivitaMs}`);
+  });
+
+  // #3110: il recupero di una sessione morta scrive nel guasto cosa era in corso e da quando: il battito porta l'ora
+  // d'inizio del comando in attesa e il sotto-agente lanciato e non ancora tornato, con la sua.
+  test('il battito porta l\'ora d\'inizio del comando in attesa e il sotto-agente in corso', () => {
+    const { work } = clone({ prima: 90 });
+    const configDir = claude({ fa: 60, comando: 'npm run finish:check' });
+    const sub = join(configDir, 'projects', '-home-user-Filo', SID, 'subagents');
+    const lancio = Date.now() - 50 * MIN;
+    const f = join(sub, 'agent-lanciatore.jsonl');
+    writeFileSync(f, righe(
+      uso('a1', 'Agent', { description: 'spec lunghi', prompt: 'x', subagent_type: 'lettore' }, lancio),
+      uso('a0', 'Agent', { description: 'già tornato', prompt: 'x' }, lancio - 5 * MIN), risposta('a0', lancio - MIN),
+    ));
+    utimesSync(f, new Date(lancio), new Date(lancio));
+    const m = attivitaPerBattito(segniDiVita({ root: work, ticket: B, sessione: SID, configDir }));
+    assert.equal(m.inAttesa, 'Bash «npm run finish:check»');
+    assert.ok(Math.abs(Date.now() - 60 * MIN - m.inAttesaMs) < 2 * MIN, `inizio del comando ${m.inAttesaMs}`);
+    assert.equal(m.sottoAgente, 'Agent «spec lunghi»');
+    assert.equal(m.sottoAgenteMs, lancio);
+  });
+
+  test('un sotto-agente tornato non è in corso, e senza ora non se ne inventa una', () => {
+    const base = { mio: true, tempi: [ADESSO - 30 * MIN] };
+    const tracce = (lancio) => ({ viste: true, ultimoMs: ADESSO - 30 * MIN, attesa: null, lancio });
+    assert.deepEqual(attivitaPerBattito({ ...base, tracce: tracce(null) }, ADESSO), { attivitaMs: ADESSO - 30 * MIN });
+    assert.deepEqual(attivitaPerBattito({ ...base, tracce: tracce({ nome: 'Task', descrizione: '', ms: NaN }) }, ADESSO), { attivitaMs: ADESSO - 30 * MIN, sottoAgente: 'Task' });
+    const r = [uso('a1', 'Agent', { description: 'x' }, ADESSO - 10 * MIN), risposta('a1', ADESSO - 5 * MIN)];
+    assert.equal(lancioInAttesa(r), null);
+  });
+
+  // #3110 giro 1: le prove lunghe girano in sottofondo, e lo strumento in primo piano è solo l'attesa.
+  test('il battito porta i comandi che girano in sottofondo nella cartella, i primi tre e quanti altri', () => {
+    const attesa = { nome: 'Bash', comando: 'node routine-channel.mjs aspetta abc', ms: ADESSO - 2 * MIN };
+    const segni = (comandi) => ({ mio: true, processi: comandi.length, comandi, tempi: [ADESSO - MIN], tracce: { viste: true, attesa, lancio: null } });
+    const m = attivitaPerBattito(segni(['npm run finish:check', 'node finish-local.mjs --check', 'npm run finish:check']), ADESSO);
+    assert.equal(m.inAttesa, 'Bash «node routine-channel.mjs aspetta abc»');
+    assert.equal(m.inSottofondo, 'npm run finish:check · node finish-local.mjs --check');
+    const tanti = attivitaPerBattito(segni(['a', 'b', 'c', 'd', 'e']), ADESSO);
+    assert.equal(tanti.inSottofondo, 'a · b · c (e altri 2)');
+    const lungo = attivitaPerBattito(segni(['1 x '.repeat(100), '2 x '.repeat(100), '3 x '.repeat(100)]), ADESSO);
+    assert.equal(lungo.inSottofondo.length, 300);
+    assert.ok(lungo.inSottofondo.endsWith('…'), 'il taglio si vede');
+    assert.equal(attivitaPerBattito(segni([]), ADESSO).inSottofondo, undefined);
+  });
+
+  // #3110, controllo di sicurezza: le righe di comando portano biglietti e chiavi, e il battito le deposita sul server.
+  test('biglietti e chiavi nelle righe in sottofondo e nella descrizione del sotto-agente escono accorciati', () => {
+    const biglietto = `Zq9fintoBiglietto${'Xy7'.repeat(9)}`;
+    const chiave = `sk-or-v1-${'a1b2c3d4'.repeat(8)}`;
+    const m = attivitaPerBattito({
+      mio: true, processi: 2, tempi: [ADESSO - MIN],
+      comandi: [`node dispatch.mjs --ticket ${biglietto}`, `OPENROUTER_API_KEY=${chiave} npm run test:prova`],
+      tracce: { viste: true, attesa: null, lancio: { nome: 'Agent', descrizione: `rilascia ${biglietto}`, ms: ADESSO - MIN } },
+    }, ADESSO);
+    assert.equal(m.inSottofondo, 'node dispatch.mjs --ticket Zq9fin… · OPENROUTER_API_KEY=sk-or-… npm run test:prova');
+    assert.equal(m.sottoAgente, 'Agent «rilascia Zq9fin…»');
+    for (const segreto of [biglietto, chiave]) assert.ok(!JSON.stringify(m).includes(segreto), 'nessun segreto intero nella misura');
   });
 
   test('un processo nella cartella vale adesso; un biglietto altrui, finito o senza transcript non manda niente', () => {
