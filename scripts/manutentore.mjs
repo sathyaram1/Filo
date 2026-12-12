@@ -1138,6 +1138,15 @@ export function conAtteseLocali(indiceServer, indiceLocale) {
   return (indiceServer || []).map((f) => ({ ...f, attese: attese.get(String(f.num)) || [] }));
 }
 
+/** Gli aperti senza priorità, deposito compreso (#2970): da assegnare a ogni giro. Nessuno, nessuna riga. PURA. */
+export function rigaSenzaPriorita(sp) {
+  if (!sp || typeof sp !== 'object') return [];
+  if (sp.errore) return [`Senza priorità: non letti (${unaRiga(sp.errore).slice(0, 200)}).`];
+  const numeri = Array.isArray(sp.numeri) ? sp.numeri : [];
+  if (!numeri.length) return [];
+  return [`Senza priorità (${numeri.length}${sp.altri ? ' e altri' : ''}), da assegnare: ${numeri.map((n) => `#${unaRiga(n)}`).join(', ')}.`];
+}
+
 /** Lo stato del server in poche righe: accensione, ordine, N sotto il freno, account, sveglia, guasto, segnali. PURA. */
 export function righeStato(st) {
   const s = st || {};
