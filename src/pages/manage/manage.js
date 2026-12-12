@@ -2622,6 +2622,10 @@
       const reset = p === n ? ' (clic per azzerare)' : '';
       return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" ${titolo(`Priorità ${n}${reset}`)} aria-label="Priorità ${n}"></button>`;
     }).join('');
+    // Mai assegnata non è lo 0 scelto (#2970): un trattino al posto dei pallini, che tornano sotto il puntatore.
+    if (MR.prioritaMaiScritta(fb)) {
+      return `<span class="mg-priority mg-priority--mai" data-prio="0" ${titolo('Priorità: mai assegnata')}><span class="mg-prio-trattino" aria-hidden="true">–</span>${dots}</span>`;
+    }
     return `<span class="mg-priority" data-prio="${p || 0}" ${titolo(`Priorità: ${p || '—'}`)}>${dots}</span>`;
   }
 
