@@ -44,9 +44,14 @@ test('«bloccato dalla sicurezza» e «attacco»: stesso rosso, forma diversa, m
   await apri(page, [SICUREZZA, ATTACCO, FILTRO, DOMANDA, ALLINEATO]);
 
   const bordo = (t) => page.locator('.mg-item', { hasText: t }).evaluate((el) => getComputedStyle(el).borderLeftColor);
-  expect(await bordo('Pronto ma bloccato')).toBe(await bordo('Attacco dai giudici'));
-
+  // Il lavoro bocciato dalla sicurezza aspetta l'owner: sta in Aspettano (#3114), col suo pentagono e lo stesso rosso.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  const rossoSicurezza = await bordo('Pronto ma bloccato');
   await expect(segno(page, 'Pronto ma bloccato')).toHaveAttribute('data-forma', 'pentagono');
+  expect(await segno(page, 'Pronto ma bloccato').getAttribute('title')).toMatch(/sicurezza/i);
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  expect(rossoSicurezza).toBe(await bordo('Attacco dai giudici'));
+
   await expect(segno(page, 'Attacco dai giudici')).toHaveAttribute('data-forma', 'cerchio');
   await expect(segno(page, 'Attacco dal filtro')).toHaveAttribute('data-forma', 'triangolo');
   await expect(segno(page, 'Ha domande')).toHaveAttribute('data-forma', 'rombo');
