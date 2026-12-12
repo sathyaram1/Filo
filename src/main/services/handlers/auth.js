@@ -754,15 +754,19 @@ module.exports = function register(on, ctx) {
     return { ok: true, recap: fogli, stato: s ? { parallelismo: intero(s.parallelismo), parallelismoEffettivo: intero(s.parallelismoEffettivo), freno: intero(s.freno) } : null };
   }));
 
-  // Quanto manca a ogni aperto (SPEC-FILA § 2.10): la pagina lo mostra all'hover dei pallini di priorità.
+  // Quanto manca a ogni aperto (SPEC-FILA § 2.10) e lo stato della fila (perché un lavoro non parte, incagliati): due
+  // letture indipendenti; senza lo stato le righe hanno il loro posto, e il perché resta ignoto (`fila: null`).
   on(MSG.FILA_QUANTO_GET, ownerOnly(async () => {
-    try {
-      const r = await callSecurityFunction('ownerManutentore', { op: 'quanto' });
-      if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato la fila.') };
-      return Object.assign({ ok: true }, globalThis.SN_FILA_QUANTO.rispostaPulita(r));
-    } catch (e) {
-      return { ok: false, error: erroreDomande(e) };
-    }
+    const [quanto, stato] = await Promise.allSettled([
+      callSecurityFunction('ownerManutentore', { op: 'quanto' }),
+      callSecurityFunction('ownerManutentore', { op: 'stato' }),
+    ]);
+    if (quanto.status === 'rejected') return { ok: false, error: erroreDomande(quanto.reason) };
+    const r = quanto.value;
+    if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato la fila.') };
+    const s = stato.status === 'fulfilled' && stato.value && stato.value.ok !== false ? stato.value : null;
+    const Q = globalThis.SN_FILA_QUANTO;
+    return Object.assign({ ok: true }, Q.rispostaPulita(r), { fila: s ? Q.statoPulito(s.fila) : null });
   }));
 
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
