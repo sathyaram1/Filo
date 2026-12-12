@@ -1039,7 +1039,8 @@
   // Feedback di una singola tab, già ordinati:
   //   "Ricevuti" → severità del blocco poi recenza (come la Revisione): i
   //                non-filtrati (bianchi) e i bloccati gravi salgono in cima.
-  //   "In coda"  → i feedback IN LAVORAZIONE (working/revision_*) pinnati in
+  //   "Aspettano" → dal fermo più vecchio (#3114).
+  //   "Fila"     → i feedback IN LAVORAZIONE (working/revision_*) pinnati in
   //                cima — prima quelli con un'istanza attiva ora, poi per fase
   //                più avanzata — così l'owner vede subito a che punto è l'iter;
   //                sotto, il resto per priorità DESC (Claude affronta prima le
