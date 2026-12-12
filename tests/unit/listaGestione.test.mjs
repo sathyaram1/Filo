@@ -109,6 +109,53 @@ test('un conto che non torna (cancellazione), un\'altra persona, sei ore o un co
   assert.equal(m.letture.tutti, 5);
 });
 
+test('#3129: passate sei ore, o con un conto che non torna, si confrontano le versioni e si rileggono le sole righe diverse', async () => {
+  const m = mondo(1500);
+  const lista = LG.creaLista(m.conVersioni);
+  const prima = await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 1);
+
+  m.avanza(LG.PIENO_MS + 1);
+  m.scrivi('d10', { name: 'cambiato' });
+  m.docs.delete('d20');
+  m.scrivi('nuovo', { name: 'arrivato' });
+  const r = await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 1, 'niente lettura intera');
+  assert.equal(m.letture.versioni, 1);
+  assert.equal(m.letture.righe, 2, 'solo la cambiata e la nuova');
+  assert.equal(r.rows.length, 1500);
+  assert.equal(r.rows.find((x) => x._id === 'd10').name, 'cambiato');
+  assert.ok(!r.rows.some((x) => x._id === 'd20'), 'la sparita esce');
+  assert.ok(r.pienoAt > prima.pienoAt, 'il prossimo riallineamento si conta da qui');
+
+  m.docs.delete('d30');
+  const dopo = await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 1, 'un conto che non torna non rilegge tutto');
+  assert.equal(m.letture.versioni, 2);
+  assert.ok(!dopo.rows.some((x) => x._id === 'd30'));
+
+  const rotta = LG.creaLista({ ...m.conVersioni, leggiVersioni: async () => ({ versions: [], complete: false, readTime: '' }) });
+  m.avanza(LG.PIENO_MS + 1);
+  await rotta.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 2, 'versioni non lette per intero: si rilegge tutto');
+});
+
+test('#3129: un\'apertura senza cambi non riscrive il file della copia', async () => {
+  const m = mondo(30);
+  const lista = LG.creaLista(m.deps);
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await attendi();
+  assert.equal(m.scritture(), 1);
+  m.avanza(60e3);
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await attendi();
+  assert.equal(m.scritture(), 1, 'niente di cambiato, niente scrittura');
+  m.scrivi('d4', { name: 'nuovo nome' });
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await attendi();
+  assert.equal(m.scritture(), 2);
+});
+
 test('all\'uscita dall\'account la copia sparisce dal disco', async () => {
   const m = mondo(5);
   const lista = LG.creaLista(m.deps);
