@@ -907,6 +907,8 @@
     });
   }
 
+  // Il segnaposto è la partenza del server: vuoto vale quella (#2970).
+  if (mgTreAttesa) Object.assign(mgTreAttesa, { placeholder: String(TRE_ATTESA.minuti), min: String(TRE_ATTESA.min), max: String(TRE_ATTESA.max) });
   for (const [field, f] of Object.entries(CAP_FIELDS)) {
     if (f.save) f.save.addEventListener('click', () => saveCap(field));
     // Digitando si azzera l'esito precedente; Invio salva come il pulsante.
