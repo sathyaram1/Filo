@@ -928,6 +928,19 @@
     return ownerActions(fb, opts).find((a) => a.key === String(key)) || null;
   }
 
+  /**
+   * «Fidato e in coda» (#3140): su un non fidato scritto da una sessione locale dell'owner, i due gesti che l'owner fa
+   * sempre insieme. → l'azione «In coda» da fare dopo la fiducia, o null. Mai su un segnalato né su una correzione. PURA.
+   */
+  function fidatoEInCoda(fb, opts) {
+    const f = fiduciaCheck(fb);
+    if (!f.ok || f.segnalato) return null;
+    const m = MT().mittenteDi(fb);
+    if (!m || m.classe !== 'sessione_locale') return null;
+    const a = ownerActionFor(fb, 'accept', opts);
+    return a && !a.correzione ? a : null;
+  }
+
   // Guardiano SOTTO ai pulsanti, non accanto: un pannello rimasto aperto mentre lo stato
   // cambiava riscriverebbe di nuovo sopra una conferma.
   function ownerActionAllowsStatus(fb, to, opts) {
