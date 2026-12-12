@@ -489,10 +489,10 @@ module.exports = function register(on, ctx) {
   // Il batch serve alle dashboard che caricano centinaia di feedback: una IPC invece di N.
   on(MSG.FEEDBACK_DECRYPT_FIELDS, ownerOnly(async (msg) => {
     try {
-      // Il batch (il giro dal vivo, le statistiche) passa dalla copia in chiaro: le righe già viste non si riaprono, e
-      // quelle cambiate la aggiornano.
+      // Il batch (le statistiche, le righe rilette dalla pagina) legge dalla copia in chiaro senza scriverci: le righe
+      // arrivano dalla pagina (regola in chiaroGestione.decifra).
       if (Array.isArray(msg.list)) {
-        return { ok: true, list: await inChiaro(msg.list) };
+        return { ok: true, list: await inChiaro(msg.list, { ricorda: false }) };
       }
       const fields = msg.fields || {};
       const decrypted = await decryptFeedbackObject(fields);
