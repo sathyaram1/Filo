@@ -104,3 +104,42 @@ test('Aspettano si ordina dal fermo più vecchio: l’istante del server, altrim
   assert.equal(MR.fermoDalMs(c), null);
   assert.deepEqual(MR.listForManageTab([c, a, b], 'waiting').map((f) => f._id), ['b', 'a', 'c']);
 });
+
+test('con un 1 il singolare: un giorno, un lavoro, una volta, uno letto prima (#3114.1)', () => {
+  const Q = globalThis.SN_FILA_QUANTO;
+  assert.equal(P.testoPosto(fb('a', { priority: 2 }), { davanti: 0, giorni: 1 }), 'in fila: 1°, circa 1 giorno');
+  assert.equal(P.testoPosto(fb('a', { priority: 2 }), { davanti: 0, giorni: 1.5 }), 'in fila: 1°, circa 1,5 giorni');
+  assert.match(P.titoloPosto(fb('a', { priority: 2 }), { davanti: 0, giorni: 1 }), /\nCirca 1 giorno$/);
+  assert.match(P.titoloPosto(fb('a'), { lettiPrima: 1 }), /\n1 verrà letto prima di lui$/);
+  assert.match(P.titoloPosto(fb('a'), { lettiPrima: 2 }), /\n2 verranno letti prima di lui$/);
+  assert.equal(P.testoPosto(fb('a'), { rimandi: 1 }), 'da giudicare, rimandato 1 volta');
+  assert.equal(Q.testoVoce({ posto: 2, davanti: 0, giorni: 1 }), 'in fila (2): 0 davanti, circa 1 giorno');
+  assert.equal(Q.testoVoce({ posto: 1, lettiPrima: 1 }), 'a 1, da giudicare: 1 letto prima di lui');
+  assert.equal(Q.conta(1, 'lavoro', 'lavori'), '1 lavoro');
+  assert.equal(Q.conta(null, 'lavoro', 'lavori'), '- lavori');
+});
+
+test('posti, posto senza priorità e motivi vengono dal dato condiviso col server, non da una copia (#3114.1)', () => {
+  const T = globalThis.SN_FB_TRANSITIONS;
+  assert.deepEqual([...P.POSTI].sort(), Object.keys(T.POSTI).map(Number).sort());
+  assert.equal(P.postoDi(fb('a')).posto, T.POSTO_SENZA_PRIORITA);
+  // Cambiato il dato, cambia il posto di chi non ha priorità: la regola non sta anche qui.
+  const prima = T.POSTO_SENZA_PRIORITA;
+  try {
+    T.POSTO_SENZA_PRIORITA = 0;
+    assert.deepEqual(P.postoDi(fb('a')), { posto: 0 });
+    assert.equal(P.voceDi(fb('a')), 0);
+  } finally { T.POSTO_SENZA_PRIORITA = prima; }
+  // I conteggi di Automazioni: un posto per voce, i motivi del dato.
+  const c = P.contaVoci({ a: { posto: 3 }, b: { posto: 1 }, c: { posto: 1, motivo: 'fermo' }, d: { posto: 7 }, e: { posto: 2 } }, true);
+  assert.deepEqual(c, { posti: { 3: 1, 2: 1, 1: 2, 0: 0 }, motivi: { da_giudicare: 1, fermo: 1 } });
+  assert.equal(P.testoConteggi(c), 'Emergenze 1 · In fila 1 · Fuori dalla fila 2 (1 da giudicare, 1 fermo) · Catalogo 0');
+  assert.equal(P.contaVoci({}, false), null);
+  assert.equal(P.testoConteggi(null), 'Emergenze - · In fila - · Fuori dalla fila - (- da giudicare, - fermi) · Catalogo -');
+});
+
+test('«per prossimo letto» vale solo fuori dalla fila', () => {
+  assert.equal(P.ordineValido(1, 'lettura'), true);
+  for (const n of [3, 2, 0]) assert.equal(P.ordineValido(n, 'lettura'), false, String(n));
+  assert.equal(P.ordineValido(2, 'num'), true);
+});
