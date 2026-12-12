@@ -128,7 +128,7 @@ test('sulle altre fermate il tasto resta «→ In coda»: manda al primo clic e 
   const page = await openTab(MANAGE);
   await apri(page, [pratica({ _id: 'fb-904', seq: 904, statusReason: 'clarify', livelli: {} })]);
   const tasto = page.locator('#mgAcceptBtn');
-  await expect(tasto).toHaveText('→ In coda');
+  await expect(tasto).toHaveText('→ Fila');
   await expect(page.locator('#mgAcceptComment')).toHaveAttribute('placeholder', /opzionale/);
   await page.locator('#mgAcceptComment').click();
   await page.keyboard.press('Control+Enter');
