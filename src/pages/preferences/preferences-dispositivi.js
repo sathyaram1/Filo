@@ -1,6 +1,6 @@
-// Preferenze: i dispositivi Bluetooth preferiti e i nomi dati a dispositivi e reti Wi-Fi nella home (#2096, #2395,
-// #2400). Si danno dalla home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo dimenticato o di una
-// rete lontana, e si tolgono. Gli aiuti della pagina (crocette, «Salvato») li passa preferences.js.
+// Preferenze: i dispositivi Bluetooth preferiti, le loro scelte all'accensione e i nomi dati a dispositivi e reti Wi-Fi
+// (#2096, #2398, #2395, #2400). Si danno dalla home o chiedendolo a Filo; qui si vedono tutti, anche di un dispositivo
+// dimenticato o di una rete lontana, e si tolgono. Gli aiuti della pagina (crocette, «Salvato») li passa preferences.js.
 (function () {
   'use strict';
 
