@@ -143,9 +143,10 @@ test('in secondo piano, ridotta a icona o nascosta non legge; tornando in vista 
   // Da qui in poi il ritmo è di minuti: se il cambio si vede in pochi secondi,
   // lo ha portato il rientro.
   await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 10 * 60 * 1000 }));
-  await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
+  // Torna da decidere (un L5 andrebbe in Aspettano, #3114): arriva nei Ricevuti.
+  await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'clarify' });
   await shell.evaluate((id) => window.filoShell.tabs.activate(id), gestione);
-  await expect.poll(() => ids(page), { timeout: 4000 }).toEqual(['f515', 'f716']);
+  await expect.poll(async () => (await ids(page)).sort(), { timeout: 4000 }).toEqual(['f515', 'f716']);
 
   await fuoriVistaERitorno(page, {
     esci: () => riduciAIcona(app),
