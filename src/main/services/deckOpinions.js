@@ -6,6 +6,7 @@
   'use strict';
 
   const crypto = require('node:crypto');
+  require('../../shared/numeri.js');
 
   const { STORAGE_KEYS, ACTIONS, PROMPTS } = global.SN_CONST;
   const P = global.SN_DECK_OPINIONS;
