@@ -576,8 +576,6 @@ export const voceDi = (v) => (eCompito(String(v || '').trim().toUpperCase()) ? S
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
-// Le pagine che `--tutte` segue: 500 da 200 sono centomila biglietti, anni al ritmo di oggi.
-export const RAPPORTI_PAGINE_MAX = 500;
 
 /**
  * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni] [--cursore C] [--limite L] [--tutte] [--json]`
