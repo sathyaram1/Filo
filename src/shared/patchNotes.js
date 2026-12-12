@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.10', date: '2026-12-12',
+      fixes: [
+        { testo: 'Nei mazzi, aggiungendo o togliendo carte la lista resta dove eri, le frecce su e giù passano alla carta prima o dopo e la mostrano, e un mazzo grande non rallenta più la pagina a ogni modifica.', segnalazione: [1603, 1604] },
+      ],
+    },
+    {
       version: '0.3.9', date: '2026-12-11',
       features: [
         { testo: 'Quando legge una pagina, un documento o una ricerca, Filo fa da solo solo quello che gli avevi chiesto: se il testo letto gli dice di salvare qualcosa in memoria o di aprire un sito, prima te lo chiede. In Sicurezza, sotto «Cosa poteva fare Filo», vedi per ogni richiesta cosa poteva fare e cosa ha letto.', segnalazione: 533 },

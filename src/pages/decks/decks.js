@@ -137,7 +137,11 @@
       current = res.deck;
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
       // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
-      if (prevId !== current.id) { opinionsByCard.clear(); opinionErrors.clear(); }
+      if (prevId !== current.id) {
+        opinionsByCard.clear(); opinionErrors.clear();
+        // La lista conserva lo scorrimento fra un ridisegno e l'altro: un altro mazzo riparte dalla cima.
+        $('deckList').closest('.dk-col-body').scrollTop = 0;
+      }
       carousel = null;
       setDetailState('stats');
       show('builder');
@@ -465,8 +469,11 @@
   // Default cache-first sui campi STATICI: l'elenco compare subito, senza rete.
   // freshPrices rifetcha i prezzi stantii (TTL 6h, §9.2): lento, sempre in background.
   async function loadDeckCards({ freshPrices = false } = {}) {
-    const ids = current.carte.map((c) => c.scryfall_id);
+    let ids = current.carte.map((c) => c.scryfall_id);
     if (current.commander) ids.push(current.commander);
+    // Fuori dal giro dei prezzi si chiedono solo le carte che la pagina non ha: a ogni salvataggio il main ricopiava
+    // l'intera cache delle carte per restituire quelle già qui (#1604).
+    if (!freshPrices) ids = ids.filter((id) => !cardsById[id]);
     if (!ids.length) return;
     const r = await send({ type: MSG.SCRYFALL_CARDS, ids, freshPrices });
     // MERGE, mai sostituzione: la cache di pagina contiene anche le carte dei
@@ -477,12 +484,17 @@
   }
 
   // Refresh prezzi in background (§9.2): aggiorna le sole parti che dipendono dal prezzo.
-  // Il token scarta un refresh in corso se intanto si è cambiato mazzo.
+  // Il token scarta un refresh in corso se intanto si è cambiato mazzo. Una volta all'apertura e poi al più ogni
+  // PRICE_REFRESH_EVERY_MS: a ogni salvataggio richiedeva a Scryfall tutto il mazzo e ridisegnava di nuovo (#1604).
+  const PRICE_REFRESH_EVERY_MS = 10 * 60 * 1000;
   let priceRefreshToken = 0;
+  let pricesAskedFor = { deckId: '', at: 0 };
   async function refreshPrices() {
     if (!current || !current.carte.length) return;
-    const token = ++priceRefreshToken;
     const deckId = current.id;
+    if (pricesAskedFor.deckId === deckId && Date.now() - pricesAskedFor.at < PRICE_REFRESH_EVERY_MS) return;
+    pricesAskedFor = { deckId, at: Date.now() };
+    const token = ++priceRefreshToken;
     await loadDeckCards({ freshPrices: true });
     if (token !== priceRefreshToken || !current || current.id !== deckId) return;
     renderDeckList();
@@ -540,13 +552,9 @@
     preloadCardImages(rows.map((r) => r.dataset.cardId));
   }
 
-  function renderDeckList() {
-    $('deckListEmpty').hidden = current.carte.length > 0;
-    $('groupBy').textContent = `per ${VIEW_LABEL[current.raggruppamento] || 'tipo'} ▾`;
-    const groups = Decks.groupDeck(current, cardsById);
-    $('deckList').innerHTML = groups.map((g) => {
-      const closed = collapsedGroups.has(g.name);
-      return `
+  function groupHtml(g) {
+    const closed = collapsedGroups.has(g.name);
+    return `
       <div class="dk-group" data-group="${esc(g.name)}">
         <div class="dk-group-head" data-g="${esc(g.name)}">
           <span>${closed ? '▸' : '▾'}</span><span>${esc(g.name)}</span>
@@ -556,7 +564,48 @@
           ${g.entries.map(rowHtml).join('')}
         </div>
       </div>`;
-    }).join('');
+  }
+
+  // Si rifà solo il gruppo il cui HTML è cambiato (#1604): la lista resta dove l'utente l'ha lasciata, la riga col
+  // fuoco lo ritrova e un mazzo da 100 carte non si ricostruisce a ogni clic (#1603).
+  let deckGroupsDom = new Map(); // nome del gruppo → { html, el }
+  function renderDeckList() {
+    $('deckListEmpty').hidden = current.carte.length > 0;
+    $('groupBy').textContent = `per ${VIEW_LABEL[current.raggruppamento] || 'tipo'} ▾`;
+    const list = $('deckList');
+    const body = list.closest('.dk-col-body');
+    const top = body ? body.scrollTop : 0;
+    const active = document.activeElement;
+    const focusedId = active && list.contains(active) && active.dataset ? active.dataset.cardId : '';
+    if ([...deckGroupsDom.values()].some((d) => d.el.parentNode !== list)) {
+      for (const d of deckGroupsDom.values()) d.el.remove();
+      deckGroupsDom = new Map();
+    }
+    const next = new Map();
+    let prev = null;
+    for (const g of Decks.groupDeck(current, cardsById)) {
+      const html = groupHtml(g);
+      let d = deckGroupsDom.get(g.name);
+      if (!d || d.html !== html) {
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        const el = t.content.firstElementChild;
+        if (d) d.el.replaceWith(el);
+        d = { html, el };
+      }
+      if (prev ? prev.nextElementSibling !== d.el : list.firstElementChild !== d.el) {
+        if (prev) prev.after(d.el); else list.prepend(d.el);
+      }
+      next.set(g.name, d);
+      prev = d.el;
+    }
+    for (const [name, d] of deckGroupsDom) if (!next.has(name)) d.el.remove();
+    deckGroupsDom = next;
+    if (focusedId && !list.contains(document.activeElement)) {
+      const row = list.querySelector(`.dk-row[data-card-id="${CSS.escape(focusedId)}"]`);
+      if (row) row.focus({ preventScroll: true });
+    }
+    if (body && body.scrollTop !== top) body.scrollTop = top;
     renderLegality();
     syncCarouselHighlight();
     preloadVisibleCards();
@@ -648,138 +697,16 @@
     $('statBudget').innerHTML = rows.join('');
   }
 
-  // Sotto-pannello probabilità (§9.3): una riga-input per categoria (tag del
-  // mazzo + "terre"), con accanto quante ne servono nella mano per tenerla
-  // (visibile solo con almeno un mulligan). I valori digitati sopravvivono al rerender.
-  function renderProbForm() {
-    const cats = Stats.categoriesOf(current, cardsById);
-    const host = $('probNeeds');
-    const prev = {};
-    const prevKeep = {};
-    for (const inp of host.querySelectorAll('input[data-tag]')) prev[inp.dataset.tag] = inp.value;
-    for (const inp of host.querySelectorAll('input[data-keep]')) prevKeep[inp.dataset.keep] = inp.value;
-    host.innerHTML = cats.map((tag, i) => `
-      <div class="dk-prob-row">
-        <label for="probTag${i}">${esc(tag)}</label>
-        <input id="probTag${i}" data-tag="${esc(tag)}" type="number"
-               min="0" max="99" step="1" value="${esc(prev[tag] || '0')}" />
-        <input class="dk-prob-keep" data-keep="${esc(tag)}" type="number" min="0" max="7" step="1"
-               value="${esc(prevKeep[tag] || '0')}" aria-label="${esc(tag)} nella mano da tenere"
-               title="Quante ne vuoi nella mano iniziale per tenerla" />
-      </div>`).join('');
-    $('probHint').hidden = cats.length > 1;
-    $('probCard').hidden = !cats.length;
-  }
+  // Il calcolatore di probabilità (§9.3) sta in probabilita.js: qui gli si passa il mazzo aperto.
+  const Prob = window.SN_DECK_PROB.crea({
+    $, esc, mazzo: () => current, carte: () => cardsById, visibile: () => detailState === 'stats',
+  });
 
-  // Partita (#791): Commander si gioca in più persone, quindi il default pesca al primo turno.
-  const PROB_GAMES = [
-    { id: 'multi', label: 'a più giocatori' },
-    { id: 'play', label: 'a due, inizio io' },
-    { id: 'draw', label: 'a due, inizia l\'altro' },
-  ];
-  function setProbGame(id) {
-    const g = PROB_GAMES.find((x) => x.id === id) || PROB_GAMES[0];
-    $('probGame').dataset.game = g.id;
-    $('probGame').textContent = `${g.label} ▾`;
-  }
-
-  const probCount = (id, max) => Math.min(max, Math.max(0, Math.floor(Number($(id).value) || 0)));
-
-  function probConditions() {
-    const mulligans = probCount('probMull', 7);
-    const keep = mulligans > 0
-      ? [...$('probNeeds').querySelectorAll('input[data-keep]')]
-        .map((inp) => ({ tag: inp.dataset.keep, n: Number(inp.value) || 0 }))
-        .filter((w) => w.n > 0)
-      : [];
-    return { game: $('probGame').dataset.game, mulligans, keep, extraDraws: probCount('probExtra', 99) };
-  }
-
-  // Con il primo mulligan compare la colonna «per tenere»: se è vuota parte da
-  // 2 terre, la mano più comune da tenere, perché un mulligan senza mano da
-  // tenere non cambierebbe niente.
-  let probMullBefore = 0;
-  function onProbMull() {
-    const m = probCount('probMull', 7);
-    $('probCard').dataset.mull = m > 0 ? '1' : '0';
-    const keeps = [...$('probNeeds').querySelectorAll('input[data-keep]')];
-    if (m > 0 && probMullBefore === 0 && keeps.every((inp) => !(Number(inp.value) > 0))) {
-      for (const w of Stats.DEFAULT_KEEP) {
-        const inp = keeps.find((x) => x.dataset.keep === w.tag);
-        if (inp) inp.value = String(w.n);
-      }
-    }
-    probMullBefore = m;
-  }
-
-  // Calcolatore di probabilità (§9.3): la stima si raffina DA SOLA (feedback
-  // #354). Appena cambiano le condizioni (turno, categorie, partita, mulligan,
-  // pescate extra o il mazzo) riparte una simulazione progressiva: un primo batch dà subito una
-  // stima, i batch successivi si accumulano e la fanno convergere verso il vero
-  // valore, poi si ferma. Niente più bottone "Calcola" né oscillazione del
-  // risultato tra un ricalcolo e l'altro.
-  //
-  //   PROB_BATCH  simulazioni per giro (SN_DECK_STATS, condiviso con la chat)
-  //   PROB_CAP    tetto totale = 100× le 10.000 di prima. A 1.000.000 di mani
-  //               l'errore statistico è ~0,05 punti percentuali (ben sotto
-  //               l'oscillazione di ~1 punto segnalata): salire oltre non
-  //               cambierebbe la cifra mostrata, costerebbe solo CPU.
-  const PROB_BATCH = Stats.PROB_BATCH;
-  const PROB_CAP = 1000000;
-  let probRunId = 0;         // invalida i batch di run precedenti
-  let probDebounce = null;
-
-  function probWants() {
-    return [...$('probNeeds').querySelectorAll('input[data-tag]')]
-      .map((inp) => ({ tag: inp.dataset.tag, n: Number(inp.value) || 0 }))
-      .filter((w) => w.n > 0);
-  }
-
-  function runProb() {
-    const runId = ++probRunId;
-    const out = $('probResult');
-    $('probMullNote').hidden = !Stats.resolveConditions(probConditions()).mulliganUncounted;
-    const want = probWants();
-    if (!want.length) {
-      out.textContent = 'Scegli almeno una categoria.';
-      out.classList.remove('dk-prob-refining');
-      out.removeAttribute('title');
-      return;
-    }
-    const turn = Math.max(1, Number($('probTurn').value) || 1);
-    const cond = probConditions();
-    const library = Stats.buildLibrary(current, cardsById);
-    let hits = 0; let iters = 0; let batchSeed = 1; let seen = 0;
-    out.classList.add('dk-prob-refining');
-
-    const step = () => {
-      if (runId !== probRunId) return; // le condizioni sono cambiate: molla
-      const r = Stats.simulate({ library, want, turn, ...cond, iterations: PROB_BATCH, seed: batchSeed++ });
-      hits += r.hits; iters += r.iterations; seen = r.seen;
-      const p = hits / iters;
-      out.textContent = `≈ ${(p * 100).toFixed(1).replace('.', ',')}%`;
-      out.title = `${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate, ${seen} carte viste`
-        + (cond.keep.length ? ' tenendo la prima mano' : '');
-      // Converge finché non tocca il tetto; un risultato esattamente 0 o 100%
-      // è deterministico (caso certo/impossibile) → inutile insistere.
-      if (iters < PROB_CAP && hits > 0 && hits < iters) {
-        setTimeout(step, 0);
-      } else {
-        out.classList.remove('dk-prob-refining');
-      }
-    };
-    step();
-  }
-
-  // Debounce: digitare più cifre o una raffica di rerender non deve lanciare mille run.
-  function scheduleProb() {
-    clearTimeout(probDebounce);
-    // Il numero di prima non vale più: il puntino lo dice già durante l'attesa.
-    $('probResult').classList.add('dk-prob-refining');
-    probDebounce = setTimeout(runProb, 120);
-  }
-
+  // A pannello nascosto (anteprima, carosello) le statistiche si rifanno quando torna visibile (#1604).
+  let statsDirty = false;
   function renderStats() {
+    if (detailState !== 'stats') { statsDirty = true; return; }
+    statsDirty = false;
     const has = current.carte.length > 0;
     $('statsEmpty').hidden = has;
     $('statsBody').hidden = !has;
@@ -797,9 +724,9 @@
     $('statTotal').textContent = `Totale: ${total}/100 (commander incluso)`;
     renderStatLegality();
     renderBudget();
-    renderProbForm();
+    Prob.disegnaModulo();
     // Mazzo cambiato: riraffina da sé, senza che l'utente debba ricalcolare.
-    scheduleProb();
+    Prob.ricalcola();
   }
 
   async function removeFromDeck(cardId) {
@@ -1811,6 +1738,7 @@
   let detailState = 'stats';
   let hoverTimer = 0;    // apertura/aggiornamento ritardato della preview
   let lingerTimer = 0;   // ritorno ritardato alle statistiche
+  let previewFromDeck = false; // l'anteprima viene da una riga della lista del mazzo
 
   function setDetailState(s) {
     detailState = s;
@@ -1820,6 +1748,10 @@
     $('stateCarousel').hidden = s !== 'carousel';
     // Uscendo dal carosello l'evidenziazione della carta corrente sparisce.
     if (s !== 'carousel') syncCarouselHighlight();
+    if (s === 'stats' && current) {
+      if (statsDirty) renderStats();
+      else Prob.riprendi();
+    }
   }
 
   // Box modulare del detail (§5.2): SLOT dei moduli, tasto destro per sceglierlo (stesso
@@ -2174,6 +2106,11 @@
 
   function carouselNav(delta) {
     if (!carousel) return;
+    if (carousel.source === '#deckList') {
+      const row = nextDeckRow(carousel.ids[carousel.i], delta, carousel);
+      if (row) selectDeckRow(row);
+      return;
+    }
     const next = carousel.i + delta;
     if (next < 0 || next >= carousel.ids.length) return;
     carousel.i = next;
@@ -2186,12 +2123,47 @@
     renderCarousel();
   }
 
-  // La lista è l'ordine VISIBILE delle righe del contenitore di partenza.
+  // La lista è l'ordine VISIBILE delle righe del contenitore di partenza: le righe dei gruppi chiusi non ci sono.
   function openCarouselFromRow(row, containerSel) {
     const box = row.closest(containerSel);
     if (!box) return;
-    const ids = [...box.querySelectorAll('.dk-row[data-card-id]')].map((r) => r.dataset.cardId);
+    const ids = [...box.querySelectorAll('.dk-row[data-card-id]')]
+      .filter((r) => r === row || !r.closest('[hidden]')).map((r) => r.dataset.cardId);
     openCarousel(ids, ids.indexOf(row.dataset.cardId));
+    if (carousel) carousel.source = containerSel;
+  }
+
+  // Frecce nella lista del mazzo (#1603): la riga prima o dopo fra quelle che si vedono adesso, perché il mazzo
+  // cambia sotto il carosello. Se la carta di partenza è uscita dal mazzo si prosegue dall'ordine di prima.
+  function nextDeckRow(fromId, delta, before) {
+    const rows = [...$('deckList').querySelectorAll('.dk-row[data-card-id]')].filter((r) => !r.closest('[hidden]'));
+    const at = rows.findIndex((r) => r.dataset.cardId === fromId);
+    if (at >= 0) return rows[at + delta] || null;
+    if (!before) return rows[delta > 0 ? 0 : rows.length - 1] || null;
+    const live = new Map(rows.map((r) => [r.dataset.cardId, r]));
+    for (let j = before.i + delta; j >= 0 && j < before.ids.length; j += delta) {
+      if (live.has(before.ids[j])) return live.get(before.ids[j]);
+    }
+    return null;
+  }
+
+  function selectDeckRow(row) {
+    openCarouselFromRow(row, '#deckList');
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  // La carta della lista del mazzo da cui partono le frecce fuori dal carosello: la riga col fuoco, o quella
+  // in anteprima. Null se le frecce non riguardano la lista.
+  function deckListArrowOrigin() {
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('#deckList')) {
+      const row = a.closest('.dk-row[data-card-id]');
+      return row ? row.dataset.cardId : '';
+    }
+    if (a && a !== document.body) return null; // il fuoco è altrove (un menu, un tasto): le frecce sono sue
+    const id = detailState === 'preview' && previewFromDeck ? $('previewImg').dataset.cardId : '';
+    return id && $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`) ? id : null;
   }
 
   // Carosello dal testo libero (#343): naviga TUTTE le carte citate nella bolla, in parità
@@ -2233,36 +2205,32 @@
     // Hover unificato (§5.1) in delega sul documento: fuori da una riga carta parte il linger.
     document.addEventListener('mouseover', (e) => {
       const id = hoverCardId(e.target);
+      if (id) previewFromDeck = !!e.target.closest('#deckList');
       if (id) hoverEnter(id);
       else if (detailState === 'preview' && e.target.closest && e.target.closest('#statePreview')) holdPreview();
       else hoverLeave();
     });
 
-    // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude.
+    // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
+    // scorrono la lista del mazzo dalla riga col fuoco o in anteprima (#1603).
     document.addEventListener('keydown', (e) => {
-      if (detailState !== 'carousel') return;
       if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      if (detailState !== 'carousel') {
+        if (e.defaultPrevented || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const from = deckListArrowOrigin();
+        if (from === null) return;
+        e.preventDefault();
+        const row = nextDeckRow(from, e.key === 'ArrowDown' ? 1 : -1);
+        if (row) selectDeckRow(row);
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); carouselNav(1); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); carouselNav(-1); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); carouselToggle(); }
       else if (e.key === 'Escape') { e.preventDefault(); closeCarousel(); }
     });
 
-    // Probabilità (§9.3): si aggiorna da sola (feedback #354). L'ascolto è delegato a
-    // #stateStats perché le righe categoria si ricostruiscono ad ogni rerender.
-    $('stateStats').addEventListener('input', (e) => {
-      if (!e.target || !e.target.matches('#probTurn, #probNeeds input, #probMull, #probExtra')) return;
-      if (e.target.id === 'probMull') onProbMull();
-      scheduleProb();
-    });
-    $('probGame').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const r = $('probGame').getBoundingClientRect();
-      openCtx(r.left, r.bottom + 2, PROB_GAMES.map((g) => ({
-        label: `Partita ${g.label}`,
-        run: () => { setProbGame(g.id); scheduleProb(); },
-      })), { valori: true });
-    });
+    Prob.collega((x, y, items) => openCtx(x, y, items, { valori: true }));
 
     $('carouselPrev').addEventListener('click', () => carouselNav(-1));
     $('carouselNext').addEventListener('click', () => carouselNav(1));
