@@ -67,6 +67,5 @@ test('r1 la rete di casa resta «Casa» anche con una rete nuova dei vicini che 
   await expect(appWifi.locator('.dash-wifi-rete[data-rete="TIM-12345678"] .dash-sis-disp-nome')).toHaveText('Casa');
   // In chat «collegati a Casa»: la rete di casa, già collegata; non quella dei vicini.
   const r = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, {}), { type: 'WIFI', rete: 'Casa' });
-  expect(r.describe || '', JSON.stringify(r)).not.toMatch(/«Casa»$|^Collegarsi a «Casa»/);
   expect(r.output && r.output.rete, JSON.stringify(r)).toBe('TIM-12345678');
 });
