@@ -87,10 +87,11 @@ test('il tasto destro sulla riga porta all\'impostazione in Avanzate e la rimett
 
   await riga.locator('.prova-domanda').click({ button: 'right' });
   await expect(menuDi(pref).principale).toBeVisible({ timeout: 8_000 });
-  const voci = await menuDi(pref).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim() || v.getAttribute('aria-label')));
-  for (const v of ['Vai all\'impostazione', 'Spiega la prova', 'Rimetti di serie']) expect(voci.join('|')).toContain(v);
-  expect(voci.join('|')).not.toContain('Spiega cosa fa');
-  await menuDi(pref).voce('Vai all\'impostazione').first().click();
+  for (const v of ['Vai all\'impostazione', 'Spiega la prova', 'Rimetti di serie']) expect(await menuDi(pref).haVoce(v), v).toBe(true);
+  expect(await menuDi(pref).haVoce('Spiega cosa fa')).toBe(false);
+  await pref.keyboard.press('Escape');
+  await riga.locator('.prova-domanda').click({ button: 'right' });
+  await menuDi(pref).scegli('Vai all\'impostazione');
   const avanzate = pref.locator('#menuIconeNome');
   await expect(avanzate).toBeFocused();
   await expect(avanzate.locator('xpath=..').locator('.sn-select-button')).toBeInViewport();
