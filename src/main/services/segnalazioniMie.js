@@ -209,6 +209,18 @@
     return (await apri()).tutti();
   }
 
+  /**
+   * I numeri delle segnalazioni ancora aperte nell'elenco: sono proprie qualunque strada le abbia mandate (riquadro,
+   * chat, «Ancora rotto?»), anche senza l'impronta dell'installazione (#1338). Le tolte non ci sono più.
+   */
+  async function daSeguire() {
+    if (Disco.inIncognito()) return [];
+    const ids = (await apri()).tutti()
+      .filter((v) => v.feedbackId && v.stato !== 'risolta' && v.stato !== 'chiusa')
+      .map((v) => v.feedbackId);
+    return [...new Set(ids)];
+  }
+
   async function togli(id) {
     if (Disco.inIncognito()) return [];
     const d = await apri();
