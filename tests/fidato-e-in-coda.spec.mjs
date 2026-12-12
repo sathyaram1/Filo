@@ -110,6 +110,8 @@ test('dal tasto destro sulla scheda fa la stessa cosa del tasto', async ({ openT
   await apri(page, [fb]);
   await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
   const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  await page.screenshot({ path: 'tests/.shots/fidato-e-in-coda-menu.png' });
   await menu.scegli('Fidato e in coda');
   await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è In coda.');
   expect(await page.evaluate(() => window.__gesti)).toEqual([
