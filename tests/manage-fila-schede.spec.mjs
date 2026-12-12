@@ -195,7 +195,25 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await page.locator('#mgSortBtn').click();
   await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per prossimo letto' }).click();
   expect(await ids(page)).toEqual(['letto0', 'letto5', 'fermo']);
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', /Ordinamento: Per prossimo letto/);
   await page.screenshot({ path: join(SHOTS, 'manage-fila-voce-1.png') });
+
+  // Fuori dalla voce 1 quell'ordine non c'è: il tasto dice il predefinito e il menu spunta quello (#3114.1).
+  await voce(page, 0).click();
+  expect(await ids(page)).toEqual(['catal']);
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
+  await expect(page.locator('#mgSortBtn')).not.toHaveClass(/mg-sort-btn--active/);
+  await page.locator('#mgSortBtn').click();
+  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Ordine predefinito' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per prossimo letto' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await apriScheda(page, 'inbox');
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
+  // Tornati alla voce 1 la scelta ricordata vale di nuovo.
+  await apriScheda(page, 'queue');
+  await voce(page, 1).click();
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', /Ordinamento: Per prossimo letto/);
+  expect(await ids(page)).toEqual(['letto0', 'letto5', 'fermo']);
 
   await voce(page, 0).click();
   expect(await ids(page)).toEqual(['catal']);
