@@ -261,7 +261,6 @@ module.exports = function register(on, ctx) {
         console.warn('[credits] schede dei feedback non disponibili:', e?.message || e);
         return empty;
       }
-      const imparati = [];
 
       // Dal più recente: la lettura completa arriva in ordine di identificativo, cioè a caso.
       // Si ordina una COPIA: sono le stesse righe che legge chi gestisce i feedback.
