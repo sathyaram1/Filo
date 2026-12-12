@@ -97,7 +97,7 @@
     const righe = [VOCI[p.posto].nome];
     if (inFila(p.posto)) {
       righe.push(Number.isInteger(v.davanti) ? `${v.davanti} davanti` : 'Davanti: -');
-      if (Number.isFinite(v.giorni)) righe.push(`C${Q.circaGiorni(v.giorni).slice(1)}`);
+      if (Number.isFinite(v.giorni)) righe.push(Q.circaGiorni(v.giorni).replace(/^c/, 'C'));
       const l = lavoro && typeof lavoro === 'object' ? lavoro : null;
       if (l && l.partito) righe.push('In corso');
       else if (l && l.parte) righe.push('Parte al prossimo giro');
