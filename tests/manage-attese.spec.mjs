@@ -2,8 +2,9 @@
 //
 // COSA DEVE ESSERE VERO
 //   1. Dal dettaglio l'owner scrive «#12, #13»: il main riceve i numeri, la scheda mostra ciascuno col suo stato
-//      (#12 in coda, #13 archiviato dopo la fusione) e la pratica passa fra quelli che «Aspettano», fuori da «In coda».
-//   2. Si toglie dalla stessa scheda: la casella sparisce e la pratica torna In coda.
+//      (#12 in coda, #13 archiviato dopo la fusione) e la pratica resta nella Fila al suo posto: «Aspettano» tiene solo
+//      i lavori fermi sull'owner (#3114).
+//   2. Si toglie dalla stessa scheda: la casella sparisce.
 //   3. Un rifiuto del main (numero inesistente, giro) si legge con il suo motivo, e niente cambia.
 //   4. Dal tasto destro sulla scheda si arriva alla casella, e si toglie tutto in un gesto.
 //   5. «Non aspettare più» sotto il campo c'è solo con due attese o più: con una basta la sua ×.
