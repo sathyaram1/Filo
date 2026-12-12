@@ -34,6 +34,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 require('../../shared/urlNav.js');
+require('../../shared/numeri.js');
 
 if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
 // Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
