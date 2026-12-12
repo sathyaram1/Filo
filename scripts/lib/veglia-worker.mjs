@@ -95,6 +95,26 @@ export function strumentoInAttesa(righe) {
   return { nome: v.nome, comando: String(cosa || ''), ms: v.ms };
 }
 
+/** Il sotto-agente lanciato per ultimo e ancora senza risposta, con la sua descrizione e l'ora del lancio. PURA. */
+export function lancioInAttesa(righe) {
+  const aperti = new Map();
+  for (const r of righe) {
+    let o;
+    try { o = typeof r === 'string' ? JSON.parse(r) : r; } catch (_) { continue; }
+    const c = o && o.message && Array.isArray(o.message.content) ? o.message.content : [];
+    for (const x of c) {
+      if (o.type === 'assistant' && x && x.type === 'tool_use' && x.id && LANCI.has(String(x.name || ''))) {
+        const i = x.input || {};
+        aperti.set(x.id, { nome: String(x.name), descrizione: String(i.description || i.subagent_type || ''), ms: Date.parse(String(o.timestamp || '')) });
+      } else if (o.type === 'user' && x && x.type === 'tool_result') {
+        aperti.delete(x.tool_use_id);
+      }
+    }
+  }
+  const voci = [...aperti.values()];
+  return voci.length ? voci.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null;
+}
+
 /** Il programma di un comando di shell, per il gruppo del guasto: dopo cd, export e assegnazioni. PURA. */
 export function programmaDi(comando) {
   const pezzi = String(comando || '').split(/&&|\|\||[;|\n]/);
