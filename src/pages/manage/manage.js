@@ -6552,17 +6552,7 @@
       return;
     }
 
-    // S1.3: decifratura batch dei campi FENC1: — una sola IPC per tutta la lista. Non admin o
-    // modulo assente → valori invariati: la dashboard non si rompe, mostra il ciphertext.
-    if (isAdmin && allFeedbacks.length > 0) {
-      try {
-        const r = await sendToMain({ type: 'feedback_decrypt_fields', list: allFeedbacks });
-        if (testDataInjected) return;
-        if (r && r.ok && Array.isArray(r.list)) allFeedbacks = r.list;
-      } catch (_) { /* fallback: render con valori cifrati */ }
-    }
-    if (testDataInjected) return;
-
+    // Le righe arrivano già in chiaro dal main (#3129): niente secondo viaggio della lista.
     reindexByClient();
     domandeRileggonoLista();
     renderList();
