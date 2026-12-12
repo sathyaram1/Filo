@@ -147,8 +147,10 @@ async function azioneInviaFeedback(action, {
       try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
     }
-    // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre.
+    // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre. Nel registro come quelle del
+    // riquadro (#1338): la prossima apertura della home torna a vedere se è chiusa, senza aspettare il suo turno.
     if (r && r.id) {
+      try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(r.id); } catch (_) {}
       try {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
           id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata',
