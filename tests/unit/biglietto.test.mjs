@@ -276,7 +276,7 @@ test('#3140: ripresa, compattazione e biforcazione (anche da un worktree) ritrov
     const ora = Date.parse('2026-12-11T10:00:00Z');
     const madreT = trascrizioneCon(dir, 'madre', 35263, ora);
     const nata = await B.avvio({ input: { session_id: 'madre', source: 'startup', transcript_path: madreT }, env: {}, cwd: wt, nowMs: ora - 60000, deps: s.deps, haCredenziale: conCredenziale });
-    assert.match(nata.riga, /: pulito\./);
+    assert.match(nata.riga, /: pulito\b/);
     // Un'altra sessione pulita, con un'altra conversazione: non è la madre.
     await B.avvio({ input: { session_id: 'altra', source: 'startup', transcript_path: trascrizioneCon(dir, 'altra', 9000, ora) }, env: {}, cwd: dir, nowMs: ora, deps: s.deps, haCredenziale: conCredenziale });
     const prese = () => s.chiamate.filter((c) => c.op === 'prendi').length;
@@ -284,19 +284,19 @@ test('#3140: ripresa, compattazione e biforcazione (anche da un worktree) ritrov
     for (const source of ['resume', 'compact']) {
       const r = await B.avvio({ input: { session_id: 'madre', source, transcript_path: madreT }, env: {}, cwd: wt, nowMs: ora + 1000, deps: s.deps, haCredenziale: conCredenziale });
       assert.equal(r.path, nata.path, source);
-      assert.match(r.riga, /: pulito\./, source);
+      assert.match(r.riga, /: pulito\b/, source);
     }
     // La biforcazione ha un id nuovo e non nomina la madre: la riconosce dalla risposta da cui riparte.
     const figlia = await B.avvio({ input: { session_id: 'figlia', source: 'fork', transcript_path: join(dir, 'trascrizioni', 'figlia.jsonl'), context_tokens: 35263, seconds_since_last_response: 51 }, env: {}, cwd: wt, nowMs: ora + 51000, deps: s.deps, haCredenziale: conCredenziale });
     assert.equal(figlia.path, nata.path);
-    assert.match(figlia.riga, /: pulito\./);
+    assert.match(figlia.riga, /: pulito\b/);
     assert.equal(prese(), primaDi, 'nessun biglietto nuovo: ripresa, compattazione e biforcazione riusano quello della conversazione');
     assert.equal(await B.fiduciaLocale({ env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps }), 'fidato', 'i comandi della figlia senza la variabile trovano lo stesso biglietto');
     // Lo stesso biglietto: ciò che legge la figlia sporca anche la madre, mai il contrario di quanto serve.
     await B.sporca('letta una pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps });
     const sporca = await B.avvio({ input: { session_id: 'madre', source: 'compact' }, env: {}, cwd: wt, nowMs: ora + 90000, deps: s.deps, haCredenziale: conCredenziale });
     assert.equal(sporca.path, nata.path);
-    assert.match(sporca.riga, /: sporco\./, 'da sporco non si torna: la ripresa lo ritrova sporco');
+    assert.match(sporca.riga, /: sporco\b/, 'da sporco non si torna: la ripresa lo ritrova sporco');
   } finally { togliCartella(dir); }
 });
 
@@ -307,12 +307,12 @@ test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre r
     const s = server({ [SEGRETO('z')]: { fiducia: 'non_fidato' } });
     B.scriviFile(join(B.cartellaBiglietti(dir), 'sporca.json'), { ticket: SEGRETO('z'), fp: FP('9'), natoIl: 1, trascrizione: trascrizioneCon(dir, 'sporca', 1234, ora) });
     const r = await B.avvio({ input: { session_id: 'figlia', source: 'fork', context_tokens: 1234, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: s.deps, haCredenziale: conCredenziale });
-    assert.match(r.riga, /: sporco\./);
+    assert.match(r.riga, /: sporco\b/);
     assert.equal(s.chiamate.some((c) => c.op === 'prendi'), false, 'eredita lo sporco della madre');
     // Token che non combaciano con nessuna trascrizione: nasce sporca, e il motivo nomina la ricerca fallita.
     const t = server();
     const r2 = await B.avvio({ input: { session_id: 'orfana', source: 'fork', context_tokens: 777, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: t.deps, haCredenziale: conCredenziale });
-    assert.match(r2.riga, /: sporco\./);
+    assert.match(r2.riga, /: sporco\b/);
     const presa = t.chiamate.find((c) => c.op === 'prendi');
     assert.equal(presa.sporco, true);
     assert.ok(presa.motivo.startsWith(`biforcazione senza biglietto: nessun orfana.json in ${B.cartellaBiglietti(dir)}; `), presa.motivo);
@@ -807,12 +807,12 @@ test('avvio: il biglietto nuovo di una conversazione che continua nasce riservat
     await B.avvio({ input: { session_id: 'figlio-x', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: join(dir, 'sparito.json') }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     await B.avvio({ input: { session_id: 'biforcata', source: 'fork' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     await B.avvio({ input: { session_id: 'nuova', source: 'startup' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
-    const prese = s.chiamate.filter((c) => c.op === 'prendi').map((c) => [c.motivo || '', c.riservato === true]);
+    const prese = s.chiamate.filter((c) => c.op === 'prendi').map((c) => [(c.motivo || '').split(':')[0], c.riservato === true]);
     assert.deepEqual(prese, [
       ['biglietto del padre chiuso', true],
       ['biglietto del padre chiuso', false],
       ['file del biglietto del padre illeggibile', true],
-      ['ripresa senza biglietto', true],
+      ['biforcazione senza biglietto', true],
       ['', false],
     ]);
   } finally { togliCartella(dir); }
