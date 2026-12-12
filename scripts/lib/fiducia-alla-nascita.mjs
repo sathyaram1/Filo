@@ -1,6 +1,6 @@
 // Cosa dice alla nascita chi apre un feedback da una sessione locale (#3143): fiducia e radici lette dal documento,
 // come le ha scritte il server, col perché preso dal biglietto. Non decide niente: la regola delle radici sta sul server
-// (filo-security, nascita.js). Prove: tests/unit/fiduciaAllaNascita.test.mjs.
+// (filo-security, radici.js radiciDelTestoNuovo, per tutte le porte). Prove: tests/unit/fiduciaAllaNascita.test.mjs.
 
 import { FIRESTORE_BASE } from './firestore-auth.mjs';
 import { serverVeroInProva } from './server-vero-in-prova.mjs';
