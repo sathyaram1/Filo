@@ -4,8 +4,8 @@
 
 'use strict';
 
-// Oltre questo tempo dall'ultima lettura intera si rilegge tutto: è il ritardo massimo con cui si vede chi
-// scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
+// Oltre questo tempo dall'ultimo riallineamento si confrontano tutte le versioni (#3129): è il ritardo massimo con cui
+// si vede chi scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
 const PIENO_MS = 6 * 60 * 60 * 1000;
 // Margine sull'ora della lettura precedente del server, per chi firma con l'orologio un po' indietro.
 const MARGINE_MS = 20 * 1000;
