@@ -53,7 +53,7 @@ async function apriQuadrato(page, id) {
 test('ferma senza richiesta: il quadrato dice il motivo del server e rimanda in lavorazione', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [pratica()]);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (1)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
 
   await apriQuadrato(page, 'fb-1556');
   const pannello = page.locator('#mgSideBody');
