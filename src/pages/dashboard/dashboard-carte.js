@@ -60,7 +60,7 @@
   }
   // La strada la sa il main (#1468): una pagina di Filo aperta da una carta.
   function apri(url) { d.send({ type: MSG.OPEN_URL, url, via: 'carta_home' }); }
-  const fmtBytes = (n) => window.SN_NUMERI.byte(n);
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const hhmm = (dt) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function quando(iso) {
