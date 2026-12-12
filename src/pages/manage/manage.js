@@ -4760,7 +4760,7 @@
     // Il server l'ha già messo in coda con la fiducia (#2617): il secondo gesto non serve.
     if (r.rimessoInCoda || r.inCoda) {
       if (selectedId === id) openDetail(id, { ridisegno: true });
-      toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok');
+      toast(`Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`, 'ok');
       return;
     }
     if (selectedId !== id) openDetail(id);
