@@ -12,7 +12,7 @@
   const FILA = window.SN_MANAGE_FILA;
   const $ = (id) => document.getElementById(id);
   const blocco = $('mgFilaBlock');
-  if (!blocco || !RS || !FILA) return;
+  if (!blocco || !RS || !FILA || !window.SN_FILA_POSTI || !window.SN_FILA_QUANTO) return;
 
   const interruttore = $('mgFilaAccesa');
   const msg = $('mgFilaMsg');
