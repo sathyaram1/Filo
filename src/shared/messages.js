@@ -1073,7 +1073,6 @@
     // cornice → main (#2398): il pulsante del toast di un dispositivo Bluetooth acceso. { id, fai: 'collega'|'annulla' }
     // → { ok }. `id` è una proposta fatta dal main in questa sessione: indirizzi e nomi non arrivano da chi chiede.
     BLUETOOTH_ACCESO: 'bluetooth_acceso',
->>>>>>> origin/main:src/shared/messages.js
     // Apre la pagina delle impostazioni del sistema dove si concede un permesso mancante. { chiave } (una di
     // IMPOSTAZIONI in src/main/services/comandiSistema.js: l'indirizzo non arriva mai da chi chiede) → { ok }
     SISTEMA_APRI_IMPOSTAZIONI: 'sistema_apri_impostazioni',
