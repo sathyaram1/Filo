@@ -109,7 +109,7 @@ test('«Spiega la prova» chiede all\'Aiuto della prova, con le sue forme', asyn
   const pref = await openTab('filo://preferences/preferences.html');
   await pronta(pref);
   await rigaDelNome(pref).locator('.prova-domanda').click({ button: 'right' });
-  await menuDi(pref).voce('Spiega la prova').first().click();
+  await menuDi(pref).scegli('Spiega la prova');
   await expect(pref.locator('.sn-sidebar-msg-user').last()).toHaveText(/^Cos'è la prova «Nel tasto destro, la riga del nome.*«sempre» e «solo al passaggio»/, { timeout: 8_000 });
 });
 
