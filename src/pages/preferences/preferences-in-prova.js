@@ -39,9 +39,9 @@
     const segui = () => scrivi(copia, valoreDi(orig));
     orig.addEventListener('input', segui);
     orig.addEventListener('change', segui);
-    label.append(domanda, copia);
-    righe.set(label, { prova: p, orig, copia, segui });
-    return label;
+    div.append(domanda, copia);
+    righe.set(div, { prova: p, orig, copia, segui });
+    return div;
   }
 
   function disegna(elenco = window.SN_PROVE ? window.SN_PROVE.aperte() : []) {
