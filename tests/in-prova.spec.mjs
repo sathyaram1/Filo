@@ -17,9 +17,9 @@ const rigaDelNome = (page) => page.locator('#sec-in-prova .prova-riga[data-prova
 // La tendina disegnata da Filo accanto alla copia: è quella che l'utente usa.
 const tendina = (riga) => riga.locator('.sn-select-button').first();
 
-async function scegli(page, bottone, testo) {
-  await bottone.click();
-  await page.locator('.sn-select-option', { hasText: testo }).first().click();
+async function scegli(riga, testo) {
+  await tendina(riga).click();
+  await riga.locator('.sn-select-option', { hasText: testo }).first().click();
 }
 
 test('la sezione mostra la prova della riga del nome, e girare il comando lì cambia il tasto destro e Avanzate', async ({ app, openTab, testServer }) => {
