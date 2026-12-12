@@ -184,6 +184,15 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
   return null;
 }
 
+// Il TaskStop di chi guida il giro, con le regole di decidi su sessione e scadenza; quello di un worker resta libero.
+export function decidiFermata(input, { sessione = "", creato = 0, adesso = Date.now(), registro = null, fermata = null } = {}) {
+  if (!input || !(adesso - Number(creato) < VALIDITA_MS)) return null;
+  if (sessione && input.session_id && input.session_id !== sessione) return null;
+  if (input.tool_name !== "TaskStop" || input.hook_event_name !== "PreToolUse" || input.agent_id) return null;
+  if (fermataChiesta(fermata, registro, { sessione: input.session_id || sessione, creato, adesso })) return null;
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: MOTIVO_FERMATA } };
+}
+
 const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_MS=${DURATA_VOCE_MS},`
   + `MODELLI=${JSON.stringify(MODELLI)},SFORZI=${JSON.stringify(SFORZI)},AL_POSTO_DEL_TESTO=${JSON.stringify(AL_POSTO_DEL_TESTO)},`
   + `AL_POSTO_VIVO=${JSON.stringify(AL_POSTO_VIVO)},FIGLIO_IN_SOTTOFONDO=${JSON.stringify(FIGLIO_IN_SOTTOFONDO)},`
