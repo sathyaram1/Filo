@@ -80,7 +80,7 @@ test('ferma senza richiesta: il quadrato dice il motivo del server e rimanda in 
   await expect.poll(() => page.evaluate(() => window.__updates.length)).toBe(1);
   const u = await page.evaluate(() => window.__updates[0]);
   expect(u).toMatchObject({ type: 'feedback_update', id: 'fb-1556', status: 'todo', reviewDecision: 'accepted', reviewComment: 'Rifallo senza toccare le regole.' });
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
   await expect(page.locator('#mgSide')).toBeHidden();
 });
 
