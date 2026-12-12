@@ -19,11 +19,13 @@ const FB = globalThis.SN_FEEDBACK;
 
 const fb = (status, statusReason, extra = {}) => Object.assign({ _id: `${status}-${statusReason}`, seq: 7, status, statusReason }, extra);
 
-test('design con la domanda: In coda, nessun segno dei Ricevuti, nessuna casella di risposta', () => {
+// #3114: chi aspetta una risposta dell'owner si elenca in Aspettano; le azioni restano quelle di chi è nel lavoro.
+test('design con la domanda: in Aspettano, nessun segno dei Ricevuti, nessuna casella di risposta', () => {
   for (const motivo of ['clarify', 'decisione', 'loop', 'arenato', 'locale', 'attesa_chiusa']) {
     const f = fb('design', motivo, { domandaId: 'D-12' });
     assert.equal(MR.aspettaDomanda(f), 'D-12', motivo);
-    assert.equal(MR.manageTabFor(f), 'queue', motivo);
+    assert.equal(MR.manageTabFor(f), 'waiting', motivo);
+    assert.equal(MR.schedaDiStato(f), 'queue', motivo);
     assert.equal(MR.segnoFermata(f), null, motivo);
     assert.equal(MR.classifyBlock(f), null, motivo);
     assert.equal(MR.aspettaRisposta(f), false, `${motivo}: si risponde in un posto solo`);
