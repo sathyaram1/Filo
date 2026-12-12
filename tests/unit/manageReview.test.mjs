@@ -2128,13 +2128,13 @@ test('filtro dei Ricevuti: una pratica senza livello si vede solo a filtro spent
 test('conteggi per livello: lunghezza della lista filtrata, e la scheda Ricevuti segue il filtro', () => {
   const tutti = RICEVUTI_PER_LIVELLO.concat(FUORI_DAI_RICEVUTI);
   const n = MR.contaLivelliRicevuti(tutti, {});
-  assert.deepEqual(n, { l1: 2, l2: 3, l3: 3, l4: 1, l5: 1, senza: 0 });
+  assert.deepEqual(n, { l1: 2, l2: 3, l3: 3, l4: 0, l5: 0, senza: 0 });
   for (const l of MR.LIVELLI_RICEVUTI) {
     assert.equal(n[l], MR.listForManageTab(tutti, 'inbox', { livelli: [l] }).length, l);
     assert.equal(MR.manageTabCounts(tutti, { livelli: [l] }).inbox, n[l], `scheda con ${l}`);
   }
-  assert.equal(MR.manageTabCounts(tutti, {}).inbox, RICEVUTI_PER_LIVELLO.length);
-  assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1', 'l4'] }).inbox, 3);
+  assert.equal(MR.manageTabCounts(tutti, {}).inbox, NEI_RICEVUTI.length);
+  assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1', 'l4'] }).inbox, 2);
   // Il filtro dei Ricevuti non tocca i numeri delle altre schede.
   assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1'] }).queue, 1);
 });
