@@ -109,7 +109,7 @@ test('un backup con un mazzo, la sua disposizione e una spesa più alta: le pagi
   await expect(mazzi.locator('#screenLibrary .sn-card[data-deck-id]')).toHaveCount(1);
 
   const opzioni = await openTab('filo://options/options.html');
-  await expect(opzioni.locator('#spentBox')).toHaveText('€0.0000', { timeout: 10_000 });
+  await expect(opzioni.locator('#spentBox')).toHaveText('0,0000 €', { timeout: 10_000 });
 
   const delBackup = { ...mio, id: 'mazzo-del-backup', nome: 'Mazzo del backup' };
   const dir = cartellaTemporanea('filo-imp-aperte-');
