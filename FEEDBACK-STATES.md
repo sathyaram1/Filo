@@ -287,7 +287,13 @@ Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decision
 nell'ambiente dei riservati) e scrive solo ordini che il server applica. Mai fusioni, L5, codice, risposte
 all'owner, il freno.
 
-- **La scala.** 3 = urgentissimo, parte subito, fuori da ogni ordine e oltre N, salvo l'incrocio (#2680): una 3
+- **La scala.** 3 = urgentissimo: entrata in coda da primo lavoro (`treDal`, scritto dal server, #2970) sveglia subito il
+  manutentore (segnale `priorita_tre`), che la mette in cima all'ordine dove non incrocia i lavori in corso, se serve
+  con un'attesa; nell'ordine parte oltre N. Se dopo l'attesa di Gestione → Automazioni (`treAttesaMinuti`, 30 di
+  partenza; un valore che il server non legge la fa partire subito) non è nell'ordine, parte da sola fuori
+  dall'ordine come prima e in Gestione nasce un allarme. Senza manutentore acceso, o per le 3 nate prima, non aspetta.
+  Verifiche e correzioni di una 3 già partita non aspettano niente, e l'escalation di un controllo bocciato passa
+  davanti a tutto. Fra due 3 vale l'incrocio (#2680): una 3
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
   se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
