@@ -338,7 +338,7 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
     .reduce((a, b) => (!a || b.f.m >= a.f.m ? b : a), null);
   const fini = elenco.map((e) => (e.attesa ? e.attesa.finoMs : NaN)).filter(Number.isFinite);
   return {
-    viste: true, ultimoMs, attesa, elenco,
+    viste: true, ultimoMs, attesa, lancio, elenco,
     chiusoMs: worker ? chiusuraDi(worker.righe) : NaN,
     fornitoreFinoMs: fini.length ? Math.max(...fini) : NaN,
     file: file.map((f) => f.p),
