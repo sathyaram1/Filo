@@ -526,7 +526,7 @@ test('testoRiallineamento: in corso, non andato, e non si sa; la Gestione e il b
   assert.doesNotMatch(UI.testoRiallineamento(ria, false), /giro nuovo/);
   const ignoto = UI.testoRiallineamento(ria, null);
   assert.notEqual(ignoto, UI.RIALLINEA_DA_SOLA);
-  assert.match(ignoto, /se in Gestione è ferma, rimettila In coda e la routine riallinea il ramo che avevi approvato/);
+  assert.match(ignoto, /se in Gestione è ferma, rimettila nella Fila e la routine riallinea il ramo che avevi approvato/);
   // Chi non si riallinea da solo dice cosa fare, qualunque cosa si sappia della pratica.
   // #2193: ferma su una domanda dice quale, e il fermo scritto dal server dice il suo motivo.
   assert.match(UI.testoRiallineamento(ria, false, { domanda: 'D-7' }), /^Si riallinea da sola dopo la tua risposta a D-7/);
