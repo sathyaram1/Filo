@@ -628,7 +628,7 @@
   const Stats = window.SN_DECK_STATS;
   const COLOR_LABEL = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde', C: 'Incolore' };
 
-  function fmtEur(n) { return `${n.toFixed(2).replace('.', ',')} €`; }
+  function fmtEur(n) { return window.SN_NUMERI.euro(n); }
 
   function renderCurve(curve) {
     const max = Math.max(1, ...curve.map((b) => b.n));
