@@ -153,6 +153,25 @@ test('sonda: tempi di apertura e fila spenta', async ({ openTab }) => {
   }
 });
 
+test('sonda: foto delle quattro voci, di Aspettano e di Automazioni', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await page.setViewportSize({ width: 1280, height: 800 }).catch(() => {});
+  const lunghi = fb('lungo', 760, { priority: 2, name: 'Un titolo lunghissimo '.repeat(12) + '<b>html</b> 🎉' });
+  await prepara(page, { righe: [...RIGHE, lunghi] });
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  for (const n of [3, 2, 1, 0]) {
+    await voce(page, n).click();
+    await page.screenshot({ path: join(SHOTS, `v3114-voce${n}.png`) });
+  }
+  await voce(page, 2).hover();
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await page.screenshot({ path: join(SHOTS, 'v3114-aspettano.png') });
+  await page.evaluate(() => window.__mgTest.setTab('automation'));
+  await page.waitForTimeout(500);
+  await page.locator('#mgFilaBlock').scrollIntoViewIfNeeded().catch(() => {});
+  await page.screenshot({ path: join(SHOTS, 'v3114-automazioni.png') });
+});
+
 test('sonda: fila spenta dopo essere stata accesa', async ({ openTab }) => {
   const page = await openTab(URL);
   await prepara(page);
