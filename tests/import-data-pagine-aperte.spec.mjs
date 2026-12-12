@@ -129,7 +129,7 @@ test('un backup con un mazzo, la sua disposizione e una spesa più alta: le pagi
   await clickConfirm(sicurezza, 'ok');
 
   // Senza riaprire: la spesa unita e il mazzo del backup.
-  await expect(opzioni.locator('#spentBox')).toHaveText('€12.5000', { timeout: 10_000 });
+  await expect(opzioni.locator('#spentBox')).toHaveText('12,5000 €', { timeout: 10_000 });
   await expect(mazzi.locator('#screenLibrary .sn-card[data-deck-id="mazzo-del-backup"]')).toHaveText(/Mazzo del backup/, { timeout: 10_000 });
   console.log(`[misura] importazione visibile nelle pagine aperte in ${Date.now() - t0} ms`);
   await mazzi.bringToFront();
