@@ -22,6 +22,7 @@ import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-sui
 import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
 import { istanteIso, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
+import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
@@ -576,8 +577,6 @@ export const voceDi = (v) => (eCompito(String(v || '').trim().toUpperCase()) ? S
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
-// Le pagine che `--tutte` segue: 500 da 200 sono centomila biglietti, anni al ritmo di oggi.
-export const RAPPORTI_PAGINE_MAX = 500;
 
 /**
  * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni] [--cursore C] [--limite L] [--tutte] [--json]`
@@ -618,6 +617,8 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   if (somma) dati.somma = true;
   if (cursore !== undefined) dati.cursore = String(cursore);
   if (limite !== undefined) dati.limite = Number(limite);
+  // La finestra intera a pagine piene (#3103): la grandezza la sceglie il server, che ne tiene il tetto.
+  if (tutte) dati.tutte = true;
   return { ok: true, dati, tutte, cache, rifiuti, sessioni, json: argv.includes('--json') };
 }
 
@@ -652,23 +653,7 @@ export function righeCosto(r, schede = []) {
   return out;
 }
 
-/** Le pagine di `rapporti --tutte`, col cursore, fino all'ultima: { ok, ...ultima, rapporti, pagine } | il rifiuto. */
-export async function tutteLePagine(chiamata, dati) {
-  let r = await chiamata(dati);
-  if (r.ok === false) return r;
-  const rapporti = [...(r.rapporti || [])];
-  let pagine = 1;
-  while (r.cursore) {
-    if (pagine >= RAPPORTI_PAGINE_MAX) return { ok: false, reason: 'troppe_pagine', detail: `oltre ${RAPPORTI_PAGINE_MAX} pagine: stringi la finestra (--da, --a)` };
-    r = await chiamata(Object.assign({}, dati, { cursore: r.cursore }));
-    if (r.ok === false) return r;
-    rapporti.push(...(r.rapporti || []));
-    pagine += 1;
-  }
-  return Object.assign({}, r, { rapporti, cursore: null, pagine });
-}
-
-export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
+export { RAPPORTI_PAGINE_MAX, tutteLePagine, SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
 
 // Le famiglie dei comandi di prova che i ruoli fanno lanciare (#2793), in ordine: vince la prima che il comando nomina.
 export const FAMIGLIE_COMANDO = Object.freeze([
@@ -1128,7 +1113,8 @@ export async function chiama(cred, op, dati = {}, opts = {}) {
   const bigliettoLocale = cred && cred.passphrase ? await bigliettoDellaSessione() : '';
   const { status, body } = await call('routineManutentore', corpoManutentore(cred, op, dati, { bigliettoLocale }), opts);
   if (status === 200 && body && body.ok !== false) return body;
-  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || '') };
+  const attesa = body && body.riprovaFraMs !== undefined && body.riprovaFraMs !== null ? { riprovaFraMs: Number(body.riprovaFraMs) } : {};
+  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || ''), ...attesa };
 }
 
 const rifiuto = (r) => `RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`;
