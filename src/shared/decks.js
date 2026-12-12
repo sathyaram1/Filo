@@ -506,6 +506,7 @@
     setCommander,
     replaceCommander,
     parseBudgetInput,
+    budgetTesto,
     setBudget,
     deckCount,
     duplicateDeck,
