@@ -16,7 +16,7 @@
   const originaleDi = (p) => (p && p.controllo ? document.getElementById(p.controllo) : null);
 
   function riga(p, orig) {
-    const label = document.createElement('label');
+    const label = document.createElement('div');
     label.className = 'prova-riga';
     label.dataset.prova = p.id;
     label.title = window.SN_PROVE.spiegazione(p);
@@ -26,6 +26,9 @@
     const copia = orig.cloneNode(true);
     copia.removeAttribute('id');
     copia.removeAttribute('style');
+    // Il segno della tendina disegnata da Filo viene con la copia, la tendina no: senza toglierlo resterebbe quella di sistema.
+    delete copia.dataset.snEnhanced;
+    copia.setAttribute('aria-label', p.domanda);
     scrivi(copia, valoreDi(orig));
     // Lo stesso input e change che farebbe l'utente sull'originale: lo segna toccato e lo salva come sempre.
     copia.addEventListener('change', () => {
