@@ -50,20 +50,24 @@ async function apri(openTab, risposta) {
 }
 
 const titolo = (page, id) => page.locator(`.mg-item[data-id="${id}"] .mg-priority`);
+// A fila accesa il posto prende il posto dei pallini (#3114): quanto manca sta nel suo hover.
+const posto = (page, id) => page.locator(`.mg-item[data-id="${id}"] .mg-posto`);
 
-test('all’hover dei pallini l’owner legge quanti lavori ha davanti e in quanti giorni, o quanti letti prima', async ({ openTab }) => {
+test('all’hover del posto l’owner legge quanti lavori ha davanti e in quanti giorni, o quanti letti prima', async ({ openTab }) => {
   const page = await apri(openTab, RISPOSTA);
   const t0 = Date.now();
-  await expect(titolo(page, 'primo')).toHaveAttribute('title', 'Priorità: 2\nIn fila (2): 3 davanti, circa 1,5 giorni');
+  await expect(posto(page, 'primo')).toHaveAttribute('title', 'In fila\n3 davanti\nCirca 1,5 giorni');
   const attesa = Date.now() - t0;
-  await expect(page.locator('.mg-item[data-id="primo"] .mg-dot').first()).toHaveAttribute('title', /^Priorità 1\nIn fila \(2\): 3 davanti/);
-  await expect(titolo(page, 'secondo')).toHaveAttribute('title', /4 davanti, giorni -$/, { timeout: 2000 });
-  await expect(titolo(page, 'terzo')).toHaveAttribute('title', 'Priorità: 1\nA 1, da giudicare: 12 letti prima di lui');
+  await expect(posto(page, 'primo')).toHaveText('in fila: 4°, circa 1,5 giorni');
+  await expect(posto(page, 'secondo')).toHaveAttribute('title', 'In fila\n4 davanti');
+  await page.locator('#mgFilaVoci [data-posto="1"]').click();
+  await expect(posto(page, 'terzo')).toHaveAttribute('title', 'Fuori dalla fila\n12 verranno letti prima di lui');
   expect(await page.evaluate(() => window.__fq.chieste)).toBe(1);
   // Ridisegnare la lista non richiede di nuovo al server, e il titolo resta.
   await apriScheda(page, 'inbox');
   await apriScheda(page, 'queue');
-  await expect(titolo(page, 'primo')).toHaveAttribute('title', /3 davanti/);
+  await page.locator('#mgFilaVoci [data-posto="2"]').click();
+  await expect(posto(page, 'primo')).toHaveAttribute('title', /3 davanti/);
   expect(await page.evaluate(() => window.__fq.chieste)).toBe(1);
   console.log(`quanto manca nel titolo dopo ${attesa} ms`);
   mkdirSync(SHOTS, { recursive: true });
