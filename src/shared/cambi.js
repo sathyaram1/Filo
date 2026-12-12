@@ -259,9 +259,7 @@
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
     'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
-<<<<<<< b9d4839d74:src/shared/cambi.js
     'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
-=======
     'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
 >>>>>>> origin/main:src/shared/cambi.js
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
