@@ -2998,6 +2998,16 @@
     return `<button type="button" class="mg-domanda-badge" data-domanda="${esc(id)}" title="${esc(titolo)}" aria-label="${esc(titolo)}">aspetta ${esc(id)}</button>`;
   }
 
+  // Aspettano (#3114): un clic apre quello che il lavoro aspetta, la domanda o l'approvazione col suo pannello.
+  function apriFermoSullOwner(fb) {
+    const fermo = MR.fermoSullOwner(fb, opzSezioni());
+    if (fermo === 'domanda') { apriDomandaDelFeedback(MR.aspettaDomanda(fb), fb._id); return; }
+    openDetail(fb._id);
+    const livello = fermo === 'L4' || fermo === 'L5' ? fermo.toLowerCase() : '';
+    const ora = allFeedbacks.find((f) => f._id === fb._id) || fb;
+    if (livello && MR.livelloPer(ora, livello, opzioniLivelli(ora))) openSidebarLivello(ora, livello);
+  }
+
   // La domanda si apre nella sua sezione; se non si trova si apre il feedback, che lo dice, invece di non fare niente.
   async function apriDomandaDelFeedback(id, feedbackId) {
     const ok = !!DOMANDE && typeof DOMANDE.apriDomanda === 'function' && await DOMANDE.apriDomanda(id);
