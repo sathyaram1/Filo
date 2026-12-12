@@ -713,7 +713,7 @@
     renderCurve(Stats.manaCurve(current, cardsById));
     const avg = Stats.avgCmc(current, cardsById);
     $('statAvg').textContent = avg === null
-      ? '' : `CMC medio (terre escluse): ${avg.toFixed(2).replace('.', ',')}`;
+      ? '' : `CMC medio (terre escluse): ${window.SN_NUMERI.cifra(avg, 2)}`;
     renderColors(Stats.pipCounts(current, cardsById), Stats.producedCounts(current, cardsById));
     $('statTypes').innerHTML = Stats.typeCounts(current, cardsById).map((t) => `
       <div class="dk-type-row" data-type="${esc(t.name)}">
