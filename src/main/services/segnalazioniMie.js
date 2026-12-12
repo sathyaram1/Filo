@@ -210,15 +210,18 @@
   }
 
   /**
-   * I numeri delle segnalazioni ancora aperte nell'elenco: sono proprie qualunque strada le abbia mandate (riquadro,
-   * chat, «Ancora rotto?»), anche senza l'impronta dell'installazione (#1338). Le tolte non ci sono più.
+   * Gli identificativi delle segnalazioni dell'elenco (`tutti`) e di quelle non ancora chiuse (`aperti`): sono proprie
+   * qualunque strada le abbia mandate (riquadro, chat, «Ancora rotto?»), anche senza l'impronta dell'installazione
+   * (#1338). Le tolte non ci sono più.
    */
-  async function daSeguire() {
-    if (Disco.inIncognito()) return [];
-    const ids = (await apri()).tutti()
-      .filter((v) => v.feedbackId && v.stato !== 'risolta' && v.stato !== 'chiusa')
-      .map((v) => v.feedbackId);
-    return [...new Set(ids)];
+  async function numeri() {
+    if (Disco.inIncognito()) return { tutti: [], aperti: [] };
+    const conNumero = (await apri()).tutti().filter((v) => v.feedbackId);
+    const aperte = conNumero.filter((v) => v.stato !== 'risolta' && v.stato !== 'chiusa');
+    return {
+      tutti: [...new Set(conNumero.map((v) => v.feedbackId))],
+      aperti: [...new Set(aperte.map((v) => v.feedbackId))],
+    };
   }
 
   async function togli(id) {
