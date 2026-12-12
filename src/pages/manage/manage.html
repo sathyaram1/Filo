@@ -1127,6 +1127,21 @@
     .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
     .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
     .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
+    /* A fila accesa il posto prende il posto dei pallini (#3114): parole piccole nel grigio di servizio, l'emergenza
+       nel colore della priorità alta. In Aspettano lo stesso posto dice da quanto il lavoro è fermo. */
+    .mg-posto {
+      margin-left: auto; flex: 0 0 auto; align-self: center;
+      font-size: 11px; color: var(--sn-muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .mg-posto[data-posto="3"] { color: var(--mg-prio-3); }
+    /* Il selettore 3 2 1 0 in testa alla Fila: le pasticche dei filtri; quella sotto una riga trascinata si accende. */
+    .mg-fila-voci { display: inline-flex; gap: 4px; flex: 0 0 auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .mg-fila-voci[hidden] { display: none; }
+    .mg-fila-voce.mg-fila-voce--sopra {
+      color: var(--sn-fg); border-color: var(--sn-accent);
+      background: color-mix(in srgb, var(--sn-accent) 30%, transparent);
+    }
+    .mg-item--trascinata { opacity: 0.5; }
 
     /* Card "in lavorazione", pinnata in cima a In coda: la riga normale sopra, lo stato dell'iter sotto
        (implementazione, controllo funzionalità, controllo sicurezza, più l'istanza attiva o in attesa). */
