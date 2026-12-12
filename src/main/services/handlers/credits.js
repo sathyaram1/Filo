@@ -233,8 +233,15 @@ module.exports = function register(on, ctx) {
       // Le installazioni nuove non passano mai di qui.
       const scansione = MINE.toccaScansione(registro, adesso);
       if (!scansione && !MINE.scaduto(registro, adesso)) return empty;
+      // #1338 — sono proprie anche le voci aperte dell'elenco «Le tue segnalazioni», qualunque strada le abbia
+      // mandate: dalla chat e da «Ancora rotto?» partono con un'impronta che non è quella dell'installazione.
+      let dallElenco = [];
+      try { dallElenco = (await globalThis.SN_SEGNALAZIONI_MIE?.daSeguire?.()) || []; } catch (_) {}
+      const proprie = new Set(dallElenco.map(String));
       const guardati = registro.ids.slice();
-      const daChiedere = guardati.filter((fid) => !rewarded[fid]);
+      for (const fid of proprie) if (!guardati.includes(fid)) guardati.push(fid);
+      // Una voce ancora aperta nell'elenco si chiede anche a premio già dato: il suo stato non dipende dal premio.
+      const daChiedere = guardati.filter((fid) => !rewarded[fid] || proprie.has(fid));
       if (!scansione && daChiedere.length === 0) {
         await MINE.segnaControllo(adesso, { visti: guardati });
         return empty;
