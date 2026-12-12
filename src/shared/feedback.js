@@ -991,6 +991,8 @@
     'unisce', 'unitoIn',
     // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
     'fusoIl', 'fusioneSha',
+    // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
+    'filaDal', 'inFila', 'posto1',
   ];
 
   // Un documento letto con la proiezione della lista porta questo marchio: chi
