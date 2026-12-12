@@ -119,7 +119,8 @@ test('un todo o un lavoro in revisione fermo su una domanda bloccante sta fra qu
 test('una fusione che aspetta l’owner vince sulla domanda', () => {
   const f = fb('design', 'decisione', { domandaId: 'D-4', branch: 'worker/x' });
   const fusioni = { pending: [{ feedbackId: f._id, branch: 'worker/x', status: 'pending' }] };
-  assert.equal(MR.manageTabFor(f, { fusioni }), 'inbox');
+  assert.equal(MR.schedaDiStato(f, { fusioni }), 'inbox', 'si decide sulla fusione');
+  assert.equal(MR.manageTabFor(f, { fusioni }), 'waiting');
 });
 
 test('attacco o spam del worker: rombo L3 col suo giudizio; quelli dei giudici restano L1/L2', () => {
