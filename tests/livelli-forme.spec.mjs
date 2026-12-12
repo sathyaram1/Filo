@@ -968,13 +968,15 @@ test('salta su una versione già decisa: la scheda dice che non c’è niente da
 
 // ── 5. In lista: una fusione ferma si riconosce e sta in cima ───────────────
 
-test('una segnalazione con la fusione ferma si riconosce nella lista e sale in cima', async ({ openTab }) => {
+test('una segnalazione con la fusione ferma si riconosce nella lista e sta fra quelle che aspettano l’owner', async ({ openTab }) => {
   const page = await openTab(MANAGE);
-  // Due pratiche nella stessa scheda; solo la prima ha una fusione ferma, ed è
-  // la più VECCHIA — senza la regola resterebbe in fondo.
+  // Due pratiche; solo la seconda ha una fusione ferma: va in Aspettano (#3114), l'altra resta nei Ricevuti.
   const altra = { ...FB_VUOTO, _id: 'fb-altra', seq: 799, name: 'Senza fusione', status: 'unlabeled' };
   const ferma = { ...FB_VUOTO, _id: 'fb-ferma', seq: 700, name: 'Con fusione ferma', createdAt: '2026-01-01T08:00:00Z' };
   await apri(page, [altra, ferma], { pending: [richiesta()] });
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  expect(await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id))).toEqual(['fb-altra']);
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   const card = page.locator('.mg-item', { hasText: 'Con fusione ferma' });
   await expect(card.locator('.mg-fusione-badge')).toBeVisible();
