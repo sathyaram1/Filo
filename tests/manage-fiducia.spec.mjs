@@ -119,7 +119,7 @@ test('nessuna scheda «Lavori server»: il lavoro col segno sta In coda con l’
   await expect(tabBtn(page, 'local')).toHaveCount(0);
   await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
   await apriScheda(page, 'queue');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (4)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
   const server = riga(page, SERVER);
   await expect(server).toBeVisible();
   await expect(server.locator('.mg-local-badge')).toHaveText('server');
@@ -193,7 +193,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(page.locator('#mgList .mg-fiducia-segno--fidata')).toHaveCount(0);
   const dopo = { inbox: 'Ricevuti (1)', queue: 'In coda (1)', waiting: 'Aspettano (1)', resolved: 'Risolti (1)', archived: 'Archiviati (1)' };
   for (const [t, testo] of Object.entries(dopo)) await expect(tabBtn(page, t)).toHaveText(testo);
-  await expect(page.locator('#mgListHead')).toHaveText('In coda (1)');
+  await expect(page.locator('#mgListHead')).toHaveText('Fila (1)');
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-acceso.png' });
   // Vale in ogni scheda dei feedback, finché non si spegne.
   for (const [scheda, [si, no]] of Object.entries(COPPIE)) {
@@ -209,7 +209,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(l2).toHaveText(' (1)');
   await page.locator('#mgFiduciaFiltro').click();
   await expect(page.locator('#mgList .mg-item')).toHaveCount(2);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (4)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
 });
 
 test('con zero non fidate la scheda lo dice, e la ricerca non offre il filtro', async ({ openTab }) => {
