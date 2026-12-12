@@ -4467,6 +4467,15 @@
     resolve: 'Chiudi la segnalazione a mano',
     reopen: 'Riapri spiegando cosa manca ancora',
   };
+  // A fila accesa l'approvazione dice il posto che la pratica avrà davvero: senza priorità non entra in fila (#3114.1).
+  function titoloApprova(a, fb) {
+    const base = ACTION_TITLE[a.key] || a.label;
+    const P = window.SN_FILA_POSTI;
+    if (a.key !== 'accept' || !FILA || !FILA.attiva() || !P) return base;
+    const p = P.postoDi(fb);
+    if (!p || p.posto !== P.POSTO.fuori) return base;
+    return `${base}. Senza priorità resta ${P.VOCI[p.posto].nome.toLowerCase()}, da giudicare, finché non gli dai un posto col tasto destro sulla riga.`;
+  }
   const TASTO_MANDA_CORREZIONE = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl+Invio') : 'Ctrl+Invio';
   const TITOLO_CORREZIONE = `Torna a chi corregge, col testo scritto sopra (${TASTO_MANDA_CORREZIONE})`;
   const ETICHETTA_SENZA_TESTO = MR.CORREZIONE.etichettaSenzaTesto;
