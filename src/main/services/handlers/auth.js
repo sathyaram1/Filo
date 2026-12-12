@@ -1452,7 +1452,8 @@ module.exports = function register(on, ctx) {
       const published = await publicCards();
       await caricaUltimaSincro();
       const { rows: raw, aggiunti, schedeCoperte, chiusiLetti } = await conLeSegnalazioniFuoriPagina(base, idToken, published, ultimaSincroIso());
-      // Sono le righe della Gestione appena aperta: il chiaro c'è già (#3129).
+      // Sono le righe della Gestione appena aperta: il chiaro c'è già, o lo sta facendo l'apertura (#3129).
+      if (chiaroInVolo) await chiaroInVolo.promessa.catch(() => {});
       const decifrati = await inChiaro(raw);
       const feedbacks = decifrati.filter(
         (f) => !aggiunti.has(String((f && f._id) || '')) || statusLeggibile(f),
