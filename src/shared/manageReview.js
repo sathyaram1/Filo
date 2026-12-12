@@ -513,7 +513,7 @@
       if (inAttesaOrigine(fb)) {
         const o = fb.pipeline && fb.pipeline.origine;
         const num = o && typeof o === 'object' ? String(o.num || '').trim() : '';
-        return { text: `Aspetta la fusione di ${num || 'il feedback da cui nasce'}, poi entra in coda da solo.`, color: null };
+        return { text: `Aspetta la fusione di ${num || 'il feedback da cui nasce'}, poi parte da solo.`, color: null };
       }
       // Un non fidato che i giudici non hanno visto (#1515): è fermo per l'owner, non in attesa del giudizio.
       if (statusReason === 'budget_giudici' || statusReason === 'lunghezza_giudici') {
