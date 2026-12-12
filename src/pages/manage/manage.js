@@ -2498,7 +2498,8 @@
       : 'Riordina i feedback — clic o tasto destro';
   }
   function openSortMenu(x, y) {
-    apriMenu(x, y, ['num', 'priority', 'creator', 'smart'].map((mode) => ({
+    const modi = filaConPosti() && FILA.voce() === 1 ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    apriMenu(x, y, modi.map((mode) => ({
       testo: SORT_MODES[mode], acceso: mode === sortMode, radio: true, azione: () => chooseSort(mode),
     })));
   }
