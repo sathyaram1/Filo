@@ -140,8 +140,9 @@
 
   /** La voce ricordata, letta da una stringa salvata; una storta vale la predefinita. PURA. */
   function voceSalvata(raw) {
+    if (raw === null || raw === undefined || String(raw).trim() === '') return VOCE_PREDEFINITA;
     const n = Number(raw);
-    return POSTI.includes(n) && String(raw).trim() !== '' ? n : VOCE_PREDEFINITA;
+    return POSTI.includes(n) ? n : VOCE_PREDEFINITA;
   }
 
   global.SN_FILA_POSTI = Object.freeze({
