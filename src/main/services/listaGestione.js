@@ -25,16 +25,21 @@ function leggiJson(leggiFile) {
   } catch (_) { return null; }
 }
 
+// Quanti documenti per richiesta quando si rileggono le righe cambiate per versione.
+const RIGHE_PER_VOLTA = 100;
+
 /**
  * Le righe della Gestione. `carica` torna { rows, complete, readTime, pienoAt, daCopia }:
- * `pienoAt` è l'ora dell'ultima lettura intera, che il giro usa per contare il prossimo riallineamento.
+ * `pienoAt` è l'ora dell'ultimo riallineamento completo, che il giro usa per contare il prossimo.
  *   leggiTutti({ fields })                → { rows, complete, readTime }
  *   leggiCambiati({ since, fields })      → { rows, complete, readTime }
  *   conta()                               → intero | null
+ *   leggiVersioni()                       → { versions: [{ _id, _updateTime }], complete, readTime }  (facoltativa)
+ *   leggiRighe(ids, { fields })           → [riga]                                               (facoltativa)
  *   leggiFile() / scriviFile(testo) / togliFile()
  */
 function creaLista({
-  leggiTutti, leggiCambiati, conta,
+  leggiTutti, leggiCambiati, conta, leggiVersioni = null, leggiRighe = null,
   leggiFile = () => null, scriviFile = () => {}, togliFile = () => {},
   adesso = () => Date.now(), pienoMs = PIENO_MS, margineMs = MARGINE_MS,
 } = {}) {
@@ -45,13 +50,13 @@ function creaLista({
     if (copia === undefined) copia = leggiJson(leggiFile);
     const c = copia;
     if (!c || c.chi !== chi || c.campi !== firma(campi) || !Array.isArray(c.rows) || !c.readTime) return null;
-    if (!(adesso() - Number(c.pienoAt) < pienoMs)) return null;
     return c;
   }
 
-  function metti(c) {
+  // Il file (decine di MB) si riscrive solo quando una riga è cambiata o il riallineamento si è spostato.
+  function metti(c, { scrivi = true } = {}) {
     copia = c;
-    Promise.resolve().then(() => scriviFile(JSON.stringify(c))).catch(() => {});
+    if (scrivi) Promise.resolve().then(() => scriviFile(JSON.stringify(c))).catch(() => {});
   }
 
   async function daCapo(chi, campi) {
