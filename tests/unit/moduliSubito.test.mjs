@@ -32,6 +32,7 @@ const SU_RICHIESTA = {
   'src/shared/trascriviMedia.js': 'i tetti di «Trascrivi» su un audio, letti al clic',
   'src/content/trascriviMediaPagina.js': '«Trascrivi» e i lettori disegnati dal sito: al tasto destro o al primo vocale',
   'src/shared/allegatiSegnalazione.js': 'le immagini di una segnalazione fatta all’Aiuto',
+  'src/shared/numeri.js': 'le cifre di costi e allegati, al primo riquadro che ne scrive una',
   'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',
   'src/shared/spiegazioni.js': 'le spiegazioni al passaggio, quando si apre un riquadro di risposta o l’Aiuto',
 };
