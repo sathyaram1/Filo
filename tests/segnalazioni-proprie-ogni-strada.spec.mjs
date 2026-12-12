@@ -51,7 +51,7 @@ async function laHome(app) {
   return page;
 }
 
-async function dallaChat(home, testo) {
+async function dallaChat(app, home, testo) {
   await home.evaluate(() => window.SN_SIDEBAR.open());
   await home.evaluate((t) => {
     window.__filoSidebarTest.runFiloAction({ type: 'INVIA_FEEDBACK', testo: t, titolo: 'Schermo intero' });
