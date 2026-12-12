@@ -2097,17 +2097,22 @@ test('livelloRicevuti: ogni stato dei Ricevuti ha il livello del suo segno, fuor
   for (const fb of FUORI_DAI_RICEVUTI) assert.equal(MR.livelloRicevuti(fb), null);
 });
 
+// #3114: L4 e L5 sono lavori fermi sull'owner, elencati in Aspettano: nei Ricevuti restano i livelli dei nuovi.
+const IN_ASPETTANO = new Set(['d1', 'e1']);
+const NEI_RICEVUTI = RICEVUTI_PER_LIVELLO.filter((f) => !IN_ASPETTANO.has(f._id));
+
 test('filtro dei Ricevuti: spento = tutto, un livello = solo quello, più livelli = unione', () => {
   const tutti = RICEVUTI_PER_LIVELLO.concat(FUORI_DAI_RICEVUTI);
   const lista = (livelli) => soloId(MR.listForManageTab(tutti, 'inbox', { livelli }));
-  assert.deepEqual(lista([]), soloId(RICEVUTI_PER_LIVELLO));
-  assert.deepEqual(lista(undefined), soloId(RICEVUTI_PER_LIVELLO));
+  assert.deepEqual(lista([]), soloId(NEI_RICEVUTI));
+  assert.deepEqual(lista(undefined), soloId(NEI_RICEVUTI));
   assert.deepEqual(lista(['l1']), ['a1', 'a2']);
-  assert.deepEqual(lista(['l4']), ['d1']);
-  assert.deepEqual(lista(['l1', 'l5']), ['a1', 'a2', 'e1']);
+  assert.deepEqual(lista(['l4']), []);
+  assert.deepEqual(lista(['l1', 'l5']), ['a1', 'a2']);
   assert.deepEqual(lista(['l3', 'l2']), ['b1', 'b2', 'b3', 'c1', 'c2', 'c3']);
+  assert.deepEqual(soloId(MR.listForManageTab(tutti, 'waiting', {})), ['d1', 'e1']);
   // Un livello che non esiste vale come filtro spento, non nasconde tutto.
-  assert.deepEqual(lista(['l9']), soloId(RICEVUTI_PER_LIVELLO));
+  assert.deepEqual(lista(['l9']), soloId(NEI_RICEVUTI));
   // Le altre schede non conoscono il filtro.
   assert.deepEqual(soloId(MR.listForManageTab(tutti, 'queue', { livelli: ['l1'] })), ['q1']);
 });
