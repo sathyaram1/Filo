@@ -88,7 +88,7 @@ test('la risposta di --record-verifier si salva intera nella cartella della cons
 });
 
 test('dispatch salva la risposta del verdetto dopo averla stampata', () => {
-  const src = readFileSync(resolve(import.meta.dirname, '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(resolve(import.meta.dirname, '..', '..'));
   const ramo = src.slice(src.indexOf("flag === '--record-verifier'"), src.indexOf("flag === '--record-fixed'"));
   assert.match(ramo, /rispostaSuFile\(\(\) => scriviRispostaVerifica\(ROOT, risposta\)\)/);
 });
