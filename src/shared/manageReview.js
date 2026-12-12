@@ -2152,7 +2152,7 @@
   // le pagine dell'owner che avevano un ingresso loro (#1414): i loro vecchi indirizzi li rigira il protocollo.
   const SEZIONI = Object.freeze([
     { id: 'domande', nome: 'Domande', schede: ['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche', 'domande-archivio'] },
-    { id: 'feedback', nome: 'Feedback', schede: ['inbox', 'queue', 'waiting', 'resolved', 'archived', 'fbstats', 'stats'] },
+    { id: 'feedback', nome: 'Feedback', schede: ['inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats'] },
     { id: 'routine', nome: 'Routine', schede: ['automation', 'compiti', 'ricorrenti', 'crediti', 'log'] },
     { id: 'utenti', nome: 'Utenti', schede: ['utenti', 'contatori'] },
     { id: 'predefinite', nome: 'Impostazioni predefinite', schede: ['predefiniti'] },
