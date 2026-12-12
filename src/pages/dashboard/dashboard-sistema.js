@@ -123,12 +123,9 @@
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
     preferiti = Array.isArray(settings && settings.bluetoothPreferiti) ? settings.bluetoothPreferiti.filter((p) => typeof p === 'string' && p) : [];
-<<<<<<< b9d4839d74:src/pages/dashboard/dashboard-sistema.js
-    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.wifiNomi) || {}]);
-=======
     // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
-    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
->>>>>>> origin/main:src/pages/dashboard/dashboard-sistema.js
+    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.wifiNomi) || {},
+      (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
     cambiaVisibili(Sis().vociVisibili(settings));
     // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
     if (prima === JSON.stringify(preferiti) + nomiDati) return;
