@@ -2,6 +2,7 @@
 // `fetch origin main` muove solo FETCH_HEAD: origin/main deve arrivare alla punta vera, e il commit si stampa.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
