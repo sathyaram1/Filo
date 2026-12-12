@@ -131,21 +131,3 @@ test('5.867 righe come sul PC dell\'owner: prima apertura col main libero, secon
   expect(prima.rttMax, 'il main risponde durante la prima apertura').toBeLessThan(500);
   expect(seconda.ms, 'seconda apertura sotto il secondo').toBeLessThan(1000);
 });
-
-test('ESPLORA statistiche', async ({ app, openTab }) => {
-  test.setTimeout(600_000);
-  const { pub, priv } = chiavi();
-  await fingi(app, documenti(sigillatore(pub)), priv);
-  const page = await openTab(URL);
-  await pronta(page);
-  const r = await page.evaluate(async () => {
-    const lista = (await window.SN_FEEDBACK.listAllPaged({ fields: window.SN_FEEDBACK.CAMPI_LISTA, lista: true })).rows;
-    let fine = false; let rttMax = 0;
-    const bussa = (async () => { while (!fine) { const t = performance.now(); await window.filo.message({ type: 'auth_status', senzaRete: true }); rttMax = Math.max(rttMax, performance.now() - t); await new Promise((x) => setTimeout(x, 20)); } })();
-    const t0 = performance.now();
-    await window.filo.message({ type: 'feedback_decrypt_fields', list: lista });
-    const ms = performance.now() - t0; fine = true; await bussa;
-    return { ms, rttMax };
-  });
-  console.log(`[esplora statistiche] ${JSON.stringify(r)}`);
-});
