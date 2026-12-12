@@ -372,9 +372,13 @@ export async function rigaDellaLettura(esito, { riga = rigaSporco } = {}) {
 export function argomentiLettura(argv) {
   const opz = argv.filter((a) => String(a).startsWith('-'));
   const rif = argv.filter((a) => !String(a).startsWith('-'));
-  if (rif.length !== 1 || opz.some((o) => o !== ANCHE_MAI_GIUDICATO)) return null;
-  return { rif: rif[0], ancheMaiGiudicato: opz.includes(ANCHE_MAI_GIUDICATO) };
+  if (rif.length !== 1 || opz.some((o) => o !== ANCHE_MAI_GIUDICATO && o !== TESTATA)) return null;
+  if (opz.includes(TESTATA) && opz.includes(ANCHE_MAI_GIUDICATO)) return null;
+  return { rif: rif[0], ancheMaiGiudicato: opz.includes(ANCHE_MAI_GIUDICATO), testata: opz.includes(TESTATA) };
 }
+
+// La sola testata (lib/testata-feedback.mjs): niente testo scritto da altri, quindi niente sporco né segno riservato.
+export const TESTATA = '--testata';
 
 /**
  * Prima che il testo esca: sporco se non è fidato, e sempre il segno riservato, perché il testo di un feedback è un
