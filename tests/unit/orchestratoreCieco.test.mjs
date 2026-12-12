@@ -181,19 +181,33 @@ test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, 
       fermata: segno(), registro: registro(voce(), voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - MIN / 2).toISOString() })),
     },
   };
-  for (const [caso, o] of Object.entries(no)) assert.equal(rifiuto(ferma(), { ...GIRO, ...o }), MOTIVO_FERMATA, caso);
+  for (const [caso, o] of Object.entries(no)) assert.equal(fermato(ferma(), { ...GIRO, ...o }), MOTIVO_FERMATA, caso);
   const vecchioPrima = registro(voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - 20 * MIN).toISOString() }), voce());
-  assert.equal(decidi(ferma(), { ...GIRO, registro: vecchioPrima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
+  assert.equal(decidiFermata(ferma(), { ...GIRO, registro: vecchioPrima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
 });
 
 test('TaskStop dei worker sui loro sotto-agenti resta libero; fuori dal giro il gancio tace', () => {
-  assert.equal(decidi(ferma({ agent_id: 'w1' }), GIRO), null);
-  assert.equal(decidi(ferma({ agent_id: 'w1' }), { ...GIRO, registro: { errore: 'ENOENT' } }), null);
-  assert.equal(decidi(ferma({ hook_event_name: 'PostToolUse' }), GIRO), null);
-  assert.equal(decidi(ferma({ session_id: 's2' }), GIRO), null);
-  assert.equal(decidi(ferma(), { ...GIRO, creato: ADESSO - VALIDITA_MS - 1 }), null);
-  assert.ok(combacia(MATCHER_PRIMA, 'TaskStop'));
-  assert.ok(!combacia(MATCHER_PRIMA, 'TaskCreate'));
+  assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), GIRO), null);
+  assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), { ...GIRO, registro: { errore: 'ENOENT' } }), null);
+  assert.equal(decidiFermata(ferma({ hook_event_name: 'PostToolUse' }), GIRO), null);
+  assert.equal(decidiFermata(ferma({ session_id: 's2' }), GIRO), null);
+  assert.equal(decidiFermata(ferma(), { ...GIRO, creato: ADESSO - VALIDITA_MS - 1 }), null);
+  assert.equal(decidiFermata(prima(false), GIRO), null, 'gli altri strumenti li decide decidi');
+  assert.ok(combacia(MATCHER_FERMATA, 'TaskStop'));
+  assert.ok(!combacia(MATCHER_FERMATA, 'TaskCreate'));
+  assert.ok(!combacia(MATCHER_PRIMA, 'TaskStop'), 'TaskStop ha la sua voce, fuori dal comando di decidi');
+});
+
+// Il cancello Windows è diventato rosso quando il comando di decidi è passato da circa 8.000 a 9.600 caratteri (#3107):
+// cmd.exe regge 8.191 caratteri per riga. Il percorso è quello lungo di una cartella temporanea di Windows.
+const LIMITE_COMANDO = 8191;
+test('ogni comando del gancio sta in una riga di comando di Windows', () => {
+  const o = { sessione: '0123456789abcdef-0123456789abcdef-0123', creato: Date.now(), registro: 'C:\\Users\\agenti AI\\AppData\\Local\\Temp\\filo-cieco-giro-AbCdEf\\filo-decisioni-worker.json', strumenti: '/tmp/filo-strumenti-12' };
+  for (const [nome, c] of [['decidi', comando(o)], ['fermata', comandoFermata(o)]]) {
+    assert.ok(c.length < LIMITE_COMANDO, `${nome}: ${c.length} caratteri, oltre ${LIMITE_COMANDO}`);
+    assert.equal((c.match(/'/g) || []).length, 2, `${nome}: un apostrofo nel corpo chiude gli apici della shell`);
+    assert.ok(!c.includes('\\'), `${nome}: una barra rovesciata la mangia la riga di comando di Windows`);
+  }
 });
 
 test('dal gancio installato: la veglia scrive il segno accanto al registro e da lì TaskStop passa', () => {
@@ -201,7 +215,7 @@ test('dal gancio installato: la veglia scrive il segno accanto al registro e da 
   try {
     assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
     const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
-    const gruppo = s.hooks.PreToolUse.find((g) => g.hooks[0].command.includes(ETICHETTA));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
     const corri = (input) => { const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(input), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
     assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente }).ok, true);
     assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecisionReason, MOTIVO_FERMATA, 'senza segno');
