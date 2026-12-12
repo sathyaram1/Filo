@@ -773,6 +773,14 @@ async function setRoutineCaps(patch, idToken) {
     fields.costiTettoGiorno = toFsValue(v);
     mask.push('costiTettoGiorno');
   }
+  // Come il tetto: `false` lo toglie e torna la partenza del server (#2970).
+  if (p.treAttesaMinuti === false) mask.push('treAttesaMinuti');
+  else if (p.treAttesaMinuti != null) {
+    const v = clampTreAttesa(p.treAttesaMinuti);
+    if (v === null) throw new Error(`treAttesaMinuti: serve un numero di minuti, non «${String(p.treAttesaMinuti)}».`);
+    fields.treAttesaMinuti = toFsValue(v);
+    mask.push('treAttesaMinuti');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
