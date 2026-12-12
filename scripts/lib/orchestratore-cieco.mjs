@@ -200,28 +200,42 @@ const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_M
   + `MOTIVO_IMPOSTAZIONI=${JSON.stringify(MOTIVO_IMPOSTAZIONI)},MOTIVO_SENZA_BIGLIETTO=${JSON.stringify(MOTIVO_SENZA_BIGLIETTO)},`
   + `MOTIVO_DUE_BIGLIETTI=${JSON.stringify(MOTIVO_DUE_BIGLIETTI)},MOTIVO_REGISTRO=${JSON.stringify(MOTIVO_REGISTRO)},`
   + `MOTIVO_SCONOSCIUTO=${JSON.stringify(MOTIVO_SCONOSCIUTO)},MOTIVO_IGNOTO=${JSON.stringify(MOTIVO_IGNOTO)},`
-  + `MOTIVO_NOTIFICA=${JSON.stringify(MOTIVO_NOTIFICA)},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)};`;
+  + `MOTIVO_NOTIFICA=${JSON.stringify(MOTIVO_NOTIFICA)};`;
+
+const AVVIO = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}'
+  + 'const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};';
+const fileDi = (registro) => String(registro).split('\\').join('/');
+const sessionePulita = (sessione) => String(sessione).replace(/[^A-Za-z0-9-]/g, '');
 
 // Le barre di Windows diventano normali (Node le accetta), così il corpo resta senza barre rovesciate. Gli strumenti
 // finiscono senza virgolette nel comando di veglia: una cartella con spazi o apici resta fuori, e vale il ruolo.
 export function comando({ sessione = '', creato, registro = '', strumenti = '' }) {
   const dove = String(strumenti || '').split('\\').join('/').replace(/\/+$/, '');
-  const fileRegistro = String(registro).split('\\').join('/');
-  // Il segno della veglia sta accanto al registro, nella cartella delle impostazioni utente.
-  const fileFermata = fileRegistro ? `${fileRegistro.slice(0, fileRegistro.lastIndexOf('/') + 1)}${FILE_FERMATA}` : '';
   const opz = JSON.stringify({
-    sessione: String(sessione).replace(/[^A-Za-z0-9-]/g, ''),
+    sessione: sessionePulita(sessione),
     creato: Number(creato) || 0,
-    fileRegistro,
-    fileFermata,
+    fileRegistro: fileDi(registro),
     strumenti: /^[A-Za-z0-9_.:/-]+$/.test(dove) ? dove : '',
   });
-  const avvio = 'let s="";process.stdin.on("data",(d)=>{s+=d});process.stdin.on("end",()=>{let i;try{i=JSON.parse(s||"{}")}catch(_){return}'
-    + 'const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};'
-    + `const k=${opz};const r=leggi(k.fileRegistro);const f=i&&i.tool_name==="TaskStop"?leggi(k.fileFermata):null;`
+  const avvio = `${AVVIO}const k=${opz};const r=leggi(k.fileRegistro);`
     + 'const imp=(t)=>require("crypto").createHash("sha256").update(t).digest("hex");'
-    + 'const o=decidi(i,{...k,registro:r,impronta:imp,fermata:f});if(o)process.stdout.write(JSON.stringify(o))});';
-  return `node -e '${PRELUDIO}const vocePer=${vocePer};const fermataChiesta=${fermataChiesta};const decidi=${decidi};${avvio}'`;
+    + 'const o=decidi(i,{...k,registro:r,impronta:imp});if(o)process.stdout.write(JSON.stringify(o))});';
+  return `node -e '${PRELUDIO}const vocePer=${vocePer};const decidi=${decidi};${avvio}'`;
+}
+
+// Il segno della veglia sta accanto al registro, nella cartella delle impostazioni utente.
+export function comandoFermata({ sessione = '', creato, registro = '' }) {
+  const fileRegistro = fileDi(registro);
+  const opz = JSON.stringify({
+    sessione: sessionePulita(sessione),
+    creato: Number(creato) || 0,
+    fileRegistro,
+    fileFermata: fileRegistro ? `${fileRegistro.slice(0, fileRegistro.lastIndexOf('/') + 1)}${FILE_FERMATA}` : '',
+  });
+  const avvio = `${AVVIO}const k=${opz};const o=decidiFermata(i,{...k,registro:leggi(k.fileRegistro),fermata:leggi(k.fileFermata)});`
+    + 'if(o)process.stdout.write(JSON.stringify(o))});';
+  const preludio = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)};`;
+  return `node -e '${preludio}const fermataChiesta=${fermataChiesta};const decidiFermata=${decidiFermata};${avvio}'`;
 }
 
 export function dirImpostazioniUtente(env = process.env) {
