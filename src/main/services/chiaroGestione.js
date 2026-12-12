@@ -171,7 +171,7 @@ function creaChiaro({
       let e = c.righe.get(id);
       if (e && e.u > r._updateTime) return;
       const mie = buste[i].filter(([p]) => tenuti.has(p.split('.')[0]));
-      if (!mie.length) { if (e) { c.righe.delete(id); cambiata = true; } return; }
+      if (!mie.length) return;
       if (!e || e.u !== r._updateTime || !e.p) { e = { u: r._updateTime, p: {} }; c.righe.set(id, e); cambiata = true; }
       for (const [p, v] of mie) {
         const x = chiaro.get(v);
