@@ -1,0 +1,207 @@
+// #3129: la Gestione apre a ogni apertura le sole buste nuove o cambiate; il chiaro resta in memoria e su disco,
+// legato ad account, campi e chiave. Il thread dà lo stesso chiaro di feedbackCrypto. Regole in
+// src/main/services/chiaroGestione.js.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const C = require(join(ROOT, 'src', 'shared', 'feedbackCrypto.js'));
+const { decryptFeedbackObject, PLACEHOLDER_NO_KEY } = require(join(ROOT, 'src', 'main', 'services', 'decifraFeedback.js'));
+const { apritore } = require(join(ROOT, 'src', 'main', 'services', 'busteVeloci.js'));
+const CG = require(join(ROOT, 'src', 'main', 'services', 'chiaroGestione.js'));
+
+const CAMPI = ['name', 'status', 'text', 'pipeline', 'priority', 'clientId', 'updatedAt'];
+
+function chiavi() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = publicKey.export({ format: 'jwk' });
+  const raw = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]);
+  return { pub: raw.toString('base64url'), priv: privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64') };
+}
+
+// La stessa busta di feedbackCrypto.encryptForOwner, sincrona: cifrare migliaia di campi con WebCrypto costa secondi.
+function sigillatore(pubB64url) {
+  const pub = Buffer.from(pubB64url, 'base64url');
+  return (testo) => {
+    const eph = crypto.createECDH('prime256v1');
+    const ephRaw = eph.generateKeys();
+    const k = Buffer.from(crypto.hkdfSync('sha256', eph.computeSecret(pub), Buffer.alloc(0), ephRaw, 32));
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', k, iv);
+    const ct = Buffer.concat([c.update(Buffer.from(String(testo), 'utf8')), c.final(), c.getAuthTag()]);
+    return 'FENC1:' + Buffer.concat([Buffer.from([1]), ephRaw, iv, ct]).toString('base64url');
+  };
+}
+
+const ORA = '2026-12-11T10:00:00.000000Z';
+function righe(n, cifra, u = ORA) {
+  return Array.from({ length: n }, (_, i) => ({
+    _id: `f${i}`, _updateTime: u, seq: i + 1, name: `Feedback ${i}`, updatedAt: u,
+    status: cifra('revision_capability    '), text: cifra(`testo ${i} ✨ <b>html</b>`),
+    pipeline: cifra(JSON.stringify({ action: 'human_review', verdicts: [{ n: i }] })), priority: cifra(String(i % 5)),
+  }));
+}
+
+function disco() {
+  const d = { testo: null, scritture: 0 };
+  return {
+    d,
+    deps: {
+      leggiFile: () => d.testo,
+      scriviFile: async (t) => { d.testo = t; d.scritture += 1; },
+      togliFile: () => { d.testo = null; },
+    },
+  };
+}
+
+test('il thread e l\'apertura veloce danno lo stesso chiaro di feedbackCrypto.decrypt, campo per campo', async () => {
+  const { pub, priv } = chiavi();
+  const valori = ['revision_capability    ', JSON.stringify({ a: [1, { b: 'ü' }] }), '3', '', '﻿con BOM', '🧵 emoji e\nritorni', 'x'.repeat(20000)];
+  const daWebCrypto = await Promise.all(valori.map((v) => C.encryptForOwner(v, pub)));
+  const daNode = valori.map(sigillatore(pub));
+  const apri = apritore(priv);
+  for (const [i, b] of [...daWebCrypto, ...daNode].entries()) {
+    assert.equal(apri(b), await C.decrypt(b, priv), `busta ${i}`);
+  }
+  const nelThread = await CG.apriTutte([...daWebCrypto, ...daNode, 'FENC1:rotta'], priv, { thread: true });
+  assert.deepEqual(nelThread.slice(0, -1), await Promise.all([...daWebCrypto, ...daNode].map((b) => C.decrypt(b, priv))));
+  assert.ok(nelThread.at(-1).errore, 'una busta rotta torna come errore, non ferma le altre');
+});
+
+test('la copia dà le stesse righe di decryptFeedbackObject: status senza imbottitura, pipeline oggetto, priority intero, livelli e consegna', async () => {
+  const { pub, priv } = chiavi();
+  const cifra = sigillatore(pub);
+  const lista = righe(3, cifra);
+  lista[1].livelli = { l3: { testo: cifra('terzo livello'), at: 1 }, l4: { testo: 'già chiaro' } };
+  lista[1].consegna = { classe: 'nascosto', testo: cifra(JSON.stringify({ criteri: [1] })) };
+  lista[2].text = 'FENC1:rotta';
+  const attese = await Promise.all(lista.map((r) => decryptFeedbackObject(r, priv)));
+  const chiaro = CG.creaChiaro({ sogliaThread: 1 });
+  const out = await chiaro.decifra(lista, { chi: 'o@x', campi: [...CAMPI, 'livelli', 'consegna'], priv });
+  assert.deepEqual(out, attese);
+  assert.equal(out[0].status, 'revision_capability');
+  assert.deepEqual(out[0].pipeline, { action: 'human_review', verdicts: [{ n: 0 }] });
+  assert.equal(out[0].priority, 0);
+  assert.equal(out[1].livelli.l3.testo, 'terzo livello');
+  assert.deepEqual(out[1].consegna.dettaglio, { criteri: [1] });
+  assert.equal(out[2].text, PLACEHOLDER_NO_KEY);
+});
+
+test('seconda apertura senza cambi, anche dopo un riavvio: zero buste aperte; una riga cambiata apre solo le sue', async () => {
+  const { pub, priv } = chiavi();
+  const cifra = sigillatore(pub);
+  const lista = righe(40, cifra);
+  const { d, deps } = disco();
+  const uno = CG.creaChiaro(deps);
+  const prima = await uno.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(uno.aperteUltima(), 160);
+  await uno.scritto();
+  assert.ok(d.testo, 'il chiaro resta sul disco');
+
+  const due = CG.creaChiaro(deps);
+  const seconda = await due.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(due.aperteUltima(), 0, 'nessuna busta riaperta');
+  assert.deepEqual(seconda, prima);
+  await due.scritto();
+  assert.equal(d.scritture, 1, 'senza cambi il file non si riscrive');
+
+  const cambiata = { ...lista[7], _updateTime: '2026-12-11T11:00:00.000000Z', status: cifra('done'), text: cifra('riscritto') };
+  const terza = await due.decifra([...lista.slice(0, 7), cambiata, ...lista.slice(8)], { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(due.aperteUltima(), 4, 'solo le buste della riga cambiata');
+  assert.equal(terza[7].status, 'done');
+  assert.equal(terza[7].text, 'riscritto');
+  assert.equal(terza[8].text, prima[8].text);
+});
+
+test('il giro dal vivo aggiorna la stessa copia: dopo, l\'apertura non riapre la riga', async () => {
+  const { pub, priv } = chiavi();
+  const cifra = sigillatore(pub);
+  const lista = righe(5, cifra);
+  const chiaro = CG.creaChiaro(disco().deps);
+  await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  const viva = { ...lista[2], _updateTime: '2026-12-11T12:00:00.000000Z', status: cifra('working'), votes: { u: 1 } };
+  await chiaro.decifra([viva], { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(chiaro.aperteUltima(), 4);
+  const { votes, ...riga } = viva;
+  void votes;
+  const out = await chiaro.decifra([...lista.slice(0, 2), riga, ...lista.slice(3)], { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(chiaro.aperteUltima(), 0);
+  assert.equal(out[2].status, 'working');
+});
+
+test('una riga sparita esce anche dalla copia del chiaro, sul disco', async () => {
+  const { pub, priv } = chiavi();
+  const lista = righe(6, sigillatore(pub));
+  const { d, deps } = disco();
+  const chiaro = CG.creaChiaro(deps);
+  await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  chiaro.pota(lista.filter((r) => r._id !== 'f3').map((r) => r._id));
+  await chiaro.scritto();
+  assert.equal(chiaro.righeTenute(), 5);
+  assert.ok(!Object.hasOwn(JSON.parse(d.testo).righe, 'f3'));
+});
+
+test('chiave cambiata o account diverso: tutto da capo; chiave assente: nessun file in chiaro', async () => {
+  const k1 = chiavi();
+  const k2 = chiavi();
+  const lista = righe(4, sigillatore(k1.pub));
+  const { d, deps } = disco();
+  await CG.creaChiaro(deps).decifra(lista, { chi: 'o@x', campi: CAMPI, priv: k1.priv }).then(() => null);
+  const chiaro = CG.creaChiaro(deps);
+  await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: k1.priv });
+  assert.equal(chiaro.aperteUltima(), 16, 'la copia è di chi l\'ha fatta');
+  await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: k2.priv });
+  assert.equal(chiaro.aperteUltima(), 16, 'un\'altra chiave rifà tutto');
+  await chiaro.scritto();
+  assert.equal(JSON.parse(d.testo).impronta, CG.improntaDi(k2.priv));
+  assert.ok(!d.testo.includes(k2.priv), 'sul disco c\'è l\'impronta, non la chiave');
+
+  const senza = await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: null });
+  assert.equal(senza[0].text, PLACEHOLDER_NO_KEY);
+  await chiaro.scritto();
+  assert.equal(d.testo, null, 'senza chiave il chiaro non resta sul disco');
+
+  const nuovo = disco();
+  const vuoto = CG.creaChiaro(nuovo.deps);
+  await vuoto.decifra(lista, { chi: 'o@x', campi: CAMPI, priv: '' });
+  await vuoto.scritto();
+  assert.equal(nuovo.d.testo, null);
+  assert.equal(nuovo.d.scritture, 0, 'mai un segnaposto sul disco');
+});
+
+test('all\'uscita dall\'account il file del chiaro sparisce, anche con una scrittura in corso', async () => {
+  const { pub, priv } = chiavi();
+  const lista = righe(3, sigillatore(pub));
+  const { d, deps } = disco();
+  const chiaro = CG.creaChiaro(deps);
+  await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  chiaro.dimentica();
+  await chiaro.scritto();
+  assert.equal(d.testo, null);
+  await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(chiaro.aperteUltima(), 12, 'dopo l\'uscita si riparte da capo');
+});
+
+test('un lotto grosso va nel thread: il main resta libero e il progresso arriva fino in fondo', async () => {
+  const { pub, priv } = chiavi();
+  const lista = righe(500, sigillatore(pub));
+  const avvisi = [];
+  let ritardoMax = 0;
+  let ultimo = performance.now();
+  const battito = setInterval(() => { const t = performance.now(); ritardoMax = Math.max(ritardoMax, t - ultimo - 5); ultimo = t; }, 5);
+  const inizio = performance.now();
+  const out = await CG.creaChiaro().decifra(lista, { chi: 'o@x', campi: CAMPI, priv, progresso: (p) => avvisi.push(p) });
+  const durata = performance.now() - inizio;
+  clearInterval(battito);
+  assert.equal(out[499].text, 'testo 499 ✨ <b>html</b>');
+  assert.ok(avvisi.length >= 3, `avvisi: ${avvisi.length}`);
+  assert.deepEqual(avvisi.at(-1), { fatte: 500, di: 500 });
+  assert.ok(avvisi.every((a, i) => i === 0 || a.fatte >= avvisi[i - 1].fatte), 'il conto non torna indietro');
+  assert.ok(ritardoMax < 250, `il main è rimasto fermo ${Math.round(ritardoMax)} ms su ${Math.round(durata)} ms di decifratura`);
+});
