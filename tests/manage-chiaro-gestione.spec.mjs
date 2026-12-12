@@ -93,7 +93,7 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
   const file = join(userData, 'gestione-chiaro.json');
 
   const page = await pronta(await openTab(URL));
-  await expect(page.locator('.mg-item-title', { hasText: /^Feedback 9$/ })).toHaveCount(1);
+  await expect(page.locator('.mg-item-title', { hasText: 'Feedback 1499' })).toHaveCount(1);
   await expect(page.locator('#mgList')).not.toContainText('FENC1');
   expect(await aperte(app)).toBeGreaterThanOrEqual(N * 4);
   await expect.poll(() => existsSync(file), { timeout: 10000 }).toBe(true);
@@ -149,7 +149,7 @@ test('il giro dal vivo applica una riga cambiata altrove e aggiorna la copia: la
   await fingi(app, documenti(cifra), priv);
   const page = await pronta(await openTab(URL));
 
-  const riscritto = { name: cifra('Riscritto altrove'), status: cifra('working') };
+  const riscritto = { name: cifra('Riscritto altrove'), text: cifra('Testo riscritto') };
   await app.evaluate((_e, campi) => {
     Object.assign(globalThis.__docs.find((d) => d._id === 'f3'), campi, { _updateTime: 't2', updatedAt: new Date().toISOString() });
   }, riscritto);

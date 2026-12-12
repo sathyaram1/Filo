@@ -88,7 +88,7 @@ test('la seconda apertura, anche dopo un riavvio, legge i soli cambiati più il 
   assert.ok(m.letture.documenti - prima2 <= 5, `letture all'apertura: ${m.letture.documenti - prima2}`);
 });
 
-test('un conto che non torna (cancellazione), un\'altra persona, sei ore o un conto non letto: si rilegge tutto', async () => {
+test('senza le letture per versione: un conto che non torna, un\'altra persona, sei ore o un conto non letto rileggono tutto', async () => {
   const m = mondo(50);
   const lista = LG.creaLista(m.deps);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
