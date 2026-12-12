@@ -2826,6 +2826,8 @@
   function renderList() {
     mgListLoading.hidden = true;
     mgListEmpty.textContent = TAB_EMPTY[currentTab] || 'Nessun feedback.';
+    // L'ordine in vigore dipende da scheda e voce della Fila: il tasto lo ridice a ogni disegno.
+    reflectSortBtn();
 
     // Stato illeggibile → niente sezioni: un elenco solo, i più recenti in cima, come la gemella.
     // Nome e filtri di sezione qui non si possono applicare.
