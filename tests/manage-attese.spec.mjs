@@ -140,7 +140,7 @@ test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', asy
   await page.locator('#mgAtteseAggiungi').click();
   await expect(page.locator('#mgManageMsg')).toContainText('«abc» non è un numero di feedback');
   expect((await page.evaluate(() => window.__updates)).length).toBe(1);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
 });
 
 test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casella, «Non aspettare più» toglie tutto', async ({ openTab }) => {
