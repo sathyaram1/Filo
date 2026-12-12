@@ -460,6 +460,12 @@ export function attivitaPerBattito(segni, adesso = Date.now()) {
     out.sottoAgente = pulito(l.descrizione ? `${l.nome} «${l.descrizione}»` : l.nome).slice(0, 300);
     if (Number.isFinite(l.ms)) out.sottoAgenteMs = l.ms;
   }
+  // Le prove lunghe girano in sottofondo, dove lo strumento in primo piano è solo l'attesa: i primi processi della cartella.
+  const sottofondo = [...new Set((s.comandi || []).map((c) => pulito(String(c || ''))).filter(Boolean))];
+  if (sottofondo.length) {
+    const testo = sottofondo.slice(0, 3).join(' · ') + (sottofondo.length > 3 ? ` (e altri ${sottofondo.length - 3})` : '');
+    out.inSottofondo = testo.length > 300 ? `${testo.slice(0, 299)}…` : testo;
+  }
   return out;
 }
 
