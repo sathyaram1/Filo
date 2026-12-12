@@ -4608,11 +4608,61 @@
       chiudiConfermaSegno();
       closeSidebar();
       renderList();
+      return { ok: true };
     } catch (e) {
       setActionsBusy(false);
-      if (selectedId !== id) return;
-      setActionMsg(e.message || 'Errore', 'err');
+      if (selectedId === id) setActionMsg(e.message || 'Errore', 'err');
+      return { ok: false, motivo: e.message || 'errore' };
     }
+  }
+
+  // «Fidato e in coda» (#3140): Segna fidato e poi «→ In coda», i due cammini di sempre. Se il secondo non va resta
+  // fidato, e il messaggio dice che non è in coda e perché.
+  const TITOLO_FIDATO_IN_CODA = 'Segna fidato e mette in coda';
+  async function fidatoEInCodaGesto(id) {
+    const fb = allFeedbacks.find((f) => f._id === id);
+    if (!fb || !isAdmin || azioniInVolo || !MR.fidatoEInCoda(fb, opzSezioni())) return;
+    const num = FB.formatNum(fb.seq, fb.subSeq);
+    const chi = num ? ` (#${num})` : '';
+    const dove = (testo, tono) => { if (selectedId === id) setActionMsg(testo, tono); else setManageMsg(testo, tono); };
+    setActionsBusy(true);
+    dove('Lo segno fidato…', '');
+    let r;
+    try {
+      r = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id });
+      if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
+    } catch (e) {
+      setActionsBusy(false);
+      dove(`Non segnato fidato${chi}, quindi nemmeno messo in coda: ${e.message || 'Errore'}`, 'err');
+      return;
+    }
+    const ora = allFeedbacks.find((f) => f._id === id) || fb;
+    ora.fiducia = r.fiducia === 'non_fidato' ? 'non_fidato' : 'fidato';
+    ora.fiduciaDa = { by: 'owner', at: Date.now() };
+    RAD.invalida();
+    if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
+    if (r.inCoda) ora.status = 'todo';
+    setActionsBusy(false);
+    renderList();
+    updateTabCounts();
+    if (ora.fiducia !== 'fidato') {
+      if (selectedId === id) { reflectManage(ora); renderActions(ora); }
+      dove(`Resta non fidato${chi}: porta una radice che nessun timbro toglie, la vedi qui sotto. Non l’ho messo in coda.`, 'err');
+      return;
+    }
+    // Il server l'ha già messo in coda con la fiducia (#2617): il secondo gesto non serve.
+    if (r.rimessoInCoda || r.inCoda) {
+      if (selectedId === id) openDetail(id, { ridisegno: true });
+      toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok');
+      return;
+    }
+    if (selectedId !== id) openDetail(id);
+    reflectManage(ora);
+    renderActions(ora);
+    const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
+    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: 'questa scheda non offre più «→ In coda»' };
+    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok'); return; }
+    dove(`È fidato${chi}, ma non è entrato in coda: ${esito.motivo}. Riprova con «→ In coda».`, 'err');
   }
 
   // Riapertura di un fix già uscito. Come la gemella: chiede COSA manca e lo appende alla
