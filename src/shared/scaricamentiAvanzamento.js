@@ -66,7 +66,7 @@
     return m ? `ancora ${h} h ${m} min` : `ancora ${h} h`;
   }
 
-  // «1.2 MB/s · ancora 12 s» per una voce pubblica; '' se non sta scendendo o non si sa ancora.
+  // «1,2 MB/s · ancora 12 s» per una voce pubblica; '' se non sta scendendo o non si sa ancora.
   function velocitaEResto(r) {
     if (!r || r.state !== 'progressing') return '';
     const v = testoVelocita(r.velocita);
