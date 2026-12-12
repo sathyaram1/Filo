@@ -906,7 +906,7 @@
     const tab = schedaDiStato(fb, opts);
     if (tab === 'inbox') {
       // Aspetta una decisione: approvare È scrivere `todo`.
-      const acts = [{ key: 'accept', kind: 'accept', to: 'todo', label: '→ In coda', primary: true }];
+      const acts = [{ key: 'accept', kind: 'accept', to: 'todo', label: `→ ${NOMI_SCHEDE.queue}`, primary: true }];
       // `approva`: il sì dell'owner (#913) a chi non è fidato né già approvato.
       const lavoroServer = { key: 'accept_local', kind: 'accept', to: 'todo', label: '💻 Lavoro server', primary: true, locale: true, approva: localApprovalCheck(fb, opts).ok };
       // Un lavoro server non fidato in coda non lo prende nessuno (#2217): rimetterlo in coda vuol dire anche fidarsene.
