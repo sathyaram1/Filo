@@ -80,6 +80,14 @@ const haIlFuoco = (doc, sel) => doc.evaluate((s) => {
   return !!el && attivo(document) === el && document.hasFocus();
 }, sel);
 
+// L'azione che il modello sceglie per «apri la tastiera» / «chiudi la tastiera», eseguita dal main come dalla chat.
+const dallaChat = (app, comando) => app.evaluate(async ({ app: a }, c) => {
+  const rq = process.mainModule.require;
+  const p = rq('node:path');
+  const azioni = rq(p.join(a.getAppPath(), 'src', 'main', 'services', 'azioni', 'sistema.js'));
+  return azioni.COMANDO_FINESTRA({ comando: c }, { sender: null });
+}, comando);
+
 async function apriSito(openTab, testServer) {
   const page = await testServer.openReady(openTab, SITO);
   return page;
