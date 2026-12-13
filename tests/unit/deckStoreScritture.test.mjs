@@ -76,7 +76,8 @@ test('una modifica partita da una versione superata non cancella quella salvata 
 require(join(ROOT, 'src', 'pages', 'decks', 'salvataggio.js'));
 function pagina(deck) {
   const p = { current: deck };
-  p.salva = globalThis.SN_DECK_SALVA.crea({ mazzo: () => p.current, imposta: (d) => { p.current = d; }, send: update, MSG });
+  const send = async (msg) => handlers.get(msg.type)(msg, {}, 'filo://decks/decks.html');
+  p.salva = globalThis.SN_DECK_SALVA.crea({ mazzo: () => p.current, imposta: (d) => { p.current = d; }, send, MSG });
   return p;
 }
 
