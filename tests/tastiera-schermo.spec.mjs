@@ -144,11 +144,13 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   await home.waitForSelector('#input', { timeout: 15_000 });
   if (disponibili()) await finestraASchermo(app);
   // Dalla chat, come la chiederebbe l'utente.
+  await fuocoNelCampo(app, home, home, '#input');
   expect((await dallaChat(app, 'tastiera')).executed).toBe(true);
   const tastiera = await paginaTastiera(app);
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(true);
-
-  await fuocoNelCampo(app, home, home, '#input');
+  await salvaSchermata(app, 'tastiera-schermo-home.png');
+  // Aperta, non copre il campo in cui si scrive.
+  expect(await copre(app, home, home, '#input')).toBe(false);
   for (const k of ['f', 'i', 'l', 'o']) await premiTasto(app, tastiera, k);
   await expect.poll(() => valore(home, '#input')).toBe('filo');
   expect(await haIlFuoco(home, '#input')).toBe(true);
