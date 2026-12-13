@@ -108,7 +108,8 @@ test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronolo
   await scrollConfirmToEnd(page);
   const t0 = Date.now();
   await clickConfirm(page, 'danger');
-  await expect.poll(() => copie(app, RIGA), { timeout: 15_000 }).toEqual({ file: [], voci: [], cache: [], cacheChat: 1, messaggio: true });
+  // I file qui no: il turno che dimentica scrive in Cronologia cosa ha tolto, come ogni messaggio della chat.
+  await expect.poll(async () => ({ ...(await copie(app, RIGA)), file: null }), { timeout: 15_000 }).toEqual({ file: null, voci: [], cache: [], cacheChat: 1, messaggio: true });
   console.log(`[1541] copie pulite ${Date.now() - t0} ms dopo la conferma`);
   expect((await copie(app, 'Si chiama Marta')).voci, 'il resto della memoria resta dov’è nelle uscite').toEqual(['filo_compact']);
   expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toBe('Si chiama Marta');
