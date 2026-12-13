@@ -84,6 +84,63 @@ test('candidati meccanici dal messaggio', () => {
   assert.deepEqual(v(C.candidati.numeri('volume al 30%')), [30]);
 });
 
+// Il giro 1 della verifica: la corsia prendeva solo il primo pezzo e lo eseguiva senza chiedere niente a nessuno.
+test('orari e durate si leggono interi, con la seconda parte e la parte del giorno', () => {
+  const v = (l) => l.map((c) => c.valore);
+  const durate = {
+    "timer di un'ora e mezza": [5400], 'timer di 2 minuti e 30': [150], 'timer 1 minuto e 30': [90],
+    'timer di 1 minuto e mezzo': [90], 'timer di due ore e un quarto': [8100], 'timer 1,5 ore': [5400],
+    "un timer di mezz'ora": [1800], "timer di tre quarti d'ora": [2700], 'timer di sette minuti': [420], 'timer 1h30': [5400],
+    'timer di 10 minuti e chiudi la scheda 3': [600], 'timer di 5 minuti e uno di 10 minuti': [300, 600],
+  };
+  for (const [frase, atteso] of Object.entries(durate)) assert.deepEqual(v(C.candidati.durate(frase)), atteso, frase);
+  const orari = {
+    'metti una sveglia alle 7 di sera': ['19:00'], 'sveglia alle 9 stasera': ['21:00'], 'sveglia alle 3 del pomeriggio': ['15:00'],
+    'svegliami alle 6 e mezza': ['06:30'], 'sveglia alle 6 e un quarto': ['06:15'], 'sveglia alle 8 meno un quarto': ['07:45'],
+    'sveglia alle sette e trenta': ['07:30'], 'sveglia alle 7:30 di sera': ['19:30'], 'sveglia alle 3 di notte': ['03:00'],
+    'sveglia alle 11 di notte': ['23:00'], 'sveglia alle 7 domani mattina': ['07:00'], 'sveglia alle 19': ['19:00'],
+    'sveglia alle 7 e poi apri il sito': ['07:00'],
+    // Sera e mattina insieme: l'orario non si legge, decide il modello.
+    'sveglia stasera alle 7 o domattina': [],
+  };
+  for (const [frase, atteso] of Object.entries(orari)) assert.deepEqual(v(C.candidati.orari(frase)), atteso, frase);
+
+  const sveglia = C.richiesta('metti una sveglia alle 7 di sera');
+  assert.equal(azioneDi(C.leggi(sveglia, sicuro(sveglia, 'sveglia'))).orario, '19:00');
+  const timer = C.richiesta("timer di un'ora e mezza");
+  assert.equal(azioneDi(C.leggi(timer, sicuro(timer, 'timer'))).secondi, 5400);
+});
+
+test('un nome di file non è un sito: lo apre il modello, come file', () => {
+  for (const frase of ['apri conto.pdf', 'apri note.txt']) {
+    assert.deepEqual(C.candidati.domini(frase), [], frase);
+    assert.ok(!C.richiesta(frase).voci.some((v) => v.id === 'apri_sito'), `${frase}: la domanda sul sito non parte`);
+  }
+});
+
+test('al classificatore vanno solo le parole scritte dall\'utente, da sole', () => {
+  const base = { turnoDellUtente: true, messaggioDaFuori: false, accoglienza: false, gettoni: [], citazione: { ref: null } };
+  assert.equal(Corsia.parte(base), true);
+  assert.equal(Corsia.parte({ ...base, turnoDellUtente: false }), false, 'un turno interno o un suggerimento del modello');
+  assert.equal(Corsia.parte({ ...base, messaggioDaFuori: true }), false, 'testo incollato, trascinato o un\'immagine');
+  assert.equal(Corsia.parte({ ...base, accoglienza: true }), false, 'l\'intervista di benvenuto');
+  assert.equal(Corsia.parte({ ...base, gettoni: [{ url: 'https://a.it' }] }), false, 'una scheda lasciata nel campo');
+  assert.equal(Corsia.parte({ ...base, citazione: { ref: 'm1' } }), false, 'una risposta a un messaggio citato');
+  assert.equal(Corsia.parte({}), false, 'senza sapere, non parte');
+  // Il turno della chat la chiede con i suoi dati veri, e non parte per altre strade.
+  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  assert.match(turno, /Corsia\.parte\(\{ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione \}\)/);
+  assert.equal((turno.match(/Corsia\.avvia\(/g) || []).length, 1);
+});
+
+test('in Opzioni il campo vuoto della corsia dice che è spenta', () => {
+  require('../../src/shared/i18n.js');
+  require('../../src/shared/modelChainEditor.js');
+  const chiave = globalThis.SN_MODEL_CHAIN.VUOTI[AZIONE];
+  assert.ok(chiave, 'la corsia è fra i campi in cui il vuoto vuol dire qualcosa');
+  assert.equal(globalThis.SN_I18N.t(chiave), 'spenta');
+});
+
 test('confidenza bassa, due intenzioni probabili o «nessuna» alta: il turno è quello di sempre', () => {
   const req = C.richiesta('metti il tema scuro');
   assert.equal(C.leggi(req, sicuro(req, 'tema_scuro', { p: 0.7 })).intenzione, 'nessuna');
