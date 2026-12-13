@@ -454,6 +454,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }
+  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara. Solo le parole scritte dall'utente, da sole:
+  // un testo da fuori, una citazione o una scheda lasciata nel campo cambiano cosa vuol dire.
+  const corsia = turnoDellUtente && !messaggioDaFuori && !onbActive && !gettoni.length && !citazione.ref && turno.ctrl
+    ? Corsia.avvia(userMessage, { signal: turno.ctrl.signal }) : null;
   if (onbActive && !internal && Onboarding.isExitRequest(onbBefore, userMessage)) {
     turno.chiuso = true;
     // «basta così» chiude qui, senza chiedere niente a nessuno. Il congedo è un
