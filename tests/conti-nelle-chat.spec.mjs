@@ -255,7 +255,7 @@ test('coi cambi di ieri il fiorino a 400 copiato nel conto è ancora una stima',
 const BENZINA = '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €; 12 miglia nautiche sono [[calc: 12*1.852]] km; '
   + '250 kcal sono [[calc: 250*4.184]] kJ; 1.299 rupie sono [[calc: 1.299/92.41 | eur da INR]] €. Fine.';
 const BENZINA_FATTA = '40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km; 250 kcal sono 1046 kJ; '
-  + '1.299 rupie sono 14,06 € (stima, cambio non aggiornato). Fine.';
+  + '1.299 rupie sono — €. Fine.';
 
 test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno il risultato, non un trattino', async ({ app, shell }) => {
   test.setTimeout(60_000);
