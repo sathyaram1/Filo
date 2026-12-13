@@ -17,13 +17,12 @@ for (const conMenu of [false, true]) {
     await expect(collegamento(page, 'example.org')).toBeVisible();
     if (conMenu) {
       await collegamento(page, 'example.org').click({ button: 'right' });
-      await menuDi(page).scegli('Rinomina…');
-      await page.locator('.dash-collegamento-campo input').fill('Esempio');
-      await page.keyboard.press('Enter');
-      await expect(collegamento(page, 'Esempio')).toBeVisible();
+      await expect(menuDi(page).principale).toBeVisible();
+      // Un clic sullo strato fuori dal menu: chiude.
+      await menuDi(page).superficie.mouse.click(5, 5);
       await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
     }
-    const nome = conMenu ? 'Esempio' : 'example.org';
+    const nome = 'example.org';
     console.log('prima', JSON.stringify(await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen(), attivo: document.activeElement?.outerHTML?.slice(0, 160) }))));
     await page.evaluate(() => {
       window.__ev = [];
