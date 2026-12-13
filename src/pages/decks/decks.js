@@ -437,10 +437,28 @@
     refreshPrices();
   }
 
-  async function saveDeck(next) {
-    if (next === current) return;
-    const res = await send({ type: MSG.DECKS_UPDATE, deck: next });
-    if (res && res.ok) { current = res.deck; await renderBuilder(); }
+  // Le modifiche al mazzo aperto girano una alla volta, ognuna sul mazzo dell'ultimo salvataggio: calcolate sul mazzo
+  // del clic, due clic in fretta salvavano il secondo senza il primo (#1859.2). `op` gira solo se il mazzo è ancora quello.
+  let deckChain = Promise.resolve();
+  function inCoda(op) {
+    const id = current && current.id;
+    const run = deckChain.then(() => (id && current && current.id === id ? op() : false));
+    deckChain = run.catch(() => {});
+    return run;
+  }
+
+  // `change(mazzo) → mazzo nuovo`; lo stesso riferimento vuol dire niente da salvare.
+  async function saveDeck(change) {
+    const saved = await inCoda(async () => {
+      const next = change(current);
+      if (!next || next === current) return false;
+      const res = await send({ type: MSG.DECKS_UPDATE, deck: next });
+      if (!res || !res.ok || !current || res.deck.id !== current.id) return false;
+      current = res.deck;
+      return true;
+    });
+    if (saved) await renderBuilder();
+    return saved;
   }
 
   // Versione del mazzo avanzata: i pareri calcolati su versioni precedenti diventano
