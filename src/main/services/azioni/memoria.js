@@ -298,7 +298,12 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
     tolte.push(r.testo);
   }
   await FiloChats.dimenticaMemoria(vanno).catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
-  return { executed: tolte.length > 0, kept: false, output: { dimenticate: tolte, perSempre: action.per_sempre === true } };
+  // Il testo cancellato per sempre non entra nell'esito: da lì tornerebbe al modello e in Cronologia AI (#1872).
+  const restano = tolte.filter((t) => !vanno.includes(t));
+  return {
+    executed: tolte.length > 0, kept: false,
+    output: { dimenticate: restano, ...(vanno.length ? { cancellate: vanno.length } : {}), perSempre: action.per_sempre === true },
+  };
 }
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
