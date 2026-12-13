@@ -795,30 +795,6 @@ test('ogni piattaforma ha il suo ramo, scritto intero', () => {
 });
 
 // Il monitor gira in un Node a parte, con la piattaforma e l'avviso del caricatore finti: qui il contenitore è Linux.
-// Il tempo del figlio è finto e passa a passi di 10 ms: i giri, le letture e la validità dell'avviso si contano in tick,
-// e una macchina carica non sposta niente (#1063).
-function simula(corpo) {
-  const MODULO = JSON.stringify(join(ROOT, 'src', 'main', 'services', 'statoSistema.js'));
-  const codice = `
-const { EventEmitter } = require('node:events');
-const Module = require('node:module');
-const { mock } = require('node:test');
-mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
-const pm = new EventEmitter();
-const vero = Module._load;
-const BrowserWindow = { getAllWindows: () => globalThis.__finestre || [] };
-Module._load = function (r, ...a) { return r === 'electron' ? { powerMonitor: pm, app: { on() {} }, net: { isOnline: () => true }, BrowserWindow } : vero.call(this, r, ...a); };
-const svuota = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
-const attesa = async (ms) => {
-  for (let fatto = 0; fatto < ms; fatto += 10) { await svuota(); mock.timers.tick(Math.min(10, ms - fatto)); }
-  await svuota();
-};
-const storia = [];
-const MODULO = ${MODULO};
-const nota = (S) => storia.push(S.stato() && S.stato().batteria ? S.stato().batteria.collegata : null);
-${corpo}`;
-  return JSON.parse(execFileSync(process.execPath, ['-e', codice], { encoding: 'utf8', timeout: TETTO_ATTESA_MS }).trim().split('\n').pop());
-}
 
 test('staccando il caricatore la voce non torna «collegata» per una lettura fatta prima dell\'avviso (Windows e Mac)', () => {
   // Windows: l'avviso arriva subito, il PowerShell scrive la riga nuova al suo giro.
