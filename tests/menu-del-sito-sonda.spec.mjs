@@ -11,7 +11,14 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8">
 <script>
   // Ogni chiamata alle versioni riscritte finisce nel registro; quelle degli strumenti delle prove si riconoscono.
   window.registro = [];
-  const nota = (n) => { const s = String(new Error().stack); if (!/UtilityScript|__playwright|evaluate/.test(s)) window.registro.push(n); };
+  const prova = RegExp.prototype.exec, aggiungi = Array.prototype.push, STRUMENTI = /UtilityScript|__playwright|evaluate/;
+  let dentro = false;
+  const nota = (n) => {
+    if (dentro) return;
+    dentro = true;
+    try { if (Reflect.apply(prova, STRUMENTI, [String(new Error().stack)]) === null) Reflect.apply(aggiungi, window.registro, [n]); }
+    finally { dentro = false; }
+  };
   const avvolgi = (P, k, nome) => {
     const o = P[k];
     P[k] = function (...a) { nota(nome); return Reflect.apply(o, this, a); };
