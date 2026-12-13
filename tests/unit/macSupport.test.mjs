@@ -1119,3 +1119,19 @@ test('su Mac i file dati a Filo dal Finder arrivano con open-file, ascoltato pri
   assert.ok(ascolto > 0, 'manca app.on(\'open-file\')');
   assert.ok(ascolto < src.indexOf('app.whenReady()'), 'open-file va ascoltato prima di whenReady');
 });
+
+// #1982 — la tastiera su schermo si apre con Cmd+Shift+K su Mac: il tasto lo riconosce col Cmd, il nome lo dice, e la
+// barra dei menu (che su Mac vede i tasti per prima) ha la voce che fa la stessa cosa.
+test('su Mac la tastiera su schermo risponde a Cmd+Shift+K, e la barra dei menu la apre', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  assert.ok(T.comandoTastiera({ metaKey: true, shiftKey: true, code: 'KeyK', key: 'K' }));
+  assert.ok(T.comandoTastiera({ meta: true, shift: true, code: 'KeyK', key: 'K' }), 'la forma di before-input-event');
+  assert.equal(T.etichettaTastiera('darwin'), T.etichetta('Ctrl+Shift+K', 'darwin'));
+  assert.doesNotMatch(T.etichettaTastiera('darwin'), /Ctrl/);
+  assert.ok(T.riservato(T.ACCEL_TASTIERA, 'darwin'), 'nessuno può assegnarsi il tasto che apre la tastiera');
+  const voce = vociDellaBarra('darwin').find((v) => v.label === 'Tastiera su schermo');
+  assert.ok(voce && typeof voce.click === 'function', 'manca la voce «Tastiera su schermo» nella barra del Mac');
+  assert.equal(voce.accelerator, T.acceleratoreElectron(T.ACCEL_TASTIERA, 'darwin'));
+  assert.notEqual(voce.registerAccelerator, false, 'su Mac la barra deve registrare il tasto, o se lo tiene lei');
+});
