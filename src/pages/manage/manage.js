@@ -6347,14 +6347,19 @@
     if (fermo) esitiSalta.delete(fb._id);
     // Lo sha mostrato nel pannello parte col salto: un ramo andato avanti dopo l'audit non si salta alla cieca (#1502).
     const sha = (liv && liv.pannello && liv.pannello.sha) || '';
+    // #3173: con i file delle guardie nel testo, lo stesso tasto vale anche come sì alla fusione (una richiesta sola).
+    const conSi = !!(liv && liv.pannello && liv.pannello.conSi);
+    const etichetta = conSi ? 'Salta e approva' : 'Salta il controllo';
     const box = document.createElement('div');
     box.className = 'mg-liv-azioni';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-btn sn-btn-secondary';
     btn.id = 'mgSaltaL4Btn';
-    btn.textContent = 'Salta il controllo';
-    btn.title = 'Hai letto cosa ha trovato l’audit e vai avanti lo stesso. Il cancello di fusione resta: può fermare il ramo comunque.';
+    btn.textContent = etichetta;
+    btn.title = conSi
+      ? 'Hai letto cosa ha trovato l’audit e quali file vogliono il tuo sì alla fusione: un clic vale per tutti e due.'
+      : 'Hai letto cosa ha trovato l’audit e vai avanti lo stesso. Il cancello di fusione resta: può fermare il ramo comunque.';
     const esito = document.createElement('span');
     esito.className = 'mg-liv-esito';
     esito.setAttribute('role', 'status');
