@@ -3305,7 +3305,12 @@
         if (!A.selezionabile(lv.id)) {
           return { rifiuto: `${lv.nome} non si può ancora scegliere`, perModello: `I livelli che l'utente può scegliere sono ${A.livelliSelezionabili().map((l) => l.nome).join(', ')}.` };
         }
-        return { partial: { autonomia: { livello: lv.id } }, label: `Autonomia di Filo → ${lv.nome}` };
+        // `fatto`: la riga della chat dopo il cambio dice cosa vuol dire il livello e dove si ricambia (#1591).
+        return {
+          partial: { autonomia: { livello: lv.id } },
+          label: `Autonomia di Filo → ${lv.nome}`,
+          fatto: `Autonomia: ${lv.nome}. ${lv.frase} Si cambia anche in Preferenze.`,
+        };
       },
     },
   ];
