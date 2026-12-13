@@ -108,15 +108,19 @@ function posa(s) {
   s.win.setBounds({ x: cb.x + b.x, y: cb.y + b.y, width: b.width, height: b.height });
 }
 
-// La vista che mostra `wc` dentro la finestra, cercata fra quelle del contenuto (schede, strati, barra).
-function vistaDi(parent, wc) {
-  const cerca = (v) => {
-    if (!v) return null;
-    if (v.webContents === wc) return v;
-    for (const c of v.children || []) { const t = cerca(c); if (t) return t; }
+// Dove comincia, nell'area della finestra, la vista che mostra `wc`: le viste annidate (lo strato dentro la sua cornice)
+// contano dal genitore, e gli scarti si sommano.
+function origineDi(parent, wc) {
+  const cerca = (v, x, y) => {
+    if (v.webContents === wc) return { x, y };
+    for (const c of v.children || []) {
+      const b = c.getBounds();
+      const t = cerca(c, x + b.x, y + b.y);
+      if (t) return t;
+    }
     return null;
   };
-  try { return cerca(parent.contentView); } catch (_) { return null; }
+  try { return cerca(parent.contentView, 0, 0); } catch (_) { return null; }
 }
 
 // Dove sta, nell'area della finestra, il campo in cui si scrive adesso: la tastiera che si apre senza una posa sua
