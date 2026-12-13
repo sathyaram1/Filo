@@ -152,15 +152,21 @@ export function svela(testo) {
   const trovate = [];
   let base = 0;
   for (const frase of String(testo).split(new RegExp(`(?<=${FINE_FRASE.source})`))) {
-    const chi = [...frase.matchAll(CHI_HA_VERIFICATO)];
+    const chi = [
+      ...[...frase.matchAll(CHI_HA_VERIFICATO)].map((m) => Object.assign(m, { presente: false })),
+      ...[...frase.matchAll(CHI_VERIFICA)].map((m) => Object.assign(m, { presente: true })),
+    ];
     const corr = [...frase.matchAll(CORREZIONE)];
+    const identita = IDENTITA.test(frase);
     for (const v of chi) {
       const coppia = corr.find((c) => {
         const [a, b] = c.index < v.index ? [c, v] : [v, c];
         const inMezzo = frase.slice(a.index + a[0].length, b.index);
-        if (ALTRO_SOGGETTO.test(inMezzo)) return false;
-        if (/\bchi $/i.test(frase.slice(0, c.index)) && !IDENTITA.test(frase)) return false;
-        return !(RUOLO.test(a[0]) && RUOLO.test(b[0]) && ELENCO_DI_RUOLI.test(inMezzo) && !IDENTITA.test(frase));
+        if (ALTRO_SOGGETTO.test(inMezzo) && !identita) return false;
+        // «chi corregge», «chi ha corretto» prima di chi ha verificato è un altro soggetto; dopo lo vede ALTRO_SOGGETTO.
+        if (c.index < v.index && /\bchi (?:\S+ )?$/i.test(frase.slice(0, c.index)) && !identita) return false;
+        if (v.presente && (SUBORDINATA.test(inMezzo) || !(VERBO.test(c[0]) || FA_LA_CORREZIONE.test(frase)))) return false;
+        return !(RUOLO.test(a[0]) && RUOLO.test(b[0]) && ELENCO_DI_RUOLI.test(inMezzo) && !identita);
       });
       if (coppia) {
         const da = Math.min(v.index, coppia.index);
