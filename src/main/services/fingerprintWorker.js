@@ -52,10 +52,11 @@ function segui(wc) {
   } catch (_) { return; }
   seguiti.add(wc);
   dbg.on('message', (_e, metodo, params) => {
+    (globalThis.__fwLog ||= []).push(['msg', metodo, params && params.targetInfo && params.targetInfo.type]);
     if (metodo === 'Target.attachedToTarget') prepara(wc, dbg, params);
   });
   dbg.on('detach', () => { seguiti.delete(wc); });
-  dbg.sendCommand('Target.setAutoAttach', AUTO).catch(() => {});
+  dbg.sendCommand('Target.setAutoAttach', AUTO).then((r) => (globalThis.__fwLog ||= []).push(['auto ok', r]), (e) => (globalThis.__fwLog ||= []).push(['auto err', String(e)]));
 }
 
 module.exports = { segui, configDelWorker };
