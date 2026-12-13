@@ -409,6 +409,7 @@
     home: { icona: 'home', etichetta: 'menu_open_home', tipo: 'finestra' },
     editorApp: { icona: 'editor', etichetta: 'menu_open_editor', tipo: 'finestra' },
     feedbackApp: { icona: 'feedback', etichetta: 'menu_open_feedback', tipo: 'finestra', soloOwner: true },
+    tastiera: { icona: 'dispTastiera', etichetta: 'menu_on_screen_keyboard', tipo: 'finestra' },
   });
 
   // Le azioni sulla pagina (quelle che stavano nella riga del tasto destro) vengono dopo quelle della finestra; nella
