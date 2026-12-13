@@ -18,6 +18,7 @@ import {
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { pidMorto } from '../helpers/processi.mjs';
+import { spieNelTesto } from '../helpers/formule-vietate.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 
