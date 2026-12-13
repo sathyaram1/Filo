@@ -216,7 +216,7 @@ function sorgenteSonda(nome) {
     function uno(x, conClassi) {
       var c = '';
       try { c = conClassi && x !== corpo ? classiInOrdine(x) : ''; } catch (e) {}
-      return chiama(nomeLocale, x, []) + (c ? '.' + c : '');
+      return leggi(nomeLocale, x, 'localName') + (c ? '.' + c : '');
     }
     var out = '';
     for (var x = el, i = 0; x && nodoTipo(x) === 1 && i < 64; i++) {
