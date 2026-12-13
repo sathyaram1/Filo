@@ -606,16 +606,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     memo.dopo = Array.isArray(dopo) ? dopo.filter(Boolean) : null;
     memo.intero = ep;
     const nuove = tardive.filter((t) => !(t.memo.dette && t.memo.dette.has(t.detta)));
-    if (nuove.length && typeof osserva === 'function') {
-      const perRisposta = new Map();
-      for (const t of nuove) perRisposta.set(t.m, [...(perRisposta.get(t.m) || []), t.azione]);
-      const testi = [...perRisposta].map(([m, azioni]) => {
-        const o = String(osserva(azioni) || '').trim();
-        return o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '';
-      }).filter(Boolean);
-      if (testi.length) memo.tardive = [memo.tardive, ...testi].filter(Boolean).join('\n\n');
-      for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
-    }
+    const testo = testoTardive(nuove);
+    if (testo) memo.tardive = [memo.tardive, testo].filter(Boolean).join('\n\n');
+    for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
     const pre = TV().preambolo({ eventi: memo.eventi.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
     // Oltre il tetto delle foto la domanda parte già come la rimanderà il tratto: le prime, e la nota sulle altre (#1562.2).
     const tutte = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
