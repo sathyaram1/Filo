@@ -58,18 +58,11 @@ async function tastoSulloSchermo(app, tastiera, k) {
 }
 
 // Il clic sul tasto come lo fa l'utente: col mouse vero, se c'è; altrimenti quello di Playwright dentro la tastiera.
-async function premiTasto(app, tastiera, k, ms = 50) {
-  if (disponibili()) {
-    // Lo schermo virtuale delle prove non ha un gestore delle finestre che tenga la figlia sopra la madre (lo fa ogni
-    // sistema vero): una madre portata davanti dal codice la coprirebbe.
-    await app.evaluate(({ BrowserWindow }) => {
-      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-      const f = globalThis.__tastiera._perProve.finestra(w);
-      if (f) { f.setBounds({ ...f.getBounds(), x: f.getBounds().x + 1 }); f.setBounds({ ...f.getBounds(), x: f.getBounds().x - 1 }); }
-    });
-    if (k === 'Shift') await salvaSchermata(app, 'debug-dopo-movetop.png');
-    clic(await tastoSulloSchermo(app, tastiera, k), ms);
-  }
+// Lo schermo virtuale delle prove non ha un gestore delle finestre che tenga la figlia sopra la madre (lo fa ogni sistema
+// vero): dopo che il codice ha riportato davanti la madre (cambio di scheda, Aiuto) il clic vero la troverebbe sopra, e
+// lì si usa quello di Playwright (`vero: false`); il fuoco nel campo lo dà comunque il clic vero.
+async function premiTasto(app, tastiera, k, ms = 50, { vero = disponibili() } = {}) {
+  if (vero) clic(await tastoSulloSchermo(app, tastiera, k), ms);
   else {
     const t = tastiera.locator(`.tasto[data-k="${k}"]`).first();
     await t.dispatchEvent('pointerdown', { button: 0, pointerId: 1 });
