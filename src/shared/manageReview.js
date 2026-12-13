@@ -642,14 +642,36 @@
     const { status, statusReason } = normalizeStatus(fb);
     if (status === 'design' && statusReason === 'l5') return 'L5';
     if (status === 'design' && statusReason === 'secaudit') return 'L4';
+    if (fermoLocale(fb, opts)) return 'locale';
     return base === 'inbox' && typeof fb.branch === 'string' && fb.branch.trim() ? 'decisione' : '';
   }
 
   /**
-   * Da quando un lavoro è fermo: l'istante che il server scrive quando lo ferma (`posto1.dalMs`), altrimenti l'ultima
-   * scrittura del documento (lo stop è di solito l'ultima). null se non si sa. PURA.
+   * Il lavoro server fermo «resta locale» che aspetta un gesto dell'owner (#2258, #3203): il segno dell'indice del server
+   * (`opts.locali`, id → segno; senza vale quello sulla scheda), coi lavori server accesi (`opts.lavoriServer`). Non
+   * quando un'istanza ci lavora, una domanda lo ferma o aspetta un altro feedback: lì vale quel motivo. PURA.
    */
-  function fermoDalMs(fb) {
+  function fermoLocale(fb, opts) {
+    const o = opts || {};
+    if (!fb) return null;
+    const conSegno = o.locali && typeof o.locali === 'object' ? Object.assign({}, fb, { restaLocale: o.locali[fb._id] || null }) : fb;
+    const fermo = restaLocale(conSegno, { lavoriServer: o.lavoriServer });
+    if (!fermo) return null;
+    const p = workProgress(fb, o.now != null ? { now: o.now } : undefined);
+    if ((p && p.active) || domandeBloccantiDi(fb).includes(aspettaDomanda(fb))) return null;
+    const att = global.SN_FB_ATTESE;
+    if (att && typeof o.trovaAtteso === 'function' && att.aspettaAncora(fb, o.trovaAtteso)) return null;
+    return fermo;
+  }
+
+  /**
+   * Da quando un lavoro è fermo: per un fermo «resta locale» quando il server l'ha visto così, altrimenti l'istante che
+   * il server scrive quando lo ferma (`posto1.dalMs`), o l'ultima scrittura del documento (lo stop è di solito
+   * l'ultima). null se non si sa. PURA.
+   */
+  function fermoDalMs(fb, opts) {
+    const loc = opts ? fermoLocale(fb, opts) : null;
+    if (loc && loc.atMs > 0) return loc.atMs;
     const p = fb && fb.posto1;
     const dal = p && typeof p === 'object' && p.motivo === 'fermo' ? Number(p.dalMs) : NaN;
     if (Number.isFinite(dal) && dal > 0) return dal;
