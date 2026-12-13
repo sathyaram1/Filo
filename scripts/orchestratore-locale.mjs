@@ -220,14 +220,10 @@ export function trovaClaude(env = process.env, piattaforma = process.platform) {
   return '';
 }
 
-// Chi ha una lista di strumenti legge testo di altri (schede, giro di lettura): questi restano negati per nome anche se
-// un'opzione di Claude Code cambiasse il senso di `--tools`, e nessun server MCP delle impostazioni entra.
-export const VIETATI_A_CHI_LEGGE = Object.freeze(['Bash', 'PowerShell', 'Write', 'Edit', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task']);
-
 /**
- * Gli argomenti di `claude -p` per un ruolo. `strumenti` (lista): i soli che l'istanza ha, già permessi, coi file
- * chiusi nelle cartelle di lavoro (`--restricted`), senza MCP e con VIETATI_A_CHI_LEGGE negati. `flusso`: le risposte una
- * per una (stream-json). PURA.
+ * Gli argomenti di `claude -p` per un ruolo. `strumenti` (lista, di solito STRUMENTI_DI_SOLA_LETTURA): i soli che
+ * l'istanza ha, già permessi, coi file chiusi nelle cartelle di lavoro (`--restricted`), senza MCP e con
+ * VIETATI_A_CHI_LEGGE negati per nome (lib/sola-lettura.mjs). `flusso`: le risposte una per una (stream-json). PURA.
  */
 export function argomentiClaude({ model, effort, nome, addDirs = [], permessi = 'auto', budget = '', strumenti = null, flusso = false }) {
   const soli = Array.isArray(strumenti) ? strumenti.join(',') : '';
