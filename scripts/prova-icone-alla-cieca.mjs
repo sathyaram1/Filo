@@ -120,7 +120,7 @@ async function prezziLetti(canonico) {
   } catch (e) { return { errore: `prezzi non letti: ${e.message}` }; }
 }
 
-function primaDopo(rev, out) {
+function primaDopo(rev, out, proposte) {
   const nuovo = caricaDalRamo();
   const vecchio = caricaDaRevisione(rev);
   const nomiDi = (D, k) => Object.values(D.VERBI || {}).filter((v) => v.icona === k).map((v) => v.nome);
