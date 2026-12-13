@@ -15,7 +15,6 @@
 
   const ACTIVE = new Set(['progressing', 'paused']);
   const isActive = (r) => r && ACTIVE.has(r.state);
-  const isHttp = (u) => /^https?:/i.test(String(u || ''));
 
   function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   function pct(r) {
