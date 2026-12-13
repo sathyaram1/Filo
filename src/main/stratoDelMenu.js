@@ -182,6 +182,15 @@ class StratoDelMenu {
     if (!menu || !Array.isArray(menu.items) || pesa(menu) > MENU_MAX_BYTE) return { ok: false, error: 'menu' };
     const richiesta = { wc, frame, nodo, id: d.id, menu: { items: menu.items, keepOnScroll: !!menu.keepOnScroll }, coda: [], alle: Date.now(), rispondi: null };
     const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
+    // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
+    // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
+    const diFilo = puntoDiUnaPaginaDiFilo(wc, frame, menu.origine);
+    if (diFilo) {
+      if (this.inArrivo) { this._rispondi(this.inArrivo, { ok: false }); this.inArrivo = null; }
+      this.clic = { wc, punto: diFilo, nodo, alle: Date.now() };
+      this._apri(richiesta);
+      return esito;
+    }
     const c = this.clic;
     if (c && c.wc === wc && c.nodo === nodo && Date.now() - c.alle < DOPO_IL_CLIC_MS) {
       this._apri(richiesta);
