@@ -1007,13 +1007,16 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       ricordi, dopo: [origineImmagini, gettoniLetti, giaLetta], immagini: imageList,
     });
     if (resa) threadMessages[indiceDomanda] = resa;
-  } else if (ricordi.length && threadMessages[indiceDomanda]) {
-    // Una domanda che il filo non ha (senza chat): i ricordi le stanno in testa lo stesso.
+  } else if (threadMessages[indiceDomanda]) {
+    // Una domanda che il filo non ha (senza chat, la ripresa dopo l'OK): i ricordi le stanno in testa lo stesso, e gli
+    // esiti cambiati dopo un turno passato si leggono senza consumarli, li fissa la domanda dopo (#1562.1).
+    const testa = [filo && filo.tardive, ricordi.length ? globalThis.SN_FILO_CONTESTO.rendiRicordi(ricordi) : ''].filter(Boolean).join('\n\n');
     const d = threadMessages[indiceDomanda];
-    const r = globalThis.SN_FILO_CONTESTO.rendiRicordi(ricordi);
-    threadMessages[indiceDomanda] = typeof d.content === 'string'
-      ? { ...d, content: `${r}\n\n${d.content}` }
-      : { ...d, content: [{ type: 'text', text: r }, ...d.content] };
+    if (testa) {
+      threadMessages[indiceDomanda] = typeof d.content === 'string'
+        ? { ...d, content: `${testa}\n\n${d.content}` }
+        : { ...d, content: [{ type: 'text', text: testa }, ...d.content] };
+    }
   }
   // #868.7 — la finestra del modello che risponde: quella detta da un rifiuto, o quella del listino di OpenRouter (il
   // modello che ha servito il giro, poi il primo della catena). Null se non si sa: vale il tetto in token.
