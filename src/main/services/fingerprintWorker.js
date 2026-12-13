@@ -5,6 +5,8 @@
 
 const { buildWorkerSource } = require('../../preload/fingerprint-guard.js');
 const { firmato } = require('../../preload/sembraNativa.js');
+const F = require('./fingerprint');
+const Mittente = require('../mittente');
 
 const TIPI = ['worker', 'shared_worker'];
 const AUTO = { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: TIPI.map((type) => ({ type })) };
