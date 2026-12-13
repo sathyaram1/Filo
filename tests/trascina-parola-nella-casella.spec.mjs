@@ -38,8 +38,9 @@ const parole = (v) => String(v).trim().split(/\s+/).join(' ');
 
 async function spostaLaPrima(app, sito, strato, sel) {
   const casella = strato.locator(sel).first();
-  await casella.fill('uno due tre');
-  await casella.evaluate((ta) => { ta.focus(); ta.setSelectionRange(0, 3); });
+  // «uno » col suo spazio, lasciato in fondo: la parola cambia posto e gli spazi restano giusti.
+  await casella.fill('uno due tre ');
+  await casella.evaluate((ta) => { ta.focus(); ta.setSelectionRange(0, 4); });
   const { prima, fine } = await puntiDellaCasella(app, sito, strato, sel);
   Gesti.trascina(prima, fine);
   await expect.poll(async () => parole(await casella.inputValue()), { message: 'la parola non si è spostata' }).toBe('due tre uno');
