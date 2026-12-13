@@ -17,7 +17,10 @@ async function approfondisci(app, openTab, { pezzi, domanda }) {
     let giro = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
       const qui = giro++ === 0 ? ['Prima risposta. Fine.'] : pezzi;
-      for (const p of qui) { try { onDelta && onDelta(p); } catch (_) {} await new Promise((r) => setTimeout(r, 700)); }
+      for (const [k, p] of qui.entries()) {
+        if (k) await new Promise((r) => setTimeout(r, 700));
+        try { onDelta && onDelta(p); } catch (_) {}
+      }
       return { text: qui.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
   }, pezzi);
