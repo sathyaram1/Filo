@@ -191,15 +191,13 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   await expect(collegamento(page, '<b>Esempio</b>')).toBeVisible();
   await expect(page.locator('#altro b')).toHaveCount(0);
 
-  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato. Si trascina a griglia ferma: dopo
-  // una voce dello strato (#1055.1) la griglia può ridisegnarsi ancora, e un ridisegno a metà annulla il trascinamento.
-  const DIESEMPIO = `${GRIGLIA} .dash-altro-app[data-collegamento][aria-label="<b>Esempio</b>"]`;
-  await expect.poll(() => page.evaluate(async (sel) => {
-    const prima = document.querySelector(sel);
-    await new Promise((r) => setTimeout(r, 700));
-    return !!prima && prima.isConnected && prima === document.querySelector(sel);
-  }, DIESEMPIO), { timeout: 10_000 }).toBe(true);
+  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato.
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
+  console.log('DIAG', JSON.stringify(await page.evaluate((g) => {
+    const c = document.querySelector(`${g} .dash-altro-app[data-id="cerca"]`).getBoundingClientRect();
+    const se = document.scrollingElement;
+    return { cerca: [c.x, c.y, c.width, c.height], vh: innerHeight, vw: innerWidth, scroll: se && se.scrollTop };
+  }, GRIGLIA)));
   await collegamento(page, '<b>Esempio</b>').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
   await expect.poll(() => postoDi(page, '<b>Esempio</b>')).toBe(0);
   await expect.poll(() => page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella))).toBe(daEsempio);
