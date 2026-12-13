@@ -186,15 +186,23 @@
   }
 
   // ── La posizione ────────────────────────────────────────────────────────
-  // La posa salvata è relativa all'area della finestra madre: { x, y } dall'angolo in alto a sinistra. Si tiene dentro
-  // l'area con almeno la testata visibile, così la tastiera non si perde mai fuori dalla finestra.
-  function dentro(posa, area, dim) {
+  // La posa salvata è relativa all'area della finestra madre: { x, y } dall'angolo in alto a sinistra. Si tiene tutta
+  // dentro l'area, così la tastiera non si perde mai fuori dalla finestra. Senza posa sta in basso al centro, ma non
+  // sopra il campo in cui si scrive (`evita`, nell'area): lì va appena sopra, o sotto, o in cima.
+  const sovrappone = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  function dentro(posa, area, dim, evita = null) {
     const a = area || { x: 0, y: 0, width: 0, height: 0 };
     const w = Math.min(dim.width, Math.max(1, a.width));
     const h = Math.min(dim.height, Math.max(1, a.height));
     const p = posa && Number.isFinite(posa.x) && Number.isFinite(posa.y) ? posa : null;
     const x = p ? p.x : Math.round((a.width - w) / 2);
-    const y = p ? p.y : a.height - h - 16;
+    let y = p ? p.y : a.height - h - 16;
+    const e = evita && [evita.x, evita.y, evita.width, evita.height].every(Number.isFinite) ? evita : null;
+    if (!p && e && sovrappone({ x, y, width: w, height: h }, e)) {
+      const sopra = e.y - h - 12;
+      const sotto = e.y + e.height + 12;
+      y = sopra >= 0 ? sopra : sotto + h <= a.height ? sotto : 0;
+    }
     return {
       x: Math.round(Math.min(Math.max(0, x), Math.max(0, a.width - w))),
       y: Math.round(Math.min(Math.max(0, y), Math.max(0, a.height - h))),
