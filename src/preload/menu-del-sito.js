@@ -334,7 +334,7 @@ function sorgenteSonda(nome) {
       } catch (x) {}
     }, true]);
     // «Questo nodo, proprio lui, ascolta il clic?» (preventDefault = sì).
-    chiama(oAdd, window, [CLIC, function (e) {
+    chiama(oAdd, window, [CLIC, function sondaClic(e) {
       try {
         chiama(fermaTutto, e, []);
         var nodo = chiama(camminoDi, e, [])[0], m = chiama(wGet, clic, [nodo]);
