@@ -268,5 +268,6 @@
 
   global.SN_VIRGOLETTE = {
     serveQuotare, quota, scomponi, virgoletteIncollando, propostaVirgolette, primoComando, forseDaQuotare,
+    rilascioNellaRiga, percorsiTrascinati,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
