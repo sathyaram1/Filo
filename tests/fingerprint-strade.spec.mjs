@@ -312,3 +312,31 @@ test('un worker e un riquadro vuoto leggono col rumore della finestra: diverso d
   const dopo = await openTab(testServer.html('<title>DOPO</title><p>viva</p>'));
   await expect(dopo.locator('p')).toHaveText('viva');
 });
+
+// La foto della pagina per l'assistente usa lo stesso debugger della scheda e a fine misura ne spegne l'aggancio:
+// i worker nati dopo, anche nelle pagine seguenti della scheda, devono avere ancora il rumore.
+const PAGINA_FOTO = `<title>FP_FOTO</title><script>
+  const SRC = ${JSON.stringify(DISEGNO_WORKER)} + 'impronta().then((r) => postMessage(r.pixel));';
+  window.worker = () => new Promise((ok) => { const w = new Worker(URL.createObjectURL(new Blob([SRC]))); w.onmessage = (e) => ok(e.data); });
+</script><p>ok</p>`;
+
+test('dopo la foto della pagina per l\'assistente i worker nuovi della scheda hanno ancora il rumore', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const url = testServer.html(PAGINA_FOTO);
+  const page = await openTab(url);
+  await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+  const prima = await page.evaluate(() => window.worker());
+  await app.evaluate(async ({ webContents }, p) => {
+    const rq = process.mainModule.require;
+    const M = rq(rq('node:path').join(process.cwd(), 'src/main/services/campiNeiRiquadri.js'));
+    await M.campiSegretiFuoriPagina(webContents.getAllWebContents().find((w) => w.getURL().includes(p)));
+  }, new URL(url).pathname);
+  expect(await page.evaluate(() => window.worker()), 'stessa pagina dopo la foto').toBe(prima);
+  await page.goto(testServer.html(PAGINA_FOTO));
+  await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+  expect(await page.evaluate(() => window.worker()), 'pagina seguente nella stessa scheda').toBe(prima);
+  await setFpMode(openTab, 'off');
+  const off = await openTab(`${url}?off`);
+  await off.waitForFunction(() => typeof window.worker === 'function');
+  expect(await off.evaluate(() => window.worker())).not.toBe(prima);
+});
