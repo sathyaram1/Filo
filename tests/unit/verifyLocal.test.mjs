@@ -942,7 +942,7 @@ test('la coda locale è il testo del server più le sole differenze locali', asy
   assert.match(t, /verify-local\.mjs corretto/, 'la consegna locale è detta per esteso');
   assert.match(t, /non c'è un biglietto/);
   const coda = codaText({ findings: [{ level: 2, text: 'rotto' }], derived: [], budgets: {}, branch: 'claude/x', instructions: t });
-  assert.match(coda, /FASE 2 — adesso correggi tu\./);
+  assert.match(coda, /FASE 2 — il testo del server\./);
   assert.match(coda, /verify-local\.mjs corretto/);
 });
 
