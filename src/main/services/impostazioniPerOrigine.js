@@ -235,7 +235,6 @@ function richiestaAIDaUnSito(action, payload, { aPezzi = false } = {}) {
     if (aPezzi) return null;
     delete p.messages;
   }
-  if (own(p, 'turniDopo')) p.turniDopo = soloTurni(p.turniDopo);
   if (own(p, 'history')) p.history = soloTurni(p.history);
   return p;
 }
