@@ -1764,6 +1764,8 @@
     const fermo = MR.fermoSullOwner(fb, opzSezioni());
     if (fermo === 'domanda') { apriDomandaDelFeedback(MR.aspettaDomanda(fb), fb._id); return; }
     openDetail(fb._id);
+    // Resta locale (#3203): si apre subito cosa diventerebbe fidato, con la conferma; il gesto è uno per riga.
+    if (fermo === 'locale') { const b = document.getElementById('mgDichiaraBtn'); if (b && !b.disabled) b.click(); return; }
     const livello = fermo === 'L4' || fermo === 'L5' ? fermo.toLowerCase() : '';
     const ora = allFeedbacks.find((f) => f._id === fb._id) || fb;
     if (livello && MR.livelloPer(ora, livello, FUSIONI.opzioniLivelli(ora))) LIVELLI.openSidebarLivello(ora, livello);
