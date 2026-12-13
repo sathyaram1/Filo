@@ -2,14 +2,13 @@
 // sveglie e novità, tutti verso l'endpoint del manutentore con la sua chiave (o il biglietto della sua sessione), mai col
 // token admin. Regole: tests/unit/manutentore.test.mjs; i sottocomandi in SOTTOCOMANDI, l'uso in `npm run manutentore`.
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaCloneServer } from './lib/git-server.mjs';
-import { cartellaDelServer } from './lib/ramo-server.mjs';
-import { marcatoreWorker } from './lib/dati-worker.mjs';
+import { URL_SERVER } from './lib/git-server.mjs';
+import { aggiornaCloneServer, cloneDaLeggere } from './lib/clone-del-server.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso, trovaInGit, vociDiFile } from './lib/su-main.mjs';
