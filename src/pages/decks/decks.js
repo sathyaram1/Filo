@@ -447,15 +447,20 @@
     return run;
   }
 
-  // `change(mazzo) → mazzo nuovo`; lo stesso riferimento vuol dire niente da salvare.
+  // `change(mazzo) → mazzo nuovo`; lo stesso riferimento vuol dire niente da salvare. Se il mazzo salvato è andato
+  // avanti da un'altra strada (la chat, un'altra scheda) la modifica si rifà su quello, invece di cancellarlo.
   async function saveDeck(change) {
     const saved = await inCoda(async () => {
-      const next = change(current);
-      if (!next || next === current) return false;
-      const res = await send({ type: MSG.DECKS_UPDATE, deck: next });
-      if (!res || !res.ok || !current || res.deck.id !== current.id) return false;
-      current = res.deck;
-      return true;
+      for (let tentativo = 0; tentativo < 5; tentativo++) {
+        const next = change(current);
+        if (!next || next === current) return false;
+        const res = await send({ type: MSG.DECKS_UPDATE, deck: next, base: current.versione });
+        if (!current || !res || !res.deck || res.deck.id !== current.id) return false;
+        current = res.deck;
+        if (res.ok) return true;
+        if (res.error !== 'conflict') return false;
+      }
+      return false;
     });
     if (saved) await renderBuilder();
     return saved;
