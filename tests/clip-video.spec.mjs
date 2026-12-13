@@ -5,7 +5,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { ffmpegDiProva, videoDiProva, comeE } from './helpers/ffmpegDiProva.mjs';
 
