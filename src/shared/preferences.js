@@ -1694,6 +1694,7 @@
         'usa le altre applicazioni', 'altre app', 'uso del computer', 'driver delle applicazioni', 'componente altre applicazioni'],
       // Accenderla installa un programma di terzi che legge le finestre del computer: conferma esplicita.
       costo: 2,
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
       allenta: (r) => r.partial.altreApp.enabled === true,
       risk: 'Da accesa, Filo scarica da GitHub un componente esterno (Cua Driver, di trycua, circa 35-50 MB), ne controlla '
         + 'l\'impronta e lo installa nella sua cartella dei dati. Il componente sa leggere le finestre aperte sul computer e, '
