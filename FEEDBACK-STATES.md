@@ -679,8 +679,10 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
 - Ricevuti: `unlabeled | suspicious_file | attack | spam | design | aligned`, solo i nuovi da giudicare.
 - Aspettano (#3114, `fermoSullOwner`): i lavori fermi su un gesto dell'owner, dal fermo più vecchio (`posto1.dalMs`,
   altrimenti l'ultima scrittura): una domanda che lo aspetta (`domandaCheAspetta`), un'approvazione L4 o L5 (`design` per
-  `secaudit` o `l5`, o una richiesta di fusione che aspetta), un lavoro già iniziato (ha un `branch`) fermo su una sua
-  decisione. Le azioni restano quelle del suo stato; un clic sulla riga apre la domanda, o il dettaglio col pannello L4/L5.
+  `secaudit` o `l5`, o una richiesta di fusione che aspetta), un lavoro server che resta locale (#3203, `fermoLocale`:
+  il segno dell'indice, dal suo `atMs`), un lavoro già iniziato (ha un `branch`) fermo su una sua decisione. Le azioni
+  restano quelle del suo stato; un clic sulla riga apre la domanda, il dettaglio col pannello L4/L5, o col riepilogo di
+  «Dichiara fidato com'è» già aperto.
 - Fila (prima «In coda»; il nome di ogni scheda sta in `NOMI_SCHEDE`): `todo | working | revision_capability |
   revision_security | done(non rilasciato)`, comprese le attese fra feedback (#903), che restano al loro posto, e il
   derivato che aspetta la fusione della sua origine (`unlabeled`, `attesa_origine`, #3114.1): non chiede un giudizio, e
