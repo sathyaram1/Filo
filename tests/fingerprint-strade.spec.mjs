@@ -203,6 +203,16 @@ const PAGINA_WORKER = `<title>FP_WORKER</title><script>
       + 'const w = new Worker(URL.createObjectURL(new Blob([SRC + "impronta().then((r) => postMessage(r));"])));'
       + 'w.onmessage = (e) => postMessage(e.data);')),
   });
+  // Quanto ci mette un worker a rispondere, mediana di cinque.
+  window.avvioWorker = async () => {
+    const t = [];
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now();
+      await risposta(nuovo('postMessage(1);'));
+      t.push(performance.now() - t0);
+    }
+    return t.sort((a, b) => a - b)[2];
+  };
   // Un canvas creato col documento di un riquadro vuoto della pagina.
   window.dalRiquadro = () => {
     const f = document.createElement('iframe'); document.body.appendChild(f);
