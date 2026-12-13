@@ -273,17 +273,19 @@
     `<path d="M12 9.5h.01"/>` +
     `<path d="M15.5 9.5h.01"/>`;
 
-  // --- Leggi ad alta voce: altoparlante che emette due onde sonore.
+  // Leggi ad alta voce: una «A» con le onde della voce; l'altoparlante resta al volume (#3131).
   const readAloud =
-    `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>` +
-    `<path d="M15.5 9.5a4 4 0 0 1 0 5"/>` +
-    `<path d="M18 7a7.5 7.5 0 0 1 0 10"/>`;
+    `<path d="M3.5 18L8 6l4.5 12"/>` +
+    `<path d="M5.2 14h5.6"/>` +
+    `<path d="M16 9.5a4 4 0 0 1 0 5"/>` +
+    `<path d="M18.8 7a7.5 7.5 0 0 1 0 10"/>`;
 
-  // Interrompi lettura: stesso altoparlante con una «X» al posto delle onde.
+  // Ferma lettura: la stessa «A» con la croce al posto delle onde.
   const stopReading =
-    `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>` +
-    `<path d="M15.5 10l4 4"/>` +
-    `<path d="M19.5 10l-4 4"/>`;
+    `<path d="M3.5 18L8 6l4.5 12"/>` +
+    `<path d="M5.2 14h5.6"/>` +
+    `<path d="M16 10l4 4"/>` +
+    `<path d="M20 10l-4 4"/>`;
 
   // --- Cronologia: orologio con freccia antioraria (il classico "indietro nel
   //     tempo") + lancette. Usata dall'icona Cronologia della barra laterale.
