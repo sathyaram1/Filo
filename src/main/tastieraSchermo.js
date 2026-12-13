@@ -138,8 +138,7 @@ async function campoAFuoco(parent) {
   try {
     const r = await d.wc.executeJavaScriptInIsolatedWorld(1982, [{ code: CAMPO }]);
     if (!Array.isArray(r)) return null;
-    const v = d.wc === parent.webContents ? null : vistaDi(parent, d.wc);
-    const o = v ? v.getBounds() : { x: 0, y: 0 };
+    const o = (d.wc !== parent.webContents && origineDi(parent, d.wc)) || { x: 0, y: 0 };
     const z = d.wc.getZoomFactor() || 1;
     return { x: o.x + r[0] * z, y: o.y + r[1] * z, width: r[2] * z, height: r[3] * z };
   } catch (_) { return null; }
