@@ -92,7 +92,8 @@ test('un bilancio fuori misura non si salva e lo dice; il valore sullo schermo t
 test('config senza le classi: si vedono le partenze; config non letta: nessuna scelta e lo dice', async ({ app, openTab }) => {
   await preparaServer(app, { routines: { enabled: true, cap3: 3, cap2: 1, cap1: 0 } });
   let page = await apri(openTab);
-  await expect(parte(page, 'visibile').locator('.sn-select-value')).toHaveText('Lo sguardo');
+  await expect(parte(page, 'visibile').locator('.sn-select-value')).toHaveText('Una verifica');
+  await expect(bilancio(page, 'visibile', 'cap3')).toHaveValue('2');
   await expect(bilancio(page, 'nascosto', 'cap3')).toHaveValue('2');
 
   await preparaServer(app, { getGiu: true });
