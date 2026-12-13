@@ -574,11 +574,6 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
     e.preventDefault();
     if (api && api.fuori) api.fuori(giro, e.clientX, e.clientY, e.button);
   });
-  document.addEventListener('mousemove', (e) => {
-    const b = e.target.closest && e.target.closest('button.item');
-    const k = b ? voci().indexOf(b) : -1;
-    if (k !== i) segna(k);
-  });
   document.addEventListener('keydown', (e) => {
     const n = voci().length;
     const griglia = document.querySelector('.griglia');
