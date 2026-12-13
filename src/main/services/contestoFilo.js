@@ -202,7 +202,10 @@ function dimentica(chat) {
     return;
   }
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
-  for (const [k, c] of [...code]) if (c.chat === chat) code.delete(k);
+  for (const [k, c] of [...code]) {
+    const voci = c.voci.filter((v) => v.chat !== chat);
+    if (voci.length) code.set(k, { voci }); else code.delete(k);
+  }
   for (const k of [...foto.keys()]) if (k.startsWith(`${chat}|`)) togliFoto(k);
   schermate.delete(chat);
 }
