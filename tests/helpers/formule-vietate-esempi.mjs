@@ -196,6 +196,12 @@ export const ESEMPI = {
     'const CASI = [{ titolo: \'nei file di prova il seguito resta nascosto\', url: \'x\' }];\nfor (const c of CASI) test(c.titolo, () => {});',
     'const CASI = [{ titolo: \'nei file di prova il seguito resta nascosto\' }];\nCASI.forEach(({ titolo }) => test(titolo, () => {}));',
     'const T = \'nessun gruppo racconta il seguito del giro\';\ntest.describe(T, () => {});',
+    // Passati a una funzione d'aiuto, restituiti da una funzione, assegnati dopo la dichiarazione (#3161).
+    'function prova(nome, n) {\n  test.describe(nome, () => {});\n}\nprova(\'nei file di prova il seguito resta nascosto\', 1);',
+    'function controlla(x, msg) {\n  assert.ok(x, msg);\n}\ntest(\'ok\', () => controlla(1, \'nei file di prova il seguito resta nascosto\'));',
+    'const titolo = () => \'nei file di prova il seguito resta nascosto\';\ntest(titolo(), () => {});',
+    'function titolo() {\n  return \'nei file di prova il seguito resta nascosto\';\n}\ntest(titolo(), () => {});',
+    'let t;\nt = \'nei file di prova il seguito resta nascosto\';\ntest(t, () => {});',
   ],
   corpiConCostantiLegittimi: [
     'const CASI = [{ titolo: \'un caso\', atteso: \'nei file di prova il seguito resta nascosto\' }];\nfor (const c of CASI) test(c.titolo, () => {});',
