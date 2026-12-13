@@ -99,16 +99,20 @@ async function grazieNonSotto(app, p, vista, testo) {
     ultimo = { carta: c, avvisi: t };
     return !!c && t.length > 0 && t.every((x) => !interseca(x, c));
   }, { timeout: 6000, message: 'l\'avviso finisce sotto la carta' }).toBe(true).catch((e) => { console.log(JSON.stringify(ultimo)); throw e; });
-  // L'avviso si vede: sta dentro la cornice dello strato, che è a schermo.
+  // L'avviso si vede: sta dentro la cornice dello strato, che è a schermo, anche a riquadro chiuso.
+  await p.waitForTimeout(1200);
   const st = await app.evaluate(({ BrowserWindow }, u) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const t = w._filoTabs.tabs.find((x) => x.view?.webContents?.getURL() === u);
     return w._filoTabs.riquadri.stato(t.view.webContents);
   }, p.url());
-  const [a] = ultimo.avvisi;
+  const [a] = await avvisiDelloStrato(app, p, testo);
   console.log('stato strato', JSON.stringify(st), 'avviso', JSON.stringify(a));
+  expect(a, 'l\'avviso è ancora lì').toBeTruthy();
   expect(st.visibile).toBe(true);
   const c = st.cornice;
+  const strato = await paginaDelloStrato(app, p);
+  await strato.screenshot({ path: `tests/.shots/1885-avviso-${testo}.png` }).catch(() => {});
   expect(a.x >= c.x - 1 && a.r <= c.x + c.width + 1 && a.y >= c.y - 1 && a.b <= c.y + c.height + 1, 'l\'avviso sta nella cornice').toBe(true);
 }
 
