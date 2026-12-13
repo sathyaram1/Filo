@@ -252,6 +252,29 @@ test('dal gancio installato: la veglia scrive il segno accanto al registro e da 
   } finally { togliCartella(utente); }
 });
 
+test('dal gancio installato: dopo un\'uscita 3 per un worker fermo TaskStop resta rifiutato col passo giusto', () => {
+  const utente = cartellaTemporanea('filo-cieco-chiuso-');
+  try {
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
+    const corri = (input) => { const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(input), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente }).ok, true);
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1' }), '', 'prima dell\'uscita 3 nessun segno');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1', ferma: false }, { dir: utente }).ok, true);
+    const h = JSON.parse(corri(ferma())).hookSpecificOutput;
+    assert.equal(h.permissionDecision, 'deny');
+    assert.equal(h.permissionDecisionReason, MOTIVO_GIRO_CHIUSO);
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1' }), 'chiudi');
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's2' }), '', 'un altra sessione non lo vede');
+    assert.equal(segnoDelBiglietto(ALTRO, { dir: utente, sessione: 's1' }), '', 'un altro worker non lo vede');
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1', adesso: Date.now() + VALIDITA_MS }), '', 'scaduto');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente }).ok, true);
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1' }), 'ferma');
+    assert.equal(corri(ferma()), '', 'oltre il tetto TaskStop passa come prima');
+  } finally { togliCartella(utente); }
+});
+
 test('fuori dal giro è inerte: altra sessione o installazione scaduta; senza sessione nota vale per tutte', () => {
   assert.equal(decidi(dopo({ session_id: 's2' }), OPZ), null);
   assert.equal(decidi(prima(false, { session_id: 's2' }, { prompt: 'niente' }), OPZ), null);
