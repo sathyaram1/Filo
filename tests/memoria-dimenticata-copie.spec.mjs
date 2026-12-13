@@ -2,17 +2,9 @@
 // copie: Cronologia AI e cache delle risposte, file compresi. Le voci di prima, con la memoria in chiaro, la prova le
 // scrive a mano; il messaggio in cui l'utente l'aveva detta resta nella sua chat.
 
-import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { test as testSenzaFixture } from '@playwright/test';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { electron } from './helpers/electronAlTurno.mjs';
-import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-
-const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 const RIGA = 'È vegetariano';
