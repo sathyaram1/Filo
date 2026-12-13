@@ -60,7 +60,7 @@ test('nella casella del feedback su un sito una parola trascinata si sposta, e C
   await expect.poll(async () => parole(await strato.locator('.sn-fb-text').inputValue())).toBe('uno due tre');
 });
 
-test('nella casella dell’Aiuto su un sito una parola trascinata si sposta', async ({ app, shell, openTab, testServer }) => {
+test('nella casella dell’Aiuto su un sito una parola trascinata si sposta, e un testo della pagina entra', async ({ app, shell, openTab, testServer }) => {
   test.skip(!Gesti.disponibili(), 'servono un display X e XTest (lo schermo virtuale delle prove su Linux)');
   test.setTimeout(90_000);
   const sito = await testServer.openReady(openTab, SITO);
