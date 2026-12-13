@@ -117,11 +117,11 @@
       let testo = x[0];
       if (x[3] && !x[2]) {
         const piu = minutiDetti(x[4]);
-        if (Number.isNaN(piu)) testo = x[0].slice(0, x[0].length - (x[3].length + x[4].length) - 2).trimEnd();
+        if (Number.isNaN(piu)) testo = x[0].replace(/\s+(?:e|meno)\s+\S[\s\S]*$/iu, '');
         else if (x[3].toLowerCase() === 'e') min = piu;
         else if (piu > 0) { h = (h + 23) % 24; min = 60 - piu; }
       }
-      out.push({ testo: testo.trim(), valore: hhmm(h >= 12 ? h : allaParte(h), min) });
+      out.push({ testo: testo.trim(), valore: hhmm(allaParte(h), min) });
     }
     for (const x of s.matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
     for (const x of s.matchAll(/(?<!\p{L})mezzogiorno(?!\p{L})/giu)) out.push({ testo: x[0], valore: '12:00' });
