@@ -37,6 +37,11 @@ async function trascrittoreFinto(app) {
 
 const testoDelRiquadro = async (app, page) => (await statoDi(app, page, '.sn-popup-body'))?.testo || '';
 
+async function chiudiRiquadro(app, page) {
+  await (await paginaDelloStrato(app, page)).locator('.sn-popup-close').click();
+  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+}
+
 test('vocale mai ascoltato in una chat come WhatsApp: «Trascrivi» dalla forma d\'onda e dall\'icona play trascrive, e il play dopo si sente', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   await trascrittoreFinto(app);
@@ -53,26 +58,27 @@ test('vocale mai ascoltato in una chat come WhatsApp: «Trascrivi» dalla forma 
     <div id="app">${riga('A', 'Riproduci messaggio vocale')}${riga('B', 'Play voice message')}</div>
     <script>
       const bytes = Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0));
-      const lettore = new Audio();
+      const lettore = window.__lettore = new Audio();
       window.__log = [];
       let corrente = null;
-      const icona = (b, inPlay) => { if (!b) return; b.querySelector('.ico').setAttribute('data-icon', inPlay ? 'audio-pause' : 'audio-play'); };
+      const icona = (b, inPlay) => { if (b) b.querySelector('.ico').setAttribute('data-icon', inPlay ? 'audio-pause' : 'audio-play'); };
       lettore.addEventListener('play', () => icona(corrente, true));
-      lettore.addEventListener('pause', () => { icona(corrente, false); window.__log.push({ ev: 'pause', t: lettore.currentTime, muto: lettore.muted }); });
-      // Come React: un solo ascolto alla radice, e il file si scarica al primo play.
+      lettore.addEventListener('pause', () => icona(corrente, false));
+      // Come React: un solo ascolto alla radice; il file si scarica al primo play di ogni vocale.
       document.getElementById('app').addEventListener('click', (e) => {
         const b = e.target.closest('button.tasto');
         if (!b) return;
         const id = b.closest('.bolla').dataset.id;
         corrente = b;
         setTimeout(() => {
-          lettore.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/ogg' === 'x' ? 'x' : 'audio/wav' }));
-          window.__log.push({ ev: 'play', id, muto: lettore.muted });
+          lettore.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+          window.__log.push({ ev: 'play', id });
           lettore.play().catch((err) => window.__log.push({ ev: 'rifiuto', id, err: String(err) }));
         }, 1500);
       });
     </script></body></html>`);
-  const log = () => page.evaluate(() => window.__log.slice());
+  const plays = () => page.evaluate(() => window.__log.filter((x) => x.ev === 'play').map((x) => x.id));
+  const lettore = () => page.evaluate(() => ({ muto: window.__lettore.muted, inPausa: window.__lettore.paused, t: window.__lettore.currentTime }));
 
   // Tasto destro sulla forma d'onda del primo vocale, mai partito.
   await page.locator('.bolla[data-id="A"] .onda').click({ button: 'right', position: { x: 20, y: 10 } });
@@ -83,17 +89,10 @@ test('vocale mai ascoltato in una chat come WhatsApp: «Trascrivi» dalla forma 
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-1');
   console.log(`[misura] Trascrivi su vocale mai ascoltato: testo in ${Date.now() - t0} ms (il sito ne mette 1500 a scaricare)`);
   expect((await app.evaluate(() => globalThis.__pezzi))[0].byte).toBeGreaterThan(60000);
-  let l = await log();
-  expect(l.filter((x) => x.ev === 'play')).toEqual([{ ev: 'play', id: 'A', muto: false }]);
-  const p = await page.evaluate(() => {
-    const a = document.querySelector('audio') || null;
-    return { a };
-  });
-  expect(p.a).toBeNull();
-  // Fermo, all'inizio, col volume com'era, e l'icona del sito tornata «play».
+  expect(await plays()).toEqual(['A']);
+  expect(await lettore()).toEqual({ muto: false, inPausa: true, t: 0 });
   await expect.poll(() => page.evaluate(() => document.querySelector('.bolla[data-id="A"] .ico').getAttribute('data-icon'))).toBe('audio-play');
-  await (await paginaDelloStrato(app, page)).locator('.sn-popup-close').click();
-  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+  await chiudiRiquadro(app, page);
 
   // Il secondo vocale, tasto destro proprio sull'icona play (etichette in inglese).
   await page.locator('.bolla[data-id="B"] .tasto').click({ button: 'right' });
@@ -101,22 +100,13 @@ test('vocale mai ascoltato in una chat come WhatsApp: «Trascrivi» dalla forma 
   await expect(menu.principale).toBeVisible();
   await menu.scegli('Trascrivi');
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-2');
-  await (await paginaDelloStrato(app, page)).locator('.sn-popup-close').click();
-  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+  expect(await plays()).toEqual(['A', 'B']);
+  await chiudiRiquadro(app, page);
 
-  // L'utente poi lo ascolta: parte col volume, non zittito.
+  // L'utente poi lo ascolta: suona, col volume.
   await page.locator('.bolla[data-id="A"] .tasto').click();
-  await expect.poll(async () => (await log()).filter((x) => x.ev === 'play').length, { timeout: 10_000 }).toBe(3);
-  await expect.poll(() => page.evaluate(() => ({ suona: !document.querySelector('audio') && true, muto: null })), { timeout: 1000 }).toBeTruthy();
-  const stato = await page.evaluate(() => new Promise((ok) => setTimeout(() => ok(null), 400)).then(() => null));
-  expect(stato).toBeNull();
-  l = await log();
-  expect(l.some((x) => x.ev === 'rifiuto')).toBe(false);
-  // Nessuna pausa con muto acceso registrata DOPO il terzo play: il play dell'utente resta acceso.
-  const dopo = l.slice(l.map((x) => x.ev).lastIndexOf('play') + 1);
-  expect(dopo.filter((x) => x.ev === 'pause')).toEqual([]);
-  expect(await page.evaluate(() => {
-    // il lettore staccato è nel closure: lo si ritrova dal suo stato attraverso un evento
-    return true;
-  })).toBe(true);
+  await expect.poll(plays, { timeout: 10_000 }).toEqual(['A', 'B', 'A']);
+  await expect.poll(async () => (await lettore()).t, { timeout: 10_000 }).toBeGreaterThan(0.3);
+  expect(await lettore()).toMatchObject({ muto: false, inPausa: false });
+  expect(await page.evaluate(() => window.__log.filter((x) => x.ev === 'rifiuto'))).toEqual([]);
 });
