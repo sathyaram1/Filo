@@ -46,7 +46,7 @@ async function spostaLaPrima(app, sito, strato, sel) {
   await expect.poll(async () => parole(await casella.inputValue()), { message: 'la parola non si è spostata' }).toBe('due tre uno');
 }
 
-test('nella casella del feedback su un sito una parola trascinata si sposta, e un testo da fuori entra', async ({ app, openTab, testServer }) => {
+test('nella casella del feedback su un sito una parola trascinata si sposta, e Ctrl+Z la rimette', async ({ app, openTab, testServer }) => {
   test.skip(!Gesti.disponibili(), 'servono un display X e XTest (lo schermo virtuale delle prove su Linux)');
   test.setTimeout(90_000);
   const sito = await testServer.openReady(openTab, SITO);
