@@ -100,6 +100,22 @@ function puntoNellArea(punto, area) {
   };
 }
 
+// Il punto del menu di una pagina di Filo, nei px della scheda: solo dal documento principale di una scheda filo://,
+// mai da un sito o da un suo riquadro. Lo zoom lo dice la scheda, non la pagina.
+function puntoDiUnaPaginaDiFilo(wc, frame, origine) {
+  try {
+    const principale = wc.mainFrame;
+    if (!frame || !principale || frame.frameTreeNodeId !== principale.frameTreeNodeId) return null;
+    const url = String(frame.url || '');
+    if (!url.startsWith('filo://') || url.startsWith(INDIRIZZO)) return null;
+    const x = Number(origine && origine.x);
+    const y = Number(origine && origine.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const zoom = Number(wc.getZoomFactor()) || 1;
+    return { x: x * zoom, y: y * zoom };
+  } catch (_) { return null; }
+}
+
 class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
