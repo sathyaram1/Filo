@@ -145,7 +145,7 @@ test('il verificatore riceve il compito di start (solo stdout, niente bilanci) e
   await b.motore.avvia();
   const v = b.prompt.find((x) => x.ruolo === 'verificatore').testo;
   assert.match(v, /COMPITO DEL VERIFICATORE/);
-  assert.doesNotMatch(v, /bilanci/);
+  assert.deepEqual(spieNelTesto(v), [], 'spie di tests/helpers/formule-vietate.mjs nel compito del verificatore');
   assert.match(v, /^REGOLE FISSE/);
   const l = b.prompt.find((x) => x.ruolo === 'lavoratore').testo;
   assert.match(l, /feedback #7/);
