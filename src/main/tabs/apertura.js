@@ -24,6 +24,7 @@ const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const VociMenuUsate = require('../services/vociMenuUsate');
 const Arrivo = require('./arrivoPagina');
+const FingerprintWorker = require('../services/fingerprintWorker');
 
 // Le pagine web girano nella sandbox di Chromium: il loro preload è page-preload.js impacchettato in un file (#834).
 const { percorsoDelPreload } = require('../preloadPacchetto');
