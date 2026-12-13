@@ -138,12 +138,43 @@ test('dimenticata per sempre a parole, la riga lascia Cronologia AI e cache; la 
   const c = await cache(app);
   expect(Object.values(c).filter((e) => String(e.text).includes('Vive a Roma'))).toEqual([]);
   expect(c.altra).toBeTruthy();
-  // Quello che resta altrove, per il report.
-  await page.waitForTimeout(3000);
-  console.log('RESTA (dimentica a parole):\n' + (await fileCon(app, 'Vive a Roma')).join('\n'));
-  // Nemmeno la voce del turno che ha chiesto di dimenticare: la domanda dell'utente non conteneva la riga.
-  const conLaRiga = await app.evaluate(async () => (await globalThis.SN_HISTORY.list()).filter((it) => JSON.stringify(it).includes('Vive a Roma')).map((it) => it.action));
-  expect(conLaRiga, 'nessuna voce della Cronologia AI tiene la riga dimenticata').toEqual([]);
+});
+
+// La domanda dell'utente non contiene la riga: dopo «dimentica per sempre» la riga non torna al modello nel turno dopo
+// della stessa chat, e nessuna voce della Cronologia AI la tiene.
+test('r1 dimenticata per sempre a parole, la riga non torna al modello né in Cronologia AI coi turni dopo', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta\nVive a Roma', PREFERENZE: '' }));
+  await fakeProvider(app, [
+    { toolCalls: [{ id: 'd1', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'Roma', per_sempre: true }) }] },
+    { text: 'Fatto.' },
+  ]);
+  await page.locator('#input').fill('dimentica per sempre dove abito');
+  await page.locator('#sendBtn').click();
+  await page.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 15_000 });
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(async () => JSON.stringify(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())), { timeout: 10_000 }).not.toContain('Vive a Roma');
+  await page.waitForTimeout(2000);
+
+  await app.evaluate(() => {
+    globalThis.__visti = [];
+    const P = globalThis.SN_PROVIDERS;
+    const vero = P.streamCompleteWithFallback;
+    P.streamCompleteWithFallback = (o) => { globalThis.__visti.push(JSON.stringify(o.messages)); return vero(o); };
+  });
+  await page.locator('#input').fill('Che tempo fa domani?');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__visti.join('\n')), { timeout: 30_000 }).toContain('Che tempo fa domani?');
+  await page.waitForTimeout(2000);
+  expect(await app.evaluate(() => globalThis.__visti.join('\n')), 'la riga dimenticata non torna al modello').not.toContain('Vive a Roma');
+  const conLaRiga = await app.evaluate(async () => (await globalThis.SN_HISTORY.list()).filter((it) => JSON.stringify(it).includes('Vive a Roma')).length);
+  expect(conLaRiga, 'nessuna voce della Cronologia AI tiene la riga dimenticata').toBe(0);
 });
 
 test('«Cancella per sempre» dal quaderno, riga di 11 caratteri: via da Cronologia AI e cache', async ({ app, shell }) => {
