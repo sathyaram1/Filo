@@ -396,6 +396,35 @@ test('un numero letto dal modello e non scritto dall\'utente non decide da solo 
     '5 miglia sono 8,045 km');
 });
 
+// #1801.4 — chi scrive in inglese o col tastierino mette il punto decimale: «1.879» dell'utente non vale mille volte
+// tanto. Lo decide la risposta stessa, che lo scrive con la virgola; dove niente lo decide resta il trattino.
+test('il punto dell\'utente da solo non fa migliaia: lo decide come la risposta scrive il numero', () => {
+  const { numeriDellaConversazione } = globalThis.SN_CALC;
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  const conti = (utente, letti = []) => ({ numeriScritti: numeriDellaConversazione(utente, letti) });
+  const benzina = conti('40 litri di benzina a 1.879 € al litro quanto fanno?');
+  assert.equal(risolvi('40 litri a 1,879 € al litro fanno [[calc: 40*1.879 | eur]] €.', benzina), '40 litri a 1,879 € al litro fanno 75,16 €.');
+  // La virgola può anche venire dopo il conto.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] €, a 1,879 € al litro.', benzina), 'Fanno 75,16 €, a 1,879 € al litro.');
+  // Senza la virgola nella risposta: trattino, non 75.160 €.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] €.', benzina), 'Fanno — €.');
+  assert.equal(risolvi('12 gallons at $3.459 are [[calc: 12*3.459]] $.', conti('gas is $3.459 a gallon, how much for 12 gallons?')),
+    '12 gallons at $3.459 are — $.');
+  assert.equal(risolvi('1.299 rupie sono [[calc: 1.299/92.4 | eur da INR]] €', conti('e 1.299 rupie?')), '1.299 rupie sono — €');
+  // La virgola che conta è quella fuori dai conti, e solo davanti a un conto col punto.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] € ([[calc: 1,879*1]]).', benzina), 'Fanno — € (—).');
+  assert.equal(risolvi('a 1,879 € fanno [[calc: 40*1,879 | eur]] €', conti('a 1.879 €?')), 'a 1,879 € fanno — €');
+  // Lo zero in fondo resta migliaia, come su main; la virgola della risposta vince anche lì.
+  assert.equal(risolvi('[[calc: 1.500/92.4 | eur da INR]] €', conti('1.500 rupie?')), '16,23 €');
+  assert.equal(risolvi('a 1,850 € fanno [[calc: 40*1.850 | eur]] €', conti('a 1.850 €?')), 'a 1,850 € fanno 74,00 €');
+  // Un messaggio dell'Aiuto con dentro i risultati del web l'ha scritto Filo: la virgola di una pagina inglese
+  // («3,459 gallons») non diventa la virgola decimale dell'utente.
+  const web = globalThis.SN_CONST.PROMPTS.turnoAutomaticoAiuto({ nota: 'ho cercato sul web', dati: { ricercaWeb: { query: 'gas', risultati: [{ titolo: 'Gas', snippet: 'Sold 3,459 gallons today.' }] } }, perCronologia: true });
+  assert.ok(numeriDellaConversazione([], [web]).includes('~3,459'), 'il risultato del web non arriva al conto');
+  assert.deepEqual(numeriDellaConversazione([web], []), []);
+});
+
 // #1801.3 — coi cambi di riserva, una valuta che non è fra loro si converte col cambio trovato sul web: quel conto
 // non usa nessun cambio non aggiornato. Da euro conta la valuta d'arrivo.
 test('la nota sulla stima va solo alle conversioni da o verso una valuta coi cambi di riserva', () => {
