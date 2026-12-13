@@ -1159,13 +1159,32 @@ export function cartelleDelLavoro(root, { clone = cartellaCloneServer(), dalChec
 }
 
 const MOSTRATI = 6;
+const SHELL_C = /^(\S*\/)?(ba|z)?sh -c /;
+
+/**
+ * I processi nell'ordine in cui si nominano: prima i comandi lanciati, poi i loro figli, per ultime le shell che li
+ * avvolgono (quella di Claude Code, tagliata, nasconde il comando vero). Un ordine solo per ogni elenco (#3110.1). PURA.
+ */
+export function processiInOrdine(processi) {
+  const lista = (processi || []).filter((p) => p && p.cmd);
+  const shell = (p) => SHELL_C.test(String(p.cmd));
+  const perPid = new Map(lista.filter((p) => Number.isFinite(p.pid)).map((p) => [p.pid, p]));
+  const figlio = (p) => {
+    const visti = new Set();
+    for (let q = perPid.get(p.ppid); q && !visti.has(q.pid); q = perPid.get(q.ppid)) {
+      if (!shell(q)) return true;
+      visti.add(q.pid);
+    }
+    return false;
+  };
+  const rango = (p) => (shell(p) ? 2 : figlio(p) ? 1 : 0);
+  return lista.map((p, i) => ({ p, i, r: rango(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
+}
 
 /** Il rifiuto, con chi lavora ancora e cosa fare: `azione` è ciò che non si è fatto. PURA. */
 export function testoLavoroVivo(esito, azione) {
   const segni = (esito && esito.segni) || [];
-  // Prima i comandi veri, poi le shell che li avvolgono.
-  const shell = (s) => /^(\S*\/)?(ba|z)?sh -c /.test(s.cmd) ? 1 : 0;
-  const processi = segni.filter((s) => s.tipo === 'processo').sort((a, b) => shell(a) - shell(b));
+  const processi = processiInOrdine(segni.filter((s) => s.tipo === 'processo'));
   // Una suite di test sono decine di processi: i primi bastano a dire chi è, il numero dice il resto.
   const righe = [...segni.filter((s) => s.tipo !== 'processo'), ...processi.slice(0, MOSTRATI)].map((s) => {
     if (s.tipo === 'battito') return `battito vivo del biglietto ${s.biglietto}… (pid ${s.pid})`;
