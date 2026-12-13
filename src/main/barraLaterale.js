@@ -640,6 +640,7 @@ class BarraLaterale {
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
       registrando: require('./registrazione').inCorso(),
+      tastiera: require('./tastieraSchermo').aperta(this.win),
     };
   }
 
