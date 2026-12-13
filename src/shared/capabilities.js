@@ -1127,7 +1127,7 @@
     'agisci-nella-pagina': 'scheda(clicca)',
     'navigate-back-forward': SOLO_A_MANO, 'switch-tab-by-number': 'scheda(mostra)', 'switch-tab-next-prev': 'scheda(mostra)',
     reload: SOLO_A_MANO, home: 'scheda(finestra)', 'address-bar': 'scheda(apri)', 'open-local-file': 'scheda(apri)', 'editor-codice': 'scheda(apri)', incognito: SOLO_A_MANO,
-    fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
+    fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'on-screen-keyboard': 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
     'pannello-strumenti': 'home(pannello)', 'page-zoom': 'scheda(zoom)', 'network-error-page': SOLO_A_MANO,
     'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'drag-tab': SOLO_A_MANO,
     'link-su-scheda': 'scheda(apri)',
