@@ -1,12 +1,13 @@
 // Le pagine di `manutentore rapporti --tutte` e dei conti (--cache, --rifiuti, --sessioni), col cursore fino all'ultima.
-// Sul tetto di chiamate del biglietto aspetta quanto dice il server e riprende dalla stessa pagina (#3103); mai un taglio muto.
+// Su un tetto di chiamate (biglietto, indirizzo, chiave) aspetta quanto dice il server e riprende dalla stessa pagina
+// (#3103, #3103.1); mai un taglio muto.
 // Prove: tests/unit/manutentoreRapporti.test.mjs.
 
 // Le pagine che `--tutte` segue: 500 da 200 sono centomila biglietti, anni al ritmo di oggi.
 export const RAPPORTI_PAGINE_MAX = 500;
 // Pause di fila sulla stessa pagina: oltre, il tetto non dipende da questa lettura e il rifiuto torna com'è.
 export const RAPPORTI_PAUSE_MAX = 3;
-// Senza l'attesa dal server (server vecchio, tetto della chiave) si aspetta la finestra intera del tetto, un minuto.
+// Senza l'attesa dal server (un server di prima di #3103.1) si aspetta la finestra intera del tetto, un minuto.
 export const PAUSA_SENZA_ATTESA_MS = 60 * 1000;
 const PAUSA_MAX_MS = 2 * 60 * 1000;
 const MARGINE_MS = 1000;
