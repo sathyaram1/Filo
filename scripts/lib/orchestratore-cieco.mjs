@@ -241,8 +241,9 @@ export function comandoFermata({ sessione = '', creato, registro = '' }) {
   const avvio = `${AVVIO}const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};`
     + `const k=${opz};const o=decidiFermata(i,{...k,registro:leggi(k.fileRegistro),fermata:leggi(k.fileFermata)});`
     + 'if(o)process.stdout.write(JSON.stringify(o))});';
-  const preludio = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)};`;
-  return `node -e '${preludio}const fermataChiesta=${fermataChiesta};const decidiFermata=${decidiFermata};${avvio}'`;
+  const preludio = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)},`
+    + `MOTIVO_GIRO_CHIUSO=${JSON.stringify(MOTIVO_GIRO_CHIUSO)};`;
+  return `node -e '${preludio}const segnoDellaVeglia=${segnoDellaVeglia};const decidiFermata=${decidiFermata};${avvio}'`;
 }
 
 export function dirImpostazioniUtente(env = process.env) {
