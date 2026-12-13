@@ -183,13 +183,17 @@ const DOPO_LA_RICHIESTA = 1000;
 // Anche a coppie («48 29», «48-21-13», #2722): un orario o una data diventano un numero solo, ma conta solo dove una regola
 // lo vuole al posto del PIN. I separatori sono quelli del correttore e del pavimento insieme (#2692.8).
 const SEPARA_CIFRE = '[ .\\-–/,_·]';
-const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_CIFRE})(?:\\d(${SEPARA_CIFRE})\\d(?:\\1\\d)+|\\d\\d(${SEPARA_CIFRE})\\d\\d(?:\\2\\d\\d){0,2})`
-  + `(?![\\p{L}\\p{N}]|${SEPARA_CIFRE}\\d)`, 'gu');
-const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_CIFRE}\\d${SEPARA_CIFRE}\\d|\\d\\d${SEPARA_CIFRE}\\d\\d`, 'u');
-function cifreAttaccate(testo) {
+// Una cifra alla volta anche con lo spazio dopo la virgola o intorno al segno: «4, 8, 2, 1», «4 - 8 - 2 - 1» (#3167).
+const SEPARA_LARGO = `(?:[,;] | [-–—/·.] |${SEPARA_CIFRE})`;
+const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_LARGO})(?:\\d(${SEPARA_LARGO})\\d(?:\\1\\d)+|\\d\\d(${SEPARA_CIFRE})\\d\\d(?:\\2\\d\\d){0,2})`
+  + `(?![\\p{L}\\p{N}]|${SEPARA_LARGO}\\d)`, 'gu');
+const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_LARGO}\\d${SEPARA_LARGO}\\d|\\d\\d${SEPARA_CIFRE}\\d\\d`, 'u');
+// `coppie: false`: solo le cifre una alla volta. Le coppie («10 30») le legge solo il pavimento, che le vuole primo
+// numero dopo il nome del codice; altrove sarebbero ogni orario sotto una domanda (#3167).
+function cifreAttaccate(testo, { coppie = true } = {}) {
   const s = String(testo == null ? '' : testo);
   if (!FORSE_SCANDITE.test(s)) return null;
-  const tratti = [...s.matchAll(CIFRE_SCANDITE)];
+  const tratti = [...s.matchAll(CIFRE_SCANDITE)].filter((m) => coppie || m[2] === undefined);
   if (!tratti.length) return null;
   const posto = new Int32Array(s.length + 1);
   let piano = '';
