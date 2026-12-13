@@ -74,16 +74,20 @@ test('r1 un video appena salvato con «Salva video come…» diventa una clip ch
   ilCaso({ titolo: 'Video salvato', pausaMs: 20, contenuto: sorgente });
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   const page = await openTab('filo://newtab/');
-  const salvato = await app.evaluate(async (_e, { url, dir }) => {
+  // La voce che «Salva video come…» lascia nei Download a video arrivato: stessa via, stesso file nella cartella.
+  const salvato = await app.evaluate(async (_e, { url, dir, sorgente }) => {
     const rq = process.mainModule.require;
     const P = rq('node:path');
-    const S = rq(P.join(process.cwd(), 'src/main/services/salvaVideoStreaming.js'));
-    return S.salva({
-      url, titolo: 'Video salvato',
-      scegli: (nome) => ({ filePath: P.join(dir, nome) }),
-      sposta: async (da, a) => { rq('node:fs').copyFileSync(da, a); },
-    });
-  }, { url: URL_SEGNALATO, dir });
+    const D = rq(P.join(process.cwd(), 'src/main/services/downloads.js'));
+    const v = D.beginManual({ url, filename: 'Video salvato.mp4', totalBytes: 0, scope: '', via: 'streaming' });
+    const finale = P.join(dir, 'Video salvato.mp4');
+    rq('node:fs').copyFileSync(sorgente, finale);
+    const peso = rq('node:fs').statSync(finale).size;
+    v.progress(peso, peso);
+    v.done(finale);
+    await new Promise((r) => setTimeout(r, 500));
+    return finale;
+  }, { url: URL_SEGNALATO, dir, sorgente });
   expect(existsSync(join(dir, 'Video salvato.mp4')), JSON.stringify(salvato)).toBe(true);
   // Da qui il video sul computer basta: se Filo provasse a riscaricarlo, il programma finto direbbe che non c'è.
   ilCaso({ errore: 'Video unavailable' });
