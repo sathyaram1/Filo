@@ -33,7 +33,8 @@ async function prepara(wc, dbg, p) {
       await dbg.sendCommand('Target.setAutoAttach', AUTO, s).catch(() => {});
       const cfg = configDelWorker(wc, info.url);
       const src = cfg.level > 0 ? buildWorkerSource(cfg.seed, cfg.level) : '';
-      if (src) await dbg.sendCommand('Runtime.evaluate', { expression: firmato(src), silent: true }, s).catch(() => {});
+      (globalThis.__fwLog ||= []).push(['cfg', cfg.level, info.url, s]);
+      if (src) await dbg.sendCommand('Runtime.evaluate', { expression: firmato(src), silent: true }, s).then((r) => (globalThis.__fwLog ||= []).push(['eval', JSON.stringify(r).slice(0, 300)]), (e) => (globalThis.__fwLog ||= []).push(['eval err', String(e)]));
     }
   } catch (_) {
     // si riparte comunque
