@@ -221,8 +221,7 @@ const MENU_NEL_DOCUMENTO = `(() => {
 })()`;
 
 test.describe('pagine di Filo', () => {
-  // #1055.1 — anche sulle pagine di Filo il menu del tasto destro sta nello strato; i menu propri delle pagine (un
-  // tasto destro preso dalla pagina, un menu aperto da un clic) restano nel documento.
+  // #1055.1 — anche sulle pagine di Filo il menu sta nello strato; solo un menu che la pagina disegna da sé resta suo.
   test('il tasto destro e Maiusc+F10 aprono il menu di Filo nello strato, e il punto è quello del clic', async ({ app, openTab }) => {
     const pref = await openTab('filo://preferences/preferences.html');
     await expect(pref.locator('#menuNelloStrato')).toBeChecked({ timeout: 15_000 });
