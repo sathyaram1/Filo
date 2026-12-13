@@ -303,9 +303,9 @@
   // `body` arriva senza `provider`: il blocco dipende dalla chiave con cui ogni invio parte (#962).
   async function postChat(body, apiKey, signal, routing) {
     const tools = !!body.tools;
-    const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own } = {}) => ({
-      method: 'POST', headers: buildHeaders(k), body: payloadFor(b, routing, b.model, own, { tools }), signal,
-    }), { model: b.model, providerRouting: routing });
+    const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own, tetto } = {}) => ({
+      method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
+    }), { model: b.model, providerRouting: routing, tettoPagabile: true, tettoChiesto: b.max_tokens || null });
     const { reasoning: _omesso, ...senzaRagionamento } = body;
     const refusalKey = tools && body.reasoning
       ? JSON.stringify([body.model, providerBlock(routing, body.model, { tools }), providerBlock(routing, body.model, { tools, ownKey: true })])
