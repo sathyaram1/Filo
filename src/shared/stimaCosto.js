@@ -65,6 +65,7 @@
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
+    [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],

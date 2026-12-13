@@ -267,6 +267,8 @@
     // ('conversazione' da rileggere oppure 'comando' di servizio). Una sola
     // chiamata a un modello economico per entrambe le cose.
     FILO_CHAT_TRIAGE: 'filo_chat_triage',
+    // #1376 — corsia veloce della chat: un classificatore a domande chiuse legge il messaggio mentre il modello pensa.
+    FILO_CHAT_CORSIA: 'filo_chat_corsia',
     // §3.2 — re-rank LLM dei top-K risultati della ricerca semantica.
     FILO_TAB_SEARCH: 'filo_tab_search',
     // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un

@@ -6,6 +6,7 @@ const PageRead = require('./pageRead');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriServizio = require('./contatoriServizio');
 const GiroAzioni = require('./giroAzioni');
+const Corsia = require('./corsiaVeloce');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
 const RicordiFilo = require('./ricordiFilo');
@@ -454,6 +455,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }
+  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara, solo quando lo dice la sua regola.
+  const corsia = turno.ctrl && Corsia.parte({ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione })
+    ? Corsia.avvia(userMessage, { signal: turno.ctrl.signal }) : null;
   if (onbActive && !internal && Onboarding.isExitRequest(onbBefore, userMessage)) {
     turno.chiuso = true;
     // «basta così» chiude qui, senza chiedere niente a nessuno. Il congedo è un
@@ -1259,16 +1263,19 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
       if (Calc) numeriScritti = Calc.numeriDellaConversazione(paroleUtente, [...conversazioneScheda, ...threadMessages]);
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
-      const giro = () => handleAIRequest({
+      const giro = (o = {}) => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
         payload: { ...payloadBase, threadMessages },
         origin: 'filo:chat', conSeguito: true,
-        onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima,
+        onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima, ...o,
       });
       const KW = global.SN_WALLET_MAIN;
+      const conRipiego = (o) => (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(() => giro(o)) : giro(o));
       scrittoNelGiro = '';
       try {
-        r = await (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(giro) : giro());
+        r = await (round === 1 && corsia && !turno.seguiti.length
+          ? Corsia.gareggia(corsia, conRipiego, { onReasoning, onText, onToolCall, signal: turno.ctrl.signal })
+          : conRipiego());
         // Finito il giro, il suo testo è risposta o nota di lavoro: lo tiene `risposta` o `notes`.
         scrittoNelGiro = '';
       } catch (e) {

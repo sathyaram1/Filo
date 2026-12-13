@@ -34,6 +34,7 @@
       [A.FILO_DASHBOARD, 'options_action_filo_dashboard'],
       [A.FILO_CHAT, 'options_action_filo_chat'],
       [A.FILO_CHAT_TRIAGE, 'options_action_filo_chat_triage'],
+      [A.FILO_CHAT_CORSIA, 'options_action_filo_chat_corsia'],
       [A.DECKS_CHAT, 'options_action_decks_chat'],
       [A.CHAT_PURA, 'options_action_chat_pura'],
       [A.SCACCHISSIMI, 'options_action_scacchissimi'],
@@ -419,8 +420,9 @@
   }
 
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
-  // Le funzioni che senza modello non si fermano: prendono quello di un'altra, e il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat' };
+  // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
+  // spengono. Il campo vuoto lo dice.
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};
@@ -504,6 +506,6 @@
 
   global.SN_MODEL_CHAIN = {
     buildChain, renderGrid, collect, conferma, ricontrolla, aggiornaCosti, actionLabels, etichetta, makeValidator, makeKnownCheck,
-    avvisoHostAudio, verdettoAvvio,
+    avvisoHostAudio, verdettoAvvio, VUOTI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
