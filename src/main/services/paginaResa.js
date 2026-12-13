@@ -278,6 +278,7 @@ async function apriELeggi(E, url) {
 async function rendi(url) {
   const E = electron();
   if (!E) return { nonResa: 'senza-electron' };
+  installaCancello();
   return turno(() => {
     let t;
     return Promise.race([
