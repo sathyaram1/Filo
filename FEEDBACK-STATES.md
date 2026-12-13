@@ -72,7 +72,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 Le decide `manageTabFor`, le azioni `ownerActions` (`src/shared/manageReview.js`). Ogni pagina usa quelle.
 
 - **Ricevuti**: da giudicare.
-- **Aspettano**: lavori fermi sull'owner.
+- **Aspettano**: lavori fermi sull'owner, compresi quelli del server che restano locali (`fermoLocale`).
 - **Fila**: gli altri lavori aperti e i `done` non ancora usciti.
 - **Risolti**: usciti.
 - **Archiviati**: si può solo ripristinare, o si perderebbe la conferma di un attacco.
