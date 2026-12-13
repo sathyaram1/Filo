@@ -640,3 +640,76 @@ test('«Approfondisci» su $3.459 di una pagina in inglese non dà tremila euro'
   await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
   await expect(corpo).toContainText('$3.459 al gallone sono circa — € e il resto della spiegazione.');
 });
+
+// #1801.4 — dopo la prima domanda di «Approfondisci» le parole dell'utente sono le domande dopo; la richiesta con la
+// pagina resta un testo letto anche quando lo stile dell'utente le sta davanti. `risposte`: ultima domanda → risposta.
+async function approfondisciConSeguito(app, openTab, { stile = '', selezione, frase, risposte, domanda }) {
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async (_e, { stile, risposte }) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      agentStyle: stile,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-08', rates: { USD: 1.0815 } });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const ultima = [...messages].reverse().find((m) => m.role === 'user');
+      const testo = typeof ultima.content === 'string' ? ultima.content : '';
+      const text = risposte[testo] || 'Prima risposta. Fine.';
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  }, { stile, risposte });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(({ selezione, frase }) => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: selezione, sentence: frase },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  }, { selezione, frase });
+  const corpo = page.locator('.sn-popup-body');
+  await expect(corpo).toContainText('Prima risposta. Fine.', { timeout: 15_000 });
+  await page.fill('.sn-popup-input', domanda);
+  await page.press('.sn-popup-input', 'Enter');
+  return corpo;
+}
+
+test('«Approfondisci» con lo stile dell\'utente: alla seconda domanda $3.459 della pagina non dà tremila euro', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    stile: 'Rispondi in modo breve e diretto.',
+    selezione: '$3.459 per gallon', frase: 'Regular gas averages $3.459 per gallon this week.',
+    domanda: 'e in euro?',
+    risposte: { 'e in euro?': 'Sono circa [[calc: 3.459/1.0815 | eur da USD]] € al gallone. Fine2.' },
+  });
+  await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Sono circa — € al gallone. Fine2.');
+});
+
+test('«Approfondisci» con lo stile dell\'utente: la virgola inglese della pagina non diventa un decimale', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    stile: 'Rispondi in modo breve e diretto.',
+    selezione: '3,459 gallons', frase: 'The station sold 3,459 gallons this week.',
+    domanda: 'a 2 dollari l\'uno quanto fanno?',
+    risposte: { 'a 2 dollari l\'uno quanto fanno?': 'Fanno [[calc: 3,459*2 | valuta]] $. Fine2.' },
+  });
+  await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Fanno — $. Fine2.');
+});
+
+test('«Approfondisci» senza stile: alla seconda domanda «1,879» scritto dall\'utente dà il conto', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    selezione: 'benzina', frase: 'Il prezzo della benzina è salito.',
+    domanda: 'e 40 litri a 1,879?',
+    risposte: { 'e 40 litri a 1,879?': 'Fanno [[calc: 40*1.879 | eur]] €. Fine2.' },
+  });
+  await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Fanno 75,16 €. Fine2.');
+});
