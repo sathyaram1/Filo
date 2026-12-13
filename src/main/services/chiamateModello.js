@@ -670,13 +670,13 @@ function ripiegoDaDire(kf) {
 // e riceve delta/done/error via ipcRenderer.on('ai-stream:<requestId>', ...).
 // Il main side è in src/main/ipc.js, qui esponiamo handleStream.
 
-async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal }) {
+async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal, daUnSito = false }) {
   // «Trascrivi» su un audio (#1660): il riquadro della risposta riceve la trascrizione a pezzi, non una chat.
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
-  let messages = await buildMessages(action, payload, { settings });
-  messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
+  let messages = await buildMessages(action, payload, { settings, origin });
+  if (!daUnSito) messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
   // Quando il prompt l'ha composto il main (chi chiama ha mandato il dato
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724
