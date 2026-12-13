@@ -983,6 +983,7 @@
       case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
+      case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
