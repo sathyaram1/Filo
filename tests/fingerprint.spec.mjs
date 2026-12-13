@@ -487,6 +487,7 @@ async function profiloFunzioni() {
     ordine: Object.getOwnPropertyNames(OfflineAudioCompletionEvent.prototype).join(','),
   };
   try { rb.get.call({}); out.renderedBufferSuAltro = 'ok'; } catch (e) { out.renderedBufferSuAltro = e.constructor.name; }
+  out.extra = extra;
   return out;
 }
 
