@@ -1484,20 +1484,20 @@
   function dettoNelNome(griglia, it) {
     const riga = griglia && griglia.querySelector('.sn-menu-nome');
     if (!riga) return;
-    if (griglia.__snAlPassaggio) nomeAlPassaggio(griglia, riga, !!it);
-    if (it) scriviIlNome(riga, it);
-    // Al passaggio la riga si richiude con l'ultimo nome: il testo a riposo lì non c'è.
-    else if (!griglia.__snAlPassaggio) scriviARiposo(riga, griglia.__snRiposo);
+    if (!griglia.__snSegui) {
+      griglia.__snSegui = Forma().seguiIlNome(!!griglia.__snAlPassaggio, {
+        apri: () => spostaPerIlNome(griglia, riga, true),
+        chiudi: () => spostaPerIlNome(griglia, riga, false),
+        scrivi: (voce) => scriviIlNome(riga, voce),
+        riposo: () => scriviARiposo(riga, griglia.__snRiposo),
+      });
+    }
+    griglia.__snSegui(it || null);
     fraseDellaVoce(griglia, it && it.nota);
   }
 
   // «Solo al passaggio» (#3069.3): la riga compare sopra le icone e il menu sale di quanto è alta, così le icone restano
-  // dove sono; uscendo dalle icone si richiude. L'attesa breve copre lo spazio fra due icone: niente sobbalzi.
-  function nomeAlPassaggio(g, riga, mostra) {
-    clearTimeout(g.__snChiudiNome);
-    if (mostra) { spostaPerIlNome(g, riga, true); return; }
-    g.__snChiudiNome = setTimeout(() => spostaPerIlNome(g, riga, false), 120);
-  }
+  // dove sono.
   function spostaPerIlNome(g, riga, mostra) {
     if (riga.hidden === !mostra) return;
     const row = g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
