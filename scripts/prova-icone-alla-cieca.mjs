@@ -135,6 +135,12 @@ function primaDopo(rev, out, proposte) {
     const w = vecchio.D.VERBI && vecchio.D.VERBI[id];
     if (w && w.icona !== v.icona) voci.push({ titolo: `${v.nome}: ${w.icona} → ${v.icona}`, prima: svgDi(vecchio.ICONS, w.icona), dopo: svgDi(nuovo.ICONS, v.icona) });
   }
+  if (voci.length) voci.unshift({ intestazione: `Cambiate da ${rev}` });
+  if (proposte.size) {
+    const conProposte = caricaDalRamo(proposte);
+    voci.push({ intestazione: 'Proposte', prima: 'Oggi', dopo: 'Proposta' });
+    for (const k of proposte.keys()) voci.push({ titolo: [k, ...nomiDi(nuovo.D, k)].join(' · '), prima: nuovo.ICONS[k] ? svgDi(nuovo.ICONS, k) : '', dopo: svgDi(conProposte.ICONS, k) });
+  }
   if (!voci.length) { console.log(`Nessuna icona cambiata rispetto a ${rev}.`); return 0; }
   const file = join(out, 'prima-dopo.png');
   fotografa([{ ...tavolaPrimaDopo(voci), file }], out);
