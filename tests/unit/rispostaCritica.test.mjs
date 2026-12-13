@@ -67,7 +67,7 @@ test('c\'è da correggere: la risposta resta su file, l\'ultima riga la nomina e
     findings: [{ level: 2, text: 'il pulsante non salva', decision: false }],
     derived: [{ level: null, sede: 'e', text: 'caso raro', decision: false, num: '#9001' }],
     budgets: { cap2: { cap: 5, used: 1, left: 4 } },
-    instructions: 'FASE 2: correggi solo questo.',
+    instructions: 'FASE 2: il testo del server.',
   } });
   try {
     const r = await esegui(['--record-verifier', 'fid-2316',
