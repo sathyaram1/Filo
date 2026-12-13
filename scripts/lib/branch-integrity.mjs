@@ -1061,7 +1061,7 @@ export function segniDiLavoroVivo({
       if (!p || esclusi.has(p.pid) || (sessione > 0 && p.sid === sessione) || p.stato === 'Z' || !p.cmd) continue;
       if (COMANDO_BATTITO.test(p.cmd)) continue;
       const cartella = cartelle.find((c) => sottoCartella(p.cwd, c, platform));
-      if (cartella) segni.push({ tipo: 'processo', pid: p.pid, cmd: comandoLeggibile(p.cmd), cwd: p.cwd });
+      if (cartella) segni.push({ tipo: 'processo', pid: p.pid, ppid: p.ppid, cmd: comandoLeggibile(p.cmd), cwd: p.cwd });
     }
   }
   return segni;
