@@ -248,8 +248,11 @@ test.describe('pagine di Filo', () => {
     await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
     await expect(menuDi(pref).principale).toBeVisible();
     expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    // Da tastiera il fuoco parte da una voce del menu (#1295), e Esc lo riporta dov'era.
+    await expect.poll(() => vista.evaluate(() => !!document.activeElement?.closest?.('.sn-menu'))).toBe(true);
     await vista.keyboard.press('Escape');
     await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+    expect(await pref.evaluate(() => document.activeElement?.id)).toBe('menuNelloStrato');
   });
 
   test('dove la pagina disegna un menu suo vince il suo; i menu a icone della pagina, dal tasto destro o da un clic, stanno nello strato', async ({ app, openTab }) => {
