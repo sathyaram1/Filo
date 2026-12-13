@@ -139,8 +139,6 @@
     const m = { id: nuovoId(), funzioni: [], pulizie: [], inline: new Map(), montaggi: [], sezioni: 0,
       alChiudere: opzioni && typeof opzioni.alChiudere === 'function' ? opzioni.alChiudere : null };
     corrente = m;
-    // Lo strato copre la pagina: il puntatore ci passa senza che il documento lo veda uscire dal pezzo sotto (#1055.1).
-    try { global.SN_SUGGERIMENTO?.via?.(); } catch (_) {}
     // La pagina che scorre chiude il menu normale, come nel documento: lo strato non scorre con lei e resterebbe sopra un
     // punto che non è più quello cliccato.
     if (!(opzioni && opzioni.keepOnScroll)) {
