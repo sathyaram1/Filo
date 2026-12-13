@@ -147,6 +147,7 @@ test('#1562.2 tema cambiato, rimesso com\'era entro due minuti, chat vecchia can
   sempreInCoda(ch);
   const secondo = (r) => JSON.stringify(r.find((m) => m.role === 'user' && JSON.stringify(m.content).includes('ti piace?')));
   expect(secondo(ch[3])).toBe(secondo(ch[1]));
+  if (process.env.DUMP_1878) console.log('TERZO', JSON.stringify(ch[2].at(-1).content).slice(0, 3000), '\nSISTEMA-TEMA', (String(ch[3][0].content).match(/.{0,80}(tema|theme).{0,80}/gi) || []).join(' | '));
 });
 
 test('#1562.1 una risposta fermata a metà, poi due messaggi: entrata nella richiesta, resta al suo posto', async ({ app, openTab }) => {
