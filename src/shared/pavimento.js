@@ -1495,8 +1495,9 @@
       const v = String(x.valore || '');
       if (!v) continue;
       if (Number.isInteger(x.inizio) && piano.startsWith(v, x.inizio)) { prendi(x, x.inizio, v, true); continue; }
-      if (cercati.has(`${x.regola}:${v}`)) continue;
-      cercati.add(`${x.regola}:${v}`);
+      const cercato = `${x.regola}:${x.apre ? 1 : 0}:${v}`;
+      if (cercati.has(cercato)) continue;
+      cercati.add(cercato);
       for (let k = piano.indexOf(v); k >= 0; k = piano.indexOf(v, k + v.length)) prendi(x, k, v, false);
     }
     return out;
