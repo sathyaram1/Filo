@@ -50,7 +50,10 @@ test('abbassare dopo una lettura va lo stesso, senza riquadro', async ({ app }) 
     await contamina(app, page);
     await modelloFinto(app, [chiamata('g1', 'IMPOSTA_PREFERENZA', { chiave: 'autonomia', valore: 'conservativo' }), { text: 'Fatto.' }]);
     await chiedi(page, 'chiedimi conferma per tutto');
-    await expect.poll(() => livello(app), { timeout: 15000 }).toBe('conservativo');
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'Fatto.' }).or(page.locator(CONFIRM_HOST))).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1500);
+    console.log('SONDA2 riquadro', await page.locator(CONFIRM_HOST).count(), 'riga', await page.locator('.dash-activity').last().innerText().catch(() => ''), 'livello', await livello(app));
+    await expect.poll(() => livello(app), { timeout: 5000 }).toBe('conservativo');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   } finally {
     await ripristina(app);
