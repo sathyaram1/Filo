@@ -129,7 +129,7 @@ export function tavolaPrimaDopo(voci) {
 }
 
 function pagina(corpo) {
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f6f1ea}</style></head><body>${corpo}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f6f1ea;overflow:hidden}*{box-sizing:border-box}</style></head><body>${corpo}</body></html>`;
 }
 
 export const SISTEMA_CIECO = [
