@@ -212,7 +212,7 @@ function sorgenteSonda(nome) {
   // cambiano a ogni messaggio o stato della pagina, e il tipo no (#1707.1).
   function tipoDi(el) {
     var corpo = null;
-    try { corpo = DOC ? chiama(corpoDi, DOC, []) : null; } catch (e) {}
+    try { corpo = DOC ? leggi(corpoDi, DOC, 'body') : null; } catch (e) {}
     function uno(x, conClassi) {
       var c = '';
       try { c = conClassi && x !== corpo ? classiInOrdine(x) : ''; } catch (e) {}
