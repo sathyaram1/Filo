@@ -113,6 +113,20 @@ test('#1562.1 un sì dato dopo la risposta, poi dieci scambi: il turno del coman
   assert.equal(json(turni.at(-1).richiesta).match(/CONFERMATA/g).length, 1, 'il sì arriva più di una volta');
 });
 
+test('#1562.1 la ripresa dopo il sì (un turno senza domanda nel filo) legge il sì senza consumarlo: la domanda dopo lo fissa', async () => {
+  azzera();
+  const s = scheda('ab12');
+  const t0 = ORA - 60 * MIN;
+  const uno = await turno(s, { testo: 'lancia ls', t: t0, giro: giroDaConfermare() });
+  confermaNellaScheda(s);
+  const ripresa = await Contesto.componi({ chatId: s.chat, userMessage: null, storia: s.storia, tetti: TETTI, osserva, incognito: false, ora: t0 + MIN });
+  assert.equal(ripresa.haDomanda, false);
+  assert.match(ripresa.tratto ? '' : ripresa.tardive, /Dopo la tua risposta[\s\S]*ESEGUI_COMANDO CONFERMATA/);
+  const due = await turno(s, { testo: 'fatto?', t: t0 + 3 * MIN });
+  sempreInCoda([uno, due]);
+  assert.match(due.domanda, /ESEGUI_COMANDO CONFERMATA/);
+});
+
 test('#1562.1 due chat che si alternano, il sì dato in una: nessun passaggio riscrive la richiesta', async () => {
   azzera();
   const a = scheda('aa11');
