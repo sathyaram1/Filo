@@ -1277,8 +1277,19 @@
     // I lavori lunghi in corso (una risposta di Filo, un comando del terminale): la home li mostra a sinistra.
     LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato }] }
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }
+    // I file del computer nella vista codice dell'Editor (#1435), solo da filo://editor/: aprire (il primo nella scheda
+    // che chiede se `qui`), leggere e riscrivere quelli dell'elenco. Regole: src/main/services/fileCodice.js.
+    CODICE_SCEGLI: 'codice_scegli',               // { qui } → { ok, primo, aperti, errori: [{ motivo, nome, frase }] }
+    CODICE_APRI_PERCORSI: 'codice_apri_percorsi', // { percorsi, qui } → come CODICE_SCEGLI
+    CODICE_LEGGI: 'codice_leggi',                 // { id } → { ok, nome, percorso, testo, formato, mtimeMs } | { ok: false, motivo }
+    CODICE_SCRIVI: 'codice_scrivi',               // { id, testo, formato } → { ok, mtimeMs, formato } | { ok: false, motivo }
+    CODICE_STATO: 'codice_stato',                 // { id } → { ok, mtimeMs, byte } | { ok: false, motivo }
+    CODICE_ELENCO: 'codice_elenco',               // {} → { ok, file: [{ id, nome, percorso, apertoAlle }] }
+    CODICE_TOGLI: 'codice_togli',                 // { id } → { ok, voce }: esce dall'elenco, il file resta sul disco
+    CODICE_RIMETTI: 'codice_rimetti',             // { voce } → { ok }: l'«Annulla» del togli
+    CODICE_MOSTRA_NELLA_CARTELLA: 'codice_mostra_nella_cartella', // { id } → { ok }
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
-    EDITOR_RECENTI: 'editor_recenti',             // {} → { ok, totale, file: [{ id, titolo, modificato }] }
+    EDITOR_RECENTI: 'editor_recenti',            // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge
     // L'Editor che nasce dal campo della home (#2389): la bozza passa dal main, che prepara l'editor sotto la home e lo
     // porta davanti quando ha disegnato. Regia: src/main/services/editorDalCampo.js.
