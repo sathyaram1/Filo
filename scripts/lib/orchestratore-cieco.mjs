@@ -37,8 +37,11 @@ export const MOTIVO_IGNOTO = 'Lancio rifiutato: il server ha deciso un modello o
 export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notifiche. Un giro chiuso per un guasto è avanzamento normale: lo riaccende il pacemaker, e il motivo sta nei log del run. Una decisione che serve davvero si chiede con una domanda in Gestione, se il tuo ruolo la prevede.';
 // Fermare il worker vivo butta il suo lavoro e passa per un guasto del contenitore (#3107): chi guida il giro lo ferma
 // solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
+// Ogni altra uscita 3 lascia un segno con ferma false: il biglietto è già rilasciato, e rilanciare la veglia direbbe
+// «riparti dal passo 0» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
 export const FILE_FERMATA = 'filo-ferma-worker.json';
-export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
+export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Se la veglia è già uscita con 3, il biglietto è già rilasciato: non rilanciarla e non fermare il worker, chiudi il giro senza chiedere biglietti né lanciare altri worker. Se invece la veglia ti ha dato 5, il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
+export const MOTIVO_GIRO_CHIUSO = 'TaskStop rifiutato: la veglia è già uscita con 3 e ha rilasciato il biglietto di questo worker, senza chiedere di fermarlo. Non fermare il worker e non rilanciare la veglia: chiudi il giro come dopo un guasto, senza chiedere biglietti né lanciare altri worker.';
 export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile';
 // TaskStop ha una voce e un comando suoi: il comando di decidi sta già vicino al tetto della riga di comando di Windows,
 // e con dentro la fermata il cancello Windows è diventato rosso (#3107). Sentinella: LIMITE_COMANDO nel test.
@@ -105,19 +108,21 @@ export function vocePer(voci, mia, adesso) {
 
 // Il segno della veglia vale nel giro di questa installazione, nella sua sessione, e per il worker vegliato: un biglietto
 // chiesto dopo il segno è di un altro worker. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
-// fermata e registro = { testo } del file o { errore }.
-export function fermataChiesta(fermata, registro, { sessione = "", creato = 0, adesso = Date.now() } = {}) {
+// fermata e registro = { testo } del file o { errore }. Torna "ferma" (TaskStop chiesto), "chiudi" (uscita 3 senza
+// fermata) o "" (nessun segno valido).
+export function segnoDellaVeglia(fermata, registro, { sessione = "", creato = 0, adesso = Date.now() } = {}) {
   let f = null;
   let voci = null;
   try { f = JSON.parse(fermata && fermata.testo); } catch (_) { f = null; }
   try { voci = JSON.parse(registro && registro.testo).voci; } catch (_) { voci = null; }
-  if (!f || typeof f !== "object" || typeof f.impronta !== "string" || !Array.isArray(voci)) return false;
+  if (!f || typeof f !== "object" || typeof f.impronta !== "string" || !Array.isArray(voci)) return "";
   const ms = Date.parse(String(f.ora));
-  if (!(ms >= Number(creato) && adesso - ms < VALIDITA_MS)) return false;
-  if (f.sessione && sessione && f.sessione !== sessione) return false;
+  if (!(ms >= Number(creato) && adesso - ms < VALIDITA_MS)) return "";
+  if (f.sessione && sessione && f.sessione !== sessione) return "";
   const datate = voci.filter((v) => v && typeof v.impronta === "string" && Number.isFinite(Date.parse(String(v.ora))));
   const ultima = datate.reduce((a, v) => (!a || Date.parse(String(v.ora)) >= Date.parse(String(a.ora)) ? v : a), null);
-  return !!ultima && ultima.impronta === f.impronta;
+  if (!ultima || ultima.impronta !== f.impronta) return "";
+  return f.ferma === false ? "chiudi" : "ferma";
 }
 
 // Il corpo finisce fra apici singoli nella shell del gancio: solo virgolette doppie, niente apostrofi nemmeno nei
@@ -189,8 +194,10 @@ export function decidiFermata(input, { sessione = "", creato = 0, adesso = Date.
   if (!input || !(adesso - Number(creato) < VALIDITA_MS)) return null;
   if (sessione && input.session_id && input.session_id !== sessione) return null;
   if (input.tool_name !== "TaskStop" || input.hook_event_name !== "PreToolUse" || input.agent_id) return null;
-  if (fermataChiesta(fermata, registro, { sessione: input.session_id || sessione, creato, adesso })) return null;
-  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: MOTIVO_FERMATA } };
+  const segno = segnoDellaVeglia(fermata, registro, { sessione: input.session_id || sessione, creato, adesso });
+  if (segno === "ferma") return null;
+  const motivo = segno === "chiudi" ? MOTIVO_GIRO_CHIUSO : MOTIVO_FERMATA;
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: motivo } };
 }
 
 const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_MS=${DURATA_VOCE_MS},`
@@ -234,8 +241,9 @@ export function comandoFermata({ sessione = '', creato, registro = '' }) {
   const avvio = `${AVVIO}const leggi=(p)=>{try{return{testo:require("fs").readFileSync(p,"utf8")}}catch(e){return{errore:String((e&&e.code)||e)}}};`
     + `const k=${opz};const o=decidiFermata(i,{...k,registro:leggi(k.fileRegistro),fermata:leggi(k.fileFermata)});`
     + 'if(o)process.stdout.write(JSON.stringify(o))});';
-  const preludio = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)};`;
-  return `node -e '${preludio}const fermataChiesta=${fermataChiesta};const decidiFermata=${decidiFermata};${avvio}'`;
+  const preludio = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},MOTIVO_FERMATA=${JSON.stringify(MOTIVO_FERMATA)},`
+    + `MOTIVO_GIRO_CHIUSO=${JSON.stringify(MOTIVO_GIRO_CHIUSO)};`;
+  return `node -e '${preludio}const segnoDellaVeglia=${segnoDellaVeglia};const decidiFermata=${decidiFermata};${avvio}'`;
 }
 
 export function dirImpostazioniUtente(env = process.env) {
@@ -281,12 +289,13 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
 }
 
 /**
- * Il segno con cui la veglia chiede di fermare il worker di `ticket`, letto dal gancio prima di un TaskStop: l'impronta,
- * mai il biglietto in chiaro. @returns {{ ok: boolean, file: string, why?: string }}
+ * Il segno di un'uscita 3 della veglia sul worker di `ticket`, letto dal gancio prima di un TaskStop e dalla veglia
+ * rilanciata: l'impronta, mai il biglietto in chiaro. Con `ferma` false il worker non si ferma, si chiude il giro.
+ * @returns {{ ok: boolean, file: string, why?: string }}
  */
-export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID || '' }, { dir = dirImpostazioniUtente(), adesso = Date.now() } = {}) {
+export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID || '', ferma = true }, { dir = dirImpostazioniUtente(), adesso = Date.now() } = {}) {
   const file = join(dir, FILE_FERMATA);
-  const segno = { impronta: impronta(ticket), ora: new Date(adesso).toISOString(), ...(sessione ? { sessione: String(sessione) } : {}) };
+  const segno = { impronta: impronta(ticket), ora: new Date(adesso).toISOString(), ...(sessione ? { sessione: String(sessione) } : {}), ...(ferma ? {} : { ferma: false }) };
   try {
     mkdirSync(dir, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
@@ -296,7 +305,17 @@ export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSIO
   return { ok: true, file };
 }
 
-const nostro = (gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
+/** L'uscita 3 che la veglia ha già dato per `ticket` in questa sessione: "ferma", "chiudi" o "". */
+export function segnoDelBiglietto(ticket, { dir = dirImpostazioniUtente(), sessione = process.env.CLAUDE_CODE_SESSION_ID || '', adesso = Date.now() } = {}) {
+  let f = null;
+  try { f = JSON.parse(readFileSync(join(dir, FILE_FERMATA), 'utf8')); } catch (_) { return ''; }
+  if (!f || typeof f !== 'object' || f.impronta !== impronta(ticket)) return '';
+  if (!(adesso - Date.parse(String(f.ora)) < VALIDITA_MS)) return '';
+  if (f.sessione && sessione && f.sessione !== String(sessione)) return '';
+  return f.ferma === false ? 'chiudi' : 'ferma';
+}
+
+const nostro =(gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
 
 // Unisce senza toccare il resto delle impostazioni dell'utente; un file illeggibile non si riscrive. I ganci del checkout
 // `progetto` entrano nella stessa scrittura: dopo, la ConfigChange qui sotto ferma ogni altra modifica (#1967).

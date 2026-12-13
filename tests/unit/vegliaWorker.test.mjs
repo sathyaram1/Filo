@@ -16,7 +16,7 @@ const REPO = resolve(import.meta.dirname, '..', '..');
 const {
   giudica, strumentoInAttesa, programmaDi, testoGuasto, tracceSottoAgenti, segniDiVita, veglia, cartellaSottoAgenti, oltreIlTetto,
   attivitaPerBattito, ultimoPasso, quadroDelFermo, notaDelFermo, SOGLIA_FERMO_MS, USCITA_FINITO, USCITA_FERMO, USCITA_LAVORA, TESTO_FINITO,
-  chiusuraDi, SOGLIA_CHIUSO_MS, lancioInAttesa,
+  chiusuraDi, SOGLIA_CHIUSO_MS, lancioInAttesa, TESTO_GIA_CHIUSO, TESTO_GIA_OLTRE,
 } = await import('../../scripts/lib/veglia-worker.mjs');
 const { impronta, FILE_REGISTRO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 const { processiDiSistema } = await import('../../scripts/lib/branch-integrity.mjs');
@@ -682,7 +682,40 @@ describe('il tetto di costo di un compito', () => {
     });
     assert.equal(sotto.uscita, USCITA_LAVORA);
     const canale = readFileSync(join(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
-    assert.match(canale, /segnaFermata: \(\) => segnaFermata\(\{ ticket \}\)/, 'il comando veglia scrive il segno del suo biglietto');
+    assert.match(canale, /segnaFermata: \(o = \{\}\) => segnaFermata\(\{ ticket, \.\.\.o \}\)/, 'il comando veglia scrive il segno del suo biglietto');
+    assert.match(canale, /giaUscita: \(\) => segnoDelBiglietto\(ticket\)/, 'e rilanciata lo rilegge');
+  });
+
+  // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è rilasciato, e la veglia rilanciata diceva «Worker
+  // finito, riparti dal passo 0»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
+  test('un\'uscita 3 per un worker fermo lascia il segno senza fermata, e la veglia rilanciata ripete di chiudere il giro', async () => {
+    const segni = [];
+    let rilasciato = false;
+    let uscita = '';
+    const giro = () => veglia({
+      ...orologio(), soglia: MIN,
+      leggi: () => ({ mio: true, finito: rilasciato, tempi: [ADESSO - 30 * MIN], processi: 0, tracce: { viste: true, attesa: null, elenco: [] } }),
+      rilascia: () => { rilasciato = true; return { ok: true }; },
+      segnaFermata: (o = {}) => { segni.push(o); uscita = o.ferma === false ? 'chiudi' : 'ferma'; return { ok: true }; },
+      giaUscita: () => uscita,
+    });
+    const e = await giro();
+    assert.equal(e.uscita, USCITA_FERMO);
+    assert.deepEqual(segni, [{ ferma: false }]);
+    const ancora = await giro();
+    assert.equal(ancora.uscita, USCITA_FERMO, 'non 0: il worker non ha finito, lo ha rilasciato la veglia');
+    assert.equal(ancora.testo, TESTO_GIA_CHIUSO);
+    assert.notEqual(ancora.testo, TESTO_FINITO);
+    assert.match(ancora.testo, /Chiudi il giro[^.]*senza fermare il worker: non chiedere biglietti e non lanciare altri worker/);
+    assert.equal(segni.length, 1, 'la veglia rilanciata non rilascia e non riscrive');
+    // Oltre il tetto il segno chiede la fermata, e la veglia rilanciata lo ripete.
+    const oltre = await veglia({ ...orologio(), leggi: () => assert.fail('non si rilegge'), rilascia: () => assert.fail('niente'), giaUscita: () => 'ferma' });
+    assert.equal(oltre.uscita, USCITA_FERMO);
+    assert.equal(oltre.testo, TESTO_GIA_OLTRE);
+    assert.match(oltre.testo, /TaskStop/);
+    // Un worker finito da sé, senza uscita 3, resta «finito».
+    const finito = await veglia({ ...orologio(), leggi: () => s({ finito: true }), rilascia: () => assert.fail('niente'), giaUscita: () => '' });
+    assert.deepEqual(finito, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
   });
 
   test('le istruzioni di chi guida il giro dicono di fermare il worker oltre il tetto, e con cosa', async () => {
