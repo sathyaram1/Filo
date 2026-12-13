@@ -204,7 +204,7 @@
     // Solo per le richieste in diretta che li hanno misurati.
     const tm = it.timing;
     if (tm && Number(tm.totalMs) > 0) {
-      const fmt = (ms) => (ms == null ? '—' : `${(Number(ms) / 1000).toFixed(1)} s`);
+      const fmt = (ms) => (ms == null ? '—' : window.SN_NUMERI.secondi(ms));
       const first = tm.firstTextMs != null ? tm.firstTextMs : tm.firstToolMs;
       const chip = document.createElement('span');
       chip.className = 'sn-history-timing';
@@ -218,7 +218,7 @@
     }
 
     const cost = document.createElement('span');
-    cost.textContent = it.costEur ? `€${it.costEur.toFixed(4)}` : '—';
+    cost.textContent = it.costEur ? window.SN_NUMERI.euro(it.costEur, 4) : '—';
     right.appendChild(cost);
 
     // Compare all'hover per non appesantire la lista.

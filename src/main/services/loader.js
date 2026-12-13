@@ -38,6 +38,7 @@ require(path.join(SHARED, 'pannelliApp.js')); // #1433 — il pannello di destra
 require(path.join(SHARED, 'campoTesto.js'));
 require(path.join(SHARED, 'schedeInChat.js')); // #2085 — la forma delle schede lasciate in una chat
 require(path.join(SHARED, 'timeFormat.js'));
+require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
 require(path.join(SHARED, 'suoneriaTempi.js')); // #1267 — fasi della suoneria che si calma: per il guardiano delle sveglie e le preferenze
 require(path.join(SHARED, 'modelCaps.js'));
 // Va PRIMA dell'editor delle catene, che da qui prende l'elenco delle funzioni impostabili.

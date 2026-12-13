@@ -34,6 +34,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 require('../../shared/urlNav.js');
+require('../../shared/numeri.js');
 
 if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
 // Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
@@ -474,11 +475,10 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
   }
   base.bytes = st.size;
   if (st.size > MAX_FILE_BYTES) {
-    const mb = (st.size / (1024 * 1024)).toFixed(1);
     return {
       ...base,
       error: 'too_big',
-      detail: `pesa ${mb} MB e il limite è ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`,
+      detail: `pesa ${globalThis.SN_NUMERI.byte(st.size, { perEccesso: true })} e il limite è ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`,
     };
   }
 

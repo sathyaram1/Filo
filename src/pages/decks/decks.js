@@ -399,12 +399,9 @@
     await loadLibrary();
   }
 
-  // Budget: formato italiano come ogni altro prezzo dell'app («40,50», non «40.5»).
-  function fmtBudgetShort(n) {
-    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
-  }
+  // Il campo parte dal tetto come lo mostra l'intestazione: Decks.parseBudgetInput lo rilegge uguale.
   function fmtBudgetInput(b) {
-    return (b === null || b === undefined) ? '' : fmtBudgetShort(b);
+    return (b === null || b === undefined) ? '' : Decks.budgetTesto(b);
   }
 
   // `stickChat`: all'apertura del mazzo la chat mostra l'ultimo scambio; nei refresh dopo
@@ -423,7 +420,7 @@
       line.appendChild(name);
     }
     if (current.budget !== null && current.budget !== undefined) {
-      line.appendChild(document.createTextNode(` · Budget: ${fmtBudgetShort(current.budget)} €`));
+      line.appendChild(document.createTextNode(` · Budget: ${Decks.budgetTesto(current.budget)} €`));
     }
     // Suggerisce, senza ingombrare, come tornare indietro (feedback #302).
     $('commanderLine').title = current.commander
@@ -513,8 +510,7 @@
   function rowHtml({ entry, card }) {
     const name = card ? card.name : entry.scryfall_id;
     const qty = entry.qty > 1 ? `<span class="dk-row-qty">${entry.qty}×</span>` : '';
-    const price = card && card.priceEur != null
-      ? `${card.priceEur.toFixed(2).replace('.', ',')} €` : '';
+    const price = card && card.priceEur != null ? fmtEur(card.priceEur) : '';
     const mana = card ? manaHtml(card.manaCost) : '';
     return `
       <div class="dk-row" data-card-id="${esc(entry.scryfall_id)}" tabindex="0" draggable="true">
@@ -629,7 +625,7 @@
   const Stats = window.SN_DECK_STATS;
   const COLOR_LABEL = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde', C: 'Incolore' };
 
-  function fmtEur(n) { return `${n.toFixed(2).replace('.', ',')} €`; }
+  function fmtEur(n) { return window.SN_NUMERI.euro(n); }
 
   function renderCurve(curve) {
     const max = Math.max(1, ...curve.map((b) => b.n));
@@ -714,7 +710,7 @@
     renderCurve(Stats.manaCurve(current, cardsById));
     const avg = Stats.avgCmc(current, cardsById);
     $('statAvg').textContent = avg === null
-      ? '' : `CMC medio (terre escluse): ${avg.toFixed(2).replace('.', ',')}`;
+      ? '' : `CMC medio (terre escluse): ${window.SN_NUMERI.cifra(avg, 2)}`;
     renderColors(Stats.pipCounts(current, cardsById), Stats.producedCounts(current, cardsById));
     $('statTypes').innerHTML = Stats.typeCounts(current, cardsById).map((t) => `
       <div class="dk-type-row" data-type="${esc(t.name)}">
@@ -1839,8 +1835,7 @@
     default: {
       label: 'Dati carta',
       render(card, host) {
-        const price = card.priceEur != null
-          ? `${card.priceEur.toFixed(2).replace('.', ',')} €` : 'n.d.';
+        const price = card.priceEur != null ? fmtEur(card.priceEur) : 'n.d.';
         host.innerHTML = `
           <p class="dk-module-title">${esc(card.name)}</p>
           <p>${esc(card.typeLine)}</p>
@@ -1882,8 +1877,7 @@
     price: {
       label: 'Prezzo e dati',
       render(card, host) {
-        const price = card.priceEur != null
-          ? `${card.priceEur.toFixed(2).replace('.', ',')} € (Cardmarket)` : 'n.d.';
+        const price = card.priceEur != null ? `${fmtEur(card.priceEur)} (Cardmarket)` : 'n.d.';
         const prints = printsByName.get(card.name);
         const fallite = prints == null && printsFailed.has(card.name);
         host.innerHTML = `
@@ -1962,7 +1956,7 @@
     const entry = current.carte.find((c) => c.scryfall_id === card.id);
     const parts = [];
     if (card.priceEur != null) {
-      parts.push(`<span>${esc(card.priceEur.toFixed(2).replace('.', ','))} €</span>`);
+      parts.push(`<span>${esc(fmtEur(card.priceEur))}</span>`);
     }
     for (const t of (entry && entry.tags) || []) {
       parts.push(`<span class="dk-tag">${esc(t)}</span>`);

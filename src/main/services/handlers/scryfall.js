@@ -2,6 +2,7 @@
 // direttamente, così rate limit e cache restano condivisi fra tutte le superfici.
 
 const { soloFilo } = require('./origine');
+require('../../../shared/numeri.js');
 
 module.exports = function register(on, ctx) {
   const { MSG, handleAIRequest } = ctx;
@@ -580,8 +581,7 @@ module.exports = function register(on, ctx) {
         edits.push((d) => Decks.setBudget(d, parsed.budget));
         reply = [reply, parsed.budget === null
           ? 'Budget rimosso.'
-          // Formato italiano come il resto dei prezzi («40,50 €»).
-          : `Budget impostato a ${String(parsed.budget).replace('.', ',')} €.`].filter(Boolean).join('\n');
+          : `Budget impostato a ${Decks.budgetTesto(parsed.budget)} €.`].filter(Boolean).join('\n');
       }
 
       // Calcolatore di probabilità via chat (§9.3): la simulazione Monte Carlo
@@ -610,9 +610,9 @@ module.exports = function register(on, ctx) {
             if (hits === 0 || hits === iters) break; // caso certo o impossibile
             await new Promise((res) => setImmediate(res));
           }
-          const pct = (hits / Math.max(1, iters) * 100).toFixed(1).replace('.', ',');
+          const pct = globalThis.SN_NUMERI.percento(hits / Math.max(1, iters) * 100);
           const wantsTxt = p.needs.map((w) => `${w.n} ${w.tag}`).join(' + ');
-          probTxt = `Probabilità di avere ${wantsTxt} al turno ${p.turn} (${Stats.describeConditions(cond)}): ≈ ${pct}% (${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate).`;
+          probTxt = `Probabilità di avere ${wantsTxt} al turno ${p.turn} (${Stats.describeConditions(cond)}): ≈ ${pct} (${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate).`;
         }
         reply = [reply, probTxt].filter(Boolean).join('\n');
       }

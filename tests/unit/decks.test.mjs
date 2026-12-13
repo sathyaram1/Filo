@@ -532,6 +532,10 @@ test('parseBudgetInput tollera €, spazi e separatore delle migliaia', () => {
   assert.deepEqual(D.parseBudgetInput(' 40,50 € '), { ok: true, value: 40.5 });
   assert.deepEqual(D.parseBudgetInput('1.234,56'), { ok: true, value: 1234.56 });
   assert.deepEqual(D.parseBudgetInput('1,234.56'), { ok: true, value: 1234.56 });
+  // Il tetto ricopiato com'è scritto nell'intestazione (#1261): «1.500» sono millecinquecento euro, non 1,50.
+  assert.deepEqual(D.parseBudgetInput('1.500'), { ok: true, value: 1500 });
+  assert.deepEqual(D.parseBudgetInput('1.500.000 €'), { ok: true, value: 1500000 });
+  assert.deepEqual(D.parseBudgetInput('40.5'), { ok: true, value: 40.5 });
 });
 
 test('parseBudgetInput: vuoto/null = nessun tetto (rimozione esplicita)', () => {

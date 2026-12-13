@@ -230,11 +230,20 @@
       // Solo virgole: una sola è il decimale italiano, più d'una non è un numero.
       if (s.indexOf(',') !== lastComma) return { ok: false };
       s = s.replace(',', '.');
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+      // Solo punti a gruppi di tre: sono le migliaia, come le scrive l'intestazione («Budget: 1.500 €»).
+      s = s.split('.').join('');
     }
     if (!/^\d+(\.\d+)?$/.test(s)) return { ok: false };
     const n = Number(s);
     if (!Number.isFinite(n)) return { ok: false };
     return { ok: true, value: n };
+  }
+
+  // Il tetto come lo legge l'utente, nell'intestazione e in chat: «1.500» se tondo, «40,50» se no.
+  function budgetTesto(n) {
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.cifra(n, Number.isInteger(n) ? 0 : 2);
   }
 
   function setBudget(deck, budget) {
@@ -497,6 +506,7 @@
     setCommander,
     replaceCommander,
     parseBudgetInput,
+    budgetTesto,
     setBudget,
     deckCount,
     duplicateDeck,
