@@ -15,11 +15,26 @@ function paginaDi(scheda) {
 
 // Con lo strato acceso (di serie, #1055) il menu sta nella vista filo://menu/ sopra la scheda, qualunque riquadro
 // l'abbia aperto, anche sulle pagine di Filo (#1055.1); spento (`test.use({ stratoDelMenu: false })`), nel documento
-// della scheda (o del riquadro, se è un Frame).
+// della scheda (o del riquadro, se è un Frame). Con più finestre c'è uno strato per finestra: qui il primo, e
+// `stratoConMenu` trova quello col menu aperto.
+const STRATO = 'filo://menu/';
 export function superficieDelMenu(scheda) {
   const pagina = paginaDi(scheda);
-  const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith('filo://menu/'));
+  if (pagina && pagina.url().startsWith(STRATO)) return pagina;
+  const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith(STRATO));
   return strato || scheda;
+}
+
+/** Lo strato che ha un menu aperto, fra quelli di tutte le finestre: si passa a `menuDi` al posto della scheda. */
+export async function stratoConMenu(scheda, { timeout = 5000 } = {}) {
+  const fine = Date.now() + timeout;
+  for (;;) {
+    for (const p of paginaDi(scheda).context().pages().filter((x) => x.url().startsWith(STRATO))) {
+      if (await p.locator('.sn-menu').count().catch(() => 0)) return p;
+    }
+    if (Date.now() > fine) throw new Error('nessuno strato ha un menu aperto');
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
 }
 
 /**
