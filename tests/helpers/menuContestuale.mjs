@@ -116,7 +116,8 @@ export function menuDi(scheda) {
     mouse: (superficie.mouse || paginaDi(scheda)?.mouse || null),
     /**
      * La tastiera del menu aperto (frecce, Invio, tasto singolo, Maiusc+F10 su un'icona). Nello strato è la sua: dal vero
-     * il main gli passa i tasti dati alla scheda, ma i tasti del protocollo di debug non passano dal main.
+     * il main gli passa i tasti dati alla scheda, ma i tasti del protocollo di debug non passano dal main. Anche Esc: dato
+     * alla scheda arriva prima ai suoi ascoltatori, che dal vero non lo vedrebbero.
      */
     tastiera: (superficie.keyboard || paginaDi(scheda)?.keyboard || null),
     /** Ogni pannello del menu aperto, principale e sottomenu. */
