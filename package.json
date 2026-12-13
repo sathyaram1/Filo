@@ -114,6 +114,20 @@
       "identity": null,
       "darkModeSupport": true,
       "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Codice",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml"]
+          },
+          {
+            "CFBundleTypeName": "Codice (altre estensioni)",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart"]
+          }
+        ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
         "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
