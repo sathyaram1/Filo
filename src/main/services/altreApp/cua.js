@@ -3,6 +3,8 @@
 // background: quando il driver risponde che serve il primo piano, l'esito torna a chi chiama e Filo non insiste da sé.
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const Mcp = require('./mcp');
 
 const STRUMENTI_AMMESSI = new Set([
