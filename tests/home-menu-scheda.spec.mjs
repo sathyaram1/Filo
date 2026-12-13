@@ -154,7 +154,7 @@ test('da tastiera: Maiusc+F10 e il tasto Menu aprono il menu, le frecce scelgono
   await scheda(home, 'a').focus();
   await home.keyboard.press('Shift+F10');
   await expect(menuDi(home).principale).toBeVisible();
-  await home.keyboard.press('a');
+  await tasto(home, 'a');
   await expect.poll(async () => shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.some((t) => t.url === u), url.a), { timeout: 8_000 }).toBe(true);
   await expect.poll(async () => (await salvate(home)).length).toBe(0);
 });
