@@ -110,7 +110,11 @@ function tastoTastiera(event, input, finestra) {
   if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoTastiera(input)) return false;
   event.preventDefault();
   const win = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'finestra');
-  if (!input.isAutoRepeat && win) require('./tastieraSchermo').comanda(win, { via: 'scorciatoia' }).catch(() => {});
+  if (input.isAutoRepeat || !win) return true;
+  require('./services/azioniContate').azione('on-screen-keyboard', () => {
+    require('./tastieraSchermo').comanda(win, { via: 'scorciatoia' }).catch(() => {});
+    return true;
+  }, { incognito: !!win._filoIncognito });
   return true;
 }
 
