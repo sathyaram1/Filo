@@ -425,7 +425,7 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   // Un'attesa dichiarata dal fornitore vale come un passo fino alla sua fine: il segno di vita sta nel futuro.
   if (Number.isFinite(tracce.fornitoreFinoMs)) tempi.push(tracce.fornitoreFinoMs);
   const vivo = mio ? lavoroVivo(root, { cosa: ['processi'], altre: cartelleDelLavoro(root), ...(leggiProcessi ? { leggiProcessi } : {}) }) : null;
-  const comandi = vivo ? vivo.segni.filter((x) => x.tipo === 'processo').map((x) => x.cmd) : [];
+  const comandi = vivo ? vivo.segni.filter((x) => x.tipo === 'processo').map(({ pid, ppid, cmd }) => ({ pid, ppid, cmd })) : [];
   // Il tetto di costo della corsa di un compito (#2303), scritto da dispatch nel marcatore; `dalMs` è da quando contare.
   const tetto = mio ? Number(m.tettoUsd) : NaN;
   return {
