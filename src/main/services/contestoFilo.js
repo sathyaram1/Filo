@@ -463,6 +463,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // L'intervista solo nel suo turno: rimandata, le sue istruzioni dirigerebbero ogni chat dopo (#1297).
   const turnoDi = (memo, intervista = '') => [
     intervista,
+    memo.tardive,
     Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi.filter((r) => r && r.tratto && vivi.chat(r.tratto.chat))) : '',
   ].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
   // Il testo di altri di ogni preambolo scritto, per messaggio: conta quello dei messaggi rimasti davanti (#2293).
