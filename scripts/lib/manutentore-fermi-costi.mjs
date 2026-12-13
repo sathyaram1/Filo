@@ -69,7 +69,9 @@ export function righeCosti(r) {
     const u = f.ultimi7;
     righe.push(`- ${nome}: ieri ${soldi(f.ieri, valuta)}; ultimi 7 giorni ${soldi(u ? u.totale : null, valuta)}, i 7 prima ${soldi(f.prima7, valuta)}${f.motivo ? ` (manca: ${MOTIVI[f.motivo] || pulito(f.motivo)})` : ''}`);
     for (const s of (u && u.perServizio) || []) righe.push(`    ${pulito(s.servizio)}: ${soldi(s.importo, valuta)} in 7 giorni`);
+    if (f.chiavi && f.chiavi.motivo) righe.push(`    per chiave: ${TRATTINO} (${motivo(f.chiavi.motivo, f.chiavi.n)})`);
   }
+  righe.push(...righeGiorni(x.giorni));
   righe.push(`Tetto dell'owner al giorno: ${x.tetto ? soldi(x.tetto) : 'nessuno (vale solo l\'allarme sulla crescita)'}.`);
   const rs = Array.isArray(x.risveglio) ? x.risveglio : null;
   if (!rs) righe.push(`Costo di un risveglio: ${TRATTINO} (i biglietti della settimana non si sono letti).`);
