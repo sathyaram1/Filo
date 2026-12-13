@@ -490,14 +490,16 @@ export const TESTO_GIA_OLTRE = 'La veglia è già uscita con 3 per questo worker
  * Veglia per una fetta: torna appena il worker ha finito o risulta fermo (e allora `rilascia(guasto, mio, quadro)`
  * dichiara il guasto), altrimenti alla fine della fetta. Un compito col tetto di costo (#2303) si misura con `costo(s)`
  * una volta per fetta, e oltre il tetto `rilasciaOltre(oltre, mio)` lo ferma e `segnaFermata()` lascia al gancio il
- * permesso di TaskStop. I testi sono fissi: niente del worker
- * arriva a chi guida il giro.
+ * permesso di TaskStop; ogni altra uscita 3 lascia `segnaFermata({ ferma: false })`, e `giaUscita()` ("ferma",
+ * "chiudi" o "") la ripete a una veglia rilanciata. I testi sono fissi: niente del worker arriva a chi guida il giro.
  * @returns {Promise<{ uscita: number, testo: string, guasto?: string, oltreTetto?: object }>}
  */
 export async function veglia({
-  leggi, rilascia, costo = null, rilasciaOltre = null, segnaFermata = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+  leggi, rilascia, costo = null, rilasciaOltre = null, segnaFermata = null, giaUscita = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
   fetta = FETTA_MS, passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
 } = {}) {
+  const prima = giaUscita ? giaUscita() : '';
+  if (prima) return { uscita: USCITA_FERMO, testo: prima === 'chiudi' ? TESTO_GIA_CHIUSO : TESTO_GIA_OLTRE };
   const fine = adesso() + fetta;
   let misurato = false;
   for (;;) {
