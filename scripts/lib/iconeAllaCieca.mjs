@@ -24,7 +24,7 @@ export const USO = [
 
 /** Gli argomenti → { ok, opzioni } o { ok: false, errore }. PURA. */
 export function leggiArgomenti(argv) {
-  const o = { icone: [], giro: 'tutti', modello: MODELLO_PREDEFINITO, paralleli: PARALLELI, out: '', soloStima: false, primaDopo: '' };
+  const o = { icone: [], giro: 'tutti', modello: MODELLO_PREDEFINITO, paralleli: PARALLELI, out: '', soloStima: false, primaDopo: '', proposte: '' };
   const valore = (i, nome) => {
     const v = argv[i + 1];
     if (v === undefined || String(v).startsWith('--')) throw new Error(`${nome} vuole un valore`);
