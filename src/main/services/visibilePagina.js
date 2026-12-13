@@ -231,11 +231,37 @@ function serializzaVisibile(opz, regole) {
     }
     out.push(`${stacca}<${nome}${attrs}>`);
     if (VUOTI[tag]) return;
-    for (const c of Array.from(figli(nodo))) visita(c, prof + 1, cs, nodo);
+    let tFigli = taglio;
+    let sFigli = scorre;
+    if (taglio && cs) {
+      // Sotto uno strato fisso le misure cambiano scorrendo; uno posizionato a parte sfugge al ritaglio di chi lo contiene.
+      if (cs.position === 'fixed') tFigli = null;
+      else if (cs.position === 'absolute') { tFigli = TUTTO; sFigli = TUTTO; }
+      const ox = /hidden|clip/.test(cs.overflowX);
+      const oy = /hidden|clip/.test(cs.overflowY);
+      const vx = /auto|scroll/.test(cs.overflowX);
+      const vy = /auto|scroll/.test(cs.overflowY);
+      if (tFigli && (ox || oy || vx || vy) && nodo !== document.body && nodo !== document.documentElement) {
+        let b = null;
+        try { b = nelDoc(nodo.getBoundingClientRect()); } catch (_) {}
+        if (b) {
+          const lato = (x, y) => ({ l: x ? b.l : -Infinity, r: x ? b.r : Infinity, t: y ? b.t : -Infinity, b: y ? b.b : Infinity });
+          if (ox || oy) tFigli = taglia(tFigli, lato(ox, oy));
+          if (vx || vy) sFigli = taglia(sFigli, lato(vx, vy));
+        }
+      }
+    }
+    for (const c of Array.from(figli(nodo))) visita(c, prof + 1, cs, nodo, tFigli, sFigli);
     out.push(`</${nome}>${stacca}`);
   };
   const d = document;
-  visita(d.body || d.documentElement, 0, null, null);
+  try {
+    visita(d.body || d.documentElement, 0, null, null, geo ? TUTTO : null, TUTTO);
+  } finally {
+    if (geo && (scrollX !== partenza.left || scrollY !== partenza.top)) {
+      try { scrollTo({ ...partenza, behavior: 'instant' }); } catch (_) {}
+    }
+  }
   const lang = d.documentElement.getAttribute('lang') || '';
   const m = d.querySelector('meta[name="description"]');
   const desc = (m && m.getAttribute('content')) || '';
