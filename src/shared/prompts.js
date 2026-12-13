@@ -477,6 +477,31 @@
           : '');
     },
 
+    // #1435 — il file di codice aperto nella vista codice dell'Editor: l'Aiuto lo legge e lo cambia con sostituzioni
+    // esatte, che la pagina applica come una modifica annullabile (src/pages/editor/codice.js).
+    fileCodiceAiuto: (documento) => {
+      const nome = String(documento.titolo || '').slice(0, 300);
+      const lingua = String(documento.lingua || '').slice(0, 40);
+      const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
+      return `\n# Il file aperto nella vista codice dell'Editor\n`
+        + `Qui sei la chat di un file del computer${lingua ? ` scritto in ${lingua}` : ''}: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+        + `Ogni modifica si salva da sola sul file, e l'utente la annulla con Ctrl+Z. `
+        + `Quando l'utente ti chiede di cambiare il file (correggere, aggiungere, togliere, rinominare, riscrivere) aggiungi al tuo JSON il campo "formatta", `
+        + `una lista di azioni, e in "text" una frase breve che dice cosa hai cambiato:\n`
+        + `- {"op":"sostituisci","cerca":"<un pezzo del file copiato IDENTICO, con gli stessi spazi, rientri e a capo>","con":"<come diventa>"}: `
+        + `il pezzo deve comparire una volta sola nel file, quindi prendine abbastanza righe intorno; per aggiungere righe cerca quelle accanto e rimettile in "con" con le nuove.\n`
+        + (selezione && !documento.selezioneTagliata
+          ? `- {"op":"riscrivi","target":"selection","testo":"<il testo nuovo>"}: prende il posto della parte selezionata.\n` : '')
+        + `- {"op":"riscrivi","target":"all","testo":"<il file intero>"}: solo se cambia quasi tutto il file, ed è corto.\n`
+        + `A una domanda o a una richiesta di spiegazione rispondi solo con "text", senza "formatta". Per scriverci non usare "highlight".\n`
+        + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${nome ? `File: ${nome}\n\n` : ''}${documento.testo}` }) + '\n'
+        + (selezione
+          ? `\nLa parte del file che l'utente ha selezionato: quando dice «questo», «questa funzione», «riscrivilo», parla di lei.`
+            + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
+            + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+          : '');
+    },
+
     // #593 — la busta dei risultati di una ricerca web.
     //
     // Titolo, indirizzo e riassunto di un risultato li scrive chi possiede
