@@ -109,16 +109,18 @@ test('una modifica già fatta altrove non si salva due volte, e la pagina mostra
   assert.deepEqual(p.current.carte.map((c) => c.scryfall_id), ['bolt-1']);
 });
 
-test('aperto un altro mazzo, le modifiche ancora in fila per il primo non toccano il nuovo', async () => {
+test('aperto un altro mazzo, le modifiche ancora in fila finiscono nel primo e non toccano il nuovo', async () => {
   const a = await Store.create({ nome: 'A' });
   const b = await Store.create({ nome: 'B' });
   const p = pagina(a);
   const prima = p.salva.salva((m) => Decks.addCard(m, 'bolt-1').deck);
   const seconda = p.salva.salva((m) => Decks.addCard(m, 'shock-1').deck);
   p.current = b;
-  assert.equal((await prima).esito, 'altrove');
-  assert.equal((await seconda).esito, 'altrove');
+  assert.deepEqual(await prima, { esito: 'salvato', riletto: false, aperto: false });
+  assert.deepEqual(await seconda, { esito: 'salvato', riletto: false, aperto: false });
+  assert.deepEqual((await Store.get(a.id)).carte.map((c) => c.scryfall_id), ['bolt-1', 'shock-1']);
   assert.deepEqual((await Store.get(b.id)).carte, []);
+  assert.equal(p.current, b, 'la pagina resta sul mazzo aperto');
 });
 
 test('senza base il salvataggio resta quello di sempre', async () => {
