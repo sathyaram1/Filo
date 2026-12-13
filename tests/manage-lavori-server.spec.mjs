@@ -381,7 +381,6 @@ test('#2258: annullare torna al tasto senza scrivere; se ramo e note sono già p
 test('#3203: in Aspettano un clic sulla riga apre cosa diventa fidato, e confermato il lavoro esce dai fermi', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriFermo(page);
-  await page.evaluate(() => window.__mgTest.closeDetail && window.__mgTest.closeDetail());
   const riga = page.locator('.mg-item[data-id="srv-8"]');
   // Da quando il server l'ha visto così, e cosa aspetta: sotto il puntatore, come gli altri fermi.
   const eta = riga.locator('.mg-posto--eta');
