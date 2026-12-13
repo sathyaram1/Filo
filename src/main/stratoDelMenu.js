@@ -432,9 +432,14 @@ class StratoDelMenu {
   // Un'altra scheda davanti, o nessuna, chiude. La stessa con l'area cambiata no: chi accorcia la finestra non annulla il
   // menu (#500), lo strato prende la nuova area e il menu rientra da sé.
   posa() {
-    if (!this.aperto) return;
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
+    // Un menu ancora in arrivo (lo strato che carica) su una scheda che non è più davanti: chiuso dall'utente prima di
+    // comparire, e la pagina rinuncia alla riserva (#1055.1).
+    if (!this.aperto) {
+      if (this.menu && !this.menu.pronto && davanti !== this.menu.wc) this.nascondi();
+      return;
+    }
     const area = this._area();
     if (davanti !== this.aperto.wc || !area) { this.nascondi(); return; }
     if (!stessaArea(area, this.aperto.area)) {
