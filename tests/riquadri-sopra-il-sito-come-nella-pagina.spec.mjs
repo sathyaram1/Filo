@@ -76,6 +76,11 @@ async function pixelNonDellaPagina(p, url, r, colore = ROSSO) {
   }, [url, r, colore]);
 }
 
+function salva(dataUrl, nome) {
+  mkdirSync(SHOTS, { recursive: true });
+  writeFileSync(join(SHOTS, nome), Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
+}
+
 const dentro = (b) => ({ left: b.left + 4, top: b.top + 4, width: b.width - 8, height: b.height - 8 });
 
 test('con una risposta di Filo aperta i tasti laterali del mouse non cliccano la pagina sotto, e la scheda torna indietro', async ({ app, openTab, testServer }) => {
