@@ -474,5 +474,5 @@
     return out;
   }
 
-  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriScrittiIn, numeriLettiIn, testiDi, FRASE_CAMBIO };
+  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriDellaConversazione, testiDi, FRASE_CAMBIO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
