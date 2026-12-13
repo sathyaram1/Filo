@@ -754,12 +754,16 @@
       }
     });
 
-    // Si può trascinare un'immagine OVUNQUE dentro il box, non in un riquadro dedicato.
+    // Si può trascinare un'immagine OVUNQUE dentro il box, non in un riquadro dedicato. Un testo sulla casella lo scrive
+    // il browser, e se viene da lei la parola si sposta (#1340.1): lì il box non ferma il rilascio.
+    const nellaCasella = (e) => e.target === textEl && !Array.from(e.dataTransfer?.types || []).includes('Files');
     ['dragenter', 'dragover'].forEach((ev) => modal.addEventListener(ev, (e) => {
+      if (nellaCasella(e)) { modal.classList.remove('sn-fb-drop-hover'); return; }
       e.preventDefault(); modal.classList.add('sn-fb-drop-hover');
     }));
     ['dragleave', 'drop'].forEach((ev) => modal.addEventListener(ev, (e) => {
-      e.preventDefault(); modal.classList.remove('sn-fb-drop-hover');
+      modal.classList.remove('sn-fb-drop-hover');
+      if (!nellaCasella(e)) e.preventDefault();
     }));
     modal.addEventListener('drop', async (e) => {
       const dropped = e.dataTransfer?.files;
