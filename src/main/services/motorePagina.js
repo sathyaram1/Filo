@@ -30,7 +30,7 @@ let etichette = null;
 const etichetteSegrete = () => (etichette == null ? (etichette = globalThis.SN_CAMPI_SEGRETI.etichette()) : etichette);
 
 // Gira dentro la pagina, nel mondo isolato: tutto quello che usa sta qui dentro (si ricopia come testo). Cosa si vede lo
-// dice la regola della lettura (`regoleVisibilita`, pageRead.js), quali campi sono segreti quella comune (campiSegreti.js).
+// dice la regola della lettura (`regoleVisibilita`, visibilePagina.js), quali campi sono segreti quella comune (campiSegreti.js).
 function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etichetteSegrete) {
   const R = globalThis.SN_AGIRE_PAGINA;
   const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap() });
