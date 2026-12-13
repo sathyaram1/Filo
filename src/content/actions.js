@@ -135,14 +135,18 @@
     return true;
   }
 
-  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Il riquadro del sistema dove esiste, se no l'indirizzo
-  // negli appunti, detto.
-  async function condividiIndirizzo(url, titolo = '') {
+  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Cosa fare lo decide il main (services/condividi.js), lo
+  // stesso dell'avviso del sito; se non risponde o non ce la fa, la copia da qui, detta uguale.
+  async function condividiIndirizzo(url) {
     if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
     const href = String(url).trim();
-    if (navigator.share) {
-      try { await navigator.share({ title: String(titolo || '').trim() || href, url: href }); return true; } catch (_) {}
-    }
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href });
+      if (r && r.ok && r.esito !== 'non_copiato') {
+        if (r.avviso) Popup.showToast(I18n.t(r.avviso));
+        return true;
+      }
+    } catch (_) {}
     return copiaIndirizzo(href);
   }
 
