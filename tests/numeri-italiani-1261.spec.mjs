@@ -191,3 +191,30 @@ test('un allegato da 2,5 MB nel riquadro della segnalazione si legge con la virg
   ]);
   await expect(win.locator('.sn-fb-file-chip .sn-fb-file-size')).toHaveText('2,5 MB');
 });
+
+test('#1261.1 il costo stimato sotto il riquadro di risposta si legge con la virgola e il simbolo dopo', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await modelloCheCosta(app);
+  await page.evaluate(() => window.SN_POPUP.openStreaming({
+    action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+    payload: { selection: 'parola', sentence: 'una frase con parola dentro' },
+    anchor: { x: 120, y: 200 },
+    title: 'Approfondisci',
+  }));
+  const meta = async () => (await statoDi(app, page, '.sn-popup .sn-popup-meta'))?.testo || '';
+  await expect.poll(meta, { timeout: 15_000 }).toMatch(COSTO_ITALIANO);
+  expect(await meta()).not.toContain('€0.');
+});
+
+test('#1261.1 il costo nella barra laterale dell\'Aiuto si legge con la virgola e il simbolo dopo', async ({ app, openTab, testServer }) => {
+  await modelloCheCosta(app);
+  const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Negozio</title><body><h1>Negozio</h1></body>');
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_SIDEBAR.open(); return 1; });
+  const A = await paginaDellAiuto(app, page);
+  await A.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await A.fill('.sn-sidebar-input textarea', 'dove sono gli ordini?');
+  await A.press('.sn-sidebar-input textarea', 'Enter');
+  await expect(A.locator('.sn-sidebar-meta')).toHaveText(COSTO_ITALIANO, { timeout: 20_000 });
+  await expect(A.locator('.sn-sidebar-meta')).not.toContainText('€0.');
+});
