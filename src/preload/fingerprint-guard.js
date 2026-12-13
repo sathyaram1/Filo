@@ -362,8 +362,10 @@ function parteFingerprint(seed) {
   }
 
   parti.push(function (w) {
-    try { canvasHtml(w); } catch (e) {}
-    try { canvasOffscreen(w); } catch (e) {}
+    var Fh = null, Fo = null;
+    try { Fh = canvasHtml(w); } catch (e) {}
+    try { Fo = canvasOffscreen(w); } catch (e) {}
+    try { fotogrammi(w, Fh, Fo); } catch (e) {}
     try { patchGL((w.WebGLRenderingContext || {}).prototype, false); } catch (e) {}
     try { patchGL((w.WebGL2RenderingContext || {}).prototype, true); } catch (e) {}
     try { audio(w); } catch (e) {}
