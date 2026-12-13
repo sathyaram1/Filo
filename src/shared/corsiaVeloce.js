@@ -174,9 +174,9 @@
     if (it.soloTesto) return { intenzione: it.id, confidenza: scelta.p, chiamata: null, soloTesto: true };
     let valore;
     if (voce.candidati) {
-      if (voce.candidati.length === 1) valore = voce.candidati[0];
+      if (voce.candidati.length === 1) valore = voce.candidati[0].valore;
       else {
-        const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${it.id}_${k + 1}`, valore: c })), answers);
+        const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${it.id}_${k + 1}`, valore: c.valore })), answers);
         if (!pezzo || pezzo.incerta) return { ...nessuna, confidenza: scelta.p };
         valore = pezzo.valore;
       }
