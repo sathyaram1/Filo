@@ -125,16 +125,18 @@ function sorgenteSonda(nome) {
   // conta il metodo col tasto destro nel nome, se annulla il menu del browser.
   function metodoSulTastoDestro(o) {
     var visti = 0;
-    for (var p = o, giri = 0; p && p !== Object.prototype && p !== Function.prototype && giri < 8; p = protoDi(p), giri++) {
+    for (var p = o, giri = 0; p && p !== OP && p !== FPr && giri < 8; p = protoDi(p), giri++) {
       var ns = nomiDi(p);
       for (var i = 0; i < ns.length && visti < 400; i++, visti++) {
-        if (!/context_?menu|right_?click/i.test(ns[i])) continue;
+        if (!prova(TASTO_DESTRO, ns[i])) continue;
         var d = descrittore(p, ns[i]);
-        if (d && typeof d.value === 'function' && ANNULLA.test(testoDi(d.value))) return true;
+        if (d && chiama(proprio, d, ['value']) && typeof d.value === 'function' && prova(ANNULLA, testoDi(d.value))) return true;
       }
     }
     return false;
   }
+  var TASTO_DESTRO = /context_?menu|right_?click/i, PAROLA_CHIAVE = /^(?:if|for|while|switch|return|function|typeof|new|catch)$/;
+  var FINE_RAMO = /\\bcase\\b|\\bbreak\\b|\\bdefault\\s*:/;
   // Il ramo del tasto destro in uno smistamento (switch, if sul tipo): chi chiama lì, metodo dell'oggetto o funzione
   // globale, annulla il menu del browser? Le chiamate fuori da quel ramo non contano: una chiusura sui tasti annulla anche lei.
   // Due passi di chiamate: il metodo del tasto destro di solito ne chiama un altro che disegna il menu.
