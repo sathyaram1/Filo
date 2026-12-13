@@ -498,6 +498,31 @@ async function aspetta(wc, { cerca = '', ms = 8000 } = {}) {
   return nellaPagina(wc, { op: 'aspetta', cerca: String(cerca || '').slice(0, 200), ms: tempo });
 }
 
+async function coperture(wc) {
+  return nellaPagina(wc, { op: 'coperture' });
+}
+
+// #757 — toglie da una pagina aperta per leggerla quello che copre il contenuto e resta (banner non riconosciuto,
+// interstiziale, «continua a leggere»), a giri: un clic può scoprirne un altro. Clic a costo zero e basta.
+async function sgombra(wc, { giri = 3 } = {}) {
+  const cliccati = [];
+  let cop = null;
+  for (let i = 0; i < giri; i++) {
+    cop = await coperture(wc);
+    if (!cop || !cop.ok || !Array.isArray(cop.candidati) || !cop.candidati.length) return { cliccati, coperture: cop };
+    let navigata = false;
+    for (const c of cop.candidati) {
+      const dopo = seguiNavigazione(wc);
+      const r = await nellaPagina(wc, { op: 'clicca', rif: c.rif, costoMax: 0 });
+      navigata = await dopo();
+      if (r && r.ok) cliccati.push(c.etichetta);
+      if (navigata) break;
+    }
+    if (!navigata) await new Promise((r) => setTimeout(r, 400));
+  }
+  return { cliccati, coperture: await coperture(wc) };
+}
+
 module.exports = {
-  leggi, tratti, clicca, scrivi, scorri, aspetta, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
+  leggi, tratti, clicca, scrivi, scorri, aspetta, coperture, sgombra, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
 };
