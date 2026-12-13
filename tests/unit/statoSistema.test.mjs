@@ -11,8 +11,7 @@ import fs, { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cartellaTemporanea, nomeSuDisco, nomiVeri, togliCartella } from '../helpers/percorsi.mjs';
-import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
-import { execFileSync } from 'node:child_process';
+import { simula } from '../helpers/statoSistemaFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
