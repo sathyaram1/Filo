@@ -106,12 +106,12 @@
   }
 
   const tondo = (n) => Math.round(n / 10) * 10;
-  const NOMI_PARTI = Object.freeze({ sguardo: 'Lo sguardo', verifica: 'Una verifica', catena: 'Verifiche in catena' });
+  const NOMI_PARTI = Object.freeze({ verifica: 'Una verifica', catena: 'Verifiche in catena' });
 
   /**
    * Costo al mese e attesa di cosa parte dopo la consegna per una classe (#2506): { testo, perche }, o null. Dai dati
    * della settimana: la catena è la spesa misurata, la verifica la sola prima verifica di quei lavori (più i controlli
-   * stretti, non misurati), lo sguardo una chiamata sola, non ancora misurata: il costo è un trattino.
+   * stretti, non misurati).
    */
   function stimaParte(classe, parte) {
     const d = DATI_CLASSI.find((x) => x[0] === classe);
