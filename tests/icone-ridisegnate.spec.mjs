@@ -44,7 +44,7 @@ test('il tasto destro di testo, immagine e filmato mostra i disegni nuovi', asyn
   const leggi = menu.locator('.sn-menu-griglia [data-sn-verbo="readAloud"]');
   await expect(leggi).toBeVisible();
   expect(await disegno(leggi), 'Leggi è la A con le onde, non l\'altoparlante').toContain(SEGNO.readAloud);
-  await page.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-testo.png') });
+  await menu.principale.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-testo.png') });
   await page.keyboard.press('Escape');
 
   await page.evaluate(() => getSelection().removeAllRanges());
