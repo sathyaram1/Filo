@@ -215,12 +215,3 @@ export function resoconto({ opzioni, esito, passi, servito, costo, secondi, fina
   ];
   return righe.join('\n');
 }
-
-/** Gli argomenti di `claude -p` per il modello che prova: niente strumenti, niente impostazioni, niente sessione. PURA. */
-export function argomentiModello(modello, prompt) {
-  return [
-    '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
-    '--model', modello, '--tools=', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '',
-    '--system-prompt', prompt,
-  ];
-}
