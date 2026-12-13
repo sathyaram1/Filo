@@ -119,7 +119,7 @@ async function azioneComandoFinestra(action, { sender }) {
   // intero, riduci a icona, menu Impostazioni/App/Account, home): prima poteva
   // solo spiegare a parole come cliccarli. "close" è escluso di proposito.
   const { COMANDI_CHAT } = require('../../barraLaterale');
-  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', ...Object.keys(COMANDI_CHAT)];
+  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi', ...Object.keys(COMANDI_CHAT)];
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim().toLowerCase();
   if (!allowed.includes(cmd)) {
     return { executed: false, kept: false, output: { window: 'invalid', command: cmd } };
