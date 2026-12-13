@@ -431,10 +431,8 @@ module.exports = function register(on, ctx) {
     }).catch((e) => console.warn('[Filo video] «Riprova» non riuscito:', e?.message || e));
   });
   // #3076 — «Riprova» o «Ri-scarica» su una clip la ritagliano dal video, coi suoi tempi e il suo formato.
-  require('../downloads').quandoRiprovaClip(({ id, url, scope, clip }) => {
-    require('../clipVideo').perLaChat({
-      url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope, riusa: id,
-    }).catch((e) => console.warn('[Filo video] «Riprova» della clip non riuscito:', e?.message || e));
+  require('../downloads').quandoRiprovaClip((o) => {
+    require('../clipVideo').riprova(o).catch((e) => console.warn('[Filo video] «Riprova» della clip non riuscito:', e?.message || e));
   });
 
   // #711 — le etichette di origine di un'immagine, lette dai suoi byte. Nessun
