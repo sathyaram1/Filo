@@ -224,6 +224,7 @@ async function eseguiAzioneFilo(action, {
       return { executed: false, kept: false, rejected: true };
     }
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
+    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
   }
   if (!soloConferma && !confirmed) {
