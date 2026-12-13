@@ -167,8 +167,9 @@ test('in una lista lunga «Annulla» è sotto le dita di chi usa la tastiera e n
 
   await scheda(home, 'p1').focus();
   await home.keyboard.press('Shift+F10');
-  await home.keyboard.press('End');
-  await home.keyboard.press('Enter');
+  await expect.poll(() => iconaFocalizzata(home)).toBe('Apri');
+  await tasto(home, 'End');
+  await tasto(home, 'Enter');
   await expect(scheda(home, 'p1')).toHaveCount(0);
   await expect(annullaVivo(home)).toBeFocused();
   // Oltre i sette secondi dell'avviso: col fuoco sopra resta.
