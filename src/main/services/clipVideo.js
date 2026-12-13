@@ -40,15 +40,17 @@ function daRiga(riga) {
   return m ? { da: m[1], a: m[2], titolo: m[3] } : { da: String(riga).slice(0, 40) };
 }
 
-// «0:01-0:03, 0:05-0:08»: un «titolo» che è a sua volta un intervallo valido è il momento dopo, non il nome del primo.
+// «0:01-0:03, 0:05-0:08»: un «titolo» che comincia con un altro intervallo in minuti è il momento dopo, non il nome del
+// primo; «3-4 cose» resta un titolo. Il titolo si accorcia a ogni giro, quindi il ciclo finisce.
 function daRighe(riga) {
   const out = [];
   let resto = String(riga);
-  while (out.length <= MAX_CLIP) {
+  for (;;) {
     const p = daRiga(resto);
     out.push(p);
     const dopo = p.titolo ? RIGA.exec(p.titolo) : null;
-    if (!dopo || !Number.isFinite(secondi(dopo[1])) || !Number.isFinite(secondi(dopo[2]))) break;
+    const minuti = (s) => s.includes(':') && Number.isFinite(secondi(s));
+    if (!dopo || !minuti(dopo[1]) || !minuti(dopo[2])) break;
     resto = p.titolo;
     p.titolo = '';
   }
