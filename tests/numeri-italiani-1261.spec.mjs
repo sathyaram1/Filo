@@ -111,6 +111,17 @@ test('un download da 12,3 MB si legge con la virgola nella pagina Download e nel
     await expect(voce.locator('.dl-meta')).toContainText('12,3 MB', { timeout: 10_000 });
     await expect(voce.locator('.dl-meta')).not.toContainText('12.3');
     await dl.screenshot({ path: 'tests/.shots/numeri-italiani-1261-download.png' });
+
+    // #1261.1: il pannello degli scaricamenti della finestra scrive le stesse dimensioni. Si apre quando il main chiede
+    // qualcosa su una voce (#941): si rigioca quel messaggio, come in downloads-missing-file.
+    const rec = await shell.evaluate(async () => (await window.filoShell.downloads.list()).items.find((it) => it.filename === 'grande.bin'));
+    await app.evaluate(({ BrowserWindow }, item) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs) || BrowserWindow.getAllWindows()[0];
+      win.webContents.send('shell:download', { kind: 'ask', item });
+    }, rec);
+    const riga = shell.locator('#dl-panel .dl-row', { hasText: 'grande.bin' });
+    await expect(riga.locator('.dl-row-meta')).toContainText('12,3 MB', { timeout: 10_000 });
+    await expect(riga.locator('.dl-row-meta')).not.toContainText('12.3');
   } finally {
     try { srv.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => srv.close(r));
