@@ -437,37 +437,16 @@
     refreshPrices();
   }
 
-  // Le modifiche al mazzo aperto girano una alla volta, ognuna sul mazzo dell'ultimo salvataggio: calcolate sul mazzo
-  // del clic, due clic in fretta salvavano il secondo senza il primo (#1859.2). `op` gira solo se il mazzo è ancora quello.
-  let deckChain = Promise.resolve();
-  function inCoda(op) {
-    const id = current && current.id;
-    const run = deckChain.then(() => (id && current && current.id === id ? op() : false));
-    deckChain = run.catch(() => {});
-    return run;
-  }
+  // Ogni modifica al mazzo aperto passa da qui (o da `inCoda` se la fa il main): mai calcolata sul mazzo del clic.
+  const Salva = window.SN_DECK_SALVA.crea({ mazzo: () => current, imposta: (d) => { current = d; }, send, MSG });
+  const inCoda = Salva.inCoda;
 
-  // `change(mazzo) → mazzo nuovo`; lo stesso riferimento vuol dire niente da salvare. Se il mazzo salvato è andato
-  // avanti da un'altra strada (la chat, un'altra scheda) la modifica si rifà su quello, invece di cancellarlo.
+  // `change(mazzo) → mazzo nuovo`; true se è stata salvata.
   async function saveDeck(change) {
-    let riletto = false;
-    const esito = await inCoda(async () => {
-      for (let tentativo = 0; tentativo < 5; tentativo++) {
-        const next = change(current);
-        if (!next || next === current) return riletto ? 'riletto' : 'invariato';
-        const res = await send({ type: MSG.DECKS_UPDATE, deck: next, base: current.versione }).catch(() => null);
-        if (!current || (res && res.deck && res.deck.id !== current.id)) return 'altrove';
-        if (res && res.deck) current = res.deck;
-        if (res && res.ok) return 'salvato';
-        if (!res || res.error !== 'conflict') return (res && res.error) || 'errore';
-        riletto = true;
-      }
-      return 'errore';
-    });
-    if (esito === false || esito === 'altrove' || esito === 'invariato') return false;
+    const { esito, riletto } = await Salva.salva(change);
     if (esito === 'not_found') toastErrore('Modifica non salvata: questo mazzo non c\'è più.');
-    else if (esito !== 'salvato' && esito !== 'riletto') toastErrore('Modifica non salvata: riprova.');
-    if (esito === 'salvato' || riletto) await renderBuilder();
+    else if (esito === 'errore') toastErrore('Modifica non salvata: riprova.');
+    if (esito === 'salvato' || (riletto && esito !== 'altrove')) await renderBuilder();
     return esito === 'salvato';
   }
 
