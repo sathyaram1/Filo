@@ -26,6 +26,15 @@ test('annullato o interrotto: il tasto destro ha cartella, percorso, di nuovo e 
   assert.deepEqual(nomi(A.tasto({ state: 'cancelled', url: 'blob:x' })), ['Apri cartella', 'Rimuovi']);
 });
 
+test('una clip tagliata da un video del computer si riprova e si rifà come una dal web (#3076.1)', () => {
+  const clip = { state: 'interrupted', url: 'file:///home/u/Video/Il%20mio%20video.mp4', via: 'clip' };
+  assert.deepEqual(nomi(A.pulsanti(clip)), ['Riprova', 'Rimuovi']);
+  assert.deepEqual(nomi(A.pulsanti({ ...clip, state: 'cancelled' })), ['Ri-scarica', 'Rimuovi']);
+  assert.equal(A.rifacibile(clip), true);
+  // Un file del computer qualunque non ha da dove tornare: non è uno scaricamento.
+  assert.deepEqual(nomi(A.pulsanti({ ...clip, via: '' })), ['Rimuovi']);
+});
+
 test('arrivato: apri, nome sensato solo se si può, nome di prima se c\'è; senza il file la cosa utile è riaverlo', () => {
   const r = { state: 'completed', url: URL, savePath: '/d/f.pdf', nomeOriginale: 'scan.pdf' };
   assert.deepEqual(nomi(A.tasto(r, { rinominabile: true })),
