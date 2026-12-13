@@ -196,7 +196,7 @@ function creaInstallatore({ cartella, pacchetto, sistema = () => `${process.plat
       await fs.promises.writeFile(temp, JSON.stringify(marca, null, 2));
       await fs.promises.rename(temp, path.join(base, MARCA));
       for (const n of await fs.promises.readdir(base)) {
-        if (n !== p.versione && n !== MARCA && n !== PARZIALE) await togli(path.join(base, n));
+        if (n !== p.versione && n !== MARCA && n !== PARZIALE && n !== CASA) await togli(path.join(base, n));
       }
       await togli(tmp);
     } catch (e) { throw daDisco(e); }
