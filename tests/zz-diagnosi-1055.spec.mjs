@@ -24,8 +24,11 @@ for (const conMenu of [false, true]) {
       await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
     }
     const nome = conMenu ? 'Esempio' : 'example.org';
-    console.log('prima', await postoDi(page, nome), JSON.stringify(await statoDelloStrato(app)),
-      await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen(), attivo: document.activeElement?.outerHTML?.slice(0, 120) })));
+    console.log('prima', JSON.stringify(await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen(), attivo: document.activeElement?.outerHTML?.slice(0, 160) }))));
+    await page.evaluate(() => {
+      window.__ev = [];
+      for (const t of ['dragstart', 'dragover', 'drop', 'dragend', 'pointerdown', 'mousedown']) addEventListener(t, (e) => window.__ev.push(`${t}:${e.defaultPrevented}`), true);
+    });
     await collegamento(page, nome).dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
     await page.waitForTimeout(500);
     console.log('dopo', await postoDi(page, nome));
