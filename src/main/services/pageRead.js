@@ -34,7 +34,12 @@ const MONDO_ISOLATO = 1837;
 const UA_RIPIEGO = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 
 // Le prove sostituiscono lo scaricatore per raggiungere il loro server su 127.0.0.1, che safe-fetch giustamente rifiuta.
-const dip = { scarica: safeFetch };
+// `pubblico` è il controllo della rete locale di chi rende la pagina; `rendi` la vista nascosta, assente fuori da Electron.
+const dip = {
+  scarica: safeFetch,
+  pubblico: assertPublicHost,
+  rendi: (url, opz) => require('./paginaResa').rendi(url, opz),
+};
 const cache = new Map();
 const schedeLette = new Map();
 
