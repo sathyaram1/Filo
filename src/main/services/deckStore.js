@@ -66,6 +66,27 @@
     return clean;
   }
 
+  // Lettura e scrittura di un mazzo in un passo solo, per chi nel main lo modifica: `fn(mazzo salvato) → mazzo nuovo`,
+  // lo stesso riferimento se non cambia niente. Torna il mazzo salvato (o quello invariato), null se non c'è.
+  async function edit(id, fn) {
+    const esito = await inFila(async () => {
+      const decks = await list();
+      const i = decks.findIndex((d) => d.id === id);
+      if (i < 0) return null;
+      const next = fn(decks[i]);
+      if (!next || next === decks[i]) return { deck: decks[i], prima: decks[i].nome };
+      const clean = Decks.sanitizeDeck(next);
+      if (!clean || clean.id !== id) return null;
+      const prima = decks[i].nome;
+      decks[i] = clean;
+      await saveAll(decks);
+      return { deck: clean, prima };
+    });
+    if (!esito) return null;
+    await rinominaNelFilo(esito.deck, esito.prima);
+    return esito.deck;
+  }
+
   function remove(id) {
     return inFila(async () => {
       const decks = await list();
