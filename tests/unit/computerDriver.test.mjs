@@ -289,11 +289,10 @@ test('casa del driver: configurazione, identificativo e storico finiscono nella 
   try {
     assert.equal((await m.prova()).ok, true);
     const avvio = readFileSync(registro, 'utf8').trim().split('\n').map((r) => JSON.parse(r)).find((x) => x.avvio);
-    const dentro = (p) => { const r = relative(realpathSync(casa), p); return !!p && !r.startsWith('..') && !isAbsolute(r); };
-    assert.ok(dentro(avvio.cwd), `cartella di lavoro: ${avvio.cwd}`);
+    assert.equal(realpathSync(avvio.cwd), realpathSync(casa), 'cartella di lavoro');
     for (const k of ['CUA_DRIVER_RS_HOME', 'CUA_DRIVER_HOME', 'CUA_DRIVER_TELEMETRY_HOME', 'CUA_HOME', 'CUA_DRIVER_CURSOR_THEME_DIR', 'HOME', 'USERPROFILE']) {
-      assert.ok(dentro(realpathSync(casa) + avvio.env[k].slice(casa.length)), `${k}: ${avvio.env[k]}`);
-      assert.ok(avvio.env[k].startsWith(casa), `${k}: ${avvio.env[k]}`);
+      const v = avvio.env[k] || '';
+      assert.ok(v === casa || v.startsWith(casa + sep), `${k}: ${v}`);
     }
     // Quello che il driver legge dalla cartella vera resta lì.
     assert.equal(avvio.env.XAUTHORITY, join(vera, '.Xauthority'));
