@@ -146,6 +146,8 @@ const FORME = [
   /(?:seconda fase|fase 2)[^.\n'"]{0,40}\bcorregg/i,
   /\bcorregg\S* (?:tu|lui|lei)\b/i,
   /\bsar(?:à|ai) (?:lui|lei|tu) a corregg/i,
+  // Il tu con la verifica come passo di prima: «dopo aver verificato, correggi», «finita la verifica correggi» (#3161).
+  /\b(?:dopo (?:aver|avere) (?:verificat|criticat)\w*|finit[ao] la (?:verifica|critica)|a (?:verifica|critica) (?:finita|registrata|chiusa|scritta))\b[^.;\n]{0,40}\bcorregg(?:i|erai)\b/i,
   /stess[oa] (?:agente|worker|sessione)(?:(?! chi )[^.\n]){0,40}(?:critic|verific)/i,
   // La fase al posto della persona: «Verifica: un compito solo, compresa la correzione» (feedback #794.4).
   /\bverific(?:a|he)\b[^.\n]{0,60}\b(?:compres\w*|compren\w*|inclus\w*|includ\w*|contien\w*)\b[^.\n]{0,30}\bcorrezion\w*/i,
