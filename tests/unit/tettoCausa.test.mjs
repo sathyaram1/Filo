@@ -267,6 +267,7 @@ async function conRouter({ endpoints = null, rifiuta }, fn) {
       corpi.push(body);
       const no = rifiuta(body);
       if (no) return new Response(JSON.stringify({ error: { message: no[1] } }), { status: no[0] });
+      if (body.stream) return new Response(sse(['Risposta ', 'intera.']), { status: 200 });
       return new Response(JSON.stringify({ choices: [{ message: { content: 'Risposta intera.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 3 } }), { status: 200 });
     }
     throw new Error(`rete finta: ${url}`);
