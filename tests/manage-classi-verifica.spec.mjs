@@ -65,7 +65,7 @@ test('per classe si vede cosa parte coi bilanci e la stima; una scelta scrive la
 
   const doc = await sulServer(app);
   expect(doc.classiVerifica).toEqual({
-    visibile: { parte: 'sguardo' }, nascosto: { parte: 'catena', cap3: 2, cap2: 1, cap1: null }, irreparabile: { parte: 'catena', cap3: 1 },
+    visibile: { parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }, nascosto: { parte: 'catena', cap3: 2, cap2: 1, cap1: null }, irreparabile: { parte: 'catena', cap3: 1 },
   });
   expect(await app.evaluate(() => globalThis.__g1193.maschere)).toEqual([['classiVerifica.nascosto.parte'], ['classiVerifica.irreparabile.cap3'], ['classiVerifica.nascosto.cap1']]);
 
