@@ -186,7 +186,7 @@ test('una pagina che mostra solo un banner dei cookie non chiudibile: Filo dice 
 test('le pagine si aprono senza i login dell\'utente; con la scelta «con i miei accessi» li usano', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const url = testServer.html(`<!doctype html><html><head><title>Profilo</title></head><body><main><p>${PROSA}</p><p id="c"></p></main>
-<script>document.getElementById('c').textContent = 'Biscotto: ' + (document.cookie || 'nessuno');</script></body></html>`);
+<script>document.getElementById('c').textContent = 'Biscotto: ' + (document.cookie || 'nessuno'); document.cookie = 'visita=1; path=/';</script></body></html>`);
   await reteDiProva(app);
   await app.evaluate(async ({ session }, origin) => {
     await session.defaultSession.cookies.set({ url: origin, name: 'login', value: 'UTENTE_LOGGATO' });
