@@ -133,5 +133,8 @@
     });
   }
 
-  global.SN_AI_CACHE = { get, set, clear, togli, hashKey, esclusa };
+  // All'avvio: le voci di una funzione esclusa dopo che ci era entrata (la memoria, #1541) non aspettano di scadere.
+  const prepara = () => togli((e) => esclusa(e.action)).catch(() => 0);
+
+  global.SN_AI_CACHE = { get, set, clear, togli, prepara, hashKey, esclusa, scriveMemoria };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
