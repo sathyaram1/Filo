@@ -254,16 +254,25 @@ test('spostata e chiusa, al riavvio resta chiusa; riaperta torna dove l\'avevo m
   }
 });
 
-test('il tasto destro cambia disposizione, misura e opacità, come le Preferenze', async ({ app }) => {
-  test.setTimeout(60_000);
+test('il tasto destro cambia disposizione, misura e opacità, e le Preferenze fanno lo stesso', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
   await app.evaluate(async ({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     await globalThis.__tastiera.comanda(w, { aperta: true });
   });
   const tastiera = await paginaTastiera(app);
+  mkdirSync(SHOTS, { recursive: true });
+  await tastiera.screenshot({ path: resolve(SHOTS, 'tastiera-schermo-chiara.png') });
   await expect(tastiera.locator('.tasto[data-k="à"]')).toHaveCount(1);
-  const voci = await app.evaluate(() => globalThis.__tastiera._perProve.vociDelMenu().filter((v) => v.label).map((v) => v.label));
-  expect(voci).toEqual(expect.arrayContaining(['Tastiera inglese', 'Tasti grandi', 'Opacità 60%', 'Chiudi la tastiera']));
+  // Il tasto destro sulla tastiera apre il menu a icone di Filo; la scelta cambia la tastiera aperta.
+  await tastiera.locator('.tasto[data-k="q"]').dispatchEvent('contextmenu', { clientX: 60, clientY: 60 });
+  const menu = await menuAperto(app);
+  expect(menu).not.toBeNull();
+  await menu.screenshot({ path: resolve(SHOTS, 'tastiera-schermo-menu.png') });
+  const nomi = await menu.evaluate(() => [...document.querySelectorAll('.item')].map((b) => b.getAttribute('aria-label')));
+  expect(nomi).toEqual(expect.arrayContaining(['Tastiera italiana', 'Tasti piccoli', 'Opacità 80%', 'Chiudi la tastiera']));
+  await scegliNelMenu(menu, 'Opacità 80%');
+  await expect.poll(() => tastiera.evaluate(() => getComputedStyle(document.getElementById('tastiera')).opacity)).toBe('0.8');
   const larga = (await statoTastiera(app)).bounds.width;
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
@@ -275,4 +284,24 @@ test('il tasto destro cambia disposizione, misura e opacità, come le Preferenze
   // Le stesse scelte stanno nelle impostazioni, dove le leggono le Preferenze.
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).tastieraSchermo))
     .toEqual({ disposizione: 'en', tasto: 58, opacita: 60 });
+
+  // Dalle Preferenze → Avanzate: i campi mostrano le scelte e cambiarli cambia la tastiera aperta.
+  const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#tastieraTasto')).toHaveValue('58');
+  await expect(pref.locator('#tastieraDisposizione')).toHaveValue('en');
+  await pref.locator('#tastieraDisposizione').selectOption('it');
+  await pref.locator('#tastieraTasto').fill('34');
+  await pref.locator('#tastieraTasto').dispatchEvent('change');
+  await expect(tastiera.locator('.tasto[data-k="à"]')).toHaveCount(1);
+  await expect.poll(async () => (await statoTastiera(app)).bounds.width).toBeLessThan(larga);
+
+  // Col tema scuro la tastiera prende i colori scuri di Filo.
+  await app.evaluate(async () => {
+    const rq = process.mainModule.require;
+    const p = rq('node:path');
+    const I = rq(p.join(rq('electron').app.getAppPath(), 'src', 'main', 'services', 'impostazioniEffettive.js'));
+    await I.applySettingsUpdate({ theme: 'dark', tastieraSchermo: { opacita: 100 } });
+  });
+  await expect.poll(() => tastiera.evaluate(() => document.documentElement.dataset.snTheme)).toBe('dark');
+  await tastiera.screenshot({ path: resolve(SHOTS, 'tastiera-schermo-scura.png') });
 });
