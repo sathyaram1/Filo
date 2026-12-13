@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
@@ -17,6 +17,8 @@ async function casa(app) {
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
+  // Il tasto destro si dà alla scheda davanti: il menu sta nello strato sopra di lei (#1055.1).
+  await davanti(app, page);
   return page;
 }
 // Le schede aperte su un indirizzo: una pagina del mini server aperta dal doppio tocco.
