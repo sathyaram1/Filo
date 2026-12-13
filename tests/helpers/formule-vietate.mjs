@@ -185,20 +185,43 @@ export function svela(testo) {
 }
 
 // Una frase va a capo dove capita, ma una riga vuota o una voce d'elenco ne cominciano un'altra:
-// i documenti si leggono a blocchi, i file di prova coi commenti consecutivi uniti (feedback #794.2).
-const NUOVO_BLOCCO = /^\s*$|^\s*(?:[-*>|#]|\d+[.)])\s/;
+// i documenti si leggono a blocchi, i file di prova coi commenti consecutivi uniti (feedback #794.2). Il segno della
+// voce è scritto una volta: le due letture vanno a capo negli stessi punti (#794.3).
+const VOCE = String.raw`(?:[-*>|#]|\d+[.)])\s`;
+const NUOVO_BLOCCO = new RegExp(String.raw`^\s*$|^\s*${VOCE}`);
+const FRA_BLOCCHI = new RegExp(String.raw`\n\s*\n|\n(?=\s*${VOCE})`);
 
 export function unisciDocumento(testo) {
-  return String(testo).replace(/\r/g, '').split(/\n\s*\n|\n(?=\s*(?:[-*>|#]|\d+[.)])\s)/).map((b) => b.replace(/\s+/g, ' ')).join('\n');
+  return String(testo).replace(/\r/g, '').split(FRA_BLOCCHI).map((b) => b.replace(/\s+/g, ' ')).join('\n');
 }
 
-// I pezzi di un file di prova da passare a `svela`: [{ riga, testo }], riga da 1, un commento su più righe è un pezzo solo.
+// Dove comincia il commento in coda a una riga di codice (`//` fuori dalle stringhe), o -1.
+function codaDiCommento(riga) {
+  let q = '';
+  for (let i = 0; i < riga.length; i++) {
+    const c = riga[i];
+    if (c === '\\') { i++; continue; }
+    if (q) { if (c === q) q = ''; continue; }
+    if (c === '\'' || c === '"' || c === '`') q = c;
+    else if (c === '/' && riga[i + 1] === '/') return i;
+  }
+  return -1;
+}
+
+// I pezzi di un file di prova da passare a `svela`: [{ riga, testo }], riga da 1, un commento su più righe è un pezzo
+// solo, anche quando comincia in coda a una riga di codice (#794.3).
 export function pezziDelFile(testo) {
   const pezzi = [];
   let aperto = null;
   String(testo).replace(/\r/g, '').split('\n').forEach((riga, i) => {
     const commento = riga.match(/^\s*(?:\/\/+|\/\*+|\*+\/?)(.*)$/);
-    if (!commento) { aperto = null; pezzi.push({ riga: i + 1, testo: riga }); return; }
+    if (!commento) {
+      const coda = codaDiCommento(riga);
+      pezzi.push({ riga: i + 1, testo: coda < 0 ? riga : riga.slice(0, coda) });
+      aperto = coda < 0 ? null : { riga: i + 1, testo: riga.slice(coda).replace(/^\/+/, '').trim() };
+      if (aperto) pezzi.push(aperto);
+      return;
+    }
     const corpo = commento[1].replace(/\*\/\s*$/, '');
     if (!aperto || NUOVO_BLOCCO.test(corpo)) { aperto = { riga: i + 1, testo: corpo.trim() }; pezzi.push(aperto); return; }
     aperto.testo += ` ${corpo.trim()}`;
