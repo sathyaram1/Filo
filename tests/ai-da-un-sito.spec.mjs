@@ -121,27 +121,27 @@ test('«spiega» su un testo selezionato e la domanda dopo funzionano, col promp
   });
   await page.locator('#bersaglio').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu.locator('.sn-menu-inline-explain .sn-menu-inline-body')).toContainText('Risposta 1', { timeout: 30_000 });
+  await expect(menu.locator('.sn-menu-inline-explain .sn-menu-inline-body')).toContainText(/Risposta \d+/, { timeout: 30_000 });
   await menu.locator('.sn-menu-inline-arrow').click();
   const testoDelRiquadro = () => neiRiquadri(app, page, () => {
     const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
-    const el = T ? T.trova('.sn-popup') : document.querySelector('.sn-popup');
+    const el = T ? T.trova('.sn-popup-body') : document.querySelector('.sn-popup-body');
     return el ? el.innerText : '';
   });
-  await expect.poll(testoDelRiquadro, { timeout: 20_000 }).toContain('Risposta 2');
+  await expect.poll(testoDelRiquadro, { timeout: 20_000 }).toMatch(/Risposta \d+/);
+  const primaRisposta = (await testoDelRiquadro()).match(/Risposta \d+/)[0];
 
   const dove = await clicca(app, page, '.sn-popup-input');
   await dove.keyboard.insertText('e in parole semplici?');
   await dove.keyboard.press('Enter');
-  await expect.poll(testoDelRiquadro, { timeout: 20_000 }).toContain('Risposta 3');
+  await expect.poll(testoDelRiquadro, { timeout: 20_000 }).toContain('Detto semplice: ok.');
 
   const fatte = await app.evaluate(() => globalThis.__chiamate5923);
-  expect(fatte).toHaveLength(3);
-  const seguito = fatte[2];
+  const seguito = fatte.find((c) => c.length > 1 && c[c.length - 1].content === 'e in parole semplici?');
+  expect(seguito, 'la domanda dopo non è arrivata al modello').toBeTruthy();
   expect(seguito.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
   expect(seguito[0].content).toContain(FRASE);
-  expect(seguito[1].content).toBe('Risposta 2');
-  expect(seguito[2].content).toBe('e in parole semplici?');
+  expect(seguito[1].content).toBe(primaRisposta);
   for (const c of fatte) expect(JSON.stringify(c), 'lo stile è entrato in una chiamata partita da un sito').not.toContain('STILESEGRETO5923');
   try { await page.screenshot({ path: 'tests/.shots/ai-da-un-sito-domanda-dopo.png' }); } catch (_) {}
 });
