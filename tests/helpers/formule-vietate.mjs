@@ -177,7 +177,7 @@ export function svela(testo) {
         // «chi corregge», «chi ha corretto» prima di chi ha verificato è un altro soggetto; dopo lo vede ALTRO_SOGGETTO.
         if (c.index < v.index && /\bchi (?:\S+ )?$/i.test(frase.slice(0, c.index)) && !identita) return false;
         if (v.presente) {
-          if (SUBORDINATA.test(inMezzo) || !(VERBO.test(c[0]) || FA_LA_CORREZIONE.test(frase))) return false;
+          if (SUBORDINATA.test(inMezzo) || !(VERBO.test(c[0]) || !RICEVE.test(frase.slice(0, v.index) + frase.slice(v.index + v[0].length)))) return false;
           // Il soggetto al presente dopo il verbo è solo quello attaccato: «la correzione la fa chi verifica»; «X non
           // corregge gli unit: li elenca, e chi verifica ne fa un rilievo» ha un altro soggetto.
           if (c.index < v.index && !/^[^,.;:!?]{0,20}$/.test(inMezzo)) return false;
