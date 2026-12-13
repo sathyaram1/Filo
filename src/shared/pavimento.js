@@ -445,6 +445,7 @@
       && G.cambioFra(prima.slice(Math.max(0, nome - 120), nome), fra, { solo: false, testa: (t) => DOPO_CHE_SI_APRE.test(t) })) return true;
     // La domanda breve sul nome e subito la risposta: «Il pin nuovo? 4829» (#1403.125).
     if ((forte || entra) && DOMANDA_SUL_NOME.test(fra) && !UN_VERBO_PRIMA.test(fra)) return true;
+    if (entra && fra.length <= 80 && !/\d/.test(fra) && rinviaAlNome(fra)) return true;
     if (chiusoPrima(fra)) return false;
     // Il codice del proprio apparecchio ha la sua etichetta, con le sue virgole e i suoi refusi («, c'est», «e» senza accento).
     if (!/\d/.test(fra) && (delMioApparecchio(prima.slice(-160)) || etichettaSbloccabile(prima.slice(-160)))) return true;
