@@ -231,6 +231,6 @@ test('una risposta interrotta da un guasto: entrata nella richiesta, resta al su
   await scrivi(home, 'allora?', 'Ripreso.');
   await scrivi(home, 'grazie', 'Prego.');
   const [quattro, cinque] = (await app.evaluate(() => globalThis.__chiamate)).slice(-2);
-  expect(quattro.messages.map(testo).join('\n')).toMatch(/LEGGI_IMPOSTAZIONI|Guardo il tema/);
+  expect(quattro.messages.slice(1).map((m) => `${m.role}: ${testo(m)}`).join('\n')).toMatch(/LEGGI_IMPOSTAZIONI|Guardo il tema/);
   expect(cinque.messages.slice(0, quattro.messages.length)).toEqual(quattro.messages);
 });
