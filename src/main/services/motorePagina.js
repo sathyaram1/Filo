@@ -301,6 +301,76 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       giro();
     });
   }
+  // #757 — quello che copre il contenuto (strati fissi, dialoghi) e i comandi che lo chiudono o espandono il testo.
+  // Solo etichette di chiusura o di espansione: chi clicca è `clicca` con costo zero, quindi mai invii né accessi.
+  if (op === 'coperture') {
+    const vw = Math.max(1, window.innerWidth || 0);
+    const vh = Math.max(1, window.innerHeight || 0);
+    const COOKIE = /cookie|consens|consent|gdpr|tracciament|tracking|privacy/i;
+    const SEGNO = /modal|overlay|popup|pop-up|consent|cookie|gdpr|paywall|interstitial|newsletter|banner|dialog/i;
+    const RIFIUTA = /^(?:rifiuta(?: tutt[io])?(?: i cookie)?|rifiuto|reject(?: all)?(?: cookies)?|decline(?: all)?|nega(?: tutt[io])?|non accetto|solo (?:i )?(?:cookie )?(?:necessari|essenziali|tecnici)|only (?:necessary|essential)(?: cookies)?|necessary only|continua senza accettare|continue without accepting|usa solo i cookie necessari)$/;
+    const CHIUDE = /^(?:×|✕|✖|x|chiudi|close|dismiss|no,? grazie|no thanks|non ora|not now|più tardi|maybe later|later|salta|skip|continua|continue|ok|okay|ho capito|capito|got it)$/;
+    const ACCETTA = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
+    const ESPANDE = /^(?:continua a leggere|leggi (?:tutto|di più|l'articolo(?: completo)?|ancora|il resto)|mostra (?:tutto|di più|altro|il resto)|vedi (?:tutto|di più|altro)|read more|continue reading|keep reading|show more|see more|view more|espandi|expand)$/;
+    const norma = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"«»'.!:,…›»→-]+|[\s"«»'.!:,…›»→-]+$/g, '').trim();
+    const area = (x) => {
+      const r = x.getBoundingClientRect();
+      return (Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0))) / (vw * vh);
+    };
+    const stessoDocumento = (a) => {
+      const h = String(a.getAttribute('href') || '');
+      if (!h || h.startsWith('#') || /^javascript:/i.test(h)) return true;
+      try { const u = new URL(a.href); return u.origin + u.pathname + u.search === location.origin + location.pathname + location.search; } catch (_) { return false; }
+    };
+    const cliccabili = (radice) => Array.from(radice.querySelectorAll('button, a, [role="button"], input[type="button" i], input[type="submit" i], [onclick], [aria-label]'))
+      .filter((x) => !nascosto(x) && (stile(x) || {}).visibility === 'visible' && (tag(x) !== 'a' || stessoDocumento(x)));
+    const strati = [];
+    for (const x of Array.from(document.querySelectorAll('body *')).slice(0, 12000)) {
+      if (strati.some((s) => s.contains(x))) continue;
+      const cs = stile(x);
+      if (!cs) continue;
+      const ruolo = String(x.getAttribute('role') || '');
+      const dialogo = /^(dialog|alertdialog)$/.test(ruolo) || x.getAttribute('aria-modal') === 'true' || (tag(x) === 'dialog' && x.open);
+      if (!dialogo && !/fixed|sticky/.test(cs.position)) continue;
+      if (nascosto(x) || cs.visibility !== 'visible') continue;
+      const testo = String(x.innerText || '').replace(/\s+/g, ' ').trim();
+      const a = area(x);
+      if (!testo && a < 0.3) continue;
+      const segnato = dialogo || SEGNO.test(`${x.id} ${typeof x.className === 'string' ? x.className : ''}`) || COOKIE.test(testo);
+      if (!segnato && a < 0.15) continue;
+      strati.push(x);
+    }
+    const S2 = S.provati || (S.provati = new WeakSet());
+    const candidati = [];
+    const datiStrati = [];
+    for (const x of strati) {
+      const testo = String(x.innerText || '').replace(/\s+/g, ' ').trim();
+      const cookie = COOKIE.test(testo);
+      const dialogo = /^(dialog|alertdialog)$/.test(String(x.getAttribute('role') || '')) || x.getAttribute('aria-modal') === 'true' || tag(x) === 'dialog';
+      // Un avviso è corto e dice di sé cos'è; un'intera app posata in un riquadro fisso è la pagina, non un avviso.
+      const avviso = testo.length < 2500 && (cookie || dialogo || SEGNO.test(`${x.id} ${typeof x.className === 'string' ? x.className : ''}`));
+      datiStrati.push({ lunghezza: testo.length, cookie, avviso, area: Math.round(area(x) * 100) / 100 });
+      if (!avviso) continue;
+      let scelto = null;
+      let peso = 0;
+      for (const c of cliccabili(x)) {
+        if (S2.has(c)) continue;
+        const l = norma(etichettaDi(c));
+        if (!l || l.length > 60) continue;
+        const p = RIFIUTA.test(l) ? 4 : (CHIUDE.test(l) || /^(chiudi|close|dismiss)\b/.test(l)) ? 3 : ACCETTA.test(l) ? 2 : 0;
+        if (p > peso) { peso = p; scelto = c; }
+      }
+      if (scelto) { S2.add(scelto); candidati.push({ rif: rifDi(scelto), etichetta: corto(etichettaDi(scelto), 60), genere: 'chiude' }); }
+    }
+    for (const c of cliccabili(document.body || document.documentElement).slice(0, 3000)) {
+      if (S2.has(c) || strati.some((s) => s.contains(c))) continue;
+      if (!ESPANDE.test(norma(etichettaDi(c)))) continue;
+      S2.add(c);
+      candidati.push({ rif: rifDi(c), etichetta: corto(etichettaDi(c), 60), genere: 'espande' });
+      if (candidati.length >= 12) break;
+    }
+    return { ok: true, url: location.href, strati: datiStrati, candidati };
+  }
   const el = elemento(cmd.rif);
   if (!el) return { ok: false, errore: 'rif' };
   const tr = tratti(el);
