@@ -192,8 +192,10 @@ function sorgenteSonda(nome) {
   var CONTEXTMENU = /contextmenu/i, SPAZI = /\\s+/g, SVG_NS = 'http://www.w3.org/2000/svg';
   // Le classi in ordine, unite da un punto.
   function classiInOrdine(x) {
-    if (chiama(spazioDi, x, []) === SVG_NS) return '';
-    var t = '' + chiama(classiDi, x, []), v = [], da = 0, k;
+    if (leggi(spazioDi, x, 'namespaceURI') === SVG_NS) return '';
+    var t = leggi(classiDi, x, 'className');
+    if (typeof t !== 'string') return '';
+    var v = [], da = 0, k;
     SPAZI.lastIndex = 0;
     while ((k = trova(SPAZI, t))) {
       if (k.index > da) v[v.length] = chiama(sTaglia, t, [da, k.index]);
