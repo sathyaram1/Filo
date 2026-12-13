@@ -180,7 +180,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
   const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
   const fix = verifierReplyText({
     outcome: 'fix',
-    phase2: { findings: [{ level: 2, text: 'rotto' }], derived: [{ level: 0, text: 'raro' }], budgets: { cap2: { cap: 5, used: 1, left: 4 } }, instructions: 'FASE 2 — correggi' },
+    phase2: { findings: [{ level: 2, text: 'rotto' }], derived: [{ level: 0, text: 'raro' }], budgets: { cap2: { cap: 5, used: 1, left: 4 } }, instructions: 'FASE 2 — il testo del server' },
   });
   assert.match(fix, /c'è da correggere/);
   assert.match(fix, /\[2i\] rotto/);
