@@ -452,7 +452,8 @@ test('senza clone del server e senza modo di prepararlo, rami e incroci dicono q
     assert.ok(out.includes(`prepararlo in ${dove} non è riuscito (git: «`), out);
     assert.match(out, /Non è un rifiuto: rilancia e lo riprovo da me, oppure passa un clone con --clone-server <dir> o FILO_SERVER_CLONE\./);
     if (cmd === 'rami') assert.match(out, /I rami del server non li vedo: nessun clone .*, e prepararlo non è riuscito\./);
-    assert.match(out, /claude\/\(nome non mostrato\) @[0-9a-f]{7} \(#30\)/, 'i rami dell\'app restano');
+    if (cmd === 'rami') assert.match(out, /claude\/\(nome non mostrato\) @[0-9a-f]{7} \(#30\)/, 'i rami dell\'app restano');
+    assert.doesNotMatch(out, /git: «and the repository exists\.»/, 'il perché è la riga di git che lo dice, non il consiglio in coda');
     assert.ok(!existsSync(join(dove, '.git')));
     assert.deepEqual(readdirSync(base).filter((f) => f.includes('preparazione')), [], 'un clone fallito non lascia resti');
   }
