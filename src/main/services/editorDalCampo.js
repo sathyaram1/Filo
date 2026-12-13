@@ -76,11 +76,11 @@ function consegna({ tabs, homeTab, homeWc, testo, sfondo, velo }) {
   if (!tabs || !homeTab) return { ok: false, error: 'nessuna scheda' };
   const id = randomUUID();
   const url = `${URL_EDITOR}?bozza=${id}`;
-  let editor = tabs.tabs.find((x) => eEditor(x.url));
+  let editor = tabs.tabs.find((x) => eFoglio(x.url));
   // Un editor già caricato prende la bozza dove sta: ricaricarlo costerebbe tempo, e una pagina con un salvataggio in
   // sospeso può trattenere la navigazione.
   const wcEditor = editor && editor.view && editor.view.webContents;
-  const caricato = !!(wcEditor && vivo(wcEditor) && !editor._rinviata && !wcEditor.isLoading?.() && eEditor(wcEditor.getURL?.()));
+  const caricato = !!(wcEditor && vivo(wcEditor) && !editor._rinviata && !wcEditor.isLoading?.() && eFoglio(wcEditor.getURL?.()));
   if (editor && !caricato) tabs.navigate(editor.id, url);
   else if (!editor) {
     const tabId = tabs.openTab(url, { activate: false });
