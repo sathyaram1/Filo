@@ -246,7 +246,7 @@ function sorgenteSonda(nome) {
     var m = chiama(wGet, r, [t]);
     if (!m) { m = new Map(); chiama(wSet, r, [t, m]); }
     chiama(mSet, m, [f, (chiama(mGet, m, [f]) || 0) | fase(o)]);
-    if (s !== undefined) chiama(oAdd, s, ['abort', function () { togli(t, f, o, tipo); }, { __proto__: null, once: true }]);
+    if (s !== undefined) chiama(oAdd, s, ['abort', function sondaAbort() { togli(t, f, o, tipo); },{ __proto__: null, once: true }]);
   }
   try {
     EP.addEventListener = maschera(function addEventListener(tipo, f) {
