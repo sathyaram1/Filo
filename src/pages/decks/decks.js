@@ -2702,10 +2702,10 @@
       e.stopPropagation();
       const r = $('groupBy').getBoundingClientRect();
       openCtx(r.left, r.bottom + 2, [
-        { label: 'per tipo', run: () => saveDeck(Decks.setRaggruppamento(current, 'tipo')) },
-        { label: 'per tag', run: () => saveDeck(Decks.setRaggruppamento(current, 'tag')) },
-        { label: 'per costo di mana', run: () => saveDeck(Decks.setRaggruppamento(current, 'cmc')) },
-        { label: 'per colore', run: () => saveDeck(Decks.setRaggruppamento(current, 'colore')) },
+        { label: 'per tipo', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'tipo')) },
+        { label: 'per tag', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'tag')) },
+        { label: 'per costo di mana', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'cmc')) },
+        { label: 'per colore', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'colore')) },
       ], { valori: true });
     });
 
