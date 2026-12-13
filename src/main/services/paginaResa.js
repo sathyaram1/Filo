@@ -10,7 +10,7 @@ const { isPrivateAddr } = require('./safe-fetch');
 const PARTIZIONE = 'filo-letture';
 const LATO = { width: 1280, height: 800 };
 const TEMPO_CARICAMENTO_MS = 15000;
-const TEMPO_PRONTA_MS = 4000;
+const TEMPO_PRONTA_MS = 6000;
 const SCADENZA_MS = 45000;
 // Più letture insieme non sommano le attese; oltre, ogni vista in più è memoria senza guadagno.
 const MAX_INSIEME = 4;
