@@ -201,8 +201,7 @@
     if (C && C.togli) await C.togli((e) => C.scriveMemoria(e.action) && tocca(e.text));
     if (!H || !H.redigi) return;
     await H.redigi((it) => {
-      const inp = it && it.input && typeof it.input === 'object' && H.CAMPI_MEMORIA.some((k) => tocca(it.input[k]))
-        ? H.senzaMemoria(it.input) : it.input;
+      const inp = (tutta || H.memoriaDi(it.input).some(tocca)) ? H.senzaMemoria(it.input) : it.input;
       const out = C && C.scriveMemoria(it.action) && it.output && tocca(it.output)
         ? (tutta ? '' : CA().redigiMemoria(it.output, testi)) : it.output;
       return inp === it.input && out === it.output ? it : { ...it, input: inp, output: out };
