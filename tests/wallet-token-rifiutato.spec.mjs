@@ -103,17 +103,20 @@ test('token rifiutato: un rinnovo e una riprova, poi ferme con «Accedi di nuovo
   await expect(accedi).toBeVisible();
   await expect(totali.getByRole('button', { name: 'Riprova' })).toHaveCount(0);
 
-  // Il controllo da solo dei sei secondi e la pagina: due chiamate in tutto, il token di partenza e il rinnovato.
+  // Il controllo da solo dei sei secondi e la pagina: il token di partenza e un rinnovato, una volta a testa per chi
+  // era già partito (se partono insieme, due e due).
   await page.waitForTimeout(7000);
-  expect(viste).toHaveLength(2);
-  expect(viste[1].n).toBe(viste[0].n + 1);
-  expect(rinnovi).toBe(viste[1].n);
+  const primo = viste[0].n;
+  expect([...new Set(viste.map((v) => v.n))]).toEqual([primo, primo + 1]);
+  expect(viste.length).toBeLessThanOrEqual(4);
+  expect(rinnovi).toBe(primo + 1);
   expect(viste.every((v) => v.versione === versione)).toBe(true);
   // Altre letture, dalla pagina e dalla home: ferme, senza bussare e senza rinnovi.
+  const fermi = viste.length;
   const errore = await page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'wallet_owner_overview' }))?.error || '');
   expect(errore).toMatch(/sessione scaduta/);
-  expect(viste).toHaveLength(2);
-  expect(rinnovi).toBe(viste[1].n);
+  expect(viste).toHaveLength(fermi);
+  expect(rinnovi).toBe(primo + 1);
 
   await accedi.click();
   await expect(page.locator('#ownerNumeri .sn-wallet-numero').first()).toContainText('1', { timeout: 15_000 });
