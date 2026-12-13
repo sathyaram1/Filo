@@ -80,7 +80,7 @@ function senzaScaricamenti(ses) {
 function hostLocale(u) {
   try {
     const h = new URL(u).hostname.replace(/^\[|\]$/g, '').toLowerCase();
-    return h === 'localhost' || h.endsWith('.localhost') || isPrivateAddr(h) ? h : '';
+    return h === 'localhost' || h.endsWith('.localhost') || (net.isIP(h) && isPrivateAddr(h)) ? h : '';
   } catch (_) { return ''; }
 }
 
