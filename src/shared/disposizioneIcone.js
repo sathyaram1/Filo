@@ -579,6 +579,7 @@
       if (zonaSorella) zonaSorella.splice(zonaSorella.indexOf(sorella) + 1, 0, id);
       else if (IN_CIMA.includes(id)) barra.unshift(id);
       else if (GLOBALI.includes(id)) barra.push(id);
+      else if (IN_FONDO.includes(id)) secondary.push(id);
       else secondary.unshift(id);
     }
     // Le azioni di contesto che il salvato non ha (nate dopo, o prima volta con la fila) vanno al loro posto di partenza.
