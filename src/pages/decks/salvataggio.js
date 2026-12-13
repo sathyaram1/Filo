@@ -37,8 +37,7 @@
         }
         return 'errore';
       });
-      if (esito === false) return 'altrove';
-      return esito === 'errore' && riletto ? 'errore-riletto' : esito;
+      return { esito: esito === false ? 'altrove' : esito, riletto };
     }
 
     return { inCoda, salva };
