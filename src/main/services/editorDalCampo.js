@@ -137,7 +137,7 @@ function schedaChiusa(tabId) {
 function schedaDavanti(prima, ora) {
   if (!ora || !eHome(ora.url)) return;
   const wc = ora.view && ora.view.webContents;
-  manda(wc, { type: globalThis.SN_MSG.MSG.EDITOR_RIENTRO, daEditor: !!(prima && eEditor(prima.url)) });
+  manda(wc, { type: globalThis.SN_MSG.MSG.EDITOR_RIENTRO, daEditor: !!(prima && eFoglio(prima.url)) });
 }
 
 module.exports = { consegna, prendi, editorPronto, veloPronto, schedaChiusa, schedaDavanti, geometriaPulita, eHome, eEditor, _attese: attese };
