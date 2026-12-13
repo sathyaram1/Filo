@@ -351,6 +351,11 @@ export const ESEMPI = {
     'un documento più lungo del tetto arriva a pagine, e il modello ne legge il seguito con filo(esito)',
     'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
     'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
+    // Le prove di un testo accorciato: «il resto» e «nascosto» da soli non sono il seguito del giro (#794.3).
+    'un testo tagliato mostra il resto all\'hover',
+    'il testo resta nascosto finché non si clicca',
+    'il documento rimane nascosto agli altri utenti',
+    'in chat il testo incollato mostra il resto con espandi',
   ],
   // Nomi di file con un corpo pulito: i primi li prende solo coi trattini fatti spazi.
   nomiDiFileVietati: ['giro3-i-testi-non-dicono-il-seguito.spec.mjs', 'giro_i_testi_raccontano_il_seguito.test.mjs'],
