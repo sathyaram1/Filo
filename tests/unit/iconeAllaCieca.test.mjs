@@ -17,7 +17,7 @@ const D = globalThis.SN_DISPOSIZIONE_ICONE;
 const ICONS = globalThis.SN_ICONS;
 
 test('gli argomenti: il modello è un\'impostazione, con haiku di partenza; i valori sbagliati si rifiutano col motivo', () => {
-  assert.deepEqual(C.leggiArgomenti([]).opzioni, { icone: [], giro: 'tutti', modello: 'haiku', paralleli: 6, out: '', soloStima: false, primaDopo: '' });
+  assert.deepEqual(C.leggiArgomenti([]).opzioni, { icone: [], giro: 'tutti', modello: 'haiku', paralleli: 6, out: '', soloStima: false, primaDopo: '', proposte: '' });
   const o = C.leggiArgomenti(['--icone', 'cut, readAloud', '--modello', 'sonnet', '--giro', 'icone', '--paralleli', '2']).opzioni;
   assert.deepEqual([o.icone, o.modello, o.giro, o.paralleli], [['cut', 'readAloud'], 'sonnet', 'icone', 2]);
   assert.match(C.leggiArgomenti(['--giro', 'qualcosa']).errore, /icone, menu o tutti/);
