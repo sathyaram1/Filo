@@ -267,13 +267,10 @@ verifica. In locale `verify-local.mjs start` fa lo stesso per la `chiusura`,
 con la parte della classe irreparabile letta insieme ai bilanci: un giro
 locale non ha una consegna con la classe.
 
-Una classe con la parte «sguardo» (di partenza la visibile) non ha un
-biglietto di verifica: prima della messa in revisione chi lavora chiede lo
-sguardo (`routine-channel.mjs sguardo`), il server scrive il compito (la
-richiesta e le prove della consegna, mai il diff né il resoconto) e
-un'istanza nuova registra sì o no (`sguardo-esito`), legato al commit. Col sì
-sulla punta consegnata il lavoro va al controllo di sicurezza; dopo due no
-parte la verifica della classe nascosto.
+Nessun biglietto di chi lavora registra un esito che sostituisce la
+verifica: i ruoli `new-work` e `fixer` non hanno un intento che scriva un
+passaggio. Lo «sguardo» della classe visibile (#2506) è spento finché il suo
+esito non arriva da un biglietto suo, emesso dal server.
 
 La riga che conta è `secaudit`: **il controllo di sicurezza non deve leggere
 testo scritto da sconosciuti**, o il testo può convincerlo. Senza chiave sulla
