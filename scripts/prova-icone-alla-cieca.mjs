@@ -156,11 +156,13 @@ async function run() {
   const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const out = o.out ? resolve(o.out) : join(ROOT, 'tests', 'agent', '.out', `icone-alla-cieca-${ts}`);
   mkdirSync(join(out, 'tavole'), { recursive: true });
-  if (o.primaDopo) return primaDopo(o.primaDopo, out);
+  let proposte;
+  try { proposte = proposteDi(o); } catch (e) { console.error(e.message); return 2; }
+  if (o.primaDopo) return primaDopo(o.primaDopo, out, proposte);
 
   const claude = trovaClaude();
   if (!claude) { console.error('Claude Code non si trova (PATH o FILO_CLAUDE_BIN): senza, il modello non parte.'); return 3; }
-  const { ICONS, D, I18n } = caricaDalRamo();
+  const { ICONS, D, I18n } = caricaDalRamo(proposte);
   const tutte = chiaviDi(ICONS);
   const ignote = o.icone.filter((k) => !tutte.includes(k));
   if (ignote.length) { console.error(`Icone che non esistono: ${ignote.join(', ')}`); return 2; }
