@@ -416,6 +416,18 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
+  // Condividi dalle pagine e dai loro menu: la regola è quella dell'avviso del sito, in services/condividi.js.
+  on(MSG.SHARE_ADDRESS, async (msg, sender, origin) => {
+    const url = typeof msg.url === 'string' ? msg.url.trim() : '';
+    try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }
+    const entry = { type: 'text', text: url };
+    if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
+    const { clipboard } = require('electron');
+    const scrivi = async (u) => { clipboard.writeText(u); await inCronologia(entry); return true; };
+    const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });
+    return { ok: true, ...r };
+  });
+
   // Lo screenshot premuto dalla barra laterale: la pagina senza fuoco (il visore PDF) non può scrivere gli appunti.
   on(MSG.COPY_IMAGE_TO_CLIPBOARD, async (msg, sender, origin) => {
     const dataUrl = typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png;base64,') ? msg.dataUrl : '';
