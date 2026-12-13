@@ -1502,6 +1502,8 @@
       // A coppie può essere un orario o una data: conta solo come codice e primo numero dopo il suo nome. «il pin è 4829
       // e 12/05 la scadenza», «il pin è 4829, ci vediamo alle 10 30», «Password scaduta: aggiornala entro il 30/11» restano.
       if (coppie && coppie[t] && (x.elenco || x.regola !== 'codice' || !primoDopoIlNome(s, a))) return;
+      // Cifre scandite dopo «i pin», «pins» sono i piedini di una scheda («collega i pin 4,5,6,7 ai LED», #3167).
+      if (PIEDINI.test(s.slice(Math.max(0, a - 60), a))) return;
       const valore = s.slice(a, b);
       // `apre` nella chiave: il primo trovato senza non deve coprire quello che apre, che le uscite leggono (#1403.141).
       const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${x.apre ? 1 : 0}:${valore}`;
