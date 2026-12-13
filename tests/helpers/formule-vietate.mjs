@@ -80,31 +80,49 @@ export { stampatiDelFile };
 // l'ordine delle parole (feedback #794.2). Una frase che nomina chi ha
 // verificato e la correzione si accende in qualunque ordine e con qualunque
 // inciso; restano fuori solo i ruoli detti come distinti (le due eccezioni sotto).
+// Gli autori della verifica: «chi ha verificato», «chi ha fatto la critica», «chi l'ha scritta» (#794.3).
+const AUTORE = String.raw`(?:scritt|registrat|trovat|fatt|emess|firmat|redatt|compilat|condott|svolt|eseguit)\w*`;
 const CHI_HA_VERIFICATO = new RegExp([
   // «un altro verificatore» è già un ruolo distinto da chi ha verificato.
-  /(?<!\b(?:altr[oaie]|nuov[oaie]|prossim[oaie]) )\bverificator[ei]\b/,
-  // «chi ha verificato», «chi ha scritto la critica» o «i rilievi», «lo stesso agente che ha registrato la critica».
-  /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat|trovat)\w* (?:la |le |i )?(?:critic\w*|riliev\w*))/,
-  // «chi li ha scritti», «i rilievi che hai trovato»: detto dei rilievi.
-  /\bchi l(?:[ioae] |')ha (?:scritt|trovat|registrat)\w*/,
-  /\b(?:riliev\w*|critic\w*) che (?:hai|avevi) (?:appena )?(?:scritt|trovat|registrat)\w*/,
+  /(?<!\b(?:altr[oaie]|nuov[oaie]|prossim[oaie]) )\bverificator[ei]\b/.source,
+  String.raw`\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena |già )?(?:verificat\w*|criticat\w*|${AUTORE} (?:la |le |i |il )?(?:critic\w*|riliev\w*|verific\w*))`,
+  String.raw`\bchi l(?:[ioae] |')ha ${AUTORE}`,
+  String.raw`\b(?:riliev\w*|critic\w*) che (?:hai|avevi) (?:appena )?${AUTORE}`,
   // Il tu rivolto a chi verifica.
-  /\btu[ao]i? (?:critic\w*|verific\w*|rilievi)\b/,
-  /\bhai (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat|trovat)\w* (?:la |le |i )?(?:critic\w*|riliev\w*))/,
-].map((r) => r.source).join('|'), 'gi');
+  /\btu[ao]i? (?:critic\w*|verific\w*|rilievi)\b/.source,
+  String.raw`\bhai (?:appena )?(?:verificat\w*|criticat\w*|${AUTORE} (?:la |le |i |il )?(?:critic\w*|riliev\w*|verific\w*))`,
+].join('|'), 'gi');
+
+// Il ruolo detto al presente («chi verifica», «chi critica», «tu verifichi») nomina anche chi sta fuori («lo dice a chi
+// verifica»): conta solo da soggetto, e col verbo della correzione o col nome di chi la fa (FA_LA_CORREZIONE, #794.3).
+const CHI_VERIFICA = new RegExp([
+  String.raw`(?<!\b(?:di|da|per|con|su|tra|fra|del|dal|al|ai|dei|agli|dagli|degli)\s)(?<!(?<!\b(?:tocca|toccherà|spetta|spetterà|compete|resta)\s)\ba\s)\bchi (?:verific(?:a|ano|herà)|critic(?:a|ano|herà)|(?:fa|scrive|registra|emette|firma) (?:la |le |i |il )?(?:verific|critic|riliev)\w*)\b`,
+  String.raw`(?<!\bsi )\b(?:verifichi|verificherai|critichi|criticherai)\b`,
+].join('|'), 'gi');
+const FA_LA_CORREZIONE = /\bcorrezion\w* (?:l[ae] )?(?:fa|farà|faccia|tocca|toccherà|spetta|spetterà|compete)\b|\b(?:fa|farà|faccia|fanno|faranno|fai|farai)\b(?: \S+){0,2}? (?:la |le )?correzion|\bcorrettor[ei] (?:è|sarà|resta|diventa)\b|\b(?:è|sarà|fa|farà|fai) (?:anche |pure |poi )?(?:il |da )?correttor/i;
 
 // «rilievi da correggere» e «si corregge» non dicono chi corregge; «ha (poi) da correggere» e «fa da correttore» sì (feedback #794).
-const CORREZIONE = /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno)(?: \w+)? )\bda (?=corregg)|\bsi )\bcorre(?:gg\w*|zion\w*|ttor[ei])/gi;
+// Il participio conta con chi lo fa: «corretti da chi ha verificato», «li ha corretti» (#794.3); «è corretto» da solo no.
+const CORREZIONE = new RegExp([
+  /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno)(?: \w+)? )\bda (?=corregg)|\bsi )\bcorre(?:gg\w*|zion\w*|ttor[ei])/.source,
+  /\bcorrett[oaie]\b(?=(?: \S+){0,2}? d(?:a|al|allo|alla|ai|agli|alle|all')(?=[\s'’]|$))/.source,
+  /(?<=\b(?:ha|hanno|avrà|aveva|abbia) (?:già |poi |anche )?)\bcorrett[oaie]\b/.source,
+].join('|'), 'gi');
+const VERBO = /^corre(?:gg|tt[oaie]$)/i;
 
-// Due ruoli in elenco sono distinti, salvo che la frase dica che sono uno solo («sono lo stesso agente», «coincidono»).
-const IDENTITA = /(?<!\bnon (?:\S+ ){0,2})\b(?:stess[oaie]|coincid\w*|medesim\w*|un[oa] sol[oa])\b/i;
+// Due ruoli in elenco sono distinti, salvo che la frase dica che sono uno solo («sono lo stesso agente», «coincidono»,
+// «è anche chi corregge»).
+const IDENTITA = /(?<!\bnon (?:\S+ ){0,2})\b(?:stess[oaie]|coincid\w*|medesim\w*|un[oa] sol[oa])\b|\b(?:è|sarà|diventa|resta) (?:anche |pure |poi |sempre )?chi\b/i;
 
 // Le due forme dei ruoli distinti, fra le due parole: un altro soggetto
 // («chi verifica e CHI corregge», «dopo di te chi corregge»), o un elenco di
-// ruoli separati da virgole («verificatore, controllo di sicurezza, correttore»).
+// ruoli separati da virgole, con l'articolo o senza («il verificatore, il correttore e il cancello»).
 const ALTRO_SOGGETTO = /\bchi\b/i;
-const ELENCO_DI_RUOLI = /^(?:\s*,\s*[^,]{1,40}?)*\s*(?:,|\be\b)\s*$/i;
+const ARTICOLO = String.raw`(?:(?:il|lo|la|i|gli|le|un|una|uno)\s+|l')?`;
+const ELENCO_DI_RUOLI = new RegExp(String.raw`^(?:\s*,\s*[^,]{1,40}?)*\s*(?:,|\be\b)\s*${ARTICOLO}$`, 'i');
 const RUOLO = /^(?:verificator|corrett)/i;
+// Al presente una subordinata porta un altro soggetto: «chi verifica controlla che il lavoro corregga il difetto».
+const SUBORDINATA = /\bche\b/i;
 
 // Forme che non hanno la parola della correzione accanto a chi ha verificato.
 const FORME = [
