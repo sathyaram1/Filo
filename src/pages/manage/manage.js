@@ -150,6 +150,7 @@
   let compitiAttesiLettiMs = 0;
   let compitiAttesiInLettura = false;
   let atteseApertePer = '';     // la pratica su cui l'owner ha aperto la casella delle attese
+  let localiLetti = null;       // l'indice «resta locale» del server (caricaLocali); qui perché opzSezioni lo legge presto
 
   // Etichette/testi vuoto per le tab-lista (DB1).
   const TAB_LABELS = window.SN_MANAGE_REVIEW.NOMI_SCHEDE;
