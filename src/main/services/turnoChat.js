@@ -1507,6 +1507,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   } finally {
     turno.chiuso = !fermato;
     togliTurno(reasoningReqId, turno);
+    if (filo && typeof filo.fissaCoda === 'function') filo.fissaCoda(resiCoda);
   }
   const azioniNelGiro = renderedActions.length;
   // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
