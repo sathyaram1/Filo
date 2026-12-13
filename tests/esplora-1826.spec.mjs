@@ -63,7 +63,10 @@ async function misura() {
   return out;
 }
 
-test('esplora', async ({ openTab, testServer }) => {
+test('esplora', async ({ app, openTab, testServer }) => {
+  test.afterAll?.(() => {});
+  test.info().annotations.push({ type: 'x' });
+  process.on('exit', () => {});
   test.setTimeout(120_000);
   const url = testServer.html(PAGINA);
   let page = await openTab(url);
