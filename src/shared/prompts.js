@@ -485,7 +485,7 @@
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
       return `\n# Il file aperto nella vista codice dell'Editor\n`
         + `Qui sei la chat di un file del computer${lingua ? ` scritto in ${lingua}` : ''}: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
-        + `Ogni modifica si salva da sola sul file, e l'utente la annulla con Ctrl+Z. `
+        + `Ogni modifica si salva da sola sul file, e l'utente la può annullare. `
         + `Quando l'utente ti chiede di cambiare il file (correggere, aggiungere, togliere, rinominare, riscrivere) aggiungi al tuo JSON il campo "formatta", `
         + `una lista di azioni, e in "text" una frase breve che dice cosa hai cambiato:\n`
         + `- {"op":"sostituisci","cerca":"<un pezzo del file copiato IDENTICO, con gli stessi spazi, rientri e a capo>","con":"<come diventa>"}: `
