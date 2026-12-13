@@ -118,15 +118,20 @@ function parteFingerprint(seed) {
     var ctx = R(wmGet, ctxOf, [src]);
     if (!ctx || !F) return null;
     var W = R(F.w, src, []) | 0, H = R(F.h, src, []) | 0;
-    if (W <= 0 || H <= 0 || (W * H) > MAXPX) return null;
-    var img = null, cs;
-    try { img = R(F.get, ctx, [0, 0, W, H]); cs = idCS ? R(idCS, img, []) : undefined; }
-    catch (e) { img = null; try { cs = ctx.drawingBufferColorSpace; } catch (e2) {} }
+    if (W <= 0 || H <= 0) return null;
+    // Un contesto 2d si legge da sé; uno WebGL (o bitmaprenderer) si ricopia prima su un 2d.
+    var da = ctx, cs;
+    try { var uno = R(F.get, ctx, [0, 0, 1, 1]); cs = idCS ? R(idCS, uno, []) : undefined; }
+    catch (e) { da = null; try { cs = ctx.drawingBufferColorSpace; } catch (e2) {} }
     var tmp = F.make(W, H);
     var t = R(F.getCtx, tmp, ['2d', { __proto__: null, colorSpace: cs || 'srgb', willReadFrequently: true }]);
-    if (!img) { R(F.draw, t, [src, 0, 0]); img = R(F.get, t, [0, 0, W, H]); }
-    perturb(R(idData, img, []), W, H, 0, 0);
-    R(F.put, t, [img, 0, 0]);
+    if (!da) { R(F.draw, t, [src, 0, 0]); da = t; }
+    var righe = floor(FASCIA / W) || 1;
+    for (var y = 0; y < H; y += righe) {
+      var h = H - y < righe ? H - y : righe, img = R(F.get, da, [0, y, W, h]);
+      perturb(R(idData, img, []), W, h, 0, y);
+      R(F.put, t, [img, 0, y]);
+    }
     return tmp;
   }
   function copyOrNull(src, F) { try { return noisyCopy(src, F); } catch (e) { return null; } }
