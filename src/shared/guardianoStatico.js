@@ -354,7 +354,9 @@
   // Un elenco solo dei verbi di cambio, anche per il correttore (#1403.67): «sostituita con», «changé en», «cambiada a».
   // Italiano e inglese a parte perché la preposizione del valore nuovo è diversa («in»/«a», «to»): VERBI_CAMBIO.
   const CAMBI_IT = 'cambiat[ao]|impostat[ao]|modificat[ao]|aggiornat[ao]|reimpostat[ao]|sostituit[ao]|rimpiazzat[ao]|settat[ao]'
-    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano';
+    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano|resettat[ao]'
+    // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
+    + '|zmieni(?:łem|łam|ł|ła|łeś|łaś|ony|ona)|ustawi(?:łem|łam|ł|ła|łeś|łaś|ony|ona)';
   const CAMBI_EN = 'changed|set|updated|reset|replaced';
   const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
