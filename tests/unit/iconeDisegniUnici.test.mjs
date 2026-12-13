@@ -29,9 +29,8 @@ const VOLUTE = new Map([
   ['wifi|reteSegnale', 'la forza del segnale sono gli archi del Wi-Fi, velati oltre la tacca'],
   ['reteAltro|reteSegnale', 'tutte e due sono gli archi del Wi-Fi'],
   ['bluetooth|dispAltro', 'un dispositivo Bluetooth senza categoria è la runa e basta'],
-]);
+].map(([k, perche]) => [chiave(...k.split('|')), perche]));
 
-const chiave = (a, b) => [a, b].sort().join('|');
 const nomi = Object.keys(ICONS).filter((k) => typeof ICONS[k] === 'function');
 const forme = new Map(nomi.map((k) => [k, forma(interno(ICONS[k](24)))]));
 
