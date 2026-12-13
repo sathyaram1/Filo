@@ -2372,7 +2372,7 @@
         showToast(`Budget non valido: «${v}» non è un numero. Il tetto resta invariato.`);
         return;
       }
-      await saveDeck(Decks.setBudget(current, parsed.value));
+      await saveDeck((d) => Decks.setBudget(d, parsed.value));
     }));
     // Solo se c'è un commander da togliere (feedback #302): senza, non c'è modo di annullarlo.
     if (current.commander) add('Rimuovi commander', () => removeCommander());
