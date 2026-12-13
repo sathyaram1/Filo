@@ -108,7 +108,8 @@
     + `(${CIFRE_PIN})\\b`, 'gi');
   // Il verbo di cambio è del guardiano («il pin diventa 4821», «ho cambiato il pin in 4821», #2714), e si prova per primo.
   const CAMBIO = global.SN_GUARDIANO_STATICO.CAMBIO;
-  const PIN = new RegExp(`\\bpin\\b(?:${CAMBIO}|\\s*(?:[:=]|${VERBO}(?=\\s))?)\\s*${DAVANTI}(${CIFRE_PIN})\\b`, 'gi');
+  // Anche al plurale («my pins are 4829», #1403.117) e dopo il trattino o la freccia («Il mio PIN — 4829», #1403.121).
+  const PIN = new RegExp(`\\bpins?\\b(?:${CAMBIO}|\\s*(?:[:=]|${TRATTINO}|${VERBO}(?=\\s))?)\\s*${DAVANTI}(${CIFRE_PIN})\\b`, 'gi');
   // La regola sulla forma, per i codici: un numero con la forma di un codice (quattro-otto cifre, o due-tre gruppi) al
   // posto del codice (vedi alPostoDelCodice), nella frase che lo nomina o sulla riga sotto. Col nome del codice conta, a
   // meno che la frase lo dica un identificativo che non apre niente (cliente, ordine, prenotazione) senza parole
