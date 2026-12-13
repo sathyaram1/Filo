@@ -73,8 +73,9 @@ function serializzaVisibile(opz, regole) {
   const { px, stile: stileDi, colore, invisibile, testoInvisibile } = regole();
   // Con la pagina impaginata conta anche DOVE sta il testo (#757 r1): fuori da dove si arriva scorrendo, ritagliato da
   // un contenitore, sotto uno sfondo pieno. Solo nel documento principale; senza misure decide lo stile, come prima.
-  const geo = !(opz && opz.senzaMisure) && innerWidth > 2 && innerHeight > 2 && typeof document.elementsFromPoint === 'function';
-  const partenza = { left: scrollX, top: scrollY };
+  const geo = !(opz && opz.senzaMisure) && typeof innerWidth === 'number' && innerWidth > 2 && innerHeight > 2
+    && typeof document.elementsFromPoint === 'function' && typeof scrollTo === 'function';
+  const partenza = geo ? { left: scrollX, top: scrollY } : null;
   const rtl = geo && getComputedStyle(document.documentElement).direction === 'rtl';
   const TUTTO = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
   const taglia = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
