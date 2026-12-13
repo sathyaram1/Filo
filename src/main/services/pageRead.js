@@ -1,12 +1,13 @@
-// L'azione LEGGI_PAGINA: il testo di una pagina web, dalla scheda di Filo se è già aperta, se no scaricato.
-// Non scarica indirizzi della rete locale (safe-fetch) e non legge un sito segnalato pericoloso.
-// Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina.spec.mjs.
+// L'azione LEGGI_PAGINA: il testo visibile di una pagina web, dalla scheda di Filo se è già aperta, se no aperta in una
+// vista che nessuno vede (paginaResa.js, #757); scaricata solo quello che non si rende (PDF, file). Niente rete locale,
+// niente siti pericolosi. Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina*.spec.mjs.
 
 'use strict';
 
-const { safeFetch, leggiTesto } = require('./safe-fetch');
+const { safeFetch, leggiTesto, assertPublicHost } = require('./safe-fetch');
 const Trascrizione = require('./trascrizioneYoutube');
 const PT = require('./pageText');
+const { regoleVisibilita, serializzaVisibile } = require('./visibilePagina');
 
 // Circa 7-8 mila parole: una pagina vera ci sta quasi sempre intera, e quella che non ci sta si legge a pezzi con `da`.
 const MAX_TEXT_CHARS = 30000;
