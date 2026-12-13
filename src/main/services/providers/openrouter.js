@@ -60,10 +60,22 @@
   // dettatura) la si controlla qui, e se non la ammettono il rifiuto della chiave propria risale com'è.
   // `model` e `providerRouting` servono alla regola dei crediti (#830): coi crediti la richiesta di un modello fuori
   // politica non parte, e la chiave propria rifiutata non ripiega su di loro.
-  async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null } = {}) {
+  // `tettoPagabile`: la chiamata ha un tetto della risposta (`makeInit` riceve anche `tetto`), e un 402 «can only afford N»
+  // la rifà con la stessa chiave a N prima di qualunque ripiego: il credito regge una risposta normale (#1302.2).
+  async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null, tettoPagabile = false, tettoChiesto = null } = {}) {
     const startSource = await keySourceOf(apiKey);
     if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
-    let res = await fetch(url, makeInit(apiKey, { own: startSource === 'own' }));
+    let tettoSceso = null;
+    const invia = async (key, own) => {
+      const r = await fetch(url, makeInit(key, { own }));
+      if (r.ok || r.status !== 402 || !tettoPagabile) return r;
+      const n = tettoDelCredito(await r.clone().text().catch(() => ''), tettoChiesto);
+      if (n == null) return r;
+      const r2 = await fetch(url, makeInit(key, { own, tetto: n }));
+      if (r2.ok) tettoSceso = { chiesto: tettoChiesto || null, usato: n };
+      return r2;
+    };
+    let res = await invia(apiKey, startSource === 'own');
     let keyUsed = apiKey;
     let keyFallback = null;
     const W = global.SN_WALLET;
