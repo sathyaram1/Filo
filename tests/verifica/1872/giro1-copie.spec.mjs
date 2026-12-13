@@ -171,12 +171,21 @@ test('«Cancella per sempre» dal quaderno, riga di 11 caratteri: via da Cronolo
 test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro, la cache perde chi la scrive', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  await newtabPage(app);
+  const page = await newtabPage(app);
   await configura(app);
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta\nVive a Roma', PREFERENZE: 'Beve tè verde' }));
   const ids = await copieVecchie(app, 'Si chiama Marta\nVive a Roma');
-  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_MEMORIA' }, { confirmed: true, richiesta: 'dimentica tutto' }));
-  expect(r.executed).toBe(true);
+  await fakeProvider(app, [{ toolCalls: [{ id: 'c1', name: 'CANCELLA_MEMORIA', arguments: '{}' }] }, { text: 'Fatto.' }]);
+  await page.locator('#input').fill('dimentica tutto di me');
+  await page.locator('#sendBtn').click();
+  const bottone = page.locator('button.dash-action-btn', { hasText: 'Eliminare DEFINITIVAMENTE' });
+  await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 30_000 });
+  if (await bottone.isVisible()) await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(async () => JSON.stringify(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())), { timeout: 10_000 }).not.toContain('Marta');
   await expect.poll(async () => JSON.stringify(await voci(app, ids)), { timeout: 10_000 }).not.toContain('Marta');
   const dopo = await voci(app, ids);
   for (const v of dopo) for (const k of ['profilo', 'preferenze', 'lezioni']) expect(typeof (v.input || {})[k], k).not.toBe('string');
