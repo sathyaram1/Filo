@@ -369,7 +369,7 @@ async function fotoPerModello(wc) {
 
 /** La foto intera, per chi la tiene (Screenshot): mai verso un modello, né nel feedback, che la vuole coperta (#2116). */
 function fotoPiena(wc) {
-  return wc.capturePage();
+  return fotoDellaScheda(wc);
 }
 
 /** La barra in alto di Filo alta `altezza`, per il box del feedback: è la shell, non una pagina, e va all'owner. */
