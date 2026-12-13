@@ -83,5 +83,5 @@ test('una pagina che riscrive apply, call e i metodi delle raccolte non vede la 
   // Gli ascoltatori della pagina funzionano: il clic arriva.
   await page.locator('#area').click({ position: { x: 200, y: 150 } });
   await expect.poll(() => page.evaluate(() => window.clic)).toBe(1);
-  expect(await page.evaluate(() => window.registro)).toEqual([]);
+  expect(dellaSonda(await page.evaluate(() => window.registro))).toEqual([]);
 });
