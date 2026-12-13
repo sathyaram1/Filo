@@ -62,6 +62,8 @@ test('un file vero lasciato su «/cat » scrive il percorso fra virgolette, ness
   await expect(input).toHaveValue(`/cat "${a}"`, { timeout: 8_000 });
   await expect(page.locator('.dash-file-chip')).toHaveCount(0);
   await input.press('Enter');
+  await page.waitForTimeout(4000);
+  console.log('DEBUG', JSON.stringify({ val: await input.inputValue(), wins: app.windows().map((w) => w.url()), body: await page.evaluate(() => document.body.dataset.state), bolle: await page.evaluate(() => document.getElementById('bubbles')?.innerText?.slice(0, 500)) }));
   await expect(page.locator('.dash-term-out').last()).toContainText('contenuto-del-primo-1825', { timeout: 15_000 });
   await expect(page.locator('.dash-file-chip')).toHaveCount(0);
 
