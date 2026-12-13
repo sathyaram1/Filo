@@ -186,7 +186,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
   assert.match(fix, /\[2i\] rotto/);
   assert.match(fix, /\[0i\] raro/);
   assert.match(fix, /cap2: 4 giri residui su 5/);
-  assert.match(fix, /FASE 2 — correggi/);
+  assert.match(fix, /FASE 2 — il testo del server/);
   // Il testo della fase 2 è dell'owner e può tacerla: la regola che ferma la stampa lo strumento.
   assert.match(fix, /--record-fixed <id> "<report>" --domanda <file\.json>/);
   assert.doesNotMatch(fix, /--segnala/, 'il server non compone domande da un markdown (#1790)');
