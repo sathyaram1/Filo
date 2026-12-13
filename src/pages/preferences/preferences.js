@@ -1086,6 +1086,9 @@
       case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
       case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
+      case 'tastieraSchermo.disposizione': return opzioniTastiera(s.tastieraSchermo).disposizione;
+      case 'tastieraSchermo.tasto': return opzioniTastiera(s.tastieraSchermo).tasto;
+      case 'tastieraSchermo.opacita': return opzioniTastiera(s.tastieraSchermo).opacita;
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
       case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
       case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
