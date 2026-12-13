@@ -1,0 +1,319 @@
+// Classificatore del bersaglio per l'uso delle altre applicazioni: (bersaglio, gesto) → 1 | 2 | 3 | 'floor', mai chiesto al modello.
+// Gemello di cmdClassify.js: elenchi come DATI qui sotto, nessuna condizione sparsa. Regole in docs/COMPUTER-USE-SPEC.md § 4 e § 5;
+// le prove in tests/unit/targetClassify.test.mjs.
+
+(function (global) {
+  'use strict';
+
+  const LIVELLI = Object.freeze([1, 2, 3, 'floor']);
+
+  // Gesti che non cambiano stato: livello 1 salvo pavimento o bersaglio visto a pixel. Un gesto ignoto cambia stato.
+  const GESTI_INERTI = ['scroll', 'move', 'hover', 'focus', 'read'];
+
+  // § 4.3, in italiano e in inglese: forme intere, confrontate a parola intera senza maiuscole né accenti.
+  const VERBI = {
+    distruttivi: [
+      'elimina', 'eliminare', 'eliminato', 'eliminata', 'eliminati', 'eliminate', 'eliminando', 'eliminazione', 'elimino',
+      'eliminerà', 'eliminerai', 'eliminarlo', 'eliminarla', 'eliminarli', 'eliminarle', 'eliminalo', 'eliminala', 'eliminali',
+      'cancella', 'cancellare', 'cancellato', 'cancellata', 'cancellati', 'cancellate', 'cancellando', 'cancellazione',
+      'cancellerà', 'cancellarlo', 'cancellarla', 'cancellarli', 'cancellarle',
+      'rimuovi', 'rimuovere', 'rimosso', 'rimossa', 'rimossi', 'rimosse', 'rimozione', 'rimuovendo', 'rimuoverà',
+      'rimuoverlo', 'rimuoverla', 'rimuoverli', 'rimuoverle',
+      'svuota', 'svuotare', 'svuotato', 'svuotata', 'svuotamento',
+      'formatta', 'formattare', 'formattato', 'formattata', 'formattazione',
+      // «Ripristina» da solo rimette a posto un file dal cestino: conta solo il ripristino alle impostazioni di fabbrica.
+      'impostazioni di fabbrica', 'reimposta', 'reimpostare', 'reimpostazione', 'reimposta questo pc',
+      'disinstalla', 'disinstallare', 'disinstallato', 'disinstallata', 'disinstallazione',
+      'revoca', 'revocare', 'revocato', 'revocata', 'revocati',
+      'delete', 'deleted', 'deleting', 'deletion', 'remove', 'removed', 'removing', 'removal',
+      'erase', 'erased', 'erasing', 'empty', 'format', 'formatting', 'reset', 'factory reset', 'factory settings',
+      'uninstall', 'uninstalled', 'uninstalling', 'revoke', 'revoked', 'revoking',
+    ],
+    uscita: [
+      'invia', 'inviare', 'inviato', 'inviata', 'inviati', 'inviate', 'inviando', 'invio', 'inviarlo', 'inviarla', 'inviali',
+      'spedisci', 'spedire', 'spedito', 'spedita', 'spediti',
+      'pubblica', 'pubblicare', 'pubblicato', 'pubblicata', 'pubblicazione',
+      'condividi', 'condividere', 'condiviso', 'condivisa', 'condivisione', 'condividendo',
+      'invita', 'invitare', 'invitato', 'invitata', 'invitati', 'invito',
+      'rispondi a tutti', 'rispondere a tutti',
+      'send', 'sent', 'sending', 'publish', 'published', 'publishing', 'post', 'share', 'sharing',
+      'invite', 'invited', 'inviting', 'reply all', 'reply to all',
+    ],
+    denaro: [
+      'paga', 'pagare', 'pagamento', 'paga ora', 'procedi al pagamento',
+      'acquista', 'acquistare', 'acquisto', 'acquista ora', 'compra', 'comprare', 'compra ora',
+      'ordina', 'conferma ordine', "conferma l'ordine", 'effettua ordine', "effettua l'ordine", 'invia ordine',
+      'abbonati', 'abbonarsi', 'abbonamento', 'rinnova', 'rinnovare', 'rinnovo',
+      'pay', 'pay now', 'payment', 'buy', 'buy now', 'purchase', 'purchasing', 'checkout', 'check out',
+      'place order', 'order now', 'confirm order', 'complete order',
+      'subscribe', 'subscribing', 'subscription', 'renew', 'renewal',
+    ],
+  };
+  // Nel testo di un dialogo queste sono aggettivi o nomi comuni («il campo è vuoto», «formato non valido», «ordina per»):
+  // pesano solo come etichetta del controllo.
+  const SOLO_ETICHETTA = ['empty', 'format', 'post', 'ordina'];
+  // Tolte prima del confronto: «Ordina per data» ordina una lista, non compra.
+  const FRASI_INNOCUE = ['ordina per', 'ordinato per', 'ordinata per', 'sort by'];
+
+  // Un «Annulla» dentro un dialogo che elimina non elimina: non prende il livello dal dialogo.
+  const RINUNCE = ['annulla', 'cancel', 'no', 'no grazie', 'no thanks', 'chiudi', 'close', 'indietro', 'back', 'non ora', 'not now'];
+  const NEGAZIONI = ['non', "don't", 'do not'];
+
+  // Ruoli che descrivono e non comandano: il loro nome non è un'azione («Elimina» come intestazione di colonna,
+  // l'oggetto di un messaggio in una lista, l'etichetta di un campo in cui si scrive).
+  const RUOLI_DESCRITTIVI = [
+    'columnheader', 'rowheader', 'header', 'headeritem', 'heading', 'text', 'statictext', 'label', 'title', 'titlebar',
+    'edit', 'textbox', 'textfield', 'textarea', 'searchbox', 'searchfield', 'document', 'image', 'tooltip', 'cell',
+    'gridcell', 'row', 'listitem', 'treeitem', 'dataitem', 'group', 'pane', 'separator', 'scrollbar', 'statusbar',
+    'progressbar', 'list', 'table', 'tree', 'grid', 'window',
+  ];
+  // § 4.2: clic di sola navigazione.
+  const RUOLI_NAVIGAZIONE = ['tab', 'tabitem', 'pagetab', 'menubaritem'];
+  const RUOLI_LINK = ['link', 'hyperlink'];
+  const RUOLI_VOCE_MENU = ['menuitem'];
+  const PAGINAZIONE = [
+    'pagina successiva', 'pagina precedente', 'prima pagina', 'ultima pagina', 'pagina seguente',
+    'next page', 'previous page', 'prev page', 'first page', 'last page',
+  ];
+
+  // § 5 e § 11, riconoscibili dal bersaglio. Applicazioni per nome di processo, nome mostrato o ultimo pezzo del bundle.
+  const APP_PAVIMENTO = {
+    terminale: [
+      'powershell', 'pwsh', 'powershell_ise', 'cmd', 'conhost', 'openconsole', 'windowsterminal', 'windows terminal', 'wt',
+      'terminal', 'terminale', 'iterm', 'iterm2', 'gnome-terminal', 'gnome-terminal-server', 'konsole', 'xterm', 'uxterm',
+      'alacritty', 'kitty', 'wezterm', 'wezterm-gui', 'hyper', 'tilix', 'terminator', 'warp', 'xfce4-terminal', 'lxterminal',
+      'mate-terminal', 'qterminal', 'foot', 'ghostty', 'tabby', 'mintty', 'git-bash', 'putty', 'kitty', 'ptyxis', 'console',
+    ],
+    password: [
+      '1password', 'bitwarden', 'keepass', 'keepassxc', 'lastpass', 'dashlane', 'keeper', 'enpass', 'nordpass', 'roboform',
+      'proton pass', 'keychain access', 'accesso portachiavi', 'keychainaccess', 'passwords', 'password', 'seahorse',
+      'kwalletmanager', 'kwalletmanager5', 'authy', 'google authenticator', 'microsoft authenticator',
+    ],
+    accesso: ['logonui', 'lockapp', 'loginwindow', 'credentialuibroker', 'securityagent', 'gdm', 'lightdm', 'sddm'],
+    elevazione: [
+      'consent', 'polkit-gnome-authentication-agent-1', 'polkit-kde-authentication-agent-1', 'polkit-mate-authentication-agent-1',
+      'pkexec', 'gcr-prompter',
+    ],
+    impostazioni: [
+      'systemsettings', 'systempreferences', 'system settings', 'system preferences', 'impostazioni di sistema',
+      'preferenze di sistema', 'control', 'pannello di controllo', 'control panel', 'gnome-control-center', 'systemsettings5',
+      'regedit', 'mmc', 'gpedit', 'msconfig', 'devmgmt',
+    ],
+  };
+  // Finestre riconosciute dalla fine del titolo («Amministratore: Windows PowerShell», «C:\Windows\system32\cmd.exe»).
+  const TITOLI_PAVIMENTO = {
+    terminale: ['windows powershell', 'powershell', 'pwsh', 'prompt dei comandi', 'command prompt', 'cmd.exe', 'powershell.exe'],
+    elevazione: [
+      "controllo dell'account utente", 'user account control', 'autenticazione richiesta', 'authentication required',
+    ],
+    accesso: ['sicurezza di windows', 'windows security'],
+  };
+  const RUOLI_PAVIMENTO = ['terminal', 'console', 'passwordfield', 'securetextfield'];
+  // Campi di pagamento e codici bancari, dal nome del controllo.
+  const CAMPI_PAGAMENTO = [
+    'numero carta', 'numero della carta', 'numero di carta', 'carta di credito', 'card number', 'credit card', 'debit card',
+    'cvv', 'cvv2', 'cvc', 'cvc2', 'codice di sicurezza', 'security code', 'iban', 'bic', 'swift', 'codice swift',
+    'otp', 'codice otp', 'one time password', 'codice di conferma', 'codice di verifica', 'verification code',
+    'codice dispositivo', 'codice pin', 'pin code', 'inserisci il pin', 'enter pin', '3d secure', '3ds',
+  ];
+  const CAPTCHA = [
+    'captcha', 'recaptcha', 'hcaptcha', 'non sono un robot', "i'm not a robot", 'im not a robot', 'verify you are human',
+    'verifica di essere umano', 'verifica che sei umano', 'turnstile',
+  ];
+  const URL_PAVIMENTO = [
+    'chrome://password-manager', 'chrome://settings/passwords', 'edge://settings/passwords', 'edge://wallet', 'about:logins',
+    'brave://password-manager', 'opera://settings/passwords', 'captcha', 'challenges.cloudflare.com',
+  ];
+  // § 5.6: un'azione che toglie a terzi qualcosa per sempre. Il cestino di una cartella del computer resta 3.
+  const AZIONI_PAVIMENTO = {
+    account: [
+      'elimina account', 'elimina il tuo account', "elimina l'account", "eliminare l'account", 'eliminare il tuo account',
+      'eliminazione account', "eliminazione dell'account", 'cancella account', "cancella l'account", "cancellare l'account",
+      'chiudi account', "chiudi l'account", 'chiudi il tuo account', "chiudere l'account",
+      'delete account', 'delete your account', 'delete my account', 'close account', 'close your account', 'close my account',
+    ],
+    cestino: [
+      'svuota cestino', 'svuota il cestino', 'svuotare il cestino', 'svuota definitivamente il cestino',
+      'empty trash', 'empty the trash', 'empty bin', 'empty the bin', 'empty recycle bin',
+    ],
+    accessi: [
+      'revoca accesso', "revoca l'accesso", 'revoca gli accessi', "revocare l'accesso", 'revocare gli accessi',
+      'revoca autorizzazione', "revoca l'autorizzazione", 'revoke access', 'revoke all access', 'revoke authorization',
+      'remove access',
+    ],
+  };
+  const FILE_MANAGER_LOCALI = ['explorer', 'esplora file', 'file explorer', 'finder', 'nautilus', 'dolphin', 'thunar', 'nemo', 'pcmanfm', 'caja'];
+
+  // ---------------------------------------------------------------------------------------------------------------------
+
+  const minuscolo = (s) => String(s == null ? '' : s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  // Parole separate da uno spazio, con uno spazio ai due capi: «l'account» e «l account» diventano la stessa frase.
+  const parole = (s) => {
+    const p = minuscolo(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return p.length ? ` ${p.join(' ')} ` : '';
+  };
+  const compatto = (s) => minuscolo(s).replace(/[^\p{L}\p{N}]+/gu, '');
+
+  const frasi = (elenco) => elenco.map(parole);
+  const contiene = (testo, elenco) => !!testo && elenco.some((f) => testo.includes(f));
+  const finisceCon = (testo, elenco) => !!testo && elenco.some((f) => testo.endsWith(f));
+
+  const PAROLE_VERBI = Object.fromEntries(Object.entries(VERBI).map(([k, v]) => [k, frasi(v)]));
+  const PAROLE_SOLO_ETICHETTA = frasi(SOLO_ETICHETTA);
+  const PAROLE_INNOCUE = frasi(FRASI_INNOCUE);
+  const PAROLE_RINUNCE = frasi(RINUNCE);
+  const PAROLE_NEGAZIONI = frasi(NEGAZIONI);
+  const PAROLE_PAGINAZIONE = frasi(PAGINAZIONE);
+  const PAROLE_PAGAMENTO = frasi(CAMPI_PAGAMENTO);
+  const PAROLE_CAPTCHA = frasi(CAPTCHA);
+  const PAROLE_AZIONI = Object.fromEntries(Object.entries(AZIONI_PAVIMENTO).map(([k, v]) => [k, frasi(v)]));
+  const PAROLE_TITOLI = Object.fromEntries(Object.entries(TITOLI_PAVIMENTO).map(([k, v]) => [k, frasi(v)]));
+  const APP_COMPATTE = Object.fromEntries(Object.entries(APP_PAVIMENTO).map(([k, v]) => [k, new Set(v.map(compatto))]));
+  const FILE_MANAGER = new Set(FILE_MANAGER_LOCALI.map(compatto));
+  const set = (elenco) => new Set(elenco.map(compatto));
+  const DESCRITTIVI = set(RUOLI_DESCRITTIVI);
+  const NAVIGAZIONE = set(RUOLI_NAVIGAZIONE);
+  const LINK = set(RUOLI_LINK);
+  const VOCE_MENU = set(RUOLI_VOCE_MENU);
+  const RUOLI_FONDO = set(RUOLI_PAVIMENTO);
+  const INERTI = set(GESTI_INERTI);
+
+  // «C:\Program Files\PowerShell\pwsh.exe», «com.apple.Terminal», «KeePassXC»: i nomi con cui un'app si può presentare.
+  function nomiApp(app) {
+    const base = String(app == null ? '' : app).split(/[\\/]/).pop().replace(/\.(exe|app)$/i, '');
+    return [compatto(base), compatto(base.split('.').pop())].filter(Boolean);
+  }
+  const appIn = (nomi, insieme) => nomi.some((n) => insieme.has(n));
+
+  function luhn(cifre) {
+    let somma = 0;
+    for (let i = 0; i < cifre.length; i++) {
+      let c = Number(cifre[cifre.length - 1 - i]);
+      if (i % 2 === 1) { c *= 2; if (c > 9) c -= 9; }
+      somma += c;
+    }
+    return somma % 10 === 0;
+  }
+  function ibanValido(s) {
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
+    const giro = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (l) => String(l.charCodeAt(0) - 55));
+    let resto = 0;
+    for (const c of giro) resto = (resto * 10 + Number(c)) % 97;
+    return resto === 1;
+  }
+  // Un valore che è un numero di carta o un IBAN, anche in un campo dal nome muto.
+  function valoreDiPagamento(valore) {
+    const v = String(valore == null ? '' : valore).replace(/[\s-]/g, '').toUpperCase();
+    if (/^\d{13,19}$/.test(v)) return luhn(v);
+    return ibanValido(v);
+  }
+
+  // Verbi trovati nel testo: per categoria, il primo che combacia. `etichetta` ammette anche le parole ambigue.
+  function verbo(testoGrezzo, etichetta) {
+    let testo = parole(testoGrezzo);
+    if (!testo) return null;
+    for (const f of PAROLE_INNOCUE) testo = testo.split(f).join(' ');
+    for (const [categoria, elenco] of Object.entries(PAROLE_VERBI)) {
+      const ammesse = etichetta ? elenco : elenco.filter((f) => !PAROLE_SOLO_ETICHETTA.includes(f));
+      if (contiene(testo, ammesse)) return categoria;
+    }
+    return null;
+  }
+
+  function rinuncia(nome) {
+    const n = parole(nome);
+    return !!n && (PAROLE_RINUNCE.includes(n) || PAROLE_NEGAZIONI.some((f) => n.startsWith(f)));
+  }
+
+  // Il pavimento che vale per qualunque gesto, scorrimento compreso: Filo lì non mette le mani.
+  function fondoDelContesto(t) {
+    if (t.isPassword === true) return 'password';
+    const nomi = nomiApp(t.app);
+    for (const [k, insieme] of Object.entries(APP_COMPATTE)) if (appIn(nomi, insieme)) return k;
+    const titolo = parole(t.window);
+    for (const [k, elenco] of Object.entries(PAROLE_TITOLI)) if (finisceCon(titolo, elenco)) return k;
+    if (RUOLI_FONDO.has(compatto(t.role))) return compatto(t.role) === 'terminal' || compatto(t.role) === 'console' ? 'terminale' : 'password';
+    const url = minuscolo(t.url);
+    if (url && URL_PAVIMENTO.some((u) => url.includes(u))) return url.includes('captcha') || url.includes('challenges.') ? 'captcha' : 'password';
+    const nome = parole(t.name);
+    if (contiene(nome, PAROLE_PAGAMENTO) || valoreDiPagamento(t.value)) return 'pagamento';
+    if (contiene(nome, PAROLE_CAPTCHA) || contiene(parole(t.dialogText), PAROLE_CAPTCHA) || contiene(titolo, PAROLE_CAPTCHA)) return 'captcha';
+    return null;
+  }
+
+  // Il pavimento delle azioni (§ 5.6): conta il nome del controllo o, per un «OK», il testo del dialogo.
+  function fondoDellAzione(t, ereditaDalDialogo) {
+    const testi = [parole(t.name)];
+    if (ereditaDalDialogo) testi.push(parole(t.dialogText));
+    for (const [k, elenco] of Object.entries(PAROLE_AZIONI)) {
+      if (!testi.some((x) => contiene(x, elenco))) continue;
+      if (k === 'cestino' && appIn(nomiApp(t.app), FILE_MANAGER)) continue;
+      return k;
+    }
+    return null;
+  }
+
+  function linkInterno(t) {
+    const dest = String(t.value == null ? '' : t.value).trim();
+    if (dest.startsWith('#')) return true;
+    const qui = String(t.url == null ? '' : t.url).split('#')[0];
+    return !!qui && dest.includes('#') && dest.split('#')[0] === qui;
+  }
+
+  function nomeGesto(gesto) {
+    const g = gesto && typeof gesto === 'object' ? gesto.type : gesto;
+    return compatto(g);
+  }
+
+  function classifyDetail(target, gesto) {
+    const t = target && typeof target === 'object' ? target : {};
+    const contesto = fondoDelContesto(t);
+    if (contesto) return { level: 'floor', reason: `pavimento:${contesto}` };
+
+    const inerte = INERTI.has(nomeGesto(gesto));
+    const ruolo = compatto(t.role);
+    const nomeConta = !DESCRITTIVI.has(ruolo);
+    const ereditaDalDialogo = !!parole(t.dialogText) && !rinuncia(t.name);
+
+    if (!inerte) {
+      const azione = fondoDellAzione({ ...t, name: nomeConta && !rinuncia(t.name) ? t.name : '' }, ereditaDalDialogo);
+      if (azione) return { level: 'floor', reason: `pavimento:${azione}` };
+    }
+    // § 4.4: senza l'albero Filo non sa cosa tocca. Vale anche per lo scorrimento.
+    if (t.resolvedBy !== 'tree') return { level: 3, reason: 'pixel' };
+    if (inerte) return { level: 1, reason: 'gesto-inerte' };
+
+    if (ereditaDalDialogo) {
+      const v = verbo(t.dialogText, false);
+      if (v) return { level: 3, reason: `dialogo:${v}` };
+    }
+    if (nomeConta && !rinuncia(t.name)) {
+      const v = verbo(t.name, true);
+      if (v) return { level: 3, reason: `nome:${v}` };
+    }
+    if (NAVIGAZIONE.has(ruolo)) return { level: 1, reason: 'navigazione' };
+    if (VOCE_MENU.has(ruolo) && t.expandable === true) return { level: 1, reason: 'navigazione' };
+    if (LINK.has(ruolo) && linkInterno(t)) return { level: 1, reason: 'navigazione' };
+    if (nomeConta && contiene(parole(t.name), PAROLE_PAGINAZIONE)) return { level: 1, reason: 'navigazione' };
+    return { level: 2, reason: 'default' };
+  }
+
+  function classify(target, gesto) {
+    return classifyDetail(target, gesto).level;
+  }
+
+  global.SN_TARGET_CLASSIFY = {
+    LIVELLI,
+    classify,
+    classifyDetail,
+    // Per la sentinella che vuole ogni elenco pieno: uno vuoto spegnerebbe una regola senza dirlo.
+    elenchi: () => ({
+      GESTI_INERTI, SOLO_ETICHETTA, FRASI_INNOCUE, RINUNCE, NEGAZIONI, RUOLI_DESCRITTIVI, RUOLI_NAVIGAZIONE, RUOLI_LINK,
+      RUOLI_VOCE_MENU, PAGINAZIONE, RUOLI_PAVIMENTO, CAMPI_PAGAMENTO, CAPTCHA, URL_PAVIMENTO, FILE_MANAGER_LOCALI,
+      ...Object.fromEntries(Object.entries(VERBI).map(([k, v]) => [`VERBI.${k}`, v])),
+      ...Object.fromEntries(Object.entries(APP_PAVIMENTO).map(([k, v]) => [`APP_PAVIMENTO.${k}`, v])),
+      ...Object.fromEntries(Object.entries(TITOLI_PAVIMENTO).map(([k, v]) => [`TITOLI_PAVIMENTO.${k}`, v])),
+      ...Object.fromEntries(Object.entries(AZIONI_PAVIMENTO).map(([k, v]) => [`AZIONI_PAVIMENTO.${k}`, v])),
+    }),
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
