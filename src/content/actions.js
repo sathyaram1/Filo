@@ -1895,7 +1895,11 @@
   // (la finestra mobile dove il filmato non la permette).
   function azioniDelMedia(el, link = null) {
     const audio = isAudioEl(el);
-    const transcribe = { label: I18n.t('menu_transcribe'), onClick: () => trascriviMedia(el, link) };
+    // Un vocale mai partito ha il file solo dopo il primo play (#1815.4): chi ne vuole i byte lo fa partire, muto.
+    const conFile = (fai) => (el.daAvviare
+      ? () => global.SN_TRASCRIVI_MEDIA_PAGINA.avvia(el).then((m) => m && fai(m))
+      : () => fai(el));
+    const transcribe = { label: I18n.t('menu_transcribe'), onClick: conFile((m) => trascriviMedia(m, link)) };
     // Un media suonato fuori dal documento (il vocale di WhatsApp) è solo il suo indirizzo: niente comandi del lettore.
     const solo = el.staccato;
     return {
