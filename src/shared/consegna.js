@@ -155,23 +155,17 @@
     return c.con !== 'verde' ? 'non verde col lavoro' : '';
   }
 
-  // Cosa parte dopo la consegna, per classe (#2506): lo sguardo (un'istanza giudica le prove, nessuna sessione di
-  // verifica), una verifica col mandato corto chiusa da controlli stretti, o la catena di verifiche piene di sempre.
-  // Lo sforzo di chi verifica, per classe, è una fase dei modelli (src/shared/routineModelli.js), non sta qui.
-  const PARTI = Object.freeze(['sguardo', 'verifica', 'catena']);
+  // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
+  // catena di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
+  // non ha: un «sì» registrabile da chi lavora è un'autoapprovazione. Lo sforzo per classe sta in routineModelli.js.
+  const PARTI = Object.freeze(['verifica', 'catena']);
   const CAMPO_CLASSI = 'classiVerifica';
   const CAP_CLASSE = Object.freeze(['cap3', 'cap2', 'cap1']);
   const CAP_MIN = 0;
   const CAP_MAX = 10;
-  // Dopo due «no» dello sguardo il lavoro passa alla verifica della classe «nascosto» (decisione dell'owner, #2506).
-  const SGUARDI_NO = 2;
-  const CLASSE_DI_RIPIEGO = 'nascosto';
-  // Le prove dello sguardo, per lo strumento di chi lavora e per il server: larghe, e oltre si rifiuta col numero.
-  const SGUARDO_SCHERMATE_MAX = 40;
-  const SGUARDO_PERCORSO_MAX = 20000;
   // Un bilancio assente vale quello generale di Automazioni (cap3/cap2/cap1), cioè i giri di oggi.
   const PARTENZA_CLASSI = Object.freeze({
-    visibile: Object.freeze({ parte: 'sguardo' }),
+    visibile: Object.freeze({ parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }),
     nascosto: Object.freeze({ parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }),
     irreparabile: Object.freeze({ parte: 'catena' }),
   });
