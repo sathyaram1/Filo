@@ -172,47 +172,6 @@ test('Screenshot con la pagina allo zoom 150%: la risposta è dove la vede l\'ut
   expect(await quotaTinta(p, cap, accanto)).toBeGreaterThan(0.9);
 });
 
-test('foto per il modello con l\'Aiuto aperto: cosa c\'è dove sta il pannello', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  const p = await testServer.openReady(openTab, pagina());
-  await nelMondoDiFilo(app, p, () => { globalThis.SN_SIDEBAR.open(); return 1; });
-  const A = await paginaDellAiuto(app, p);
-  await expect(A.locator('.sn-sidebar-input textarea')).toBeVisible({ timeout: 8000 });
-  const sb = await A.locator('.sn-sidebar').boundingBox();
-  const vw = await p.evaluate(() => innerWidth);
-  console.log('pannello', JSON.stringify(sb), 'larghezza pagina', vw);
-  const cap = await nelMondoDiFilo(app, p, () => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CAPTURE_VISIBLE_TAB, perModello: true })
-    .then((r) => r && r.dataUrl));
-  await (await import('node:fs')).promises.writeFile(test.info().outputPath('aiuto.png'), Buffer.from(String(cap).split(',')[1] || '', 'base64'));
-  if (sb && sb.x < vw) console.log('aiuto: quota tinta dove sta il pannello', await quotaTinta(p, cap, { left: sb.x + 10, top: sb.y + 60, width: Math.min(sb.width, vw - sb.x) - 20, height: 200 }));
-});
-
-test('ritaglio con la risposta aperta: lo strato resta sopra il velo del ritaglio?', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await modelloFinto(app);
-  const p = await testServer.openReady(openTab, pagina());
-  const pop = await traduzione(app, p);
-  await nelMondoDiFilo(app, p, () => { globalThis.SN_ACTIONS.takePartialScreenshot(); return 1; });
-  await p.waitForTimeout(1500);
-  const st = await app.evaluate(({ BrowserWindow }, u) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    const t = w._filoTabs.tabs.find((x) => x.view?.webContents?.getURL() === u);
-    return w._filoTabs.riquadri.stato(t.view.webContents);
-  }, p.url());
-  console.log('ritaglio: stato strato', JSON.stringify(st), 'risposta', JSON.stringify({ l: pop.left, t: pop.top, w: pop.width, h: pop.height }), 'risposte aperte', await conta(app, p, '.sn-popup'));
-  const velo = () => nelMondoDiFilo(app, p, () => [...document.documentElement.children].filter((e) => e.tagName !== 'HEAD' && e.tagName !== 'BODY').length);
-  console.log('ritaglio: figli extra di <html> prima di Esc', await velo());
-  // Esc dove sta la tastiera, come lo preme l'utente.
-  await app.evaluate(({ webContents }) => {
-    const f = webContents.getFocusedWebContents();
-    globalThis.__escSu = f ? f.getURL() : '';
-    f.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
-    f.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
-  });
-  await p.waitForTimeout(800);
-  console.log('ritaglio: Esc andato a', await app.evaluate(() => globalThis.__escSu), 'risposte aperte dopo Esc', await conta(app, p, '.sn-popup'), 'figli extra dopo Esc', await velo());
-});
-
 test('trascinare con Ctrl una parola nella casella del feedback la copia', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const p = await testServer.openReady(openTab, pagina());
