@@ -4228,6 +4228,12 @@
     } : null),
   });
 
+  fileDelComputer = window.SN_EDITOR_FILE ? window.SN_EDITOR_FILE.init({
+    manda: (m) => sendMessage(m),
+    avviso: (t) => showEditorToast(t),
+    primaDiUscire: async () => { if (dirty) save(false); },
+  }) : null;
+
   applySavedTheme();
   loadVersions();                           // storico dall'archivio app (async)
   loadTrash();
