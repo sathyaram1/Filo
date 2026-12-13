@@ -1111,7 +1111,10 @@ di decifratura, quindi li dà il server.
   manutentore, e solo nell'ambiente dei riservati. Il manutentore lo legge come
   numeri (`giro`) e lo applica per id (`giro.applica { giro }`): le schede si
   salvano allora, con la fiducia di chi le ha consegnate e del feedback.
-  Le due operazioni danno al manutentore il segno di chi ha letto dati privati
+  Il compito legge i testi con `leggi`, che lo sporca al primo non fidato: da
+  lì ogni sua scheda, anche di un feedback fidato, al manutentore arriva coi
+  soli campi a scelta fissa (prova del server `giro-lettura-3042`, «nato
+  pulito»). Le due operazioni danno al manutentore il segno di chi ha letto dati privati
   (#2027.7), perché l'esito nasce da chi ha letto i testi; il perché di un esito
   non applicato gli arriva solo come codice da elenco.
 - **Registro**: ogni lettura con schede o testi e ogni scheda scritta vanno in
