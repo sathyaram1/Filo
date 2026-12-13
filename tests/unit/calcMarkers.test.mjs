@@ -420,7 +420,7 @@ test('il punto dell\'utente da solo non fa migliaia: lo decide come la risposta 
   assert.equal(risolvi('a 1,850 € fanno [[calc: 40*1.850 | eur]] €', conti('a 1.850 €?')), 'a 1,850 € fanno 74,00 €');
   // Un messaggio dell'Aiuto con dentro i risultati del web l'ha scritto Filo: la virgola di una pagina inglese
   // («3,459 gallons») non diventa la virgola decimale dell'utente.
-  const web = globalThis.SN_CONST.PROMPTS.turnoAutomaticoAiuto({ nota: 'ho cercato sul web', dati: { ricercaWeb: { query: 'gas', risultati: [{ titolo: 'Gas', snippet: 'Sold 3,459 gallons today.' }] } }, perCronologia: true });
+  const web = globalThis.SN_CONST.PROMPTS.turnoAutomaticoAiuto({ nota: 'ho cercato sul web', dati: { ricercaWeb: { query: 'gas', results: [{ title: 'Gas', url: 'https://gas.test/', snippet: 'Sold 3,459 gallons today.' }] } }, perCronologia: true });
   assert.ok(numeriDellaConversazione([], [web]).includes('~3,459'), 'il risultato del web non arriva al conto');
   assert.deepEqual(numeriDellaConversazione([web], []), []);
 });
