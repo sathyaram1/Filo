@@ -337,6 +337,13 @@
       css: '--sn-spiega-ritardo',
       default: '350ms',
     },
+    // #1176.2 — un comando della home ancora in controllo tiene il suo colore per questo tempo, poi diventa grigio.
+    'terminale.attesa.ritardo': {
+      label: 'Attesa prima che un comando ancora da controllare diventi grigio',
+      type: 'time',
+      css: '--sn-terminale-attesa',
+      default: '1000ms',
+    },
   };
 
   // I valori di un token `linea`: quelli di text-decoration-style, nient'altro.
