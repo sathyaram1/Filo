@@ -535,6 +535,7 @@ export async function veglia({
         ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null,
       });
       const r = rilascia(guasto, s.mio, quadro);
+      if (segnaFermata) segnaFermata({ ferma: false });
       const esito = r && r.ok
         ? 'biglietto rilasciato con un guasto dichiarato'
         : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;
