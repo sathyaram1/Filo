@@ -121,7 +121,7 @@ test('#1562.1 la ripresa dopo il sì (un turno senza domanda nel filo) legge il 
   confermaNellaScheda(s);
   const ripresa = await Contesto.componi({ chatId: s.chat, userMessage: null, storia: s.storia, tetti: TETTI, osserva, incognito: false, ora: t0 + MIN });
   assert.equal(ripresa.haDomanda, false);
-  assert.match(ripresa.tratto ? '' : ripresa.tardive, /Dopo la tua risposta[\s\S]*ESEGUI_COMANDO CONFERMATA/);
+  assert.match(ripresa.tardive, /Dopo la tua risposta[\s\S]*ESEGUI_COMANDO CONFERMATA/);
   const due = await turno(s, { testo: 'fatto?', t: t0 + 3 * MIN });
   sempreInCoda([uno, due]);
   assert.match(due.domanda, /ESEGUI_COMANDO CONFERMATA/);
