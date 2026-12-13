@@ -17,7 +17,7 @@ const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
 const { ACTIONS } = globalThis.SN_CONST;
 
 test('ogni funzione che scrive testo ha una famiglia; voce, dettatura e vettori no', () => {
-  const senza = new Set([ACTIONS.TTS, ACTIONS.TRANSCRIBE_AUDIO, ACTIONS.ARCHIVE_EMBED, ACTIONS.MANAGE_SEARCH_CLASSIFY]);
+  const senza = new Set([ACTIONS.TTS, ACTIONS.TRANSCRIBE_AUDIO, ACTIONS.ARCHIVE_EMBED, ACTIONS.MANAGE_SEARCH_CLASSIFY, ACTIONS.FILO_CHAT_CORSIA]);
   for (const a of Object.values(ACTIONS)) {
     if (senza.has(a)) assert.equal(LR.famigliaDi(a), null, a);
     else assert.ok(LR.FAMIGLIE.includes(LR.famigliaDi(a)), a);
