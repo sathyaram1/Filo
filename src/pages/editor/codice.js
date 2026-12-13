@@ -368,26 +368,30 @@
     if (perId && perId !== file.id) return null;
     if (!vista) return 0;
     let toccati = 0;
-    vista.insieme(() => {
-    for (const a of (Array.isArray(azioni) ? azioni : []).slice(0, 50)) {
-      if (!a || typeof a !== 'object') continue;
+    const una = (a) => {
+      if (!a || typeof a !== 'object') return false;
       const v = vista.valore();
+      const testo = (x) => x.replace(/\r\n/g, '\n');
       if (a.op === 'sostituisci' && typeof a.cerca === 'string' && a.cerca && typeof a.con === 'string') {
-        const cerca = a.cerca.replace(/\r\n/g, '\n');
+        const cerca = testo(a.cerca);
         const i = v.indexOf(cerca);
-        if (i < 0 || v.indexOf(cerca, i + 1) >= 0) continue;
-        vista.inserisci(a.con.replace(/\r\n/g, '\n'), i, i + cerca.length, { tieniFuoco: true });
-        toccati++;
-      } else if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'all') {
-        if (vista.sostituisciTutto(a.testo.replace(/\r\n/g, '\n'))) toccati++;
-      } else if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'selection') {
-        const s = selezioneLetta;
-        if (!s || s.tagliata || v.slice(s.da, s.a) !== s.testo) continue;
-        vista.inserisci(a.testo.replace(/\r\n/g, '\n'), s.da, s.a, { tieniFuoco: true });
-        selezioneLetta = null;
-        toccati++;
+        // Un pezzo che non c'è, o c'è due volte, non dice dove: non si tocca niente.
+        if (i < 0 || v.indexOf(cerca, i + 1) >= 0) return false;
+        vista.inserisci(testo(a.con), i, i + cerca.length, { tieniFuoco: true });
+        return true;
       }
-    }
+      if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'all') return vista.sostituisciTutto(testo(a.testo));
+      if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'selection') {
+        const s = selezioneLetta;
+        if (!s || s.tagliata || v.slice(s.da, s.a) !== s.testo) return false;
+        vista.inserisci(testo(a.testo), s.da, s.a, { tieniFuoco: true });
+        selezioneLetta = null;
+        return true;
+      }
+      return false;
+    };
+    vista.insieme(() => {
+      for (const a of (Array.isArray(azioni) ? azioni : []).slice(0, 50)) if (una(a)) toccati++;
     });
     if (toccati) avviso('Filo ha cambiato il file.', { annulla: () => vista.annulla() });
     return toccati;
