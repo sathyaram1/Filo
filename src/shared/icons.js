@@ -66,13 +66,14 @@
     `<path d="M8 20H6a2 2 0 0 1-2-2v-2"/>` +
     `<rect x="8" y="9" width="8" height="6" rx="0.5" stroke-dasharray="1.4 1.4"/>`;
 
-  // Trascrivi: foglio con righe di testo e una «T» che evoca l'OCR.
+  // Trascrivi: tre barre del suono che diventano tre righe di testo (#3131).
   const transcribe =
-    `<path d="M6 3h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>` +
-    `<path d="M14 3v4h4"/>` +
-    `<path d="M7.5 11h7"/>` +
-    `<path d="M7.5 14h7"/>` +
-    `<path d="M7.5 17h4.5"/>`;
+    `<path d="M4 9.5v5"/>` +
+    `<path d="M7.5 6v12"/>` +
+    `<path d="M11 9v6"/>` +
+    `<path d="M15 8h5.5"/>` +
+    `<path d="M15 12h5.5"/>` +
+    `<path d="M15 16h3.5"/>`;
 
   // Immagine: cornice, sole in alto a sinistra e due montagne in un unico polyline da bordo
   // a bordo (niente segmenti scollegati).
