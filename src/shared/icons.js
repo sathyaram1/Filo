@@ -451,6 +451,12 @@
     `<path d="M7.5 12.9l2.4 2.4"/>` +
     `<path d="M5.5 14.9l2.4 2.4"/>`;
 
+  // Archivia: la scatola d'archivio col coperchio e la maniglia (#3131); la scopa resta a «pulisci».
+  const archive =
+    `<rect x="3" y="4" width="18" height="4.5" rx="1"/>` +
+    `<path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5"/>` +
+    `<path d="M10 12.5h4"/>`;
+
   // --- Elimina definitivamente: cestino con coperchio.
   const trash =
     `<path d="M4 7h16"/>` +
