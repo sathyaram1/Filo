@@ -46,13 +46,39 @@
   }
 
   // La memoria vive nei suoi file e lì si dimentica (#1541): una copia in chiaro qui la terrebbe dopo «dimentica».
-  // `parteUtente` è la parte del CONTESTO della chat che la porta imbustata, con stile e file (filoTrattoVivo.js).
-  const CAMPI_MEMORIA = ['profilo', 'preferenze', 'espansioni', 'lezioni', 'tolte', 'moduli', 'parteUtente'];
+  // Di un campo di memoria resta la misura; della busta MEMORIA_FILO dentro un altro testo (il CONTESTO della chat in
+  // `parteUtente`, la Chat pura con la memoria) resta la busta con la misura dentro.
+  const CAMPI_MEMORIA = ['profilo', 'preferenze', 'espansioni', 'lezioni', 'tolte', 'moduli'];
   const eMisura = (v) => isVoce(v) && Object.values(v).every((n) => Number.isFinite(n));
   function misura(v) {
     if (v === '' || (typeof v !== 'string' && !(v && typeof v === 'object')) || eMisura(v)) return v;
     if (typeof v === 'string') return { caratteri: v.length, righe: v.split('\n').filter((r) => r.trim()).length };
     return { caratteri: (JSON.stringify(v) || '').length };
+  }
+  function buste() {
+    const { inizio, fine } = global.SN_ESTERNO.marcature('MEMORIA_FILO');
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return { re: new RegExp(`${esc(inizio)}([\\s\\S]*?)${esc(fine)}`, 'g'), inizio, fine };
+  }
+  const MISURATA = /^\n?\[memoria: \d+ caratteri\]\n?$/;
+  // Ogni stringa del valore passa da `fn`; lo stesso valore se nessuna cambia.
+  function perStringhe(v, fn) {
+    if (typeof v === 'string') return fn(v);
+    if (!v || typeof v !== 'object') return v;
+    let out = null;
+    for (const k of Object.keys(v)) {
+      const n = perStringhe(v[k], fn);
+      if (n !== v[k]) { out = out || (Array.isArray(v) ? v.slice() : { ...v }); out[k] = n; }
+    }
+    return out || v;
+  }
+  // I testi di memoria di una voce: i campi e il dentro di ogni busta, per chi cerca una riga da dimenticare.
+  function memoriaDi(input) {
+    if (!isVoce(input)) return [];
+    const { re } = buste();
+    const dentro = [];
+    perStringhe(input, (s) => { for (const m of s.matchAll(re)) if (!MISURATA.test(m[1])) dentro.push(m[1]); return s; });
+    return [...CAMPI_MEMORIA.map((k) => input[k]).filter((v) => v != null && v !== ''), ...dentro];
   }
   // Lo stesso oggetto se non c'era niente da misurare: `redigi` conta solo le voci cambiate.
   function senzaMemoria(input) {
@@ -63,7 +89,10 @@
       const m = misura(input[k]);
       if (m !== input[k]) { out = out || { ...input }; out[k] = m; }
     }
-    return out || input;
+    const { re, inizio, fine } = buste();
+    const misurate = (s) => (s.includes(inizio)
+      ? s.replace(re, (tutta, corpo) => (MISURATA.test(corpo) ? tutta : `${inizio}\n[memoria: ${corpo.trim().length} caratteri]\n${fine}`)) : s);
+    return perStringhe(out || input, misurate);
   }
 
   // Le voci che entrano da un'altra strada (storage.json di prima, un backup) passano dalla stessa pulizia dell'append.
