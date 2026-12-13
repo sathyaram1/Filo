@@ -512,12 +512,7 @@
             continue;
           }
           if (scala === 1 || out.size) return { out, primo, oltre: true };
-          const tenute = [];
-          for (const u of urls) {
-            if (tenute.length + 1 > MAX_IMMAGINI_RIMANDATE || caratteri + u.length > MAX_CARATTERI_IMMAGINI) break;
-            caratteri += u.length;
-            tenute.push(u);
-          }
+          const tenute = fotoNeiTetti(urls, caratteri);
           if (tenute.length) out.set(i, tenute);
           return { out, primo: tenute.length ? m.ts : primo, oltre: true };
         }
