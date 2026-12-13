@@ -17,10 +17,13 @@ for (const conMenu of [false, true]) {
     await expect(collegamento(page, 'example.org')).toBeVisible();
     if (conMenu) {
       await collegamento(page, 'example.org').click({ button: 'right' });
-      await expect(menuDi(page).principale).toBeVisible();
-      await page.keyboard.press('Escape');
+      await menuDi(page).scegli('Rinomina…');
+      await page.locator('.dash-collegamento-campo input').fill('Esempio');
+      await page.keyboard.press('Enter');
+      await expect(collegamento(page, 'Esempio')).toBeVisible();
       await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
     }
+    const nome = conMenu ? 'Esempio' : 'example.org';
     console.log('prima', await postoDi(page, 'example.org'), JSON.stringify(await statoDelloStrato(app)),
       await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen() })));
     await collegamento(page, 'example.org').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
