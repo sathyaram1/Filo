@@ -307,7 +307,7 @@
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'colorPicker', url: 'filo://preferences/preferences.html', predefinita: true },
+      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
   }
 
