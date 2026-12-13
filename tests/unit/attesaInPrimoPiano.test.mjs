@@ -161,6 +161,11 @@ test('#3165: rifiuta il sotto-agente lanciato in primo piano per aspettare, lasc
     { description: 'Worker resolver #3165', prompt: 'Dichiarati routine. Poi lancia node "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket abc' },
     { description: 'Unwaited trial run', prompt: 'x' },
   ]) assert.equal(nega(ti), null, ti.description);
+
+  const vero = lanciaGancio({ session_id: 's', ...chiamata('Agent', { description: 'Wait for finish:check', prompt: 'x', run_in_background: false }) });
+  assert.equal(vero.status, 0, vero.stderr);
+  assert.equal(JSON.parse(vero.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal(lanciaGancio(chiamata('Agent', { description: 'Trova la fila', prompt: 'leggi' })).stdout, '');
 });
 
 test('cablaggio: il gancio parte prima di Bash e PowerShell, anche nelle routine che riportano i ganci nelle impostazioni utente', () => {
