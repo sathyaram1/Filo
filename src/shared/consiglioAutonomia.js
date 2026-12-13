@@ -157,6 +157,6 @@
   }
 
   global.SN_CONSIGLIO_AUTONOMIA = Object.freeze({
-    SOGLIE_DI_SERIE, LIMITI, CONTANO, MAX_VOCI, GIORNO, soglie, ingressi, cosaDa, voce, pota, rispostaA, valuta, testo,
+    SOGLIE_DI_SERIE, LIMITI, CONTANO, MAX_VOCI, GIORNO, pulisci, soglie, ingressi, cosaDa, voce, pota, rispostaA, valuta, testo,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
