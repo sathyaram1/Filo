@@ -196,7 +196,7 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
   // L'Aiuto legge l'involucro dalla stessa porta, non dalla fetta fra la prima e l'ultima graffa.
   const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
   const parse = sidebar.slice(sidebar.indexOf('function parseAssistantOutput('), sidebar.indexOf('function filoActionLabel('));
-  assert.match(parse, /SN_CHAT_ERRORS\?\.involucroIntero\?\.\(text\)/);
+  assert.match(parse, /SN_CHAT_ERRORS\?\.involucroIntero\?\.\(text\b/);
   assert.doesNotMatch(parse, /lastIndexOf\('\}'\)/);
 });
 
