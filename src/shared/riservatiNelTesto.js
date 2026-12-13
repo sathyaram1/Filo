@@ -198,7 +198,7 @@ function cifreAttaccate(testo) {
   for (const m of tratti) {
     piano += s.slice(i, m.index);
     for (; i < m.index; i++) posto[k++] = i;
-    for (let j = m.index; j < m.index + m[0].length; j += 2) { piano += s[j]; posto[k++] = j; }
+    for (let j = m.index; j < m.index + m[0].length; j++) if (/\d/.test(s[j])) { piano += s[j]; posto[k++] = j; }
     i = m.index + m[0].length;
   }
   piano += s.slice(i);
