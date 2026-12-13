@@ -24,8 +24,6 @@ const PAGINA = `<title>V2_FOTO</title><script>
     + 'w.onmessage = (e) => postMessage(e.data);'));
 </script><p>ok</p>`;
 
-const wcDi = (p) => `webContents.getAllWebContents().find((w) => w.getURL().includes(${JSON.stringify(p)}))`;
-
 // La foto vera per l'assistente: le misure intorno allo scatto, come la usa la foto della scheda.
 const foto = (app, percorso) => app.evaluate(async ({ webContents }, p) => {
   const rq = process.mainModule.require;
