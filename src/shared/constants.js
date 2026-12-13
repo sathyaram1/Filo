@@ -736,6 +736,8 @@
     // #2400 — i nomi dati dall'utente alle reti Wi-Fi nella home, per nome vero della rete: vincono su quello del
     // modello. In REPLACE_KEYS come bluetoothNomi.
     wifiNomi: {},
+    // #757 — le pagine che Filo legge da sé si aprono senza i login dell'utente ('senza') o coi suoi ('con').
+    letturaPagineAccessi: 'senza',
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
     // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
     bluetoothSondaggio: 'normale',
