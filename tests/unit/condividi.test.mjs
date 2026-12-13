@@ -33,7 +33,7 @@ test('su Windows e Linux l\'indirizzo va negli appunti, con l\'avviso della copi
     const { ShareMenu, aperti } = finto();
     const scritti = [];
     const r = await condividi('https://esempio.it/b', { win, piattaforma, ShareMenu, scrivi: (u) => { scritti.push(u); return true; } });
-    assert.deepEqual(r, { esito: 'copiato', avviso: 'toast_copied' }, piattaforma);
+    assert.deepEqual(r, { esito: 'appunti', avviso: 'toast_copied' }, piattaforma);
     assert.deepEqual(scritti, ['https://esempio.it/b'], piattaforma);
     assert.deepEqual(aperti, [], piattaforma);
   }
