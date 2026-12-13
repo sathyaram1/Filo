@@ -85,7 +85,10 @@ function spiega(parole, k) {
 function riservati(grezzo) {
   // L'enfasi e i segni di blocco del Markdown e i tag HTML fra etichetta e valore («__Password:__ …», «- …» sotto
   // l'etichetta) si leggono come spazi, e un commento HTML in due letture, come nel pavimento.
-  return RT().vistePerLeRegole(grezzo).flatMap(riservatiIn);
+  // Il pavimento anche sul testo com'è: le sue letture le fa da sé, e i trattini d'elenco legano i PIN («- 4829», «- 1234»).
+  let delPavimento = [];
+  try { delPavimento = PAV().trova(grezzo).map((x) => String(x.valore)); } catch (_) {}
+  return [...RT().vistePerLeRegole(grezzo).flatMap(riservatiIn), ...delPavimento];
 }
 
 function riservatiIn(testo) {
