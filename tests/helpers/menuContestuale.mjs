@@ -28,8 +28,8 @@ export function superficieDelMenu(scheda) {
  * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti sta in un'ombra chiusa:
  * si legge con `statoCronologia`.
  */
-export function menuDi(scheda, opzioni) {
-  const superficie = superficieDelMenu(scheda, opzioni);
+export function menuDi(scheda) {
+  const superficie = superficieDelMenu(scheda);
   const locator = (sel, opzioni) => superficie.locator(sel, opzioni);
   const voce = (testo) => locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)', { hasText: testo });
   const piu = locator('.sn-menu-griglia .sn-menu-row-overflow');
