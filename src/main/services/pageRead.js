@@ -391,6 +391,49 @@ async function scaricaPagina(url) {
   }
 }
 
+// La pagina aperta nella vista nascosta (paginaResa.js) e letta col visibile. → l'esito, o null per scaricarla: senza
+// Electron, un indirizzo che la vista rifiuta (la rete locale la rifiuta anche lo scaricamento), un PDF, un file.
+async function rendiPagina(url) {
+  let r = null;
+  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url) : null; } catch (_) { r = null; }
+  if (!r || r.nonResa) return null;
+  if (!r.ok) {
+    const stato = Number(r.stato) || 0;
+    const dettaglio = r.errore === 'http' ? dettaglioHttp(stato) : (r.dettaglio || 'il sito non risponde');
+    return { ok: false, url: r.url || url, errore: r.errore || 'rete', stato, dettaglio };
+  }
+  let e;
+  try { e = await estraiInDisparte(r.html, r.url || url); } catch (err) { return { ok: false, url: r.url || url, ...esitoEstrazione(err) }; }
+  const solo = soloAvviso(r.coperture, e.testo);
+  if (solo) return { ok: false, url: r.url || url, ...solo };
+  return {
+    ok: true, fonte: 'resa', url: r.url || url, titolo: e.titolo, descrizione: e.descrizione, lingua: e.lingua, testo: e.testo,
+    soloJavaScript: false, lettaInParte: !!r.tagliata,
+  };
+}
+
+// Sotto questa misura, oltre a quello che copre la pagina, non c'è una pagina da leggere.
+const MIN_TESTO_PAGINA = 200;
+// #757 — quello che resta sopra la pagina dopo i tentativi di chiuderlo: se oltre a lui non c'è quasi niente, Filo ha
+// visto solo l'avviso e lo dice, invece di rispondere su quel testo. → { errore, avviso, dettaglio } o null.
+function soloAvviso(cop, testo) {
+  const strati = cop && Array.isArray(cop.strati) ? cop.strati.filter((s) => s && s.avviso) : [];
+  if (!strati.length) return null;
+  const coperto = strati.reduce((n, s) => n + (Number(s.lunghezza) || 0), 0);
+  const resto = String(testo || '').replace(/\]\([^)]*\)/g, ']').replace(/\s+/g, ' ').trim().length - coperto;
+  if (resto >= MIN_TESTO_PAGINA) return null;
+  const cookie = strati.some((s) => s.cookie);
+  return {
+    errore: 'solo-avviso',
+    avviso: cookie ? 'cookie' : 'altro',
+    dettaglio: cookie ? 'si vede solo l\'avviso sui cookie, non la pagina' : 'si vede solo un avviso che copre la pagina',
+  };
+}
+
+async function coperture(wc) {
+  try { return await require('./motorePagina').coperture(wc); } catch (_) { return null; }
+}
+
 function daCache(url) {
   const e = cache.get(url);
   if (!e) return null;
