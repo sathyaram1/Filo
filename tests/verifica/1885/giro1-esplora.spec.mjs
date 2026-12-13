@@ -200,6 +200,17 @@ test('ritaglio con la risposta aperta: lo strato resta sopra il velo del ritagli
     return w._filoTabs.riquadri.stato(t.view.webContents);
   }, p.url());
   console.log('ritaglio: stato strato', JSON.stringify(st), 'risposta', JSON.stringify({ l: pop.left, t: pop.top, w: pop.width, h: pop.height }), 'risposte aperte', await conta(app, p, '.sn-popup'));
+  const velo = () => nelMondoDiFilo(app, p, () => [...document.documentElement.children].filter((e) => e.tagName !== 'HEAD' && e.tagName !== 'BODY').length);
+  console.log('ritaglio: figli extra di <html> prima di Esc', await velo());
+  // Esc dove sta la tastiera, come lo preme l'utente.
+  await app.evaluate(({ webContents }) => {
+    const f = webContents.getFocusedWebContents();
+    globalThis.__escSu = f ? f.getURL() : '';
+    f.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    f.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  });
+  await p.waitForTimeout(800);
+  console.log('ritaglio: Esc andato a', await app.evaluate(() => globalThis.__escSu), 'risposte aperte dopo Esc', await conta(app, p, '.sn-popup'), 'figli extra dopo Esc', await velo());
 });
 
 test('trascinare con Ctrl una parola nella casella del feedback la copia', async ({ app, openTab, testServer }) => {
