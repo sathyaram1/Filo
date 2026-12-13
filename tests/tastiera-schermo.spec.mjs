@@ -265,7 +265,7 @@ test('il tasto destro cambia disposizione, misura e opacità, e le Preferenze fa
   await tastiera.screenshot({ path: resolve(SHOTS, 'tastiera-schermo-chiara.png') });
   await expect(tastiera.locator('.tasto[data-k="à"]')).toHaveCount(1);
   // Il tasto destro sulla tastiera apre il menu a icone di Filo; la scelta cambia la tastiera aperta.
-  await tastiera.locator('.tasto[data-k="q"]').dispatchEvent('contextmenu', { clientX: 60, clientY: 60 });
+  await tastiera.locator('.tasto[data-k="q"]').click({ button: 'right' });
   const menu = await menuAperto(app);
   expect(menu).not.toBeNull();
   await menu.screenshot({ path: resolve(SHOTS, 'tastiera-schermo-menu.png') });
