@@ -216,4 +216,4 @@ async function rendi(url) {
   });
 }
 
-module.exports = { rendi, PARTIZIONE, MAX_INSIEME, _stato: () => ({ attive, inCoda: coda.length }) };
+module.exports = { rendi, PARTIZIONE, MAX_INSIEME };
