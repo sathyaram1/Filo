@@ -57,6 +57,13 @@ let puts = 0;
 globalThis.SN_DECK_STORE = {
   get: async (id) => db.get(id) || null,
   put: async (deck) => { puts += 1; db.set(deck.id, deck); return deck; },
+  edit: async (id, fn) => {
+    const d = db.get(id);
+    if (!d) return null;
+    const next = fn(d);
+    if (next === d) return d;
+    puts += 1; db.set(id, next); return next;
+  },
   list: async () => [...db.values()],
 };
 
