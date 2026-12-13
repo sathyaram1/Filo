@@ -1690,6 +1690,27 @@
       },
     },
     {
+      scrive: ['altreApp.enabled'],
+      aiuto: 'true | false (accesa scarica e installa il componente che legge le finestre delle altre applicazioni; spenta lo toglie)',
+      keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',
+        'usa le altre applicazioni', 'altre app', 'uso del computer', 'driver delle applicazioni', 'componente altre applicazioni'],
+      // Accenderla installa un programma di terzi che legge le finestre del computer: conferma esplicita.
+      costo: 2,
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
+      allenta: (r) => r.partial.altreApp.enabled === true,
+      risk: 'Da accesa, Filo scarica da GitHub un componente esterno (Cua Driver, di trycua, circa 35-50 MB), ne controlla '
+        + 'l\'impronta e lo installa nella sua cartella dei dati. Il componente sa leggere le finestre aperte sul computer e, '
+        + 'quando Filo ne avrà le azioni, cliccarci e scriverci. Da spenta il componente si toglie e Filo non tocca le altre applicazioni.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return {
+          partial: { altreApp: { enabled: b } },
+          label: `Filo può usare le altre applicazioni → ${b ? 'attiva (scarico il componente: l\'avanzamento è in Preferenze)' : 'spenta (il componente si toglie)'}`,
+        };
+      },
+    },
+    {
       scrive: ['nomiSensati.scaricamenti'],
       aiuto: 'true | false (nome sensato da solo ai file scaricati col nome che non dice niente)',
       keys: ['nomi_sensati_scaricamenti', 'nome sensato agli scaricamenti', 'nomi sensati', 'rinomina scaricamenti',
@@ -3275,6 +3296,8 @@
     },
   ];
 
+  // Una voce con `nascosta()` vera non può ancora funzionare: la chat non la vede e non la risolve.
+  const offerti = () => PREF_SETTERS.filter((s) => !(typeof s.nascosta === 'function' && s.nascosta()));
 
   // Il nome con cui la pagina mostra la voce di un setter: è quello che legge l'utente, la chiave è per il modello.
   function nomeVoce(setter) {
@@ -3310,18 +3333,19 @@
   function risolviChiave(rawKey) {
     const key = String(rawKey == null ? '' : rawKey).trim().toLowerCase();
     if (!key) return null;
-    const diretto = PREF_SETTERS.find((s) => s.keys.includes(key));
+    const SETTERS = offerti();
+    const diretto = SETTERS.find((s) => s.keys.includes(key));
     if (diretto) return { setter: diretto };
     const nk = pianoChiave(key);
-    const esatto = PREF_SETTERS.find((s) => s.keys.some((k) => pianoChiave(k) === nk));
+    const esatto = SETTERS.find((s) => s.keys.some((k) => pianoChiave(k) === nk));
     if (esatto) return { setter: esatto };
     // Il nome che la lettura delle impostazioni mostra («blocco di pubblicità e tracker») vale come la chiave.
-    const perNome = PREF_SETTERS.filter((s) => pianoChiave(nomeVoce(s)) === nk);
+    const perNome = SETTERS.filter((s) => pianoChiave(nomeVoce(s)) === nk);
     if (perNome.length === 1) return { setter: perNome[0] };
     let migliore = null;
     let vinta = '';
     let pari = false;
-    for (const setter of PREF_SETTERS) {
+    for (const setter of SETTERS) {
       for (const k of setter.keys) {
         const pk = pianoChiave(k);
         if (!pk || !nk.includes(pk)) continue;
@@ -3329,7 +3353,7 @@
       }
     }
     if (migliore && !pari) {
-      const fratelli = PREF_SETTERS.filter((s) => s !== migliore && s.keys.some((k) => { const pk = pianoChiave(k); return pk !== vinta && pk.includes(vinta); }));
+      const fratelli = SETTERS.filter((s) => s !== migliore && s.keys.some((k) => { const pk = pianoChiave(k); return pk !== vinta && pk.includes(vinta); }));
       if (!fratelli.length) return { setter: migliore };
       const resto = nk.replace(vinta, ' ').split(' ').filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w));
       const tutti = [migliore, ...fratelli];
@@ -3337,13 +3361,13 @@
       return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte.length ? scelte : tutti };
     }
     const candidati = migliore
-      ? PREF_SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).length === vinta.length && nk.includes(pianoChiave(k))))
-      : PREF_SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).includes(nk)));
+      ? SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).length === vinta.length && nk.includes(pianoChiave(k))))
+      : SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).includes(nk)));
     if (candidati.length === 1) return { setter: candidati[0] };
     if (candidati.length) return { ambigui: candidati };
     // Nessuna chiave combacia per intero: decidono le parole («siti fidati dei programmi»), almeno due, e una voce sola.
     const parole = nk.split(' ').filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w));
-    const { punti, scelte } = piuToccate(PREF_SETTERS, parole, '');
+    const { punti, scelte } = piuToccate(SETTERS, parole, '');
     if (punti < 2) return null;
     return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte };
   }

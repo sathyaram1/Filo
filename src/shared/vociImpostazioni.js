@@ -55,6 +55,7 @@
         schermoGuarda: 'schermo.guarda',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
+        altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',
         barraSchede: 'barraLaterale.schede',
@@ -157,6 +158,9 @@
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
         TESTO_CAMPI_STATO: 'conta i testi dei campi conservati per scriverlo sul tasto che li cancella: non salva niente',
         TESTO_CAMPI_CANCELLA: 'cancella per sempre i testi dei campi conservati, e cancellare per sempre lo fa solo l’utente: la chat gli apre la pagina lì (spegnere la voce li toglie già)',
+        ALTRE_APP_STATO: 'legge a che punto è il componente delle altre applicazioni per mostrarlo: non salva niente',
+        ALTRE_APP_REINSTALLA: 'pulsante che fa un’azione (reinstalla il componente): dalla chat lo stesso si ottiene spegnendo e riaccendendo altre_applicazioni',
+        ALTRE_APP_PERMESSO: 'apre il pannello del sistema dove si concede un permesso a Filo: è il sistema che lo chiede, non un valore da cambiare',
       },
     },
     security: {
@@ -374,6 +378,10 @@
     const aggiungi = (percorso, pagina) => {
       if (visti.has(percorso)) return;
       visti.add(percorso);
+      // Una voce che non può ancora funzionare (setter con `nascosta()` vera) non si legge, come non si cambia.
+      const P = global.SN_PREF;
+      const s = P && P.setterDi ? P.setterDi(percorso) : null;
+      if (s && typeof s.nascosta === 'function' && s.nascosta()) return;
       const k = chiaveDi(percorso);
       out.push({
         percorso,

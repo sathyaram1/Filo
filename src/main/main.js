@@ -279,6 +279,8 @@ app.whenReady().then(async () => {
     // letta PRIMA del primo will-download, che è sincrono e non può attenderla.
     try { require('./services/downloads').configureFromSettings(s); } catch (_) {}
     try { require('./services/filoParla').configura(s); } catch (_) {}
+    // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
+    try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
     // Le miniature grandi di «Aperti per dopo» (#839), qualche secondo dopo: l’avvio non le aspetta.
     setTimeout(() => { globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {}); }, 3000);
     // Le icone delle voci rimaste senza copia (#1273), una volta sola e dopo l'avvio.
@@ -524,6 +526,8 @@ app.whenReady().then(async () => {
 // chi esce subito dopo aver aperto una scheda la perderebbe.
 app.on('before-quit', () => {
   try { contatori()?.inizioChiusura(); } catch (_) {}
+  // Il driver delle altre applicazioni è un figlio di Filo: esce con lui, e uno scaricamento a metà si ferma.
+  try { require('./services/altreApp').allUscita(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;
