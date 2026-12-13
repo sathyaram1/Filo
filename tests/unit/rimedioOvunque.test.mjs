@@ -75,6 +75,23 @@ test('il «Parere di Filo» mancato non si richiede da solo, e il main dice perc
   assert.match(pagina, /erroreDelParere\(mancanti\[id\] \|\| \{\}\)/);
 });
 
+// #1302.2 — la chat dei mazzi e il parere sui mazzi portano alle pagine gli stessi dettagli di ogni altro canale, dal
+// pezzo condiviso: una loro copia restava senza memoria e misure della finestra.
+test('chat e parere dei mazzi prendono i dettagli dell\'errore dal pezzo condiviso, memoria e finestra comprese', () => {
+  const CE = globalThis.SN_CHAT_ERRORS;
+  const e = Object.assign(new Error('OpenRouter 400: x'), { code: 'TETTO_RISPOSTA', maxTokens: 65536, finestra: 128000, memoria: true });
+  assert.deepEqual(CE.rimedioDellErrore(e), { code: 'TETTO_RISPOSTA', maxTokens: 65536, finestra: 128000, memoria: true });
+  assert.deepEqual(CE.rimedioDellErrore(new Error('boh')), {});
+  const ricomposto = CE.fromResponse({ error: 'x', ...CE.rimedioDellErrore(e) });
+  assert.equal(ricomposto.finestra, 128000);
+  for (const f of ['src/main/services/handlers/scryfall.js', 'src/main/services/handlers/decks.js']) {
+    const s = leggi(f);
+    assert.match(s, /CE\.rimedioDellErrore\(e\)/, f);
+    assert.doesNotMatch(s, /Number\(e\.maxTokens\)/, `${f}: una copia dei dettagli resta indietro`);
+  }
+  assert.doesNotMatch(leggi('src/pages/decks/decks.js'), /Number\(r\.maxTokens\)/);
+});
+
 // «Modelli predefiniti» è una scheda della Gestione: una frase d'errore che ci manda chi usa Filo lo lascia senza strada.
 test('le frasi d’errore mandano a cambiare modello dove l’utente lo può fare, e col codice del tasto', () => {
   const fonti = ['src/shared/chatErrors.js', 'src/main/services/deckOpinions.js', 'src/main/services/handlers/decks.js'];
