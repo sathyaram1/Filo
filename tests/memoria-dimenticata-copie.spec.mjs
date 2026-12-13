@@ -108,11 +108,25 @@ test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronolo
   await scrollConfirmToEnd(page);
   const t0 = Date.now();
   await clickConfirm(page, 'danger');
-  // I file qui no: il turno che dimentica scrive in Cronologia cosa ha tolto, come ogni messaggio della chat.
-  await expect.poll(async () => ({ ...(await copie(app, RIGA)), file: null }), { timeout: 15_000 }).toEqual({ file: null, voci: [], cache: [], cacheChat: 1, messaggio: true });
+  await expect.poll(() => copie(app, RIGA), { timeout: 15_000 }).toEqual({ file: [], voci: [], cache: [], cacheChat: 1, messaggio: true });
   console.log(`[1541] copie pulite ${Date.now() - t0} ms dopo la conferma`);
   expect((await copie(app, 'Si chiama Marta')).voci, 'il resto della memoria resta dov’è nelle uscite').toEqual(['filo_compact']);
   expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toBe('Si chiama Marta');
+
+  // Il resoconto dell'azione non riporta la riga (#1872): il turno dopo non la manda al modello né in Cronologia AI.
+  await app.evaluate(() => {
+    globalThis.__visti = [];
+    const P = globalThis.SN_PROVIDERS;
+    const vero = P.streamCompleteWithFallback;
+    P.streamCompleteWithFallback = (o) => { globalThis.__visti.push(JSON.stringify(o.messages)); return vero(o); };
+  });
+  await page.locator('#input').fill('Che tempo fa domani?');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__visti.join('\n')), { timeout: 30_000 }).toContain('Che tempo fa domani?');
+  await expect(page.locator('.dash-bubble-filo').last()).toBeVisible();
+  expect(await app.evaluate(() => globalThis.__visti.join('\n')), 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  await expect.poll(async () => (await copie(app, RIGA)).file, { timeout: 5_000 }).toEqual([]);
+  await expect(page.locator('.dash-bubble-filo', { hasText: RIGA })).toHaveCount(0);
 });
 
 test('«Cancella per sempre» dal quaderno toglie la riga anche dalle copie; il fumetto di «Togli» dice dove resta', async ({ app, shell, openTab }) => {
