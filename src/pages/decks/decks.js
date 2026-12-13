@@ -1488,15 +1488,14 @@
   async function toggleCard(cardId, qty = 1) {
     // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
+    // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
     const adding = !inDeck(cardId);
-    const { deck, added } = adding
-      ? Decks.addCard(current, cardId, { qty })
-      : (() => { const r = Decks.removeCard(current, cardId); return { deck: r.deck, added: r.removed }; })();
-    if (added) {
-      await saveDeck(deck);
-      // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
-      if (adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
-    }
+    const saved = await saveDeck((d) => {
+      if (cardId === d.commander) return d;
+      return adding ? Decks.addCard(d, cardId, { qty }).deck : Decks.removeCard(d, cardId).deck;
+    });
+    // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
+    if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
   // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
