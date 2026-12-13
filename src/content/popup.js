@@ -1248,7 +1248,7 @@
     if (action === ACTIONS.EXPLAIN) return PROMPTS.explain({ selection: sel, sentence: sent });
     if (action === ACTIONS.EXPLAIN_DEEP) return PROMPTS.explainDeep({ selection: sel, sentence: sent });
     if (action === ACTIONS.TRANSLATE_SELECTION) return PROMPTS.translateSelection({ selection: sel });
-    if (action === ACTIONS.TRANSCRIBE_AUDIO) return I18n.t('popup_transcribe_prompt', global.SN_PAGINA_SOTTO?.url || location.href);
+    if (action === ACTIONS.TRANSCRIBE_AUDIO) return PROMPTS.domandeSullaTrascrizione(global.SN_PAGINA_SOTTO?.url || location.href);
     return sel || '';
   }
 
