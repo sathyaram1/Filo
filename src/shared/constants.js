@@ -1668,6 +1668,8 @@
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
+    ACCESSI_LETTURA,
+    accessiLettura,
     SONDAGGIO_BT,
     sondaggioBluetooth,
     ACCESI_BT,
