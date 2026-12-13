@@ -355,6 +355,13 @@ module.exports = function register(on, ctx) {
     }
   });
   async function richiestaAI(msg, sender, origin, diretta) {
+    // Da un sito solo le funzioni di Filo, col prompt che compone il main e senza lo stile dell'utente (#592.3).
+    if (daUnSito(origin, sender)) {
+      const pulito = richiestaAIDaUnSito(msg && msg.action, msg && msg.payload);
+      if (!pulito) return { ok: false, code: 'forbidden', error: 'forbidden' };
+      msg = { ...msg, payload: pulito };
+      diretta = { ...diretta, daUnSito: true };
+    }
     const tipo = partenzaDaSola(msg);
     let motivo = await chiedePrima(msg, sender, tipo);
     if (tipo === 'immagine' && msg.payload && msg.payload.automatica) motivo = await immagineFerma(msg, sender, motivo);
