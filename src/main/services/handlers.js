@@ -208,6 +208,8 @@ async function eseguiAzioneFilo(action, {
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
+    // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
+    ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
     if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni }));
     return sospesa();
   }
