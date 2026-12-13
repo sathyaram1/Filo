@@ -174,12 +174,96 @@
       return out.filter((m) => m.e > m.s);
     }
 
+    // L'annulla è della vista, non della textarea: quella nativa annulla una lettera per volta. Ogni cambio è la parte
+    // diversa fra prima e dopo; le battute di fila (e le cancellazioni) si uniscono finché non passa una pausa o un a capo.
+    const annulli = [];
+    const ripetibili = [];
+    let selPrima = [0, 0];
+    let applicando = false;
+    let gruppo = null;
+
+    function registra(p, rimosso, inserito) {
+      const t = Date.now();
+      const passo = { p, rimosso, inserito, sel: selPrima.slice(), dopo: [ta.selectionStart, ta.selectionEnd], t };
+      ripetibili.length = 0;
+      if (gruppo) { gruppo.passi.push(passo); return; }
+      const u = annulli[annulli.length - 1];
+      const ultimo = u && u.passi.length === 1 ? u.passi[0] : null;
+      const scrive = !rimosso && inserito.length === 1 && inserito !== '\n';
+      const cancella = !inserito && rimosso.length === 1;
+      if (ultimo && t - ultimo.t < 2000) {
+        if (scrive && !ultimo.rimosso && !/\n/.test(ultimo.inserito) && ultimo.p + ultimo.inserito.length === p) {
+          ultimo.inserito += inserito; ultimo.dopo = passo.dopo; ultimo.t = t; return;
+        }
+        if (cancella && !ultimo.inserito && ultimo.p === p + 1) {
+          ultimo.rimosso = rimosso + ultimo.rimosso; ultimo.p = p; ultimo.dopo = passo.dopo; ultimo.t = t; return;
+        }
+        if (cancella && !ultimo.inserito && ultimo.p === p) {
+          ultimo.rimosso += rimosso; ultimo.dopo = passo.dopo; ultimo.t = t; return;
+        }
+      }
+      annulli.push({ passi: [passo] });
+      if (annulli.length > 2000) annulli.shift();
+    }
+
+    function applicaPassi(passi, indietro) {
+      applicando = true;
+      try {
+        const ordine = indietro ? passi.slice().reverse() : passi;
+        for (const x of ordine) {
+          const via = indietro ? x.inserito : x.rimosso;
+          const metti = indietro ? x.rimosso : x.inserito;
+          ta.setRangeText(metti, x.p, x.p + via.length, 'end');
+        }
+        const sel = indietro ? passi[0].sel : passi[passi.length - 1].dopo;
+        ta.setSelectionRange(Math.min(sel[0], ta.value.length), Math.min(sel[1], ta.value.length));
+        dopoCambio();
+      } finally { applicando = false; }
+      cursoreInVista();
+      avvisaCursore();
+      try { opts.onCambio && opts.onCambio(); } catch (_) {}
+    }
+
+    function annulla() {
+      const g = annulli.pop();
+      if (!g) return false;
+      applicaPassi(g.passi, true);
+      ripetibili.push(g);
+      return true;
+    }
+
+    function ripeti() {
+      const g = ripetibili.pop();
+      if (!g) return false;
+      const resto = ripetibili.slice();
+      applicaPassi(g.passi, false);
+      annulli.push(g);
+      ripetibili.push(...resto.slice(ripetibili.length));
+      return true;
+    }
+
+    // Più modifiche fatte insieme (sostituisci tutto, una risposta dell'Aiuto) si annullano con un passo solo.
+    function insieme(fn) {
+      if (gruppo) return fn();
+      gruppo = { passi: [] };
+      try { return fn(); } finally {
+        const g = gruppo;
+        gruppo = null;
+        if (g.passi.length) { annulli.push(g); if (annulli.length > 2000) annulli.shift(); }
+      }
+    }
+
     // Dopo ogni cambio del testo: gli stati delle righe valgono fino alla prima riga toccata.
     function dopoCambio() {
       const v = ta.value;
       let p = 0;
       const lim = Math.min(v.length, ultimoValore.length);
       while (p < lim && v.charCodeAt(p) === ultimoValore.charCodeAt(p)) p++;
+      if (!applicando && v !== ultimoValore) {
+        let q = 0;
+        while (q < lim - p && v.charCodeAt(v.length - 1 - q) === ultimoValore.charCodeAt(ultimoValore.length - 1 - q)) q++;
+        registra(p, ultimoValore.slice(p, ultimoValore.length - q), v.slice(p, v.length - q));
+      }
       ultimoValore = v;
       rifai(v);
       validi = Math.min(validi, rigaDi(p));
