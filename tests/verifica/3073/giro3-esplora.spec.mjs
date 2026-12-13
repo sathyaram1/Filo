@@ -65,6 +65,7 @@ test('tasto destro sulla tendina della riga, e foto chiaro e scuro', async ({ ap
   await riga(pref).hover();
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
   await pref.waitForTimeout(800);
+  console.log('TEMA', await pref.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]));
   await pref.locator('#sec-in-prova').screenshot({ path: resolve(SHOTS, 'g3-in-prova-scuro.png') });
   const avanzate = pref.locator('#menuIconeNome').locator('xpath=..');
   await avanzate.scrollIntoViewIfNeeded();
