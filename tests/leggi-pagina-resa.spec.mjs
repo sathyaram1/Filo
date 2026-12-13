@@ -220,7 +220,13 @@ ${righe}
 test('una pagina in JavaScript che mostra subito l\'intestazione aspetta i dati: dopo un «Caricamento…» e dopo una richiesta all\'API', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await reteDiProva(app);
-  const api = testServer.html('{"orario":"19:30"}');
+  // L'API risponde dopo un secondo e mezzo, come un servizio vero sotto carico.
+  const { createServer } = await import('node:http');
+  const lenta = createServer((_req, res) => {
+    setTimeout(() => { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); res.end('{"orario":"19:30"}'); }, 1500);
+  });
+  await new Promise((r) => lenta.listen(0, '127.0.0.1', r));
+  const api = `http://127.0.0.1:${lenta.address().port}/orari`;
   const urls = [
     testServer.html(`<!doctype html><html lang="it"><head><title>Biblioteca</title></head><body><header><h1>Biblioteca civica</h1></header>
 <main id="m"><p>Caricamento…</p></main>
