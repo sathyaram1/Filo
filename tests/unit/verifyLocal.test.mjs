@@ -111,7 +111,7 @@ test('critica con un 2: finché il giro non è chiuso non si pubblica, e dopo se
   const bloccato = checkVerdict(r.state.r, SHA);
   assert.equal(bloccato.ok, false);
   assert.match(bloccato.reason, /giro di correzione aperto/);
-  // La fase 2 si vede solo adesso, e dice cosa correggere e come consegnare.
+  // Il testo in coda si vede solo adesso, coi rilievi e la consegna.
   const testo = codaText({ findings: r.decision.fix, derived: r.decision.derived, budgets: r.decision.budgets, branch: 'r' });
   assert.match(testo, /\[2i\] il pulsante non salva/);
   assert.match(testo, /verify-local\.mjs corretto/);
