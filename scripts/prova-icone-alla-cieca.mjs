@@ -16,7 +16,7 @@ import {
   SISTEMA_CIECO, SISTEMA_MENU, SISTEMA_GIUDICE, leggiCieca, messaggioGiudice, leggiGiudizio, leggiCoppie, idOpenRouter,
   prezziDa, stimaCosto, elenco, leggiProposte,
 } from './lib/iconeAllaCieca.mjs';
-import { argomentiModello, servitoDa } from '../tests/agent/provaRegole.mjs';
+import { argomentiModello, servitoDa } from './lib/modelloFiglio.mjs';
 import { trovaClaude, envFiglio } from './orchestratore-locale.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { datiWorker } from './lib/dati-worker.mjs';
