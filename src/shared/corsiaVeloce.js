@@ -24,9 +24,15 @@
     false: 'Il valore sta nel messaggio per altro, o la richiesta ne usa un altro.',
   });
 
-  // ── Candidati meccanici: valori scritti nel messaggio ────────────────────────
-  const numeri = (m) => [...String(m).matchAll(/(?<![\d.:,])(\d{1,3})(?:\s*(?:%|percento|per\s*cento))?(?![\d:.,]\d)/gi)]
-    .map((x) => Number(x[1]));
+  // ── Candidati meccanici: frammenti del messaggio, ognuno col valore che ne esce ──
+  // { testo, valore }: il classificatore legge il frammento com'è scritto, l'azione riceve il valore.
+  const unici = (lista) => {
+    const visti = new Set();
+    return lista.filter((c) => (visti.has(String(c.valore)) ? false : (visti.add(String(c.valore)), true)));
+  };
+
+  const numeri = (m) => [...String(m).matchAll(/(?<![\d.:,])(\d{1,3})(?:\s*(?:%|percento|per\s*cento))?(?![\d:.,]?\d)/gi)]
+    .map((x) => ({ testo: x[0].trim(), valore: Number(x[1]) }));
 
   const UNITA = [
     [/^(?:s|sec|secondo|secondi)$/i, 1],
@@ -34,28 +40,34 @@
     [/^(?:h|ora|ore)$/i, 3600],
   ];
   const QUANTI = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, dieci: 10, quindici: 15, venti: 20, trenta: 30 };
+  const QUANTITA = '(?:\\d{1,4}|un|uno|una|due|tre|quattro|cinque|dieci|quindici|venti|trenta|mezz[oa]?)';
+  const PARTE = `${QUANTITA}\\s*['’]?\\s*(?:secondi|secondo|sec|s|minuti|minuto|min|m|ore|ora|h)\\b`;
+  // «1 ora e 30 minuti» è una durata sola: le parti vicine si sommano in un frammento.
+  const DURATA = new RegExp(`(?<![\\p{L}\\d])${PARTE}(?:\\s*(?:e\\s+)?${PARTE})*`, 'giu');
+  const PARTE_SOLA = new RegExp(`(${QUANTITA})\\s*['’]?\\s*(secondi|secondo|sec|s|minuti|minuto|min|m|ore|ora|h)\\b`, 'giu');
   function durate(m) {
     const out = [];
-    const re = /(\d{1,4}|un|uno|una|due|tre|quattro|cinque|dieci|quindici|venti|trenta|mezz[oa]?)\s*(?:'\s*)?(secondi|secondo|sec|s|minuti|minuto|min|m|ore|ora|h)\b/gi;
-    for (const x of String(m).matchAll(re)) {
-      const q = x[1].toLowerCase();
-      const unita = UNITA.find(([r]) => r.test(x[2]));
-      if (!unita) continue;
-      const n = /^mezz/.test(q) ? 0.5 : (QUANTI[q] != null ? QUANTI[q] : Number(q));
-      const secondi = Math.round(n * unita[1]);
-      if (secondi > 0 && secondi <= 24 * 3600) out.push(secondi);
+    for (const x of String(m).matchAll(DURATA)) {
+      let secondi = 0;
+      for (const p of x[0].matchAll(PARTE_SOLA)) {
+        const q = p[1].toLowerCase();
+        const unita = UNITA.find(([r]) => r.test(p[2]));
+        const n = /^mezz/.test(q) ? 0.5 : (QUANTI[q] != null ? QUANTI[q] : Number(q));
+        if (unita) secondi += n * unita[1];
+      }
+      secondi = Math.round(secondi);
+      if (secondi > 0 && secondi <= 24 * 3600) out.push({ testo: x[0].trim(), valore: secondi });
     }
-    // «mezz'ora», «un quarto d'ora»: le forme che non portano un numero.
-    if (/mezz['’\s]*ora/i.test(m)) out.push(1800);
-    if (/un\s+quarto\s+d['’\s]*ora/i.test(m)) out.push(900);
-    return [...new Set(out)];
+    const quarto = String(m).match(/un\s+quarto\s+d['’\s]*ora/i);
+    if (quarto) out.push({ testo: quarto[0], valore: 900 });
+    return unici(out);
   }
 
   function orari(m) {
     const out = [];
-    for (const x of String(m).matchAll(/(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/g)) out.push(`${x[1].padStart(2, '0')}:${x[2]}`);
-    for (const x of String(m).matchAll(/\balle\s+([01]?\d|2[0-3])\b(?![:.]\d)/gi)) out.push(`${x[1].padStart(2, '0')}:00`);
-    return [...new Set(out)];
+    for (const x of String(m).matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: `${x[1].padStart(2, '0')}:${x[2]}` });
+    for (const x of String(m).matchAll(/\balle\s+([01]?\d|2[0-3])\b(?![:.]\d)/gi)) out.push({ testo: x[0], valore: `${x[1].padStart(2, '0')}:00` });
+    return unici(out);
   }
 
   // Solo un indirizzo scritto per intero («apri wikipedia.org»): un nome da cercare lo trova il modello.
@@ -63,13 +75,13 @@
     const out = [];
     for (const x of String(m).matchAll(/(?<![@\w.-])((?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?:\/[^\s"'<>]*)?)/gi)) {
       const u = x[1].replace(/[.,;:!?)]+$/, '');
-      if (!/^https?:\/\//i.test(u) && /^\d+(\.\d+)+$/.test(u.split('/')[0])) continue;
-      out.push(/^https?:\/\//i.test(u) ? u : `https://${u}`);
+      if (/^\d+(\.\d+)+$/.test(u.replace(/^https?:\/\//i, '').split('/')[0])) continue;
+      out.push({ testo: u, valore: /^https?:\/\//i.test(u) ? u : `https://${u}` });
     }
-    return [...new Set(out)];
+    return unici(out);
   }
 
-  const fra = (min, max) => (lista) => [...new Set(lista.filter((n) => Number.isInteger(n) && n >= min && n <= max))];
+  const fra = (min, max) => (lista) => unici(lista.filter((c) => Number.isInteger(c.valore) && c.valore >= min && c.valore <= max));
 
   // ── Il catalogo ──────────────────────────────────────────────────────────────
   // `tipo` è l'azione della chat che la intenzione esegue (la stessa che chiamerebbe il modello, e un comando secco che
