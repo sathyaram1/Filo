@@ -5,7 +5,8 @@
 import { closeSync, existsSync, openSync, readFileSync, readdirSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { gitIn, lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro } from './branch-integrity.mjs';
+import { gitIn } from './branch-integrity.mjs';
+import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiInOrdine } from './lavoro-vivo.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { dirImpostazioniUtente, FILE_REGISTRO, impronta } from './orchestratore-cieco.mjs';
 import { attesaDichiarata, codiceUscita, leggiMeta, rigaSintetica } from '../session-report.mjs';
@@ -189,6 +190,18 @@ export function ultimoPasso(righe) {
 export const TRACCE_MOSTRATE = 6;
 export const PROCESSI_MOSTRATI = 3;
 
+/**
+ * I processi che nomina un guasto, gli stessi nel battito e nel quadro del fermo (#3110.1): i primi comandi diversi
+ * nell'ordine comune, e quanti processi restano fuori da quelli nominati. Voci `{ pid, ppid, cmd }` o righe. PURA.
+ */
+export function processiDelGuasto(comandi) {
+  const voci = (Array.isArray(comandi) ? comandi : []).map((c) => (typeof c === 'string' ? { cmd: c } : c))
+    .map((c) => ({ ...c, cmd: c && pulito(comandoLeggibile(c.cmd)) }));
+  const righe = processiInOrdine(voci).map((c) => c.cmd);
+  const mostrati = [...new Set(righe)].slice(0, PROCESSI_MOSTRATI);
+  return { totale: righe.length, mostrati, altri: righe.filter((r) => !mostrati.includes(r)).length };
+}
+
 /** Lo strumento chiamato per ultimo fra tutte le tracce, o null. PURA. */
 export function ultimoStrumento(tracce) {
   const elenco = tracce && tracce.viste && Array.isArray(tracce.elenco) ? tracce.elenco : [];
@@ -223,13 +236,10 @@ export function quadroDelFermo({ tracce = null, processiLetti = false, comandi =
       parti.push(`Ultima attesa dichiarata dal fornitore: dalle ${ora(attesa.inizioMs)} alle ${ora(attesa.finoMs)}${tentativo}.`);
     }
   }
-  const cmd = Array.isArray(comandi) ? comandi : [];
+  const p = processiDelGuasto(comandi);
   if (!processiLetti) parti.push('Processi nella cartella: non letti.');
-  else if (!cmd.length) parti.push('Processi nella cartella: nessuno.');
-  else {
-    const altri = cmd.length > PROCESSI_MOSTRATI ? `; e altri ${cmd.length - PROCESSI_MOSTRATI}` : '';
-    parti.push(`Processi nella cartella: ${cmd.length} (${cmd.slice(0, PROCESSI_MOSTRATI).map(comandoLeggibile).join('; ')}${altri}).`);
-  }
+  else if (!p.totale) parti.push('Processi nella cartella: nessuno.');
+  else parti.push(`Processi nella cartella: ${p.totale} (${p.mostrati.join('; ')}${p.altri ? `; e altri ${p.altri}` : ''}).`);
   const modelli = [...new Set(elenco.map((e) => e.modello).filter(Boolean))];
   if (elenco.length) parti.push(`Modello: ${modelli.length ? modelli.join(', ') : 'non letto'}.`);
   return pulito(parti.join(' '));
@@ -415,7 +425,7 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   // Un'attesa dichiarata dal fornitore vale come un passo fino alla sua fine: il segno di vita sta nel futuro.
   if (Number.isFinite(tracce.fornitoreFinoMs)) tempi.push(tracce.fornitoreFinoMs);
   const vivo = mio ? lavoroVivo(root, { cosa: ['processi'], altre: cartelleDelLavoro(root), ...(leggiProcessi ? { leggiProcessi } : {}) }) : null;
-  const comandi = vivo ? vivo.segni.filter((x) => x.tipo === 'processo').map((x) => x.cmd) : [];
+  const comandi = vivo ? vivo.segni.filter((x) => x.tipo === 'processo').map(({ pid, ppid, cmd }) => ({ pid, ppid, cmd })) : [];
   // Il tetto di costo della corsa di un compito (#2303), scritto da dispatch nel marcatore; `dalMs` è da quando contare.
   const tetto = mio ? Number(m.tettoUsd) : NaN;
   return {
@@ -460,11 +470,10 @@ export function attivitaPerBattito(segni, adesso = Date.now()) {
     out.sottoAgente = pulito(l.descrizione ? `${l.nome} «${comandoLeggibile(l.descrizione)}»` : l.nome).slice(0, 300);
     if (Number.isFinite(l.ms)) out.sottoAgenteMs = l.ms;
   }
-  // Le prove lunghe girano in sottofondo, dove lo strumento in primo piano è solo l'attesa: i primi processi della cartella.
-  // Le righe di comando portano biglietti e chiavi: escono accorciate come l'attesa e il quadro del fermo (#3110).
-  const sottofondo = [...new Set((s.comandi || []).map((c) => pulito(comandoLeggibile(c))).filter(Boolean))];
-  if (sottofondo.length) {
-    const testo = sottofondo.slice(0, 3).join(' · ') + (sottofondo.length > 3 ? ` (e altri ${sottofondo.length - 3})` : '');
+  // Le prove lunghe girano in sottofondo, dove lo strumento in primo piano è solo l'attesa: i processi della cartella.
+  const p = processiDelGuasto(s.comandi);
+  if (p.mostrati.length) {
+    const testo = p.mostrati.join(' · ') + (p.altri ? ` (e altri ${p.altri})` : '');
     out.inSottofondo = testo.length > 300 ? `${testo.slice(0, 299)}…` : testo;
   }
   return out;

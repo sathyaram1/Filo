@@ -532,6 +532,36 @@ describe('il quadro del worker fermo', () => {
     assert.equal(notaDelFermo('Modello: x.'), 'fermo dalla veglia: Modello: x.');
   });
 
+  // #3110.1: la shell di Claude Code avvolge ogni comando e, tagliata, nasconde quello vero; i figli di finish:check
+  // spingevano il secondo comando in sottofondo nel «e altri N». Battito e quadro leggono la stessa scelta.
+  test('la shell di Claude Code non prende un posto, il secondo comando in sottofondo sì, e battito e quadro dicono gli stessi', () => {
+    const { work } = clone();
+    const configDir = sessione([{ nome: 'w1', tipo: 'routine-nuovo-lavoro', fa: 25, righe: [testo('x', Date.now() - 25 * MIN)] }]);
+    const involucro = (pid, comando) => ({ pid, ppid: 10, sid: pid, stato: 'S', cwd: work,
+      cmd: `/bin/bash -c source /root/.claude/shell-snapshots/snapshot-bash-1797133926016-0tm0up.sh 2>/dev/null || true && \\builtin export BUN_OPTIONS=x && eval '${comando}' < /dev/null && pwd -P >| /tmp/claude-9f1e-cwd` });
+    const p = (pid, ppid, cmd) => ({ pid, ppid, sid: 999100, stato: 'S', cwd: work, cmd });
+    const finti = () => [
+      involucro(999100, `cd ${work} && npm run finish:check`),
+      p(999101, 999100, 'npm run finish:check'),
+      p(999102, 999101, 'sh -c node scripts/finish-local.mjs --check'),
+      p(999103, 999102, 'node scripts/finish-local.mjs --check'),
+      p(999104, 999103, 'node scripts/run-unit-tests.mjs'),
+      p(999105, 999104, 'node --test tests/unit/a.test.mjs'),
+      involucro(999200, `cd ${work} && npx playwright test tests/verifica/3110`),
+      p(999201, 999200, 'npm exec playwright test tests/verifica/3110'),
+      p(999202, 999201, 'node node_modules/.bin/playwright test tests/verifica/3110'),
+    ];
+    const v = segniDiVita({ root: work, ticket: B, sessione: SID, configDir, leggiProcessi: finti });
+    const battito = attivitaPerBattito(v);
+    assert.equal(battito.inSottofondo, 'npm run finish:check · npm exec playwright test tests/verifica/3110 · node scripts/finish-local.mjs --check (e altri 6)');
+    const q = quadroDelFermo(v);
+    assert.ok(q.includes('Processi nella cartella: 9 (npm run finish:check; npm exec playwright test tests/verifica/3110; node scripts/finish-local.mjs --check; e altri 6).'), q);
+    for (const t of [battito.inSottofondo, q]) assert.doesNotMatch(t, /shell-snapshots|snapsh/, 'la shell che avvolge non prende un posto');
+    // Solo la shell, senza figli leggibili: si nomina lei piuttosto che niente.
+    const sola = segniDiVita({ root: work, ticket: B, sessione: SID, configDir, leggiProcessi: () => [involucro(999300, 'true')] });
+    assert.match(attivitaPerBattito(sola).inSottofondo, /^\/bin\/bash -c source /);
+  });
+
   test('il worker del biglietto prima, finito pochi secondi prima di questo, non è una traccia del worker fermo', () => {
     const vuota = cartella('filo-veglia-senza-marcatore-');
     const configDir = sessione([
