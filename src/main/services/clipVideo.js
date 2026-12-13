@@ -70,7 +70,7 @@ const VERTICALE = "crop='if(gt(iw/ih,9/16),trunc(ih*9/32)*2,iw)':'if(gt(iw/ih,9/
 function argomentiTaglio({ ingresso, uscita, da, a, formato }) {
   return [
     '-hide_banner', '-nostdin', '-y', '-loglevel', 'error',
-    '-ss', da.toFixed(3), '-i', ingresso, '-t', (a - da).toFixed(3),
+    '-ss', da.toFixed(3), '-protocol_whitelist', 'file', '-i', ingresso, '-t', (a - da).toFixed(3),
     '-map', '0:v:0', '-map', '0:a:0?',
     ...(formato === 'verticale' ? ['-vf', VERTICALE] : []),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
