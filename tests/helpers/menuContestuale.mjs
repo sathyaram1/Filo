@@ -18,9 +18,13 @@ function paginaDi(scheda) {
 // della scheda (o del riquadro, se è un Frame). Con più finestre c'è uno strato per finestra: qui il primo, e
 // `stratoConMenu` trova quello col menu aperto.
 const STRATO = 'filo://menu/';
+// Le viste di Filo che non sono schede (la shell e le sue viste, lo strato dei riquadri con l'Aiuto sopra un sito): il
+// main non apre loro lo strato del menu, e il menu resta nel loro documento.
+const NON_SCHEDE = /^filo:\/\/(shell|riquadri|src)\//;
 export function superficieDelMenu(scheda) {
   const pagina = paginaDi(scheda);
   if (pagina && pagina.url().startsWith(STRATO)) return pagina;
+  if (pagina && NON_SCHEDE.test(pagina.url())) return scheda;
   const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith(STRATO));
   return strato || scheda;
 }
