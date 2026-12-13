@@ -61,6 +61,8 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
+  let fileDelComputer = null;
 
   let collection = null; // { version, activeId, files:[...] } — vedi editorStore.js
   let versions = {};     // { [fileId]: { versions:[...] } } — storico, su archivio app
