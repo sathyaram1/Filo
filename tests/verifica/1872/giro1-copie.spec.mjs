@@ -197,3 +197,31 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro, la cache per
   console.log('RESTA (dimentica tutto):\n' + (await fileCon(app, 'Vive a Roma')).join('\n'));
   console.log('MARTA (dimentica tutto):\n' + (await fileCon(app, 'Marta')).join('\n'));
 });
+
+test('un’altra chat, già chiusa e classificata, cancellata per sempre a parole non resta in nessun file', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await fakeProvider(app, [
+    { text: 'Va bene, ne parliamo.' },
+    { toolCalls: [{ id: 't1', name: 'TOGLI_CHAT', arguments: JSON.stringify({ id: 'c-conti', per_sempre: true }) }] },
+    { text: 'Fatto.' },
+  ]);
+  await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'Parliamo dei soldi segretissimi sul conto', threadHistory: [], chatId: 'c-conti' }));
+  await app.evaluate(() => globalThis.SN_CLOSE_FILO_CHAT('c-conti'));
+  await expect.poll(async () => ((await app.evaluate(() => globalThis.SN_FILO_CHATS.list({ nascoste: true }))).find((c) => c.id === 'c-conti') || {}).kind || null, { timeout: 30_000 }).toBeTruthy();
+  await page.locator('#input').fill('cancella per sempre la chat sui conti');
+  await page.locator('#sendBtn').click();
+  const bottone = page.locator('.dash-action-btn-primary').last();
+  await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 20_000 });
+  if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  await page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
+  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_CHATS.list({ nascoste: true }))).some((c) => c.id === 'c-conti'), { timeout: 20_000 }).toBe(false);
+  await page.locator('#input').fill('Che tempo fa domani?');
+  await page.locator('#sendBtn').click();
+  await page.waitForTimeout(5000);
+  expect(await fileCon(app, 'segretissimi'), 'il testo cancellato per sempre non resta su nessun file').toEqual([]);
+});
