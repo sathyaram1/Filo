@@ -2745,8 +2745,8 @@ if (isMain) {
     if (!biglietto) { console.error('NESSUN BIGLIETTO: il server non è stato chiamato. Passalo con --ticket <codice>.'); process.exit(1); }
     const r = await sporca(biglietto, motivo);
     if (r.outcome === 'ok') { console.log('Biglietto sporcato: da qui ciò che scrivi nasce non fidato.'); process.exit(0); }
-    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}`); process.exit(4); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${motivoDetto(r)}`); process.exit(4); }
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'git-server') {
     const { readTicket } = await import('./lib/routine-ticket.mjs');
     const [azione, cartella, ramo, ...troppi] = args;
