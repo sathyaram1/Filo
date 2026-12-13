@@ -195,7 +195,18 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   await salvaSchermata(app, 'tastiera-schermo-aiuto.png');
   console.log('COPRE', await copre(app, sito, aiuto, ta), JSON.stringify((await statoTastiera(app)).bounds), JSON.stringify(await sulloSchermo(app, sito, aiuto, ta)));
   await fuocoNelCampo(app, sito, aiuto, ta);
+  console.log('PRIMA', await app.evaluate(({ BrowserWindow, webContents }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const f = webContents.getFocusedWebContents();
+    const d = globalThis.__tastiera.destinazione(w);
+    return JSON.stringify({ fuoco: f && f.getURL(), dest: d && d.wc.getURL(), aFuoco: d && d.aFuoco, winFocused: w.isFocused() });
+  }));
   for (const k of ['Shift', 'f', 'i', 'l', 'o']) await premiTasto(app, tastiera, k);
+  console.log('DOPO', await app.evaluate(({ BrowserWindow, webContents }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const f = webContents.getFocusedWebContents();
+    return JSON.stringify({ fuoco: f && f.getURL(), stato: globalThis.__tastiera._perProve.stato(w) });
+  }), await aiuto.evaluate(() => document.activeElement && document.activeElement.tagName));
   await expect.poll(() => valore(aiuto, ta)).toBe('Filo');
 
   // La scorciatoia la chiude e la riapre; la chat la chiude.
