@@ -42,7 +42,11 @@ export function rigaCloneComEra(dir, ms, { motivo = '', corto = false } = {}) {
 }
 
 const ambienteGit = () => ({ ...process.env, GIT_TERMINAL_PROMPT: '0' });
-const ultimaRiga = (r) => String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').filter(Boolean).pop() || `uscito con ${r.status}`;
+/** La riga di git che dice il perché: la prima con fatal/error, non l'ultima, che è spesso un consiglio generico. */
+const ultimaRiga = (r) => {
+  const righe = String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').map((x) => x.trim()).filter(Boolean);
+  return righe.find((x) => /^(fatal|error):/i.test(x)) || righe.pop() || `uscito con ${r.status}`;
+};
 
 /**
  * Aggiorna in sola lettura tutti i rami del clone del server col git della sessione: in locale quello dell'owner, nelle
