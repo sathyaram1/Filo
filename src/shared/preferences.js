@@ -1430,7 +1430,7 @@
       aiuto: 'percento (opacità della tastiera su schermo: 100 è piena)',
       keys: ['tastiera_opacita', 'opacità della tastiera', 'tastiera trasparente', 'trasparenza della tastiera'],
       build(v) {
-        const T = global.SN_TASTIERA_SCHERMO;
+        const T = tastieraSchermo();
         const n = Number(String(v == null ? '' : v).replace('%', '').trim());
         if (!T || !Number.isFinite(n) || String(v).trim() === '') return null;
         const opacita = T.opzioni({ opacita: n <= 1 && n > 0 ? n * 100 : n }).opacita;
