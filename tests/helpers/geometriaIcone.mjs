@@ -94,9 +94,9 @@ export function puntiDelPercorso(d, punti = []) {
       const a = nums.slice(j, j + n);
       const ox = rel ? x : 0, oy = rel ? y : 0;
       if (U === 'M') {
-        x = a[0] + ox; y = a[1] + oy;
-        if (j === 0) { sx = x; sy = y; punti.push([x, y]); } else segmento(punti, x - (a[0] + ox - x), y, x, y);
-        cc = cq = null;
+        const nx = a[0] + ox, ny = a[1] + oy;
+        if (j === 0) { sx = nx; sy = ny; punti.push([nx, ny]); } else segmento(punti, x, y, nx, ny);
+        x = nx; y = ny; cc = cq = null;
         continue;
       }
       if (U === 'L' || U === 'H' || U === 'V' || U === 'T') {
