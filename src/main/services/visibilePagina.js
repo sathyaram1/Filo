@@ -162,12 +162,15 @@ function serializzaVisibile(opz, regole) {
     return el.childNodes;
   };
   const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
-  const visita = (nodo, prof, csPadre, padre) => {
+  // `taglio`: dove i contenitori che ritagliano lasciano vedere (null = senza misure); `scorre`: dove quelli che scorrono
+  // mostrano adesso, fuori dal quale il colpo non si prova. Tutti e due in coordinate del documento.
+  const visita = (nodo, prof, csPadre, padre, taglio = null, scorre = TUTTO) => {
     if (fuoriTempo || n > TETTO || elementi > MAX_ELEMENTI || prof > MAX_PROFONDITA) { tagliata = true; return; }
     if (nodo.nodeType === 3) {
       const t = nodo.nodeValue;
       if (!t) return;
       if (/\S/.test(t) && csPadre && testoInvisibile(csPadre, padre)) return;
+      if (taglio && padre && /\S/.test(t) && nonSiVede(nodo, padre, csPadre, taglio, scorre)) return;
       out.push(esc(t));
       n += t.length;
       return;
