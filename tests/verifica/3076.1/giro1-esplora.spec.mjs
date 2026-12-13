@@ -101,6 +101,7 @@ test('r1 un video appena salvato con «Salva video come…» diventa una clip ch
   test.info().annotations.push({ type: 'contesto ha il nome', description: String(/Video salvato\.mp4/.test(contesto)) });
   test.info().annotations.push({ type: 'contesto ha la cartella', description: String(contesto.includes(dir)) });
   test.info().annotations.push({ type: 'esito', description: esiti.slice(0, 400) });
+  console.log('ESPLORA', JSON.stringify(test.info().annotations), (/scaricamento «[^»]*»[^\n]*/.exec(contesto) || [''])[0]);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Clip pronte: Da quello salvato.mp4' })).toBeVisible();
   expect(existsSync(join(dir, 'Da quello salvato.mp4'))).toBe(true);
 });
