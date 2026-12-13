@@ -253,7 +253,7 @@ test.describe('pagine di Filo', () => {
     await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
   });
 
-  test('dove la pagina ha un menu suo vince il suo; un menu aperto da un clic resta nella pagina e compare subito', async ({ app, openTab }) => {
+  test('dove la pagina disegna un menu suo vince il suo; i menu a icone della pagina, dal tasto destro o da un clic, stanno nello strato', async ({ app, openTab }) => {
     const pref = await openTab('filo://preferences/preferences.html');
     await expect(pref.locator('#menuNelloStrato')).toBeChecked({ timeout: 15_000 });
     await strato(app);
