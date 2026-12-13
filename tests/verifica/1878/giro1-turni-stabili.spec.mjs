@@ -164,7 +164,7 @@ test('#1562.1 una risposta fermata a metà, poi due messaggi: entrata nella rich
   await scrivi(app, home, 'grazie');
   const ch = await chiamate(app);
   expect(ch).toHaveLength(4);
+  if (process.env.DUMP_1878) console.log('CONTEGGI', ch.map((c) => (JSON.stringify(c).match(/C'era una volta/g) || []).length));
   sempreInCoda(ch);
-  if (process.env.DUMP_1878) console.log(JSON.stringify(ch[3].slice(1).map((m) => ({ role: m.role, c: String(typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).slice(0, 400) })), null, 1));
   expect(JSON.stringify(ch[3]).match(/C'era una volta/g), 'la parte scritta arriva al modello una volta sola').toHaveLength(1);
 });
