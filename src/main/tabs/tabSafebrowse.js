@@ -959,17 +959,14 @@ const safebrowseMethods = {
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
   },
 
-  // Condividi come nelle pagine (#3069.5): il riquadro del sistema dove c'è (dal main solo su Mac), se no l'indirizzo
-  // negli appunti, e la copia si dice coi testi delle pagine.
-  _sbCondividi(url) {
-    const { clipboard, ShareMenu } = require('electron');
+  // Condividi con la regola delle pagine (services/condividi.js); l'esito si dice nella finestra, sopra l'avviso.
+  async _sbCondividi(url) {
+    const { clipboard } = require('electron');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
-    const riquadro = () => { try { new ShareMenu({ urls: [url] }).popup({ browserWindow: win }); return true; } catch (_) { return false; } };
-    if (process.platform === 'darwin' ? !!(ShareMenu && win) && riquadro() : false) return;
-    let fatto = false;
-    try { clipboard.writeText(url); fatto = true; } catch (_) {}
+    const scrivi = (u) => { clipboard.writeText(u); return true; };
+    const { avviso } = await require('../services/condividi').condividi(url, { win, scrivi });
     const I18n = globalThis.SN_I18N;
-    const testo = I18n ? I18n.t(fatto ? 'toast_copied' : 'appunti_non_scritti') : '';
+    const testo = avviso && I18n ? I18n.t(avviso) : '';
     try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
   },
 
