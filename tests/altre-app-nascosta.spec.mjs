@@ -23,5 +23,7 @@ test('senza un\'azione che usa il componente, Preferenze non mostra la sezione e
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
   expect(existsSync(join(dati, 'componenti', 'cua-driver')), 'accesa da prima, ma non offerta: niente sul disco').toBe(false);
   mkdirSync(SHOTS, { recursive: true });
+  // Dove starebbe la sezione: subito prima di «Nomi dei file scaricati».
+  await pref.locator('#sec-nomi-file').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await pref.screenshot({ path: `${SHOTS}/altre-app-nascosta.png` });
 });
