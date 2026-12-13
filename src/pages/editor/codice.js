@@ -485,9 +485,9 @@
     } catch (_) {}
     const ric = L.riconosci(r.percorso, r.testo);
     const scelte = leggiScelte();
-    file.codice = ric.codice || !!scelte.lingua;
     file.linguaRiconosciuta = ric.lingua;
     file.linguaScelta = scelte.lingua && L.lingua(scelte.lingua) ? scelte.lingua : '';
+    file.codice = linguaAttiva() !== 'testo';
     file.rientroRiconosciuto = V.rientroDi(r.testo);
     file.rientroScelto = ['2', '4', '8', 'tab'].includes(scelte.rientro) ? scelte.rientro : '';
     file.comando = scelte.comando || L.comando(linguaAttiva(), r.percorso, piattaforma());
