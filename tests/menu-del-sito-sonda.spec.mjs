@@ -81,7 +81,7 @@ test('una pagina che riscrive apply, call e i metodi delle raccolte non vede la 
   const page = await testServer.openReady(openTab, PAGINA);
   const prima = await page.evaluate(() => ({ registro: window.registroDopoAscolti, aggiunta: window.lettureAggiunta, tolta: window.lettureTolta }));
   // Nessuna chiamata in più mentre la pagina registra gli ascoltatori, opzioni lette una volta come nel browser.
-  expect(prima.registro.map((x) => x.n)).toEqual([]);
+  expect(prima.registro.map((x) => x.n + ' <- ' + x.pila)).toEqual([]);
   expect(prima.aggiunta).toEqual({ capture: 1, once: 1, passive: 1, signal: 1 });
   expect(prima.tolta).toEqual({ capture: 1 });
 
