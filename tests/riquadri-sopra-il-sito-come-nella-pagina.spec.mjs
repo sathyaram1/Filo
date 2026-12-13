@@ -209,7 +209,7 @@ test('«Grazie! Feedback inviato» e il «Copiato» della Modifica stanno sopra 
   test.setTimeout(90_000);
   await modelloFinto(app);
   await reteFinta(app);
-  const p = await testServer.openReady(openTab, pagina());
+  const p = await testServer.openReady(openTab, pagina('<textarea id="campo" style="width:400px;height:80px">Un testo con un erore.</textarea>'));
   await shell.evaluate(() => window.filoNotify('Scaricato: fattura-settembre.pdf', { durationSec: 0, actions: [{ label: 'Apri file', onClick: () => {} }] }));
   const vista = await avvisi();
   await expect(vista.locator('.shell-notif.show', { hasText: 'Scaricato' })).toHaveCount(1);
