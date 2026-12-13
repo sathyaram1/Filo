@@ -8,5 +8,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 test('r3 il manifesto non chiama più «Color picker» la voce della barra', () => {
   const cap = readFileSync(join(ROOT, 'src', 'shared', 'capabilities.js'), 'utf8');
-  expect(cap).not.toMatch(/Color picker/);
+  const righe = cap.split('\n').filter((r) => r.includes('Color picker')).map((r) => r.trim().slice(0, 80));
+  expect(righe).toEqual([]);
 });
