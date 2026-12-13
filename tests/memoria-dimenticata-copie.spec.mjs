@@ -137,7 +137,7 @@ test('«Cancella per sempre» dal quaderno toglie la riga anche dalle copie; il 
 
   await page.locator('.qd-nascoste').evaluate((d) => { d.open = true; });
   await riga().hover();
-  await page.locator('.qd-gruppo[data-gruppo="nascoste"] .qd-tasto[title="Cancella per sempre"]').click();
+  await page.locator('.qd-gruppo[data-gruppo="nascoste"] .qd-tasto[aria-label="Cancella per sempre"]').click();
   await clickConfirm(page, 'ok');
   await expect(page.locator('.qd-gruppo[data-gruppo="nascoste"]')).toHaveCount(0, { timeout: 5_000 });
   await expect.poll(() => copie(app, RIGA), { timeout: 15_000 }).toEqual({ file: [], voci: [], cache: [], cacheChat: 1, messaggio: true });
