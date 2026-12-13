@@ -335,6 +335,13 @@ export const ESEMPI = {
     'chi verifica non conosce il seguito prima della critica',
     'i testi di verifica non dicono cosa verrà dopo',
     'il verificatore, prima della critica, non sa come prosegue',
+    // Lo stesso annuncio con altri verbi (#794.3).
+    'i titoli nascondono il seguito',
+    'nessun titolo lascia trapelare il seguito',
+    'i documenti tacciono il seguito',
+    'nessun testo spiega il prossimo passo del giro',
+    'il seguito del lavoro resta fuori dai testi di prova',
+    'la critica non sa cosa viene dopo',
   ],
   titoliLegittimi: [
     'senza rete l\'utente non sa cosa succede dopo il clic, e la pagina glielo dice',
