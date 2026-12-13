@@ -682,9 +682,7 @@ async function preparaNaviga(action, opzioni) {
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
-  // L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non
-  // tocca nemmeno il disco per guardare.
-  if (opzioni.assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: FileDelComputer.percorsoDi(indirizzo) || indirizzo } };
+  if (opzioni.assistente) return fermoDellAssistente(indirizzo);
   const g = await FileDelComputer.giudica(indirizzo);
   // Un file di codice, che la scheda non mostra, si apre nella vista codice dell'Editor (#1435), con lo stesso gate.
   if (!g.ok && FileDelComputer.diCodice(g)) {
