@@ -109,7 +109,7 @@ function tastoSchermoIntero(wc, event, input, finestra) {
 function tastoTastiera(event, input, finestra) {
   if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoTastiera(input)) return false;
   event.preventDefault();
-  const win = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'tastiera');
+  const win = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'finestra');
   if (!input.isAutoRepeat && win) require('./tastieraSchermo').comanda(win, { via: 'scorciatoia' }).catch(() => {});
   return true;
 }
