@@ -200,12 +200,11 @@ test('le pagine si aprono senza i login dell\'utente; con la scelta «con i miei
   expect(senza.fonte).toBe('resa');
   expect(senza.testo).toContain('Biscotto: nessuno');
   expect(senza.testo).not.toContain('UTENTE_LOGGATO');
+  // La partizione usa-e-getta non tiene i cookie delle letture finite.
+  await expect.poll(() => app.evaluate(async ({ session }, origin) => (await session.fromPartition('filo-letture', { cache: false })
+    .cookies.get({ url: origin })).length, testServer.origin)).toBe(0);
 
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ letturaPagineAccessi: 'con' }));
   const con = await leggi();
   expect(con.testo).toContain('UTENTE_LOGGATO');
-
-  // La partizione usa-e-getta non tiene i cookie delle letture.
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ letturaPagineAccessi: 'senza' }));
-  await expect.poll(() => app.evaluate(async ({ session }, origin) => (await session.fromPartition('filo-letture', { cache: false }).cookies.get({ url: origin })).length, testServer.origin)).toBe(0);
 });
