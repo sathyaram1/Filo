@@ -670,7 +670,26 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
   if (fp && (fp.level | 0) > 0) parti.push(parteFingerprint(fp.seed));
   if (!parti.length) return '';
   return `(function(){
-  'use strict';
+${preludio(fp, canale, esenti)}
+${parti.join('\n')}
+${PROPAGAZIONE}${sonda ? SONDA : ''}
+})();`;
+}
+
+// La stessa guardia in un worker della pagina (#800.1), col suo seme: la fa girare il main prima dello script del
+// worker (services/fingerprintWorker.js). Niente riquadri né finestre da preparare: solo il worker stesso.
+function buildWorkerSource(seed, level) {
+  if ((level | 0) <= 0) return '';
+  return `(function(){
+${preludio({ seed, level }, '', false)}
+${parteFingerprint(seed)}
+  try { mascheraToString(self); } catch (e) {}
+  for (var i = 0; i < parti.length; i++) { try { parti[i](self); } catch (e) {} }
+})();`;
+}
+
+function preludio(fp, canale, esenti) {
+  return `  'use strict';
   // Presi prima degli script della pagina: un riquadro si prepara quando la pagina ha già riscritto ciò che voleva,
   // e da un call o un apply riscritti uscirebbero le copie native. I descrittori senza prototipo non leggono
   // proprietà messe dalla pagina su Object.prototype.
