@@ -417,7 +417,7 @@
   };
   const NOME_POLACCO = /^(?:kod|tajn)/i;
   const FRASE_POLACCA = new RegExp(SEGNO_POLACCO, 'i');
-  const nomePolacco = (nome, prima) => NOME_POLACCO.test(nome) || (/^pin$/i.test(nome) && FRASE_POLACCA.test(prima));
+  const nomePolacco = (nome, prima) => NOME_POLACCO.test(nome) || (/^piny?$/i.test(nome) && FRASE_POLACCA.test(prima));
   const PRIMA_DEL_NOME = new RegExp(`^\\s*(?:[:=-]\\s*)?(?:${VERBO}|=)\\s+(?:[\\p{L}'’-]+\\s+){0,4}?${NOMI_DEL_CODICE}`, 'iu');
   // Prima del numero si guarda solo la coda: il nome conta a 60 caratteri al più, e rileggere da capo la riga a ogni
   // numero rendeva quadratico un testo lungo che ripete «el código es 482913».
