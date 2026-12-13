@@ -222,8 +222,8 @@ function sorgenteSonda(nome) {
     for (var x = el, i = 0; x && nodoTipo(x) === 1 && i < 64; i++) {
       out += (i ? '<' : '') + uno(x, i < 2);
       if (corpo && x === corpo) break;
-      var su = chiama(genitoreDi, x, []);
-      x = su && nodoTipo(su) === 11 ? chiama(ospiteDi, su, []) : su;
+      var su = leggi(genitoreDi, x, 'parentNode');
+      x = su && nodoTipo(su) === 11 ? leggi(ospiteDi, su, 'host') : su;
     }
     return out;
   }
