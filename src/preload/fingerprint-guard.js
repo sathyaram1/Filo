@@ -676,6 +676,7 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
   // proprietà messe dalla pagina su Object.prototype.
   var R = Reflect.apply, defP = Object.defineProperty, gOPD = Object.getOwnPropertyDescriptor;
   var getProto = Object.getPrototypeOf, imul = Math.imul, ceil = Math.ceil, floor = Math.floor;
+  var nuovo0 = Reflect.construct, proprio0 = Object.prototype.hasOwnProperty;
   var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has;
   var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0}, aspetta = setTimeout;
   var ESENTI = ${esenti ? 'true' : 'false'};
