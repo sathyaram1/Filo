@@ -135,6 +135,8 @@
       'elimina account', 'elimina il tuo account', "elimina l'account", "eliminare l'account", 'eliminare il tuo account',
       'eliminazione account', "eliminazione dell'account", 'cancella account', "cancella l'account", "cancellare l'account",
       'chiudi account', "chiudi l'account", 'chiudi il tuo account', "chiudere l'account",
+      'elimina il mio account', 'eliminare il mio account', 'cancella il mio account', 'chiudi il mio account',
+      "elimina definitivamente l'account", 'elimina definitivamente il tuo account',
       'delete account', 'delete your account', 'delete my account', 'close account', 'close your account', 'close my account',
     ],
     cestino: [
