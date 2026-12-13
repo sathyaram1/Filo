@@ -27,6 +27,10 @@ test('r1 col nome del ruolo chi riceve la correzione non si accende', async () =
     'il VERicatore riceve la CORRzione',
     'il VERicatore rilancia le prove della CORRzione',
     'il VERicatore guarda la CORRzione',
+    'chi VERica prova la CORRzione consegnata',
+    'chi VERica trova la CORRzione incompleta',
+    'chi VERica apre la CORRzione consegnata',
+    'chi VERica lancia le prove della CORRzione',
   ].map(C);
   expect(frasi.filter((f) => svela(f).length)).toEqual([]);
 });
