@@ -147,15 +147,7 @@ test('dalla barra laterale: i tasti scrivono nel campo del sito, che tiene il fu
   await premiTasto(app, tastiera, 'Backspace', 1500);
   await expect.poll(() => valore(page, '#q')).toBe('');
   expect(await haIlFuoco(page, '#q')).toBe(true);
-  mkdirSync(SHOTS, { recursive: true });
-  if (disponibili()) {
-    await app.evaluate(({ BrowserWindow }) => {
-      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-      const k = globalThis.__tastiera._perProve.finestra(w);
-      k.setOpacity(1);
-    });
-  }
-  await tastiera.screenshot({ path: resolve(SHOTS, 'tastiera-schermo-sito.png') });
+  await salvaSchermata(app, 'tastiera-schermo-sito.png');
 });
 
 test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la chat e la scorciatoia la aprono e la chiudono', async ({ app, openTab, testServer }) => {
