@@ -168,6 +168,80 @@ test('dopo una pagina letta, un indirizzo scritto a memoria dal modello non si t
   expect(existsSync(join(dir, 'Inventata.mp4'))).toBe(false);
 });
 
+// #3076.1 — un video del computer, per esempio quello salvato con «Salva video come…»: niente scarico, solo il taglio.
+const videoDelComputer = join(base, 'Il mio video.mp4');
+copyFileSync(sorgente, videoDelComputer);
+const fileDelVideo = pathToFileURL(videoDelComputer).href;
+const numeroDellaScheda = (app, u) => app.evaluate(async ({ BrowserWindow }, u) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoTabs.incognito);
+  const tabs = await globalThis.SN_FILO_STATE.listTabs({ windowId: w.id, barra: true });
+  return tabs.findIndex((t) => t.url === u) + 1;
+}, u);
+
+test('dalla chat un video del computer, dato col percorso, diventa una clip anche scritta «1:20-2:05: titolo»', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  // Se Filo provasse a scaricarlo, il programma finto risponderebbe che il video non c'è.
+  ilCaso({ errore: 'Video unavailable' });
+  await chatCheTaglia(app, ['0:01-0:04: Dal computer'], { url: videoDelComputer });
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const page = await openTab('filo://newtab/');
+  const partito = Date.now();
+  await chiedi(page, `fammi una clip verticale da 0:01 a 0:04 di ${videoDelComputer}`);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Clip pronte: Dal computer.mp4' })).toBeVisible({ timeout: 90_000 });
+  test.info().annotations.push({ type: 'attesa', description: `clip dal computer pronta in ${Date.now() - partito} ms` });
+  const v = comeE(ffmpeg, join(dir, 'Dal computer.mp4'));
+  expect([v.larghezza, v.altezza]).toEqual([1080, 1920]);
+  expect(Math.abs(v.secondi - 3)).toBeLessThan(0.3);
+  expect(existsSync(videoDelComputer)).toBe(true);
+
+  const dl = await openTab('filo://downloads/downloads.html');
+  await expect(dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'Dal computer.mp4' }) })).toBeVisible();
+  await dl.screenshot({ path: join(SHOTS, 'clip-video-dal-computer.png') });
+});
+
+test('un percorso che l\'utente non ha scritto né aperto chiede l\'OK prima di tagliare, e confermato taglia', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await openTab('filo://newtab/');
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const azione = { type: 'RITAGLIA_VIDEO', url: fileDelVideo, pezzi: ['0:02-0:05 Senza chiedere'] };
+  const esegui = (opts) => app.evaluate((_e, { azione, opts }) => globalThis.SN_EXECUTE_FILO_ACTION({ ...azione }, opts), { azione, opts });
+  const r = await esegui({ parole: 'fammi le clip dei video che trovi' });
+  expect(r.executed).toBe(false);
+  expect(r.needsConfirm).toBeTruthy();
+  expect(String(r.describe || '')).toContain('Il mio video.mp4');
+  expect(existsSync(join(dir, 'Senza chiedere.mp4'))).toBe(false);
+  const ok = await esegui({ parole: 'fammi le clip dei video che trovi', confirmed: true });
+  expect(ok.executed, JSON.stringify(ok.output)).toBe(true);
+  expect(existsSync(join(dir, 'Senza chiedere.mp4'))).toBe(true);
+});
+
+test('dalla chat le clip si chiedono col numero della scheda: di un video web e di uno del computer aperto in una scheda', async ({ app, openTab, testServer }) => {
+  test.setTimeout(180_000);
+  ilCaso({ titolo: 'Video della segnalazione', pausaMs: 20, contenuto: sorgente });
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const web = await testServer.openReady(openTab, '<!doctype html><html><body><h1>Un video</h1><video controls></video></body></html>');
+  const aperto = await app.evaluate((_e, { url }) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url }, { parole: `apri ${url}` }), { url: videoDelComputer });
+  expect(aperto.executed, JSON.stringify(aperto.output)).toBe(true);
+  const chat = await openTab('filo://newtab/');
+
+  const nWeb = await numeroDellaScheda(app, web.url());
+  expect(nWeb).toBeGreaterThan(0);
+  await chatCheTaglia(app, ['0:01-0:03 Dalla scheda web'], { scheda: nWeb });
+  await chiedi(chat, `taglia dal secondo 1 al 3 del video della scheda ${nWeb}`);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Clip pronte: Dalla scheda web.mp4' })).toBeVisible({ timeout: 90_000 });
+
+  await expect.poll(() => numeroDellaScheda(app, fileDelVideo), { timeout: 15_000 }).toBeGreaterThan(0);
+  const nFile = await numeroDellaScheda(app, fileDelVideo);
+  ilCaso({ errore: 'Video unavailable' });
+  await chatCheTaglia(app, ['0:05-0:08, Dalla scheda del computer'], { scheda: nFile });
+  await chiedi(chat, `e dal 5 all'8 del video della scheda ${nFile}`);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Clip pronte: Dalla scheda del computer.mp4' })).toBeVisible({ timeout: 90_000 });
+  for (const nome of ['Dalla scheda web.mp4', 'Dalla scheda del computer.mp4']) {
+    const v = comeE(ffmpeg, join(dir, nome));
+    expect([v.larghezza, v.altezza], nome).toEqual([1080, 1920]);
+  }
+});
+
 test('un video su un sito segnalato come pericoloso non si scarica per tagliarlo', async ({ app, openTab }) => {
   await openTab('filo://newtab/');
   ilCaso({ titolo: 'Video della segnalazione', pausaMs: 20, contenuto: sorgente });
