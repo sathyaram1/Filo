@@ -235,10 +235,10 @@ function parteFingerprint(seed) {
       sostituisci(w, 'VideoFrame', costruttore(function (args, nt) {
         if (!nt) return R(VF, this, args);
         var src = args[0], c = copiaDi(src, Fh, Fo);
-        if (c) return nuovo0(VF, conSorgente(args, c), nt || VF);
-        var vf = nuovo0(VF, args, nt || VF);
+        if (c) return nuovo0(VF, conSorgente(args, c), nt);
+        var vf = nuovo0(VF, args, nt);
         var stream = null;
-        try { if (srcObj && vw) stream = R(srcObj, src, []); } catch (e) { stream = null; }
+        try { if (srcObj && vw && Fh) stream = R(srcObj, src, []); } catch (e) { stream = null; }
         if (!stream || !R(waHas, flussiDaCanvas, [stream])) return vf;
         try {
           var W = R(vw, src, []) | 0, H = R(vh, src, []) | 0;
