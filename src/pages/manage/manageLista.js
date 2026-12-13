@@ -238,7 +238,7 @@
         ${fiduciaSegnoHtml(fb)}
       `;
       // Un lavoro server in coda fermo «resta locale» (#2258) non ha iter, ma il suo fermo si dice lo stesso.
-      const html = progress || (leggibile && fermoRestaLocale(fb, progress))
+      const html = progress || (leggibile && fermoRestaLocale(fb))
         ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
         : rowHtml;
       return { classi, bordo, titolo, html };
@@ -249,6 +249,8 @@
       const fermo = MR.fermoSullOwner(fb, opzSezioni());
       if (fermo === 'domanda') { apriDomandaDelFeedback(MR.aspettaDomanda(fb), fb._id); return; }
       openDetail(fb._id);
+      // Resta locale (#3203): si apre subito cosa diventerebbe fidato, con la conferma; il gesto è uno per riga.
+      if (fermo === 'locale') { const b = document.getElementById('mgDichiaraBtn'); if (b && !b.disabled) b.click(); return; }
       const livello = fermo === 'L4' || fermo === 'L5' ? fermo.toLowerCase() : '';
       const ora = pagina.allFeedbacks.find((f) => f._id === fb._id) || fb;
       if (livello && MR.livelloPer(ora, livello, FUSIONI.opzioniLivelli(ora))) LIVELLI.openSidebarLivello(ora, livello);

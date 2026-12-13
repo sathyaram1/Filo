@@ -7,7 +7,7 @@
   function init(pagina) {
     const {
       MR, mgLavoriServer, ATT, mgWorkState, FB, sendToMain, renderList, ridisegnaDettaglioAperto, statoLeggibile,
-      trovaAtteso, esc, formatDateTime, roleLabel, setManageMsg, openDetail, updateTabCounts,
+      trovaAtteso, esc, formatDateTime, roleLabel, setManageMsg, openDetail, updateTabCounts, opzSezioni,
     } = pagina;
 
     const FIDUCIA_DICHIARA = (window.SN_MSG?.MSG?.FIDUCIA_DICHIARA) || 'fiducia_dichiara';
@@ -22,12 +22,7 @@
     // Il segno «resta locale» lo scrive il server nel suo indice, fuori dalle schede (#2826): si legge all'apertura e a
     // ogni giro della lista, e si ridisegna solo se cambia. Senza indice (server di prima) vale il segno sulla scheda.
     const LOCALI_GET = (window.SN_MSG?.MSG?.ROUTINE_LOCALI_GET) || 'routine_locali_get';
-    let localiLetti = null;
     let localiTick = 0;
-    function conSegnoLocale(fb) {
-      if (!fb || !localiLetti) return fb;
-      return Object.assign({}, fb, { restaLocale: localiLetti[fb._id] || null });
-    }
     async function caricaLocali() {
       if (!pagina.isAdmin) return;
       const nato = ++localiTick;
@@ -36,8 +31,8 @@
       // Una lettura fallita tiene quello che si sapeva: un fermo non sparisce per un guasto di rete.
       if (nato !== localiTick || !r || !r.ok) return;
       const nuovi = r.lavori && typeof r.lavori === 'object' ? r.lavori : null;
-      if (JSON.stringify(nuovi) === JSON.stringify(localiLetti)) return;
-      localiLetti = nuovi;
+      if (JSON.stringify(nuovi) === JSON.stringify(pagina.localiLetti)) return;
+      pagina.localiLetti = nuovi;
       if (!pagina.dataLoaded) return;
       renderList();
       ridisegnaDettaglioAperto();
@@ -48,12 +43,9 @@
     // un'istanza ci sta lavorando in questo momento.
     // Il segno lo ripulisce solo un giro che rivaluta il lavoro fra i pronti: fuori dai pronti per altro (lavori server
     // spenti, una domanda bloccante, attesi non fusi, un'istanza al lavoro) vale quel motivo, non il fermo (#2036.1).
-    // Una regola sola per riga, dettaglio e «Dichiara fidato com'è» (#2258); un lavoro in coda non ha iter (progress null).
-    function fermoRestaLocale(fb, progress = fb && statoLeggibile(fb) ? MR.workProgress(fb) : null) {
-      if (!fb || (progress && progress.active)) return null;
-      const fermo = MR.restaLocale(conSegnoLocale(fb), { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
-      if (!fermo || MR.domandeBloccantiDi(fb).includes(MR.aspettaDomanda(fb)) || (ATT && ATT.aspettaAncora(fb, trovaAtteso))) return null;
-      return fermo;
+    // Una regola sola per riga, dettaglio, Aspettano e «Dichiara fidato com'è» (#2258, #3203): MR.fermoLocale.
+    function fermoRestaLocale(fb) {
+      return fb && statoLeggibile(fb) ? MR.fermoLocale(fb, opzSezioni()) : null;
     }
 
     function workStateHtml(progress, fb) {
@@ -62,7 +54,7 @@
       if (attesa) {
         return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(attesa[1])}">${esc(attesa[0])}</span></div>`;
       }
-      const fermo = fermoRestaLocale(fb, progress);
+      const fermo = fermoRestaLocale(fb);
       if (fermo) {
         const dal = fermo.atMs ? ` Visto così il ${formatDateTime(new Date(fermo.atMs).toISOString())}.` : '';
         const cause = fermo.cause.length ? ` Perché: ${fermo.cause.join('; ')}.` : '';
@@ -201,7 +193,7 @@
       }
       // Il server ha tolto il segno: la rilettura porterà lo stesso, intanto la pagina lo dice subito.
       if (fb) fb.restaLocale = null;
-      if (localiLetti && localiLetti[id]) localiLetti = Object.assign({}, localiLetti, { [id]: null });
+      if (pagina.localiLetti && pagina.localiLetti[id]) pagina.localiLetti = Object.assign({}, pagina.localiLetti, { [id]: null });
       if (pagina.selectedId === id) openDetail(id, { ridisegno: true });
       renderList();
       updateTabCounts();
