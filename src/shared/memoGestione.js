@@ -4,7 +4,7 @@
   'use strict';
 
   // Da cosa dipende un giudizio oltre al feedback: con uno di questi diverso il memo non vale.
-  const AMBIENTE = ['fusioni', 'fusioniLette', 'releasedVersion', 'statoRichiesta', 'dettaglioLetto'];
+  const AMBIENTE = ['fusioni', 'fusioniLette', 'releasedVersion', 'statoRichiesta', 'dettaglioLetto', 'locali', 'lavoriServer'];
 
   /**
    * Il memo di UN passaggio sincrono: chi lo crea lo butta a fine passaggio, perché i feedback si modificano anche sul

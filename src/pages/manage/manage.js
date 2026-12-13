@@ -3037,7 +3037,8 @@
     return feedbackConId(id) || attesiFuori.get(id);
   }
   function opzSezioni(extra) {
-    const o = Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso }, extra);
+    const o = Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso,
+      locali: localiLetti, lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) }, extra);
     o.memo = memoDelPassaggio(o);
     return o;
   }
