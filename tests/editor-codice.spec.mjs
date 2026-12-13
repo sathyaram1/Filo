@@ -182,6 +182,44 @@ test('testo semplice senza numeri né colori; un file che non è testo si rifiut
   await expect(page.locator('.cd-testo')).toHaveValue('pane\nlatte\n');
 });
 
+test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', async ({ app, openTab }) => {
+  const dir = cartellaTemporanea('filo-codice-');
+  const file = join(dir, 'ciao.js');
+  writeFileSync(file, 'console.log("ciao da " + require("node:path").basename(process.cwd()));\n');
+  const { page } = await apriDalMenu(app, openTab, file);
+  await page.evaluate(() => window.__filoCodice.pannello().apri('clic'));
+  const pannello = page.locator('.pd-pannello');
+  await expect(pannello.locator('.cd-comando')).toHaveValue(/^node ["']ciao\.js["']$/);
+  const t0 = Date.now();
+  await pannello.locator('[data-c="via"]').click();
+  await expect(pannello.locator('.cd-uscita')).toContainText(`ciao da ${dir.split(/[\\/]/).pop()}`, { timeout: 15000 });
+  await expect(pannello.locator('.cd-esito')).toHaveText('Finito.');
+  console.log(`[misura] Esegui, dal clic alla fine: ${Date.now() - t0} ms`);
+  await scatta(page, 'editor-codice-esegui');
+});
+
+test('le porte del disco rispondono solo all\'Editor', async ({ app, openTab }) => {
+  const dir = cartellaTemporanea('filo-codice-');
+  const file = join(dir, 'x.js');
+  writeFileSync(file, 'let x;\n');
+  const { page } = await apriDalMenu(app, openTab, file);
+  const id = new URL(page.url()).searchParams.get('f');
+  const prefs = await openTab('filo://preferences/preferences.html');
+  const r = await prefs.evaluate((fid) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.CODICE_LEGGI, id: fid }), id);
+  expect(r && r.code).toBe('forbidden');
+  const w = await prefs.evaluate((fid) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.CODICE_SCRIVI, id: fid, testo: 'rotto' }), id);
+  expect(w && w.code).toBe('forbidden');
+  expect(leggi(file)).toBe('let x;\n');
+  // Dall'Editor si apre per percorso (la strada del trascinamento), nella stessa scheda il primo.
+  const altro = join(dir, 'y.py');
+  writeFileSync(altro, 'print(1)\n');
+  const a = await page.evaluate((p) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.CODICE_APRI_PERCORSI, percorsi: [p], qui: true }), altro);
+  expect(a.ok).toBe(true);
+  expect(typeof a.primo).toBe('string');
+  const letto = await page.evaluate((fid) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.CODICE_LEGGI, id: fid }), a.primo);
+  expect(letto.testo).toBe('print(1)\n');
+});
+
 test('con la scelta spenta Filo non si registra come programma per i file di codice; accesa sì, e spenta si toglie', async ({ app, openTab }) => {
   const registro = () => app.evaluate(() => {
     const rq = process.mainModule.require;
