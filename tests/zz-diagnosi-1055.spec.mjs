@@ -31,7 +31,7 @@ for (const conMenu of [false, true]) {
     });
     await collegamento(page, nome).dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
     await page.waitForTimeout(500);
-    console.log('dopo', await postoDi(page, nome));
+    console.log('dopo', await postoDi(page, nome), JSON.stringify(await page.evaluate(() => [...new Set(window.__ev)])));
     await expect.poll(() => postoDi(page, nome)).toBe(0);
   });
 }
