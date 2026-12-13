@@ -10,7 +10,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { premiNellaBarra, premi } from './helpers/barra.mjs';
+import { premiNellaBarra, premi, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { disponibili, finestraASchermo, sulloSchermo, clic } from './helpers/gestiVeri.mjs';
 
