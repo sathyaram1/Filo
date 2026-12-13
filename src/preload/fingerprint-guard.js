@@ -697,7 +697,8 @@ function preludio(fp, canale, esenti) {
   var getProto = Object.getPrototypeOf, imul = Math.imul, ceil = Math.ceil, floor = Math.floor;
   var nuovo0 = Reflect.construct, proprio0 = Object.prototype.hasOwnProperty;
   var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has;
-  var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0}, aspetta = setTimeout;
+  var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0};
+  var aspetta = typeof setTimeout === 'function' ? setTimeout : null;
   var ESENTI = ${esenti ? 'true' : 'false'};
 
   // Un sostituto deve somigliare a un nativo anche a chi lo ispeziona: metodo senza prototype né new,
