@@ -166,6 +166,19 @@
       : `(qui l'utente aveva mandato ${n} immagini che non hai più davanti: quello che ne hai scritto dopo l'avevi letto da lì. Se ti serve rivederle, chiedi di rimandarle.)`;
   }
 
+  // Le foto di un messaggio che stanno da sole nei tetti, nell'ordine: la domanda parte già così e il tratto la rimanda
+  // uguale (#1562.2); le altre lasciano la nota.
+  function fotoNeiTetti(urls, caratteri = 0) {
+    const tenute = [];
+    let c = caratteri;
+    for (const u of Array.isArray(urls) ? urls : []) {
+      if (tenute.length + 1 > MAX_IMMAGINI_RIMANDATE || c + u.length > MAX_CARATTERI_IMMAGINI) break;
+      c += u.length;
+      tenute.push(u);
+    }
+    return tenute;
+  }
+
   // Il taglio per giorni si muove a scatti (un'ora per un giorno, sei ore oltre i tre): fra uno scatto e l'altro due
   // turni vedono lo stesso inizio. Arrotondato in avanti, così la finestra non supera mai il tetto.
   function passoTaglio(giorni) {
