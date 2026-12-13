@@ -57,12 +57,13 @@ test('lo sforzo della verifica dopo un riallineamento porta la sua stima: costo 
   assert.equal(RM.stimaDi('verifier-riallineamento', 'inventato'), null);
 });
 
-test('cosa parte dopo la consegna porta la sua stima accanto: catena e verifica dai dati, lo sguardo col trattino (#2506)', () => {
+test('cosa parte dopo la consegna porta la sua stima accanto: catena e verifica dai dati (#2506)', () => {
   const mese = (t) => Number(/circa (\d+) \$/.exec(t)[1]);
   const catena = RM.stimaParte('nascosto', 'catena');
   assert.equal(mese(catena.testo), 2040, '470 $ a settimana');
   assert.ok(mese(RM.stimaParte('nascosto', 'verifica').testo) < mese(catena.testo));
-  assert.match(RM.stimaParte('visibile', 'sguardo').testo, /costo – \(non ancora misurato\)/);
+  assert.equal(RM.stimaParte('visibile', 'sguardo'), null, 'lo sguardo è spento: niente stima per una parte che non c\'è');
+  assert.deepEqual(Object.keys(RM.NOMI_PARTI), ['verifica', 'catena']);
   assert.match(RM.stimaParte('irreparabile', 'catena').perche, /56 lavori di questa classe, 780 \$/);
   assert.equal(RM.stimaParte('altro', 'catena'), null);
   assert.equal(RM.stimaParte('nascosto', 'tutto'), null);
