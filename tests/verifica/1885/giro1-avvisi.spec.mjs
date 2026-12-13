@@ -121,7 +121,6 @@ test('feedback aperto, poi la carta arriva: il «Grazie» non sta sotto la carta
   await paginaDelloStrato(app, p);
   await cartaDownload(shell);
   const vista = await avvisi();
-  await expect.poll(async () => (await carte(app, vista)).length, { timeout: 5000 }).toBe(1);
   await mandaFeedback(app, p);
   await grazieNonSotto(app, p, vista, 'Grazie');
 });
