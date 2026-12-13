@@ -295,6 +295,10 @@ function get() {
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
+    // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
+    if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
+      out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
+    }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
