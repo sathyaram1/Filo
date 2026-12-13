@@ -801,11 +801,11 @@
     openCtx(x, y, [
       {
         label: `Aggiungi tag "${groupName}"`,
-        run: () => { saveDeck(Decks.addTagToCard(current, cardId, groupName)); showToast(`Aggiunto tag "${groupName}" a ${name}.`); },
+        run: () => { saveDeck((d) => Decks.addTagToCard(d, cardId, groupName)); showToast(`Aggiunto tag "${groupName}" a ${name}.`); },
       },
       {
         label: `Sostituisci con "${groupName}"`,
-        run: () => { saveDeck(Decks.replaceCardTags(current, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
+        run: () => { saveDeck((d) => Decks.replaceCardTags(d, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
       },
     ]);
   }
