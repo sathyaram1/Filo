@@ -93,6 +93,8 @@ test('uno scaricamento in corso, in Scaricamenti e nella sua carta della home: Â
     await dl.keyboard.press('Escape');
 
     const h = await home(app);
+    // Il tasto destro si dÃ  alla scheda davanti: il menu sta nello strato sopra di lei (#1055.1).
+    await davanti(app, h);
     const carta = h.locator('article.dash-carta', { hasText: 'lento.bin' });
     await expect(carta).toBeVisible({ timeout: 10_000 });
     const box = await carta.boundingBox();
