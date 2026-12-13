@@ -270,21 +270,20 @@ function salvaScelta(cambi) {
 }
 
 // ── Il tasto destro ───────────────────────────────────────────────────────
-// Le scelte che si cambiano spesso; lo stesso si fa nelle Preferenze, sezione Avanzate.
+// Le scelte che si cambiano spesso, a icone come ogni tasto destro: le voci con lo stesso disegno diventano un'icona
+// sola con le sue varianti (disposizione, misura, opacità). Lo stesso si fa nelle Preferenze, sezione Avanzate.
 function vociDelMenu() {
-  const voci = [];
+  const voce = (nome, icon, action) => ({ nome, label: nome, icon, action });
+  const voci = [{ type: 'griglia', oggetto: 'tastiera' }];
   for (const d of ['it', 'en', 'auto']) {
-    if (d !== opz.disposizione) voci.push({ label: `Tastiera ${({ it: 'italiana', en: 'inglese', auto: 'nella lingua di Filo' })[d]}`, action: `tastiera:disposizione:${d}` });
+    if (d !== opz.disposizione) voci.push(voce(`Tastiera ${({ it: 'italiana', en: 'inglese', auto: 'nella lingua di Filo' })[d]}`, 'globe', `tastiera:disposizione:${d}`));
   }
-  voci.push({ type: 'separator' });
   const ora = K.dimensioneDi(opz.tasto);
   for (const d of Object.keys(K.DIMENSIONI)) {
-    if (d !== ora) voci.push({ label: `Tasti ${({ piccola: 'piccoli', media: 'medi', grande: 'grandi' })[d]}`, action: `tastiera:dimensione:${d}` });
+    if (d !== ora) voci.push(voce(`Tasti ${({ piccola: 'piccoli', media: 'medi', grande: 'grandi' })[d]}`, 'zoom', `tastiera:dimensione:${d}`));
   }
-  voci.push({ type: 'separator' });
-  for (const o of K.OPACITA_MENU) if (o !== opz.opacita) voci.push({ label: `Opacità ${o}%`, action: `tastiera:opacita:${o}` });
-  voci.push({ type: 'separator' });
-  voci.push({ label: 'Chiudi la tastiera', icon: 'close', action: 'tastiera:chiudi' });
+  for (const o of K.OPACITA_MENU) if (o !== opz.opacita) voci.push(voce(`Opacità ${o}%`, 'eye', `tastiera:opacita:${o}`));
+  voci.push({ label: 'Chiudi la tastiera', nome: 'Chiudi la tastiera', verbo: 'close', action: 'tastiera:chiudi' });
   return voci;
 }
 
