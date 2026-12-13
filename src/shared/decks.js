@@ -242,8 +242,12 @@
 
   // Il tetto come lo legge l'utente, nell'intestazione e in chat: «1.500» se tondo, «40,50» se no.
   function budgetTesto(n) {
+    return numeri().cifra(n, Number.isInteger(n) ? 0 : 2);
+  }
+
+  function numeri() {
     if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
-    return global.SN_NUMERI.cifra(n, Number.isInteger(n) ? 0 : 2);
+    return global.SN_NUMERI;
   }
 
   function setBudget(deck, budget) {
