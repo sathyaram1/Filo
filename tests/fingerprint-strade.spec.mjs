@@ -144,15 +144,25 @@ async function dalVideo() {
   await v.play();
   const ridisegna = setInterval(() => window.disegna(c), 30);
   await new Promise((r) => { const t = () => (v.videoWidth ? r() : setTimeout(t, 30)); t(); });
-  await new Promise((r) => setTimeout(r, 300));
-  const p = document.createElement('canvas'); p.width = v.videoWidth; p.height = v.videoHeight;
-  const px = p.getContext('2d'); px.drawImage(v, 0, 0);
-  const out = { daCanvas: window.fnv(px.getImageData(0, 0, p.width, p.height).data) };
-  const f = new VideoFrame(v);
-  const buf = new Uint8Array(f.allocationSize({ format: 'RGBA' }));
-  await f.copyTo(buf, { format: 'RGBA' });
-  f.close();
-  out.copyTo = window.fnv(buf);
+  // Il video arriva a regime dopo qualche fotogramma: si legge finché due letture di fila coincidono.
+  const leggi = async () => {
+    const p = document.createElement('canvas'); p.width = v.videoWidth; p.height = v.videoHeight;
+    const px = p.getContext('2d'); px.drawImage(v, 0, 0);
+    const r = { daCanvas: window.fnv(px.getImageData(0, 0, p.width, p.height).data) };
+    const f = new VideoFrame(v);
+    const buf = new Uint8Array(f.allocationSize({ format: 'RGBA' }));
+    await f.copyTo(buf, { format: 'RGBA' });
+    f.close();
+    r.copyTo = window.fnv(buf);
+    return r;
+  };
+  let out = null;
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    const r = await leggi();
+    if (out && out.daCanvas === r.daCanvas && out.copyTo === r.copyTo) break;
+    out = r;
+  }
   clearInterval(ridisegna);
   s.getTracks().forEach((t) => t.stop());
   return out;
