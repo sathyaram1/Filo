@@ -347,7 +347,8 @@ test('ogni partizione di incognito nasce marcata, e solo il controllo profondo c
   assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), finestra\)/);
   assert.match(sorgenteSchede(), /this\.incognito \? Sessioni\.diIncognito\(crea, this\.partition\)/, 'il proxy di una finestra incognito segue il profilo normale');
   const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
-  assert.deepEqual(usano, ['src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
+  // paginaResa.js: le pagine che Filo apre per leggerle senza i login dell'utente (#757).
+  assert.deepEqual(usano.sort(), ['src/main/services/paginaResa.js', 'src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
 });
 
 test('il punto di nascita è installato prima di ogni sessione, e GPC non torna al dom-ready', () => {
