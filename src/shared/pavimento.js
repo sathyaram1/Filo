@@ -1548,7 +1548,7 @@
     }
     for (const m of s.matchAll(CODIFICATO)) if (!m[0].includes('://')) codificatiNellIndirizzo(m[0], m.index, out, giro);
     scritteAMano(s, out);
-    if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(s, out));
+    if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(s, out).map((x) => ({ ...x, elenco: true })));
     codiciConLettereInElenco(s, out);
     continuaDopoIlSegno(s, out);
     out.push(...interiFraVirgolette(s, out));
