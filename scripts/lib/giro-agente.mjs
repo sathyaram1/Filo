@@ -3,10 +3,10 @@
 // solo parlando: il comando raccoglie i blocchi dalle sue risposte. Prove: tests/unit/giroAgente.test.mjs.
 
 import { argomentiClaude } from '../orchestratore-locale.mjs';
-import { STRUMENTI_SCHEDA } from '../schede.mjs';
+import { STRUMENTI_DI_SOLA_LETTURA } from './sola-lettura.mjs';
 
-// Gli strumenti dell'agente che scrive le schede, la stessa lista: niente shell, scrittura, rete, sotto-agenti.
-export const STRUMENTI = STRUMENTI_SCHEDA;
+// La stessa lista dell'agente che scrive le schede: niente shell, scrittura, rete, sotto-agenti.
+export const STRUMENTI = STRUMENTI_DI_SOLA_LETTURA;
 // dontAsk: quello che non è fra gli strumenti ammessi si nega da sé; `auto` e `bypassPermissions` no (#3042).
 export const PERMESSI = 'dontAsk';
 
