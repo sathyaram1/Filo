@@ -735,7 +735,7 @@ test('quando il testo in coda manca, il messaggio non tace', () => {
   const senza = codaText(base);
   assert.match(senza, /CODA-GIRO-LOCALE\.md/, 'dice dove doveva essere il file');
   assert.match(senza, /verify-local\.mjs corretto/, 'e come si consegna comunque');
-  assert.ok(!/adesso correggi tu/.test(senza), 'il testo delle istruzioni non vive nello strumento');
+  assert.ok(!/ISTRUZIONI SEGRETE/.test(senza), 'il testo delle istruzioni non vive nello strumento');
 });
 
 // ─── Giro 10 su #561: la fase 2 persa si rilegge; il pass dice se si può pubblicare davvero ───
