@@ -21,7 +21,7 @@ async function condividi(url, { win = null, scrivi, piattaforma, ShareMenu } = {
   if (riquadroDelSistema(url, win, { piattaforma, ShareMenu })) return { esito: 'riquadro', avviso: '' };
   let ok = false;
   try { ok = !!(await scrivi(url)); } catch (_) { ok = false; }
-  return ok ? { esito: 'copiato', avviso: AVVISO.copiato } : { esito: 'non_copiato', avviso: AVVISO.non_copiato };
+  return ok ? { esito: 'appunti', avviso: AVVISO.appunti } : { esito: 'fallito', avviso: AVVISO.fallito };
 }
 
 module.exports = { condividi, riquadroDelSistema, AVVISO };
