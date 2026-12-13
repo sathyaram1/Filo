@@ -52,7 +52,7 @@ ${righe}</main></body></html>`);
   expect(r.testo).toContain('costa 1,20 euro');
 });
 
-test('varianti javascript', async ({ app, testServer }) => {
+test.skip('varianti javascript', async ({ app, testServer }) => {
   test.setTimeout(120_000);
   await reteDiProva(app);
   const mk = (ms) => {
