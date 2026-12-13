@@ -216,7 +216,7 @@
       nome: 'pagine che Filo apre per leggerle',
       valore: (v) => (global.SN_CONST.accessiLettura(v) === global.SN_CONST.ACCESSI_LETTURA.CON
         ? 'coi tuoi accessi' : 'senza i tuoi accessi'),
-      livello: 1,
+      livello: 2,
     },
     // #2395 — i tre valori li dice constants.js.
     bluetoothSondaggio: {
