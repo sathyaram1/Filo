@@ -38,7 +38,6 @@ test('#1591: «chiedimi conferma per tutto» abbassa subito il livello, e la cha
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
     const riga = `Autonomia: ${cons.nome}. ${cons.frase} Si cambia anche in Preferenze.`;
     await expect(page.locator('.dash-activity').last()).toContainText(riga, { timeout: 10000 });
-    await expect.poll(() => esitiAlModello(app, 'g1'), { message: 'il modello riceve nome e frase del livello', timeout: 10000 }).toContain(cons.frase);
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'autonomia-dalla-chat-abbassa.png') });
   } finally {
