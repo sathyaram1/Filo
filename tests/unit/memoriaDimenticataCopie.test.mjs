@@ -101,7 +101,7 @@ test('DIMENTICA per sempre «È vegetariano»: via da Cronologia AI e cache, anc
   assert.equal((await voce(nuova)).output, '{"ore":[],"memorie":[{"testo":"[ricordo cancellato]","righe":[2]}]}');
   assert.equal((await voce(altra)).output, 'PREFERENZE:\n- Risposte brevi', 'una voce senza la riga non si tocca');
   assert.deepEqual(Object.values(await cache()).map((e) => e.text).sort(), ['PREFERENZE:\n- Risposte brevi', 'È vegetariano']);
-  assert.equal(suDisco('vegetariano'), 2, 'restano solo il messaggio in Cronologia e la risposta della chat in cache');
+  assert.equal(suDisco('vegetariano', H.cartella()), 1, 'nei file della Cronologia resta solo il messaggio della chat');
   for (const id of [chat, comp, nuova, altra]) await H.remove(id);
   await C.clear();
 });
