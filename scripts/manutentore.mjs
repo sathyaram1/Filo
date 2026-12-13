@@ -162,26 +162,6 @@ export function rigaLavoro(l) {
   return `${l.ramo}${dove}${l.feedback && l.feedback.length ? ` (#${l.feedback[0]})` : ''}`;
 }
 
-/**
- * Aggiorna in sola lettura tutti i rami del clone del server col git della sessione: in locale quello dell'owner, nelle
- * routine il proxy della sessione, che filo-security lo serve già (git-server al biglietto del manutentore dice no, #2340).
- * Il clone di partenza di una sessione cloud è poco profondo e ha solo main: si completa, o la base con main non si trova.
- * → l'avviso da mettere in coda se non riesce, o ''.
- */
-function aggiornaCloneServer(dir) {
-  const corto = existsSync(join(dir, '.git', 'shallow'));
-  const r = spawnSync('git', ['-C', dir, 'fetch', '--prune', '--quiet', ...(corto ? ['--unshallow'] : []), 'origin', '+refs/heads/*:refs/remotes/origin/*'],
-    { encoding: 'utf8', timeout: 300_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  if (r.status === 0) return '';
-  const motivo = String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').filter(Boolean).pop() || `uscito con ${r.status}`;
-  return rigaCloneComEra(dir, ultimoAggiornamentoDel(dir), { motivo, corto });
-}
-
-/** La riga che dice che i rami del server mancano, e perché: senza, un elenco senza di loro sembrerebbe completo. PURA. */
-export function rigaServerAssente(cercati) {
-  return `Rami del server NON letti: nessun clone di filo-security in ${(cercati || []).join(' né in ')}. Gli incroci coi lavori del server non si vedono: passa la cartella con --clone-server <dir> o FILO_SERVER_CLONE.`;
-}
-
 /** Il titolo dei rami in corso: se mancano quelli del server lo dice, col perché (`motivoServer`). PURA. */
 export function titoloRami(rami, motivoServer) {
   if (motivoServer) return [`## Rami in corso dell'app (${rami.length})`, '', `I rami del server non li vedo: ${motivoServer}.`];
