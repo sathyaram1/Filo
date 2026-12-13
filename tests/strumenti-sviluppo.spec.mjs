@@ -106,7 +106,9 @@ test('dalla console non si raggiunge niente di Filo: né il suo mondo nella pagi
     const contesti = [];
     const ascolta = (_e, metodo, p) => { if (metodo === 'Runtime.executionContextCreated') contesti.push(p.context.id); };
     d.on('message', ascolta);
-    d.attach('1.3');
+    // Sulle pagine dei siti il debugger della scheda è già agganciato da Filo (i worker della guardia): si usa e si lascia.
+    const nostro = !d.isAttached();
+    if (nostro) d.attach('1.3');
     await d.sendCommand('Runtime.enable');
     const filo = [];
     for (const id of contesti) {
@@ -114,7 +116,8 @@ test('dalla console non si raggiunge niente di Filo: né il suo mondo nella pagi
       if (r && r.result && r.result.value === 'filo') filo.push(id);
     }
     d.removeListener('message', ascolta);
-    d.detach();
+    if (nostro) d.detach();
+    else await d.sendCommand('Runtime.disable').catch(() => {});
     return filo;
   }, SEGNO_DI_FILO);
   expect(mondiDiFilo.length).toBeGreaterThan(0);
