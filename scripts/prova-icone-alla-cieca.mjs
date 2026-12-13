@@ -144,8 +144,8 @@ function primaDopo(rev, out, proposte) {
   if (!voci.length) { console.log(`Nessuna icona cambiata rispetto a ${rev}.`); return 0; }
   const file = join(out, 'prima-dopo.png');
   fotografa([{ ...tavolaPrimaDopo(voci), file }], out);
-  console.log(`${voci.length} icone cambiate rispetto a ${rev}: ${relative(process.cwd(), file) || file}`);
-  for (const v of voci) console.log(`- ${v.titolo}`);
+  console.log(`Confronto: ${relative(process.cwd(), file) || file}`);
+  for (const v of voci) console.log(v.intestazione ? `${v.intestazione}:` : `- ${v.titolo}`);
   return 0;
 }
 
