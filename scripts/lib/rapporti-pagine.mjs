@@ -7,7 +7,7 @@
 export const RAPPORTI_PAGINE_MAX = 500;
 // Pause di fila sulla stessa pagina: oltre, il tetto non dipende da questa lettura e il rifiuto torna com'è.
 export const RAPPORTI_PAUSE_MAX = 3;
-// Senza l'attesa dal server (server vecchio, tetto della chiave) si aspetta la finestra intera del tetto, un minuto.
+// Senza l'attesa dal server (un server di prima di #3103.1) si aspetta la finestra intera del tetto, un minuto.
 export const PAUSA_SENZA_ATTESA_MS = 60 * 1000;
 const PAUSA_MAX_MS = 2 * 60 * 1000;
 const MARGINE_MS = 1000;
