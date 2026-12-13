@@ -285,11 +285,13 @@
   });
 
   // ── tasti ─────────────────────────────────────────────────────────────────
-  function strumento(elId) {
-    if (!pannello) return null;
-    if (!pannello.elementi().includes(elId)) pannello.aggiungi(elId);
+  // Lo strumento chiesto da un tasto entra nel pannello se non c'è (come fa Ctrl+F nel foglio), e prende il fuoco.
+  async function strumento(elId) {
+    if (!pannello) return;
+    if (!pannello.elementi().includes(elId)) await pannello.aggiungi(elId);
     pannello.apri('tasto');
-    return pannello.host(elId);
+    const h = pannello.host(elId);
+    if (h && h._fuoco) requestAnimationFrame(() => h._fuoco());
   }
   document.addEventListener('keydown', (e) => {
     const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
@@ -297,12 +299,10 @@
     const k = e.key.toLowerCase();
     if (k === 's' && !e.shiftKey) { e.preventDefault(); salva(); } else if (k === 'f' && !e.shiftKey) {
       e.preventDefault();
-      const h = strumento('search-replace');
-      if (h && h._fuoco) setTimeout(() => h._fuoco(), 0);
+      strumento('search-replace');
     } else if (k === 'g' && !e.shiftKey && !(TASTI && TASTI.riservato && TASTI.riservato('Ctrl+G'))) {
       e.preventDefault();
-      const h = strumento('posizione');
-      if (h && h._fuoco) setTimeout(() => h._fuoco(), 0);
+      strumento('posizione');
     } else if (k === 'o' && !e.shiftKey && !(TASTI && TASTI.riservato && TASTI.riservato('Ctrl+O'))) {
       e.preventDefault();
       apriFile(true);
