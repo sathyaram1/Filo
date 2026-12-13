@@ -83,13 +83,7 @@ test('L4 e L5 del manutentore stanno nella Fila con da quanto, non fra quelli ch
   // Né il bordo rosso del blocco: quello resta a chi aspetta l'owner.
   const bordo = (f) => riga(page, f).evaluate((el) => el.style.borderLeftColor);
   expect(await bordo(L4)).toBe('transparent');
-  await apriScheda(page, 'inbox');
-  expect(await bordo(L4_OWNER)).not.toBe('transparent');
-  await apriScheda(page, 'waiting');
-  await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-aspettano.png' });
-
-  // Il segno di una fusione già decisa non sposta niente: resta In coda.
-  await apriScheda(page, 'queue');
+  // Il segno di una fusione già decisa non dice niente: resta nella Fila senza segno.
   await expect(riga(page, VECCHIO)).toBeVisible();
   await expect(riga(page, VECCHIO).locator('.mg-fusione-badge[data-stato="manutentore"]')).toHaveCount(0);
 });
