@@ -5,6 +5,7 @@
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { confirmState, clickConfirm, fillConfirmInput } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
