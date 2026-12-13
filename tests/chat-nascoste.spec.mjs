@@ -381,15 +381,15 @@ test('il menu di un risultato della ricerca nel filo si apre da tastiera, e il p
   await expect(menuDi(home).pannelli).toBeVisible({ timeout: 5_000 });
   await expect.poll(() => fuoco(home)).toBe('menu:Vai a questo punto del filo');
   expect(await menuDi(home).voci.count(), 'il menu del risultato, non quello del campo').toBe(2);
-  await home.keyboard.press('ArrowRight');
+  await tasto(home, 'ArrowRight');
   expect(await fuoco(home)).toBe('menu:Copia il testo');
-  await home.keyboard.press('Escape');
+  await tasto(home, 'Escape');
   await expect(menuDi(home).pannelli).toHaveCount(0);
   await expect.poll(() => home.evaluate(() => document.activeElement && document.activeElement.id)).toBe('cercaInput');
   await expect(home.locator('#cercaRisultati')).toBeVisible();
   await home.keyboard.press('Shift+F10');
   await expect.poll(() => fuoco(home)).toBe('menu:Vai a questo punto del filo');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(home.locator('.dash-bubble[data-chat="c-epicuro"].dash-trovato').first()).toBeVisible({ timeout: 10_000 });
 });
 
