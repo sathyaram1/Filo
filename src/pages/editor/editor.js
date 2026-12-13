@@ -1501,6 +1501,8 @@
       bin.addEventListener('click', openTrashPanel);
       docPopEl.appendChild(bin);
     }
+    // I file del computer (#1435): aprirne uno, e quelli già aperti, che stanno nella vista codice.
+    if (fileDelComputer) fileDelComputer.voci(docPopEl, closeDocPop);
     // Il menu si ricostruisce anche mentre è aperto (le righe salgono): stessa coda di gesto, qui
     // col prezzo più alto — il colpo di coda cadeva sulla × del documento sotto.
     staleClick.arm();
