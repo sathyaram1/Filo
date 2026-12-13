@@ -13,12 +13,12 @@ function paginaDi(scheda) {
   return null;
 }
 
-// Con lo strato acceso (di serie, #1055) il menu di una pagina web sta nella vista filo://menu/ sopra la scheda,
-// qualunque riquadro l'abbia aperto; spento (`test.use({ stratoDelMenu: false })`), e sulle pagine di Filo, nel
-// documento della scheda (o del riquadro, se è un Frame).
-export function superficieDelMenu(scheda) {
-  const url = typeof scheda.url === 'function' ? scheda.url() : '';
-  const pagina = url.startsWith('filo://') ? null : paginaDi(scheda);
+// Con lo strato acceso (di serie, #1055) il menu del tasto destro sta nella vista filo://menu/ sopra la scheda,
+// qualunque riquadro l'abbia aperto, anche sulle pagine di Filo (#1055.1); spento (`test.use({ stratoDelMenu: false })`),
+// nel documento della scheda (o del riquadro, se è un Frame). `nellaPagina`: il menu proprio di una pagina di Filo,
+// aperto da un clic o da un tasto che la pagina prende, che resta nel suo documento.
+export function superficieDelMenu(scheda, { nellaPagina = false } = {}) {
+  const pagina = nellaPagina ? null : paginaDi(scheda);
   const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith('filo://menu/'));
   return strato || scheda;
 }
