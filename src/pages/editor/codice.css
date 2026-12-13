@@ -97,7 +97,8 @@
 .tk-p { color: var(--cd-p); }
 .tk-h { color: var(--cd-k); font-weight: 600; }
 .tk-b { font-weight: 600; }
-.tk-i { font-style: italic; }
+/* Il corsivo in Filo è delle spiegazioni al passaggio (#2388): l'enfasi del Markdown prende un colore. */
+.tk-i { color: var(--cd-d); }
 
 /* Il testo semplice (un .txt) si legge come il foglio: va a capo, senza numeri e senza colori. */
 .cd-prosa .cd-numeri, .cd-prosa .cd-colori { display: none; }
