@@ -95,7 +95,10 @@ test('token rifiutato: un rinnovo e una riprova, poi ferme con «Accedi di nuovo
   const versione = await app.evaluate(({ app: a }) => a.getVersion());
   const page = await openTab(`${GESTIONE}#utenti`);
   const totali = page.locator('#ownerTotals');
-  await expect(totali).toContainText('La sessione è scaduta, rifai l’accesso.', { timeout: 15_000 });
+  await expect(totali.getByRole('button')).toBeVisible({ timeout: 15_000 });
+  mkdirSync('tests/.shots', { recursive: true });
+  await totali.screenshot({ path: 'tests/.shots/wallet-token-rifiutato.png' });
+  await expect(totali).toContainText('La sessione è scaduta, rifai l’accesso.');
   const accedi = totali.getByRole('button', { name: 'Accedi di nuovo' });
   await expect(accedi).toBeVisible();
   await expect(totali.getByRole('button', { name: 'Riprova' })).toHaveCount(0);
