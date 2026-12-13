@@ -118,6 +118,7 @@
     [ACTIONS.FILO_TAB_SUMMARY]: 'Riassunto scheda',
     [ACTIONS.FILO_TAB_SEARCH]: 'Ricerca schede',
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Titolo e tipo di una chat',
+    [ACTIONS.FILO_CHAT_CORSIA]: 'Corsia veloce della chat',
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
     [ACTIONS.CHAT_PURA]: 'Chat pura',
     [ACTIONS.SCACCHISSIMI]: 'Scacchissimi — modello del gioco',
