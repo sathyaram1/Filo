@@ -956,8 +956,8 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 // La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
 // solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
 function avvisoCopiaScaricata(out) {
-  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
-    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  const copia = `[Il testo qui sopra non viene dalla scheda aperta dell'utente: ${out.fonte === 'resa' ? 'viene da una copia aperta a parte' : 'è stato scaricato a parte'}, `
+    + 'forse senza il suo accesso, e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
   // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
   if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
   const scheda = out.schedaNonRisponde
