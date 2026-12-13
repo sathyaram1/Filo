@@ -511,6 +511,12 @@
       const da = has(over, nome) ? 'personalizzato' : (cat ? `segue ${minuscola(cat.label)}` : 'predefinito');
       return `${eff == null ? 'predefinito' : eff} (${da})`;
     }
+    // Il livello che vale davvero, col nome e la frase che mostra Preferenze: uno salvato che non si sceglie vale il predefinito.
+    if (percorso === 'autonomia.livello' && global.SN_AUTONOMIA) {
+      const A = global.SN_AUTONOMIA;
+      const info = A.infoLivello(A.livelloAttivo(v));
+      return `${info.nome} (id ${info.id}): ${info.frase}`;
+    }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;
     if (voce && voce.segreto) return v ? 'inserita (il valore non si mostra)' : 'non inserita';
