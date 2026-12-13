@@ -87,9 +87,10 @@ test('dal sistema: il file si apre in una scheda sua; Tab e Invio fanno i rientr
   await page.keyboard.press('Enter');
   await page.keyboard.type('y = 1');
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('def conta(x):\r\n    y = 1\r\n    return x\r\n');
-  // Maiusc+Tab toglie il rientro della riga, Tab lo rimette.
+  // Maiusc+Tab toglie il rientro della riga, Tab a inizio riga lo rimette.
   await page.keyboard.press('Shift+Tab');
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('def conta(x):\r\ny = 1\r\n    return x\r\n');
+  await page.keyboard.press('Home');
   await page.keyboard.press('Tab');
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('def conta(x):\r\n    y = 1\r\n    return x\r\n');
 });
