@@ -423,6 +423,8 @@
     // Il participio si cerca all'indietro solo dopo la preposizione: un testo lungo non lo rilegge a ogni posizione.
     + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=${PARTICIPIO_IT}[^\\n.!?:;,]{1,80})|${intera(VERBI_CAMBIO.versoInglese)}(?<=${PARTICIPIO_EN}[^\\n.!?:;,]{1,80}))`
     + `|[ \\t]+(?:${ORA}[ \\t]+${PRESENTE}|${PRESENTE}[ \\t]+${ORA})`
+    // In tedesco il participio viene dopo il valore: «die PIN auf 4829 gesetzt».
+    + `|[ \\t]+(?:auf|in|zu)(?=[ \\t]+["'«“„]?\\d[\\d \\t.-]{2,14}["'»”“]?[ \\t]+(?:geändert|geaendert|gesetzt|aktualisiert|gewechselt)(?!${FUORI_LATINO}))`
     // Dopo «ho cambiato il pin» il valore nella frase che segue: solo le forme che lo presentano, non una frase qualunque.
     // Anche qui il participio si cerca all'indietro solo dopo la parola che presenta il valore: a ogni nome ripetuto
     // costava sei volte main (pavimento.test.mjs, 120.000 caratteri).
