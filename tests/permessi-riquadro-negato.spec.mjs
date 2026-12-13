@@ -57,16 +57,22 @@ async function nonConsentire(shell, p, riquadro) {
   await barra.getByRole('button', { name: 'Non consentire', exact: true }).click();
 }
 
-for (const annuncio of [true, false]) {
-  test(`riquadro srcdoc della pagina${annuncio ? ', con un annuncio accanto' : ''}: dopo Non consentire riquadro e pagina leggono «negato»`, async ({ shell, openTab, testServer }) => {
-    test.setTimeout(60_000);
-    const p = await apriSrcdoc(openTab, testServer, { annuncio });
-    await nonConsentire(shell, p, '#mio');
-    await expect.poll(() => esiti(p), { timeout: 10_000 }).toEqual(['mio:denied/denied']);
-    expect(await p.evaluate(() => Notification.permission)).toBe('denied');
-    expect(await p.evaluate(async () => (await navigator.permissions.query({ name: 'notifications' })).state)).toBe('denied');
-  });
+async function srcdocNegato(shell, openTab, testServer, annuncio) {
+  test.setTimeout(60_000);
+  const p = await apriSrcdoc(openTab, testServer, { annuncio });
+  await nonConsentire(shell, p, '#mio');
+  await expect.poll(() => esiti(p), { timeout: 10_000 }).toEqual(['mio:denied/denied']);
+  expect(await p.evaluate(() => Notification.permission)).toBe('denied');
+  expect(await p.evaluate(async () => (await navigator.permissions.query({ name: 'notifications' })).state)).toBe('denied');
 }
+
+test('riquadro srcdoc della pagina, con un annuncio accanto: dopo Non consentire riquadro e pagina leggono «negato»', async ({ shell, openTab, testServer }) => {
+  await srcdocNegato(shell, openTab, testServer, true);
+});
+
+test('riquadro srcdoc della pagina, senza annuncio: dopo Non consentire riquadro e pagina leggono «negato»', async ({ shell, openTab, testServer }) => {
+  await srcdocNegato(shell, openTab, testServer, false);
+});
 
 test('riquadro con un indirizzo dello stesso sito: dopo Non consentire riquadro e pagina leggono «negato»', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
