@@ -886,6 +886,7 @@ class BarraLaterale {
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
         case 'feedbackApp': tabs.openTab(PAGINA_DELL_ICONA.feedbackApp); break;
         case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
+        case 'tastiera': require('./tastieraSchermo').comanda(this.win, { via: strada }).catch(() => {}); break;
         default: return false;
       }
       return true;
