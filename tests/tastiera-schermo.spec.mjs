@@ -179,7 +179,6 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   expect(await haIlFuoco(home, '#input')).toBe(true);
 
   // Cambio scheda: la tastiera resta, e scrive nell'Aiuto del sito.
-  await sito.bringToFront().catch(() => {});
   await app.evaluate(({ BrowserWindow }, u) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     const t = w._filoTabs.tabs.find((x) => x.view.webContents.getURL() === u);
