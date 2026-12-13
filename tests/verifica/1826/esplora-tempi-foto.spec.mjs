@@ -1,7 +1,5 @@
 // Esplorazione temporanea: tempo della ricerca dei campi con e senza il debugger della guardia agganciato.
-import { test } from '../../fixtures/electron.mjs';
-
-const CASELLE = `<table>${'<tr><td><input type="checkbox"></td><td>ordine</td></tr>'.repeat(3000)}</table>`;
+import { test, expect } from '../../fixtures/electron.mjs';
 
 const misura = (app, p, stacca) => app.evaluate(async ({ webContents }, [p, stacca]) => {
   const rq = process.mainModule.require;
@@ -10,18 +8,24 @@ const misura = (app, p, stacca) => app.evaluate(async ({ webContents }, [p, stac
   if (stacca && wc.debugger.isAttached()) wc.debugger.detach();
   const out = [];
   for (let i = 0; i < 3; i++) { const t = Date.now(); await M.campiSegretiFuoriPagina(wc); out.push(Date.now() - t); }
-  return { out, agganciato: wc.debugger.isAttached() };
+  return out;
 }, [p, stacca]);
 
 test('tempi', async ({ app, openTab, testServer }) => {
-  test.setTimeout(120_000);
-  for (let giro = 0; giro < 3; giro++) {
-    const a = testServer.html(`<title>A</title>${CASELLE}`);
-    await openTab(a);
-    const con = await misura(app, new URL(a).pathname, false);
-    const b = testServer.html(`<title>B</title>${CASELLE}`);
-    await openTab(b);
-    const senza = await misura(app, new URL(b).pathname, true);
-    console.log(`[tempi] giro ${giro}: agganciato ${con.out.join('/')} ms; staccato ${senza.out.join('/')} ms (dopo: ${senza.agganciato})`);
+  test.setTimeout(240_000);
+  const riquadri = Array.from({ length: 20 }, (_, i) => testServer.html(`<!doctype html><html><body>
+    ${'<div><span>x</span><a href="#">y</a></div>'.repeat(2000)}<p>r${i}</p></body></html>`, { pubblico: true }));
+  const html = `<!doctype html><html><head><title>Lunga</title></head><body>
+    <form><input name="q" value="scarpe da corsa"> <textarea>una nota</textarea></form>
+    <script>document.write('<div><p>testo <b>uno</b> <i>due</i></p><ul><li>a</li><li>b</li></ul></div>'.repeat(13000));</script>
+    ${riquadri.map((u) => `<iframe src="${u}" width="200" height="100"></iframe>`).join('')}</body></html>`;
+  for (let giro = 0; giro < 2; giro++) {
+    for (const stacca of [false, true]) {
+      const u = testServer.html(html);
+      const page = await openTab(u);
+      await expect.poll(() => page.frames().length, { timeout: 30_000 }).toBeGreaterThan(15);
+      const out = await misura(app, new URL(u).pathname, stacca);
+      console.log(`[tempi] giro ${giro} ${stacca ? 'staccato' : 'agganciato'}: ${out.join('/')} ms`);
+    }
   }
 });
