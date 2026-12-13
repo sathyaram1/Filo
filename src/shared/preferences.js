@@ -3365,7 +3365,7 @@
     if (candidati.length) return { ambigui: candidati };
     // Nessuna chiave combacia per intero: decidono le parole («siti fidati dei programmi»), almeno due, e una voce sola.
     const parole = nk.split(' ').filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w));
-    const { punti, scelte } = piuToccate(PREF_SETTERS, parole, '');
+    const { punti, scelte } = piuToccate(SETTERS, parole, '');
     if (punti < 2) return null;
     return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte };
   }
