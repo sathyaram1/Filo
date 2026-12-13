@@ -200,6 +200,11 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
     mo.observe(document.querySelector('#altro'), { childList: true, subtree: true });
   }));
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
+  console.log('DIAG', JSON.stringify(await collegamento(page, '<b>Esempio</b>').evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const sotto = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { r: [r.x, r.y, r.width, r.height], sotto: sotto?.closest?.('.dash-altro-app')?.getAttribute('aria-label') || sotto?.className, anim: document.getAnimations().map((a) => a.animationName || a.constructor.name).slice(0, 5), menu: globalThis.SN_MENU.isOpen(), presa: !!document.querySelector('.presa') };
+  })));
   await collegamento(page, '<b>Esempio</b>').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
   await expect.poll(() => postoDi(page, '<b>Esempio</b>')).toBe(0);
   await expect.poll(() => page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella))).toBe(daEsempio);
