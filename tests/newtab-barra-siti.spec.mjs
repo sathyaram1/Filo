@@ -197,6 +197,8 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
 
   // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato: il mouse a passi, come una mano.
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
+  await collegamento(page, '<b>Esempio</b>').hover();
+  await page.waitForTimeout(300);
   const da = await collegamento(page, '<b>Esempio</b>').boundingBox();
   const a = await page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).boundingBox();
   await page.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
