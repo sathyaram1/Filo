@@ -49,7 +49,7 @@
         }
         return 'errore';
       });
-      return { esito: esito || 'errore', riletto, aperto: aperto(quale) };
+      return { esito: esito === false ? 'invariato' : esito, riletto, aperto: aperto(quale) };
     }
 
     return { inCoda, prendi, salva };
