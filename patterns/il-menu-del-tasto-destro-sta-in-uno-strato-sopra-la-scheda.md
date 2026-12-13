@@ -24,7 +24,8 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
 - **La riserva.** APRI ha risposta «mostrato» solo quando la pagina dello strato dice di aver disegnato quel menu
   (`strato:disegnato`). Un no dello strato, o nessuna risposta entro `RISERVA_MS` (1.500 ms, in
   `src/content/menuNelloStrato.js`), e il content script apre il menu nella pagina e chiude lo strato; chiuso
-  dall'utente prima di comparire (Esc, altra scheda), niente. Misura del 09/12/2026 in
+  dall'utente prima di comparire (Esc, altra scheda anche mentre lo strato carica: `posa`), la risposta è «chiuso» e
+  niente riserva (prove in «chiuso prima di comparire»). Misura del 09/12/2026 in
   `tests/menu-strato-di-serie.spec.mjs` (mousedown del tasto destro → menu nel DOM, 9 aperture): strato mediana
   15 ms, massimo 54; nella pagina mediana 9 ms, massimo 29. Il tetto sta sopra anche lo strato che finisce di caricare
   appena aperta la finestra. La riserva è il menu di prima tranne la cronologia degli appunti: con lo strato acceso
