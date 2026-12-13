@@ -1,12 +1,11 @@
 // Il media che la pagina suona fuori dal documento (`new Audio(blob)`, il vocale di WhatsApp Web): una sonda nel mondo
 // della pagina ne passa l'indirizzo al mondo di Filo con un evento dal nome segreto, perché «Trascrivi» lo trovi (#1660).
-// Tocca la riproduzione solo su richiesta di «Trascrivi» (#1815.4): il primo play() dopo NOME+'-avvia' parte muto, e
-// appena partito si ferma e torna all'inizio, col suo indirizzo in NOME+'-avviato'. Prova in tests/trascrivi-audio.spec.mjs.
+// Zittisce e ferma solo il primo play() dopo NOME+'-avvia' (#1815.4). Prova in tests/trascrivi-audio.spec.mjs.
 'use strict';
 
 const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
-// Oltre, un play() dell'utente non va zittito: chi ha chiesto ha già smesso di aspettare (AVVIO_MAX_MS in trascriviMediaPagina.js).
+// Rete di sicurezza se il mondo di Filo non manda il 'via': un play() dell'utente molto dopo non va zittito.
 const ARMATA_MS = 30000;
 
 function sorgenteSonda(nome) {
