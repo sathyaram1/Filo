@@ -125,7 +125,7 @@ function aggiungi(legami, schema, pos, espr) {
   if (s.startsWith('{')) {
     for (const p of s.slice(1, -1).split(',')) {
       const [k, v] = p.split(':').map((x) => x.split('=')[0].trim().replace(/^\.\.\./, ''));
-      if (/^[A-Za-z_$][\w$]*$/.test(v || k)) legami.push({ nome: v || k, chiave: v ? k : k, pos, espr });
+      if (/^[A-Za-z_$][\w$]*$/.test(v || k)) legami.push({ nome: v || k, chiave: k, pos, espr });
     }
   } else if (s.startsWith('[')) {
     for (const p of s.slice(1, -1).split(',')) {
