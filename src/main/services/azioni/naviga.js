@@ -383,11 +383,14 @@ async function azioneTrascriviMedia(action, { sender, schedeViste }) {
 }
 
 // #3076 — le clip di un video: i momenti li sceglie il modello dalla trascrizione, il taglio è di clipVideo.js.
-async function azioneRitagliaVideo(action, { sender, schedeViste }) {
+async function azioneRitagliaVideo(action, { sender, schedeViste, assistente }) {
   // Un file del computer arriva giudicato da preparaRitagliaVideo; quello di una scheda per numero lo giudica clipVideo.
   const locale = typeof action._fileDelComputer === 'string' && action._fileDelComputer ? action._fileDelComputer : '';
   const { url, esito } = locale ? { url: locale } : await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
+  if (assistente && url && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
+    return fermoDellAssistente(url, { errore: 'clip', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
+  }
   // Lo stesso fermo della lettura e della trascrizione: da un sito segnalato come pericoloso non si scarica.
   const p = url ? PageRead.pericoloso(url, require('../porteUscita').analizzaPer(sender)) : null;
   if (p) return { executed: false, kept: true, output: require('../trascriviMedia').PERICOLOSO(url, p) };
