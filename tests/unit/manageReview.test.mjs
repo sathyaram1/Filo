@@ -1963,8 +1963,12 @@ test('#3139: il segno «aspetta il manutentore» vale solo finché c’è la dec
   const ora = Date.parse('2026-12-11T12:00:00Z');
   const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora - 3 * 3600e3 } };
   assert.deepEqual(MR.attesaDelManutentore(l4, {}), { livello: 'L4', dalMs: ora - 3 * 3600e3 });
-  assert.equal(MR.manageTabFor(l4, {}), 'waiting');
-  assert.equal(MR.manageTabFor(Object.assign({}, l4, { attesaManutentore: undefined }), {}), 'inbox');
+  // Dato al manutentore non è fermo sull'owner: sta nella Fila, non in Aspettano (#3114).
+  assert.equal(MR.fermoSullOwner(l4, {}), '');
+  assert.equal(MR.manageTabFor(l4, {}), 'queue');
+  const l4Owner = Object.assign({}, l4, { attesaManutentore: undefined });
+  assert.equal(MR.fermoSullOwner(l4Owner, {}), 'L4');
+  assert.equal(MR.manageTabFor(l4Owner, {}), 'waiting');
   // Rimandato in correzione: il segno resta scritto ma non vale più.
   assert.equal(MR.attesaDelManutentore(Object.assign({}, l4, { status: 'todo', statusReason: '' }), {}), null);
   const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5' } };
