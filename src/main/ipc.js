@@ -526,8 +526,15 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload }) => {
+  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload: chiesto }) => {
     const incognito = senderInfo(event).isIncognito;
+    // Lo stesso confine di filo:message (#592.3): da un sito solo le funzioni di Filo, senza un prompt già fatto.
+    const daUnSitoQui = daUnSito(origineDi(senderInfo(event)), senderInfo(event));
+    const payload = daUnSitoQui ? richiestaAIDaUnSito(action, chiesto, { aPezzi: true }) : chiesto;
+    if (!payload && daUnSitoQui) {
+      try { (event.senderFrame || event.sender).send(`ai-stream:${requestId}:error`, { message: 'forbidden', code: 'forbidden' }); } catch (_) {}
+      return { ok: false, code: 'forbidden', error: 'forbidden' };
+    }
     const ac = new AbortController();
     inFlightStreams.set(requestId, ac);
     // #405 — lo stream torna al FRAME che l'ha chiesto: mandato al principale,
