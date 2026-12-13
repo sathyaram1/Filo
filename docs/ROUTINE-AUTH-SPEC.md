@@ -246,7 +246,7 @@ server:
   della classe a cui l'owner ha dato «verifiche in catena» (di partenza
   l'irreparabile, e ogni lavoro senza classe);
 - `corto`, con `perimetro: { tabella: [...], shaConsegna? }`: il mandato corto
-  della classe con la parte «verifica» (di partenza la nascosto, #2506): la
+  della classe con la parte «verifica» (di partenza la visibile e la nascosto, #2506): la
   richiesta funziona e nessun danno irreparabile, con la tabella dei criteri
   della consegna davanti; testo `verifier-corto.md`;
 - `chiusura`, con `perimetro: { rilievi: [...], shaPrima? }`: il giro prima è
