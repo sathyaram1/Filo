@@ -72,6 +72,55 @@ test('una modifica partita da una versione superata non cancella quella salvata 
   assert.deepEqual((await Store.get(d.id)).carte.map((c) => c.scryfall_id), ['bolt-1', 'crasher-1']);
 });
 
+// La fila della pagina (src/pages/decks/salvataggio.js) sul canale vero: il mazzo aperto è una variabile come in decks.js.
+require(join(ROOT, 'src', 'pages', 'decks', 'salvataggio.js'));
+function pagina(deck) {
+  const p = { current: deck };
+  p.salva = globalThis.SN_DECK_SALVA.crea({ mazzo: () => p.current, imposta: (d) => { p.current = d; }, send: update, MSG });
+  return p;
+}
+
+test('tre aggiunte partite insieme dalla pagina entrano tutte, nell\'ordine dei clic', async () => {
+  const d = await Store.create({ nome: 'M' });
+  const p = pagina(d);
+  const esiti = await Promise.all(['bolt-1', 'shock-1', 'crasher-1']
+    .map((id) => p.salva.salva((m) => Decks.addCard(m, id).deck)));
+  assert.deepEqual(esiti.map((e) => e.esito), ['salvato', 'salvato', 'salvato']);
+  assert.deepEqual((await Store.get(d.id)).carte.map((c) => c.scryfall_id), ['bolt-1', 'shock-1', 'crasher-1']);
+  assert.equal(p.current.versione, (await Store.get(d.id)).versione);
+});
+
+test('la pagina rimasta indietro rifà la modifica sul mazzo salvato altrove', async () => {
+  const d = await Store.create({ nome: 'M' });
+  const p = pagina(d);
+  await update({ deck: Decks.addCard(d, 'shock-1').deck, base: d.versione }); // un'altra scheda
+  const r = await p.salva.salva((m) => Decks.addCard(m, 'bolt-1').deck);
+  assert.deepEqual(r, { esito: 'salvato', riletto: true });
+  assert.deepEqual((await Store.get(d.id)).carte.map((c) => c.scryfall_id).sort(), ['bolt-1', 'shock-1']);
+  assert.deepEqual(p.current.carte.map((c) => c.scryfall_id).sort(), ['bolt-1', 'shock-1']);
+});
+
+test('una modifica già fatta altrove non si salva due volte, e la pagina mostra il salvato', async () => {
+  const d = await Store.create({ nome: 'M' });
+  const p = pagina(d);
+  await update({ deck: Decks.addCard(d, 'bolt-1').deck, base: d.versione });
+  const r = await p.salva.salva((m) => Decks.addCard(m, 'bolt-1').deck);
+  assert.deepEqual(r, { esito: 'invariato', riletto: true });
+  assert.deepEqual(p.current.carte.map((c) => c.scryfall_id), ['bolt-1']);
+});
+
+test('aperto un altro mazzo, le modifiche ancora in fila per il primo non toccano il nuovo', async () => {
+  const a = await Store.create({ nome: 'A' });
+  const b = await Store.create({ nome: 'B' });
+  const p = pagina(a);
+  const prima = p.salva.salva((m) => Decks.addCard(m, 'bolt-1').deck);
+  const seconda = p.salva.salva((m) => Decks.addCard(m, 'shock-1').deck);
+  p.current = b;
+  assert.equal((await prima).esito, 'altrove');
+  assert.equal((await seconda).esito, 'altrove');
+  assert.deepEqual((await Store.get(b.id)).carte, []);
+});
+
 test('senza base il salvataggio resta quello di sempre', async () => {
   const d = await Store.create({ nome: 'M' });
   await update({ deck: Decks.addCard(d, 'bolt-1').deck });
