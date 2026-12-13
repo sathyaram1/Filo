@@ -49,7 +49,6 @@ const ESEMPI = [
 // Ognuno si riconosce dal file e da un pezzo della sua riga; uno nuovo fa rosso finché non è qui.
 const COMPOSTI = [
   { file: 'src/main/services/llmsTxt.js', testo: '`https://${domain}/llms.txt`', servizio: 'llms-txt' },
-  { file: 'src/shared/corsiaVeloce.js', testo: '? u : `https://${u}`', perche: 'il sito scritto dall’utente in chat, che apre l’azione «apri» come quella del modello (#1376)' },
   { file: 'src/main/services/fontiSegnaposto.js', testo: '`https://${lingua}.wikipedia.org`', servizio: 'fonti-segnaposti' },
   { file: 'src/main/services/geoBlockClassifier.js', testo: 'SB.ownerOf(url || `https://${host}/`', perche: 'chiave del conto dei giudizi per sito' },
   { file: 'src/main/services/permessiPagine.js', testo: '`http://${t}`).hostname', perche: 'ne estrae il nome del sito' },
