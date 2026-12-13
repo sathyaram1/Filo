@@ -17,8 +17,12 @@ delete process.env.FILO_ALTRE_APP_PACCHETTI;
 process.env.FILO_USER_DATA = dir;
 require(join(ROOT, 'src/shared/constants.js'));
 require(join(ROOT, 'src/shared/preferences.js'));
+require(join(ROOT, 'src/shared/vociImpostazioni.js'));
 const C = globalThis.SN_CONST;
 const P = globalThis.SN_PREF;
+const V = globalThis.SN_VOCI_IMPOSTAZIONI;
+// Le chiavi la chat le legge da impostazioni(leggi), voce per voce (#1564).
+const voceDellaChat = () => V.voci().find((v) => v.chiave === 'altre_applicazioni');
 
 after(() => togliCartella(dir));
 
