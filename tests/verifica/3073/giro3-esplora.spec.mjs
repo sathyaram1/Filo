@@ -59,6 +59,8 @@ test('tasto destro sulla tendina della riga, e foto chiaro e scuro', async ({ ap
   await expect(menuDi(pref).principale).toBeVisible({ timeout: 8_000 });
   expect(await menuDi(pref).haVoce('Vai all\'impostazione')).toBe(true);
   await pref.screenshot({ path: resolve(SHOTS, 'g3-menu.png') });
+  const nomi = await menuDi(pref).valuta(() => [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [aria-label], .sn-menu:not(.sn-menu-sub) .sn-menu-griglia [title]')].map((e) => e.getAttribute('aria-label') || e.title));
+  console.log('VOCI', JSON.stringify(nomi));
   await pref.keyboard.press('Escape');
   await riga(pref).hover();
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
