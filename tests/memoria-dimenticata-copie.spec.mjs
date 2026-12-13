@@ -79,6 +79,8 @@ const copie = (app, testo) => app.evaluate(async (_e, t) => {
   // Nelle voci contano i campi di memoria e le uscite di chi la scrive: il turno che dimentica racconta cosa ha tolto.
   const scrive = (a) => ['filo_compact', 'filo_lesson', globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE].includes(a);
   const sua = (it) => JSON.stringify([...H.CAMPI_MEMORIA.map((c) => it.input && it.input[c]), scrive(it.action) ? it.output : '']).includes(t);
+  const dove = (v, p = '') => (typeof v === 'string' ? (v.includes(t) ? [p] : []) : v && typeof v === 'object' ? Object.keys(v).flatMap((x) => dove(v[x], `${p}.${x}`)) : []);
+  if (file.length) console.log('DEBUG', t, JSON.stringify((await H.list()).map((it) => [it.action, dove(it)]).filter((x) => x[1].length)));
   return {
     file,
     voci: (await H.list()).filter(sua).map((it) => it.action),
