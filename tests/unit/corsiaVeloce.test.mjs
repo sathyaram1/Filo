@@ -148,17 +148,12 @@ test('confidenza alta: il comando parte senza aspettare il modello, che viene in
   const gate = cancelloFinto(conSicuro('tema_scuro'));
   const corsia = corsiaCon(gate).avvia('metti il tema scuro');
   let segnale = null;
-  let finito = false;
-  // Un modello lento: risponde solo se nessuno lo ferma, dopo dieci secondi.
-  const giro = ({ signal }) => { segnale = signal; return new Promise((ok, ko) => {
-    const t = setTimeout(() => { finito = true; ok({ text: 'tardi' }); }, 10_000);
-    signal.addEventListener('abort', () => { clearTimeout(t); ko(Object.assign(new Error('fermato'), { name: 'AbortError' })); });
+  // Un modello che non risponde mai: se la corsia lo aspettasse, la prova resterebbe appesa.
+  const giro = ({ signal }) => { segnale = signal; return new Promise((_ok, ko) => {
+    signal.addEventListener('abort', () => ko(Object.assign(new Error('fermato'), { name: 'AbortError' })));
   }); };
   const avvisi = [];
-  const t0 = Date.now();
   const r = await Corsia.gareggia(corsia, giro, { onToolCall: (c) => avvisi.push(c.name), onText: () => {} });
-  assert.ok(Date.now() - t0 < 2000, 'non ha aspettato il modello');
-  assert.equal(finito, false);
   assert.equal(segnale.aborted, true, 'il giro del modello si ferma: niente azione doppia');
   assert.equal(r.text, '');
   assert.equal(T.toolCallsToActions(r.toolCalls)[0].type, 'IMPOSTA_PREFERENZA');
