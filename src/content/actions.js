@@ -1915,7 +1915,7 @@
       controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
       }),
       share: { label: I18n.t('menu_share_media'), onClick: () => shareMedia(el, link) },
-      save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: () => downloadMedia(el, link) },
+      save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: conFile((m) => downloadMedia(m, link)) },
     };
   }
 
