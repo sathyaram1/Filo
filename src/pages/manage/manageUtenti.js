@@ -225,11 +225,11 @@
     return /not_admin|not_signed_in|sessione scaduta|callable \w+ \d{3}|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH/i.test(String(raw || ''));
   }
 
-  function bottoneRiprova(azione, titolo) {
+  function bottoneRiprova(azione, titolo, testo = 'Riprova') {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'sn-btn sn-btn-secondary';
-    b.textContent = 'Riprova';
+    b.textContent = testo;
     b.title = titolo;
     b.addEventListener('click', () => {
       if (b.disabled) return;
