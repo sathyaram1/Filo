@@ -218,11 +218,7 @@ async function applica(acceso, { prima = {} } = {}) {
 }
 
 function avvisa(testo) {
-  try {
-    const { BrowserWindow } = require('electron');
-    const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w._filoTabs);
-    if (win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'associazioni-codice', tipo: 'associazioni_codice' } });
-  } catch (_) {}
+  try { require('./services/avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'associazioni-codice', errore: 'comando_sistema_non_riuscito' }); } catch (_) {}
 }
 
 // Allinea il sistema alla scelta. Spenta e mai accesa: niente da fare, il sistema non si tocca.
