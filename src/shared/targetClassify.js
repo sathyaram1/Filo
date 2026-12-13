@@ -297,10 +297,9 @@
     if (t.resolvedBy !== 'tree') return { level: 3, reason: t.resolvedBy === 'pixel' ? 'pixel' : 'non-risolto' };
     if (inerte) return { level: 1, reason: 'gesto-inerte' };
 
-    // Schede, sottomenu e ancore spostano solo la vista: la scheda «Condividi» di una barra non condivide niente.
+    // Schede e sottomenu spostano solo la vista: la scheda «Condividi» di una barra non condivide niente.
     if (NAVIGAZIONE.has(ruolo)) return { level: 1, reason: 'navigazione' };
     if (VOCE_MENU.has(ruolo) && t.expandable === true) return { level: 1, reason: 'navigazione' };
-    if (LINK.has(ruolo) && linkInterno(t)) return { level: 1, reason: 'navigazione' };
 
     if (ereditaDalDialogo) {
       const v = verbo(t.dialogText, false);
