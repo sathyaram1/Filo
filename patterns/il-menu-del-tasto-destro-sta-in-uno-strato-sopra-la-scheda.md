@@ -12,11 +12,11 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   (`tests/helpers/menuContestuale.mjs`), 2 lo strato, 3 il menu nello strato, 4 l'accensione, 5 via la riserva e le
   vecchie difese nella pagina.
 - **Acceso di serie dal passo 4 (#1055)**, sui siti e sulle pagine di Filo (#1055.1). Su una pagina di Filo va nello
-  strato ogni `SN_MENU.open` nato da un tasto destro (o Maiusc+F10), anche quello di un elemento con le voci sue (carte
-  della home, barra dell'Editor): `menuNelloStrato.js` vede il `contextmenu` in cattura, e un gesto nuovo lo annulla. Un
-  `SN_MENU.open` da un clic (un «Altro») resta nel documento e si apre subito: senza il tasto destro il main non apre lo
-  strato, e aspettarlo costerebbe un secondo; nelle prove `menuDi(pagina, { nellaPagina: true })`. Un menu che la pagina
-  disegna da sé (`.sn-select-pop`, col `preventDefault`) vince e resta suo. L'utente torna al menu
+  strato ogni `SN_MENU.open`: quello di Filo, quello di un elemento con le voci sue (carte della home, titolo
+  dell'Editor: il loro `preventDefault` toglie al main il `context-menu`) e quello di un clic su «Altro». Il main lo apre
+  subito, al punto che la pagina dice per lo zoom della scheda, solo dal documento principale di una scheda filo://
+  (`puntoDiUnaPaginaDiFilo`): un sito resta legato al tasto destro visto dal main. Un menu che la pagina disegna da sé
+  (`.sn-select-pop`, col `preventDefault`) vince e resta suo. L'utente torna al menu
   nella pagina con `menuNelloStrato.enabled` (Preferenze → Avanzate → «Tasto destro», o chiedendolo a Filo): il main
   lo segue con `segui(settings)`, il preload richiede la risposta a ogni `settings_updated`, e chi aveva un menu aperto
   dall'altra parte lo chiude. Spento, la vista se ne va e Filo fa quello che faceva prima. Nelle prove l'opzione
