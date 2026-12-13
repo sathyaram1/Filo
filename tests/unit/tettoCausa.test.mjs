@@ -200,6 +200,35 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
   assert.doesNotMatch(parse, /lastIndexOf\('\}'\)/);
 });
 
+// #1302.2 — una frase sulla stessa riga da un lato solo non spegne un involucro intero; un esempio qualunque in coda
+// a una frase, senza i campi della superficie, resta prosa.
+test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge, nei mazzi e nell\'Aiuto', () => {
+  const prima = Q.parseAgentReply('Certo! {"reply":"Ecco gli artefatti che danno mana.","query":"t:artifact"}', 'stop');
+  assert.equal(prima.reply, 'Ecco gli artefatti che danno mana.');
+  assert.equal(prima.query, 't:artifact');
+  const dopo = Q.parseAgentReply('{"reply":"Ecco gli artefatti.","query":"t:artifact"} Spero ti sia utile!', 'stop');
+  assert.equal(dopo.reply, 'Ecco gli artefatti.');
+  assert.equal(dopo.query, 't:artifact');
+  const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
+  const i = sidebar.indexOf('  function parseAssistantOutput(');
+  let j = sidebar.indexOf('{', sidebar.indexOf(')', i));
+  for (let k = j, d = 0; k < sidebar.length; k++) { if (sidebar[k] === '{') d++; else if (sidebar[k] === '}' && !--d) { j = k + 1; break; } }
+  // eslint-disable-next-line no-unused-vars
+  const azioniDiPagina = () => ({});
+  const aiuto = eval(`(${sidebar.slice(i, j).trim()})`);
+  for (const testo of ['Certo! {"text":"Clicca su Salva in alto a destra.","highlight":{"selector":"#salva"},"status":"waiting"}',
+    '{"text":"Clicca su Salva in alto a destra.","highlight":{"selector":"#salva"}} Fammi sapere!']) {
+    const r = aiuto(testo, 'stop');
+    assert.equal(r.display, 'Clicca su Salva in alto a destra.', testo);
+    assert.equal(r.highlight && r.highlight.selector, '#salva', testo);
+  }
+  // Un oggetto senza i campi della superficie, in coda a una frase, è un esempio: la risposta resta com'è.
+  const esempio = 'Nel file metti questo: {"type":"module"}';
+  assert.equal(CE.involucroIntero(esempio, ['text', 'action']), null);
+  assert.equal(aiuto(esempio, 'stop').display, esempio);
+  assert.equal(Q.parseAgentReply('Il formato è questo: {"name":"Sol Ring","qty":1}', 'stop').reply, 'Il formato è questo: {"name":"Sol Ring","qty":1}');
+});
+
 test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritto', () => {
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto e poi su "Chiudi", quindi', ['text'], 'length'), 'Clicca su "Salva" in alto e poi su "Chiudi", quindi');
   assert.equal(Q.parseAgentReply('{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa', 'length').reply, 'Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa');
