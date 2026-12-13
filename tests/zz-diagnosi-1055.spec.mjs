@@ -24,6 +24,13 @@ for (const conMenu of [false, true]) {
       await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
     }
     const nome = conMenu ? 'Esempio' : 'example.org';
+    await page.evaluate(() => {
+      window.__mut = [];
+      const t0 = performance.now();
+      new MutationObserver((l) => window.__mut.push(Math.round(performance.now() - t0) + ':' + l.length)).observe(document.querySelector('#altro'), { childList: true, subtree: true });
+    });
+    await page.waitForTimeout(2000);
+    console.log('mutazioni', JSON.stringify(await page.evaluate(() => window.__mut)));
     console.log('prima', JSON.stringify(await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen(), attivo: document.activeElement?.outerHTML?.slice(0, 160) }))));
     await page.evaluate(() => {
       window.__ev = [];
