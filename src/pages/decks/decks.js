@@ -753,7 +753,7 @@
     const view = current.raggruppamento || 'tipo';
     const items = Decks.groupDeck(current, cardsById).map((g) => ({
       label: g.name,
-      run: () => saveDeck(Decks.setGroupOverride(current, cardId, g.name, view)),
+      run: () => saveDeck((d) => Decks.setGroupOverride(d, cardId, g.name, view)),
     }));
     // «(gruppo naturale)» solo se in questa vista c'è un override: altrimenti è un no-op.
     const entry = current.carte.find((c) => c.scryfall_id === cardId);
