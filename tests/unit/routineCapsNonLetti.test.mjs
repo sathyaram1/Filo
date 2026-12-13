@@ -44,7 +44,7 @@ test('le classi: senza il campo valgono le partenze, e dice che non sono scritte
   await conFetch(async () => risposta({ cap2: { integerValue: '3' } }), async () => {
     const r = await Defaults.getRoutineClassi('tok');
     assert.equal(r.scritte, false);
-    assert.equal(r.classi.visibile.parte, 'sguardo');
+    assert.equal(r.classi.visibile.parte, 'verifica');
     assert.equal(r.classi.nascosto.cap3, 2);
   });
   const classiVerifica = { mapValue: { fields: { nascosto: { mapValue: { fields: { parte: { stringValue: 'catena' } } } } } } };
