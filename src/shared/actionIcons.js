@@ -67,7 +67,7 @@
     SVUOTA_CACHE: 'eraser',
     IMPOSTA_PREFERENZA: 'options',
     IMPOSTA_ESTETICA: 'palette',
-    ESEGUI_COMANDO: 'terminal',
+    ESEGUI_COMANDO: 'run',
     PROXY_TAB: 'globe',
     RIMUOVI_PROXY: 'globeOff',
     RIMUOVI_PROXY_TUTTE: 'globeOff',
