@@ -3351,7 +3351,7 @@
       }
     }
     if (migliore && !pari) {
-      const fratelli = PREF_SETTERS.filter((s) => s !== migliore && s.keys.some((k) => { const pk = pianoChiave(k); return pk !== vinta && pk.includes(vinta); }));
+      const fratelli = SETTERS.filter((s) => s !== migliore && s.keys.some((k) => { const pk = pianoChiave(k); return pk !== vinta && pk.includes(vinta); }));
       if (!fratelli.length) return { setter: migliore };
       const resto = nk.replace(vinta, ' ').split(' ').filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w));
       const tutti = [migliore, ...fratelli];
