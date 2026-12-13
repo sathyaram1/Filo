@@ -3359,8 +3359,8 @@
       return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte.length ? scelte : tutti };
     }
     const candidati = migliore
-      ? PREF_SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).length === vinta.length && nk.includes(pianoChiave(k))))
-      : PREF_SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).includes(nk)));
+      ? SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).length === vinta.length && nk.includes(pianoChiave(k))))
+      : SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).includes(nk)));
     if (candidati.length === 1) return { setter: candidati[0] };
     if (candidati.length) return { ambigui: candidati };
     // Nessuna chiave combacia per intero: decidono le parole («siti fidati dei programmi»), almeno due, e una voce sola.
