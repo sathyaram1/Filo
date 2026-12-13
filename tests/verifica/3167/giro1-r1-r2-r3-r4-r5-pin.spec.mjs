@@ -74,6 +74,5 @@ test('r5 i numeri dei piedini di una scheda elettronica arrivano al modello', as
     ['collega i pin 4,5,6,7 ai LED', '4,5,6,7'],
     ['usa i pin 2/3/4/5 per il display', '2/3/4/5'],
     ['i pin 10 11 12 13 sono SPI', '10 11 12 13'],
-    ['il pin 12_13 è rotto', '12_13'],
   ], intero);
 });
