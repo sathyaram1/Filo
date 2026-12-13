@@ -40,6 +40,7 @@ export function leggiArgomenti(argv) {
       else if (a === '--out') o.out = valore(i++, a);
       else if (a === '--solo-stima') o.soloStima = true;
       else if (a === '--prima-dopo') o.primaDopo = valore(i++, a);
+      else if (a === '--proposte') o.proposte = valore(i++, a);
       else if (a === '--help' || a === '-h') return { ok: false, errore: '' };
       else throw new Error(`argomento sconosciuto: ${a}`);
     }
