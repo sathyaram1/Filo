@@ -272,6 +272,22 @@ test.describe('pagine di Filo', () => {
     expect((await statoDelloStrato(app)).aperto).toBe(false);
     expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(false);
 
+    // Il menu a icone di un elemento della pagina (come le carte della home): nato dal tasto destro, sta nello strato, e
+    // la sua voce torna alla pagina.
+    await pref.evaluate(() => {
+      const el = document.querySelector('#sec-menu-icone h2');
+      window.__sceltaDelDestro = 0;
+      el.addEventListener('contextmenu', (e) => {
+        globalThis.SN_MENU.open({ x: e.clientX, y: e.clientY, items: [{ type: 'item', label: 'Voce del tasto destro', onClick: () => { window.__sceltaDelDestro += 1; } }] });
+      });
+    });
+    await pref.mouse.click(h2.x + 10, h2.y + h2.height / 2, { button: 'right' });
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    await menuDi(pref).voce('Voce del tasto destro').click();
+    await expect.poll(() => pref.evaluate(() => window.__sceltaDelDestro)).toBe(1);
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+
     // Un menu della pagina aperto da un clic (come «Altro» sulle righe della home), subito dopo un tasto destro: nel
     // documento, senza aspettare lo strato.
     await pref.evaluate(() => {
