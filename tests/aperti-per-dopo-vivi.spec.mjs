@@ -124,10 +124,12 @@ test('con la lista in un\'altra finestra: una pagina tolta, rimessa, riaperta o 
 
   // Un menu aperto di là su una pagina che resta non si chiude per un cambio altrove.
   await scheda(la, 'c').click({ button: 'right' });
-  await expect(menuDi(la).principale).toBeVisible();
+  // Il menu sta nello strato della seconda finestra (#1055.1).
+  const menuLa = menuDi(await stratoConMenu(la));
+  await expect(menuLa.principale).toBeVisible();
   await scheda(qui, 'a').locator('.sn-card-action').click();
   await expect(scheda(la, 'a')).toHaveCount(0, { timeout: 5000 });
-  await expect(menuDi(la).principale).toBeVisible();
+  await expect(menuLa.principale).toBeVisible();
   await la.keyboard.press('Escape');
   void shell;
 });
