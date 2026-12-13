@@ -344,6 +344,7 @@ export function installa({ dir = dirImpostazioniUtente(), sessione = '', creato 
     const tmp = `${file}.${process.pid}.tmp`;
     writeFileSync(tmp, `${JSON.stringify(nuovo, null, 2)}\n`);
     renameSync(tmp, file);
+    rmSync(join(dir, FILE_FERMATA), { force: true });
   } catch (e) { return { ok: false, file, why: e.message }; }
   return { ok: true, file };
 }
