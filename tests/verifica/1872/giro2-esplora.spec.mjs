@@ -121,7 +121,7 @@ test('r1 dimenticata per sempre a parole: il turno dopo non la manda al modello 
   expect(await fileCon(app, PAROLA), 'nessun file la tiene').toEqual([]);
 });
 
-test('tolta a parole e poi cancellata per sempre dal quaderno: la chat dove si era tolta non la riporta al modello', async ({ app, openTab }) => {
+test('r1 tolta a parole e poi cancellata per sempre dal quaderno: la chat dove si era tolta non la riporta al modello', async ({ app, openTab }) => {
   test.setTimeout(180_000);
   await configura(app);
   await modello(app, [{ chiede: 'dimentica dove abito', name: 'DIMENTICA', args: { testo: 'Vive a' } }]);
