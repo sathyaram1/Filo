@@ -251,6 +251,51 @@ function letterale(arg) {
   return pezzi.length ? pezzi.join('') : null;
 }
 
+const RIF = /^([A-Za-z_$][\w$]*)(?:\s*\??\.\s*([A-Za-z_$][\w$]*))?(\s*\(\s*\))?$/;
+const TETTO_COMPOSTI = 64;
+
+// I testi di un argomento fatto solo di stringhe, modelli e nomi legati da `+`, coi valori dei nomi al loro posto
+// (una chiamata senza argomenti vale le stringhe della funzione). Null per ogni altra forma, o oltre il tetto.
+function componi(arg, valori) {
+  const parti = [];
+  let i = 0;
+  while (i < arg.length) {
+    const c = arg[i];
+    if (/[\s+]/.test(c)) { i++; continue; }
+    if (c === '\'' || c === '"') { const f = fineStringa(arg, i); parti.push([arg.slice(i + 1, f)]); i = f + 1; continue; }
+    if (c === '`') {
+      const f = fineStringa(arg, i);
+      const m = arg.slice(i, f + 1);
+      let resto = m.slice(1, -1);
+      for (const e of espressioniDelModello(m)) {
+        const at = resto.indexOf(`\${${e}}`);
+        parti.push([resto.slice(0, at)]);
+        const r = RIF.exec(e.trim());
+        parti.push(r ? rif(r, valori) : [`\${${e}}`]);
+        resto = resto.slice(at + e.length + 3);
+      }
+      parti.push([resto]);
+      i = f + 1;
+      continue;
+    }
+    const m = /^[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)?(?:\s*\(\s*\))?/.exec(arg.slice(i));
+    if (!m) return null;
+    parti.push(rif(RIF.exec(m[0]), valori));
+    i += m[0].length;
+  }
+  let out = [''];
+  for (const p of parti) {
+    out = out.flatMap((a) => p.map((b) => a + b));
+    if (out.length > TETTO_COMPOSTI) return null;
+  }
+  return out;
+}
+
+function rif(r, valori) {
+  const v = valori(r[1], r[3] ? '' : r[2] || '');
+  return v.length ? v : [''];
+}
+
 // Gli argomenti di primo livello di una chiamata aperta in `da`: [[inizio, fine], …].
 function argomenti(t, da) {
   const args = [];
