@@ -138,7 +138,7 @@
     .aa-numeri { margin-left: auto; color: var(--sn-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .aa-barra { position: relative; height: 3px; border-radius: 2px; overflow: hidden; background: var(--sn-border); }
     .aa-barra[hidden] { display: none; }
-    .aa-barra > span { display: block; height: 100%; width: 0; background: var(--sn-accent); transition: width .18s ease; }
+    .aa-barra > span { display: block; height: 100%; width: 0; background: var(--sn-accent); transition: width calc(.18s * var(--sn-motion, 1)) ease; }
     /* Senza numeri (impronta, estrazione, prova) il filo scorre invece di riempirsi. */
     .aa-barra.aa-senza-numeri > span { position: absolute; width: 30%; animation: aa-scorre 1.2s ease-in-out infinite; }
     @keyframes aa-scorre { from { left: -30%; } to { left: 100%; } }
