@@ -41,7 +41,6 @@ const clicPubblicita = (app, percorso) => app.evaluate(async ({ webContents }, p
 
 test('dopo la foto e dopo il clic sulla pubblicità i worker della scheda, anche su un altro sito, hanno il rumore', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
-  void wcDi;
   // Valori di riferimento in schede pulite: sito A e sito B in Automatico.
   const urlA = testServer.html(PAGINA);
   const urlB = testServer.html(PAGINA, { pubblico: true });
