@@ -115,9 +115,6 @@ test('token rifiutato: un rinnovo e una riprova, poi ferme con «Accedi di nuovo
   expect(viste).toHaveLength(2);
   expect(rinnovi).toBe(viste[1].n);
 
-  mkdirSync('tests/.shots', { recursive: true });
-  await totali.screenshot({ path: 'tests/.shots/wallet-token-rifiutato.png' });
-
   await accedi.click();
   await expect(page.locator('#ownerNumeri .sn-wallet-numero').first()).toContainText('1', { timeout: 15_000 });
   expect(await app.evaluate(() => globalThis.__accessiRifatti)).toBe(1);
