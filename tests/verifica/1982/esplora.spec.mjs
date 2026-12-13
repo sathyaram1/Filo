@@ -71,6 +71,40 @@ async function schermata(app, nome) {
 
 test.beforeEach(async ({ app }) => { await modulo(app); });
 
+test('finestrella di accesso: i tasti scrivono nel campo della finestrella', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const { serviSiti } = await import('../../helpers/reteChiusa.mjs');
+  const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=1&redirect_uri=x';
+  await serviSiti(app, { 'accounts.google.com/o/oauth2/v2/auth': '<title>Accedi</title><input id="email" autofocus>' }, { schemi: ['https'] });
+  await app.evaluate(() => { globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null }); });
+  const page = await testServer.openReady(openTab, `<button id="b" style="width:220px;height:60px" onclick="window.open('${GOOGLE}','login','width=420,height=520')">Accedi</button><input id="q">`);
+  await page.click('#b');
+  let pop = null;
+  await expect.poll(() => { pop = app.windows().find((w) => { try { return w.url().startsWith('https://accounts.google.com'); } catch (_) { return false; } }) || null; return !!pop; }, { timeout: 10_000 }).toBe(true);
+  await pop.waitForSelector('#email');
+  await pop.locator('#email').focus();
+  const info = await app.evaluate(({ BrowserWindow, webContents }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const p = BrowserWindow.getAllWindows().find((x) => /accounts\.google/.test(x.webContents.getURL()));
+    const f = webContents.getFocusedWebContents();
+    return { figlia: p.getParentWindow() === w, fuoco: f ? f.getURL() : null };
+  });
+  console.log('POPUP', JSON.stringify(info));
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    await globalThis.__tastiera.comanda(w, { aperta: true });
+  });
+  const tastiera = await paginaTastiera(app);
+  for (const k of ['c', 'i', 'a', 'o']) {
+    const t = tastiera.locator(`.tasto[data-k="${k}"]`).first();
+    await t.dispatchEvent('pointerdown', { button: 0, pointerId: 1 });
+    await t.dispatchEvent('pointerup', { button: 0, pointerId: 1 });
+  }
+  await new Promise((r) => setTimeout(r, 800));
+  console.log('VALORI', await pop.locator('#email').inputValue(), '|', await page.locator('#q').inputValue());
+  await expect.poll(() => pop.locator('#email').inputValue()).toBe('ciao');
+});
+
 test('editor: la barra apre la tastiera e i tasti scrivono nel foglio', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const ed = await openTab('filo://editor/editor.html');
