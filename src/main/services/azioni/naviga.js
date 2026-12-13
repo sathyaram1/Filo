@@ -700,6 +700,23 @@ async function preparaNaviga(action, opzioni) {
   return null;
 }
 
+// Le clip di un video del computer (#3076.1): il file si giudica prima del gate, e un percorso che l'utente non ha
+// scritto né aperto in una scheda chiede il suo OK, come aprirlo (preparaNaviga). I campi li scrive solo il main.
+async function preparaRitagliaVideo(action, { assistente, parole, sender }) {
+  delete action._fileDelComputer;
+  delete action._fileNonScritto;
+  const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  if (!indirizzo || !globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
+  const errore = (frase) => ({ executed: false, kept: true, output: { errore: 'clip', frase } });
+  if (assistente) return errore('Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.');
+  const v = await require('../clipVideo').videoDelComputer(indirizzo);
+  if (!v || v.frase) return errore(v ? v.frase : 'Non riesco ad aprire quel video.');
+  action._fileDelComputer = v.percorso;
+  const aperto = !!PageRead.trovaScheda(v.url, schedeLeggibili(sender));
+  if (!aperto && !require('../fileDelComputer').scrittoDallUtente(v.richiesto || v.percorso, parole)) action._fileNonScritto = true;
+  return null;
+}
+
 // «Tieni sempre aperto X» (#823): il sito lo risolve il main (detto, o la scheda web davanti), così il popup e
 // l'esito dicono quello che si salva o si toglie davvero.
 async function preparaSempreAperta(action, { sender, type }) {
