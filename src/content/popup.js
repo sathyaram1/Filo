@@ -1217,6 +1217,8 @@
 
     const initialPrompt = buildInitialPrompt(action, payload);
     popup.conversation.push({ role: 'user', content: initialPrompt });
+    const daComporre = payloadDaComporreNelMain(action, payload);
+    popup.primo = action === ACTIONS.TRANSCRIBE_AUDIO ? { trascrizione: true } : daComporre;
     if (seguito) {
       const prima = appendBubble(popup, 'assistant');
       prima.text.innerHTML = renderMarkdown(resolveCalcMarkers(String(seguito)));
