@@ -235,9 +235,10 @@
     for (const [k, insieme] of Object.entries(APP_COMPATTE)) if (appIn(nomi, insieme)) return k;
     const titolo = parole(t.window);
     for (const [k, elenco] of Object.entries(PAROLE_TITOLI)) if (finisceCon(titolo, elenco)) return k;
-    if (RUOLI_FONDO.has(compatto(t.role))) return compatto(t.role) === 'terminal' || compatto(t.role) === 'console' ? 'terminale' : 'password';
+    const ruolo = compatto(t.role);
+    for (const [k, insieme] of Object.entries(RUOLI_FONDO)) if (insieme.has(ruolo)) return k;
     const url = minuscolo(t.url);
-    if (url && URL_PAVIMENTO.some((u) => url.includes(u))) return url.includes('captcha') || url.includes('challenges.') ? 'captcha' : 'password';
+    for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => url.includes(u))) return k;
     const nome = parole(t.name);
     if (contiene(nome, PAROLE_PAGAMENTO) || valoreDiPagamento(t.value)) return 'pagamento';
     if (contiene(nome, PAROLE_CAPTCHA) || contiene(parole(t.dialogText), PAROLE_CAPTCHA) || contiene(titolo, PAROLE_CAPTCHA)) return 'captcha';
