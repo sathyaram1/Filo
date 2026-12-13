@@ -1448,6 +1448,8 @@
         }
       }
     }
+    // Le letture tolgono i trattini d'elenco, che legano le righe: «I pin:», «- 4829», «- 1234» (#1403.117).
+    if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(piano, out));
     return out.map((x) => (copia ? conGliACapoVeri(x, copia, vero) : x))
       .filter((x) => String(x.valore).length >= 3);
   }
