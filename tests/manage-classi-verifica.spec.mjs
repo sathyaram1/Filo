@@ -7,7 +7,7 @@ import { apriScheda } from './helpers/gestione.mjs';
 import { preparaServer, sulServer } from './helpers/configRoutinesFinta.mjs';
 
 const URL = 'filo://manage/manage.html';
-const PARTENZE = { visibile: { parte: 'sguardo' }, nascosto: { parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }, irreparabile: { parte: 'catena' } };
+const PARTENZE = { visibile: { parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }, nascosto: { parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }, irreparabile: { parte: 'catena' } };
 
 async function pronta(page) {
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_CONSEGNA);
