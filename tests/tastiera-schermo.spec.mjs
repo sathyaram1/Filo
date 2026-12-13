@@ -296,10 +296,10 @@ test('il tasto destro cambia disposizione, misura e opacità, e le Preferenze fa
   await expect.poll(async () => (await statoTastiera(app)).bounds.width).toBeLessThan(larga);
 
   // Col tema scuro la tastiera prende i colori scuri di Filo.
-  await app.evaluate(async () => {
+  await app.evaluate(async ({ app: a }) => {
     const rq = process.mainModule.require;
     const p = rq('node:path');
-    const I = rq(p.join(rq('electron').app.getAppPath(), 'src', 'main', 'services', 'impostazioniEffettive.js'));
+    const I = rq(p.join(a.getAppPath(), 'src', 'main', 'services', 'impostazioniEffettive.js'));
     await I.applySettingsUpdate({ theme: 'dark', tastieraSchermo: { opacita: 100 } });
   });
   await expect.poll(() => tastiera.evaluate(() => document.documentElement.dataset.snTheme)).toBe('dark');
