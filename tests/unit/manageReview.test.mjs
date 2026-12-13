@@ -1566,6 +1566,14 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.match(niente.pannello.testo, /non ancora fatto/);
 });
 
+// #3173: una richiesta sola. Il server ha messo nel testo i file delle guardie e segnato `conSi`: il tasto vale salto e sì.
+test('livelli L4: una bocciatura con i file delle guardie porta conSi, solo da bocciata', () => {
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: true } } }).pannello.conSi, true);
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x' } } }).pannello.conSi, false);
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'saltato', testo: 'x', conSi: true } } }).pannello.conSi, false);
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: 'true' } } }).pannello.conSi, false);
+});
+
 // #2627: il salto dell'owner tenuto dal server dopo un riallineamento a modifiche identiche dice su quale punta vale.
 test('livelli L4: il salto che vale dopo il riallineamento mostra la punta nuova accanto al commit letto', () => {
   const letto = 'ab12'.repeat(10);
