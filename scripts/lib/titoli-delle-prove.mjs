@@ -12,10 +12,14 @@ const MESSAGGIO = {
 const OLTRE_TRE = new Set(['assert.throws', 'assert.rejects', 'assert.doesNotThrow', 'assert.doesNotReject']);
 const REGEX_DOPO = /[(,=:[!&|?{};+]\s*$|^\s*$/;
 
-/** [{ riga, testo, titolo }]: riga da 1, `titolo` vero per i titoli dei casi, falso per i messaggi. */
+/**
+ * [{ riga, testo, titolo }]: riga da 1, `titolo` vero per i titoli dei casi, falso per i messaggi. Un nome al posto
+ * del testo (una costante, la variabile di un ciclo su un elenco) dà una voce per ogni testo che può valere (#794.6).
+ */
 export function stampatiDelSorgente(sorgente) {
   const t = String(sorgente || '').replace(/\r/g, '');
   const stampati = [];
+  let legami = null;
   for (const m of t.matchAll(CHIAMATA)) {
     const nome = m[1];
     const args = argomenti(t, m.index + m[0].length);
@@ -26,12 +30,182 @@ export function stampatiDelSorgente(sorgente) {
     else if (OLTRE_TRE.has(nome)) scelti = args.slice(1);
     else if (/Error$/.test(nome)) scelti = [args[0]];
     for (const a of scelti) {
-      const lett = a && letterale(t.slice(a[0], a[1]));
-      const inizio = a && a[0] + t.slice(a[0], a[1]).search(/\S/);
-      if (lett != null) stampati.push({ riga: t.slice(0, inizio).split('\n').length, testo: lett, titolo });
+      if (!a) continue;
+      const arg = t.slice(a[0], a[1]);
+      const inizio = a[0] + Math.max(0, arg.search(/\S/));
+      const riga = t.slice(0, inizio).split('\n').length;
+      const lett = letterale(arg);
+      if (lett != null) stampati.push({ riga, testo: lett, titolo });
+      const usati = nomiUsati(arg);
+      if (!usati.length) continue;
+      legami = legami || legamiDelSorgente(t);
+      for (const u of usati) for (const testo of valoriDi(t, legami, u.nome, u.chiave, inizio, 0)) stampati.push({ riga, testo, titolo });
     }
   }
   return stampati;
+}
+
+const RISERVATE = new Set(['true', 'false', 'null', 'undefined', 'await', 'async', 'new', 'typeof', 'void', 'this',
+  'function', 'return', 'of', 'in', 'instanceof', 'const', 'let', 'var', 'yield', 'delete', 'import', 'super']);
+const NOME = /[A-Za-z_$][\w$]*/y;
+const PROFONDITA = 4;
+
+// I nomi letti in un'espressione, fuori dalle stringhe e dentro i `${}`: [{ nome, chiave }], `chiave` per `c.titolo`.
+// Non le chiamate, le chiavi di un oggetto, i parametri di una freccia.
+function nomiUsati(s) {
+  const nomi = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\'' || c === '"') { i = fineStringa(s, i); continue; }
+    if (c === '`') {
+      const fine = fineStringa(s, i);
+      for (const e of espressioniDelModello(s.slice(i, fine + 1))) nomi.push(...nomiUsati(e));
+      i = fine;
+      continue;
+    }
+    if (c === '/' && s[i + 1] === '/') { const f = s.indexOf('\n', i); if (f < 0) break; i = f; continue; }
+    if (c === '/' && s[i + 1] === '*') { const f = s.indexOf('*/', i); if (f < 0) break; i = f + 1; continue; }
+    if (c === '/' && REGEX_DOPO.test(s.slice(Math.max(0, i - 40), i))) { i = fineRegex(s, i); continue; }
+    if (!/[A-Za-z_$]/.test(c) || (i > 0 && /[\w$.]/.test(s[i - 1]))) continue;
+    NOME.lastIndex = i;
+    const nome = NOME.exec(s)[0];
+    let fine = i + nome.length;
+    const membro = /^\s*\??\.\s*([A-Za-z_$][\w$]*)/.exec(s.slice(fine));
+    const dopo = s.slice(fine + (membro ? membro[0].length : 0));
+    if (!RISERVATE.has(nome) && !/^\s*(?:\(|=>|:(?!:))/.test(dopo)) nomi.push({ nome, chiave: membro ? membro[1] : '' });
+    if (membro) fine += membro[0].length;
+    i = fine - 1;
+  }
+  return nomi;
+}
+
+// Le espressioni dentro i `${…}` di un modello tra apici inversi.
+function espressioniDelModello(m) {
+  const out = [];
+  for (let j = 1; j < m.length - 1; j++) {
+    if (m[j] === '\\') { j++; continue; }
+    if (m[j] !== '$' || m[j + 1] !== '{') continue;
+    let prof = 1;
+    let k = j + 2;
+    for (; k < m.length && prof; k++) {
+      if (m[k] === '{') prof++;
+      else if (m[k] === '}') prof--;
+      else if (m[k] === '\'' || m[k] === '"' || m[k] === '`') k = fineStringa(m, k);
+    }
+    out.push(m.slice(j + 2, k - 1));
+    j = k - 1;
+  }
+  return out;
+}
+
+// Dove un nome prende valore: `const X = …`, `for (const x of …)`, `….forEach((x) => …)` e simili, anche con la
+// destrutturazione. [{ nome, chiave, pos, espr: [inizio, fine] }].
+function legamiDelSorgente(t) {
+  const legami = [];
+  const SCHEMA = String.raw`([A-Za-z_$][\w$]*|\{[^}]*\}|\[[^\]]*\])`;
+  for (const m of t.matchAll(new RegExp(String.raw`\b(?:const|let|var)\s+${SCHEMA}\s*=(?![=>])\s*`, 'g'))) {
+    const da = m.index + m[0].length;
+    aggiungi(legami, m[1], m.index, [da, fineEspressione(t, da)]);
+  }
+  for (const m of t.matchAll(new RegExp(String.raw`\bfor\s*\(\s*(?:const|let|var)\s+${SCHEMA}\s+of\s+`, 'g'))) {
+    const da = m.index + m[0].length;
+    aggiungi(legami, m[1], m.index, [da, fineEspressione(t, da)]);
+  }
+  const CICLO = /\.(?:forEach|map|flatMap|filter|find|some|every)\(\s*(?:async\s+)?(?:\(([^)]*)\)|([A-Za-z_$][\w$]*))\s*=>/g;
+  for (const m of t.matchAll(CICLO)) {
+    const primo = primoParametro(m[1] != null ? m[1] : m[2]);
+    const espr = espressioneDavanti(t, m.index);
+    if (primo && espr) aggiungi(legami, primo, m.index, espr);
+  }
+  return legami;
+}
+
+function aggiungi(legami, schema, pos, espr) {
+  const s = schema.trim();
+  if (s.startsWith('{')) {
+    for (const p of s.slice(1, -1).split(',')) {
+      const [k, v] = p.split(':').map((x) => x.split('=')[0].trim().replace(/^\.\.\./, ''));
+      if (/^[A-Za-z_$][\w$]*$/.test(v || k)) legami.push({ nome: v || k, chiave: v ? k : k, pos, espr });
+    }
+  } else if (s.startsWith('[')) {
+    for (const p of s.slice(1, -1).split(',')) {
+      const n = p.split('=')[0].trim().replace(/^\.\.\./, '');
+      if (/^[A-Za-z_$][\w$]*$/.test(n)) legami.push({ nome: n, chiave: '', pos, espr });
+    }
+  } else legami.push({ nome: s, chiave: '', pos, espr });
+}
+
+function primoParametro(p) {
+  let prof = 0;
+  for (let i = 0; i < p.length; i++) {
+    if ('([{'.includes(p[i])) prof++;
+    else if (')]}'.includes(p[i])) prof--;
+    else if (p[i] === ',' && !prof) return p.slice(0, i).trim();
+  }
+  return p.trim();
+}
+
+// La fine di un'espressione che comincia in `da`: al primo `;`, `,`, a capo o chiusura del primo livello.
+function fineEspressione(t, da) {
+  let prof = 0;
+  for (let i = da; i < t.length; i++) {
+    const c = t[i];
+    if (c === '\'' || c === '"' || c === '`') { i = fineStringa(t, i); continue; }
+    if (c === '/' && (t[i + 1] === '/' || t[i + 1] === '*')) return i;
+    if (c === '/' && REGEX_DOPO.test(t.slice(Math.max(da, i - 40), i))) { i = fineRegex(t, i); continue; }
+    if ('([{'.includes(c)) prof++;
+    else if (')]}'.includes(c)) { if (!prof) return i; prof--; } else if (!prof && (c === ';' || c === ',' || c === '\n')) return i;
+  }
+  return t.length;
+}
+
+// L'espressione su cui si chiama `.forEach` in `punto`: un elenco, una chiamata o un nome. [inizio, fine] o null.
+function espressioneDavanti(t, punto) {
+  let j = punto - 1;
+  while (j >= 0 && /\s/.test(t[j])) j--;
+  if (t[j] === ']' || t[j] === ')') {
+    const apre = t[j] === ']' ? '[' : '(';
+    let prof = 0;
+    for (let k = j; k >= 0; k--) {
+      if (t[k] === t[j]) prof++;
+      else if (t[k] === apre && !--prof) return [k, j + 1];
+    }
+    return null;
+  }
+  const m = /[A-Za-z_$][\w$.]*$/.exec(t.slice(Math.max(0, j - 200), j + 1));
+  return m ? [j + 1 - m[0].length, j + 1] : null;
+}
+
+// I testi che il nome `nome` può valere in `pos`: quelli del legame più vicino prima (o del primo, se non ce n'è).
+function valoriDi(t, legami, nome, chiave, pos, prof) {
+  if (prof > PROFONDITA) return [];
+  const tutti = legami.filter((l) => l.nome === nome && l.pos !== pos);
+  if (!tutti.length) return [];
+  const prima = tutti.filter((l) => l.pos < pos);
+  const l = prima.length ? prima[prima.length - 1] : tutti[0];
+  return stringheDi(t, legami, l.espr, l.chiave || chiave, prof + 1);
+}
+
+// Le stringhe di un'espressione: tutte, o con `chiave` solo i valori di quella chiave negli oggetti.
+function stringheDi(t, legami, [da, a], chiave, prof) {
+  const s = t.slice(da, a);
+  const out = [];
+  if (chiave) {
+    const re = new RegExp(String.raw`(?:^|[^\w$.])['"]?${chiave.replace(/\$/g, '\\$')}['"]?\s*:\s*`, 'g');
+    for (const m of s.matchAll(re)) {
+      const i = m.index + m[0].length;
+      if (s[i] === '\'' || s[i] === '"' || s[i] === '`') out.push(s.slice(i + 1, fineStringa(s, i)));
+    }
+  } else {
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '\'' || c === '"' || c === '`') { const f = fineStringa(s, i); out.push(s.slice(i + 1, f)); i = f; continue; }
+      if (c === '/' && REGEX_DOPO.test(s.slice(Math.max(0, i - 40), i))) i = fineRegex(s, i);
+    }
+  }
+  // I nomi dentro l'espressione (un elenco fatto di costanti, la costante su cui gira il ciclo) si seguono.
+  for (const u of nomiUsati(s)) out.push(...valoriDi(t, legami, u.nome, chiave || u.chiave, da, prof));
+  return out;
 }
 
 /** I titoli dei casi di una prova, come stanno nel sorgente (anche gruppi, segnati, saltati, composti). */
