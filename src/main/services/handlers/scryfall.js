@@ -665,11 +665,8 @@ module.exports = function register(on, ctx) {
       if (edits.length) {
         // Da qui la risposta è arrivata: un «Ferma» non la toglie più (DECKS_CHAT_STOP risponde `fermato: false`).
         turno.committing = true;
-        const fresh = await Store.get(deck.id);
-        if (fresh) {
-          const saved = await Store.put(edits.reduce((d, fn) => fn(d), fresh));
-          if (saved) deckOut = saved;
-        }
+        const saved = await Store.edit(deck.id, (fresh) => edits.reduce((d, fn) => fn(d), fresh));
+        if (saved) deckOut = saved;
       }
 
       const unchecked = uncheckedIds.filter((id) => cardIds.includes(id));
