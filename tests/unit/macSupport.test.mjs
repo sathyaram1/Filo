@@ -653,6 +653,7 @@ const TASTI_DI_FILO = {
   'CommandOrControl+-': 'rimpicciolisci la PAGINA',
   'CommandOrControl+0': 'riporta la PAGINA al 100%',
   'CommandOrControl+Shift+B': 'apre e chiude la barra laterale',
+  'CommandOrControl+Shift+K': 'apre e chiude la tastiera su schermo (#1982)',
   'Ctrl+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (#1431)',
   'Cmd+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (la forma del Mac)',
   // Il pannello degli strumenti delle app (#1433): lo ascolta la scheda (src/main/bordoDestro.js), e la barra lo scrive
