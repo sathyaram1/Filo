@@ -301,8 +301,8 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
 }
 
 /** Le fusioni di main che citano `numero`, coi file toccati: per i due controlli, senza shell. */
-function gitDelFeedback(numero) {
-  const git = (args) => { try { return execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }); } catch (_) { return ''; } };
+function gitDelFeedback(numero, root = ROOT) {
+  const git = (args) => { try { return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }); } catch (_) { return ''; } };
   const log = git(['log', 'origin/main', '--oneline', '-i', '-E', `--grep=#${numero.replace('.', '\\.')}([^0-9.]|$)`, '-n', '10']).trim();
   if (!log) return 'Nessuna fusione di main cita questo numero.\n';
   const sha = log.split('\n').slice(0, 3).map((r) => r.split(' ')[0]);
