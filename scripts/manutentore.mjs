@@ -1713,11 +1713,11 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     const fuori = {};
     const numeri = numeriDellIndice(indice);
     const app = senzaChiusi(conNumeri(ramiInCorso(root, { giorni, fuori, numeri }), indice), indice, fuori);
-    const c = cloneDelServer({ root, env, scelta: opzione(argv, '--clone-server') });
-    if (!c.dir) {
-      return { lista: app, fuori, clone: '', motivoServer: `nessun clone di filo-security in ${c.cercati.join(' né in ')}`, server: { avviso: rigaServerAssente(c.cercati) } };
-    }
-    const aggiornato = senzaFetch ? '' : aggiornaCloneServer(c.dir);
+    // Un clone che manca si prepara alla prima lettura (#3168): la sessione cloud del manutentore non ne ha uno.
+    const c = cloneDaLeggere({ root, env, scelta: opzione(argv, '--clone-server'), senzaFetch, url: urlServer });
+    if (!c.dir) return { lista: app, fuori, clone: '', motivoServer: c.motivo, server: { avviso: c.avviso } };
+    if (c.preparato) console.error(`Preparato il clone di filo-security in ${c.dir}, in sola lettura e senza file sul disco: le prossime letture lo aggiornano.`);
+    const aggiornato = senzaFetch || c.preparato ? '' : aggiornaCloneServer(c.dir);
     const fuoriServer = {};
     try {
       const delServer = senzaChiusi(conNumeri(ramiInCorso(c.dir, { giorni, fuori: fuoriServer, numeri }), indice), indice, fuoriServer);
