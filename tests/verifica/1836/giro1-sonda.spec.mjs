@@ -1,6 +1,6 @@
 // Sonda del giro 1 di #1836: tempi misurati dal riquadro visibile, abbassare dopo una lettura, il consiglio a Normale.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { CONFIRM_HOST, clickConfirm, scrollConfirmToEnd, aspettaConfermaPronta } from '../../helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, scrollConfirmToEnd, aspettaConfermaPronta, confirmText, confirmState } from '../../helpers/confirm.mjs';
 import { home, modelloFinto, ripristina, chiedi } from '../../helpers/chatFinta.mjs';
 
 const chiamata = (id, name, args) => ({ toolCalls: [{ id, name, arguments: JSON.stringify(args) }] });
