@@ -1,0 +1,187 @@
+// Verifica #1872 giro 1: una riga di memoria dimenticata (tre strade) e una chat cancellata per sempre a parole non
+// restano in Cronologia AI, nella cache delle risposte né, per la chat, in nessun file della cartella dati.
+
+import { test, expect } from '../../fixtures/electron.mjs';
+import { clickConfirm, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from '../../helpers/confirm.mjs';
+import { livelloAutonomia } from '../../helpers/autonomia.mjs';
+
+async function newtabPage(app) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const win = app.windows().find((w) => w.url().startsWith('filo://newtab'));
+    if (win) { await win.waitForLoadState('domcontentloaded'); return win; }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('newtab non trovata');
+}
+
+async function configura(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+  });
+  await livelloAutonomia(app, 'conservativo');
+}
+
+// Una risposta per giro della chat; le altre chiamate (titoli, home) rispondono senza consumare giri.
+async function fakeProvider(app, giri) {
+  await app.evaluate(async (_electron, g) => {
+    let n = 0;
+    const f = async ({ attempts, messages, onDelta, onToolCall }) => {
+      const sys = (messages.find((m) => m.role === 'system') || {}).content || '';
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      if (!String(sys).includes('═══ CONTENUTO ESTERNO ═══')) return { ...base, text: '{"tipo":"conversazione","titolo":"Varie"}', toolCalls: [], finishReason: 'stop' };
+      const giro = g[Math.min(n, g.length - 1)];
+      n += 1;
+      const calls = giro.toolCalls || [];
+      for (const c of calls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
+      if (giro.text) { try { onDelta && onDelta(giro.text); } catch (_) {} }
+      return { ...base, text: giro.text || '', toolCalls: calls, finishReason: calls.length ? 'tool_calls' : 'stop' };
+    };
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = f;
+    globalThis.SN_PROVIDERS.completeWithFallback = f;
+  }, giri);
+}
+
+// Copie scritte come le scriveva Filo prima: memoria in chiaro nei campi della richiesta, nelle uscite di chi scrive
+// la memoria, e in cache.
+async function copieVecchie(app, memoria) {
+  return app.evaluate(async (_e, mem) => {
+    const C = globalThis.SN_CONST;
+    const H = globalThis.SN_HISTORY;
+    const elenco = mem.split('\n').map((r) => `- ${r}`).join('\n');
+    const compact = await H.append({ action: 'filo_compact', input: {}, output: `CHI È L'UTENTE:\n${elenco}` });
+    const lesson = await H.append({ action: 'filo_lesson', input: {}, output: mem.split('\n').map((r) => `LEZIONE: ${r}`).join('\n') });
+    const compattazione = await H.append({ action: C.ACTIONS.FILO_COMPATTAZIONE, input: {}, output: JSON.stringify({ memorie: mem.split('\n').map((t) => ({ testo: t })) }) });
+    const chat = await H.append({ action: C.ACTIONS.FILO_CHAT, input: { userMessage: 'ciao a tutti' }, output: 'Ciao!' });
+    const ids = [compact.id, lesson.id, compattazione.id, chat.id];
+    await H.redigi((it) => (it.id === chat.id ? { ...it, input: { ...it.input, profilo: mem, preferenze: mem, lezioni: elenco } } : it));
+    const r = await chrome.storage.local.get(C.STORAGE_KEYS.AI_CACHE);
+    const map = r[C.STORAGE_KEYS.AI_CACHE] || {};
+    const ora = Date.now();
+    map.vecchiaLesson = { text: mem.split('\n').map((x) => `LEZIONE: ${x}`).join('\n'), action: 'filo_lesson', ts: ora, lastUsed: ora };
+    map.vecchiaCompact = { text: JSON.stringify({ profilo: mem }), action: 'filo_compact', ts: ora, lastUsed: ora };
+    map.altra = { text: 'Una spiegazione qualunque.', action: C.ACTIONS.FILO_CHAT, ts: ora, lastUsed: ora };
+    await chrome.storage.local.set({ [C.STORAGE_KEYS.AI_CACHE]: map });
+    return ids;
+  }, memoria);
+}
+
+const voci = (app, ids) => app.evaluate(async (_e, ids) => (await globalThis.SN_HISTORY.list()).filter((it) => ids.includes(it.id)), ids);
+const cache = (app) => app.evaluate(async () => {
+  const C = globalThis.SN_CONST;
+  return (await chrome.storage.local.get(C.STORAGE_KEYS.AI_CACHE))[C.STORAGE_KEYS.AI_CACHE] || {};
+});
+
+// I file della cartella dati che contengono `ago`, col pezzo intorno.
+const fileCon = (app, ago) => app.evaluate((_e, ago) => {
+  const rq = process.mainModule.require;
+  const fs = rq('fs');
+  const path = rq('path');
+  const dir = process.env.FILO_USER_DATA || rq('electron').app.getPath('userData');
+  const out = [];
+  const giro = (d) => {
+    for (const n of fs.readdirSync(d)) {
+      const p = path.join(d, n);
+      let st;
+      try { st = fs.statSync(p); } catch (_) { continue; }
+      if (st.isDirectory()) giro(p);
+      else if (st.size < 50e6) {
+        try {
+          const s = fs.readFileSync(p, 'utf8');
+          const i = s.indexOf(ago);
+          if (i >= 0) out.push(`${path.relative(dir, p)} … ${s.slice(Math.max(0, i - 160), i + 60)}`);
+        } catch (_) {}
+      }
+    }
+  };
+  giro(dir);
+  return out;
+}, ago);
+
+test('dimenticata per sempre a parole, la riga lascia Cronologia AI e cache; la domanda resta nella chat', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta\nVive a Roma', PREFERENZE: '' }));
+  await fakeProvider(app, [
+    { text: 'Ciao Marta.' },
+    { toolCalls: [{ id: 'd1', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'Roma', per_sempre: true }) }] },
+    { text: 'Fatto.' },
+  ]);
+  await page.locator('#input').fill('ciao, come va oggi?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo').first()).toBeVisible({ timeout: 20_000 });
+  const ids = await copieVecchie(app, 'Si chiama Marta\nVive a Roma');
+
+  await page.locator('#input').fill('dimentica per sempre dove abito');
+  await page.locator('#sendBtn').click();
+  await page.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 15_000 });
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(async () => JSON.stringify(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())), { timeout: 10_000 }).not.toContain('Vive a Roma');
+
+  await expect.poll(async () => JSON.stringify(await voci(app, ids)), { timeout: 10_000 }).not.toContain('Vive a Roma');
+  const dopo = await voci(app, ids);
+  expect(dopo.length, 'le voci restano, ripulite').toBe(4);
+  expect(JSON.stringify(dopo), 'le altre righe restano').toContain('Si chiama Marta');
+  expect(JSON.stringify(dopo)).toContain('ciao a tutti');
+  const c = await cache(app);
+  expect(Object.values(c).filter((e) => String(e.text).includes('Vive a Roma'))).toEqual([]);
+  expect(c.altra).toBeTruthy();
+  // Quello che resta altrove, per il report.
+  await page.waitForTimeout(3000);
+  console.log('RESTA (dimentica a parole):\n' + (await fileCon(app, 'Vive a Roma')).join('\n'));
+  const tutte = await app.evaluate(async () => JSON.stringify(await globalThis.SN_HISTORY.list()));
+  console.log('IN CRONOLOGIA AI: ' + (tutte.includes('Vive a Roma') ? 'sì' : 'no'));
+});
+
+test('«Cancella per sempre» dal quaderno, riga di 11 caratteri: via da Cronologia AI e cache', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta\nAma i gatti', PREFERENZE: '' }));
+  const ids = await copieVecchie(app, 'Si chiama Marta\nAma i gatti');
+  // Una frase di chat che contiene la riga dentro un'altra non si tocca: le chat restano.
+  const id = await app.evaluate(async () => {
+    const M = globalThis.SN_FILO_MEMORY;
+    const [r] = await M.findLines('Ama i gatti');
+    return M.hideLine(r.via);
+  });
+  expect(id).toBeTruthy();
+  const r = await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_memory_forever', id }), id);
+  expect(r.cancellata).toBe(true);
+  await expect.poll(async () => JSON.stringify(await voci(app, ids)), { timeout: 10_000 }).not.toContain('Ama i gatti');
+  expect(JSON.stringify(await voci(app, ids))).toContain('Si chiama Marta');
+  expect(Object.values(await cache(app)).filter((e) => String(e.text).includes('Ama i gatti'))).toEqual([]);
+  await page.waitForTimeout(2000);
+  console.log('RESTA (quaderno):\n' + (await fileCon(app, 'Ama i gatti')).join('\n'));
+});
+
+test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro, la cache perde chi la scrive', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await newtabPage(app);
+  await configura(app);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Si chiama Marta\nVive a Roma', PREFERENZE: 'Beve tè verde' }));
+  const ids = await copieVecchie(app, 'Si chiama Marta\nVive a Roma');
+  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_MEMORIA' }, { confirmed: true, richiesta: 'dimentica tutto' }));
+  expect(r.executed).toBe(true);
+  await expect.poll(async () => JSON.stringify(await voci(app, ids)), { timeout: 10_000 }).not.toContain('Marta');
+  const dopo = await voci(app, ids);
+  for (const v of dopo) for (const k of ['profilo', 'preferenze', 'lezioni']) expect(typeof (v.input || {})[k], k).not.toBe('string');
+  const c = await cache(app);
+  expect(Object.values(c).filter((e) => ['filo_lesson', 'filo_compact', 'filo_compattazione'].includes(e.action))).toEqual([]);
+  expect(c.altra, 'le altre risposte in cache restano').toBeTruthy();
+  console.log('RESTA (dimentica tutto):\n' + (await fileCon(app, 'Vive a Roma')).join('\n'));
+});
