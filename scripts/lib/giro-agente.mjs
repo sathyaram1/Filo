@@ -23,13 +23,12 @@ export function envAgente(env) {
   return Object.fromEntries(Object.entries(env || {}).filter(([k, v]) => typeof v === 'string' && (TIENI.has(k) || PROXY.test(k))));
 }
 
-/** Gli argomenti di `claude -p` per un agente del giro. `flusso`: le risposte una per una, per raccogliere i blocchi. PURA. */
+/**
+ * Gli argomenti di `claude -p` per un agente del giro: quelli di sola lettura dell'orchestratore, come l'agente delle
+ * schede, senza cartelle in più. `flusso`: le risposte una per una, per raccogliere i blocchi. PURA.
+ */
 export function argomentiAgente({ model, nome, flusso = false }) {
-  return [
-    '-p', '--output-format', flusso ? 'stream-json' : 'json', ...(flusso ? ['--verbose'] : []), '--model', model, '-n', nome,
-    '--permission-mode', PERMESSI, '--restricted', '--strict-mcp-config',
-    '--tools', STRUMENTI.join(','), '--allowedTools', STRUMENTI.join(','), '--disallowedTools', VIETATI.join(','),
-  ];
+  return argomentiClaude({ model, effort: '', nome, permessi: PERMESSI, strumenti: [...STRUMENTI], flusso });
 }
 
 /** Il testo di tutte le risposte dell'agente principale (non dei sotto-agenti) da un'uscita stream-json. PURA. */
