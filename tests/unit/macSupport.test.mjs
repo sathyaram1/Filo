@@ -1110,3 +1110,12 @@ test('su Mac guardare lo schermo senza permesso apre il pannello giusto invece d
   assert.equal(conti.pannello, 1);
   assert.equal(conti.fonti, 0, 'senza permesso non si chiede la cattura al sistema');
 });
+
+// #1435 — su Mac un file aperto con Filo arriva con `open-file`, anche prima che l'app sia pronta, mai fra gli
+// argomenti: senza l'ascolto in cima a main.js il doppio clic su un .py aprirebbe Filo a mani vuote.
+test('su Mac i file dati a Filo dal Finder arrivano con open-file, ascoltato prima di whenReady', () => {
+  const src = readFileSync(join(ROOT, 'src', 'main', 'main.js'), 'utf8');
+  const ascolto = src.indexOf("app.on('open-file'");
+  assert.ok(ascolto > 0, 'manca app.on(\'open-file\')');
+  assert.ok(ascolto < src.indexOf('app.whenReady()'), 'open-file va ascoltato prima di whenReady');
+});
