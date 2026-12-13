@@ -32,6 +32,7 @@ require(path.join(SHARED, 'tasti.js'));
 require(path.join(SHARED, 'disposizioneIcone.js'));
 require(path.join(SHARED, 'appEsterne.js')); // #482.1 — le app che una pagina può aprire dopo un sì
 require(path.join(SHARED, 'pannelliApp.js')); // #1433 — il pannello di destra delle app: cataloghi e mosse (logica pura)
+require(path.join(SHARED, 'linguaggiCodice.js')); // #1435 — i tipi dei file di codice: vista codice e associazioni
 // "Il cursore è in un campo di testo?": la regola che decide se Ctrl/Cmd+Z
 // annulla o torna indietro. La barra dei menu la manda a valutare nelle pagine
 // (src/main/menu.js), i content script la chiamano direttamente.
