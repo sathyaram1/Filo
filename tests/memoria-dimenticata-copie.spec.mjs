@@ -76,9 +76,12 @@ const copie = (app, testo) => app.evaluate(async (_e, t) => {
   giro(H.cartella());
   const cache = Object.values((await chrome.storage.local.get(k))[k] || {});
   const chat = await globalThis.SN_FILO_CHATS.get('chat-cibo');
+  // Nelle voci contano i campi di memoria e le uscite di chi la scrive: il turno che dimentica racconta cosa ha tolto.
+  const scrive = (a) => ['filo_compact', 'filo_lesson', globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE].includes(a);
+  const sua = (it) => JSON.stringify([...H.CAMPI_MEMORIA.map((c) => it.input && it.input[c]), scrive(it.action) ? it.output : '']).includes(t);
   return {
     file,
-    voci: (await H.list()).filter((it) => JSON.stringify(it).includes(t)).map((it) => it.action),
+    voci: (await H.list()).filter(sua).map((it) => it.action),
     cache: cache.filter((e) => String(e.text).includes(t)).map((e) => e.action),
     cacheChat: cache.filter((e) => e.action === globalThis.SN_CONST.ACTIONS.FILO_CHAT).length,
     messaggio: !!(chat && chat.messages.some((m) => m.text === globalThis.__detto)),
