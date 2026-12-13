@@ -1,6 +1,6 @@
 // La guardia anti-fingerprint nei worker di una scheda (#800.1): nessun preload ci entra, quindi il main li prende dal
 // protocollo di DevTools, fermi alla partenza, e ci fa girare la guardia col seme della pagina prima del loro script.
-// Il rumore sta in preload/fingerprint-guard.js; prove in tests/fingerprint-worker.spec.mjs.
+// Il rumore sta in preload/fingerprint-guard.js; prove in tests/fingerprint-strade.spec.mjs.
 'use strict';
 
 const { buildWorkerSource } = require('../../preload/fingerprint-guard.js');
