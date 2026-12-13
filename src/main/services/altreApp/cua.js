@@ -25,10 +25,38 @@ const AMBIENTE_FILO = {
 // Le chiavi e i segreti dell'ambiente di Filo non servono a un programma di terzi.
 const VARIABILI_TOLTE = /(API_?KEY|TOKEN|SECRET|PASSW|CREDENTIAL|PRIVKEY|^FILO_|^ELECTRON_|^NODE_OPTIONS$|^OPENROUTER|^ANTHROPIC|^OPENAI|^GH_|^GITHUB_|^NPM_)/i;
 
-function ambiente(base = process.env, idApp = '') {
+// Senza una casa indicata il driver tiene configurazione, identificativo e storico in ~/.cua-driver, fuori dalla cartella
+// che lo spegnimento toglie: gliela si dà dentro il componente, con le variabili che il driver legge (alcune parti leggono
+// direttamente la cartella dell'utente). Prova: tests/unit/computerDriver.test.mjs, «casa del driver».
+function variabiliCasa(casa, base = {}) {
+  const out = {
+    CUA_DRIVER_RS_HOME: casa,
+    CUA_DRIVER_HOME: casa,
+    CUA_DRIVER_TELEMETRY_HOME: casa,
+    CUA_HOME: path.join(casa, 'cua'),
+    CUA_DRIVER_CURSOR_THEME_DIR: path.join(casa, 'cursor-themes'),
+    HOME: casa,
+    USERPROFILE: casa,
+  };
+  // Quello che il driver LEGGE dalla cartella vera resta lì: il permesso di X11 e le applicazioni installate dall'utente.
+  const vera = base.HOME || base.USERPROFILE;
+  if (vera && !base.XAUTHORITY) {
+    const xa = path.join(vera, '.Xauthority');
+    if (fs.existsSync(xa)) out.XAUTHORITY = xa;
+  }
+  if (vera && !base.XDG_DATA_HOME) out.XDG_DATA_HOME = path.join(vera, '.local', 'share');
+  return out;
+}
+
+function ambiente(base = process.env, idApp = '', casa = '') {
   const out = {};
   for (const [k, v] of Object.entries(base || {})) if (!VARIABILI_TOLTE.test(k)) out[k] = v;
-  return { ...out, ...AMBIENTE_FILO, ...(idApp ? { CUA_DRIVER_HOST_BUNDLE_ID: idApp } : {}) };
+  return {
+    ...out,
+    ...(casa ? variabiliCasa(casa, base || {}) : {}),
+    ...AMBIENTE_FILO,
+    ...(idApp ? { CUA_DRIVER_HOST_BUNDLE_ID: idApp } : {}),
+  };
 }
 
 const INATTIVO_MS = 2 * 60 * 1000;
