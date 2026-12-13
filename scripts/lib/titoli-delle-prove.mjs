@@ -35,11 +35,14 @@ export function stampatiDelSorgente(sorgente) {
       const inizio = a[0] + Math.max(0, arg.search(/\S/));
       const riga = t.slice(0, inizio).split('\n').length;
       const lett = letterale(arg);
-      if (lett != null) stampati.push({ riga, testo: lett, titolo });
       const usati = nomiUsati(arg);
-      if (!usati.length) continue;
-      legami = legami || legamiDelSorgente(t);
-      for (const u of usati) for (const testo of valoriDi(t, legami, u.nome, u.chiave, inizio, 0)) stampati.push({ riga, testo, titolo });
+      legami = legami || (usati.length || /[A-Za-z_$][\w$]*\s*\(\s*\)/.test(arg) ? legamiDelSorgente(t) : null);
+      const valori = (nome, chiave) => valoriDi(t, legami, nome, chiave, inizio, 0);
+      // Un titolo composto si legge intero, col valore al suo posto: «r1 ${X}» non diventa un caso di X da solo (#3161).
+      const composti = legami ? componi(arg, valori) : null;
+      if (composti) { for (const testo of composti) stampati.push({ riga, testo, titolo }); continue; }
+      if (lett != null) stampati.push({ riga, testo: lett, titolo });
+      for (const u of usati) for (const testo of valori(u.nome, u.chiave)) stampati.push({ riga, testo, titolo });
     }
   }
   return stampati;
