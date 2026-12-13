@@ -56,7 +56,7 @@ async function chatCheTaglia(app, pezzi, dove = { url: URL_SEGNALATO }) {
       try { onDelta && onDelta(testo); } catch (_) {}
       return { ...b, text: testo, toolCalls: [], finishReason: 'stop' };
     };
-  }, { url: URL_SEGNALATO, pezzi });
+  }, { dove, pezzi });
 }
 
 async function chiedi(page, testo) {
