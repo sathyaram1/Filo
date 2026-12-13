@@ -142,6 +142,9 @@ test('«spiega» su un testo selezionato e la domanda dopo funzionano, col promp
   expect(seguito.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
   expect(seguito[0].content).toContain(FRASE);
   expect(seguito[1].content).toBe(primaRisposta);
-  for (const c of fatte) expect(JSON.stringify(c), 'lo stile è entrato in una chiamata partita da un sito').not.toContain('STILESEGRETO5923');
+  // La home di Filo chiama il modello anche lei, con lo stile: contano le chiamate sulla frase della pagina.
+  const dalSito = fatte.map((c) => JSON.stringify(c)).filter((c) => c.includes('clorofilliana'));
+  expect(dalSito.length).toBeGreaterThanOrEqual(3);
+  for (const c of dalSito) expect(c, 'lo stile è entrato in una chiamata partita da un sito').not.toContain('STILESEGRETO5923');
   try { await page.screenshot({ path: 'tests/.shots/ai-da-un-sito-domanda-dopo.png' }); } catch (_) {}
 });
