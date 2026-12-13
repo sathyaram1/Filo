@@ -1,23 +1,33 @@
 // Diagnosi temporanea #1055.1: si toglie prima della consegna.
 import { test, expect } from './fixtures/electron.mjs';
+import { home } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-for (const scelta of ['esc', 'voce']) {
-  test(`sito: trascino dopo ${scelta}`, async ({ openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, `<!doctype html><body style="margin:0">
-      <p id="t" style="position:absolute;left:300px;top:20px">testo da copiare</p>
-      <div id="a" draggable="true" style="position:absolute;left:20px;top:100px;width:80px;height:60px;background:#c84">A</div>
-      <div id="b" style="position:absolute;left:400px;top:100px;width:120px;height:80px;background:#48c">B</div>
-      <script>window.cadute=0;const b=document.getElementById('b');b.addEventListener('dragover',e=>e.preventDefault());b.addEventListener('drop',e=>{e.preventDefault();window.cadute++;});</script></body>`);
-    await page.locator('#t').selectText();
-    await page.locator('#t').click({ button: 'right' });
-    const menu = menuDi(page);
-    await expect(menu.principale).toBeVisible();
-    if (scelta === 'esc') await page.keyboard.press('Escape');
-    else await menu.scegli('Copia');
-    await expect(menu.pannelli).toHaveCount(0);
-    await page.locator('#a').dragTo(page.locator('#b'));
-    await page.waitForTimeout(300);
-    console.log('CADUTE', scelta, await page.evaluate(() => window.cadute));
+const GRIGLIA = '#altro .dash-altro-griglia.vista';
+const collegamento = (page, nome) => page.locator(`${GRIGLIA} .dash-altro-app[data-collegamento][aria-label="${nome}"]`);
+const postoDi = (page, nome) => collegamento(page, nome).evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella));
+
+for (const scelta of ['copia', 'rinomina-uguale', 'rinomina']) {
+  test(`home: trascino dopo ${scelta}`, async ({ app }) => {
+    const page = await home(app);
+    await page.locator('#altroPiu').click({ button: 'right' });
+    await menuDi(page).scegli('Aggiungi sito…');
+    await page.locator('.dash-collegamento-campo input').fill('example.org');
+    await page.keyboard.press('Enter');
+    await expect(collegamento(page, 'example.org')).toBeVisible();
+    await collegamento(page, 'example.org').click({ button: 'right' });
+    let nome = 'example.org';
+    if (scelta === 'copia') await menuDi(page).scegli('Copia l\'indirizzo');
+    else {
+      await menuDi(page).scegli('Rinomina…');
+      if (scelta === 'rinomina') { nome = 'Esempio'; await page.locator('.dash-collegamento-campo input').fill(nome); }
+      await page.keyboard.press('Enter');
+    }
+    await expect(menuDi(page).pannelli).toHaveCount(0);
+    await expect(collegamento(page, nome)).toBeVisible();
+    await page.waitForTimeout(500);
+    await collegamento(page, nome).dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
+    await page.waitForTimeout(500);
+    console.log('POSTO', scelta, await postoDi(page, nome));
   });
 }
