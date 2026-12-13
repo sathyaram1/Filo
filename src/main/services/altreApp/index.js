@@ -31,7 +31,10 @@ function scarica(url, opz) {
   return globalThis.fetch(url, opz);
 }
 
-const attiva = (s) => !!(s && s.altreApp && s.altreApp.enabled === true);
+require('../../../shared/constants.js');
+const offerta = () => globalThis.SN_CONST.altreAppOfferta();
+// Non offerta (nessuna azione usa ancora il componente) vale spenta anche se l'impostazione salvata è accesa.
+const attiva = (s) => !!(s && s.altreApp && s.altreApp.enabled === true) && offerta();
 
 let eseguibileInstallato = null;
 let mancantiLinux = [];
