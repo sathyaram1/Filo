@@ -170,14 +170,7 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(false);
   await premi(app, 'scheda', 'K', ['control', 'shift']);
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(true);
-  const chiusa = await app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const rq = process.mainModule.require;
-    const p = rq('node:path');
-    const azioni = rq(p.join(require('electron').app.getAppPath(), 'src', 'main', 'services', 'azioni', 'sistema.js'));
-    return azioni.COMANDO_FINESTRA({ comando: 'tastiera_chiudi' }, { sender: w.webContents });
-  });
-  expect(chiusa.executed).toBe(true);
+  expect((await dallaChat(app, 'tastiera_chiudi')).executed).toBe(true);
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(false);
 });
 
