@@ -315,6 +315,10 @@
     if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
     return global.SN_TASTI;
   }
+  function tastieraSchermo() {
+    if (!global.SN_TASTIERA_SCHERMO && typeof require === 'function') require('./tastieraSchermo.js');
+    return global.SN_TASTIERA_SCHERMO;
+  }
   function scorciatoiaFiloDetta(v) {
     const T = tastiDiFilo();
     const testo = String(v == null ? '' : v).trim();
