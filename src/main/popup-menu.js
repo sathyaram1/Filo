@@ -494,7 +494,7 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   // più tenue. Al passaggio (#3069.3) compare solo su un'icona, nel posto vuoto che la finestra le tiene. Quando
   // mostrarla e richiuderla lo decide la regola dei menu delle pagine, portata qui col suo sorgente (#3069.1).
   const seguiIlNome = ${disposizione().seguiIlNome.toString()};
-  let riga = null;
+  let ultima = null;
   let perRiga = null;
   // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
   const scriviNome = (r, el) => {
