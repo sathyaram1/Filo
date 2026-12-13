@@ -113,7 +113,7 @@ function esitoAzione(r) {
  * `eseguibile()` → percorso del cua-driver installato, o null. `avvia` è Mcp.avvia (nelle prove un server finto).
  * La connessione nasce alla prima richiesta e si chiude dopo due minuti senza richieste.
  */
-function creaMotoreCua({ eseguibile, avvia = Mcp.avvia, ambienteBase = process.env, idApp, versioneFilo = '0', log = () => {}, inattivoMs = INATTIVO_MS } = {}) {
+function creaMotoreCua({ eseguibile, casa = () => '', avvia = Mcp.avvia, ambienteBase = process.env, idApp, versioneFilo = '0', log = () => {}, inattivoMs = INATTIVO_MS } = {}) {
   let connessione = null;
   let inArrivo = null;
   let timer = null;
