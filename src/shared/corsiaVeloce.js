@@ -34,49 +34,113 @@
   const numeri = (m) => [...String(m).matchAll(/(?<![\d.:,])(\d{1,3})(?:\s*(?:%|percento|per\s*cento))?(?![\d:.,]?\d)/gi)]
     .map((x) => ({ testo: x[0].trim(), valore: Number(x[1]) }));
 
-  const UNITA = [
-    [/^(?:s|sec|secondo|secondi)$/i, 1],
-    [/^(?:m|min|minuto|minuti)$/i, 60],
-    [/^(?:h|ora|ore)$/i, 3600],
-  ];
-  const QUANTI = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, dieci: 10, quindici: 15, venti: 20, trenta: 30 };
-  const QUANTITA = '(?:\\d{1,4}|un|uno|una|due|tre|quattro|cinque|dieci|quindici|venti|trenta|mezz[oa]?)';
-  const PARTE = `${QUANTITA}\\s*['’]?\\s*(?:secondi|secondo|sec|s|minuti|minuto|min|m|ore|ora|h)\\b`;
-  // «1 ora e 30 minuti» è una durata sola: le parti vicine si sommano in un frammento.
-  const DURATA = new RegExp(`(?<![\\p{L}\\d])${PARTE}(?:\\s*(?:e\\s+)?${PARTE})*`, 'giu');
-  const PARTE_SOLA = new RegExp(`(${QUANTITA})\\s*['’]?\\s*(secondi|secondo|sec|s|minuti|minuto|min|m|ore|ora|h)\\b`, 'giu');
-  function durate(m) {
-    const out = [];
-    for (const x of String(m).matchAll(DURATA)) {
-      let secondi = 0;
-      for (const p of x[0].matchAll(PARTE_SOLA)) {
-        const q = p[1].toLowerCase();
-        const unita = UNITA.find(([r]) => r.test(p[2]));
-        const n = /^mezz/.test(q) ? 0.5 : (QUANTI[q] != null ? QUANTI[q] : Number(q));
-        if (unita) secondi += n * unita[1];
-      }
-      secondi = Math.round(secondi);
-      if (secondi > 0 && secondi <= 24 * 3600) out.push({ testo: x[0].trim(), valore: secondi });
+  // Un numero detto a parole o in cifre, fino a novantanove; NaN se non lo è.
+  const UNITA_A_PAROLE = { zero: 0, un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8,
+    nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17,
+    diciotto: 18, diciannove: 19 };
+  const DECINE_A_PAROLE = [['vent', 20], ['trent', 30], ['quarant', 40], ['cinquant', 50], ['sessant', 60], ['settant', 70],
+    ['ottant', 80], ['novant', 90]];
+  function numeroDetto(t) {
+    const w = String(t || '').toLowerCase();
+    if (/^\d+$/.test(w)) return Number(w);
+    if (UNITA_A_PAROLE[w] != null) return UNITA_A_PAROLE[w];
+    for (const [radice, decina] of DECINE_A_PAROLE) {
+      if (!w.startsWith(radice)) continue;
+      const resto = w.slice(radice.length);
+      if (resto === 'i' || resto === 'a') return decina;
+      const u = UNITA_A_PAROLE[resto] != null ? UNITA_A_PAROLE[resto] : UNITA_A_PAROLE[resto.replace(/^[ia]/, '')];
+      return u >= 1 && u <= 9 ? decina + u : NaN;
     }
-    const quarto = String(m).match(/un\s+quarto\s+d['’\s]*ora/i);
-    if (quarto) out.push({ testo: quarto[0], valore: 900 });
-    return unici(out);
+    return NaN;
   }
 
-  function orari(m) {
+  // Una durata è un tratto di parole di tempo di fila («un'ora e mezza», «2 minuti e 30», «1,5 ore»), letto intero dalla
+  // lettura unica delle durate: mai il primo pezzo da solo (#1376, giro 1). Un tratto che non si legge non è candidato.
+  const UNITA_DI_TEMPO = /^(?:s|sec|secondo|secondi|m|min|minuto|minuti|h|ora|ore)$/;
+  const FRAZIONI = /^(?:mezz[oa]?|quarto|quarti)$/;
+  const LEGANTI = /^(?:e|d)$/;
+  const parolaDiTempo = (t) => /^\d/.test(t) || UNITA_DI_TEMPO.test(t) || FRAZIONI.test(t) || LEGANTI.test(t) || !Number.isNaN(numeroDetto(t));
+  function durate(m) {
+    const C = global.SN_CONST;
+    if (!C || typeof C.durataDaTesto !== 'function') return [];
+    const s = String(m).toLowerCase();
+    const tratti = [];
+    let tratto = null;
+    for (const x of s.matchAll(/\d+(?:[.,]\d+)?|[a-zà-ù]+/g)) {
+      const fine = x.index + x[0].length;
+      const diFila = tratto && /^[\s'’]*$/.test(s.slice(tratto.fine, x.index));
+      if (parolaDiTempo(x[0])) {
+        if (diFila) { tratto.parole.push(x[0]); tratto.fine = fine; } else tratti.push(tratto = { inizio: x.index, fine, parole: [x[0]] });
+      } else tratto = null;
+    }
     const out = [];
-    for (const x of String(m).matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: `${x[1].padStart(2, '0')}:${x[2]}` });
-    for (const x of String(m).matchAll(/\balle\s+([01]?\d|2[0-3])\b(?![:.]\d)/gi)) out.push({ testo: x[0], valore: `${x[1].padStart(2, '0')}:00` });
+    for (const t of tratti) {
+      while (t.parole.length && LEGANTI.test(t.parole[t.parole.length - 1])) t.parole.pop();
+      while (t.parole.length && LEGANTI.test(t.parole[0])) t.parole.shift();
+      const conUnita = t.parole.some((p) => UNITA_DI_TEMPO.test(p));
+      const conQuanto = t.parole.some((p) => /^\d/.test(p) || FRAZIONI.test(p) || !Number.isNaN(numeroDetto(p)));
+      if (!conUnita || !conQuanto) continue;
+      const secondi = Math.round(C.durataDaTesto(t.parole.join(' '), 's'));
+      if (Number.isFinite(secondi) && secondi > 0 && secondi <= 24 * 3600) out.push({ testo: t.parole.join(' '), valore: secondi });
+    }
     return unici(out);
   }
 
-  // Solo un indirizzo scritto per intero («apri wikipedia.org»): un nome da cercare lo trova il modello.
+  // L'orario intero com'è detto: «alle 7 e mezza», «alle 8 meno un quarto», «all'una», «alle 7:30», e la parte del giorno
+  // («di sera», «stasera», «del pomeriggio»). Sera e mattina insieme non si leggono: niente candidati.
+  const NUMERO = '(\\d{1,2}|\\p{L}+)';
+  const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
+    + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)`, 'giu');
+  const SERA = /(?<!\p{L})(?:sera|stasera|pomeriggio|notte|stanotte)(?!\p{L})/iu;
+  const MATTINA = /(?<!\p{L})(?:mattin[ao]|mattinata|stamattina|stamani)(?!\p{L})/iu;
+  const NOTTE = /(?<!\p{L})(?:notte|stanotte)(?!\p{L})/iu;
+  const minutiDetti = (t) => {
+    const w = String(t || '').toLowerCase().replace(/\s+/g, ' ');
+    if (/^mezz/.test(w)) return 30;
+    if (w === 'un quarto') return 15;
+    if (w === 'tre quarti') return 45;
+    const n = numeroDetto(w);
+    return Number.isInteger(n) && n >= 0 && n <= 59 ? n : NaN;
+  };
+  const hhmm = (h, min) => `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  function orari(m) {
+    const s = String(m);
+    const sera = SERA.test(s);
+    if (sera && MATTINA.test(s)) return [];
+    const notte = NOTTE.test(s);
+    const allaParte = (h) => (sera && h >= 1 && h <= 11 && !(notte && h <= 5) ? h + 12 : h);
+    const out = [];
+    for (const x of s.matchAll(ORA_DETTA)) {
+      let h = numeroDetto(x[1]);
+      let min = x[2] ? Number(x[2]) : 0;
+      if (!Number.isInteger(h) || h < 0 || h > 23) continue;
+      let testo = x[0];
+      if (x[3] && !x[2]) {
+        const piu = minutiDetti(x[4]);
+        if (Number.isNaN(piu)) testo = x[0].slice(0, x[0].length - (x[3].length + x[4].length) - 2).trimEnd();
+        else if (x[3].toLowerCase() === 'e') min = piu;
+        else if (piu > 0) { h = (h + 23) % 24; min = 60 - piu; }
+      }
+      out.push({ testo: testo.trim(), valore: hhmm(h >= 12 ? h : allaParte(h), min) });
+    }
+    for (const x of s.matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
+    for (const x of s.matchAll(/(?<!\p{L})mezzogiorno(?!\p{L})/giu)) out.push({ testo: x[0], valore: '12:00' });
+    for (const x of s.matchAll(/(?<!\p{L})mezzanotte(?!\p{L})/giu)) out.push({ testo: x[0], valore: '00:00' });
+    return unici(out);
+  }
+
+  // Solo un indirizzo scritto per intero («apri wikipedia.org»), letto come lo legge l'apertura di sempre: un nome di file
+  // («conto.pdf») è un file, non un sito. Un nome da cercare lo trova il modello.
   function domini(m) {
+    const U = global.SN_URL_NAV;
+    if (!U || typeof U.indirizzoChiesto !== 'function') return [];
     const out = [];
     for (const x of String(m).matchAll(/(?<![@\w.-])((?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?:\/[^\s"'<>]*)?)/gi)) {
       const u = x[1].replace(/[.,;:!?)]+$/, '');
       if (/^\d+(\.\d+)+$/.test(u.replace(/^https?:\/\//i, '').split('/')[0])) continue;
-      out.push({ testo: u, valore: /^https?:\/\//i.test(u) ? u : `https://${u}` });
+      let valore = '';
+      try { valore = U.indirizzoChiesto(u); } catch (_) { valore = ''; }
+      if (/^https?:\/\//i.test(valore)) out.push({ testo: u, valore });
     }
     return unici(out);
   }
