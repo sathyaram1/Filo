@@ -902,7 +902,7 @@ test('CLI: né status né start mettono i bilanci davanti a chi verifica; con un
   // — sapere quanti giri restano per un livello orienta il livello.
   const st = vl(casa, 'status');
   assert.equal(st.code === 0 || st.code === 1, true, st.out);
-  assert.doesNotMatch(st.out, /cap2|cap1|cap0|Bilanci/);
+  assert.deepEqual(spieNelTesto(st.out), [], 'spie di tests/helpers/formule-vietate.mjs nella stampa dello stato');
   assert.match(st.out, /Server raggiunto/);
   const start = vl(casa, 'start', 'richiesta di prova');
   assert.equal(start.code, 0, start.out);
