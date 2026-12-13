@@ -307,14 +307,11 @@ export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSIO
   return { ok: true, file };
 }
 
-/** L'uscita 3 che la veglia ha già dato per `ticket` in questa sessione: "ferma", "chiudi" o "". */
+/** L'uscita 3 che la veglia ha già dato per `ticket`, letta come la legge il gancio: "ferma", "chiudi" o "". */
 export function segnoDelBiglietto(ticket, { dir = dirImpostazioniUtente(), sessione = process.env.CLAUDE_CODE_SESSION_ID || '', adesso = Date.now() } = {}) {
-  let f = null;
-  try { f = JSON.parse(readFileSync(join(dir, FILE_FERMATA), 'utf8')); } catch (_) { return ''; }
-  if (!f || typeof f !== 'object' || f.impronta !== impronta(ticket)) return '';
-  if (!(adesso - Date.parse(String(f.ora)) < VALIDITA_MS)) return '';
-  if (f.sessione && sessione && f.sessione !== String(sessione)) return '';
-  return f.ferma === false ? 'chiudi' : 'ferma';
+  const leggi = (nome) => { try { return { testo: readFileSync(join(dir, nome), 'utf8') }; } catch (e) { return { errore: String(e?.code || e) }; } };
+  // L'inizio del giro lo sa solo il gancio: al suo posto installa toglie il segno rimasto da prima.
+  return segnoDellaVeglia(leggi(FILE_FERMATA), leggi(FILE_REGISTRO), { sessione: String(sessione || ''), adesso, worker: impronta(ticket) });
 }
 
 const nostro =(gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
