@@ -47,19 +47,24 @@ function buildStatoPermessiCorpo(stato) {
   var nativo = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
   // La domanda parte sempre dalla pagina: da un riquadro vuoto o srcdoc Chromium dice solo l'indirizzo, e un annuncio
   // d'altro sito col suo srcdoc lo rende di nessuno (#1726.2). Un riquadro d'altra origine non arriva alla pagina.
-  function chiediDallaPagina() {
+  // Il gesto visto nel riquadro va con la domanda: la pagina il clic non lo vede, e senza perderebbe il no (#1726.3).
+  function chiediDallaPagina(g) {
     try {
       var T = window.top;
       if (T !== window && T.origin === window.origin) {
         var TN = T.Notification;
-        if (typeof TN === 'function') return Promise.resolve(R(TN.requestPermission, TN, []));
+        if (typeof TN === 'function') return Promise.resolve(R(TN.requestPermission, TN, [undefined, g ? window : undefined]));
       }
     } catch (e) {}
     return chiedi.call(N);
   }
+  // Una pagina che finge il riquadro inganna solo se stessa: il no resta suo.
+  function gestoNelRiquadro(da) {
+    try { return da !== window && da.top === window && da.origin === window.origin; } catch (e) { return false; }
+  }
   var r = { requestPermission(cb) {
-    var g = Date.now() - ultimoGesto < ${gestoMs};
-    return chiediDallaPagina().then(function (x) {
+    var g = Date.now() - ultimoGesto < ${gestoMs} || gestoNelRiquadro(arguments[1]);
+    return chiediDallaPagina(g).then(function (x) {
       if (x === 'denied' && g) deciso = 'denied';
       var s = leggi();
       if (typeof cb === 'function') { try { cb(s); } catch (e) {} }
