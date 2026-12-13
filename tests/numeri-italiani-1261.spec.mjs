@@ -5,6 +5,32 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readdirSync } from 'node:fs';
+import { statoDi, nelMondoDiFilo, paginaDellAiuto } from './helpers/riquadri.mjs';
+
+// Il modello finto risponde subito e dice quanto è costata la chiamata: il costo stimato è quello che si legge.
+async function modelloCheCosta(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      featureFlags: { spellcheck: false, spellcheckContext: false },
+    });
+    const finto = async ({ attempts, messages, onDelta }) => {
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      const text = sistema.includes('# Protocollo di risposta') ? JSON.stringify({ text: 'Vista.', status: 'done' }) : 'Una spiegazione breve.';
+      if (onDelta) onDelta(text);
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: { costUsd: 0.0123 }, text };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = finto;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+  });
+}
+
+// «0,0113 €»: la virgola dei decimali e il simbolo dopo, non «€0.0113».
+const COSTO_ITALIANO = /\d,\d{4} €/;
 
 const CARDS = {
   'c-mox': {
