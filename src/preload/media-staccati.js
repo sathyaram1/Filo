@@ -25,7 +25,8 @@ function sorgenteSonda(nome) {
       var el = this, src = '', muto = false, prima = false;
       try {
         src = el.currentSrc || el.src || '';
-        if (src && armata > Date.now()) {
+        // Un video della pagina che parte da sé intanto (un'anteprima) non è il vocale chiesto.
+        if (src && armata > Date.now() && (el.tagName === 'AUDIO' || !el.isConnected)) {
           armata = 0; muto = true; prima = el.muted; el.muted = true;
         } else if (src && !el.isConnected) oDispatch.call(window, new CE(NOME, { detail: String(src) }));
       } catch (e) {}
