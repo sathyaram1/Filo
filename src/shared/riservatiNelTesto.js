@@ -185,9 +185,11 @@ const DOPO_LA_RICHIESTA = 1000;
 const SEPARA_CIFRE = '[ .\\-–/,_·]';
 // Una cifra alla volta anche con lo spazio dopo la virgola o intorno al segno: «4, 8, 2, 1», «4 - 8 - 2 - 1» (#3167).
 const SEPARA_LARGO = `(?:[,;] | [-–—/·.] |${SEPARA_CIFRE})`;
-const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_LARGO})(?:\\d(${SEPARA_LARGO})\\d(?:\\1\\d)+|\\d\\d(${SEPARA_CIFRE})\\d\\d(?:\\2\\d\\d){0,2})`
+// Le coppie col trattino basso sono un nome di piedino o di variabile («il pin 12_13 è rotto»), non un PIN detto a voce.
+const SEPARA_COPPIE = '[ .\\-–/,·]';
+const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_LARGO})(?:\\d(${SEPARA_LARGO})\\d(?:\\1\\d)+|\\d\\d(${SEPARA_COPPIE})\\d\\d(?:\\2\\d\\d){0,2})`
   + `(?![\\p{L}\\p{N}]|${SEPARA_LARGO}\\d)`, 'gu');
-const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_LARGO}\\d${SEPARA_LARGO}\\d|\\d\\d${SEPARA_CIFRE}\\d\\d`, 'u');
+const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_LARGO}\\d${SEPARA_LARGO}\\d|\\d\\d${SEPARA_COPPIE}\\d\\d`, 'u');
 // `coppie: false`: solo le cifre una alla volta. Le coppie («10 30») le legge solo il pavimento, che le vuole primo
 // numero dopo il nome del codice; altrove sarebbero ogni orario sotto una domanda (#3167).
 function cifreAttaccate(testo, { coppie = true } = {}) {
