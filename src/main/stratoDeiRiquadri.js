@@ -731,7 +731,7 @@ function stratoDaFotografare(wc) {
     const area = r.strato._area(wc);
     if (!area) return null;
     const b = r.strato._bordiVista(s);
-    return { wc: v, x: b.x - area.x, y: b.y - area.y, width: b.width, height: b.height };
+    return { wc: v, x: b.x - area.x, y: b.y - area.y, width: b.width, height: b.height, paginaW: area.width, paginaH: area.height };
   }
   return null;
 }
