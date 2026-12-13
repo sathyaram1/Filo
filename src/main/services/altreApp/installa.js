@@ -274,4 +274,4 @@ function creaInstallatore({ cartella, pacchetto, sistema = () => `${process.plat
   };
 }
 
-module.exports = { creaInstallatore, frase, ErroreInstalla, MARCA, PARZIALE, ERRORE };
+module.exports = { creaInstallatore, frase, ErroreInstalla, MARCA, PARZIALE, ERRORE, CASA };
