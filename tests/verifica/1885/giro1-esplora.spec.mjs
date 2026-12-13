@@ -142,7 +142,7 @@ test('Screenshot dal tasto destro con la risposta aperta: la risposta c\'è', as
   console.log('quota tinta nella risposta (Screenshot)', q);
   expect(q).toBeLessThan(0.5);
   // La copia per il modello (Aiuto, descrizione) è lo stesso scatto.
-  const cap = await nelMondoDiFilo(app, p, () => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.CAPTURE_VISIBLE_TAB, copiaPerModello: true })
+  const cap = await nelMondoDiFilo(app, p, () => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CAPTURE_VISIBLE_TAB, copiaPerModello: true })
     .then((r) => ({ d: r && r.dataUrl, m: r && r.perModello })));
   expect(cap.d).toBeTruthy();
   console.log('perModello presente:', !!cap.m);
