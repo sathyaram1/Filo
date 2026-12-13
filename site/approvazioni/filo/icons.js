@@ -67,13 +67,14 @@
     `<path d="M8 20H6a2 2 0 0 1-2-2v-2"/>` +
     `<rect x="8" y="9" width="8" height="6" rx="0.5" stroke-dasharray="1.4 1.4"/>`;
 
-  // Trascrivi: foglio con righe di testo e una «T» che evoca l'OCR.
+  // Trascrivi: tre barre del suono che diventano tre righe di testo (#3131).
   const transcribe =
-    `<path d="M6 3h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>` +
-    `<path d="M14 3v4h4"/>` +
-    `<path d="M7.5 11h7"/>` +
-    `<path d="M7.5 14h7"/>` +
-    `<path d="M7.5 17h4.5"/>`;
+    `<path d="M4 9.5v5"/>` +
+    `<path d="M7.5 6v12"/>` +
+    `<path d="M11 9v6"/>` +
+    `<path d="M15 8h5.5"/>` +
+    `<path d="M15 12h5.5"/>` +
+    `<path d="M15 16h3.5"/>`;
 
   // Immagine: cornice, sole in alto a sinistra e due montagne in un unico polyline da bordo
   // a bordo (niente segmenti scollegati).
@@ -149,9 +150,11 @@
     `A6.5 6.5 0 0 0 18.20 13.96Z"/>` +
     `<circle cx="12" cy="12" r="2.5"/>`;
 
-  // Pipetta: cap rettangolare perpendicolare all'asse, corpo diagonale fino al tip.
+  // Contagocce: pompetta in alto a destra, ghiera, cannuccia fino alla punta in basso (#3131).
   const colorPicker =
-    `<path d="M14 4l6 6l-3 3l-2-2l-9 9h-3v-3l9-9l-1-1z"/>`;
+    `<path d="M12 6l6 6"/>` +
+    `<path d="M13.8 7.8l3-3a1.7 1.7 0 0 1 2.4 2.4l-3 3"/>` +
+    `<path d="M14 8L6.2 15.8 5 19l3.2-1.2L16 10"/>`;
 
   // Lucchetto: voce «Sicurezza» del menu Impostazioni, e il pannello di destra bloccato aperto (#1433).
   const lock =
@@ -176,13 +179,13 @@
     `<path d="M12 8c-1.4-2.8-5-3.4-5-1.3C7 8 9.6 8 12 8z"/>` +
     `<path d="M12 8c1.4-2.8 5-3.4 5-1.3C17 8 14.4 8 12 8z"/>`;
 
-  // Incognito: tesa del cappello e due lenti tonde. Menu Impostazioni e menu secondario.
+  // Incognito: cappello in alto e occhiali staccati sotto. Menu Impostazioni e menu secondario.
   const incognito =
-    `<path d="M3 13h18"/>` +
-    `<path d="M6 13l1.4-3.8A2.2 2.2 0 0 1 9.5 7.8h5a2.2 2.2 0 0 1 2.1 1.4L18 13"/>` +
-    `<circle cx="8" cy="16.2" r="2.3"/>` +
-    `<circle cx="16" cy="16.2" r="2.3"/>` +
-    `<path d="M10.3 16.2h3.4"/>`;
+    `<path d="M3 10.5h18"/>` +
+    `<path d="M6 10.5l1.4-4.3A2.2 2.2 0 0 1 9.5 4.7h5a2.2 2.2 0 0 1 2.1 1.5L18 10.5"/>` +
+    `<circle cx="7.8" cy="17" r="2.6"/>` +
+    `<circle cx="16.2" cy="17" r="2.6"/>` +
+    `<path d="M10.4 16.6q1.6-1 3.2 0"/>`;
 
   // --- User: testa + spalle (avatar segnaposto per "Accedi"/account).
   const user =
@@ -271,17 +274,19 @@
     `<path d="M12 9.5h.01"/>` +
     `<path d="M15.5 9.5h.01"/>`;
 
-  // --- Leggi ad alta voce: altoparlante che emette due onde sonore.
+  // Leggi ad alta voce: una «A» con le onde della voce; l'altoparlante resta al volume (#3131).
   const readAloud =
-    `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>` +
-    `<path d="M15.5 9.5a4 4 0 0 1 0 5"/>` +
-    `<path d="M18 7a7.5 7.5 0 0 1 0 10"/>`;
+    `<path d="M3.5 18L8 6l4.5 12"/>` +
+    `<path d="M5.2 14h5.6"/>` +
+    `<path d="M16 9.5a4 4 0 0 1 0 5"/>` +
+    `<path d="M18.8 7a7.5 7.5 0 0 1 0 10"/>`;
 
-  // Interrompi lettura: stesso altoparlante con una «X» al posto delle onde.
+  // Ferma lettura: la stessa «A» con la croce al posto delle onde.
   const stopReading =
-    `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>` +
-    `<path d="M15.5 10l4 4"/>` +
-    `<path d="M19.5 10l-4 4"/>`;
+    `<path d="M3.5 18L8 6l4.5 12"/>` +
+    `<path d="M5.2 14h5.6"/>` +
+    `<path d="M16 10l4 4"/>` +
+    `<path d="M20 10l-4 4"/>`;
 
   // --- Cronologia: orologio con freccia antioraria (il classico "indietro nel
   //     tempo") + lancette. Usata dall'icona Cronologia della barra laterale.
@@ -290,13 +295,11 @@
     `<path d="M3.5 18v-4h4"/>` +
     `<path d="M12 7.5V12l3 2"/>`;
 
-  // Crediti: moneta forata cinese con un FILO che passa nel foro e risale in un cappio —
-  // i due simboli del prodotto insieme.
+  // Crediti: due monete, la prima con l'«1» (#3131). Copia in ICON_PATHS (src/main/popup-menu.js).
   const credits =
-    `<circle cx="12" cy="13.5" r="7"/>` +
-    `<rect x="9.75" y="11.25" width="4.5" height="4.5" rx="0.5"/>` +
-    `<path d="M12 11.25V5.5"/>` +
-    `<path d="M12 5.5a2 2 0 1 0 0.01 0"/>`;
+    `<circle cx="9" cy="9" r="6"/>` +
+    `<path d="M17.6 10.3A6 6 0 1 1 10.3 17.6"/>` +
+    `<path d="M8 6.8h1.2v4.4"/>`;
 
   // --- Red-team: scudo (sicurezza) con un mirino/bersaglio al centro (l'attacco
   //     che prova a forare le difese). Usata dall'icona Red-team della barra
@@ -449,6 +452,12 @@
     `<path d="M7.5 12.9l2.4 2.4"/>` +
     `<path d="M5.5 14.9l2.4 2.4"/>`;
 
+  // Archivia: la scatola d'archivio col coperchio e la maniglia (#3131); la scopa resta a «pulisci».
+  const archive =
+    `<rect x="3" y="4" width="18" height="4.5" rx="1"/>` +
+    `<path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5"/>` +
+    `<path d="M10 12.5h4"/>`;
+
   // --- Elimina definitivamente: cestino con coperchio.
   const trash =
     `<path d="M4 7h16"/>` +
@@ -463,18 +472,16 @@
     `<path d="M9.5 10l5.5 5.5"/>` +
     `<path d="M13.5 19H20"/>`;
 
-  // Estetica: tavolozza a fagiolo con tre pozzetti ad anello.
+  // Estetica: un rullo da imbianchino (#3131: la tavolozza coi puntini era uguale ai cookie).
   const palette =
-    `<path d="M12 3.5c-4.7 0-8.5 3.6-8.5 8s3.8 8 8.5 8c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h1.8c2.5 0 4.5-1.8 4.5-4.2C21 6.5 17 3.5 12 3.5z"/>` +
-    `<circle cx="7.5" cy="12" r="1.2"/>` +
-    `<circle cx="9.8" cy="7.8" r="1.2"/>` +
-    `<circle cx="14.5" cy="7" r="1.2"/>`;
+    `<rect x="3.5" y="4" width="14" height="5.5" rx="1.5"/>` +
+    `<path d="M17.5 6.75h2a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H13a1 1 0 0 0-1 1v1.25"/>` +
+    `<rect x="10.25" y="14.5" width="3.5" height="6" rx="1"/>`;
 
-  // --- Comando nel terminale: finestra con il prompt ">_".
+  // Ispeziona: un riquadro col puntatore sopra (#3131). Il prompt «>_» è `run`, «Esegui».
   const terminal =
-    `<rect x="3" y="4.5" width="18" height="15" rx="2"/>` +
-    `<path d="M7 9.5l3 2.5-3 2.5"/>` +
-    `<path d="M12.5 15h5"/>`;
+    `<path d="M11 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/>` +
+    `<path d="M13 13l7.5 2.6-3.2 1.3-1.3 3.2z"/>`;
 
   // --- Da un altro paese: globo (equatore + meridiano).
   const globe =
@@ -722,11 +729,12 @@
     `<path d="M16.5 2.5l4.5 4.5-7.5 7.5-4.5-4.5z"/>` +
     `<path d="M9 10l-3 5.5 2 2 5.5-3"/>` +
     `<path d="M3.5 21h9"/>`;
+  // Forbici coi manici a sinistra e le lame a circa 70 gradi verso destra (#3131).
   const cut =
-    `<circle cx="6" cy="17" r="3"/>` +
-    `<circle cx="18" cy="17" r="3"/>` +
-    `<path d="M8.2 14.8L19 4"/>` +
-    `<path d="M15.8 14.8L5 4"/>`;
+    `<circle cx="6.8" cy="7.6" r="2.8"/>` +
+    `<path d="M9.1 9.25L20.4 17.2"/>` +
+    `<circle cx="6.8" cy="16.4" r="2.8"/>` +
+    `<path d="M9.1 14.75L20.4 6.8"/>`;
   // La fila su un filmato: il triangolo che parte, le due sbarre che fermano, lo schermo con la finestrella nell'angolo.
   const play =
     `<path d="M8 5.5v13l10.5-6.5z"/>`;
@@ -888,10 +896,11 @@
   const cancel =
     `<circle cx="12" cy="12" r="8.5"/>` +
     `<path d="M9 9l6 6"/><path d="M15 9l-6 6"/>`;
+  // Riapri: una finestra con la freccia che torna (#3131: la freccia che usciva dal vassoio era Esporta).
   const reopen =
-    `<path d="M4 13v6h16v-6"/>` +
-    `<path d="M12 15V4"/>` +
-    `<path d="M8 8l4-4 4 4"/>`;
+    `<rect x="3" y="4.5" width="18" height="15" rx="2"/>` +
+    `<path d="M10.5 9L8 11.5l2.5 2.5"/>` +
+    `<path d="M8 11.5h5.5a2.5 2.5 0 0 1 0 5H11"/>`;
   const toggleOn =
     `<rect x="2.5" y="7" width="19" height="10" rx="5"/>` +
     `<circle cx="16.5" cy="12" r="2.5"/>`;
@@ -1029,6 +1038,7 @@
     readDocument: (size) => wrap(readDocument, { size }),
     calendar:     (size) => wrap(calendar, { size }),
     broom:        (size) => wrap(broom, { size }),
+    archive:      (size) => wrap(archive, { size }),
     trash:        (size) => wrap(trash, { size }),
     eraser:       (size) => wrap(eraser, { size }),
     palette:      (size) => wrap(palette, { size }),
