@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { nelMondoDiFilo, nelloStrato, statoDi, paginaDelloStrato } from './helpers/riquadri.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROSSO = [200, 30, 30];
 const tinta = (c) => `rgb(${c.join(',')})`;
