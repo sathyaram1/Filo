@@ -270,24 +270,26 @@ function sorgenteSonda(nome) {
     mascheraToString();
   } catch (e) {}
 
-  function chiavi(nodo) { try { return Object.keys(nodo); } catch (e) { return []; } }
+  function chiavi(nodo) { try { return chiaviDi(nodo); } catch (e) { return []; } }
+  function inizia(s, p) { return chiama(sIndice, s, [p]) === 0; }
   function radiceReact(nodo) {
-    if (!nodo || typeof nodo !== 'object' || !nodo.nodeType) return false;
+    var t = nodo && typeof nodo === 'object' ? nodoTipo(nodo) : 0;
+    if (!t) return false;
     var ks = chiavi(nodo);
     for (var i = 0; i < ks.length; i++) {
       var k = ks[i];
-      if (k.indexOf('__reactContainer$') === 0 || k === '_reactRootContainer') return true;
-      if (nodo.nodeType === 1 && k.indexOf('_reactListening') === 0) return true;
+      if (inizia(k, '__reactContainer$') || k === '_reactRootContainer') return true;
+      if (t === 1 && inizia(k, '_reactListening')) return true;
     }
     return false;
   }
   function reactConGestore(cammino) {
     for (var i = 0; i < cammino.length; i++) {
       var nodo = cammino[i];
-      if (!nodo || nodo.nodeType !== 1) continue;
+      if (!nodo || nodoTipo(nodo) !== 1) continue;
       var ks = chiavi(nodo);
       for (var j = 0; j < ks.length; j++) {
-        if (ks[j].indexOf('__reactProps$') !== 0 && ks[j].indexOf('__reactEventHandlers$') !== 0) continue;
+        if (!inizia(ks[j], '__reactProps$') && !inizia(ks[j], '__reactEventHandlers$')) continue;
         var p = nodo[ks[j]];
         if (p && (typeof p.onContextMenu === 'function' || typeof p.onContextMenuCapture === 'function')) return true;
       }
