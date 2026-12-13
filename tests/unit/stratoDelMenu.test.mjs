@@ -108,6 +108,30 @@ test('la risposta ad APRI: mostrato solo quando lo strato ha disegnato, chiuso s
   });
 });
 
+test('un\'altra scheda davanti mentre lo strato carica: il menu in arrivo risponde «chiuso», non apre la riserva', async () => {
+  await conAmbiente('1', async () => {
+    const s = new Strato.StratoDelMenu(null);
+    const frame = { frameTreeNodeId: 7, detached: false, send: () => {} };
+    const wc = { id: 1, isDestroyed: () => false };
+    const altra = { id: 2, isDestroyed: () => false };
+    let davanti = wc;
+    s.schedaAttiva = () => davanti;
+    let pronta;
+    s._pronta = () => new Promise((ok) => { pronta = ok; });
+    s.clic = { wc, punto: { x: 1, y: 1 }, nodo: 7, alle: Date.now() };
+    const p = s.apriDa({ wc, frame }, { id: 'a', menu: { items: [] } });
+    await new Promise((ok) => setImmediate(ok));
+    // La stessa scheda davanti (area cambiata): il menu in arrivo resta.
+    s.posa();
+    assert.ok(s.menu && s.menu.id === 'a');
+    davanti = altra;
+    s.posa();
+    assert.equal(s.menu, null);
+    pronta(true);
+    assert.deepEqual(await p, { ok: false, chiuso: true });
+  });
+});
+
 test('il punto resta dentro la scheda, e senza area o numeri non c\'è punto', () => {
   const area = { x: 0, y: 88, width: 800, height: 600 };
   assert.deepEqual(Strato.puntoNellArea({ x: 120.6, y: 40.2 }, area), { x: 121, y: 40 });
