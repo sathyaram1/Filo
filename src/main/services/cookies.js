@@ -268,6 +268,12 @@ function ensureRequestHook(ses) {
   // devono convivere qui dentro. I due hanno gate indipendenti: il tracker è
   // legato alla modalità cookie (s.enabled), l'ad-blocking ha il suo toggle.
   ses.webRequest.onBeforeRequest((details, callback) => {
+    let f = null;
+    try { f = letturaFn && letturaFn(details); } catch (_) { f = null; }
+    if (!f) { decidi(details, callback); return; }
+    Promise.resolve(f).then((ferma) => (ferma ? callback({ cancel: true }) : decidi(details, callback)), () => callback({ cancel: true }));
+  });
+  function decidi(details, callback) {
     if (osservatoreFn) { try { osservatoreFn(details); } catch (_) {} }
     if (hostChiusoFn && hostChiusoFn(details.url)) {
       callback({ cancel: true });
