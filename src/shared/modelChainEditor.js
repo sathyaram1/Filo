@@ -506,6 +506,6 @@
 
   global.SN_MODEL_CHAIN = {
     buildChain, renderGrid, collect, conferma, ricontrolla, aggiornaCosti, actionLabels, etichetta, makeValidator, makeKnownCheck,
-    avvisoHostAudio, verdettoAvvio,
+    avvisoHostAudio, verdettoAvvio, VUOTI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
