@@ -376,6 +376,8 @@ app.whenReady().then(async () => {
   dichiaraProtocolloInvito();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
+  fileSiAprono = true;
+  apriFileDelSistema([...fileInAttesa.splice(0), ...require('./services/fileCodice').fileDaArgv(process.argv)]);
 
   // #525 — le chat lasciate a metà da una sessione finita di colpo: si
   // chiudono e prendono titolo e tipo adesso. Chiudere Filo è il modo normale
