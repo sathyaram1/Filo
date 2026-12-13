@@ -728,11 +728,12 @@
     `<path d="M16.5 2.5l4.5 4.5-7.5 7.5-4.5-4.5z"/>` +
     `<path d="M9 10l-3 5.5 2 2 5.5-3"/>` +
     `<path d="M3.5 21h9"/>`;
+  // Forbici coi manici a sinistra e le lame a circa 70 gradi verso destra (#3131).
   const cut =
-    `<circle cx="6" cy="17" r="3"/>` +
-    `<circle cx="18" cy="17" r="3"/>` +
-    `<path d="M8.2 14.8L19 4"/>` +
-    `<path d="M15.8 14.8L5 4"/>`;
+    `<circle cx="6.8" cy="7.6" r="2.8"/>` +
+    `<path d="M9.1 9.25L20.4 17.2"/>` +
+    `<circle cx="6.8" cy="16.4" r="2.8"/>` +
+    `<path d="M9.1 14.75L20.4 6.8"/>`;
   // La fila su un filmato: il triangolo che parte, le due sbarre che fermano, lo schermo con la finestrella nell'angolo.
   const play =
     `<path d="M8 5.5v13l10.5-6.5z"/>`;
