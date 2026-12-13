@@ -80,6 +80,26 @@ const haIlFuoco = (doc, sel) => doc.evaluate((s) => {
   return !!el && attivo(document) === el && document.hasFocus();
 }, sel);
 
+// Il centro del campo sta sotto la tastiera?
+async function copre(app, scheda, doc, sel) {
+  const c = await sulloSchermo(app, scheda, doc, sel);
+  const b = (await statoTastiera(app)).bounds;
+  return c.x >= b.x && c.x <= b.x + b.width && c.y >= b.y && c.y <= b.y + b.height;
+}
+
+// Lo schermo intero com'è, tastiera compresa (è un'altra finestra): solo col display X delle prove e `import`.
+async function salvaSchermata(app, nome) {
+  if (!disponibili()) return;
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const k = globalThis.__tastiera._perProve.finestra(w);
+    if (k) k.setOpacity(1);
+  });
+  await new Promise((r) => setTimeout(r, 400));
+  mkdirSync(SHOTS, { recursive: true });
+  try { execFileSync('import', ['-window', 'root', resolve(SHOTS, nome)], { stdio: 'ignore' }); } catch (_) {}
+}
+
 // L'azione che il modello sceglie per «apri la tastiera» / «chiudi la tastiera», eseguita dal main come dalla chat.
 const dallaChat = (app, comando) => app.evaluate(async ({ app: a }, c) => {
   const rq = process.mainModule.require;
