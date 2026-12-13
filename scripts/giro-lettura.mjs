@@ -309,29 +309,32 @@ function gitDelFeedback(numero, root = ROOT) {
   return [log, '', ...sha.map((s) => git(['show', '--stat', '--format=%h %s', s]).trim())].join('\n') + '\n';
 }
 
-/** Il materiale vero: testi e schede col biglietto del compito, fusioni e una copia di main senza la cartella di git. */
-export function materialeVero(ticket) {
+/**
+ * Il materiale vero: testi e schede col biglietto del compito, fusioni e una copia di main. `root` è il clone da cui si
+ * prendono fusioni e main; `leggiTesto(n, opz)` e `leggiSchede(ticket, opz)` sostituiscono il server nelle prove.
+ */
+export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSchede = null } = {}) {
   return async (cartella, g) => {
-    const { leggiDalCloud } = await import('./leggi-feedback.mjs');
-    const { leggiDalServer } = await import('./lib/feedback-cloud.mjs');
+    const testo = leggiTesto || (await import('./leggi-feedback.mjs')).leggiDalCloud;
+    const schede = leggiSchede || (await import('./lib/feedback-cloud.mjs')).leggiDalServer;
     const numeri = g.candidati.map((c) => c.numero);
     for (const n of numeri) {
-      const t = await leggiDalCloud(n, { ticket, cartella: join(cartella, 'allegati', n) });
+      const t = await testo(n, { ticket, cartella: join(cartella, 'allegati', n) });
       writeFileSync(join(cartella, 'testi', `${n}.md`), t.codice ? `Non letto: ${t.errore}\n` : `${t.testo}\n`);
-      writeFileSync(join(cartella, 'git', `${n}.txt`), gitDelFeedback(n));
+      writeFileSync(join(cartella, 'git', `${n}.txt`), gitDelFeedback(n, root));
     }
     const conScheda = g.candidati.filter((c) => c.conScheda).map((c) => c.numero);
     if (conScheda.length) {
-      const r = await leggiDalServer(ticket, { numeri: conScheda, testi: false, schede: true });
+      const r = await schede(ticket, { numeri: conScheda, testi: false, schede: true });
       for (const v of (r && r.ok && r.voci) || []) {
         const n = SS.numeroPulito(String(v.num || ''));
         if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
       }
     }
     const main = join(cartella, 'main');
-    execFileSync('git', ['-C', ROOT, 'worktree', 'add', '--detach', main, 'origin/main'], { stdio: 'ignore' });
+    execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', main, 'origin/main'], { stdio: 'ignore' });
     return () => {
-      try { execFileSync('git', ['-C', ROOT, 'worktree', 'remove', '--force', main], { stdio: 'ignore' }); } catch (_) { rmSync(main, { recursive: true, force: true }); }
+      try { execFileSync('git', ['-C', root, 'worktree', 'remove', '--force', main], { stdio: 'ignore' }); } catch (_) { rmSync(main, { recursive: true, force: true }); }
     };
   };
 }
