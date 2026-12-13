@@ -216,7 +216,7 @@ test('un video del computer si taglia senza scaricare niente, dal percorso o dal
 
   // Una clip oltre la fine fallisce; «Riprova» passa dallo stesso video del computer, nella stessa riga.
   await C.perLaChat({ url: video, pezzi: [{ da: '0:30', a: '0:40', titolo: 'Oltre' }] });
-  const fallita = delComputer().at(-1);
+  const fallita = delComputer().find((r) => r.filename === 'Oltre.mp4');
   assert.equal(fallita.state, 'interrupted');
   const chiamate = [];
   DL.quandoRiprovaClip((x) => chiamate.push(x));
