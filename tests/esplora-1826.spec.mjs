@@ -89,4 +89,5 @@ test('esplora', async ({ app, openTab, testServer }) => {
   await page.evaluate((s) => { window.LAVORO_SRC = s; }, LAVORO);
   const off = await page.evaluate(misura);
   console.log(JSON.stringify({ on, off }, null, 1));
+  console.log(JSON.stringify(await app.evaluate(() => globalThis.__fwLog || null)));
 });
