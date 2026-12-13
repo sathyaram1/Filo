@@ -2196,7 +2196,7 @@ if (isMain) {
           console.error(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
           process.exit(0);
         }
-        console.error(`battito: intoppo (${r.reason}), riprovo`);
+        console.error(`battito: intoppo (${motivoDetto(r)}), riprovo`);
         await defaultSleep(RETRY_EVERY_MS);
       }
     }
