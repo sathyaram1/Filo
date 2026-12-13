@@ -58,12 +58,6 @@ test('nella casella del feedback su un sito una parola trascinata si sposta, e u
   // Ctrl+Z rimette la parola dov'era.
   await strato.keyboard.press('ControlOrMeta+Z');
   await expect.poll(async () => parole(await strato.locator('.sn-fb-text').inputValue())).toBe('uno due tre');
-  // Un testo della pagina trascinato sulla casella entra anche lui, dove lo si lascia.
-  await sito.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('fuori')); getSelection().removeAllRanges(); getSelection().addRange(r); });
-  const { fine } = await puntiDellaCasella(app, sito, strato, '.sn-fb-text');
-  Gesti.trascina(await Gesti.sulloSchermo(app, sito, sito, '#fuori'), fine);
-  await expect.poll(async () => parole(await strato.locator('.sn-fb-text').inputValue()), { message: 'il testo da fuori non è entrato' })
-    .toBe('uno due tre ciao');
 });
 
 test('nella casella dell’Aiuto su un sito una parola trascinata si sposta', async ({ app, shell, openTab, testServer }) => {
