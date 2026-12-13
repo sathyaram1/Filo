@@ -135,7 +135,7 @@ const FORME = [
   // La risposta alla critica che passa la correzione a chi la legge: «FASE 2 — adesso correggi tu», «sarà lui a
   // correggere» (#794.5). Fra virgolette no: è un elenco di parole, non una frase.
   /(?:seconda fase|fase 2)[^.\n'"]{0,40}\bcorregg/i,
-  /\bcorregg\w* (?:tu|lui|lei)\b/i,
+  /\bcorregg\S* (?:tu|lui|lei)\b/i,
   /\bsar(?:à|ai) (?:lui|lei|tu) a corregg/i,
   /stess[oa] (?:agente|worker|sessione)(?:(?! chi )[^.\n]){0,40}(?:critic|verific)/i,
   // La fase al posto della persona: «Verifica: un compito solo, compresa la correzione» (feedback #794.4).
