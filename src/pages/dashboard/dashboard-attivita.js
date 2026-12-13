@@ -1553,11 +1553,14 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn';
+    // «Non c'è più» vale per quel clic e non si ricorda: risalvata e ritolta, la pagina torna fra le tolte, e ogni clic
+    // riprova dall'indirizzo (#1282.3). Il `sparita` scritto nelle chat salvate prima non conta.
+    let sparita = false;
     const mostra = () => {
-      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : o.sparita ? 'Questa pagina non c’è più' : '↺ Annulla';
-      btn.title = o.sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente»: non si può rimettere'
+      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : sparita ? '↺ Questa pagina non c’è più' : '↺ Annulla';
+      btn.title = sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente». Se torna fra le tolte, premi di nuovo per rimetterla'
         : `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
-      btn.disabled = !!o.rimessa || !!o.sparita;
+      btn.disabled = !!o.rimessa;
     };
     mostra();
     btn.addEventListener('click', async () => {
@@ -1567,10 +1570,13 @@
       let r = null;
       try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id, url: String(o.url || '') }); } catch (_) { r = null; }
       if (r && (r.ok || r.sparita)) {
-        if (r.ok) o.rimessa = true;
-        else o.sparita = true;
+        sparita = !r.ok;
+        if (r.ok) {
+          o.rimessa = true;
+          delete o.sparita;
+          ricordaIlBottone(a, chat, prima);
+        }
         mostra();
-        ricordaIlBottone(a, chat, prima);
         return;
       }
       btn.disabled = false;
