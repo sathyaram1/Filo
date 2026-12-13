@@ -252,7 +252,7 @@ function parteFingerprint(seed) {
           if (dur !== null) init.duration = dur;
           var f = '' + R(vfFmt, vf, []);
           if (f[f.length - 1] === 'X') init.alpha = 'discard';
-          var nuovoVf = nuovo0(VF, [tmp, init], nt || VF);
+          var nuovoVf = nuovo0(VF, [tmp, init], nt);
           R(vfClose, vf, []);
           return nuovoVf;
         } catch (e) { return vf; }
