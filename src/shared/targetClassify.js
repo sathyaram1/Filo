@@ -309,6 +309,8 @@
       const v = verbo(t.name, true);
       if (v) return { level: 3, reason: `nome:${v}` };
     }
+    // L'ancora viene dopo i verbi: un «Elimina» con href «#» esegue il suo clic in JavaScript, non sposta la vista.
+    if (LINK.has(ruolo) && linkInterno(t)) return { level: 1, reason: 'navigazione' };
     if (nomeConta && contiene(parole(t.name), PAROLE_PAGINAZIONE)) return { level: 1, reason: 'navigazione' };
     return { level: 2, reason: 'default' };
   }
