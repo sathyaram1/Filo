@@ -511,19 +511,19 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
     if (r.textContent !== detto) r.title = detto;
   };
   const nome = (el) => {
-    const r = document.querySelector('.nome');
-    if (!r) return;
-    if (r !== riga) {
-      riga = r;
-      const menu = r.closest('.menu');
+    const riga = document.querySelector('.nome');
+    if (!riga) return;
+    if (riga !== ultima) {
+      ultima = riga;
+      const menu = riga.closest('.menu');
       perRiga = seguiIlNome(!!menu && menu.classList.contains('al-passaggio'), {
         apri: () => menu.classList.add('con-nome'),
         chiudi: () => menu.classList.remove('con-nome'),
-        scrivi: (c) => scriviNome(r, c),
+        scrivi: (c) => scriviNome(riga, c),
         riposo: () => {
-          r.textContent = r.dataset.riposo || '';
-          r.classList.add('riposo');
-          r.title = r.dataset.riposo || '';
+          riga.textContent = riga.dataset.riposo || '';
+          riga.classList.add('riposo');
+          riga.title = riga.dataset.riposo || '';
         },
       });
     }
