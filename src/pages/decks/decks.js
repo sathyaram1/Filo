@@ -455,7 +455,7 @@
       for (let tentativo = 0; tentativo < 5; tentativo++) {
         const next = change(current);
         if (!next || next === current) return riletto ? 'riletto' : 'invariato';
-        const res = await send({ type: MSG.DECKS_UPDATE, deck: next, base: current.versione });
+        const res = await send({ type: MSG.DECKS_UPDATE, deck: next, base: current.versione }).catch(() => null);
         if (!current || (res && res.deck && res.deck.id !== current.id)) return 'altrove';
         if (res && res.deck) current = res.deck;
         if (res && res.ok) return 'salvato';
