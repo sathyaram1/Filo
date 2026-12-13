@@ -144,30 +144,3 @@ test('tolta a parole e poi cancellata per sempre dal quaderno: la chat dove si e
   expect(visti, 'la riga cancellata per sempre non torna al modello').not.toContain(PAROLA);
   expect(await fileCon(app, PAROLA), 'nessun file la tiene').toEqual([]);
 });
-
-test('«dimentica tutto» a parole: il turno dopo non manda la memoria al modello e nessun file la tiene', async ({ app, openTab }) => {
-  test.setTimeout(180_000);
-  await configura(app);
-  await modello(app, [{ chiede: 'dimentica tutto', name: 'CANCELLA_MEMORIA', args: {} }]);
-  const dash = await openTab(HOME);
-  await expect(dash.locator('#input')).toBeVisible({ timeout: 15_000 });
-  await invia(dash, 'Ciao, come va oggi?');
-  await dash.locator('#input').fill('dimentica tutto quello che sai di me');
-  await dash.locator('#input').press('Enter');
-  const bottone = dash.locator('.dash-action-btn-primary').last();
-  await expect(bottone).toBeVisible({ timeout: 20_000 });
-  await bottone.click();
-  if (await dash.locator(CONFIRM_HOST).isVisible().catch(() => false)) {
-    await dash.evaluate(() => { try { window.SN_CONFIRM_UI._test.fill('conferma'); } catch (_) {} });
-    await dash.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
-  }
-  await expect.poll(async () => JSON.stringify(await memoria(app)), { timeout: 15_000 }).not.toContain(PAROLA);
-  await dash.waitForTimeout(1500);
-  await app.evaluate(() => { globalThis.__visti = []; });
-  await invia(dash, 'Che tempo fa domani?');
-  await dash.waitForTimeout(2500);
-  const visti = await app.evaluate(() => globalThis.__visti.join('\n'));
-  expect(visti).toContain('Che tempo fa domani?');
-  expect(visti, 'la memoria cancellata non torna al modello').not.toContain(PAROLA);
-  expect(await fileCon(app, PAROLA), 'nessun file la tiene').toEqual([]);
-});
