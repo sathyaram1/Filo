@@ -56,15 +56,19 @@ async function apri(page) {
 
 const riga = (page, f) => page.locator(`#mgList .mg-item[data-id="${f._id}"]`);
 
-test('L4 e L5 del manutentore stanno in «Aspettano» con da quanto, non nei Ricevuti', async ({ openTab }) => {
+test('L4 e L5 del manutentore stanno nella Fila con da quanto, non fra quelli che aspettano l’owner', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await apriScheda(page, 'inbox');
+  await expect(riga(page, L4)).toHaveCount(0);
+  await expect(riga(page, L5)).toHaveCount(0);
+  // «Aspettano» sono i lavori fermi sull'owner (#3114): il bocciato che decide lui sì, quelli del manutentore no.
+  await apriScheda(page, 'waiting');
   await expect(riga(page, L4_OWNER)).toBeVisible();
   await expect(riga(page, L4)).toHaveCount(0);
   await expect(riga(page, L5)).toHaveCount(0);
 
-  await apriScheda(page, 'waiting');
+  await apriScheda(page, 'queue');
   await expect(riga(page, L4)).toBeVisible();
   await expect(riga(page, L5)).toBeVisible();
   const b4 = riga(page, L4).locator('.mg-fusione-badge[data-stato="manutentore"]');
