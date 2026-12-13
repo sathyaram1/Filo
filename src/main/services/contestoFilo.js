@@ -567,6 +567,29 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   );
   potaFoto(f.vecchi);
   pota(f.vecchi, f.visti, incognito);
+  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì o un no nel popup, #1396, #1373; la
+  // pagina aperta che si sposta da sé su un sito bloccato, #590): entra una volta, nella domanda dopo (#1562.1).
+  const segnoDopo = (a) => (a ? `${a._confirmed ? 's' : ''}${a._rifiutata ? 'n' : ''}${a._rispostaDopo ? 'r' : ''}${a._output && a._output.dopo ? 'd' : ''}` : '');
+  const tardive = [];
+  for (const m of f.visti) {
+    const k = FC().chiave(m);
+    const s = m.role !== 'user' ? dallaScheda.get(k) : null;
+    const r = s ? reseUsate.get(k) : null;
+    if (!r) continue;
+    const viste = (r.giro ? r.giro.azioni : r.azioni) || [];
+    const memo = memoDi(k);
+    s.azioni.forEach((a, i) => {
+      const segno = segnoDopo(a);
+      if (!segno) return;
+      const vista = a._callId ? viste.find((v) => v && v._callId === a._callId) : viste[i];
+      const detta = `${a._callId || `#${i}`}|${segno}`;
+      if (segnoDopo(vista) === segno || (memo.dette && memo.dette.has(detta))) return;
+      tardive.push({ m, memo, detta, azione: a });
+    });
+  }
+  // La coda della scheda che il tratto rimanda già non si ripete.
+  const giaInCoda = new Set(f.visti.flatMap((m) => codaDopo(m).map((v) => v.firma)));
+  const codaNuova = codaGrezza.filter((m) => !(m && giaInCoda.has(firmaInCoda(m))));
   // La domanda come la vedrà il tratto dei turni dopo: le sezioni cambiate (per questa epoca), le note del turno e
   // quelle dopo il testo si fissano qui. Senza la domanda nel filo (un turno interno, una chat senza id) resta null.
   const domanda = ({ stato = '', epoca: ep = epoca, onboarding = '', ricordi = null, dopo = null, immagini: urls = null } = {}) => {
@@ -579,21 +602,48 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     memo.ricordi = Array.isArray(ricordi) && ricordi.length ? ricordi : null;
     memo.dopo = Array.isArray(dopo) ? dopo.filter(Boolean) : null;
     memo.intero = ep;
+    const nuove = tardive.filter((t) => !(t.memo.dette && t.memo.dette.has(t.detta)));
+    if (nuove.length && typeof osserva === 'function') {
+      const perRisposta = new Map();
+      for (const t of nuove) perRisposta.set(t.m, [...(perRisposta.get(t.m) || []), t.azione]);
+      const testi = [...perRisposta].map(([m, azioni]) => {
+        const o = String(osserva(azioni) || '').trim();
+        return o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '';
+      }).filter(Boolean);
+      if (testi.length) memo.tardive = [memo.tardive, ...testi].filter(Boolean).join('\n\n');
+      for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
+    }
     const pre = TV().preambolo({ eventi: memo.eventi.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
-    const fotoQui = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
-    return FC().rendiMessaggio(laDomanda, f.ultimo, { tetto: tetti.token, foto: fotoQui, preambolo: pre, dopo: memo.dopo, intero: true });
+    // Oltre il tetto delle foto la domanda parte già come la rimanderà il tratto: le prime, e la nota sulle altre (#1562.2).
+    const tutte = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
+    const fotoQui = tutte ? FC().fotoNeiTetti(tutte) : [];
+    return FC().rendiMessaggio(laDomanda, f.ultimo, { tetto: tetti.token, foto: fotoQui.length ? fotoQui : null, preambolo: pre, dopo: memo.dopo, intero: true });
+  };
+  // Le voci interrotte della coda partite in questa richiesta, già rese (`resi`: { m, msg }): tornano dopo l'ultimo
+  // messaggio del tratto finché lui c'è (#1562.1).
+  const fissaCoda = (resi) => {
+    if (!f.ultimo || !chatId) return;
+    const voci = (Array.isArray(resi) ? resi : []).filter((x) => x && x.m && x.m.interrotto && x.msg).map((x) => ({
+      firma: firmaInCoda(x.m), msg: x.msg,
+      azioni: [...(Array.isArray(x.m.actions) ? x.m.actions : []), FC().letturaDaFuori(x.m)].filter(Boolean),
+    }));
+    if (!voci.length) return;
+    const k = FC().chiave(f.ultimo);
+    const c = code.get(k);
+    code.set(k, { chat: c ? c.chat : chatId, voci: [...(c ? c.voci : []), ...voci] });
   };
   return {
     messaggi: f.messaggi,
     visti: f.visti,
-    azioni: f.azioni,
+    azioni: [...f.azioni, ...f.visti.flatMap((m) => codaDopo(m).flatMap((v) => v.azioni))],
     daFuori,
     perUnaNuova: senzaTolti(f.perUnaNuova),
     vecchi: f.vecchi,
-    coda: codaGrezza.map((m) => {
+    coda: codaNuova.map((m) => {
       const azioni = Array.isArray(m.actions) ? senzaTolti(m.actions) : m.actions;
       return azioni === m.actions ? m : { ...m, actions: azioni };
     }),
+    fissaCoda,
     nuova: !chatMsgs.length,
     tutti,
     token: f.token,
