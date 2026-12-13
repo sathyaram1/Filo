@@ -12,6 +12,8 @@ function buildSource() {
   try {
     ${PULISCI}
     var FP = Function.prototype, prev = FP.toString, originali = new WeakMap();
+    // Prese adesso: un apply o un get riscritti dalla pagina vedrebbero ogni toString (#1439).
+    var R = Reflect.apply, oGetW = WeakMap.prototype.get, oSetW = WeakMap.prototype.set, protoDi = Object.getPrototypeOf;
     // Google respinge un browser con le API ritoccate: ogni funzione di Filo si presenta come quella nativa, e la
     // catena di toString regge le altre maschere di Filo (menu-del-sito.js), prima o dopo di questa.
     // Metodi, non funzioni: le native non hanno «prototype» e non si costruiscono, e la pagina lo controlla.
