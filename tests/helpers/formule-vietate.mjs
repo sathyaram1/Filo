@@ -110,7 +110,7 @@ const CHI_VERIFICA = new RegExp([
   String.raw`(?<!\bsi )\b(?:verifichi|verificherai|critichi|criticherai)\b`,
 ].join('|'), 'gi');
 // I verbi con cui chi verifica la correzione la riceve invece di farla: «chi verifica riceve le correzioni del giro».
-const RICEVE = /\b(?:ricev|legg|lett|ved|vist|rilanc|controll|prov|aspett|guard|confront|giudic|riverific)\w*/i;
+const RICEVE = /\b(?:ricev|legg|vede|rilanc|riprov|controll|aspett|guard|confront|giudic|riverific)\w*/i;
 
 // «rilievi da correggere» e «si corregge» non dicono chi corregge; «ha (poi) da correggere» e «fa da correttore» sì (feedback #794).
 // Il participio conta con chi lo fa: «corretti da chi ha verificato», «li ha corretti» (#794.3); «è corretto» da solo no.
