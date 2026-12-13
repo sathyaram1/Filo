@@ -905,6 +905,11 @@ module.exports = function register(on, ctx) {
     broadcastLiveUpdate();
     return { ok: true, notifications: list.filter((n) => !n.dismissed) };
   }));
+  on(MSG.CONSIGLIO_AUTONOMIA_SPEGNI, soloFilo(async (msg) => {
+    const r = await require('../consiglioAutonomia').spegni(msg && typeof msg.id === 'string' ? msg.id : '');
+    broadcastLiveUpdate();
+    return r;
+  }));
 
   // #2390 — le carte della colonna nate dagli avvisi della barra: le tiene la shell della finestra della home che chiede.
   const avvisiDellaHome = (sender) => {
