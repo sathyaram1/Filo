@@ -14,6 +14,9 @@ test('r2 con soloFile i rilievi sui file rimasti identici non vengono detti «ma
 });
 
 test('r2 il commit di soloFile può essere un controllo passato, non solo un salto dell’owner', () => {
-  const par = ruolo().split('\n\n').find((p) => p.includes('soloFile')) || ruolo();
-  expect(par).toMatch(/passat/);
+  const t = ruolo();
+  const da = t.indexOf('`soloFile`');
+  const par = t.slice(da, t.indexOf('\n1. ', da));
+  expect(da).toBeGreaterThan(-1);
+  expect(par, 'dice solo «il commit su cui l’owner aveva saltato il controllo»').toMatch(/controllo passato|passato il controllo|controllo è passato/);
 });
