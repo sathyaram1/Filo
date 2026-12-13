@@ -417,7 +417,7 @@
   const DEFAULT = Object.freeze({
     bar: Object.freeze(['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
       'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']),
-    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']),
+    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']),
     ...Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [
       [zonaFila(ctx), Object.freeze(c.fila.map((a) => `${ctx}:${a}`))],
       [zonaAltro(ctx), Object.freeze(c.altro.map((a) => `${ctx}:${a}`))],
