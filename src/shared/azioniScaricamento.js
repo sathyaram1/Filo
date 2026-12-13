@@ -16,10 +16,11 @@
   const SI = new Set(['scarica', 'apriComunque']);
 
   const attivo = (r) => r.state === 'progressing' || r.state === 'paused';
-  const http = (r) => /^https?:/i.test(String(r.url || ''));
+  // Si rifà da dove era venuto: un indirizzo web, o il video del computer da cui è stata tagliata una clip (#3076.1).
+  const rifacibile = (r) => /^https?:/i.test(String(r.url || '')) || (r.via === 'clip' && /^file:/i.test(String(r.url || '')));
   // Gli scaricamenti «a mano» (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
   const pausa = (r) => (r.canPause === false ? [] : [r.state === 'paused' ? 'riprendi' : 'pausa']);
-  const dinuovo = (r) => (!http(r) ? [] : [r.state === 'interrupted' ? 'riprova' : 'riscarica']);
+  const dinuovo = (r) => (!rifacibile(r) ? [] : [r.state === 'interrupted' ? 'riprova' : 'riscarica']);
   // Il percorso c'è già mentre il file scende.
   const percorso = (r) => (r.savePath ? ['copiaPercorso'] : []);
 
