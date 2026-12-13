@@ -60,6 +60,6 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
     assert.equal(readFileSync(join(cartella, 'main', 'src', 'barra.js'), 'utf8'), 'module.exports = 1;\n');
     await togli();
     assert.equal(existsSync(join(cartella, 'main')), false, 'a fine giro la copia di main se ne va');
-    assert.doesNotMatch(execFileSync('git', ['-C', root, 'worktree', 'list'], { encoding: 'utf8' }), /giro/, 'e git non la ricorda');
+    assert.equal(execFileSync('git', ['-C', root, 'worktree', 'list'], { encoding: 'utf8' }).trim().split('\n').length, 1, 'e git non la ricorda');
   } finally { togliCartella(dir); }
 });
