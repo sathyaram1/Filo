@@ -142,7 +142,7 @@ function commuta(parent, opzioni) {
 
 // La barra laterale accende la sua icona finché la tastiera è aperta.
 function avvisaLaBarra(parent) {
-  try { parent._filoTabs && parent._filoTabs.barra && parent._filoTabs.barra.aggiorna && parent._filoTabs.barra.aggiorna(); } catch (_) {}
+  try { parent._filoTabs && parent._filoTabs.barra && parent._filoTabs.barra.aggiornaNav(); } catch (_) {}
 }
 
 // ── Dove vanno i tasti ────────────────────────────────────────────────────
