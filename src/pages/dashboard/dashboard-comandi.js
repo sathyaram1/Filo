@@ -133,7 +133,7 @@
   function numeroCrediti(raw) {
     const t = String(raw || '').trim();
     if (/^\d+$/.test(t)) return Number(t);
-    const m = window.SN_NUMERI.migliaia(t);
+    const m = global.SN_NUMERI.migliaia(t);
     return m >= 0 ? m : NaN;
   }
 
