@@ -92,10 +92,12 @@ async function mostra(c) {
   try { require('./broadcast').broadcastLiveUpdate?.(); } catch (_) {}
 }
 
-// «Non dirmelo più»: la scelta sta nelle impostazioni (si riaccende dalla chat), l'avviso si chiude.
+// «Non dirmelo più»: la scelta sta nelle impostazioni (si riaccende dalla chat), l'avviso si chiude e il registro si svuota.
 async function spegni(id) {
   const { applySettingsUpdate } = require('./impostazioniEffettive');
   await applySettingsUpdate({ consiglioAutonomia: { attivo: false } });
+  const stato = await leggiStato();
+  try { await Storage().setRaw(CHIAVE, { registro: [], ultimo: stato.ultimo }); } catch (_) {}
   const FiloMem = globalThis.SN_FILO_MEMORY;
   try {
     for (const n of await FiloMem.listNotifications()) {
