@@ -124,6 +124,18 @@ test('aperto un altro mazzo, le modifiche ancora in fila finiscono nel primo e n
   assert.equal(p.current, b, 'la pagina resta sul mazzo aperto');
 });
 
+test('una modifica del main (edit) partita insieme a un salvataggio della pagina li tiene tutti e due', async () => {
+  const d = await Store.create({ nome: 'M' });
+  await Promise.all([
+    update({ deck: Decks.addCard(d, 'bolt-1').deck, base: d.versione }),
+    Store.edit(d.id, (m) => Decks.setBudget(m, 50)),
+  ]);
+  const salvato = await Store.get(d.id);
+  assert.deepEqual(salvato.carte.map((c) => c.scryfall_id), ['bolt-1']);
+  assert.equal(salvato.budget, 50);
+  assert.equal(await Store.edit('manca', (m) => m), null);
+});
+
 test('senza base il salvataggio resta quello di sempre', async () => {
   const d = await Store.create({ nome: 'M' });
   await update({ deck: Decks.addCard(d, 'bolt-1').deck });
