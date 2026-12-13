@@ -15,7 +15,6 @@ const { ACTIONS, PROMPTS } = SN_CONST;
 const { MSG } = SN_MSG;
 const { TURNO_MUTO } = require('./contatori');
 const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
-const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, ricerca (logica pura)
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const Fx = globalThis.SN_FX;
 const Calc = globalThis.SN_CALC;
