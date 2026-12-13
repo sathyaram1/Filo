@@ -141,6 +141,10 @@ export const ESEMPI = {
     'nessun testo spiega il prossimo passo del giro',
     'il seguito del lavoro resta fuori dai testi di prova',
     'la critica non sa cosa viene dopo',
+    'chi verifica non conosce il passo successivo',
+    'la critica ignora cosa viene dopo',
+    'i titoli non svelano il resto del lavoro',
+    'il passo dopo la verifica resta nascosto ai titoli',
   ],
   titoliDiTestiAccorciati: [
     'un testo tagliato mostra il resto all\'hover',
