@@ -1881,7 +1881,7 @@
     if (attesa) {
       return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(attesa[1])}">${esc(attesa[0])}</span></div>`;
     }
-    const fermo = fermoRestaLocale(fb, progress);
+    const fermo = fermoRestaLocale(fb);
     if (fermo) {
       const dal = fermo.atMs ? ` Visto così il ${formatDateTime(new Date(fermo.atMs).toISOString())}.` : '';
       const cause = fermo.cause.length ? ` Perché: ${fermo.cause.join('; ')}.` : '';
