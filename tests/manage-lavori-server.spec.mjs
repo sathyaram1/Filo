@@ -175,7 +175,8 @@ test('#2036: un lavoro server che nessuna routine prende sta fermo sulla scheda,
     'srv-8': { motivi: ['contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-01T12:00:00Z') },
   });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo, sanato, sporco]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  // Fermi sull'owner finché non li dichiara fidati: stanno in Aspettano (#3203).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const riga = page.locator('.mg-item[data-id="srv-6"] .mg-attesa-server');
   await expect(riga).toHaveText('Fermo: resta locale');
   await expect(riga).toHaveAttribute('title', /biglietto nascerebbe non fidato \(ramo non pulito, <b>ramo del server non pulito<\/b>\)/);
