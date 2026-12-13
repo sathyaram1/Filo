@@ -29,9 +29,10 @@ test.use({
 test.beforeAll(() => { mkdirSync(SHOTS, { recursive: true }); });
 test.afterAll(() => { togliCartella(base); });
 
-// Il modello della chat chiama web(ritaglia) coi momenti dati, poi racconta l'esito: i file o il perché.
-async function chatCheTaglia(app, pezzi) {
-  await app.evaluate(async (_e, { url, pezzi }) => {
+// Il modello della chat chiama web(ritaglia) coi momenti dati (e `dove`: l'indirizzo o la scheda), poi racconta
+// l'esito: i file o il perché.
+async function chatCheTaglia(app, pezzi, dove = { url: URL_SEGNALATO }) {
+  await app.evaluate(async (_e, { dove, pezzi }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.setSettings({
       useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
