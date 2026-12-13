@@ -236,13 +236,10 @@ export function quadroDelFermo({ tracce = null, processiLetti = false, comandi =
       parti.push(`Ultima attesa dichiarata dal fornitore: dalle ${ora(attesa.inizioMs)} alle ${ora(attesa.finoMs)}${tentativo}.`);
     }
   }
-  const cmd = Array.isArray(comandi) ? comandi : [];
+  const p = processiDelGuasto(comandi);
   if (!processiLetti) parti.push('Processi nella cartella: non letti.');
-  else if (!cmd.length) parti.push('Processi nella cartella: nessuno.');
-  else {
-    const altri = cmd.length > PROCESSI_MOSTRATI ? `; e altri ${cmd.length - PROCESSI_MOSTRATI}` : '';
-    parti.push(`Processi nella cartella: ${cmd.length} (${cmd.slice(0, PROCESSI_MOSTRATI).map(comandoLeggibile).join('; ')}${altri}).`);
-  }
+  else if (!p.totale) parti.push('Processi nella cartella: nessuno.');
+  else parti.push(`Processi nella cartella: ${p.totale} (${p.mostrati.join('; ')}${p.altri ? `; e altri ${p.altri}` : ''}).`);
   const modelli = [...new Set(elenco.map((e) => e.modello).filter(Boolean))];
   if (elenco.length) parti.push(`Modello: ${modelli.length ? modelli.join(', ') : 'non letto'}.`);
   return pulito(parti.join(' '));
