@@ -49,7 +49,7 @@
         }
         return 'errore';
       });
-      return { esito: esito || 'errore', riletto, aperto: !!(mazzo() && esito !== false) };
+      return { esito: esito || 'errore', riletto, aperto: aperto(quale) };
     }
 
     return { inCoda, prendi, salva };
