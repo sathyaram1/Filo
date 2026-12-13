@@ -298,23 +298,23 @@ async function provaMenu(page, prima, tornaA) {
   const i = voci.indexOf(`menu:${prima}`);
   expect(i).toBeGreaterThanOrEqual(0);
   // A icone (#2555): nella griglia le frecce di lato passano all'icona accanto.
-  await page.keyboard.press('ArrowRight');
+  await tasto(page, 'ArrowRight');
   expect(await fuoco(page)).toBe(voci[(i + 1) % voci.length]);
-  await page.keyboard.press('ArrowLeft');
+  await tasto(page, 'ArrowLeft');
   expect(await fuoco(page)).toBe(voci[i]);
   // Il tasto singolo dell'icona col fuoco sta nella riga del nome.
   if (elenco[i].tasto) await expect(menuDi(page).nome).toContainText(elenco[i].tasto.toUpperCase());
-  await page.keyboard.press('End');
+  await tasto(page, 'End');
   expect(await fuoco(page)).toBe(voci[voci.length - 1]);
-  await page.keyboard.press('ArrowRight');
+  await tasto(page, 'ArrowRight');
   expect(await fuoco(page), 'le frecce girano in tondo').toBe(voci[0]);
-  await page.keyboard.press('Home');
+  await tasto(page, 'Home');
   expect(await fuoco(page)).toBe(voci[0]);
-  await page.keyboard.press('Tab');
+  await tasto(page, 'Tab');
   expect(await fuoco(page), 'il Tab resta nel menu').toBe(voci[1]);
-  await page.keyboard.press('Shift+Tab');
+  await tasto(page, 'Shift+Tab');
   expect(await fuoco(page)).toBe(voci[0]);
-  await page.keyboard.press('Escape');
+  await tasto(page, 'Escape');
   await expect(menuDi(page).pannelli).toHaveCount(0);
   expect(await fuoco(page), 'Esc riporta il fuoco dov’era').toBe(tornaA);
 }
