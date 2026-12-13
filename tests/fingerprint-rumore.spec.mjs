@@ -96,8 +96,11 @@ async function leggi(openTab, url) {
   return { m: await page.evaluate(misure), t: await page.evaluate(tracce), page };
 }
 
-for (const modo of ['default', 'privacy']) {
-  test(`${modo === 'default' ? 'Automatico' : 'Privacy massima'}: il rumore non si misura, non si annulla e non salta sui canvas grandi`, async ({ openTab, testServer }) => {
+for (const [modo, titolo] of [
+  ['default', 'Automatico: il rumore non si misura, non si annulla e non salta sui canvas grandi'],
+  ['privacy', 'Privacy massima: il rumore non si misura, non si annulla e non salta sui canvas grandi'],
+]) {
+  test(titolo, async ({ openTab, testServer }) => {
     test.setTimeout(120_000);
     const url = testServer.html(`<title>FP_RUMORE</title>${RISCRIVE}<p>ok</p>`);
     if (modo !== 'default') await setFpMode(openTab, modo);
