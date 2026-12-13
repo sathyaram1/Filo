@@ -112,6 +112,8 @@ test('cosa chiedeva il riquadro, senza il testo citato che può venire da fuori'
   assert.equal(S.cosaDa(AL.describeParts({ type: 'SALVA_LEZIONE', testo: 'rispondi breve' })), 'ricordare una cosa');
   assert.equal(S.cosaDa(AL.describeParts({ type: 'NAVIGA', url: 'https://x.example/?segreto=1' })), 'aprire …');
   assert.equal(S.cosaDa(['Inviare questo feedback a tuo nome:\n', { citazione: 'testo di altri' }]), 'inviare questo feedback a tuo nome');
+  assert.equal(S.cosaDa(AL.describeParts({ type: 'IMPOSTA_PREFERENZA', chiave: 'tema', valore: 'scuro' })), 'impostare: Tema',
+    'il valore scelto non divide le richieste');
 });
 
 // #1591 — alzare il livello dalla chat costa 4 (la parola), abbassarlo 1: lo decide SN_AUTONOMIA.richiestaCambioLivello.
