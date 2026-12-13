@@ -63,15 +63,24 @@ test('i tre ambiti della verifica condividono livelli, critica e registrazione',
   assert.equal(readRoleInstructions('verifier', { scope: 'inventato' }), pieno, 'un ambito sconosciuto vale pieno');
 });
 
-// Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: che poi
-// correggerà lui, o quanti giri restano, non deve leggerlo da nessuna parte.
-// Una pulizia collocata rispetto alle correzioni lega la critica a quello che viene dopo.
+// Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: le spie
+// stanno in tests/helpers/formule-vietate.mjs, e ogni superficie le prende da lì.
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
+  assert.ok(SPIE_DEL_RUOLO.length > 5);
   for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
     const t = readRoleInstructions('verifier', { scope });
-    SPIE_DEL_RUOLO.forEach((spia, i) => {
-      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: frase da riscrivere (spia ${i + 1} di tests/helpers/formule-vietate.mjs)`);
-    });
+    assert.deepEqual(spieNelTesto(t), [], `ambito ${scope}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
+  }
+});
+
+// Documenti e commenti dei file di prova vanno a capo negli stessi punti: una frase presa in un posto è presa nell'altro.
+test('un paragrafo nuovo e ogni segno d\'elenco aprono una frase nuova nei documenti e nei commenti', async () => {
+  const { unisciDocumento, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
+  for (const segno of ['-', '*', '>', '|', '#', '1.', '2)']) {
+    const doc = `prima riga\ncontinua\n${segno} voce\ncontinua anche lei\n\ndopo il vuoto`;
+    const blocchi = unisciDocumento(doc).split('\n');
+    const commenti = pezziDelFile(doc.split('\n').map((r) => `// ${r}`).join('\n')).map((p) => p.testo).filter(Boolean);
+    assert.deepEqual(commenti, blocchi, `segno «${segno}»`);
   }
 });
 
