@@ -97,17 +97,66 @@ function nelMondo(wc, codice) {
   return wc.executeJavaScriptInIsolatedWorld(1757, [{ code: codice }], false);
 }
 
-// Il contenuto è pronto quando smette di crescere: una pagina costruita in JavaScript lo scrive dopo il caricamento.
-async function pronta(wc, tetto) {
+// Le richieste di dati della pagina ancora in volo, viste dal protocollo di DevTools: una pagina in JavaScript mostra
+// l'intestazione subito e i dati quando l'API risponde (#757 r2). Una richiesta che dura oltre VOLO_MS (un ascolto
+// lungo, una connessione che resta aperta) non si aspetta.
+const VOLO_MS = 3000;
+function osservaRete(wc) {
+  const inVolo = new Map();
+  let ultima = Date.now();
+  try {
+    if (!wc.debugger || wc.debugger.isAttached()) return null;
+    wc.debugger.attach('1.3');
+    wc.debugger.on('message', (_e, metodo, p) => {
+      if (metodo === 'Network.requestWillBeSent' && /^(Fetch|XHR|Script|Document)$/.test(String(p && p.type))) {
+        inVolo.set(p.requestId, Date.now());
+        ultima = Date.now();
+      } else if ((metodo === 'Network.loadingFinished' || metodo === 'Network.loadingFailed') && inVolo.delete(p && p.requestId)) {
+        ultima = Date.now();
+      }
+    });
+    Promise.resolve(wc.debugger.sendCommand('Network.enable')).catch(() => {});
+  } catch (_) { return null; }
+  return {
+    ferma(ora) {
+      for (const [id, t] of inVolo) if (ora - t > VOLO_MS) inVolo.delete(id);
+      return inVolo.size === 0 && ora - ultima >= 300;
+    },
+  };
+}
+
+// Una pagina che dice di stare caricando: «Caricamento…» su una riga sua, uno scheletro, una rotella, aria-busy.
+const CODICE_PRONTA = `(() => {
+  const t = document.body ? document.body.innerText : '';
+  const parole = /(^|\\n)[ \\t]*(caricamento( in corso)?|loading|attendere( prego)?|please wait|un momento)[ \\t.…]*(?=\\n|$)/i.test(t);
+  let segni = false;
+  try {
+    for (const el of document.querySelectorAll('[aria-busy="true"], [class*="skeleton" i], [class*="spinner" i], [class*="shimmer" i]')) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4 || r.top > innerHeight * 2) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'visible' && parseFloat(cs.opacity) > 0.05) { segni = true; break; }
+    }
+  } catch (_) {}
+  return { n: (document.readyState === 'complete' ? 1 : 0) + t.length * 2, attesa: parole || segni };
+})()`;
+// Quanto il testo deve restare fermo, a rete ferma e senza segni di attesa, perché la pagina si dica pronta.
+const QUIETE_MS = 600;
+
+// Il contenuto è pronto quando smette di crescere, la pagina non chiede più dati e non dice di stare caricando.
+async function pronta(wc, tetto, rete = null) {
   const fine = Date.now() + tetto;
   let prima = -1;
-  await pausa(300);
+  let fermaDa = Date.now();
+  await pausa(200);
   while (Date.now() < fine && !wc.isDestroyed()) {
-    let n = -1;
-    try { n = await nelMondo(wc, `(document.readyState === 'complete' ? 1 : 0) + (document.body ? document.body.innerText.length * 2 : 0)`); } catch (_) {}
-    if (n > 1 && n === prima) return;
-    prima = n;
-    await pausa(300);
+    let s = null;
+    try { s = await nelMondo(wc, CODICE_PRONTA); } catch (_) {}
+    const ora = Date.now();
+    const n = s ? Number(s.n) : -1;
+    if (n !== prima) { prima = n; fermaDa = ora; }
+    if (n > 1 && !s.attesa && (!rete || rete.ferma(ora)) && ora - fermaDa >= QUIETE_MS) return;
+    await pausa(250);
   }
 }
 
