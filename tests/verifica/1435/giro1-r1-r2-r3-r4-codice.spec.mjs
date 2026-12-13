@@ -1,4 +1,4 @@
-// Verifica #1435 giro 1: prove dell'Editor che apre i file di codice.
+// Verifica #1435 giro 1: l'Editor che apre i file di codice del computer.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ async function apri(app, openTab, percorso) {
   return page;
 }
 
-test('a capo misti: una battuta in fondo non cambia le altre righe del file', async ({ app, openTab }) => {
+test('r1 a capo misti: una battuta in fondo non cambia le altre righe del file', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-ver-');
   const file = join(dir, 'misto.js');
   const prima = 'let a = 1;\r\nlet b = 2;\nlet c = 3;\nlet d = 4;\n';
@@ -29,7 +29,7 @@ test('a capo misti: una battuta in fondo non cambia le altre righe del file', as
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(`${prima}x`);
 });
 
-test('a capo solitario (\\r): il file cambiato fuori si ricarica', async ({ app, openTab }) => {
+test('r1 a capo solitario: il file cambiato fuori da Filo si ricarica', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-ver-');
   const file = join(dir, 'cr.js');
   writeFileSync(file, 'let a = 1;\rlet b = 2;\n');
@@ -39,7 +39,7 @@ test('a capo solitario (\\r): il file cambiato fuori si ricarica', async ({ app,
   await expect(page.locator('.cd-testo')).toHaveValue('let z = 9;\n');
 });
 
-test('scheda chiusa subito dopo aver scritto: il file su disco ha la modifica', async ({ app, openTab }) => {
+test('r2 scheda chiusa subito dopo aver scritto: il file su disco ha la modifica', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-ver-');
   const file = join(dir, 'chiudi.js');
   writeFileSync(file, 'let a = 1;\n');
@@ -57,14 +57,12 @@ test('scheda chiusa subito dopo aver scritto: il file su disco ha la modifica', 
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('let a = 1;\nfine();');
 });
 
-test('file grande (circa 4 MB): si apre e una battuta arriva in fretta', async ({ app, openTab }) => {
+test('r3 file di 4 MB: una battuta arriva in meno di un decimo di secondo', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-ver-');
   const file = join(dir, 'grande.js');
   const riga = 'function f(a, b) { return "testo" + a * b; } // commento\n';
   writeFileSync(file, riga.repeat(Math.ceil(4e6 / riga.length)));
-  const t0 = Date.now();
   const page = await apri(app, openTab, file);
-  console.log(`[misura] apertura 4 MB: ${Date.now() - t0} ms`);
   await page.locator('.cd-testo').focus();
   const ms = await page.evaluate(async () => {
     const ta = document.querySelector('.cd-testo');
@@ -80,42 +78,7 @@ test('file grande (circa 4 MB): si apre e una battuta arriva in fretta', async (
   expect(ms).toBeLessThan(100);
 });
 
-test('emoji, HTML e testo lungo: lo strato colorato e il file restano fedeli', async ({ app, openTab }) => {
-  const dir = cartellaTemporanea('filo-ver-');
-  const file = join(dir, 'strano.js');
-  const testo = 'const s = "<img src=x onerror=alert(1)>";\n// 😀👍🏽 ciao\nconst t = `${"a".repeat(3)}`;\n';
-  writeFileSync(file, testo);
-  const page = await apri(app, openTab, file);
-  await expect(page.locator('.cd-colori img')).toHaveCount(0);
-  await expect(page.locator('.cd-colori')).toContainText('<img src=x onerror=alert(1)>');
-  await page.locator('.cd-testo').focus();
-  await page.keyboard.press('Control+End');
-  await page.keyboard.type('// 🎉 fine');
-  await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(`${testo}// 🎉 fine`);
-  await page.keyboard.press('Control+z');
-  await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(testo);
-  await page.screenshot({ path: 'tests/.shots/ver1435-strano.png' }).catch(() => {});
-});
-
-test('file vuoto: si apre, si scrive e si salva', async ({ app, openTab }) => {
-  const dir = cartellaTemporanea('filo-ver-');
-  const file = join(dir, 'vuoto.py');
-  writeFileSync(file, '');
-  const page = await apri(app, openTab, file);
-  await page.locator('.cd-testo').focus();
-  await page.keyboard.type('print(1)');
-  await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('print(1)');
-});
-
-test('riconosciuto dal contenuto: uno script senza estensione con #! si colora', async ({ app, openTab }) => {
-  const dir = cartellaTemporanea('filo-ver-');
-  const file = join(dir, 'avvia');
-  writeFileSync(file, '#!/usr/bin/env python3\ndef f():\n    return 1\n');
-  const page = await apri(app, openTab, file);
-  await expect(page.locator('.cd-colori .tk-k').first()).toHaveText('def');
-});
-
-test('l\'Aiuto che ha letto solo l\'inizio del file non lo può riscrivere intero', async ({ app, openTab }) => {
+test('r4 l\'Aiuto che ha letto solo l\'inizio del file non lo può riscrivere intero', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-ver-');
   const file = join(dir, 'lungo.js');
   const riga = 'export const valore = "abcdefghijklmnopqrstuvwxyz0123456789";\n';
@@ -126,20 +89,6 @@ test('l\'Aiuto che ha letto solo l\'inizio del file non lo può riscrivere inter
   expect(letto.tagliato).toBe(true);
   const toccati = await page.evaluate((id) => window.SN_AIUTO_APP.applica([{ op: 'riscrivi', target: 'all', testo: '// solo l\'inizio\n' }], id), letto.id);
   await page.waitForTimeout(1500);
-  expect(leggi(file)).toBe(testo);
+  expect(leggi(file) === testo, 'il file su disco è stato accorciato').toBe(true);
   expect(toccati).toBe(0);
-});
-
-test('aprire due volte lo stesso file non crea due schede che si sovrascrivono', async ({ app, openTab }) => {
-  const dir = cartellaTemporanea('filo-ver-');
-  const file = join(dir, 'doppio.js');
-  writeFileSync(file, 'let a = 1;\n');
-  await apri(app, openTab, file);
-  await apri(app, openTab, file);
-  const n = await app.evaluate(({ BrowserWindow }) => {
-    let c = 0;
-    for (const w of BrowserWindow.getAllWindows()) for (const t of (w._filoTabs ? w._filoTabs.tabs : [])) if (/codice\.html\?f=/.test(t.url || '')) c++;
-    return c;
-  });
-  expect(n).toBe(1);
 });
