@@ -507,7 +507,8 @@ async function handleAIRequest({ intera = false, conSeguito = false, ...opts }) 
   return r;
 }
 
-async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null, senzaRagionamento = false }) {
+// `daUnSito`: la chiamata l'ha chiesta il codice di Filo dentro un sito, e lo stile dell'utente non entra (#592.3).
+async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null, senzaRagionamento = false, daUnSito = false }) {
   let settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return handleTranscription({ settings, payload, origin, signal });
   // NIENTE payload.modelOverride: il modello di una funzione viene SOLO dalla configurazione
