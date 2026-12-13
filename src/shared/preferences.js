@@ -3331,18 +3331,19 @@
   function risolviChiave(rawKey) {
     const key = String(rawKey == null ? '' : rawKey).trim().toLowerCase();
     if (!key) return null;
-    const diretto = PREF_SETTERS.find((s) => s.keys.includes(key));
+    const SETTERS = offerti();
+    const diretto = SETTERS.find((s) => s.keys.includes(key));
     if (diretto) return { setter: diretto };
     const nk = pianoChiave(key);
-    const esatto = PREF_SETTERS.find((s) => s.keys.some((k) => pianoChiave(k) === nk));
+    const esatto = SETTERS.find((s) => s.keys.some((k) => pianoChiave(k) === nk));
     if (esatto) return { setter: esatto };
     // Il nome che la lettura delle impostazioni mostra («blocco di pubblicità e tracker») vale come la chiave.
-    const perNome = PREF_SETTERS.filter((s) => pianoChiave(nomeVoce(s)) === nk);
+    const perNome = SETTERS.filter((s) => pianoChiave(nomeVoce(s)) === nk);
     if (perNome.length === 1) return { setter: perNome[0] };
     let migliore = null;
     let vinta = '';
     let pari = false;
-    for (const setter of PREF_SETTERS) {
+    for (const setter of SETTERS) {
       for (const k of setter.keys) {
         const pk = pianoChiave(k);
         if (!pk || !nk.includes(pk)) continue;
