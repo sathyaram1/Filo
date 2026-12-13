@@ -46,7 +46,7 @@ test('per classe si vede cosa parte coi bilanci e la stima; una scelta scrive la
   const stime = page.locator('#mgClassi .mg-role-stima');
   await expect(stime.nth(1)).toHaveText(/^Una verifica: circa \d+ \$ al mese/);
   await expect(stime.nth(1)).toHaveAttribute('title', /68 lavori di questa classe/);
-  await expect(stime.nth(0)).toHaveText(/^Lo sguardo: costo – \(non ancora misurato\)/);
+  await expect(stime.nth(0)).toHaveText(/^Una verifica: circa \d+ \$ al mese/);
   await page.locator('#mgClassiBlock').screenshot({ path: 'tests/.shots/2506-classi.png' });
 
   const t0 = Date.now();
