@@ -728,12 +728,7 @@ test('uno scaricamento tolto dalla home torna chiesto a parole, e la disposizion
     await sito.locator('#f').click();
     const page = await home(app);
     // Il menu sta nello strato sopra la scheda davanti (#1055.1): si torna alla home, come farebbe l'utente.
-    await app.evaluate(({ BrowserWindow }, u) => {
-      for (const w of BrowserWindow.getAllWindows()) {
-        const t = w._filoTabs?.tabs.find((x) => x.view.webContents.getURL() === u);
-        if (t) { w._filoTabs.activate(t.id); return; }
-      }
-    }, page.url());
+    await davanti(app, page);
     const carta = page.locator('#accade .dash-carta[data-tipo="download"]', { hasText: 'bolletta-luce.bin' });
     await expect(carta.locator('.dash-carta-stato')).toHaveText(/^scaricato/, { timeout: 15_000 });
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
