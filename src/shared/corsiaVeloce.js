@@ -67,21 +67,22 @@
     const tratti = [];
     let tratto = null;
     for (const x of s.matchAll(/\d+(?:[.,]\d+)?|[a-zà-ù]+/g)) {
-      const fine = x.index + x[0].length;
-      const diFila = tratto && /^[\s'’]*$/.test(s.slice(tratto.fine, x.index));
-      if (parolaDiTempo(x[0])) {
-        if (diFila) { tratto.parole.push(x[0]); tratto.fine = fine; } else tratti.push(tratto = { inizio: x.index, fine, parole: [x[0]] });
-      } else tratto = null;
+      const parola = { t: x[0], inizio: x.index, fine: x.index + x[0].length };
+      if (!parolaDiTempo(x[0])) { tratto = null; continue; }
+      if (tratto && /^[\s'’]*$/.test(s.slice(tratto[tratto.length - 1].fine, x.index))) tratto.push(parola);
+      else tratti.push(tratto = [parola]);
     }
     const out = [];
     for (const t of tratti) {
-      while (t.parole.length && LEGANTI.test(t.parole[t.parole.length - 1])) t.parole.pop();
-      while (t.parole.length && LEGANTI.test(t.parole[0])) t.parole.shift();
-      const conUnita = t.parole.some((p) => UNITA_DI_TEMPO.test(p));
-      const conQuanto = t.parole.some((p) => /^\d/.test(p) || FRAZIONI.test(p) || !Number.isNaN(numeroDetto(p)));
+      // In coda «e» e «uno» legano alla frase dopo, non alla durata: «5 minuti e uno di 10».
+      while (t.length && (LEGANTI.test(t[t.length - 1].t) || /^un[oa]?$/.test(t[t.length - 1].t))) t.pop();
+      while (t.length && LEGANTI.test(t[0].t)) t.shift();
+      const conUnita = t.some((p) => UNITA_DI_TEMPO.test(p.t));
+      const conQuanto = t.some((p) => /^\d/.test(p.t) || FRAZIONI.test(p.t) || !Number.isNaN(numeroDetto(p.t)));
       if (!conUnita || !conQuanto) continue;
-      const secondi = Math.round(C.durataDaTesto(t.parole.join(' '), 's'));
-      if (Number.isFinite(secondi) && secondi > 0 && secondi <= 24 * 3600) out.push({ testo: t.parole.join(' '), valore: secondi });
+      const testo = String(m).slice(t[0].inizio, t[t.length - 1].fine);
+      const secondi = Math.round(C.durataDaTesto(testo, 's'));
+      if (Number.isFinite(secondi) && secondi > 0 && secondi <= 24 * 3600) out.push({ testo, valore: secondi });
     }
     return unici(out);
   }
