@@ -107,6 +107,11 @@ test('il testo del rifiuto dice chi è vivo, senza codici lunghi e copiabile den
   assert.match(lungo, /^lavoro ancora vivo nella cartella: non ho provato\. processo 10 /);
   assert.match(lungo, /e altri 4 processi\.$/);
   assert.doesNotMatch(lungo, /snap\.sh/);
+  // #3110.1: i comandi lanciati prima dei loro figli, così un secondo comando in sottofondo non finisce nel resto.
+  const albero = [{ tipo: 'processo', pid: 1, ppid: 0, cmd: 'npm run finish:check', cwd: '/r' },
+    ...Array.from({ length: 7 }, (_, i) => ({ tipo: 'processo', pid: 10 + i, ppid: i ? 9 + i : 1, cmd: `node figlio${i}.mjs`, cwd: '/r' })),
+    { tipo: 'processo', pid: 50, ppid: 0, cmd: 'npx playwright test tests/verifica/1', cwd: '/r' }];
+  assert.match(testoLavoroVivo({ segni: albero, commit: null }, 'provato'), /^lavoro ancora vivo nella cartella: non ho provato\. processo 1 [^;]*; processo 50 /);
   assert.ok(sottoCartella('/a/b/c', '/a/b') && !sottoCartella('/a/bc', '/a/b') && sottoCartella('/a/b', '/a/b'));
 });
 
