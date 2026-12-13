@@ -387,8 +387,19 @@
       return true;
     }
 
+    // Il menu Modifica (Mac) e il tasto destro chiedono l'annulla nativo: passa dal nostro.
+    ta.addEventListener('beforeinput', (e) => {
+      if (e.inputType === 'historyUndo') { e.preventDefault(); annulla(); return; }
+      if (e.inputType === 'historyRedo') { e.preventDefault(); ripeti(); return; }
+      selPrima = [ta.selectionStart, ta.selectionEnd];
+    });
     ta.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) { e.preventDefault(); annulla(); return; }
+        if ((k === 'z' && e.shiftKey) || (k === 'y' && !e.shiftKey)) { e.preventDefault(); ripeti(); return; }
+      }
       const mod = e.ctrlKey || e.metaKey || e.altKey;
       if (e.key === 'Tab' && !mod) {
         // Esc e poi Tab esce dal campo: senza, chi usa la tastiera resterebbe chiuso dentro.
