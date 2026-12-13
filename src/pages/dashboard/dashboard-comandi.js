@@ -722,9 +722,8 @@
 
   function updateInputClass() {
     const kind = classifyInput(inputEl.value);
-    // 'pending' (controllo "esiste?" in corso) tiene il colore che c'era per il ritardo, così scrivendo il rosso non
-    // lampeggia; se il verdetto tarda oltre, la riga diventa grigia fino al verdetto: un rosso di prima non resta
-    // addosso a un comando giusto (#1176.2). Il timer non riparte a ogni tasto.
+    // 'pending' (controllo "esiste?" in corso) tiene il colore di prima per il ritardo, senza lampeggi a ogni tasto; se
+    // il verdetto tarda oltre, grigio fino al verdetto: un rosso vecchio non resta su un comando giusto (#1176.2).
     if (kind === 'pending') {
       inputEl.classList.remove('is-cmd-filo');
       if (!attesaTimer && !inputEl.classList.contains('is-cmd-attesa')) {
