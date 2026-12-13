@@ -186,10 +186,11 @@ async function applica(acceso, { prima = {} } = {}) {
   const l = lanciatore();
   if (piattaforma === 'darwin' && !l.impacchettato && acceso) return { ok: false, motivo: 'sviluppo' };
   const t = tipi();
-  const precedenti = acceso ? await leggiPrecedenti(piattaforma, t) : (prima.precedenti || {});
+  // Le prove non cambiano il sistema di chi le lancia, e non lo leggono: il piano si scrive e basta.
+  const prova = process.env.NODE_ENV === 'test';
+  const precedenti = acceso && !prova ? await leggiPrecedenti(piattaforma, t) : (prima.precedenti || {});
   const p = piano(piattaforma, acceso, { ...l, tipi: t, precedenti, temp: os.tmpdir(), casa: os.homedir(), configurazione: process.env.XDG_CONFIG_HOME || '' });
-  // Le prove non cambiano il sistema di chi le lancia: il piano si scrive e basta.
-  if (process.env.NODE_ENV === 'test') {
+  if (prova) {
     registro.push({ acceso, piattaforma, passi: p.passi.map((x) => ({ tipo: x.tipo, file: x.file, args: x.args && x.args.slice(0, 3), percorso: x.percorso })) });
     return { ok: true, precedenti };
   }
