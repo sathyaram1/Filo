@@ -1676,6 +1676,7 @@
       keys: ['programma predefinito per il codice', 'programma predefinito per i file di codice', 'apri i file di codice con filo',
         'filo apre il codice', 'associazioni dei file', 'editor di codice predefinito', 'editorcodice', 'editorcodice.predefinito'],
       costo: 2,
+      risk: 'Acceso, Filo diventa il programma che apre i file di codice del computer col doppio clic; spegnendolo tornano i programmi di prima.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
