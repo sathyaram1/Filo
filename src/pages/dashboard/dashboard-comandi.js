@@ -710,15 +710,36 @@
     }, 250);
   }
 
+  // #1176.2 — il ritardo è un token dell'aspetto: chi lo vuole più corto o più lungo lo cambia senza codice.
+  function ritardoAttesa() {
+    const T = global.SN_THEME_TOKENS;
+    let v = '';
+    try { v = getComputedStyle(document.documentElement).getPropertyValue('--sn-terminale-attesa').trim(); } catch (_) {}
+    const n = T && typeof T.durataMs === 'function' ? T.durataMs(v || T.defaultValue('terminale.attesa.ritardo')) : NaN;
+    return Number.isFinite(n) && n >= 0 ? n : 1000;
+  }
+  let attesaTimer = null;
+
   function updateInputClass() {
     const kind = classifyInput(inputEl.value);
-    // 'pending' (controllo "esiste?" in corso) tiene il colore che c'era: aggiungere
-    // caratteri a un "/comando" non fa lampeggiare il rosso a ogni tasto, e un comando
-    // incollato non diventa rosso prima che il controllo dica «non esiste» (#1176).
+    // 'pending' (controllo "esiste?" in corso) tiene il colore che c'era per il ritardo, così scrivendo il rosso non
+    // lampeggia; se il verdetto tarda oltre, la riga diventa grigia fino al verdetto: un rosso di prima non resta
+    // addosso a un comando giusto (#1176.2). Il timer non riparte a ogni tasto.
     if (kind === 'pending') {
       inputEl.classList.remove('is-cmd-filo');
+      if (!attesaTimer && !inputEl.classList.contains('is-cmd-attesa')) {
+        attesaTimer = setTimeout(() => {
+          attesaTimer = null;
+          if (classifyInput(inputEl.value) !== 'pending') return;
+          inputEl.classList.remove('is-cmd-shell', 'is-cmd-unknown');
+          inputEl.classList.add('is-cmd-attesa');
+        }, ritardoAttesa());
+      }
       scheduleShellWhich(inputEl.value);
     } else {
+      clearTimeout(attesaTimer);
+      attesaTimer = null;
+      inputEl.classList.remove('is-cmd-attesa');
       inputEl.classList.toggle('is-cmd-filo', kind === 'filo');
       inputEl.classList.toggle('is-cmd-shell', kind === 'shell');
       inputEl.classList.toggle('is-cmd-unknown', kind === 'unknown');
