@@ -17,6 +17,7 @@ const ROOT = join(__dirname, '..', '..');
 
 require(join(ROOT, 'src', 'shared', 'messages.js'));
 require(join(ROOT, 'src', 'shared', 'wallet.js'));
+require(join(ROOT, 'src', 'shared', 'numeri.js'));
 require(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-comandi.js'));
 const MSG = globalThis.SN_MSG.MSG;
 const C = globalThis.SN_DASH_COMANDI;
@@ -226,6 +227,11 @@ test('numero non valido o argomenti mancanti: si spiega l’uso, nessuna richies
   assert.match(await comando('/gift 0 0063'), /numero di crediti valido/);
   assert.match(await comando('/gift 500'), /Uso: \/gift NUMERO PSEUDONIMO/);
   assert.equal(richieste.length, 0);
+});
+
+test('«/gift 0.500» non regala cinquecento crediti: il punto dopo lo zero non è delle migliaia (#1261.1)', async () => {
+  assert.match(await comando(`/gift 0.500 ${pseudo(9)}`), /non ho regalato niente|numero di crediti valido/);
+  assert.equal(di(MSG.WALLET_OWNER_GRANT).length, 0);
 });
 
 test('un rifiuto del server lo dice; una risposta persa non finge che il regalo non sia arrivato', async () => {

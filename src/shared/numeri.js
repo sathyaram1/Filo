@@ -45,5 +45,12 @@
     return `${cifra(giro(x / GB, 2), 2)} GB`;
   }
 
-  global.SN_NUMERI = { cifra, euro, dollari, percento, secondi, byte };
+  // Il verso opposto, per chi legge un numero scritto: «1.500» o «12'000» interi, NaN se il testo non è fatto di migliaia.
+  // Un primo gruppo che comincia per zero non è mai migliaia: «0.500» è mezzo, e chi chiama lo legge da decimale (#1261.1).
+  function migliaia(testo) {
+    const t = String(testo == null ? '' : testo).trim();
+    return /^-?[1-9]\d{0,2}([.'’]\d{3})+$/.test(t) ? Number(t.replace(/[.'’]/g, '')) : NaN;
+  }
+
+  global.SN_NUMERI = { cifra, euro, dollari, percento, secondi, byte, migliaia };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -5,6 +5,32 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readdirSync } from 'node:fs';
+import { statoDi, nelMondoDiFilo, paginaDellAiuto } from './helpers/riquadri.mjs';
+
+// Il modello finto risponde subito e dice quanto è costata la chiamata: il costo stimato è quello che si legge.
+async function modelloCheCosta(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      featureFlags: { spellcheck: false, spellcheckContext: false },
+    });
+    const finto = async ({ attempts, messages, onDelta }) => {
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      const text = sistema.includes('# Protocollo di risposta') ? JSON.stringify({ text: 'Vista.', status: 'done' }) : 'Una spiegazione breve.';
+      if (onDelta) onDelta(text);
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: { costUsd: 0.0123 }, text };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = finto;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+  });
+}
+
+// «0,0113 €»: la virgola dei decimali e il simbolo dopo, non «€0.0113».
+const COSTO_ITALIANO = /\d,\d{4} €/;
 
 const CARDS = {
   'c-mox': {
@@ -73,6 +99,14 @@ test('un mazzo da 1.234,50 € si legge col punto delle migliaia nel budget, nel
   await campo.press('Enter');
   await expect(page.locator('#commanderLine')).toContainText('Budget: 2.500 €');
   await expect(riquadro('cap')).toHaveText('2.500,00 €');
+
+  // #1261.1: «0.500» scritto col punto all'inglese è mezzo euro: un primo gruppo che comincia per zero non è migliaia.
+  await page.click('#deckName');
+  await page.locator('.dk-switcher .sn-select-option', { hasText: 'Budget' }).click();
+  await campo.fill('0.500');
+  await campo.press('Enter');
+  await expect(page.locator('#commanderLine')).toContainText('Budget: 0,50 €');
+  await expect(riquadro('cap')).toHaveText('0,50 €');
 });
 
 test('un download da 12,3 MB si legge con la virgola nella pagina Download e nella carta della home', async ({ app, shell, openTab, testServer }) => {
@@ -111,6 +145,17 @@ test('un download da 12,3 MB si legge con la virgola nella pagina Download e nel
     await expect(voce.locator('.dl-meta')).toContainText('12,3 MB', { timeout: 10_000 });
     await expect(voce.locator('.dl-meta')).not.toContainText('12.3');
     await dl.screenshot({ path: 'tests/.shots/numeri-italiani-1261-download.png' });
+
+    // #1261.1: il pannello degli scaricamenti della finestra scrive le stesse dimensioni. Si apre quando il main chiede
+    // qualcosa su una voce (#941): si rigioca quel messaggio, come in downloads-missing-file.
+    const rec = await shell.evaluate(async () => (await window.filoShell.downloads.list()).items.find((it) => it.filename === 'grande.bin'));
+    await app.evaluate(({ BrowserWindow }, item) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs) || BrowserWindow.getAllWindows()[0];
+      win.webContents.send('shell:download', { kind: 'ask', item });
+    }, rec);
+    const riga = shell.locator('#dl-panel .dl-row', { hasText: 'grande.bin' });
+    await expect(riga.locator('.dl-row-meta')).toContainText('12,3 MB', { timeout: 10_000 });
+    await expect(riga.locator('.dl-row-meta')).not.toContainText('12.3');
   } finally {
     try { srv.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => srv.close(r));
@@ -145,4 +190,31 @@ test('un allegato da 2,5 MB nel riquadro della segnalazione si legge con la virg
     { name: 'registro.txt', mimeType: 'text/plain', buffer: Buffer.alloc(Math.round(2.5 * 1024 * 1024), 0x61) },
   ]);
   await expect(win.locator('.sn-fb-file-chip .sn-fb-file-size')).toHaveText('2,5 MB');
+});
+
+test('#1261.1 il costo stimato sotto il riquadro di risposta si legge con la virgola e il simbolo dopo', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await modelloCheCosta(app);
+  await page.evaluate(() => window.SN_POPUP.openStreaming({
+    action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+    payload: { selection: 'parola', sentence: 'una frase con parola dentro' },
+    anchor: { x: 120, y: 200 },
+    title: 'Approfondisci',
+  }));
+  const meta = async () => (await statoDi(app, page, '.sn-popup .sn-popup-meta'))?.testo || '';
+  await expect.poll(meta, { timeout: 15_000 }).toMatch(COSTO_ITALIANO);
+  expect(await meta()).not.toContain('€0.');
+});
+
+test('#1261.1 il costo nella barra laterale dell\'Aiuto si legge con la virgola e il simbolo dopo', async ({ app, openTab, testServer }) => {
+  await modelloCheCosta(app);
+  const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Negozio</title><body><h1>Negozio</h1></body>');
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_SIDEBAR.open(); return 1; });
+  const A = await paginaDellAiuto(app, page);
+  await A.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await A.fill('.sn-sidebar-input textarea', 'dove sono gli ordini?');
+  await A.press('.sn-sidebar-input textarea', 'Enter');
+  await expect(A.locator('.sn-sidebar-meta')).toHaveText(COSTO_ITALIANO, { timeout: 20_000 });
+  await expect(A.locator('.sn-sidebar-meta')).not.toContainText('€0.');
 });

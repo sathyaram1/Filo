@@ -1382,7 +1382,11 @@
   function numeroInCifre(t) {
     let s = t;
     if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    else {
+      if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+      const m = global.SN_NUMERI.migliaia(s);
+      if (Number.isFinite(m)) return m;
+    }
     return parseFloat(s);
   }
   const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
