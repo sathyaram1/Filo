@@ -192,9 +192,13 @@ test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', asyn
   await expect(pannello.locator('.cd-comando')).toHaveValue(/^node ["']ciao\.js["']$/);
   const t0 = Date.now();
   await pannello.locator('[data-c="via"]').click();
-  await page.waitForTimeout(2500);
-  console.log('[debug] esito:', await pannello.locator('.cd-esito').textContent(), '| conferma:', await page.locator('.sn-confirm-host').count(),
-    await page.evaluate(() => (document.querySelector('.sn-confirm-host') || {}).innerText || ''));
+  // Le stesse conferme del terminale della home: i livelli di Filo decidono se chiedere prima di lanciare.
+  await expect.poll(async () => (await confirmState(page)) || (await pannello.locator('.cd-uscita').textContent()), { timeout: 10000 }).toBeTruthy();
+  const domanda = await confirmState(page);
+  if (domanda) {
+    expect(`${domanda.title}\n${domanda.text}`).toContain('ciao.js');
+    if (domanda.hasInput) { await fillConfirmInput(page, 'conferma'); await clickConfirm(page, 'danger'); } else await clickConfirm(page, 'ok');
+  }
   await expect(pannello.locator('.cd-uscita')).toContainText(`ciao da ${dir.split(/[\\/]/).pop()}`, { timeout: 15000 });
   await expect(pannello.locator('.cd-esito')).toHaveText('Finito.');
   console.log(`[misura] Esegui, dal clic alla fine: ${Date.now() - t0} ms`);
