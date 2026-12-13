@@ -67,6 +67,7 @@ async function premiTasto(app, tastiera, k, ms = 50) {
       const f = globalThis.__tastiera._perProve.finestra(w);
       if (f) f.moveTop();
     });
+    if (k === 'Shift') await salvaSchermata(app, 'debug-dopo-movetop.png');
     clic(await tastoSulloSchermo(app, tastiera, k), ms);
   }
   else {
