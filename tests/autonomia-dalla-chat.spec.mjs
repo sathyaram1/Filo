@@ -182,7 +182,7 @@ test('#811: dieci conferme al volo fanno comparire una volta il consiglio col li
     await expect(cartaConsiglio(page)).toHaveCount(0);
     expect((await impostazioni(app)).consiglioAutonomia).toEqual({ attivo: false });
     // Spento, non torna: altre dieci conferme al volo (con il prossimo consiglio già ammesso dai giorni) non lo rimettono.
-    await soglieDiProva(app, { secondi: 10, ripetiGiorni: 0 });
+    await soglieDiProva(app, { secondi: 10, ripetiGiorni: 0 }, { azzera: false });
     await confermeDiTema(app, page, 10, { base: 10 });
     await expect(cartaConsiglio(page)).toHaveCount(0);
     expect(await livello(app)).toBe('conservativo');
