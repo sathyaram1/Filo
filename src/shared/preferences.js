@@ -1414,7 +1414,7 @@
       aiuto: 'pixel, o "piccola" | "media" | "grande" (dimensione dei tasti della tastiera su schermo)',
       keys: ['tastiera_tasto', 'dimensione della tastiera', 'dimensione dei tasti', 'tasti più grandi', 'tasti più piccoli', 'tastiera grande', 'tastiera piccola'],
       build(v) {
-        const T = global.SN_TASTIERA_SCHERMO;
+        const T = tastieraSchermo();
         if (!T) return null;
         const t = String(v == null ? '' : v).trim().toLowerCase();
         const nome = Object.keys(T.DIMENSIONI).find((k) => t.startsWith(k.slice(0, 5)));
