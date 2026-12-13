@@ -125,7 +125,7 @@ test('«Cancella per sempre» dal quaderno toglie la riga anche dalle copie; il 
   await riga().hover();
   // Per nome e non per `title`: sotto il puntatore il fumetto di Filo lo toglie.
   const togli = riga().locator('.qd-tasto[aria-label="Togli dalla memoria"]');
-  expect(await togli.evaluate((el) => window.SN_SUGGERIMENTO.testoPer(el))).toBe('Togli dalla memoria\nResta fra le tolte, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».');
+  expect(await togli.evaluate((el) => window.SN_SUGGERIMENTO.testoPer(el))).toBe('Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».');
   await togli.hover();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'tests/.shots/1541-fumetto-togli.png' });
