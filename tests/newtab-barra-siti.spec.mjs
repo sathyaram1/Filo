@@ -195,8 +195,7 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   await expect(collegamento(page, '<b>Esempio</b>')).toBeVisible();
   await expect(page.locator('#altro b')).toHaveCount(0);
 
-  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato. Il mouse a passi, come una mano:
-  // dopo una voce scelta nello strato (#1055.1) il dragTo di prova in un colpo solo non arriva alla pagina.
+  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato: il mouse a passi, come una mano.
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
   const da = await collegamento(page, '<b>Esempio</b>').boundingBox();
   const a = await page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).boundingBox();
