@@ -138,7 +138,7 @@
           const nota = document.createElement('span');
           nota.dataset.taglio = '1';
           nota.className = 'cd-el-nota';
-          nota.textContent = `(si vedono le ultime ${USCITA_MAX.toLocaleString('it-IT')} lettere)\n`;
+          nota.textContent = `(si vedono le ultime ${USCITA_MAX.toLocaleString('it-IT', { useGrouping: true })} lettere)\n`;
           out.insertBefore(nota, out.firstChild);
         }
       }
