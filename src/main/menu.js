@@ -253,10 +253,10 @@ async function barraLaterale(_voce, _win, ev) {
   try { win && win._filoTabs.barra.commuta('tasto', viaMenu(ev)); } catch (_) {}
 }
 
-async function tastieraSchermo(_voce, _win, ev) {
+const tastieraSchermo = contata('on-screen-keyboard', async (_voce, _win, ev) => {
   const { win } = await finestraPerAgire();
   if (win) require('./tastieraSchermo').comanda(win, { via: viaMenu(ev) }).catch(() => {});
-}
+});
 
 async function lucchettoBarra() {
   const { win } = await finestraPerAgire();
