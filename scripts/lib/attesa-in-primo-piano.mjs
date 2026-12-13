@@ -48,12 +48,34 @@ export function attesaScritta(comando) {
   return '';
 }
 
+// Un sotto-agente in primo piano tiene fermo chi lo lancia finché torna, senza tetto: uno lanciato per aspettare è
+// un'attesa oltre la cache che nessun timeout ferma (#3165).
+export const STRUMENTI_AGENTE = Object.freeze(['Agent', 'Task']);
+const DESCRIZIONE_ATTESA = /(?:^|[^\p{L}])(?:wait|await|poll|aspett|attend)/iu;
+const ASPETTA_DEL_CANALE = /routine-channel\.mjs["']?\s+aspetta\b/;
+
+/** Se la chiamata di un sotto-agente è un'attesa: dalla descrizione o dal comando aspetta nel compito. PURA. */
+export function agenteCheAspetta(ti) {
+  const t = ti && typeof ti === 'object' ? ti : {};
+  return DESCRIZIONE_ATTESA.test(String(t.description || '')) || ASPETTA_DEL_CANALE.test(String(t.prompt || ''));
+}
+
+/** Il perché del rifiuto di un sotto-agente lanciato per aspettare. PURA. */
+export function motivoAgenteCheAspetta() {
+  return 'Chiamata rifiutata: un sotto-agente in primo piano che aspetta tiene fermo il tuo turno per tutta l\'attesa, '
+    + 'senza tetto, e oltre i cinque minuti la cache scade (#2793, #3165). L\'attesa la fai tu: ' + STRADA
+    + ' Se dopo l\'attesa serve un sotto-agente, lancialo allora.';
+}
+
 /** La risposta del gancio a una chiamata, o null se passa. PURA. */
 export function decidiAttesa(input) {
-  if (!input || typeof input !== 'object' || !STRUMENTI_SHELL.includes(input.tool_name)) return null;
+  if (!input || typeof input !== 'object') return null;
+  const agente = STRUMENTI_AGENTE.includes(input.tool_name);
+  if (!agente && !STRUMENTI_SHELL.includes(input.tool_name)) return null;
   const ti = input.tool_input && typeof input.tool_input === 'object' ? input.tool_input : {};
   if (ti.run_in_background === true || ti.run_in_background === 'true') return null;
   const nega = (motivo) => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: motivo } });
+  if (agente) return agenteCheAspetta(ti) ? nega(motivoAgenteCheAspetta()) : null;
   const ms = Number(ti.timeout);
   if (Number.isFinite(ms) && ms > ATTESA_BLOCCANTE_MAX_S * 1000) return nega(motivoRifiuto(ms));
   const scritta = attesaScritta(ti.command);
