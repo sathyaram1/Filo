@@ -13,6 +13,8 @@ const attese = new Map();
 
 const eHome = (url) => /^filo:\/\/newtab(\/|$|\?|#)/i.test(String(url || ''));
 const eEditor = (url) => /^filo:\/\/editor\//i.test(String(url || ''));
+// Il foglio, non la vista codice (codice.html, #1435): è lui che riceve la bozza e si restringe nel campo.
+const eFoglio = (url) => /^filo:\/\/editor\/(editor\.html)?([?#]|$)/i.test(String(url || ''));
 const colore = (c) => (typeof c === 'string' && /^(#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))$/i.test(c.trim()) ? c.trim() : '');
 const vivo = (wc) => !!(wc && !(wc.isDestroyed && wc.isDestroyed()));
 
