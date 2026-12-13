@@ -334,6 +334,10 @@ function avvisaNonAperto(win, g) {
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
 async function apriDaUnClic(win, url) {
   const g = await giudica(url);
+  if (diCodice(g)) {
+    const r = await require('./fileCodice').apriInSchede([g.percorso], win);
+    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+  }
   if (!g.ok) {
     avvisaNonAperto(win, g);
     return { ok: false, motivo: g.motivo };
