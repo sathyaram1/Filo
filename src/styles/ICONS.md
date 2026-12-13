@@ -162,7 +162,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `strike` | La «S» tagliata da una riga: barrato |
 | `link` | Due anelli di catena: collegamento |
 | `highlight` | Evidenziatore inclinato col segno che lascia: evidenzia |
-| `cut` | Forbici aperte: taglia |
+| `cut` | Forbici coi manici a sinistra e le lame a circa 70 gradi verso destra: taglia |
 | `play` | Triangolo che punta a destra: riproduci (fila su un filmato) |
 | `pause` | Due sbarre verticali: pausa |
 | `pip` | Schermo con la finestrella nell'angolo: finestra mobile |
