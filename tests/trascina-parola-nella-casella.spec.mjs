@@ -70,4 +70,15 @@ test('nella casella dell’Aiuto su un sito una parola trascinata si sposta', as
   const strato = await paginaDelloStrato(app, sito);
   await strato.waitForSelector('.sn-sidebar-input textarea', { timeout: 10_000 });
   await spostaLaPrima(app, sito, strato, '.sn-sidebar-input textarea');
+  // Un testo della pagina trascinato sulla casella entra anche lui, dove lo si lascia.
+  await sito.evaluate(() => {
+    const r = document.createRange();
+    r.selectNodeContents(document.getElementById('fuori'));
+    getSelection().removeAllRanges();
+    getSelection().addRange(r);
+  });
+  const { fine } = await puntiDellaCasella(app, sito, strato, '.sn-sidebar-input textarea');
+  Gesti.trascina(await Gesti.sulloSchermo(app, sito, sito, '#fuori'), fine);
+  await expect.poll(async () => parole(await strato.locator('.sn-sidebar-input textarea').inputValue()), { message: 'il testo da fuori non è entrato' })
+    .toBe('due tre uno ciao');
 });
