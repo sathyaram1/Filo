@@ -112,5 +112,5 @@
     });
   }
 
-  global.SN_DECK_STORE = { list, get, create, put, remove, duplicate };
+  global.SN_DECK_STORE = { list, get, create, put, edit, remove, duplicate };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
