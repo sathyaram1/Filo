@@ -40,10 +40,11 @@ test('fuori dalle prove non è offerta: nessuna azione usa ancora il componente'
 test('la chat non vede né risolve la voce finché non è offerta; offerta, la accende con la conferma', () => {
   assert.equal(P.setterDellaChiave('altre_applicazioni'), null);
   assert.equal(P.buildPreferencePartial('altre_applicazioni', true), null);
-  assert.ok(!P.righeDescrizione().some((r) => r.includes('altre_applicazioni')));
+  assert.equal(voceDellaChat(), undefined);
   conElencoDiProva(() => {
     assert.deepEqual(P.buildPreferencePartial('altre_applicazioni', true).partial, { altreApp: { enabled: true } });
-    assert.ok(P.righeDescrizione().some((r) => r.startsWith('• altre_applicazioni:') && r.endsWith('[conferma]')));
+    assert.ok(voceDellaChat());
+    assert.ok(P.setterDellaChiave('altre_applicazioni').costo >= 2, 'accenderla chiede la conferma');
   });
 });
 
