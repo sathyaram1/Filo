@@ -243,6 +243,24 @@ test('la chat e il fornitore danno la stessa risposta sulle stesse stringhe: dov
   assert.doesNotMatch(CE.sentence(t), /regge risposte lunghe/);
 });
 
+// #1302.2 — prima di mandare la chat lascia alla risposta al più un quarto della memoria: col tetto di serie a 65.536 su
+// un modello da 128 mila, metà toglierebbe al contesto 32 mila token in più. Il resto lo cura il nuovo tentativo del fornitore.
+test('lo spazio lasciato alla risposta prima di mandare è al più un quarto della memoria', () => {
+  const LR = require(join(ROOT, 'src', 'shared', 'lunghezzaRisposte.js')) && globalThis.SN_LUNGHEZZA_RISPOSTE;
+  const finestra = 128000;
+  const tetto = LR.DI_SERIE.conversazioni;
+  const caratteri = (finestra - 40000) * FC.CARATTERI_PER_TOKEN;
+  assert.equal(FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tetto, margine: 1 }), 0, 'una conversazione da 88 mila token ci sta intera');
+  const quarto = FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: finestra / 4, margine: 1 });
+  assert.ok(quarto > 0);
+  assert.equal(FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: tetto, margine: 1 }), quarto);
+  // Un tetto sotto il quarto resta quello che è.
+  assert.ok(FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: 8192, margine: 1 }) < quarto);
+  // La chat della home passa davvero il suo tetto della risposta al conto delle pagine.
+  const turno = require('node:fs').readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
+  assert.match(turno, /FC\.eccessoNellaFinestra\(\{ finestra, caratteri, risposta: tettoRispostaChat/);
+});
+
 // #1596.5 — una pagina lunga letta a pezzi conta come una pagina.
 test('i pezzi della stessa pagina contano come una pagina: tenuta in parte se un pezzo è arrivato, fuori una volta sola', () => {
   const u = 'http://127.0.0.1:5000/0';
