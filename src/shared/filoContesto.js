@@ -965,8 +965,10 @@
     ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
     provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,
-    finestraPiena, troppoLungo, tettoDopoRifiuto, rifiutaImmagini, pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
-    RILETTURA_MIN, capRilettura, rilettureDopoRifiuto, giaDavanti, senzaCancellati, ricordoComeAzione,
-    eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO, pagineDaTenere, frasePagineLasciate, avvisoRipartizione,
+    pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
+    giaDavanti, senzaCancellati, ricordoComeAzione, frasePagineLasciate, avvisoRipartizione,
   };
+  // Le misure della finestra del modello stanno in un file loro, e si leggono da qui come sempre.
+  if (!global.SN_FILO_FINESTRA_MODELLO && typeof require === 'function') require('./filoFinestraModello.js');
+  Object.assign(global.SN_FILO_CONTESTO, global.SN_FILO_FINESTRA_MODELLO);
 })(typeof globalThis !== 'undefined' ? globalThis : self);
