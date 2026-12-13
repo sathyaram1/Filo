@@ -146,7 +146,7 @@
     accessi: [
       'revoca accesso', "revoca l'accesso", 'revoca gli accessi', "revocare l'accesso", 'revocare gli accessi',
       'revoca autorizzazione', "revoca l'autorizzazione", 'revoke access', 'revoke all access', 'revoke authorization',
-      'remove access',
+      'remove access', 'rimuovi accesso', "rimuovi l'accesso", "rimuovere l'accesso", 'rimuovi gli accessi',
     ],
   };
   const FILE_MANAGER_LOCALI = ['explorer', 'esplora file', 'file explorer', 'finder', 'nautilus', 'dolphin', 'thunar', 'nemo', 'pcmanfm', 'caja'];
