@@ -463,6 +463,14 @@
     occupato: 'Il file è bloccato da un altro programma.',
   };
 
+  function creaVista(testo) {
+    vista = V.crea(area, {
+      codice: file.codice, lingua: linguaAttiva(), rientro: rientroAttivo(), etichetta: `Testo di ${file.nome}`,
+      onCambio: cambiato, onCursore: (pos) => aggiornaElementi(pos),
+    });
+    vista.imposta(testo);
+  }
+
   async function avvia() {
     applicaTema();
     if (!id) { vuoto('Trascina qui un file, o sceglilo dal computer.'); return; }
