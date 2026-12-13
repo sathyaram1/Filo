@@ -2169,7 +2169,7 @@ if (isMain) {
     if (!flags.includes('--loop')) {
       const r = await heartbeat(biglietto);
       if (!r.ok && r.final) segnaBigliettoFinito(ROOT, biglietto, r.reason);
-      if (!r.ok) { console.error(`guasto ${r.reason}`); process.exit(3); }
+      if (!r.ok) { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
       console.log(`OK: semaforo vivo fino a ${r.expiresAt}`);
       for (const a of r.avvisi) console.error(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
     } else {
