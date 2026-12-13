@@ -743,9 +743,8 @@
     Prob.ricalcola();
   }
 
-  async function removeFromDeck(cardId) {
-    const { deck, removed } = Decks.removeCard(current, cardId);
-    if (removed) await saveDeck(deck);
+  function removeFromDeck(cardId) {
+    return saveDeck((d) => Decks.removeCard(d, cardId).deck);
   }
 
   // Lo spostamento è PER-VISTA (feedback #316): cambiando raggruppamento la carta torna a
