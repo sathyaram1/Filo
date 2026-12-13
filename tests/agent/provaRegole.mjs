@@ -1,14 +1,10 @@
 // Le regole pure della prova da utente (tests/agent/prova.mjs): argomenti, testi per Haiku, lettura delle sue mosse,
 // chi l'ha servito, esito e resoconto. Niente Electron né processi qui. Prove: tests/unit/provaDaUtente.test.mjs.
 
-import { createRequire } from 'node:module';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { extractJson } from './llm.mjs';
 
-const require = createRequire(import.meta.url);
-require(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'politicaModelli.js'));
-const POLITICA = globalThis.SN_POLITICA_MODELLI;
+// Chi ha servito il modello e come si lancia stanno con la prova alla cieca delle icone, che li usa anche lei.
+export { servitoDa, argomentiModello } from '../../scripts/lib/modelloFiglio.mjs';
 
 export const TETTO_PASSI = 20;
 export const TETTO_MINUTI = 4;
