@@ -652,7 +652,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   }
 
   return {
-    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
+    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, tolto, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
     esporta, importa, importaChatSalvate,
     resetIncognito, dispositivo, quandoFermo, percorso: fileEventi,
     ...(process.env.NODE_ENV === 'test' ? { ricomincia } : {}),
