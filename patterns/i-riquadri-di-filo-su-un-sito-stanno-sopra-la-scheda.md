@@ -71,6 +71,10 @@ lì non c'è codice di altri.
   (`zoomDaTasto`, `rotellaZoom` in `src/main/tabs/tabZoom.js`), lo strato resta a zoom 1.
 - **Sostituisci torna alla pagina:** il campo e la selezione della Modifica restano nel content script che l'ha chiesta;
   dallo strato torna solo il testo scelto (`RIQUADRO_SOSTITUISCI`), col fuoco già rimesso alla scheda.
+- **La foto della scheda vede i riquadri** (#1509.4): feedback, Screenshot, ritaglio, contagocce, Aiuto e modello hanno
+  uno scatto solo, `fotoDellaScheda` in `src/main/services/fotoDellaPagina.js`, che posa lo strato a schermo
+  (`stratoDaFotografare`) sopra la pagina, dove lo vede l'utente; le coperture dei campi segreti vanno sopra tutti e
+  due. Il feedback si nasconde prima dello scatto, come nella pagina. Prova: `tests/riquadri-sopra-il-sito-come-nella-pagina.spec.mjs`.
 - **Vita:** lo strato se ne va con la pagina (navigazione, chiusura, renderer morto), e con lui l'Aiuto, che lo dice alla
   pagina; vuoto resta pronto un minuto, poi libera il suo processo, e il suo vuoto smette di seguire il puntatore della
   pagina: un ascoltatore rimasto a cercare la vista buttata era un errore del processo principale, cioè Filo bloccato.

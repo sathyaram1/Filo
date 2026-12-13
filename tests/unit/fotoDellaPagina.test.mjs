@@ -153,3 +153,26 @@ test('il confronto rifiuta la foto se un riquadro del frame tree non è stato mi
   for (const c of ['riquadri', 'segreti', 'misura']) assert.ok(Foto.perche(c), `il modello deve sapere perché: ${c}`);
   assert.equal(Foto.perche('__proto__'), '');
 });
+
+// #1509.4 — i riquadri dello strato sopra la pagina entrano nella foto dove li vede l'utente: opachi coprono, trasparenti
+// lasciano la pagina, l'ombra (premoltiplicata) la scurisce; ai bordi si ferma alla foto.
+test('lo strato si posa sulla foto della pagina: opaco copre, trasparente lascia, ombra mescola, fuori non scrive', () => {
+  const W = 4, H = 2;
+  const pagina = () => Buffer.from(Array.from({ length: W * H }, () => [30, 30, 200, 255]).flat());
+  const strato = Buffer.from([
+    10, 20, 30, 255, /* opaco */ 0, 0, 0, 0, /* vuoto */
+    0, 0, 0, 128, /* ombra nera a metà */ 5, 5, 5, 255,
+  ]);
+  const out = Foto.sovrapponi(pagina(), W, H, strato, 2, 2, 1, 0);
+  const px = (x, y) => [...out.subarray((y * W + x) * 4, (y * W + x) * 4 + 4)];
+  assert.deepEqual(px(0, 0), [30, 30, 200, 255], 'fuori dallo strato resta la pagina');
+  assert.deepEqual(px(1, 0), [10, 20, 30, 255], 'il riquadro opaco copre');
+  assert.deepEqual(px(2, 0), [30, 30, 200, 255], 'dove lo strato è vuoto resta la pagina');
+  assert.deepEqual(px(1, 1), [15, 15, 100, 255], "l'ombra scurisce a metà");
+  assert.deepEqual(px(2, 1), [5, 5, 5, 255]);
+  // Spostato oltre il bordo: scrive solo dentro la foto.
+  const bordo = Foto.sovrapponi(pagina(), W, H, strato, 2, 2, 3, 1);
+  assert.equal(bordo.length, W * H * 4);
+  assert.deepEqual([...bordo.subarray((1 * W + 3) * 4, (1 * W + 3) * 4 + 4)], [10, 20, 30, 255]);
+  assert.deepEqual([...bordo.subarray(0, 4)], [30, 30, 200, 255]);
+});
