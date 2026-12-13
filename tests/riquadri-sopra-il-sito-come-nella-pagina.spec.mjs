@@ -212,7 +212,7 @@ test('«Grazie! Feedback inviato» e il «Copiato» della Modifica stanno sopra 
   const p = await testServer.openReady(openTab, pagina());
   await shell.evaluate(() => window.filoNotify('Scaricato: fattura-settembre.pdf', { durationSec: 0, actions: [{ label: 'Apri file', onClick: () => {} }] }));
   const vista = await avvisi();
-  await expect(vista.locator('.shell-notif.show')).toHaveCount(1);
+  await expect(vista.locator('.shell-notif.show', { hasText: 'Scaricato' })).toHaveCount(1);
   await expect.poll(async () => (await carteDellaBarra(app, vista)).length).toBe(1);
   const [carta] = await carteDellaBarra(app, vista);
 
