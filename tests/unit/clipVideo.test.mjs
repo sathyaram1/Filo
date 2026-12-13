@@ -179,9 +179,88 @@ test('«Annulla» su tutte le clip mentre il video scende ferma lo scarico e non
   assert.deepEqual(lavoriRimasti(), []);
 });
 
-test('un indirizzo che non è web o dei momenti sbagliati non fanno partire niente', async () => {
+test('un indirizzo che non è un video o dei momenti sbagliati non fanno partire niente', async () => {
   const prima = DL.list().length;
-  assert.match((await C.perLaChat({ url: 'file:///etc/passwd', pezzi: [{ da: 0, a: 1 }] })).output.frase, /non è l'indirizzo di un video/);
+  writeFileSync(join(base, 'appunti.txt'), 'non un video');
+  mkdirSync(join(base, 'Cartella.mp4'), { recursive: true });
+  assert.match((await C.perLaChat({ url: 'ftp://esempio.test/v.mp4', pezzi: [{ da: 0, a: 1 }] })).output.frase, /non è l'indirizzo di un video/);
+  assert.match((await C.perLaChat({ url: join(base, 'appunti.txt'), pezzi: [{ da: 0, a: 1 }] })).output.frase, /«appunti\.txt» non è un video/);
+  assert.match((await C.perLaChat({ url: pathToFileURL(join(base, 'Manca.mp4')).href, pezzi: [{ da: 0, a: 1 }] })).output.frase, /non c'è «Manca\.mp4»/);
+  assert.match((await C.perLaChat({ url: join(base, 'Cartella.mp4'), pezzi: [{ da: 0, a: 1 }] })).output.frase, /è una cartella/);
   assert.match((await C.perLaChat({ url: URL_SEGNALATO, pezzi: [{ da: 'x', a: 1 }] })).output.frase, /non è un tempo/);
   assert.equal(DL.list().length, prima, 'nessuna riga nei Download');
+});
+
+// #3076.1 — un video del computer (salvato con «Salva video come…», o di chi l'ha girato) si taglia dov'è.
+const delComputer = () => DL.list().filter((r) => r.via === 'clip' && /^file:/.test(r.url));
+
+test('un video del computer si taglia senza scaricare niente, dal percorso o dal file://, e «Riprova» lo ritaglia', async () => {
+  ilCaso({ errore: 'Video unavailable' });
+  const video = join(base, 'Il mio video.mp4');
+  copyFileSync(sorgente, video);
+  for (const [url, titolo] of [[video, 'Dal percorso'], [pathToFileURL(video).href, 'Dal file']]) {
+    const r = await C.perLaChat({ url, pezzi: [`0:01-0:04: ${titolo}`] });
+    assert.equal(r.executed, true, JSON.stringify(r.output));
+    assert.equal(r.output.video, pathToFileURL(video).href);
+    assert.equal(r.output.durataVideo, '0:12');
+    const v = comeE(ffmpeg, join(scaricati, `${titolo}.mp4`));
+    assert.deepEqual([v.larghezza, v.altezza], [1080, 1920]);
+    assert.ok(Math.abs(v.secondi - 3) < 0.3, `dura ${v.secondi} s`);
+  }
+  assert.ok(existsSync(video), 'il video di partenza resta dov\'era');
+  assert.deepEqual(lavoriRimasti(), []);
+
+  // Una clip oltre la fine fallisce; «Riprova» passa dallo stesso video del computer, nella stessa riga.
+  await C.perLaChat({ url: video, pezzi: [{ da: '0:30', a: '0:40', titolo: 'Oltre' }] });
+  const fallita = delComputer().at(-1);
+  assert.equal(fallita.state, 'interrupted');
+  const chiamate = [];
+  DL.quandoRiprovaClip((x) => chiamate.push(x));
+  try {
+    assert.equal(DL.riprova(fallita.id).ok, true);
+    assert.equal(chiamate[0].url, pathToFileURL(video).href);
+    const r = await C.riprova({ ...chiamate[0], clip: { ...chiamate[0].clip, da: 2, a: 4 } });
+    assert.equal(r.executed, true, JSON.stringify(r.output));
+    assert.equal(DL.list().find((x) => x.id === fallita.id).state, 'completed');
+  } finally {
+    DL.quandoRiprovaClip(null);
+  }
+});
+
+// #3076.1 — la scheda passava da un proxy di un altro paese: «Riprova» su una clip esce dallo stesso, non dalla rete vera.
+const ProxyTab = require(join(ROOT, 'src', 'main', 'services', 'proxyTab.js'));
+const proxyDelProgramma = () => JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]).proxy;
+
+test('«Riprova» su una clip partita da una scheda con un proxy esce dallo stesso paese, anche a scheda chiusa', async () => {
+  const ses = {};
+  const wc = { session: ses, isDestroyed: () => false, getURL: () => URL_SEGNALATO };
+  const fornitore = { proxy: { datacenter: 'http://utente-{country}:segreto@p.test:8080' } };
+  await ProxyTab.registraRete('proxy:t-clip', ses, ProxyTab.resolve('fr', { settings: fornitore }));
+  const prima = globalThis.SN_STORAGE;
+  globalThis.SN_STORAGE = { getSettings: async () => fornitore };
+  const atteso = 'http://utente-fr:segreto@p.test:8080';
+  try {
+    ilCaso({ errore: 'Unable to download webpage: timed out' });
+    rmSync(registro, { force: true });
+    const r = await C.perLaChat({ url: URL_SEGNALATO, webContents: wc, pezzi: ['0:01-0:03 Dal proxy'] });
+    assert.equal(r.executed, false);
+    assert.equal(proxyDelProgramma().ALL_PROXY, atteso);
+    const [fallita] = voci(1);
+    assert.deepEqual(fallita.paese, { country: 'fr', tier: 'datacenter' });
+
+    ProxyTab.clearPartitionAuth('proxy:t-clip');
+    const chiamate = [];
+    DL.quandoRiprovaClip((x) => chiamate.push(x));
+    assert.equal(DL.riprova(fallita.id).ok, true);
+    ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
+    rmSync(registro, { force: true });
+    const ok = await C.riprova(chiamate[0]);
+    assert.equal(ok.executed, true, JSON.stringify(ok.output));
+    assert.equal(proxyDelProgramma().ALL_PROXY, atteso, 'la seconda volta il sito vede lo stesso paese');
+    assert.equal(DL.list().find((x) => x.id === fallita.id).state, 'completed');
+  } finally {
+    ProxyTab.clearPartitionAuth('proxy:t-clip');
+    DL.quandoRiprovaClip(null);
+    globalThis.SN_STORAGE = prima;
+  }
 });
