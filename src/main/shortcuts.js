@@ -80,6 +80,7 @@ function collegaScorciatoie(wc, finestra) {
     if (staRegistrandoTasti(wc)) return;
     try { if (Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
     if (tastoSchermoIntero(wc, event, input, finestra)) return;
+    if (tastoTastiera(event, input, finestra)) return;
     const command = comandoDaTasto(input);
     if (!command) return;
     event.preventDefault();
