@@ -624,13 +624,12 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const fissaCoda = (resi) => {
     if (!f.ultimo || !chatId) return;
     const voci = (Array.isArray(resi) ? resi : []).filter((x) => x && x.m && x.m.interrotto && x.msg).map((x) => ({
-      firma: firmaInCoda(x.m), msg: x.msg,
+      chat: chatId, firma: firmaInCoda(x.m), msg: x.msg,
       azioni: [...(Array.isArray(x.m.actions) ? x.m.actions : []), FC().letturaDaFuori(x.m)].filter(Boolean),
     }));
     if (!voci.length) return;
     const k = FC().chiave(f.ultimo);
-    const c = code.get(k);
-    code.set(k, { chat: c ? c.chat : chatId, voci: [...(c ? c.voci : []), ...voci] });
+    code.set(k, { voci: [...((code.get(k) || {}).voci || []), ...voci] });
   };
   return {
     messaggi: f.messaggi,
