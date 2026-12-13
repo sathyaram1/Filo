@@ -536,6 +536,10 @@ test('parseBudgetInput tollera €, spazi e separatore delle migliaia', () => {
   assert.deepEqual(D.parseBudgetInput('1.500'), { ok: true, value: 1500 });
   assert.deepEqual(D.parseBudgetInput('1.500.000 €'), { ok: true, value: 1500000 });
   assert.deepEqual(D.parseBudgetInput('40.5'), { ok: true, value: 40.5 });
+  // #1261.1: un primo gruppo che comincia per zero non è migliaia, «0.500» è mezzo euro.
+  assert.deepEqual(D.parseBudgetInput('0.500'), { ok: true, value: 0.5 });
+  assert.deepEqual(D.parseBudgetInput('0.050 €'), { ok: true, value: 0.05 });
+  assert.deepEqual(D.parseBudgetInput("1'500"), { ok: true, value: 1500 });
 });
 
 test('parseBudgetInput: vuoto/null = nessun tetto (rimozione esplicita)', () => {
