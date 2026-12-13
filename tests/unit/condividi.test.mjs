@@ -50,7 +50,7 @@ test('su Mac senza finestra, o se il riquadro non parte, si copia', async () => 
 
 test('appunti che dicono no: l\'avviso lo dice', async () => {
   const r = await condividi('https://c.it', { win, piattaforma: 'linux', scrivi: () => { throw new Error('occupati'); } });
-  assert.deepEqual(r, { esito: 'non_copiato', avviso: 'appunti_non_scritti' });
+  assert.deepEqual(r, { esito: 'fallito', avviso: 'appunti_non_scritti' });
 });
 
 test('una regola sola: pagine e avviso del sito passano da condividi.js, nessuno decide il riquadro per conto suo', () => {
