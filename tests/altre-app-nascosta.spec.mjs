@@ -11,8 +11,10 @@ const SHOTS = 'tests/.shots';
 test('senza un\'azione che usa il componente, Preferenze non mostra la sezione e niente si scarica', async ({ app, shell, openTab }) => {
   test.setTimeout(45_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ altreApp: { enabled: true } }); });
   const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#sec-nomi-file')).toBeVisible({ timeout: 8_000 });
+  await pref.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true } } }));
+  await pref.reload();
   await expect(pref.locator('#sec-nomi-file')).toBeVisible({ timeout: 8_000 });
   const stato = await pref.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }));
   expect(stato.stato.offerta).toBe(false);
