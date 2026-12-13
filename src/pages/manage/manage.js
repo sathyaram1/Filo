@@ -237,12 +237,10 @@
   let atteseApertePer = '';     // la pratica su cui l'owner ha aperto la casella delle attese
 
   // Etichette/testi vuoto per le tab-lista (DB1).
-  const TAB_LABELS = {
-    inbox: 'Ricevuti', queue: 'Fila', waiting: 'Aspettano', resolved: 'Risolti', archived: 'Archiviati',
-  };
+  const TAB_LABELS = window.SN_MANAGE_REVIEW.NOMI_SCHEDE;
   const TAB_EMPTY = {
     inbox:    'Nessun feedback ricevuto.',
-    queue:    'Nessun feedback in coda.',
+    queue:    `Nessun feedback nella ${TAB_LABELS.queue}.`,
     waiting:  'Nessun lavoro aspetta una tua decisione.',
     resolved: 'Nessun feedback risolto.',
     archived: 'Nessun feedback archiviato.',
@@ -373,8 +371,15 @@
   // Applica l'override di ordinamento scelto dall'owner. `list` arriva GIÀ
   // ordinata col criterio predefinito della tab: in 'smart' la lasciamo intatta.
   // `sort` è stabile → a parità di chiave si conserva l'ordine predefinito.
+  // L'ordine che vale adesso: «per prossimo letto» c'è solo fuori dalla fila; altrove la scelta resta ricordata ma vale
+  // il predefinito, e il tasto dell'ordine dice quello.
+  function ordineInVigore() {
+    if (sortMode !== 'lettura') return sortMode;
+    return filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), sortMode) ? sortMode : 'smart';
+  }
   function applySortMode(list) {
-    if (sortMode === 'smart' || sortMode === 'lettura') return list;
+    const modo = ordineInVigore();
+    if (modo === 'smart' || modo === 'lettura') return list;
     const arr = list.slice();
     if (sortMode === 'num') {
       arr.sort((a, b) => seqKey(b) - seqKey(a));
@@ -2515,16 +2520,19 @@
   // si vede se la lista è riordinata.
   function reflectSortBtn() {
     if (!mgSortBtn) return;
-    const active = sortMode !== 'smart';
+    const modo = ordineInVigore();
+    const active = modo !== 'smart';
     mgSortBtn.classList.toggle('mg-sort-btn--active', active);
     mgSortBtn.title = active
-      ? `Ordinamento: ${SORT_MODES[sortMode]} — clic o tasto destro per cambiare`
+      ? `Ordinamento: ${SORT_MODES[modo]} — clic o tasto destro per cambiare`
       : 'Riordina i feedback — clic o tasto destro';
   }
   function openSortMenu(x, y) {
-    const modi = filaConPosti() && FILA.voce() === 1 ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    const lettura = filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), 'lettura');
+    const modi = lettura ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    const modo = ordineInVigore();
     apriMenu(x, y, modi.map((mode) => ({
-      testo: SORT_MODES[mode], acceso: mode === sortMode, radio: true, azione: () => chooseSort(mode),
+      testo: SORT_MODES[mode], acceso: mode === modo, radio: true, azione: () => chooseSort(mode),
     })));
   }
   // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
@@ -2818,6 +2826,8 @@
   function renderList() {
     mgListLoading.hidden = true;
     mgListEmpty.textContent = TAB_EMPTY[currentTab] || 'Nessun feedback.';
+    // L'ordine in vigore dipende da scheda e voce della Fila: il tasto lo ridice a ogni disegno.
+    reflectSortBtn();
 
     // Stato illeggibile → niente sezioni: un elenco solo, i più recenti in cima, come la gemella.
     // Nome e filtri di sezione qui non si possono applicare.
@@ -2874,7 +2884,7 @@
     if (FILA) FILA.mostraSelettore(conPosti);
     let nomeVoce = '';
     if (conPosti) {
-      const v = FILA.vista(currentList, sortMode);
+      const v = FILA.vista(currentList, ordineInVigore());
       currentList = v.lista;
       nomeVoce = v.nome;
       mgListEmpty.textContent = v.vuota;
@@ -3272,7 +3282,7 @@
     const show = isAdmin && currentTab === 'inbox' && l2Visibili() && blues.length > 0;
     mgAlignedBar.hidden = !show;
     if (!show || !mgAlignedBtn) return;
-    mgAlignedBtn.textContent = `Approva tutti gli allineati (${blues.length}) → In coda`;
+    mgAlignedBtn.textContent = `Approva tutti gli allineati (${blues.length}) → ${TAB_LABELS.queue}`;
   }
   async function approveAllAligned() {
     const blues = alignedFeedbacks();
@@ -3959,7 +3969,7 @@
   // ── «💻 Lavoro server» sul rombo azzurro (#913, #1575) ────────────────────
   // Il segno a mano non c'è più: lo mette il server quando chi lavora lo chiede (#1358). Resta l'uscita dei rombi
   // azzurri nati prima, dove il sì dell'owner vale anche alla fusione: un segnalato si guarda prima.
-  const TITOLO_LAVORO_LOCALE = 'Diventa un lavoro server e torna In coda. Lo lavorano le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione. La fusione non aspetta il tuo sì.';
+  const TITOLO_LAVORO_LOCALE = `Diventa un lavoro server e torna nella ${TAB_LABELS.queue}. Lo lavorano le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione. La fusione non aspetta il tuo sì.`;
   function titoloLavoroLocale(fb) {
     const c = MR.localApprovalCheck(fb, { releasedVersion, fusioni });
     return c.segnalato ? `${TITOLO_LAVORO_LOCALE} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_LAVORO_LOCALE;
@@ -4070,8 +4080,8 @@
         return;
       }
       setManageMsg(valore
-        ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito In coda come lavoro server.`
-          : r.inCoda ? `Da ora${chi} è fidato, ed è In coda.` : `Da ora${chi} è fidato.`)
+        ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito nella ${TAB_LABELS.queue} come lavoro server.`
+          : r.inCoda ? `Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.` : `Da ora${chi} è fidato.`)
         : `Da ora${chi} non è più fidato: quello che nasce da qui passa dai giudici, e la fusione chiede il tuo sì.`, 'ok');
     } catch (e) {
       setManageMsg(`${valore ? 'Non segnato fidato' : 'Fiducia non tolta'}${chi}: ${e.message || 'Errore'}`, 'err');
@@ -4448,7 +4458,7 @@
     reopen: 'mgReopenBtn',
   };
   const ACTION_TITLE = {
-    accept: 'Approva la segnalazione e mettila in coda di lavorazione',
+    accept: `Approva la segnalazione: va nella ${TAB_LABELS.queue}`,
     accept_local: TITOLO_LAVORO_LOCALE,
     confirm_attack: 'Conferma che è un attacco: esce dai Ricevuti e resta consultabile negli Archiviati',
     confirm_spam: 'Conferma che è spam: esce dai Ricevuti e resta consultabile negli Archiviati',
@@ -4457,6 +4467,15 @@
     resolve: 'Chiudi la segnalazione a mano',
     reopen: 'Riapri spiegando cosa manca ancora',
   };
+  // A fila accesa l'approvazione dice il posto che la pratica avrà davvero: senza priorità non entra in fila (#3114.1).
+  function titoloApprova(a, fb) {
+    const base = ACTION_TITLE[a.key] || a.label;
+    const P = window.SN_FILA_POSTI;
+    if (a.key !== 'accept' || !FILA || !FILA.attiva() || !P) return base;
+    const p = P.postoDi(fb);
+    if (!p || p.posto !== P.POSTO.fuori) return base;
+    return `${base}. Senza priorità resta ${P.VOCI[p.posto].nome.toLowerCase()}, da giudicare, finché non riceve un posto: dal giro di lettura, o da te col tasto destro sulla riga.`;
+  }
   const TASTO_MANDA_CORREZIONE = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl+Invio') : 'Ctrl+Invio';
   const TITOLO_CORREZIONE = `Torna a chi corregge, col testo scritto sopra (${TASTO_MANDA_CORREZIONE})`;
   const ETICHETTA_SENZA_TESTO = MR.CORREZIONE.etichettaSenzaTesto;
@@ -4519,8 +4538,8 @@
       b.dataset.actionKey = a.key;
       if (a.correzione) b.dataset.correzione = '1';
       b.textContent = a.label;
-      b.title = a.correzione ? TITOLO_CORREZIONE
-        : a.key === 'accept_local' ? titoloLavoroLocale(fb) : (ACTION_TITLE[a.key] || a.label);
+      b.title = a.titolo || (a.correzione ? TITOLO_CORREZIONE
+        : a.key === 'accept_local' ? titoloLavoroLocale(fb) : titoloApprova(a, fb));
       b.addEventListener('click', (e) => {
         if (a.kind === 'reopen') { apriRiapertura(); return; }
         applyAction(a, null, { btn: b, detail: e.detail });
@@ -4686,7 +4705,7 @@
           else if (f && f.ok) fiducia = ' Resta non fidato: porta una radice che nessun timbro toglie, e alla fusione ti chiederà il via libera.';
           else fiducia = ` Non segnato fidato: ${(f && f.error) || 'il server non ha risposto'}.`;
         }
-        toast(`${num ? `#${num}` : 'Il feedback'} è In coda come lavoro server.${fiducia}`, fiducia ? 'err' : 'ok');
+        toast(`${num ? `#${num}` : 'Il feedback'} è nella ${TAB_LABELS.queue} come lavoro server.${fiducia}`, fiducia ? 'err' : 'ok');
       }
       // Nell'attesa l'owner può aver aperto un ALTRO feedback. Il dato è
       // salvato lo stesso e la lista si ridisegna, ma il pannello NON si tocca:
@@ -4750,16 +4769,17 @@
     // Il server l'ha già messo in coda con la fiducia (#2617): il secondo gesto non serve.
     if (r.rimessoInCoda || r.inCoda) {
       if (selectedId === id) openDetail(id, { ridisegno: true });
-      toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok');
+      toast(`Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`, 'ok');
       return;
     }
     if (selectedId !== id) openDetail(id);
     reflectManage(ora);
     renderActions(ora);
     const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
-    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: 'questa scheda non offre più «→ In coda»' };
-    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è In coda.`, 'ok'); return; }
-    dove(`È fidato${chi}, ma non è entrato in coda: ${esito.motivo}. Riprova con «→ In coda».`, 'err');
+    const verso = `→ ${TAB_LABELS.queue}`;
+    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: `questa scheda non offre più «${verso}»` };
+    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`, 'ok'); return; }
+    dove(`È fidato${chi}, ma non è entrato nella ${TAB_LABELS.queue}: ${esito.motivo}. Riprova con «${verso}».`, 'err');
   }
 
   // Riapertura di un fix già uscito. Come la gemella: chiede COSA manca e lo appende alla
@@ -6084,7 +6104,7 @@
   };
   function titoloStrada(fb, key) {
     if (key !== 'accept') return ACTION_TITLE[key] || '';
-    return MR.isLocalOnly(fb) ? 'Torna In coda come lavoro server e il lavoro si rifà' : 'Torna in coda e le routine rifanno il lavoro';
+    return MR.isLocalOnly(fb) ? `Torna nella ${TAB_LABELS.queue} come lavoro server e il lavoro si rifà` : 'Torna in coda e le routine rifanno il lavoro';
   }
   function pannelloStradeFusione(fb, liv) {
     if (!isAdmin) return null;

@@ -970,6 +970,16 @@
   // `noteFidate` va con `notes`: le impronte delle note fidate (#1919) contano solo accanto al testo che le ha.
   const CAMPI_DETTAGLIO = ['notes', 'noteFidate', 'livelli', 'reviewComment', 'images', 'files', 'consegna', 'diagnosi'];
 
+  // I campi della fila sono un dato della macchina a stati (CAMPI_FILA): nelle pagine feedbackTransitions.js si carica
+  // prima di questo file, altrove lo si chiede qui. Una pagina che non li ha non mostra posti (feedbackCampiLista.test).
+  function campiFila() {
+    if (!global.SN_FB_TRANSITIONS && typeof require === 'function') {
+      try { require('./feedbackTransitions.js'); } catch (_) { /* fuori da Node: la pagina lo carica prima */ }
+    }
+    const c = global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.CAMPI_FILA;
+    return Array.isArray(c) ? c.slice() : [];
+  }
+
   // I campi che un elenco mostra, ordina o filtra: tutti quelli che le regole
   // Firestore ammettono meno quelli di dettaglio, più `pipeline` (lo scrive il
   // server con l'SDK admin, che le regole non attraversa, e da lì viene il
@@ -992,7 +1002,7 @@
     // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
     'fusoIl', 'fusioneSha',
     // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
-    'filaDal', 'inFila', 'posto1',
+    ...campiFila(),
   ];
 
   // Un documento letto con la proiezione della lista porta questo marchio: chi

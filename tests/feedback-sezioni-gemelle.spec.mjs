@@ -192,7 +192,7 @@ test('#509 — ogni segnalazione ha le sue azioni, e l’archivio ha l’uscita'
   }
 
   // «💻 Lavoro server» c'è solo sul rombo azzurro (#1575).
-  expect(azioni.z4).toEqual(['→ In coda', 'Conferma attacco', 'Conferma spam', 'Archivia']);
+  expect(azioni.z4).toEqual(['→ Fila','Conferma attacco', 'Conferma spam', 'Archivia']);
   expect(azioni.z6).toEqual(['Archivia', 'Riapri']);
   for (const id of ['z7', 'z8', 'z9', 'zA', 'zB']) {
     expect(azioni[id], `archiviata ${id}: solo il ripristino`).toEqual(['↩ Ripristina']);

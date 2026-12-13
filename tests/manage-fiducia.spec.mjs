@@ -239,10 +239,10 @@ test('col filtro acceso «Approva tutti gli allineati» e «Ri-valuta» toccano 
   const biancaNon = fb({ seq: 954, status: 'unlabeled', pipeline: parziale });
   await apri(page, [allineataFidata, allineataNon, biancaFidata, biancaNon]);
   await apriScheda(page, 'inbox');
-  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (2) → In coda');
+  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (2) → Fila');
   await expect(page.locator('#mgReevalBtn')).toHaveText('Ri-valuta i non filtrati (2)');
   await page.locator('#mgFiduciaFiltro').click();
-  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → In coda');
+  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → Fila');
   await expect(page.locator('#mgReevalBtn')).toHaveText('Ri-valuta i non filtrati (1)');
   await page.locator('#mgAlignedBtn').click();
   await expect(page.locator('#mgAlignedMsg')).toContainText('1 approvati');

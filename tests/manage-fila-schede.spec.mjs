@@ -42,6 +42,7 @@ const ALTRE = [
   fb('domanda', 721, { priority: 2, domandeBloccanti: ['D-21'], updatedAt: new Date(ORA - 3 * GIORNO).toISOString() }),
   fb('l5', 722, { status: 'design', statusReason: 'l5', branch: 'worker/l5', updatedAt: new Date(ORA - GIORNO).toISOString() }),
   fb('chiarire', 723, { status: 'design', statusReason: 'clarify', domandaId: 'D-22', updatedAt: new Date(ORA).toISOString() }),
+  fb('l4', 724, { status: 'design', statusReason: 'secaudit', branch: 'worker/l4', updatedAt: new Date(ORA - 2 * GIORNO).toISOString() }),
 ];
 
 const QUANTO = {
@@ -77,16 +78,18 @@ async function prepara(page, { quanto = QUANTO, righe = [...RIGHE, ...ALTRE], se
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady && window.filo && window.SN_MANAGE_FILA);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(({ quanto, sessioni }) => {
-    window.__fq = { chieste: 0, scritte: [], sessioni: [] };
+    // `quanto` e `rifiuta` si cambiano a metà prova: la fila che il server dà dopo un gesto, un salvataggio rifiutato.
+    window.__fq = { chieste: 0, scritte: [], sessioni: [], quanto: null, rifiuta: '' };
     const orig = window.filo.message.bind(window.filo);
     window.filo.message = async (msg) => {
       const t = msg && msg.type;
       if (t === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
-      if (t === 'fila_quanto_get') { window.__fq.chieste += 1; return quanto; }
+      if (t === 'fila_quanto_get') { window.__fq.chieste += 1; return window.__fq.quanto || quanto; }
       if (t === 'feedback_update') { window.__fq.scritte.push({ id: msg.id, priority: msg.priority, priorityManual: msg.priorityManual }); return { ok: true }; }
       if (t === 'merge_approvals_get') return { ok: true, pending: [], failed: [], recent: [], preapproved: [], ttlMs: 1 };
       if (t === 'automation_sessions_get' && sessioni) return Object.assign({ ok: true, letto: true }, sessioni);
       if (t === 'automation_sessions_set' && sessioni) {
+        if (window.__fq.rifiuta) return { ok: false, error: window.__fq.rifiuta };
         const patch = {};
         for (const k of ['filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']) if (msg[k] !== undefined) patch[k] = msg[k];
         window.__fq.sessioni.push(patch);
@@ -117,29 +120,35 @@ test('Aspettano: i lavori fermi sull’owner dal più vecchio, con l’età; il 
   await expect(riga(page, 'domanda')).toBeVisible();
   console.log(`Aspettano aperta in ${Date.now() - t0} ms`);
   // Dal più vecchio; chi aspetta un altro feedback non sta qui.
-  expect(await ids(page)).toEqual(['domanda', 'l5', 'chiarire']);
+  expect(await ids(page)).toEqual(['domanda', 'l4', 'l5', 'chiarire']);
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveText('da 3 giorni');
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveAttribute('title', /^Aspetta la tua risposta alla domanda\nFermo dal /);
   await expect(riga(page, 'l5').locator('.mg-posto')).toHaveText('da ieri');
   await expect(riga(page, 'chiarire').locator('.mg-posto')).toHaveText('da oggi');
-  await expect(page.locator('.mg-tab[data-tab="waiting"] .mg-tab-count')).toHaveText('(3)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"] .mg-tab-count')).toHaveText('(4)');
   await page.screenshot({ path: join(SHOTS, 'manage-fila-aspettano.png') });
 
   // Il clic sulla riga apre la domanda.
   await riga(page, 'domanda').locator('.mg-item-title').click();
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
-  // L'approvazione si apre col suo pannello.
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
-  await apriScheda(page, 'waiting');
-  await riga(page, 'l5').locator('.mg-item-title').click();
-  await expect(page.locator('#mgDetail')).toBeVisible();
+  // Un'approvazione si apre col pannello del suo livello: la fusione (L5) e il controllo di sicurezza (L4).
+  for (const [id, livello] of [['l5', 'l5'], ['l4', 'l4']]) {
+    await page.locator('.mg-sezione[data-sezione="feedback"]').click();
+    await apriScheda(page, 'waiting');
+    await riga(page, id).locator('.mg-item-title').click();
+    await expect(page.locator('#mgDetail')).toBeVisible();
+    await expect(page.locator('#mgSide')).toBeVisible();
+    await expect(page.locator(`#mgForme .mg-forma[data-livello="${livello}"]`)).toHaveClass(/mg-forma--scelta/);
+    expect(await page.evaluate(() => window.__mgTest.livelloAperto()), id).toBe(livello);
+  }
+  await page.screenshot({ path: join(SHOTS, 'manage-fila-aspettano-l4.png') });
 
   // Risposta data: il server toglie la domanda che lo fermava, e il lavoro esce da Aspettano e torna al suo posto in fila.
   const risposto = { ...ALTRE[1], domandeBloccanti: [] };
-  await page.evaluate((docs) => window.__mgTest.setData(docs), [...RIGHE, ALTRE[0], risposto, ALTRE[2], ALTRE[3]]);
+  await page.evaluate((docs) => window.__mgTest.setData(docs), [...RIGHE, ALTRE[0], risposto, ALTRE[2], ALTRE[3], ALTRE[4]]);
   await apriScheda(page, 'waiting');
-  expect(await ids(page)).toEqual(['l5', 'chiarire']);
+  expect(await ids(page)).toEqual(['l4', 'l5', 'chiarire']);
   await apriScheda(page, 'queue');
   await voce(page, 2).click();
   await expect(riga(page, 'domanda')).toBeVisible();
@@ -186,7 +195,25 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await page.locator('#mgSortBtn').click();
   await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per prossimo letto' }).click();
   expect(await ids(page)).toEqual(['letto0', 'letto5', 'fermo']);
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', /Ordinamento: Per prossimo letto/);
   await page.screenshot({ path: join(SHOTS, 'manage-fila-voce-1.png') });
+
+  // Fuori dalla voce 1 quell'ordine non c'è: il tasto dice il predefinito e il menu spunta quello (#3114.1).
+  await voce(page, 0).click();
+  expect(await ids(page)).toEqual(['catal']);
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
+  await expect(page.locator('#mgSortBtn')).not.toHaveClass(/mg-sort-btn--active/);
+  await page.locator('#mgSortBtn').click();
+  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Ordine predefinito' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per prossimo letto' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await apriScheda(page, 'inbox');
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
+  // Tornati alla voce 1 la scelta ricordata vale di nuovo.
+  await apriScheda(page, 'queue');
+  await voce(page, 1).click();
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', /Ordinamento: Per prossimo letto/);
+  expect(await ids(page)).toEqual(['letto0', 'letto5', 'fermo']);
 
   await voce(page, 0).click();
   expect(await ids(page)).toEqual(['catal']);
@@ -199,6 +226,47 @@ test('Fila: un posto alla volta coi conteggi, il posto sulla riga col perché ne
   await apriScheda(page, 'queue');
   await expect(voce(page, 0)).toHaveAttribute('aria-pressed', 'true');
   expect(await ids(page)).toEqual(['catal']);
+  await expect(page.locator('#mgSortBtn')).toHaveAttribute('title', 'Riordina i feedback — clic o tasto destro');
+});
+
+test('un lavoro che aspetta la fusione da cui nasce sta nella Fila, non nei Ricevuti; un giorno e un lavoro al singolare', async ({ openTab }) => {
+  const page = await openTab(URL);
+  const derivato = fb('derivato', 730, { status: 'unlabeled', statusReason: 'attesa_origine', parentId: 'primo', priority: 2 });
+  const quanto = {
+    ok: true, accesa: true,
+    voci: { primo: { numero: '701', posto: 2, davanti: 1, giorni: 1 }, derivato: { numero: '730', posto: 2, davanti: 4 } },
+    fila: { tetto: 200, inFila: 1, emergenze: 0, giorni: 1, lavori: {}, incagliati: [{ numero: '700', ore: 1, dietro: [] }] },
+  };
+  await prepara(page, { quanto, righe: [...RIGHE, ...ALTRE, derivato], sessioni: { filaAccesa: true } });
+  await apriScheda(page, 'inbox');
+  await expect(riga(page, 'nuovo')).toBeVisible();
+  expect(await ids(page)).toEqual(['nuovo']);
+  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(1)');
+  await apriScheda(page, 'queue');
+  await voce(page, 2).click();
+  await expect(riga(page, 'derivato')).toBeVisible();
+  await expect(riga(page, 'primo').locator('.mg-posto')).toHaveText('in fila: 2°, circa 1 giorno');
+  await expect(riga(page, 'primo').locator('.mg-posto')).toHaveAttribute('title', /\nCirca 1 giorno\n?/);
+  // Dal dettaglio non si «manda nella Fila» una pratica che ci sta già: si può solo smettere di aspettare.
+  await riga(page, 'derivato').locator('.mg-item-title').click();
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('Non aspettare più');
+  await apriScheda(page, 'automation');
+  await expect(page.locator('#mgFilaLunghezza')).toHaveText('Lunghezza: 1 lavoro, circa 1 giorno');
+  await expect(page.locator('#mgFilaIncagliati .mg-auto-warn')).toHaveText('#700 tiene i suoi file da 1 ora.');
+});
+
+test('approvare dice la scheda in cui va la pratica, e a fila accesa il posto che avrà davvero', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await apriScheda(page, 'queue');
+  await expect(riga(page, 'primo').locator('.mg-posto')).toBeVisible();
+  await apriScheda(page, 'inbox');
+  await riga(page, 'nuovo').locator('.mg-item-title').click();
+  const tasto = page.locator('#mgActions button').filter({ hasText: /^→ / }).first();
+  await expect(tasto).toHaveText('→ Fila');
+  await expect(tasto).toHaveAttribute('title', /va nella Fila\. Senza priorità resta fuori dalla fila, da giudicare/);
+  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText(/^Fila/);
+  await page.locator('#mgActions').screenshot({ path: join(SHOTS, 'manage-fila-approva.png') });
 });
 
 test('spostare di posto: tasto destro e trascinamento sulla voce, con «Annulla»', async ({ openTab }) => {
@@ -286,6 +354,47 @@ test('Automazioni: lunghezza, quanti per posto, incagliati, i numeri che si salv
 
   await page.locator('[data-fila-riga="filaTetto"] .mg-auto-sub-label').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toContainText('il manutentore non ne aggiunge altri');
+  // «Valore di partenza» rimette quello del dato condiviso, e lo salva.
+  await menuDi(page).scegli('Valore di partenza');
+  await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ filaTetto: 200 });
+  await expect(page.locator('#mgFilaTetto')).toHaveValue('200');
+
+  // I file esclusi si salvano da soli, uno per riga.
+  await page.locator('#mgFilaEsclusi').fill('src/shared/patchNotes.js\ndocs/');
+  await page.locator('#mgFilaEsclusi').press('Tab');
+  await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ filaEsclusi: ['src/shared/patchNotes.js', 'docs/'] });
+  await expect(page.locator('#mgFilaEsclusiMsg')).toHaveText('Salvato.');
+});
+
+test('Automazioni, l’interruttore della fila: si salva, i posti delle righe si rileggono subito, un rifiuto lo rimette com’era', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page, { sessioni: { filaAccesa: true, filaTetto: 200, filaSogliaIncagliatoOre: 12, filaEsclusi: [] } });
+  await apriScheda(page, 'queue');
+  await expect(page.locator('#mgFilaVoci')).toBeVisible();
+  await apriScheda(page, 'automation');
+  await expect(page.locator('#mgFilaAccesa')).toBeChecked();
+
+  // Il server rifiuta: l'interruttore torna acceso e il perché si legge accanto.
+  await page.evaluate(() => { window.__fq.rifiuta = 'il server è in manutenzione'; });
+  await page.locator('#mgFilaSwitch').click();
+  await expect(page.locator('#mgFilaMsg')).toHaveText('Non salvato: il server è in manutenzione. Riprova.');
+  await expect(page.locator('#mgFilaAccesa')).toBeChecked();
+  expect(await page.evaluate(() => window.__fq.sessioni)).toEqual([]);
+
+  // Spenta davvero: si salva, la fila si rilegge subito e le righe tornano ai pallini.
+  const prima = await page.evaluate(() => window.__fq.chieste);
+  await page.evaluate(() => { window.__fq.rifiuta = ''; window.__fq.quanto = { ok: true, accesa: false, voci: {} }; });
+  const t0 = Date.now();
+  await page.locator('#mgFilaSwitch').click();
+  await expect(page.locator('#mgFilaMsg')).toHaveText('Salvato.');
+  await expect(page.locator('#mgFilaAccesa')).not.toBeChecked();
+  expect(await page.evaluate(() => window.__fq.sessioni)).toEqual([{ filaAccesa: false }]);
+  await expect.poll(() => page.evaluate(() => window.__fq.chieste)).toBeGreaterThan(prima);
+  await expect(page.locator('#mgFilaPosti')).toHaveText('Emergenze - · In fila - · Fuori dalla fila - (- da giudicare, - fermi) · Catalogo -');
+  console.log(`interruttore spento e fila riletta in ${Date.now() - t0} ms`);
+  await apriScheda(page, 'queue');
+  await expect(page.locator('#mgFilaVoci')).toBeHidden();
+  await expect(riga(page, 'primo').locator('.mg-priority')).toBeVisible();
 });
 
 test('Automazioni a fila spenta: i numeri che non si sanno sono trattini', async ({ openTab }) => {

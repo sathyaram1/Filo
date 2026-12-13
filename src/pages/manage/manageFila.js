@@ -146,9 +146,19 @@
     for (const x of gruppo.querySelectorAll('[data-posto]')) x.classList.toggle('mg-fila-voce--sopra', x === b);
   }
   if (gruppo) {
-    for (const b of gruppo.querySelectorAll('[data-posto]')) {
-      const v = P.VOCI[b.dataset.posto];
-      if (v) b.title = `${v.nome}: ${v.riga}`;
+    // Una voce per posto del dato condiviso, dal più alto: un posto nuovo ha la sua voce senza toccare la pagina.
+    for (const n of P.POSTI) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mg-livello-btn mg-fila-voce';
+      b.dataset.posto = String(n);
+      b.setAttribute('aria-pressed', n === voce ? 'true' : 'false');
+      b.title = `${P.VOCI[n].nome}: ${P.VOCI[n].riga}`;
+      b.append(String(n));
+      const c = document.createElement('span');
+      c.className = 'mg-livello-count';
+      b.appendChild(c);
+      gruppo.appendChild(b);
     }
     gruppo.addEventListener('click', (e) => {
       const b = e.target.closest('[data-posto]');
@@ -213,7 +223,8 @@
 
   // ── Spostare di posto ─────────────────────────────────────────────────────
 
-  const FRASE = { 3: 'è un’emergenza', 2: 'è in fila', 1: 'è da giudicare', 0: 'è nel catalogo' };
+  const FRASE = { emergenza: 'è un’emergenza', fila: 'è in fila', fuori: 'è da giudicare', catalogo: 'è nel catalogo' };
+  const fraseDi = (n) => FRASE[(window.SN_FB_TRANSITIONS.POSTI || {})[n]] || `è al posto ${n}`;
 
   /** Scrive il posto `n` (la priorità) di `id`, subito sulla riga, con «Annulla» nell'avviso. */
   async function sposta(id, n, opts) {
@@ -246,7 +257,7 @@
     }
     // Annullare rimette il posto di prima: senza una priorità scritta, da giudicare.
     const torna = p ? p.posto : null;
-    ganci.toast(`${chi} ${FRASE[n]}.`, 'ok', 0, torna !== null ? { testo: 'Annulla', fai: () => sposta(fb._id, torna, { annulla: true }) } : null);
+    ganci.toast(`${chi} ${fraseDi(n)}.`, 'ok', 0, torna !== null ? { testo: 'Annulla', fai: () => sposta(fb._id, torna, { annulla: true }) } : null);
     return true;
   }
 
@@ -256,10 +267,10 @@
     const p = P.postoDi(fb);
     const ora = p ? p.posto : null;
     return [
-      { posto: 2, testo: 'Metti in fila', titolo: 'Entra in fila in fondo, o torna al posto che aveva' },
-      { posto: 0, testo: 'Metti in catalogo', titolo: 'Fuori dalla fila: si pesca quando la fila è corta' },
-      { posto: 3, testo: 'Emergenza', titolo: 'Parte appena possibile, davanti a tutta la fila' },
-    ].filter((x) => x.posto !== ora).map((x) => ({ testo: x.testo, titolo: x.titolo, azione: () => sposta(fb._id, x.posto) }));
+      { posto: P.POSTO.fila, testo: 'Metti in fila', titolo: 'Entra in fila in fondo, o torna al posto che aveva' },
+      { posto: P.POSTO.catalogo, testo: 'Metti in catalogo', titolo: 'Fuori dalla fila: si pesca quando la fila è corta' },
+      { posto: P.POSTO.emergenza, testo: 'Emergenza', titolo: 'Parte appena possibile, davanti a tutta la fila' },
+    ].filter((x) => Number.isInteger(x.posto) && x.posto !== ora).map((x) => ({ testo: x.testo, titolo: x.titolo, azione: () => sposta(fb._id, x.posto) }));
   }
 
   /** Una riga della lista si trascina (solo owner): su una voce del selettore cambia posto. */

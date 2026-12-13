@@ -1628,7 +1628,7 @@ test('un allineato nei Ricevuti mostra "→ In coda" → patch corretto + esce d
   // azioni (MR.ownerActions), la stessa della pagina dei feedback: sulla stessa
   // segnalazione le due superfici dicono le stesse parole (#509).
   await expect(page.locator('#mgActions')).toBeVisible();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   // Un allineato non ha blocchi da confermare.
   await expect(page.locator('#mgConfirmBtn')).toHaveCount(0);
   await expect(page.locator('#mgConfirmSpamBtn')).toHaveCount(0);
@@ -1723,7 +1723,7 @@ test('un feedback in `clarify` mostra il box risposta dell owner sotto Ricevuti 
   await page.evaluate((id) => window.__mgTest.openDetail(id), CLARIFY_FB._id);
   await expect(page.locator('#mgSideRispostaText')).toBeVisible();
   await expect(page.locator('#mgActions')).toBeVisible();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   // La fila dei livelli c'e' comunque, e dice la verita': un feedback mai
   // passato dal pipeline ha le forme grigie, tranne il rombo. Chi aspetta una
   // risposta HA una segnalazione di Claude, e dalla fila si deve vedere.

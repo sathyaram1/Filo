@@ -24,13 +24,14 @@
   <script src="filo://shared/modelChainEditor.js"></script>
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/paneLayout.js"></script>
+  <!-- Prima di feedback.js: i campi della fila che la lista chiede sono un suo dato (CAMPI_FILA). -->
+  <script src="filo://shared/feedbackTransitions.js"></script>
   <script src="filo://shared/feedback.js"></script>
   <!-- Le caselle di risposta allegano: senza chi cifra ogni allegato si rifiuta (#1337). -->
   <script src="filo://shared/feedbackPublicKey.js"></script>
   <script src="filo://shared/feedbackCrypto.js"></script>
   <script src="filo://shared/feedbackLive.js"></script>
   <script src="filo://shared/feedbackLivePagina.js"></script>
-  <script src="filo://shared/feedbackTransitions.js"></script>
   <script src="filo://shared/feedbackStatus.js"></script>
   <script src="filo://shared/feedbackThread.js"></script>
   <script src="filo://shared/feedbackAttachTypes.js"></script>
@@ -2242,12 +2243,7 @@
           <div class="mg-col-head mg-list-head-row" id="mgListHeadRow">
             <!-- La Fila a fila accesa (SPEC-FILA § 1, #3114): un posto alla volta, ricordato; una riga lasciata su una voce
                cambia posto. Lo scrive manageFila.js. -->
-            <div class="mg-fila-voci" id="mgFilaVoci" role="group" aria-label="Posto nella fila" hidden>
-              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="3" aria-pressed="false">3<span class="mg-livello-count"></span></button>
-              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="2" aria-pressed="true">2<span class="mg-livello-count"></span></button>
-              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="1" aria-pressed="false">1<span class="mg-livello-count"></span></button>
-              <button type="button" class="mg-livello-btn mg-fila-voce" data-posto="0" aria-pressed="false">0<span class="mg-livello-count"></span></button>
-            </div>
+            <div class="mg-fila-voci" id="mgFilaVoci" role="group" aria-label="Posto nella fila" hidden></div>
             <div id="mgListHead">Ricevuti</div>
             <span class="mg-head-tasti">
               <!-- «Solo non fidate» (#1575): vale per tutte le schede dei feedback e per le Domande. Non si ricorda. -->

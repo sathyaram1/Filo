@@ -56,7 +56,7 @@ test('un clic: fidato e in coda, coi due gesti di sempre nell’ordine', async (
   await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
   const t0 = Date.now();
   await btn.click();
-  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è In coda.');
+  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è nella Fila.');
   console.log(`[fidato-e-in-coda] dal clic al messaggio: ${Date.now() - t0} ms`);
   expect(await page.evaluate(() => window.__gesti)).toEqual([
     { type: 'fiducia_segna', feedbackId: fb._id },
@@ -74,7 +74,7 @@ test('se «In coda» fallisce resta fidato, e il messaggio dice che non è in co
   await apri(page, [fb], { updateErr: 'Il server non ha accettato il cambio di stato' });
   await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
   await page.locator('#mgFidatoInCodaBtn').click();
-  await expect(page.locator('#mgActionMsg')).toContainText('È fidato (#3140), ma non è entrato in coda: Il server non ha accettato il cambio di stato. Riprova con «→ In coda».');
+  await expect(page.locator('#mgActionMsg')).toContainText('È fidato (#3140), ma non è entrato nella Fila: Il server non ha accettato il cambio di stato. Riprova con «→ Fila».');
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'true');
   // Ormai fidato, il gesto doppio non serve più: resta «→ In coda» per riprovare.
   await expect(page.locator('#mgFidatoInCodaBtn')).toHaveCount(0);
@@ -113,7 +113,7 @@ test('dal tasto destro sulla scheda fa la stessa cosa del tasto', async ({ openT
   await expect(menu.principale).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/fidato-e-in-coda-menu.png' });
   await menu.scegli('Fidato e in coda');
-  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è In coda.');
+  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è nella Fila.');
   expect(await page.evaluate(() => window.__gesti)).toEqual([
     { type: 'fiducia_segna', feedbackId: fb._id },
     { type: 'feedback_update', id: fb._id, status: 'todo', reviewDecision: 'accepted' },

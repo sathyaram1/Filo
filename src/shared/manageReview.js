@@ -486,8 +486,8 @@
       if (statusReason === 'locale') {
         // Fidato o già approvato: basta il segno. Gli altri passano dal sì dell'owner (#913), che li segna anche fidati.
         const text = localSenderCheck(fb).ok
-          ? 'Richiede lavoro locale: con «💻 Lavoro server» torna In coda come lavoro server.'
-          : 'Richiede lavoro locale: decidi tu. Con «💻 Lavoro server» torna In coda come lavoro server.';
+          ? `Richiede lavoro locale: con «💻 Lavoro server» torna nella ${NOMI_SCHEDE.queue} come lavoro server.`
+          : `Richiede lavoro locale: decidi tu. Con «💻 Lavoro server» torna nella ${NOMI_SCHEDE.queue} come lavoro server.`;
         return { text, color: LOCALE.color };
       }
       return { text: 'Per i giudici è una questione di design: decidi tu.', color: S.design.color };
@@ -638,10 +638,17 @@
     return Number.isFinite(ms) && ms > 0 ? ms : null;
   }
 
+  // Il nome di ogni scheda dei feedback, uno solo: la pagina e ogni testo che nomina una scheda lo prendono da qui
+  // (sentinella: tests/unit/nomiSchede.test.mjs).
+  const NOMI_SCHEDE = Object.freeze({ inbox: 'Ricevuti', waiting: 'Aspettano', queue: 'Fila', resolved: 'Risolti', archived: 'Archiviati' });
+
   // La scheda in cui la riga si elenca: Ricevuti i soli nuovi da giudicare, Aspettano i lavori fermi sull'owner (#3114).
+  // Chi aspetta la fusione del feedback da cui nasce non chiede un giudizio: è un'attesa fra feedback, nella Fila.
   // Il segno dei lavori server non sposta di scheda (#1575): lo dice l'etichetta «server» sulla riga.
   function manageTabFor(fb, opts) {
-    return fermoSullOwner(fb, opts) ? 'waiting' : schedaDiStato(fb, opts);
+    if (fermoSullOwner(fb, opts)) return 'waiting';
+    const tab = schedaDiStato(fb, opts);
+    return tab === 'inbox' && inAttesaOrigine(fb) ? 'queue' : tab;
   }
 
   // «Aspetta una domanda» è SN_DOMANDE.domandaCheAspetta (src/shared/domande.js): lo stesso conto del server (#2193.1).
@@ -899,7 +906,7 @@
     const tab = schedaDiStato(fb, opts);
     if (tab === 'inbox') {
       // Aspetta una decisione: approvare È scrivere `todo`.
-      const acts = [{ key: 'accept', kind: 'accept', to: 'todo', label: '→ In coda', primary: true }];
+      const acts = [{ key: 'accept', kind: 'accept', to: 'todo', label: `→ ${NOMI_SCHEDE.queue}`, primary: true }];
       // `approva`: il sì dell'owner (#913) a chi non è fidato né già approvato.
       const lavoroServer = { key: 'accept_local', kind: 'accept', to: 'todo', label: '💻 Lavoro server', primary: true, locale: true, approva: localApprovalCheck(fb, opts).ok };
       // Un lavoro server non fidato in coda non lo prende nessuno (#2217): rimetterlo in coda vuol dire anche fidarsene.
@@ -912,6 +919,10 @@
       }
       // Una bocciatura del controllo di sicurezza torna a chi corregge, col commento come istruzione (#2575).
       else if (status === 'design' && statusReason === 'secaudit') Object.assign(acts[0], { label: 'Rimanda in correzione', correzione: true });
+      // Chi aspetta la fusione da cui nasce sta già nella Fila (manageTabFor): approvarlo vuol dire non aspettarla più.
+      else if (inAttesaOrigine(fb)) {
+        Object.assign(acts[0], { label: 'Non aspettare più', primary: false, titolo: 'Smette di aspettare la fusione del feedback da cui nasce: da adesso è un lavoro come gli altri' });
+      }
       // Un attacco/spam segnalato si può CONFERMARE: stato terminale, esce dai
       // Ricevuti e resta consultabile negli Archiviati. Il file sospetto non è
       // ancora classificato: le conferme possibili sono DUE, non una.
@@ -2391,7 +2402,7 @@
     // stessa domanda, quindi la stessa funzione — una seconda copia sarebbe la
     // copia che un giorno dice di sì dove questa dice di no.
     classifyLegacyBlock,
-    classifyBlock, sortReview, REASONS, manageTabFor, schedaDiStato, fermoSullOwner, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf,
+    classifyBlock, sortReview, REASONS, NOMI_SCHEDE, manageTabFor, schedaDiStato, fermoSullOwner, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf,
     workProgress, WORK_STAGES,
     isStarred, listArchiveTab, manageTabCounts, isShipped, cmpVersion, listBoardTab,
     hasReopenRequest, canReopen, isApproved, isAligned, ALIGNED, ALIGNED_COLOR: ALIGNED.color,

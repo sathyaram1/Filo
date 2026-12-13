@@ -638,8 +638,10 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
   altrimenti l'ultima scrittura): una domanda che lo aspetta (`domandaCheAspetta`), un'approvazione L4 o L5 (`design` per
   `secaudit` o `l5`, o una richiesta di fusione che aspetta), un lavoro già iniziato (ha un `branch`) fermo su una sua
   decisione. Le azioni restano quelle del suo stato; un clic sulla riga apre la domanda, o il dettaglio col pannello L4/L5.
-- Fila (prima «In coda»): `todo | working | revision_capability | revision_security | done(non rilasciato)`, comprese le
-  attese fra feedback (#903), che restano al loro posto. A fila accesa (`quanto` dice `accesa`) un selettore 3 2 1 0
+- Fila (prima «In coda»; il nome di ogni scheda sta in `NOMI_SCHEDE`): `todo | working | revision_capability |
+  revision_security | done(non rilasciato)`, comprese le attese fra feedback (#903), che restano al loro posto, e il
+  derivato che aspetta la fusione della sua origine (`unlabeled`, `attesa_origine`, #3114.1): non chiede un giudizio, e
+  la sua approvazione si chiama «Non aspettare più». A fila accesa (`quanto` dice `accesa`) un selettore 3 2 1 0
   mostra un posto alla volta (`SN_FILA_POSTI`), ricordato; la riga porta il posto al posto dei pallini («in fila: 34°,
   circa 2 giorni», «da giudicare», «fermo: aspetta D-123»), e il perché di chi non parte dallo `stato` del manutentore.
   Spenta, è la coda di prima coi pallini.

@@ -716,8 +716,8 @@ test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () =>
   // Aspetta ancora l'owner: resta nei Ricevuti, e l'approvazione porta In coda.
   const allineato = locale({ status: 'aligned', localOnly: SEGNO });
   assert.equal(MR.manageTabFor(allineato), 'inbox');
-  assert.equal(MR.ownerActionFor(allineato, 'accept').label, '→ In coda');
-  assert.equal(MR.ownerActionFor(locale({ status: 'aligned' }), 'accept').label, '→ In coda');
+  assert.equal(MR.ownerActionFor(allineato, 'accept').label, '→ Fila');
+  assert.equal(MR.ownerActionFor(locale({ status: 'aligned' }), 'accept').label, '→ Fila');
   assert.equal(MR.manageTabFor(locale({ status: 'archived', localOnly: SEGNO })), 'archived');
   assert.equal(MR.manageTabFor(locale({ status: 'done', localOnly: SEGNO, resolvedInVersion: '1.0.0' }), { releasedVersion: '2.0.0' }), 'resolved');
 });
@@ -1669,7 +1669,7 @@ test('fusione approvata e in conflitto, in riallineamento: non è una decisione 
   const ferma = { ...FB_412, status: 'design', statusReason: 'arenato' };
   assert.equal(MR.statoFusione(ferma, opts), 'riallineamento_fallito');
   assert.equal(MR.fusioneInAttesa(ferma, opts), true);
-  assert.match(MR.livelloL5(ferma, opts).pannello.testo, /pratica In coda la routine riallinea il ramo che avevi approvato/);
+  assert.match(MR.livelloL5(ferma, opts).pannello.testo, /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
   assert.equal(MR.segnoFermata(ferma, opts).classe, 'attack');
 });
 
@@ -1727,7 +1727,7 @@ test('fusione approvata e in conflitto col fermo scritto dal server: torna all�
     assert.equal(MR.fusioneInAttesa(fb, opts), true);
     const testo = MR.livelloL5(fb, opts).pannello.testo;
     assert.match(testo, frase);
-    assert.match(testo, /pratica In coda la routine riallinea il ramo che avevi approvato/);
+    assert.match(testo, /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
   }
   // Un fermo passeggero (la pratica non era lavorabile) passa da solo quando torna in lavorazione.
   const passeggero = { fusioni: { failed: [{ ...FALLITA_ROUTINE, realignBlocked: { motivo: 'stato', status: 'design' } }] }, fusioniLette: true };
@@ -2468,6 +2468,6 @@ test('ownerActions: una bocciatura del controllo di sicurezza si rimanda in corr
   assert.deepEqual(chiavi(bocciata), ['accept', 'archive']);
   for (const statusReason of ['clarify', 'decisione', 'loop', '']) {
     const altra = MR.ownerActionFor({ status: 'design', statusReason, fiducia: 'fidato' }, 'accept');
-    assert.deepEqual([altra.label, !!altra.correzione], ['→ In coda', false], statusReason);
+    assert.deepEqual([altra.label, !!altra.correzione], ['→ Fila', false], statusReason);
   }
 });
