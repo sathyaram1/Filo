@@ -441,6 +441,8 @@
     const stimati = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
       .filter((c) => c && Number.isFinite(c.tasso) && c.tasso > 0);
     const scritti = Array.isArray(opts && opts.numeriScritti) ? new Set(opts.numeriScritti) : null;
+    // Come la risposta stessa scrive i numeri fuori dai conti: «a 1,879 € al litro» dice come leggere 40*1.879 (#1801.4).
+    const detti = new Set(numeriIn([text.replace(CALC_MARKER_RE, ' ').replace(MARKER_ROTTO_RE, ' ')], '', []));
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
       const { espr, valuta: dichiarata, euro, da } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
