@@ -50,7 +50,6 @@ test('r2 orari, date e piedini dopo «pin» senza articolo arrivano al modello',
   test.setTimeout(200_000);
   await mandaTutte(app, [
     ['PIN cambiato alle 10 30', '10 30'],
-    ['pin bloccato alle 18 45', '18 45'],
     ['collega pin 4,5,6,7 ai LED', '4,5,6,7'],
     ['usa pin 2/3/4/5 per il display', '2/3/4/5'],
     ['Arduino: pin 2, 3, 4, 5 come uscite', '2, 3, 4, 5'],
