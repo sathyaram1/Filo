@@ -90,9 +90,10 @@ test('#592.3: l\'id del modello sta nel suo recinto e non ricompone i marcatori 
       const p = C.PROMPTS.filoChat({ ...basePayload, stile, modelName: id });
       assert.equal(conta(p, inizio), 1, `${JSON.stringify(id)}: il recinto dello stile si apre più di una volta`);
       assert.equal(conta(p, fine), 1, `${JSON.stringify(id)}: il recinto dello stile si chiude più di una volta`);
-      const help = C.injectAgentStyle([{ role: 'system', content: `Sei l'Aiuto.\n\n${C.rigaNomeModello(id)}${C.SEZIONE_SICUREZZA_AIUTO}regole` }], C.ACTIONS.HELP, stile)[0].content;
+      const help = C.injectAgentStyle([{ role: 'system', content: `Sei l'Aiuto.\n\n${C.rigaNomeModello(id)}${ANCORA}regole` }], C.ACTIONS.HELP, stile)[0].content;
       assert.equal(conta(help, inizio), 1, `${JSON.stringify(id)}: nell'Aiuto il recinto dello stile compare due volte`);
-      assert.ok(help.indexOf(inizio) < help.indexOf(C.SEZIONE_SICUREZZA_AIUTO), 'lo stile non sta più prima delle regole');
+      assert.equal(conta(help, ANCORA), 1, `${JSON.stringify(id)}: l'id ha scritto il punto dove entra lo stile`);
+      assert.ok(help.indexOf(inizio) < help.indexOf(ANCORA), 'lo stile non sta più prima delle regole');
     }
   }
   const id = 'deepseek/deepseek-v4-flash';
