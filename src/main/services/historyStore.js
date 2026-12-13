@@ -56,6 +56,7 @@
     return { caratteri: (JSON.stringify(v) || '').length };
   }
   function buste() {
+    if (!global.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
     const { inizio, fine } = global.SN_ESTERNO.marcature('MEMORIA_FILO');
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return { re: new RegExp(`${esc(inizio)}([\\s\\S]*?)${esc(fine)}`, 'g'), inizio, fine };
