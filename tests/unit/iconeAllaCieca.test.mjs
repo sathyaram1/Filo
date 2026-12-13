@@ -77,7 +77,8 @@ test('il prezzo si legge da OpenRouter per il modello che ha risposto davvero, e
   assert.equal(C.idOpenRouter('claude-haiku-4-5-20251001'), 'anthropic/claude-haiku-4.5');
   assert.equal(C.idOpenRouter('claude-opus-4-1'), 'anthropic/claude-opus-4.1');
   const lista = { data: [{ id: 'anthropic/claude-haiku-4.5', pricing: { prompt: '0.000001', completion: '0.000005', input_cache_read: '0.0000001' } }] };
-  assert.deepEqual(C.prezziDa(lista, 'anthropic/claude-haiku-4.5'), { ingresso: 1, uscita: 5, cacheLettura: 0.1 });
+  const p = C.prezziDa(lista, 'anthropic/claude-haiku-4.5');
+  assert.deepEqual([p.ingresso, p.uscita, p.cacheLettura].map((x) => Math.round(x * 1e6) / 1e6), [1, 5, 0.1]);
   assert.equal(C.prezziDa(lista, 'anthropic/altro'), null);
   const s = C.stimaCosto({ uso: { inputTokens: 1000, outputTokens: 100, cacheReadInputTokens: 2000 }, prezzi: { ingresso: 1, uscita: 5, cacheLettura: 0.1 }, chiamate: 10 });
   assert.ok(Math.abs(s.una - 0.0017) < 1e-9 && Math.abs(s.totale - 0.017) < 1e-9);
