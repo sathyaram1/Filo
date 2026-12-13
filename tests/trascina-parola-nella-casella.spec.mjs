@@ -7,7 +7,7 @@ import * as Gesti from './helpers/gestiVeri.mjs';
 import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
 
 const SITO = `<!doctype html><html><head><meta charset="utf-8"><title>Sito</title></head>
-  <body style="margin:0;padding:40px;font:20px sans-serif"><p id="fuori">ciao</p></body></html>`;
+  <body style="margin:0;padding:40px;font:20px sans-serif"><p>Una parola: <span id="fuori">ciao</span></p></body></html>`;
 
 // I punti dello schermo dove stanno, nella casella `sel` dello strato, il centro della prima parola e la fine del testo.
 async function puntiDellaCasella(app, sito, strato, sel) {
