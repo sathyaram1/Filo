@@ -253,6 +253,10 @@ function permettiRichieste(fn) { permessoFn = typeof fn === 'function' ? fn : nu
 // Chi decide se il riquadro di una pagina va fermato (riquadriBloccati.js): lo dice e mette il segnaposto.
 let riquadroFermatoFn = null;
 function fermaRiquadri(fn) { riquadroFermatoFn = typeof fn === 'function' ? fn : null; }
+// Le pagine che Filo apre da sé per leggerle (paginaResa.js): `fn(details)` → null se non è affar suo, se no una
+// promessa vera per fermare la richiesta. Viene prima di tutto il resto, anche nella sessione dell'utente.
+let letturaFn = null;
+function fermaLetture(fn) { letturaFn = typeof fn === 'function' ? fn : null; }
 
 // Registra (se manca) l'unico listener onBeforeRequest della sessione. Tracker e
 // ad-blocking restano spenti finché applyTrackerBlocking non accende i filtri.
