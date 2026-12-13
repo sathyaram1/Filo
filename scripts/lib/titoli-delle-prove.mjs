@@ -127,7 +127,7 @@ function legamiDelSorgente(t) {
   }
   for (const m of t.matchAll(/\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/g)) {
     const graffa = t.indexOf('{', m.index + m[0].length);
-    if (graffa > 0) legami.push({ nome: m[1], chiave: '', pos: m.index, espr: [graffa, fineEspressione(t, graffa + 1)] });
+    if (graffa > 0) legami.push({ nome: m[1], chiave: '', pos: m.index, espr: [graffa, fineEspressione(t, graffa)] });
   }
   legami.push(...parametriDelleFunzioni(t));
   return legami;
