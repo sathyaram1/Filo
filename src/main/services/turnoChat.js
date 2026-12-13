@@ -455,9 +455,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }
-  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara. Solo le parole scritte dall'utente, da sole:
-  // un testo da fuori, una citazione o una scheda lasciata nel campo cambiano cosa vuol dire.
-  const corsia = turnoDellUtente && !messaggioDaFuori && !onbActive && !gettoni.length && !citazione.ref && turno.ctrl
+  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara, solo quando lo dice la sua regola.
+  const corsia = turno.ctrl && Corsia.parte({ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione })
     ? Corsia.avvia(userMessage, { signal: turno.ctrl.signal }) : null;
   if (onbActive && !internal && Onboarding.isExitRequest(onbBefore, userMessage)) {
     turno.chiuso = true;
