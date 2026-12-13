@@ -43,12 +43,12 @@
   // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
   // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
   // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
-  // `scritti` (numeriScrittiIn e numeriLettiIn), quando si conosce la conversazione: l'utente dice come leggere il
-  // numero che ha scritto, la virgola un decimale e il punto le migliaia. Un testo che non ha scritto lui (pagina, web,
-  // risposta di Filo) lo dice solo se il modello ha cambiato la virgola nel punto decimale che il prompt chiede: a
-  // copiarlo com'è, «$3.459» vale tre o tremila. Uno che nessuno ha scritto col punto è quel punto decimale (#1801.3).
+  // `scritti` (numeriDellaConversazione), quando si conosce la conversazione: la virgola dell'utente dice un decimale;
+  // il suo punto no, perché chi scrive in inglese o col tastierino lo usa per i decimali (#1801.4). Il punto decimale
+  // lo dice il modello quando nella risposta (`detti`) o in un testo letto scrive con la virgola il numero che nel
+  // conto ha col punto. Uno che nessuno ha scritto col punto è quel punto decimale (#1801.3).
   // `null`: non è un numero.
-  function leggiNumero(t, scritti) {
+  function leggiNumero(t, scritti, detti) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
     const sep = t.match(/[.,]/g);
