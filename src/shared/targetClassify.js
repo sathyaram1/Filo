@@ -108,7 +108,7 @@
     ],
     accesso: ['sicurezza di windows', 'windows security'],
   };
-  const RUOLI_PAVIMENTO = ['terminal', 'console', 'passwordfield', 'securetextfield'];
+  const RUOLI_PAVIMENTO = { terminale: ['terminal'], password: ['passwordfield', 'securetextfield'] };
   // Campi di pagamento e codici bancari, dal nome del controllo.
   const CAMPI_PAGAMENTO = [
     'numero carta', 'numero della carta', 'numero di carta', 'carta di credito', 'card number', 'credit card', 'debit card',
