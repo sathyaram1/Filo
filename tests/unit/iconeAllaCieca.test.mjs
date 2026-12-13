@@ -61,6 +61,16 @@ test('le tavole non scrivono il nome dell\'icona: il modello vede solo il disegn
   assert.ok(pd.html.includes('a &lt;b&gt;'), 'il titolo si mostra come testo');
 });
 
+test('le proposte sono solo forme di disegno, e il confronto le mette in una sezione sua', () => {
+  const p = C.leggiProposte('{"pip": "<rect x=\\"3\\" y=\\"5\\" width=\\"18\\" height=\\"14\\"/><path d=\\"M7 9l4 4\\"/>"}');
+  assert.deepEqual([...p.keys()], ['pip']);
+  for (const male of ['{"a": "<script>x</script>"}', '{"a": "<path onload=\\"x\\"/>"}', '{"a": "<image href=\\"x\\"/>"}',
+    '{"a b": "<path/>"}', '{"a": ""}', '[]', 'non json']) assert.throws(() => C.leggiProposte(male), undefined, male);
+  const t = C.tavolaPrimaDopo([{ intestazione: 'Proposte', prima: 'Oggi', dopo: 'Proposta' }, { titolo: 'pip', prima: '', dopo: ICONS.pip(20) }]);
+  assert.equal(t.altezza, 32 + 72);
+  assert.ok(t.html.includes('>Proposta<'));
+});
+
 test('le risposte del modello si leggono anche dentro altro testo; quelle senza i campi sono un errore detto', () => {
   assert.deepEqual(C.leggiCieca('Ecco: {"azione": "leggere ad alta voce", "oggetto": "una A", "alternative": ["volume", 3]}'),
     { ok: true, azione: 'leggere ad alta voce', oggetto: 'una A', alternative: ['volume'] });
