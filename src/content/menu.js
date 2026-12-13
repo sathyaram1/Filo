@@ -497,10 +497,11 @@
   // onClick, items? }. 'row' è la fila di icone in cima (#1434), 'inline' mostra contenuto dinamico, 'paste' apre la
   // cronologia.
   // `alChiudere`: chi ha aperto il menu vuole sapere quando si chiude, da sé o con una voce.
-  function open({ x, y, items, keepOnScroll, alChiudere }) {
+  // `tastiera`: aperto da Maiusc+F10 in un altro documento (la scheda sotto lo strato, #1055.1).
+  function open({ x, y, items, keepOnScroll, alChiudere, tastiera: daUnTasto }) {
     misuraLeAzioni(items);
     close();
-    const tastiera = daTastiera();
+    const tastiera = daTastiera() || daUnTasto === true;
     tastoMenuAlle = 0;
     const opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     // Da tastiera il punto può mancare: il menu nasce sotto l'elemento che ha il fuoco.
