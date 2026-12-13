@@ -43,6 +43,7 @@ if (IS_FILO_ORIGIN) window.filo = filoApi;
 // Come dalle pagine web: senza, Cerca dal tasto destro chiudeva la misura al clic (#1461.1).
 if (IS_FILO_ORIGIN) {
   try { globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] apertura scelta', e); }
+  try { globalThis.SN_STRATO_MENU_ACCESO = require('./strato-menu-acceso.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] strato del menu', e); }
 }
 
 const chromeShim = require('./chrome-shim.js')(filoApi);
