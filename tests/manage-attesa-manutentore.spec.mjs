@@ -86,6 +86,10 @@ test('L4 e L5 del manutentore stanno nella Fila con da quanto, non fra quelli ch
   // Il segno di una fusione già decisa non dice niente: resta nella Fila senza segno.
   await expect(riga(page, VECCHIO)).toBeVisible();
   await expect(riga(page, VECCHIO).locator('.mg-fusione-badge[data-stato="manutentore"]')).toHaveCount(0);
+  await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-fila.png' });
+
+  await apriScheda(page, 'waiting');
+  expect(await bordo(L4_OWNER)).not.toBe('transparent');
 });
 
 test('un fidato aperto dal manutentore offre «Segna fidato», e il clic chiede il sì al server', async ({ openTab }) => {
