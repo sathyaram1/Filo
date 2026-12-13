@@ -420,8 +420,9 @@
   }
 
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
-  // Le funzioni che senza modello non si fermano: prendono quello di un'altra, e il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat' };
+  // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
+  // spengono. Il campo vuoto lo dice.
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};
