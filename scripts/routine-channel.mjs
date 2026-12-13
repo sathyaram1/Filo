@@ -2083,7 +2083,7 @@ if (isMain) {
     const r = await probe(args[0]);
     if (r.outcome === 'work') { console.log('c’è lavoro'); process.exit(0); }
     if (r.outcome === 'nothing') { console.error(`niente da fare (${r.reason})`); process.exit(2); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'ticket') {
     let feedback = '';
     if (data.feedback !== undefined) {
