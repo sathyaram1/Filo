@@ -985,7 +985,7 @@ test('giro stretto: il compito consegna il testo di chiusura col perimetro leggi
   assert.match(chiusura, /Perimetro di questo giro[\s\S]*\[2i\] Salva non salva col titolo vuoto/);
   assert.match(chiusura, /git diff abc1234\.\.HEAD/);
   assert.match(chiusura, /seconda eccezione/, 'il divieto del diff dichiara la sua eccezione');
-  assert.doesNotMatch(chiusura, /cap[012]|Bilanci/);
+  assert.deepEqual(spieNelTesto(chiusura), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di chiusura');
   const pieno = buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRecipe(_ROOT), history: [] });
   assert.doesNotMatch(pieno, /Perimetro di questo giro|seconda eccezione|controllo di chiusura/);
   assert.match(pieno, /prova a far fallire la cosa chiesta/);
