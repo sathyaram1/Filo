@@ -34,6 +34,7 @@
       [A.FILO_DASHBOARD, 'options_action_filo_dashboard'],
       [A.FILO_CHAT, 'options_action_filo_chat'],
       [A.FILO_CHAT_TRIAGE, 'options_action_filo_chat_triage'],
+      [A.FILO_CHAT_CORSIA, 'options_action_filo_chat_corsia'],
       [A.DECKS_CHAT, 'options_action_decks_chat'],
       [A.CHAT_PURA, 'options_action_chat_pura'],
       [A.SCACCHISSIMI, 'options_action_scacchissimi'],
