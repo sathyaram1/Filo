@@ -1608,6 +1608,8 @@
           aiuto: 'Aprire l\'Aiuto sulla scheda davanti',
           sidebar: 'Aprire la barra laterale',
           sidebar_close: 'Chiudere la barra laterale',
+          tastiera: 'Aprire la tastiera su schermo',
+          tastiera_chiudi: 'Chiudere la tastiera su schermo',
           sidebar_lock: 'Tenere aperta la barra laterale accanto alla pagina',
           sidebar_unlock: 'Sbloccare la barra laterale',
         };
