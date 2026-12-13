@@ -75,7 +75,7 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8">
 // Le chiamate fatte dalla sonda: un passo di un suo gestore nella traccia (le parti di Filo nella pagina hanno un
 // indirizzo a caso di dieci lettere dopo una v).
 const SONDA = /at (?:\S+\.)?(?:addEventListener|removeEventListener|bind|segna|togli|contaTipo|generico|testoDi|annullaIlMenu|libreriaSulTastoDestro|metodoSulTastoDestro|chiamataCheAnnulla|chiamati|classiInOrdine|tipoDi|uno|segnaFallito|fallitoQui|chiAscolta|radiceReact|reactConGestore|gestore|opzioni|conOpzioni|sondaChiedi|sondaFallito|sondaClic|sondaRiapri|sondaAbort) \(v[a-z0-9]{10}:/;
-const dellaSonda = (registro) => registro.filter((x) => SONDA.test(x.pila)).map((x) => `${x.n} ← ${x.pila.split('\n').slice(2, 5).join(' / ')}`);
+const dellaSonda = (page) => page.evaluate((s) => window.filtra(s), SONDA.source);
 
 test('una pagina che riscrive apply, call e i metodi delle raccolte non vede la sonda, e il menu del sito si riconosce ancora', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
