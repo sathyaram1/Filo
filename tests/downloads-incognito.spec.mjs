@@ -165,7 +165,8 @@ test('in incognito «Ri-scarica» dalla pagina Scaricamenti rifà il file nella 
     const riga = pagina.locator('.dl-item', { has: pagina.locator('.dl-name', { hasText: 'report.pdf' }) }).first();
     await expect(riga).toBeVisible({ timeout: 15000 });
     await riga.click({ button: 'right' });
-    await menuDi(pagina).voce('Ri-scarica').click();
+    // Il menu sta nello strato della finestra incognito (#1055.1).
+    await menuDi(await stratoConMenu(pagina)).voce('Ri-scarica').click();
 
     const copie = async () => (await elenco(incog)).filter((it) => it.id !== primo.id && /^report/.test(it.filename));
     await expect.poll(async () => (await copie()).map((it) => it.state), { timeout: 20000 }).toEqual(['completed']);
