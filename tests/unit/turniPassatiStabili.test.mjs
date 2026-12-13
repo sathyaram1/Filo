@@ -152,9 +152,10 @@ test('#1562.1 una risposta fermata a metà, che il filo tiene anche lui: i messa
   sempreInCoda(turni);
 });
 
-// Un cambio fatto dalle Preferenze, alla sua ora.
+// Un cambio fatto dalle Preferenze, alla sua ora; rimesso com'era entro due minuti, si fonde nel primo e sparisce.
 const cambioTema = (f, id, prima, dopo, t) => f.transazione((x) => x.scrivi([x.evento(E.TIPI.CAMBIO, {
-  cambio: id, ambito: 'impostazioni', via: 'interfaccia', dove: 'preferences', cambi: [{ chiave: 'theme', prima, dopo }],
+  cambio: id, ambito: 'impostazioni', via: 'interfaccia', dove: 'preferences', cambi: prima === dopo ? [] : [{ chiave: 'theme', prima, dopo }],
+  ...(prima === dopo ? { fonde: true } : {}),
 }, { autore: 'utente', ts: iso(t) })]));
 
 test('#1562.2 (a) tema cambiato, rimesso com\'era entro due minuti, poi una chat vecchia tolta: il secondo messaggio non perde il cambio', async () => {
