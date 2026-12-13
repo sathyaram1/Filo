@@ -17,6 +17,9 @@ test('dispatch.mjs riesporta ogni suo pezzo, e il sorgente intero li legge tutti
   assert.ok(PEZZI.length >= 2, PEZZI.join(', '));
   const letti = fileDispatch(RADICE).slice(1).map((f) => f.slice(LIB.length + 1)).sort();
   assert.deepEqual(letti, PEZZI);
+  // Il server riconosce i pezzi dal nome (#2491.1): uno riesportato con un altro nome per lui è una libreria qualunque.
+  const riesportati = [...readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8').matchAll(/^export\s*\*\s*from\s*['"]\.\/([^'"]+)['"]/gm)].map((m) => m[1]);
+  for (const r of riesportati) assert.match(r, /^lib\/dispatch-[\w-]+\.mjs$/, `${r}: un pezzo di dispatch si chiama scripts/lib/dispatch-<nome>.mjs`);
 });
 
 test('ogni nome esportato da un pezzo esce da scripts/dispatch.mjs, e da un pezzo solo', async () => {
