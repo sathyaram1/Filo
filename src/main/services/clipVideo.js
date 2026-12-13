@@ -195,17 +195,19 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
     const frase = SV.frase(r.motivo);
     tutte((v) => v.fail(frase, { riprovabile: false }));
     const causa = Y.causaBreve(r.dettaglio);
-    return no(`Non ho potuto scaricare il video. ${frase}.`, causa ? { causa } : {});
+    return no(`${locale ? 'Non ho potuto preparare le clip.' : 'Non ho potuto scaricare il video.'} ${frase}.`, causa ? { causa } : {});
   }
 
   try {
     let ffmpeg = '';
     try {
-      ffmpeg = SV.comandoDiProva() ? (process.env.FILO_FFMPEG || '') : (await strumenti().pronti()).ffmpeg;
+      // Un video del computer non aspetta yt-dlp: serve solo ffmpeg, che la prima volta scende con la sua barra.
+      ffmpeg = SV.comandoDiProva() || process.env.FILO_FFMPEG ? (process.env.FILO_FFMPEG || '')
+        : (await strumenti().pronti(locale ? { ytdlp: false, avanza: ({ ricevuti, totale }) => programma(ricevuti, totale) } : {})).ffmpeg;
     } catch (e) {
       const frase = SV.frase(e && e.motivo ? e.motivo : Y.motivoProgramma(e));
       tutte((v) => v.fail(frase, { riprovabile: false }));
-      return no(`Il video è arrivato ma non il programma che lo taglia. ${frase}.`);
+      return no(`${locale ? 'Non è arrivato' : 'Il video è arrivato ma non'} il programma che taglia i video. ${frase}.`);
     }
     if (!ffmpeg) {
       const frase = t('clip_senza_ffmpeg');
@@ -213,7 +215,7 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
       return no(frase);
     }
     const durata = await durataDi(ffmpeg, r.uscito.p);
-    const lavoro = path.dirname(r.uscito.p);
+    const lavoro = r.lavoro || path.dirname(r.uscito.p);
     const fatte = [];
     const errori = [];
     for (let i = 0; i < n.pezzi.length; i++) {
