@@ -223,12 +223,12 @@ test('#2826: senza l’indice dei locali (server di prima) vale il segno sulla s
     restaLocale: { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
   const nuovo = fb({ _id: 'srv-11', seq: 1908, status: 'revision_security', branch: 'worker/srv-11-20261101T090000Z' });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [vecchio, nuovo]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item[data-id="srv-10"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
   // Il server nuovo scrive l'indice: vale lui, e il segno rimasto sulla scheda non conta più.
   await page.evaluate(() => { window.__locali = { 'srv-11': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: 1 } }; return window.__mgTest.caricaLocali(); });
   await expect(page.locator('.mg-item[data-id="srv-11"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
-  await expect(page.locator('.mg-item[data-id="srv-10"] .mg-attesa-server')).toHaveCount(0);
+  await expect(page.locator('.mg-item[data-id="srv-10"]')).toHaveCount(0);
   // Una lettura che fallisce non fa sparire un fermo per un guasto di rete.
   await page.evaluate(() => {
     const orig = window.filo.message.bind(window.filo);
