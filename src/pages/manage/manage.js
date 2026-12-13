@@ -1847,12 +1847,7 @@
   // Il segno «resta locale» lo scrive il server nel suo indice, fuori dalle schede (#2826): si legge all'apertura e a
   // ogni giro della lista, e si ridisegna solo se cambia. Senza indice (server di prima) vale il segno sulla scheda.
   const LOCALI_GET = (window.SN_MSG?.MSG?.ROUTINE_LOCALI_GET) || 'routine_locali_get';
-  let localiLetti = null;
   let localiTick = 0;
-  function conSegnoLocale(fb) {
-    if (!fb || !localiLetti) return fb;
-    return Object.assign({}, fb, { restaLocale: localiLetti[fb._id] || null });
-  }
   async function caricaLocali() {
     if (!isAdmin) return;
     const nato = ++localiTick;
