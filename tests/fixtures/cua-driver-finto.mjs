@@ -10,7 +10,7 @@ const SEGRETO = 'segreto-123';
 const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const registra = (voce) => { if (REGISTRO) appendFileSync(REGISTRO, `${JSON.stringify(voce)}\n`); };
-registra({ avvio: true, argv: process.argv.slice(2), env: process.env });
+registra({ avvio: true, argv: process.argv.slice(2), env: process.env, cwd: process.cwd() });
 
 const finestra = { pid: { type: 'integer' }, window_id: { type: 'integer' } };
 const schemi = {
