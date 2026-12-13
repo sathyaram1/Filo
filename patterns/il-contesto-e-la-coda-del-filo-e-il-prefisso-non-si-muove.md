@@ -37,10 +37,12 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   turno non ci sono: le racconta il turno. Le pagine visitate entrano ripiegate per sito (decisione dell'owner, D-202),
   in una busta DATI_PAGINA sotto le altre: quante, quando, le ricerche fatte sul sito e gli ultimi tre titoli; di una
   delicata solo il sito, di una della rete di casa solo il numero, deciso nel main prima di scrivere il blocco. Oltre
-  trenta siti si dice quante pagine mancano. Si scrivono la prima volta e restano quelle (un evento in ritardo, un
-  titolo che arriva dopo, non riscrive un messaggio già mandato); si rifanno dopo una cancellazione e quando una
-  loro pagina diventa delicata o della rete di casa. Una scheda mostrata col titolo che diventa delicata rifà la
-  fotografia: il titolo esce dal CONTESTO e dai messaggi già mandati.
+  trenta siti si dice quante pagine mancano. Si scrivono quando il messaggio parte e restano quelle (#1562.2): un evento
+  in ritardo, un titolo che arriva dopo, un cambio rimesso com'era entro due minuti, il limite dei giorni che passa, una
+  cancellazione d'altro non le ricalcolano. Ne esce solo quella cancellata (#868.1: una pagina tolta, un accaduto di
+  una chat tolta o di un periodo cancellato, `tolto` in `ilFilo.js`), e una pagina diventata delicata o della rete di
+  casa perde il titolo; l'interruttore delle pagine le rifà tutte. Una scheda mostrata col titolo che diventa delicata
+  rifà la fotografia: il titolo esce dal CONTESTO e dai messaggi già mandati.
 - **Quello che esce dal tratto esce compattato** (#1563, SPEC-CONTESTO fase 4; logica in `src/shared/filoCompattazione.js`,
   disco e porte in `src/main/services/compattazioneFilo.js`). Prima di ogni richiesta della chat, anche a metà di un
   giro di strumenti, si stima la richiesta intera: oltre la soglia (70.000 token di serie, `contestoFilo.soglia`) il
