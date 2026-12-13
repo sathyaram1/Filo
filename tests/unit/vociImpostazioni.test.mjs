@@ -244,7 +244,9 @@ test('ogni chiave scrive quello che dichiara, la chat la trova coi suoi valori e
   for (const s of P.PREF_SETTERS) {
     assert.ok(s.aiuto, `${s.keys[0]}: manca \`aiuto\`, la riga che la chat legge`);
     const v = conVoce.get(s.keys[0]);
-    assert.ok(v || descr.includes(s.keys[0]), `${s.keys[0]}: né impostazioni(leggi) né la descrizione di impostazioni(imposta) la nominano`);
+    // Una voce nascosta (non può ancora funzionare) manca apposta: la prova sta in altreAppOfferta.test.mjs.
+    const nascosta = typeof s.nascosta === 'function' && s.nascosta();
+    if (!nascosta) assert.ok(v || descr.includes(s.keys[0]), `${s.keys[0]}: né impostazioni(leggi) né la descrizione di impostazioni(imposta) la nominano`);
     if (v) assert.ok(v.ammessi && !/undefined/.test(v.ammessi), `${s.keys[0]}: la lettura non dice i valori ammessi`);
     const scritti = percorsiScrittiDa(s);
     for (const p of s.scrive || []) {
