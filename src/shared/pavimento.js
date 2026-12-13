@@ -394,7 +394,8 @@
   // Il polacco «to» dopo un nome polacco («kod», «tajny numer»), o dopo il PIN in una frase polacca (SEGNO_POLACCO),
   // anche con l'avverbio dopo («Mój PIN to teraz 4829», #1403.119).
   const CHIUDE_KOD = new RegExp(`\\sto(?:\\s+${AVVERBIO_SBLOCCO}){0,2}\\s*$`, 'iu');
-  const DOMANDA_SUL_NOME = /^(?:\s+[\p{L}'’-]+){0,2}\s*\?\s*$/u;
+  // Anche il punto esclamativo e i puntini («Il pin nuovo! 4829», «Il pin... 4829», #3167).
+  const DOMANDA_SUL_NOME = /^(?:\s+[\p{L}'’-]+){0,2}\s*(?:\?|!|\.{2,}|…)\s*$/u;
   // Il rimando nella frase dopo la virgola, con l'elenco della password: «il pin è sbagliato, prova 4821» (#2737).
   const rinviaAlNome = (fra) => {
     if (!global.SN_URL_EXFIL && typeof require === 'function') { try { require('./urlExfil.js'); } catch (_) { /* resta senza */ } }
