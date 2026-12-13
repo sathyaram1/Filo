@@ -2093,10 +2093,12 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 
 /* Evidenziazione live dell'input: arancione = comando Filo o sito, azzurro = comando shell,
-   rosso = comando "/" non riconosciuto. */
+   rosso = comando "/" non riconosciuto, grigio = comando che Filo sta ancora controllando (#1176.2; stesso peso:
+   il testo non si sposta passando al verdetto). */
 .dash-input.is-cmd-filo    { color: #d98324; font-weight: 600; }
 .dash-input.is-cmd-shell   { color: #2f7fd1; font-weight: 600; }
 .dash-input.is-cmd-unknown { color: #d14343; font-weight: 600; }
+.dash-input.is-cmd-attesa  { color: var(--dash-ink-soft); font-weight: 600; }
 
 /* Bolla "comando" (echo del comando digitato): scatola QUADRATA — i comandi si
    distinguono così dalle bolle arrotondate delle istruzioni passate a Filo. */
