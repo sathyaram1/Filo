@@ -113,22 +113,24 @@ test('lo sforzo di chi verifica, per classe, sta fra i modelli per fase, alto di
 
 const dollari = (t) => Number((String(t).match(/circa ([\d.]+) \$/) || [])[1]);
 
-test('manopole e stime seguono cosa parte: con lo sguardo i giri sono spenti, e lo sforzo per classe costa quello che parte', async ({ app, openTab }) => {
-  await preparaServer(app, { routines: { enabled: true, cap3: 3, cap2: 1, cap1: 0, classiVerifica: PARTENZE } });
+// Lo sguardo è spento (#2506, bocciatura del controllo di sicurezza): non si sceglie, e uno rimasto scritto vale la verifica.
+test('lo sguardo non si sceglie: uno rimasto nella config si legge come una verifica, coi giri e la stima che partono davvero', async ({ app, openTab }) => {
+  await preparaServer(app, { routines: { enabled: true, cap3: 3, cap2: 1, cap1: 0, classiVerifica: Object.assign({}, PARTENZE, { visibile: { parte: 'sguardo' } }) } });
   const page = await apri(openTab);
-  for (const k of ['cap3', 'cap2', 'cap1']) {
-    await expect(bilancio(page, 'visibile', k)).toBeDisabled();
-    await expect(bilancio(page, 'visibile', k)).toHaveAttribute('title', /dopo due «no» valgono quelli di Nascosto/);
+  for (const classe of ['visibile', 'nascosto', 'irreparabile']) {
+    const voci = await page.locator(`select[data-classe="${classe}"][data-campo="parte"] option`).allTextContents();
+    expect(voci).toEqual(['Una verifica', 'Verifiche in catena']);
   }
+  await expect(parte(page, 'visibile').locator('.sn-select-value')).toHaveText('Una verifica');
+  for (const k of ['cap3', 'cap2', 'cap1']) await expect(bilancio(page, 'visibile', k)).toBeEnabled();
   const fase = (classe) => page.locator(`.mg-role-stima[data-ruolo="verifier-${classe}"]`);
-  await expect(fase('visibile')).toHaveText(/^Con lo sguardo questa fase non parte/);
+  await expect(fase('visibile')).toHaveText(/^Sforzo high: circa \d+ \$ al mese più i controlli stretti/);
   const classe = dollari(await page.locator('#mgClassi .mg-role-stima').nth(1).textContent());
   await expect(fase('nascosto')).toHaveText(/più i controlli stretti/);
   expect(dollari(await fase('nascosto').textContent()), 'a sforzo alto, la stessa spesa del riquadro delle classi').toBe(classe);
   await page.locator('#mgRoleModelsBlock').screenshot({ path: 'tests/.shots/2506-modelli.png' });
 
-  await scegli(page, 'visibile', 'Una verifica');
+  await scegli(page, 'visibile', 'Verifiche in catena');
   await expect(page.locator('#mgClassiMsg')).toHaveText('Visibile: salvato.');
-  await expect(bilancio(page, 'visibile', 'cap3')).toBeEnabled();
-  await expect(fase('visibile')).toHaveText(/^Sforzo high: circa \d+ \$ al mese più i controlli stretti/);
+  await expect(fase('visibile')).toHaveText(/^Sforzo high: circa \d+ \$ al mese, una verifica/);
 });
