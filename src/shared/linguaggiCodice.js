@@ -18,7 +18,8 @@
     markdown: { nome: 'Markdown', famiglia: 'markdown', ext: ['md', 'markdown', 'mdx'], mime: ['text/markdown', 'text/x-markdown'], uti: ['net.daringfireball.markdown'] },
     shell: { nome: 'Shell', famiglia: 'hash', ext: ['sh', 'bash', 'zsh', 'ksh', 'fish'], mime: ['application/x-shellscript', 'text/x-shellscript'], uti: ['public.shell-script'] },
     powershell: { nome: 'PowerShell', famiglia: 'hash', ext: ['ps1', 'psm1', 'psd1'], mime: ['application/x-powershell'] },
-    batch: { nome: 'Batch', famiglia: 'batch', ext: ['bat', 'cmd'], mime: ['application/x-bat'] },
+    // Un .bat col doppio clic si esegue: Filo al suo posto toglierebbe il modo di lanciarlo.
+    batch: { nome: 'Batch', famiglia: 'batch', ext: ['bat', 'cmd'], associa: false },
     c: { nome: 'C', famiglia: 'c', ext: ['c', 'h'], mime: ['text/x-csrc', 'text/x-chdr'], uti: ['public.c-source', 'public.c-header'] },
     cpp: { nome: 'C++', famiglia: 'c', ext: ['cpp', 'cc', 'cxx', 'c++', 'hpp', 'hh', 'hxx', 'ino'], mime: ['text/x-c++src', 'text/x-c++hdr'], uti: ['public.c-plus-plus-source', 'public.c-plus-plus-header'] },
     csharp: { nome: 'C#', famiglia: 'c', ext: ['cs', 'csx'], mime: ['text/x-csharp'] },
