@@ -27,7 +27,10 @@ for (const conMenu of [false, true]) {
     console.log('prima', JSON.stringify(await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen(), attivo: document.activeElement?.outerHTML?.slice(0, 160) }))));
     await page.evaluate(() => {
       window.__ev = [];
-      for (const t of ['dragstart', 'dragover', 'drop', 'dragend', 'pointerdown', 'mousedown']) addEventListener(t, (e) => window.__ev.push(`${t}:${e.defaultPrevented}`), true);
+      for (const t of ['dragstart', 'dragover', 'drop', 'dragend', 'pointerdown', 'mousedown']) {
+        addEventListener(t, (e) => window.__ev.push(`${t}:${e.target?.getAttribute?.('aria-label') || e.target?.className}:presa=${!!document.querySelector('.presa')}`), true);
+        addEventListener(t, (e) => window.__ev.push(`${t}-dopo:prevented=${e.defaultPrevented}:presa=${!!document.querySelector('.presa')}`), false);
+      }
     });
     await collegamento(page, nome).dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
     await page.waitForTimeout(500);
