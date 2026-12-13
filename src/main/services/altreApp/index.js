@@ -6,7 +6,7 @@
 const path = require('path');
 const fs = require('fs');
 const Pacchetti = require('./pacchetti');
-const { creaInstallatore, frase } = require('./installa');
+const { creaInstallatore, frase, CASA } = require('./installa');
 const { creaMotoreCua } = require('./cua');
 const { creaComputerDriver } = require('./computerDriver');
 const Permessi = require('./permessi');
