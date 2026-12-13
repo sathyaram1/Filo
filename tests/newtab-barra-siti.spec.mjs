@@ -203,7 +203,7 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   console.log('DIAG', JSON.stringify(await collegamento(page, '<b>Esempio</b>').evaluate((b) => {
     const r = b.getBoundingClientRect();
     const sotto = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return { r: [r.x, r.y, r.width, r.height], sotto: sotto?.closest?.('.dash-altro-app')?.getAttribute('aria-label') || sotto?.className, anim: document.getAnimations().map((a) => a.animationName || a.constructor.name).slice(0, 5), menu: globalThis.SN_MENU.isOpen(), presa: !!document.querySelector('.presa') };
+    return { r: [r.x, r.y, r.width, r.height], sotto: sotto?.closest?.('.dash-altro-app')?.getAttribute('aria-label') || sotto?.className, anim: document.getAnimations().map((a) => a.animationName || a.constructor.name).slice(0, 5), menu: globalThis.SN_MENU.isOpen(), presa: !!document.querySelector('.presa'), drag: b.draggable, cella: b.closest('.dash-altro-cella')?.outerHTML.slice(0, 300), att: document.activeElement?.outerHTML.slice(0, 120) };
   })));
   await collegamento(page, '<b>Esempio</b>').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
   await expect.poll(() => postoDi(page, '<b>Esempio</b>')).toBe(0);
