@@ -58,7 +58,7 @@ export function righeFermi(r) {
   return righe;
 }
 
-/** `costi`: per fonte ieri, le due settimane e i servizi più cari; il tetto; il costo misurato di un risveglio. PURA. */
+/** `costi`: per fonte ieri, le due settimane e i servizi più cari; i 14 giorni; il tetto; il costo di un risveglio. PURA. */
 export function righeCosti(r) {
   const x = r || {};
   const righe = [`Spesa a consumo di ieri (${pulito(x.ieri || TRATTINO)}), raccolta ${x.raccoltiMs ? new Date(x.raccoltiMs).toISOString() : TRATTINO}:`];
