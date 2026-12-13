@@ -390,7 +390,8 @@ test('un numero letto dal modello e non scritto dall\'utente non decide da solo 
   // Una risposta di Filo è un testo letto anche lei.
   assert.equal(risolvi('[[calc: 3.459*2 | valuta]] $', conti('e due?', [{ role: 'filo', text: 'Costa $3.459.' }])), '— $');
   // «non 1.609» delle istruzioni non è un numero di nessuno: il fattore resta un decimale.
-  assert.deepEqual(numeriLettiIn([{ role: 'system', content: PROMPTS.helpStatic() }], [NUMERI_NEL_MARKER]), []);
+  assert.deepEqual(numeriDellaConversazione([], [{ role: 'system', content: PROMPTS.helpStatic() }]), []);
+  assert.deepEqual(numeriDellaConversazione(PROMPTS.helpStatic(), []), []);
   assert.equal(risolvi('5 miglia sono [[calc: 5*1.609]] km', conti('quanti km sono 5 miglia?', [{ role: 'system', content: PROMPTS.helpStatic() }])),
     '5 miglia sono 8,045 km');
 });
