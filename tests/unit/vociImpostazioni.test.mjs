@@ -527,3 +527,23 @@ test('#1804.2 chi legge il modello di una funzione col suo solo nome riceve anch
     assert.match(V.righePerModello({}, { cerca, altrove }).righe.join('\n'), /registro dei modelli[^\n]*kimi → moonshotai\/kimi-k2/);
   }
 });
+
+// #1117 — il livello di autonomia è una voce di Preferenze come le altre: la chat lo legge con nome e frase, e la chiave
+// con cui lo cambia è quella del setter.
+test('#1117: il livello di autonomia ha la sua voce in Preferenze, si legge col nome e la frase e si cambia con la chiave autonomia', () => {
+  const A = globalThis.SN_AUTONOMIA;
+  const voce = V.voci().find((v) => v.percorso === 'autonomia.livello');
+  assert.ok(voce, 'la voce del livello di autonomia manca');
+  assert.equal(voce.pagina, 'preferences');
+  assert.equal(voce.chiave, 'autonomia');
+  assert.equal(voce.conferma, true);
+  assert.ok(V.PAGINE.preferences.gruppi.autonomia === 'autonomia.livello', 'la voce sta sulla sezione #autonomia di Preferenze');
+  for (const [salvato, atteso] of [[undefined, 'default'], ['conservativo', 'conservativo'], ['automatico', 'automatico'], ['yolo', 'default']]) {
+    const info = A.infoLivello(atteso);
+    const { righe } = V.righePerModello({ autonomia: { livello: salvato } }, { cerca: 'su che livello di autonomia sei?' });
+    const riga = righe.find((r) => r.startsWith('- livello di autonomia'));
+    assert.ok(riga, `con ${salvato}: la lettura non porta la voce del livello`);
+    assert.ok(riga.includes(`${info.nome} (id ${info.id}): ${info.frase}`), `con ${salvato}: ${riga}`);
+    assert.match(riga, /\[chiave autonomia; valori: [^\]]*conferma/);
+  }
+});
