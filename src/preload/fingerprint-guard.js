@@ -31,8 +31,21 @@ function parteFingerprint(seed) {
     h = imul(h ^ (h >>> 13), 3266489917) >>> 0;
     return (h ^ (h >>> 16)) >>> 0;
   }
+  function hv(h, v) {
+    h = imul((h ^ imul(v | 0, 2654435761)) >>> 0 ^ (h >>> 16), 2246822519) >>> 0;
+    h = imul(h ^ (h >>> 13), 3266489917) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+  }
 
-  // ~10% dei pixel, 1 LSB su R/G/B, mai alpha. (ox, oy) è la posizione nell'immagine della prima
+  // Il rumore dipende da seme, posizione e valore, ed è un punto fisso: i valori si raggruppano a coppie (scalate di
+  // uno a seconda del seme) e ognuno va al rappresentante della sua coppia. Un colore noto non rivela il rumore degli
+  // altri, e rileggere ciò che si è riscritto lo lascia com'è invece di annullarlo (#1280).
+  function canale(v, h) {
+    var o = h & 1, b = (v + o) >> 1, r = 2 * b - o + (hv(h, b) & 1);
+    return r < 0 ? 0 : r > 255 ? 255 : r;
+  }
+
+  // ~10% dei pixel, al più 1 su R/G/B, mai alpha. (ox, oy) è la posizione nell'immagine della prima
   // riga del buffer, dy il verso delle righe (-1 per readPixels, che parte dal basso). Un pixel con
   // alpha 0 non si tocca: un canvas vero lo restituisce sempre nero, il rumore tradirebbe la guardia.
   function perturb(data, w, h, ox, oy, base, stride, dy) {
@@ -46,9 +59,9 @@ function parteFingerprint(seed) {
         if (!data[i + 3]) continue;
         var r = ph(ox + col, py);
         if ((r % 100) < 10) {
-          data[i]     ^= (r & 1);
-          data[i + 1] ^= ((r >>> 1) & 1);
-          data[i + 2] ^= ((r >>> 2) & 1);
+          data[i]     = canale(data[i], hv(r, 1));
+          data[i + 1] = canale(data[i + 1], hv(r, 2));
+          data[i + 2] = canale(data[i + 2], hv(r, 3));
         }
       }
     }
