@@ -141,6 +141,32 @@ test('Screenshot dal tasto destro con la risposta aperta: la risposta c\'è', as
   const q = await quotaTinta(p, url, interno(pop));
   console.log('quota tinta nella risposta (Screenshot)', q);
   expect(q).toBeLessThan(0.5);
+  // La copia per il modello (Aiuto, descrizione) è lo stesso scatto.
+  const cap = await nelMondoDiFilo(app, p, () => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.CAPTURE_VISIBLE_TAB, copiaPerModello: true })
+    .then((r) => ({ d: r && r.dataUrl, m: r && r.perModello })));
+  expect(cap.d).toBeTruthy();
+  console.log('perModello presente:', !!cap.m);
+  if (cap.m) expect(await quotaTinta(p, cap.m, interno(pop))).toBeLessThan(0.5);
+});
+
+test('trascinare con Ctrl una parola nella casella del feedback la copia', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const p = await testServer.openReady(openTab, pagina());
+  await nelMondoDiFilo(app, p, () => globalThis.SN_FEEDBACK_UI.open());
+  const strato = await paginaDelloStrato(app, p);
+  const ta = strato.locator('.sn-fb-text');
+  await expect(ta).toBeVisible();
+  await ta.fill('uno due tre');
+  await ta.evaluate((el) => { el.focus(); el.setSelectionRange(0, 3); });
+  const a = await puntoDelCarattere(ta, 1);
+  const b = await puntoDelCarattere(ta, 11);
+  await strato.mouse.move(a.x, a.y);
+  await strato.mouse.down();
+  await strato.keyboard.down(process.platform === 'darwin' ? 'Alt' : 'Control');
+  for (let k = 1; k <= 12; k++) await strato.mouse.move(a.x + ((b.x + 4 - a.x) * k) / 12, a.y);
+  await strato.mouse.up();
+  await strato.keyboard.up(process.platform === 'darwin' ? 'Alt' : 'Control');
+  await expect.poll(() => ta.inputValue(), { timeout: 3000 }).toMatch(/^\s*uno\s+due\s+tre\s*uno\s*$/);
 });
 
 // Coordinate del carattere i nella casella (una riga), in px della vista che la disegna.
