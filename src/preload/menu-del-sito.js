@@ -52,7 +52,9 @@ function sorgenteSonda(nome) {
   function prova(re, s) { re.lastIndex = 0; return chiama(esegui, re, [s]) !== null; }
   function trova(re, s) { return chiama(esegui, re, [s]); }
   function quanti(m) { return chiama(mSize, m, []); }
-  function nodoTipo(x) { try { return chiama(tipoNodo, x, []); } catch (e) { return 0; } }
+  // Il getter nativo; senza DOM (le prove unitarie) la proprietà.
+  function leggi(g, x, nome) { return g ? chiama(g, x, []) : x[nome]; }
+  function nodoTipo(x) { try { return leggi(tipoNodo, x, 'nodeType') | 0; } catch (e) { return 0; } }
   var ascolti = new WeakMap();
   // Chi ascolta il clic: dice dov'è il pulsante che apre una finestra anche un attimo dopo il clic (finestra-per-nome.js).
   var clic = new WeakMap();
