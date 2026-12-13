@@ -1976,6 +1976,8 @@ test('#3139: il segno «aspetta il manutentore» vale solo finché c’è la dec
   assert.deepEqual(MR.attesaDelManutentore(l5, { fusioni }), { livello: 'L5', dalMs: null });
   assert.equal(MR.attesaDelManutentore(l5, { fusioni: { pending: [] } }), null);
   assert.equal(MR.fusioneInAttesa(l5, { fusioni }), false, 'non è una decisione dell’owner');
+  assert.equal(MR.fermoSullOwner(l5, { fusioni }), '');
+  assert.equal(MR.manageTabFor(l5, { fusioni }), 'queue');
   assert.equal(MR.attesaManutentoreText(null, ora), 'aspetta il manutentore da —');
   assert.equal(MR.attesaManutentoreText(ora - 20 * 60e3, ora), 'aspetta il manutentore da 20 min');
   assert.equal(MR.attesaManutentoreText(ora - 3 * 3600e3, ora), 'aspetta il manutentore da 3 h');
