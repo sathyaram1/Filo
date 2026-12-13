@@ -39,6 +39,25 @@ const clicPubblicita = (app, percorso) => app.evaluate(async ({ webContents }, p
   return A.clicNelRiquadro(wc, { x: 5, y: 5, url: 'https://www.youtube.com/embed/x' }, { view: {}, ora: Date.now() + 1e9 });
 }, percorso);
 
+// L'aggancio ora parte con tre passi del protocollo invece di uno: un worker creato dal primo script di una scheda nuova
+// deve averlo già trovato.
+const PRIMO = `<title>V2_PRIMO</title><script>
+  const SRC = ${JSON.stringify(DISEGNO)};
+  window.subito = new Promise((ok) => { const w = new Worker(URL.createObjectURL(new Blob([SRC]))); w.onmessage = (e) => ok(e.data); });
+  window.worker = () => new Promise((ok) => { const w = new Worker(URL.createObjectURL(new Blob([SRC]))); w.onmessage = (e) => ok(e.data); });
+</script><p>ok</p>`;
+
+test('un worker creato dal primo script di una scheda nuova ha il rumore della pagina', async ({ openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const valori = [];
+  for (let i = 0; i < 3; i++) {
+    const page = await openTab(testServer.html(PRIMO));
+    await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+    valori.push([await page.evaluate(() => window.subito), await page.evaluate(() => window.worker())]);
+  }
+  for (const [subito, dopo] of valori) expect(subito).toBe(dopo);
+});
+
 test('dopo la foto e dopo il clic sulla pubblicità i worker della scheda, anche su un altro sito, hanno il rumore', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   // Valori di riferimento in schede pulite: sito A e sito B in Automatico.
