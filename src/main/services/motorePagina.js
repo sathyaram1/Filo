@@ -1,0 +1,433 @@
+// Il motore con cui Filo agisce dentro una pagina (#575, #1656): legge il testo visibile coi riferimenti agli elementi,
+// clicca, scrive in un campo, scorre, aspetta, anche in una scheda dietro. Quanto costa un clic non lo decide qui: lo
+// dicono le regole fisse di src/shared/agirePagina.js, ricopiate nel mondo isolato. Prove: tests/agire-nelle-pagine.spec.mjs.
+
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const PageRead = require('./pageRead');
+
+// Un mondo isolato suo: la pagina non vede i riferimenti né può ridefinire le funzioni del motore.
+const MONDO = 1575;
+// Una lettura sta in un esito: oltre, il seguito si chiede con `da`, e il taglio si dice.
+const PEZZO = 12000;
+const SCADENZA_MS = 20000;
+const ATTESA_MAX_MS = 20000;
+const ATTESA_NAVIGAZIONE_MS = 15000;
+
+let sorgenteRegole = null;
+function regole() {
+  if (sorgenteRegole == null) sorgenteRegole = fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'agirePagina.js'), 'utf8');
+  return sorgenteRegole;
+}
+// Il riconoscimento della carta che la regola dei campi segreti vuole accanto, come in campiNeiRiquadri.js.
+function aiuti() {
+  const G = globalThis.SN_GUARDIANO_STATICO;
+  return `var luhn = ${G.luhn}; var cartaValida = ${G.cartaValida};`;
+}
+let etichette = null;
+const etichetteSegrete = () => (etichette == null ? (etichette = globalThis.SN_CAMPI_SEGRETI.etichette()) : etichette);
+
+// Gira dentro la pagina, nel mondo isolato: tutto quello che usa sta qui dentro (si ricopia come testo). Cosa si vede lo
+// dice la regola della lettura (`regoleVisibilita`, pageRead.js), quali campi sono segreti quella comune (campiSegreti.js).
+function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etichetteSegrete) {
+  const R = globalThis.SN_AGIRE_PAGINA;
+  const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap() });
+  if (!Array.isArray(S.scritti)) S.scritti = [];
+  if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
+  const V = regoleVisibilita();
+  const corto = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
+  const nascosto = (el) => {
+    const cs = stile(el);
+    return !!cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs));
+  };
+  const tag = (el) => String(el.tagName || '').toLowerCase();
+  const tipoDi = (el) => String(el.getAttribute('type') || '').toLowerCase();
+  const RUOLI = /^(button|link|tab|menuitem|menuitemcheckbox|menuitemradio|checkbox|radio|switch|option|combobox|textbox|searchbox|slider)$/;
+  const interattivo = (el) => {
+    const t = tag(el);
+    if (t === 'a') return el.hasAttribute('href');
+    if (t === 'button' || t === 'select' || t === 'textarea' || t === 'summary' || t === 'video' || t === 'audio') return true;
+    if (t === 'input') return tipoDi(el) !== 'hidden';
+    if (RUOLI.test(String(el.getAttribute('role') || ''))) return true;
+    if (el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable)) return true;
+    return el.hasAttribute('onclick');
+  };
+  const campo = (el) => {
+    const t = tag(el);
+    return t === 'textarea' || t === 'select' || (t === 'input' && !/^(submit|button|reset|image|checkbox|radio|file|hidden|range|color)$/.test(tipoDi(el)))
+      || /^(textbox|searchbox|combobox)$/.test(String(el.getAttribute('role') || '')) || !!el.isContentEditable;
+  };
+  const etichettaDi = (el) => {
+    const a = el.getAttribute('aria-label');
+    if (a && a.trim()) return a;
+    const lb = el.getAttribute('aria-labelledby');
+    if (lb) {
+      const t = lb.split(/\s+/).map((id) => { const x = el.ownerDocument.getElementById(id); return x ? x.textContent : ''; }).join(' ');
+      if (t.trim()) return t;
+    }
+    if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => l.textContent).join(' ');
+    const t = tag(el);
+    if (t === 'input' && /^(submit|button|reset)$/.test(tipoDi(el))) return el.value || '';
+    if (!campo(el)) {
+      const testo = el.innerText || el.textContent || '';
+      if (testo.trim()) return testo;
+      const img = el.querySelector && el.querySelector('img[alt]');
+      if (img && img.alt) return img.alt;
+    }
+    return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
+  };
+  const segreto = (c) => { try { return !!(S.segreti && S.segreti.campoSegreto(c)); } catch (_) { return false; } };
+  const datiCampo = (c) => ({
+    tipo: tag(c) === 'input' ? (tipoDi(c) || 'text') : tag(c),
+    auto: String(c.getAttribute('autocomplete') || ''),
+    nome: `${c.getAttribute('name') || ''} ${c.id || ''} ${c.getAttribute('placeholder') || ''} ${c.getAttribute('aria-label') || ''}`.trim(),
+    visibile: !nascosto(c),
+    segreto: segreto(c),
+  });
+  const moduloDi = (el) => (el.form || (el.closest && el.closest('form')) || null);
+  // I campi in cui Filo ha scritto e che tengono ancora un valore, nello stesso modulo di `el` (o fuori da ogni modulo).
+  const scrittiAccanto = (el) => {
+    const f = moduloDi(el);
+    S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected; });
+    return S.scritti.map((r) => r.deref())
+      .filter((c) => moduloDi(c) === f && String((c.isContentEditable ? c.innerText : c.value) || '').trim())
+      .map(datiCampo);
+  };
+  const prezzoIn = (s) => { const m = R.PREZZO_TESTO.exec(String(s || '')); return m ? m[0].trim().slice(0, 40) : ''; };
+  // Un prezzo che non è quello da pagare: barrato, o nella testata, nel menu, nel piede della pagina.
+  const FUORI = 's, del, strike, header, nav, footer, [role="banner"], [role="navigation"], [role="contentinfo"]';
+  const barrato = (x) => {
+    for (let y = x, i = 0; y && y.nodeType === 1 && i < 6; y = y.parentElement, i++) {
+      const cs = stile(y);
+      if (cs && /line-through/.test(cs.textDecorationLine || cs.textDecoration || '')) return true;
+    }
+    return false;
+  };
+  // Il prezzo scritto più vicino al pulsante, prima di lui (poi dopo): il più piccolo elemento che lo contiene intero.
+  const prezzoVicino = (el, contenitore) => {
+    const prima = [];
+    const dopo = [];
+    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 6000)) {
+      if (x === el || (x.contains && x.contains(el)) || !prezzoIn(x.textContent)) continue;
+      if (Array.from(x.children).some((c) => prezzoIn(c.textContent))) continue;
+      if ((x.closest && x.closest(FUORI)) || nascosto(x) || barrato(x)) continue;
+      (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? prima : dopo).push(x);
+    }
+    const x = prima.length ? prima[prima.length - 1] : dopo[0];
+    return x ? prezzoIn(x.textContent) : '';
+  };
+  const prezzi = (el) => {
+    const out = [];
+    const metti = (s) => { const p = prezzoIn(s); if (p && !out.includes(p)) out.push(p); };
+    metti(etichettaDi(el));
+    const contenitore = (el.closest && (el.closest('form') || el.closest('section, article, aside, [class*="summary" i], [class*="total" i]'))) || document.body;
+    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 4000)) {
+      if (x.children.length > 3) continue;
+      const t = String(x.textContent || '');
+      if (/\b(totale|total|importo|da pagare|order total|subtotal|subtotale)\b/i.test(t)) metti(t);
+      if (out.length >= 4) break;
+    }
+    const meta = document.querySelector('meta[property="product:price:amount"], meta[property="og:price:amount"], [itemprop="price"]');
+    if (meta) metti(`${meta.getAttribute('content') || meta.textContent || ''} ${(document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"], [itemprop="priceCurrency"]') || { getAttribute: () => '' }).getAttribute('content') || ''}`);
+    if (!out.length) metti(prezzoVicino(el, contenitore));
+    if (!out.length && contenitore !== document.body && document.body) metti(prezzoVicino(el, document.body));
+    return out.slice(0, 6);
+  };
+  const tratti = (el) => {
+    const form = moduloDi(el);
+    const t = tag(el);
+    const campiPagina = Array.from(document.querySelectorAll('input, select, textarea')).slice(0, 300).map(datiCampo);
+    const metaValuta = document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"]');
+    const alCambio = (x) => !!x && ['onchange', 'oninput', 'onclick'].some((a) => x.hasAttribute(a));
+    return {
+      tag: t,
+      tipo: tipoDi(el),
+      ruolo: String(el.getAttribute('role') || ''),
+      testo: corto(etichettaDi(el), 200),
+      valore: t === 'input' && /^(submit|button)$/.test(tipoDi(el)) ? corto(el.value, 100) : '',
+      href: t === 'a' ? String(el.href || '') : '',
+      campo: campo(el) || (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) ? datiCampo(el) : null,
+      modulo: form ? {
+        metodo: String(form.getAttribute('method') || 'get').toLowerCase(),
+        azione: String(form.action || ''),
+        ruolo: String(form.getAttribute('role') || ''),
+        campi: Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo),
+        senzaInvio: !form.querySelector('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]'),
+      } : null,
+      scritti: scrittiAccanto(el),
+      alCambio: (campo(el) || /^(checkbox|radio)$/.test(tipoDi(el))) && (alCambio(el) || (form && ['onchange', 'oninput'].some((a) => form.hasAttribute(a)))),
+      inviaModulo: !!form && ((t === 'button' && (tipoDi(el) === '' || tipoDi(el) === 'submit')) || (t === 'input' && /^(submit|image)$/.test(tipoDi(el)))),
+      campiPagina,
+      riquadri: Array.from(document.querySelectorAll('iframe')).map((f) => String(f.src || '')).filter(Boolean).slice(0, 40),
+      url: location.href,
+      prezzi: prezzi(el),
+      valutaPagina: metaValuta ? String(metaValuta.getAttribute('content') || '').toUpperCase().slice(0, 3) : '',
+      articolo: corto((document.querySelector('meta[property="og:title"]') || {}).content
+        || ((document.querySelector('h1') || {}).innerText) || document.title, 120),
+    };
+  };
+  const rifDi = (el) => {
+    let n = S.di.get(el);
+    if (!n) { n = S.rif.length; S.rif.push(new WeakRef(el)); S.di.set(el, n); }
+    return n;
+  };
+  const elemento = (n) => {
+    const r = S.rif[Number(n)];
+    const el = r && r.deref();
+    return el && el.isConnected ? el : null;
+  };
+  const durata = (s) => {
+    if (!Number.isFinite(s)) return '—';
+    const m = Math.floor(s / 60);
+    return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  };
+  const media = () => Array.from(document.querySelectorAll('video, audio')).slice(0, 6).map((m) => ({
+    rif: rifDi(m), tipo: tag(m), inRiproduzione: !m.paused && !m.ended && m.readyState > 2, inPausa: !!m.paused,
+    tempo: durata(m.currentTime), durata: durata(m.duration),
+  }));
+
+  // Il testo visibile, con un [n] davanti a ogni cosa che si può cliccare o scrivere.
+  const leggi = () => {
+    const pezzi = [];
+    let n = 0;
+    let tagliata = false;
+    const BLOCCO = /^(address|article|aside|blockquote|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tr|ul|br)$/;
+    const SALTA = /^(script|style|noscript|template|svg|canvas|head|meta|link|picture|datalist|option)$/;
+    const scrivi = (s) => { if (n > 400000) { tagliata = true; return; } pezzi.push(s); n += s.length; };
+    const descrivi = (el) => {
+      const t = tag(el);
+      const r = rifDi(el);
+      const et = corto(etichettaDi(el), 120);
+      const tr = { campo: campo(el) ? datiCampo(el) : null, modulo: null };
+      const form = el.form || (el.closest && el.closest('form'));
+      if (form) tr.modulo = { campi: Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo) };
+      if (t === 'video' || t === 'audio') {
+        return `[${r} ${t === 'video' ? 'video' : 'audio'}: ${!el.paused && !el.ended ? 'in riproduzione' : 'fermo'} ${durata(el.currentTime)} di ${durata(el.duration)}]`;
+      }
+      if (t === 'select') {
+        const voci = Array.from(el.options || []).slice(0, 30).map((o) => `${corto(o.text, 40)}${o.selected ? ' (scelta)' : ''}`).join(' | ');
+        return `[${r} tendina${et ? ` «${et}»` : ''}: ${voci}]`;
+      }
+      if (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) {
+        return `[${r} ${tipoDi(el) === 'radio' ? 'opzione' : 'casella'} «${et}»: ${el.checked ? 'scelta' : 'non scelta'}]`;
+      }
+      if (campo(el)) {
+        if (R.credenziale(tr)) return `[${r} campo riservato «${et}»: Filo non lo compila, lo scrive l'utente]`;
+        const v = el.isContentEditable ? el.innerText : el.value;
+        return `[${r} campo${et ? ` «${et}»` : ''}${v ? `: «${corto(v, 80)}»` : ': vuoto'}]`;
+      }
+      const genere = t === 'a' ? 'link' : 'pulsante';
+      return `[${r} ${genere}] ${et}`;
+    };
+    const visita = (nodo, prof, csPadre, padre) => {
+      if (n > 400000 || prof > 300) { tagliata = true; return; }
+      if (nodo.nodeType === 3) {
+        const t = nodo.nodeValue;
+        if (t && /\S/.test(t) && !(csPadre && V.testoInvisibile(csPadre, padre))) scrivi(t.replace(/\s+/g, ' '));
+        return;
+      }
+      if (nodo.nodeType !== 1) return;
+      const t = tag(nodo);
+      if (SALTA.test(t)) return;
+      const cs = stile(nodo);
+      if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs))) return;
+      if (t === 'iframe' || t === 'frame') {
+        let doc = null;
+        try { doc = nodo.contentDocument; } catch (_) {}
+        if (doc && doc.body) { scrivi('\n'); visita(doc.body, prof + 1); scrivi('\n'); } else if (nodo.src) {
+          let host = '';
+          try { host = new URL(nodo.src).hostname; } catch (_) {}
+          if (host) scrivi(`\n[riquadro di ${host}: il motore non ci entra]\n`);
+        }
+        return;
+      }
+      if (t === 'img') { if (nodo.alt && nodo.alt.trim()) scrivi(` ${corto(nodo.alt, 80)} `); return; }
+      if (interattivo(nodo)) {
+        // Invisibile non si clicca; i figli possono riaccendersi, ma un elemento da cliccare si numera intero.
+        if (cs && cs.visibility !== 'visible') return;
+        scrivi(` ${descrivi(nodo)} `);
+        if (BLOCCO.test(t)) scrivi('\n');
+        return;
+      }
+      const blocco = BLOCCO.test(t);
+      if (blocco) scrivi('\n');
+      const figli = nodo.shadowRoot ? nodo.shadowRoot.childNodes : nodo.childNodes;
+      for (const c of Array.from(figli)) visita(c, prof + 1, cs, nodo);
+      if (blocco) scrivi('\n');
+    };
+    if (document.body) visita(document.body, 0);
+    const testo = pezzi.join('').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return { testo, tagliata };
+  };
+  const stato = (extra = {}) => {
+    const l = leggi();
+    const da = Math.max(0, Math.floor(Number(cmd.da) || 0));
+    const pezzo = l.testo.slice(da, da + cmd.pezzo);
+    return {
+      ok: true, url: location.href, titolo: corto(document.title, 200), testo: pezzo, da, totale: l.testo.length,
+      restano: Math.max(0, l.testo.length - da - pezzo.length), tagliata: l.tagliata, media: media(), ...extra,
+    };
+  };
+
+  const op = cmd.op;
+  if (op === 'leggi') return stato();
+  if (op === 'stato') return { ok: true, url: location.href, titolo: corto(document.title, 200), media: media() };
+  if (op === 'scorri') {
+    const el = cmd.rif != null ? elemento(cmd.rif) : null;
+    if (cmd.rif != null && !el) return { ok: false, errore: 'rif' };
+    if (el) el.scrollIntoView({ block: 'center' });
+    else {
+      const h = Math.max(window.innerHeight || 0, 600);
+      const verso = String(cmd.verso || 'giu');
+      if (verso === 'inizio') window.scrollTo(0, 0);
+      else if (verso === 'fine') window.scrollTo(0, document.documentElement.scrollHeight);
+      else window.scrollBy(0, verso === 'su' ? -h * 0.9 : h * 0.9);
+    }
+    return new Promise((ok) => setTimeout(() => ok(stato()), 400));
+  }
+  if (op === 'aspetta') {
+    const cerca = R.norma(cmd.cerca || '');
+    const fine = Date.now() + cmd.ms;
+    const c = () => R.norma((document.body && (document.body.innerText || document.body.textContent)) || '').includes(cerca);
+    return new Promise((ok) => {
+      const giro = () => {
+        const trovato = cerca ? c() : false;
+        if (trovato || Date.now() >= fine) { ok(stato({ trovato, cercato: !!cerca })); return; }
+        setTimeout(giro, 200);
+      };
+      giro();
+    });
+  }
+  const el = elemento(cmd.rif);
+  if (!el) return { ok: false, errore: 'rif' };
+  const tr = tratti(el);
+  if (op === 'tratti') return { ok: true, tratti: tr, giudizio: R.classifica(tr), credenziale: R.credenziale(tr) };
+  if (op === 'clicca') {
+    // Fra il sì e il clic la pagina può essere cambiata: non si clicca niente che costi più di quello che si è detto.
+    const g = R.classifica(tr);
+    if (g.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: g };
+    const t = tag(el);
+    if (t === 'video' || t === 'audio') {
+      const p = el.paused ? el.play() : (el.pause(), null);
+      return Promise.resolve(p).then(() => ({ ok: true, giudizio: g }), (e) => ({ ok: false, errore: 'media', dettaglio: String(e && e.message || e) }));
+    }
+    try { el.scrollIntoView({ block: 'center' }); } catch (_) {}
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+    const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
+    for (const tipo of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+      try { el.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
+    }
+    el.click();
+    // Il modulo è partito col sì: quello che Filo ci aveva scritto non rende più un invio ogni altro pulsante.
+    if (g.costo > 0 && g.genere !== 'carrello') {
+      const f = moduloDi(el);
+      S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected && moduloDi(c) !== f; });
+    }
+    return { ok: true, giudizio: g };
+  }
+  if (op === 'scrivi') {
+    if (!campo(el) && !(tag(el) === 'input' && /^(checkbox|radio)$/.test(tipoDi(el)))) return { ok: false, errore: 'non_campo', etichetta: corto(etichettaDi(el), 80) };
+    if (R.credenziale(tr)) return { ok: false, credenziale: true, etichetta: corto(etichettaDi(el), 80) };
+    const testo = String(cmd.testo == null ? '' : cmd.testo);
+    const t = tag(el);
+    if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+    if (t === 'select') {
+      const voluto = R.norma(testo);
+      const o = Array.from(el.options || []).find((x) => R.norma(x.text) === voluto || R.norma(x.value) === voluto)
+        || Array.from(el.options || []).find((x) => R.norma(x.text).includes(voluto));
+      if (!o) return { ok: false, errore: 'voce', voci: Array.from(el.options || []).slice(0, 30).map((x) => corto(x.text, 40)) };
+      el.value = o.value;
+    } else if (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) {
+      const vuole = !/^(no|false|0|togli|spegni)$/i.test(testo.trim());
+      if (el.checked !== vuole) el.click();
+      return { ok: true, valore: el.checked ? 'scelta' : 'non scelta' };
+    } else if (el.isContentEditable && t !== 'input' && t !== 'textarea') {
+      el.textContent = testo;
+    } else {
+      const proto = Object.getPrototypeOf(el);
+      const d = Object.getOwnPropertyDescriptor(proto, 'value');
+      if (d && d.set) d.set.call(el, testo); else el.value = testo;
+    }
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: testo, inputType: 'insertText' }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return { ok: true, valore: corto(el.isContentEditable ? el.innerText : el.value, 200) };
+  }
+  return { ok: false, errore: 'op' };
+}
+
+function scadenza(p, ms) {
+  let t;
+  return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('scaduto')), ms); })]).finally(() => clearTimeout(t));
+}
+
+// Senza il gesto dell'utente (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md): le schede di Filo lasciano
+// partire i video anche senza, e un gesto regalato aprirebbe alla pagina schermo pieno e finestre.
+async function nellaPagina(wc, cmd) {
+  if (!wc || (wc.isDestroyed && wc.isDestroyed())) return { ok: false, errore: 'scheda' };
+  if (typeof wc.isLoading === 'function' && wc.isLoading()) await caricata(wc, ATTESA_NAVIGAZIONE_MS);
+  const codice = `${regole()}\n;${aiuti()}\n;(${motoreNellaPagina.toString()})(${JSON.stringify({ pezzo: PEZZO, ...cmd })}, `
+    + `${PageRead.regoleVisibilita.toString()}, ${globalThis.SN_CAMPI_SEGRETI.crea.toString()}, cartaValida, ${JSON.stringify(etichetteSegrete())})`;
+  const ms = cmd.op === 'aspetta' ? cmd.ms + 5000 : SCADENZA_MS;
+  try {
+    const r = await PageRead.conMisuraVera(wc, () => scadenza(wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }], false), ms));
+    return r && typeof r === 'object' ? r : { ok: false, errore: 'pagina' };
+  } catch (e) {
+    return { ok: false, errore: /scaduto/.test(String(e && e.message)) ? 'tempo' : 'pagina', dettaglio: String((e && e.message) || e).slice(0, 200) };
+  }
+}
+
+function caricata(wc, ms) {
+  return new Promise((ok) => {
+    const t = setTimeout(ok, ms);
+    try { wc.once('did-stop-loading', () => { clearTimeout(t); ok(); }); } catch (_) { clearTimeout(t); ok(); }
+  });
+}
+
+// Dopo un clic la pagina può cambiare indirizzo: si aspetta che il nuovo documento sia caricato prima di rileggerlo.
+function seguiNavigazione(wc) {
+  let partita = false;
+  const su = (_e, _url, inPagina, mainFrame) => { if (mainFrame !== false && !inPagina) partita = true; };
+  try { wc.on('did-start-navigation', su); } catch (_) {}
+  return async () => {
+    await new Promise((r) => setTimeout(r, 350));
+    try { wc.removeListener('did-start-navigation', su); } catch (_) {}
+    if (partita || (wc.isLoading && wc.isLoading())) {
+      await caricata(wc, ATTESA_NAVIGAZIONE_MS);
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    return partita;
+  };
+}
+
+async function leggi(wc, { da = 0 } = {}) {
+  return nellaPagina(wc, { op: 'leggi', da });
+}
+async function tratti(wc, rif) {
+  return nellaPagina(wc, { op: 'tratti', rif });
+}
+async function clicca(wc, rif, { costoMax = 0 } = {}) {
+  const dopo = seguiNavigazione(wc);
+  const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax });
+  const navigata = await dopo();
+  if (!r.ok) return r;
+  const st = await nellaPagina(wc, { op: 'leggi', da: 0 });
+  return { ...st, ok: true, giudizio: r.giudizio, navigata };
+}
+async function scrivi(wc, rif, testo) {
+  return nellaPagina(wc, { op: 'scrivi', rif, testo });
+}
+async function scorri(wc, { verso = 'giu', rif = null } = {}) {
+  return nellaPagina(wc, { op: 'scorri', verso, rif });
+}
+async function aspetta(wc, { cerca = '', ms = 8000 } = {}) {
+  const tempo = Math.min(ATTESA_MAX_MS, Math.max(500, Number(ms) || 8000));
+  return nellaPagina(wc, { op: 'aspetta', cerca: String(cerca || '').slice(0, 200), ms: tempo });
+}
+
+module.exports = {
+  leggi, tratti, clicca, scrivi, scorri, aspetta, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
+};

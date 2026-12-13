@@ -1,15 +1,6 @@
-// Sceglie le lingue del correttore ortografico nativo (Hunspell/Chromium).
-//
-// Filo è un'app italiana: l'italiano va sempre attivato per primo (così i
-// suggerimenti per le parole italiane — la stragrande maggioranza del testo —
-// compaiono in cima). La lingua di sistema viene aggiunta dopo, SE diversa.
-//
-// Bug #169: la versione precedente forzava SEMPRE anche 'en-US'/'en' nella
-// lista. Con il dizionario inglese attivo, Chromium fonde i suggerimenti delle
-// due lingue: parole italiane errate (es. "funzion") ricevevano correzioni
-// inglesi ("function") in cima. Caricando l'inglese SOLO quando è la lingua di
-// sistema, un utente italiano su sistema italiano ottiene suggerimenti
-// puramente italiani ("funzione").
+// Lingue del correttore nativo: italiano sempre per primo, l'inglese solo se è
+// la lingua di sistema. Col dizionario inglese attivo Chromium fonde i suggerimenti
+// e una parola italiana errata («funzion») riceve correzioni inglesi («function») (#169).
 
 (function (global) {
   'use strict';
@@ -20,13 +11,17 @@
 
   // available: lista dei codici dizionario disponibili (es. ['it','en-US',…]).
   // locale: lingua di sistema (app.getLocale(), es. 'it-IT' o 'en-US').
+  // inclusi: i dizionari che Filo ha con sé, quando sono gli unici che si caricano (#1084): fra le varianti di una
+  // lingua vince quella inclusa, così «en-AU» prende «en-GB» invece di restare senza dizionario.
   // Ritorna i codici da attivare, italiano per primo, senza inglese forzato.
-  function select(available, locale) {
+  function select(available, locale, inclusi) {
     const list = Array.isArray(available) ? available : [];
     if (!list.length) return [];
-    const pick = (pref) =>
-      list.find((l) => l.toLowerCase() === String(pref).toLowerCase()) ||
-      list.find((l) => base(l) === base(pref));
+    const nostri = Array.isArray(inclusi) ? list.filter((l) => inclusi.includes(l)) : [];
+    const trova = (elenco, pref) =>
+      elenco.find((l) => l.toLowerCase() === String(pref).toLowerCase()) ||
+      elenco.find((l) => base(l) === base(pref));
+    const pick = (pref) => trova(nostri, pref) || trova(list, pref);
 
     const want = [];
     for (const pref of ['it', locale]) {

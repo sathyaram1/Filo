@@ -12,7 +12,7 @@ con la risposta di un'altra richiesta).
 
 - **La pagina che modifica la lista mostra la deriva.** Carica la lista
   EFFETTIVA (codice ⊕ remoto), la confronta con quella del codice
-  (`missingExcludedProviders` in `constants.js`) e nomina le voci scoperte, con
+  (`missingExcludedProviders` in `modelli.js`) e nomina le voci scoperte, con
   il bottone che le rimette. Un avviso senza il modo di rimediare è solo una
   brutta notizia.
 - **Il salvataggio scrive la lista solo se l'owner l'ha toccata.** Scriverla a

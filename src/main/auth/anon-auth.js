@@ -1,33 +1,13 @@
-// Identità dell'installazione: un account Firebase ANONIMO per copia di Filo
-// (feedback #598).
-//
-// PERCHÉ
-//   La chiave OpenRouter personale e i crediti appartengono all'installazione,
-//   non a un account Google: Filo deve funzionare senza login. Firebase dà a
-//   ogni installazione un uid anonimo; il server ci costruisce sopra lo
-//   pseudonimo (hash dell'uid con un sale che sta solo lì) e il portafoglio.
-//
-// COME
-//   Al primo bisogno si chiama `accounts:signUp` senza email né password: torna
-//   un uid, un idToken e un refreshToken. Si conserva SOLO il refreshToken,
-//   cifrato con safeStorage (stesso schema di token-store.js) in un file suo.
-//   Il resto (idToken, uid) si ricava dal refresh.
-//
-// LOGIN GOOGLE
-//   Quando l'utente fa il login con Google, google-auth.js prova a COLLEGARE
-//   l'account Google a questa identità (signInWithIdp con l'idToken anonimo):
-//   così l'uid resta lo stesso e portafoglio e crediti seguono l'account. Se il
-//   collegamento non è possibile (account Google già legato a un'altra
-//   installazione) il login avviene comunque, con due identità distinte: il
-//   portafoglio resta su questa. È il caso di chi installa Filo su un secondo
-//   computer: lì dovrà riscattare un invito suo.
-//
-// Nessun require('electron') a livello di modulo: gli unit test lo caricano
-// fuori da Electron. Endpoint sovrascrivibili via env per i test.
+// Identità dell'installazione: un account Firebase anonimo per copia di Filo (#598).
+// Crediti e chiave personale stanno su quell'uid, non sul login Google, che vi si collega.
+// Si conserva solo il refreshToken, cifrato con safeStorage; il resto si ricava dal refresh.
 
 const fs = require('node:fs');
 const path = require('node:path');
 const cfg = require('./config');
+const guasti = require('./guastiAccesso');
+const walletStore = require('./wallet-store');
+const Disco = require('../services/scritturaAtomica');
 
 const IDENTITY_ENDPOINT = process.env.FILO_IDENTITY_ENDPOINT
   || 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';
@@ -35,10 +15,26 @@ const SECURE_TOKEN_ENDPOINT = process.env.FILO_SECURE_TOKEN_ENDPOINT || cfg.secu
 
 let session = null; // { refreshToken, idToken, idTokenExp, uid }
 let inflight = null;
-// L'identità è stata annullata sul server (rinnovo rifiutato): non se ne crea
-// un'altra in silenzio, perché il portafoglio è legato a quella. Chi legge lo
-// stato lo dice all'utente; ricominciare è una scelta sua (resetIdentity).
+// Identità annullata sul server: non se ne crea un'altra in silenzio, il portafoglio è
+// legato a quella. Ricominciare è una scelta dell'utente (resetIdentity).
 let lost = false;
+// Il file c'è ma non si è lasciato leggere né spostare: un'identità nuova scritta sopra perderebbe il portafoglio (#1087).
+let fileIntoccabile = false;
+// «identity_unreadable» si ripete a ogni richiesta: i contatori del servizio (#1472) lo contano una volta per avvio.
+let illeggibileContata = false;
+
+// Un guasto dell'identità, per nome: lo contano i contatori del servizio (#1472). Mai un token o un uid.
+function contaGuasto(evento) {
+  try { require('../services/contatoriServizio').misura('identita', evento); } catch (_) {}
+}
+
+function erroreIdentita(code) {
+  const err = new Error(code === 'identity_lost'
+    ? 'l\'identità di questa installazione è stata annullata sul server'
+    : 'questo computer non riesce a leggere l\'identità salvata di questa installazione');
+  err.code = code;
+  return err;
+}
 
 // Un fetch che non arriva a destinazione è «sei offline», non «fetch failed».
 function humanNetworkError(e) {
@@ -61,29 +57,55 @@ function canEncrypt() {
 }
 
 function persist() {
-  if (!session?.refreshToken || !canEncrypt()) return false;
+  if (!session?.refreshToken || !canEncrypt() || fileIntoccabile) return false;
   try {
     const { safeStorage } = require('electron');
-    fs.writeFileSync(filePath(), safeStorage.encryptString(JSON.stringify({ refreshToken: session.refreshToken, uid: session.uid })), { mode: 0o600 });
+    Disco.scriviSync(filePath(), safeStorage.encryptString(JSON.stringify({ refreshToken: session.refreshToken, uid: session.uid })), { mode: 0o600 });
     return true;
   } catch (e) {
     console.error('[identity] salvataggio fallito:', e?.message || e);
+    contaGuasto('salvataggio_fallito');
     return false;
   }
 }
 
-function load() {
-  if (!canEncrypt()) return null;
-  let raw;
-  try { raw = fs.readFileSync(filePath()); } catch (_) { return null; }
+function decifraDati(raw) {
   try {
     const { safeStorage } = require('electron');
-    return JSON.parse(safeStorage.decryptString(raw));
-  } catch (e) {
-    console.warn('[identity] file illeggibile, lo elimino:', e?.message || e);
-    try { fs.rmSync(filePath(), { force: true }); } catch (_) {}
+    const j = JSON.parse(safeStorage.decryptString(raw));
+    return j && j.refreshToken ? j : null;
+  } catch (_) { return null; }
+}
+
+function decifra(file) {
+  try { return decifraDati(fs.readFileSync(file)); } catch (_) { return null; }
+}
+
+// Un file che non si decifra (portachiavi sbagliato su Linux, DPAPI di un altro profilo su Windows) si
+// mette da parte, non si cancella. Se il portafoglio aspetta proprio quell'identità, all'avvio dopo si
+// riprovano le copie messe da parte: tornata la chiave giusta, tutto riparte da solo.
+function load() {
+  if (!canEncrypt()) return null;
+  const file = filePath();
+  Disco.togliTemporaneiUnaVolta(file);
+  let raw;
+  try { raw = Disco.leggiSync(file); } catch (e) {
+    console.warn('[identity] file non letto, non lo sovrascrivo:', e?.message || e);
+    fileIntoccabile = true;
     return null;
   }
+  if (raw) {
+    const dati = decifraDati(raw);
+    if (dati) return dati;
+    console.warn('[identity] file illeggibile, lo metto da parte');
+    if (!guasti.metteDaParte(file, 'illeggibile-' + guasti.timbro())) fileIntoccabile = true;
+    else contaGuasto('illeggibile_da_parte');
+    return null;
+  }
+  if (!walletStore.suDisco()) return null;
+  const dati = guasti.riprendiDaParte(file, 'illeggibile-', decifra);
+  if (dati) console.info('[identity] identità messa da parte di nuovo leggibile: ripresa');
+  return dati;
 }
 
 function decodeJwtPayload(tok) {
@@ -110,8 +132,12 @@ async function signUpAnonymous() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ returnSecureToken: true }),
     });
-  } catch (e) { throw humanNetworkError(e); }
+  } catch (e) {
+    contaGuasto('registrazione_fallita');
+    throw humanNetworkError(e);
+  }
   if (!res.ok) {
+    contaGuasto('registrazione_fallita');
     const text = await res.text().catch(() => '');
     const err = new Error(/ADMIN_ONLY_OPERATION/.test(text)
       ? 'identità anonima non abilitata sul server (Firebase → Authentication → Anonymous)'
@@ -141,16 +167,21 @@ async function refresh() {
     });
   } catch (e) { throw humanNetworkError(e); }
   if (!res.ok) {
-    // Token revocato (account cancellato dalla console): l'identità è persa.
-    // Non se ne crea un'altra qui: il portafoglio è legato a questa, e
-    // l'utente deve saperlo prima di ricominciare da zero.
-    if (res.status === 400) {
-      lost = true;
-      const err = new Error('l\'identità di questa installazione è stata annullata sul server');
-      err.code = 'identity_lost';
-      throw err;
+    // Persa solo se il servizio dice che il token non vale più (account cancellato o disattivato):
+    // una chiave API ruotata, un 503 o un proxy non toccano né l'identità né il file.
+    // Anche persa, non se ne crea un'altra qui: il portafoglio è legato a questa.
+    const testo = await res.text().catch(() => '');
+    if (!guasti.rinnovoRifiutato(testo)) throw guasti.nonRaggiungibile(res.status);
+    // Account cancellato (la pulizia degli anonimi mai tornati, #2067) e nessun portafoglio su disco: niente da staccare,
+    // si riparte con uno nuovo. Disattivato o revocato resta perso: l'ha deciso qualcuno.
+    if (guasti.codiceRifiuto(testo) === 'USER_NOT_FOUND' && !walletStore.suDisco()) {
+      resetIdentity();
+      await signUpAnonymous();
+      return session.idToken;
     }
-    throw new Error(`rinnovo identità fallito (${res.status})`);
+    lost = true;
+    contaGuasto('identity_lost');
+    throw erroreIdentita('identity_lost');
   }
   const j = await res.json();
   session.idToken = j.id_token;
@@ -160,17 +191,19 @@ async function refresh() {
   return session.idToken;
 }
 
-// L'idToken dell'installazione, creando l'identità se non c'è ancora. Una sola
-// chiamata in volo alla volta: dieci chiamanti all'avvio non devono creare
-// dieci account.
+// L'idToken dell'installazione, creandola se manca. Una sola chiamata in volo alla volta:
+// dieci chiamanti all'avvio non devono creare dieci account.
 async function getIdToken() {
   if (session?.idToken && Date.now() < session.idTokenExp) return session.idToken;
-  if (lost) {
-    const err = new Error('l\'identità di questa installazione è stata annullata sul server');
-    err.code = 'identity_lost';
-    throw err;
-  }
+  if (lost) throw erroreIdentita('identity_lost');
   if (inflight) return inflight;
+  // Il portachiavi può sbloccarsi dopo l'avvio: prima di arrendersi si rilegge il disco. Fuori dalla
+  // corsa in volo: un errore sincrono lì dentro lascerebbe `inflight` fermo su un rifiuto per sempre.
+  if (!session?.refreshToken && walletStore.suDisco()) restore();
+  if (isUnreadable()) {
+    if (!illeggibileContata) { illeggibileContata = true; contaGuasto('identity_unreadable'); }
+    throw erroreIdentita('identity_unreadable');
+  }
   inflight = (async () => {
     try {
       if (session?.refreshToken) return await refresh();
@@ -183,15 +216,18 @@ async function getIdToken() {
 
 function isLost() { return lost; }
 
+// Un portafoglio su disco senza l'identità che lo regge: crearne una nuova lo staccherebbe per sempre.
+function isUnreadable() { return !session?.refreshToken && walletStore.suDisco(); }
+
 // Solo per i test: butta via il token in memoria, così la prossima richiesta
 // deve rinnovarlo (è il caso «riapri Filo senza rete»).
 function _expireToken() { if (session) { session.idToken = null; session.idTokenExp = 0; } }
 
-// Ricomincia da zero: scelta esplicita dell'utente dopo che l'identità è stata
-// annullata. La prossima richiesta crea un'identità nuova.
+// Ricomincia da zero: scelta confermata dall'utente dopo che l'identità è persa o illeggibile.
+// Il file resta accanto; la prossima richiesta crea un'identità nuova.
 function resetIdentity() {
-  session = null; lost = false; inflight = null;
-  try { fs.rmSync(filePath(), { force: true }); } catch (_) {}
+  session = null; lost = false; inflight = null; fileIntoccabile = false; illeggibileContata = false;
+  try { guasti.metteDaParte(filePath(), 'prev'); } catch (_) {}
 }
 
 async function getUid() {
@@ -208,8 +244,11 @@ function currentIdTokenSync() {
 
 function hasIdentity() { return Boolean(session?.refreshToken); }
 
+// Per il confronto delle uscite (#810): i valori, mai a un prompt.
+function segreti() { return [session?.refreshToken, session?.idToken].filter(Boolean); }
+
 // Dopo un collegamento riuscito l'account non è più anonimo, ma il refresh
 // token resta valido e punta allo stesso uid: nulla da fare. Esposto per i test.
-function _reset() { session = null; inflight = null; }
+function _reset() { session = null; inflight = null; fileIntoccabile = false; }
 
-module.exports = { restore, getIdToken, getUid, currentIdTokenSync, hasIdentity, isLost, resetIdentity, _reset, _expireToken };
+module.exports = { restore, segreti, getIdToken, getUid, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };

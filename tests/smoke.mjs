@@ -11,6 +11,9 @@ import { readFileSync, existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { assicuraMotore } from './helpers/motoreDelleProve.mjs';
+import { SCALA } from './helpers/scala.mjs';
+import { createRequire } from 'node:module';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -22,9 +25,10 @@ try { (await import('node:fs')).rmSync(outDir, { recursive: true, force: true })
 const sentinel = path.join(outDir, 'sentinel.json');
 
 // Usa il binario nativo (no .cmd shim) per evitare problemi di quoting su
-// percorsi con spazi su Windows.
-const electronModule = path.join(ROOT, 'node_modules', 'electron');
-const electronExe = path.join(electronModule, 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+// percorsi con spazi su Windows. Lo chiede al pacchetto: da Electron 42 il
+// binario arriva al primo `require('electron')`, non con `npm install`.
+assicuraMotore({ radice: ROOT });
+const electronExe = createRequire(path.join(ROOT, 'package.json'))('electron');
 
 // Chromium si rifiuta di partire come root senza --no-sandbox (crbug.com/638180),
 // cosa che rompe questo smoke in ogni container/routine cloud che gira come root.
@@ -32,6 +36,8 @@ const electronExe = path.join(electronModule, 'dist', process.platform === 'win3
 // Lo smoke è solo un harness di boot (scrive un sentinel e chiude), quindi il
 // sandbox non serve mai: lo passiamo sempre, così gira identico in locale e in cloud.
 const electronArgs = ['--no-sandbox', '.'];
+// Niente FILO_TEST_SCALE qui di proposito (questa prova guarda l'avvio, non l'impaginazione), ma mai in silenzio (#1323).
+if (SCALA) console.log(`[smoke] FILO_TEST_SCALE=${SCALA} non vale qui: la prova d'avvio gira al 100%, perché prova l'avvio e non l'impaginazione.`);
 
 // Profilo ISOLATO, come per ogni spec Playwright (fixtures/electron.mjs).
 // Prima lo smoke partiva sui dati veri dell'utente, e lì non provava più il

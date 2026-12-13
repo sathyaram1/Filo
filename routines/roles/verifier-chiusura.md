@@ -10,6 +10,8 @@ versione del codice viene rifiutata.
 
 <!-- includi: _decisioni-owner.md -->
 
+<!-- includi: _immagini.md -->
+
 <!-- includi: _cornice-feedback.md -->
 
 ## Il perimetro
@@ -20,7 +22,7 @@ a questo testo, sotto «Perimetro di questo giro». Guardi tre cose.
 1. **Ogni rilievo dell'elenco è chiuso.** Rifai i suoi passi usando Filo:
    leggere il codice non basta. Un rilievo rimasto aperto lo riscrivi, col
    livello e la sede che aveva.
-2. **Le prove sono verdi.** Le prove dei giri,
+2. **Le prove sono verdi.** Le prove dei giri, in sottofondo (§ Comandi lunghi),
    `npx playwright test tests/verifica/<numero>` (numero del feedback senza
    cancelletto, percorso relativo alla radice del repo, barre normali), e i
    controlli automatici descritti più sotto.
@@ -38,5 +40,11 @@ a questo testo, sotto «Perimetro di questo giro». Guardi tre cose.
    quello dell'avvio) e ti dice quali file rimettere.
 
 <!-- includi: _criteri-verifica.md -->
+
+Sul diff della correzione, che qui leggi, ti fai anche le due domande che nel
+giro pieno fa la lettura del diff (conta le prove con `--base <commit di
+partenza>`):
+
+<!-- includi: _criteri-struttura.md -->
 
 <!-- includi: _critica-e-livelli.md -->

@@ -1,4 +1,4 @@
-// Import/Export testuale del deck builder (task 9, DECK-BUILDER-SPEC.md §11),
+// Import/Export testuale del deck builder (task 9, docs/DECK-BUILDER-SPEC.md §11),
 // via switcher (§8.2): "Importa…" incolla una lista, il parser RIGIDO risolve
 // ogni nome su Scryfall (mockato) e mostra un'anteprima di conferma PRIMA di
 // scrivere nel mazzo — mai un'importazione "a scatola chiusa". "Esporta…"

@@ -1,8 +1,9 @@
-// Gestione: una pratica con una richiesta di fusione che aspetta l'owner sta nei Ricevuti anche se il suo
-// stato non è arrivato al cancello, e ci arriva da sola a pagina aperta; il segno nato da un clic «Approva»
-// non schiaccia il titolo della scheda.
+// Gestione: una pratica con una richiesta di fusione che aspetta l'owner sta in Aspettano (#3114; prima nei Ricevuti)
+// anche se il suo stato non è arrivato al cancello, e ci arriva da sola a pagina aperta; il badge della fusione non
+// schiaccia il titolo della scheda, e un vecchio segno «fondi senza chiedermelo» nel dato non si mostra più (#1148).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 const RICHIESTA = 'abcdefabcdefabcdefabcdef';
@@ -48,24 +49,25 @@ async function apri(openTab, docs, pending) {
 const scheda = (page, id) => page.locator(`.mg-item[data-id="${id}"]`);
 const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 
-test('una richiesta di fusione in attesa porta la pratica nei Ricevuti, anche se lo stato è ancora di lavoro', async ({ openTab }) => {
+test('una richiesta di fusione in attesa porta la pratica in Aspettano, anche se lo stato è ancora di lavoro', async ({ openTab }) => {
   const page = await apri(openTab, [fb('fb515')], [richiesta('fb515')]);
-  await tab(page, 'inbox').click();
+  await apriScheda(page, 'waiting');
   await expect(scheda(page, 'fb515')).toBeVisible();
-  await expect(tab(page, 'inbox')).toContainText('(1)');
+  await expect(tab(page, 'waiting')).toContainText('(1)');
+  await expect(tab(page, 'inbox')).toContainText('(0)');
   await expect(tab(page, 'queue')).toContainText('(0)');
 });
 
 test('la richiesta che arriva a pagina aperta sposta la pratica e la sezione lo segnala', async ({ openTab }) => {
   const page = await apri(openTab, [fb('fb515')], []);
-  await tab(page, 'queue').click();
+  await apriScheda(page, 'queue');
   await expect(scheda(page, 'fb515')).toBeVisible();
 
   await page.evaluate((r) => { window.__pending = [r]; }, richiesta('fb515'));
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
   await expect(scheda(page, 'fb515')).toHaveCount(0);
-  await expect(tab(page, 'inbox')).toContainText('(1)');
-  await expect(tab(page, 'inbox')).toHaveClass(/mg-tab--arrivi/);
+  await expect(tab(page, 'waiting')).toContainText('(1)');
+  await expect(tab(page, 'waiting')).toHaveClass(/mg-tab--arrivi/);
 
   // Approvata e fusa: la richiesta sparisce e la pratica torna dove la mette lo stato.
   await page.evaluate(() => { window.__pending = []; });
@@ -73,17 +75,18 @@ test('la richiesta che arriva a pagina aperta sposta la pratica e la sezione lo 
   await expect(scheda(page, 'fb515')).toBeVisible();
 });
 
-test('col segno di un clic «Approva» il titolo della scheda resta leggibile', async ({ openTab }) => {
+test('il badge della fusione lascia leggibile il titolo; il segno di prima nel dato non si mostra', async ({ openTab }) => {
   const segno = { by: `owner@example.com · approvazione ${RICHIESTA}`, at: '2026-09-25T08:30:00.000Z' };
   const page = await apri(openTab, [
     fb('lavoro', { status: 'working', name: 'La Gestione non aggiorna le sezioni da sola', mergePreapproved: segno }),
-    fb('fermo', { seq: 516, status: 'design', statusReason: 'l5', name: 'Fusione ferma sulle regole', mergePreapproved: segno }),
+    fb('fermo', { seq: 516, status: 'design', statusReason: 'l5', name: 'Fusione ferma sulle regole' }),
   ], [{ ...richiesta('fermo'), num: '516' }]);
-  await tab(page, 'queue').click();
-  await expect(scheda(page, 'lavoro').locator('.mg-preapproved')).toBeVisible();
+  await apriScheda(page, 'queue');
+  await expect(scheda(page, 'lavoro')).toBeVisible();
+  await expect(page.locator('.mg-preapproved')).toHaveCount(0);
   const largo = (id) => scheda(page, id).locator('.mg-item-title').evaluate((el) => el.getBoundingClientRect().width);
   expect(await largo('lavoro')).toBeGreaterThan(80);
-  await tab(page, 'inbox').click();
+  await apriScheda(page, 'waiting');
   await expect(scheda(page, 'fermo').locator('.mg-fusione-badge')).toBeVisible();
   expect(await largo('fermo')).toBeGreaterThan(80);
 });

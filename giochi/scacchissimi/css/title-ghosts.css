@@ -1,0 +1,69 @@
+/* I nomi scartati sotto al titolo della home (js/home-sheet.js li mette
+ * dove sta il titolo, della sua grandezza, e li sparpaglia a ogni apertura).
+ *
+ * Quaderno: scritti con la penna cancellabile e passati con la gomma, ne
+ * resta l'ombra con un alone, più forte dove la gomma non ha preso bene.
+ * Lavagna: lo sbaffo del gesso passato col cancellino.
+ */
+
+/* Schermi stretti: il titolo largo quanto la scritta, perché i nomi
+   cancellati gli stiano intorno */
+.main-menu:not(.is-sheet) .menu-title {
+    width: fit-content;
+    margin-inline: auto;
+}
+
+/* ...e quelli che escono dal bordo non fanno scorrere la pagina di lato */
+.main-menu:not(.is-sheet) {
+    overflow-x: hidden;
+}
+
+.menu-title-ghosts {
+    --ghost-name-alpha: 0.32;
+    position: absolute;
+    pointer-events: none;
+    line-height: 0.95;
+    text-align: left;
+    color: var(--ui-ink);
+}
+
+.main-menu.is-sheet .menu-title-ghosts {
+    rotate: var(--tilt, 0deg);
+    translate: var(--nudge, 0px) 0;
+}
+
+/* --fx: da dove parte, in larghezze del titolo; --x, --y: in em del titolo */
+.main-menu .menu-title-ghosts > span {
+    position: absolute;
+    left: calc(var(--fx, 0) * 100%);
+    top: 0;
+    padding: 0 0.1em;
+    white-space: nowrap;
+    transform-origin: left center;
+    translate: var(--x, 0) var(--y, 0);
+    rotate: var(--rot, 0deg);
+    scale: var(--k, 1);
+    opacity: calc(var(--ghost-name-alpha) * var(--a, 1));
+    text-shadow: 0 0 0.14em currentColor;
+    /* scritti a mano (js/hand.js): l'alone lo fa l'ombra del disegno */
+    filter: var(--text-filter) drop-shadow(0 0 0.05em currentColor) blur(0.6px);
+    /* la gomma è passata più forte in un punto */
+    -webkit-mask-image: linear-gradient(var(--rub, 90deg), #000 0%, rgba(0, 0, 0, 0.3) var(--rub-at, 50%), #000 100%);
+    mask-image: linear-gradient(var(--rub, 90deg), #000 0%, rgba(0, 0, 0, 0.3) var(--rub-at, 50%), #000 100%);
+}
+
+/* qualcuno era a matita */
+.menu-title-ghosts > .is-accent {
+    color: var(--hand-pencil);
+}
+
+/* il cancellino spalma il gesso di lato; l'alone resta corto, se no le
+   lettere si fondono in un riquadro */
+body.dark-theme .menu-title-ghosts {
+    --ghost-name-alpha: 0.3;
+}
+
+body.dark-theme .main-menu .menu-title-ghosts > span {
+    text-shadow: 0.09em 0 0.05em currentColor;
+    filter: blur(1.3px);
+}

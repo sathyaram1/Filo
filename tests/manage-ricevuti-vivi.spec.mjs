@@ -4,6 +4,7 @@
 // (setLiveSources), l'orologio della pagina e il segnale «in vista» sono veri.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { riduciAIcona, rialza } from './helpers/riduzione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -58,7 +59,8 @@ async function ilServerScrive(page, id, campi) {
 
 const ids = (page) => page.locator('#mgList .mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
 
-test('una pratica fermata al cancello arriva nei Ricevuti da sola, in cima anche con l\'ordine per numero', async ({ openTab }) => {
+// Un lavoro fermo al cancello aspetta l'owner: arriva in Aspettano (#3114), non nei Ricevuti.
+test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'ordine per numero', async ({ openTab }) => {
   const docs = [
     fb('f716', 716, 'design'), fb('f709', 709, 'design'), fb('f653', 653, 'design', { statusReason: 'clarify' }),
     fb('f597', 597, 'design', { statusReason: 'loop' }), fb('f530', 530, 'design'),
@@ -67,26 +69,27 @@ test('una pratica fermata al cancello arriva nei Ricevuti da sola, in cima anche
   ];
   const page = await apri(openTab, docs);
   // L'ordine salvato dall'owner: per numero, recenti prima.
-  await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('inbox'); });
-  await expect.poll(() => ids(page)).toEqual(['f716', 'f709', 'f653', 'f597', 'f530', 'f503']);
+  await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('waiting'); });
+  await expect.poll(() => ids(page)).toEqual(['f503']);
   await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(1)');
+  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
 
   await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
 
-  // Senza ricaricare: in cima (la fusione ferma è una decisione che aspetta
-  // l'owner), segnata come arrivata, e la sezione In coda si svuota.
-  await expect.poll(() => ids(page), { timeout: 10_000 }).toEqual(['f515', 'f716', 'f709', 'f653', 'f597', 'f530', 'f503']);
+  // Senza ricaricare: segnata come arrivata, e la Fila si svuota; i Ricevuti non cambiano.
+  await expect.poll(() => ids(page), { timeout: 10_000 }).toEqual(['f515', 'f503']);
   const arrivata = page.locator('.mg-item[data-id="f515"]');
   await expect(arrivata).toHaveClass(/mg-item--fusione/);
   await expect(arrivata).toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveClass(/mg-tab--arrivi/);
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveClass(/mg-tab--arrivi/);
   await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(0)');
+  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);
 
   // Aperta, l'arrivo è visto: il segno se ne va.
   await arrivata.click();
   await expect(arrivata).not.toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).not.toHaveClass(/mg-tab--arrivi/);
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).not.toHaveClass(/mg-tab--arrivi/);
 });
 
 test('arrivata In coda: il punto sta nella riga del titolo, che resta all\'altezza delle altre schede', async ({ openTab }) => {
@@ -108,8 +111,23 @@ test('arrivata In coda: il punto sta nella riga del titolo, che resta all\'altez
   expect(Math.abs(await altezzaTitolo('f515') - riferimento)).toBeLessThan(3);
 });
 
-test('in secondo piano o ridotta a icona non legge; tornando in vista si allinea subito', async ({ openTab, shell, app }) => {
-  const docs = [fb('f716', 716, 'design'), fb('f515', 515, 'working')];
+// Fuori vista niente letture anche col ritmo stretto; al rientro il cambio arriva
+// in pochi secondi col ritmo a minuti, quindi l'ha portato il rientro.
+async function fuoriVistaERitorno(page, { esci, rientra, cambia, attesi }) {
+  const come = await esci();
+  await page.waitForTimeout(600);
+  const fuori = await page.evaluate(() => window.__srv.letture);
+  await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 800 }));
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => window.__srv.letture)).toBe(fuori);
+  await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 10 * 60 * 1000 }));
+  await cambia();
+  await rientra(come);
+  await expect.poll(() => ids(page), { timeout: 4000 }).toEqual(attesi);
+}
+
+test('in secondo piano, ridotta a icona o nascosta non legge; tornando in vista si allinea subito', async ({ openTab, shell, app }) => {
+  const docs = [fb('f716', 716, 'design'), fb('f515', 515, 'working'), fb('f600', 600, 'todo')];
   const page = await apri(openTab, docs, { tempi: { pollMs: 800, rientroMs: 300, clockMs: 200 } });
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
   await expect.poll(() => page.evaluate(() => window.__srv.letture)).toBeGreaterThan(1);
@@ -125,21 +143,28 @@ test('in secondo piano o ridotta a icona non legge; tornando in vista si allinea
   // Da qui in poi il ritmo è di minuti: se il cambio si vede in pochi secondi,
   // lo ha portato il rientro.
   await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 10 * 60 * 1000 }));
-  await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
+  // Torna da decidere (un L5 andrebbe in Aspettano, #3114): arriva nei Ricevuti.
+  await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'clarify' });
   await shell.evaluate((id) => window.filoShell.tabs.activate(id), gestione);
-  await expect.poll(() => ids(page), { timeout: 4000 }).toEqual(['f515', 'f716']);
+  await expect.poll(async () => (await ids(page)).sort(), { timeout: 4000 }).toEqual(['f515', 'f716']);
 
-  // Finestra ridotta a icona: stesso discorso.
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize());
-  await page.waitForTimeout(600);
-  const ridotta = await page.evaluate(() => window.__srv.letture);
-  await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 800 }));
-  await page.waitForTimeout(3000);
-  expect(await page.evaluate(() => window.__srv.letture)).toBe(ridotta);
-  await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 10 * 60 * 1000 }));
-  await ilServerScrive(page, 'f716', { status: 'todo' });
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore());
-  await expect.poll(() => ids(page), { timeout: 4000 }).toEqual(['f515']);
+  await fuoriVistaERitorno(page, {
+    esci: () => riduciAIcona(app),
+    rientra: (come) => rialza(app, come),
+    cambia: () => ilServerScrive(page, 'f716', { status: 'todo' }),
+    attesi: ['f515'],
+  });
+
+  await fuoriVistaERitorno(page, {
+    esci: () => app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).hide(); }),
+    // Senza rubare il fuoco a chi lancia i test sulla sua macchina.
+    rientra: () => app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).showInactive(); }),
+    cambia: async () => {
+      await ilServerScrive(page, 'f515', { status: 'todo', statusReason: null });
+      await ilServerScrive(page, 'f600', { status: 'design' });
+    },
+    attesi: ['f600'],
+  });
 });
 
 test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu aperto', async ({ openTab }) => {
@@ -164,7 +189,7 @@ test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu ap
   });
   expect(await primaVisibile()).toBe('f680');
   await page.locator('.mg-item[data-id="f680"]').click();
-  await page.locator('#mgClarifyText').fill('Risposta a metà');
+  await page.locator('#mgSideRispostaText').fill('Risposta a metà');
 
   // Altrove due schede sopra la vista escono dai Ricevuti e una cambia titolo.
   await ilServerScrive(page, 'f700', { status: 'todo', statusReason: null });
@@ -176,7 +201,7 @@ test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu ap
   expect(await primaVisibile()).toBe('f680');
   await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'f680');
   await expect(page.locator('.mg-item[data-id="f680"] .mg-item-title')).toHaveText('Titolo riscritto');
-  await expect(page.locator('#mgClarifyText')).toHaveValue('Risposta a metà');
+  await expect(page.locator('#mgSideRispostaText')).toHaveValue('Risposta a metà');
 
   // Il menu dell'ordinamento aperto resta aperto mentre la lista si riallinea.
   await page.locator('#mgSortBtn').click();

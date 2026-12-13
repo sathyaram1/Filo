@@ -29,4 +29,4 @@ script / overlay della pagina**, non nella shell.
   popup ringraziamento C5 nella dashboard), l'icona profilo è un **elemento DOM
   reale** (`accountCtrlBtn`): punta al **centro del suo `getBoundingClientRect()`**
   invece che all'angolo. Stesso resto (Web Animations API, auto-rimozione,
-  `prefers-reduced-motion`). Dove: `dashboard.js` (`flyCreditsToAccount`).
+  `prefers-reduced-motion`). Dove: `dashboard.avvio.js` (`flyCreditsToAccount`).

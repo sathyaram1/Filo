@@ -23,6 +23,9 @@
 //   SN_FILO_UI.is(el)       → è la radice di un pezzo di UI di Filo?
 //   SN_FILO_UI.inside(el)   → sta dentro (o è) un pezzo di UI di Filo?
 //   SN_FILO_UI.aperti()     → le radici NOSTRE attaccate al documento adesso
+//   SN_FILO_UI.gestoVero(e) → l'evento viene dall'utente, non dal codice del sito?
+//   SN_FILO_UI.soloGestiVeri(el) → i gesti fabbricati dallo script del sito non lo toccano
+//   SN_FILO_UI.ombra(host)  → shadow root chiuso di un riquadro; bersaglio(e) ci scende dentro
 //
 // L'attributo e l'elenco rispondono a due domande diverse, e la differenza è
 // tutta nel mittente. Chi cammina sulla pagina chiede «questo pezzo lo salto?»:
@@ -38,26 +41,23 @@
 (function (global) {
   'use strict';
 
-  // `data-sn-ui`: un attributo, non una classe. Le classi le tocca anche il
-  // sito (un framework che rifà la lista delle classi cancellerebbe il
-  // marchio), e un attributo `data-` non entra in nessun foglio di stile.
+  // Un attributo, non una classe: le classi le tocca anche il sito e un framework
+  // che rifà l'elenco cancellerebbe il marchio.
   const ATTR = 'data-sn-ui';
   const SELECTOR = '[' + ATTR + ']';
 
-  // Le radici che abbiamo disegnato noi, in ordine di nascita. Non è una WeakSet
-  // perché va PERCORSA: la domanda è «quali di queste sono ancora attaccate?».
+  // L'attributo risponde a «questo pezzo lo salto?» e se lo può scrivere anche il sito;
+  // a «l'ho disegnato IO?» risponde solo questo elenco, nel mondo isolato (#514).
+  // Riferimenti deboli (#1096): un riquadro chiuso non resta vivo per l'elenco, con la tela e gli allegati che tiene.
   const nostre = new Set();
-  // Tetto di sicurezza: `mark()` arriva anche prima che l'elemento sia
-  // attaccato, quindi la potatura non può guardare `isConnected` qui. Si tiene
-  // il numero sotto controllo buttando le più vecchie, che è la direzione
-  // sicura: una radice dimenticata vale «non è successo niente», mai «è
-  // successo qualcosa».
+  const rifDi = new WeakMap();
+  const debole = (el) => (typeof WeakRef === 'function' ? new WeakRef(el) : { deref: () => el });
+  // `mark()` arriva anche prima che l'elemento sia attaccato: qui `isConnected` non si guarda.
+  // Si buttano le più vecchie: una radice dimenticata vale «non è successo niente».
   const TETTO = 256;
 
-  // Chi vuole sapere che è appena nato un pezzo nostro. Serve a chi deve
-  // preparare qualcosa PRIMA che l'utente prema un tasto: sopra lo schermo
-  // pieno di un sito l'Esc va chiesto al browser mentre un nostro riquadro è
-  // aperto, o quel tasto non arriva mai al documento (#514, giro 10).
+  // Serve a chi deve preparare qualcosa PRIMA che l'utente prema un tasto: sopra lo schermo
+  // pieno di un sito l'Esc va chiesto al browser, o non arriva mai al documento (#514).
   const osservatori = new Set();
   function onMark(fn) {
     if (typeof fn !== 'function') return () => {};
@@ -68,8 +68,10 @@
   function mark(el) {
     try { if (el && el.setAttribute) el.setAttribute(ATTR, '1'); } catch (_) {}
     try {
-      if (el) {
-        nostre.add(el);
+      if (el && typeof el === 'object') {
+        let r = rifDi.get(el);
+        if (!r) { r = debole(el); rifDi.set(el, r); }
+        nostre.add(r);
         while (nostre.size > TETTO) nostre.delete(nostre.values().next().value);
       }
     } catch (_) {}
@@ -77,14 +79,16 @@
     return el;
   }
 
-  // Quelle attaccate al documento adesso. Non si pota qui: `mark()` arriva anche
-  // un istante prima dell'inserimento, e una potatura fatta in mezzo butterebbe
-  // via un riquadro che stava per nascere. A tenere corto l'elenco pensa il
-  // tetto di `mark()`.
+  // Non si pota qui: una potatura in mezzo butterebbe un riquadro che stava per nascere.
+  // L'elenco lo tiene corto `mark()`.
   function aperti() {
     const vive = [];
     try {
-      for (const el of nostre) if (el && el.isConnected) vive.push(el);
+      for (const r of nostre) {
+        const el = r.deref();
+        if (!el) nostre.delete(r);
+        else if (el.isConnected) vive.push(el);
+      }
     } catch (_) {}
     return vive;
   }
@@ -93,10 +97,8 @@
     try { return !!(el && el.getAttribute && el.getAttribute(ATTR) !== null); } catch (_) { return false; }
   }
 
-  // Anche gli antenati: un nodo che compare in fondo a un nostro popup è
-  // nostro quanto il popup. `closest` si ferma al confine di un componente
-  // isolato, che è esattamente ciò che vogliamo — dentro lo shadow di un
-  // riquadro di Filo la radice marcata è l'host, e chi cammina non ci entra.
+  // Anche gli antenati: un nodo in fondo a un nostro popup è nostro quanto il popup.
+  // `closest` si ferma al confine dello shadow, dove la radice marcata è l'host.
   function inside(el) {
     try {
       if (is(el)) return true;
@@ -104,5 +106,233 @@
     } catch (_) { return false; }
   }
 
-  global.SN_FILO_UI = { ATTR, SELECTOR, mark, is, inside, aperti, onMark };
+  // Un clic o un tasto dell'utente, non del codice del sito: i nostri pezzi nel suo documento li preme
+  // anche lui. Chi fa avanzare qualcosa di Filo da lì passa di qui (#592.6).
+  function gestoVero(e) {
+    return !!(e && e.isTrusted === true);
+  }
+
+  // Lo script del sito raggiunge ogni nodo del suo documento e sa fabbricarci sopra clic, passaggi e tasti:
+  // a un pezzo di Filo arrivano solo quelli dell'utente (#589.8). Il cancello sta su OGNI nodo, non sulla radice:
+  // un pulsante che il sito sposta fuori dal pezzo se lo porta dietro. Si chiama prima di attaccare al documento.
+  const GESTI = ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'mousemove',
+    'mouseover', 'mouseout', 'mouseenter', 'mouseleave', 'pointerdown', 'pointerup', 'pointermove',
+    'pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'keydown', 'keyup', 'keypress',
+    'beforeinput', 'input', 'change', 'wheel', 'dragstart', 'dragenter', 'dragover', 'drop',
+    'touchstart', 'touchmove', 'touchend'];
+  // Un evento fabbricato da codice nostro (l'Incolla del menu che scrive in un campo, la correzione) passa: lo
+  // segniamo nel mondo isolato, dove l'oggetto che vede il sito è un altro e la sua copia non entra nell'elenco.
+  const nostri = new WeakSet();
+  function nostro(ev) { try { nostri.add(ev); } catch (_) {} return ev; }
+  function veroONostro(e) { return !!(e && (e.isTrusted || nostri.has(e))); }
+  function fermaIFinti(e) { if (!veroONostro(e)) e.stopImmediatePropagation(); }
+  const chiusi = new WeakSet();
+  function chiudi(n) {
+    if (!n || n.nodeType !== 1 || chiusi.has(n)) return;
+    chiusi.add(n);
+    for (const t of GESTI) n.addEventListener(t, fermaIFinti, true);
+  }
+  function chiudiAlbero(n) {
+    chiudi(n);
+    if (n && n.querySelectorAll) for (const d of n.querySelectorAll('*')) chiudi(d);
+  }
+  // Ciò che entra dopo nel pezzo (contenuti che arrivano in ritardo) lo chiude l'osservatore: è la rete, non la
+  // strada principale, perché un osservatore del sito creato prima del nostro viene avvisato per primo.
+  const osservati = new WeakSet();
+  function soloGestiVeri(el) {
+    try {
+      chiudiAlbero(el);
+      if (!osservati.has(el) && typeof MutationObserver === 'function') {
+        osservati.add(el);
+        new MutationObserver((ms) => {
+          for (const m of ms) for (const n of m.addedNodes) chiudiAlbero(n);
+        }).observe(el, { childList: true, subtree: true });
+      }
+    } catch (_) {}
+    return el;
+  }
+
+  // Un riquadro che porta parole dell'utente o di un modello sta in uno shadow root chiuso (#1071): l'host è l'unico
+  // nodo che il documento vede. L'attributo dice a chi chiede «si sta scrivendo?» da fuori (anche dal main, che
+  // non vede dentro) che il fuoco lì dentro è in un campo nostro; la radice resta raggiungibile solo da qui.
+  const RIQUADRO = 'data-sn-riquadro';
+  const ombre = new WeakMap();
+  // Uno strato senza campi (i segni del correttore, #2460) non si dichiara riquadro: per gli spec l'attributo nel
+  // documento del sito vuol dire un riquadro fuori dallo strato sopra la scheda.
+  function ombra(host, { riquadro = true } = {}) {
+    const radice = host.attachShadow({ mode: 'closed' });
+    ombre.set(host, radice);
+    if (riquadro) try { host.setAttribute(RIQUADRO, ''); } catch (_) {}
+    return radice;
+  }
+  function ombraDi(el) {
+    try { return (el && (el.shadowRoot || ombre.get(el))) || null; } catch (_) { return null; }
+  }
+
+  // Lo strato chiuso di un pezzo di Filo in un sito (menu, riquadri, correttore), coi suoi fogli: uno solo, perché una
+  // falla chiusa qui valga per tutti. Sui siti, dentro `ambito`, solo caratteri generici: dai pezzi di un font chiamato
+  // per nome che il browser carica il sito saprebbe quali lettere abbiamo disegnato.
+  const paginaDiFilo = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
+  // La generica la sceglie il carattere dell'utente (SN_FONT_GENERICO, #1342), detto da content.js e mai letto dal
+  // documento: lì il sito scrive anche --sn-font. Un foglio per ambito, riscritto in posto: gli strati aperti seguono.
+  let famigliaGenerica = 'system-ui, sans-serif';
+  const fogliGenerici = new Map();
+  function fontSoloGenerico(ambito = '') {
+    const dove = ambito ? `${ambito}, ${ambito} *, ${ambito} ::before, ${ambito} ::after, ${ambito} ::placeholder` : '*, ::before, ::after, ::placeholder';
+    return `\n${dove} { font-family: ${famigliaGenerica} !important; }\n`;
+  }
+  function foglioGenerico(ambito) {
+    let f = fogliGenerici.get(ambito);
+    if (!f) {
+      f = new CSSStyleSheet();
+      try { f.replaceSync(fontSoloGenerico(ambito)); } catch (_) {}
+      fogliGenerici.set(ambito, f);
+    }
+    return f;
+  }
+  function carattereScelto(valore) {
+    const Tok = global.SN_THEME_TOKENS;
+    const valido = typeof valore === 'string' && (!Tok?.validate || Tok.validate('font', valore)) ? valore : '';
+    const g = global.SN_FONT_GENERICO ? global.SN_FONT_GENERICO.generica(valido) : 'system-ui, sans-serif';
+    if (g === famigliaGenerica) return g;
+    famigliaGenerica = g;
+    for (const [ambito, f] of fogliGenerici) { try { f.replaceSync(fontSoloGenerico(ambito)); } catch (_) {} }
+    return g;
+  }
+  // Scritti qui per nome: il preload impacchettato porta solo i fogli che il file che li legge nomina.
+  const FOGLI_DEGLI_STRATI = ['theme.css', 'menu.css', 'popup.css', 'feedback.css', 'redteam-attack.css', 'spellcheck.css'];
+  function fogliChiusi(nomi, { ambito = '' } = {}) {
+    let testo = '';
+    try {
+      const fs = require('node:fs');
+      const path = require('node:path');
+      const ignoti = nomi.filter((f) => !FOGLI_DEGLI_STRATI.includes(f));
+      if (ignoti.length) console.error(`[filo] fogli fuori da FOGLI_DEGLI_STRATI, sui siti mancheranno: ${ignoti.join(', ')}`);
+      testo = nomi.filter((f) => FOGLI_DEGLI_STRATI.includes(f))
+        .map((f) => fs.readFileSync(path.join(__dirname, '..', 'styles', f), 'utf8')).join('\n');
+    } catch (_) {}
+    const foglio = new CSSStyleSheet();
+    try { foglio.replaceSync(testo); } catch (_) {}
+    return paginaDiFilo ? [foglio] : [foglio, foglioGenerico(ambito)];
+  }
+  function stratoChiuso(stileHost, fogli, { riquadro = true } = {}) {
+    const host = document.createElement('div');
+    mark(host);
+    host.style.cssText = stileHost;
+    const radice = ombra(host, { riquadro });
+    try { radice.adoptedStyleSheets = fogli; } catch (_) {}
+    return { host, radice };
+  }
+
+  // Il nodo vero sotto un evento. Chi ascolta su window o sul documento vede l'host di un riquadro chiuso, non il
+  // campo o il collegamento toccati: si scende col punto del puntatore, o col fuoco quando il gesto è da tastiera.
+  function bersaglio(e) {
+    let t = null;
+    try { t = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target || null; } catch (_) { t = null; }
+    for (let giri = 0; t && giri < 8; giri++) {
+      const r = ombre.get(t);
+      if (!r) break;
+      let giu = null;
+      const x = Number(e.clientX);
+      const y = Number(e.clientY);
+      const colPuntatore = Number.isFinite(x) && Number.isFinite(y) && (x !== 0 || y !== 0) && e.detail !== 0;
+      try { if (colPuntatore || e.type === 'contextmenu') giu = r.elementFromPoint(x, y); } catch (_) { giu = null; }
+      if (!giu || giu === t) giu = r.activeElement;
+      if (!giu || giu === t) break;
+      t = giu;
+    }
+    return t;
+  }
+
+  // Da fuori un tasto scritto in un riquadro chiuso parte dall'host, che per il sito non è una casella: le sue scorciatoie,
+  // anche in cattura, si prenderebbero quello che l'utente scrive (#1071). Lo ferma il primo ascolto della pagina (il ponte
+  // in page-preload, a document_start) e al campo arriva una copia nostra che non esce dallo shadow; l'Esc resta di tutti (#514).
+  function tastoNelRiquadro(e) {
+    try {
+      if (!e || !e.isTrusted || e.key === 'Escape') return;
+      const host = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
+      if (!host || !ombre.has(host)) return;
+      const campo = bersaglio(e);
+      if (!campo || campo === host) return;
+      e.stopImmediatePropagation();
+      const copia = nostro(new KeyboardEvent(e.type, {
+        key: e.key, code: e.code, location: e.location, repeat: e.repeat, isComposing: e.isComposing,
+        ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey,
+        keyCode: e.keyCode, charCode: e.charCode, which: e.which,
+        bubbles: true, cancelable: true, composed: false, view: e.view,
+      }));
+      campo.dispatchEvent(copia);
+      if (copia.defaultPrevented) e.preventDefault();
+    } catch (_) {}
+  }
+
+  // Lo strato dei riquadri sopra un sito (#1509.1): pagina di Filo che parla come il sito sotto.
+  const nelloStrato = (() => {
+    try { return location.protocol === 'filo:' && location.host === 'riquadri' && !!global.SN_STRATO_RIQUADRI; } catch (_) { return false; }
+  })();
+
+  // La chiave di una bozza scritta in un riquadro: resta al sito dove è nata, e il main concede a ogni riquadro solo
+  // quella con la sua origine (BOZZE_PER_SITO in impostazioniPerOrigine.js). Senza origine non c'è bozza (null).
+  // Nello strato l'origine è quella della pagina sotto, la stessa che il main gli riconosce.
+  function chiaveDiBozza(nome) {
+    try {
+      const origine = nelloStrato ? String(global.SN_STRATO_RIQUADRI.pagina?.origine || '') : location.origin;
+      if (location.protocol === 'filo:' && !nelloStrato) return nome;
+      return origine && origine !== 'null' ? `${nome}@${origine}` : null;
+    } catch (_) { return null; }
+  }
+
+  const _test = {
+    // Il primo nodo che risponde al selettore, nel documento o dentro un riquadro nostro (anche chiuso).
+    trova(sel) { return trovaTutti(sel)[0] || null; },
+    trovaTutti,
+    // Il nodo più profondo sotto un punto, scendendo nei riquadri nostri.
+    daPunto(x, y) {
+      let el = document.elementFromPoint(x, y);
+      for (let giri = 0; el && ombre.has(el) && giri < 8; giri++) {
+        const giu = ombre.get(el).elementFromPoint(x, y);
+        if (!giu || giu === el) break;
+        el = giu;
+      }
+      return el;
+    },
+  };
+  // Dove Filo monta i suoi pezzi sulla pagina, una regola per menu e avvisi (#1283, #1719): il browser rende inerte tutto
+  // fuori dalla finestra modale del sito o, senza, fuori dall'elemento a schermo intero. `strato`: serve lo strato alto
+  // (popover) per stare sopra; `inerte`: un <video> o un riquadro a tutto schermo non tengono figli, e lì si vede senza clic.
+  const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
+  function dialogoModale() {
+    let modali = [];
+    // La nostra (la pila sopra un video a schermo intero) non è del sito: dentro di lei non si monta altro.
+    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal') && !is(d)); } catch (_) {}
+    if (!modali.length) return null;
+    const attivo = document.activeElement;
+    return modali.find((d) => d.contains(attivo)) || modali[modali.length - 1];
+  }
+  function ospite() {
+    const radice = document.documentElement;
+    const d = dialogoModale();
+    if (d) return { dentro: d, strato: true, inerte: false };
+    const pieno = document.fullscreenElement;
+    if (!pieno) return { dentro: radice, strato: false, inerte: false };
+    if (!SENZA_FIGLI.test(pieno.tagName)) return { dentro: pieno, strato: false, inerte: false };
+    return { dentro: radice, strato: true, inerte: true, pieno };
+  }
+
+  function trovaTutti(sel) {
+    const out = [];
+    try {
+      out.push(...document.querySelectorAll(sel));
+      for (const host of document.querySelectorAll(SELECTOR)) {
+        const r = ombre.get(host);
+        if (r) out.push(...r.querySelectorAll(sel));
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  global.SN_FILO_UI = {
+    ATTR, SELECTOR, RIQUADRO, mark, is, inside, aperti, onMark, soloGestiVeri, gestoVero, nostro, veroONostro,
+    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, tastoNelRiquadro, chiaveDiBozza, nelloStrato, ospite, _test,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

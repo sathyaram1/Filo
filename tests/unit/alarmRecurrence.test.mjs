@@ -186,6 +186,57 @@ test('la sveglia ricorrente si ricalcola, non si consuma', async () => {
   assert.equal(stopped.length, 1);
   assert.equal(stopped[0].ringing, false);
   assert.ok(new Date(stopped[0].endsAt).getTime() > Date.now());
+  assert.equal(stopped[0].suonaDa, undefined, 'fermata, non conta più da quando suonava');
+});
+
+// #1267 — la suoneria si calma da sola contando da quando ha cominciato: lo dice `suonaDa`. Una sveglia di ogni
+// giorno non fermata ieri ricomincia oggi da capo, invece di restare calmata.
+test('scaduto, un timer o una sveglia segna da quando suona; quella di ogni giorno non fermata riparte la volta dopo', async () => {
+  stubChrome();
+  const K = globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS;
+  const scaduto = new Date(Date.now() - 60_000).toISOString();
+  await globalThis.chrome.storage.local.set({ [K]: [{ id: 't1', kind: 'timer', endsAt: scaduto }] });
+  const [t] = await M.gcTimers();
+  assert.equal(t.ringing, true);
+  assert.equal(t.suonaDa, scaduto);
+
+  const e = await M.addAlarm({ label: 'pillola', time: '08:00', repeat: 'ogni giorno', nowMs });
+  const ieri = new Date(Date.now() - 86_400_000).toISOString();
+  const stamattina = new Date(Date.now() - 60_000).toISOString();
+  await globalThis.chrome.storage.local.set({ [K]: [{ ...e, ringing: true, suonaDa: ieri, endsAt: stamattina }] });
+  const [s] = await M.gcTimers();
+  assert.equal(s.ringing, true);
+  assert.equal(s.suonaDa, stamattina, 'riparte da stamattina');
+  assert.ok(new Date(s.endsAt).getTime() > Date.now(), 'e punta già alla volta dopo');
+  const [ancora] = await M.gcTimers();
+  assert.equal(ancora.suonaDa, stamattina, 'un giro dopo resta com\'è');
+});
+
+// #1877.6 — una sveglia che si ripete e suonava già all'aggiornamento non ha `suonaDa` e ha `endsAt` sulla volta
+// dopo: senza un inizio fissato una volta, «da adesso» si sposterebbe a ogni giro e la suoneria non si calmerebbe.
+test('una sveglia che suonava già prima dell’aggiornamento prende un inizio fisso, e un timer quello della scadenza', async () => {
+  stubChrome();
+  const K = globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS;
+  const e = await M.addAlarm({ label: 'pillola', time: '08:00', repeat: 'ogni giorno', nowMs });
+  const domani = new Date(Date.now() + 86_400_000).toISOString();
+  const scaduto = new Date(Date.now() - 120_000).toISOString();
+  await globalThis.chrome.storage.local.set({ [K]: [
+    { ...e, ringing: true, endsAt: domani },
+    { id: 'vecchio', kind: 'timer', ringing: true, endsAt: scaduto },
+  ] });
+  const prima = Date.now();
+  const [s, t] = await M.gcTimers();
+  const inizio = Date.parse(s.suonaDa);
+  assert.ok(inizio >= prima - 5 && inizio <= Date.now(), 'la sveglia conta da quando Filo la trova che suona');
+  assert.equal(s.endsAt, domani, 'la volta dopo non si tocca');
+  assert.equal(t.suonaDa, scaduto, 'il timer conta dalla sua scadenza');
+  await new Promise((r) => setTimeout(r, 20));
+  const [ancora] = await M.gcTimers();
+  assert.equal(ancora.suonaDa, s.suonaDa, 'un giro dopo l’inizio non si sposta');
+  require(join(root, 'src', 'shared', 'suoneriaTempi.js'));
+  const S = globalThis.SN_SUONERIA_TEMPI;
+  const fra11 = inizio + 11 * 60_000;
+  assert.notEqual(S.faseDi([ancora], fra11).fase, 'suona', 'dopo dieci minuti la suoneria si calma');
 });
 
 test('"Ferma" su una sveglia NON ricorrente la toglie, come prima', async () => {
@@ -307,13 +358,13 @@ require(join(root, 'src', 'shared', 'filoState.js'));
 const AL = globalThis.SN_ACTION_LEVELS;
 
 test('cancellare UNA sveglia si fa subito; più d\'una chiede conferma', () => {
-  assert.equal(AL.levelFor({ type: 'CANCELLA_SVEGLIA', etichetta: 'palestra', _targets: ['Sveglia “palestra” 07:00'] }), 1);
-  assert.equal(AL.levelFor({ type: 'CANCELLA_SVEGLIA', tutte: true, _targets: ['a', 'b', 'c'] }), 2);
+  assert.equal(AL.costoFor({ type: 'CANCELLA_SVEGLIA', etichetta: 'palestra', _targets: ['Sveglia “palestra” 07:00'] }), 1);
+  assert.equal(AL.costoFor({ type: 'CANCELLA_SVEGLIA', tutte: true, _targets: ['a', 'b', 'c'] }), 2);
   // "tutte" che in realtà prende una cosa sola non merita un popup.
-  assert.equal(AL.levelFor({ type: 'CANCELLA_SVEGLIA', tutte: true, _targets: ['a'] }), 1);
+  assert.equal(AL.costoFor({ type: 'CANCELLA_SVEGLIA', tutte: true, _targets: ['a'] }), 1);
   // Senza conteggio (registro consultato fuori dal main) si sta prudenti.
-  assert.equal(AL.levelFor({ type: 'CANCELLA_SVEGLIA', tutte: true }), 2);
-  assert.equal(AL.levelFor({ type: 'CANCELLA_SVEGLIA', etichetta: 'palestra' }), 1);
+  assert.equal(AL.costoFor({ type: 'CANCELLA_SVEGLIA', tutte: true }), 2);
+  assert.equal(AL.costoFor({ type: 'CANCELLA_SVEGLIA', etichetta: 'palestra' }), 1);
 });
 
 test('il popup elenca cosa sta per sparire, non solo "delle sveglie"', () => {
@@ -326,14 +377,14 @@ test('il popup elenca cosa sta per sparire, non solo "delle sveglie"', () => {
 });
 
 test('spostare un orario si fa subito; spostarne più d\'uno chiede conferma', () => {
-  assert.equal(AL.levelFor({ type: 'MODIFICA_SVEGLIA', etichetta: 'palestra', orario: '08:00', _targets: ['a'] }), 1);
-  assert.equal(AL.levelFor({ type: 'MODIFICA_SVEGLIA', orario: '08:00', _targets: ['a', 'b'] }), 2);
+  assert.equal(AL.costoFor({ type: 'MODIFICA_SVEGLIA', etichetta: 'palestra', orario: '08:00', _targets: ['a'] }), 1);
+  assert.equal(AL.costoFor({ type: 'MODIFICA_SVEGLIA', orario: '08:00', _targets: ['a', 'b'] }), 2);
 });
 
 test('lo STATO che legge l\'agente dice la ricorrenza', () => {
   const text = globalThis.SN_FILO_STATE.renderForPrompt({
     time: { humanNow: 'x', timeSinceLastInteractionMin: null, session: null },
-    tabs: [], notifications: [], recentActions: [], dashboard: null, credits: null,
+    tabs: [], notifications: [], dashboard: null, credits: null,
     timers: [
       { id: 'a1', kind: 'alarm', label: 'lezione', repeat: ['lun', 'mer'], endsAt: new Date(2026, 8, 7, 7, 55).toISOString(), paused: false, remainingSec: 99 },
       { id: 'a2', kind: 'alarm', label: 'dentista', repeat: null, endsAt: new Date(2026, 8, 3, 9, 0).toISOString(), paused: false, remainingSec: 99 },

@@ -78,3 +78,63 @@ test('describe: crash del renderer ha il suo messaggio', () => {
   const c = NE.describe(NE.CRASH_CODE, 'oom');
   assert.match(c.title, /si è bloccata/);
 });
+
+// #771 — il consiglio «togli l'instradamento da un altro paese» solo a chi ha
+// davvero una scheda instradata: col proxy di sistema (rete aziendale) non c'entra.
+test('-130: il paese compare solo nella scheda instradata da un altro paese', () => {
+  const diretta = NE.parse(NE.buildUrl('https://x.it/', -130, 'ERR_PROXY_CONNECTION_FAILED'));
+  assert.equal(diretta.altroPaese, false);
+  const hintDiretta = NE.describe(diretta.code, diretta.desc, { altroPaese: diretta.altroPaese }).hint;
+  assert.doesNotMatch(hintDiretta, /paese/i);
+  assert.match(hintDiretta, /proxy/i);
+
+  const estera = NE.parse(NE.buildUrl('https://x.it/', -130, 'ERR_PROXY_CONNECTION_FAILED', { altroPaese: true }));
+  assert.equal(estera.altroPaese, true);
+  assert.equal(estera.target, 'https://x.it/');
+  assert.match(NE.describe(estera.code, estera.desc, { altroPaese: true }).hint, /altro paese/);
+  // Gli altri codici non cambiano consiglio.
+  assert.equal(NE.describe(-105, '', { altroPaese: true }).hint, NE.describe(-105, '').hint);
+});
+
+test('#590: la pagina «Sito bloccato» si riconosce, tiene il sito e offre «Apri comunque»', () => {
+  const u = NE.buildUrl('https://bloccato.esempio/pagina', NE.BLOCKED_CODE, 'blacklist');
+  assert.equal(NE.isBlockedPageUrl(u), true);
+  assert.equal(NE.targetOf(u), 'https://bloccato.esempio/pagina');
+  assert.equal(NE.isBlockedPageUrl(NE.buildUrl('https://x.esempio/', -105, 'ERR_NAME_NOT_RESOLVED')), false);
+  assert.equal(NE.isBlockedPageUrl('https://x.esempio/'), false);
+  const mia = NE.describe(NE.BLOCKED_CODE, 'blacklist');
+  assert.equal(mia.title, 'Sito bloccato');
+  assert.equal(mia.blocked, true);
+  assert.equal(mia.offline, false);
+  assert.notEqual(NE.describe(NE.BLOCKED_CODE, 'lists').hint, mia.hint);
+  // Non è un errore di rete: il ramo di did-fail-load non la produce mai.
+  assert.equal(NE.shouldShowErrorPage({ code: NE.BLOCKED_CODE, failedUrl: 'https://x.esempio/', isMainFrame: true }), false);
+});
+
+test('«File non trovato» (#1905.3): il file sta in un campo suo, mai fra i bersagli che si navigano', () => {
+  const u = NE.buildUrl('file:///home/u/Report%20vendite/capitolo3.html', NE.FILE_CODE, 'assente');
+  const p = NE.parse(u);
+  assert.equal(p.file, 'file:///home/u/Report%20vendite/capitolo3.html');
+  assert.equal(p.target, null);
+  assert.equal(NE.targetOf(u), null);
+  assert.equal(NE.parse(NE.buildUrl('file:///x', -105, 'ERR')).file, null, 'solo col codice dei file');
+  assert.equal(NE.parse(NE.buildUrl('https://x.it/', NE.FILE_CODE, 'assente')).file, null, 'solo un indirizzo file:');
+  const d = NE.describe(NE.FILE_CODE, 'assente');
+  assert.equal(d.title, 'File non trovato');
+  assert.equal(d.file, true);
+  assert.equal(NE.describe(NE.FILE_CODE, 'illeggibile').title, 'Il file non si apre');
+});
+
+test('#2988.1 nome non trovato perché Internet non arriva: la pagina dice la rete, non il refuso', () => {
+  const u = NE.buildUrl('https://google.com/', -105, 'ERR_NAME_NOT_RESOLVED', { senzaRete: true });
+  const p = NE.parse(u);
+  assert.equal(p.senzaRete, true);
+  assert.equal(p.target, 'https://google.com/');
+  const d = NE.describe(p.code, p.desc, { senzaRete: p.senzaRete });
+  assert.equal(d.title, 'Non c’è connessione a Internet');
+  assert.doesNotMatch(d.hint, /refuso/);
+  assert.equal(d.offline, true);
+  // Senza la marca resta il refuso.
+  assert.equal(NE.parse(NE.buildUrl('https://google.com/', -105, 'ERR_NAME_NOT_RESOLVED')).senzaRete, false);
+  assert.match(NE.describe(-105, 'ERR_NAME_NOT_RESOLVED').hint, /refuso/);
+});

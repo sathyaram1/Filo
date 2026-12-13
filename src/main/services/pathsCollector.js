@@ -1,4 +1,5 @@
 // Raccolta percorsi della sidebar Aiuto: pipeline di sanitizzazione + invio.
+// Oggi è SPENTA (RACCOLTA_ACCESA, qui sotto): i percorsi non escono dal computer.
 //
 // Il client (sidebar) raccoglie una sessione raw (URL iniziale, sequenza di
 // {selector, action, retracted}, messaggi raw dell'utente, esito 👍/👎) e la
@@ -59,6 +60,13 @@
   const Paths = global.SN_PATHS;
   const Safety = global.SN_PATHS_SAFETY;
 
+  // L'interruttore della raccolta, l'unico (#897): spento fino a dopo il lancio,
+  // perché la callable `pathSubmit` che riceve i percorsi sul server non esiste.
+  // Spento: niente domanda, niente modelli, niente coda. Chi scrive `pathSubmit` lo accende.
+  const RACCOLTA_ACCESA = false;
+  const MOTIVO_SPENTA = 'raccolta dei percorsi spenta';
+  let accesa = RACCOLTA_ACCESA;
+
   // Limiti difensivi sui messaggi raw dell'utente: non escono dalla macchina
   // (li vede solo il judge, che risponde 1 bit), ma un prompt non deve poter
   // esplodere — e un messaggio a più righe aprirebbe nella domanda al giudice
@@ -83,11 +91,7 @@
       .filter(Boolean);
   }
 
-  // ------------------------ Estrazione output LLM --------------------------
-
-  // L'intent-guess produce una sola riga di testo. La ripuliamo con la pulizia
-  // condivisa (una riga, niente marcature, tetto ai caratteri) e in più
-  // riconosciamo la risposta "intento non chiaro", che significa: non salvare.
+  // Oltre alla pulizia condivisa si riconosce «intento non chiaro»: vuol dire non salvare.
   function cleanGuessedIntent(text) {
     const s = Safety._internal.sanitizeIntent(typeof text === 'string' ? text : '');
     if (!s) return null;
@@ -109,50 +113,30 @@
     }
   }
 
-  // ------------------------ La coda che stacca l'orologio --------------------
-  //
-  // Perché esista, vedi la testata. Qui i numeri e le regole:
-  //
-  // - RITARDO: un percorso esce fra mezz'ora e ventiquattr'ore dopo, sorteggiato
-  //   per ciascuno a parte. Due percorsi della stessa sessione finiscono quasi
-  //   sempre a ore di distanza, e l'ordine in cui escono non è quello in cui
-  //   sono stati percorsi.
-  // - UNO ALLA VOLTA: ogni giro manda fuori un solo percorso, anche se ne sono
-  //   maturati dieci. Serve per il caso "app chiusa per una settimana", dove
-  //   svuotare tutto insieme rimetterebbe i percorsi in fila nell'ordine della
-  //   sessione, a millisecondi l'uno dall'altro: la ricucitura di prima.
-  // - PAUSA fra un giro e l'altro: fra due e venti minuti, sorteggiata.
-  // - Se l'invio fallisce (niente rete, server giù) il percorso resta in coda e
-  //   si riprova al giro dopo. Dopo trenta giorni si rinuncia: un percorso
-  //   vecchio di un mese non serve più a nessuno.
+  // La coda che stacca l'orologio: ogni percorso esce fra mezz'ora e un giorno dopo, uno per
+  // giro, con pausa sorteggiata. Invio fallito: resta in coda; dopo un mese si rinuncia.
 
   const CHIAVE_CODA = (global.SN_CONST && global.SN_CONST.STORAGE_KEYS
     && global.SN_CONST.STORAGE_KEYS.PATHS_OUTBOX) || 'pathsOutbox';
 
-  const RITARDO_MIN_MS = 30 * 60 * 1000;          // mezz'ora
-  const RITARDO_MAX_MS = 24 * 60 * 60 * 1000;     // un giorno
-  const PAUSA_MIN_MS = 2 * 60 * 1000;             // due minuti
-  const PAUSA_MAX_MS = 20 * 60 * 1000;            // venti minuti
-  // Quanti percorsi può tenere la coda. Era cento, e il centunesimo faceva
-  // sparire il più vecchio senza dire niente: cioè proprio quello più vicino a
-  // partire, dopo che aveva già aspettato ore (#584, quarto giro). Adesso il
-  // tetto è dimensionato sul caso peggiore vero — chi usa l'Aiuto molte volte
-  // al giorno e tiene Filo chiuso per giorni, mentre la coda ne manda fuori uno
-  // ogni due-venti minuti e dopo trenta giorni un percorso scade da sé — e
-  // quando è pieno a restare fuori è quello NUOVO, con un motivo scritto nei
-  // log. Quello che è già in coda non si butta: è già stato accettato.
+  const RITARDO_MIN_MS = 30 * 60 * 1000;
+  const RITARDO_MAX_MS = 24 * 60 * 60 * 1000;
+  const PAUSA_MIN_MS = 2 * 60 * 1000;
+  const PAUSA_MAX_MS = 20 * 60 * 1000;
+  // Quando la coda è piena a restare fuori è il percorso NUOVO, con un motivo nei log: quello
+  // già in coda è stato accettato e ha aspettato ore; farlo sparire in silenzio era il guasto.
   const MAX_IN_CODA = 500;
-  const MAX_ETA_MS = 30 * 24 * 60 * 60 * 1000;    // un mese
+  const MAX_ETA_MS = 30 * 24 * 60 * 60 * 1000;
 
   let coda = [];
+  let sulDisco = 0;         // voci lette dal disco, anche quelle scartate
   let caricamento = null;   // la lettura del disco, una sola per tutti
   let sto = false;          // un giro alla volta
   let auto = true;          // spegnibile nei test
   let timer = null;
   let sorteggio = Math.random;
-  // Come si chiede un token fresco al momento dell'invio. Non si può tenere
-  // quello di quando il percorso è stato raccolto: fra allora e la partenza
-  // passano ore, e un token scaduto è una richiesta senza mittente.
+  // Il token si chiede fresco all'invio: fra raccolta e partenza passano ore, e uno
+  // scaduto è una richiesta senza mittente.
   let ottieniIdToken = async () => '';
 
   function sorteggia(min, max) {
@@ -166,11 +150,8 @@
     catch (e) { console.warn('[Filo] coda percorsi: salvataggio fallito', e?.message || e); }
   }
 
-  // Una sola lettura del disco, e chi arriva mentre è in corso ASPETTA QUELLA.
-  // Con un semplice "già fatta?" chi accodava un percorso nei millisecondi fra
-  // l'avvio e la fine della lettura scriveva sulla coda ancora vuota, e poi la
-  // lettura gli passava sopra: la coda di prima spariva dal disco senza dire
-  // niente (#584, terzo giro).
+  // Una sola lettura del disco, e chi arriva mentre è in corso ASPETTA QUELLA: con un «già
+  // fatta?» chi accodava durante la lettura si vedeva passare sopra la coda, in silenzio.
   function carica() {
     if (caricamento) return caricamento;
     caricamento = leggiDaDisco();
@@ -180,6 +161,7 @@
   async function leggiDaDisco() {
     try {
       const raw = await deposito()?.getRaw?.(CHIAVE_CODA, []);
+      sulDisco = Array.isArray(raw) ? raw.length : 0;
       if (Array.isArray(raw)) {
         coda = raw
           .filter((v) => v && typeof v === 'object' && v.domain)
@@ -209,6 +191,7 @@
   }
 
   async function accoda(percorso) {
+    if (!accesa) return { id: '', spenta: true };
     await carica();
     if (coda.length >= MAX_IN_CODA) {
       console.warn(`[Filo] coda percorsi: piena (${coda.length} in attesa), il percorso nuovo non entra`);
@@ -232,24 +215,21 @@
   }
 
   // Un giro: butta via gli scaduti, manda fuori UN percorso maturo, ripianifica.
-  // Torna il numero di percorsi rimasti in coda.
   async function flush({ now = Date.now() } = {}) {
+    if (!accesa) { await buttaLaCoda(); return 0; }
     if (sto) return coda.length;
     sto = true;
     try {
       await carica();
       const prima = coda.length;
-      // La scadenza butta il percorso e lo DICE. Finché la funzione del server
-      // che li riceve non esiste, ogni invio fallisce e la coda si svuota solo
-      // così: senza una riga, la raccolta si fermerebbe e non se ne
-      // accorgerebbe nessuno (#584, sesto giro).
+      // La scadenza butta il percorso e lo DICE: se gli invii falliscono tutti la coda si svuota
+      // solo così, e senza una riga nei log la raccolta si fermerebbe senza che nessuno lo sappia.
       const scaduti = coda.filter((v) => now - v.accodatoIl > MAX_ETA_MS);
       if (scaduti.length) {
         console.warn(`[Filo] coda percorsi: ${scaduti.length} percorso/i scaduto/i dopo trenta giorni senza riuscire a partire, buttati`);
       }
       coda = coda.filter((v) => now - v.accodatoIl <= MAX_ETA_MS);
-      // Fra i maturi si sceglie A CASO, non il più vecchio: l'ordine di uscita
-      // non deve rifare l'ordine della sessione.
+      // Fra i maturi si sceglie A CASO: l'ordine di uscita non deve rifare quello della sessione.
       const maturi = coda.filter((v) => v.nonPrimaDi <= now);
       let inviato = false;
       if (maturi.length) {
@@ -281,12 +261,26 @@
 
   function inCoda() { return coda.length; }
 
+  // A raccolta spenta quello che una versione precedente aveva messo in coda non
+  // arriverebbe da nessuna parte: si butta, senza tentare l'invio, e lo si dice.
+  async function buttaLaCoda() {
+    await carica();
+    if (!coda.length && !sulDisco) return 0;
+    const quanti = coda.length;
+    coda = [];
+    sulDisco = 0;
+    await salva();
+    if (quanti) console.warn(`[Filo] raccolta percorsi spenta: ${quanti} percorso/i rimasto/i in coda buttato/i senza spedirli`);
+    return quanti;
+  }
+
   // All'avvio: se sul disco è rimasto qualcosa, si riparte (con una pausa, non
   // subito: un lampo di invii all'apertura sarebbe di nuovo un orario).
   function init(opzioni) {
     if (opzioni && typeof opzioni.ottieniIdToken === 'function') {
       ottieniIdToken = opzioni.ottieniIdToken;
     }
+    if (!accesa) { buttaLaCoda().catch(() => {}); return; }
     carica().then(() => {
       if (coda.length) pianifica(sorteggia(PAUSA_MIN_MS, PAUSA_MAX_MS));
     }).catch(() => {});
@@ -304,7 +298,8 @@
   // avvera è peggio del silenzio, e qui la promessa è tutto quello che
   // l'utente ha per decidere.
   //
-  // Sono tre cose, e nessuna costa una chiamata: il protocollo (l'Aiuto si apre
+  // Prima di tutto l'interruttore: a raccolta spenta non parte niente da nessun
+  // sito. Poi tre cose, e nessuna costa una chiamata: il protocollo (l'Aiuto si apre
   // anche sulle pagine `filo://`, con lo stesso tasto), il nome del sito, e lo
   // spazio in coda — perché un percorso che non ci entra è un'altra risposta
   // spesa per niente.
@@ -312,6 +307,7 @@
   // Ritorna { ok } oppure { ok:false, reason } con lo stesso motivo che
   // `collectAndSave` riporterebbe.
   async function raccoglibile(rawUrl) {
+    if (!accesa) return { ok: false, reason: MOTIVO_SPENTA };
     const domain = Safety._internal.domainOf(rawUrl);
     if (!domain) return { ok: false, reason: 'dominio non valido' };
     if (!/^https?:$/i.test(protocolloDi(rawUrl)) || !Safety.sitoCondivisibile(domain)) {
@@ -322,20 +318,14 @@
     return { ok: true };
   }
 
-  // ------------------------ Orchestratore --------------------------
-  //
-  // Ritorna { saved: bool, reason: string }. Non lancia: i fallimenti sono
-  // reportati come reason testuale così il chiamante può loggare senza che
-  // l'utente veda errori (è una pipeline best-effort di telemetria).
+  // Non lancia: i fallimenti tornano come `reason` testuale, così il chiamante logga senza che
+  // l'utente veda errori.
   async function collectAndSave({ session, invokeAI }) {
     if (!session || typeof session !== 'object') {
       return { saved: false, reason: 'session vuota' };
     }
-    // Un sito che non è di nessuno non si condivide, e si scopre PRIMA dei due
-    // modelli: chiederglielo costerebbe due chiamate per un percorso che verrà
-    // buttato comunque. È la stessa domanda che si fa il riquadrino prima di
-    // comparire — una porta sola, o le due risposte divergono (vedi
-    // `raccoglibile` qui sopra).
+    // Si scopre PRIMA dei due modelli: chiederglielo costerebbe due chiamate per un percorso da
+    // buttare. È la stessa porta del riquadrino, o le due risposte divergono.
     const porta = await raccoglibile(session.rawUrl);
     if (!porta.ok) return { saved: false, reason: porta.reason };
     const domain = Safety._internal.domainOf(session.rawUrl);
@@ -359,10 +349,8 @@
     }
     if (!guessedIntent) return { saved: false, reason: 'intento non chiaro' };
 
-    // 2. judge: intento proposto + messaggi raw + QUELLO CHE VERREBBE
-    // PUBBLICATO (nome del sito, indirizzo di partenza e nomi degli elementi,
-    // già ripuliti). Output: solo 1 bit. Vedi la testata per il perché delle
-    // ultime tre.
+    // 2. judge: intento proposto, messaggi raw e QUELLO CHE VERREBBE PUBBLICATO, già ripulito.
+    // Output: un bit solo.
     let ok = false;
     try {
       const r = await invokeAI({
@@ -383,13 +371,14 @@
 
     // 3. in coda. NON si invia adesso: vedi la testata.
     try {
-      const { id, piena } = await accoda({
+      const { id, piena, spenta } = await accoda({
         domain,
         initialUrl,
         intent: guessedIntent,
         steps: sanitizedSteps,
         success: !!session.success,
       });
+      if (spenta) return { saved: false, reason: MOTIVO_SPENTA };
       if (piena) return { saved: false, reason: 'coda dei percorsi piena' };
       return { saved: true, queued: true, id, intent: guessedIntent };
     } catch (e) {
@@ -403,25 +392,26 @@
     init,
     flush,
     inCoda,
-    // Esposti per test/debug e per riuso in altri moduli. La pulizia
-    // deterministica è quella condivisa col server: qui è solo ri-esportata,
-    // non riscritta.
+    // La pulizia deterministica è quella condivisa col server: qui solo ri-esportata.
     _internal: {
       sanitizeUserMessages, cleanGuessedIntent, parseJudgeOutput,
-      accoda, sorteggia, RITARDO_MIN_MS, RITARDO_MAX_MS, MAX_IN_CODA,
+      accoda, sorteggia, RITARDO_MIN_MS, RITARDO_MAX_MS, MAX_IN_CODA, RACCOLTA_ACCESA,
       redactSelector: Safety._internal.redactSelector,
       sanitizeSteps: Safety._internal.sanitizeSteps,
       domainOf: Safety._internal.domainOf,
       normalizedPath: Safety._internal.normalizedPath,
       redigiPercorso: Safety._internal.redigiPercorso,
     },
-    // ---- helper per i test (nessun effetto in produzione) ----
+    // Helper per i test: nessun effetto in produzione.
     _peek: () => coda.map((v) => ({ ...v })),
     _setAuto: (v) => { auto = !!v; if (!auto && timer) { clearTimeout(timer); timer = null; } },
+    // I test della pipeline girano a raccolta accesa; `_reset` torna a quella del codice.
+    _setAccesa: (v) => { accesa = !!v; },
     _setSorteggio: (fn) => { sorteggio = typeof fn === 'function' ? fn : Math.random; },
     _setIdToken: (fn) => { ottieniIdToken = typeof fn === 'function' ? fn : async () => ''; },
     _reset: () => {
-      coda = []; caricamento = null; sto = false; auto = true; sorteggio = Math.random;
+      coda = []; sulDisco = 0; caricamento = null; sto = false; auto = true; sorteggio = Math.random;
+      accesa = RACCOLTA_ACCESA;
       ottieniIdToken = async () => '';
       if (timer) { clearTimeout(timer); timer = null; }
     },

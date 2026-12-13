@@ -14,12 +14,14 @@
 //
 // Tre livelli, come per i cookie:
 //   off     (0) — nessun rumore.
-//   default (1) — seed = HMAC(secret, eTLD+1 + settimana ISO). Ruota ogni
+//   default (1) — seed = HMAC(secret, sito + settimana ISO). Ruota ogni
 //                 settimana. Nessun impatto su banche/CAPTCHA.
-//   privacy (2) — seed = HMAC(secret, eTLD+1 + session_id). Ruota a ogni
+//   privacy (2) — seed = HMAC(secret, sito + session_id). Ruota a ogni
 //                 avvio dell'app.
+// In una finestra in incognito, a qualunque livello acceso, il seme nasce e muore con la finestra (#800).
 
 const crypto = require('node:crypto');
+const Sito = require('../../shared/stessoSito');
 
 const MODES = { OFF: 'off', DEFAULT: 'default', PRIVACY: 'privacy' };
 const SECRET_KEY = '__fpMasterSecret';
@@ -27,6 +29,8 @@ const SECRET_KEY = '__fpMasterSecret';
 let _secret = null; // Buffer (32 byte)
 let _sessionId = crypto.randomUUID();
 let _mode = MODES.DEFAULT;
+// Il livello scelto da una finestra in incognito vale solo per l'incognito, come i suoi cookie (#754); null = segue _mode.
+let _modeIncognito = null;
 
 function _storage() {
   // Lo stesso store su disco usato dallo shim chrome.storage.local.
@@ -43,10 +47,8 @@ function levelNum(mode) {
   return mode === MODES.PRIVACY ? 2 : mode === MODES.DEFAULT ? 1 : 0;
 }
 
-// Carica (o genera) il master secret persistente e fissa la modalità corrente.
-// Chiamato una volta all'avvio. Best-effort: in caso di errore di storage usa
-// un secret effimero (il rumore funziona comunque, solo non sopravvive al
-// riavvio — accettabile).
+// Best-effort: se lo storage non risponde si usa un secret effimero, il rumore funziona
+// comunque e solo non sopravvive al riavvio.
 async function init(settings) {
   _mode = getMode(settings);
   try {
@@ -64,29 +66,16 @@ async function init(settings) {
   return _secret;
 }
 
-function setMode(settings) {
-  _mode = getMode(settings);
+function inIncognito() {
+  try { return !!require('../shim/storage').inIncognito(); } catch (_) { return false; }
 }
 
-// eTLD+1 con una piccola lista di suffissi multi-parte comuni. Non è un Public
-// Suffix List completo (sarebbe pesante da bundlare nel preload e qui non
-// serve: l'obiettivo è solo rendere coerente il seed tra sottodomini dello
-// stesso servizio). "accounts.google.com" → "google.com"; "bbc.co.uk" → "bbc.co.uk".
-const MULTI_SUFFIX = new Set([
-  'co.uk', 'org.uk', 'gov.uk', 'ac.uk', 'me.uk', 'ltd.uk',
-  'co.jp', 'or.jp', 'ne.jp', 'com.au', 'net.au', 'org.au', 'co.nz',
-  'com.br', 'co.in', 'co.za', 'com.mx', 'com.tr', 'co.kr', 'com.cn',
-  'com.hk', 'com.sg', 'co.il', 'com.ar', 'com.es', 'com.pl',
-]);
-
-function etld1(host) {
-  host = String(host || '').toLowerCase().replace(/\.$/, '');
-  const parts = host.split('.').filter(Boolean);
-  if (parts.length <= 2) return host;
-  const last2 = parts.slice(-2).join('.');
-  if (MULTI_SUFFIX.has(last2)) return parts.slice(-3).join('.');
-  return last2;
+function setMode(settings, incognito = inIncognito()) {
+  if (incognito) _modeIncognito = getMode(settings);
+  else _mode = getMode(settings);
 }
+
+function resetIncognito() { _modeIncognito = null; }
 
 // Numero settimana ISO-8601, es. "2026-W23".
 function isoWeekId(d = new Date()) {
@@ -98,8 +87,9 @@ function isoWeekId(d = new Date()) {
   return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-// Seed uint32 per un'origine (già ridotta a eTLD+1).
-function seedForOrigin(origin) {
+// Seed uint32 per un'origine (già ridotta al sito). `ambito`: la partizione della finestra in incognito
+// della pagina, '' fuori; lì il seme è della finestra, se no un sito ricollega l'incognito alla normale (#800).
+function seedForOrigin(origin, ambito = '') {
   // Garantisce un master secret anche se init() non ha ancora caricato/generato
   // quello persistente. Senza questo, una pagina che chiede la config nella
   // finestra di avvio (IPC sincrono filo:fp-config, prima che whenReady completi
@@ -107,9 +97,15 @@ function seedForOrigin(origin) {
   // Il fallback effimero la tiene attiva; init() poi sovrascrive _secret con
   // quello persistente (coerente fra riavvii).
   if (!_secret) _secret = crypto.randomBytes(32);
-  const temporal = _mode === MODES.PRIVACY ? _sessionId : isoWeekId();
+  const temporal = ambito ? `incognito:${ambito}` : _mode === MODES.PRIVACY ? _sessionId : isoWeekId();
   const h = crypto.createHmac('sha256', _secret).update(`${origin}|${temporal}`).digest();
   return h.readUInt32BE(0) >>> 0;
+}
+
+// Un sito, un rumore: lo stesso sito dei cookie (shared/stessoSito.js), così uno script presente su due pagine di
+// github.io le vede come due browser diversi. Le esenzioni stanno in configForHref, non qui.
+function seedForHref(href, ambito = '') {
+  return seedForOrigin(Sito.sitoDi(href) || String(href || ''), ambito);
 }
 
 // Pagine di provider di identità (Google, Microsoft, GitHub, …): il rumore
@@ -140,32 +136,29 @@ function isIdentityProviderHref(href) {
   try {
     require('../../shared/authPopup');
     const mod = globalThis.SN_AUTH_POPUP;
-    return !!(mod && mod.isIdentityAuthSurface(href));
+    return !!(mod && mod.isFingerprintExemptSurface(href));
   } catch (_) {
     return false;
   }
 }
 
-// Superfici "prodotto" di Google in cui l'utente è AUTENTICATO col proprio
-// account (Documenti/Fogli/Presentazioni, Drive, Gmail, Calendar, Meet…). Qui
-// il rumore anti-fingerprint non offre ALCUNA protezione privacy — sei comunque
-// identificato dal cookie del tuo account Google, che ti segue su tutte le sue
-// app — ma altera gli stessi segnali canvas/WebGL/audio che i controlli di
-// sicurezza antifrode di Google campionano lungo il flusso di accesso, facendo
-// scattare il blocco "questo browser o questa app potrebbero non essere sicuri"
-// (feedback #299: accesso a Google Documenti). È lo stesso ragionamento
-// dell'esenzione del login (accounts.google.com, via isIdentityProviderHref),
-// esteso alle app in cui quel login sfocia: costo privacy nullo, elimina un
-// possibile attrito reale.
-//
-// Lista CURATA (come AUTH_HOSTS), NON l'eTLD+1 google.com: esentare tutto
-// "google.com" spegnerebbe la protezione anche sulla ricerca (www.google.com),
-// dove l'utente può NON essere loggato e il rumore ha un valore reale. Match su
-// host esatto o suo sottodominio.
+// Un sito dove solo alcune pagine sono esenti (gli accessi di github.com, x.com…): un suo documento che la guardia
+// della pagina non sa riconoscere potrebbe essere una di quelle (#798). Non la home: su x.com è un accesso (#209.2).
+function esentiNelSito(href) {
+  try {
+    const o = new URL(String(href || '')).origin;
+    return !isIdentityProviderHref(o + '/pagina') && isIdentityProviderHref(o + '/login');
+  } catch (_) {
+    return false;
+  }
+}
+
+// App Google dove l'utente è già autenticato (#299): lì il rumore non protegge — il cookie
+// identifica comunque — e fa scattare gli avvisi. Lista CURATA, non l'eTLD+1 google.com.
 const GOOGLE_APP_HOSTS = [
-  'docs.google.com',        // Documenti, Fogli, Presentazioni, Moduli
+  'docs.google.com',
   'drive.google.com',
-  'mail.google.com',        // Gmail
+  'mail.google.com',
   'calendar.google.com',
   'keep.google.com',
   'meet.google.com',
@@ -173,10 +166,10 @@ const GOOGLE_APP_HOSTS = [
   'contacts.google.com',
   'photos.google.com',
   'sites.google.com',
-  'script.google.com',      // Apps Script
+  'script.google.com',
   'classroom.google.com',
   'myaccount.google.com',
-  'admin.google.com',       // Workspace admin
+  'admin.google.com',
 ];
 
 function isGoogleAppSurface(href) {
@@ -193,9 +186,9 @@ function isGoogleAppSurface(href) {
 }
 
 // Config { level, seed } per la pagina identificata da href. Solo http/https
-// vengono protette (filo://, file://, about: → off).
-function configForHref(href) {
-  const level = levelNum(_mode);
+// vengono protette (filo://, file://, about: → off). `ambito` come in seedForOrigin.
+function configForHref(href, ambito = '') {
+  const level = levelNum((ambito && _modeIncognito) || _mode);
   if (!level) return { level: 0, seed: 0 };
   let host = '';
   try {
@@ -208,7 +201,25 @@ function configForHref(href) {
   if (!host) return { level: 0, seed: 0 };
   if (isIdentityProviderHref(href)) return { level: 0, seed: 0 };
   if (isGoogleAppSurface(href)) return { level: 0, seed: 0 };
-  return { level, seed: seedForOrigin(etld1(host)) };
+  return { level, seed: seedForHref(href, String(ambito || '')) };
+}
+
+// Un riquadro, dato con gli indirizzi dei frame da lui alla pagina principale: ha la protezione della pagina col suo
+// seme se è dello stesso sito, o se non ha un indirizzo web (srcdoc, data:, blob:) e quindi è contenuto del frame che
+// lo contiene. Un riquadro di un altro sito resta com'è, e un riquadro esente per conto suo (un accesso) resta esente.
+function configForFrames(catena, ambito = '') {
+  const OFF = { level: 0, seed: 0 };
+  if (!Array.isArray(catena) || !catena.length) return OFF;
+  const cima = String(catena[catena.length - 1] || '');
+  const pagina = configForHref(cima, ambito);
+  if (!pagina.level) return OFF;
+  for (let i = 0; i < catena.length - 1; i++) {
+    const u = String(catena[i] || '');
+    if (!/^https?:/i.test(u)) continue;
+    const sito = Sito.sitoDi(u);
+    return sito && sito === Sito.sitoDi(cima) && configForHref(u, ambito).level ? pagina : OFF;
+  }
+  return pagina;
 }
 
 module.exports = {
@@ -217,10 +228,13 @@ module.exports = {
   levelNum,
   init,
   setMode,
-  etld1,
+  resetIncognito,
   isoWeekId,
   seedForOrigin,
+  seedForHref,
   isIdentityProviderHref,
+  esentiNelSito,
   isGoogleAppSurface,
   configForHref,
+  configForFrames,
 };

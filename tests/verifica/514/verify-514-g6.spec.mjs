@@ -67,7 +67,6 @@ const PAGINE = [
   ['schede archiviate', 'filo://archive/archive.html'],
   ['impostazioni', 'filo://options/'],
   ['preferenze', 'filo://preferences/preferences.html'],
-  ['feedback', 'filo://feedback/feedback.html'],
   ['download', 'filo://downloads/downloads.html'],
   ['mazzi', 'filo://decks/decks.html'],
   ['lavagna', 'filo://board/board.html'],

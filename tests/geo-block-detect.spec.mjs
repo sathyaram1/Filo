@@ -1,4 +1,4 @@
-// Rilevamento geo-block, livello 1 deterministico (#149, proxy-per-tab-spec.md
+// Rilevamento geo-block, livello 1 deterministico (#149, docs/proxy-per-tab-spec.md
 // §4). Il test asserisce il COMPORTAMENTO: navigando su contenuto geo-bloccato
 // il segnale interno "geo-block rilevato per la tab X" viene emesso (con
 // dominio e fonte), e NESSUNA azione viene presa (questo livello rileva, non
