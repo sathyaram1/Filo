@@ -368,7 +368,8 @@ async function misuraComponentiChiusi(webContents) {
     else {
       await Promise.all(sessioni.map((s) => cmd('Runtime.releaseObjectGroup', { objectGroup: 'filo-campi' }, s.sid).catch(() => {})));
       await cmd('Target.setAutoAttach', { autoAttach: false, waitForDebuggerOnStart: false }).catch(() => {});
-      await Promise.all(sessioni.filter((s) => s.sid).map((s) => cmd('Target.detachFromTarget', { sessionId: s.sid }).catch(() => {})));    }
+      await Promise.all(sessioni.filter((s) => s.sid).map((s) => cmd('Target.detachFromTarget', { sessionId: s.sid }).catch(() => {})));
+    }
   }
 }
 
