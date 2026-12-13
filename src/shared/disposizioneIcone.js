@@ -91,7 +91,7 @@
     setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
     put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
-    archive: v('Archivia', 'broom', 'v', 'archiviare', ['archivia']),
+    archive: v('Archivia', 'archive', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
     narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi', 'riduci']),
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
