@@ -414,26 +414,27 @@
       return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
     });
   }
-  // `senza`: i testi di Filo da saltare, come gli esempi delle istruzioni («non 1.609»), che non sono numeri di nessuno.
-  function numeriIn(cosa, prefisso, senza) {
+  function numeriIn(testi, prefisso, senza) {
     const visti = new Set();
-    for (let t of testiDi(cosa)) {
-      for (const s of senza || []) if (s) t = t.split(s).join(' ');
+    for (let t of testi) {
+      for (const s of senza) if (s) t = t.split(s).join(' ');
       for (const [n] of t.matchAll(SCRITTO_RE)) visti.add(prefisso + n);
     }
     return [...visti];
   }
-  // Quelli scritti dall'utente.
-  function numeriScrittiIn(cosa, senza) {
-    return numeriIn(cosa, '', senza);
-  }
-  // Quelli che il modello ha letto e l'utente non ha scritto: pagine, risultati del web, risposte di Filo.
-  function numeriLettiIn(cosa, senza) {
-    return numeriIn(cosa, LETTO, senza);
+  // L'unico posto che decide quali numeri della conversazione ha scritto l'utente e quali il modello ha solo letto
+  // (pagine, web, risposte di Filo); chi chiama sa solo quali messaggi sono suoi. Gli esempi delle istruzioni («non
+  // 1.609») non sono di nessuno, e un messaggio con dentro una busta (risultati del web, una scheda) l'ha scritto Filo.
+  function numeriDellaConversazione(utente, letti) {
+    const C = global.SN_CONST;
+    const senza = C && C.NUMERI_NEL_MARKER ? [C.NUMERI_NEL_MARKER] : [];
+    const E = global.SN_ESTERNO;
+    const suoi = testiDi(utente || []).filter((t) => !(E && E.contieneMarcatura(t)));
+    return [...numeriIn(suoi, '', senza), ...numeriIn(testiDi(letti || []), LETTO, senza)];
   }
 
   // `cambiStimati`: i cambi di riserva che il modello ha letto al posto di quelli del giorno, { sigla, tasso }
-  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriScrittiIn più numeriLettiIn della conversazione, da chi la conosce.
+  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriDellaConversazione, da chi la conosce.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
