@@ -129,7 +129,8 @@ server un verdetto raccontato non lo legge).
      `allargamento_manutentore` (ciò che il manutentore legge o tocca si
      allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
      nuovi, almeno una);
-   - **rilievo** (tutto il resto, mai coperto da un gesto dato prima):
+   - **rilievo** (tutto il resto: un salto dato prima non copre il tipo, ma
+     sui file rimasti identici vale il punto 0):
      `prova_di_tenuta` (la prova di tenuta del manutentore indebolita o
      saltata), `shell`, `file_sensibili` (hook, workflow, deploy, regole del
      database, script di triage, presa o fusione), `gitattributes`, `binario`,
