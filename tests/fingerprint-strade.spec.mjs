@@ -271,6 +271,10 @@ test('un worker e un riquadro vuoto leggono col rumore della finestra: diverso d
   const pOff = await openTab(`${url}?w=off`);
   const off = await leggiWorker(pOff);
 
+  // L'attesa che la guardia aggiunge all'avvio di un worker.
+  test.info().annotations.push({ type: 'avvio worker', description: `protetto ${n1.avvio.toFixed(1)} ms, Off ${off.avvio.toFixed(1)} ms` });
+  expect(n1.avvio).toBeLessThan(off.avvio + 250);
+  delete n1.avvio; delete n2.avvio; delete off.avvio; delete incognito.avvio;
   // Stabile nella stessa finestra, anche dopo una ricarica.
   expect(n2).toEqual(n1);
   for (const via of ['worker', 'annidato']) {
