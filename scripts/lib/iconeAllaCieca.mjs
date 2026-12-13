@@ -123,9 +123,12 @@ export function tavolaPrimaDopo(voci) {
     [[v.prima, 20], [v.prima, 48], [v.dopo, 20], [v.dopo, 48]].map(([s, px], i) =>
       `<div style="display:flex;justify-content:center;${i === 2 ? 'border-left:2px solid #c9b9a8;' : ''}">${s ? svgA(s, px, '#2b2420') : '<span style="color:#b00">—</span>'}</div>`).join('') +
     '</div>';
-  const testa = '<div style="display:grid;grid-template-columns:200px 144px 144px;height:32px;align-items:center;font:600 13px sans-serif;color:#8a7b6e">' +
-    '<span style="padding-left:12px">Icona</span><span style="text-align:center">Prima</span><span style="text-align:center">Dopo</span></div>';
-  return { html: pagina(`<div style="background:#f6f1ea;width:488px">${testa}${voci.map(riga).join('')}</div>`), larghezza: 488, altezza: 32 + 72 * voci.length };
+  const testa = (a, b, c) => '<div style="display:grid;grid-template-columns:200px 144px 144px;height:32px;align-items:center;font:600 13px sans-serif;color:#8a7b6e">' +
+    `<span style="padding-left:12px">${esc(a)}</span><span style="text-align:center">${esc(b)}</span><span style="text-align:center">${esc(c)}</span></div>`;
+  // Una voce con `intestazione` apre una sezione nuova, con le sue colonne.
+  const html = voci.map((v) => (v.intestazione ? testa(v.intestazione, v.prima || 'Prima', v.dopo || 'Dopo') : riga(v))).join('');
+  const altezza = voci.reduce((h, v) => h + (v.intestazione ? 32 : 72), 0);
+  return { html: pagina(`<div style="background:#f6f1ea;width:488px">${html}</div>`), larghezza: 488, altezza };
 }
 
 function pagina(corpo) {
