@@ -577,7 +577,8 @@
     const b2 = err.tettoRetto ? { ...senza, max_tokens: err.tettoRetto } : senza;
     const second = await postChat(b2, first.keyUsed || apiKey, signal, providerRouting);
     if (second.res.ok && (!stream || second.res.body)) {
-      return { ...second, tettoSceso: { chiesto: tettoChiesto, usato: err.tettoRetto || null } };
+      const usato = second.tettoSceso ? second.tettoSceso.usato : (err.tettoRetto || null);
+      return { ...second, tettoSceso: { chiesto: tettoChiesto, usato } };
     }
     throw await httpError(second.res, { ...opts, maxTokens: b2.max_tokens, tettoProvato: tettoChiesto });
   }
