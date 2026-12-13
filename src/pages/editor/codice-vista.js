@@ -438,6 +438,8 @@
     function imposta(valore) {
       ta.value = valore;
       ultimoValore = valore;
+      annulli.length = 0;
+      ripetibili.length = 0;
       rifai(valore);
       stati = [null];
       validi = 0;
