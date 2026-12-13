@@ -43,3 +43,17 @@ test('r1 scelto il livello consigliato, il consiglio non resta a chiederlo', asy
   await expect(page.locator('#input')).toBeVisible({ timeout: 10000 });
   await expect(cartaConsiglio(page), 'il consiglio di passare a Normale, quando sei già a Normale, non serve più').toHaveCount(0, { timeout: 5000 });
 });
+
+test('r2 le richieste che non vedresti più si leggono come una frase, non come l\'intestazione del riquadro', async ({ app }) => {
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' }, consiglioAutonomia: { attivo: true } });
+    await globalThis.SN_STORAGE.setRaw('filoConsiglioAutonomia', null);
+  });
+  await dieciConfermeAlVolo(app);
+  await expect(cartaConsiglio(page)).toBeVisible({ timeout: 10000 });
+  const testo = await cartaConsiglio(page).getAttribute('title').catch(() => null) || await cartaConsiglio(page).innerText();
+  const tutto = await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).find((n) => n.action && n.action.tipo === 'consiglio-autonomia').text);
+  expect(tutto, 'due punti dopo due punti: «non te le chiederei più: impostare: Tema»').not.toMatch(/più: [^.;]*: /);
+  expect(testo).toBeTruthy();
+});
