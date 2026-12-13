@@ -32,6 +32,10 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   la pagina non la riceve mai, nemmeno in riserva, e Incolla incolla senza le cose copiate prima (voluto: è lo scopo
   dello strato; lo prova la riserva in `tests/menu-strato-di-serie.spec.mjs`). Lo stato spento si legge all'avvio
   (`src/main/main.js`) e a ogni cambio: la prova del riavvio sta nello stesso spec.
+- **Da tastiera** (Maiusc+F10, il tasto Menu: #1295) il content script lo dice ad APRI (`tastiera`): lo strato prende
+  la tastiera e il fuoco parte dalla prima voce che riguarda l'elemento; chiuso, la tastiera torna alla scheda e il fuoco
+  resta dov'era. Nelle prove i tasti del menu si danno a `menuDi(pagina).tastiera` (`tests/chat-nascoste.spec.mjs`,
+  `tests/home-menu-scheda.spec.mjs`).
 - **Una vista per finestra, pronta e nascosta.** Nasce dopo la shell e carica fuori dalla finestra (dentro
   si prenderebbe la tastiera di chi scrive); ci entra alla prima apertura. Niente finestra nuova a ogni
   clic, come invece fa `src/main/popup-menu.js` (fuoco a un'altra finestra, trasparenza che su Linux
