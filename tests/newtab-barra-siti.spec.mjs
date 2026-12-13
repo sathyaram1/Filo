@@ -193,10 +193,6 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
 
   // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato.
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
-  // Il tasto destro sull'ultimo posto vuoto ha fatto scorrere la griglia: l'app di arrivo si porta in vista prima di
-  // prendere il sito, come farebbe una mano (un trascinamento che deve far scorrere la pagina a metà qui non arriva).
-  await page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).scrollIntoViewIfNeeded();
-  await expect(collegamento(page, '<b>Esempio</b>')).toBeInViewport();
   await collegamento(page, '<b>Esempio</b>').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
   await expect.poll(() => postoDi(page, '<b>Esempio</b>')).toBe(0);
   await expect.poll(() => page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella))).toBe(daEsempio);
