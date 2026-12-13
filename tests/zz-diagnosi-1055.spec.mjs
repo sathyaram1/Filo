@@ -24,11 +24,11 @@ for (const conMenu of [false, true]) {
       await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
     }
     const nome = conMenu ? 'Esempio' : 'example.org';
-    console.log('prima', await postoDi(page, 'example.org'), JSON.stringify(await statoDelloStrato(app)),
-      await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen() })));
-    await collegamento(page, 'example.org').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
+    console.log('prima', await postoDi(page, nome), JSON.stringify(await statoDelloStrato(app)),
+      await page.evaluate(() => ({ focus: document.hasFocus(), aperto: globalThis.SN_MENU.isOpen(), attivo: document.activeElement?.outerHTML?.slice(0, 120) })));
+    await collegamento(page, nome).dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
     await page.waitForTimeout(500);
-    console.log('dopo', await postoDi(page, 'example.org'));
-    await expect.poll(() => postoDi(page, 'example.org')).toBe(0);
+    console.log('dopo', await postoDi(page, nome));
+    await expect.poll(() => postoDi(page, nome)).toBe(0);
   });
 }
