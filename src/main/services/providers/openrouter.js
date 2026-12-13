@@ -109,7 +109,7 @@
         // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
         // usato i crediti solo se la personale ha risposto davvero.
         try {
-          res = await fetch(url, makeInit(alt.key, { own: false }));
+          res = await invia(alt.key, false);
         } catch (e) {
           try { await K.noteOwnKeyRefusal({ ...refused, served: false }); } catch (_) {}
           contaRipiego(refused.status, 'fallito');
