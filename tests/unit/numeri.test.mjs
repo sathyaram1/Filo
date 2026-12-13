@@ -54,3 +54,14 @@ test('durate e percentuali', () => {
   assert.equal(N.percento(12.34), '12,3%');
   assert.equal(N.percento(100), '100,0%');
 });
+
+test('migliaia: «1.500» scritto si legge millecinquecento, «0.500» no', () => {
+  assert.equal(N.migliaia('1.500'), 1500);
+  assert.equal(N.migliaia(' 12.000 '), 12000);
+  assert.equal(N.migliaia('1.234.567'), 1234567);
+  assert.equal(N.migliaia("2'000"), 2000);
+  assert.equal(N.migliaia('-2.500'), -2500);
+  for (const t of ['0.500', '00.500', '1.50', '1.5000', '1500', '1,500', '', null, 'tanto']) {
+    assert.ok(Number.isNaN(N.migliaia(t)), String(t));
+  }
+});
