@@ -72,7 +72,8 @@ function parteFingerprint(seed) {
   // getContext('2d') ne creerebbe uno, e il canvas non potrebbe più diventare WebGL. L'annotazione è
   // di tutte le finestre: un canvas della pagina si legge anche con le funzioni di un suo riquadro.
   var ctxOf = new WeakMap();
-  var MAXPX = 8000000;
+  // La copia si fa a fasce di circa un milione di pixel: un canvas enorme esce col rumore senza una lettura enorme.
+  var FASCIA = 1048576;
 
   function track(proto) {
     var o = proto && proto.getContext;
