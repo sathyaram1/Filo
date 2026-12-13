@@ -94,6 +94,7 @@ function pota(vecchi, visti, incognito) {
     esiti.delete(k);
     giri.delete(k);
     preamboli.delete(k);
+    code.delete(k);
   }
 }
 
