@@ -132,6 +132,36 @@ test('un\'altra scheda davanti mentre lo strato carica: il menu in arrivo rispon
   });
 });
 
+test('una pagina di Filo apre lo strato anche senza tasto destro, al suo punto per lo zoom; un sito o un riquadro no', async () => {
+  await conAmbiente('1', async () => {
+    const s = new Strato.StratoDelMenu(null);
+    s._pronta = async () => true;
+    const mostrati = [];
+    s.mostra = (wc, punto) => { mostrati.push(punto); return false; };
+    const principale = { frameTreeNodeId: 7, detached: false, send: () => {}, url: 'filo://preferences/preferences.html' };
+    const wc = { id: 1, isDestroyed: () => false, mainFrame: principale, getZoomFactor: () => 1.25 };
+    const menu = { items: [], origine: { x: 100, y: 40, zoom: 1.25 } };
+    assert.deepEqual(await s.apriDa({ wc, frame: principale }, { id: 'a', menu }), { ok: false });
+    assert.deepEqual(mostrati, [{ x: 125, y: 50 }], 'aperto subito, nei px della scheda');
+    // Un sito nello stesso posto, o un riquadro della pagina di Filo: aspettano il tasto destro, che non arriva.
+    const sito = { ...principale, url: 'https://esempio.it/' };
+    const conSito = { ...wc, mainFrame: sito };
+    const riquadro = { frameTreeNodeId: 9, detached: false, send: () => {}, url: 'filo://preferences/x.html' };
+    const prima = Date.now();
+    const [r1, r2] = await Promise.all([
+      s.apriDa({ wc: conSito, frame: sito }, { id: 'b', menu }),
+      s.apriDa({ wc, frame: riquadro }, { id: 'c', menu }),
+    ]);
+    assert.deepEqual([r1, r2], [{ ok: false }, { ok: false }]);
+    assert.equal(mostrati.length, 1, 'niente strato senza tasto destro');
+    assert.ok(Date.now() - prima >= 900, 'aspettati come prima');
+    // La pagina dello strato stessa non apre un menu.
+    const strato = { ...principale, url: 'filo://menu/' };
+    assert.deepEqual(await s.apriDa({ wc: { ...wc, mainFrame: strato }, frame: strato }, { id: 'd', menu }), { ok: false });
+    assert.equal(mostrati.length, 1);
+  });
+});
+
 test('il punto resta dentro la scheda, e senza area o numeri non c\'è punto', () => {
   const area = { x: 0, y: 88, width: 800, height: 600 };
   assert.deepEqual(Strato.puntoNellArea({ x: 120.6, y: 40.2 }, area), { x: 121, y: 40 });
