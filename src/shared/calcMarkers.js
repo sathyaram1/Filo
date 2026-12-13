@@ -89,6 +89,7 @@
     if (!s) return { ok: false };
     const ancheNumero = !!(opzioni && opzioni.ancheNumero);
     const scritti = (opzioni && opzioni.scritti) || null;
+    const detti = (opzioni && opzioni.detti) || null;
 
     // Normalizza simboli matematici Unicode tipici
     s = s
