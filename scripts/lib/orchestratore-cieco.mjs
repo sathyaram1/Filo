@@ -289,12 +289,13 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
 }
 
 /**
- * Il segno con cui la veglia chiede di fermare il worker di `ticket`, letto dal gancio prima di un TaskStop: l'impronta,
- * mai il biglietto in chiaro. @returns {{ ok: boolean, file: string, why?: string }}
+ * Il segno di un'uscita 3 della veglia sul worker di `ticket`, letto dal gancio prima di un TaskStop e dalla veglia
+ * rilanciata: l'impronta, mai il biglietto in chiaro. Con `ferma` false il worker non si ferma, si chiude il giro.
+ * @returns {{ ok: boolean, file: string, why?: string }}
  */
-export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID || '' }, { dir = dirImpostazioniUtente(), adesso = Date.now() } = {}) {
+export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID || '', ferma = true }, { dir = dirImpostazioniUtente(), adesso = Date.now() } = {}) {
   const file = join(dir, FILE_FERMATA);
-  const segno = { impronta: impronta(ticket), ora: new Date(adesso).toISOString(), ...(sessione ? { sessione: String(sessione) } : {}) };
+  const segno = { impronta: impronta(ticket), ora: new Date(adesso).toISOString(), ...(sessione ? { sessione: String(sessione) } : {}), ...(ferma ? {} : { ferma: false }) };
   try {
     mkdirSync(dir, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
