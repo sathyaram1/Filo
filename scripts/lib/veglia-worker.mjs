@@ -481,6 +481,11 @@ export const SEGNO_MANCATO = 'Se il gancio rifiuta TaskStop, il segno della vegl
 
 export const TESTO_FINITO ='Worker finito: ha rilasciato il suo biglietto. Riparti dal passo 0 del tuo ruolo.';
 
+// Rilanciata dopo una sua uscita 3, la veglia troverebbe il biglietto rilasciato e direbbe TESTO_FINITO: chi guida il
+// giro lancerebbe un altro worker con quello vecchio ancora acceso (#3107.1).
+export const TESTO_GIA_CHIUSO = 'La veglia è già uscita con 3 per questo worker e ha rilasciato il suo biglietto. Chiudi il giro come dopo un guasto, senza fermare il worker: non chiedere biglietti e non lanciare altri worker.';
+export const TESTO_GIA_OLTRE = 'La veglia è già uscita con 3 per questo worker, oltre il tetto di costo, e ha rilasciato il suo biglietto. Se non l’hai ancora fermato, fermalo con lo strumento TaskStop e l’id che ti ha dato il suo lancio. Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.';
+
 /**
  * Veglia per una fetta: torna appena il worker ha finito o risulta fermo (e allora `rilascia(guasto, mio, quadro)`
  * dichiara il guasto), altrimenti alla fine della fetta. Un compito col tetto di costo (#2303) si misura con `costo(s)`
