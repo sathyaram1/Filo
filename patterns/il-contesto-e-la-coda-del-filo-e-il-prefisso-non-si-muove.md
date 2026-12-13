@@ -88,6 +88,12 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   adesso nella scheda (`inVista`), e davanti restano tutte e sole quelle. Scambio richiuso, conversazione chiusa,
   `/clear`, ricarica o un'altra scheda la tolgono senza un avviso da consumare, e lì il tratto riparte una volta. Due
   turni in corso insieme fanno due richieste diverse, e quella dopo ne continua al più una: lì si paga una riscrittura.
+- **Un turno mandato non cambia più** (#1562.1, sentinella `tests/unit/turniPassatiStabili.test.mjs`: la richiesta del
+  turno N è il prefisso esatto di quella del turno N+1). La resa di una risposta si tiene dalla prima volta: non dipende
+  dalla scheda da cui si scrive né da quanti messaggi sono passati, e la rifà solo una cancellazione che la tocca. Un
+  esito arrivato dopo (un sì o un no nel popup, la pagina aperta che si sposta da sé su un sito bloccato) non riscrive
+  il giro: entra una volta, in testa alla domanda dopo («Dopo la tua risposta […]»). Una risposta interrotta o fermata che
+  la scheda manda in coda resta dopo il messaggio dietro cui è partita finché lui è nel tratto.
 - **Verso Claude il ragionamento parte solo col prefisso con cui è nato** (#1552). Sui conti Anthropic nati dal
   31/08/2026 un blocco di ragionamento con davanti un system, strumenti o messaggi diversi da quelli della sua nascita
   fa rifiutare la richiesta, e via OpenRouter la chiave dell'owner ripiega in silenzio sui crediti del router. Ogni
