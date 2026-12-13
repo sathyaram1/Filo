@@ -15,10 +15,11 @@ const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_)
 const MAX_CLIP = 30;
 const MAX_DURATA_S = 20 * 60;
 
-// «1:20», «1:02:03», «80», «80.5», «[1:20]» → secondi; NaN se non è un tempo.
+// «1:20», «1:02:03», «80», «80.5», «[1:20]» → secondi; NaN se non è un tempo. I due punti o la virgola in coda sono
+// quelli prima del titolo («1:20-2:05: Il momento»), non un pezzo del tempo.
 function secondi(v) {
   if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : NaN;
-  const s = String(v ?? '').trim().replace(/^\[|\]$/g, '').replace(',', '.');
+  const s = String(v ?? '').trim().replace(/[:,.;]+$/, '').replace(/^\[|\]$/g, '').replace(',', '.');
   if (/^\d+(\.\d+)?s?$/.test(s)) return Number(s.replace(/s$/, ''));
   const m = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})(\.\d+)?$/.exec(s);
   if (!m) return NaN;
