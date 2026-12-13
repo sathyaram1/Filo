@@ -368,6 +368,7 @@
     if (perId && perId !== file.id) return null;
     if (!vista) return 0;
     let toccati = 0;
+    vista.insieme(() => {
     for (const a of (Array.isArray(azioni) ? azioni : []).slice(0, 50)) {
       if (!a || typeof a !== 'object') continue;
       const v = vista.valore();
