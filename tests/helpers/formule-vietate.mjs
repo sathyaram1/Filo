@@ -186,6 +186,8 @@ export function svela(testo) {
         if (c.index < v.index && /\bchi (?:\S+ )?$/i.test(frase.slice(0, c.index)) && !identita) return false;
         if (v.presente) {
           if (SUBORDINATA.test(inMezzo) || !(VERBO.test(c[0]) || !RICEVE.test(frase.slice(0, v.index) + frase.slice(v.index + v[0].length)))) return false;
+          // Il nome dopo i due punti è di un'altra proposizione: «chi verifica lo lancia così: la correzione nel ramo…».
+          if (!VERBO.test(c[0]) && /:/.test(inMezzo)) return false;
           // Il soggetto al presente dopo il verbo è solo quello attaccato: «la correzione la fa chi verifica»; «X non
           // corregge gli unit: li elenca, e chi verifica ne fa un rilievo» ha un altro soggetto.
           if (c.index < v.index && !/^[^,.;:!?]{0,20}$/.test(inMezzo)) return false;
