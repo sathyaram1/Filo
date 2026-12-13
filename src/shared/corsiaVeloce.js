@@ -93,7 +93,7 @@
   const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
     + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)`, 'giu');
   const SERA = /(?<!\p{L})(?:sera|stasera|pomeriggio|notte|stanotte)(?!\p{L})/iu;
-  const MATTINA = /(?<!\p{L})(?:mattin[ao]|mattinata|stamattina|stamani)(?!\p{L})/iu;
+  const MATTINA = /(?<!\p{L})(?:mattin[ao]|mattinata|stamattina|stamani|domattina)(?!\p{L})/iu;
   const NOTTE = /(?<!\p{L})(?:notte|stanotte)(?!\p{L})/iu;
   const minutiDetti = (t) => {
     const w = String(t || '').toLowerCase().replace(/\s+/g, ' ');
