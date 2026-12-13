@@ -159,25 +159,6 @@ export function rigaMossa(m) {
 }
 
 /**
- * Chi ha servito le risposte, dal `modelUsage` dell'uscita di Claude Code → { modelli, fornitore, violazione }. Il
- * fornitore 'firstParty' è Anthropic stessa; ogni altro (Bedrock, Vertex…) per un modello Anthropic la politica non lo
- * ammette (`servedPolicyViolation`, la stessa regola dell'app). PURA.
- */
-export function servitoDa(modelUsage) {
-  const voci = Object.entries(modelUsage || {});
-  const modelli = voci.map(([id, u]) => String((u && u.canonicalModel) || id));
-  const fornitori = [...new Set(voci.map(([, u]) => String((u && u.provider) || '')))];
-  const nome = (p) => (p === 'firstParty' ? 'Anthropic' : p);
-  const fornitore = fornitori.map(nome).filter(Boolean).join(', ');
-  let violazione = '';
-  for (const [id, u] of voci) {
-    const v = POLITICA.servedPolicyViolation(nome(String((u && u.provider) || '')), `anthropic/${(u && u.canonicalModel) || id}`, POLITICA.DEFAULT_EXCLUDED_PROVIDERS);
-    if (v) { violazione = `${(u && u.canonicalModel) || id} servito da «${nome(u.provider)}» (${v})`; break; }
-  }
-  return { modelli, fornitore, violazione };
-}
-
-/**
  * L'esito della prova → { esito: 'riuscito'|'non riuscito'|'fermo'|'interrotto', riga, codice }. `fine` è la mossa di
  * chiusura del modello, `tetto` 'passi' o 'tempo' se si è fermato lì, `errore` un guasto dello strumento o del modello.
  * PURA.
