@@ -407,7 +407,7 @@ test('il menu di una scheda chiusa nel filo si usa da tastiera', async ({ app, o
   await home.keyboard.press('Shift+F10');
   await expect(menuDi(home).pannelli).toBeVisible({ timeout: 5_000 });
   await expect.poll(() => fuoco(home)).toBe('menu:Mostra le pagine');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(home.locator('.dash-pagine-aperte')).toHaveCount(1, { timeout: 5_000 });
   const pagina = home.locator('.dash-pagina').first();
   await expect(pagina).toBeVisible();
