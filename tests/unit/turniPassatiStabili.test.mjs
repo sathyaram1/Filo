@@ -83,7 +83,8 @@ async function turno(s, { testo, t, giro = null, foto = null, risposta = `Rispos
 function sempreInCoda(turni) {
   for (let i = 1; i < turni.length; i++) {
     const [prima, dopo] = [turni[i - 1].inviata, turni[i].richiesta];
-    assert.equal(json(dopo.slice(0, prima.length)), json(prima), `il turno ${i + 1} ha riscritto il turno ${i}`);
+    const k = prima.findIndex((m, j) => json(m) !== json(dopo[j]));
+    assert.equal(json(dopo[k]), json(prima[k]), `il turno ${i + 1} ha riscritto il messaggio ${k} del turno ${i}`);
   }
 }
 
