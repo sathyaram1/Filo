@@ -132,7 +132,16 @@
     // rifiuto sa con quale chiave si era partiti e se il ripiego c'è stato
     // (e ha fallito), e chi lo racconta all'utente può dirlo per esteso.
     try { res.keySource = keySource; res.keyFallback = keyFallback; } catch (_) {}
-    return { res, keyUsed, keySource, keyFallback };
+    return { res, keyUsed, keySource, keyFallback, ...(tettoSceso && res.ok ? { tettoSceso } : {}) };
+  }
+
+  // Il tetto che il credito rimasto paga, dal 402 del router («can only afford 20000»); null se non lo dice, se non è
+  // sotto il tetto chiesto o se è sotto il minimo utile: lì i crediti sono finiti davvero.
+  const PUO_PAGARE = /can only afford\s+([\d.,]+)/i;
+  function tettoDelCredito(errText, chiesto) {
+    const n = numeroIn(String(errText || ''), PUO_PAGARE);
+    if (!n || n < TETTO_MINIMO) return null;
+    return Number(chiesto) > 0 && n >= Number(chiesto) ? null : Math.floor(n);
   }
 
   // Il ripiego dalla chiave propria ai crediti, per status ed esito: lo contano i contatori del servizio (#1472).
