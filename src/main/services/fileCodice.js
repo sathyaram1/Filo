@@ -194,15 +194,13 @@ async function scegli(win) {
 }
 
 // I file passati dal sistema all'avvio o a Filo già acceso («Apri con», doppio clic col programma predefinito): fra
-// gli argomenti, che portano anche le opzioni di Chromium e, in sviluppo, la cartella del progetto.
-function fileDaArgv(argv) {
+// gli argomenti, che portano anche le opzioni di Chromium e, in sviluppo, il punto d'ingresso di Filo stesso.
+function fileDaArgv(argv, { sviluppo = !!process.defaultApp } = {}) {
   const out = [];
-  const app = (() => { try { return require('electron').app.getAppPath(); } catch (_) { return ''; } })();
-  for (const a of (Array.isArray(argv) ? argv : []).slice(1)) {
+  for (const a of (Array.isArray(argv) ? argv : []).slice(sviluppo ? 2 : 1)) {
     const s = String(a || '');
     if (!s || s.startsWith('-') || /^[a-z][\w+.-]*:\/\//i.test(s)) continue;
     const p = path.resolve(s);
-    if (app && (stessoPercorso(p, app) || stessoPercorso(path.dirname(p), app))) continue;
     try { if (fs.statSync(p).isFile()) out.push(p); } catch (_) {}
   }
   return out;
