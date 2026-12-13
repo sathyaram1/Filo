@@ -791,9 +791,9 @@
     const tags = entry.tags || [];
     const trivial = tags.length === 0 || (tags.length === 1 && tags[0] === groupName);
     if (trivial) {
-      const next = Decks.addTagToCard(current, cardId, groupName);
-      if (next === current) showToast(`${name} ha già il tag "${groupName}".`);
-      else { saveDeck(next); showToast(`Aggiunto tag "${groupName}" a ${name}.`); }
+      const tag = (d) => Decks.addTagToCard(d, cardId, groupName);
+      if (tag(current) === current) showToast(`${name} ha già il tag "${groupName}".`);
+      else { saveDeck(tag); showToast(`Aggiunto tag "${groupName}" a ${name}.`); }
       return;
     }
 
