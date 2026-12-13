@@ -187,6 +187,24 @@ test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, 
   assert.equal(decidiFermata(ferma(), { ...GIRO, registro: vecchioPrima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
 });
 
+// #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è già rilasciato; il rifiuto che diceva solo «rilancia la
+// veglia» portava a una veglia che risponde «riparti dal passo 0», e a un worker nuovo accanto a quello ancora acceso.
+test('TaskStop dopo un\'uscita 3 senza fermata: il rifiuto dice di chiudere il giro, non di rilanciare la veglia', () => {
+  const dopoTre = fermato(ferma(), { ...GIRO, fermata: segno({ ferma: false }) });
+  assert.equal(dopoTre, MOTIVO_GIRO_CHIUSO);
+  assert.match(dopoTre, /chiudi il giro/);
+  assert.match(dopoTre, /non rilanciare la veglia/);
+  assert.doesNotMatch(dopoTre, /rilancia la veglia/);
+  for (const [caso, o] of Object.entries({
+    'di un altro biglietto': segno({ ferma: false, impronta: impronta(ALTRO) }),
+    'di un altra sessione': segno({ ferma: false, sessione: 's2' }),
+    'di prima del giro': segno({ ferma: false, ora: new Date(ADESSO - 31 * MIN).toISOString() }),
+  })) assert.equal(fermato(ferma(), { ...GIRO, fermata: o }), MOTIVO_FERMATA, caso);
+  // Senza segno (non scritto, o di un altro worker) il rifiuto nomina tutti e due i casi, ognuno col suo passo.
+  assert.match(MOTIVO_FERMATA, /già uscita con 3[^.]*non rilanciarla e non fermare il worker, chiudi il giro/);
+  assert.match(MOTIVO_FERMATA, /ti ha dato 5[^.]*rilancia la veglia/);
+});
+
 test('TaskStop dei worker sui loro sotto-agenti resta libero; fuori dal giro il gancio tace', () => {
   assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), GIRO), null);
   assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), { ...GIRO, registro: { errore: 'ENOENT' } }), null);
