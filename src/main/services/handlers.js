@@ -45,6 +45,7 @@ const {
   ingressiContati,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
+const ConsiglioAutonomia = require('./consiglioAutonomia');
 const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno, stimaMemoriaDelContesto } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
