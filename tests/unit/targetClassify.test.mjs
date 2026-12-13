@@ -194,6 +194,18 @@ test('navigazione: schede, sottomenu, ancore e frecce di pagina sono 1', () => {
   assert.equal(lvl({ role: 'button', name: 'Next page' }), 1);
 });
 
+test('un link che elimina, invia o paga con un indirizzo a cancelletto non è navigazione', () => {
+  const qui = 'https://admin.example/items';
+  for (const t of [
+    { role: 'link', name: 'Elimina', value: '#', url: qui },
+    { role: 'link', name: 'Elimina', value: `${qui}#`, url: qui },
+    { role: 'link', name: 'Delete', value: '#/items/5/delete', url: 'https://app.example/' },
+    { role: 'link', name: 'Invia', value: '#', url: qui },
+    { role: 'link', name: 'Paga ora', value: '#', url: qui },
+    { role: 'link', name: 'Sì', value: '#', url: qui, dialogText: 'Eliminare il progetto?' },
+  ]) assert.equal(lvl(t), 3, JSON.stringify(t));
+});
+
 test('il nome di una voce di lista non è un comando: l\'oggetto «Invia la fattura» si seleziona e basta', () => {
   assert.equal(lvl({ app: 'OUTLOOK.EXE', role: 'listitem', name: 'Invia la fattura entro venerdì' }), 2);
   assert.equal(lvl({ app: 'OUTLOOK.EXE', role: 'edit', name: 'Rispondi a tutti' }, 'type'), 2);
