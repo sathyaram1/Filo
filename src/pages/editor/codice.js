@@ -300,10 +300,10 @@
     if (k === 's' && !e.shiftKey) { e.preventDefault(); salva(); } else if (k === 'f' && !e.shiftKey) {
       e.preventDefault();
       strumento('search-replace');
-    } else if (k === 'g' && !e.shiftKey && !(TASTI && TASTI.riservato && TASTI.riservato('Ctrl+G'))) {
+    } else if (k === 'g' && !e.shiftKey) {
       e.preventDefault();
       strumento('posizione');
-    } else if (k === 'o' && !e.shiftKey && !(TASTI && TASTI.riservato && TASTI.riservato('Ctrl+O'))) {
+    } else if (k === 'o' && !e.shiftKey) {
       e.preventDefault();
       apriFile(true);
     }
