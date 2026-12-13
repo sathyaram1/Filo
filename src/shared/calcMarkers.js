@@ -451,7 +451,7 @@
       // dodici cifre che un istante dopo diventa «27,45 €» è uno sfarfallio.
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
-      const r = tryMathEval(espr, { ancheNumero: true, scritti });
+      const r = tryMathEval(espr, { ancheNumero: true, scritti, detti });
       if (!r.ok) return IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
