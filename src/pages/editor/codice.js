@@ -333,9 +333,14 @@
     const s = leggiScelte();
     file.linguaScelta = v && L.lingua(v) ? v : '';
     if (file.linguaScelta) s.lingua = file.linguaScelta; else delete s.lingua;
-    if (!s.comando) file.comando = L.comando(linguaAttiva(), file.percorso, (window.filo && window.filo.sistema && window.filo.sistema.piattaforma) || piattaforma());
+    if (!s.comando) file.comando = L.comando(linguaAttiva(), file.percorso, piattaforma());
     scriviScelte(s);
-    vista.lingua(linguaAttiva());
+    const codice = linguaAttiva() !== 'testo';
+    if (codice !== file.codice) {
+      // Da testo a codice (o ritorno) cambia la vista intera: a capo, numeri, colori.
+      file.codice = codice;
+      creaVista(vista.valore());
+    } else vista.lingua(linguaAttiva());
     aggiornaElementi();
   }
   function cambiaRientro(v) {
