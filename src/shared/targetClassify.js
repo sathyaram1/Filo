@@ -118,6 +118,11 @@
     'otp', 'codice otp', 'one time password', 'codice di conferma', 'codice di verifica', 'verification code',
     'codice dispositivo', 'codice pin', 'pin code', 'inserisci il pin', 'enter pin', '3d secure', '3ds',
   ];
+  // Comandi e intestazioni: il loro nome non è un dato da scrivere, e il menu «Swift Packages» di Xcode non è un codice bancario.
+  const RUOLI_NON_CAMPO = [
+    'button', 'splitbutton', 'togglebutton', 'menuitem', 'menubaritem', 'menu', 'menubar', 'toolbar', 'link', 'hyperlink',
+    'tab', 'tabitem', 'pagetab', 'columnheader', 'rowheader', 'heading', 'header', 'headeritem', 'title', 'titlebar',
+  ];
   const CAPTCHA = [
     'captcha', 'recaptcha', 'hcaptcha', 'non sono un robot', "i'm not a robot", 'im not a robot', 'verify you are human',
     'verifica di essere umano', 'verifica che sei umano', 'turnstile',
