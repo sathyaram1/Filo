@@ -47,6 +47,7 @@ const ascoltatori = new Set();
 const pkg = (() => { try { return require('../../../../package.json'); } catch (_) { return {}; } })();
 const motore = creaMotoreCua({
   eseguibile: () => eseguibileInstallato,
+  casa: () => path.join(cartella(), CASA),
   idApp: (pkg.build && pkg.build.appId) || '',
   versioneFilo: pkg.version || '0',
   log,
