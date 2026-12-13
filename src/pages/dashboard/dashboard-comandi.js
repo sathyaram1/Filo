@@ -133,8 +133,8 @@
   function numeroCrediti(raw) {
     const t = String(raw || '').trim();
     if (/^\d+$/.test(t)) return Number(t);
-    if (/^\d{1,3}([.'’]\d{3})+$/.test(t)) return Number(t.replace(/[.'’]/g, ''));
-    return NaN;
+    const m = window.SN_NUMERI.migliaia(t);
+    return m >= 0 ? m : NaN;
   }
 
   // Lo pseudonimo intero vince; poi chi comincia così, e le maiuscole contano
