@@ -110,7 +110,7 @@ class AperturaSchede {
     this._seguiRifiutiDiChromium(view.webContents);
     ReteDiCasa.attach(view.webContents.session);
     // I worker di una pagina dei siti ricevono la guardia anti-fingerprint (#800.1).
-    if (view.webContents._filoPaginaWeb) { try { require('../services/fingerprintWorker').segui(view.webContents); } catch (_) {} }
+    if (view.webContents._filoPaginaWeb) { try { FingerprintWorker.segui(view.webContents); } catch (_) {} }
     return view;
   }
 
