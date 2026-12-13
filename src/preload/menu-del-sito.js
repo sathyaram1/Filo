@@ -306,12 +306,12 @@ function sorgenteSonda(nome) {
       var nodo = cammino[i];
       if (!nodo || fallitoQui(nodo, cammino[0])) continue;
       if (gestore(nodo)) return nodo;
-      var m = ascolti.get(nodo);
-      if (!m || !m.size) continue;
+      var m = chiama(wGet, ascolti, [nodo]);
+      if (!m || !quanti(m)) continue;
       if (nodo === window || nodo === DOC) {
-        var proprio = false;
-        m.forEach(function (_b, f) { if (!proprio && (!generico(f) || annullaIlMenu(nodo, f))) proprio = true; });
-        if (!proprio) continue;
+        var suo = false;
+        chiama(mFor, m, [function (_b, f) { if (!suo && (!generico(f) || annullaIlMenu(nodo, f))) suo = true; }]);
+        if (!suo) continue;
       }
       if (radiceReact(nodo)) {
         if (react === null) react = reactConGestore(cammino);
@@ -322,34 +322,39 @@ function sorgenteSonda(nome) {
     return null;
   }
   function rispondi() {
-    oAdd.call(window, CHIEDI, function (e) {
-      try { e.stopImmediatePropagation(); if (chiAscolta(e.composedPath())) e.preventDefault(); } catch (x) {}
-    }, true);
-    oAdd.call(window, FALLITO, function (e) {
-      try { e.stopImmediatePropagation(); var c = e.composedPath(), nodo = chiAscolta(c); if (nodo) segnaFallito(nodo, c[0]); } catch (x) {}
-    }, true);
-    // «Questo nodo, proprio lui, ascolta il clic?» (preventDefault = sì).
-    oAdd.call(window, CLIC, function (e) {
+    chiama(oAdd, window, [CHIEDI, function (e) {
+      try { chiama(fermaTutto, e, []); if (chiAscolta(chiama(camminoDi, e, []))) chiama(annullaEv, e, []); } catch (x) {}
+    }, true]);
+    chiama(oAdd, window, [FALLITO, function (e) {
       try {
-        e.stopImmediatePropagation();
-        var nodo = e.composedPath()[0], m = clic.get(nodo);
-        if ((m && m.size) || typeof nodo.onclick === 'function') e.preventDefault();
+        chiama(fermaTutto, e, []);
+        var c = chiama(camminoDi, e, []), nodo = chiAscolta(c);
+        if (nodo) segnaFallito(nodo, c[0]);
       } catch (x) {}
-    }, true);
+    }, true]);
+    // «Questo nodo, proprio lui, ascolta il clic?» (preventDefault = sì).
+    chiama(oAdd, window, [CLIC, function (e) {
+      try {
+        chiama(fermaTutto, e, []);
+        var nodo = chiama(camminoDi, e, [])[0], m = chiama(wGet, clic, [nodo]);
+        if ((m && quanti(m)) || typeof nodo.onclick === 'function') chiama(annullaEv, e, []);
+      } catch (x) {}
+    }, true]);
   }
   rispondi();
   // document.open() toglie gli ascoltatori di finestra e documento, i nostri e quelli della pagina.
   try {
-    var radice = document.documentElement;
-    new MutationObserver(function () {
-      if (document.documentElement === radice) return;
-      radice = document.documentElement;
-      ascolti.delete(window);
-      ascolti.delete(document);
-      clic.delete(window);
-      clic.delete(document);
+    var radice = chiama(radiceDi, document, []);
+    chiama(moOsserva, new MO(function () {
+      var ora = chiama(radiceDi, document, []);
+      if (ora === radice) return;
+      radice = ora;
+      chiama(wDel, ascolti, [window]);
+      chiama(wDel, ascolti, [document]);
+      chiama(wDel, clic, [window]);
+      chiama(wDel, clic, [document]);
       rispondi();
-    }).observe(document, { childList: true });
+    }), [document, { __proto__: null, childList: true }]);
   } catch (e) {}
 })();`;
 }
