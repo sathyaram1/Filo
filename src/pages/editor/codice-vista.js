@@ -333,7 +333,7 @@
     try { new ResizeObserver(() => { dimensioni(); pianifica(); }).observe(vista); } catch (_) {}
     // Un clic nello spazio sotto l'ultima riga porta il cursore in fondo, come in ogni editor.
     vista.addEventListener('mousedown', (e) => {
-      if (e.target !== ta && e.button === 0) {
+      if ((e.target === dentro || e.target === colori) && e.button === 0) {
         e.preventDefault();
         ta.focus();
         ta.setSelectionRange(ta.value.length, ta.value.length);
