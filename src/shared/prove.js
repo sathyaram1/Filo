@@ -9,6 +9,7 @@
   // Ogni prova: `domanda` in una riga; `impostazione` il percorso che cambia; `controllo` l'id del suo comando in
   // Preferenze → Avanzate, che la sezione ripete; `forme` coi loro nomi brevi; `partenza` la forma di serie; `nata`
   // (AAAA-MM-GG) e `feedback` chi l'ha costruita. Una prova decisa prende `chiusa` (AAAA-MM-GG) ed esce dalle aperte.
+  // `nata`, `feedback` e `chiusa` restano letterali scritti così: il recap del manutentore li legge come testo.
   const ELENCO = Object.freeze([
     Object.freeze({
       id: 'riga-del-nome',
