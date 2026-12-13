@@ -147,18 +147,14 @@ test('una pagina di Filo apre lo strato anche senza tasto destro, al suo punto p
     const sito = { ...principale, url: 'https://esempio.it/' };
     const conSito = { ...wc, mainFrame: sito };
     const riquadro = { frameTreeNodeId: 9, detached: false, send: () => {}, url: 'filo://preferences/x.html' };
-    const prima = Date.now();
-    const [r1, r2] = await Promise.all([
-      s.apriDa({ wc: conSito, frame: sito }, { id: 'b', menu }),
-      s.apriDa({ wc, frame: riquadro }, { id: 'c', menu }),
-    ]);
-    assert.deepEqual([r1, r2], [{ ok: false }, { ok: false }]);
-    assert.equal(mostrati.length, 1, 'niente strato senza tasto destro');
-    assert.ok(Date.now() - prima >= 900, 'aspettati come prima');
-    // La pagina dello strato stessa non apre un menu.
     const strato = { ...principale, url: 'filo://menu/' };
-    assert.deepEqual(await s.apriDa({ wc: { ...wc, mainFrame: strato }, frame: strato }, { id: 'd', menu }), { ok: false });
-    assert.equal(mostrati.length, 1);
+    for (const [w, f, id] of [[conSito, sito, 'b'], [wc, riquadro, 'c'], [{ ...wc, mainFrame: strato }, strato, 'd']]) {
+      s.apriDa({ wc: w, frame: f }, { id, menu });
+      await new Promise((ok) => setImmediate(ok));
+      assert.equal(s.inArrivo && s.inArrivo.id, id, `${id} aspetta il tasto destro`);
+      assert.equal(mostrati.length, 1, `${id}: niente strato senza tasto destro`);
+    }
+    s.inArrivo = null;
   });
 });
 
