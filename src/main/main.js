@@ -292,6 +292,8 @@ app.whenReady().then(async () => {
     try { require('./shortcuts').configura(s); } catch (_) {}
     require('./shortcuts').seguiPannelli().catch(() => {});
     try { require('./strumentiSviluppo').avvia(); } catch (_) {}
+    // #1435 — Filo programma per i file di codice solo se l'utente l'ha scelto: spento non tocca il sistema.
+    try { require('./associazioniCodice').avvia(); } catch (_) {}
     // #588 — conferma prima di scaricare/aprire un programma: la config va
     // letta PRIMA del primo will-download, che è sincrono e non può attenderla.
     try { require('./services/downloads').configureFromSettings(s); } catch (_) {}
