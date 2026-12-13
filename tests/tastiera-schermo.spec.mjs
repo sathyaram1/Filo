@@ -185,10 +185,13 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
     w._filoTabs.activate(t.id);
   }, sito.url());
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(true);
+  await salvaSchermata(app, 'debug-1-dopo-cambio.png');
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     globalThis.__scorciatoie.dispatch('open-help-sidebar', w);
   });
+  await new Promise((r) => setTimeout(r, 1500));
+  await salvaSchermata(app, 'debug-2-dopo-aiuto.png');
   const aiuto = await paginaDellAiuto(app, sito);
   const ta = '.sn-sidebar textarea';
   await aiuto.locator(ta).waitFor({ timeout: 15_000 });
