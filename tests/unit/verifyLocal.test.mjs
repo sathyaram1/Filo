@@ -908,7 +908,7 @@ test('CLI: né status né start mettono i bilanci davanti a chi verifica; con un
   assert.equal(start.code, 0, start.out);
   // Il compito consegnato a chi verifica (l'uscita normale) NON porta i
   // bilanci: sapere prima quanti giri restano orienta il livello che scrive.
-  assert.doesNotMatch(start.out, /cap2 5|Bilanci del giro/);
+  assert.deepEqual(spieNelTesto(start.out), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di avvio');
   // Un giro con la critica: i bilanci residui sono quelli del server (5 → 4).
   const cr = vl(casa, 'critica', LUNGA_FIX);
   assert.equal(cr.code, 0, cr.out);
