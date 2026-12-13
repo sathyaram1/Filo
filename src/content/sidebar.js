@@ -1728,7 +1728,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const fallback = { display: (salvato ?? (text || '')).trim(), highlight: null, choices: [], status: 'done', collapse: false };
     if (!text) return fallback;
     try {
-      const obj = globalThis.SN_CHAT_ERRORS?.involucroIntero?.(text) ?? null;
+      const obj = globalThis.SN_CHAT_ERRORS?.involucroIntero?.(text, ['text', 'action', 'highlight', 'choices']) ?? null;
       if (!obj) return fallback;
       // Richiesta di ricerca web: scavalca il flusso normale, la processa submit() prima di
       // rendere la risposta in chat.
