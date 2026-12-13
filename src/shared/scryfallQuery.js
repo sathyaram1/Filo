@@ -187,7 +187,7 @@
     const raw = String(text || '').trim();
     if (!raw) return none;
     // Solo un involucro che è tutta la risposta porta azioni: un esempio fra graffe in mezzo alla prosa è prosa (#1302).
-    const o = global.SN_CHAT_ERRORS?.involucroIntero?.(raw) ?? null;
+    const o = global.SN_CHAT_ERRORS?.involucroIntero?.(raw, ['reply', 'query', 'cards', 'import', 'evaluate', 'filter']) ?? null;
     if (o) {
       try {
         // Budget presente = intenzione esplicita: null lo rimuove, un numero valido lo imposta, il
