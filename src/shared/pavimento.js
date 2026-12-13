@@ -345,8 +345,8 @@
   const nomeDelCodice = (prima) => {
     if (/\bkeycodes?\b/i.test(prima)) return { apre: true, solo: /\bkeycodes?\s*(?:[:=#]|\bis\b)?\s*$/i.test(prima) };
     if (delMioApparecchio(prima.slice(-160)) || etichettaSbloccabile(prima.slice(-160))) return { apre: true, solo: true };
-    const it = [...prima.matchAll(/\b(?:codic[ei]|pin)\b/gi)].pop();
-    const en = [...prima.matchAll(/\b([A-Za-z-]+)\s+(?:codes?|pin)\b/g)].pop();
+    const it = [...prima.matchAll(/\b(?:codic[ei]|pins?)\b/gi)].pop();
+    const en = [...prima.matchAll(/\b([A-Za-z-]+)\s+(?:codes?|pins?)\b/g)].pop();
     if (en && (!it || en.index > it.index)) {
       const solo = SOLO_DOPO_IL_NOME.test(prima.slice(en.index + en[0].length));
       if (NOME_CHE_APRE.test(en[1])) return { apre: true, solo };
