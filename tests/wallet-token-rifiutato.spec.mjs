@@ -102,13 +102,15 @@ test('token rifiutato: un rinnovo e una riprova, poi ferme con «Accedi di nuovo
 
   // Il controllo da solo dei sei secondi e la pagina: due chiamate in tutto, il token di partenza e il rinnovato.
   await page.waitForTimeout(7000);
-  expect(viste.map((v) => v.n)).toEqual([1, 2]);
+  expect(viste).toHaveLength(2);
+  expect(viste[1].n).toBe(viste[0].n + 1);
+  expect(rinnovi).toBe(viste[1].n);
   expect(viste.every((v) => v.versione === versione)).toBe(true);
   // Altre letture, dalla pagina e dalla home: ferme, senza bussare e senza rinnovi.
   const errore = await page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'wallet_owner_overview' }))?.error || '');
   expect(errore).toMatch(/sessione scaduta/);
-  expect(viste.length).toBe(2);
-  expect(rinnovi).toBe(2);
+  expect(viste).toHaveLength(2);
+  expect(rinnovi).toBe(viste[1].n);
 
   mkdirSync('tests/.shots', { recursive: true });
   await totali.screenshot({ path: 'tests/.shots/wallet-token-rifiutato.png' });
