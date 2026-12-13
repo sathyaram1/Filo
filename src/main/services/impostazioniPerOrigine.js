@@ -475,6 +475,8 @@ module.exports = {
   CHIAVI_STORAGE_WEB,
   BOZZE_PER_SITO,
   AZIONI_WEB,
+  AI_WEB,
+  richiestaAIDaUnSito,
   isFilo,
   impostazioniPerWeb,
   impostazioniPerOrigine,
