@@ -130,7 +130,6 @@ test('tolta a parole e poi cancellata per sempre dal quaderno: la chat dove si e
   await invia(dash, 'Ciao, come va oggi?');
   await dash.locator('#input').fill('dimentica dove abito');
   await dash.locator('#input').press('Enter');
-  await conferma(dash, null);
   await expect.poll(async () => JSON.stringify(await memoria(app)), { timeout: 15_000 }).not.toContain(PAROLA);
   await dash.waitForTimeout(1500);
   const ids = await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.map((n) => n.id)));
