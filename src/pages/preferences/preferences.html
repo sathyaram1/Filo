@@ -142,7 +142,6 @@
     /* Senza numeri (impronta, estrazione, prova) il filo scorre invece di riempirsi. */
     .aa-barra.aa-senza-numeri > span { position: absolute; width: 30%; animation: aa-scorre calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
     @keyframes aa-scorre { from { left: -30%; } to { left: 100%; } }
-    @media (prefers-reduced-motion: reduce) { .aa-barra.aa-senza-numeri > span { animation: none; left: 0; width: 100%; opacity: 0.5; } }
     .aa-permessi { display: flex; flex-direction: column; gap: 6px; }
     .aa-permessi:empty { display: none; }
     .aa-permesso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; line-height: 1.45; }
