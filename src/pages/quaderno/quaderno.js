@@ -212,7 +212,7 @@
       tasti.append(tasto('pencil', 'Correggi', () => correggi(r)));
       const via = tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via');
       // Tolta non è cancellata (#872): il fumetto dice dove resta e cosa la toglie del tutto (#1541).
-      via.dataset.tip = 'Togli dalla memoria\nResta fra le tolte, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
+      via.dataset.tip = 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
       tasti.append(via);
     } else if (it.tipo === 'proposta') {
       tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
