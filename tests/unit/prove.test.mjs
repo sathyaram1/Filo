@@ -15,6 +15,7 @@ const C = globalThis.SN_CONST;
 const P = globalThis.SN_PREF;
 const V = globalThis.SN_VOCI_IMPOSTAZIONI;
 const PR = globalThis.SN_PROVE;
+const PA = await import('../../scripts/prove-aperte.mjs');
 const HTML = readFileSync(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
 
 const dentro = (o, percorso) => String(percorso).split('.').reduce((x, k) => (x && typeof x === 'object' ? x[k] : undefined), o);
