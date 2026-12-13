@@ -2,9 +2,11 @@
 // strumenti di lettura, nessuna modalità di permessi automatica, e una cartella temporanea come unico posto. Scrive
 // solo parlando: il comando raccoglie i blocchi dalle sue risposte. Prove: tests/unit/giroAgente.test.mjs.
 
-// Gli unici strumenti: niente shell, niente scrittura, niente rete, niente sotto-agenti.
-export const STRUMENTI = Object.freeze(['Read', 'Grep', 'Glob']);
-export const VIETATI = Object.freeze(['Bash', 'Write', 'Edit', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task']);
+import { argomentiClaude } from '../orchestratore-locale.mjs';
+import { STRUMENTI_SCHEDA } from '../schede.mjs';
+
+// Gli strumenti dell'agente che scrive le schede, la stessa lista: niente shell, scrittura, rete, sotto-agenti.
+export const STRUMENTI = STRUMENTI_SCHEDA;
 // dontAsk: quello che non è fra gli strumenti ammessi si nega da sé; `auto` e `bypassPermissions` no (#3042).
 export const PERMESSI = 'dontAsk';
 
