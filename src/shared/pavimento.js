@@ -1479,6 +1479,7 @@
 
   // I valori trovati sulle cifre attaccate che stanno su un tratto scandito, presi dal testo vero. Gli altri li ha già
   // trovati la lettura del testo com'è. Un valore senza posto si toglie ovunque (oscura): basta una volta per forma.
+  const PIEDINI = /(?:\bpins|(?<![\p{L}])(?:i|gli|dei|ai|coi|sui|nei|these|those)\s+pin)(?![\p{L}])[^\d\n.!?;]{0,40}$/iu;
   const primoDopoIlNome = (s, a) => {
     const prima = s.slice(Math.max(0, a - CODA), a);
     const n = [...prima.matchAll(NOMI_CODICE)].pop();
