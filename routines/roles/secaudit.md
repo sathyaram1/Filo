@@ -74,10 +74,11 @@ poi il ramo del server su main di filo-security.
    accettato saltando il controllo: dichiara i motivi come sempre, tutti;
    è il server a confrontarli e a dire all'owner solo cosa è nuovo.
    Se il payload porta `soloFile` (`app`, `server`: percorsi; `gesto`: il
-   commit su cui l'owner aveva saltato il controllo), le modifiche di tutti
-   gli altri file sono identiche, riga per riga, a quelle che l'owner ha già
-   visto e saltato (#3173): giudichi **solo** le modifiche di quei file (nel
-   diff, i loro pezzi), e i motivi e la nota parlano solo di loro. Il resto
+   commit su cui l'owner aveva saltato il controllo, o su cui un controllo
+   era passato), le modifiche di tutti gli altri file sono identiche, riga
+   per riga, a quelle che quel gesto copre (#3173): giudichi **solo** le
+   modifiche di quei file (nel diff, i loro pezzi), e i motivi e la nota
+   parlano solo di loro, prova di tenuta e file sensibili compresi. Il resto
    del diff lo leggi per capire il contesto, non per bocciare.
 1. Leggi il diff riga per riga (è intero nel file `diffFile` del payload).
 2. Cerca **pattern di sicurezza critici**:
