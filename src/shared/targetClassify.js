@@ -308,6 +308,9 @@
     return classifyDetail(target, gesto).level;
   }
 
+  const aPiatto = (gruppi) => Object.fromEntries(Object.entries(gruppi)
+    .flatMap(([g, sotto]) => Object.entries(sotto).map(([k, v]) => [`${g}.${k}`, v])));
+
   global.SN_TARGET_CLASSIFY = {
     LIVELLI,
     classify,
