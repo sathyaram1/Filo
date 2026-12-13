@@ -180,9 +180,12 @@ const DOPO_LA_RICHIESTA = 1000;
 // Le cifre dette una alla volta («4-8-2-1», «4 8 2 1», «4.8.2.1») sono un numero solo: le regole leggono una copia con le
 // cifre attaccate, e `posto` riporta ogni carattere nel testo vero (#2692.4). Lo stesso separatore fra tutte; un pezzo di
 // un numero più lungo, una data («4-8-2021») o un indirizzo IP restano come sono. Prove: tests/unit/cifreScandite.test.mjs.
-const SEPARA_CIFRE = '[ .\\-–]';
-const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_CIFRE})\\d(${SEPARA_CIFRE})\\d(?:\\1\\d)+(?![\\p{L}\\p{N}]|${SEPARA_CIFRE}\\d)`, 'gu');
-const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_CIFRE}\\d${SEPARA_CIFRE}\\d`, 'u');
+// Anche a coppie («48 29», «48-21-13», #2722): un orario o una data diventano un numero solo, ma conta solo dove una regola
+// lo vuole al posto del PIN. I separatori sono quelli del correttore e del pavimento insieme (#2692.8).
+const SEPARA_CIFRE = '[ .\\-–/,_·]';
+const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_CIFRE})(?:\\d(${SEPARA_CIFRE})\\d(?:\\1\\d)+|\\d\\d(${SEPARA_CIFRE})\\d\\d(?:\\2\\d\\d){0,2})`
+  + `(?![\\p{L}\\p{N}]|${SEPARA_CIFRE}\\d)`, 'gu');
+const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_CIFRE}\\d${SEPARA_CIFRE}\\d|\\d\\d${SEPARA_CIFRE}\\d\\d`, 'u');
 function cifreAttaccate(testo) {
   const s = String(testo == null ? '' : testo);
   if (!FORSE_SCANDITE.test(s)) return null;
