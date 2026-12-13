@@ -141,6 +141,10 @@ test('la regola per chi lavora: il gusto che si prova non è una domanda, e il m
   for (const [ruolo, opts] of [['new-work', {}], ['fixer', {}], ['verifier', { scope: 'pieno' }]]) {
     assert.match(piatto(readRoleInstructions(ruolo, opts)), /Gusto che si prova/, `${ruolo}: manca il rimando alla regola`);
   }
+  // L'esempio di critica che il verificatore copia: nessun rilievo col `?` su una scelta di gusto.
+  const esempio = readFileSync(join(ROOT, 'routines', 'roles', '_critica-e-livelli.md'), 'utf8');
+  assert.doesNotMatch(esempio, /^\[[0-3]?[ie]\?!?\][^\n]*gusto/im, 'l\'esempio di critica chiede ancora all\'owner una scelta di gusto');
+  assert.match(esempio, /^\[1i\][^\n]*messe in prova/m);
   const man = piatto(readFileSync(join(ROOT, 'routines', 'roles', 'manutentore.md'), 'utf8'));
   const recap = man.slice(man.indexOf('## Il recap del mattino'), man.indexOf('## La chat con l\'owner'));
   assert.match(recap, /le prove aperte: quante sono e quali da più di tre settimane/);
