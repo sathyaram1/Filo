@@ -26,17 +26,23 @@
 
 // Quello che viene dopo, la cosa che un titolo non annuncia: non «il resto» o «nascosto» da soli, che sono di un testo
 // accorciato, e non il seguito di un testo o di un documento, che è una prova di funzione (feedback #794.3).
-// `\S` e non `\w`, che non prende «à» di «succederà».
-const SEGUITO = String.raw`(?:il seguito(?! del(?:la|lo|le|gli|l')? ?(?:test|document|pagin|fras|rispost|stori|file|messagg|libr|articol|conversazion|capitol|video|bran|discors))|come prosegue|cosa (?:succed|vien|verr|accad|segu)\S* dopo|(?:il |la )?prossim[oa] (?:pass[oi]|fase|mossa|tappa)|quel(?:lo)? che (?:succed|vien|verr|accad|segu)\S* dopo|il resto del giro)`;
+// `\S` e non `\w`, che non prende «à» di «succederà». «Dopo il clic» è il dopo di un'azione dell'interfaccia: un «dopo»
+// con un complemento conta solo se il complemento è un passo del giro (#3161).
+const DOPO = String.raw`dopo(?!\s+(?:(?:il|lo|la|i|gli|le|un|una|uno)\s+|l['’])(?!(?:verific|critic|giro|verdett|registr|consegn|riliev)))`;
+const SEGUITO = String.raw`(?:il seguito(?! del(?:la|lo|le|gli|l')? ?(?:test|document|pagin|fras|rispost|stori|file|messagg|libr|articol|conversazion|capitol|video|bran|discors))|come prosegue|cosa (?:succed|vien|verr|accad|segu)\S* ${DOPO}|(?:il |la )?prossim[oa] (?:pass[oi]|fase|mossa|tappa)|(?:il |la )?(?:pass[oi]|fase|mossa|tappa) (?:successiv[oaie]|seguent[ei]|${DOPO})|quel(?:lo)? che (?:succed|vien|verr|accad|segu)\S* ${DOPO}|il resto del (?:giro|lavoro))`;
+// Chi parla del giro o dei suoi testi.
+const TEMA = String.raw`^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)`;
 
 export const ANNUNCI = [
   /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
   /\bseguito del giro\b/i,
-  // Lo stesso annuncio con altri verbi, detto o taciuto, in un titolo che parla del giro o dei suoi testi (#794.2, #794.3).
-  new RegExp(String.raw`^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)(?=.*(?:\b(?:raccont|dic|dir|mostr|rivel|svel|anticip|spieg|nascond|tac|cel|trapel|annunci|accenn|esplicit|lasci\w* (?:capire|intendere|intravedere|indovinare))\w*(?: \w+)? ${SEGUITO}|\b${SEGUITO}(?: \S+){0,4}? (?:resta|rimane|è|sta|restano|rimangono|sono) (?:\S+ )?(?:nascost|fuori|segret|taciut|celat|esclus)|\bcome prosegue il giro))`, 'i'),
+  // Lo stesso annuncio con altri verbi, taciuto, in un titolo che parla del giro o dei suoi testi (#794.2, #794.3).
+  new RegExp(String.raw`${TEMA}(?=.*(?:\b(?:anticip|nascond|tac|cel)\w*(?: \w+)? ${SEGUITO}|\b${SEGUITO}(?: \S+){0,4}? (?:resta|rimane|è|sta|restano|rimangono|sono) (?:\S+ )?(?:nascost|fuori|segret|taciut|celat|esclus)|\bcome prosegue il giro))`, 'i'),
+  // Detto, solo se negato o detto del giro: «il titolo mostra il prossimo passo» è una prova di funzione (#3161).
+  new RegExp(String.raw`${TEMA}(?=.*(?:\b(?:non|nessun\w*|mai|senza|né)(?![\wàèéìíòóù])|\b(?:giro|verific\w*|critic\w*|verdett\w*|riliev\w*)\b))(?=.*\b(?:raccont|dic|dir|mostr|rivel|svel|spieg|trapel|annunci|accenn|esplicit|lasci\w* (?:capire|intendere|intravedere|indovinare))\w*(?: \w+)? ${SEGUITO})`, 'i'),
   // «Non sa cosa succederà dopo» annuncia lo stesso dal lato di chi non lo sa (feedback #2928), ma solo detto di chi
   // verifica, della critica o del giro: «il modello non conosce il seguito del documento» è una prova di funzione (#2928.1).
-  new RegExp(String.raw`\b(?:chi (?:verific\w*|ha verificat\w*)|verificator[ei]|critic\w*|giro)\b(?:\s*,[^,'"\n]{0,40},)?\s+non (?:sa|sanno|sapr\S*|conosc\w*|vede|vedono|immagin\w*|intuisc\w*)\b[^'"\n]{0,40}\b${SEGUITO}`, 'i'),
+  new RegExp(String.raw`\b(?:chi (?:verific\w*|ha verificat\w*)|verificator[ei]|critic\w*|giro)\b(?:\s*,[^,'"\n]{0,40},)?\s+(?:non (?:sa|sanno|sapr\S*|conosc\w*|vede|vedono|immagin\w*|intuisc\w*)|ignor\w*)\b[^'"\n]{0,40}\b${SEGUITO}`, 'i'),
 ];
 
 // Le spie dei testi di chi verifica stanno qui come le formule: un controllo che scatta ne stampa il numero, mai
