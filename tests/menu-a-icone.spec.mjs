@@ -196,7 +196,7 @@ test('il menu proprio di una pagina di Filo (il titolo dell\'Editor) è a icone,
   const nome = await menu.locator('.sn-menu-nome').textContent();
   const tasto = nome.split(' · ').pop();
   expect(tasto).toMatch(/^[A-Z0-9]$/);
-  await editor.keyboard.press(tasto.toLowerCase());
+  await menu.tastiera.press(tasto.toLowerCase());
   await expect(menu.pannelli).toHaveCount(0);
   await editor.screenshot({ path: resolve(SHOTS, 'menu-a-icone-editor.png') });
 });
