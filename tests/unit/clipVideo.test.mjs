@@ -67,6 +67,17 @@ test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato 
   assert.equal(C.formatoDi('originale'), 'originale');
 });
 
+// #3076.1 — la virgola dopo la fine separa il titolo; se dopo c'è un altro intervallo, quello è un momento in più.
+test('due momenti nella stessa riga con la virgola sono due clip, non una col secondo come titolo', () => {
+  assert.deepEqual(C.normalizza(['0:01-0:03, 0:05-0:08']).pezzi, [{ da: 1, a: 3, titolo: '' }, { da: 5, a: 8, titolo: '' }]);
+  assert.deepEqual(C.normalizza(['0:01-0:03, 0:05-0:08: Secondo']).pezzi.map((p) => p.titolo), ['', 'Secondo']);
+  assert.deepEqual(C.normalizza(['1:20-2:05 2:10-2:20']).pezzi.map((p) => p.da), [80, 130]);
+  // Un titolo coi numeri resta un titolo, e il tetto conta i momenti veri.
+  assert.deepEqual(C.normalizza(['1:20-2:05: 3-4 cose']).pezzi, [{ da: 80, a: 125, titolo: '3-4 cose' }]);
+  assert.deepEqual(C.normalizza(['1:20-2:05, 2:10 recap']).pezzi, [{ da: 80, a: 125, titolo: '2:10 recap' }]);
+  assert.match(C.normalizza([Array(40).fill('0:01-0:02').join(', ')]).frase, /Sono 40 clip/);
+});
+
 test('un tempo della trascrizione torna identico nell\'esito della clip, anche coi decimi', () => {
   const Yt = require(join(ROOT, 'src', 'main', 'services', 'trascrizioneYoutube.js'));
   for (const s of [0, 59.6, 80.5, 3725.9]) {
