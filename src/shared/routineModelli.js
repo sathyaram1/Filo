@@ -122,13 +122,10 @@
     if (parte === 'catena') {
       return { testo: `${NOMI_PARTI.catena}: circa ${tondo(spesa * SETTIMANE_AL_MESE)} $ al mese, una verifica piena dopo ogni correzione.`, perche: base };
     }
-    if (parte === 'verifica') {
-      return {
-        testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese più i controlli stretti, una verifica in circa 25 minuti.`,
-        perche: `${base} Il mandato corto costa al più una prima verifica; i controlli stretti dopo una correzione non sono ancora misurati.`,
-      };
-    }
-    return { testo: `${NOMI_PARTI.sguardo}: costo – (non ancora misurato), una risposta in pochi minuti.`, perche: `${base} Lo sguardo è una chiamata sola di Opus; dopo due «no» parte la verifica della classe nascosto.` };
+    return {
+      testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese più i controlli stretti, una verifica in circa 25 minuti.`,
+      perche: `${base} Il mandato corto costa al più una prima verifica; i controlli stretti dopo una correzione non sono ancora misurati.`,
+    };
   }
 
   /**
