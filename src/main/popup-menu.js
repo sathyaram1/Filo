@@ -643,7 +643,7 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
     const n = giro;
     requestAnimationFrame(() => requestAnimationFrame(() => api.vuoto(n)));
   });
-})();`;
+})();`);
 
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
