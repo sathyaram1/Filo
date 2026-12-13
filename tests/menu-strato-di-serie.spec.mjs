@@ -288,8 +288,8 @@ test.describe('pagine di Filo', () => {
     expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
     await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
 
-    // Un menu della pagina aperto da un clic (come «Altro» sulle righe della home), subito dopo un tasto destro: nel
-    // documento, senza aspettare lo strato.
+    // Un menu della pagina aperto da un clic (come «Altro» sulle righe di Wi-Fi e Bluetooth): nello strato anche lui,
+    // subito e al punto del clic, senza aspettare un tasto destro che non c'è.
     await pref.evaluate(() => {
       const el = document.querySelector('#sec-menu-icone h2');
       window.__sceltaDellaPagina = 0;
@@ -299,12 +299,15 @@ test.describe('pagine di Filo', () => {
     });
     const prima = Date.now();
     await pref.mouse.click(h2.x + 30, h2.y + h2.height / 2);
-    const proprio = menuDi(pref, { nellaPagina: true });
-    await expect(proprio.voce('Voce della pagina')).toBeVisible();
+    await expect(menuDi(pref).voce('Voce della pagina')).toBeVisible();
     const dopo = Date.now() - prima;
     expect(dopo, `il menu della pagina è comparso dopo ${dopo} ms`).toBeLessThan(800);
-    expect((await statoDelloStrato(app)).aperto).toBe(false);
-    await proprio.voce('Voce della pagina').click();
+    expect((await statoDelloStrato(app)).aperto).toBe(true);
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    const m = await menuDi(pref).principale.boundingBox();
+    const x = h2.x + 30;
+    expect(Math.abs(m.x - x) < 40 || Math.abs(m.x + m.width - x) < 40, `menu a x ${m.x}, clic a ${x}`).toBe(true);
+    await menuDi(pref).voce('Voce della pagina').click();
     await expect.poll(() => pref.evaluate(() => window.__sceltaDellaPagina)).toBe(1);
   });
 });
