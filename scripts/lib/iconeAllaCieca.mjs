@@ -14,7 +14,8 @@ export const RESE = Object.freeze([
 
 export const USO = [
   'Uso: node scripts/prova-icone-alla-cieca.mjs [--icone a,b,c] [--giro icone|menu|tutti] [--modello <alias o id>]',
-  '       [--paralleli N] [--out <cartella>] [--solo-stima] [--prima-dopo <rev>]',
+  '       [--paralleli N] [--out <cartella>] [--solo-stima] [--prima-dopo <rev>] [--proposte <file.json>]',
+  '  --proposte: { "<chiave>": "<interno dello svg>" } prova (o disegna nel confronto) dei disegni non ancora nella libreria.',
   '  Mostra a un modello di Anthropic solo il disegno di ogni icona (20 e 48 px, fondo scuro e chiaro) e chiede cosa farebbe',
   '  il tasto; poi confronta la risposta col nome dell\'azione. Il giro «menu» mostra le icone di un menu e chiede quali due',
   '  si scambierebbero. Strumento di revisione: non blocca niente. --prima-dopo <rev> disegna solo il confronto delle icone',
