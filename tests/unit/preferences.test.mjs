@@ -122,6 +122,8 @@ test('parseItalianNumber: disambigua migliaia vs decimale', () => {
   assert.equal(p('1.5'), 1.5);      // decimale inglese (1 cifra dopo il punto)
   assert.equal(p('2.50'), 2.5);     // decimale inglese (2 cifre dopo il punto)
   assert.equal(p('42'), 42);
+  assert.equal(p('0.500'), 0.5);    // #1261.1: un primo gruppo che comincia per zero non è migliaia
+  assert.equal(p('-2.500'), -2500);
   assert.ok(Number.isNaN(p('tanto')));
   assert.ok(Number.isNaN(p('')));
 });
