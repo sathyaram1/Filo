@@ -783,8 +783,8 @@
 
     // «Senza tag»: rilasciarci sopra significa togliere ogni tag (l'inverso del drag).
     if (groupName === 'Senza tag') {
-      const next = Decks.replaceCardTags(current, cardId, []);
-      if (next !== current) { saveDeck(next); showToast(`Tag rimossi da ${name}.`); }
+      const clear = (d) => Decks.replaceCardTags(d, cardId, []);
+      if (clear(current) !== current) { saveDeck(clear); showToast(`Tag rimossi da ${name}.`); }
       return;
     }
 
