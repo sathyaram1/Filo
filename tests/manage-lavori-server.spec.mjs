@@ -248,11 +248,13 @@ test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la s
   const fermo = fb({ _id: 'srv-9', seq: 1906, status: 'revision_security', branch: 'worker/srv-9-20261101T090000Z' });
   await stubLocali(page, { 'srv-9': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const scheda = page.locator('.mg-item[data-id="srv-9"]');
   await expect(scheda.locator('.mg-attesa-server')).toHaveText('Fermo: resta locale');
-  // L'owner spegne i lavori server: il lavoro torna in mano locale e la scheda lo dice subito.
+  // L'owner spegne i lavori server: il lavoro torna in mano locale, non lo aspetta più, e la scheda lo dice subito.
   await page.evaluate(() => { window.__auto.lavoriServer = false; return window.__mgTest.loadAutoMode(); });
+  await expect(scheda).toHaveCount(0);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
   await expect(scheda.locator('.mg-attesa-server')).toHaveCount(0);
   await expect(scheda).toContainText('In verifica in una sessione locale');
 });
