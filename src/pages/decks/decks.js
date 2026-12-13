@@ -1520,14 +1520,21 @@
     if (!m || !m.cardIds || !m.cardIds.length || !importAllWouldChange(m)) return;
     const btn = bubbleEl.querySelector('[data-import-all]');
     if (btn) { btn.disabled = true; forgetBubble(bubbleEl); }
-    const { deck: merged, addedCount, updatedCount } = Decks.importCards(current, importEntries(m));
-    const saved = merged !== current ? await send({ type: MSG.DECKS_UPDATE, deck: merged }) : { ok: true, deck: current };
-    if (saved && saved.ok) current = saved.deck;
-    let commanderSet = false;
-    if (m.importCommanderId && !current.commander) {
+    let addedCount = 0;
+    let updatedCount = 0;
+    await saveDeck((d) => {
+      const r = Decks.importCards(d, importEntries(m));
+      ({ addedCount, updatedCount } = r);
+      return r.deck;
+    });
+    const commanderSet = await inCoda(async () => {
+      if (!m.importCommanderId || current.commander) return false;
       const r = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: m.importCommanderId });
-      if (r && r.ok) { current = r.deck; commanderSet = true; }
-    }
+      if (!r || !r.ok || !current || r.deck.id !== current.id) return false;
+      current = r.deck;
+      return true;
+    });
+    if (!current) return;
     await renderBuilder();
     const total = addedCount + updatedCount + (commanderSet ? 1 : 0);
     // Il commander della lista resta fuori se il mazzo ne ha già un altro: l'avviso lo nomina (#789).
