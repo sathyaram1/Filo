@@ -106,16 +106,18 @@ export function vocePer(voci, mia, adesso) {
   return (Array.isArray(voci) ? voci : []).find((v) => v && mia && v.impronta === mia && adesso - Date.parse(v.ora) < DURATA_VOCE_MS) || null;
 }
 
-// Il segno della veglia vale nel giro di questa installazione, nella sua sessione, e per il worker vegliato: un biglietto
-// chiesto dopo il segno è di un altro worker. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
+// L'unica lettura del segno, per il gancio e per la veglia rilanciata (worker = la sua impronta): due letture scritte a
+// parte potevano dire una «chiudi» e l'altra «riparti» (#3107.2). Vale nel giro di questa installazione, nella sua
+// sessione, per l'ultimo worker chiesto. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
 // fermata e registro = { testo } del file o { errore }. Torna "ferma" (TaskStop chiesto), "chiudi" (uscita 3 senza
 // fermata) o "" (nessun segno valido).
-export function segnoDellaVeglia(fermata, registro, { sessione = "", creato = 0, adesso = Date.now() } = {}) {
+export function segnoDellaVeglia(fermata, registro, { sessione = "", creato = 0, adesso = Date.now(), worker = "" } = {}) {
   let f = null;
   let voci = null;
   try { f = JSON.parse(fermata && fermata.testo); } catch (_) { f = null; }
   try { voci = JSON.parse(registro && registro.testo).voci; } catch (_) { voci = null; }
   if (!f || typeof f !== "object" || typeof f.impronta !== "string" || !Array.isArray(voci)) return "";
+  if (worker && f.impronta !== worker) return "";
   const ms = Date.parse(String(f.ora));
   if (!(ms >= Number(creato) && adesso - ms < VALIDITA_MS)) return "";
   if (f.sessione && sessione && f.sessione !== sessione) return "";
