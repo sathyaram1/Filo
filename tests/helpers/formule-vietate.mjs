@@ -131,7 +131,7 @@ const IDENTITA = new RegExp(String.raw`(?<!\bnon (?:\S+ ){0,2})\b(?:stess[oaie]|
 const ALTRO_SOGGETTO = /\bchi\b/i;
 const ARTICOLO = String.raw`(?:(?:il|lo|la|i|gli|le|un|una|uno)\s+|l')?`;
 const ELENCO_DI_RUOLI = new RegExp(String.raw`^(?:\s*,\s*[^,]{1,40}?)*\s*(?:,|\be\b)\s*${ARTICOLO}$`, 'i');
-const RUOLO = /^(?:verificator|corrett)/i;
+const RUOLO = /^(?:verificat(?:or|ric)|corrett)/i;
 // Al presente una subordinata porta un altro soggetto: «chi verifica controlla che il lavoro corregga il difetto».
 const SUBORDINATA = /\bche\b/i;
 
