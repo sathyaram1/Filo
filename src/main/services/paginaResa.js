@@ -85,6 +85,26 @@ function hostLocale(u) {
   } catch (_) { return ''; }
 }
 
+// Il codice della pagina gira: anche quello che chiede DOPO l'apertura (fetch, script, riquadri, websocket) passa dal
+// controllo della rete locale che ha passato la pagina (#757 r3). Il suo host è già controllato; uno di casa, mai.
+function richiestaDiCasa(details) {
+  let wc = details.webContents || null;
+  if (!wc && details.webContentsId) { try { wc = electron().webContents.fromId(details.webContentsId); } catch (_) {} }
+  if (!wc || !wc._filoLetturaResa) return null;
+  let u;
+  try { u = new URL(details.url); } catch (_) { return null; }
+  if (!/^(https?|wss?):$/.test(u.protocol) || u.hostname === wc._filoLetturaHost) return null;
+  const visti = wc._filoHostVisti || (wc._filoHostVisti = new Map());
+  if (!visti.has(u.hostname)) visti.set(u.hostname, require('./pageRead')._dip.pubblico(u.hostname).then(() => false, () => true));
+  return visti.get(u.hostname);
+}
+let cancello = false;
+function installaCancello() {
+  if (cancello) return;
+  cancello = true;
+  try { require('./cookies').fermaLetture(richiestaDiCasa); } catch (_) {}
+}
+
 const ERRORI_CARICAMENTO = {
   '-105': ['dns', 'il sito non esiste o non risponde'],
   '-137': ['dns', 'il sito non esiste o non risponde'],
