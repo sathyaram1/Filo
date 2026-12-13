@@ -51,8 +51,8 @@ const ICON_PATHS = {
     '<rect x="5" y="5" width="14" height="16" rx="2"/>' +
     '<path d="M9 3.5h6v3H9z"/><path d="M9 12h6"/><path d="M9 15.5h4"/>',
   readAloud:
-    '<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>' +
-    '<path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18 7a7.5 7.5 0 0 1 0 10"/>',
+    '<path d="M3.5 18L8 6l4.5 12"/><path d="M5.2 14h5.6"/>' +
+    '<path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.8 7a7.5 7.5 0 0 1 0 10"/>',
   wifi:
     '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>' +
     '<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/><path d="M12 19.25h.01"/>',
