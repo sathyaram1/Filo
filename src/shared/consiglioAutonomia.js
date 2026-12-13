@@ -156,10 +156,12 @@
     const quasi = c.veloci === c.approvate ? 'tutte' : `${c.veloci}`;
     const cose = c.cose.slice(0, MAX_COSE).map((x) => (x.n > 1 ? `${x.cosa} (${x.n})` : x.cosa));
     const altre = c.cose.length > MAX_COSE ? `, e altre ${c.cose.slice(MAX_COSE).reduce((n, x) => n + x.n, 0)}` : '';
+    const effetti = [];
+    if (c.tolte) effetti.push(c.tolte === 1 ? 'una di queste non te la chiederei più' : `${c.tolte} di queste non te le chiederei più`);
+    if (c.alleggerite) effetti.push(`per ${c.alleggerite === 1 ? 'una' : c.alleggerite} basterebbe un OK invece di scrivere «conferma»`);
     return `${quandoDetto(c.soglie.giorni)} hai confermato ${c.approvate} richieste su ${c.risposte}, ${quasi} in meno di `
-      + `${secondiDetti(c.soglie.secondi)}. Con il livello ${c.nome} ${c.tolte === 1 ? 'una' : c.tolte} di queste non te `
-      + `${c.tolte === 1 ? 'la chiederei' : 'le chiederei'} più: ${cose.join('; ')}${altre}. Il livello lo scegli tu, in `
-      + 'Preferenze o scrivendomelo con la parola «conferma»: da solo non lo cambio.';
+      + `${secondiDetti(c.soglie.secondi)}. Con il livello ${c.nome} ${effetti.join(' e ')}: ${cose.join('; ')}${altre}. `
+      + 'Il livello lo scegli tu, in Preferenze o scrivendomelo con la parola «conferma»: da solo non lo cambio.';
   }
 
   global.SN_CONSIGLIO_AUTONOMIA = Object.freeze({
