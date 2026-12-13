@@ -322,8 +322,8 @@ test('l\'assistente sopra una pagina non taglia un video del computer, né dal p
   const opts = { sender: { url: 'https://sito-pubblico.test/' }, assistente: true, confirmed: true, parole: 'taglia quel video' };
   for (const dove of [{ url: videoDelComputer }, { scheda: n }]) {
     const r = await app.evaluate((_e, { a, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(a, opts), { a: { type: 'RITAGLIA_VIDEO', ...dove, pezzi: ['0:01-0:03 Dall\'assistente'] }, opts });
-    expect(r.executed, JSON.stringify(dove)).toBe(false);
-    expect(r.output.motivo, JSON.stringify(r.output)).toBe('assistente');
+    expect(r.executed, JSON.stringify(r)).toBe(false);
+    expect(r.output && r.output.motivo, JSON.stringify(r)).toBe('assistente');
   }
   expect(existsSync(join(dir, 'Dall\'assistente.mp4'))).toBe(false);
 });
