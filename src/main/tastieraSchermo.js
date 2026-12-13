@@ -343,7 +343,8 @@ async function comanda(parent, { aperta: voluta, via = 'barra' } = {}) {
   await Promise.all([leggiRicordo(), leggiImpostazioni()]);
   const ora = aperta(parent);
   const vuole = typeof voluta === 'boolean' ? voluta : !ora;
-  if (vuole && !ora) apri(parent, { via });
+  if (vuole && !ora && !(Number.isFinite(ricordo.x) && Number.isFinite(ricordo.y))) statoDi(parent).evita = await campoAFuoco(parent);
+  if (vuole && !aperta(parent)) apri(parent, { via });
   else if (!vuole && ora) chiudi(parent);
   return { ok: true, aperta: aperta(parent), giaCosi: vuole === ora };
 }
