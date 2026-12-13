@@ -20,6 +20,7 @@ const ICONS = globalThis.SN_ICONS;
 const SOGLIA = 1.6;
 
 // Coppie volute: la stessa cosa sotto due nomi, o due stati che si disegnano uguali per scelta.
+const chiave = (a, b) => [a, b].sort().join('|');
 const VOLUTE = new Map([
   ['filoLogo|openForLater', '«Salvati per dopo» mostra il logo: è Filo che li tiene'],
   ['editor|note', 'l\'editor è anche il posto degli appunti: stessa cosa'],
