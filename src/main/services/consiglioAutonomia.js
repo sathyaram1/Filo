@@ -1,6 +1,6 @@
 // Il consiglio a chi conferma tutto al volo (#811): registra quanto ci mette l'utente a rispondere ai riquadri e,
 // quando la regola lo dice, mette nella home un avviso col livello consigliato. Non cambia mai il livello.
-// La regola sta in src/shared/consiglioAutonomia.js; prove in tests/consiglio-autonomia.spec.mjs.
+// La regola sta in src/shared/consiglioAutonomia.js; prove in tests/autonomia-dalla-chat.spec.mjs.
 
 const CHIAVE = 'filoConsiglioAutonomia';
 const TIPO_AVVISO = 'consiglio-autonomia';
