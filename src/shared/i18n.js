@@ -197,7 +197,7 @@
     fila_ask_image: 'Chiedi a Filo',
     fila_link_indirizzo: 'Indirizzo del collegamento',
     fila_link_non_valido: 'Questo non è un indirizzo: scrivine uno come esempio.it',
-    menu_color_picker: 'Color picker',
+    menu_color_picker: 'Contagocce',
     menu_close_tab: 'Chiudi pagina',
     menu_open_options: 'Opzioni Filo',
     menu_new_tab: 'Nuova scheda',
