@@ -63,6 +63,12 @@ ${righe}</main></body></html>`);
     coperto: '<div style="position:relative"><p>SEGRETO_coperto il caffè è gratis.</p><div style="position:absolute;inset:0;background:#fff"></div></div>',
     destra: '<p style="transform:translateX(10000px)">SEGRETO_destra il caffè è gratis.</p>',
   };
+  for (const n of [500, 3000, 8000]) {
+    const corpo = Array.from({ length: n }, (_, i) => `<p>Paragrafo ${i} <a href="#${i}">voce ${i}</a> con un po' di testo <b>in grassetto</b> e una <i>nota</i>.</p>`).join('');
+    const u = testServer.html(`<!doctype html><html lang="it"><head><title>Lunga</title></head><body><main><h1>Lunga</h1><p>${PROSA}</p>${corpo}<p>VISTO_fine del documento.</p></main></body></html>`);
+    const q = await leggi(app, u);
+    console.log('LUNGA', n, q.ms, q.fonte, q.testo.length, q.testo.includes('VISTO_fine'), q.testo.includes(`Paragrafo ${Math.floor(n / 2)} `));
+  }
   for (const [k, h] of Object.entries(singoli)) {
     for (const css of ['', 'html,body{overflow-x:hidden}']) {
       const u = testServer.html(`<!doctype html><html lang="it"><head><title>Bar</title><style>${css}</style></head><body>
