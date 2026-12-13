@@ -196,7 +196,7 @@ test.describe('fermarsi su una decisione: la porta si nomina su tutte le strade'
 
   test('in locale la coda dice che fermarsi così non si può, e cosa fare invece', async () => {
     const v = await carica('scripts/verify-local.mjs');
-    const coda = v.codaDalServer('FASE 2 — adesso correggi tu. Se serve una decisione: --segnala <file.md> --ferma');
+    const coda = v.codaDalServer('FASE 2 — il testo del server. Se serve una decisione: --segnala <file.md> --ferma');
     const locale = coda.slice(coda.indexOf('IN LOCALE'));
     expect(locale).toContain('--ferma');
     expect(locale).toMatch(/non c'è nemmeno/);
