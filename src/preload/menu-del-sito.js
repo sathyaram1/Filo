@@ -30,6 +30,29 @@ function sorgenteSonda(nome) {
   var oAdd = EP.addEventListener, oRem = EP.removeEventListener, oLega = Function.prototype.bind;
   var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
   var descrittore = Object.getOwnPropertyDescriptor, protoDi = Object.getPrototypeOf, chiama = Reflect.apply;
+  // Ogni funzione della sonda è presa qui, prima della pagina: una sua versione riscritta vedrebbe chiamate che un
+  // browser non fa, e riconoscerebbe Filo (#1439). Niente call, apply, metodi delle raccolte o espressioni regolari.
+  var OP = Object.prototype, FPr = Function.prototype, proprio = OP.hasOwnProperty, chiaviDi = Object.keys;
+  var MP = Map.prototype, mGet = MP.get, mSet = MP.set, mHas = MP.has, mDel = MP['delete'], mFor = MP.forEach;
+  var mSize = descrittore(MP, 'size').get;
+  var WP = WeakMap.prototype, wGet = WP.get, wSet = WP.set, wDel = WP['delete'];
+  var SP = Set.prototype, sAdd = SP.add, sHas = SP.has, sSize = descrittore(SP, 'size').get;
+  var WSP = WeakSet.prototype, wsAdd = WSP.add, wsHas = WSP.has;
+  var EvP = Event.prototype, fermaTutto = EvP.stopImmediatePropagation, annullaEv = EvP.preventDefault, camminoDi = EvP.composedPath;
+  var dAb = typeof AbortSignal === 'function' && descrittore(AbortSignal.prototype, 'aborted'), abortito = dAb && dAb.get;
+  var STR = String.prototype, sIndice = STR.indexOf, sTaglia = STR.slice, esegui = RegExp.prototype.exec, ordina = Array.prototype.sort;
+  function getter(P, n) { var d = P && descrittore(P, n); return d && d.get; }
+  var NP = typeof Node === 'function' && Node.prototype, ElP = typeof Element === 'function' && Element.prototype;
+  var tipoNodo = getter(NP, 'nodeType'), nomeLocale = getter(ElP, 'localName'), genitoreDi = getter(NP, 'parentNode');
+  var classiDi = getter(ElP, 'className'), spazioDi = getter(ElP, 'namespaceURI');
+  var ospiteDi = getter(typeof ShadowRoot === 'function' && ShadowRoot.prototype, 'host');
+  var corpoDi = getter(typeof Document === 'function' && Document.prototype, 'body');
+  var radiceDi = getter(typeof Document === 'function' && Document.prototype, 'documentElement');
+  var MO = typeof MutationObserver === 'function' ? MutationObserver : null, moOsserva = MO && MO.prototype.observe;
+  function prova(re, s) { re.lastIndex = 0; return chiama(esegui, re, [s]) !== null; }
+  function trova(re, s) { return chiama(esegui, re, [s]); }
+  function quanti(m) { return chiama(mSize, m, []); }
+  function nodoTipo(x) { try { return chiama(tipoNodo, x, []); } catch (e) { return 0; } }
   var ascolti = new WeakMap();
   // Chi ascolta il clic: dice dov'è il pulsante che apre una finestra anche un attimo dopo il clic (finestra-per-nome.js).
   var clic = new WeakMap();
