@@ -389,8 +389,9 @@
   const NOMI_CODICE = new RegExp(NOMI_DEL_CODICE, 'gi');
   // L'articolo dopo il verbo («El código es el 482913») non cambia il posto del numero.
   const CHIUDE_ETICHETTA = new RegExp(`(?:[:=#]|(?:^|\\s)(?:${VERBO}|will\\s+be)(?:\\s+(?:il|el|le|o|the))?|\\bn\\.|\\bnr\\.?|\\bno\\.)\\s*$`, 'i');
-  // Il polacco «to» dopo un nome polacco («kod», «tajny numer»), o dopo il PIN in una frase polacca (SEGNO_POLACCO).
-  const CHIUDE_KOD = /\sto\s*$/i;
+  // Il polacco «to» dopo un nome polacco («kod», «tajny numer»), o dopo il PIN in una frase polacca (SEGNO_POLACCO),
+  // anche con l'avverbio dopo («Mój PIN to teraz 4829», #1403.119).
+  const CHIUDE_KOD = new RegExp(`\\sto(?:\\s+${AVVERBIO_SBLOCCO}){0,2}\\s*$`, 'iu');
   // Il primo verbo chiude il nome del codice, anche quello di cambio: in «il pin è giusto e la pagina diventa 2048» o «il
   // pin non funziona e il prezzo diventa 4821» il numero è d'altro, salvo che il nuovo soggetto sia una cosa che si apre (#2714).
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
