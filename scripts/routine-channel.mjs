@@ -345,7 +345,7 @@ export async function probe(passphrase, opts) {
   const b = body || {};
   if (status === 200 && b.ok && b.work === true) return { outcome: 'work' };
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
-  return { outcome: 'fault', reason: String(b.reason || `http_${status}`) };
+  return { outcome: 'fault', reason: String(b.reason || `http_${status}`), ...fraseDelNo(b) };
 }
 
 /**
