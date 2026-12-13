@@ -73,6 +73,14 @@ test('un mazzo da 1.234,50 € si legge col punto delle migliaia nel budget, nel
   await campo.press('Enter');
   await expect(page.locator('#commanderLine')).toContainText('Budget: 2.500 €');
   await expect(riquadro('cap')).toHaveText('2.500,00 €');
+
+  // #1261.1: «0.500» scritto col punto all'inglese è mezzo euro: un primo gruppo che comincia per zero non è migliaia.
+  await page.click('#deckName');
+  await page.locator('.dk-switcher .sn-select-option', { hasText: 'Budget' }).click();
+  await campo.fill('0.500');
+  await campo.press('Enter');
+  await expect(page.locator('#commanderLine')).toContainText('Budget: 0,50 €');
+  await expect(riquadro('cap')).toHaveText('0,50 €');
 });
 
 test('un download da 12,3 MB si legge con la virgola nella pagina Download e nella carta della home', async ({ app, shell, openTab, testServer }) => {
