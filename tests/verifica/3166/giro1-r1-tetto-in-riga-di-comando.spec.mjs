@@ -32,7 +32,7 @@ function lancia(base, args) {
 
 test('r1 chi chiede un biglietto oltre il tetto della routine legge il numero e fra quanto riprovare', async () => {
   const r = await conServerCheFrena((base) => lancia(base, ['ticket', 'parola-finta', '--json']));
-  expect(r.testo).toContain('riprova fra 10 s');
+  expect(r.testo, r.testo).toContain('riprova fra 10 s');
 });
 
 test('r1 chi segna sporco il biglietto oltre il tetto legge il numero e fra quanto riprovare', async () => {
