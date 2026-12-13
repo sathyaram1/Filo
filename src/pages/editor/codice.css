@@ -86,7 +86,7 @@
 
 .tk-k { color: var(--cd-k); }
 .tk-s { color: var(--cd-s); }
-.tk-c { color: var(--cd-c); font-style: italic; }
+.tk-c { color: var(--cd-c); }
 .tk-n { color: var(--cd-n); }
 .tk-l { color: var(--cd-l); }
 .tk-f { color: var(--cd-f); }
