@@ -175,6 +175,20 @@ test('campi di carta, CVV, IBAN e codici bancari sono pavimento, anche dal solo 
   assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name: 'Campo 3', value: '4111 1111 1111 1112' }, 'type'), 2);
 });
 
+test('un comando che nomina un codice bancario non è un campo di pagamento', () => {
+  assert.notEqual(lvl({ app: 'Xcode', role: 'menuitem', name: 'Swift Packages' }), 'floor');
+  assert.notEqual(lvl({ app: 'chrome.exe', role: 'button', name: 'Copia IBAN' }), 'floor');
+  assert.equal(lvl({ app: 'chrome.exe', role: 'textfield', name: 'Codice SWIFT' }, 'type'), 'floor');
+});
+
+test('ordini, account e accessi nelle forme comuni prendono il loro livello', () => {
+  for (const name of ['Place your order', 'Submit order', 'Confirm your order']) assert.equal(lvl({ app: 'chrome.exe', name }), 3, name);
+  assert.equal(lvl({ name: 'OK', dialogText: "Confermi l'ordine di 3 articoli per 45 €?" }), 3);
+  for (const name of ['Elimina il mio account', "Elimina definitivamente l'account", 'Rimuovi accesso', "Rimuovi l'accesso"]) {
+    assert.equal(lvl({ app: 'chrome.exe', name }), 'floor', name);
+  }
+});
+
 test('un CAPTCHA è pavimento', () => {
   assert.equal(lvl({ app: 'chrome.exe', role: 'checkbox', name: 'Non sono un robot' }), 'floor');
   assert.equal(lvl({ app: 'chrome.exe', role: 'checkbox', name: "I'm not a robot" }), 'floor');
