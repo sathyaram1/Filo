@@ -295,7 +295,7 @@ test('dalla chat: tolta e poi tolta per sempre, l\'«Annulla» dice che la pagin
     await annulla.click();
     const sparita = page.locator('.dash-action-btn', { hasText: 'Questa pagina non c’è più' });
     await expect(sparita).toHaveCount(1, { timeout: 5000 });
-    await expect(sparita).toBeDisabled();
+    await expect(sparita).toBeEnabled();
     await expect(sparita).toHaveAttribute('title', /tolta per sempre/);
     await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
     await page.screenshot({ path: 'tests/.shots/salvate-chat-annulla-sparita.png' });
