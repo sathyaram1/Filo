@@ -35,7 +35,7 @@
   // La forma che vale uno o mille: la legge leggiNumero e la cerca nella conversazione SCRITTO_RE.
   const DUE_LETTURE = '[1-9]\\d{0,2}[.,]\\d{3}';
   const DUE_LETTURE_RE = new RegExp(`^${DUE_LETTURE}$`);
-  // Davanti a un numero che il modello ha letto e l'utente non ha scritto (numeriLettiIn).
+  // Davanti a un numero che il modello ha letto e l'utente non ha scritto (numeriDellaConversazione).
   const LETTO = '~';
 
   // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
