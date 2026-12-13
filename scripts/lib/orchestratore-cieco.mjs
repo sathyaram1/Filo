@@ -194,8 +194,10 @@ export function decidiFermata(input, { sessione = "", creato = 0, adesso = Date.
   if (!input || !(adesso - Number(creato) < VALIDITA_MS)) return null;
   if (sessione && input.session_id && input.session_id !== sessione) return null;
   if (input.tool_name !== "TaskStop" || input.hook_event_name !== "PreToolUse" || input.agent_id) return null;
-  if (fermataChiesta(fermata, registro, { sessione: input.session_id || sessione, creato, adesso })) return null;
-  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: MOTIVO_FERMATA } };
+  const segno = segnoDellaVeglia(fermata, registro, { sessione: input.session_id || sessione, creato, adesso });
+  if (segno === "ferma") return null;
+  const motivo = segno === "chiudi" ? MOTIVO_GIRO_CHIUSO : MOTIVO_FERMATA;
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: motivo } };
 }
 
 const PRELUDIO = `/*${ETICHETTA}*/const VALIDITA_MS=${VALIDITA_MS},DURATA_VOCE_MS=${DURATA_VOCE_MS},`
