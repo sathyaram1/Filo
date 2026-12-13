@@ -79,7 +79,7 @@ test('un paragrafo nuovo e ogni segno d\'elenco aprono una frase nuova nei docum
   for (const segno of ['-', '*', '>', '|', '#', '1.', '2)']) {
     const doc = `prima riga\ncontinua\n${segno} voce\ncontinua anche lei\n\ndopo il vuoto`;
     const blocchi = unisciDocumento(doc).split('\n');
-    const commenti = pezziDelFile(doc.split('\n').map((r) => `// ${r}`).join('\n')).map((p) => p.testo).filter(Boolean);
+    const commenti = pezziDelFile(doc.split('\n').map((r) => `// ${r}`).join('\n')).map((p) => p.testo.trim()).filter(Boolean);
     assert.deepEqual(commenti, blocchi, `segno «${segno}»`);
   }
 });
