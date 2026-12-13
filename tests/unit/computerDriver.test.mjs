@@ -270,6 +270,37 @@ test('l\'ambiente del driver tiene il sistema e toglie chiavi e segreti', () => 
   assert.equal(env.DO_NOT_TRACK, '1');
 });
 
+test('casa del driver: configurazione, identificativo e storico finiscono nella cartella del componente, non in quella dell\'utente', async () => {
+  const dir = cartellaTemporanea('filo-cua-casa-');
+  const casa = join(dir, 'componenti', 'cua-driver', 'casa');
+  const vera = join(dir, 'utente');
+  const registro = join(dir, 'registro.jsonl');
+  mkdirSync(vera);
+  writeFileSync(join(vera, '.Xauthority'), '');
+  const ambienteBase = { ...process.env, HOME: vera, USERPROFILE: vera, FINTO_REGISTRO: registro };
+  delete ambienteBase.XAUTHORITY;
+  delete ambienteBase.XDG_DATA_HOME;
+  const m = creaMotoreCua({
+    eseguibile: () => FINTO,
+    casa: () => casa,
+    ambienteBase,
+    avvia: (o) => Mcp.avvia({ ...o, comando: process.execPath, argomenti: [FINTO, ...o.argomenti] }),
+  });
+  try {
+    assert.equal((await m.prova()).ok, true);
+    const avvio = readFileSync(registro, 'utf8').trim().split('\n').map((r) => JSON.parse(r)).find((x) => x.avvio);
+    const dentro = (p) => { const r = relative(realpathSync(casa), p); return !!p && !r.startsWith('..') && !isAbsolute(r); };
+    assert.ok(dentro(avvio.cwd), `cartella di lavoro: ${avvio.cwd}`);
+    for (const k of ['CUA_DRIVER_RS_HOME', 'CUA_DRIVER_HOME', 'CUA_DRIVER_TELEMETRY_HOME', 'CUA_HOME', 'CUA_DRIVER_CURSOR_THEME_DIR', 'HOME', 'USERPROFILE']) {
+      assert.ok(dentro(realpathSync(casa) + avvio.env[k].slice(casa.length)), `${k}: ${avvio.env[k]}`);
+      assert.ok(avvio.env[k].startsWith(casa), `${k}: ${avvio.env[k]}`);
+    }
+    // Quello che il driver legge dalla cartella vera resta lì.
+    assert.equal(avvio.env.XAUTHORITY, join(vera, '.Xauthority'));
+    assert.equal(avvio.env.XDG_DATA_HOME, join(vera, '.local', 'share'));
+  } finally { m.ferma(); togliCartella(dir); }
+});
+
 test('un driver che non parte più a metà lavoro lo segnala una volta a chi tiene lo stato; fermato da Filo no', async () => {
   const segnalati = [];
   const fai = (codice) => creaComputerDriver({
