@@ -280,6 +280,14 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
   }
 }
 
+// «Riprova» o «Ri-scarica» su una clip (downloads.js, quandoRiprovaClip): la ritaglia coi suoi tempi e il suo formato,
+// dalla sessione e dal paese della prima volta. `dip`: le dipendenze di perLaChat, nelle prove.
+function riprova({ id = '', url, scope = '', sessione = null, paese = null, clip }, dip = {}) {
+  return perLaChat({
+    url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope, riusa: id, sessione, paese, ...dip,
+  });
+}
+
 // L'esito di RITAGLIA_VIDEO come lo legge il modello della chat. Nell'esito non c'è testo del sito: titoli e nomi dei file
 // li ha scelti il modello, l'indirizzo passa ripulito.
 function esitiPerModello(actions) {
