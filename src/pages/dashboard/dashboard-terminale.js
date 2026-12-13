@@ -521,6 +521,8 @@
     initCwd,
     runShellCommand,
     virgoletteSuInserito,
+    rilascioNellaRiga,
+    percorsiNellaRiga,
     nuovaChat,
     comandoInChat: () => comandoInChat,
   };
