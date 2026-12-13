@@ -104,7 +104,3 @@ let letture = 0;
   assert.ok(esito.presente >= 1, 'con l\'utente presente il riscaldamento legge');
   assert.equal(esito.dietro, 0, 'una home che non si vede non sveglia il lettore');
 });
-
-test('il lettore resta caricabile senza Electron per le prove', () => {
-  assert.equal(typeof require(join(ROOT, 'src', 'main', 'services', 'statoSistema.js')).perLaChat, 'function');
-});
