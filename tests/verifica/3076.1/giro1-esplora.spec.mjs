@@ -81,6 +81,7 @@ test('r1 un video appena salvato con «Salva video come…» diventa una clip ch
     const D = rq(P.join(process.cwd(), 'src/main/services/downloads.js'));
     const v = D.beginManual({ url, filename: 'Video salvato.mp4', totalBytes: 0, scope: '', via: 'streaming' });
     const finale = P.join(dir, 'Video salvato.mp4');
+    rq('node:fs').mkdirSync(dir, { recursive: true });
     rq('node:fs').copyFileSync(sorgente, finale);
     const peso = rq('node:fs').statSync(finale).size;
     v.progress(peso, peso);
