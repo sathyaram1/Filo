@@ -14,6 +14,8 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'i18n.js'));
 require(join(ROOT, 'src', 'shared', 'eseguibili.js'));
+// Come nell'app: è lui a dire se un indirizzo è un file di questo computer.
+require(join(ROOT, 'src', 'shared', 'urlNav.js'));
 const DL = require(join(ROOT, 'src', 'main', 'services', 'downloads.js'));
 const C = require(join(ROOT, 'src', 'main', 'services', 'clipVideo.js'));
 
