@@ -58,7 +58,7 @@
       occasione: 'all’avvio per lo stato dei crediti, poi quando usi un invito o guardi il saldo',
       riceve: 'l’identità anonima dell’installazione, e il codice d’invito quando lo usi',
       frase: 'lo stato dei suoi crediti',
-      dove: ['src/main/services/handlers/wallet.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
+      dove: ['src/main/services/handlers/wallet.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
     },
     {
       id: 'invito-in-attesa', nome: 'Il server di Filo, per l’invito in attesa',

@@ -27,6 +27,7 @@ const identity = require('../../auth/anon-auth');
 const walletStore = require('../../auth/wallet-store');
 const Defaults = require('../defaultsStore');
 const Disco = require('../../shim/storage');
+const { creaCallable } = require('../callableConRinnovo');
 
 const FUNCTIONS_BASE = process.env.FILO_FUNCTIONS_BASE
   || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
@@ -58,24 +59,11 @@ module.exports = function register(on, ctx) {
 
   // `asOwner`: le funzioni riservate vogliono il token Google, dov'è l'email in allowlist;
   // tutto il resto usa l'identità dell'installazione.
-  async function callable(name, data = {}, { asOwner = false } = {}) {
-    const idToken = asOwner ? await auth.getIdToken() : await identity.getIdToken();
-    if (!idToken) throw new Error(asOwner ? 'not_signed_in' : 'no_identity');
-    const res = await fetch(`${FUNCTIONS_BASE}/${name}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify({ data }),
-    });
-    if (!res.ok) {
-      let detail = '';
-      try { detail = (await res.json())?.error?.message || ''; } catch (_) {}
-      const err = new Error(`callable ${name} ${res.status}${detail ? ': ' + detail : ''}`);
-      err.status = res.status;
-      throw err;
-    }
-    const body = await res.json();
-    return body && body.result;
-  }
+  const callable = creaCallable({
+    base: FUNCTIONS_BASE,
+    fonti: { owner: auth, identita: identity },
+    versione: () => require('electron').app.getVersion(),
+  });
 
   // Da dove viene la chiave che parte davvero: 'own' dell'utente, 'personal' dal server,
   // 'factory' incastonata, 'none'.

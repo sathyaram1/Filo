@@ -548,9 +548,20 @@ function signOut() {
   segnaOwnerCaduto(false);
 }
 
+// Un rinnovo solo in volo per sessione: chi chiede il token intanto aspetta quello. Due in parallelo davano due token
+// diversi, e uno rifiutato dal server ripartiva col secondo invece di fermarsi (#1970).
+let rinnovoInVolo = null;
 async function refreshIfNeeded() {
   if (!session?.refreshToken) return null;
   if (session.idToken && Date.now() < session.idTokenExp) return session.idToken;
+  if (rinnovoInVolo && rinnovoInVolo.di === session) return rinnovoInVolo.p;
+  const voce = { di: session, p: rinnova() };
+  rinnovoInVolo = voce;
+  voce.p.finally(() => { if (rinnovoInVolo === voce) rinnovoInVolo = null; }).catch(() => {});
+  return voce.p;
+}
+
+async function rinnova() {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: session.refreshToken,
@@ -581,8 +592,10 @@ async function refreshIfNeeded() {
   return session.idToken;
 }
 
-// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer).
-async function getIdToken() {
+// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer). `forza`: il server ha rifiutato quello
+// in memoria, se ne chiede uno nuovo anche se non è scaduto (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   return refreshIfNeeded();
 }
 
