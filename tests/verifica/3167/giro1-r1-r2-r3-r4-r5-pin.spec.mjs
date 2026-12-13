@@ -35,7 +35,7 @@ test('r1 il PIN con una freccia scritta a tasti, una preposizione, un verbo raro
     ["My PIN's 4825", '4825'],
     ['Mein PIN heißt 4826', '4826'],
     ['old pin 1111 new 4827', '1111', '4827'],
-    ['pin vecchio 2222 nuovo 4828', '2222', '4828'],
+    ['pin vecchio 3917 nuovo 4828', '3917', '4828'],
   ], nascosto);
 });
 
