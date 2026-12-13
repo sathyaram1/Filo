@@ -1266,16 +1266,19 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         numeriScritti = [...Calc.numeriScrittiIn(paroleUtente, esempi), ...Calc.numeriLettiIn([...conversazioneScheda, ...threadMessages], esempi)];
       }
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
-      const giro = () => handleAIRequest({
+      const giro = (o = {}) => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
         payload: { ...payloadBase, threadMessages },
         origin: 'filo:chat', conSeguito: true,
-        onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima,
+        onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima, ...o,
       });
       const KW = global.SN_WALLET_MAIN;
+      const conRipiego = (o) => (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(() => giro(o)) : giro(o));
       scrittoNelGiro = '';
       try {
-        r = await (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(giro) : giro());
+        r = await (round === 1 && corsia && !turno.seguiti.length
+          ? Corsia.gareggia(corsia, conRipiego, { onReasoning, onText, onToolCall, signal: turno.ctrl.signal })
+          : conRipiego());
         // Finito il giro, il suo testo è risposta o nota di lavoro: lo tiene `risposta` o `notes`.
         scrittoNelGiro = '';
       } catch (e) {
