@@ -209,42 +209,6 @@ function turnoDellaScheda(wcId, delta) {
 }
 const NOTA_SEGUITO ='[L\'utente ha scritto questo mentre lavoravi alla sua richiesta di prima.]';
 
-function segnaSalvateNominate(textReply, azioni) {
-  const piano = (s) => ChatArchive.normalizeForSearch(String(s || '')).replace(/[«»"“”‘’*_`]/g, ' ').replace(/\s+/g, ' ').trim();
-  const testo = piano(textReply);
-  const lista = Array.isArray(azioni) ? azioni : [];
-  // Aperte o tolte nello stesso turno non sono più in lista: il loro bottone non aprirebbe niente.
-  const fuori = (x) => x && x._output && ((String(x.type || '').toUpperCase() === 'APRI_SALVATA' && x._output.aperta)
-    || (String(x.type || '').toUpperCase() === 'TOGLI_SALVATA' && x._output.tolta));
-  const aperte = new Set(lista.filter(fuori).map((x) => x._output.id));
-  // Due ricerche nello stesso turno possono trovare la stessa pagina: il bottone è uno.
-  const giaMostrate = new Set();
-  for (const x of lista) {
-    if (!x || String(x.type || '').toUpperCase() !== 'CERCA_SALVATE' || !x._output || !Array.isArray(x._output.pagine) || x._output.tolte) continue;
-    const trovate = [];
-    const pagine = x._output.pagine.filter((p) => p && p.id);
-    const cercate = (Array.isArray(x._output.cercatoCon) ? x._output.cercatoCon : String(x._output.cercato || '').split(/\s+/))
-      .map((w) => piano(w).replace(/[aeiou]$/, '')).filter((w) => w.length >= 3);
-    for (const p of pagine) {
-      if (aperte.has(p.id) || giaMostrate.has(p.id)) continue;
-      let i = -1;
-      const nomi = testo ? [...nomiDellaSalvata(p, piano), ...paroleSoloSue(p, pagine, cercate, piano)] : [];
-      for (const nome of nomi) {
-        const k = posizioneDelNome(testo, nome);
-        if (k >= 0 && (i < 0 || k < i)) i = k;
-      }
-      if (i >= 0) { trovate.push({ id: p.id, i }); giaMostrate.add(p.id); }
-    }
-    // Una pagina sola trovata con tutte le parole, e una risposta che la racconta senza nominarla né dire di no: è lei.
-    const sola = pagine.length === 1 && !x._output.allargata ? pagine[0] : null;
-    if (!trovate.length && sola && testo && !aperte.has(sola.id) && !giaMostrate.has(sola.id) && !NEGA_RISPOSTA.test(testo)) {
-      trovate.push({ id: sola.id, i: 0 });
-      giaMostrate.add(sola.id);
-    }
-    x._output.nominate = trovate.sort((a, b) => a.i - b.i).map((t) => t.id);
-  }
-}
-
 // `daModello`: il messaggio l'ha scritto un modello (un suggerimento della home), anche se parte dalla casella dell'utente.
 // #868 — quanto si aspettano i pezzi vecchi del filo: oltre, il turno parte senza (l'attesa è attrito).
 const ATTESA_RICORDI_MS = 2500;
