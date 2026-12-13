@@ -1855,12 +1855,9 @@
   // un'istanza ci sta lavorando in questo momento.
   // Il segno lo ripulisce solo un giro che rivaluta il lavoro fra i pronti: fuori dai pronti per altro (lavori server
   // spenti, una domanda bloccante, attesi non fusi, un'istanza al lavoro) vale quel motivo, non il fermo (#2036.1).
-  // Una regola sola per riga, dettaglio e «Dichiara fidato com'è» (#2258); un lavoro in coda non ha iter (progress null).
-  function fermoRestaLocale(fb, progress = fb && statoLeggibile(fb) ? MR.workProgress(fb) : null) {
-    if (!fb || (progress && progress.active)) return null;
-    const fermo = MR.restaLocale(conSegnoLocale(fb), { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
-    if (!fermo || MR.domandeBloccantiDi(fb).includes(MR.aspettaDomanda(fb)) || (ATT && ATT.aspettaAncora(fb, trovaAtteso))) return null;
-    return fermo;
+  // Una regola sola per riga, dettaglio, Aspettano e «Dichiara fidato com'è» (#2258, #3203): MR.fermoLocale.
+  function fermoRestaLocale(fb) {
+    return fb && statoLeggibile(fb) ? MR.fermoLocale(fb, opzSezioni()) : null;
   }
 
   function workStateHtml(progress, fb) {
