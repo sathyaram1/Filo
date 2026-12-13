@@ -122,8 +122,8 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `archive` | Scatola d'archivio col coperchio e la maniglia: archivia |
 | `trash` | Cestino con coperchio: elimina definitivamente |
 | `eraser` | Gomma da cancellare: cancella la memoria |
-| `palette` | Tavolozza a fagiolo con l'incavo del pollice e tre pozzetti: estetica |
-| `terminal` | Finestra con ">_": comando nel terminale |
+| `palette` | Rullo da imbianchino: estetica, l'aspetto di Filo |
+| `terminal` | Un riquadro col puntatore sopra: ispeziona la pagina |
 | `globe` | Globo con equatore e meridiano: scheda da un altro paese |
 | `globeOff` | Globo barrato: connessione diretta |
 | `globePinned` | Globo con segnalibro nell'angolo: regola "sempre da un altro paese" |
