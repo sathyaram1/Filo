@@ -346,7 +346,7 @@ test('una conversione si riconosce dalla valuta di partenza, non da un numero vi
 // #1801.3 — il prezzo della benzina e i fattori esatti (miglio nautico, caloria) hanno tre decimali: chi ha scritto
 // il numero nella conversazione dice come leggerlo, e uno che nessuno ha scritto è il punto decimale del prompt.
 test('un numero con tre decimali si legge come lo scrive la conversazione', () => {
-  const { numeriScrittiIn } = globalThis.SN_CALC;
+  const numeriScrittiIn = (utente) => globalThis.SN_CALC.numeriDellaConversazione(utente, []);
   const domanda = numeriScrittiIn([{ role: 'user', content: '40 litri di benzina a 1,879 € al litro quanto fanno?' }]);
   assert.deepEqual(domanda, ['1,879']);
   assert.equal(risolvi('40 litri a 1,879 €/l fanno [[calc: 40*1.879 | eur]] €', { numeriScritti: domanda }),
