@@ -414,6 +414,8 @@
     if (v.outcome === 'merged') return ria ? 'approvata, riallineata e fusa' : 'approvata e fusa';
     if (v.outcome === 'conflict') return 'approvata, ma in conflitto';
     if (v.outcome === 'stale') return ria ? 'riallineata, chiede di nuovo' : 'decaduta';
+    // #3173: il sì dato insieme al salto del controllo di sicurezza, in una richiesta sola.
+    if (v.outcome === 'col_salto') return 'approvata col salto del controllo';
     if (v.discarded) return 'scartata';
     if (v.used) return 'approvata';
     return 'scaduta senza risposta';
