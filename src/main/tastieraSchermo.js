@@ -102,8 +102,41 @@ function posa(s) {
   const cb = s.parent.getContentBounds();
   const dim = K.misura(disposizione(), opz.tasto);
   const r = ricordo && Number.isFinite(ricordo.x) && Number.isFinite(ricordo.y) ? { x: ricordo.x, y: ricordo.y } : null;
-  const b = K.dentro(r, cb, dim);
+  const b = K.dentro(r, cb, dim, s.evita);
   s.win.setBounds({ x: cb.x + b.x, y: cb.y + b.y, width: b.width, height: b.height });
+}
+
+// La vista che mostra `wc` dentro la finestra, cercata fra quelle del contenuto (schede, strati, barra).
+function vistaDi(parent, wc) {
+  const cerca = (v) => {
+    if (!v) return null;
+    if (v.webContents === wc) return v;
+    for (const c of v.children || []) { const t = cerca(c); if (t) return t; }
+    return null;
+  };
+  try { return cerca(parent.contentView); } catch (_) { return null; }
+}
+
+// Dove sta, nell'area della finestra, il campo in cui si scrive adesso: la tastiera che si apre senza una posa sua
+// non ci va sopra. null se non c'è un campo col cursore.
+const CAMPO = `(() => {
+  let e = document.activeElement;
+  while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
+  if (!e || e === document.body || e === document.documentElement) return null;
+  const r = e.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? [r.left, r.top, r.width, r.height] : null;
+})()`;
+async function campoAFuoco(parent) {
+  const d = destinazione(parent);
+  if (!d || !vivo(d.wc)) return null;
+  try {
+    const r = await d.wc.executeJavaScriptInIsolatedWorld(1982, [{ code: CAMPO }]);
+    if (!Array.isArray(r)) return null;
+    const v = d.wc === parent.webContents ? null : vistaDi(parent, d.wc);
+    const o = v ? v.getBounds() : { x: 0, y: 0 };
+    const z = d.wc.getZoomFactor() || 1;
+    return { x: o.x + r[0] * z, y: o.y + r[1] * z, width: r[2] * z, height: r[3] * z };
+  } catch (_) { return null; }
 }
 
 function apri(parent, { via = 'barra' } = {}) {
