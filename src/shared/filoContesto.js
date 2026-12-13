@@ -540,10 +540,16 @@
     // Un messaggio diventa uno o più messaggi per il modello (una risposta col suo giro).
     const rendiIl = (i, prima) => {
       const m = lista[i];
-      const g = m.role !== 'user' && !senzaEsiti && typeof giro === 'function' ? conGiro(m, prima, giro(m)) : null;
-      if (g) return g;
-      const r = rendi(m, prima, opzioni(i));
-      return r ? [r] : [];
+      const fai = () => {
+        const g = m.role !== 'user' && !senzaEsiti && typeof giro === 'function' ? giro(m) : null;
+        const conG = g ? conGiro(m, prima, g) : null;
+        if (conG) return { messaggi: conG, giro: g };
+        const r = rendi(m, prima, opzioni(i));
+        return { messaggi: r ? [r] : [], giro: null };
+      };
+      const resi = m.role !== 'user' && !senzaEsiti && typeof fissa === 'function' ? fissa(m, prima, fai) : fai().messaggi;
+      const coda = typeof dopoIl === 'function' ? dopoIl(m) : null;
+      return Array.isArray(coda) && coda.length ? [...resi, ...coda] : resi;
     };
     const memo = new Map();
     const pesa = (i) => {
