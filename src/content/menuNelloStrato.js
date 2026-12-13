@@ -19,24 +19,6 @@
   // un suo no, il menu si apre nella pagina come prima del passo 4 (#1055).
   const RISERVA_MS = 1500;
 
-  // Sulle pagine di Filo va nello strato il menu nato da un tasto destro (o Maiusc+F10), di Filo o della pagina (carte
-  // della home, barra dell'Editor): il main ha visto il `context-menu` e ne ha il punto. Un menu aperto da un clic
-  // (un «Altro») resta qui e si apre subito: senza tasto destro il main non apre lo strato (#1055.1).
-  const PAGINA_DI_FILO = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
-  const DESTRO_VALE_MS = 5000;
-  let destroAlle = 0;
-  if (PAGINA_DI_FILO) {
-    window.addEventListener('contextmenu', (e) => { destroAlle = e.isTrusted ? Date.now() : 0; }, true);
-    // Un gesto nuovo dopo il tasto destro: il menu che si apre dopo è suo.
-    for (const t of ['mousedown', 'keydown']) window.addEventListener(t, (e) => { if (e.isTrusted) destroAlle = 0; }, true);
-  }
-  function dalTastoDestro() {
-    if (!PAGINA_DI_FILO) return true;
-    const si = destroAlle > 0 && Date.now() - destroAlle < DESTRO_VALE_MS;
-    destroAlle = 0;
-    return si;
-  }
-
   const locale = {
     open: Menu.open,
     close: Menu.close,
