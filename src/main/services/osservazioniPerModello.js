@@ -1083,6 +1083,9 @@ function pageReadsForPrompt(actions) {
           + 'dillo all\'utente e non inventare il contenuto.]');
       } else if (out.schedaNonRisponde) {
         blocks.push(schedaMuta('la copia scaricata a parte è senza testo'));
+      } else if (out.fonte === 'resa') {
+        blocks.push(`[Pagina "${indirizzo}" aperta come la vedrebbe l'utente, ma non mostra testo da leggere (un video, `
+          + 'un\'immagine, un\'app, una pagina vuota): dillo all\'utente e non inventare il contenuto.]');
       } else {
         blocks.push(`[Pagina "${indirizzo}" letta, ma senza testo${out.soloJavaScript ? ': si costruisce in JavaScript' : ''}. `
           + 'Se il dato serve, aprila con scheda(apri) con background: true e poi rileggila con web(leggi), che la legge dalla scheda; '
