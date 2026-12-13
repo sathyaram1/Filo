@@ -120,10 +120,13 @@
     'captcha', 'recaptcha', 'hcaptcha', 'non sono un robot', "i'm not a robot", 'im not a robot', 'verify you are human',
     'verifica di essere umano', 'verifica che sei umano', 'turnstile',
   ];
-  const URL_PAVIMENTO = [
-    'chrome://password-manager', 'chrome://settings/passwords', 'edge://settings/passwords', 'edge://wallet', 'about:logins',
-    'brave://password-manager', 'opera://settings/passwords', 'captcha', 'challenges.cloudflare.com',
-  ];
+  const URL_PAVIMENTO = {
+    password: [
+      'chrome://password-manager', 'chrome://settings/passwords', 'edge://settings/passwords', 'edge://wallet', 'about:logins',
+      'brave://password-manager', 'opera://settings/passwords',
+    ],
+    captcha: ['/recaptcha/', 'hcaptcha.com', 'challenges.cloudflare.com'],
+  };
   // § 5.6: un'azione che toglie a terzi qualcosa per sempre. Il cestino di una cartella del computer resta 3.
   const AZIONI_PAVIMENTO = {
     account: [
