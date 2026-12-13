@@ -55,6 +55,14 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
   return { avvia, classifica, gareggia };
 }
 
+// Al classificatore vanno solo le parole scritte dall'utente, da sole: un testo da fuori (incollato, un'immagine, un
+// suggerimento del modello), una citazione, una scheda lasciata nel campo o l'intervista di benvenuto cambiano cosa vuol
+// dire il messaggio, e la privacy promette che non riceve altro. Prove: tests/unit/corsiaVeloce.test.mjs.
+function parte({ turnoDellUtente, messaggioDaFuori, accoglienza, gettoni, citazione } = {}) {
+  return turnoDellUtente === true && messaggioDaFuori === false && accoglienza === false
+    && Array.isArray(gettoni) && gettoni.length === 0 && !!citazione && !citazione.ref;
+}
+
 // Il valore di una promessa già risolta, senza aspettarla; NON_ANCORA se è ancora in volo.
 const NON_ANCORA = Symbol('non ancora');
 const giaPronta = (p) => Promise.race([p, Promise.resolve(NON_ANCORA)]);
