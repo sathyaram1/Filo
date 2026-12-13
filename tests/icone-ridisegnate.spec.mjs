@@ -62,7 +62,7 @@ test('il tasto destro di testo, immagine e filmato mostra i disegni nuovi', asyn
   expect(await disegno(menu.locator('.sn-menu-griglia [data-sn-verbo="transcribe"]'))).toContain(SEGNO.transcribe);
   await menu.locator('.sn-menu-row-overflow').click();
   await expect(menu.locator('.sn-menu-altro')).toBeVisible();
-  await page.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-filmato.png') });
+  await menu.principale.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-filmato.png') });
   await page.keyboard.press('Escape');
 });
 
