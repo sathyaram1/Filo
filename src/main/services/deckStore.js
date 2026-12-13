@@ -58,12 +58,15 @@
       return { prima };
     });
     if (!esito || esito.conflict) return esito;
-    // Rinominato (a mano o dal commander): la riga della sua chat nel filo dice il nome nuovo (#974).
-    if (clean.nome !== esito.prima) {
-      try { await global.SN_CONVERSAZIONI_APP?.rinomina({ app: 'mazzi', rif: clean.id, soggetto: clean.nome }); }
-      catch (e) { console.warn('[Filo] nome del mazzo nel filo:', e?.message || e); }
-    }
+    await rinominaNelFilo(clean, esito.prima);
     return clean;
+  }
+
+  // Rinominato (a mano o dal commander): la riga della sua chat nel filo dice il nome nuovo (#974).
+  async function rinominaNelFilo(deck, prima) {
+    if (deck.nome === prima) return;
+    try { await global.SN_CONVERSAZIONI_APP?.rinomina({ app: 'mazzi', rif: deck.id, soggetto: deck.nome }); }
+    catch (e) { console.warn('[Filo] nome del mazzo nel filo:', e?.message || e); }
   }
 
   // Lettura e scrittura di un mazzo in un passo solo, per chi nel main lo modifica: `fn(mazzo salvato) → mazzo nuovo`,
