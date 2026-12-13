@@ -119,7 +119,7 @@ test('#1117: «su che livello sei?» legge il livello con nome e frase; per le l
 
 // ── #811: il consiglio ──────────────────────────────────────────────────────────────────────────────────
 
-async function soglieDiProva(app, soglie) {
+async function soglieDiProva(app, soglie, { azzera = true } = {}) {
   await app.evaluate((_e, s) => {
     const Module = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
