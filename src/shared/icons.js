@@ -294,13 +294,11 @@
     `<path d="M3.5 18v-4h4"/>` +
     `<path d="M12 7.5V12l3 2"/>`;
 
-  // Crediti: moneta forata cinese con un FILO che passa nel foro e risale in un cappio —
-  // i due simboli del prodotto insieme.
+  // Crediti: due monete, la prima con l'«1» (#3131). Copia in ICON_PATHS (src/main/popup-menu.js).
   const credits =
-    `<circle cx="12" cy="13.5" r="7"/>` +
-    `<rect x="9.75" y="11.25" width="4.5" height="4.5" rx="0.5"/>` +
-    `<path d="M12 11.25V5.5"/>` +
-    `<path d="M12 5.5a2 2 0 1 0 0.01 0"/>`;
+    `<circle cx="9" cy="9" r="6"/>` +
+    `<path d="M17.6 10.3A6 6 0 1 1 10.3 17.6"/>` +
+    `<path d="M8 6.8h1.2v4.4"/>`;
 
   // --- Red-team: scudo (sicurezza) con un mirino/bersaglio al centro (l'attacco
   //     che prova a forare le difese). Usata dall'icona Red-team della barra
