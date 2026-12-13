@@ -415,7 +415,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // delle pagine non si rischia: le pagine trovate prima restano fuori.
   const ci = new Set(chats.map((c) => c && c.id));
   const codaGrezza = codaDellaScheda(storia, chatMsgs);
-  const candidati = [...esiti.values(), ...dallaScheda.values(), ...giri.values()].flatMap((e) => (e && e.azioni) || [])
+  const fissate = [...preamboli.values()].flatMap((p) => (p.rese ? [...p.rese.values()] : []));
+  const inCoda = [...code.values()].flatMap((c) => c.voci);
+  const candidati = [...esiti.values(), ...dallaScheda.values(), ...giri.values(), ...fissate, ...inCoda].flatMap((e) => (e && e.azioni) || [])
     .concat(codaGrezza.flatMap((m) => (Array.isArray(m.actions) ? m.actions : [])));
   let pagina = null;
   if (conPagine(candidati)) {
