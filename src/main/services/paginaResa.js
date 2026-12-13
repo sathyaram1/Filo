@@ -221,6 +221,7 @@ async function apriELeggi(E, url) {
         wc.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: LATO, viewSize: LATO, viewPosition: { x: 0, y: 0 }, deviceScaleFactor: 0, scale: 1 });
       } catch (_) {}
     });
+    const rete = osservaRete(wc);
     const c = await caricamento(wc, url, hostLocale(url));
     if (c.locale) return { nonResa: 'rete-locale' };
     if (c.fallito) {
