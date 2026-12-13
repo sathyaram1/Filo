@@ -1424,6 +1424,7 @@
         if (stile) return `Userò questo stile: «${stile}»`;
         const built = prefBuilt(a);
         if (!built || built.rifiuto) return 'Preferenza modificata';
+        if (built.fatto) return built.fatto;
         // Il valore scritto dal modello resta nel riquadro, come nella domanda a cui l'utente ha detto sì.
         const fatta = built.valore ? [`Impostazione applicata: ${built.campo} → `, cit(built.valore, true)] : [`Impostazione applicata: ${built.label}`];
         // #1602 — il modello di una funzione: cosa usa adesso e chi lo serve, come lo dice il main dopo il cambio.
