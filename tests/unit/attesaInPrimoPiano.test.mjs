@@ -159,8 +159,8 @@ test('#3165: rifiuta il sotto-agente lanciato in primo piano per aspettare, lasc
     { description: 'Wait for finish:check', prompt: 'x', run_in_background: true },
     { description: 'Trova dove si salva la fila', prompt: 'leggi src/main', subagent_type: 'lettore', run_in_background: false },
     { description: 'Worker resolver #3165', prompt: 'Dichiarati routine. Poi lancia node "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket abc' },
-    { description: 'Await-free reading', prompt: 'x' },
-  ].slice(0, 3)) assert.equal(nega(ti), null, ti.description);
+    { description: 'Unwaited trial run', prompt: 'x' },
+  ]) assert.equal(nega(ti), null, ti.description);
 });
 
 test('cablaggio: il gancio parte prima di Bash e PowerShell, anche nelle routine che riportano i ganci nelle impostazioni utente', () => {
