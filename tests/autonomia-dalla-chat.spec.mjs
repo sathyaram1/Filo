@@ -126,7 +126,7 @@ async function soglieDiProva(app, soglie, { azzera = true } = {}) {
     const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
     req('./services/consiglioAutonomia').soglie = () => globalThis.SN_CONSIGLIO_AUTONOMIA.soglie(s);
   }, soglie);
-  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('filoConsiglioAutonomia', null));
+  if (azzera) await app.evaluate(() => globalThis.SN_STORAGE.setRaw('filoConsiglioAutonomia', null));
 }
 const cartaConsiglio = (page) => page.locator('.dash-carta[data-tipo="avviso"]', { hasText: 'hai confermato' });
 
