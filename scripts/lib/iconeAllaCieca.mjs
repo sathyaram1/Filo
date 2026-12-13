@@ -51,6 +51,23 @@ export function leggiArgomenti(argv) {
   return { ok: true, opzioni: o };
 }
 
+/**
+ * Il file delle proposte → Map chiave → interno dello svg, o lancia col motivo. Solo forme di disegno: niente script,
+ * eventi o riferimenti esterni, perché finiscono in una pagina fotografata. PURA.
+ */
+export function leggiProposte(testo) {
+  let j;
+  try { j = JSON.parse(testo); } catch (e) { throw new Error(`le proposte non sono JSON: ${e.message}`); }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('le proposte sono un oggetto { "<chiave>": "<interno dello svg>" }');
+  const out = new Map();
+  for (const [k, v] of Object.entries(j)) {
+    if (!/^\w+$/.test(k) || typeof v !== 'string' || !v.trim()) throw new Error(`proposta «${k}»: serve un nome semplice e un disegno`);
+    if (/<\s*(?!\/?(path|rect|circle|ellipse|line|polyline|polygon|g)\b)|\son\w+\s*=|href|url\(/i.test(v)) throw new Error(`proposta «${k}»: solo path, rect, circle, ellipse, line, polyline, polygon e g`);
+    out.set(k, v);
+  }
+  return out;
+}
+
 /** Le righe «| `nome` | concetto |» del registro di ICONS.md → Map nome → concetto. PURA. */
 export function concettiDalRegistro(md) {
   const out = new Map();
