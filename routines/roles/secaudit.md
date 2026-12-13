@@ -74,8 +74,8 @@ poi il ramo del server su main di filo-security.
    accettato saltando il controllo: dichiara i motivi come sempre, tutti;
    è il server a confrontarli e a dire all'owner solo cosa è nuovo.
    Se il payload porta `soloFile` (`app`, `server`: percorsi; `gesto`: il
-   commit su cui l'owner aveva saltato il controllo, o su cui un controllo
-   era passato), le modifiche di tutti gli altri file sono identiche, riga
+   commit su cui l'owner aveva saltato il controllo, o quello di un
+   controllo passato), le modifiche di tutti gli altri file sono identiche, riga
    per riga, a quelle che quel gesto copre (#3173): giudichi **solo** le
    modifiche di quei file (nel diff, i loro pezzi), e i motivi e la nota
    parlano solo di loro, prova di tenuta e file sensibili compresi. Il resto
