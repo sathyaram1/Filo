@@ -92,19 +92,18 @@ const ICON_PATHS = {
   user:
     '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
 
-  // Moneta forata col filo nel foro: COPIA di `credits` in src/shared/icons.js. Voce «Crediti» del menu Profilo.
+  // Due monete: COPIA di `credits` in src/shared/icons.js. Voce «Crediti» del menu Profilo.
   credits:
-    '<circle cx="12" cy="13.5" r="7"/>' +
-    '<rect x="9.75" y="11.25" width="4.5" height="4.5" rx="0.5"/>' +
-    '<path d="M12 11.25V5.5"/>' +
-    '<path d="M12 5.5a2 2 0 1 0 0.01 0"/>',
+    '<circle cx="9" cy="9" r="6"/>' +
+    '<path d="M17.6 10.3A6 6 0 1 1 10.3 17.6"/>' +
+    '<path d="M8 6.8h1.2v4.4"/>',
 
   incognito:
-    '<path d="M3 13h18"/>' +
-    '<path d="M6 13l1.4-3.8A2.2 2.2 0 0 1 9.5 7.8h5a2.2 2.2 0 0 1 2.1 1.4L18 13"/>' +
-    '<circle cx="8" cy="16.2" r="2.3"/>' +
-    '<circle cx="16" cy="16.2" r="2.3"/>' +
-    '<path d="M10.3 16.2h3.4"/>',
+    '<path d="M3 10.5h18"/>' +
+    '<path d="M6 10.5l1.4-4.3A2.2 2.2 0 0 1 9.5 4.7h5a2.2 2.2 0 0 1 2.1 1.5L18 10.5"/>' +
+    '<circle cx="7.8" cy="17" r="2.6"/>' +
+    '<circle cx="16.2" cy="17" r="2.6"/>' +
+    '<path d="M10.4 16.6q1.6-1 3.2 0"/>',
 
   models:
     '<circle cx="12" cy="5" r="2"/>' +
