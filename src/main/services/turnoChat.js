@@ -37,6 +37,7 @@ const {
   maybeAutoFeedback, editorFileSummariesList,
 } = require('./osservazioniPerModello');
 const EsitiAPagine = require('./esitiAPagine');
+const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const {
   noteProvenienzaImmagini, ricordaOrigineInChat, origineGiaLettaInChat, buildMessages, handleAIRequest,
   memoriaPerModello, compattaDaFermo, parteFissaChat, baseDellaChat,
