@@ -1460,20 +1460,23 @@
 
   // I valori trovati sulle cifre attaccate che stanno su un tratto scandito, presi dal testo vero. Gli altri li ha già
   // trovati la lettura del testo com'è. Un valore senza posto si toglie ovunque (oscura): basta una volta per forma.
-  function comeScritti(trovati, { piano, posto, tratti }, s) {
+  function comeScritti(trovati, { piano, posto, tratti, coppie }, s) {
     const out = [];
     const visti = new Set();
-    // I tratti sono in ordine: il primo che finisce dopo `a` dice se [a, b) ne tocca uno.
+    // I tratti sono in ordine: il primo che finisce dopo `a` dice se [a, b) ne tocca uno (-1 se nessuno).
     const tocca = (a, b) => {
       let lo = 0;
       let hi = tratti.length;
       while (lo < hi) { const m = (lo + hi) >> 1; if (tratti[m][1] <= a) lo = m + 1; else hi = m; }
-      return lo < tratti.length && tratti[lo][0] < b;
+      return lo < tratti.length && tratti[lo][0] < b ? lo : -1;
     };
     const prendi = (x, k, v, alPosto) => {
       const a = posto[k];
       const b = posto[k + v.length - 1] + 1;
-      if (!tocca(a, b)) return;
+      const t = tocca(a, b);
+      if (t < 0) return;
+      // Un orario a coppie dopo il PIN non è il secondo dell'elenco: «il pin è 4829, ci vediamo alle 10 30».
+      if (x.elenco && coppie && coppie[t]) return;
       const valore = s.slice(a, b);
       const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${valore}`;
       if (visti.has(chiave)) return;
