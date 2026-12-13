@@ -1302,6 +1302,7 @@ const _perProve = {
 const api = {
   dopoComando,
   richiedi,
+  perLaChat,
   sorveglia,
   schedaDavanti,
   stato: statoDaDare,
