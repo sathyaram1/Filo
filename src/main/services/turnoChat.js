@@ -725,6 +725,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Un turno senza niente da dire non va al modello (#1294).
     if (!String(msg.content || '').trim()) continue;
     threadMessages.push(msg);
+    resiCoda.push({ m, msg });
   }
   const indiceDomanda = threadMessages.length;
   const giaLetta = origineGiaLettaInChat(chatId);
