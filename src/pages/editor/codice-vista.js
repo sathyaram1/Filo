@@ -301,6 +301,7 @@
     // Ogni modifica passa da qui: entra nella pila dell'annulla della textarea come una battitura.
     function inserisci(testo, da, a, { selezione = null, tieniFuoco = false } = {}) {
       const prima = document.activeElement;
+      selPrima = [ta.selectionStart, ta.selectionEnd];
       ta.focus();
       ta.setSelectionRange(da, a);
       let fatto = false;
