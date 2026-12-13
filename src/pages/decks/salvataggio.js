@@ -18,9 +18,9 @@
       return run;
     }
 
-    // `change(mazzo) → mazzo nuovo`, lo stesso riferimento se non c'è niente da salvare. Esiti: 'salvato',
-    // 'invariato', 'riletto' (niente da salvare, ma il mazzo salvato era più avanti), 'altrove' (mazzo cambiato),
-    // 'not_found', 'errore'.
+    // `change(mazzo) → mazzo nuovo`, lo stesso riferimento se non c'è niente da salvare. `esito`: 'salvato',
+    // 'invariato', 'altrove' (aperto un altro mazzo), 'not_found', 'errore'; `riletto`: il mazzo salvato era più avanti
+    // di quello della pagina, che ora lo mostra.
     async function salva(change) {
       let riletto = false;
       const esito = await inCoda(async () => {
