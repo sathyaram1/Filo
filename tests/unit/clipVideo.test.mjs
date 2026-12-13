@@ -47,6 +47,13 @@ test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato 
     { da: 80, a: 125, titolo: 'La battuta' }, { da: 180, a: 210, titolo: 'Il finale' }, { da: 45, a: 60, titolo: '' },
   ]);
   assert.equal(C.normalizza('0:10-0:20 uno; 0:30-0:40 due').pezzi.length, 2);
+  // #3076.1 — i due punti o la virgola subito dopo la fine stanno prima del titolo, non dentro il tempo.
+  assert.deepEqual(C.normalizza(['1:20-2:05: Il momento clou', '0:45 - 1:10: Battuta', '1:20-2:05, titolo', '[1:20]–[2:05]: 🎉 Festa', '80s-95s: In secondi']).pezzi, [
+    { da: 80, a: 125, titolo: 'Il momento clou' }, { da: 45, a: 70, titolo: 'Battuta' }, { da: 80, a: 125, titolo: 'titolo' },
+    { da: 80, a: 125, titolo: '🎉 Festa' }, { da: 80, a: 95, titolo: 'In secondi' },
+  ]);
+  assert.deepEqual(C.normalizza([{ da: '1:20,', a: '2:05:' }]).pezzi, [{ da: 80, a: 125, titolo: '' }]);
+  assert.match(C.normalizza(['1:20-2:75: troppi secondi']).frase, /non è un tempo/);
   assert.match(C.normalizza(['dall\'inizio alla fine']).frase, /non è un tempo/);
   assert.match(C.normalizza([]).frase, /Mancano i momenti/);
   assert.match(C.normalizza([{ da: '2:00', a: '1:00' }]).frase, /finisce prima di cominciare/);
