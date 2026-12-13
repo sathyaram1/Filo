@@ -112,7 +112,7 @@ function sorgenteSonda(nome) {
       if (z && z.length) return true;
       var ns = nomiDi(t);
       for (var i = 0; i < ns.length; i++) {
-        if (ns[i].indexOf('jQuery') !== 0) continue;
+        if (chiama(sIndice, ns[i], ['jQuery']) !== 0) continue;
         var d = t[ns[i]];
         if (typeof d === 'number') { var jq = window.jQuery; d = jq && jq.cache ? jq.cache[d] : null; }
         if (d && typeof d === 'object' && d.handle === f && d.events && d.events.contextmenu && d.events.contextmenu.length) return true;
