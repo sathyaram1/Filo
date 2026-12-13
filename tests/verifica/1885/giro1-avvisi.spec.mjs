@@ -20,9 +20,10 @@ async function carte(app, vista) {
   if (!g.visibile || !g.vista || !g.vista.height) return [];
   const rr = await vista.evaluate(() => [...document.querySelectorAll('.shell-notif.show')].map((c) => {
     const b = c.getBoundingClientRect();
-    return { x: b.left, y: b.top, r: b.right, b: b.bottom };
+    return { x: b.left, y: b.top, r: b.right, b: b.bottom, t: c.textContent };
   }));
-  return rr.map((c) => ({
+  console.log('carte:', JSON.stringify(rr.map((c) => String(c.t).slice(0, 60))));
+  return rr.filter((c) => String(c.t).includes('Scaricato')).map((c) => ({
     x: g.vista.x + Math.max(0, c.x), y: g.vista.y + Math.max(0, c.y),
     r: g.vista.x + Math.min(g.vista.width, c.r), b: g.vista.y + Math.min(g.vista.height, c.b),
   })).filter((c) => c.r > c.x && c.b > c.y);
