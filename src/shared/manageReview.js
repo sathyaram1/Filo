@@ -600,6 +600,8 @@
     const { status } = normalizeStatus(fb);
     const shipped = status === 'done' ? isShipped(fb, opts && opts.releasedVersion) : false;
     const tab = FS().tabFor(status, { shipped });
+    // Fermo su un gesto del manutentore (#3139): non aspetta l'owner, è nel lavoro col segno «aspetta il manutentore».
+    if (tab && tab !== 'archived' && attesaDelManutentore(fb, opts)) return 'queue';
     // Una richiesta di fusione che aspetta l'owner è una sua decisione anche se lo stato non è arrivato al cancello.
     // Una fallita per conflitto solo se la routine non la riallinea (richiestaInAttesa).
     if (tab && tab !== 'archived' && richiestaInAttesa(fb, opts)) return 'inbox';
@@ -615,7 +617,8 @@
    */
   function fermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
-    if (!base || base === 'archived') return '';
+    // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
+    if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
     if (aspettaDomanda(fb)) return 'domanda';
     if (richiestaInAttesa(fb, opts)) return 'L5';
     const { status, statusReason } = normalizeStatus(fb);
@@ -839,13 +842,25 @@
   }
 
   /**
+   * Il tuo sì può farlo fidato dall'owner (#3139)? Lo dice il server col segno; un fidato nato prima del segno e
+   * aperto da una routine si offre lo stesso: di chi è la fiducia lo decide il server al sì, qui non si ricalcola. PURA.
+   */
+  function daAdottare(fb) {
+    if (!isFidato(fb) || fb.fidatoDallOwner === true) return false;
+    return fb.fidatoDallOwner === false || fb.mittenteClasse === 'routine';
+  }
+
+  /**
    * L'owner può segnare fidato questo feedback ADESSO (#1148)? PURA. Non su uno già fidato né su una pratica chiusa
    * (vale per il lavoro che verrà). `segnalato`: il motivo per guardarlo prima; da Gestione l'owner lo segna lo stesso.
    */
   function fiduciaCheck(fb) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
-    if (isFidato(fb)) return { ok: false, motivo: 'è già fidato' };
+    // Fidato ma non da te (l'ha aperto il manutentore): il tuo sì lo fa fidato dall'owner (#3139), `adotta`.
+    const adotta = daAdottare(fb);
+    if (isFidato(fb) && !adotta) return { ok: false, motivo: 'è già fidato' };
     if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
+    if (adotta) return { ok: true, adotta: true };
     const status = normalizeStatus(fb).status;
     const segnalato = /^(attack|spam|suspicious_file|attack_confirmed|spam_confirmed)$/.test(status)
       ? `è segnalato come ${/^spam/.test(status) ? 'spam' : /^attack/.test(status) ? 'attacco' : 'file sospetto'}`
@@ -883,8 +898,39 @@
   function richiestaInAttesa(fb, opts) {
     const f = opts && opts.fusioni;
     const di = (k) => (f && Array.isArray(f[k]) ? f[k] : []).some((r) => richiestaDiQuesto(r, fb));
-    if (di('pending')) return true;
+    if (di('pending')) return !attesaDelManutentore(fb, opts);
     return di('failed') && statoFusione(fb, opts) === 'riallineamento_fallito';
+  }
+
+  // Un lavoro fidato dall'owner fermo su un gesto del manutentore (#3139). Il segno lo scrive il server e vale finché la
+  // decisione c'è ancora: L4 il controllo bocciato, L5 la richiesta da approvare. → { livello, dalMs } | null. PURA.
+  function attesaDelManutentore(fb, opts) {
+    const a = fb && fb.attesaManutentore;
+    if (!a || typeof a !== 'object' || statusUnreadable(fb)) return null;
+    const livello = String(a.livello || '');
+    const { status, statusReason } = normalizeStatus(fb);
+    const f = opts && opts.fusioni;
+    const vale = livello === 'L4'
+      ? status === 'design' && statusReason === 'secaudit'
+      : livello === 'L5' && (f && Array.isArray(f.pending) ? f.pending : []).some((r) => richiestaDiQuesto(r, fb));
+    if (!vale) return null;
+    const dalMs = Number(a.dalMs);
+    return { livello, dalMs: Number.isFinite(dalMs) && dalMs > 0 ? dalMs : null };
+  }
+  const TESTI_MANUTENTORE = Object.freeze({
+    L4: 'Il controllo di sicurezza l’ha bocciato: decide il manutentore, perché il lavoro è fidato da te',
+    L5: 'Fermo al cancello di fusione: il sì lo dà il manutentore, perché il lavoro è fidato da te',
+  });
+
+  /** L'etichetta in lista: «aspetta il manutentore da 3 h»; senza l'ora del segno, «da —». PURA. */
+  function attesaManutentoreText(dalMs, nowMs) {
+    const da = Number(dalMs);
+    if (!Number.isFinite(da) || da <= 0) return 'aspetta il manutentore da —';
+    const m = Math.max(1, Math.floor(((Number(nowMs) || Date.now()) - da) / 60000));
+    if (m < 60) return `aspetta il manutentore da ${m} min`;
+    const h = Math.floor(m / 60);
+    if (h < 48) return `aspetta il manutentore da ${h} h`;
+    return `aspetta il manutentore da ${Math.floor(h / 24)} giorni`;
   }
 
   // Finché una richiesta aspetta l'owner, o il ramo approvato non è entrato in main, nessuna chiusura (Risolto,
@@ -1992,6 +2038,10 @@
     const stato = liv.statoFusione || null;
     if (!stato) return null;
     const out = Object.assign({ stato }, STATI_FUSIONE[stato]);
+    // Il sì lo dà il manutentore (#3139): non è una decisione dell'owner, né rossa né in cima.
+    if (out.attende && attesaDelManutentore(fb, opts)) {
+      Object.assign(out, { attende: false, classe: 'design', etichetta: 'aspetta il manutentore', titolo: TESTI_MANUTENTORE.L5 });
+    }
     const domanda = stato === 'attende_domanda' ? liv.riallineamento.domanda : '';
     if (domanda) {
       out.etichetta = `riallinea dopo ${domanda}`;
@@ -2058,6 +2108,8 @@
   function segnoFermata(fb, opts) {
     if (!fb || statusUnreadable(fb)) return null;
     const out = (forma, livello, classe, testo) => ({ forma, livello, classe: classe || null, testo });
+    const m = attesaDelManutentore(fb, opts);
+    if (m) return out(m.livello === 'L4' ? 'pentagono' : 'quadrato', m.livello.toLowerCase(), 'design', TESTI_MANUTENTORE[m.livello]);
     const fusione = fusioneDi(fb, opts);
     if (fusione && fusione.attende) return out('quadrato', 'l5', fusione.classe, fusione.titolo);
     // Chi aspetta una domanda sta In coda col suo segno: non è un fermo dei Ricevuti.
@@ -2111,8 +2163,9 @@
    */
   function fusioniSenzaFeedback(richieste, feedbacks) {
     const list = Array.isArray(feedbacks) ? feedbacks : [];
+    // Quelle che decide il manutentore su un lavoro fidato dall'owner (#3139) non aspettano l'owner: niente riquadro.
     return (Array.isArray(richieste) ? richieste : [])
-      .filter((r) => !list.some((fb) => richiestaDiQuesto(r, fb)));
+      .filter((r) => !(r && r.delManutentore) && !list.some((fb) => richiestaDiQuesto(r, fb)));
   }
 
   // ── Registro dei rifiuti delle routine (#773.2) ────────────────────────────
@@ -2415,7 +2468,7 @@
     ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,
     livelli, livelloPer, livelloL1, livelloL2, livelloL3, livelloL4, livelloL5, righeStato,
-    fusioneInAttesa, fusioniFermeInCima, statoFusione, fusioneDi, STATI_FUSIONE, MOTIVI_RIFIUTO, testoRifiuto, segnoFermata, FORME_SVG, fusioniSenzaFeedback, richiestaDiQuesto, numeroOf, descriviRiferimento,
+    fusioneInAttesa, fusioniFermeInCima, statoFusione, fusioneDi, attesaDelManutentore, attesaManutentoreText, STATI_FUSIONE, MOTIVI_RIFIUTO, testoRifiuto, segnoFermata, FORME_SVG, fusioniSenzaFeedback, richiestaDiQuesto, numeroOf, descriviRiferimento,
     l1MotivoText, LIVELLO_COLORI, L1_MOTIVI, schedaIngresso, rigiudicabile,
     aspettaRisposta, aspettaDomanda, domandeBloccantiDi, chiedeFiducia, ultimaDomanda, TESTO_CIFRATO, chiedeLavoroLocale, LOCALE,
     FRASE_SEGNO_ERRATO, fermatoDalSegno, motivoSegnoText,

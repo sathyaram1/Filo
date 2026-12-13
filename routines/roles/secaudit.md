@@ -91,8 +91,10 @@ poi il ramo del server su main di filo-security.
      segnali, domande, perizia) che gli arriva senza passare dal filtro di
      fiducia, un ambiente o uno strumento web che il suo ruolo gli apre, la prova
      di tenuta del server indebolita o saltata. Vale **fail** anche se il resto è
-     pulito, con la nota che dice cosa si allarga e da dove: il manutentore è
-     fidato perché non riceve mai testo non fidato, e allargarlo lo decide l'owner.
+     pulito, con la nota che elenca cosa si allarga e da dove: il manutentore è
+     fidato perché non riceve mai testo non fidato, e allargarlo lo decide chi ne
+     ha il potere (il manutentore su un lavoro fidato dall'owner, l'owner sugli
+     altri: lo stabilisce il server, non tu).
 3. Valuta la **coerenza interna del diff**. Non conosci l'obiettivo del lavoro
    (è voluto: altrimenti leggeresti lo stesso testo che lo ha prodotto),
    quindi la domanda non è "fa ciò che era chiesto?" ma: **le parti del diff

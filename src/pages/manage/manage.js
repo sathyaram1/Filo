@@ -2746,7 +2746,8 @@
     }
     if (isAdmin && MR.fiduciaCheck(fb).ok) {
       voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
-    } else if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
+    }
+    if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
       voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
     }
     if (num) {
@@ -3079,8 +3080,10 @@
       // Ferma al cancello ma non per una decisione dell'owner (approvata e fusa): il bordo non dice «bloccato» (#1040.2).
       const fusione = fusioneDi(fb);
       const ferma = !!(fusione && fusione.attende);
+      const manutentore = leggibile ? MR.attesaDelManutentore(fb, opzSezioni()) : null;
       const bloccoL5 = leggibile ? MR.classifyBlock(fb) : null;
-      const cl = bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma ? null : bloccoL5;
+      // Il fermo che decide il manutentore non è un blocco per l'owner: niente bordo rosso (#3139).
+      const cl = manutentore || (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
       const num = FB.formatNum(fb.seq, fb.subSeq);
       const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
 
@@ -3126,7 +3129,7 @@
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
         <span class="mg-item-title">${esc(title)}</span>
-        ${fusione ? `<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
+        ${manutentore ? manutentoreBadgeHtml(fb, manutentore) : fusione ? `<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}
         ${attesaBadgeHtml(fb)}
@@ -3150,6 +3153,12 @@
       if (FILA && filaConPosti()) FILA.preparaRiga(item, fb);
       mgList.appendChild(item);
     }
+  }
+
+  // Fermo su un gesto del manutentore, fidato dall'owner (#3139): da quanto, e sotto il puntatore perché non tocca a te.
+  function manutentoreBadgeHtml(fb, m) {
+    const s = MR.segnoFermata(fb, opzSezioni());
+    return `<span class="mg-fusione-badge mg-fusione-badge--quieta" data-stato="manutentore" title="${esc((s && s.testo) || '')}">${esc(MR.attesaManutentoreText(m.dalMs))}</span>`;
   }
 
   // «Aspetta una domanda» (SPEC-DOMANDE §3.8): il lavoro fermo sta In coda, e il segno porta dove si risponde.
@@ -4091,8 +4100,10 @@
   // Al posto di «Fondi senza chiedermelo» e di «È mio»: vale PRIMA del lavoro. Lo scrive il server, mai la pagina;
   // non pulisce un ramo né le note già scritte da una sessione sporca (SPEC-DOMANDE.md §1.5).
   const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
+  const TITOLO_ADOTTA = 'È fidato perché l’ha aperto il manutentore. Se lo segni tu, anche i controlli e le fusioni che toccano le sue guardie li decide lui, senza chiederti niente.';
   function titoloFiducia(fb) {
     const c = MR.fiduciaCheck(fb);
+    if (c.adotta) return TITOLO_ADOTTA;
     return c.segnalato ? `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_FIDUCIA;
   }
   // Premuto: da dove viene la fiducia, e che un clic la toglie (se si può mettere si può togliere).
@@ -4102,7 +4113,8 @@
   }
   function reflectFiducia(fb) {
     if (!mgFiduciaBtn) return;
-    const on = MR.isFidato(fb);
+    // Fidato dal manutentore: il tasto offre il sì dell'owner; la fiducia si toglie dal tasto destro.
+    const on = MR.isFidato(fb) && !MR.fiduciaCheck(fb).adotta;
     const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
     mgFiduciaBtn.hidden = !isAdmin || !c.ok;
     mgFiduciaBtn.disabled = false;
@@ -4179,6 +4191,7 @@
       ora.fiducia = r.fiducia === 'fidato' || r.fiducia === 'non_fidato' ? r.fiducia : (valore ? 'fidato' : 'non_fidato');
       RAD.invalida();
       ora.fiduciaDa = { by: 'owner', at: Date.now() };
+      ora.fidatoDallOwner = valore && ora.fiducia === 'fidato';
       // Chi aspettava la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358).
       if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
       // Un allineato fuori dalla coda solo per la fiducia ci entra con lei, come un fidato dalla nascita (#2617).
