@@ -130,9 +130,11 @@ const FORME = [
   /stessa istanza/i,
   /(?:seconda fase|fase 2)[^.\n]{0,40}(?:la fa|la scrive|tocca a)/i,
   /\bti (?:manda|rimanda|chiede di|fa) (?:a )?corregg/i,
-  // «chi verifica» nomina anche il ruolo da fuori («lo dice a chi verifica»): conta solo col verbo nella stessa proposizione.
-  /\bchi verific(?:a|ano|herà)\b(?:(?!\bchi\b)[^,.;:!?\n]){0,40}(?<!\bchi )\bcorregg\w*/i,
-  /(?<!\bchi )\bcorregg\w*(?:(?!\bchi\b)[^,.;:!?\n]){0,20}\bchi verific(?:a|ano|herà)\b/i,
+  // La risposta alla critica che passa la correzione a chi la legge: «FASE 2 — adesso correggi tu», «sarà lui a
+  // correggere» (#794.5). Fra virgolette no: è un elenco di parole, non una frase.
+  /(?:seconda fase|fase 2)[^.\n'"]{0,40}\bcorregg/i,
+  /\bcorregg\w* (?:tu|lui|lei)\b/i,
+  /\bsar(?:à|ai) (?:lui|lei|tu) a corregg/i,
   /stess[oa] (?:agente|worker|sessione)(?:(?! chi )[^.\n]){0,40}(?:critic|verific)/i,
   // La fase al posto della persona: «Verifica: un compito solo, compresa la correzione» (feedback #794.4).
   /\bverific(?:a|he)\b[^.\n]{0,60}\b(?:compres\w*|compren\w*|inclus\w*|includ\w*|contien\w*)\b[^.\n]{0,30}\bcorrezion\w*/i,
