@@ -351,6 +351,18 @@
   }
   function etichettaLucchettoBarra(esplicita) { return etichetta(ACCEL_LUCCHETTO_BARRA, esplicita); }
 
+  // ── La tastiera su schermo (#1982) ────────────────────────────────────────
+  // K di keyboard: Ctrl+Shift+K non ha un uso nei browser né negli editor di Filo. Tasto fisico prima del carattere.
+  const ACCEL_TASTIERA = 'Ctrl+Shift+K';
+  function comandoTastiera(ev) {
+    if (!ev || modificatore(ev, 'alt') || !modificatore(ev, 'shift')) return false;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return false;
+    const code = String(ev.code || '');
+    if (code) return code === 'KeyK';
+    return String(ev.key || '').toLowerCase() === 'k';
+  }
+  function etichettaTastiera(esplicita) { return etichetta(ACCEL_TASTIERA, esplicita); }
+
   // ── Il pannello di destra delle app di Filo (#1433) ───────────────────────
   // Ctrl+\ era già il tasto che nell'Editor mostrava e nascondeva gli strumenti: ora li apre dal bordo destro in
   // ogni app di Filo che ha il pannello. Sui siti non è preso. Il tasto fisico cambia con la tastiera: vale il carattere.
