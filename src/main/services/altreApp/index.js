@@ -187,6 +187,7 @@ async function chiediPermesso(id) {
 }
 
 async function disponibile() {
+  if (!offerta()) return { ok: false, codice: 'spento', motivo: 'nessuna azione di Filo usa ancora le altre applicazioni' };
   if (!voluto) return { ok: false, codice: 'spento', motivo: 'l\'impostazione «Filo può usare le altre applicazioni» è spenta' };
   const s = installatore.stato();
   if (installatore.inCorso()) return { ok: false, codice: 'in-installazione', motivo: 'il componente si sta ancora installando' };
