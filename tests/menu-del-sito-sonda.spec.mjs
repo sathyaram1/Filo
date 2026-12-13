@@ -10,14 +10,14 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8">
 <style>#menu-suo { position: fixed; width: 160px; height: 120px; background: #eee }</style>
 <script>
   // Ogni chiamata alle versioni riscritte finisce nel registro; quelle degli strumenti delle prove si riconoscono.
+  // Le altre parti di Filo nel mondo della pagina e gli strumenti delle prove non sono la sonda: il filtro sta nella prova.
   window.registro = [];
-  const prova = RegExp.prototype.exec, aggiungi = Array.prototype.push, STRUMENTI = /UtilityScript|__playwright|evaluate/;
+  const aggiungi = Array.prototype.push;
   let dentro = false;
   const nota = (n) => {
     if (dentro) return;
     dentro = true;
-    try { const st = String(new Error().stack); if (Reflect.apply(prova, STRUMENTI, [st]) === null) Reflect.apply(aggiungi, window.registro, [n + ' <- ' + st.split('\\n').slice(3, 6).join(' / ')]); }
-    finally { dentro = false; }
+    try { Reflect.apply(aggiungi, window.registro, [{ n, pila: String(new Error().stack) }]); } finally { dentro = false; }
   };
   const avvolgi = (P, k, nome) => {
     const o = P[k];
