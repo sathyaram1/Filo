@@ -210,6 +210,7 @@ async function apriELeggi(E, url) {
   });
   const wc = view.webContents;
   wc._filoLetturaResa = true;
+  wc._filoLetturaHost = host;
   try {
     try { view.setBounds({ x: 0, y: 0, ...LATO }); } catch (_) {}
     try { wc.setAudioMuted(true); } catch (_) {}
