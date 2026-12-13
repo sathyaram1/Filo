@@ -63,29 +63,46 @@ function sorgenteSonda(nome) {
   var TIPI_GENERICO = 8;
   var DOC = typeof document !== 'undefined' ? document : null;
   ${SEMBRA_NATIVA}
+  // Le opzioni della pagina si leggono una volta sola, nell'ordine del browser (capture, once, passive, signal), e al
+  // nativo va la copia: due letture le vedrebbe un getter della pagina. Un valore assente resta assente (passive).
+  function opzioni(o, tutte) {
+    var c = { __proto__: null }, v;
+    v = o.capture; if (v !== undefined) c.capture = !!v;
+    if (!tutte) return c;
+    v = o.once; if (v !== undefined) c.once = !!v;
+    v = o.passive; if (v !== undefined) c.passive = !!v;
+    v = o.signal; if (v !== undefined) c.signal = v;
+    return c;
+  }
+  function conOpzioni(a, tutte) {
+    var o = a[2];
+    if (a.length < 3 || o === null || (typeof o !== 'object' && typeof o !== 'function')) return a;
+    return { __proto__: null, length: 3, 0: a[0], 1: a[1], 2: opzioni(o, tutte) };
+  }
   function fase(o) { return (o === true || (o && typeof o === 'object' && o.capture)) ? 2 : 1; }
   function togli(t, f, o, tipo) {
-    var r = registro(tipo), m = r && r.get(t);
-    if (!m || !m.has(f)) return;
-    var b = m.get(f) & ~fase(o);
-    if (b) m.set(f, b); else m.delete(f);
+    var r = registro(tipo), m = r && chiama(wGet, r, [t]);
+    if (!m || !chiama(mHas, m, [f])) return;
+    var b = chiama(mGet, m, [f]) & ~fase(o);
+    if (b) chiama(mSet, m, [f, b]); else chiama(mDel, m, [f]);
   }
   function contaTipo(t, tipo, f) {
     if ((t !== window && t !== DOC) || !f || (typeof f !== 'function' && typeof f !== 'object') || typeof tipo !== 'string') return;
-    var v = tipiDi.get(f);
-    if (v === undefined) tipiDi.set(f, tipo);
-    else if (typeof v === 'string') { if (v !== tipo) tipiDi.set(f, new Set([v, tipo])); }
-    else v.add(tipo);
+    var v = chiama(wGet, tipiDi, [f]);
+    if (v === undefined) chiama(wSet, tipiDi, [f, tipo]);
+    else if (typeof v === 'string') {
+      if (v !== tipo) { var s = new Set(); chiama(sAdd, s, [v]); chiama(sAdd, s, [tipo]); chiama(wSet, tipiDi, [f, s]); }
+    } else chiama(sAdd, v, [tipo]);
   }
   function generico(f) {
-    var v = tipiDi.get(f);
-    return !!v && typeof v !== 'string' && v.size >= TIPI_GENERICO;
+    var v = chiama(wGet, tipiDi, [f]);
+    return !!v && typeof v !== 'string' && chiama(sSize, v, []) >= TIPI_GENERICO;
   }
   // Il testo vero del gestore, anche se la pagina ha riscritto toString.
   function testoDi(f) {
     try {
       var g = typeof f === 'function' ? f : (f && typeof f.handleEvent === 'function' ? f.handleEvent : null);
-      return g ? String(aTesto.call(g)) : '';
+      return g ? '' + chiama(aTesto, g, []) : '';
     } catch (e) { return ''; }
   }
   // jQuery e zone.js (Angular) iscrivono un gestore solo per ogni tipo e tengono a parte quelli del sito, per tipo.
