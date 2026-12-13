@@ -5,6 +5,10 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { nelMondoDiFilo, nelloStrato, statoDi, paginaDelloStrato } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SHOTS = 'tests/.shots';
 
 const ROSSO = [200, 30, 30];
 const tinta = (c) => `rgb(${c.join(',')})`;
