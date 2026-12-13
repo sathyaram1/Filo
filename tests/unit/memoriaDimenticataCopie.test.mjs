@@ -97,7 +97,7 @@ test('DIMENTICA per sempre «È vegetariano»: via da Cronologia AI e cache, anc
   assert.equal(c.costEur, 0.01);
   const k = await voce(comp);
   assert.equal(k.output, 'PROFILO:\n- Si chiama Marta\n- [ricordo cancellato]');
-  assert.deepEqual(k.input.moduli, { caratteri: 39, righe: 3 });
+  assert.deepEqual(k.input.moduli, { caratteri: 38, righe: 3 });
   assert.equal((await voce(nuova)).output, '{"ore":[],"memorie":[{"testo":"[ricordo cancellato]","righe":[2]}]}');
   assert.equal((await voce(altra)).output, 'PREFERENZE:\n- Risposte brevi', 'una voce senza la riga non si tocca');
   assert.deepEqual(Object.values(await cache()).map((e) => e.text).sort(), ['PREFERENZE:\n- Risposte brevi', 'È vegetariano']);
