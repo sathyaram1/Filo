@@ -1150,6 +1150,19 @@ export function classifyReply(status, body) {
   return 'refused';
 }
 
+/** La frase che il server mette accanto al motivo di un no (numero e attesa di un tetto, #3166): {} se non c'è. PURA. */
+export function fraseDelNo(body) {
+  const d = body && body.detail ? String(body.detail) : '';
+  return d ? { detail: d } : {};
+}
+
+/** Motivo e frase del server in una riga: chi legge solo il motivo aspetta alla cieca (#3166). PURA. */
+export function motivoDetto(r) {
+  const reason = String((r && r.reason) || '');
+  const detail = String((r && (r.detail || (r.body && r.body.detail))) || '');
+  return detail ? `${reason}: ${detail}` : reason;
+}
+
 /** Le consegne dopo cui la punta è di chi consegna, come le conta il server (deliver.consegnaCheSpinge). PURA. */
 export function consegnaCheSpinge(intent, data) {
   return intent === 'fixed' || intent === 'verdict' || (intent === 'status' && !!data && data.status === 'revision_capability');
