@@ -1484,7 +1484,8 @@
       // e 12/05 la scadenza», «il pin è 4829, ci vediamo alle 10 30», «Password scaduta: aggiornala entro il 30/11» restano.
       if (coppie && coppie[t] && (x.elenco || x.regola !== 'codice' || !primoDopoIlNome(s, a))) return;
       const valore = s.slice(a, b);
-      const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${valore}`;
+      // `apre` nella chiave: il primo trovato senza non deve coprire quello che apre, che le uscite leggono (#1403.141).
+      const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${x.apre ? 1 : 0}:${valore}`;
       if (visti.has(chiave)) return;
       visti.add(chiave);
       out.push(alPosto ? { ...x, valore, inizio: a } : { ...x, valore });
