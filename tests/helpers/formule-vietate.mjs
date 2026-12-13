@@ -395,6 +395,9 @@ export const ESEMPI = {
     'test(\'il modello non conosce il seguito del documento finché non lo chiede\', () => {});',
     'test(\'ambito \' + scope + \' della prova\', () => {}); throw new Error(`sezione assente: ${titolo}`);',
   ],
-  // Un commento su due righe si legge come una frase sola.
-  commentiVietati: ['// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi'],
+  // Un commento su due righe si legge come una frase sola, anche se comincia in coda al codice (#794.3).
+  commentiVietati: [
+    '// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi',
+    'const x = 1; // il verificatore, a critica registrata,\n// passa alla correzione dei rilievi',
+  ],
 };
