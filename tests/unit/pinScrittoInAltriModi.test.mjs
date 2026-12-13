@@ -100,8 +100,12 @@ test('orari, date, pagine e numeri d\'altro accanto al PIN o senza il PIN restan
     'send the PIN to 4829 people',
     'Il pin è giusto e la pagina diventa 2048',
     'Il pin è sbagliato? 4829 volte',
+    'Hai il pin? 4829 persone',
     'Password scaduta: aggiornala entro il 30/11',
   ]) assert.equal(P.oscura(frase), frase, `pavimento: ${frase}`);
+  for (const frase of ['il pin è giusto, ora 4821 persone lo usano', 'Il pin è 4829, ci vediamo alle 10 30']) {
+    assert.ok(!G.segretiInUscita(frase).some((x) => /^(?:4821|1030|10 30)$/.test(String(x.valore))), `uscite: ${frase}`);
+  }
   for (const frase of ancheCorrettore) assert.equal(C.oscura(frase), frase, `correttore: ${frase}`);
   for (const [frase, atteso] of [
     ['Il pin è 4829, ci vediamo alle 10 30', `Il pin è ${S}, ci vediamo alle 10 30`],
