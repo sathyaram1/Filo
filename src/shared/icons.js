@@ -178,13 +178,13 @@
     `<path d="M12 8c-1.4-2.8-5-3.4-5-1.3C7 8 9.6 8 12 8z"/>` +
     `<path d="M12 8c1.4-2.8 5-3.4 5-1.3C17 8 14.4 8 12 8z"/>`;
 
-  // Incognito: tesa del cappello e due lenti tonde. Menu Impostazioni e menu secondario.
+  // Incognito: cappello in alto e occhiali staccati sotto. Menu Impostazioni e menu secondario.
   const incognito =
-    `<path d="M3 13h18"/>` +
-    `<path d="M6 13l1.4-3.8A2.2 2.2 0 0 1 9.5 7.8h5a2.2 2.2 0 0 1 2.1 1.4L18 13"/>` +
-    `<circle cx="8" cy="16.2" r="2.3"/>` +
-    `<circle cx="16" cy="16.2" r="2.3"/>` +
-    `<path d="M10.3 16.2h3.4"/>`;
+    `<path d="M3 10.5h18"/>` +
+    `<path d="M6 10.5l1.4-4.3A2.2 2.2 0 0 1 9.5 4.7h5a2.2 2.2 0 0 1 2.1 1.5L18 10.5"/>` +
+    `<circle cx="7.8" cy="17" r="2.6"/>` +
+    `<circle cx="16.2" cy="17" r="2.6"/>` +
+    `<path d="M10.4 16.6q1.6-1 3.2 0"/>`;
 
   // --- User: testa + spalle (avatar segnaposto per "Accedi"/account).
   const user =
