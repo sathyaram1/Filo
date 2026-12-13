@@ -484,49 +484,79 @@ function quandoChiuso(parentWin, fn) {
 // ── Il documento ──────────────────────────────────────────────────────────
 // Il menu prende la tastiera appena si apre: Esc lo chiude, le frecce scelgono la voce e Invio la esegue.
 // Le voci arrivano dal main (popup-menu:voci); `giro` accompagna ogni scelta, così il main scarta quelle di un menu passato.
-const SCRIPT_MENU = `(() => {
+let scriptMenu = null;
+const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   const api = window.popupApi;
   let giro = 0;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
-  // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
-  // Senza un'icona la riga torna a dire di cosa parla il menu (data-riposo), più tenue.
-  // Al passaggio (#3069.3) la riga compare sopra solo su un'icona, nel posto vuoto che la finestra le tiene, e si
-  // richiude con l'ultimo nome poco dopo l'uscita: lo spazio fra due icone non la fa sobbalzare.
-  let chiudiNome = null;
-  const nome = (el) => {
-    const riga = document.querySelector('.nome');
-    if (!riga) return;
-    const detto = (el && el.dataset && el.dataset.nome) || '';
-    const menu = riga.closest('.menu');
-    if (menu && menu.classList.contains('al-passaggio')) {
-      clearTimeout(chiudiNome);
-      if (!detto) { chiudiNome = setTimeout(() => menu.classList.remove('con-nome'), 120); return; }
-      menu.classList.add('con-nome');
-    }
-    riga.textContent = detto || riga.dataset.riposo || '';
-    riga.classList.toggle('riposo', !detto);
-    riga.title = detto ? '' : (riga.dataset.riposo || '');
-    // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
+  // Nel menu a icone la riga fissa dice l'icona sotto il puntatore o col fuoco; senza, la cosa cliccata (data-riposo),
+  // più tenue. Al passaggio (#3069.3) compare solo su un'icona, nel posto vuoto che la finestra le tiene. Quando
+  // mostrarla e richiuderla lo decide la regola dei menu delle pagine, portata qui col suo sorgente (#3069.1).
+  const seguiIlNome = ${disposizione().seguiIlNome.toString()};
+  let riga = null;
+  let perRiga = null;
+  // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
+  const scriviNome = (r, el) => {
+    const detto = el.dataset.nome;
+    r.textContent = detto;
+    r.classList.remove('riposo');
+    r.title = '';
     let forme = [];
-    try { forme = detto ? JSON.parse(el.dataset.forme || '[]') : []; } catch (_) {}
+    try { forme = JSON.parse(el.dataset.forme || '[]'); } catch (_) {}
     for (const f of forme) {
-      if (riga.scrollWidth <= riga.clientWidth + 0.5) break;
-      riga.textContent = f;
+      if (r.scrollWidth <= r.clientWidth + 0.5) break;
+      r.textContent = f;
     }
-    if (detto && riga.textContent !== detto) riga.title = detto;
+    if (r.textContent !== detto) r.title = detto;
   };
-  const segna = (n) => {
+  const nome = (el) => {
+    const r = document.querySelector('.nome');
+    if (!r) return;
+    if (r !== riga) {
+      riga = r;
+      const menu = r.closest('.menu');
+      perRiga = seguiIlNome(!!menu && menu.classList.contains('al-passaggio'), {
+        apri: () => menu.classList.add('con-nome'),
+        chiudi: () => menu.classList.remove('con-nome'),
+        scrivi: (c) => scriviNome(r, c),
+        riposo: () => {
+          r.textContent = r.dataset.riposo || '';
+          r.classList.add('riposo');
+          r.title = r.dataset.riposo || '';
+        },
+      });
+    }
+    perRiga(el && el.dataset && el.dataset.nome ? el : null);
+  };
+  // La voce scelta dal puntatore (colMouse) se ne va con lui; quella scelta da tastiera resta.
+  let colMouse = false;
+  const segna = (n, daMouse = false) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
+    colMouse = daMouse && i >= 0;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
     if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
-  document.addEventListener('mouseover', (e) => {
-    const c = e.target.closest && e.target.closest('[data-nome]');
-    if (c || !document.querySelector('.griglia') || i < 0) nome(c);
+  // Il nome segue il puntatore: un'icona, anche spenta, lo dice; il bordo vuoto e l'uscita dalla finestra lo tolgono.
+  let sotto;
+  const seguiIlPuntatore = (e) => {
+    const b = e.target.closest && e.target.closest('button.item');
+    const k = b ? voci().indexOf(b) : -1;
+    const c = (e.target.closest && e.target.closest('[data-nome]')) || null;
+    if (k === i && c === sotto) return;
+    sotto = c;
+    if (k !== i) segna(k, true);
+    nome(c);
+  };
+  document.addEventListener('mouseover', seguiIlPuntatore);
+  document.addEventListener('mousemove', seguiIlPuntatore);
+  document.documentElement.addEventListener('mouseleave', () => {
+    sotto = null;
+    if (colMouse) segna(-1);
+    nome(i >= 0 ? voci()[i] : null);
   });
   // Il tasto destro su un'icona con le varianti apre le sue scelte (come la freccia delle voci a due zone).
   document.addEventListener('contextmenu', (e) => {
