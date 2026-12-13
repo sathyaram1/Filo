@@ -5,7 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { barraPage, comandaBarra, pannelloFermo, menuAperto } from './helpers/barra.mjs';
 
