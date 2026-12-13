@@ -127,6 +127,15 @@ async function videoDelComputer(input) {
   return { percorso: g.percorso, url: FD.indirizzoDi(g.percorso), ...(g.richiesto ? { richiesto: g.richiesto } : {}) };
 }
 
+// Un video del computer non scende: si taglia dov'è, e le clip nascono in una cartella di lavoro accanto ai Download.
+function daTagliareQui(file, base) {
+  let lavoro;
+  try { lavoro = fs.mkdtempSync(path.join(base, '.filo-video-')); } catch (e) {
+    return { motivo: Y.motivoErrore(e && e.message) === 'spazio' ? 'spazio' : 'generico', dettaglio: e && e.message };
+  }
+  return { uscito: { p: file }, lavoro, pulisci: () => { try { fs.rmSync(lavoro, { recursive: true, force: true }); } catch (_) {} } };
+}
+
 // L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `url` è l'indirizzo web del video o un suo file
 // del computer. `riusa`: la riga dei Download su cui l'utente ha premuto «Riprova» (una clip sola); `sessione` e `paese`:
 // quelli della prima volta, perché il sito veda la stessa connessione. Le dipendenze si cambiano nelle prove.
