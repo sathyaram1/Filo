@@ -128,6 +128,10 @@ test('dalla barra laterale: i tasti scrivono nel campo del sito, che tiene il fu
   if (disponibili()) await finestraASchermo(app);
   await fuocoNelCampo(app, page, page, '#q');
   await expect.poll(() => haIlFuoco(page, '#q')).toBe(true);
+  await app.evaluate(({ BrowserWindow }) => {
+    const cb = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).getContentBounds();
+    globalThis.__puntoFinto = { x: cb.x + 30, y: cb.y + 200 };
+  });
   await premiNellaBarra(app, 'tastiera');
   const tastiera = await paginaTastiera(app);
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(true);
