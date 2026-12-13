@@ -146,7 +146,7 @@
           pezzi = out.pezzi;
           stato = out.stato;
         }
-        if (i === validi && i + 1 < stati.length + 1) { stati[i + 1] = stato; validi = i + 1; }
+        if (i === validi) { stati[i + 1] = stato; validi = i + 1; }
         html += `<div class="cd-r">${pezziHtml(pezzi, segniDi(i))}</div>`;
         num += `<div class="cd-n${i === cursore ? ' cd-n-ora' : ''}">${i + 1}</div>`;
       }
