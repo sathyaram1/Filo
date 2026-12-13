@@ -43,6 +43,15 @@ async function prepara(wc, dbg, p) {
   }
 }
 
+// L'aggancio ai worker vive in una sessione propria sulla pagina: quella principale del debugger la usano e la
+// riconfigurano altre parti di Filo (la foto della pagina spegne il suo aggancio a fine misura), e i worker restavano scoperti.
+async function sessionePropria(dbg, nostre) {
+  const { targetInfo } = await dbg.sendCommand('Target.getTargetInfo');
+  const { sessionId } = await dbg.sendCommand('Target.attachToTarget', { targetId: targetInfo.targetId, flatten: true });
+  nostre.add(sessionId);
+  await dbg.sendCommand('Target.setAutoAttach', AUTO, sessionId);
+}
+
 // Una volta per scheda, prima che carichi: un worker creato dal primo script deve già trovarla in ascolto.
 function segui(wc) {
   if (!wc || seguiti.has(wc)) return;
@@ -52,11 +61,16 @@ function segui(wc) {
     dbg.attach('1.3');
   } catch (_) { return; }
   seguiti.add(wc);
-  dbg.on('message', (_e, metodo, params) => {
-    if (metodo === 'Target.attachedToTarget') prepara(wc, dbg, params);
+  // Solo i worker agganciati dalle nostre sessioni: quelli che l'aggancio di un'altra parte di Filo fa comparire li
+  // abbiamo già, e una guardia messa due volte si vedrebbe.
+  const nostre = new Set();
+  dbg.on('message', (_e, metodo, params, sid) => {
+    if (metodo !== 'Target.attachedToTarget' || !nostre.has(sid || '')) return;
+    if (params && params.sessionId && TIPI.includes((params.targetInfo || {}).type)) nostre.add(params.sessionId);
+    prepara(wc, dbg, params);
   });
   dbg.on('detach', () => { seguiti.delete(wc); });
-  dbg.sendCommand('Target.setAutoAttach', AUTO).catch(() => {});
+  sessionePropria(dbg, nostre).catch(() => {});
 }
 
 module.exports = { segui, configDelWorker };
