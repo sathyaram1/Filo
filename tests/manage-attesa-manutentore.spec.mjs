@@ -2,7 +2,8 @@
 //
 // COSA DEVE ESSERE VERO
 //   1. Un controllo bocciato (L4) o una fusione ferma (L5) che il server ha dato al manutentore (`attesaManutentore`)
-//      non sta nei Ricevuti: sta in «Aspettano» con «aspetta il manutentore da …», senza la tinta rossa della fusione.
+//      non sta nei Ricevuti né in «Aspettano» (fermi sull'owner): sta nella Fila con «aspetta il manutentore da …»,
+//      senza la tinta rossa della fusione.
 //   2. Lo stesso lavoro senza il segno, o col segno ma senza più la decisione, resta dove stava.
 //   3. Un fidato aperto dal manutentore offre «Segna fidato», e il clic manda al server il sì dell'owner.
 
