@@ -223,7 +223,7 @@ test('il rifiuto del solo tetto della risposta resta del tetto, e gli altri erro
 
 test('la chat e il fornitore danno la stessa risposta sulle stesse stringhe: dove la finestra è piena, la chat accorcia', async () => {
   const risposta = (status, body) => ({ status, ok: false, text: async () => body, headers: { get: () => null } });
-  const accorcia = (e) => !!((e.code !== 'TETTO_RISPOSTA' || e.stringibile) && FC.troppoLungo(e));
+  const accorcia = (e) => !!FC.rifiutoDaStringere(e);
   const vecchie = [
     "This endpoint's maximum context length is 56384 tokens. However, you requested about 66384 tokens (50000 of text input, 16384 of output).",
     'input length and `max_tokens` exceed context limit: 188240 + 8192 > 200000, decrease input length or `max_tokens` and try again',
