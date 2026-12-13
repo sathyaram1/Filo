@@ -283,18 +283,20 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
     return { executed: false, kept: false, output: { dimenticate: [] } };
   }
   const tolte = [];
+  const vanno = [];
   for (const r of righeDaDimenticare) {
     if (r.via && typeof r.via.sempreAperta === 'string') {
-      if (await FiloMem.forgetLine(r.via)) tolte.push(r.testo);
+      if (await FiloMem.forgetLine(r.via)) { tolte.push(r.testo); vanno.push(r.testo); }
       continue;
     }
     const com = await FiloMem.descriviRiga(r.via);
     const id = await FiloMem.hideLine(r.via);
     if (!id) continue;
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'togli', com); } catch (_) {}
-    if (action.per_sempre === true) await FiloMem.forgetHiddenForever(id);
+    if (action.per_sempre === true && await FiloMem.forgetHiddenForever(id)) vanno.push(r.testo);
     tolte.push(r.testo);
   }
+  await FiloChats.dimenticaMemoria(vanno).catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
   return { executed: tolte.length > 0, kept: false, output: { dimenticate: tolte, perSempre: action.per_sempre === true } };
 }
 
