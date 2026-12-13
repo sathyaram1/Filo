@@ -6,10 +6,20 @@ const ore = (h) => (h === null || h === undefined || !Number.isFinite(Number(h))
 const soldi = (v, valuta = '$') => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO
   : `${Number(v).toFixed(2)} ${valuta === 'USD' ? '$' : valuta === 'EUR' ? '€' : valuta || '$'}`);
 const pulito = (s, max = 120) => String(s ?? '').replace(/[\r\n\t]+/g, ' ').slice(0, max);
-// La riga dei fermi la compone il server coi suoi numeri: quattro tipi, mai oltre qualche centinaio di caratteri.
+// La riga dei fermi la compone il server coi suoi numeri: cinque tipi, mai oltre qualche centinaio di caratteri.
 const RIGA_MAX = 600;
 
-const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione', altro: 'altro' });
+const NOMI_TIPO = Object.freeze({
+  domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione',
+  locale: 'lavoro server da dichiarare fidato', altro: 'altro',
+});
+// I codici dei motivi di un lavoro che resta locale (fermiOwner.CODICI_LOCALI nel server, #3203).
+const NOMI_LOCALI = Object.freeze({
+  feedback_non_fidato: 'feedback non fidato', testo_non_fidato: 'testo del feedback non fidato',
+  scritto_sporco: 'note scritte da un biglietto sporco', ramo_app: 'ramo dell\'app non pulito', ramo_server: 'ramo del server non pulito',
+  note_di_domanda: 'note di una domanda non fidata', domanda_aperta: 'domanda aperta non fidata', rete_aperta: 'chiave a rete aperta',
+  unita_non_fidata: 'unita non fidata', altro: 'altro motivo',
+});
 const NOMI_SOTTO = Object.freeze({
   da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita',
   senza_richiesta: 'fermo dal cancello senza richiesta viva', permesso: 'chiede un permesso', origine_bloccata: 'aspetta un\'origine bloccata',
