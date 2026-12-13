@@ -146,6 +146,21 @@ async function videoDelComputer(input) {
   return { percorso: g.percorso, url: FD.indirizzoDi(g.percorso), ...(g.richiesto ? { richiesto: g.richiesto } : {}) };
 }
 
+// Il solo nome di un video arrivato nei Download (quello che la chat vede dello scaricamento) → il suo percorso, il più
+// recente se sono più d'uno; '' per un percorso, un indirizzo o un nome che non è fra gli scaricamenti.
+function videoScaricato(nome, scope = '', downloads = require('./downloads')) {
+  const s = String(nome || '').trim().replace(/^[«"'“]+|[»"'”]+$/g, '');
+  if (!s || /[\\/]/.test(s) || /^[a-z][a-z0-9+.-]*:/i.test(s)) return '';
+  const chiave = s.toLowerCase();
+  let voci = [];
+  try { voci = downloads.list(scope); } catch (_) { return ''; }
+  const trovate = voci.filter((r) => r && r.state === 'completed' && !r.missing && r.savePath
+    && VIDEO_DEL_COMPUTER.has(path.extname(r.savePath).slice(1).toLowerCase())
+    && [String(r.filename || ''), path.basename(r.savePath)].some((n) => n.toLowerCase() === chiave || n.toLowerCase().replace(/\.[^.]+$/, '') === chiave));
+  trovate.sort((x, y) => String(y.endedAt || y.startedAt || '').localeCompare(String(x.endedAt || x.startedAt || '')));
+  return trovate.length ? trovate[0].savePath : '';
+}
+
 // Un video del computer non scende: si taglia dov'è, e le clip nascono in una cartella di lavoro accanto ai Download.
 function daTagliareQui(file, base) {
   let lavoro;
