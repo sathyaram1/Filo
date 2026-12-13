@@ -372,6 +372,10 @@ function tettiContesto(o) {
   if (cache) out.cache = cache;
   return out;
 }
+function soglieConsiglio(o) {
+  const S = globalThis.SN_CONSIGLIO_AUTONOMIA || require('../../shared/consiglioAutonomia.js') && globalThis.SN_CONSIGLIO_AUTONOMIA;
+  return S ? S.soglie(o) : {};
+}
 function contestoDiSerie() {
   const FC = globalThis.SN_FILO_CONTESTO;
   return FC ? { ...FC.TETTI_DI_SERIE } : {};
