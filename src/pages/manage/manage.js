@@ -6369,7 +6369,7 @@
     let timer = null;
     const disarma = () => {
       armato = false;
-      window.SN_CONFERMA_SUL_POSTO.disarma(btn, 'Salta il controllo');
+      window.SN_CONFERMA_SUL_POSTO.disarma(btn, etichetta);
       if (timer) { clearTimeout(timer); timer = null; }
     };
     btn.addEventListener('click', async (e) => {
