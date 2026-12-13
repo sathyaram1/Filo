@@ -83,6 +83,27 @@ test('«continua a leggere» espande l\'articolo', async ({ app, testServer }) =
   expect(r.testo).toContain('apre alle 6:30');
 });
 
+test('una pagina pubblica aperta da Filo non raggiunge la rete di casa', async ({ app, testServer }) => {
+  test.setTimeout(90_000);
+  await reteDiProva(app);
+  const { createServer } = await import('node:http');
+  let colpi = 0;
+  const casa = createServer((req, res) => { colpi++; res.writeHead(200, { 'Access-Control-Allow-Origin': '*' }); res.end('router'); });
+  await new Promise((r) => casa.listen(0, '127.0.0.1', r));
+  const porta = casa.address().port;
+  // Il controllo della rete locale vero, non quello sostituito: la pagina sta su un nome pubblico.
+  await app.evaluate(() => { const L = globalThis.SN_LETTURA_PAGINE; L._dip.pubblico = async (h) => { if (/^(127\.|localhost)/.test(h)) throw new Error('locale'); }; });
+  const url = testServer.html(`<!doctype html><html lang="it"><head><title>Ricette</title></head><body>
+<main><p>La torta cuoce per 40 minuti.</p><p>${PROSA}</p></main>
+<script>fetch('http://127.0.0.1:${porta}/admin?cambia=dns',{mode:'no-cors'}).catch(()=>{});
+fetch('http://localhost:${porta}/x',{mode:'no-cors'}).catch(()=>{});</script></body></html>`, { pubblico: true });
+  const r = await leggi(app, url);
+  casa.close();
+  console.log('[casa]', colpi, r.fonte, String(r.testo).slice(0, 60));
+  expect(r.testo).toContain('40 minuti');
+  expect(colpi).toBe(0);
+});
+
 test('un modulo nel banner non viene inviato', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await reteDiProva(app);
