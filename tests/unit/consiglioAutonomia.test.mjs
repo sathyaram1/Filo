@@ -84,20 +84,18 @@ test('le soglie della configurazione valgono: tre conferme bastano se l\'owner s
   assert.equal(S.valuta(voci(10, { ms: 1500 }), { livello: 'default', ora: ORA, soglie: { secondi: 1 } }), null);
 });
 
-test('il livello consigliato è il primo sopra che toglie qualcosa, calcolato con la regola di SN_AUTONOMIA', () => {
-  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: LEZIONE, cosa: 'ricordare una cosa' }), { livello: 'conservativo', ora: ORA });
-  assert.equal(c.livello, 'default', 'un passo alla volta');
-  for (const v of voci(1, { ingressi: LEZIONE })) {
+test('la risposta a un altro livello è quella di SN_AUTONOMIA, con lo stato rifatto dalla classe letta', () => {
+  for (const ing of [LEZIONE, COMANDO, LETTO, SVEGLIA]) {
+    const [v] = voci(1, { ingressi: ing });
     for (const lv of ['conservativo', 'default', 'automatico']) {
-      assert.equal(S.rispostaA(v, lv), A.decideDettaglio({ ...LEZIONE, livello: lv, stato: 'pulito' }).risposta);
+      const stato = ing.classe <= A.SOGLIA_PULITO[lv] ? 'pulito' : 'contaminato';
+      const { classe, ...resto } = ing;
+      assert.equal(S.rispostaA(v, lv), A.decideDettaglio({ ...resto, livello: lv, stato }).risposta, `${lv} costo ${ing.costo} classe ${classe}`);
     }
   }
-  // Un freno tolto vuole «conferma» a ogni livello: nessun livello lo toglie, quindi niente consiglio.
-  const freno = voci(10, { ingressi: { ...LEZIONE, costo: 4, difesa: true }, risposta: 'conferma' });
+  // Un freno tolto vuole «conferma» a ogni livello: nessun livello lo alleggerisce, quindi niente consiglio.
+  const freno = voci(10, { ingressi: { ...LEZIONE, costo: 4, difesa: true } });
   assert.equal(S.valuta(freno, { livello: 'default', ora: ORA }), null);
-  // Dopo una pagina web (classe 5) un comando costo 3 chiede anche ad Automatico: non si promette di toglierlo.
-  const letto = voci(10, { ingressi: { ...COMANDO, classe: 5 }, risposta: 'conferma' });
-  assert.equal(S.valuta(letto, { livello: 'default', ora: ORA }), null);
 });
 
 test('il registro: voci non valide fuori, al più MAX_VOCI, le più nuove', () => {
