@@ -471,18 +471,16 @@
     `<path d="M9.5 10l5.5 5.5"/>` +
     `<path d="M13.5 19H20"/>`;
 
-  // Estetica: tavolozza a fagiolo con tre pozzetti ad anello.
+  // Estetica: un rullo da imbianchino (#3131: la tavolozza coi puntini era uguale ai cookie).
   const palette =
-    `<path d="M12 3.5c-4.7 0-8.5 3.6-8.5 8s3.8 8 8.5 8c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h1.8c2.5 0 4.5-1.8 4.5-4.2C21 6.5 17 3.5 12 3.5z"/>` +
-    `<circle cx="7.5" cy="12" r="1.2"/>` +
-    `<circle cx="9.8" cy="7.8" r="1.2"/>` +
-    `<circle cx="14.5" cy="7" r="1.2"/>`;
+    `<rect x="3.5" y="4" width="14" height="5.5" rx="1.5"/>` +
+    `<path d="M17.5 6.75h2a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H13a1 1 0 0 0-1 1v1.25"/>` +
+    `<rect x="10.25" y="14.5" width="3.5" height="6" rx="1"/>`;
 
-  // --- Comando nel terminale: finestra con il prompt ">_".
+  // Ispeziona: un riquadro col puntatore sopra (#3131). Il prompt «>_» è `run`, «Esegui».
   const terminal =
-    `<rect x="3" y="4.5" width="18" height="15" rx="2"/>` +
-    `<path d="M7 9.5l3 2.5-3 2.5"/>` +
-    `<path d="M12.5 15h5"/>`;
+    `<path d="M11 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/>` +
+    `<path d="M13 13l7.5 2.6-3.2 1.3-1.3 3.2z"/>`;
 
   // --- Da un altro paese: globo (equatore + meridiano).
   const globe =
