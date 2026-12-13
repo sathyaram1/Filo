@@ -183,6 +183,18 @@ test('una pagina che mostra solo un banner dei cookie non chiudibile: Filo dice 
   expect(esiti).not.toContain('abilita i cookie nelle impostazioni');
 });
 
+test('in Preferenze la scelta degli accessi parte da «senza», porta la sua stima e si salva', async ({ app, openTab }) => {
+  const page = await openTab('filo://preferences/preferences.html');
+  const tendina = page.locator('#letturaPagineAccessi');
+  await tendina.waitFor({ timeout: 8_000 });
+  await expect(tendina).toHaveValue('senza');
+  await expect(tendina.locator('option')).toHaveText([/Senza i miei accessi \(nessun costo, circa \d+ s a pagina/, /Con i miei accessi \(nessun costo, circa \d+ s a pagina/]);
+  await page.locator('#sec-lettura-pagine').scrollIntoViewIfNeeded();
+  await page.locator('#sec-lettura-pagine').screenshot({ path: 'tests/.shots/757-preferenze-lettura-pagine.png' });
+  await tendina.selectOption('con');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).letturaPagineAccessi)).toBe('con');
+});
+
 test('le pagine si aprono senza i login dell\'utente; con la scelta «con i miei accessi» li usano', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const url = testServer.html(`<!doctype html><html><head><title>Profilo</title></head><body><main><p>${PROSA}</p><p id="c"></p></main>
