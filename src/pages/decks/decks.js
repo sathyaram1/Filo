@@ -2363,7 +2363,7 @@
     add('Importa…', () => openImportDialog(), 'dk-sw-sep');
     add('Esporta…', () => openExportDialog(current.id));
     add('Rinomina…', () => startEdit('deckNameEdit', current.nome, async (v) => {
-      await saveDeck(Decks.renameDeck(current, v));
+      await saveDeck((d) => Decks.renameDeck(d, v));
     }));
     add('Budget…', () => startEdit('deckBudgetEdit', fmtBudgetInput(current.budget), async (v) => {
       // Virgola decimale italiana accettata; un testo non numerico lascia il tetto com'era.
