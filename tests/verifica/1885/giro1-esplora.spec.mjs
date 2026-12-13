@@ -149,6 +149,44 @@ test('Screenshot dal tasto destro con la risposta aperta: la risposta c\'è', as
   if (cap.m) expect(await quotaTinta(p, cap.m, interno(pop))).toBeLessThan(0.5);
 });
 
+test('Screenshot con la pagina allo zoom 150%: la risposta è dove la vede l\'utente', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await modelloFinto(app);
+  const p = await testServer.openReady(openTab, pagina());
+  await app.evaluate(({ BrowserWindow }, u) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w._filoTabs.tabs.find((t) => t.view?.webContents?.getURL() === u).view.webContents.setZoomFactor(1.5);
+  }, p.url());
+  await p.waitForTimeout(400);
+  const pop = await traduzione(app, p);
+  const z = 1.5;
+  const inPagina = { left: pop.left / z, top: pop.top / z, width: pop.width / z, height: pop.height / z };
+  const cap = await nelMondoDiFilo(app, p, () => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CAPTURE_VISIBLE_TAB })
+    .then((r) => r && r.dataUrl));
+  await (await import('node:fs')).promises.writeFile(test.info().outputPath('zoom.png'), Buffer.from(cap.split(',')[1], 'base64'));
+  const q = await quotaTinta(p, cap, interno(inPagina));
+  console.log('zoom: quota tinta nella risposta', q, JSON.stringify(inPagina));
+  expect(q).toBeLessThan(0.5);
+  // Accanto alla risposta, a destra, c'è la pagina.
+  const accanto = { left: inPagina.left + inPagina.width + 20, top: inPagina.top + 10, width: 30, height: inPagina.height - 20 };
+  expect(await quotaTinta(p, cap, accanto)).toBeGreaterThan(0.9);
+});
+
+test('foto per il modello con l\'Aiuto aperto: cosa c\'è dove sta il pannello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const p = await testServer.openReady(openTab, pagina());
+  await nelMondoDiFilo(app, p, () => { globalThis.SN_SIDEBAR.open(); return 1; });
+  const A = await paginaDellAiuto(app, p);
+  await expect(A.locator('.sn-sidebar-input textarea')).toBeVisible({ timeout: 8000 });
+  const sb = await A.locator('.sn-sidebar').boundingBox();
+  const vw = await p.evaluate(() => innerWidth);
+  console.log('pannello', JSON.stringify(sb), 'larghezza pagina', vw);
+  const cap = await nelMondoDiFilo(app, p, () => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CAPTURE_VISIBLE_TAB, perModello: true })
+    .then((r) => r && r.dataUrl));
+  await (await import('node:fs')).promises.writeFile(test.info().outputPath('aiuto.png'), Buffer.from(String(cap).split(',')[1] || '', 'base64'));
+  if (sb && sb.x < vw) console.log('aiuto: quota tinta dove sta il pannello', await quotaTinta(p, cap, { left: sb.x + 10, top: sb.y + 60, width: Math.min(sb.width, vw - sb.x) - 20, height: 200 }));
+});
+
 test('trascinare con Ctrl una parola nella casella del feedback la copia', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const p = await testServer.openReady(openTab, pagina());
