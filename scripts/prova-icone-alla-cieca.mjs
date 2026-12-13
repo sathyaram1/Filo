@@ -14,7 +14,7 @@ import vm from 'node:vm';
 import {
   USO, leggiArgomenti, concettiDalRegistro, nomiAttesi, attesa, menuDaProvare, tavolaIcona, tavolaMenu, tavolaPrimaDopo,
   SISTEMA_CIECO, SISTEMA_MENU, SISTEMA_GIUDICE, leggiCieca, messaggioGiudice, leggiGiudizio, leggiCoppie, idOpenRouter,
-  prezziDa, stimaCosto, elenco,
+  prezziDa, stimaCosto, elenco, leggiProposte,
 } from './lib/iconeAllaCieca.mjs';
 import { argomentiModello, servitoDa } from '../tests/agent/provaRegole.mjs';
 import { trovaClaude, envFiglio } from './orchestratore-locale.mjs';
