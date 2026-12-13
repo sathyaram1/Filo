@@ -225,9 +225,13 @@ test('un inizio che non è di nessuno, o due pseudonimi insieme, non regalano ni
 test('numero non valido o argomenti mancanti: si spiega l’uso, nessuna richiesta', async () => {
   assert.match(await comando('/gift abc zz'), /numero di crediti valido/);
   assert.match(await comando('/gift 0 0063'), /numero di crediti valido/);
-  assert.match(await comando('/gift 0.500 0063'), /non ho regalato niente/); // mezzo credito, non cinquecento (#1261.1)
   assert.match(await comando('/gift 500'), /Uso: \/gift NUMERO PSEUDONIMO/);
   assert.equal(richieste.length, 0);
+});
+
+test('«/gift 0.500» non regala cinquecento crediti: il punto dopo lo zero non è delle migliaia (#1261.1)', async () => {
+  assert.match(await comando(`/gift 0.500 ${pseudo(9)}`), /non ho regalato niente|numero di crediti valido/);
+  assert.equal(di(MSG.WALLET_OWNER_GRANT).length, 0);
 });
 
 test('un rifiuto del server lo dice; una risposta persa non finge che il regalo non sia arrivato', async () => {
