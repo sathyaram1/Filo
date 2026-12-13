@@ -132,7 +132,7 @@ const chromeShim = {
       if (!win || !win._filoTabs) return '';
       const tab = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId);
       if (!tab) return '';
-      const img = await tab.view.webContents.capturePage();
+      const img = await require('../services/fotoDellaPagina').fotoPiena(tab.view.webContents);
       return img.toDataURL();
     },
   },
