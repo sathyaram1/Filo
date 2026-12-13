@@ -439,14 +439,14 @@
 
   // Ogni modifica al mazzo aperto passa da qui (o da `inCoda` se la fa il main): mai calcolata sul mazzo del clic.
   const Salva = window.SN_DECK_SALVA.crea({ mazzo: () => current, imposta: (d) => { current = d; }, send, MSG });
-  const inCoda = Salva.inCoda;
+  const { inCoda } = Salva;
 
   // `change(mazzo) → mazzo nuovo`; true se è stata salvata.
   async function saveDeck(change) {
-    const { esito, riletto } = await Salva.salva(change);
+    const { esito, riletto, aperto } = await Salva.salva(change);
     if (esito === 'not_found') toastErrore('Modifica non salvata: questo mazzo non c\'è più.');
-    else if (esito === 'errore') toastErrore('Modifica non salvata: riprova.');
-    if (esito === 'salvato' || (riletto && esito !== 'altrove')) await renderBuilder();
+    else if (esito !== 'salvato' && esito !== 'invariato') toastErrore('Modifica non salvata: riprova.');
+    if (aperto && (esito === 'salvato' || riletto)) await renderBuilder();
     return esito === 'salvato';
   }
 
