@@ -35,17 +35,17 @@ function formatKnownPathsForPrompt(rawPaths) {
 const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
 // Quello che chi risolve i marker deve sapere dei messaggi che il modello ha letto: anche il riquadro che li risolve
 // mentre il testo scorre (handleStream). Le parole dell'utente sono la domanda e la storia dell'Aiuto, e in Spiega le
-// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3).
+// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3). In Spiega la prima
+// domanda è la richiesta con la pagina, anche quando davanti c'è lo stile dell'utente (#1801.4).
 function letturaDeiConti(messages, action, payload) {
   const Calc = globalThis.SN_CALC;
   const p = payload || {};
   const utente = action === ACTIONS.HELP
     ? [String(p.userMessage || ''), ...(Array.isArray(p.history) ? p.history : []).filter((m) => m && m.role === 'user')]
-    : (Array.isArray(p.messages) ? p.messages.slice(1).filter((m) => m && m.role === 'user') : []);
-  const esempi = [SN_CONST.NUMERI_NEL_MARKER];
+    : (Array.isArray(p.messages) ? p.messages.filter((m) => m && m.role === 'user').slice(1) : []);
   return {
     cambiStimati: Fx.tassiStimatiIn(messages),
-    numeriScritti: [...Calc.numeriScrittiIn(utente, esempi), ...Calc.numeriLettiIn(messages || [], esempi)],
+    numeriScritti: Calc.numeriDellaConversazione(utente, messages || []),
   };
 }
 function conIContiFatti(action, messages, text, payload) {
