@@ -1,6 +1,7 @@
 // #1055 — di serie il tasto destro apre il menu nello strato sopra la scheda: un riquadro piccolo non lo taglia, un clic
 // fuori non arriva alla pagina, uno strato che non risponde lascia il posto al menu nella pagina, l'interruttore delle
-// Preferenze torna al menu di prima, una pagina di Filo col menu suo vince. Regole:
+// Preferenze torna al menu di prima; sulle pagine di Filo anche, e lì un menu proprio della pagina vince (#1055.1).
+// Un menu chiuso prima di comparire non torna come riserva. Regole:
 // patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
