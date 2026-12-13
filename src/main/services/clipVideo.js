@@ -99,47 +99,78 @@ function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false } = {}) {
   });
 }
 
+// ffmpeg apre solo file: un video del computer che fosse un elenco di riproduzione non lo porta in rete.
 async function durataDi(ffmpeg, file) {
-  const r = await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-i', file]);
+  const r = await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file', '-i', file]);
   return durataDa(r.errore);
 }
 
-// L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `riusa`: la riga dei Download su cui l'utente
-// ha premuto «Riprova» (una clip sola). Le dipendenze si cambiano nelle prove.
-async function perLaChat({ url, pezzi, formato, webContents = null, scope = '', riusa = '', downloads = require('./downloads'),
-  strumenti = () => require('./strumentiVideo').strumenti(), uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
+// I video del computer che ffmpeg legge da sé; niente elenchi di riproduzione (.m3u8), che rimandano alla rete.
+const VIDEO_DEL_COMPUTER = new Set(['mp4', 'm4v', 'mov', 'mkv', 'webm', 'ogv', 'avi', 'wmv', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', '3gp', 'flv']);
+
+// Un video del computer, scritto come percorso o come file:// → { percorso, url } o { frase } col perché; null se
+// l'indirizzo non è di questo computer. Il giudizio sul file è quello delle schede (fileDelComputer.js).
+async function videoDelComputer(input) {
+  const N = globalThis.SN_URL_NAV;
+  if (!N || !N.fileDiQuestoComputer(input)) return null;
+  const FD = require('./fileDelComputer');
+  const g = await FD.giudica(input);
+  const nome = path.basename(String(g.percorso || input)).slice(0, 120);
+  if (g.motivo === 'rete') return { frase: `«${nome}» sta su un altro computer: copialo su questo e chiedi di nuovo le clip.` };
+  if (g.motivo === 'cartella') return { frase: `«${nome}» è una cartella, non un video.` };
+  if (g.motivo === 'assente') {
+    const simili = (g.ambigui || []).slice(0, 5).map((p) => `«${path.basename(p)}»`);
+    return { frase: `Sul computer non c'è «${nome}».${simili.length > 1 ? ` Ci sono ${simili.join(', ')}: quale?` : ''}` };
+  }
+  if (!g.ok && g.motivo !== 'tipo') return { frase: `Non riesco ad aprire «${nome}».` };
+  if (!VIDEO_DEL_COMPUTER.has(path.extname(g.percorso).slice(1).toLowerCase())) return { frase: `«${nome}» non è un video.` };
+  return { percorso: g.percorso, url: FD.indirizzoDi(g.percorso), ...(g.richiesto ? { richiesto: g.richiesto } : {}) };
+}
+
+// L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `url` è l'indirizzo web del video o un suo file
+// del computer. `riusa`: la riga dei Download su cui l'utente ha premuto «Riprova» (una clip sola); `sessione` e `paese`:
+// quelli della prima volta, perché il sito veda la stessa connessione. Le dipendenze si cambiano nelle prove.
+async function perLaChat({ url, pezzi, formato, webContents = null, sessione = null, paese = null, scope = '', riusa = '',
+  downloads = require('./downloads'), strumenti = () => require('./strumentiVideo').strumenti(),
+  uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
   const SV = require('./salvaVideoStreaming');
   const no = (frase, extra = {}) => ({ executed: false, kept: true, output: { errore: 'clip', frase, ...extra } });
-  const indirizzo = String(url || '').trim();
-  if (!/^https?:\/\//i.test(indirizzo)) return no(indirizzo ? `«${indirizzo.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
+  const scritto = String(url || '').trim();
+  const locale = scritto ? await videoDelComputer(scritto) : null;
+  if (locale && locale.frase) return no(locale.frase);
+  if (!locale && !/^https?:\/\//i.test(scritto)) return no(scritto ? `«${scritto.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
+  const indirizzo = locale ? locale.url : scritto;
   const n = normalizza(pezzi);
   if (!n.pezzi) return no(n.frase);
-  if (!require('./funzioniBuild').salvaVideoInStreaming) return no('Questa versione di Filo non scarica i video in streaming, quindi non ne taglia le clip.');
+  if (!require('./funzioniBuild').salvaVideoInStreaming) {
+    return no(locale ? 'Questa versione di Filo non taglia i video.' : 'Questa versione di Filo non scarica i video in streaming, quindi non ne taglia le clip.');
+  }
   const verso = formatoDi(formato);
 
-  let ses = null;
-  try { if (webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
+  let ses = sessione;
+  try { if (!ses && webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
   const voci = n.pezzi.map((p, i) => {
     const v = downloads.beginManual({
       url: indirizzo, filename: SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'), totalBytes: 0, scope, webContents,
-      via: 'clip', clip: { ...p, formato: verso }, riusa: n.pezzi.length === 1 ? riusa : '',
+      sessione: ses, via: 'clip', clip: { ...p, formato: verso }, riusa: n.pezzi.length === 1 ? riusa : '',
     });
-    v.nota(t('clip_fase_scarico'));
+    v.nota(t(locale ? 'clip_fase_taglio' : 'clip_fase_scarico'));
     return v;
   });
   const vive = () => voci.filter((v) => !v.cancelled());
   const tutte = (f) => { for (const v of vive()) { try { f(v); } catch (_) {} } };
 
   let annunciato = false;
-  const r = await SV.scaricaInLavoro({
-    url: indirizzo, audio: false, ses, paese: null, base: () => voci[0].cartella(), strumenti, uscita,
+  const programma = (ricevuti, totale) => {
+    if (!annunciato) { annunciato = true; tutte((v) => v.nota(t('streaming_fase_programma'), { azzera: true })); }
+    tutte((v) => v.progress(ricevuti, totale));
+  };
+  const r = locale ? daTagliareQui(locale.percorso, voci[0].cartella()) : await SV.scaricaInLavoro({
+    url: indirizzo, audio: false, ses, paese, base: () => voci[0].cartella(), strumenti, uscita,
     su: {
       fermato: () => !vive().length,
       paese: (p) => tutte((v) => v.paese(p)),
-      programma: (ricevuti, totale) => {
-        if (!annunciato) { annunciato = true; tutte((v) => v.nota(t('streaming_fase_programma'), { azzera: true })); }
-        tutte((v) => v.progress(ricevuti, totale));
-      },
+      programma,
       tentativo: () => {
         const avanzamento = Y.creaAvanzamento();
         let pezziLetti = false;
