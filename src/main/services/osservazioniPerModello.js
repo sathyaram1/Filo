@@ -1782,10 +1782,13 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return 'Conversazione NON toccata.';
   }
   if (type === 'DIMENTICA' && res.output && Array.isArray(res.output.dimenticate)) {
-    return res.output.dimenticate.length
-      ? (res.output.perSempre ? `Cancellate per sempre:\n${nomiSalvati(res.output.dimenticate)}`
-        : `Dimenticate (escono dalle conversazioni; l'utente le ritrova nascoste nel quaderno delle memorie, da dove può rimetterle):\n${nomiSalvati(res.output.dimenticate)}`)
-      : 'Nella memoria nessuna riga corrispondeva: niente da togliere. Non ripetere uguale: copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.';
+    const via = Number(res.output.cancellate) || 0;
+    const per = via ? `Cancellate per sempre ${via === 1 ? 'una riga' : `${via} righe`} della memoria: il testo non c'è più, nemmeno per te. Non ripeterlo.` : '';
+    const nascoste = res.output.dimenticate.length
+      ? `Dimenticate (escono dalle conversazioni; l'utente le ritrova nascoste nel quaderno delle memorie, da dove può rimetterle):\n${nomiSalvati(res.output.dimenticate)}`
+      : '';
+    return [per, nascoste].filter(Boolean).join('\n')
+      || 'Nella memoria nessuna riga corrispondeva: niente da togliere. Non ripetere uguale: copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.';
   }
   if (type === 'TOGLI_PERMESSO_SITO' && res.executed && res.output && Array.isArray(res.output.tolte)) {
     return `Tolte le risposte ricordate (il sito tornerà a chiedere):\n${nomiSalvati(res.output.tolte)}\n`
