@@ -1,7 +1,6 @@
-// #1435 — l'Editor apre i file di codice del computer: vista codice coi colori e i numeri di riga, salvataggio da solo
-// sul file, annulla che riporta indietro anche il disco, il file cambiato fuori, l'Aiuto che lo modifica, e la scelta
-// «Apri i file di codice con Filo» che spenta non tocca il sistema. Le prove asseriscono quello che trova l'utente: il
-// testo nel file su disco.
+// #1435 — l'Editor apre i file di codice del computer: vista codice, salvataggio sul file, annulla che arriva al disco,
+// file cambiato fuori, Aiuto, Esegui, e «Apri i file di codice con Filo» che spenta non tocca il sistema. Si asserisce
+// quello che trova l'utente: il testo nel file su disco.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
