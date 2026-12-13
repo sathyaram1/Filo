@@ -27,11 +27,17 @@ const OPENROUTER_MODELLI = 'https://openrouter.ai/api/v1/models';
 const TETTO_CHIAMATA_MS = 120_000;
 const GIUDICE_PER_VOLTA = 40;
 
-function caricaDalRamo() {
+// La libreria del ramo; `proposte` (chiave → interno dello svg) sostituisce o aggiunge disegni solo per questa corsa.
+function caricaDalRamo(proposte = new Map()) {
   globalThis.self = globalThis;
   for (const m of ['i18n', 'icons', 'disposizioneIcone']) require(join(ROOT, 'src', 'shared', `${m}.js`));
-  return { ICONS: globalThis.SN_ICONS, D: globalThis.SN_DISPOSIZIONE_ICONE, I18n: globalThis.SN_I18N || globalThis.I18n };
+  const { wrap } = globalThis.SN_ICONS_UTIL;
+  const ICONS = { ...globalThis.SN_ICONS };
+  for (const [k, interno] of proposte) ICONS[k] = (size) => wrap(interno, { size });
+  return { ICONS, D: globalThis.SN_DISPOSIZIONE_ICONE, I18n: globalThis.SN_I18N };
 }
+
+const proposteDi = (o) => (o.proposte ? leggiProposte(readFileSync(resolve(o.proposte), 'utf8')) : new Map());
 
 // Gli stessi moduli com'erano a una revisione di git, in un contesto a parte.
 function caricaDaRevisione(rev) {
