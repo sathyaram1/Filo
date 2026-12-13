@@ -32,7 +32,9 @@ test('le pagine filo:// nelle schede hanno il preload interno, lo strato del men
 });
 
 test('ogni pagina in src/pages è coperta: dal preload interno, dallo strato, o è un rimando senza contenuto', () => {
-  const STRATI = { 'menu/menu.html': 'script nella pagina', 'riquadri/riquadri.html': 'riquadri-preload.js', 'registra/registra.html': 'script nella pagina' };
+  const STRATI = { 'menu/menu.html': 'script nella pagina', 'riquadri/riquadri.html': 'riquadri-preload.js', 'registra/registra.html': 'script nella pagina',
+    // #1982 — la tastiera non prende il fuoco e il suo nome della X lo disegna il fumetto del main (popup-tooltip).
+    'tastiera/tastiera.html': 'tastiera:fumetto' };
   const scoperte = [];
   for (const cartella of readdirSync(join(ROOT, 'src', 'pages'))) {
     const dir = join(ROOT, 'src', 'pages', cartella);
