@@ -178,7 +178,7 @@
   const NAVIGAZIONE = set(RUOLI_NAVIGAZIONE);
   const LINK = set(RUOLI_LINK);
   const VOCE_MENU = set(RUOLI_VOCE_MENU);
-  const RUOLI_FONDO = set(RUOLI_PAVIMENTO);
+  const RUOLI_FONDO = Object.fromEntries(Object.entries(RUOLI_PAVIMENTO).map(([k, v]) => [k, set(v)]));
   const INERTI = set(GESTI_INERTI);
 
   // «C:\Program Files\PowerShell\pwsh.exe», «com.apple.Terminal», «KeePassXC»: i nomi con cui un'app si può presentare.
