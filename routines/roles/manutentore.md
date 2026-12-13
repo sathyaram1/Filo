@@ -290,8 +290,9 @@ Gestione → Automazioni.
 4. **La classe è il primo criterio, non un filtro.** Scegli prima per classe, poi guarda i rami vivi: un lavoro che
    tocca i file probabili di un ramo vivo (`incroci <N>`) aspetta, in attesa di quel ramo o dopo nell'ordine, e intanto
    entra uno di classe più bassa in un'area libera. `rami` e `incroci` leggono anche i rami di filo-security dal suo
-   clone, che aggiornano da sé in sola lettura; se il clone manca o non si aggiorna lo dicono, e il titolo dei rami
-   dice «dell'app»: allora i lavori del server li decidi alla cieca. Quando incroci risponde «Non so», la scheda non
+   clone, che preparano alla prima lettura se manca e aggiornano da sé, in sola lettura; se non si prepara o non si
+   aggiorna lo dicono col passo che manca, e il titolo dei rami dice «dell'app»: allora i lavori del server li decidi
+   alla cieca. Quando incroci risponde «Non so», la scheda non
    ha file utili: rifalla, o decidi tu leggendo i rami. Un compito può stare davanti a un feedback. **Un lavoro già
    iniziato non si mette in attesa di un lavoro non iniziato**: lo tieni nell'ordine, sopra i primi lavori che deve
    precedere.

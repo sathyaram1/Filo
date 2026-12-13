@@ -2,14 +2,13 @@
 // sveglie e novità, tutti verso l'endpoint del manutentore con la sua chiave (o il biglietto della sua sessione), mai col
 // token admin. Regole: tests/unit/manutentore.test.mjs; i sottocomandi in SOTTOCOMANDI, l'uso in `npm run manutentore`.
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaCloneServer } from './lib/git-server.mjs';
-import { cartellaDelServer } from './lib/ramo-server.mjs';
-import { marcatoreWorker } from './lib/dati-worker.mjs';
+import { URL_SERVER } from './lib/git-server.mjs';
+import { aggiornaCloneServer, cloneDaLeggere } from './lib/clone-del-server.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso, trovaInGit, vociDiFile } from './lib/su-main.mjs';
@@ -155,61 +154,12 @@ export function rigaRamo(r) {
   return `${r.ramo}${dove}${fb}, ${r.avanti} commit, ${String(r.data).slice(0, 10)}: ${r.file.map((f) => fileConRepo(r, f)).join(', ')}${nuovi}${r.file.length || nuovi ? '' : '(nessun file)'}`;
 }
 
-/**
- * Dove sta il clone di filo-security da cui leggere i rami del server: `--clone-server`, se no quello dei lavori server
- * (cartellaCloneServer), se no accanto al checkout di Filo anche da una sua worktree (cartellaDelServer, la ricerca di
- * chiusura e verifica locali), se no accanto alla cartella della sessione che il marcatore di un clone del giro nomina
- * (#2340.2). Un clone ha `.git`. → { dir } | { dir: '', cercati }. PURA rispetto a `esiste` e `marcatore`.
- */
-export function cloneDelServer({ root, env = {}, scelta = '', esiste = existsSync, marcatore = marcatoreWorker } = {}) {
-  const dato = String(scelta || '').trim();
-  const accanto = dato ? '' : cartellaDelServer(root, esiste);
-  const m = dato ? null : marcatore(root);
-  const daSessione = m ? join(dirname(resolve(m.principale)), 'filo-security') : '';
-  const cercati = dato ? [resolve(dato)] : [cartellaCloneServer(env), accanto ? dirname(accanto) : join(dirname(resolve(root)), 'filo-security'), daSessione].filter(Boolean);
-  const dir = cercati.find((d) => esiste(join(d, '.git')));
-  return dir ? { dir } : { dir: '', cercati: [...new Set(cercati)] };
-}
-
-/** Quando il clone ha visto il server l'ultima volta: l'ultimo fetch, o il clone stesso. NaN se non si sa. */
-function ultimoAggiornamentoDel(dir) {
-  for (const f of ['FETCH_HEAD', 'packed-refs', 'HEAD']) {
-    try { return statSync(join(dir, '.git', f)).mtimeMs; } catch (_) { /* il prossimo */ }
-  }
-  return NaN;
-}
-
-/** L'avviso dei rami del server letti da un clone che non si è aggiornato. PURA. */
-export function rigaCloneComEra(dir, ms, { motivo = '', corto = false } = {}) {
-  const quando = Number.isFinite(ms) ? `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'un momento che non so';
-  const parziale = corto ? ' È un clone poco profondo, come quello con cui parte una sessione cloud: probabilmente ha solo main e il ramo della sessione, e i lavori del server mancano.' : '';
-  return `Rami del server NON aggiornati${motivo ? ` (${motivo})` : ''}: sono quelli del clone ${dir} com'era alle ${quando}.${parziale}`;
-}
+export { cloneDelServer, rigaCloneComEra, rigaClonePreparazioneFallita, rigaServerAssente } from './lib/clone-del-server.mjs';
 
 /** Un lavoro in un incrocio: il ramo, dove sta e il primo feedback. PURA. */
 export function rigaLavoro(l) {
   const dove = l.repo === 'server' ? ' sul server' : l.repo === 'app e server' ? ' (app e server)' : '';
   return `${l.ramo}${dove}${l.feedback && l.feedback.length ? ` (#${l.feedback[0]})` : ''}`;
-}
-
-/**
- * Aggiorna in sola lettura tutti i rami del clone del server col git della sessione: in locale quello dell'owner, nelle
- * routine il proxy della sessione, che filo-security lo serve già (git-server al biglietto del manutentore dice no, #2340).
- * Il clone di partenza di una sessione cloud è poco profondo e ha solo main: si completa, o la base con main non si trova.
- * → l'avviso da mettere in coda se non riesce, o ''.
- */
-function aggiornaCloneServer(dir) {
-  const corto = existsSync(join(dir, '.git', 'shallow'));
-  const r = spawnSync('git', ['-C', dir, 'fetch', '--prune', '--quiet', ...(corto ? ['--unshallow'] : []), 'origin', '+refs/heads/*:refs/remotes/origin/*'],
-    { encoding: 'utf8', timeout: 300_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  if (r.status === 0) return '';
-  const motivo = String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').filter(Boolean).pop() || `uscito con ${r.status}`;
-  return rigaCloneComEra(dir, ultimoAggiornamentoDel(dir), { motivo, corto });
-}
-
-/** La riga che dice che i rami del server mancano, e perché: senza, un elenco senza di loro sembrerebbe completo. PURA. */
-export function rigaServerAssente(cercati) {
-  return `Rami del server NON letti: nessun clone di filo-security in ${(cercati || []).join(' né in ')}. Gli incroci coi lavori del server non si vedono: passa la cartella con --clone-server <dir> o FILO_SERVER_CLONE.`;
 }
 
 /** Il titolo dei rami in corso: se mancano quelli del server lo dice, col perché (`motivoServer`). PURA. */
@@ -1737,7 +1687,7 @@ async function leggiStdin() {
 
 const stampaJson = (o) => console.log(JSON.stringify(o, null, 2));
 
-export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
+export async function main(argvIn, { root = ROOT, env = process.env, urlServer = URL_SERVER } = {}) {
   // Senza il doppio trattino npm si prende le opzioni e le lascia nell'ambiente: si riprendono e si dice (#2217).
   const daNpm = await opzioniDaNpm(argvIn && argvIn[0], env);
   if (daNpm.errore) { console.error(`RIFIUTATO: ${daNpm.errore}. Non ho scritto niente.`); return 1; }
@@ -1763,11 +1713,11 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     const fuori = {};
     const numeri = numeriDellIndice(indice);
     const app = senzaChiusi(conNumeri(ramiInCorso(root, { giorni, fuori, numeri }), indice), indice, fuori);
-    const c = cloneDelServer({ root, env, scelta: opzione(argv, '--clone-server') });
-    if (!c.dir) {
-      return { lista: app, fuori, clone: '', motivoServer: `nessun clone di filo-security in ${c.cercati.join(' né in ')}`, server: { avviso: rigaServerAssente(c.cercati) } };
-    }
-    const aggiornato = senzaFetch ? '' : aggiornaCloneServer(c.dir);
+    // Un clone che manca si prepara alla prima lettura (#3168): la sessione cloud del manutentore non ne ha uno.
+    const c = cloneDaLeggere({ root, env, scelta: opzione(argv, '--clone-server'), senzaFetch, url: urlServer });
+    if (!c.dir) return { lista: app, fuori, clone: '', motivoServer: c.motivo, server: { avviso: c.avviso } };
+    if (c.preparato) console.error(`Preparato il clone di filo-security in ${c.dir}, in sola lettura e senza file sul disco: le prossime letture lo aggiornano.`);
+    const aggiornato = senzaFetch || c.preparato ? '' : aggiornaCloneServer(c.dir);
     const fuoriServer = {};
     try {
       const delServer = senzaChiusi(conNumeri(ramiInCorso(c.dir, { giorni, fuori: fuoriServer, numeri }), indice), indice, fuoriServer);

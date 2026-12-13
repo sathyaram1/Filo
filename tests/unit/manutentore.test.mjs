@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { cartellaTemporanea, collegaCartella, togliCartella } from '../helpers/percorsi.mjs';
@@ -401,6 +401,89 @@ test('in locale il clone del server si aggiorna prima di leggerlo; se non riesce
   togliCartella(o2);
   assert.equal(await M.main(['rami', '--clone-server', c2], { root: app, env: {} }), 0);
   assert.match(leggi(), /clone poco profondo.*i lavori del server mancano/);
+});
+
+// #3168: la sessione cloud del manutentore parte senza clone del server; rami e incroci lo preparano da sé.
+test('senza clone del server, rami e incroci lo preparano alla prima lettura e portano gli incroci del server (#3168)', async (t) => {
+  const leggi = catturaConsole(t);
+  const app = repoConRami([['claude/app', 'src/a.js', 'auto: #30']]);
+  const schede = cartellaTemporanea('manutentore-3168');
+  t.after(() => { togliCartella(app); togliCartella(schede); });
+  const { origine, spingi } = serverConOrigine(t);
+  execFileSync('git', ['-C', origine, 'config', 'uploadpack.allowFilter', 'true'], { stdio: 'ignore' });
+  spingi('worker/uno', '#31 uno');
+  spingi('worker/due', '#32 due');
+  const dove = join(schede, 'casa', 'filo-security');
+  const opz = [{ root: app, env: { FILO_SERVER_CLONE: dove }, urlServer: pathToFileURL(origine).href }];
+
+  assert.equal(await M.main(['rami', '--cartella', schede], ...opz), 0);
+  const primo = leggi();
+  assert.ok(existsSync(join(dove, '.git')), 'il clone sta dove gli strumenti lo cercano');
+  assert.ok(!existsSync(join(dove, 'functions')), 'in sola lettura: nessun file del server sul disco');
+  assert.equal(execFileSync('git', ['-C', dove, 'config', 'remote.origin.partialclonefilter'], { encoding: 'utf8' }).trim(), 'blob:none',
+    'dei rami servono gli elenchi di file, non i contenuti');
+  assert.match(primo, /Preparato il clone di filo-security in .*filo-security/);
+  assert.match(primo, /^Rami in corso \(3: 1 dell'app, 2 del server\)$/m, primo);
+  assert.match(primo, /sul server \(#31\), 1 commit, .*: filo-security:functions\/src\/x\.js$/m);
+  assert.doesNotMatch(primo, /NON letti/);
+  assert.deepEqual(readdirSync(join(schede, 'casa')), ['filo-security'], 'niente resti della preparazione');
+
+  assert.equal(await M.main(['incroci', '--cartella', schede], ...opz), 0);
+  const fra = leggi();
+  assert.match(fra, /sul server \(#3[12]\) e .* sul server \(#3[12]\): filo-security:functions\/src\/x\.js$/m, fra);
+  assert.doesNotMatch(fra, /Preparato/, 'la seconda lettura trova il clone e lo aggiorna');
+
+  // Un lavoro del server nato dopo la preparazione si vede: il clone preparato si aggiorna come gli altri.
+  spingi('worker/tre', '#33 tre');
+  assert.equal(await M.main(['rami', '--cartella', schede], ...opz), 0);
+  assert.match(leggi(), /sul server \(#33\)/);
+});
+
+test('senza clone del server e senza modo di prepararlo, rami e incroci dicono quale passo manca (#3168)', async (t) => {
+  const leggi = catturaConsole(t);
+  const app = repoConRami([['claude/app', 'src/a.js', 'auto: #30']]);
+  const base = cartellaTemporanea('manutentore-3168-no');
+  t.after(() => { togliCartella(app); togliCartella(base); });
+  const dove = join(base, 'filo-security');
+  const urlServer = pathToFileURL(join(base, 'non-esiste.git')).href;
+
+  for (const cmd of ['rami', 'incroci']) {
+    assert.equal(await M.main([cmd, '--cartella', base], { root: app, env: { FILO_SERVER_CLONE: dove }, urlServer }), 0);
+    const out = leggi();
+    assert.ok(out.includes(`Rami del server NON letti: nessun clone di filo-security`), out);
+    assert.ok(out.includes(`prepararlo in ${dove} non è riuscito (git: «`), out);
+    assert.match(out, /Non è un rifiuto: rilancia e lo riprovo da me, oppure passa un clone con --clone-server <dir> o FILO_SERVER_CLONE\./);
+    if (cmd === 'rami') assert.match(out, /I rami del server non li vedo: nessun clone .*, e prepararlo non è riuscito\./);
+    if (cmd === 'rami') assert.match(out, /claude\/\(nome non mostrato\) @[0-9a-f]{7} \(#30\)/, 'i rami dell\'app restano');
+    assert.doesNotMatch(out, /git: «and the repository exists\.»/, 'il perché è la riga di git che lo dice, non il consiglio in coda');
+    assert.ok(!existsSync(join(dove, '.git')));
+    assert.deepEqual(readdirSync(base).filter((f) => f.includes('preparazione')), [], 'un clone fallito non lascia resti');
+  }
+
+  // Con --senza-fetch niente rete: lo dice, col modo di farlo preparare.
+  assert.equal(await M.main(['rami', '--senza-fetch', '--cartella', base], { root: app, env: { FILO_SERVER_CLONE: dove }, urlServer }), 0);
+  assert.match(leggi(), /nessun clone di filo-security in .*: senza --senza-fetch lo preparo da me/);
+
+  // Una cartella piena che non è un clone non si tocca; una dentro il checkout di Filo nemmeno.
+  mkdirSync(dove, { recursive: true });
+  writeFileSync(join(dove, 'mio.txt'), 'x');
+  assert.equal(await M.main(['rami', '--cartella', base], { root: app, env: { FILO_SERVER_CLONE: dove }, urlServer }), 0);
+  assert.match(leggi(), /la cartella c'è ma non è un clone, e non la tocco/);
+  assert.deepEqual(readdirSync(dove), ['mio.txt']);
+  assert.equal(await M.main(['rami', '--cartella', base, '--clone-server', join(app, 'fs')], { root: app, env: {}, urlServer }), 0);
+  assert.match(leggi(), /la cartella sta dentro il checkout di Filo/);
+  assert.ok(!existsSync(join(app, 'fs')));
+});
+
+test('il passo che manca dipende da chi ha respinto il clone: in cloud è agganciare filo-security alla routine (#3168)', () => {
+  const { rigaClonePreparazioneFallita: riga } = M;
+  const cloud = riga('/root/filo-security', { motivo: 'fatal: unable to access: The requested URL returned error: 403', chi: 'proxy', cloud: true, cercati: ['/root/filo-security', '/tmp/filo-lavori/filo-security'] });
+  assert.match(cloud, /nessun clone di filo-security in \/root\/filo-security né in \/tmp\/filo-lavori\/filo-security, e prepararlo in \/root\/filo-security non è riuscito/);
+  assert.match(cloud, /respinto dal proxy della sessione\)/);
+  assert.match(cloud, /Manca un passo dell'owner: agganciare il repository filo-security alla routine del manutentore/);
+  for (const chi of ['github', 'ignoto']) assert.match(riga('/x', { motivo: 'm', chi, cloud: true }), /agganciare il repository filo-security/);
+  assert.match(riga('/x', { motivo: 'm', chi: 'github', cloud: false }), /Manca l'accesso a filo-security del git di questa macchina/);
+  assert.match(riga('/x', { motivo: 'Could not resolve host', chi: '', cloud: true }), /Non è un rifiuto/);
 });
 
 test('il contesto intero e quello piccolo portano anche i rami del server, coi file col prefisso (#2340)', () => {
