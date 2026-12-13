@@ -149,9 +149,11 @@
     `A6.5 6.5 0 0 0 18.20 13.96Z"/>` +
     `<circle cx="12" cy="12" r="2.5"/>`;
 
-  // Pipetta: cap rettangolare perpendicolare all'asse, corpo diagonale fino al tip.
+  // Contagocce: pompetta in alto a destra, ghiera, cannuccia fino alla punta in basso (#3131).
   const colorPicker =
-    `<path d="M14 4l6 6l-3 3l-2-2l-9 9h-3v-3l9-9l-1-1z"/>`;
+    `<path d="M12 6l6 6"/>` +
+    `<path d="M13.8 7.8l3-3a1.7 1.7 0 0 1 2.4 2.4l-3 3"/>` +
+    `<path d="M14 8L6.2 15.8 5 19l3.2-1.2L16 10"/>`;
 
   // Lucchetto: voce «Sicurezza» del menu Impostazioni, e il pannello di destra bloccato aperto (#1433).
   const lock =
