@@ -3,7 +3,7 @@
 // Prove: tests/unit/condividi.test.mjs, tests/condividi-indirizzo.spec.mjs.
 'use strict';
 
-const AVVISO = Object.freeze({ copiato: 'toast_copied', non_copiato: 'appunti_non_scritti' });
+const AVVISO = Object.freeze({ appunti: 'toast_copied', fallito: 'appunti_non_scritti' });
 
 // Il riquadro di condivisione Electron lo dà solo su Mac (ShareMenu); su Windows e Linux non c'è.
 function riquadroDelSistema(url, win, { piattaforma = process.platform, ShareMenu = null } = {}) {
