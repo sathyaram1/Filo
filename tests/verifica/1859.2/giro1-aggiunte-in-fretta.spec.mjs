@@ -110,8 +110,8 @@ test('carosello: Invio, destra, Invio, destra, Invio di fila aggiungono tre cart
   const bubble = await chiediCarte(page);
   await discoLento(app, 300);
 
-  await bubble.locator('.dk-cardlist .dk-row').first().click({ position: { x: 10, y: 5 } });
-  // L'immagine finta non si carica: il carosello è aperto quando il tasto dice cosa farà e la posizione è 1/3.
+  await bubble.locator('.dk-cardlist .dk-row').first().click();
+  await expect(page.locator('#stateCarousel')).toBeVisible();
   await expect(page.locator('#carouselToggle')).toHaveText('+ aggiungi');
   await expect(page.locator('#carouselPos')).toHaveText('1/3');
   for (let i = 0; i < 3; i++) {
