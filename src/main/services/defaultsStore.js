@@ -474,6 +474,10 @@ async function update(partial, idToken) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
   }
+  if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
+    modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
+    modelMask.push('consiglioAutonomia');
+  }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
   if (modelMask.length) {
