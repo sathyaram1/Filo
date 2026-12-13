@@ -18,11 +18,15 @@ const P = globalThis.SN_PREF;
 const GIORNO = 24 * 60 * 60 * 1000;
 const ORA = Date.UTC(2026, 11, 10, 12);
 
-// Una lezione in memoria (costo 2) a compito pulito: a Conservativo chiede, a Normale parte da sola.
+// Una lezione in memoria (costo 2) a compito pulito: senza guardiano chiede a ogni livello.
 const LEZIONE = { costo: 2, difesa: false, campo: null, chiesta: true, parola: false, origine: 'chat', dentroPerimetro: true, classe: 1 };
-// Un comando che modifica (costo 3) a compito pulito: a Normale chiede, ad Automatico parte.
+// Un comando che modifica (costo 3) a compito pulito: chiede a ogni livello, finché manca il guardiano.
 const COMANDO = { ...LEZIONE, costo: 3 };
-function voci(n, { ms = 800, livello = 'default', ingressi = COMANDO, esito = 'approvata', risposta = 'chiede', cosa = 'lanciare un comando', giorniFa = 1 } = {}) {
+// Lo stesso dopo una ricerca sul web: a Normale vuole la parola, ad Automatico basta un OK.
+const LETTO = { ...COMANDO, classe: 5 };
+// Una sveglia (costo 1) dopo una ricerca: a Conservativo chiede, a Normale parte da sola.
+const SVEGLIA = { ...LEZIONE, costo: 1, classe: 5 };
+function voci(n, { ms = 800, livello = 'default', ingressi = LETTO, esito = 'approvata', risposta = 'conferma', cosa = 'lanciare un comando', giorniFa = 1 } = {}) {
   return Array.from({ length: n }, (_, i) => ({
     t: ORA - giorniFa * GIORNO + i * 1000, ms, esito, risposta, livello, tipo: 'ESEGUI_COMANDO', cosa, ingressi,
   }));
