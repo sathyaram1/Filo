@@ -346,7 +346,7 @@ function sorgenteSonda(nome) {
   // document.open() toglie gli ascoltatori di finestra e documento, i nostri e quelli della pagina.
   try {
     var radice = chiama(radiceDi, document, []);
-    chiama(moOsserva, new MO(function () {
+    chiama(moOsserva, new MO(function sondaRiapri() {
       var ora = chiama(radiceDi, document, []);
       if (ora === radice) return;
       radice = ora;
