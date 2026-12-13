@@ -11,6 +11,15 @@ Questo documento è la fonte di verità per disegnare nuove icone o ridisegnare 
 3. **Fisico quando ha senso.** Se l'azione richiama un oggetto reale (pipetta, aeroplanino di carta, segnalibro), il disegno evoca quell'oggetto. Il "fisico" rende più memorabile dell'astratto.
 4. **Mai grigio o colore per ragioni non funzionali.** Il colore deve sempre veicolare informazione (stato attivo, errore, accent del brand). Per default l'icona è monocroma e segue `currentColor`, ereditando dal contesto. L'unico colore "di brand" è `--sn-accent`.
 
+## Regole del disegno (#3131)
+
+1. **L'icona disegna ciò che l'utente direbbe a Filo**, non il meccanismo: «leggi a voce» è una lettera che parla, non un altoparlante; «condividi» è un aeroplanino, non un indirizzo copiato negli appunti.
+2. **Due azioni diverse per l'utente hanno due disegni diversi**, in tutto Filo. La stessa azione sotto due nomi può avere lo stesso disegno, scritto come coppia voluta.
+3. **Due icone dello stesso menu non si somigliano**: chi le vede accanto non deve doverle confrontare.
+4. **Un segno aggiunto ha un significato solo in tutto Filo.** La barra obliqua vuol dire spento, bloccato o nascosto, e nient'altro; la croce al posto di un pezzo vuol dire fermo o tolto.
+
+Le regole 2 e 4 le tiene la sentinella `tests/unit/iconeDisegniUnici.test.mjs` (disegni uguali anche spostati di un'unità; la barra solo sulle icone spente). La 1 e la 3 le controlla la prova alla cieca: `node scripts/prova-icone-alla-cieca.mjs` mostra a un modello solo il disegno e gli chiede cosa farebbe il tasto, poi quali due icone dello stesso menu si scambierebbero.
+
 ## Parametri tecnici (famiglia)
 
 Tutte le icone funzionali condividono questi parametri.
