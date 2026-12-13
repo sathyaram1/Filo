@@ -419,6 +419,12 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   await (await paginaDelloStrato(app, page)).keyboard.press('Enter');
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('RISPOSTA-DOMANDA');
   expect(await app.evaluate(() => globalThis.__chiamate)).toBe(chiamate);
+  // #592.3 — il primo turno lo scrive Filo; dalla pagina arrivano solo la trascrizione e la domanda.
+  const domanda = await app.evaluate(() => globalThis.__domanda);
+  expect(domanda.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+  expect(domanda[0].content).toMatch(/^Questa è la trascrizione di un audio della pagina /);
+  expect(domanda[1].content).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
+  expect(domanda[2].content).toBe('di cosa parla?');
   await clicca(app, page, '.sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
 
