@@ -546,7 +546,9 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     return { text: conIContiFatti(action, messages, cached.text, payload), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
   }
 
-  const attempts = buildAttemptChain(settings, model, configurata);
+  // La corsia veloce (#1376) ha riconosciuto una risposta da una frase: lo stesso modello, senza ragionamento.
+  const catena = buildAttemptChain(settings, model, configurata);
+  const attempts = senzaRagionamento ? catena.map((a) => ({ ...a, reasoning: 'off' })) : catena;
 
   const inCronologia = action !== ACTIONS.TRANSLATE_PAGE
     && action !== ACTIONS.SPELLCHECK_SEMANTIC && action !== ACTIONS.SPELLCHECK_CONTEXT
