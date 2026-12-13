@@ -357,7 +357,7 @@ function dipintaSu(img, lista, scala) {
  *  non si può coprire (`code` fra le chiavi di PERCHE) o la foto è vuota (`vuota`). `piena` è per chi la tiene lui. */
 async function fotoPerModello(wc) {
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, code: 'vuota' };
-  const { img, pagine: [p] } = await copertureIntorno([wc], () => wc.capturePage());
+  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc));
   if (!img || img.isEmpty()) return { ok: false, code: 'vuota' };
   if (p.no) return { ok: false, code: p.no, piena: img };
   if (!p.lista.length) return { ok: true, img, piena: img };
