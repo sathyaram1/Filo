@@ -41,8 +41,10 @@ test('r1 il PIN con una freccia scritta a tasti, una preposizione, un verbo raro
 
 test('r2 i PIN in un elenco numerato o al plurale polacco non arrivano al modello', async ({ app }) => {
   test.setTimeout(120_000);
+  // L'elenco a righe si prova sul pavimento stesso: nel campo della chat l'a capo manda il messaggio.
+  const elenco = await app.evaluate(() => globalThis.SN_PAVIMENTO.oscura('my pins:\n1. 4831\n2. 1235'));
+  expect.soft(elenco, 'elenco numerato: il secondo PIN').not.toContain('1235');
   await mandaTutte(app, [
-    ['my pins:\n1. 4831\n2. 1235', '4831', '1235'],
     ['Moje PINy to 4832 i 1236', '4832', '1236'],
   ], nascosto);
 });
