@@ -175,72 +175,96 @@ function sorgenteSonda(nome) {
     try {
       var g = f, su = f && typeof f === 'object' ? f : null;
       for (var i = 0; i < 4; i++) {
-        var l = legati.get(g);
+        var l = chiama(wGet, legati, [g]);
         if (!l) break;
         g = l.f;
         if (!su && l.su && (typeof l.su === 'object' || typeof l.su === 'function')) su = l.su;
       }
       var s = testoDi(g);
-      if (/contextmenu/i.test(s) && ANNULLA.test(s)) return true;
+      if (prova(CONTEXTMENU, s) && prova(ANNULLA, s)) return true;
       if (chiamataCheAnnulla(s, su)) return true;
       if (su) return metodoSulTastoDestro(su);
-      return SMISTA_PER_NOME.test(s);
+      return prova(SMISTA_PER_NOME, s);
     } catch (e) { return false; }
+  }
+  var CONTEXTMENU = /contextmenu/i, SPAZI = /\\s+/g, SVG_NS = 'http://www.w3.org/2000/svg';
+  // Le classi in ordine, unite da un punto.
+  function classiInOrdine(x) {
+    if (chiama(spazioDi, x, []) === SVG_NS) return '';
+    var t = '' + chiama(classiDi, x, []), v = [], da = 0, k;
+    SPAZI.lastIndex = 0;
+    while ((k = trova(SPAZI, t))) {
+      if (k.index > da) v[v.length] = chiama(sTaglia, t, [da, k.index]);
+      da = SPAZI.lastIndex;
+    }
+    if (da < t.length) v[v.length] = chiama(sTaglia, t, [da]);
+    chiama(ordina, v, []);
+    var c = '';
+    for (var i = 0; i < v.length; i++) c += (i ? '.' : '') + v[i];
+    return c;
   }
   // Il tipo di un punto: tag e classi suoi e del contenitore, poi i soli tag fino al body. Le righe di un elenco e il
   // testo di un messaggio fatti allo stesso modo restano diversi se stanno in contenitori diversi; id e classi più su
   // cambiano a ogni messaggio o stato della pagina, e il tipo no (#1707.1).
   function tipoDi(el) {
+    var corpo = null;
+    try { corpo = DOC ? chiama(corpoDi, DOC, []) : null; } catch (e) {}
     function uno(x, conClassi) {
       var c = '';
-      try { c = conClassi && (!DOC || x !== DOC.body) && typeof x.className === 'string' ? x.className.trim().split(/\\s+/).sort().join('.') : ''; } catch (e) {}
-      return x.localName + (c ? '.' + c : '');
+      try { c = conClassi && x !== corpo ? classiInOrdine(x) : ''; } catch (e) {}
+      return chiama(nomeLocale, x, []) + (c ? '.' + c : '');
     }
-    var parti = [];
-    for (var x = el, i = 0; x && x.nodeType === 1 && i < 64; i++) {
-      parti.push(uno(x, i < 2));
-      if (DOC && x === DOC.body) break;
-      var su = x.parentNode;
-      x = su && su.nodeType === 11 ? su.host : su;
+    var out = '';
+    for (var x = el, i = 0; x && nodoTipo(x) === 1 && i < 64; i++) {
+      out += (i ? '<' : '') + uno(x, i < 2);
+      if (corpo && x === corpo) break;
+      var su = chiama(genitoreDi, x, []);
+      x = su && nodoTipo(su) === 11 ? chiama(ospiteDi, su, []) : su;
     }
-    return parti.join('<');
+    return out;
   }
   function segnaFallito(nodo, punto) {
     if (!punto || typeof punto !== 'object') return;
-    var s = falliti.get(nodo);
-    if (!s) { s = { punti: new WeakSet(), tipi: new Set() }; falliti.set(nodo, s); }
-    s.punti.add(punto);
-    if (punto.nodeType === 1) s.tipi.add(tipoDi(punto));
+    var s = chiama(wGet, falliti, [nodo]);
+    if (!s) { s = { __proto__: null, punti: new WeakSet(), tipi: new Set() }; chiama(wSet, falliti, [nodo, s]); }
+    chiama(wsAdd, s.punti, [punto]);
+    if (nodoTipo(punto) === 1) chiama(sAdd, s.tipi, [tipoDi(punto)]);
   }
   function fallitoQui(nodo, punto) {
-    var s = falliti.get(nodo);
+    var s = chiama(wGet, falliti, [nodo]);
     if (!s || !punto || typeof punto !== 'object') return false;
-    return s.punti.has(punto) || (punto.nodeType === 1 && s.tipi.has(tipoDi(punto)));
+    return chiama(wsHas, s.punti, [punto]) || (nodoTipo(punto) === 1 && chiama(sHas, s.tipi, [tipoDi(punto)]));
   }
   function segna(t, tipo, f, o) {
     contaTipo(t, tipo, f);
     var r = registro(tipo);
     if (!r || !f || (typeof f !== 'function' && typeof f !== 'object')) return;
-    var s = o && typeof o === 'object' ? o.signal : null;
-    if (s && s.aborted === true) return;
-    var m = r.get(t);
-    if (!m) { m = new Map(); r.set(t, m); }
-    m.set(f, (m.get(f) || 0) | fase(o));
-    if (s && typeof s.aborted === 'boolean') oAdd.call(s, 'abort', function () { togli(t, f, o, tipo); }, { once: true });
+    var s = o && typeof o === 'object' ? o.signal : undefined;
+    if (s !== undefined) {
+      try { if (chiama(abortito, s, []) === true) return; } catch (e) { return; }
+    }
+    var m = chiama(wGet, r, [t]);
+    if (!m) { m = new Map(); chiama(wSet, r, [t, m]); }
+    chiama(mSet, m, [f, (chiama(mGet, m, [f]) || 0) | fase(o)]);
+    if (s !== undefined) chiama(oAdd, s, ['abort', function () { togli(t, f, o, tipo); }, { __proto__: null, once: true }]);
   }
   try {
-    EP.addEventListener = maschera(function addEventListener(tipo, f, o) {
-      try { segna(this == null ? window : this, tipo, f, o); } catch (e) {}
-      return oAdd.apply(this, arguments);
+    EP.addEventListener = maschera(function addEventListener(tipo, f) {
+      var a = conOpzioni(arguments, true);
+      var r = chiama(oAdd, this, a);
+      try { segna(this == null ? window : this, tipo, f, a[2]); } catch (e) {}
+      return r;
     }, oAdd, 'addEventListener');
-    EP.removeEventListener = maschera(function removeEventListener(tipo, f, o) {
-      try { togli(this == null ? window : this, f, o, tipo); } catch (e) {}
-      return oRem.apply(this, arguments);
+    EP.removeEventListener = maschera(function removeEventListener(tipo, f) {
+      var a = conOpzioni(arguments, false);
+      var r = chiama(oRem, this, a);
+      try { togli(this == null ? window : this, f, a[2], tipo); } catch (e) {}
+      return r;
     }, oRem, 'removeEventListener');
     // Chi lega cosa: il gestore unico legato al suo oggetto (handleEvent.bind(this)) si legge risalendo a lui.
     Function.prototype.bind = maschera(function bind(su) {
       var b = chiama(oLega, this, arguments);
-      try { legati.set(b, { f: this, su: su }); } catch (e) {}
+      try { chiama(wSet, legati, [b, { __proto__: null, f: this, su: su }]); } catch (e) {}
       return b;
     }, oLega, 'bind');
     mascheraToString();
