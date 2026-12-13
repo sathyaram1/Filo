@@ -377,10 +377,19 @@ export const ESEMPI = {
     'const s = \'x\';\ntest(\'nei file di prova il seguito resta nascosto \' + s, () => {});',
     'assert.ok(ok, \'nessun testo letto per caso racconta il seguito: \' + nome);',
     'throw new Error(\'i documenti non dicono cosa succede dopo la critica\');',
+    // Messi prima in una costante, o presi da un elenco su cui gira un ciclo: si stampano lo stesso (#794.6).
+    'const T = \'nei file di prova il seguito resta nascosto\';\ntest(T, () => {});',
+    'const M = \'i documenti non dicono cosa succede dopo la critica\';\nassert.ok(false, M);',
+    'for (const nome of [\'nei file di prova il seguito resta nascosto\']) test(nome, () => {});',
+    '[\'nei file di prova il seguito resta nascosto\'].forEach((t) => test(`${t}`, () => {}));',
+    'const CASI = [{ titolo: \'nei file di prova il seguito resta nascosto\', url: \'x\' }];\nfor (const c of CASI) test(c.titolo, () => {});',
+    'const CASI = [{ titolo: \'nei file di prova il seguito resta nascosto\' }];\nCASI.forEach(({ titolo }) => test(titolo, () => {}));',
   ],
   corpiLegittimi: [
     'assert.ok(TITOLI.some((r) => r.test(\'il seguito del giro\')));',
-    'assert.equal(stato, \'FASE 2 — correggi\', \'la risposta arriva intera\');',
+    'assert.equal(stato, \'FASE 2 — prosegui\', \'la risposta arriva intera\');',
+    // Una costante che non si stampa: è il dato, non il titolo.
+    'const CASI = [{ titolo: \'un caso\', atteso: \'nei file di prova il seguito resta nascosto\' }];\nfor (const c of CASI) test(c.titolo, () => {});',
     'expect(testo).toContain(\'si corregge con la consigliata\');',
     'assert.match(t, /a (b) c/, \'un messaggio qualunque\'); assert.ok(a / b > 1, \'un altro\');',
     'test(\'il modello non conosce il seguito del documento finché non lo chiede\', () => {});',
