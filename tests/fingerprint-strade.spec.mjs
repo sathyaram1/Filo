@@ -250,7 +250,7 @@ async function apriIncognito(app, shell) {
 
 async function leggiWorker(page) {
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
-  return page.evaluate(async () => ({ ...(await window.impronteWorker()), riquadro: window.dalRiquadro() }));
+  return page.evaluate(async () => ({ ...(await window.impronteWorker()), riquadro: window.dalRiquadro(), avvio: await window.avvioWorker() }));
 }
 
 test('un worker e un riquadro vuoto leggono col rumore della finestra: diverso da Off e fra normale e incognito, stabile alla ricarica', async ({ app, shell, openTab, testServer }) => {
