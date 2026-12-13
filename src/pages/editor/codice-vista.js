@@ -437,6 +437,8 @@
 
     function imposta(valore) {
       ta.value = valore;
+      // Un file si apre dall'inizio: il cursore in fondo farebbe scorrere un file lungo all'ultima riga.
+      ta.setSelectionRange(0, 0);
       ultimoValore = valore;
       annulli.length = 0;
       ripetibili.length = 0;
