@@ -895,10 +895,11 @@
   const cancel =
     `<circle cx="12" cy="12" r="8.5"/>` +
     `<path d="M9 9l6 6"/><path d="M15 9l-6 6"/>`;
+  // Riapri: una finestra con la freccia che torna (#3131: la freccia che usciva dal vassoio era Esporta).
   const reopen =
-    `<path d="M4 13v6h16v-6"/>` +
-    `<path d="M12 15V4"/>` +
-    `<path d="M8 8l4-4 4 4"/>`;
+    `<rect x="3" y="4.5" width="18" height="15" rx="2"/>` +
+    `<path d="M10.5 9L8 11.5l2.5 2.5"/>` +
+    `<path d="M8 11.5h5.5a2.5 2.5 0 0 1 0 5H11"/>`;
   const toggleOn =
     `<rect x="2.5" y="7" width="19" height="10" rx="5"/>` +
     `<circle cx="16.5" cy="12" r="2.5"/>`;
