@@ -95,7 +95,7 @@ test('la pagina rimasta indietro rifà la modifica sul mazzo salvato altrove', a
   const p = pagina(d);
   await update({ deck: Decks.addCard(d, 'shock-1').deck, base: d.versione }); // un'altra scheda
   const r = await p.salva.salva((m) => Decks.addCard(m, 'bolt-1').deck);
-  assert.deepEqual(r, { esito: 'salvato', riletto: true });
+  assert.deepEqual(r, { esito: 'salvato', riletto: true, aperto: true });
   assert.deepEqual((await Store.get(d.id)).carte.map((c) => c.scryfall_id).sort(), ['bolt-1', 'shock-1']);
   assert.deepEqual(p.current.carte.map((c) => c.scryfall_id).sort(), ['bolt-1', 'shock-1']);
 });
