@@ -1322,7 +1322,12 @@
         return [`Filo sta per ${per ? 'cancellare per sempre' : 'dimenticare'} ${una ? 'questa riga' : `queste ${righe.length} righe`} della sua memoria:\n`,
           elenco(righe), `\n\n${una ? 'Non entrerà' : 'Non entreranno'} più nelle conversazioni${dove}`];
       },
-      describeDone: (a) => `${a && a.per_sempre === true ? 'Cancellato per sempre' : 'Dimenticato'}: ${(a._righe || []).map((r) => `«${r}»`).join(', ')}`,
+      // Il testo cancellato per sempre non entra nel resoconto: da lì tornerebbe al modello e in Cronologia AI (#1872).
+      describeDone: (a) => {
+        const righe = Array.isArray(a && a._righe) ? a._righe : [];
+        if (a && a.per_sempre === true) return `Cancellato per sempre dalla memoria: ${righe.length === 1 ? 'una riga' : `${righe.length} righe`}`;
+        return `Dimenticato: ${righe.map((r) => `«${r}»`).join(', ')}`;
+      },
     },
     // #1295 — «cancella questa chat» la nasconde: esce dalla home e da ciò che Filo ha davanti, e si rimette (costo 1,
     // decisione dell'owner). Il «per sempre» butta il testo: cancellare per sempre, costo 4. La chat la trova il main.
