@@ -208,7 +208,7 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
       const f = webContents.getFocusedWebContents();
       const kb = globalThis.__tastiera._perProve.finestra(w);
-      return JSON.stringify({ fuoco: f && f.getURL(), w: w.isFocused(), kb: kb.isFocused(), fw: BrowserWindow.getFocusedWindow() && BrowserWindow.getFocusedWindow().getTitle() });
+      return JSON.stringify({ fuoco: f && f.getURL(), w: w.isFocused(), kb: kb.isFocused(), st: globalThis.__tastiera._perProve.stato(w), vis: kb.isVisible(), b: kb.getBounds(), op: kb.getOpacity(), wb: w.getBounds() });
     }));
   }
   console.log('DOPO', await app.evaluate(({ BrowserWindow, webContents }) => {
