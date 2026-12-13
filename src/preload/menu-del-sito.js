@@ -322,10 +322,11 @@ function sorgenteSonda(nome) {
     return null;
   }
   function rispondi() {
-    chiama(oAdd, window, [CHIEDI, function (e) {
+    // Gestori con un nome: le prove riconoscono la sonda nelle tracce (tests/menu-del-sito-sonda.spec.mjs).
+    chiama(oAdd, window, [CHIEDI, function sondaChiedi(e) {
       try { chiama(fermaTutto, e, []); if (chiAscolta(chiama(camminoDi, e, []))) chiama(annullaEv, e, []); } catch (x) {}
     }, true]);
-    chiama(oAdd, window, [FALLITO, function (e) {
+    chiama(oAdd, window, [FALLITO, function sondaFallito(e) {
       try {
         chiama(fermaTutto, e, []);
         var c = chiama(camminoDi, e, []), nodo = chiAscolta(c);
