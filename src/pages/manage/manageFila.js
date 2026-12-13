@@ -125,6 +125,7 @@
     L4: 'Aspetta la tua decisione sul controllo di sicurezza (L4)',
     L5: 'Aspetta il tuo via libera alla fusione (L5)',
     decisione: 'Aspetta una tua decisione',
+    locale: 'Aspetta che tu lo dichiari fidato: nessuna routine lo prende così com’è',
   };
   const DATA = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
