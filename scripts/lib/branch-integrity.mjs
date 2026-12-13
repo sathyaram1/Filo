@@ -865,7 +865,7 @@ export function lavoroInUnAltroWorktree(root, { dal = '' } = {}) {
   return null;
 }
 
-function percorsoVero(p) {
+export function percorsoVero(p) {
   try { return realpathSync.native(p); } catch (_) { return p; }
 }
 
