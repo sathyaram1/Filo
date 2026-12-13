@@ -122,6 +122,9 @@ test.beforeEach(async ({ app }) => { await modulo(app); });
 test('dalla barra laterale: i tasti scrivono nel campo del sito, che tiene il fuoco; Maiusc, simboli, accentate, Cancella, Invio', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   const page = await apriSito(openTab, testServer);
+  // La barra si chiude se il puntatore del sistema è lontano: il clic vero nel campo ce l'ha lasciato, e il main deve
+  // vederlo dove lo porta poi il mouse della prova dentro la barra.
+  await puntatoreCheSegue(app);
   if (disponibili()) await finestraASchermo(app);
   await fuocoNelCampo(app, page, page, '#q');
   await expect.poll(() => haIlFuoco(page, '#q')).toBe(true);
