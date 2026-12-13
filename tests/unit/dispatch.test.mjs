@@ -14,6 +14,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, isAbsolute } from 'node:path';
@@ -1385,7 +1386,7 @@ test('CLI #565: un esito senza motivo non si registra (e «fail» da sola non pr
 
 test('#507: il ramo lo dice il biglietto, e le fini di giro sigillano', () => {
   const qui = fileURLToPath(new URL('.', import.meta.url));
-  const dispatchSrc = readFileSync(resolve(qui, '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatchSrc = sorgenteDispatch(resolve(qui, '..', '..'));
   // Lo stato locale è un residuo di questa macchina: se torna a battere il ramo
   // del biglietto, un worker può essere posizionato sul ramo di un tentativo
   // precedente ignorando quello assegnato dal server.

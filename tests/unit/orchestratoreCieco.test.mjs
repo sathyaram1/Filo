@@ -4,6 +4,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -444,7 +445,7 @@ test('permessi git: dopo l installazione fetch, rebase e merge restano coperti a
 });
 
 test('cablaggio: il preflight passa il clone del server a chi installa i permessi, e gli strumenti fissati per la veglia', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   assert.match(src, /installaCecita\(\{[^}]*clone: cartellaCloneServer\(\)/);
   assert.match(src, /installaCecita\(\{[^}]*strumenti: tools/);
   const dir = cartellaTemporanea('filo-cieco-strumenti-');
@@ -484,7 +485,7 @@ test('FORCE nell\'ambiente del processo: si riconosce come lo legge Claude Code,
   assert.equal(modelloForzato({}), '');
   assert.match(avvisoForzatura(env('1', 'sonnet')), /ogni sotto-agente gira su sonnet.*non si applica \(lo sforzo sì\).*variabili dell'ambiente cloud/);
   assert.equal(avvisoForzatura(env('0')), '');
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   const stampa = dispatch.indexOf('avvisoForzatura()');
   assert.ok(stampa > 0 && stampa < dispatch.indexOf("console.log('Le tue istruzioni:"), 'il preflight lo stampa prima delle istruzioni');
 });
@@ -529,7 +530,7 @@ test('cablaggio: il preflight installa prima di consegnare le istruzioni; nel pr
   }
   for (const [k, v] of Object.entries(AMBIENTE)) assert.equal(s.env[k], v, k);
   for (const k of AMBIENTE_TOLTO) assert.equal(k in s.env, false, `${k} nel progetto farebbe ignorare il modello deciso dal server`);
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   const chiamata = dispatch.indexOf('installaCecita({');
   assert.ok(chiamata > 0 && chiamata < dispatch.indexOf("console.log('Le tue istruzioni:"), 'il preflight installa prima di consegnare le istruzioni');
 });
@@ -598,7 +599,7 @@ test('i worker chiudono solo con FATTO, sia come ultimo testo sia come rapporto 
 });
 
 test('il preflight installa il gancio nelle impostazioni utente solo in cloud, mai sulla macchina dell\'owner', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   const chiamata = src.indexOf('installaCecita({');
   const guardia = src.lastIndexOf('sessioneCloud(process.env)', chiamata);
   assert.ok(chiamata > 0 && guardia > 0 && chiamata - guardia < 200, 'installaCecita deve stare dietro la guardia del cloud');
