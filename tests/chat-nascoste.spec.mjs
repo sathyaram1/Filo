@@ -287,6 +287,8 @@ const vociDelMenu = (page) => menuDi(page).valuta(() => [...document.querySelect
     tasto: b.dataset.snTasto || '',
   })));
 const normale = (t) => t.replace(/^menu:/, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// A menu aperto i tasti sono del menu, che sta nello strato sopra la scheda (#1055.1).
+const tasto = (page, k) => menuDi(page).tastiera.press(k);
 
 // Il giro completo del menu da tastiera, partendo dalla voce attesa.
 async function provaMenu(page, prima, tornaA) {
