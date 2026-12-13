@@ -374,7 +374,13 @@ test('l\'agente della scheda ha solo Read, Grep e Glob, senza comandi né scritt
   assert.equal(dopo('--tools'), 'Read,Grep,Glob');
   assert.equal(dopo('--allowedTools'), 'Read,Grep,Glob');
   assert.deepEqual(a.filter((x, i) => a[i - 1] === '--add-dir'), ['/x/filo-security']);
-  assert.ok(!a.some((x) => /Bash|PowerShell|Write|Edit|WebFetch/.test(x)), a.join(' '));
+  assert.ok(![dopo('--tools'), dopo('--allowedTools')].some((x) => /Bash|PowerShell|Write|Edit|WebFetch/.test(x)), a.join(' '));
+  for (const t of ['Bash', 'PowerShell', 'Write', 'Edit', 'WebFetch']) assert.ok(dopo('--disallowedTools').split(',').includes(t), `${t} negato per nome`);
+  assert.ok(a.includes('--strict-mcp-config'), 'nessun server MCP delle impostazioni');
+  // Gli stessi argomenti del giro di lettura (#3042): una lista sola di sola lettura.
+  const { argomentiAgente } = await import('../../scripts/lib/giro-agente.mjs');
+  const g = argomentiAgente({ model: 'haiku', nome: 'x' });
+  for (const f of ['--tools', '--allowedTools', '--disallowedTools', '--permission-mode']) assert.equal(g[g.indexOf(f) + 1], dopo(f), f);
   assert.ok(!S.argomentiScheda(argomentiClaude, { modello: 'haiku', num: '12' }).includes('--add-dir'));
 });
 
