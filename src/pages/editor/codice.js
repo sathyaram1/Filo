@@ -388,10 +388,8 @@
         toccati++;
       }
     }
-    if (toccati) {
-      const passi = toccati;
-      avviso('Filo ha cambiato il file.', { annulla: () => { for (let i = 0; i < passi; i++) vista.annulla(); } });
-    }
+    });
+    if (toccati) avviso('Filo ha cambiato il file.', { annulla: () => vista.annulla() });
     return toccati;
   }
 
