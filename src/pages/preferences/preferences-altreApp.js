@@ -43,6 +43,8 @@
   function disegna(s) {
     if (!$ || !s) return;
     ultimo = s;
+    // Finché nessuna azione di Filo usa il componente, la sezione resta nascosta (#779).
+    if (typeof s.offerta === 'boolean' && $('sec-altre-app')) $('sec-altre-app').hidden = !s.offerta;
     const box = $('altreAppStato');
     const frase = $('altreAppFrase');
     const numeri = $('altreAppNumeri');
