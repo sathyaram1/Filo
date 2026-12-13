@@ -683,9 +683,27 @@
     return { fila: l[zonaFila(ctx)].filter(ok), altro: l[zonaAltro(ctx)].filter(ok) };
   }
 
+  // La riga del nome dei menu a icone, nelle pagine e nella finestra (#3069.1): `detto` è l'icona sotto il puntatore o
+  // col fuoco, vuoto quando il puntatore lascia le icone. «Solo al passaggio» richiude dopo un'attesa che copre lo spazio
+  // fra due icone; «sempre» torna subito a riposo. Senza riferimenti esterni: popup-menu.js ne porta il sorgente nella
+  // finestra. Prove: tests/unit/seguiIlNome.test.mjs.
+  function seguiIlNome(alPassaggio, { apri, chiudi, scrivi, riposo }) {
+    let attesa = null;
+    return function (detto) {
+      if (alPassaggio) {
+        clearTimeout(attesa);
+        if (!detto) { attesa = setTimeout(chiudi, 120); return; }
+        apri();
+      }
+      if (detto) scrivi(detto);
+      else riposo();
+    };
+  }
+
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
     AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
+    seguiIlNome,
     dettoARiposo, SOSTITUITE,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
