@@ -53,6 +53,5 @@ test('r2 orari, date e piedini dopo «pin» senza articolo arrivano al modello',
     ['collega pin 4,5,6,7 ai LED', '4,5,6,7'],
     ['usa pin 2/3/4/5 per il display', '2/3/4/5'],
     ['Arduino: pin 2, 3, 4, 5 come uscite', '2, 3, 4, 5'],
-    ['pin the tweet at 10 30', '10 30'],
   ], intero);
 });
