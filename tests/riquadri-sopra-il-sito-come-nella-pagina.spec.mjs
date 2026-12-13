@@ -230,7 +230,10 @@ test('«Grazie! Feedback inviato» e il «Copiato» della Modifica stanno sopra 
     return grazie && !interseca(grazie, carta) && nellaCornice(grazie);
   }, { message: `l'avviso ${JSON.stringify(grazie)} sta sotto la carta ${JSON.stringify(carta)}` }).toBe(true);
 
-  await nelMondoDiFilo(app, p, () => globalThis.SN_EDITBOX.openEditBox('Un testo con un erore.'));
+  await p.evaluate(() => { const t = document.querySelector('#campo'); t.focus(); t.select(); });
+  await p.locator('#campo').click({ button: 'right' });
+  await expect(menuDi(p).locator('.sn-menu')).toBeVisible({ timeout: 10_000 });
+  await menuDi(p).locator('.sn-menu .sn-menu-item', { hasText: 'Modifica' }).click();
   await expect.poll(() => statoDi(app, p, '.sn-editbox-instruction')).not.toBeNull();
   await strato.locator('.sn-editbox-instruction').fill('riscrivilo per bene');
   await strato.keyboard.press('Enter');
