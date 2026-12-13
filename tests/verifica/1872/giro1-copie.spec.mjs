@@ -192,5 +192,7 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro, la cache per
   const c = await cache(app);
   expect(Object.values(c).filter((e) => ['filo_lesson', 'filo_compact', 'filo_compattazione'].includes(e.action))).toEqual([]);
   expect(c.altra, 'le altre risposte in cache restano').toBeTruthy();
+  await page.waitForTimeout(3000);
   console.log('RESTA (dimentica tutto):\n' + (await fileCon(app, 'Vive a Roma')).join('\n'));
+  console.log('MARTA (dimentica tutto):\n' + (await fileCon(app, 'Marta')).join('\n'));
 });
