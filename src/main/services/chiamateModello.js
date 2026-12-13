@@ -134,9 +134,20 @@ function testoDelTurnoAutomatico(payload) {
 }
 
 // `sender`: la scheda per conto della quale si legge quello che serve al prompt (l'llms.txt dell'Aiuto).
-async function buildMessages(action, payload, { sender = null, settings = null } = {}) {
+async function buildMessages(action, payload, { sender = null, settings = null, origin = '' } = {}) {
   if (payload && Array.isArray(payload.messages) && payload.messages.length) {
     return payload.messages;
+  }
+  // Le domande dopo una risposta del riquadro (#592.3): il primo turno lo ricompone il main dai dati, come la prima
+  // volta; dalla pagina arrivano solo i turni dopo, domande e risposte.
+  if (payload && Array.isArray(payload.turniDopo)) {
+    const { turniDopo, trascrizione, ...primo } = payload;
+    const base = trascrizione === true
+      ? [{ role: 'user', content: PROMPTS.domandeSullaTrascrizione(globalThis.SN_ESTERNO.perCanaleSistema(origin)) }]
+      : await buildMessages(action, primo, { sender, settings, origin });
+    const turni = turniDopo.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content }));
+    return [...base, ...turni];
   }
   if (action === ACTIONS.EXPLAIN) {
     const fx = await Fx.get().catch(() => null);
