@@ -29,9 +29,9 @@
     const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v;
     return typeof n === 'number' && Number.isFinite(n) ? n : null;
   }
-  // Solo numeri dentro i limiti: un valore assente o fuori vuol dire «quello del codice».
-  function soglie(remote) {
-    const out = { ...SOGLIE_DI_SERIE };
+  // Solo i numeri dentro i limiti: un valore assente o fuori vuol dire «quello del codice», che resta fuori dal documento.
+  function pulisci(remote) {
+    const out = {};
     const r = remote && typeof remote === 'object' ? remote : {};
     for (const k of Object.keys(SOGLIE_DI_SERIE)) {
       const n = numero(r[k]);
@@ -39,6 +39,9 @@
       out[k] = k === 'conferme' || k === 'giorni' ? Math.round(n) : n;
     }
     return out;
+  }
+  function soglie(remote) {
+    return { ...SOGLIE_DI_SERIE, ...pulisci(remote) };
   }
 
   // Gli ingressi della decisione di adesso, senza il livello e lo stato: la classe peggiore letta basta a rifare lo
