@@ -373,8 +373,8 @@ function tettiContesto(o) {
   return out;
 }
 function soglieConsiglio(o) {
-  const S = globalThis.SN_CONSIGLIO_AUTONOMIA || require('../../shared/consiglioAutonomia.js') && globalThis.SN_CONSIGLIO_AUTONOMIA;
-  return S ? S.soglie(o) : {};
+  if (!globalThis.SN_CONSIGLIO_AUTONOMIA) require('../../shared/consiglioAutonomia.js');
+  return globalThis.SN_CONSIGLIO_AUTONOMIA.pulisci(o);
 }
 function contestoDiSerie() {
   const FC = globalThis.SN_FILO_CONTESTO;
