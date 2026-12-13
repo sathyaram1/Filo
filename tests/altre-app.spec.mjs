@@ -114,6 +114,7 @@ test('spenta di serie e niente sul disco; accesa scarica con la barra vera e ins
   await expect(pref.locator('#altreAppNumeri')).toContainText('Cua Driver 0.0.1-prova');
   await expect(barra).toBeHidden();
   expect(existsSync(join(dir, '0.0.1-prova', 'cua-driver'))).toBe(true);
+  expect(existsSync(join(dir, 'casa')), 'il driver è partito con la sua casa dentro il componente').toBe(true);
   await foto(pref, 'pronto');
 
   await casella.uncheck();
