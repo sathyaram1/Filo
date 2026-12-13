@@ -100,7 +100,7 @@ async function conferma(dash, parola) {
 
 const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
 
-test('dimenticata per sempre a parole: il turno dopo non la manda al modello e nessun file la tiene', async ({ app, openTab }) => {
+test('r1 dimenticata per sempre a parole: il turno dopo non la manda al modello e nessun file la tiene', async ({ app, openTab }) => {
   test.setTimeout(180_000);
   await configura(app);
   await modello(app, [{ chiede: 'dimentica per sempre', name: 'DIMENTICA', args: { testo: 'Vive a', per_sempre: true } }]);
