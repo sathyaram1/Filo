@@ -36,7 +36,7 @@ test('r1 chi chiede un biglietto oltre il tetto della routine legge il numero e 
 });
 
 test('r1 chi segna sporco il biglietto oltre il tetto legge il numero e fra quanto riprovare', async () => {
-  const r = await conServerCheFrena((base) => lancia(base, ['sporca', '--ticket', 'biglietto-finto', 'letto il web']));
+  const r = await conServerCheFrena((base) => lancia(base, ['sporca', '--ticket', 'bigliettoFintoDelGiro3166abc', 'letto il web']));
   expect(r.code, r.testo).toBe(4);
   expect(r.testo).toContain('riprova fra 10 s');
 });
