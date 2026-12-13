@@ -195,11 +195,13 @@ function dimentica(chat) {
     schermate.clear();
     preamboli.clear();
     giri.clear();
+    code.clear();
     fotografie.normale = null;
     fotografie.incognito = null;
     return;
   }
-  for (const mappa of [esiti, preamboli, giri]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
+  for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
+  for (const [k, c] of [...code]) if (c.chat === chat) code.delete(k);
   for (const k of [...foto.keys()]) if (k.startsWith(`${chat}|`)) togliFoto(k);
   schermate.delete(chat);
 }
