@@ -254,6 +254,13 @@ test('una risposta interrotta dentro un blocco di codice lo chiude prima della f
 // rifà con quello invece di fallire.
 const fraseDi = (e) => CE.sentence(CE.fromResponse({ error: e.message, code: e.code || 'UNKNOWN', ...CE.dettagliDelTetto(e) }));
 
+// Una risposta in diretta: i pezzi del testo, poi la fine e il consumo.
+const sse = (pezzi) => [
+  ...pezzi.map((t) => `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`),
+  `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 3 } })}\n\n`,
+  'data: [DONE]\n\n',
+].join('');
+
 // Router finto: `rifiuti` decide, dal corpo mandato, se rifiutare (status, messaggio) o rispondere.
 async function conRouter({ endpoints = null, rifiuta }, fn) {
   const orig = globalThis.fetch;
