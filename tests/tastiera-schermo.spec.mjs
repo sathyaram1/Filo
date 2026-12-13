@@ -136,14 +136,7 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   await home.waitForSelector('#input', { timeout: 15_000 });
   if (disponibili()) await finestraASchermo(app);
   // Dalla chat, come la chiederebbe l'utente.
-  const r = await app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const rq = process.mainModule.require;
-    const p = rq('node:path');
-    const azioni = rq(p.join(require('electron').app.getAppPath(), 'src', 'main', 'services', 'azioni', 'sistema.js'));
-    return azioni.COMANDO_FINESTRA({ comando: 'tastiera' }, { sender: w.webContents });
-  }).catch((e) => ({ errore: String(e) }));
-  expect(r.executed).toBe(true);
+  expect((await dallaChat(app, 'tastiera')).executed).toBe(true);
   const tastiera = await paginaTastiera(app);
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(true);
 
