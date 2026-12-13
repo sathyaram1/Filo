@@ -8,7 +8,6 @@ import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 import { simula } from '../helpers/statoSistemaFinto.mjs';
 
-const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 
