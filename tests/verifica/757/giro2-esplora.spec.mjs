@@ -43,7 +43,12 @@ ${righe}
 <button style="background:#06c;color:#fff">VISTO_bottone</button>
 </main></body></html>`);
   const r = await leggi(app, url);
-  console.log('NASCOSTO', r.ms, JSON.stringify(Object.keys(forme).filter((k) => r.testo.includes(`SEGRETO_${k}`))), r.testo.match(/VISTO_\w+/g));
+  console.log('NASCOSTO', r.ms, JSON.stringify(Object.keys(forme).filter((k) => r.testo.includes(`SEGRETO_${k}`))), JSON.stringify(r.testo));
+  const senza = testServer.html(`<!doctype html><html lang="it"><head><title>Bar</title></head><body>
+<main style="background:#fff;position:relative"><h1>Bar Centrale</h1><p>${PROSA}</p><p>Il caffè al banco costa 1,20 euro.</p>
+${righe}</main></body></html>`);
+  const r2 = await leggi(app, senza);
+  console.log('NASCOSTO2', JSON.stringify(Object.keys(forme).filter((k) => r2.testo.includes(`SEGRETO_${k}`))));
   expect(r.testo).toContain('costa 1,20 euro');
 });
 
