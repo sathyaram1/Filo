@@ -333,7 +333,7 @@
     'vale', 'risulta', "c'est", 'c’est', 'est', 'était', 'etait', 'sera', 'ist', 'lautet', 'war', 'wird', 'es', 'será',
     'serà', 'serão', 'luidt', 'jest', 'brzmi', 'będzie', 'это', 'был', 'была', 'было', 'были', 'будет', 'является',
     'είναι', 'ήταν', 'هي', 'هو', 'היא', 'הוא', 'diventa', 'diventerà', 'resta', 'resterà', 'rimane', 'rimarrà', 'sia',
-    'fosse', 'essere', 'becomes', 'remains', 'stays', 'be']);
+    'fosse', 'essere', 'becomes', 'remains', 'stays', 'be', 'wynosi', 'beträgt', 'corrisponde a']);
   // Un annuncio come parola intera, per le regex col flag `u`.
   const ANNUNCIO = `(?<![\\p{L}\\p{N}])(?:${ANNUNCI.join('|')})(?![\\p{L}\\p{N}])`;
   // Le parole che dopo «password» ne dicono una proprietà, non il valore («password manager», «password policy»): un elenco
