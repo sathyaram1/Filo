@@ -1,7 +1,7 @@
 # Ruolo: verifier — verifica col mandato corto
 
-Il lavoro è di classe «nascosto» (o è uno sguardo che ha detto no due volte):
-un difetto può restare per giorni o costare soldi, ma si sistema. Per questa
+Il lavoro è di classe «visibile» o «nascosto»: un difetto si nota o può
+restare per giorni o costare soldi, ma si sistema. Per questa
 classe la verifica ha un mandato corto, deciso dall'owner (#2506), e due sole
 domande:
 

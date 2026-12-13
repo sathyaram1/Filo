@@ -1782,7 +1782,7 @@ export function controllaFusione(root, sha, { ref = 'origin/main' } = {}) {
 }
 
 // Quante parole vogliono questi comandi DOPO il biglietto (che sta sempre davanti).
-const POSIZIONALI_DOPO_BIGLIETTO = { work: 0, heartbeat: 0, release: 0, compare: 2, deliver: 1, sguardo: 0, 'sguardo-esito': 0 };
+const POSIZIONALI_DOPO_BIGLIETTO = { work: 0, heartbeat: 0, release: 0, compare: 2, deliver: 1 };
 
 /** «Manca l'intento, o è scritto storto»: il testo è uno, per chi passa il biglietto a mano e per chi no. PURA. */
 export function testoIntentoNonCapito(parola) {
@@ -1837,8 +1837,6 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
   'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa',
-  // Lo sguardo (#2506).
-  'schermate', 'codice', 'esito', 'manca',
   ...CAMPI_PERIZIA,
 ]);
 
@@ -1884,7 +1882,6 @@ if (isMain) {
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
     'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', ...CAMPI_PERIZIA,
-    'schermate', 'codice', 'esito', 'manca',
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
@@ -2033,14 +2030,13 @@ if (isMain) {
     // la copia fissata, `scripts/…` porterebbe a quello del ramo di lavoro —
     // cioè proprio la cosa che il contratto dei worker vieta di scrivere a mano.
     const io = resolve(fileURLToPath(import.meta.url)).split('\\').join('/');
-    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|sguardo|sguardo-esito|operazione|segnala|rapporto|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
+    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
     process.exit(1);
   };
 
   // `heartbeat` può girare senza posizionali (il biglietto viaggia nell'ambiente);
   // `domanda` e `risposta` del worker hanno il biglietto in `--biglietto`.
-  // Lo sguardo ritrova il biglietto come la consegna, o lo prende da `--ticket`.
-  if (!cmd || (!args[0] && !['heartbeat', 'domanda', 'risposta', 'segnala', 'rapporto', 'sguardo', 'sguardo-esito'].includes(cmd))) usage();
+  if (!cmd || (!args[0] && !['heartbeat', 'domanda', 'risposta', 'segnala', 'rapporto'].includes(cmd))) usage();
 
   if (cmd === 'domanda' || cmd === 'risposta') {
     const a = argomentiChiusura(cmd, args, data);
@@ -2691,46 +2687,6 @@ if (isMain) {
     }
     if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
     console.error(testoConsegnaSospesa(r) || `guasto ${r.reason}`); process.exit(3);
-  } else if (cmd === 'sguardo' || cmd === 'sguardo-esito') {
-    // Lo sguardo (#2506): chi lavora lo chiede con le prove, il server scrive il compito; l'istanza nuova registra l'esito.
-    const S = await import('./lib/sguardo.mjs');
-    let biglietto = args[0];
-    if (!biglietto) {
-      const { readTicket } = await import('./lib/routine-ticket.mjs');
-      biglietto = readTicket(ROOT);
-    }
-    if (!biglietto) { console.error('NESSUN BIGLIETTO: ripeti lo stesso comando aggiungendo --ticket <codice>. Non ho mandato niente.'); process.exit(1); }
-    const campi = cmd === 'sguardo' ? ['consegna', 'schermate', 'prova'] : ['codice', 'esito', 'manca'];
-    const estranei = Object.keys(data).filter((k) => !campi.includes(k));
-    if (estranei.length) { console.error(`${cmd} vuole solo ${campi.map((k) => `--${k}`).join(', ')} (non --${estranei[0]}): non ho mandato niente.`); process.exit(1); }
-    let dati;
-    if (cmd === 'sguardo') {
-      const stato = statoDirectory(ROOT);
-      if (!stato.ok || stato.lines.length) {
-        console.error(stato.ok ? dirtyTreeText(stato.lines, 'richiesta dello sguardo') : statoIllegibileText(stato.motivo, 'richiesta dello sguardo'));
-        console.error('Non ho chiesto lo sguardo: vale per un commit, porta la directory a un commit e rilancia.');
-        process.exit(1);
-      }
-      const punta = headSha(ROOT);
-      if (!punta) { console.error('Non riesco a farmi dire su quale commit è la directory: non ho chiesto lo sguardo.'); process.exit(1); }
-      const p = S.datiSguardo(data);
-      if (p.errore) { console.error(`${p.errore}: non ho chiesto lo sguardo.`); process.exit(1); }
-      const io = resolve(fileURLToPath(import.meta.url));
-      dati = { ...p.dati, sha: punta, comando: S.comandoEsito(io, biglietto) };
-    } else {
-      dati = { codice: String(data.codice || ''), esito: String(data.esito || ''), ...(data.manca !== undefined ? { manca: String(data.manca) } : {}) };
-    }
-    const r = await deliver(biglietto, cmd === 'sguardo' ? 'sguardo' : 'esitoSguardo', dati);
-    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
-    if (r.outcome !== 'ok') { console.error(testoConsegnaSospesa(r) || `guasto ${r.reason}`); process.exit(3); }
-    if (cmd === 'sguardo-esito') { console.log(S.testoEsito(r.reply)); process.exit(0); }
-    const reply = r.reply || {};
-    if (typeof reply.compito !== 'string' || !reply.compito) { console.error('Il server non ha mandato il compito dello sguardo (server vecchio?): non c\'è niente da passare.'); process.exit(3); }
-    const { writeFileSync, mkdtempSync } = await import('node:fs');
-    const file = join(mkdtempSync(join(os.tmpdir(), 'filo-sguardo-')), 'sguardo.md');
-    writeFileSync(file, `${reply.compito}\n`, 'utf8');
-    console.log(S.testoCompitoPronto(reply, file.split('\\').join('/')));
-    process.exit(0);
   } else if (cmd === 'operazione' || cmd === 'segnala' || cmd === 'rapporto') {
     // Il testo da stdin (heredoc): sulla riga gli apostrofi italiani romperebbero la shell. Da un terminale senza tubo
     // non si aspetta.
