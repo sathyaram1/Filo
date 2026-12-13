@@ -48,7 +48,7 @@ async function chatCheTaglia(app, pezzi, dove = { url: URL_SEGNALATO }) {
       const ultima = messages.map((m) => m.role).lastIndexOf('user');
       const esiti = messages.slice(ultima + 1).filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
       if (!esiti.length) {
-        return { ...b, text: '', toolCalls: [{ id: `c${ultima}`, name: 'web', arguments: JSON.stringify({ azione: 'ritaglia', url, pezzi }) }], finishReason: 'tool_calls' };
+        return { ...b, text: '', toolCalls: [{ id: `c${ultima}`, name: 'web', arguments: JSON.stringify({ azione: 'ritaglia', ...dove, pezzi }) }], finishReason: 'tool_calls' };
       }
       globalThis.__esiti.push(...esiti);
       const file = [...esiti.join('\n').matchAll(/«([^»]+\.mp4)»/g)].map((m) => m[1]);
