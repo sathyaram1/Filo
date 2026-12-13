@@ -75,7 +75,7 @@ export function rigaServerAssente(cercati, { senzaFetch = false } = {}) {
  * vuol dire che il proxy della sessione non serve filo-security alla routine del manutentore (#3168). PURA.
  */
 export function rigaClonePreparazioneFallita(dir, { motivo = '', chi = '', cloud = false, cercati = [] } = {}) {
-  const dove = cercati.length > 1 ? ` (cercato anche in ${cercati.filter((c) => c !== dir).join(' e in ')})` : '';
+  const dove = ` in ${[dir, ...cercati.filter((c) => c !== dir)].join(' né in ')}`;
   const respinto = chi === 'proxy' ? ', respinto dal proxy della sessione' : chi === 'github' ? ', respinto da GitHub' : chi === 'ignoto' ? ', rifiuto senza firma' : '';
   let passo;
   if (chi && cloud) passo = 'Manca un passo dell\'owner: agganciare il repository filo-security alla routine del manutentore, così il proxy della sessione lo serve. Fino ad allora i lavori del server si mettono nell\'ordine senza vederne gli incroci.';
