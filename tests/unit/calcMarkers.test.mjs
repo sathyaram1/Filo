@@ -373,10 +373,10 @@ test('un numero con tre decimali si legge come lo scrive la conversazione', () =
 // #1801.3 giro 1 — come leggere «1.879» lo dice l'utente; un testo che ha solo letto il modello (pagina, web, risposte
 // di Filo) no: «$3.459» di una pagina americana diventava tremila euro. Gli esempi delle istruzioni non contano.
 test('un numero letto dal modello e non scritto dall\'utente non decide da solo come leggere il conto', () => {
-  const { numeriScrittiIn, numeriLettiIn } = globalThis.SN_CALC;
+  const { numeriDellaConversazione } = globalThis.SN_CALC;
   require(join(ROOT, 'src', 'shared', 'constants.js'));
-  const { PROMPTS, NUMERI_NEL_MARKER } = globalThis.SN_CONST;
-  const conti = (utente, letti) => ({ numeriScritti: [...numeriScrittiIn(utente), ...numeriLettiIn(letti, [NUMERI_NEL_MARKER])] });
+  const { PROMPTS } = globalThis.SN_CONST;
+  const conti = (utente, letti) => ({ numeriScritti: numeriDellaConversazione(utente, letti) });
   const pagina = (t) => [{ role: 'user', content: t }];
   // Copiato com'è da una pagina: vale tre o tremila, come su main.
   assert.equal(risolvi('[[calc: 3.459/1.0815 | eur da USD]] €', conti('e in euro?', pagina('Regular gas averages $3.459 per gallon.'))), '— €');
