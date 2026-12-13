@@ -510,7 +510,7 @@
     docTitle.textContent = r.nome;
     docSwitch.title = r.percorso;
     creaVista(testo);
-    statoSalva('Salvato');
+    statoSalva('');
     if (testo !== salvato) cambiato();
     pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
       app: 'codice',
