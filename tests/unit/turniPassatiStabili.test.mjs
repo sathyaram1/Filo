@@ -167,7 +167,7 @@ test('#1562.2 (a) tema cambiato, rimesso com\'era entro due minuti, poi una chat
   await cambioTema(f, 'c9z8y7x6w5', 'light', 'dark', t0 + 2 * MIN);
   turni.push(await turno(s, { testo: 'ti piace?', t: t0 + 3 * MIN }));
   assert.match(turni[1].domanda, /tema: chiaro → scuro/, 'il cambio non entra davanti al secondo messaggio');
-  await cambioTema(f, 'c1a2b3c4d5', 'dark', 'light', t0 + 3.5 * MIN);
+  await cambioTema(f, 'c9z8y7x6w5', 'light', 'light', t0 + 3.5 * MIN);
   assert.equal((await f.cambi()).length, 0, 'il cambio rimesso entro due minuti non si è annullato: la prova non prova niente');
   turni.push(await turno(s, { testo: 'no, meglio chiaro', t: t0 + 5 * MIN }));
   await Chats.remove('zz00');
