@@ -120,7 +120,37 @@ function legamiDelSorgente(t) {
     const espr = espressioneDavanti(t, m.index);
     if (primo && espr) aggiungi(legami, primo, m.index, espr);
   }
+  // Un nome assegnato dopo la dichiarazione (`let t; t = …`), e una funzione dichiarata, che vale il suo corpo.
+  for (const m of t.matchAll(/(?:^|[;{}])[ \t]*([A-Za-z_$][\w$]*)\s*=(?![=>])\s*/gm)) {
+    const da = m.index + m[0].length;
+    if (!RISERVATE.has(m[1])) legami.push({ nome: m[1], chiave: '', pos: m.index, espr: [da, fineEspressione(t, da)] });
+  }
+  for (const m of t.matchAll(/\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/g)) {
+    const graffa = t.indexOf('{', m.index + m[0].length);
+    if (graffa > 0) legami.push({ nome: m[1], chiave: '', pos: m.index, espr: [graffa, fineEspressione(t, graffa + 1)] });
+  }
+  legami.push(...parametriDelleFunzioni(t));
   return legami;
+}
+
+// Il parametro di una funzione d'aiuto vale quello che le passano le sue chiamate: `function prova(nome) { test(nome…`
+// chiamata con `prova('…')` (#3161).
+function parametriDelleFunzioni(t) {
+  const out = [];
+  const DEF = /\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:function\s*\*?\s*[A-Za-z_$]*\s*)?\((?=[^()]*\)\s*(?:=>|\{))/g;
+  for (const m of t.matchAll(DEF)) {
+    const nome = m[1] || m[2];
+    const params = argomenti(t, m.index + m[0].length).map(([a, b]) => t.slice(a, b).split('=')[0].trim().replace(/^\.\.\./, ''));
+    if (!params.some((p) => /^[A-Za-z_$][\w$]*$/.test(p))) continue;
+    const chiamate = [...t.matchAll(new RegExp(String.raw`(?<![\w$.])${nome.replace(/\$/g, '\\$')}\s*\(`, 'g'))]
+      .filter((c) => c.index !== m.index + m[0].lastIndexOf(nome) && !(m[1] && c.index >= m.index && c.index < m.index + m[0].length))
+      .map((c) => argomenti(t, c.index + c[0].length));
+    params.forEach((p, k) => {
+      const esprs = chiamate.map((a) => a[k]).filter(Boolean);
+      if (/^[A-Za-z_$][\w$]*$/.test(p) && esprs.length) out.push({ nome: p, chiave: '', pos: m.index, esprs });
+    });
+  }
+  return out;
 }
 
 function aggiungi(legami, schema, pos, espr) {
