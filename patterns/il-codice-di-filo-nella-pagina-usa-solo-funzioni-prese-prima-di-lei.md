@@ -1,5 +1,7 @@
 # Il codice di Filo nella pagina usa solo funzioni prese prima di lei
 
+[← Tutti i pattern](../PATTERNS.md)
+
 Ciò che Filo mette nel mondo della pagina (la guardia anti-fingerprint, la sonda del menu del sito, i preamboli dei
 riquadri) gira accanto agli script del sito, che possono riscrivere qualunque cosa: `Function.prototype.apply` e `call`,
 i metodi di `Map`, `WeakMap`, `Set`, `RegExp.prototype.exec`, i getter dei prototipi, `Promise.prototype.then`, perfino
