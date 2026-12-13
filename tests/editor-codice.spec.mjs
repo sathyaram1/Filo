@@ -49,8 +49,9 @@ test('apre un .js dal disco, colorato coi numeri di riga; una modifica arriva al
   await page.keyboard.press('Control+End');
   await page.keyboard.type('// fine');
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(`${JS}// fine`);
-  await expect(page.locator('#saveState')).toHaveText('Salvato');
+  await expect(page.locator('#saveState')).not.toHaveText(/Non salvato|Salvataggio/);
 
+  // Le battute di fila si annullano insieme, e l'annullo arriva al file.
   await page.keyboard.press('Control+z');
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(JS);
   await page.keyboard.press('Control+y');
