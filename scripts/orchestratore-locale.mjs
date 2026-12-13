@@ -18,6 +18,7 @@ import { ENV_FILE as ENV_BIGLIETTO, attesePcConStato, fineAttesa, fondiApp, perc
 import { fusioniServer } from './lib/fusioni-server.mjs';
 import { MODELLI, SFORZI } from './lib/orchestratore-cieco.mjs';
 import { preparaCopia } from './lib/prepara-copia.mjs';
+import { VIETATI_A_CHI_LEGGE } from './lib/sola-lettura.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USO = 'Uso: npm run orchestra -- aggiungi <N> [<N>…] [--slug <nome>] [--file <regola,regola>] [--richiesta "<testo>"]\n'
