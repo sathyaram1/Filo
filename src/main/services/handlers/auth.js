@@ -661,7 +661,7 @@ module.exports = function register(on, ctx) {
   // quando registra la critica: cambiarli qui ha effetto sul prossimo giro.
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
-    const out = { ok: true, fixInstructions: caps.fixInstructions, giroStretto: caps.giroStretto === true, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null };
+    const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
@@ -680,9 +680,30 @@ module.exports = function register(on, ctx) {
     try {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
-      const patch = { fixInstructions: msg.fixInstructions, giroStretto: msg.giroStretto, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno };
+      const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  // Cosa parte dopo la consegna, per classe di rischio (#2506). Owner-only; una foglia per scrittura.
+  on(MSG.AUTOMATION_CLASSI_GET, ownerOnly(async () => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.getRoutineClassi(idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  on(MSG.AUTOMATION_CLASSI_SET, ownerOnly(async (msg) => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.setRoutineClasse({ classe: msg.classe, campo: msg.campo, valore: msg.valore }, idToken));
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }

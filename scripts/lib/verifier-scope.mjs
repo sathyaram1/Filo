@@ -1,4 +1,4 @@
-// L'ambito di una verifica (pieno, riallineamento, chiusura): quale testo di
+// L'ambito di una verifica (pieno, corto, riallineamento, chiusura): quale testo di
 // ruolo riceve e come si scrive il suo perimetro. Lo usano dispatch (routine) e
 // verify-local (giro locale): una regola sola per le due strade.
 
@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 // Un valore che non conosco vale «pieno»: mai meno verifica per un valore storto.
 export const VERIFIER_SCOPE_FILE = {
   pieno: 'verifier.md',
+  // Il mandato corto della classe «nascosto» (#2506).
+  corto: 'verifier-corto.md',
   riallineamento: 'verifier-riallineamento.md',
   chiusura: 'verifier-chiusura.md',
 };
@@ -128,6 +130,19 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
           ? '  (nessun report: le zone in conflitto le ricavi dal diff; senza nemmeno quello, dichiaralo nella critica)'
           : '  (nessun report e nessun confronto: cerca le zone fra i file del lavoro, `git diff --stat origin/main...HEAD`, e nella critica dichiara che il confronto mancava)',
       ...righeFileDelServer(p),
+    ].join('\n');
+  }
+  if (scope === 'corto') {
+    const righe = Array.isArray(p.tabella) ? p.tabella.filter((r) => r && Number(r.criterio)) : [];
+    const sha = soloSha(p.shaConsegna);
+    return [
+      '## Perimetro di questo giro',
+      '',
+      `La tabella dei criteri che chi ha lavorato ha consegnato${sha ? ` sul commit \`${sha}\`` : ''}: per ogni criterio cosa dichiara e dove sta la prova. È una dichiarazione, non un fatto.`,
+      '',
+      ...(righe.length
+        ? righe.map((r) => `- ${Number(r.criterio)}. ${unaRiga(r.esito)}: ${unaRiga(r.prova || r.motivo)}`)
+        : ['  (non arrivata: senza la tabella verifichi la richiesta e i danni irreparabili lo stesso, e lo dici nel riassunto)']),
     ].join('\n');
   }
   return '';

@@ -625,7 +625,7 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', giroStretto: false, tettoVerifiche: null, costiTettoGiorno: null };
+  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null };
   for (const k of CAP_KEYS) out[k] = null;
   return out;
 }
@@ -679,8 +679,6 @@ async function getRoutineCaps(idToken) {
   }
   if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
   if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
-  // Spento di serie: solo un true esplicito nel documento lo accende.
-  out.giroStretto = !!doc && doc.giroStretto === true;
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -717,10 +715,6 @@ async function setRoutineCaps(patch, idToken) {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
   }
-  if (typeof p.giroStretto === 'boolean') {
-    fields.giroStretto = toFsValue(p.giroStretto);
-    mask.push('giroStretto');
-  }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   try {
     return await getRoutineCaps(idToken);
@@ -729,10 +723,37 @@ async function setRoutineCaps(patch, idToken) {
     if (!mask.length) throw e;
     const scritto = capsVuoti();
     for (const k of mask) {
-      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : k === 'tettoVerifiche' ? clampTetto(p[k])
-        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k])) : clampCap(p[k]));
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
+        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k])) : clampCap(p[k]);
     }
     return scritto;
+  }
+}
+
+// Cosa parte dopo la consegna, per classe di rischio (#2506): config/routines.classiVerifica, che il server legge a
+// ogni biglietto. Regole in SN_CONSEGNA; un campo assente vale la partenza, come sul server.
+async function getRoutineClassi(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Classi di rischio non raggiungibili.');
+  const C = globalThis.SN_CONSEGNA;
+  return { classi: C.regoleClassi(doc && doc[C.CAMPO_CLASSI]), scritte: !!doc && !!doc[C.CAMPO_CLASSI] };
+}
+
+// Si scrive la SOLA foglia scelta: cambiare cosa parte per una classe non riscrive i suoi bilanci né le altre classi.
+// Un bilancio vuoto si scrive vuoto (null), non si toglie: tolto varrebbe di nuovo la partenza, non quello generale.
+async function setRoutineClasse(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le classi di rischio.');
+  const C = globalThis.SN_CONSEGNA;
+  const esito = C.validaSceltaClasse(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const { classe, campo, valore } = esito;
+  const fields = { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
+  await patchDoc(ROUTINES_DOC, fields, [C.percorsoClasse(classe, campo)], idToken);
+  const scritto = { classe, campo, valore };
+  try {
+    return Object.assign({ letto: true, scritto }, await getRoutineClassi(idToken));
+  } catch (_) {
+    return { letto: false, scritto };
   }
 }
 
@@ -991,6 +1012,8 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRoutineClassi,
+  setRoutineClasse,
   getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,

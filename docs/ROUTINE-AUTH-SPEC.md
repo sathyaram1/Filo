@@ -242,10 +242,16 @@ come ultimo dei `documents`, a `new-work`, `fixer` e `verifier`; mai a
 **L'ambito della verifica.** Il payload del `verifier` porta `scope`, deciso dal
 server:
 
-- `pieno` (o assente): la verifica larga, col testo `verifier.md`;
+- `pieno` (o assente): la verifica larga, col testo `verifier.md`; è quella
+  della classe a cui l'owner ha dato «verifiche in catena» (di partenza
+  l'irreparabile, e ogni lavoro senza classe);
+- `corto`, con `perimetro: { tabella: [...], shaConsegna? }`: il mandato corto
+  della classe con la parte «verifica» (di partenza la visibile e la nascosto, #2506): la
+  richiesta funziona e nessun danno irreparabile, con la tabella dei criteri
+  della consegna davanti; testo `verifier-corto.md`;
 - `chiusura`, con `perimetro: { rilievi: [...], shaPrima? }`: il giro prima è
-  stato corretto e l'owner ha acceso `giroStretto` in `config/routines`
-  (Gestione → Automazioni, spento di serie). `rilievi` sono i rilievi corretti
+  stato corretto e la classe ha la parte «verifica» (`classiVerifica` in
+  `config/routines`, Gestione → Automazioni). `rilievi` sono i rilievi corretti
   in quel giro, `shaPrima` il commit su cui era stata scritta la critica;
 - `riallineamento`, con `perimetro: { shaVerificato?, reportRebase? }`: il
   lavoro era verificato e la base è stata rifatta su main, dopo un conflitto
@@ -258,7 +264,13 @@ testo. Nei due giri stretti il diff dal commit del perimetro a `HEAD` si
 guarda: è l'unica eccezione alla riga qui sopra. Un ambito sconosciuto vale
 `pieno`, con un avviso nel log: un valore storto non deve mai dare meno
 verifica. In locale `verify-local.mjs start` fa lo stesso per la `chiusura`,
-leggendo `giroStretto` insieme ai bilanci.
+con la parte della classe irreparabile letta insieme ai bilanci: un giro
+locale non ha una consegna con la classe.
+
+Nessun biglietto di chi lavora registra un esito che sostituisce la
+verifica: i ruoli `new-work` e `fixer` non hanno un intento che scriva un
+passaggio. Lo «sguardo» della classe visibile (#2506) è spento finché il suo
+esito non arriva da un biglietto suo, emesso dal server.
 
 La riga che conta è `secaudit`: **il controllo di sicurezza non deve leggere
 testo scritto da sconosciuti**, o il testo può convincerlo. Senza chiave sulla

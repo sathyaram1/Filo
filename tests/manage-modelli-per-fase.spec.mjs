@@ -3,6 +3,7 @@
 // la scelta arriva in config/routines.roleModels, si ritrova riaprendo la pagina, si toglie, e mai un valore non letto.
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { preparaServer, sulServer } from './helpers/configRoutinesFinta.mjs';
 import '../src/shared/routineModelli.js';
 
 // L'elenco delle fasi lo tiene tests/unit/routineModelli.test.mjs: qui la pagina deve mostrarle tutte (#2561).
@@ -10,106 +11,6 @@ const RUOLI = globalThis.SN_ROUTINE_MODELLI.RUOLI;
 
 const URL = 'filo://manage/manage.html';
 
-async function preparaServer(app, { routines = {}, owner = true, getGiu = false, ritardoGet = 0 } = {}) {
-  await app.evaluate(async (electron, cfg) => {
-    const { createRequire } = process.getBuiltinModule('module');
-    const path = process.getBuiltinModule('path');
-    const req = createRequire(path.join(electron.app.getAppPath(), 'package.json'));
-    const auth = req(path.join(electron.app.getAppPath(), 'src/main/auth/google-auth.js'));
-    if (cfg.owner) {
-      auth.getIdToken = async () => 'finto';
-      auth.isAdmin = () => true;
-      auth.isSignedIn = () => true;
-      auth.getProfile = () => ({ email: 'owner@example.com', name: 'Owner' });
-    }
-    const toFs = (v) => {
-      if (typeof v === 'string') return { stringValue: v };
-      if (typeof v === 'boolean') return { booleanValue: v };
-      if (typeof v === 'number') return { integerValue: String(v) };
-      const fields = {};
-      for (const [k, x] of Object.entries(v)) fields[k] = toFs(x);
-      return { mapValue: { fields } };
-    };
-    // Come Firestore: un segmento con caratteri speciali senza apici inversi è un errore, non un nome.
-    const segmenti = (p) => {
-      const out = [];
-      let i = 0;
-      while (i < p.length) {
-        if (p[i] === '`') {
-          let s = '';
-          i += 1;
-          while (i < p.length && p[i] !== '`') { if (p[i] === '\\') i += 1; s += p[i]; i += 1; }
-          i += 1;
-          out.push(s);
-        } else {
-          let j = p.indexOf('.', i);
-          if (j < 0) j = p.length;
-          const s = p.slice(i, j);
-          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(s)) return null;
-          out.push(s);
-          i = j;
-        }
-        if (p[i] === '.') i += 1;
-      }
-      return out;
-    };
-    const foglia = (fields, segs) => {
-      let cur = { mapValue: { fields } };
-      for (const s of segs) {
-        cur = cur && cur.mapValue && cur.mapValue.fields ? cur.mapValue.fields[s] : undefined;
-        if (!cur) return undefined;
-      }
-      return cur;
-    };
-    const applica = (fields, segs, corpo) => {
-      const v = foglia(corpo, segs);
-      let cur = fields;
-      for (const s of segs.slice(0, -1)) {
-        if (!cur[s] || !cur[s].mapValue) {
-          if (v === undefined) return;
-          cur[s] = { mapValue: { fields: {} } };
-        }
-        cur[s].mapValue.fields = cur[s].mapValue.fields || {};
-        cur = cur[s].mapValue.fields;
-      }
-      if (v === undefined) delete cur[segs[segs.length - 1]];
-      else cur[segs[segs.length - 1]] = v;
-    };
-    const g = globalThis.__g1193 = { doc: { fields: toFs(cfg.routines).mapValue.fields }, maschere: [], ritardi: [], getGiu: cfg.getGiu, ritardoGet: cfg.ritardoGet };
-    const risposta = (ok, corpo, status) => ({ ok, status: status || (ok ? 200 : 404), headers: new Map(), async json() { return corpo; }, async text() { return JSON.stringify(corpo); } });
-    globalThis.fetch = async (url, init = {}) => {
-      const u = String(url);
-      if (!/documents\/config\/routines\?/.test(u)) return risposta(false, {}, 503);
-      if ((init.method || 'GET') !== 'PATCH') {
-        if (g.getGiu) throw new Error('offline');
-        await new Promise((r) => setTimeout(r, g.ritardoGet));
-        return risposta(true, JSON.parse(JSON.stringify(g.doc)));
-      }
-      const maschera = new URL(u).searchParams.getAll('updateMask.fieldPaths');
-      const segs = maschera.map(segmenti);
-      if (segs.some((s) => !s)) return risposta(false, { error: { message: 'Invalid field path' } }, 400);
-      const corpo = JSON.parse(init.body).fields || {};
-      for (const s of segs) applica(g.doc.fields, s, corpo);
-      g.maschere.push(maschera);
-      await new Promise((r) => setTimeout(r, g.ritardi.shift() || 0));
-      return risposta(true, JSON.parse(JSON.stringify(g.doc)));
-    };
-  }, { routines, owner, getGiu, ritardoGet });
-}
-
-// Il documento del server finto, in chiaro.
-async function sulServer(app) {
-  const doc = await app.evaluate(() => globalThis.__g1193.doc);
-  const daFs = (v) => {
-    if ('stringValue' in v) return v.stringValue;
-    if ('booleanValue' in v) return v.booleanValue;
-    if ('integerValue' in v) return Number(v.integerValue);
-    const out = {};
-    for (const [k, x] of Object.entries(v.mapValue.fields || {})) out[k] = daFs(x);
-    return out;
-  };
-  return daFs({ mapValue: doc });
-}
 
 async function pronta(page) {
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_ROUTINE_MODELLI);
@@ -149,7 +50,7 @@ test('si sceglie un modello per una fase, si ritrova riaprendo la pagina, e si t
   const stima = page.locator('.mg-role-stima[data-ruolo="verifier-riallineamento"]');
   await expect(stima).toHaveText(/^Sforzo medium: circa \d+ \$ al mese, una verifica in circa \d+ minuti\.$/);
   await expect(stima).toHaveAttribute('title', /748 \$ su 253 verifiche/);
-  await expect(page.locator('.mg-role-stima')).toHaveCount(1);
+  await expect(page.locator('#mgRoleModels .mg-role-stima')).toHaveCount(RUOLI.filter((r) => r.stima).length);
   await scegli(page, 'verifier-riallineamento', 'effort', 'low');
   await expect(stima).toHaveText(/^Sforzo low: circa \d+ \$ al mese/);
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica dopo un riallineamento: salvato.');
@@ -233,11 +134,21 @@ test('impostazioni non lette: nessuna voce scelta, e la pagina lo dice; salvare 
   }
   await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('');
 
-  await scegli(page, 'verifier', 'effort', 'medium');
+  await scegli(page, 'verifier', 'model', 'Sonnet');
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica: salvato. Il resto non l\'ho potuto rileggere dal server.');
-  await expect(tendina(page, 'verifier', 'effort').locator('.sn-select-value')).toHaveText('medium');
-  await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('');
-  expect((await sulServer(app)).roleModels.verifier).toEqual({ model: 'haiku', effort: 'medium' });
+  await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('Sonnet');
+  await expect(tendina(page, 'verifier', 'effort').locator('.sn-select-value')).toHaveText('');
+  expect((await sulServer(app)).roleModels.verifier).toEqual({ model: 'sonnet' });
+});
+
+// Lo sforzo della Verifica lo sostituisce ogni fase con la sua partenza (#2506): la tendina resta, spenta, col motivo.
+test('lo sforzo della Verifica non si sceglie: ogni fase della verifica ha il suo, e l\'hover lo dice', async ({ app, openTab }) => {
+  await preparaServer(app, { routines: { roleModels: { verifier: { effort: 'low' } } } });
+  const page = await apri(openTab);
+  const sel = page.locator('select[data-ruolo="verifier"][data-campo="effort"]');
+  await expect(sel).toBeDisabled();
+  await expect(sel).toHaveAttribute('title', /non conta, ogni fase qui sotto ha il suo/);
+  await expect(page.locator('select[data-ruolo="verifier"][data-campo="model"]')).toBeEnabled();
 });
 
 test('un valore scritto a mano fuori elenco si vede com\'è', async ({ app, openTab }) => {

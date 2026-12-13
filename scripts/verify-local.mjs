@@ -108,6 +108,7 @@ const ROOT = repoDelLavoro();
 const require = createRequire(import.meta.url);
 require(resolve(__dirname, '..', 'src', 'shared', 'feedbackTransitions.js'));
 require(resolve(__dirname, '..', 'src', 'shared', 'verifierRound.js'));
+require(resolve(__dirname, '..', 'src', 'shared', 'consegna.js'));
 const ROUND = globalThis.SN_VERIFIER_ROUND;
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 
@@ -143,7 +144,7 @@ export function numeroFirestore(campo) {
 /**
  * I bilanci come stanno nel documento del server, uno per livello. Lancia con
  * un messaggio che dice cosa manca; mai un numero al posto di quello dell'owner.
- * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string, giroStretto:boolean}>}
+ * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string, parteLocale:string}>}
  */
 export async function leggiBilanciDalServer({
   fetchImpl = fetch, env = process.env, trovaRefresh = null, copiaDir = null, now = Date.now(),
@@ -199,8 +200,12 @@ export function bilanciDaCampi(fields) {
     throw new Error(`config/routines sul server non ha ${mancanti.join(', ')}: l'owner li imposta in Gestione → Automazioni (un numero, 0 compreso), poi si riprova. Non c'è un default.`);
   }
   if (fields.fixInstructions && typeof fields.fixInstructions.stringValue === 'string') out.fixInstructions = fields.fixInstructions.stringValue;
-  // Solo un true esplicito accende il giro stretto: assente o storto = spento.
-  out.giroStretto = !!(fields.giroStretto && fields.giroStretto.booleanValue === true);
+  // Un giro locale non ha una consegna con la classe: segue quella dell'irreparabile, il percorso di oggi (#2506).
+  const C = globalThis.SN_CONSEGNA;
+  const classi = fields[C.CAMPO_CLASSI] && fields[C.CAMPO_CLASSI].mapValue && fields[C.CAMPO_CLASSI].mapValue.fields;
+  const irr = classi && classi.irreparabile && classi.irreparabile.mapValue && classi.irreparabile.mapValue.fields;
+  const parte = irr && irr.parte && typeof irr.parte.stringValue === 'string' ? irr.parte.stringValue : undefined;
+  out.parteLocale = C.regolaDelGiro({ irreparabile: { parte } }, '', {}).parte;
   return out;
 }
 
@@ -1250,10 +1255,14 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
   ].join('\n');
 }
 
-/** Giro stretto solo con l'interruttore acceso E una correzione appena consegnata. PURA. */
+/**
+ * Giro stretto solo se la classe dei giri locali (l'irreparabile, #2506) ha la parte «verifica» E c'è una correzione
+ * appena consegnata. Il mandato corto qui non c'è: senza una consegna con la tabella si verifica tutto. PURA.
+ */
 export function ambitoLocale(config, entry) {
   const c = entry && entry.chiusura;
-  return config && config.giroStretto === true && c && Array.isArray(c.rilievi) && c.rilievi.length ? 'chiusura' : 'pieno';
+  const ultima = c && Array.isArray(c.rilievi) && c.rilievi.length ? 'correzione' : '';
+  return config && globalThis.SN_CONSEGNA.ambitoDellaVerifica(config.parteLocale, ultima) === 'chiusura' ? 'chiusura' : 'pieno';
 }
 
 export function readRecipe(root = ROOT, scope = 'pieno') {
@@ -1434,7 +1443,7 @@ if (isMain) {
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
     console.error(bilanciText(capsStart));
-    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (giro stretto acceso, e il giro prima è stato corretto)' : 'pieno'));
+    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (la classe irreparabile ha la parte «verifica», e il giro prima è stato corretto)' : 'pieno'));
     if (srvStart && srvStart.sha) {
       console.error(`Parte del server: ${srvStart.ramo} di filo-security su ${srvStart.sha.slice(0, 8)}. Il verdetto vale per tutti e due i rami, e decade se uno dei due si muove.`);
       const sporco = testoServerSporco(srvStart, 'la critica si registra solo sui commit');
