@@ -46,7 +46,7 @@ test('r1 il PIN con una parola, un segno o un rimando fuori elenco non arriva al
   ], nascosto);
 });
 
-test('r2 orari, date e piedini dopo «pin» senza articolo arrivano al modello', async ({ app }) => {
+test('r2 orari e piedini dopo «pin» senza articolo arrivano al modello', async ({ app }) => {
   test.setTimeout(200_000);
   await mandaTutte(app, [
     ['PIN cambiato alle 10 30', '10 30'],
