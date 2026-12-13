@@ -670,6 +670,13 @@ async function preparaRicercaNelSito(action, { provenienza, confirmed, soloConfe
   return ricercaNelSito(action, { provenienza, contesto, parole, sender });
 }
 
+// L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non tocca i
+// file del computer nemmeno per guardarli, né per aprirli né per tagliarne le clip. `extra`: i campi dell'azione.
+function fermoDellAssistente(indirizzo, extra = {}) {
+  const percorso = require('../fileDelComputer').percorsoDi(indirizzo) || indirizzo;
+  return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso, ...extra } };
+}
+
 async function preparaNaviga(action, opzioni) {
   const esito = await preparaRicercaNelSito(action, opzioni);
   if (esito) return esito;
