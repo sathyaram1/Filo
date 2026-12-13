@@ -224,6 +224,8 @@ test('dal tasto destro di un tasto gli do una lettera premendola, e due volte qu
   const page = await casa(app);
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });
   await menuDi(page).scegli('Assegna una lettera');
+  // La voce scelta nello strato parte quando la scheda ha ripreso il fuoco (#1055.1): la lettera si dà dopo l'invito.
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('c');
   await expect.poll(() => lettere(app)).toEqual([{ lettera: 'c', tasto: 'cerca' }]);
   await expect(page.locator('#altro .dash-altro-app[data-id="cerca"]')).toHaveAttribute('title', /cc$/);
