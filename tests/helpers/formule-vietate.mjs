@@ -100,14 +100,17 @@ const CHI_HA_VERIFICATO = new RegExp([
 ].join('|'), 'gi');
 
 // Il ruolo detto al presente («chi verifica», «chi critica», «tu verifichi») nomina anche chi sta fuori («lo dice a chi
-// verifica»): conta solo da soggetto, e col verbo della correzione o col nome di chi la fa (FA_LA_CORREZIONE, #794.3).
+// verifica»): dopo una preposizione conta solo se la frase gli assegna la cosa («è di», «resta a») o è un passivo
+// («corretti da»). Col nome della correzione vale come il passato, salvo che il ruolo la riceva (RICEVE, #3161).
 // `\b` non vede le vocali accentate («è», «verificherà»): ai loro bordi va FINE.
 const FINE = String.raw`(?![\wàèéìíòóù])`;
+const ASSEGNA = String.raw`(?<![\wàèéìíòóù])(?:è|sarà|resta|rimane|passa|passerà|tocca|toccherà|spetta|spetterà|compete)|\b(?:corrett|fatt|eseguit|svolt)[oaie](?:\s\S+){0,2}?`;
 const CHI_VERIFICA = new RegExp([
-  String.raw`(?<!\b(?:di|da|per|con|su|tra|fra|del|dal|al|ai|dei|agli|dagli|degli)\s)(?<!(?<!\b(?:tocca|toccherà|spetta|spetterà|compete|resta)\s)\ba\s)\bchi (?:verific(?:a|ano|herà)|critic(?:a|ano|herà)|(?:fa|scrive|registra|emette|firma) (?:la |le |i |il )?(?:verific|critic|riliev)\w*)${FINE}`,
+  String.raw`(?<!(?<!(?:${ASSEGNA})\s)\b(?:a|di|da|per|con|su|tra|fra|del|dal|al|ai|dei|agli|dagli|degli)\s)\bchi (?:verific(?:a|ano|herà)|critic(?:a|ano|herà)|(?:fa|scrive|registra|emette|firma) (?:la |le |i |il )?(?:verific|critic|riliev)\w*)${FINE}`,
   String.raw`(?<!\bsi )\b(?:verifichi|verificherai|critichi|criticherai)\b`,
 ].join('|'), 'gi');
-const FA_LA_CORREZIONE = new RegExp(String.raw`\bcorrezion\w* (?:l[ae] )?(?:fa|farà|faccia|tocca|toccherà|spetta|spetterà|compete)${FINE}|(?<!\S)(?:fa|farà|faccia|fanno|faranno|fai|farai)${FINE}(?: \S+){0,2}? (?:la |le )?correzion|\bcorrettor[ei] (?:è|sarà|resta|diventa)${FINE}|(?<!\S)(?:è|sarà|fa|farà|fai) (?:anche |pure |poi )?(?:il |da )?correttor`, 'i');
+// I verbi con cui chi verifica la correzione la riceve invece di farla: «chi verifica riceve le correzioni del giro».
+const RICEVE = /\b(?:ricev|legg|lett|ved|vist|rilanc|controll|prov|aspett|guard|confront|giudic|riverific)\w*/i;
 
 // «rilievi da correggere» e «si corregge» non dicono chi corregge; «ha (poi) da correggere» e «fa da correttore» sì (feedback #794).
 // Il participio conta con chi lo fa: «corretti da chi ha verificato», «li ha corretti» (#794.3); «è corretto» da solo no.
