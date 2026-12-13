@@ -450,6 +450,9 @@ class StratoDelMenu {
         vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
         try { vista.webContents.send('strato:via'); } catch (_) {}
         if (aveva) this._restituisci();
+        // Chiuso, esce dalla finestra come prima della prima apertura: una vista nascosta in cima teneva per sé il
+        // trascinamento che fa scorrere la pagina (#1055.1). La rimette dentro inCima, alla prossima apertura.
+        try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(vista); } catch (_) {}
       }
     }
     if (typeof dopo === 'function') { try { dopo(); } catch (_) {} }
