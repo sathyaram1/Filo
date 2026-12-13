@@ -185,7 +185,10 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
 
   // Rinomina dal tasto destro: un nome con markup resta testo.
   await collegamento(page, 'example.org').click({ button: 'right' });
-  await menuDi(page).scegli('Rinomina…');
+  const rinomina = menuDi(page).voce('Rinomina…').first();
+  await rinomina.waitFor();
+  await rinomina.focus();
+  await menuDi(page).tastiera.press('Enter');
   await page.locator('.dash-collegamento-campo input').fill('<b>Esempio</b>');
   await page.keyboard.press('Enter');
   await expect(collegamento(page, '<b>Esempio</b>')).toBeVisible();
