@@ -670,3 +670,14 @@ test('su Linux con Wayland guardare lo schermo passa dal selettore del sistema',
   assert.deepEqual(r.esito.output.elenco.map((v) => v.tipo), ['selettore']);
   assert.equal(fonti, 0, 'elencare non apre il selettore');
 });
+
+// #1435 — Filo programma per i file di codice: la voce del menu lancia l'AppImage, che resta dov'è, non la copia
+// estratta in /tmp che sparisce a Filo chiuso. Il resto dei tre sistemi: tests/unit/associazioniCodice.test.mjs.
+test('su Linux il programma per i file di codice si registra con l\'AppImage', () => {
+  require(join(ROOT, 'src', 'shared', 'linguaggiCodice.js'));
+  const A = require(join(ROOT, 'src', 'main', 'associazioniCodice.js'));
+  const l = A.lanciatore({ env: { APPIMAGE: '/home/u/Filo-Linux.AppImage' }, piattaforma: 'linux' });
+  assert.equal(l.eseguibile, '/home/u/Filo-Linux.AppImage');
+  const p = A.piano('linux', true, { ...l, casa: '/home/u', precedenti: {} });
+  assert.match(p.passi[0].contenuto, /^Exec="\/home\/u\/Filo-Linux\.AppImage"( "[^"]*")* %F$/m);
+});
