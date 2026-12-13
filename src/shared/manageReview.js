@@ -1198,7 +1198,7 @@
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
-      const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
+      const dal = (f) => { const ms = fermoDalMs(f, opts || {}); return ms === null ? Infinity : ms; };
       return MEMO().ordinaPer(sortReview(items), dal, (a, b) => (a === b ? 0 : (a < b ? -1 : 1)));
     }
     // Fila (prima «In coda»): priorità DESC come criterio primario tra i non-in-lavorazione.
