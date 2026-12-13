@@ -72,8 +72,9 @@ test('la pagina Scaricamenti elenca un download recente con le sue azioni', asyn
     await expect(menu.voce('Copia percorso')).toBeVisible();
     await expect(menu.voce('Ri-scarica')).toBeVisible();
     await expect(menu.voce('Rimuovi')).toBeVisible();
-    // Chiudi il menu (clic fuori) per non interferire col passo dopo.
-    await dl.locator('h1').click();
+    // Chiudi il menu (clic fuori) per non interferire col passo dopo: il clic cade sullo strato sopra la scheda (#1055.1).
+    const titolo = await dl.locator('h1').boundingBox();
+    await menu.mouse.click(titolo.x + 5, titolo.y + 5);
     await expect(menu.pannelli).toHaveCount(0);
 
     // 4) "Rimuovi" fa sparire la voce DAVVERO (invariante UX: ciò che è in lista
