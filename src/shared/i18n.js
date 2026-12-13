@@ -280,7 +280,6 @@
     popup_transcribe_fetching: 'Prendo l\'audio dal sito… %s',
     popup_transcribe_duration: 'Durata %s',
     popup_transcribe_empty: 'Nell\'audio non si sente parlato.',
-    popup_transcribe_prompt: 'Questa è la trascrizione di un audio della pagina %s. Rispondi alle domande che seguono su di lei.',
     popup_close: 'Chiudi',
     popup_model: 'Modello',
     popup_estimated_cost: 'Costo stimato',
