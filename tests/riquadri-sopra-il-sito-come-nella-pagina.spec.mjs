@@ -176,10 +176,11 @@ async function carteDellaBarra(app, avvisi) {
     return { vista: v && v.getVisible() ? v.getBounds() : null };
   });
   if (!g.vista) return [];
-  const rr = await avvisi.evaluate(() => [...document.querySelectorAll('.shell-notif.show')].map((c) => {
-    const b = c.getBoundingClientRect();
-    return { x: b.left, y: b.top, r: b.right, b: b.bottom };
-  }));
+  const rr = await avvisi.evaluate(() => [...document.querySelectorAll('.shell-notif.show')]
+    .filter((c) => c.textContent.includes('Scaricato')).map((c) => {
+      const b = c.getBoundingClientRect();
+      return { x: b.left, y: b.top, r: b.right, b: b.bottom };
+    }));
   return rr.map((c) => ({ x: g.vista.x + c.x, y: g.vista.y + c.y, r: g.vista.x + c.r, b: g.vista.y + c.b }));
 }
 
