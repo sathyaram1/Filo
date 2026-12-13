@@ -360,6 +360,68 @@ test('«tools are not supported with max_tokens > 8192»: si rifà a 8192; se no
   assert.match(s, /tetto di 65\.536 token/);
 });
 
+// #1302.2 — la chat della home, l'Aiuto e i riquadri ricevono in diretta: il nuovo tentativo col tetto che regge vale
+// anche lì, per ognuna delle cause.
+const inDiretta = (extra = {}) => {
+  const pezzi = [];
+  return OR.streamComplete({ apiKey: 'k', model: MODELLO, messages: [{ role: 'user', content: 'ciao' }], maxTokens: 65536, onDelta: (d) => pezzi.push(d), ...extra })
+    .then((r) => ({ ...r, pezzi }));
+};
+const STRUMENTO = [{ type: 'function', function: { name: 'x', parameters: { type: 'object' } } }];
+
+test('in diretta: gli host dichiarano un massimo più basso, si rifà con quello e la risposta arriva', async () => {
+  const endpoints = [host('A', ['tools', 'max_tokens'], 32768)];
+  const { esito, corpi } = await conRouter({ endpoints, rifiuta: (b) => (b.max_tokens > 32768 ? [404, NO_PARAMS] : null) }, () => inDiretta({ tools: STRUMENTO }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.equal(esito.pezzi.join(''), 'Risposta intera.');
+  assert.deepEqual(corpi.map((b) => [b.stream, b.max_tokens]), [[true, 65536], [true, 32768]]);
+  assert.deepEqual(esito.tettoSceso, { chiesto: 65536, usato: 32768 });
+});
+
+test('in diretta: testo più tetto oltre la memoria, si rifà col tetto che ci sta', async () => {
+  const msg = 'input length and max_tokens exceed context limit: 190000 + 32000 > 200000, decrease input length or max_tokens and try again';
+  const { esito, corpi } = await conRouter({ rifiuta: (b) => (b.max_tokens > 10000 ? [400, msg] : null) }, () => inDiretta({ maxTokens: 32000 }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.equal(corpi[1].max_tokens, 200000 - 190000 - 256);
+});
+
+test('in diretta: «tools are not supported with max_tokens > 8192», si rifà a 8192', async () => {
+  const msg = 'tools are not supported with max_tokens > 8192';
+  const { esito, corpi } = await conRouter({ rifiuta: (b) => (b.max_tokens > 8192 ? [400, msg] : null) }, () => inDiretta({ tools: STRUMENTO }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.deepEqual(corpi.map((b) => b.max_tokens), [65536, 8192]);
+});
+
+// #1302.2 — il router rifiuta col 402 quando il credito non copre la risposta più lunga possibile, e dice quanto paga.
+const nonPaga = (chiesti, puo) => `This request requires more credits, or fewer max_tokens. You requested up to ${chiesti} tokens, but can only afford ${puo}. To increase, visit https://openrouter.ai/settings/keys and create a key with a higher total limit`;
+const conCredito = (puo) => (b) => (!b.max_tokens || b.max_tokens > puo ? [402, nonPaga(b.max_tokens || 262144, puo)] : null);
+
+test('credito che regge 20.000 token di risposta: la richiesta si rifà a 20.000 e la risposta arriva, anche in diretta', async () => {
+  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
+  const { esito, corpi } = await conRouter({ rifiuta: conCredito(20000) }, () => chiedi({ maxTokens: LR.DI_SERIE.conversazioni }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.deepEqual(corpi.map((b) => b.max_tokens), [65536, 20000]);
+  assert.deepEqual(esito.tettoSceso, { chiesto: 65536, usato: 20000 });
+  const diretta = await conRouter({ rifiuta: conCredito(20000) }, () => inDiretta());
+  assert.equal(diretta.esito.text, 'Risposta intera.');
+  assert.deepEqual(diretta.corpi.map((b) => b.max_tokens), [65536, 20000]);
+  // «Continua» chiede il doppio del tetto: scende lo stesso a quello che il credito paga.
+  const seguito = await conRouter({ rifiuta: conCredito(20000) }, () => chiedi({ maxTokens: LR.perSeguito(65536) }));
+  assert.equal(seguito.esito.text, 'Risposta intera.');
+  assert.deepEqual(seguito.corpi.map((b) => b.max_tokens), [131072, 20000]);
+});
+
+test('credito che non regge una risposta utile: una richiesta sola, e la frase dice che i crediti sono finiti', async () => {
+  const { esito, corpi } = await conRouter({ rifiuta: conCredito(300) }, () => chiedi().catch((e) => e));
+  assert.equal(corpi.length, 1);
+  assert.equal(esito.status, 402);
+  assert.match(CE.friendly(esito), /credit/i);
+  // Un 402 che non dice quanto si può pagare resta com'è: nessun secondo tentativo.
+  const secco = await conRouter({ rifiuta: () => [402, 'Insufficient credits. Add more using https://openrouter.ai/credits'] }, () => chiedi().catch((e) => e));
+  assert.equal(secco.corpi.length, 1);
+  assert.equal(secco.esito.status, 402);
+});
+
 // #1302: il rifiuto del router per un altro parametro (PARAMETRI_HOST) sta in ogni elenco dei rifiuti del router accanto a
 // NO_TOOL_HOST e TETTO_RISPOSTA: contatori anonimi, prova dei modelli, filtro della ricerca dei mazzi.
 const ROOT = join(import.meta.dirname, '..', '..');
