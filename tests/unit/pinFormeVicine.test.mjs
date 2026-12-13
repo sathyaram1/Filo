@@ -57,6 +57,7 @@ test('i piedini di una scheda e i numeri d\'altro restano', () => {
     'collega i pin 4,5,6,7 ai LED',
     'usa i pin 2/3/4/5 per il display',
     'i pin 10 11 12 13 sono SPI',
+    'il pin 12_13 è rotto',
     'pins 4, 5, 6, 7 are outputs',
     'set pin 13 to HIGH',
     'il pin è sbagliato, ho provato 3 volte',
