@@ -95,6 +95,7 @@ function statoBreve() {
   let permessi = [];
   if (s.fase === 'pronto') { try { permessi = Permessi.mancanti({ daLinux: mancantiLinux }); } catch (_) {} }
   return {
+    offerta: offerta(),
     attiva: voluto === true,
     fase: s.fase,
     ricevuti: s.ricevuti || 0,
