@@ -186,6 +186,9 @@
     'menuIcone.icona': { nome: 'grandezza delle icone del tasto destro', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
     'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
+    'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
+    'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
+    'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
     'pannelloDestro.spinta': { nome: 'apertura del pannello degli strumenti dal bordo destro', valore: ATTIVA, livello: 1 },
     'pannelloDestro.striscia': { nome: 'striscia del pannello degli strumenti', valore: sino('visibile', 'nascosta'), livello: 1 },
     'pannelloDestro.attesaMs': { nome: 'attesa sul bordo prima che il pannello degli strumenti si apra', valore: millisecondi, livello: 1 },
@@ -726,7 +729,7 @@
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi',
+    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».

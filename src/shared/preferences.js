@@ -315,6 +315,10 @@
     if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
     return global.SN_TASTI;
   }
+  function tastieraSchermo() {
+    if (!global.SN_TASTIERA_SCHERMO && typeof require === 'function') require('./tastieraSchermo.js');
+    return global.SN_TASTIERA_SCHERMO;
+  }
   function scorciatoiaFiloDetta(v) {
     const T = tastiDiFilo();
     const testo = String(v == null ? '' : v).trim();
@@ -1390,6 +1394,48 @@
       aiuto: `numero ${limitiMenuIcone('colonne')} (quante icone per riga nel menu del tasto destro)`,
       keys: ['menu_icone_colonne', 'icone per riga', 'colonne del tasto destro', 'colonne del menu', 'griglia del tasto destro'],
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
+    },
+    {
+      scrive: ['tastieraSchermo.disposizione'],
+      costo: 1,
+      aiuto: '"auto" | "it" | "en" (disposizione della tastiera su schermo; auto segue la lingua di Filo)',
+      keys: ['tastiera_disposizione', 'disposizione della tastiera', 'tastiera italiana', 'tastiera inglese', 'layout tastiera'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        const d = /^(it|ita|italian)/.test(t) ? 'it' : /^(en|eng|ingl|english|us)/.test(t) ? 'en' : /auto|lingua|filo/.test(t) ? 'auto' : '';
+        if (!d) return null;
+        const T = tastieraSchermo();
+        return { partial: { tastieraSchermo: { disposizione: d } }, label: `Tastiera su schermo → ${T ? T.NOMI_DISPOSIZIONE[d] : d}` };
+      },
+    },
+    {
+      scrive: ['tastieraSchermo.tasto'],
+      costo: 1,
+      aiuto: 'pixel, o "piccola" | "media" | "grande" (dimensione dei tasti della tastiera su schermo)',
+      keys: ['tastiera_tasto', 'dimensione della tastiera', 'dimensione dei tasti', 'tasti più grandi', 'tasti più piccoli', 'tastiera grande', 'tastiera piccola'],
+      build(v) {
+        const T = tastieraSchermo();
+        if (!T) return null;
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        const nome = Object.keys(T.DIMENSIONI).find((k) => t.startsWith(k.slice(0, 5)));
+        const n = nome ? T.DIMENSIONI[nome] : Number(t.replace(/px$/, '').trim());
+        if (!Number.isFinite(n) || t === '') return null;
+        const tasto = T.opzioni({ tasto: n }).tasto;
+        return { partial: { tastieraSchermo: { tasto } }, label: `Tasti della tastiera su schermo → ${tasto} px` };
+      },
+    },
+    {
+      scrive: ['tastieraSchermo.opacita'],
+      costo: 1,
+      aiuto: 'percento (opacità della tastiera su schermo: 100 è piena)',
+      keys: ['tastiera_opacita', 'opacità della tastiera', 'tastiera trasparente', 'trasparenza della tastiera'],
+      build(v) {
+        const T = tastieraSchermo();
+        const n = Number(String(v == null ? '' : v).replace('%', '').trim());
+        if (!T || !Number.isFinite(n) || String(v).trim() === '') return null;
+        const opacita = T.opzioni({ opacita: n <= 1 && n > 0 ? n * 100 : n }).opacita;
+        return { partial: { tastieraSchermo: { opacita } }, label: `Opacità della tastiera su schermo → ${opacita}%` };
+      },
     },
     {
       scrive: ['menuIcone.nome'],

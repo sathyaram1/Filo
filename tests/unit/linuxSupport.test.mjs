@@ -681,3 +681,18 @@ test('su Linux il programma per i file di codice si registra con l\'AppImage', (
   const p = A.piano('linux', true, { ...l, casa: '/home/u', precedenti: {} });
   assert.match(p.passi[0].contenuto, /^Exec="\/home\/u\/Filo-Linux\.AppImage"( "[^"]*")* %F$/m);
 });
+
+// #1982 — la tastiera su schermo non prende il fuoco (il campo lo tiene), e su Linux una finestra così non parla col
+// gestore delle finestre: la testata «da trascinare» del sistema non la sposterebbe. Si sposta e si misura da sé.
+test('su Linux la tastiera su schermo si sposta e si misura da sé, senza la testata del sistema', () => {
+  const main = readFileSync(join(ROOT, 'src', 'main', 'tastieraSchermo.js'), 'utf8');
+  assert.match(main, /focusable:\s*false/, 'la tastiera deve restare una finestra che non prende il fuoco');
+  assert.match(main, /'tastiera:sposta'/);
+  assert.match(main, /'tastiera:misura'/);
+  for (const f of ['tastiera.css', 'tastiera.html', 'tastiera.js']) {
+    const src = readFileSync(join(ROOT, 'src', 'pages', 'tastiera', f), 'utf8');
+    assert.doesNotMatch(src, /app-region\s*:\s*drag/, `${f}: su Linux la testata del sistema non sposta questa finestra`);
+  }
+  const pagina = readFileSync(join(ROOT, 'src', 'pages', 'tastiera', 'tastiera.js'), 'utf8');
+  assert.match(pagina, /screenX/, 'la pagina manda i punti dello schermo, e il main sposta la finestra');
+});

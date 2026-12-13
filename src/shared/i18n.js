@@ -175,6 +175,7 @@
     menu_screenshot_crop: 'Screenshot di una parte',
     menu_record_screen: 'Registra schermo',
     menu_record_stop: 'Ferma la registrazione',
+    menu_on_screen_keyboard: 'Tastiera su schermo',
     menu_transcribe: 'Trascrivi',
     region_select_hint: 'Trascina per selezionare una regione · Esc per annullare',
     trascrivi_leggo: 'Leggo il testo…',

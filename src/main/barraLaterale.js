@@ -640,6 +640,7 @@ class BarraLaterale {
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
       registrando: require('./registrazione').inCorso(),
+      tastiera: require('./tastieraSchermo').aperta(this.win),
     };
   }
 
@@ -733,10 +734,11 @@ class BarraLaterale {
     const spenta = (id === 'back' && !nav.indietro) || (id === 'forward' && !nav.avanti)
       || ((id === 'reload' || id === 'closeTab') && !nav.scheda) || (d.tipo === 'pagina' && (!nav.pagina || !!ferma));
     const motivo = ferma && I18n ? I18n.t(MOTIVI_AZIONI_SPENTE[ferma]) : '';
-    const tasto = id === 'fullscreen' && globalThis.SN_TASTI ? globalThis.SN_TASTI.etichettaSchermoIntero() : '';
+    const T = globalThis.SN_TASTI;
+    const tasto = !T ? '' : id === 'fullscreen' ? T.etichettaSchermoIntero() : id === 'tastiera' ? T.etichettaTastiera() : '';
     return {
       id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
-      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando),
+      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
     };
   }
 
@@ -884,6 +886,7 @@ class BarraLaterale {
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
         case 'feedbackApp': tabs.openTab(PAGINA_DELL_ICONA.feedbackApp); break;
         case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
+        case 'tastiera': require('./tastieraSchermo').comanda(this.win, { via: strada }).catch(() => {}); break;
         default: return false;
       }
       return true;

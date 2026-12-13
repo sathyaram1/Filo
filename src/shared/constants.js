@@ -710,6 +710,9 @@
     // Il tasto destro a icone (#2555): grandezza delle icone (px) e colonne della griglia. `nome`: la riga del nome
     // sempre, o solo al passaggio su un'icona (#3069.3, una prova dell'owner).
     menuIcone: { icona: 20, colonne: 6, nome: 'sempre' },
+    // La tastiera su schermo (#1982): disposizione ('auto' segue la lingua di Filo), lato del tasto in px (la misura
+    // della tastiera) e opacità in percento. Limiti: src/shared/tastieraSchermo.js.
+    tastieraSchermo: { disposizione: 'auto', tasto: 44, opacita: 100 },
     // Quanto resta la pillola col sito che si è preso lo schermo pieno (#1526). Non si spegne: è l'unico segno che
     // quello che si vede non è più Filo. Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     avvisoSchermoPieno: { durataMs: 3000 },

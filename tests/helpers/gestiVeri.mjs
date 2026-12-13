@@ -58,6 +58,11 @@ export function trascina(da, a, ...tappe) {
   execFileSync('python3', ['-I', SCRIPT, 'trascina', ...punti].map(String), { env: process.env });
 }
 
+// Un clic vero in `p` (px dello schermo); `ms`: quanto resta giù il tasto, per un tasto tenuto premuto.
+export function clic(p, ms = 50) {
+  execFileSync('python3', ['-I', SCRIPT, 'clic', p.x, p.y, ms].map(String), { env: process.env });
+}
+
 export function scrivi(parola) {
   execFileSync('python3', ['-I', SCRIPT, 'scrivi', String(parola)], { env: process.env });
 }
