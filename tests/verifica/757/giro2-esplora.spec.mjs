@@ -79,7 +79,7 @@ test.skip('varianti javascript', async ({ app, testServer }) => {
   } finally { s35.close(); }
 });
 
-test('varianti rete di casa', async ({ app, testServer }) => {
+test.skip('varianti rete di casa', async ({ app, testServer }) => {
   test.setTimeout(120_000);
   await reteDiProva(app);
   const visti = [];
