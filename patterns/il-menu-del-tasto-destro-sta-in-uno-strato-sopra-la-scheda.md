@@ -11,9 +11,12 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   (29/09/2026) con un piano in cinque passi: 1 le prove che lo trovano ovunque sia
   (`tests/helpers/menuContestuale.mjs`), 2 lo strato, 3 il menu nello strato, 4 l'accensione, 5 via la riserva e le
   vecchie difese nella pagina.
-- **Acceso di serie dal passo 4 (#1055)**, sui siti. Sulle pagine di Filo il menu resta nella pagina: i loro menu
-  propri (carte della home, Maiusc+F10 su un elemento) si aprono senza il `context-menu` del browser, e le prove da
-  tastiera di quelle pagine guardano il fuoco nel documento; portarle nello strato è un lavoro a sé. L'utente torna al menu
+- **Acceso di serie dal passo 4 (#1055)**, sui siti e sulle pagine di Filo (#1055.1). Su una pagina di Filo va nello
+  strato solo il menu nato da un tasto destro (o Maiusc+F10) che la pagina non ha preso: `menuNelloStrato.js` lo vede in
+  bubble su window prima di content.js, e un gesto nuovo lo annulla. I menu propri della pagina (un `preventDefault` sul
+  `contextmenu`, un `SN_MENU.open` da un clic su «Altro») restano nel documento e si aprono subito: senza il tasto destro
+  il main non apre lo strato, e aspettarlo costerebbe un secondo. Nelle prove `menuDi(pagina, { nellaPagina: true })`
+  li trova lì. L'utente torna al menu
   nella pagina con `menuNelloStrato.enabled` (Preferenze → Avanzate → «Tasto destro», o chiedendolo a Filo): il main
   lo segue con `segui(settings)`, il preload richiede la risposta a ogni `settings_updated`, e chi aveva un menu aperto
   dall'altra parte lo chiude. Spento, la vista se ne va e Filo fa quello che faceva prima. Nelle prove l'opzione
