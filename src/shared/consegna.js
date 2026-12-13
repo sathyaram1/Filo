@@ -196,29 +196,16 @@
   /** La classe della consegna, o «irreparabile» (il percorso di oggi) se manca. PURA. */
   const classeDelLavoro = (classe) => (CLASSI.includes(String(classe || '')) ? String(classe) : 'irreparabile');
 
-  /** Lo sguardo basta ancora? Per una classe a sguardo, finché i «no» sono meno di SGUARDI_NO. PURA. */
-  const sguardoAncoraValido = (regole, classe, sguardiNo = 0) =>
-    regoleClassi(regole)[classeDelLavoro(classe)].parte === 'sguardo' && (Number(sguardiNo) || 0) < SGUARDI_NO;
-
   /**
-   * La classe di cui una verifica che parte davvero segue le regole: una classe a sguardo che arriva a una verifica (due
-   * «no», o una ripresa) prende quella di ripiego. Si decide alla consegna e resta nello stato del giro. PURA.
-   */
-  function classeDelGiro(regole, classe) {
-    const c = classeDelLavoro(classe);
-    return regoleClassi(regole)[c].parte === 'sguardo' ? CLASSE_DI_RIPIEGO : c;
-  }
-
-  /**
-   * La regola del giro di verifica: la parte (uno sguardo qui vale «verifica») e i bilanci, quelli della classe o, dove
-   * mancano, i generali (`capsGenerali`, cap3/cap2/cap1 di config/routines). Senza classe: la catena di oggi. PURA.
+   * La regola del giro di verifica: la parte e i bilanci, quelli della classe o, dove mancano, i generali
+   * (`capsGenerali`, cap3/cap2/cap1 di config/routines). Senza classe: la catena di oggi. PURA.
    */
   function regolaDelGiro(regole, delGiro, capsGenerali) {
     const r = regoleClassi(regole)[classeDelLavoro(delGiro)];
     const g = capsGenerali && typeof capsGenerali === 'object' ? capsGenerali : {};
     const caps = {};
     for (const k of CAP_CLASSE) caps[k] = r[k] !== null ? r[k] : g[k];
-    return { classe: classeDelLavoro(delGiro), parte: r.parte === 'sguardo' ? 'verifica' : r.parte, caps };
+    return { classe: classeDelLavoro(delGiro), parte: r.parte, caps };
   }
 
   /**
