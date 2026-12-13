@@ -128,6 +128,11 @@ function ricordaGiro(chat, ts, { messaggi, testo, reasoningDetails, azioni, segu
   while (giri.size > MAX_ESITI) giri.delete(giri.keys().next().value);
 }
 
+// Quello che la coda della scheda ha mandato dopo un messaggio del tratto (una risposta interrotta o fermata): torna dopo
+// di lui finché lui è nel tratto, o il messaggio dopo lo toglierebbe e la richiesta si riscriverebbe da lì (#1562.1).
+const code = new Map();
+const firmaInCoda = (m) => `${m.role}|${m.ts || ''}|${String(m.text == null ? '' : m.text)}`;
+
 // La fotografia del CONTESTO dell'utente, una per lato: si rifà quando il tratto riparte (un taglio nuovo), quando la cache
 // è comunque fredda (fermo da più della sua durata), o quando un cambio non si può dire con un'aggiunta.
 const fotografie = { normale: null, incognito: null };
