@@ -81,7 +81,9 @@
     DECKS_LIST: 'decks_list',
     DECKS_GET: 'decks_get',             // { id }
     DECKS_CREATE: 'decks_create',       // { nome? }
-    DECKS_UPDATE: 'decks_update',       // { deck } (mazzo intero già toccato dal modello)
+    // { deck, base? } (mazzo intero già toccato dal modello). `base`: la versione da cui è partita la modifica; se il
+    // salvato è andato avanti → { ok:false, error:'conflict', deck: <il salvato> }, e chi scrive la rifà su quello.
+    DECKS_UPDATE: 'decks_update',
     DECKS_DELETE: 'decks_delete',       // { id }
     DECKS_DUPLICATE: 'decks_duplicate', // { id }
     // Imposta il commander di un mazzo (§8.4): il main risolve la carta via

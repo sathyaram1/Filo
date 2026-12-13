@@ -437,10 +437,17 @@
     refreshPrices();
   }
 
-  async function saveDeck(next) {
-    if (next === current) return;
-    const res = await send({ type: MSG.DECKS_UPDATE, deck: next });
-    if (res && res.ok) { current = res.deck; await renderBuilder(); }
+  // Ogni modifica al mazzo aperto passa da qui (o da `inCoda` se la fa il main): mai calcolata sul mazzo del clic.
+  const Salva = window.SN_DECK_SALVA.crea({ mazzo: () => current, imposta: (d) => { current = d; }, send, MSG });
+  const { inCoda } = Salva;
+
+  // `change(mazzo) → mazzo nuovo`; true se è stata salvata.
+  async function saveDeck(change) {
+    const { esito, riletto, aperto } = await Salva.salva(change);
+    if (esito === 'not_found') toastErrore('Modifica non salvata: questo mazzo non c\'è più.');
+    else if (esito !== 'salvato' && esito !== 'invariato') toastErrore('Modifica non salvata: riprova.');
+    if (aperto && (esito === 'salvato' || riletto)) await renderBuilder();
+    return esito === 'salvato';
   }
 
   // Versione del mazzo avanzata: i pareri calcolati su versioni precedenti diventano
@@ -725,9 +732,8 @@
     Prob.ricalcola();
   }
 
-  async function removeFromDeck(cardId) {
-    const { deck, removed } = Decks.removeCard(current, cardId);
-    if (removed) await saveDeck(deck);
+  function removeFromDeck(cardId) {
+    return saveDeck((d) => Decks.removeCard(d, cardId).deck);
   }
 
   // Lo spostamento è PER-VISTA (feedback #316): cambiando raggruppamento la carta torna a
@@ -736,7 +742,7 @@
     const view = current.raggruppamento || 'tipo';
     const items = Decks.groupDeck(current, cardsById).map((g) => ({
       label: g.name,
-      run: () => saveDeck(Decks.setGroupOverride(current, cardId, g.name, view)),
+      run: () => saveDeck((d) => Decks.setGroupOverride(d, cardId, g.name, view)),
     }));
     // «(gruppo naturale)» solo se in questa vista c'è un override: altrimenti è un no-op.
     const entry = current.carte.find((c) => c.scryfall_id === cardId);
@@ -744,7 +750,7 @@
     if (ov && typeof ov === 'object' && ov[view]) {
       items.push({
         label: '(gruppo naturale)',
-        run: () => saveDeck(Decks.setGroupOverride(current, cardId, null, view)),
+        run: () => saveDeck((d) => Decks.setGroupOverride(d, cardId, null, view)),
       });
     }
     openCtx(x, y, items, { valori: true });
@@ -759,24 +765,24 @@
     const view = current.raggruppamento || 'tipo';
 
     if (view !== 'tag') {
-      const next = Decks.setGroupOverride(current, cardId, groupName, view);
-      if (next !== current) { saveDeck(next); showToast(`${name} spostata in "${groupName}".`); }
+      const move = (d) => Decks.setGroupOverride(d, cardId, groupName, view);
+      if (move(current) !== current) { saveDeck(move); showToast(`${name} spostata in "${groupName}".`); }
       return;
     }
 
     // «Senza tag»: rilasciarci sopra significa togliere ogni tag (l'inverso del drag).
     if (groupName === 'Senza tag') {
-      const next = Decks.replaceCardTags(current, cardId, []);
-      if (next !== current) { saveDeck(next); showToast(`Tag rimossi da ${name}.`); }
+      const clear = (d) => Decks.replaceCardTags(d, cardId, []);
+      if (clear(current) !== current) { saveDeck(clear); showToast(`Tag rimossi da ${name}.`); }
       return;
     }
 
     const tags = entry.tags || [];
     const trivial = tags.length === 0 || (tags.length === 1 && tags[0] === groupName);
     if (trivial) {
-      const next = Decks.addTagToCard(current, cardId, groupName);
-      if (next === current) showToast(`${name} ha già il tag "${groupName}".`);
-      else { saveDeck(next); showToast(`Aggiunto tag "${groupName}" a ${name}.`); }
+      const tag = (d) => Decks.addTagToCard(d, cardId, groupName);
+      if (tag(current) === current) showToast(`${name} ha già il tag "${groupName}".`);
+      else { saveDeck(tag); showToast(`Aggiunto tag "${groupName}" a ${name}.`); }
       return;
     }
 
@@ -784,11 +790,11 @@
     openCtx(x, y, [
       {
         label: `Aggiungi tag "${groupName}"`,
-        run: () => { saveDeck(Decks.addTagToCard(current, cardId, groupName)); showToast(`Aggiunto tag "${groupName}" a ${name}.`); },
+        run: () => { saveDeck((d) => Decks.addTagToCard(d, cardId, groupName)); showToast(`Aggiunto tag "${groupName}" a ${name}.`); },
       },
       {
         label: `Sostituisci con "${groupName}"`,
-        run: () => { saveDeck(Decks.replaceCardTags(current, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
+        run: () => { saveDeck((d) => Decks.replaceCardTags(d, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
       },
     ]);
   }
@@ -831,13 +837,17 @@
   // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
   // (Decks.replaceCommander); qui la riga che dice quale carta è tornata nel mazzo, per poterla togliere (#789).
   async function setCommanderTo(cardId) {
-    const r = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: cardId });
+    const r = await inCoda(async (id) => {
+      const res = await send({ type: MSG.DECKS_SET_COMMANDER, id, scryfallId: cardId });
+      if (res && res.ok) Salva.prendi(id, res.deck);
+      return res;
+    });
+    if (r === false) return;
     if (!r || !r.ok) {
       toastErrore('Non sono riuscito a cambiare il commander.');
       return;
     }
     if (!current || r.deck.id !== current.id) return;
-    current = r.deck;
     await renderBuilder();
     if (r.previous) showToast(`${r.previous.name || 'Il commander di prima'} torna nel mazzo come carta normale.`);
   }
@@ -1394,8 +1404,9 @@
       opinionsByCard.clear();
       opinionErrors.clear();
       // La chat può aver modificato il mazzo (es. budget, §9.2): il mazzo
-      // aggiornato torna nella risposta → header e statistiche si rinfrescano.
-      if (r.deck && current && r.deck.id === current.id) { current = r.deck; deckChanged = true; }
+      // aggiornato torna nella risposta → header e statistiche si rinfrescano. Uno più vecchio di quello della pagina
+      // (un + salvato mentre la chat pensava) non lo rimpiazza.
+      if (r.deck && current && r.deck.id === current.id && r.deck.versione >= current.versione) { current = r.deck; deckChanged = true; }
       // «Svuota la chat» chiesto a parole: stessa conferma della gomma, dopo aver mostrato la risposta. La bolla
       // tiene il tasto: se la conferma non arriva adesso (Annulla, mazzo lasciato), la richiesta resta lì.
       wantsClear = !!r.clearChat && !turno.stopped;
@@ -1467,15 +1478,14 @@
   async function toggleCard(cardId, qty = 1) {
     // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
+    // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
     const adding = !inDeck(cardId);
-    const { deck, added } = adding
-      ? Decks.addCard(current, cardId, { qty })
-      : (() => { const r = Decks.removeCard(current, cardId); return { deck: r.deck, added: r.removed }; })();
-    if (added) {
-      await saveDeck(deck);
-      // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
-      if (adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
-    }
+    const saved = await saveDeck((d) => {
+      if (cardId === d.commander) return d;
+      return adding ? Decks.addCard(d, cardId, { qty }).deck : Decks.removeCard(d, cardId).deck;
+    });
+    // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
+    if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
   // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
@@ -1500,14 +1510,21 @@
     if (!m || !m.cardIds || !m.cardIds.length || !importAllWouldChange(m)) return;
     const btn = bubbleEl.querySelector('[data-import-all]');
     if (btn) { btn.disabled = true; forgetBubble(bubbleEl); }
-    const { deck: merged, addedCount, updatedCount } = Decks.importCards(current, importEntries(m));
-    const saved = merged !== current ? await send({ type: MSG.DECKS_UPDATE, deck: merged }) : { ok: true, deck: current };
-    if (saved && saved.ok) current = saved.deck;
-    let commanderSet = false;
-    if (m.importCommanderId && !current.commander) {
-      const r = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: m.importCommanderId });
-      if (r && r.ok) { current = r.deck; commanderSet = true; }
-    }
+    let addedCount = 0;
+    let updatedCount = 0;
+    await saveDeck((d) => {
+      const r = Decks.importCards(d, importEntries(m));
+      ({ addedCount, updatedCount } = r);
+      return r.deck;
+    });
+    const commanderSet = await inCoda(async (id) => {
+      if (!m.importCommanderId || !current || current.id !== id || current.commander) return false;
+      const r = await send({ type: MSG.DECKS_SET_COMMANDER, id, scryfallId: m.importCommanderId });
+      if (!r || !r.ok) return false;
+      Salva.prendi(id, r.deck);
+      return true;
+    });
+    if (!current) return;
     await renderBuilder();
     const total = addedCount + updatedCount + (commanderSet ? 1 : 0);
     // Il commander della lista resta fuori se il mazzo ne ha già un altro: l'avviso lo nomina (#789).
@@ -1662,10 +1679,13 @@
       applyBtn.disabled = true;
       applyBtn.textContent = 'Importo…';
       const entries = resolved.map((e) => ({ scryfallId: e.card.id, qty: e.qty }));
-      const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
-      const res = await send({ type: MSG.DECKS_IMPORT_APPLY, id: current.id, entries, commanderId });
+      const res = await inCoda(async (id) => {
+        const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
+        const out = await send({ type: MSG.DECKS_IMPORT_APPLY, id, entries, commanderId });
+        if (out && out.ok) Salva.prendi(id, out.deck);
+        return out;
+      });
       if (res && res.ok) {
-        current = res.deck;
         closeIoOverlay();
         await renderBuilder();
         const total = res.addedCount + res.updatedCount;
@@ -2333,7 +2353,7 @@
     add('Importa…', () => openImportDialog(), 'dk-sw-sep');
     add('Esporta…', () => openExportDialog(current.id));
     add('Rinomina…', () => startEdit('deckNameEdit', current.nome, async (v) => {
-      await saveDeck(Decks.renameDeck(current, v));
+      await saveDeck((d) => Decks.renameDeck(d, v));
     }));
     add('Budget…', () => startEdit('deckBudgetEdit', fmtBudgetInput(current.budget), async (v) => {
       // Virgola decimale italiana accettata; un testo non numerico lascia il tetto com'era.
@@ -2342,7 +2362,7 @@
         showToast(`Budget non valido: «${v}» non è un numero. Il tetto resta invariato.`);
         return;
       }
-      await saveDeck(Decks.setBudget(current, parsed.value));
+      await saveDeck((d) => Decks.setBudget(d, parsed.value));
     }));
     // Solo se c'è un commander da togliere (feedback #302): senza, non c'è modo di annullarlo.
     if (current.commander) add('Rimuovi commander', () => removeCommander());
@@ -2672,10 +2692,10 @@
       e.stopPropagation();
       const r = $('groupBy').getBoundingClientRect();
       openCtx(r.left, r.bottom + 2, [
-        { label: 'per tipo', run: () => saveDeck(Decks.setRaggruppamento(current, 'tipo')) },
-        { label: 'per tag', run: () => saveDeck(Decks.setRaggruppamento(current, 'tag')) },
-        { label: 'per costo di mana', run: () => saveDeck(Decks.setRaggruppamento(current, 'cmc')) },
-        { label: 'per colore', run: () => saveDeck(Decks.setRaggruppamento(current, 'colore')) },
+        { label: 'per tipo', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'tipo')) },
+        { label: 'per tag', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'tag')) },
+        { label: 'per costo di mana', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'cmc')) },
+        { label: 'per colore', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'colore')) },
       ], { valori: true });
     });
 

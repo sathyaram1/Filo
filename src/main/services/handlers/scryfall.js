@@ -665,11 +665,8 @@ module.exports = function register(on, ctx) {
       if (edits.length) {
         // Da qui la risposta è arrivata: un «Ferma» non la toglie più (DECKS_CHAT_STOP risponde `fermato: false`).
         turno.committing = true;
-        const fresh = await Store.get(deck.id);
-        if (fresh) {
-          const saved = await Store.put(edits.reduce((d, fn) => fn(d), fresh));
-          if (saved) deckOut = saved;
-        }
+        const saved = await Store.edit(deck.id, (fresh) => edits.reduce((d, fn) => fn(d), fresh));
+        if (saved) deckOut = saved;
       }
 
       const unchecked = uncheckedIds.filter((id) => cardIds.includes(id));
@@ -720,9 +717,13 @@ module.exports = function register(on, ctx) {
         card = await Scry.card(wantId);
         if (!card) return { ok: false, error: 'card_not_found' };
       }
-      const swap = Decks.replaceCommander(deck, card ? card.id : '', card
-        ? { name: card.name, colors: card.colorIdentity, artCrop: card.artCrop } : null);
-      const saved = swap.deck === deck ? deck : await Store.put(swap.deck);
+      // Lo scambio si fa sul mazzo salvato adesso: quello letto prima di Scryfall può essere già superato.
+      let swap = null;
+      const saved = await Store.edit(deck.id, (fresh) => {
+        swap = Decks.replaceCommander(fresh, card ? card.id : '', card
+          ? { name: card.name, colors: card.colorIdentity, artCrop: card.artCrop } : null);
+        return swap.deck;
+      });
       if (!saved) return { ok: false, error: 'save_failed' };
       return {
         ok: true, deck: saved,
@@ -769,19 +770,17 @@ module.exports = function register(on, ctx) {
       const entries = rawEntries
         .map((e) => ({ scryfall_id: String((e && e.scryfallId) || ''), qty: Math.floor(Number(e && e.qty)) }))
         .filter((e) => e.scryfall_id && Number.isFinite(e.qty) && e.qty > 0);
-      const { deck: merged, addedCount, updatedCount } = Decks.importCards(deck, entries);
-
-      let next = merged;
       const commanderId = String(msg?.commanderId || '');
-      if (commanderId && !deck.commander) {
-        const card = await Scry.card(commanderId).catch(() => null);
-        if (card) {
-          next = Decks.setCommander(next, card.id, {
-            name: card.name, colors: card.colorIdentity, artCrop: card.artCrop,
-          });
-        }
-      }
-      const saved = await Store.put(next);
+      const card = commanderId && !deck.commander ? await Scry.card(commanderId).catch(() => null) : null;
+      // Sul mazzo salvato adesso: quello letto prima di Scryfall può essere già superato.
+      let addedCount = 0;
+      let updatedCount = 0;
+      const saved = await Store.edit(deck.id, (fresh) => {
+        const r = Decks.importCards(fresh, entries);
+        ({ addedCount, updatedCount } = r);
+        if (!card || fresh.commander) return r.deck;
+        return Decks.setCommander(r.deck, card.id, { name: card.name, colors: card.colorIdentity, artCrop: card.artCrop });
+      });
       return saved ? { ok: true, deck: saved, addedCount, updatedCount } : { ok: false, error: 'save_failed' };
     } catch (e) {
       return { ok: false, error: e?.message || 'import fallito' };

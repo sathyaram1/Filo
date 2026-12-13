@@ -24,7 +24,9 @@ module.exports = function register(on, ctx) {
   });
 
   on(MSG.DECKS_UPDATE, async (msg) => {
-    const saved = await Store.put(msg?.deck);
+    const base = Number.isInteger(msg?.base) ? msg.base : undefined;
+    const saved = await Store.put(msg?.deck, { base });
+    if (saved && saved.conflict) return { ok: false, error: 'conflict', deck: saved.conflict };
     return saved ? { ok: true, deck: saved } : { ok: false, error: 'not_found' };
   });
 
