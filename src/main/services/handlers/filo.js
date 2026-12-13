@@ -140,6 +140,7 @@ module.exports = function register(on, ctx) {
   // L'utente ha detto no a una conferma: l'azione non parte e non lo sa nessuno, se non i contatori (#1461).
   on(MSG.FILO_CONFIRM_RIFIUTATA, async (msg, sender) => {
     const action = msg && msg.action;
+    if (action && typeof action === 'object') require('../consiglioAutonomia').risposta(chiaveConferma(sender, action), 'rifiutata').catch(() => {});
     if (!action || typeof action !== 'object' || !contatori()) return { ok: true, contata: false };
     return { ok: true, contata: Boolean(contatori().confermaRisposta(chiaveConferma(sender, action), 'rifiutata')) };
   });
@@ -904,6 +905,11 @@ module.exports = function register(on, ctx) {
     const list = await FiloMem.dismissNotification(msg.id, { acted: !!msg.acted });
     broadcastLiveUpdate();
     return { ok: true, notifications: list.filter((n) => !n.dismissed) };
+  }));
+  on(MSG.CONSIGLIO_AUTONOMIA_SPEGNI, soloFilo(async (msg) => {
+    const r = await require('../consiglioAutonomia').spegni(msg && typeof msg.id === 'string' ? msg.id : '');
+    broadcastLiveUpdate();
+    return r;
   }));
 
   // #2390 — le carte della colonna nate dagli avvisi della barra: le tiene la shell della finestra della home che chiede.

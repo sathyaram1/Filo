@@ -213,7 +213,8 @@ async function azioneImpostaPreferenza(action, { sender }) {
   const avviso = built.avviso ? { avviso: built.avviso } : {};
   // `campo` e `valore`: il valore scritto dal modello, che la riga chiude nel riquadro (#2648.1).
   const scritto = built.valore ? { campo: built.campo, valore: built.valore } : {};
-  return { executed: true, kept: true, output: { etichetta: built.label, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
+  const fatto = built.fatto ? { fatto: built.fatto } : {};
+  return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
 async function azioneImpostaEstetica(action) {

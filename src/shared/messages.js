@@ -1250,6 +1250,8 @@
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
     FILO_GET_NOTIFICATIONS: 'filo_get_notifications',
     FILO_DISMISS_NOTIFICATION: 'filo_dismiss_notification', // { id }
+    // #811 — «Non dirmelo più» sull'avviso che consiglia un livello di autonomia: lo spegne e chiude l'avviso. { id } → { ok }
+    CONSIGLIO_AUTONOMIA_SPEGNI: 'consiglio_autonomia_spegni',
     // #2390 — gli avvisi della barra volati nella colonna della home (il modello sta nella shell della finestra), solo
     // pagine filo://. LEGGI {} → { ok, carte }; AZIONE { id, azione: 'chiudi' | 'assorbi' | indice } → { ok };
     // COLONNA è l'annuncio { carte } alle home della finestra a ogni cambio.

@@ -136,6 +136,7 @@
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
+        autonomia: 'autonomia.livello',
       },
       altrove: { documentiCercate: 'cartelleCercate' },
       fuori: {
@@ -362,6 +363,8 @@
   }
   function nomeDi(percorso) {
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
+    // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
+    if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
@@ -508,6 +511,12 @@
       const cat = t && t.category && has(over, t.category) && T.get(t.category);
       const da = has(over, nome) ? 'personalizzato' : (cat ? `segue ${minuscola(cat.label)}` : 'predefinito');
       return `${eff == null ? 'predefinito' : eff} (${da})`;
+    }
+    // Il livello che vale davvero, col nome e la frase che mostra Preferenze: uno salvato che non si sceglie vale il predefinito.
+    if (percorso === 'autonomia.livello' && global.SN_AUTONOMIA) {
+      const A = global.SN_AUTONOMIA;
+      const info = A.infoLivello(A.livelloAttivo(v));
+      return `${info.nome} (id ${info.id}): ${info.frase}`;
     }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;

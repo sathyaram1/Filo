@@ -45,6 +45,7 @@ const {
   ingressiContati,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
+const ConsiglioAutonomia = require('./consiglioAutonomia');
 const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno, stimaMemoriaDelContesto } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
@@ -208,6 +209,8 @@ async function eseguiAzioneFilo(action, {
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
+    // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
+    ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
     if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni }));
     return sospesa();
   }
@@ -222,6 +225,7 @@ async function eseguiAzioneFilo(action, {
       return { executed: false, kept: false, rejected: true };
     }
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
+    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
   }
   if (!soloConferma && !confirmed) {

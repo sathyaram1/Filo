@@ -295,6 +295,10 @@ function get() {
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
+    // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
+    if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
+      out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
+    }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
@@ -367,6 +371,10 @@ function tettiContesto(o) {
   const cache = FC ? FC.durataIn(o && o.cache) : null;
   if (cache) out.cache = cache;
   return out;
+}
+function soglieConsiglio(o) {
+  if (!globalThis.SN_CONSIGLIO_AUTONOMIA) require('../../shared/consiglioAutonomia.js');
+  return globalThis.SN_CONSIGLIO_AUTONOMIA.pulisci(o);
 }
 function contestoDiSerie() {
   const FC = globalThis.SN_FILO_CONTESTO;
@@ -469,6 +477,10 @@ async function update(partial, idToken) {
   if (partial.lunghezzaRisposte && typeof partial.lunghezzaRisposte === 'object' && !Array.isArray(partial.lunghezzaRisposte)) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
+  }
+  if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
+    modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
+    modelMask.push('consiglioAutonomia');
   }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);

@@ -126,6 +126,9 @@
       // Chi serve il modello nuovo (#1602): i nomi vengono dal registro dei modelli, quindi nel riquadro.
       const chi = o.modello && o.modello.servitoDa ? [' · ora: ', suo(o.modello.servitoDa)] : [];
       if (f.length) return aPezzi('⚙', ['Impostato · ', ...f, ...chi, coda]);
+      // Una voce senza evento nel filo (il livello di autonomia, #1591) dice da sé cosa è cambiato: non è «già così».
+      const fatto = pulito(o.fatto);
+      if (fatto) return { icon: '⚙', text: `${fatto}${coda}` };
       const valore = suo(o.valore);
       if (valore && pulito(o.campo)) return aPezzi('⚙', [`Già così · ${pulito(o.campo)} → `, valore, coda]);
       const etichetta = pulito(o.etichetta);

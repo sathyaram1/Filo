@@ -1815,6 +1815,19 @@
         return { partial: { propostaEmail: { attiva: b } }, label: `La tua email proposta nei siti → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    // #811 — l'avviso che consiglia un livello: «Non dirmelo più» lo spegne, e da qui si riaccende. Non tocca il livello.
+    {
+      scrive: ['consiglioAutonomia.attivo'],
+      aiuto: 'true | false (l\'avviso nella home che, a chi conferma quasi tutto in pochi istanti, consiglia una volta un livello di autonomia; non cambia il livello)',
+      keys: ['consiglio_autonomia', 'consiglio sul livello di autonomia', 'consiglio autonomia', 'consiglio del livello',
+        'avviso sul livello di autonomia', 'avviso autonomia'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { consiglioAutonomia: { attivo: b } }, label: `Consiglio sul livello di autonomia → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
     {
       scrive: ['propostaEmail.incognito'],
       aiuto: 'true | false (la stessa proposta dell\'email anche nelle finestre in incognito; di serie spenta)',
@@ -3332,7 +3345,12 @@
         if (!A.selezionabile(lv.id)) {
           return { rifiuto: `${lv.nome} non si può ancora scegliere`, perModello: `I livelli che l'utente può scegliere sono ${A.livelliSelezionabili().map((l) => l.nome).join(', ')}.` };
         }
-        return { partial: { autonomia: { livello: lv.id } }, label: `Autonomia di Filo → ${lv.nome}` };
+        // `fatto`: la riga della chat dopo il cambio dice cosa vuol dire il livello e dove si ricambia (#1591).
+        return {
+          partial: { autonomia: { livello: lv.id } },
+          label: `Autonomia di Filo → ${lv.nome}`,
+          fatto: `Autonomia: ${lv.nome}. ${lv.frase} Si cambia anche in Preferenze.`,
+        };
       },
     },
   ];

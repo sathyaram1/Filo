@@ -364,6 +364,9 @@ const unione = (...gruppi) => [...new Set(gruppi.flat())];
 export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
+  // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
+  ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
+  ['src/main/services/consiglioAutonomia.js', ['autonomia-dalla-chat']],
   ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
   ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
