@@ -35,7 +35,7 @@ test('per classe si vede cosa parte coi bilanci e la stima; una scelta scrive la
 
   await expect(page.locator('#mgGiroStretto')).toHaveCount(0);
   await expect(page.locator('#mgClassi .mg-role-name')).toHaveText(['Visibile', 'Nascosto', 'Irreparabile']);
-  await expect(parte(page, 'visibile').locator('.sn-select-value')).toHaveText('Lo sguardo');
+  await expect(parte(page, 'visibile').locator('.sn-select-value')).toHaveText('Una verifica');
   await expect(parte(page, 'nascosto').locator('.sn-select-value')).toHaveText('Una verifica');
   await expect(parte(page, 'irreparabile').locator('.sn-select-value')).toHaveText('Verifiche in catena');
   await expect(bilancio(page, 'nascosto', 'cap3')).toHaveValue('2');
