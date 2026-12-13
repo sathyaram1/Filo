@@ -1,4 +1,5 @@
-// Giro 1 di #1836, rilievo 1: il consiglio sul livello resta nella home anche dopo che l'utente ha scelto il livello consigliato.
+// Giro 1 di #1836: il consiglio sul livello resta nella home dopo che l'utente ha scelto il livello consigliato (r1);
+// l'elenco delle richieste che non vedrebbe più si legge «impostare: Tema (10)» (r2).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 
