@@ -1509,7 +1509,7 @@ function riprova(id, scope = '') {
   // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
   if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
     const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
-    if (!rifai || !/^https?:/i.test(String(rec.url || ''))) {
+    if (!rifai || !globalThis.SN_AZIONI_SCARICAMENTO.rifacibile(rec)) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
     }
     rifai({
