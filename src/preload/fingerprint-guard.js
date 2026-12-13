@@ -720,14 +720,11 @@ function preludio(fp, canale, esenti) {
     FP.toString = mask(function toString() {
       return (typeof this === 'function' && R(wmGet, masked, [this])) || R(o, this, arguments);
     }, o, 'toString');
-  }
-${parti.join('\n')}
-${PROPAGAZIONE}${sonda ? SONDA : ''}
-})();`;
+  }`;
 }
 
 function buildGuardSource(seed, level, canale, sonda, esenti) {
   return buildPreamboloSource({ fp: { seed, level }, canale, sonda, esenti });
 }
 
-module.exports = { buildGuardSource, buildPreamboloSource };
+module.exports = { buildGuardSource, buildPreamboloSource, buildWorkerSource };
