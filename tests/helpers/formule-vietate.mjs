@@ -164,10 +164,15 @@ export function svela(testo) {
       const coppia = corr.find((c) => {
         const [a, b] = c.index < v.index ? [c, v] : [v, c];
         const inMezzo = frase.slice(a.index + a[0].length, b.index);
-        if (ALTRO_SOGGETTO.test(inMezzo) && !identita) return false;
+        if (ALTRO_SOGGETTO.test(inMezzo) && !IDENTITA.test(inMezzo)) return false;
         // «chi corregge», «chi ha corretto» prima di chi ha verificato è un altro soggetto; dopo lo vede ALTRO_SOGGETTO.
         if (c.index < v.index && /\bchi (?:\S+ )?$/i.test(frase.slice(0, c.index)) && !identita) return false;
-        if (v.presente && (SUBORDINATA.test(inMezzo) || !(VERBO.test(c[0]) || FA_LA_CORREZIONE.test(frase)))) return false;
+        if (v.presente) {
+          if (SUBORDINATA.test(inMezzo) || !(VERBO.test(c[0]) || FA_LA_CORREZIONE.test(frase))) return false;
+          // Il soggetto al presente dopo il verbo è solo quello attaccato: «la correzione la fa chi verifica»; «X non
+          // corregge gli unit: li elenca, e chi verifica ne fa un rilievo» ha un altro soggetto.
+          if (c.index < v.index && !/^[^,.;:!?]{0,20}$/.test(inMezzo)) return false;
+        }
         return !(RUOLO.test(a[0]) && RUOLO.test(b[0]) && ELENCO_DI_RUOLI.test(inMezzo) && !identita);
       });
       if (coppia) {
