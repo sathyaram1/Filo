@@ -904,7 +904,8 @@
   // Anche l'elenco numerato («1. 4829», «2. 1234») e il secondo detto dal suo aggettivo («old pin 1111 new 4829», #3167).
   const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\n[ \\t]*(?:(?:[-–—•*]|\\d{1,2}[.)])[ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
     + `|[ \\t]+${CONGIUNZIONE}[ \\t]*\\n[ \\t]*|[ \\t]+(?=${CONGIUNZIONE}[ \\t])`
-    + '|[ \\t]+(?=(?:nuov[oa]|new|nowy|neue[rn]?|nouveau|nouvelle|nuev[oa]|novo)[ \\t]))';
+    + '|[ \\t]+(?=(?:(?:il|la|the|der|die|das|le|el)[ \\t]+)?(?:nuov[oa]|new|nowy|neue[rn]?|nouveau|nouvelle|nuev[oa]|novo'
+    + '|second[oa]?|zweite[rn]?|drug[iay])[ \\t]))';
   const PAROLE_IN_MEZZO = "(?:[\\p{L}'’]{1,24}(?:[ \\t]*[:=][ \\t]*|[ \\t]+)){0,6}";
   const CIFRE_ACCANTO = `\\d{${Math.min(...Object.values(MISURE_CIFRE).map((x) => x[0]))},${Math.max(...Object.values(MISURE_CIFRE).map((x) => x[1]))}}`;
   const ACCANTO_IN_ELENCO = new RegExp(`["'»”)*_]{0,4}${SEPARA}${PAROLE_IN_MEZZO}["'«“(*_]{0,4}(${CIFRE_ACCANTO})(?![\\d\\p{L}]|[.,/:-]\\d)`, 'uy');
