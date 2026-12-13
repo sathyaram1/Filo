@@ -101,11 +101,10 @@ function serializzaVisibile(opz, regole) {
     const vx = x - scrollX;
     const vy = y - scrollY;
     if (vx < 0 || vy < 0 || vx >= innerWidth || vy >= innerHeight) return false;
-    for (const h of document.elementsFromPoint(vx, vy)) {
-      if (h === el || el.contains(h)) return false;
-      if (copre(h)) return true;
-    }
-    return false;
+    // La pila dei colpi elenca anche ciò che sta sotto: se l'elemento non c'è (un <details> chiuso) non si sa, e resta.
+    const pila = document.elementsFromPoint(vx, vy);
+    const mio = pila.findIndex((h) => h === el || el.contains(h));
+    return mio > 0 && pila.slice(0, mio).some(copre);
   };
   const nonSiVede = (testo, el, cs, taglio, scorre) => {
     let rr = [];
