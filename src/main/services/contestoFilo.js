@@ -430,21 +430,33 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const eventi = await eventiDa(daEventi, incognito, { pagine: visiteAlModello });
   let tolte = 0;
   try { tolte = await F().cancellazioni({ incognito }); } catch (_) { tolte = 0; }
+  let tolto = null;
+  try { tolto = typeof F().tolto === 'function' ? await F().tolto({ incognito }) : null; } catch (_) { tolto = null; }
   const perMessaggio = TV().eventiPerMessaggi(conDomanda, eventi, { da: daEventi, chiave: FC().chiave });
   const epoca = epocaDi(lato);
-  // Le cose successe si scrivono la prima volta e restano quelle: un evento arrivato in ritardo non riscrive un messaggio
-  // già mandato. Si rifanno dopo una cancellazione, e quando una sua pagina diventa delicata o della rete di casa (un
-  // sito segnato dopo, un campo password), e quando l'interruttore delle pagine cambia (#1299): quello che il modello non
-  // deve avere esce anche dalle copie.
-  const riservate = (lista) => lista.filter((ev) => ev && ev.tipo === 'navigazione' && (ev.casa || ev.delicata)).map((ev) => ev.id).join(',');
+  // Le cose successe si scrivono quando il messaggio parte e restano quelle (#1562.2): non le ricalcolano un evento in
+  // ritardo, un cambio rimesso com'era, il limite dei giorni che passa, una cancellazione d'altro. Ne esce solo quella
+  // cancellata (#868.1), una pagina diventata delicata o della rete di casa perde il titolo (un sito segnato dopo, un
+  // campo password), e l'interruttore delle pagine (#1299) le rifà tutte.
+  const riservata = (ev) => !!ev && (!!ev.casa || !!ev.delicata);
+  const pagineOra = new Map(eventi.filter((ev) => ev && ev.tipo === 'navigazione' && ev.id).map((ev) => [ev.id, ev]));
+  const aggiornata = (ev) => {
+    const ora = ev && ev.tipo === 'navigazione' ? pagineOra.get(ev.id) : null;
+    return ora && riservata(ora) && (!!ora.casa !== !!ev.casa || !!ora.delicata !== !!ev.delicata) ? ora : ev;
+  };
   const eventiDi = (m) => {
     const k = FC().chiave(m);
     const memo = memoDi(k);
-    const suoi = perMessaggio.get(k) || [];
-    const fuori = riservate(suoi);
-    if (!memo.eventi || memo.eventi.tolte !== tolte || memo.eventi.fuori !== fuori || memo.eventi.visite !== visiteAlModello) {
-      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), tolte, fuori, visite: visiteAlModello };
+    const e = memo.eventi;
+    if (!e || !Array.isArray(e.lista) || e.visite !== visiteAlModello || (!tolto && e.tolte !== tolte)) {
+      const suoi = perMessaggio.get(k) || [];
+      memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), lista: suoi, tolte, visite: visiteAlModello };
+      return memo;
     }
+    const lista = (e.tolte !== tolte ? e.lista.filter((ev) => !tolto(ev)) : e.lista).map(aggiornata);
+    if (lista.length !== e.lista.length || lista.some((ev, i) => ev !== e.lista[i])) {
+      memo.eventi = { ...TV().rendiEventi(lista, { rif: m.ts }), lista, tolte, visite: visiteAlModello };
+    } else e.tolte = tolte;
     return memo;
   };
   // I ricordi ripescati per un turno restano nella sua domanda, tranne le conversazioni cancellate dopo (#868.1).
