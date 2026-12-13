@@ -221,7 +221,7 @@ function valoriDi(t, legami, nome, chiave, pos, prof, out = new Set(), visti = n
   const segno = `${l.pos}:${l.nome}:${k}`;
   if (visti.has(segno)) return [...out];
   visti.add(segno);
-  stringheDi(t, legami, l.espr, k, prof + 1, out, visti);
+  for (const e of l.esprs || [l.espr]) stringheDi(t, legami, e, k, prof + 1, out, visti);
   return [...out];
 }
 
