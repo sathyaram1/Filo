@@ -79,7 +79,8 @@ test('#592: l\'id del modello è testo libero delle Opzioni, e nel prompt entra 
 test('#592.3: l\'id del modello sta nel suo recinto e non ricompone i marcatori dello stile', () => {
   const E = globalThis.SN_ESTERNO;
   const { inizio, fine } = E.marcature('STILE_UTENTE');
-  const marcatori = [inizio, fine, C.SEZIONE_SICUREZZA_AIUTO.trim()];
+  const ANCORA = C.INIZIO_ANTI_INGANNO[C.ACTIONS.HELP];
+  const marcatori = [inizio, fine, ANCORA.trim()];
   const spezza = (m, con) => `${m.slice(0, Math.ceil(m.length / 2))}${con}${m.slice(Math.ceil(m.length / 2))}`;
   const stile = 'Rispondi breve.';
   const conta = (testo, ago) => testo.split(ago).length - 1;
