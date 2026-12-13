@@ -1644,11 +1644,11 @@
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
-  async function shareMedia(el, link = null, titolo = '') {
+  async function shareMedia(el, link = null) {
     const src = mediaSrc(el);
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
-    await condividiIndirizzo(url, titolo || document.title);
+    await condividiIndirizzo(url);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
