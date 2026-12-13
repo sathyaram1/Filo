@@ -186,6 +186,8 @@ test('#811: dieci conferme al volo fanno comparire una volta il consiglio col li
     await confermeDiTema(app, page, 10, { base: 10 });
     await expect(cartaConsiglio(page)).toHaveCount(0);
     expect(await livello(app)).toBe('conservativo');
+    const dopo = await app.evaluate(() => globalThis.SN_STORAGE.getRaw('filoConsiglioAutonomia', null));
+    expect(dopo.registro, 'spento, i tempi delle risposte non si tengono').toEqual([]);
   } finally {
     await ripristina(app);
   }
