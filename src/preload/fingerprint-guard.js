@@ -159,6 +159,15 @@ function parteFingerprint(seed) {
         return R(oToBlob, tmp || this, arguments);
       }, oToBlob, 'toBlob');
     }
+    if (P && P.captureStream) {
+      var oCattura = P.captureStream;
+      P.captureStream = mask(function captureStream() {
+        var s = R(oCattura, this, arguments);
+        try { if (s) R(waAdd, flussiDaCanvas, [s]); } catch (e) {}
+        return s;
+      }, oCattura, 'captureStream');
+    }
+    return F;
   }
 
   function canvasOffscreen(w) {
