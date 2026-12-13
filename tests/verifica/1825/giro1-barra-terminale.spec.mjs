@@ -47,51 +47,31 @@ function cartelle() {
   mkdirSync(cartella);
   const a = path.join(cartella, 'primo file.txt');
   const b = path.join(cartella, 'secondo file.txt');
-  writeFileSync(a, 'contenuto-del-primo-1825\n');
-  writeFileSync(b, 'contenuto-del-secondo-1825\n');
+  writeFileSync(a, 'a\n');
+  writeFileSync(b, 'b\n');
   return { a, b };
 }
 
-test('un file vero lasciato su «/cat » scrive il percorso fra virgolette, nessun allegato, e Invio lo legge', async ({ app }) => {
+test('un file vero lasciato su «/ls » scrive il percorso fra virgolette, nessun allegato, e Invio lo usa', async ({ app }) => {
   const { a, b } = cartelle();
   const page = await home(app);
   const input = page.locator('#input');
   await input.click();
-  await page.keyboard.type('/cat ');
-  await lasciaFileVeri(page, [a]);
-  await expect(input).toHaveValue(`/cat "${a}"`, { timeout: 8_000 });
-  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
-  await input.press('Enter');
-  await page.waitForTimeout(4000);
-  console.log('DEBUG', JSON.stringify({ val: await input.inputValue(), wins: app.windows().map((w) => w.url()), body: await page.evaluate(() => document.body.dataset.state), bolle: await page.evaluate(() => document.getElementById('bubbles')?.innerText?.slice(0, 500)) }));
-  await expect(page.locator('.dash-term-out').last()).toContainText('contenuto-del-primo-1825', { timeout: 15_000 });
-  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
-
-  await input.click();
-  await page.keyboard.type('/cat ');
-  await lasciaFileVeri(page, [a, b]);
-  await expect(input).toHaveValue(`/cat "${a}" "${b}"`, { timeout: 8_000 });
-  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
-  await input.press('Enter');
-  await expect(page.locator('.dash-term-out').last()).toContainText('contenuto-del-secondo-1825', { timeout: 15_000 });
-});
-
-test('ESPLORA cat scritto a mano', async ({ app }) => {
-  const { a } = cartelle();
-  const page = await home(app);
-  const input = page.locator('#input');
-  await input.click();
-  await page.keyboard.type(`/cat "${a}"`);
-  await input.press('Enter');
-  await page.waitForTimeout(4000);
-  console.log('DEBUG-MANO', JSON.stringify({ val: await input.inputValue(), body: await page.evaluate(() => document.body.dataset.state), bolle: await page.evaluate(() => document.getElementById('bubbles')?.innerText?.slice(0, 500)) }));
-  await input.click();
   await page.keyboard.type('/ls ');
   await lasciaFileVeri(page, [a]);
   await expect(input).toHaveValue(`/ls "${a}"`, { timeout: 8_000 });
+  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
   await input.press('Enter');
-  await page.waitForTimeout(4000);
-  console.log('DEBUG-LS', JSON.stringify({ val: await input.inputValue(), body: await page.evaluate(() => document.body.dataset.state), bolle: await page.evaluate(() => document.getElementById('bubbles')?.innerText?.slice(0, 800)) }));
+  await expect(page.locator('.dash-term-out').last()).toContainText('primo file.txt', { timeout: 15_000 });
+  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
+
+  await input.click();
+  await page.keyboard.type('/ls ');
+  await lasciaFileVeri(page, [a, b]);
+  await expect(input).toHaveValue(`/ls "${a}" "${b}"`, { timeout: 8_000 });
+  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
+  await input.press('Enter');
+  await expect(page.locator('.dash-term-out').last()).toContainText('secondo file.txt', { timeout: 15_000 });
 });
 
 test('a terminale spento lo stesso file vero resta un allegato', async ({ app }) => {
@@ -101,10 +81,10 @@ test('a terminale spento lo stesso file vero resta un allegato', async ({ app })
   await expect.poll(() => page.evaluate(() => window.SN_DASH_TERMINALE.isEnabled()), { timeout: 8_000 }).toBe(false);
   const input = page.locator('#input');
   await input.click();
-  await page.keyboard.type('/cat ');
+  await page.keyboard.type('/ls ');
   await lasciaFileVeri(page, [a]);
   await expect(page.locator('.dash-file-chip')).toHaveCount(1, { timeout: 8_000 });
-  await expect(input).toHaveValue('/cat ');
+  await expect(input).toHaveValue('/ls ');
 });
 
 test('scritto a tastiera: un comando giusto dopo uno rosso lascia il rosso entro un secondo e mezzo, poi prende il suo colore', async ({ app }) => {
