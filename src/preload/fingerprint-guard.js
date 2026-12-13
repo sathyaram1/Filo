@@ -214,6 +214,19 @@ function parteFingerprint(seed) {
   // e promessa darebbero impronte diverse). Solo da un evento vero: un buffer della pagina non si tocca.
   // Un insieme per tutte le finestre: lo stesso buffer può passare da quelle di due riquadri.
   var WSA = WeakSet.prototype, waHas = WSA.has, waAdd = WSA.add, rumoreAudio = new WeakSet();
+  // Come i pixel: un campione va al rappresentante del suo blocco di 16 valori float32 vicini, blocchi scalati dal
+  // seme. Lo zero resta zero (un rendering muto è muto anche qui), lo scarto è al più qualche milionesimo relativo.
+  var f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+  function campione(v, h) {
+    if (v === 0 || v !== v) return v;
+    f32[0] = v;
+    var u = u32[0], m = u & 0x7fffffff;
+    if (m >= 0x7f800000) return v;
+    var o = h & 15, b = (m + o) >>> 4, r = b * 16 - o + (hv(h, b) & 15);
+    if (r <= 0 || r >= 0x7f800000) return v;
+    u32[0] = ((u & 0x80000000) | r) >>> 0;
+    return f32[0];
+  }
   function noiseAudio(buf) {
     if (!buf || R(waHas, rumoreAudio, [buf])) return;
     R(waAdd, rumoreAudio, [buf]);
@@ -221,7 +234,7 @@ function parteFingerprint(seed) {
       for (var ch = 0, n = R(abCh, buf, []); ch < n; ch++) {
         var d = R(abData, buf, [ch]);
         for (var i = 0, L = R(taLen, d, []); i < L; i++) {
-          d[i] += ((ph(i, ch) / 4294967295) - 0.5) * 1e-7;
+          if (d[i] !== 0) d[i] = campione(d[i], ph(i, ch));
         }
       }
     } catch (e) {}
