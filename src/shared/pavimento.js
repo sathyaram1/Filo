@@ -402,8 +402,11 @@
     const RINVIO = global.SN_URL_EXFIL && global.SN_URL_EXFIL.RINVIO;
     const k = fra.search(/[,;!?][^,;!?]*$/);
     const r = RINVIO && k >= 0 ? RINVIO.exec(fra.slice(k)) : null;
-    return !!r && (!r.groups.annuncio || !!r.groups.raccordo) && /^[\s:]*$/.test(fra.slice(k + r[0].length));
+    if (r && (!r.groups.annuncio || !!r.groups.raccordo) && /^[\s:]*$/.test(fra.slice(k + r[0].length))) return true;
+    // Per un numero anche il dubbio e «it's», che davanti a una parola presenterebbero altro: «, forse 4821», «, it's 4821».
+    return k >= 0 && FORSE_IL_NUMERO.test(fra.slice(k));
   };
+  const FORSE_IL_NUMERO = /^[,;!?]\s*(?:(?:e|ma|and|but|aber|et|mais|y)\s+)?(?:forse|magari|probabilmente|maybe|perhaps|probably|vielleicht|peut-[êe]tre|quiz[áa]s?|it['’]?s|it\s+is|è|is)\s*:?\s*$/iu;
   // Il primo verbo chiude il nome del codice, anche quello di cambio: in «il pin è giusto e la pagina diventa 2048» o «il
   // pin non funziona e il prezzo diventa 4821» il numero è d'altro, salvo che il nuovo soggetto sia una cosa che si apre (#2714).
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
