@@ -6,8 +6,9 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { menuDi, stratoConMenu } from './helpers/menuContestuale.mjs';
 import { ffmpegDiProva, videoDiProva, comeE } from './helpers/ffmpegDiProva.mjs';
 
 const require = createRequire(import.meta.url);
