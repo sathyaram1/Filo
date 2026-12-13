@@ -452,6 +452,8 @@
   const IN_CIMA = Object.freeze(['help']);
   // Fra le aggiunte, quelle che arrivano accanto a una sorella, dovunque l'utente l'abbia messa.
   const ACCANTO = Object.freeze({ registra: 'screenshot' });
+  // Fra le aggiunte, quelle che arrivano in fondo a «Altro…»: le icone che l'utente già vede lì non scendono di un posto.
+  const IN_FONDO = Object.freeze(['tastiera']);
 
   const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
   const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
