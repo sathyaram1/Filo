@@ -707,14 +707,18 @@ async function preparaNaviga(action, opzioni) {
 async function preparaRitagliaVideo(action, { assistente, parole, sender }) {
   delete action._fileDelComputer;
   delete action._fileNonScritto;
-  const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  const Clip = require('../clipVideo');
+  // Del video appena salvato la chat vede solo il nome: lo scaricamento sa dov'è (#3076.1).
+  const scaricato = Clip.videoScaricato(globalThis.SN_ACTION_LEVELS.indirizzoDi(action), require('../downloads').scopeOfWindow(winOf(sender)));
+  const indirizzo = scaricato || globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!indirizzo || !globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const errore = (frase) => ({ executed: false, kept: true, output: { errore: 'clip', frase } });
   if (assistente) return errore('Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.');
-  const v = await require('../clipVideo').videoDelComputer(indirizzo);
+  const v = await Clip.videoDelComputer(indirizzo);
   if (!v || v.frase) return errore(v ? v.frase : 'Non riesco ad aprire quel video.');
   action._fileDelComputer = v.percorso;
-  const aperto = !!PageRead.trovaScheda(v.url, schedeLeggibili(sender));
+  // Un file dei Download o aperto in una scheda l'utente l'ha già davanti: non serve il suo OK.
+  const aperto = !!scaricato || !!PageRead.trovaScheda(v.url, schedeLeggibili(sender));
   if (!aperto && !require('../fileDelComputer').scrittoDallUtente(v.richiesto || v.percorso, parole)) action._fileNonScritto = true;
   return null;
 }
