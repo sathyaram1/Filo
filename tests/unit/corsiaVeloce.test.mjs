@@ -12,6 +12,8 @@ require('../../src/shared/constants.js');
 require('../../src/shared/actionLevels.js');
 require('../../src/shared/actionTools.js');
 require('../../src/shared/manageSearch.js');
+require('../../src/shared/stessoSito.js');
+require('../../src/shared/urlNav.js');
 require('../../src/shared/corsiaVeloce.js');
 const Corsia = require('../../src/main/services/corsiaVeloce.js');
 
