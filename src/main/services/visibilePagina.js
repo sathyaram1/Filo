@@ -70,7 +70,64 @@ function regoleVisibilita() {
 // Serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte. Le schede in secondo piano sono
 // grandi 0×0: qui si guarda lo stile calcolato, mai le misure a schermo.
 function serializzaVisibile(opz, regole) {
-  const { px, invisibile, testoInvisibile } = regole();
+  const { px, stile: stileDi, colore, invisibile, testoInvisibile } = regole();
+  // Con la pagina impaginata conta anche DOVE sta il testo (#757 r1): fuori da dove si arriva scorrendo, ritagliato da
+  // un contenitore, sotto uno sfondo pieno. Solo nel documento principale; senza misure decide lo stile, come prima.
+  const geo = !(opz && opz.senzaMisure) && innerWidth > 2 && innerHeight > 2 && typeof document.elementsFromPoint === 'function';
+  const partenza = { left: scrollX, top: scrollY };
+  const rtl = geo && getComputedStyle(document.documentElement).direction === 'rtl';
+  const TUTTO = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
+  const taglia = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+  const pieno = (r) => r.r - r.l > 0.5 && r.b - r.t > 0.5;
+  const nelDoc = (r) => ({ l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY });
+  const irraggiungibile = (r) => r.b <= 0 || (rtl ? r.l >= innerWidth : r.r <= 0);
+  const scorreVia = (el) => {
+    for (let x = el; x && x.nodeType === 1; x = x.parentElement) if (/fixed|sticky/.test(stileDi(x).position)) return true;
+    return false;
+  };
+  // Uno strato fisso (banner, intestazione) scorre via e non nasconde niente; uno sfondo pieno che sta sopra sì.
+  const copre = (el) => {
+    const cs = stileDi(el);
+    const c = colore(cs.backgroundColor);
+    return !!c && c.a >= 0.9 && px(cs.opacity) >= 0.9 && !scorreVia(el);
+  };
+  let prove = 0;
+  const copertoIn = (x, y, el) => {
+    if (x - scrollX < 0 || y - scrollY < 0 || x - scrollX >= innerWidth || y - scrollY >= innerHeight) {
+      const left = rtl ? x - innerWidth / 2 : Math.max(0, x - innerWidth / 2);
+      try { scrollTo({ left, top: Math.max(0, y - innerHeight / 2), behavior: 'instant' }); } catch (_) { return false; }
+    }
+    const vx = x - scrollX;
+    const vy = y - scrollY;
+    if (vx < 0 || vy < 0 || vx >= innerWidth || vy >= innerHeight) return false;
+    for (const h of document.elementsFromPoint(vx, vy)) {
+      if (h === el || el.contains(h)) return false;
+      if (copre(h)) return true;
+    }
+    return false;
+  };
+  const nonSiVede = (testo, el, cs, taglio, scorre) => {
+    let rr = [];
+    try {
+      const g = document.createRange();
+      g.selectNodeContents(testo);
+      rr = Array.from(g.getClientRects()).map(nelDoc).filter(pieno);
+    } catch (_) { return false; }
+    // Niente misure (un <details> chiuso, un testo non impaginato): resta la regola dello stile.
+    if (!rr.length) return false;
+    const viste = rr.map((r) => taglia(r, taglio)).filter((r) => pieno(r) && !irraggiungibile(r));
+    if (!viste.length) return true;
+    // Chi lascia passare i clic (pointer-events: none) non si misura col colpo: lì decide solo il resto.
+    if (prove >= 5000 || testo.parentNode !== el || el.getRootNode() !== document || (cs && cs.pointerEvents === 'none')) return false;
+    prove++;
+    for (const r of viste.slice(0, 3)) {
+      const x = (r.l + r.r) / 2;
+      const y = (r.t + r.b) / 2;
+      if (x < scorre.l || x > scorre.r || y < scorre.t || y > scorre.b) return false;
+      if (!copertoIn(x, y, el)) return false;
+    }
+    return true;
+  };
   const TETTO = 4000000;
   const MAX_ELEMENTI = 150000;
   const MAX_PROFONDITA = 400;
