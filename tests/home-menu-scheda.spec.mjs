@@ -111,22 +111,23 @@ test('da tastiera: Maiusc+F10 e il tasto Menu aprono il menu, le frecce scelgono
   await home.keyboard.press('Shift+F10');
   await expect(menuDi(home).principale).toBeVisible();
   expect(await menuDi(home).scritte()).toEqual(['Apri', 'Copia link', 'Rimuovi']);
-  // Le frecce scelgono fra le icone (#2555), Inizio torna alla prima.
-  await home.keyboard.press('ArrowRight');
+  // Il fuoco parte dalla prima icona; le frecce scelgono fra le icone (#2555), Inizio torna alla prima.
+  await expect.poll(() => iconaFocalizzata(home)).toBe('Apri');
+  await tasto(home, 'ArrowRight');
   await expect.poll(() => iconaFocalizzata(home)).toMatch(/^(Apri|Copia link|Rimuovi)$/);
-  await home.keyboard.press('Home');
+  await tasto(home, 'Home');
   await expect.poll(() => iconaFocalizzata(home)).toBe('Apri');
   await home.screenshot({ path: 'tests/.shots/home-menu-scheda-scuro.png' }).catch(() => {});
-  await home.keyboard.press('Escape');
+  await tasto(home, 'Escape');
   await expect(menuDi(home).pannelli).toHaveCount(0);
   await expect(scheda(home, 'a')).toBeFocused();
 
   // Tasto Menu, Fine → «Rimuovi», Invio: la scheda va via e il fuoco passa ad «Annulla».
   await home.keyboard.press('ContextMenu');
   await expect(menuDi(home).principale).toBeVisible();
-  await home.keyboard.press('End');
+  await tasto(home, 'End');
   await expect.poll(() => iconaFocalizzata(home)).toBe('Rimuovi');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(scheda(home, 'a')).toHaveCount(0);
   await expect(annullaVivo(home)).toBeFocused();
   await expect(home.locator('.home-annulla')).toHaveCSS('opacity', '1');
