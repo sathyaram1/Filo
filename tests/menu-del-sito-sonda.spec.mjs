@@ -16,7 +16,7 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8">
   const nota = (n) => {
     if (dentro) return;
     dentro = true;
-    try { if (Reflect.apply(prova, STRUMENTI, [String(new Error().stack)]) === null) Reflect.apply(aggiungi, window.registro, [n]); }
+    try { const st = String(new Error().stack); if (Reflect.apply(prova, STRUMENTI, [st]) === null) Reflect.apply(aggiungi, window.registro, [n + ' <- ' + st.split('\\n').slice(3, 6).join(' / ')]); }
     finally { dentro = false; }
   };
   const avvolgi = (P, k, nome) => {
