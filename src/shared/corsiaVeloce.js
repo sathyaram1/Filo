@@ -134,7 +134,7 @@
       const voce = { id: it.id, candidati: candidati || null };
       if (candidati && candidati.length > 1) {
         candidati.forEach((c, k) => {
-          questions[`p_${it.id}_${k + 1}`] = domandaDi(`Se il messaggio chiede questo («${it.domanda}»), ${JSON.stringify(String(c))} è ${it.pezzo.ruolo}?`, CRITERI_PEZZO);
+          questions[`p_${it.id}_${k + 1}`] = domandaDi(`Se il messaggio chiede questo («${it.domanda}»), il pezzo «${c.testo}» è ${it.pezzo.ruolo}?`, CRITERI_PEZZO);
         });
       }
       voci.push(voce);
