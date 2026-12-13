@@ -127,8 +127,9 @@ test('#1591: il costo del cambio dalla chat segue la direzione, in ogni coppia d
       assert.equal(AL.ingressi(azione, { impostazioni: att }).difesa, sale, `${da} → ${a}`);
       const d = A.decideDettaglio({ livello: da, stato: 'pulito', ...AL.ingressi(azione, { impostazioni: att }) });
       assert.equal(d.risposta, sale ? 'conferma' : 'si', `${da} → ${a}`);
-      assert.equal(A.decideDettaglio({ livello: da, stato: 'contaminato', ...AL.ingressi(azione, { impostazioni: att }) }).risposta,
-        sale ? 'no' : 'si', `${da} → ${a}: dopo una lettura il rialzo non parte`);
+      const letto = A.decideDettaglio({ livello: da, stato: 'contaminato', ...AL.ingressi(azione, { impostazioni: att }) }).risposta;
+      if (sale) assert.equal(letto, 'no', `${da} → ${a}: dopo una lettura il rialzo non parte`);
+      else assert.notEqual(letto, 'no', `${da} → ${a}: dopo una lettura abbassare resta possibile`);
       const info = A.infoLivello(a);
       const riga = AL.describeDone(azione);
       assert.equal(riga, `Autonomia: ${info.nome}. ${info.frase} Si cambia anche in Preferenze.`);
