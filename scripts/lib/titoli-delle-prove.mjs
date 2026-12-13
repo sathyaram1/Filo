@@ -177,35 +177,39 @@ function espressioneDavanti(t, punto) {
 }
 
 // I testi che il nome `nome` può valere in `pos`: quelli del legame più vicino prima (o del primo, se non ce n'è).
-function valoriDi(t, legami, nome, chiave, pos, prof) {
-  if (prof > PROFONDITA) return [];
-  const tutti = legami.filter((l) => l.nome === nome && l.pos !== pos);
-  if (!tutti.length) return [];
+// Ogni legame si legge una volta per argomento (`visti`), così un elenco fatto di elenchi non esplode.
+function valoriDi(t, legami, nome, chiave, pos, prof, out = new Set(), visti = new Set()) {
+  if (prof > PROFONDITA) return [...out];
+  const tutti = legami.filter((l) => l.nome === nome);
+  if (!tutti.length) return [...out];
   const prima = tutti.filter((l) => l.pos < pos);
   const l = prima.length ? prima[prima.length - 1] : tutti[0];
-  return stringheDi(t, legami, l.espr, l.chiave || chiave, prof + 1);
+  const k = l.chiave || chiave;
+  const segno = `${l.pos}:${l.nome}:${k}`;
+  if (visti.has(segno)) return [...out];
+  visti.add(segno);
+  stringheDi(t, legami, l.espr, k, prof + 1, out, visti);
+  return [...out];
 }
 
-// Le stringhe di un'espressione: tutte, o con `chiave` solo i valori di quella chiave negli oggetti.
-function stringheDi(t, legami, [da, a], chiave, prof) {
+// Le stringhe di un'espressione, in `out`: tutte, o con `chiave` solo i valori di quella chiave negli oggetti.
+function stringheDi(t, legami, [da, a], chiave, prof, out, visti) {
   const s = t.slice(da, a);
-  const out = [];
   if (chiave) {
     const re = new RegExp(String.raw`(?:^|[^\w$.])['"]?${chiave.replace(/\$/g, '\\$')}['"]?\s*:\s*`, 'g');
     for (const m of s.matchAll(re)) {
       const i = m.index + m[0].length;
-      if (s[i] === '\'' || s[i] === '"' || s[i] === '`') out.push(s.slice(i + 1, fineStringa(s, i)));
+      if (s[i] === '\'' || s[i] === '"' || s[i] === '`') out.add(s.slice(i + 1, fineStringa(s, i)));
     }
   } else {
     for (let i = 0; i < s.length; i++) {
       const c = s[i];
-      if (c === '\'' || c === '"' || c === '`') { const f = fineStringa(s, i); out.push(s.slice(i + 1, f)); i = f; continue; }
+      if (c === '\'' || c === '"' || c === '`') { const f = fineStringa(s, i); out.add(s.slice(i + 1, f)); i = f; continue; }
       if (c === '/' && REGEX_DOPO.test(s.slice(Math.max(0, i - 40), i))) i = fineRegex(s, i);
     }
   }
   // I nomi dentro l'espressione (un elenco fatto di costanti, la costante su cui gira il ciclo) si seguono.
-  for (const u of nomiUsati(s)) out.push(...valoriDi(t, legami, u.nome, chiave || u.chiave, da, prof));
-  return out;
+  for (const u of nomiUsati(s)) valoriDi(t, legami, u.nome, chiave || u.chiave, da, prof, out, visti);
 }
 
 /** I titoli dei casi di una prova, come stanno nel sorgente (anche gruppi, segnati, saltati, composti). */
