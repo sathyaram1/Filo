@@ -1,5 +1,5 @@
 // #1340.1 — Una parola selezionata nella casella del feedback o dell'Aiuto e trascinata più in là nella stessa casella
-// si sposta, come in una casella qualunque; un testo trascinato da fuori entra ancora. Gesti veri del sistema
+// si sposta, come in una casella qualunque, e Ctrl+Z la rimette; un testo trascinato dalla pagina entra ancora. Gesti veri del sistema
 // (tests/helpers/gestiVeri.mjs): il trascinamento interno lo decide Chromium, e solo un gesto suo lo prova.
 
 import { test, expect } from './fixtures/electron.mjs';
