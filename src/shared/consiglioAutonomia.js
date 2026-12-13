@@ -63,7 +63,8 @@
       s += p;
       if (s.includes('\n')) break;
     }
-    let t = s.split('\n')[0].replace(/^Filo vuole\s+/i, '').replace(/[\s:.]+$/, '').trim();
+    // Senza il valore dopo la freccia: dieci cambi di tema sono una cosa sola, non due.
+    let t = s.split('\n')[0].split(' → ')[0].replace(/^Filo vuole\s+/i, '').replace(/[\s:.]+$/, '').trim();
     if (!t) return '';
     if (tagliata && !s.includes('\n')) t = `${t} …`;
     t = t.charAt(0).toLowerCase() + t.slice(1);
