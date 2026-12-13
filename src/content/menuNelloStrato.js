@@ -195,7 +195,10 @@
     // dall'utente prima di comparire: niente.
     let risposto = false;
     const attesa = setTimeout(() => { if (!risposto) riserva(m, opzioni); }, RISERVA_MS);
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine } })
+    // Aperto da Maiusc+F10 o dal tasto Menu: nello strato il fuoco parte dalla prima voce, come nella pagina (#1295).
+    let tastiera = false;
+    try { tastiera = Menu.daTastiera() === true; } catch (_) {}
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera } })
       .then((r) => {
         risposto = true;
         clearTimeout(attesa);

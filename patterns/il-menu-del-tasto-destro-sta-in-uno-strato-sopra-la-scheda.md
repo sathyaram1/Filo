@@ -11,9 +11,12 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   (29/09/2026) con un piano in cinque passi: 1 le prove che lo trovano ovunque sia
   (`tests/helpers/menuContestuale.mjs`), 2 lo strato, 3 il menu nello strato, 4 l'accensione, 5 via la riserva e le
   vecchie difese nella pagina.
-- **Acceso di serie dal passo 4 (#1055)**, sui siti. Sulle pagine di Filo il menu resta nella pagina: i loro menu
-  propri (carte della home, Maiusc+F10 su un elemento) si aprono senza il `context-menu` del browser, e le prove da
-  tastiera di quelle pagine guardano il fuoco nel documento; portarle nello strato è un lavoro a sé. L'utente torna al menu
+- **Acceso di serie dal passo 4 (#1055)**, sui siti e sulle pagine di Filo (#1055.1). Su una pagina di Filo va nello
+  strato ogni `SN_MENU.open`: quello di Filo, quello di un elemento con le voci sue (carte della home, titolo
+  dell'Editor: il loro `preventDefault` toglie al main il `context-menu`) e quello di un clic su «Altro». Il main lo apre
+  subito, al punto che la pagina dice per lo zoom della scheda, solo dal documento principale di una scheda filo://
+  (`puntoDiUnaPaginaDiFilo`): un sito resta legato al tasto destro visto dal main. Un menu che la pagina disegna da sé
+  (`.sn-select-pop`, col `preventDefault`) vince e resta suo. L'utente torna al menu
   nella pagina con `menuNelloStrato.enabled` (Preferenze → Avanzate → «Tasto destro», o chiedendolo a Filo): il main
   lo segue con `segui(settings)`, il preload richiede la risposta a ogni `settings_updated`, e chi aveva un menu aperto
   dall'altra parte lo chiude. Spento, la vista se ne va e Filo fa quello che faceva prima. Nelle prove l'opzione
@@ -21,13 +24,18 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
 - **La riserva.** APRI ha risposta «mostrato» solo quando la pagina dello strato dice di aver disegnato quel menu
   (`strato:disegnato`). Un no dello strato, o nessuna risposta entro `RISERVA_MS` (1.500 ms, in
   `src/content/menuNelloStrato.js`), e il content script apre il menu nella pagina e chiude lo strato; chiuso
-  dall'utente prima di comparire (Esc, altra scheda), niente. Misura del 09/12/2026 in
+  dall'utente prima di comparire (Esc, altra scheda anche mentre lo strato carica: `posa`), la risposta è «chiuso» e
+  niente riserva (prove in «chiuso prima di comparire»). Misura del 09/12/2026 in
   `tests/menu-strato-di-serie.spec.mjs` (mousedown del tasto destro → menu nel DOM, 9 aperture): strato mediana
   15 ms, massimo 54; nella pagina mediana 9 ms, massimo 29. Il tetto sta sopra anche lo strato che finisce di caricare
   appena aperta la finestra. La riserva è il menu di prima tranne la cronologia degli appunti: con lo strato acceso
   la pagina non la riceve mai, nemmeno in riserva, e Incolla incolla senza le cose copiate prima (voluto: è lo scopo
   dello strato; lo prova la riserva in `tests/menu-strato-di-serie.spec.mjs`). Lo stato spento si legge all'avvio
   (`src/main/main.js`) e a ogni cambio: la prova del riavvio sta nello stesso spec.
+- **Da tastiera** (Maiusc+F10, il tasto Menu: #1295) il content script lo dice ad APRI (`tastiera`): lo strato prende
+  la tastiera e il fuoco parte dalla prima voce che riguarda l'elemento; chiuso, la tastiera torna alla scheda e il fuoco
+  resta dov'era. Nelle prove i tasti del menu si danno a `menuDi(pagina).tastiera` (`tests/chat-nascoste.spec.mjs`,
+  `tests/home-menu-scheda.spec.mjs`).
 - **Una vista per finestra, pronta e nascosta.** Nasce dopo la shell e carica fuori dalla finestra (dentro
   si prenderebbe la tastiera di chi scrive); ci entra alla prima apertura. Niente finestra nuova a ogni
   clic, come invece fa `src/main/popup-menu.js` (fuoco a un'altra finestra, trasparenza che su Linux
@@ -45,6 +53,10 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   finestra perde il fuoco, con Esc
   (dalla scheda, dallo strato o dalla barra: prima di ogni altro uso del tasto) e con un clic fuori, anche
   sulla barra. Se aveva la tastiera, la restituisce alla scheda.
+- **Aperto, per la scheda il puntatore è uscito** (`mouseLeave` dato dal main in `mostra`): senza, la pagina teneva il
+  passaggio sul pezzo cliccato finché lo strato restava aperto, il fumetto si teneva il title e un trascinamento
+  subito dopo non arrivava (#1055.1; prove `tests/home-tastiera.spec.mjs` «dal tasto destro di un tasto…» e
+  `tests/newtab-barra-siti.spec.mjs` «#1657…»).
 - **Segue la scheda sotto come il menu nella pagina.** La stessa scheda con l'area cambiata (finestra accorciata,
   barra compatta) non lo chiude: lo strato prende la nuova area e il menu rientra da sé (#500). La pagina che scorre
   chiude il menu normale e lascia quello di una selezione: lo strato non scorre con lei.
@@ -67,7 +79,8 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
 - **Un tasto destro fuori dal menu** chiude e il main lo rigioca sulla scheda: il menu nuovo si apre lì, come oggi.
 - **Test:** `tests/strato-del-menu.spec.mjs` (lo strato), `tests/menu-nello-strato.spec.mjs` (il menu, e il sito
   ostile di #586 giro 16) e `tests/menu-strato-di-serie.spec.mjs` (riquadro piccolo, riserva, interruttore, pagine di
-  Filo, tempi). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli. Il tasto destro passa da `page.mouse` (lo smistamento di
+  Filo, chiuso prima di comparire, tempi). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli; il
+  tasto destro si dà alla scheda davanti (`davanti`), e con più finestre lo strato giusto lo dà `stratoConMenu`. Il tasto destro passa da `page.mouse` (lo smistamento di
   Chromium lo porta dentro un riquadro di un altro sito; un `sendInputEvent` andrebbe sempre al documento
   principale). La pagina dello strato e il suo stato si chiedono a `paginaDelloStrato` e
   `statoDelloStrato` in `tests/helpers/menuContestuale.mjs`. Nessuno l'ha provato su un Mac o su un Linux

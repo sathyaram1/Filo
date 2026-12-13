@@ -284,7 +284,8 @@ test('Modelli: sulla chiave OpenRouter la voce è «Togli la chiave», chiede co
   expect(voci).toContain('Togli la chiave');
   expect(voci).not.toContain('Rimetti di serie');
   await menuDi(page).voce('Togli la chiave').first().click();
-  expect(await confirmText(page)).toContain('incollarla di nuovo');
+  // La voce scelta nello strato parte quando la scheda ha ripreso il fuoco (#1055.1).
+  await expect.poll(() => confirmText(page)).toContain('incollarla di nuovo');
   await clickConfirm(page, 'cancel');
   expect(await chiave()).toBe('sk-or-v1-chiave-mia');
   await campo.click({ button: 'right' });

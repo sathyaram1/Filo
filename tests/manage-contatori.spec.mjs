@@ -182,8 +182,9 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await ricarica.click({ button: 'right' });
     await expect(menu.principale).toBeVisible();
     expect(await menu.vociScritte()).toEqual(['Copia la riga', 'Copia la tabella', 'Rileggi']);
-    // Un Esc solo: un secondo arriverebbe alla pagina e chiuderebbe l'andamento.
-    await page.keyboard.press('Escape');
+    // Un Esc solo: un secondo arriverebbe alla pagina e chiuderebbe l'andamento. A menu aperto il tasto è del menu, che
+    // sta nello strato sopra la scheda (#1055.1).
+    await menu.tastiera.press('Escape');
     await expect(menu.pannelli).toHaveCount(0);
     await expect(blocco(page, 'azioni').locator('.mg-ct-andamento')).toHaveCount(1);
 

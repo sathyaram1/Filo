@@ -251,7 +251,7 @@
     const questo = m;
     const disegna = () => {
       if (m !== questo) return;
-      Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll });
+      Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true });
       // Senza questa risposta il content script, dopo poco, apre il menu nella pagina (#1055).
       if (Menu.isOpen()) api.disegnato(seq);
     };

@@ -100,6 +100,22 @@ function puntoNellArea(punto, area) {
   };
 }
 
+// Il punto del menu di una pagina di Filo, nei px della scheda: solo dal documento principale di una scheda filo://,
+// mai da un sito o da un suo riquadro. Lo zoom lo dice la scheda, non la pagina.
+function puntoDiUnaPaginaDiFilo(wc, frame, origine) {
+  try {
+    const principale = wc.mainFrame;
+    if (!frame || !principale || frame.frameTreeNodeId !== principale.frameTreeNodeId) return null;
+    const url = String(frame.url || '');
+    if (!url.startsWith('filo://') || url.startsWith(INDIRIZZO)) return null;
+    const x = Number(origine && origine.x);
+    const y = Number(origine && origine.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const zoom = Number(wc.getZoomFactor()) || 1;
+    return { x: x * zoom, y: y * zoom };
+  } catch (_) { return null; }
+}
+
 class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
@@ -180,8 +196,17 @@ class StratoDelMenu {
     if (!acceso() || !wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
     const menu = d.menu;
     if (!menu || !Array.isArray(menu.items) || pesa(menu) > MENU_MAX_BYTE) return { ok: false, error: 'menu' };
-    const richiesta = { wc, frame, nodo, id: d.id, menu: { items: menu.items, keepOnScroll: !!menu.keepOnScroll }, coda: [], alle: Date.now(), rispondi: null };
+    const richiesta = { wc, frame, nodo, id: d.id, menu: { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true }, coda: [], alle: Date.now(), rispondi: null };
     const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
+    // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
+    // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
+    const diFilo = puntoDiUnaPaginaDiFilo(wc, frame, menu.origine);
+    if (diFilo) {
+      if (this.inArrivo) { this._rispondi(this.inArrivo, { ok: false }); this.inArrivo = null; }
+      this.clic = { wc, punto: diFilo, nodo, alle: Date.now() };
+      this._apri(richiesta);
+      return esito;
+    }
     const c = this.clic;
     if (c && c.wc === wc && c.nodo === nodo && Date.now() - c.alle < DOPO_IL_CLIC_MS) {
       this._apri(richiesta);
@@ -256,6 +281,8 @@ class StratoDelMenu {
       return;
     }
     m.pronto = true;
+    // Aperto da tastiera: lo strato prende la tastiera, e alla chiusura la ridà alla scheda col fuoco dov'era (#1295).
+    if (r.menu.tastiera && this.win && this.win.isFocused()) { try { this.vista.webContents.focus(); } catch (_) {} }
     for (const dati of m.coda.splice(0)) this._alloStrato('strato:aggiorna', dati);
   }
 
@@ -404,6 +431,9 @@ class StratoDelMenu {
     vista.setBounds(area);
     this.inCima();
     vista.setVisible(true);
+    // Lo strato copre la scheda: per lei il puntatore è uscito, o terrebbe il passaggio sul pezzo cliccato (il fumetto
+    // col suo title tolto, l'hover) finché lo strato resta aperto (#1055.1).
+    try { wc.sendInputEvent({ type: 'mouseLeave', x: p.x, y: p.y }); } catch (_) {}
     try { vista.webContents.send('strato:mostra', { ...dati, seq: this.aperto.seq, x: p.x, y: p.y, w: area.width, h: area.height }); } catch (_) {}
     return true;
   }
@@ -432,9 +462,14 @@ class StratoDelMenu {
   // Un'altra scheda davanti, o nessuna, chiude. La stessa con l'area cambiata no: chi accorcia la finestra non annulla il
   // menu (#500), lo strato prende la nuova area e il menu rientra da sé.
   posa() {
-    if (!this.aperto) return;
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
+    // Un menu ancora in arrivo (lo strato che carica) su una scheda che non è più davanti: chiuso dall'utente prima di
+    // comparire, e la pagina rinuncia alla riserva (#1055.1).
+    if (!this.aperto) {
+      if (this.menu && !this.menu.pronto && davanti !== this.menu.wc) this.nascondi();
+      return;
+    }
     const area = this._area();
     if (davanti !== this.aperto.wc || !area) { this.nascondi(); return; }
     if (!stessaArea(area, this.aperto.area)) {

@@ -13,14 +13,45 @@ function paginaDi(scheda) {
   return null;
 }
 
-// Con lo strato acceso (di serie, #1055) il menu di una pagina web sta nella vista filo://menu/ sopra la scheda,
-// qualunque riquadro l'abbia aperto; spento (`test.use({ stratoDelMenu: false })`), e sulle pagine di Filo, nel
-// documento della scheda (o del riquadro, se è un Frame).
+// Con lo strato acceso (di serie, #1055) il menu sta nella vista filo://menu/ sopra la scheda, qualunque riquadro
+// l'abbia aperto, anche sulle pagine di Filo (#1055.1); spento (`test.use({ stratoDelMenu: false })`), nel documento
+// della scheda (o del riquadro, se è un Frame). Con più finestre c'è uno strato per finestra: qui il primo, e
+// `stratoConMenu` trova quello col menu aperto.
+const STRATO = 'filo://menu/';
+// Le viste di Filo che non sono schede (la shell e le sue viste, lo strato dei riquadri con l'Aiuto sopra un sito): il
+// main non apre loro lo strato del menu, e il menu resta nel loro documento.
+const NON_SCHEDE = /^filo:\/\/(shell|riquadri|src)\//;
 export function superficieDelMenu(scheda) {
-  const url = typeof scheda.url === 'function' ? scheda.url() : '';
-  const pagina = url.startsWith('filo://') ? null : paginaDi(scheda);
-  const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith('filo://menu/'));
+  const pagina = paginaDi(scheda);
+  if (pagina && pagina.url().startsWith(STRATO)) return pagina;
+  if (pagina && NON_SCHEDE.test(pagina.url())) return scheda;
+  const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith(STRATO));
   return strato || scheda;
+}
+
+/**
+ * Porta davanti la scheda di `pagina`: lo strato sta sopra la scheda davanti, e un tasto destro dato a una di dietro
+ * (che l'utente non può dare) apre il menu nel suo documento come riserva.
+ */
+export function davanti(app, pagina) {
+  return app.evaluate(({ BrowserWindow }, u) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const t = w._filoTabs?.tabs.find((x) => x.view.webContents.getURL() === u);
+      if (t) { w._filoTabs.activate(t.id); return; }
+    }
+  }, pagina.url());
+}
+
+/** Lo strato che ha un menu aperto, fra quelli di tutte le finestre: si passa a `menuDi` al posto della scheda. */
+export async function stratoConMenu(scheda, { timeout = 5000 } = {}) {
+  const fine = Date.now() + timeout;
+  for (;;) {
+    for (const p of paginaDi(scheda).context().pages().filter((x) => x.url().startsWith(STRATO))) {
+      if (await p.locator('.sn-menu').count().catch(() => 0)) return p;
+    }
+    if (Date.now() > fine) throw new Error('nessuno strato ha un menu aperto');
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
 }
 
 /**
@@ -85,7 +116,8 @@ export function menuDi(scheda) {
     mouse: (superficie.mouse || paginaDi(scheda)?.mouse || null),
     /**
      * La tastiera del menu aperto (frecce, Invio, tasto singolo, Maiusc+F10 su un'icona). Nello strato è la sua: dal vero
-     * il main gli passa i tasti dati alla scheda, ma i tasti del protocollo di debug non passano dal main.
+     * il main gli passa i tasti dati alla scheda, ma i tasti del protocollo di debug non passano dal main. Anche Esc: dato
+     * alla scheda arriva prima ai suoi ascoltatori, che dal vero non lo vedrebbero.
      */
     tastiera: (superficie.keyboard || paginaDi(scheda)?.keyboard || null),
     /** Ogni pannello del menu aperto, principale e sottomenu. */

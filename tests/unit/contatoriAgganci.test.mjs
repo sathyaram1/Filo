@@ -155,7 +155,7 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
 // la fa il menu stesso (`azione` sulla voce), una regola per tutte; le funzioni coi modelli si contano come usi.
 test('ogni voce del tasto destro che fa un’azione del catalogo la misura, e il menu la misura da solo', () => {
   const menu = leggi('src', 'content', 'menu.js');
-  assert.match(menu, /function open\(\{ x, y, items, keepOnScroll, alChiudere \}\) \{\s*misuraLeAzioni\(items\);/);
+  assert.match(menu, /function open\(\{ x, y, items, keepOnScroll, alChiudere[^}]*\}\) \{\s*misuraLeAzioni\(items\);/);
   assert.match(leggi('src', 'content', 'menuNelloStrato.js'), /Menu\.open = \(o\) => \{ if \(o\) Menu\.misuraLeAzioni\(o\.items\);/);
   // Le pagine di Filo danno le loro voci allo stesso menu (SN_VOCI_PAGINA): un'azione lì si misura come nel resto.
   const pagine = readdirSync(join(ROOT, 'src', 'pages'), { recursive: true }).filter((f) => String(f).endsWith('.js'))
