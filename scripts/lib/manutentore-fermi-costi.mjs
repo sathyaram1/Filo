@@ -24,7 +24,12 @@ const MOTIVI = Object.freeze({
   risposta_senza_elenco: 'OpenRouter ha risposto senza l\'elenco',
   mai_raccolti: 'la raccolta del giorno non è ancora mai girata',
   errore: 'la lettura è fallita',
+  chiavi_non_lette: 'OpenRouter non ha dato l\'elenco delle chiavi',
+  troppe_chiavi: 'troppe chiavi usate da leggere una per una',
+  tempo_finito: 'la lettura chiave per chiave non è finita in tempo',
+  non_raccolto: 'quel giorno la raccolta non divideva ancora per chiave',
 });
+const motivo = (m, n) => `${MOTIVI[m] || pulito(m)}${Number.isFinite(Number(n)) && n !== null ? ` (${Number(n)} chiavi)` : ''}`;
 
 /** La riga di testa dello stato: quella che il server scrive anche in cima al recap. PURA. */
 export function rigaFermiStato(f) {
