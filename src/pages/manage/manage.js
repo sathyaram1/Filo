@@ -959,25 +959,14 @@
     aggiornaStime();
   }
 
-  // Una manopola che non cambia niente resta al suo posto, grigia, col motivo nell'hover: i giri di una classe a sguardo
-  // (dopo due «no» valgono quelli di ripiego) e un campo che ogni fase sostituisce con la sua partenza.
+  // Una manopola che non cambia niente resta al suo posto, grigia, col motivo nell'hover: un campo che ogni fase
+  // sostituisce con la sua partenza.
   function bloccaInutili() {
-    if (RM) {
-      for (const [k, sel] of roleSelects) {
-        const [ruolo, campo] = k.split('.');
-        const motivo = RM.sostituitoDalleFasi(ruolo, campo);
-        if (motivo) { sel.disabled = true; sel.title = motivo; }
-      }
-    }
-    if (!CN) return;
-    for (const classe of CN.CLASSI) {
-      const sguardo = !!(classiLette && classiLette[classe] && classiLette[classe].parte === 'sguardo');
-      for (const k of CN.CAP_CLASSE) {
-        const inp = classiCampi.get(`${classe}.${k}`);
-        if (!inp) continue;
-        inp.disabled = !isAdmin || sguardo;
-        inp.title = sguardo ? `Con lo sguardo questi giri non contano: dopo due «no» valgono quelli di ${NOMI_CLASSE[CN.CLASSE_DI_RIPIEGO]}.` : '';
-      }
+    if (!RM) return;
+    for (const [k, sel] of roleSelects) {
+      const [ruolo, campo] = k.split('.');
+      const motivo = RM.sostituitoDalleFasi(ruolo, campo);
+      if (motivo) { sel.disabled = true; sel.title = motivo; }
     }
   }
 
