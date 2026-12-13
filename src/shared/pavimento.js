@@ -1475,8 +1475,9 @@
       const b = posto[k + v.length - 1] + 1;
       const t = tocca(a, b);
       if (t < 0) return;
-      // Un orario a coppie dopo il PIN non è il secondo dell'elenco: «il pin è 4829, ci vediamo alle 10 30».
-      if (x.elenco && coppie && coppie[t]) return;
+      // A coppie può essere un orario o una data: conta solo come codice e primo numero dopo il suo nome. «il pin è 4829
+      // e 12/05 la scadenza», «il pin è 4829, ci vediamo alle 10 30», «Password scaduta: aggiornala entro il 30/11» restano.
+      if (coppie && coppie[t] && (x.elenco || x.regola !== 'codice' || !primoDopoIlNome(s, a))) return;
       const valore = s.slice(a, b);
       const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${valore}`;
       if (visti.has(chiave)) return;
