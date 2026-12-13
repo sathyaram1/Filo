@@ -544,13 +544,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     ancora: ancore[lato],
     chatCorrente: chatId,
     inVista,
-    esiti: (m) => {
-      const k = FC().chiave(m);
-      const s = dallaScheda.get(k);
-      const e = esiti.get(k) || null;
-      if (!s) return e && { ...e, azioni: senzaTolti(e.azioni) };
-      return { azioni: senzaTolti(s.azioni.length ? s.azioni : ((e && e.azioni) || [])), reasoningDetails: (e && e.reasoningDetails) || s.reasoningDetails };
-    },
+    esiti: esitoDi,
+    fissa,
+    dopoIl: (m) => codaDopo(m).map((v) => v.msg),
     osserva,
     immagini: immagini ? (m) => foto.get(FC().chiave(m)) || null : null,
     preambolo,
