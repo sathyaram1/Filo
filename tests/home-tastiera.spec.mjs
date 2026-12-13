@@ -139,6 +139,7 @@ test('una lettera ridata a un’altra cosa dice cosa apriva prima, dalle Prefere
   const page = await casa(app);
   await page.locator('#altro .dash-altro-app[data-id="impostazioni"]').click({ button: 'right' });
   await menuDi(page).scegli('Assegna una lettera');
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('y');
   await expect.poll(urlDi).toBe('impostazioni');
   await expect(page.locator('#dashFlash')).toContainText('«yy» nella home: Impostazioni (prima apriva example.com)');
