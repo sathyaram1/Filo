@@ -28,16 +28,16 @@ test('su Mac apre il riquadro del sistema e non scrive gli appunti', async () =>
   assert.deepEqual(scritti, []);
 });
 
-for (const piattaforma of ['win32', 'linux']) {
-  test(`su ${piattaforma} l'indirizzo va negli appunti, con l'avviso della copia`, async () => {
+test('su Windows e Linux l\'indirizzo va negli appunti, con l\'avviso della copia', async () => {
+  for (const piattaforma of ['win32', 'linux']) {
     const { ShareMenu, aperti } = finto();
     const scritti = [];
     const r = await condividi('https://esempio.it/b', { win, piattaforma, ShareMenu, scrivi: (u) => { scritti.push(u); return true; } });
-    assert.deepEqual(r, { esito: 'copiato', avviso: 'toast_copied' });
-    assert.deepEqual(scritti, ['https://esempio.it/b']);
-    assert.deepEqual(aperti, []);
-  });
-}
+    assert.deepEqual(r, { esito: 'copiato', avviso: 'toast_copied' }, piattaforma);
+    assert.deepEqual(scritti, ['https://esempio.it/b'], piattaforma);
+    assert.deepEqual(aperti, [], piattaforma);
+  }
+});
 
 test('su Mac senza finestra, o se il riquadro non parte, si copia', async () => {
   class Rotto { popup() { throw new Error('no'); } }
