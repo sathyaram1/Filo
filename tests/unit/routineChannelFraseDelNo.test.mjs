@@ -29,7 +29,8 @@ async function conServerCheFrena(fn) {
 }
 
 function lancia(base, args) {
-  const env = { ...process.env, FILO_ROUTINE_API: base };
+  // Un biglietto dato scriverebbe nelle impostazioni utente: le sue restano quelle della prova.
+  const env = { ...process.env, FILO_ROUTINE_API: base, CLAUDE_CONFIG_DIR: cartellaTemporanea('frase-del-no-') };
   delete env.NODE_TEST_CONTEXT;
   return new Promise((ok) => {
     execFile(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), ...args], { cwd: REPO, env, timeout: TETTO_ATTESA_MS },
