@@ -115,6 +115,21 @@ test('riconosciuto dal contenuto: uno script senza estensione con #! si colora',
   await expect(page.locator('.cd-colori .tk-k').first()).toHaveText('def');
 });
 
+test('l\'Aiuto che ha letto solo l\'inizio del file non lo può riscrivere intero', async ({ app, openTab }) => {
+  const dir = cartellaTemporanea('filo-ver-');
+  const file = join(dir, 'lungo.js');
+  const riga = 'export const valore = "abcdefghijklmnopqrstuvwxyz0123456789";\n';
+  const testo = riga.repeat(Math.ceil(400000 / riga.length));
+  writeFileSync(file, testo);
+  const page = await apri(app, openTab, file);
+  const letto = await page.evaluate(() => window.SN_AIUTO_APP.documento());
+  expect(letto.tagliato).toBe(true);
+  const toccati = await page.evaluate((id) => window.SN_AIUTO_APP.applica([{ op: 'riscrivi', target: 'all', testo: '// solo l\'inizio\n' }], id), letto.id);
+  await page.waitForTimeout(1500);
+  expect(leggi(file)).toBe(testo);
+  expect(toccati).toBe(0);
+});
+
 test('aprire due volte lo stesso file non crea due schede che si sovrascrivono', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-ver-');
   const file = join(dir, 'doppio.js');
