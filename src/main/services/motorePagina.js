@@ -347,10 +347,12 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const testo = String(x.innerText || '').replace(/\s+/g, ' ').trim();
       const cookie = COOKIE.test(testo);
       const dialogo = /^(dialog|alertdialog)$/.test(String(x.getAttribute('role') || '')) || x.getAttribute('aria-modal') === 'true' || tag(x) === 'dialog';
-      // Un avviso è corto e dice di sé cos'è; un'intera app posata in un riquadro fisso è la pagina, non un avviso.
-      const avviso = testo.length < 2500 && (cookie || dialogo || SEGNO.test(`${x.id} ${typeof x.className === 'string' ? x.className : ''}`));
+      // Un avviso è corto e dice di sé cos'è; un'intera app posata in un riquadro fisso è la pagina, non un avviso. Si
+      // prova a chiudere anche un riquadro senza nome che copre mezza pagina, ma solo un avviso fa dire «ho visto solo quello».
+      const segnato = cookie || dialogo || SEGNO.test(`${x.id} ${typeof x.className === 'string' ? x.className : ''}`);
+      const avviso = testo.length < 2500 && segnato;
       datiStrati.push({ lunghezza: testo.length, cookie, avviso, area: Math.round(area(x) * 100) / 100 });
-      if (!avviso) continue;
+      if (testo.length >= 2500 || (!segnato && area(x) < 0.4)) continue;
       let scelto = null;
       let peso = 0;
       for (const c of cliccabili(x)) {
