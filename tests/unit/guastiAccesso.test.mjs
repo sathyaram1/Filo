@@ -185,6 +185,15 @@ test('accesso Google: il token che il server rifiuta si rinnova una volta, poi l
   assert.equal(google.isSignedIn(), true, 'la sessione resta: è il server che rifiuta, il nuovo accesso lo decide l’owner');
 });
 
+test('accesso Google: chi chiede il token durante un rinnovo forzato aspetta quello, non ne fa partire un altro', async () => {
+  accedi();
+  risposte = [rinnovatoCon('id-primo'), rinnovatoCon('id-forzato'), rinnovatoCon('id-di-troppo')];
+  assert.equal(await google.getIdToken(), 'id-primo');
+  const [forzato, intanto] = await Promise.all([google.getIdToken({ forza: true }), google.getIdToken()]);
+  assert.deepEqual([forzato, intanto], ['id-forzato', 'id-forzato']);
+  assert.equal(chiamate.token, 2);
+});
+
 test('identità: il token che il server rifiuta si rinnova una volta, e col rinnovato la chiamata riesce', async () => {
   identitaSuDisco();
   portafoglioSuDisco();
