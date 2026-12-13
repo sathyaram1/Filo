@@ -19,6 +19,24 @@
   // un suo no, il menu si apre nella pagina come prima del passo 4 (#1055).
   const RISERVA_MS = 1500;
 
+  // Sulle pagine di Filo va nello strato solo il menu nato da un tasto destro (o Maiusc+F10) che la pagina non ha preso:
+  // i menu propri (un clic su «Altro», un tasto destro con preventDefault) restano qui e si aprono subito (#1055.1).
+  const PAGINA_DI_FILO = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
+  const DESTRO_VALE_MS = 5000;
+  let destroAlle = 0;
+  if (PAGINA_DI_FILO) {
+    // In bubble e prima di content.js: vede il preventDefault dei menu propri, non ancora quello di Filo.
+    window.addEventListener('contextmenu', (e) => { destroAlle = e.isTrusted && !e.defaultPrevented ? Date.now() : 0; });
+    // Un gesto nuovo dopo il tasto destro: il menu che si apre dopo è suo.
+    for (const t of ['mousedown', 'keydown']) window.addEventListener(t, (e) => { if (e.isTrusted) destroAlle = 0; }, true);
+  }
+  function dalTastoDestro() {
+    if (!PAGINA_DI_FILO) return true;
+    const si = destroAlle > 0 && Date.now() - destroAlle < DESTRO_VALE_MS;
+    destroAlle = 0;
+    return si;
+  }
+
   const locale = {
     open: Menu.open,
     close: Menu.close,
