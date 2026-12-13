@@ -2490,6 +2490,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         payload.documento = {
           titolo: letto.titolo, testo: letto.testo, avviso: letto.avviso || '',
           ...(letto.selezione ? { selezione: letto.selezione, selezioneTagliata: !!letto.selezioneTagliata } : {}),
+          // #1435 — un file di codice ha il suo prompt (prompts.js, fileCodiceAiuto).
+          ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
         };
       }
     };
