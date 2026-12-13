@@ -1,0 +1,207 @@
+/* La vista codice dell'Editor (#1435): numeri di riga a sinistra, il codice a tutta larghezza. Nome del file, elenco
+   e avvisi prendono la forma dell'Editor (editor.css); qui solo la vista e i colori. */
+
+:root {
+  --cd-riga: 20px; /* uguale ad ALTEZZA in codice-vista.js */
+  --cd-font: ui-monospace, "Cascadia Code", "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --cd-corpo: 13px;
+}
+/* Colori caldi, come il resto di Filo: le parole chiave prendono l'accento del tema. */
+[data-sn-theme="light"] {
+  --cd-k: var(--sn-accent); --cd-s: #5d7a26; --cd-c: #8f8376; --cd-n: #a3620a; --cd-l: #8b4a8f; --cd-f: #2c6a87;
+  --cd-d: #8c6a2f; --cd-v: #a34d2b; --cd-t: #a8452a; --cd-a: #8c6a2f; --cd-p: #2c6a87;
+}
+[data-sn-theme="dark"] {
+  --cd-k: #e08a6a; --cd-s: #a9c47a; --cd-c: #8d8478; --cd-n: #e0a75a; --cd-l: #c99ad0; --cd-f: #7fb6cf;
+  --cd-d: #d1b071; --cd-v: #e39b78; --cd-t: #e08a6a; --cd-a: #d1b071; --cd-p: #7fb6cf;
+}
+
+.cd-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 48px;
+  margin-right: var(--pd-spinta, 0px);
+  transition: margin-right calc(200ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cd-host { display: flex; height: 100%; min-height: 0; position: relative; }
+.cd-numeri {
+  flex: 0 0 auto;
+  overflow: hidden;
+  position: relative;
+  font: var(--cd-corpo)/var(--cd-riga) var(--cd-font);
+  color: var(--sn-muted);
+  text-align: right;
+  user-select: none;
+}
+.cd-numeri-dentro { position: absolute; top: 0; left: 0; right: 12px; will-change: transform; }
+.cd-n { height: var(--cd-riga); opacity: 0.6; }
+.cd-n-ora { opacity: 1; color: var(--sn-fg); }
+
+.cd-vista {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+  scrollbar-gutter: stable;
+  cursor: text;
+}
+.cd-dentro { position: relative; min-width: 100%; }
+.cd-colori, .cd-testo {
+  font: var(--cd-corpo)/var(--cd-riga) var(--cd-font);
+  tab-size: 4;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.cd-colori {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 12px 0 4px;
+  white-space: pre;
+  color: var(--sn-fg);
+  pointer-events: none;
+  will-change: transform;
+}
+.cd-r { height: var(--cd-riga); }
+.cd-misura { position: absolute; visibility: hidden; white-space: pre; }
+.cd-testo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 10px 12px 10px 4px;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--sn-fg);
+}
+.cd-testo::selection { background: rgba(var(--sn-accent-rgb), 0.28); color: transparent; }
+
+.cd-segno { background: rgba(var(--sn-accent-rgb), 0.25); color: inherit; border-radius: 2px; }
+.cd-segno-ora { background: rgba(var(--sn-accent-rgb), 0.6); }
+
+.tk-k { color: var(--cd-k); }
+.tk-s { color: var(--cd-s); }
+.tk-c { color: var(--cd-c); }
+.tk-n { color: var(--cd-n); }
+.tk-l { color: var(--cd-l); }
+.tk-f { color: var(--cd-f); }
+.tk-d { color: var(--cd-d); }
+.tk-v { color: var(--cd-v); }
+.tk-t { color: var(--cd-t); }
+.tk-a { color: var(--cd-a); }
+.tk-p { color: var(--cd-p); }
+.tk-h { color: var(--cd-k); font-weight: 600; }
+.tk-b { font-weight: 600; }
+/* Il corsivo in Filo è delle spiegazioni al passaggio (#2388): l'enfasi del Markdown prende un colore. */
+.tk-i { color: var(--cd-d); }
+
+/* Il testo semplice (un .txt) si legge come il foglio: va a capo, senza numeri e senza colori. */
+.cd-prosa .cd-numeri, .cd-prosa .cd-colori { display: none; }
+.cd-prosa .cd-dentro { max-width: 760px; margin: 0 auto; height: auto !important; width: auto !important; }
+.cd-prosa .cd-testo {
+  position: static;
+  width: 100% !important;
+  padding: 0 24px 120px;
+  font: 16px/1.7 var(--sn-font);
+  white-space: pre-wrap;
+  color: var(--sn-fg);
+}
+
+/* Gli strumenti della vista codice nel pannello di destra. */
+.cd-el { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.cd-el-riga { display: flex; align-items: center; gap: 8px; }
+.cd-el-dato { color: var(--sn-fg); font-variant-numeric: tabular-nums; }
+.cd-el-nota { color: var(--sn-muted); font-size: 12px; }
+.cd-el input, .cd-el select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--sn-fg);
+  background: var(--sn-bg);
+  border: 1px solid var(--sn-border);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.cd-el input:focus, .cd-el select:focus { outline: none; border-color: var(--sn-accent); }
+.cd-el .cd-comando { font-family: var(--cd-font); font-size: 12px; }
+.cd-el button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sn-fg);
+  font: inherit;
+  cursor: pointer;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, border-color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.cd-el button:hover { background: var(--sn-hover); border-color: var(--sn-accent); }
+.cd-el button:disabled { opacity: 0.5; cursor: default; }
+.cd-uscita {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--sn-hover);
+  font: 12px/1.45 var(--cd-font);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cd-uscita:empty { display: none; }
+.cd-uscita .cd-err { color: var(--sn-error); }
+.cd-esito { color: var(--sn-muted); font-size: 12px; }
+.cd-esito.cd-male { color: var(--sn-error); }
+
+/* L'avviso fisso di un salvataggio che non riesce: resta finché il file non è salvo. */
+.cd-avviso-salva {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, 80%);
+  padding: 8px 12px;
+  border: 1px solid var(--sn-border);
+  border-left: 3px solid var(--sn-error);
+  border-radius: 10px;
+  background: var(--sn-bg);
+  box-shadow: var(--sn-shadow);
+  font-size: 13px;
+}
+.cd-avviso-salva[hidden] { display: none; }
+.cd-avviso-salva button {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sn-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cd-avviso-salva button:hover { background: var(--sn-hover); }
+
+/* Un file lasciato sopra la pagina: il bordo dice che verrà aperto. */
+html.cd-rilascio body { box-shadow: inset 0 0 0 3px rgba(var(--sn-accent-rgb), 0.6); }
+
+.cd-vuoto {
+  margin: 96px auto;
+  max-width: 420px;
+  text-align: center;
+  color: var(--sn-muted);
+  font-size: 14px;
+}
+.cd-vuoto button { margin-top: 12px; }

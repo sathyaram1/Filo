@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.12', date: '2026-12-13',
+      features: [
+        { testo: 'L\'Editor apre i file di codice del computer: «Apri un file dal computer…» nel menu dei documenti, o trascina il file sul foglio. Colori, numeri di riga e rientri, si salva da solo sul file e Ctrl+Z torna indietro anche lì. A destra la riga in cui sei, il linguaggio e Esegui, che lancia il file. In Preferenze → Funzioni puoi far aprire a Filo i file di codice col doppio clic.', segnalazione: 1435 },
+      ],
+    },
+    {
       version: '0.3.11', date: '2026-12-12',
       features: [
         { testo: 'I comandi semplici in chat, come «tema scuro», «zoom al 150%», «timer 10 minuti» o «apri wikipedia.org», partono subito, senza aspettare che il modello finisca di pensare; a un saluto o a una domanda da una frase Filo risponde prima. Se non è sicuro di cosa vuoi, risponde come sempre. Si regola in Opzioni → Modelli, alla voce «Corsia veloce della chat».', segnalazione: 1376 },

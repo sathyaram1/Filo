@@ -1037,6 +1037,8 @@
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
     strumentiSviluppo: { enabled: false },
+    // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
+    editorCodice: { predefinito: false },
     // #1055 — il menu del tasto destro nello strato di Filo sopra la scheda; spento, torna quello nella pagina.
     menuNelloStrato: { enabled: true },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.

@@ -334,6 +334,10 @@ function avvisaNonAperto(win, g) {
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
 async function apriDaUnClic(win, url) {
   const g = await giudica(url);
+  if (diCodice(g)) {
+    const r = await require('./fileCodice').apriInSchede([g.percorso], win);
+    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+  }
   if (!g.ok) {
     avvisaNonAperto(win, g);
     return { ok: false, motivo: g.motivo };
@@ -341,5 +345,11 @@ async function apriDaUnClic(win, url) {
   return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
-module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+// Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
+function diCodice(g) {
+  const L = globalThis.SN_LINGUAGGI_CODICE;
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
+}
+
+module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it" data-sn-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <title>Filo — Editor</title>
+  <link rel="icon" href="filo://asset/icons/icon-32.png" />
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
+  <link rel="stylesheet" href="editor.css" />
+  <link rel="stylesheet" href="codice.css" />
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
+  <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
+  <script src="filo://shared/constants.js"></script>
+  <script src="filo://shared/contenutoEsterno.js"></script>
+  <script src="filo://shared/messages.js"></script>
+  <script src="filo://shared/i18n.js"></script>
+  <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/pannelliApp.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/storage.js"></script>
+  <script src="filo://shared/editorSummary.js"></script>
+  <script src="filo://shared/confirmUi.js"></script>
+  <script src="filo://shared/pannelloDestro.js"></script>
+  <script src="filo://shared/linguaggiCodice.js"></script>
+  <script src="filo://shared/evidenziaCodice.js"></script>
+</head>
+<body>
+  <div class="ed-root" id="root">
+    <section class="ed-text-pane" id="textPane">
+      <div class="ed-docbar" id="docbar">
+        <button class="ed-doc-switch" id="docSwitch" aria-haspopup="listbox" aria-expanded="false">
+          <span class="ed-doc-title" id="docTitle"></span>
+          <span class="ed-doc-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="ed-doc-pop" id="docPop" role="listbox" hidden></div>
+      </div>
+      <header class="ed-topbar">
+        <span class="ed-save-state" id="saveState" aria-live="polite"></span>
+      </header>
+      <div class="cd-avviso-salva" id="avvisoSalva" role="alert" hidden></div>
+      <div class="cd-area" id="codice"></div>
+    </section>
+  </div>
+  <div class="ed-toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="codice-vista.js"></script>
+  <script src="codice-pannello.js"></script>
+  <script src="codice.js"></script>
+</body>
+</html>

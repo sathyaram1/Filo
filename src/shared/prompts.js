@@ -446,6 +446,7 @@
     // che la pagina applica (applyFormatActions in src/pages/editor/editor.js). Il documento arriva solo da lì (ai.js).
     documentoEditorAiuto: (documento) => {
       if (!documento || typeof documento !== 'object' || typeof documento.testo !== 'string') return '';
+      if (documento.tipo === 'codice') return PROMPTS.fileCodiceAiuto(documento);
       const titolo = String(documento.titolo || '').slice(0, 300);
       // #2389 — la parte selezionata è il contesto della domanda, e la sola che «riscrivi» può cambiare (intera, o niente).
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
@@ -471,6 +472,31 @@
         + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${titolo ? `Titolo: ${titolo}\n\n` : ''}${documento.testo}` }) + '\n'
         + (selezione
           ? `\nLa parte del documento che l'utente ha selezionato: quando dice «questo», «il paragrafo», «riscrivilo», parla di lei.`
+            + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
+            + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+          : '');
+    },
+
+    // #1435 — il file di codice aperto nella vista codice dell'Editor: l'Aiuto lo legge e lo cambia con sostituzioni
+    // esatte, che la pagina applica come una modifica annullabile (src/pages/editor/codice.js).
+    fileCodiceAiuto: (documento) => {
+      const nome = String(documento.titolo || '').slice(0, 300);
+      const lingua = String(documento.lingua || '').slice(0, 40);
+      const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
+      return `\n# Il file aperto nella vista codice dell'Editor\n`
+        + `Qui sei la chat di un file del computer${lingua ? ` scritto in ${lingua}` : ''}: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+        + `Ogni modifica si salva da sola sul file, e l'utente la può annullare. `
+        + `Quando l'utente ti chiede di cambiare il file (correggere, aggiungere, togliere, rinominare, riscrivere) aggiungi al tuo JSON il campo "formatta", `
+        + `una lista di azioni, e in "text" una frase breve che dice cosa hai cambiato:\n`
+        + `- {"op":"sostituisci","cerca":"<un pezzo del file copiato IDENTICO, con gli stessi spazi, rientri e a capo>","con":"<come diventa>"}: `
+        + `il pezzo deve comparire una volta sola nel file, quindi prendine abbastanza righe intorno; per aggiungere righe cerca quelle accanto e rimettile in "con" con le nuove.\n`
+        + (selezione && !documento.selezioneTagliata
+          ? `- {"op":"riscrivi","target":"selection","testo":"<il testo nuovo>"}: prende il posto della parte selezionata.\n` : '')
+        + `- {"op":"riscrivi","target":"all","testo":"<il file intero>"}: solo se cambia quasi tutto il file, ed è corto.\n`
+        + `A una domanda o a una richiesta di spiegazione rispondi solo con "text", senza "formatta". Per scriverci non usare "highlight".\n`
+        + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${nome ? `File: ${nome}\n\n` : ''}${documento.testo}` }) + '\n'
+        + (selezione
+          ? `\nLa parte del file che l'utente ha selezionato: quando dice «questo», «questa funzione», «riscrivilo», parla di lei.`
             + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
             + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
           : '');

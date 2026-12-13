@@ -185,6 +185,23 @@ app.on('open-url', (event, url) => {
   apriLinkFilo(url);
 });
 
+// I file che il sistema dà a Filo («Apri con», programma predefinito, #1435) vanno nella vista codice dell'Editor. Su
+// Mac arrivano con `open-file`, anche prima che la finestra ci sia; su Windows e Linux fra gli argomenti.
+let fileInAttesa = [];
+let fileSiAprono = false;
+function apriFileDelSistema(percorsi) {
+  const lista = (percorsi || []).filter(Boolean);
+  if (!lista.length) return;
+  if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
+  const win = ridaiFinestraNormale();
+  if (!win) { fileInAttesa.push(...lista); return; }
+  require('./services/fileCodice').apriInSchede(lista, win).catch(() => {});
+}
+app.on('open-file', (event, percorso) => {
+  event.preventDefault();
+  apriFileDelSistema([percorso]);
+});
+
 // Filo si dichiara al sistema come chi apre i `filo://`. In sviluppo l'exe è
 // quello di Electron e va passato il percorso del progetto, altrimenti il
 // sistema aprirebbe Electron a mani vuote. Durante i test non si tocca: la
@@ -275,6 +292,8 @@ app.whenReady().then(async () => {
     try { require('./shortcuts').configura(s); } catch (_) {}
     require('./shortcuts').seguiPannelli().catch(() => {});
     try { require('./strumentiSviluppo').avvia(); } catch (_) {}
+    // #1435 — Filo programma per i file di codice solo se l'utente l'ha scelto: spento non tocca il sistema.
+    try { require('./associazioniCodice').avvia(); } catch (_) {}
     // #588 — conferma prima di scaricare/aprire un programma: la config va
     // letta PRIMA del primo will-download, che è sincrono e non può attenderla.
     try { require('./services/downloads').configureFromSettings(s); } catch (_) {}
@@ -359,6 +378,8 @@ app.whenReady().then(async () => {
   dichiaraProtocolloInvito();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
+  fileSiAprono = true;
+  apriFileDelSistema([...fileInAttesa.splice(0), ...require('./services/fileCodice').fileDaArgv(process.argv)]);
 
   // #525 — le chat lasciate a metà da una sessione finita di colpo: si
   // chiudono e prendono titolo e tipo adesso. Chiudere Filo è il modo normale
@@ -634,4 +655,5 @@ app.on('second-instance', (_event, argv) => {
   // (in sviluppo il secondo argomento è `.`, nei test `.` è l'ultimo):
   // l'indirizzo si CERCA, mai si prende per indice.
   apriInvitoDaArgv(argv);
+  apriFileDelSistema(require('./services/fileCodice').fileDaArgv(argv));
 });

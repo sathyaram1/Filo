@@ -107,6 +107,25 @@ test('un file che non si apre dice il suo perché, non «bloccato per sicurezza�
   assert.equal(avvisoFileNonAperto({ motivo: 'rete', percorso: 'file://nas/x.html' }).testo, 'Percorso di rete bloccato per sicurezza: //nas/x.html');
 });
 
+// #1435 — un file di codice che la scheda non mostra ha il suo posto nella vista codice dell'Editor: chat e clic ci arrivano.
+test('un file di codice che la scheda non mostra va alla vista codice; un documento di Word no', async () => {
+  require('../../src/shared/linguaggiCodice.js');
+  const dir = cartellaTemporanea('codice-');
+  const py = join(dir, 'conta.py');
+  const docx = join(dir, 'lettera.docx');
+  writeFileSync(py, 'print(1)\n');
+  writeFileSync(docx, 'PK');
+  const g = await F.giudica(py);
+  assert.equal(g.motivo, 'tipo');
+  assert.equal(F.diCodice(g), true);
+  assert.equal(F.diCodice(await F.giudica(docx)), false);
+  assert.equal(F.diCodice(await F.giudica(join(dir, 'manca.py'))), false, 'un file che non c\'è resta «non trovato»');
+  assert.equal(F.diCodice({ ok: true, percorso: py }), false, 'quello che la scheda mostra resta alla scheda');
+  const naviga = require('fs').readFileSync(require.resolve('../../src/main/services/azioni/naviga.js'), 'utf8');
+  assert.match(naviga, /delete action\._fileCodice;/, 'il segno lo scrive solo la preparazione, mai il modello');
+  assert.match(naviga, /FileDelComputer\.diCodice\(g\)/);
+});
+
 // La concessione di una scheda: cosa legge la pagina del file aperto (sessione e CSP le prova tests/file-del-computer.spec.mjs).
 function conCasa(fn) {
   const radice = cartellaTemporanea('casa-');

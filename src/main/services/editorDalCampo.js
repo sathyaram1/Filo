@@ -13,6 +13,8 @@ const attese = new Map();
 
 const eHome = (url) => /^filo:\/\/newtab(\/|$|\?|#)/i.test(String(url || ''));
 const eEditor = (url) => /^filo:\/\/editor\//i.test(String(url || ''));
+// Il foglio, non la vista codice (codice.html, #1435): è lui che riceve la bozza e si restringe nel campo.
+const eFoglio = (url) => /^filo:\/\/editor\/(editor\.html)?([?#]|$)/i.test(String(url || ''));
 const colore = (c) => (typeof c === 'string' && /^(#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))$/i.test(c.trim()) ? c.trim() : '');
 const vivo = (wc) => !!(wc && !(wc.isDestroyed && wc.isDestroyed()));
 
@@ -74,11 +76,11 @@ function consegna({ tabs, homeTab, homeWc, testo, sfondo, velo }) {
   if (!tabs || !homeTab) return { ok: false, error: 'nessuna scheda' };
   const id = randomUUID();
   const url = `${URL_EDITOR}?bozza=${id}`;
-  let editor = tabs.tabs.find((x) => eEditor(x.url));
+  let editor = tabs.tabs.find((x) => eFoglio(x.url));
   // Un editor già caricato prende la bozza dove sta: ricaricarlo costerebbe tempo, e una pagina con un salvataggio in
   // sospeso può trattenere la navigazione.
   const wcEditor = editor && editor.view && editor.view.webContents;
-  const caricato = !!(wcEditor && vivo(wcEditor) && !editor._rinviata && !wcEditor.isLoading?.() && eEditor(wcEditor.getURL?.()));
+  const caricato = !!(wcEditor && vivo(wcEditor) && !editor._rinviata && !wcEditor.isLoading?.() && eFoglio(wcEditor.getURL?.()));
   if (editor && !caricato) tabs.navigate(editor.id, url);
   else if (!editor) {
     const tabId = tabs.openTab(url, { activate: false });
@@ -135,7 +137,7 @@ function schedaChiusa(tabId) {
 function schedaDavanti(prima, ora) {
   if (!ora || !eHome(ora.url)) return;
   const wc = ora.view && ora.view.webContents;
-  manda(wc, { type: globalThis.SN_MSG.MSG.EDITOR_RIENTRO, daEditor: !!(prima && eEditor(prima.url)) });
+  manda(wc, { type: globalThis.SN_MSG.MSG.EDITOR_RIENTRO, daEditor: !!(prima && eFoglio(prima.url)) });
 }
 
 module.exports = { consegna, prendi, editorPronto, veloPronto, schedaChiusa, schedaDavanti, geometriaPulita, eHome, eEditor, _attese: attese };

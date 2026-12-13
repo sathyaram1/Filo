@@ -61,6 +61,8 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
+  let fileDelComputer = null;
 
   let collection = null; // { version, activeId, files:[...] } — vedi editorStore.js
   let versions = {};     // { [fileId]: { versions:[...] } } — storico, su archivio app
@@ -1501,6 +1503,8 @@
       bin.addEventListener('click', openTrashPanel);
       docPopEl.appendChild(bin);
     }
+    // I file del computer (#1435): aprirne uno, e quelli già aperti, che stanno nella vista codice.
+    if (fileDelComputer) fileDelComputer.voci(docPopEl, closeDocPop);
     // Il menu si ricostruisce anche mentre è aperto (le righe salgono): stessa coda di gesto, qui
     // col prezzo più alto — il colpo di coda cadeva sulla × del documento sotto.
     staleClick.arm();
@@ -4225,6 +4229,12 @@
       dove: `filo://editor/editor.html?file=${encodeURIComponent(doc.id)}`,
     } : null),
   });
+
+  fileDelComputer = window.SN_EDITOR_FILE ? window.SN_EDITOR_FILE.init({
+    manda: (m) => sendMessage(m),
+    avviso: (t) => showEditorToast(t),
+    primaDiUscire: async () => { if (dirty) save(false); },
+  }) : null;
 
   applySavedTheme();
   loadVersions();                           // storico dall'archivio app (async)

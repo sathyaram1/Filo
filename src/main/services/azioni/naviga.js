@@ -33,6 +33,12 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
   let url;
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
+    if (action._fileCodice === true) {
+      const r = await require('../fileCodice').apriInSchede([action._fileDelComputer], winOf(sender), { avvisa: false });
+      if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, vistaCodice: true, file: action._fileDelComputer } };
+      const e = r.errori[0] || {};
+      return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
+    }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
     // Si apre quello che diventa caricandolo, come dalla barra («localhost:3000» è una pagina), e mai una ricerca data per
@@ -670,6 +676,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileDelComputer;
   delete action._fileRichiesto;
   delete action._fileNonScritto;
+  delete action._fileCodice;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
@@ -677,6 +684,11 @@ async function preparaNaviga(action, opzioni) {
   // tocca nemmeno il disco per guardare.
   if (opzioni.assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: FileDelComputer.percorsoDi(indirizzo) || indirizzo } };
   const g = await FileDelComputer.giudica(indirizzo);
+  // Un file di codice, che la scheda non mostra, si apre nella vista codice dell'Editor (#1435), con lo stesso gate.
+  if (!g.ok && FileDelComputer.diCodice(g)) {
+    g.ok = true;
+    action._fileCodice = true;
+  }
   if (!g.ok) {
     const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};
     return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso, ...altri } };

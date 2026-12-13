@@ -1669,6 +1669,20 @@
         return { partial: { strumentiSviluppo: { enabled: b } }, label: `Strumenti per sviluppatori sui siti → ${b ? 'attivi' : 'spenti'}` };
       },
     },
+    // #1435: cambia il sistema (quale programma apre i file di codice), quindi chiede conferma come gli interruttori che escono da Filo.
+    {
+      scrive: ['editorCodice.predefinito'],
+      aiuto: 'true | false (Filo diventa il programma che apre i file di codice del computer, .js .py .json e simili, nella vista codice dell\'Editor; spento rimette i programmi di prima)',
+      keys: ['programma predefinito per il codice', 'programma predefinito per i file di codice', 'apri i file di codice con filo',
+        'filo apre il codice', 'associazioni dei file', 'editor di codice predefinito', 'editorcodice', 'editorcodice.predefinito'],
+      costo: 2,
+      risk: 'Acceso, Filo diventa il programma che apre i file di codice del computer col doppio clic; spegnendolo tornano i programmi di prima.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { editorCodice: { predefinito: b } }, label: `Filo programma per i file di codice → ${b ? 'sì' : 'no'}` };
+      },
+    },
     {
       scrive: ['schermo.guarda'],
       aiuto: 'true | false (Filo guarda una finestra o lo schermo quando glielo chiedi in chat)',
