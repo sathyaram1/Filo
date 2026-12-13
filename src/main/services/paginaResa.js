@@ -236,10 +236,10 @@ async function apriELeggi(E, url) {
     try { tipo = String(await nelMondo(wc, 'document.contentType') || ''); } catch (_) {}
     // Un PDF o un file senza pagina non si rende: lo legge lo scaricamento, col suo estrattore.
     if (tipo && !/html|xml|^text\//i.test(tipo)) return { nonResa: 'tipo' };
-    await pronta(wc, TEMPO_PRONTA_MS);
+    await pronta(wc, TEMPO_PRONTA_MS, rete);
     const Motore = require('./motorePagina');
     const sg = await Motore.sgombra(wc).catch(() => ({ cliccati: [], coperture: null }));
-    if (sg.cliccati.length) await pronta(wc, 1500);
+    if (sg.cliccati.length) await pronta(wc, 2500, rete);
     const cop = sg.cliccati.length ? await Motore.coperture(wc).catch(() => sg.coperture) : sg.coperture;
     const letto = await PR.leggiDallaScheda(wc);
     if (!letto) return { ok: false, url: finale, errore: 'rete', dettaglio: 'la pagina non si è lasciata leggere' };
