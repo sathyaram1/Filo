@@ -225,6 +225,7 @@ test('un inizio che non è di nessuno, o due pseudonimi insieme, non regalano ni
 test('numero non valido o argomenti mancanti: si spiega l’uso, nessuna richiesta', async () => {
   assert.match(await comando('/gift abc zz'), /numero di crediti valido/);
   assert.match(await comando('/gift 0 0063'), /numero di crediti valido/);
+  assert.match(await comando('/gift 0.500 0063'), /numero di crediti valido/); // mezzo credito, non cinquecento (#1261.1)
   assert.match(await comando('/gift 500'), /Uso: \/gift NUMERO PSEUDONIMO/);
   assert.equal(richieste.length, 0);
 });
