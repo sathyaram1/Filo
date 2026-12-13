@@ -78,7 +78,7 @@ test('una richiesta nuova tiene della memoria solo la misura; il messaggio dell�
   assert.equal(dopo.input.espansioni, '');
   assert.equal(dopo.input.userMessage, 'Sono vegetariano');
   assert.deepEqual(H.senzaMemoria(dopo.input), dopo.input, 'una misura misurata di nuovo resta com’è');
-  assert.equal(suDisco('Si chiama Marta'), 0);
+  assert.equal(suDisco('Si chiama Marta', H.cartella()), 0);
   await H.remove(v.id);
 });
 
