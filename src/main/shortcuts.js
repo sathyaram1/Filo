@@ -105,6 +105,15 @@ function tastoSchermoIntero(wc, event, input, finestra) {
   return true;
 }
 
+// La tastiera su schermo (#1982): apre e chiude, la stessa porta dell'icona della barra e della chat.
+function tastoTastiera(event, input, finestra) {
+  if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoTastiera(input)) return false;
+  event.preventDefault();
+  const win = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'tastiera');
+  if (!input.isAutoRepeat && win) require('./tastieraSchermo').comanda(win, { via: 'scorciatoia' }).catch(() => {});
+  return true;
+}
+
 // L'URL serve alle schede in transizione, dove `isInternal` non è ancora aggiornato.
 function isInternalTab(tab) {
   if (!tab) return false;
