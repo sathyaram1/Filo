@@ -83,6 +83,33 @@ export function righeCosti(r) {
   return righe;
 }
 
+/** Una classifica del server ([{ nome, importo } | { altri, importo }]) in una riga. PURA. */
+const voci = (lista, valuta) => (Array.isArray(lista) ? lista : [])
+  .map((v) => (v && v.altri ? `altri ${Number(v.altri)} ${soldi(v.importo, valuta)}` : `${pulito(v && v.nome, 80)} ${soldi(v && v.importo, valuta)}`)).join('; ');
+
+/**
+ * I 14 giorni (#3162): una riga per giorno col totale di ogni fonte, sotto i modelli e le chiavi dei giorni con una
+ * spesa. Un giorno non letto è un trattino; il motivo sta nella riga della fonte qui sopra. PURA.
+ */
+function righeGiorni(giorni) {
+  if (!Array.isArray(giorni)) return [`Per giorno: ${TRATTINO} (il server non dà ancora i giorni).`];
+  const righe = ['Per giorno, dal più vecchio (OpenRouter | Google Cloud):'];
+  for (const d of giorni) {
+    const or = (d && d.openrouter) || {};
+    const gc = (d && d.gcp) || {};
+    righe.push(`- ${pulito(d && d.giorno, 10)}: ${soldi(or.totale)} | ${soldi(gc.totale, gc.valuta || '')}`);
+    if (Number(or.totale) > 0) {
+      if (or.perServizio && or.perServizio.length) righe.push(`    modelli: ${voci(or.perServizio)}`);
+      if (Array.isArray(or.perChiave)) {
+        const resto = Number(or.nonAttribuito) >= 0.01 ? `${or.perChiave.length ? '; ' : ''}nessuna chiave elencata (cancellate?) ${soldi(or.nonAttribuito)}` : '';
+        righe.push(`    chiavi: ${voci(or.perChiave)}${resto}`);
+      } else righe.push(`    chiavi: ${TRATTINO} (${motivo(or.motivoChiavi || 'non_raccolto')})`);
+    }
+    if (Number(gc.totale) > 0 && gc.perServizio && gc.perServizio.length) righe.push(`    Google Cloud: ${voci(gc.perServizio, gc.valuta || '')}`);
+  }
+  return righe;
+}
+
 /** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
 export function righeInterventi(r) {
   const x = r || {};
