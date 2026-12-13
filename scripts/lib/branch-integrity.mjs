@@ -30,15 +30,12 @@
 // test girano su repo git temporanei con un finto `origin`.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, realpathSync, readlinkSync, statSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { installaControlloSpedizione } from './copie-di-dati.mjs';
 import { preparaCopia } from './prepara-copia.mjs';
-import { senzaToken, cartellaCloneServer } from './git-server.mjs';
+import { senzaToken } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
-import { cartellaDelServer } from './ramo-server.mjs';
-import { beatIsLive, pidAlive, readBeat, stessaCartella } from './routine-beat.mjs';
-import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 import { fileInConflitto, fusioniSuMain, lineaPrincipale, numeroFeedback } from './su-main.mjs';
 
