@@ -183,6 +183,8 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   const aiuto = await paginaDellAiuto(app, sito);
   const ta = '.sn-sidebar textarea';
   await aiuto.locator(ta).waitFor({ timeout: 15_000 });
+  await salvaSchermata(app, 'tastiera-schermo-aiuto.png');
+  console.log('COPRE', await copre(app, sito, aiuto, ta), JSON.stringify((await statoTastiera(app)).bounds), JSON.stringify(await sulloSchermo(app, sito, aiuto, ta)));
   await fuocoNelCampo(app, sito, aiuto, ta);
   for (const k of ['Shift', 'f', 'i', 'l', 'o']) await premiTasto(app, tastiera, k);
   await expect.poll(() => valore(aiuto, ta)).toBe('Filo');
