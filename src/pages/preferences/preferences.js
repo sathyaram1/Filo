@@ -2302,6 +2302,7 @@
     $('feedbackRilettura').addEventListener('change', persist);
     $('aiutoCommenti').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
+    $('editorCodicePredefinito').addEventListener('change', persist);
     {
       const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
