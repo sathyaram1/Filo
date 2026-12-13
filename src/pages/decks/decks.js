@@ -1516,11 +1516,11 @@
       ({ addedCount, updatedCount } = r);
       return r.deck;
     });
-    const commanderSet = await inCoda(async () => {
-      if (!m.importCommanderId || current.commander) return false;
-      const r = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: m.importCommanderId });
-      if (!r || !r.ok || !current || r.deck.id !== current.id) return false;
-      current = r.deck;
+    const commanderSet = await inCoda(async (id) => {
+      if (!m.importCommanderId || !current || current.id !== id || current.commander) return false;
+      const r = await send({ type: MSG.DECKS_SET_COMMANDER, id, scryfallId: m.importCommanderId });
+      if (!r || !r.ok) return false;
+      Salva.prendi(id, r.deck);
       return true;
     });
     if (!current) return;
