@@ -393,7 +393,7 @@
     diventa: Object.freeze(['diventa', 'diventano', 'diventerà', 'diventata', 'diventato', 'resta', 'resterà', 'rimane',
       'rimarrà', 'rimasta', 'rimasto', 'becomes', 'became', 'become', 'remains', 'stays', 'will be']),
     // I participi sono quelli di CAMBI_IT; in inglese (CAMBI_EN) il valore nuovo lo porta «to»: «changed my PIN in 2024» dice quando.
-    verso: Object.freeze(['in', 'a']),
+    verso: Object.freeze(['in', 'a', 'su', 'na']),
     versoInglese: Object.freeze(['to', 'into']),
     // Il valore detto dopo il cambio, con «ora» o in una frase a parte: «il pin è ora …», «ho cambiato il pin, ora è …».
     ora: Object.freeze(['ora', 'adesso', 'now']),
