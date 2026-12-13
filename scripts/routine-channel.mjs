@@ -308,7 +308,7 @@ export function readTicketReply(status, body) {
     return out;
   }
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
-  return { outcome: 'fault', reason: String(b.reason || `http_${status}`) };
+  return { outcome: 'fault', reason: String(b.reason || `http_${status}`), ...fraseDelNo(b) };
 }
 
 /**
@@ -345,7 +345,7 @@ export async function probe(passphrase, opts) {
   const b = body || {};
   if (status === 200 && b.ok && b.work === true) return { outcome: 'work' };
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
-  return { outcome: 'fault', reason: String(b.reason || `http_${status}`) };
+  return { outcome: 'fault', reason: String(b.reason || `http_${status}`), ...fraseDelNo(b) };
 }
 
 /**
@@ -374,7 +374,7 @@ export async function work(t, opts) {
   }
   // Una risposta "riuscita" ma senza ruolo non è un lavoro: è una busta vuota,
   // e va trattata come guasto invece di essere consegnata a qualcuno.
-  return { ok: false, reason: String((body && body.reason) || (status === 200 ? 'busta_incompleta' : `http_${status}`)) };
+  return { ok: false, reason: String((body && body.reason) || (status === 200 ? 'busta_incompleta' : `http_${status}`)), ...fraseDelNo(body) };
 }
 
 // Gli id delle immagini del contratto #900: `sN` della segnalazione, `rK.j` della risposta K; con `uM.` davanti sono
@@ -406,7 +406,7 @@ export async function immagine(t, id, opts) {
   }
   // Un 200 senza voce è un server che non conosce la domanda (prima del deploy): non è un no.
   const outcome = classifyReply(status, body);
-  return { outcome: outcome === 'ok' ? 'fault' : outcome, reason: String((body && body.reason) || (outcome === 'ok' ? 'risposta_senza_immagine' : `http_${status}`)) };
+  return { outcome: outcome === 'ok' ? 'fault' : outcome, reason: String((body && body.reason) || (outcome === 'ok' ? 'risposta_senza_immagine' : `http_${status}`)), ...fraseDelNo(body) };
 }
 
 // I motivi per cui il battito NON va ritentato: il server ha guardato il
@@ -559,7 +559,7 @@ export async function heartbeat(t, opts = {}) {
   const { status, body } = await call('routineHeartbeat', { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)) }, opts);
   if (status === 200 && body && body.ok) return { ok: true, expiresAt: body.expiresAt, avvisi: Array.isArray(body.avvisi) ? body.avvisi : [] };
   const reason = String((body && body.reason) || `http_${status}`);
-  return { ok: false, reason, final: BATTITO_FINITO.has(reason) };
+  return { ok: false, reason, final: BATTITO_FINITO.has(reason), ...fraseDelNo(body) };
 }
 
 /**
@@ -1150,6 +1150,19 @@ export function classifyReply(status, body) {
   return 'refused';
 }
 
+/** La frase che il server mette accanto al motivo di un no (numero e attesa di un tetto, #3166): {} se non c'è. PURA. */
+export function fraseDelNo(body) {
+  const d = body && body.detail ? String(body.detail) : '';
+  return d ? { detail: d } : {};
+}
+
+/** Motivo e frase del server in una riga: chi legge solo il motivo aspetta alla cieca (#3166). PURA. */
+export function motivoDetto(r) {
+  const reason = String((r && r.reason) || '');
+  const detail = String((r && (r.detail || (r.body && r.body.detail))) || '');
+  return detail ? `${reason}: ${detail}` : reason;
+}
+
 /** Le consegne dopo cui la punta è di chi consegna, come le conta il server (deliver.consegnaCheSpinge). PURA. */
 export function consegnaCheSpinge(intent, data) {
   return intent === 'fixed' || intent === 'verdict' || (intent === 'status' && !!data && data.status === 'revision_capability');
@@ -1395,7 +1408,7 @@ export async function sporca(t, motivo, opts) {
   const { status, body } = await call('routineSporca', { ticket: t, motivo: String(motivo || '') }, opts);
   if (status === 200 && body && body.ok) return { outcome: 'ok', fiducia: body.fiducia };
   if (status === 404) return { outcome: 'fault', reason: 'routineSporca non è ancora pubblicata sul server' };
-  return { outcome: status >= 500 || status === 0 ? 'fault' : 'refused', reason: String((body && body.reason) || `http_${status}`) };
+  return { outcome: status >= 500 || status === 0 ? 'fault' : 'refused', reason: String((body && body.reason) || `http_${status}`), ...fraseDelNo(body) };
 }
 
 /**
@@ -2070,7 +2083,7 @@ if (isMain) {
     const r = await probe(args[0]);
     if (r.outcome === 'work') { console.log('c’è lavoro'); process.exit(0); }
     if (r.outcome === 'nothing') { console.error(`niente da fare (${r.reason})`); process.exit(2); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'ticket') {
     let feedback = '';
     if (data.feedback !== undefined) {
@@ -2090,7 +2103,7 @@ if (isMain) {
     // o la sessione accesa per un feedback lavorerebbe su un altro.
     if (r.outcome === 'work' && feedback && String(r.feedback || '').replace(/^#/, '') !== feedback) {
       const reso = await release(r.ticket, '');
-      console.error(`guasto: chiesto il biglietto di #${feedback}, il server ne ha dato ${r.feedback ? `uno di #${r.feedback}` : 'uno senza dire di quale feedback'} (server che non conosce ancora la richiesta per numero?). ${reso.ok ? 'Biglietto restituito' : `Biglietto NON restituito (${reso.reason}): scade da solo`}, non ho lavorato niente.`);
+      console.error(`guasto: chiesto il biglietto di #${feedback}, il server ne ha dato ${r.feedback ? `uno di #${r.feedback}` : 'uno senza dire di quale feedback'} (server che non conosce ancora la richiesta per numero?). ${reso.ok ? 'Biglietto restituito' : `Biglietto NON restituito (${motivoDetto(reso)}): scade da solo`}, non ho lavorato niente.`);
       process.exit(3);
     }
     if (r.outcome === 'work') {
@@ -2109,10 +2122,10 @@ if (isMain) {
       process.exit(0);
     }
     if (r.outcome === 'nothing') { console.error(`niente da fare (${r.reason})`); process.exit(2); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'work') {
     const r = await work(args[0]);
-    if (!r.ok) { console.error(`guasto ${r.reason}`); process.exit(3); }
+    if (!r.ok) { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
     console.log(JSON.stringify(r.payload, null, 2));
   } else if (cmd === 'immagine') {
     const a = argomentiImmagine(args, mano.ticket);
@@ -2130,10 +2143,10 @@ if (isMain) {
     if (r.outcome === 'refused') {
       console.error(r.reason === 'no_image'
         ? `Nessuna immagine «${a.id}» per il tuo lavoro: usa un id che c'è in «immagini».`
-        : `RIFIUTATO dal server (${r.reason}).`);
+        : `RIFIUTATO dal server (${motivoDetto(r)}).`);
       process.exit(4);
     }
-    if (r.outcome !== 'ok') { console.error(`guasto ${r.reason}`); process.exit(3); }
+    if (r.outcome !== 'ok') { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
     let voce;
     try { voce = scriviImmagine(r.voce, { root: ROOT }); } catch (e) {
       console.error(`immagine ricevuta ma non scritta su disco (${e.message})`); process.exit(3);
@@ -2156,7 +2169,7 @@ if (isMain) {
     if (!flags.includes('--loop')) {
       const r = await heartbeat(biglietto);
       if (!r.ok && r.final) segnaBigliettoFinito(ROOT, biglietto, r.reason);
-      if (!r.ok) { console.error(`guasto ${r.reason}`); process.exit(3); }
+      if (!r.ok) { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
       console.log(`OK: semaforo vivo fino a ${r.expiresAt}`);
       for (const a of r.avvisi) console.error(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
     } else {
@@ -2183,7 +2196,7 @@ if (isMain) {
           console.error(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
           process.exit(0);
         }
-        console.error(`battito: intoppo (${r.reason}), riprovo`);
+        console.error(`battito: intoppo (${motivoDetto(r)}), riprovo`);
         await defaultSleep(RETRY_EVERY_MS);
       }
     }
@@ -2416,7 +2429,7 @@ if (isMain) {
       segnaBigliettoFinito(ROOT, args[0], r.reason);
     }
     if (r.ok) console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
-    else console.log(`rilascio non riuscito (${r.reason})`);
+    else console.log(`rilascio non riuscito (${motivoDetto(r)})`);
     const domandaDopo = r.ok ? testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]) : '';
     if (domandaDopo) console.log(`\n${domandaDopo}`);
   } else if (cmd === 'deliver') {
@@ -2732,8 +2745,8 @@ if (isMain) {
     if (!biglietto) { console.error('NESSUN BIGLIETTO: il server non è stato chiamato. Passalo con --ticket <codice>.'); process.exit(1); }
     const r = await sporca(biglietto, motivo);
     if (r.outcome === 'ok') { console.log('Biglietto sporcato: da qui ciò che scrivi nasce non fidato.'); process.exit(0); }
-    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}`); process.exit(4); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${motivoDetto(r)}`); process.exit(4); }
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'git-server') {
     const { readTicket } = await import('./lib/routine-ticket.mjs');
     const [azione, cartella, ramo, ...troppi] = args;
