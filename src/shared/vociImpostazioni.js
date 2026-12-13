@@ -378,6 +378,10 @@
     const aggiungi = (percorso, pagina) => {
       if (visti.has(percorso)) return;
       visti.add(percorso);
+      // Una voce che non può ancora funzionare (setter con `nascosta()` vera) non si legge, come non si cambia.
+      const P = global.SN_PREF;
+      const s = P && P.setterDi ? P.setterDi(percorso) : null;
+      if (s && typeof s.nascosta === 'function' && s.nascosta()) return;
       const k = chiaveDi(percorso);
       out.push({
         percorso,
