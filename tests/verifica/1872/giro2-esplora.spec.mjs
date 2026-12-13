@@ -68,8 +68,9 @@ async function fileCon(app, parola) {
         else if (st.size < 50e6) {
           try {
             const t = fs.readFileSync(p, 'utf8');
-            const i = t.indexOf(parola);
-            if (i >= 0) out.push(`${path.relative(dir, p)}: …${t.slice(Math.max(0, i - 200), i + 60)}…`);
+            for (let i = t.indexOf(parola); i >= 0; i = t.indexOf(parola, i + 1)) {
+              out.push(`${path.relative(dir, p)}: …${t.slice(Math.max(0, i - 160), i + 40)}…`);
+            }
           } catch (_) {}
         }
       }
