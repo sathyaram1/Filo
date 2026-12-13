@@ -43,7 +43,13 @@ export const ANNUNCI = [
 // l'espressione, che direbbe a chi legge proprio quello che protegge (feedback #794.4).
 export const PULIZIA_E_CORREZIONI = /(?:prima d(?:i ogni|ella|elle)|anche dopo (?:la|le)) correzion/i;
 export const SPIE_DEL_RUOLO = [/correggerai/i, /sarai tu a corregg/i, PULIZIA_E_CORREZIONI, /giri (che )?resta/i, /bilanci/i, /cap[012]\b/];
-export const CHI_CORREGGE_DETTO = /chi corregge [èe] (la stessa|lo stesso|chi ha (scritto|registrato|verificato))|correggerai tu/i;
+// I numeri (da 1) delle spie che scattano in un testo che legge chi verifica: lo usano tutte le superfici, così una
+// spia nuova arriva a ognuna (#794.5).
+export function spieNelTesto(testo) {
+  const t = String(testo).replace(/\s+/g, ' ');
+  return SPIE_DEL_RUOLO.map((s, i) => (s.test(t) ? i + 1 : 0)).filter(Boolean);
+}
+export const CHI_CORREGGE_DETTO =/chi corregge [èe] (la stessa|lo stesso|chi ha (scritto|registrato|verificato))|correggerai tu/i;
 
 export const TITOLI = [
   /fase 2/i,
