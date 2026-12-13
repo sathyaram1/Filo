@@ -717,9 +717,13 @@ module.exports = function register(on, ctx) {
         card = await Scry.card(wantId);
         if (!card) return { ok: false, error: 'card_not_found' };
       }
-      const swap = Decks.replaceCommander(deck, card ? card.id : '', card
-        ? { name: card.name, colors: card.colorIdentity, artCrop: card.artCrop } : null);
-      const saved = swap.deck === deck ? deck : await Store.put(swap.deck);
+      // Lo scambio si fa sul mazzo salvato adesso: quello letto prima di Scryfall può essere già superato.
+      let swap = null;
+      const saved = await Store.edit(deck.id, (fresh) => {
+        swap = Decks.replaceCommander(fresh, card ? card.id : '', card
+          ? { name: card.name, colors: card.colorIdentity, artCrop: card.artCrop } : null);
+        return swap.deck;
+      });
       if (!saved) return { ok: false, error: 'save_failed' };
       return {
         ok: true, deck: saved,
