@@ -722,6 +722,20 @@ function stratoDellaPagina(wc) {
   return null;
 }
 
+// Lo strato a schermo sopra una pagina, per la foto della scheda (#1509.4): la sua vista e dove sta rispetto alla pagina,
+// in DIP. null se non c'è niente aperto sopra di lei.
+function stratoDaFotografare(wc) {
+  for (const [v, r] of perVista) {
+    const s = r.s;
+    if (s.wc !== wc || !s.pronta || !s.visibile || !s.aperti || !vivo(v)) continue;
+    const area = r.strato._area(wc);
+    if (!area) return null;
+    const b = r.strato._bordiVista(s);
+    return { wc: v, x: b.x - area.x, y: b.y - area.y, width: b.width, height: b.height };
+  }
+  return null;
+}
+
 // AIUTO_ALLA_PAGINA: solo uno strato chiede, e solo alla sua pagina.
 function aiutoAllaPagina(stratoWc, op, args) {
   const r = stratoWc ? perVista.get(stratoWc) : null;
