@@ -82,7 +82,7 @@
       'powershell', 'pwsh', 'powershell_ise', 'cmd', 'conhost', 'openconsole', 'windowsterminal', 'windows terminal', 'wt',
       'terminal', 'terminale', 'iterm', 'iterm2', 'gnome-terminal', 'gnome-terminal-server', 'konsole', 'xterm', 'uxterm',
       'alacritty', 'kitty', 'wezterm', 'wezterm-gui', 'hyper', 'tilix', 'terminator', 'warp', 'xfce4-terminal', 'lxterminal',
-      'mate-terminal', 'qterminal', 'foot', 'ghostty', 'tabby', 'mintty', 'git-bash', 'putty', 'kitty', 'ptyxis', 'console',
+      'mate-terminal', 'qterminal', 'foot', 'ghostty', 'tabby', 'mintty', 'git-bash', 'putty', 'ptyxis',
     ],
     password: [
       '1password', 'bitwarden', 'keepass', 'keepassxc', 'lastpass', 'dashlane', 'keeper', 'enpass', 'nordpass', 'roboform',
