@@ -78,6 +78,24 @@ test('due momenti nella stessa riga con la virgola sono due clip, non una col se
   assert.match(C.normalizza([Array(40).fill('0:01-0:02').join(', ')]).frase, /Sono 40 clip/);
 });
 
+// #3076.1 — della voce scaricata la chat vede solo il nome: il nome porta al file, il più recente; il resto no.
+test('il solo nome di un video arrivato nei Download porta al suo file', () => {
+  const voci = [
+    { filename: 'Gita.mp4', savePath: '/d/Gita.mp4', state: 'completed', endedAt: '2026-01-02' },
+    { filename: 'Gita.mp4', savePath: '/d/Gita (1).mp4', state: 'completed', endedAt: '2026-01-03' },
+    { filename: 'Rotto.mp4', savePath: '/d/Rotto.mp4', state: 'interrupted' },
+    { filename: 'Sparito.mp4', savePath: '/d/Sparito.mp4', state: 'completed', missing: true },
+    { filename: 'Nota.pdf', savePath: '/d/Nota.pdf', state: 'completed' },
+  ];
+  const D = { list: (scope) => (scope === '' ? voci : []) };
+  assert.equal(C.videoScaricato('Gita.mp4', '', D), '/d/Gita (1).mp4');
+  assert.equal(C.videoScaricato('«gita»', '', D), '/d/Gita (1).mp4');
+  for (const no of ['Rotto.mp4', 'Sparito.mp4', 'Nota.pdf', 'Altro.mp4', '/d/Gita.mp4', 'https://x.test/Gita.mp4', '']) {
+    assert.equal(C.videoScaricato(no, '', D), '', no);
+  }
+  assert.equal(C.videoScaricato('Gita.mp4', 'incognito', D), '', 'un altro ambito non vede i Download di questo');
+});
+
 test('un tempo della trascrizione torna identico nell\'esito della clip, anche coi decimi', () => {
   const Yt = require(join(ROOT, 'src', 'main', 'services', 'trascrizioneYoutube.js'));
   for (const s of [0, 59.6, 80.5, 3725.9]) {
