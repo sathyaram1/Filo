@@ -776,8 +776,8 @@
     const view = current.raggruppamento || 'tipo';
 
     if (view !== 'tag') {
-      const next = Decks.setGroupOverride(current, cardId, groupName, view);
-      if (next !== current) { saveDeck(next); showToast(`${name} spostata in "${groupName}".`); }
+      const move = (d) => Decks.setGroupOverride(d, cardId, groupName, view);
+      if (move(current) !== current) { saveDeck(move); showToast(`${name} spostata in "${groupName}".`); }
       return;
     }
 
