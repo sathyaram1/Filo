@@ -877,7 +877,7 @@ test('nessuno può assegnarsi un tasto che Filo si prende prima', () => {
   assert.equal(T.riservato('Ctrl+Alt+E', 'darwin'), true);
   // E una combinazione libera resta libera, altrimenti non se ne può usare più
   // nessuna.
-  for (const accel of ['Ctrl+Shift+1', 'Ctrl+Shift+K', 'Alt+Shift+P']) {
+  for (const accel of ['Ctrl+Shift+1', 'Ctrl+Shift+J', 'Alt+Shift+P']) {
     assert.equal(T.riservato(accel, 'win32'), false, `${accel} dovrebbe essere assegnabile`);
     assert.equal(T.riservato(accel, 'darwin'), false, `${accel} dovrebbe essere assegnabile`);
   }
