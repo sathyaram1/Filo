@@ -239,14 +239,25 @@
     return b;
   }
 
-  function guastoVista(errore) {
+  function guastoVista(errore, frase = '') {
     if (errore) console.warn('[credits/owner] vista non arrivata:', errore);
     const p = $('ownerTotals');
-    p.textContent = `${conMaiuscola(fraseGuasto(errore))}. `;
-    p.appendChild(bottoneRiprova(() => {
-      p.textContent = 'Chiedo al server…';
-      return loadOverview();
-    }, 'Richiedi la vista al server'));
+    p.textContent = `${frase || conMaiuscola(fraseGuasto(errore))}. `;
+    // Una sessione che il server rifiuta anche rinnovata non si sblocca riprovando (#1970): il tasto rifà l'accesso.
+    if (/sessione scaduta|not_signed_in/i.test(String(errore || ''))) {
+      p.appendChild(bottoneRiprova(async () => {
+        p.textContent = 'Completa l’accesso nella pagina di Google che si è aperta.';
+        const a = await chrome.runtime.sendMessage({ type: MSG.AUTH_SIGNIN }).catch(() => null);
+        if (!a || !a.ok) { guastoVista(errore, String((a && a.error) || 'L’accesso non è riuscito').replace(/[.\s]+$/, '')); return; }
+        p.textContent = 'Chiedo al server…';
+        await loadOverview();
+      }, 'Rientra col tuo account Google e rileggi la vista', 'Accedi di nuovo'));
+    } else {
+      p.appendChild(bottoneRiprova(() => {
+        p.textContent = 'Chiedo al server…';
+        return loadOverview();
+      }, 'Richiedi la vista al server'));
+    }
     // Senza i numeri del server non c'è niente da mettere nei campi.
     if (!campi.size) mostraManopole(false);
   }
