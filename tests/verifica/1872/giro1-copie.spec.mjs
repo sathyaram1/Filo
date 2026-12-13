@@ -141,8 +141,9 @@ test('dimenticata per sempre a parole, la riga lascia Cronologia AI e cache; la 
   // Quello che resta altrove, per il report.
   await page.waitForTimeout(3000);
   console.log('RESTA (dimentica a parole):\n' + (await fileCon(app, 'Vive a Roma')).join('\n'));
-  const tutte = await app.evaluate(async () => JSON.stringify(await globalThis.SN_HISTORY.list()));
-  console.log('IN CRONOLOGIA AI: ' + (tutte.includes('Vive a Roma') ? 'sì' : 'no'));
+  // Nemmeno la voce del turno che ha chiesto di dimenticare: la domanda dell'utente non conteneva la riga.
+  const conLaRiga = await app.evaluate(async () => (await globalThis.SN_HISTORY.list()).filter((it) => JSON.stringify(it).includes('Vive a Roma')).map((it) => it.action));
+  expect(conLaRiga, 'nessuna voce della Cronologia AI tiene la riga dimenticata').toEqual([]);
 });
 
 test('«Cancella per sempre» dal quaderno, riga di 11 caratteri: via da Cronologia AI e cache', async ({ app, shell }) => {
