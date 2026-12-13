@@ -144,22 +144,23 @@ function sorgenteSonda(nome) {
     var re = /contextmenu['"]/gi, m, visti = new Set();
     function chiamati(testo, prof) {
       var c = /(?:\\bthis\\.|[^\\w$.]|^)([A-Za-z_$][\\w$]*)\\s*\\(/g, k;
-      while ((k = c.exec(testo))) {
+      while ((k = trova(c, testo))) {
         var nome = k[1], g = null;
-        if (/^(?:if|for|while|switch|return|function|typeof|new|catch)$/.test(nome)) continue;
+        if (prova(PAROLA_CHIAVE, nome)) continue;
         try {
-          if (k[0].indexOf('this.') === 0) g = su ? su[nome] : null;
-          else if (Object.prototype.hasOwnProperty.call(window, nome)) g = window[nome];
+          if (chiama(sIndice, k[0], ['this.']) === 0) g = su ? su[nome] : null;
+          else if (chiama(proprio, window, [nome])) g = window[nome];
         } catch (e) { g = null; }
-        if (typeof g !== 'function' || visti.has(g) || visti.size > 40) continue;
-        visti.add(g);
+        if (typeof g !== 'function' || chiama(sHas, visti, [g]) || chiama(sSize, visti, []) > 40) continue;
+        chiama(sAdd, visti, [g]);
         var t = testoDi(g);
-        if (ANNULLA.test(t) || (prof > 1 && chiamati(t, prof - 1))) return true;
+        if (prova(ANNULLA, t) || (prof > 1 && chiamati(t, prof - 1))) return true;
       }
       return false;
     }
-    while ((m = re.exec(s))) {
-      if (chiamati(s.slice(m.index, m.index + 300).split(/\\bcase\\b|\\bbreak\\b|\\bdefault\\s*:/)[0], 2)) return true;
+    while ((m = trova(re, s))) {
+      var ramo = chiama(sTaglia, s, [m.index, m.index + 300]), fine = trova(FINE_RAMO, ramo);
+      if (chiamati(fine ? chiama(sTaglia, ramo, [0, fine.index]) : ramo, 2)) return true;
     }
     return false;
   }
