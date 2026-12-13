@@ -65,7 +65,7 @@ function normalizza(pezzi) {
   if (lista.length > MAX_CLIP) return { frase: `Sono ${lista.length} clip: ne taglio al massimo ${MAX_CLIP} per volta. Dividile in più richieste.` };
   const out = [];
   for (let i = 0; i < lista.length; i++) {
-    const p = typeof lista[i] === 'object' ? lista[i] : daRiga(lista[i]);
+    const p = lista[i];
     const daGrezzo = p.da ?? p.inizio ?? p.start;
     const aGrezzo = p.a ?? p.fine ?? p.end;
     const da = secondi(daGrezzo);
