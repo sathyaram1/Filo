@@ -44,6 +44,9 @@ test('apre un .js dal disco, colorato coi numeri di riga; una modifica arriva al
   await expect(page.locator('.cd-colori .tk-f').first()).toHaveText('somma');
   await expect(page.locator('.cd-n')).toHaveText(['1', '2', '3', '4', '5']);
   await scatta(page, 'editor-codice-chiaro');
+  await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
+  await scatta(page, 'editor-codice-scuro');
+  await page.evaluate(() => { document.documentElement.dataset.snTheme = 'light'; });
 
   await page.locator('.cd-testo').focus();
   await page.keyboard.press('Control+End');
