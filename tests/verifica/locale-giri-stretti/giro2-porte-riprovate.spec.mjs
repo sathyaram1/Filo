@@ -183,7 +183,7 @@ test.describe('l’interruttore nella pagina, con la lettura che fallisce', () =
 test.describe('fermarsi su una decisione: la porta si nomina su tutte le strade', () => {
   test('la risposta alla critica nomina la porta anche se il testo dell’owner tace o manca', async () => {
     const d = await carica('scripts/dispatch.mjs');
-    for (const instructions of ['FASE 2 — adesso correggi tu. Consegna con --record-fixed.', '', undefined]) {
+    for (const instructions of ['FASE 2 — il testo del server. Consegna con --record-fixed.', '', undefined]) {
       const testo = d.verifierReplyText({ outcome: 'fix', phase2: { findings: [{ level: 2, decision: true, text: 'Serve una scelta' }], derived: [], instructions } });
       expect(testo).toContain('--segnala <file.md> --ferma');
       expect(testo).toMatch(/decisione dell'owner/);
