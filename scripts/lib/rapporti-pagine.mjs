@@ -1,5 +1,6 @@
 // Le pagine di `manutentore rapporti --tutte` e dei conti (--cache, --rifiuti, --sessioni), col cursore fino all'ultima.
-// Sul tetto di chiamate del biglietto aspetta quanto dice il server e riprende dalla stessa pagina (#3103); mai un taglio muto.
+// Su un tetto di chiamate (biglietto, indirizzo, chiave) aspetta quanto dice il server e riprende dalla stessa pagina
+// (#3103, #3103.1); mai un taglio muto.
 // Prove: tests/unit/manutentoreRapporti.test.mjs.
 
 // Le pagine che `--tutte` segue: 500 da 200 sono centomila biglietti, anni al ritmo di oggi.
