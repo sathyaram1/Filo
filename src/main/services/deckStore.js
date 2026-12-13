@@ -18,53 +18,74 @@
     await chrome.storage.local.set({ [STORAGE_KEYS.DECKS]: decks });
   }
 
+  // I mazzi stanno in una lista sola: due scritture che si accavallano leggono la stessa lista, e la seconda salvata
+  // cancella la prima (#1859.2). Ogni lettura-e-scrittura aspetta la precedente.
+  let fila = Promise.resolve();
+  function inFila(op) {
+    const run = fila.then(op);
+    fila = run.catch(() => {});
+    return run;
+  }
+
   async function get(id) {
     const decks = await list();
     return decks.find((d) => d.id === id) || null;
   }
 
-  async function create({ nome } = {}) {
-    const decks = await list();
-    const deck = Decks.newDeck({ nome });
-    decks.push(deck);
-    await saveAll(decks);
-    return deck;
+  function create({ nome } = {}) {
+    return inFila(async () => {
+      const decks = await list();
+      const deck = Decks.newDeck({ nome });
+      decks.push(deck);
+      await saveAll(decks);
+      return deck;
+    });
   }
 
-  // Il chiamante ha già applicato le funzioni di modello, versione compresa.
-  async function put(deck) {
+  // Il chiamante ha già applicato le funzioni di modello, versione compresa. Con `base` (la versione da cui è partita
+  // la modifica) un mazzo salvato andato avanti nel frattempo non si sovrascrive: torna `{ conflict: <il salvato> }`.
+  async function put(deck, { base } = {}) {
     const clean = Decks.sanitizeDeck(deck);
     if (!clean) return null;
-    const decks = await list();
-    const i = decks.findIndex((d) => d.id === clean.id);
-    if (i < 0) return null;
-    const prima = decks[i].nome;
-    decks[i] = clean;
-    await saveAll(decks);
+    const esito = await inFila(async () => {
+      const decks = await list();
+      const i = decks.findIndex((d) => d.id === clean.id);
+      if (i < 0) return null;
+      if (base !== undefined && decks[i].versione !== base) return { conflict: decks[i] };
+      const prima = decks[i].nome;
+      decks[i] = clean;
+      await saveAll(decks);
+      return { prima };
+    });
+    if (!esito || esito.conflict) return esito;
     // Rinominato (a mano o dal commander): la riga della sua chat nel filo dice il nome nuovo (#974).
-    if (clean.nome !== prima) {
+    if (clean.nome !== esito.prima) {
       try { await global.SN_CONVERSAZIONI_APP?.rinomina({ app: 'mazzi', rif: clean.id, soggetto: clean.nome }); }
       catch (e) { console.warn('[Filo] nome del mazzo nel filo:', e?.message || e); }
     }
     return clean;
   }
 
-  async function remove(id) {
-    const decks = await list();
-    const next = decks.filter((d) => d.id !== id);
-    if (next.length === decks.length) return false;
-    await saveAll(next);
-    return true;
+  function remove(id) {
+    return inFila(async () => {
+      const decks = await list();
+      const next = decks.filter((d) => d.id !== id);
+      if (next.length === decks.length) return false;
+      await saveAll(next);
+      return true;
+    });
   }
 
-  async function duplicate(id) {
-    const decks = await list();
-    const src = decks.find((d) => d.id === id);
-    if (!src) return null;
-    const copy = Decks.duplicateDeck(src);
-    decks.push(copy);
-    await saveAll(decks);
-    return copy;
+  function duplicate(id) {
+    return inFila(async () => {
+      const decks = await list();
+      const src = decks.find((d) => d.id === id);
+      if (!src) return null;
+      const copy = Decks.duplicateDeck(src);
+      decks.push(copy);
+      await saveAll(decks);
+      return copy;
+    });
   }
 
   global.SN_DECK_STORE = { list, get, create, put, remove, duplicate };
