@@ -761,7 +761,7 @@
     if (ov && typeof ov === 'object' && ov[view]) {
       items.push({
         label: '(gruppo naturale)',
-        run: () => saveDeck(Decks.setGroupOverride(current, cardId, null, view)),
+        run: () => saveDeck((d) => Decks.setGroupOverride(d, cardId, null, view)),
       });
     }
     openCtx(x, y, items, { valori: true });
