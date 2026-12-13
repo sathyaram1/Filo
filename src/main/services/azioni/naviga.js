@@ -784,6 +784,7 @@ const PRIMA_DELL_USCITA = {
   OSSERVA_SCHEDA: preparaTitoloDelleSchede,
   NAVIGA: preparaNaviga,
   LEGGI_PAGINA: preparaRicercaNelSito,
+  RITAGLIA_VIDEO: preparaRitagliaVideo,
 };
 
 const PREPARA = {
