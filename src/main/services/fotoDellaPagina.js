@@ -287,7 +287,7 @@ async function fotoDellaScheda(wc) {
   if (sotto.length !== W * H * 4 || pezzo.length !== w * h * 4) return img;
   sovrapponi(sotto, W, H, pezzo, w, h, Math.round(strato.x * sx), Math.round(strato.y * sy));
   const { nativeImage } = require('electron');
-  return nativeImage.createFromBitmap(sotto, { width: W, height: H, scaleFactor: img.getScaleFactors?.()[0] || 1 });
+  return nativeImage.createFromBitmap(sotto, { width: W, height: H });
 }
 
 function entroIl(promessa, ms) {
