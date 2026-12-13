@@ -617,7 +617,8 @@
    */
   function fermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
-    if (!base || base === 'archived') return '';
+    // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
+    if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
     if (aspettaDomanda(fb)) return 'domanda';
     if (richiestaInAttesa(fb, opts)) return 'L5';
     const { status, statusReason } = normalizeStatus(fb);
