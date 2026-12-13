@@ -31,7 +31,7 @@ function lancia(base, args) {
   const env = { ...process.env, FILO_ROUTINE_API: base };
   delete env.NODE_TEST_CONTEXT;
   return new Promise((ok) => {
-    execFile(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), ...args], { cwd: REPO, env, timeout: 60000 },
+    execFile(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), ...args], { cwd: REPO, env, timeout: TETTO_ATTESA_MS },
       (err, stdout, stderr) => ok({ code: err ? err.code : 0, testo: `${stdout}\n${stderr}` }));
   });
 }
