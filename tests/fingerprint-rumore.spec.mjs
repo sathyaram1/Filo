@@ -144,5 +144,5 @@ async function rumore(openTab, testServer, modo) {
     expect(off.conRiscritte).toBe(off.prima);
     // La traccia di un errore è quella del nativo.
     expect(tOn).toEqual(tOff);
-  });
+  }
 }
