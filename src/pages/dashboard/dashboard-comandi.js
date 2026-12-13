@@ -738,7 +738,7 @@
     } else {
       clearTimeout(attesaTimer);
       attesaTimer = null;
-      inputEl.classList.remove('is-cmd-attesa');
+      inputEl.classList.toggle('is-cmd-attesa', false);
       inputEl.classList.toggle('is-cmd-filo', kind === 'filo');
       inputEl.classList.toggle('is-cmd-shell', kind === 'shell');
       inputEl.classList.toggle('is-cmd-unknown', kind === 'unknown');
