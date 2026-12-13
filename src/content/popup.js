@@ -1154,9 +1154,19 @@
     port.postMessage({
       type: 'start',
       action: popup.action,
-      payload: (opts && opts.payload) || { messages },
+      payload: (opts && opts.payload) || payloadDelSeguito(popup, messages),
       origin: location.href,
     });
+  }
+
+  // Le domande dopo (#592.3): il primo turno lo ricompone il main dai dati della prima richiesta; da qui partono solo i
+  // turni che lo seguono, domande e risposte.
+  function payloadDelSeguito(popup, messages) {
+    const primo = messages.findIndex((m) => m && m.role === 'user');
+    const turniDopo = messages.slice(primo + 1)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+      .map((m) => ({ role: m.role, content: String(m.content || '') }));
+    return { ...(popup.primo || {}), turniDopo };
   }
 
   function submitFollowup(popup) {
