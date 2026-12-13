@@ -109,6 +109,7 @@ export const ESEMPI = {
     'chi verifica legge la correzione consegnata',
     'la critica scritta da chi verifica arriva prima della correzione',
     'lo dice a chi verifica, poi la correzione la fa un altro agente',
+    'Chi verifica lo lancia così per riconoscere il caso: la correzione nel suo ramo finirebbe col commit della verifica.',
   ],
   titoliVietati: [
     'nessun testo di verifica anticipa il seguito del giro',
