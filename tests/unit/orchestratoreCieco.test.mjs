@@ -275,6 +275,38 @@ test('dal gancio installato: dopo un\'uscita 3 per un worker fermo TaskStop rest
   } finally { togliCartella(utente); }
 });
 
+test('la veglia rilanciata e il rifiuto di TaskStop leggono il segno allo stesso modo, anche dove il gancio è più stretto', () => {
+  const utente = cartellaTemporanea('filo-cieco-una-lettura-');
+  try {
+    const pochiMinutiFa = Date.now() - 5 * 60_000;
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente, adesso: pochiMinutiFa }).ok, true);
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1', ferma: false }, { dir: utente, adesso: pochiMinutiFa }).ok, true);
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
+    const gancio = () => {
+      const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(ferma()), encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      if (!r.stdout) return 'ferma';
+      const motivo = JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason;
+      return motivo === MOTIVO_GIRO_CHIUSO ? 'chiudi' : (assert.equal(motivo, MOTIVO_FERMATA), '');
+    };
+    const veglia = () => segnoDelBiglietto(B, { dir: utente, sessione: 's1' });
+    const stesso = (atteso, caso) => { assert.equal(gancio(), atteso, `gancio: ${caso}`); assert.equal(veglia(), atteso, `veglia: ${caso}`); };
+    stesso('', 'il segno di prima dell’inizio del giro non vale');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1', ferma: false }, { dir: utente }).ok, true);
+    stesso('chiudi', 'uscita 3 senza fermata');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente }).ok, true);
+    stesso('ferma', 'uscita 3 oltre il tetto');
+    assert.equal(registraDecisione({ ticket: ALTRO, role: 'fixer' }, { dir: utente, adesso: Date.now() + 1000 }).ok, true);
+    stesso('', 'chiesto un biglietto dopo il segno, il worker non è più l’ultimo');
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente, adesso: Date.now() + 2000 }).ok, true);
+    stesso('ferma', 'di nuovo l’ultimo');
+    writeFileSync(join(utente, FILE_REGISTRO), 'non è JSON');
+    stesso('', 'registro illeggibile');
+  } finally { togliCartella(utente); }
+});
+
 test('fuori dal giro è inerte: altra sessione o installazione scaduta; senza sessione nota vale per tutte', () => {
   assert.equal(decidi(dopo({ session_id: 's2' }), OPZ), null);
   assert.equal(decidi(prima(false, { session_id: 's2' }, { prompt: 'niente' }), OPZ), null);
