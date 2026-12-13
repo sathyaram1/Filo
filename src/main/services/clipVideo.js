@@ -49,8 +49,8 @@ function daRighe(riga) {
     out.push(p);
     const dopo = p.titolo ? RIGA.exec(p.titolo) : null;
     if (!dopo || !Number.isFinite(secondi(dopo[1])) || !Number.isFinite(secondi(dopo[2]))) break;
+    resto = p.titolo;
     p.titolo = '';
-    resto = p.titolo = '', dopo[0];
   }
   return out;
 }
