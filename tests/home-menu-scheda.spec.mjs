@@ -32,7 +32,9 @@ async function vociScheda(home) {
   await expect(menuDi(home).principale).toBeVisible();
   return menuDi(home).vociScritte();
 }
-const iconaFocalizzata = (home) => home.evaluate(() => document.activeElement?.getAttribute('aria-label') || '');
+// Il menu sta nello strato sopra la scheda (#1055.1): il fuoco e i tasti sono i suoi.
+const iconaFocalizzata = (home) => menuDi(home).valuta(() => document.activeElement?.getAttribute('aria-label') || '');
+const tasto = (home, k) => menuDi(home).tastiera.press(k);
 const scheda = (home, id) => home.locator(`#grid .sn-card[data-page-id="${id}"]`);
 // Un avviso chiuso resta nel documento il tempo della dissolvenza.
 const annullaVivo = (home) => home.locator('.home-annulla:not([data-sn-closing]) .home-annulla-btn');
