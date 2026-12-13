@@ -1037,6 +1037,7 @@
     readDocument: (size) => wrap(readDocument, { size }),
     calendar:     (size) => wrap(calendar, { size }),
     broom:        (size) => wrap(broom, { size }),
+    archive:      (size) => wrap(archive, { size }),
     trash:        (size) => wrap(trash, { size }),
     eraser:       (size) => wrap(eraser, { size }),
     palette:      (size) => wrap(palette, { size }),
