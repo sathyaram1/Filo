@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { work, immagine, heartbeat, release, motivoDetto } = await import('../../scripts/routine-channel.mjs');
