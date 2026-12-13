@@ -25,20 +25,8 @@
     }),
   ]);
 
-  const GIORNO_MS = 24 * 60 * 60 * 1000;
-
   function aperte(elenco = ELENCO) {
     return (Array.isArray(elenco) ? elenco : []).filter((p) => p && !p.chiusa);
-  }
-
-  function giorniDa(p, oggi = new Date()) {
-    const t = Date.parse(`${p && p.nata}T00:00:00Z`);
-    return Number.isFinite(t) ? Math.floor((oggi.getTime() - t) / GIORNO_MS) : null;
-  }
-
-  // Le aperte nate da più di `giorni` giorni: il manutentore le nomina nel recap (tre settimane, #3073).
-  function vecchie(giorni = 21, oggi = new Date(), elenco = ELENCO) {
-    return aperte(elenco).filter((p) => { const g = giorniDa(p, oggi); return g !== null && g > giorni; });
   }
 
   function nomeDellaForma(p, valore) {
