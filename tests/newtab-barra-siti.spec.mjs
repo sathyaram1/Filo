@@ -184,7 +184,7 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   await expect.poll(() => postoDi(page, 'example.org')).toBe(qui);
 
   // Rinomina dal tasto destro: un nome con markup resta testo. La voce si sceglie dalla tastiera dello strato (#1055.1):
-  // un clic del mouse di prova sullo strato gli lascia i trascinamenti della finestra, e quello qui sotto non arriverebbe.
+  // subito dopo un clic del mouse di prova sullo strato, il trascinamento di prova qui sotto non arriva alla pagina.
   await collegamento(page, 'example.org').click({ button: 'right' });
   const rinomina = menuDi(page).voce('Rinomina…').first();
   await rinomina.waitFor();
