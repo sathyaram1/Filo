@@ -713,12 +713,17 @@ async function preparaRitagliaVideo(action, { assistente, parole, sender }) {
   delete action._fileDelComputer;
   delete action._fileNonScritto;
   const Clip = require('../clipVideo');
-  // Del video appena salvato la chat vede solo il nome: lo scaricamento sa dov'è (#3076.1).
-  const scaricato = Clip.videoScaricato(globalThis.SN_ACTION_LEVELS.indirizzoDi(action), require('../downloads').scopeOfWindow(winOf(sender)));
-  const indirizzo = scaricato || globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
-  if (!indirizzo || !globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
+  const scritto = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   const errore = (frase) => ({ executed: false, kept: true, output: { errore: 'clip', frase } });
-  if (assistente) return errore('Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.');
+  if (assistente) {
+    return scritto && globalThis.SN_URL_NAV.fileDiQuestoComputer(scritto)
+      ? fermoDellAssistente(scritto, { errore: 'clip', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' })
+      : null;
+  }
+  // Del video appena salvato la chat vede solo il nome: lo scaricamento sa dov'è (#3076.1).
+  const scaricato = Clip.videoScaricato(scritto, require('../downloads').scopeOfWindow(winOf(sender)));
+  const indirizzo = scaricato || scritto;
+  if (!indirizzo || !globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const v = await Clip.videoDelComputer(indirizzo);
   if (!v || v.frase) return errore(v ? v.frase : 'Non riesco ad aprire quel video.');
   action._fileDelComputer = v.percorso;
