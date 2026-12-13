@@ -70,6 +70,38 @@ test('costi: ieri, le due settimane, i servizi, il tetto e il costo misurato di 
   assert.match(senza, /Costo di un risveglio: – /);
 });
 
+test('costi (#3162): una riga per giorno con fonte, modelli e chiavi; il trattino col motivo dove manca, mai lo zero', () => {
+  const giorno = (g, or, gcp) => ({ giorno: g, openrouter: or, gcp: gcp || { totale: null, valuta: '', perServizio: [] } });
+  const costi = {
+    ok: true, ieri: '2026-12-12', raccoltiMs: Date.parse('2026-12-13T04:20:00Z'), tetto: null, risveglio: [],
+    fonti: {
+      openrouter: { ieri: 0.09, ultimi7: { totale: 45.72, perServizio: [] }, prima7: 9.77 },
+      gcp: { ieri: 0.4, ultimi7: null, prima7: null, valuta: 'EUR' },
+    },
+    giorni: [
+      giorno('2026-12-07', { totale: 1.4, perServizio: [{ nome: 'anthropic/claude-opus-5.5', importo: 1.4 }], perChiave: null, motivoChiavi: 'non_raccolto' }),
+      giorno('2026-12-08', {
+        totale: 20, perServizio: [{ nome: 'anthropic/claude-opus-5.5', importo: 19 }, { nome: 'anthropic/claude-haiku-4.5', importo: 1 }],
+        perChiave: [{ nome: 'routine prove modelli', importo: 18 }, { nome: 'crediti Filo degli utenti', importo: 0.5 }], nonAttribuito: 1.5,
+      }, { totale: 0.4, valuta: 'EUR', perServizio: [{ nome: 'Cloud Firestore', importo: 0.4 }] }),
+      giorno('2026-12-09', { totale: 0, perServizio: [], perChiave: [], nonAttribuito: 0 }),
+      giorno('2026-12-10', null),
+      giorno('2026-12-11', { totale: 3, perServizio: [], perChiave: null, motivoChiavi: 'troppe_chiavi' }),
+    ],
+  };
+  const r = lancia(['costi'], { costi });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /Per giorno, dal più vecchio \(OpenRouter \| Google Cloud\):\n- 2026-12-07: 1\.40 \$ \| –\n/);
+  assert.match(r.out, /- 2026-12-08: 20\.00 \$ \| 0\.40 €\n {4}modelli: anthropic\/claude-opus-5\.5 19\.00 \$; anthropic\/claude-haiku-4\.5 1\.00 \$\n {4}chiavi: routine prove modelli 18\.00 \$; crediti Filo degli utenti 0\.50 \$; nessuna chiave elencata \(cancellate\?\) 1\.50 \$\n {4}Google Cloud: Cloud Firestore 0\.40 €/);
+  assert.match(r.out, /- 2026-12-09: 0\.00 \$ \| –\n- 2026-12-10: – \| –\n/, 'un giorno letto vuoto è zero, uno non letto è un trattino');
+  assert.match(r.out, /- 2026-12-07: [^\n]+\n {4}modelli: [^\n]+\n {4}chiavi: – \(quel giorno la raccolta non divideva ancora per chiave\)/);
+  assert.match(r.out, /- 2026-12-11: 3\.00 \$ \| –\n {4}chiavi: – \(troppe chiavi usate da leggere una per una\)/);
+
+  const motivoFonte = L.righeCosti({ fonti: { openrouter: { ieri: 1, chiavi: { motivo: 'troppe_chiavi', n: 412 } } }, giorni: [] }).join('\n');
+  assert.match(motivoFonte, /per chiave: – \(troppe chiavi usate da leggere una per una \(412 chiavi\)\)/);
+  assert.match(L.righeCosti({ fonti: {} }).join('\n'), /Per giorno: – \(il server non dà ancora i giorni\)/);
+});
+
 test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa al server e un valore storto non parte', () => {
   const interventi = {
     ok: true, giorni: 7,

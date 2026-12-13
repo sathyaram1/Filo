@@ -24,7 +24,12 @@ const MOTIVI = Object.freeze({
   risposta_senza_elenco: 'OpenRouter ha risposto senza l\'elenco',
   mai_raccolti: 'la raccolta del giorno non è ancora mai girata',
   errore: 'la lettura è fallita',
+  chiavi_non_lette: 'OpenRouter non ha dato l\'elenco delle chiavi',
+  troppe_chiavi: 'troppe chiavi usate da leggere una per una',
+  tempo_finito: 'la lettura chiave per chiave non è finita in tempo',
+  non_raccolto: 'quel giorno la raccolta non divideva ancora per chiave',
 });
+const motivo = (m, n) => `${MOTIVI[m] || pulito(m)}${Number.isFinite(Number(n)) && n !== null ? ` (${Number(n)} chiavi)` : ''}`;
 
 /** La riga di testa dello stato: quella che il server scrive anche in cima al recap. PURA. */
 export function rigaFermiStato(f) {
@@ -53,7 +58,7 @@ export function righeFermi(r) {
   return righe;
 }
 
-/** `costi`: per fonte ieri, le due settimane e i servizi più cari; il tetto; il costo misurato di un risveglio. PURA. */
+/** `costi`: per fonte ieri, le due settimane e i servizi più cari; i 14 giorni; il tetto; il costo di un risveglio. PURA. */
 export function righeCosti(r) {
   const x = r || {};
   const righe = [`Spesa a consumo di ieri (${pulito(x.ieri || TRATTINO)}), raccolta ${x.raccoltiMs ? new Date(x.raccoltiMs).toISOString() : TRATTINO}:`];
@@ -64,7 +69,9 @@ export function righeCosti(r) {
     const u = f.ultimi7;
     righe.push(`- ${nome}: ieri ${soldi(f.ieri, valuta)}; ultimi 7 giorni ${soldi(u ? u.totale : null, valuta)}, i 7 prima ${soldi(f.prima7, valuta)}${f.motivo ? ` (manca: ${MOTIVI[f.motivo] || pulito(f.motivo)})` : ''}`);
     for (const s of (u && u.perServizio) || []) righe.push(`    ${pulito(s.servizio)}: ${soldi(s.importo, valuta)} in 7 giorni`);
+    if (f.chiavi && f.chiavi.motivo) righe.push(`    per chiave: ${TRATTINO} (${motivo(f.chiavi.motivo, f.chiavi.n)})`);
   }
+  righe.push(...righeGiorni(x.giorni));
   righe.push(`Tetto dell'owner al giorno: ${x.tetto ? soldi(x.tetto) : 'nessuno (vale solo l\'allarme sulla crescita)'}.`);
   const rs = Array.isArray(x.risveglio) ? x.risveglio : null;
   if (!rs) righe.push(`Costo di un risveglio: ${TRATTINO} (i biglietti della settimana non si sono letti).`);
@@ -72,6 +79,33 @@ export function righeCosti(r) {
   else {
     righe.push('Costo di un risveglio, ultimi 7 giorni, per motivo:');
     for (const v of rs) righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+  }
+  return righe;
+}
+
+/** Una classifica del server ([{ nome, importo } | { altri, importo }]) in una riga. PURA. */
+const voci = (lista, valuta) => (Array.isArray(lista) ? lista : [])
+  .map((v) => (v && v.altri ? `altri ${Number(v.altri)} ${soldi(v.importo, valuta)}` : `${pulito(v && v.nome, 80)} ${soldi(v && v.importo, valuta)}`)).join('; ');
+
+/**
+ * I 14 giorni (#3162): una riga per giorno col totale di ogni fonte, sotto i modelli e le chiavi dei giorni con una
+ * spesa. Un giorno non letto è un trattino; il motivo sta nella riga della fonte qui sopra. PURA.
+ */
+function righeGiorni(giorni) {
+  if (!Array.isArray(giorni)) return [`Per giorno: ${TRATTINO} (il server non dà ancora i giorni).`];
+  const righe = ['Per giorno, dal più vecchio (OpenRouter | Google Cloud):'];
+  for (const d of giorni) {
+    const or = (d && d.openrouter) || {};
+    const gc = (d && d.gcp) || {};
+    righe.push(`- ${pulito(d && d.giorno, 10)}: ${soldi(or.totale)} | ${soldi(gc.totale, gc.valuta || '')}`);
+    if (Number(or.totale) > 0) {
+      if (or.perServizio && or.perServizio.length) righe.push(`    modelli: ${voci(or.perServizio)}`);
+      if (Array.isArray(or.perChiave)) {
+        const resto = Number(or.nonAttribuito) >= 0.01 ? `${or.perChiave.length ? '; ' : ''}nessuna chiave elencata (cancellate?) ${soldi(or.nonAttribuito)}` : '';
+        righe.push(`    chiavi: ${voci(or.perChiave)}${resto}`);
+      } else righe.push(`    chiavi: ${TRATTINO} (${motivo(or.motivoChiavi || 'non_raccolto')})`);
+    }
+    if (Number(gc.totale) > 0 && gc.perServizio && gc.perServizio.length) righe.push(`    Google Cloud: ${voci(gc.perServizio, gc.valuta || '')}`);
   }
   return righe;
 }
