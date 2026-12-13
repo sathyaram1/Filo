@@ -39,15 +39,27 @@ test('soglie: quelle di partenza, sostituite campo per campo dalla configurazion
   assert.deepEqual(S.pulisci({ conferme: 4, altro: 1 }), { conferme: 4 }, 'nel documento resta solo ciò che l\'owner ha scritto');
 });
 
-test('dieci conferme al volo a Normale: consiglia Automatico, dice quante e quali richieste sparirebbero', () => {
+test('dieci conferme al volo a Normale dopo una lettura: consiglia Automatico, dice quante e quali richieste si alleggeriscono', () => {
   const c = S.valuta(voci(10), { livello: 'default', ora: ORA });
   assert.ok(c, 'il consiglio deve comparire');
   assert.equal(c.livello, 'automatico');
-  assert.equal(c.tolte, 10);
+  assert.deepEqual([c.tolte, c.alleggerite], [0, 10]);
   const t = S.testo(c);
   assert.match(t, /^Nell'ultima settimana hai confermato 10 richieste su 10, tutte in meno di 2 secondi\./);
-  assert.match(t, /Con il livello Automatico 10 di queste non te le chiederei più: lanciare un comando \(10\)\./);
+  assert.match(t, /Con il livello Automatico per 10 basterebbe un OK invece di scrivere «conferma»: lanciare un comando \(10\)\./);
   assert.match(t, /da solo non lo cambio/);
+});
+
+test('a Conservativo, sveglie confermate al volo dopo una lettura: consiglia Normale, che non le chiede più', () => {
+  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: SVEGLIA, risposta: 'chiede', cosa: 'mettere una sveglia' }), { livello: 'conservativo', ora: ORA });
+  assert.equal(c.livello, 'default', 'un passo alla volta');
+  assert.deepEqual([c.tolte, c.alleggerite], [10, 0]);
+  assert.match(S.testo(c), /Con il livello Normale 10 di queste non te le chiederei più: mettere una sveglia \(10\)\./);
+});
+
+test('nessun consiglio quando nessun livello cambierebbe quelle richieste: senza guardiano un OK resta un OK', () => {
+  assert.equal(S.valuta(voci(10, { ingressi: COMANDO, risposta: 'chiede' }), { livello: 'default', ora: ORA }), null);
+  assert.equal(S.valuta(voci(10, { livello: 'conservativo', ingressi: LEZIONE, risposta: 'chiede' }), { livello: 'conservativo', ora: ORA }), null);
 });
 
 test('niente consiglio: risposte lente, troppo poche, troppi no, fuori finestra, a un altro livello', () => {
