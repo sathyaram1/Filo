@@ -378,6 +378,27 @@ test('#2258: annullare torna al tasto senza scrivere; se ramo e note sono già p
   await expect(altra.locator('#mgWorkState .mg-attesa-server')).toHaveText('Fermo: resta locale');
 });
 
+test('#3203: in Aspettano un clic sulla riga apre cosa diventa fidato, e confermato il lavoro esce dai fermi', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apriFermo(page);
+  await page.evaluate(() => window.__mgTest.closeDetail && window.__mgTest.closeDetail());
+  const riga = page.locator('.mg-item[data-id="srv-8"]');
+  // Da quando il server l'ha visto così, e cosa aspetta: sotto il puntatore, come gli altri fermi.
+  const eta = riga.locator('.mg-posto--eta');
+  await expect(eta).toHaveText(/^da \d+ giorni$/);
+  await expect(eta).toHaveAttribute('title', /Aspetta che tu lo dichiari fidato[\s\S]*Fermo dal 7 novembre/);
+  const t0 = Date.now();
+  await riga.locator('.mg-item-title').click();
+  const cosa = page.locator('#mgWorkState .mg-dichiara-cosa li');
+  await expect(cosa).toHaveCount(3);
+  console.log(`[#3203] dal clic sulla riga al riepilogo: ${Date.now() - t0} ms`);
+  expect(await page.evaluate(() => window.__dichiara)).toEqual([{ feedbackId: 'srv-8', prova: true }]);
+  await page.screenshot({ path: 'tests/.shots/manage-aspettano-locale-3203.png' });
+  await page.locator('#mgDichiaraSi').click();
+  await expect(page.locator('#mgManageMsg')).toHaveText(/sono fidati: riparte al prossimo giro/);
+  await expect(riga).toHaveCount(0);
+});
+
 test('#2258: senza essere l’owner il tasto non c’è', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriFermo(page);
