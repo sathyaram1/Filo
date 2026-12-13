@@ -548,9 +548,20 @@ function signOut() {
   segnaOwnerCaduto(false);
 }
 
+// Un rinnovo solo in volo per sessione: chi chiede il token intanto aspetta quello. Due in parallelo davano due token
+// diversi, e uno rifiutato dal server ripartiva col secondo invece di fermarsi (#1970).
+let rinnovoInVolo = null;
 async function refreshIfNeeded() {
   if (!session?.refreshToken) return null;
   if (session.idToken && Date.now() < session.idTokenExp) return session.idToken;
+  if (rinnovoInVolo && rinnovoInVolo.di === session) return rinnovoInVolo.p;
+  const voce = { di: session, p: rinnova() };
+  rinnovoInVolo = voce;
+  voce.p.finally(() => { if (rinnovoInVolo === voce) rinnovoInVolo = null; }).catch(() => {});
+  return voce.p;
+}
+
+async function rinnova() {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: session.refreshToken,
