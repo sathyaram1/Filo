@@ -83,6 +83,35 @@ test('una richiesta nuova tiene della memoria solo la misura; il messaggio dell�
   await H.remove(v.id);
 });
 
+// La memoria arriva anche imbustata dentro un altro testo: il CONTESTO della chat, la Chat pura con la memoria.
+const busta = (testo) => globalThis.SN_ESTERNO.imbusta({ tipo: 'MEMORIA_FILO', testo, conIntestazione: true });
+
+test('la busta della memoria dentro il CONTESTO o i messaggi resta, con la misura al posto delle righe', async () => {
+  const contesto = `STILE: breve\n\n${busta('PROFILO UTENTE:\nSi chiama Marta\nÈ vegetariano')}\n\nFILE: appunti.md`;
+  const v = await H.append({
+    action: ACTIONS.CHAT_PURA, input: { parteUtente: contesto, messages: [{ role: 'system', content: busta('PROFILO UTENTE:\nVive a Roma') }, { role: 'user', content: 'Vive a Roma' }] }, output: 'Ok',
+  });
+  const dopo = await voce(v.id);
+  assert.match(dopo.input.parteUtente, /^STILE: breve\n\n[\s\S]*<<<MEMORIA_FILO>>>\n\[memoria: \d+ caratteri\]\n<<<FINE_MEMORIA_FILO>>>\n\nFILE: appunti\.md$/);
+  assert.ok(!/Marta|vegetariano/.test(JSON.stringify(dopo.input)));
+  assert.equal(dopo.input.messages[1].content, 'Vive a Roma', 'il messaggio dell’utente resta');
+  assert.match(dopo.input.messages[0].content, /\[memoria: \d+ caratteri\]/);
+  assert.equal(H.senzaMemoria(dopo.input), dopo.input, 'una busta già misurata resta com’è');
+  assert.deepEqual(H.memoriaDi(dopo.input), []);
+  await H.remove(v.id);
+});
+
+test('una voce di prima con la memoria imbustata perde la busta quando la riga si dimentica, le altre no', async () => {
+  const con = await vecchia(ACTIONS.FILO_CHAT, { parteUtente: `STILE: breve\n${busta('PREFERENZE:\nÈ vegetariano')}`, userMessage: 'ciao' }, 'Ciao');
+  const senza = await vecchia(ACTIONS.FILO_CHAT, { parteUtente: `STILE: breve\n${busta('PREFERENZE:\nRisposte brevi')}`, userMessage: 'È vegetariano' }, 'Ciao');
+  await FiloChats.dimenticaMemoria(['È vegetariano']);
+  assert.match((await voce(con)).input.parteUtente, /^STILE: breve\n[\s\S]*\[memoria: \d+ caratteri\]/);
+  assert.ok(!(await voce(con)).input.parteUtente.includes('vegetariano'));
+  assert.ok((await voce(senza)).input.parteUtente.includes('Risposte brevi'), 'una busta senza la riga resta in chiaro');
+  assert.equal((await voce(senza)).input.userMessage, 'È vegetariano');
+  for (const id of [con, senza]) await H.remove(id);
+});
+
 test('DIMENTICA per sempre «È vegetariano»: via da Cronologia AI e cache, anche dal disco; la chat la tiene', async () => {
   const chat = await vecchia(ACTIONS.FILO_CHAT, { profilo: 'Si chiama Marta\nÈ vegetariano', preferenze: 'Risposte brevi', userMessage: 'È vegetariano' }, 'Me lo ricordo.');
   const comp = await vecchia('filo_compact', { moduli: 'PROFILO:\n- È vegetariano\n- Vive a Roma', lezioni: '- È vegetariano', tolte: '' }, 'PROFILO:\n- Si chiama Marta\n- È vegetariano');
