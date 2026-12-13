@@ -1715,6 +1715,8 @@
       // quindi non è un via libera cieco.
       azioni: esito === 'fail' ? ['salta_l4'] : [],
       sha,
+      // #3173: il server ha già calcolato i file che vorrebbero il sì alla fusione (sono nel testo): un tasto vale tutti e due.
+      conSi: esito === 'fail' && l.conSi === true,
     });
   }
 

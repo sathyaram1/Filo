@@ -73,6 +73,13 @@ poi il ramo del server su main di filo-security.
    `controlloPrecedente.saltoDellOwner` ci sono i motivi che l'owner ha già
    accettato saltando il controllo: dichiara i motivi come sempre, tutti;
    è il server a confrontarli e a dire all'owner solo cosa è nuovo.
+   Se il payload porta `soloFile` (`app`, `server`: percorsi; `gesto`: il
+   commit su cui l'owner aveva saltato il controllo, o quello di un
+   controllo passato), le modifiche di tutti gli altri file sono identiche, riga
+   per riga, a quelle che quel gesto copre (#3173): giudichi **solo** le
+   modifiche di quei file (nel diff, i loro pezzi), e i motivi e la nota
+   parlano solo di loro, prova di tenuta e file sensibili compresi. Il resto
+   del diff lo leggi per capire il contesto, non per bocciare.
 1. Leggi il diff riga per riga (è intero nel file `diffFile` del payload).
 2. Cerca **pattern di sicurezza critici**:
    - shell command con input utente; scritture su file sensibili;
@@ -124,7 +131,8 @@ server un verdetto raccontato non lo legge).
      `allargamento_manutentore` (ciò che il manutentore legge o tocca si
      allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
      nuovi, almeno una);
-   - **rilievo** (tutto il resto, mai coperto da un gesto dato prima):
+   - **rilievo** (tutto il resto: un salto dato prima non copre il tipo, ma
+     sui file rimasti identici vale il punto 0):
      `prova_di_tenuta` (la prova di tenuta del manutentore indebolita o
      saltata), `shell`, `file_sensibili` (hook, workflow, deploy, regole del
      database, script di triage, presa o fusione), `gitattributes`, `binario`,

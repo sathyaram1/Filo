@@ -439,6 +439,8 @@ describe('il riallineamento fatto dal server', () => {
     assert.equal(UI.recentOutcome({ used: true, outcome: 'conflict', realigned: RIA }), 'approvata, ma in conflitto');
     assert.equal(UI.recentOutcome({ discarded: true }), 'scartata');
     assert.equal(UI.recentOutcome({ used: true }), 'approvata');
+    // #3173: il sì dato insieme al salto del controllo, in una richiesta sola.
+    assert.equal(UI.recentOutcome({ used: true, outcome: 'col_salto' }), 'approvata col salto del controllo');
     assert.equal(UI.recentOutcome({ expired: true }), 'scaduta senza risposta');
     for (const r of [{ used: true, outcome: 'stale' }, { used: true, outcome: 'stale', realigned: RIA }]) {
       assert.doesNotMatch(UI.recentOutcome(r), /^approvata/, JSON.stringify(r));
