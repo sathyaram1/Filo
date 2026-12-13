@@ -1404,7 +1404,7 @@
         const t = String(v == null ? '' : v).trim().toLowerCase();
         const d = /^(it|ita|italian)/.test(t) ? 'it' : /^(en|eng|ingl|english|us)/.test(t) ? 'en' : /auto|lingua|filo/.test(t) ? 'auto' : '';
         if (!d) return null;
-        const T = global.SN_TASTIERA_SCHERMO;
+        const T = tastieraSchermo();
         return { partial: { tastieraSchermo: { disposizione: d } }, label: `Tastiera su schermo → ${T ? T.NOMI_DISPOSIZIONE[d] : d}` };
       },
     },
