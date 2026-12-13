@@ -1678,10 +1678,10 @@
       applyBtn.disabled = true;
       applyBtn.textContent = 'Importo…';
       const entries = resolved.map((e) => ({ scryfallId: e.card.id, qty: e.qty }));
-      const res = await inCoda(async () => {
+      const res = await inCoda(async (id) => {
         const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
-        const out = await send({ type: MSG.DECKS_IMPORT_APPLY, id: current.id, entries, commanderId });
-        if (out && out.ok && current && out.deck.id === current.id) current = out.deck;
+        const out = await send({ type: MSG.DECKS_IMPORT_APPLY, id, entries, commanderId });
+        if (out && out.ok) Salva.prendi(id, out.deck);
         return out;
       });
       if (res && res.ok) {
