@@ -47,6 +47,15 @@ test('fermi: il fermo di processo non fidato senza domanda si legge per nome, co
   assert.ok(righe.includes('- #2385 altro (fermo di processo con note non fidate), da 284 h [a]'), righe.join('\n'));
 });
 
+test('fermi (#3203): un lavoro server che resta locale col suo tipo, l’età e i motivi dai codici del server', () => {
+  const righe = L.righeFermi({
+    conto: { totale: 1, perTipo: { locale: { n: 1, oreMax: 240, oreMedia: 240 } } },
+    cose: [{ tipo: 'locale', motivi: ['feedback_non_fidato', 'ramo_app', 'sconosciuto'], id: 'x', numero: '2469.3', ore: 240 }],
+  }).join('\n');
+  assert.match(righe, /- lavoro server da dichiarare fidato: 1, il più vecchio da 240 h/);
+  assert.match(righe, /- #2469\.3 lavoro server da dichiarare fidato \(feedback non fidato, ramo dell'app non pulito, altro motivo\), da 240 h \[x\]/);
+});
+
 test('lo stato apre con la riga dei fermi, e dice quando il server non li sa', () => {
   assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[0], FERMI.riga);
   assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[0], /– \(non letti\) \(fermi_non_letti\)/);
