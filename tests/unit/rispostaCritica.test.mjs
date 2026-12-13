@@ -67,7 +67,7 @@ test('c\'è da correggere: la risposta resta su file, l\'ultima riga la nomina e
     findings: [{ level: 2, text: 'il pulsante non salva', decision: false }],
     derived: [{ level: null, sede: 'e', text: 'caso raro', decision: false, num: '#9001' }],
     budgets: { cap2: { cap: 5, used: 1, left: 4 } },
-    instructions: 'FASE 2: correggi solo questo.',
+    instructions: 'FASE 2: il testo del server.',
   } });
   try {
     const r = await esegui(['--record-verifier', 'fid-2316',
@@ -80,7 +80,7 @@ test('c\'è da correggere: la risposta resta su file, l\'ultima riga la nomina e
 
     // Il caso della segnalazione: la stampa è persa, e il file da solo porta rilievi, derivati e istruzioni.
     const salvato = readFileSync(file, 'utf8');
-    for (const atteso of [/esito=fix/, /\[2i\] il pulsante non salva/, /#9001/, /FASE 2: correggi solo questo\./, /cap2: 4 giri residui su 5/]) {
+    for (const atteso of [/esito=fix/, /\[2i\] il pulsante non salva/, /#9001/, /FASE 2: il testo del server\./, /cap2: 4 giri residui su 5/]) {
       assert.match(salvato, atteso);
     }
 

@@ -28,6 +28,7 @@ const withCritique = (s, b, o) => withCritiqueRaw(s, b, { caps: CAPS_TEST, ...o 
 // separato: i comandi si lanciano in modo sincrono). Vale per tutto il file.
 import { avviaConfigRoutinesFinto as fintoConfigRoutines } from '../helpers/server-finto.mjs';
 import { faiLaLettura } from '../helpers/letturaDiff.mjs';
+import { spieNelTesto } from '../helpers/formule-vietate.mjs';
 const FINTO = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify(CAPS_TEST) });
 process.env.FILO_ROUTINE_CONFIG_URL = FINTO.url;
 process.env.FILO_ADMIN_ID_TOKEN = 'finto-id-token';
@@ -111,7 +112,7 @@ test('critica con un 2: finché il giro non è chiuso non si pubblica, e dopo se
   const bloccato = checkVerdict(r.state.r, SHA);
   assert.equal(bloccato.ok, false);
   assert.match(bloccato.reason, /giro di correzione aperto/);
-  // La fase 2 si vede solo adesso, e dice cosa correggere e come consegnare.
+  // Il testo in coda si vede solo adesso, coi rilievi e la consegna.
   const testo = codaText({ findings: r.decision.fix, derived: r.decision.derived, budgets: r.decision.budgets, branch: 'r' });
   assert.match(testo, /\[2i\] il pulsante non salva/);
   assert.match(testo, /verify-local\.mjs corretto/);
@@ -735,7 +736,7 @@ test('quando il testo in coda manca, il messaggio non tace', () => {
   const senza = codaText(base);
   assert.match(senza, /CODA-GIRO-LOCALE\.md/, 'dice dove doveva essere il file');
   assert.match(senza, /verify-local\.mjs corretto/, 'e come si consegna comunque');
-  assert.ok(!/adesso correggi tu/.test(senza), 'il testo delle istruzioni non vive nello strumento');
+  assert.ok(!/ISTRUZIONI SEGRETE/.test(senza), 'il testo delle istruzioni non vive nello strumento');
 });
 
 // ─── Giro 10 su #561: la fase 2 persa si rilegge; il pass dice se si può pubblicare davvero ───
@@ -901,13 +902,13 @@ test('CLI: né status né start mettono i bilanci davanti a chi verifica; con un
   // — sapere quanti giri restano per un livello orienta il livello.
   const st = vl(casa, 'status');
   assert.equal(st.code === 0 || st.code === 1, true, st.out);
-  assert.doesNotMatch(st.out, /cap2|cap1|cap0|Bilanci/);
+  assert.deepEqual(spieNelTesto(st.out), [], 'spie di tests/helpers/formule-vietate.mjs nella stampa dello stato');
   assert.match(st.out, /Server raggiunto/);
   const start = vl(casa, 'start', 'richiesta di prova');
   assert.equal(start.code, 0, start.out);
   // Il compito consegnato a chi verifica (l'uscita normale) NON porta i
   // bilanci: sapere prima quanti giri restano orienta il livello che scrive.
-  assert.doesNotMatch(start.out, /cap2 5|Bilanci del giro/);
+  assert.deepEqual(spieNelTesto(start.out), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di avvio');
   // Un giro con la critica: i bilanci residui sono quelli del server (5 → 4).
   const cr = vl(casa, 'critica', LUNGA_FIX);
   assert.equal(cr.code, 0, cr.out);
@@ -936,13 +937,13 @@ test('la coda locale è il testo del server più le sole differenze locali', asy
   const { codaDalServer } = await import('../../scripts/verify-local.mjs');
   assert.equal(codaDalServer(''), '', 'senza testo dal server non si inventa niente: decide il ripiego');
   assert.equal(codaDalServer('   '), '');
-  const t = codaDalServer('FASE 2 — adesso correggi tu.\n8. Consegna: node scripts/dispatch.mjs --record-fixed <id>');
-  assert.ok(t.startsWith('FASE 2 — adesso correggi tu.'), 'il testo del server arriva intero e per primo');
+  const t = codaDalServer('FASE 2 — il testo del server.\n8. Consegna: node scripts/dispatch.mjs --record-fixed <id>');
+  assert.ok(t.startsWith('FASE 2 — il testo del server.'), 'il testo del server arriva intero e per primo');
   assert.match(t, /IN LOCALE/);
   assert.match(t, /verify-local\.mjs corretto/, 'la consegna locale è detta per esteso');
   assert.match(t, /non c'è un biglietto/);
   const coda = codaText({ findings: [{ level: 2, text: 'rotto' }], derived: [], budgets: {}, branch: 'claude/x', instructions: t });
-  assert.match(coda, /FASE 2 — adesso correggi tu\./);
+  assert.match(coda, /FASE 2 — il testo del server\./);
   assert.match(coda, /verify-local\.mjs corretto/);
 });
 
@@ -985,7 +986,7 @@ test('giro stretto: il compito consegna il testo di chiusura col perimetro leggi
   assert.match(chiusura, /Perimetro di questo giro[\s\S]*\[2i\] Salva non salva col titolo vuoto/);
   assert.match(chiusura, /git diff abc1234\.\.HEAD/);
   assert.match(chiusura, /seconda eccezione/, 'il divieto del diff dichiara la sua eccezione');
-  assert.doesNotMatch(chiusura, /cap[012]|Bilanci/);
+  assert.deepEqual(spieNelTesto(chiusura), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di chiusura');
   const pieno = buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRecipe(_ROOT), history: [] });
   assert.doesNotMatch(pieno, /Perimetro di questo giro|seconda eccezione|controllo di chiusura/);
   assert.match(pieno, /prova a far fallire la cosa chiesta/);
@@ -1043,7 +1044,7 @@ test('giro stretto dopo un riallineamento a main: il diff della chiusura resta l
 
 test('la coda locale dice che fermare il lavoro da lì non si può, e cosa fare al suo posto', async () => {
   const { codaDalServer } = await import('../../scripts/verify-local.mjs');
-  const t = codaDalServer('FASE 2 — adesso correggi tu.');
+  const t = codaDalServer('FASE 2 — il testo del server.');
   assert.match(t, /non c'è `--segnala`, quindi qui una segnalazione non ferma niente da sola/);
   assert.match(t, /PER PRIMO nel report/);
   assert.match(t, /fermare il lavoro/);

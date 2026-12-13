@@ -376,7 +376,10 @@ più pulito ma tiene le sue radici; uno sparito, o non fidato senza radici, vale
 accanto ad altre radici:
 al suo posto è radice di sé, perché l'owner ne legge il testo prima di timbrarlo
 (#3143), e chi lo apre dalla sessione locale sa subito com'è nato e se «Segna
-fidato» lo potrà fare fidato. Ciò che il server
+fidato» lo potrà fare fidato. Lo stesso per il figlio di un genitore che porta
+`ignota`, e per una nota o un cambio di stato scritti su un feedback che c'è
+già: lì la radice è del feedback e nuova a ogni scrittura, così «Segna fidato»
+la timbra e un timbro dato prima al suo testo non copre la nota (#3161). Ciò che il server
 scrive da solo a partire da un feedback (le domande di servizio, quella dopo
 tre guasti uguali) porta le radici di quel feedback. Il manutentore scrive da
 fidato (D-297); da sporco, o dalla chiave owner-non-fidato, una domanda o un
