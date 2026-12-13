@@ -701,7 +701,7 @@ function caratteriPreambolo(m) {
   return TV().preambolo({
     eventi: memo.eventi ? memo.eventi.testo : '',
     stato: memo.stato ? memo.stato.testo : '',
-    turno: Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi) : '',
+    turno: [memo.tardive, Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi) : ''].filter(Boolean).join('\n\n'),
   }).length;
 }
 const diIncognito = (chatId) => chatIncognito.has(chatId);
