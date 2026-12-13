@@ -105,7 +105,7 @@ export const ESEMPI = {
     'Chi ribasa non corregge gli unit rossi: li elenca, e chi verifica ne fa rilievo',
     'Tu correggi solo in tre casi: il rosso nasce da come hai risolto un conflitto',
     'prima che si verifichi un errore, correggi il testo',
-    'for (const parola of [\'fase 2\', \'correggi\', \'correzione\', \'correttore\']) {',
+    'for (const parola of [\'fase 2\', \'correggi\', \'correzion\', \'correttore\']) {',
     'chi verifica legge la correzione consegnata',
     'la critica scritta da chi verifica arriva prima della correzione',
     'lo dice a chi verifica, poi la correzione la fa un altro agente',
