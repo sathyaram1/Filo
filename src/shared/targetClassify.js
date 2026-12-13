@@ -45,7 +45,9 @@
       'ordina', 'conferma ordine', "conferma l'ordine", 'effettua ordine', "effettua l'ordine", 'invia ordine',
       'abbonati', 'abbonarsi', 'abbonamento', 'rinnova', 'rinnovare', 'rinnovo',
       'pay', 'pay now', 'payment', 'buy', 'buy now', 'purchase', 'purchasing', 'checkout', 'check out',
-      'place order', 'order now', 'confirm order', 'complete order',
+      "confermi l'ordine", "confermare l'ordine", "conferma dell'ordine",
+      'place order', 'order now', 'confirm order', 'complete order', 'place your order', 'place my order', 'submit order',
+      'submit your order', 'confirm your order', 'complete your order',
       'subscribe', 'subscribing', 'subscription', 'renew', 'renewal',
     ],
   };
