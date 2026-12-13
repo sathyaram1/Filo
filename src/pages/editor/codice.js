@@ -90,9 +90,13 @@
     ignoto: 'Il file non è più nell\'elenco dell\'Editor: riaprilo.',
   };
 
+  // Come nel foglio: «Salvato» si legge un attimo e se ne va, «Non salvato» resta finché lo è.
+  let tempoSalvato = 0;
   function statoSalva(t, sporco = false) {
+    clearTimeout(tempoSalvato);
     saveState.textContent = t;
     saveState.classList.toggle('dirty', sporco);
+    if (t === 'Salvato') tempoSalvato = setTimeout(() => { if (saveState.textContent === 'Salvato') saveState.textContent = ''; }, 1500);
   }
 
   // ── salvataggio: da solo, poco dopo l'ultima battitura ────────────────────
