@@ -121,6 +121,6 @@ test('token rifiutato: un rinnovo e una riprova, poi ferme con «Accedi di nuovo
   await accedi.click();
   await expect(page.locator('#ownerNumeri .sn-wallet-numero').first()).toContainText('1', { timeout: 15_000 });
   expect(await app.evaluate(() => globalThis.__accessiRifatti)).toBe(1);
-  expect(viste.length).toBe(3);
+  expect(viste).toHaveLength(fermi + 1);
   await expect(totali).not.toContainText('La sessione è scaduta');
 });
