@@ -1648,7 +1648,16 @@
     return prompts;
   }
 
+  // L'interruttore delle altre applicazioni si offre solo quando un'azione di Filo usa il componente (arriva con #781):
+  // prima, accenderlo scaricherebbe 35-50 MB per niente. Nelle prove lo offre un elenco di pacchetti di prova.
+  const ALTRE_APP_IN_USO = false;
+  function altreAppOfferta(env = typeof process !== 'undefined' && process ? process.env : null) {
+    if (ALTRE_APP_IN_USO) return true;
+    return !!(env && env.FILO_USER_DATA && env.FILO_ALTRE_APP_PACCHETTI);
+  }
+
   global.SN_CONST = {
+    altreAppOfferta,
     // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriLettiIn).
     NUMERI_NEL_MARKER,
     DATE_DA_GIUDICARE,
