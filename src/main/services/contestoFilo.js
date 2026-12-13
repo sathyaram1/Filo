@@ -482,21 +482,48 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const memo = preamboli.get(FC().chiave(m));
     return memo && Array.isArray(memo.dopo) ? memo.dopo : null;
   };
-  // Un turno con dentro qualcosa che non c'è più torna come risposta sola, dove gli esiti si ripuliscono. Anche uno il
-  // cui esito la scheda ha visto cambiare dopo (un sì o un no nel popup, #1396, #1373; la pagina aperta che si sposta da sé su un sito
-  // bloccato, #590): il giro lo darebbe com'era, l'esito vero lo porta la risposta sola.
+  // Un turno con dentro qualcosa che non c'è più torna come risposta sola, dove gli esiti si ripuliscono. Un esito che la
+  // scheda ha visto cambiare dopo il turno non lo riscrive: arriva in coda (`tardive`, #1562.1).
   const valido = (g) => !!g && senzaTolti(g.azioni) === g.azioni;
-  const cambiataDopo = (k) => {
-    const s = dallaScheda.get(k);
-    return !!s && s.azioni.some((a) => a && (a._confirmed || a._rifiutata || a._rispostaDopo || (a._output && a._output.dopo)));
-  };
   const giroDi = (m) => {
-    const k = FC().chiave(m);
-    const g = giri.get(k);
-    return valido(g) && !cambiataDopo(k) ? g : null;
+    const g = giri.get(FC().chiave(m));
+    return valido(g) ? g : null;
   };
   const seguitiNeiGiri = new Set();
-  for (const [k, g] of giri) if (g.seguiti.length && valido(g) && !cambiataDopo(k)) for (const x of g.seguiti) seguitiNeiGiri.add(x);
+  for (const g of giri.values()) if (g.seguiti.length && valido(g)) for (const x of g.seguiti) seguitiNeiGiri.add(x);
+  // Gli esiti che la scheda ha visto coi suoi occhi (una conferma data dopo il turno) valgono più della copia in memoria,
+  // ma solo alla prima resa di una risposta: dopo, la tiene `fissa`.
+  const esitoDi = (m) => {
+    const k = FC().chiave(m);
+    const s = dallaScheda.get(k);
+    const e = esiti.get(k) || null;
+    if (!s) return e && { ...e, azioni: senzaTolti(e.azioni) };
+    return { azioni: senzaTolti(s.azioni.length ? s.azioni : ((e && e.azioni) || [])), reasoningDetails: (e && e.reasoningDetails) || s.reasoningDetails };
+  };
+  // La resa di una risposta già mandata non cambia più (#1562.1): né per la scheda da cui si scrive, né per un sì dato
+  // dopo, né perché la scheda l'ha dimenticata. La rifà una cancellazione che la tocca (#868.1); con un altro messaggio
+  // davanti è un'altra resa, tenuta a parte.
+  const reseUsate = new Map();
+  const fissa = (m, prima, fai) => {
+    const k = FC().chiave(m);
+    const memo = memoDi(k);
+    if (!memo.rese) memo.rese = new Map();
+    const davanti = prima ? FC().chiave(prima) : '';
+    let r = memo.rese.get(davanti);
+    if (!r || (r.giro && !valido(r.giro)) || senzaTolti(r.azioni) !== r.azioni) {
+      const e = esitoDi(m);
+      const fatto = fai();
+      r = { messaggi: fatto.messaggi, giro: fatto.giro, azioni: e && Array.isArray(e.azioni) ? e.azioni : [] };
+      memo.rese.set(davanti, r);
+    }
+    reseUsate.set(k, r);
+    return r.messaggi;
+  };
+  // La coda già mandata dopo un messaggio del tratto, senza le voci che una cancellazione ha toccato.
+  const codaDopo = (m) => {
+    const c = code.get(FC().chiave(m));
+    return c && vivi.chat(c.chat) ? c.voci.filter((v) => senzaTolti(v.azioni) === v.azioni) : [];
+  };
   // La riga di una conversazione di un'altra app sta all'ora d'inizio e cambia mentre l'app continua (messaggi, nome del
   // documento): resta com'era fino alla prossima fotografia, o riscriverebbe il tratto da lì.
   const nelTratto = tutti.map((m) => {
