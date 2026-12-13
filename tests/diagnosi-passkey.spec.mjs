@@ -29,7 +29,8 @@ async function passkeyNellaScheda(app, url) {
   const id = randomBytes(16);
   await app.evaluate(async ({ webContents }, { u, chiave, credId }) => {
     const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && w.getURL() === u);
-    wc.debugger.attach('1.3');
+    // La scheda ha già il debugger della guardia dei worker (services/fingerprintWorker.js): si usa quello.
+    if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
     await wc.debugger.sendCommand('WebAuthn.enable', { enableUI: false });
     const { authenticatorId } = await wc.debugger.sendCommand('WebAuthn.addVirtualAuthenticator', { options: {
       protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true,
