@@ -60,7 +60,8 @@ export function righeFermi(r) {
     righe.push('', 'Una per una (dalla più vecchia):');
     for (const c of x.cose) {
       const tipo = NOMI_TIPO[c.tipo] || 'altro';
-      const sotto = c.sotto ? ` (${NOMI_SOTTO[c.sotto] || pulito(c.sotto)})` : '';
+      const motivi = Array.isArray(c.motivi) && c.motivi.length ? c.motivi.map((m) => NOMI_LOCALI[m] || NOMI_LOCALI.altro).join(', ') : '';
+      const sotto = c.sotto ? ` (${NOMI_SOTTO[c.sotto] || pulito(c.sotto)})` : motivi ? ` (${motivi})` : '';
       righe.push(`- ${c.numero ? `#${pulito(c.numero)}` : TRATTINO} ${tipo}${sotto}, da ${ore(c.ore)} [${pulito(c.id)}]`);
     }
   }
