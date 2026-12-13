@@ -29,7 +29,9 @@
     // lo mostra; `aperto`: il mazzo è ancora quello sullo schermo.
     async function salva(change) {
       let riletto = false;
+      let quale = null;
       const esito = await inCoda(async (id) => {
+        quale = id;
         let base = aperto(id) ? mazzo() : null;
         if (!base) {
           const r = await send({ type: MSG.DECKS_GET, id }).catch(() => null);
