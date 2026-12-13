@@ -127,7 +127,7 @@ test('«dimentica tutto»: nessuna voce tiene memoria in chiaro, le uscite di ch
   assert.deepEqual([c.input.profilo, c.input.preferenze, c.input.userMessage, c.output], [{ caratteri: 15, righe: 1 }, { caratteri: 14, righe: 1 }, 'dimentica tutto', 'Fatto.']);
   assert.equal((await voce(comp)).output, '');
   assert.deepEqual(Object.values(await cache()).map((e) => e.action), [ACTIONS.FILO_CHAT]);
-  assert.equal(suDisco('Si chiama Marta'), 0);
+  assert.equal(suDisco('Si chiama Marta', H.cartella()), 0);
   for (const id of [chat, comp]) await H.remove(id);
   await C.clear();
 });
