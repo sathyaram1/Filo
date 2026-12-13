@@ -246,7 +246,8 @@ test('la chat e il fornitore danno la stessa risposta sulle stesse stringhe: dov
 // #1302.2 — prima di mandare la chat lascia alla risposta al più un quarto della memoria: col tetto di serie a 65.536 su
 // un modello da 128 mila, metà toglierebbe al contesto 32 mila token in più. Il resto lo cura il nuovo tentativo del fornitore.
 test('lo spazio lasciato alla risposta prima di mandare è al più un quarto della memoria', () => {
-  const LR = require(join(ROOT, 'src', 'shared', 'lunghezzaRisposte.js')) && globalThis.SN_LUNGHEZZA_RISPOSTE;
+  require(join(ROOT, 'src', 'shared', 'lunghezzaRisposte.js'));
+  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
   const finestra = 128000;
   const tetto = LR.DI_SERIE.conversazioni;
   const caratteri = (finestra - 40000) * FC.CARATTERI_PER_TOKEN;
