@@ -328,6 +328,37 @@ const PROPAGAZIONE = `
     try { mascheraToString(w); } catch (e) {}
     for (var i = 0; i < parti.length; i++) { try { parti[i](w); } catch (e) {} }
     try { riquadri(w); } catch (e) {}
+    try { aperture(w); } catch (e) {}
+  }
+
+  // Una finestra vuota aperta dalla pagina è la pagina sotto un altro nome (#798.1): si prepara prima che open ritorni.
+  // L'indirizzo si converte una volta sola, qui, e al nativo va la stringa: due conversioni le vedrebbe la pagina. Una
+  // finestra che carica un indirizzo web avrà il suo preload, e toccata prima lo perderebbe come un riquadro in arrivo.
+  var aStringa = String, sTrim = String.prototype.trim, Indirizzo = URL, nuovo = Reflect.construct;
+  var hrefUrl = gOPD(URL.prototype, 'href').get, baseDi = gOPD(NP, 'baseURI').get;
+  function vuota(s, w) {
+    var t = R(sTrim, s, []);
+    if (!t) return true;
+    try { return senzaPreload(R(hrefUrl, nuovo(Indirizzo, [t, R(baseDi, w.document, [])]), [])); } catch (e) { return false; }
+  }
+  function aperture(w) {
+    var d = gOPD(w, 'open');
+    if (!d || !R(proprio, d, ['value']) || typeof d.value !== 'function') return;
+    var orig = d.value;
+    defP(w, 'open', { __proto__: null, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable,
+      value: mask(function open() {
+        var a = arguments, s = null;
+        if (!a.length || a[0] === undefined) s = '';
+        else if (typeof a[0] !== 'symbol') {
+          s = aStringa(a[0]);
+          a = { __proto__: null, length: a.length };
+          for (var i = 0; i < arguments.length; i++) a[i] = arguments[i];
+          a[0] = s;
+        }
+        var nuova = R(orig, this, a);
+        if (nuova && s !== null) { try { if (vuota(s, w)) prepara(nuova); } catch (e) {} }
+        return nuova;
+      }, orig, 'open') });
   }
 
   function avvolgi(CP, prop, cw) {
