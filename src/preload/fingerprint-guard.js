@@ -232,13 +232,8 @@ function parteFingerprint(seed) {
       var vfFmt = gget(VP, 'format');
       // Il fotogramma del video si fa prima col nativo (le opzioni della pagina si leggono una volta), poi si rifà
       // dalla sua copia col rumore.
-      var daVideo = function (vf) {
-        if (!Fh) return vf;
-        var W = R(vw, this0, []) | 0;
-        return vf;
-      };
-      var this0 = null;
       sostituisci(w, 'VideoFrame', costruttore(function (args, nt) {
+        if (!nt) return R(VF, this, args);
         var src = args[0], c = copiaDi(src, Fh, Fo);
         if (c) return nuovo0(VF, conSorgente(args, c), nt || VF);
         var vf = nuovo0(VF, args, nt || VF);
