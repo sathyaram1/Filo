@@ -119,9 +119,11 @@ test('la posa resta dentro la finestra: senza posa in basso al centro, fuori si 
   // Il campo in cui si scrive in basso (la chat della home): senza posa la tastiera gli sta sopra, non addosso.
   const campo = { x: 300, y: 600, width: 400, height: 60 };
   assert.deepEqual(K.dentro(null, area, dim, campo), { x: 200, y: 388, width: 600, height: 200 });
-  // In cima, senza spazio sopra: va sotto. Una posa scelta dall'utente resta la sua.
-  assert.equal(K.dentro(null, area, dim, { x: 300, y: 450, width: 400, height: 40 }).y, 0);
+  // Un campo lontano dal basso non la sposta; uno alto quanto la finestra la manda in cima. Una posa scelta dall'utente
+  // resta la sua.
+  assert.equal(K.dentro(null, area, dim, { x: 300, y: 450, width: 400, height: 40 }).y, 238);
   assert.equal(K.dentro(null, area, dim, { x: 300, y: 100, width: 400, height: 40 }).y, 484);
+  assert.equal(K.dentro(null, area, dim, { x: 300, y: 100, width: 400, height: 500 }).y, 0);
   assert.equal(K.dentro({ x: 10, y: 480 }, area, dim, campo).y, 480);
   // Una finestra più stretta della tastiera: la tastiera si stringe, non esce.
   assert.equal(K.dentro({ x: 0, y: 0 }, { x: 0, y: 0, width: 300, height: 100 }, dim).width, 300);
