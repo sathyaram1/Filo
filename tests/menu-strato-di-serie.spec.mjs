@@ -272,8 +272,8 @@ test.describe('pagine di Filo', () => {
     expect((await statoDelloStrato(app)).aperto).toBe(false);
     expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(false);
 
-    // Il menu a icone di un elemento della pagina (come le carte della home): nato dal tasto destro, sta nello strato, e
-    // la sua voce torna alla pagina.
+    // Il menu a icone di un elemento della pagina (come le carte della home, col preventDefault che il browser non gira
+    // al main): sta nello strato, e la sua voce torna alla pagina.
     await pref.evaluate(() => {
       const el = document.querySelector('#sec-menu-icone h2');
       window.__sceltaDelDestro = 0;
