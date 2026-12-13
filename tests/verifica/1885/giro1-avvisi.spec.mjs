@@ -99,6 +99,17 @@ async function grazieNonSotto(app, p, vista, testo) {
     ultimo = { carta: c, avvisi: t };
     return !!c && t.length > 0 && t.every((x) => !interseca(x, c));
   }, { timeout: 6000, message: 'l\'avviso finisce sotto la carta' }).toBe(true).catch((e) => { console.log(JSON.stringify(ultimo)); throw e; });
+  // L'avviso si vede: sta dentro la cornice dello strato, che è a schermo.
+  const st = await app.evaluate(({ BrowserWindow }, u) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const t = w._filoTabs.tabs.find((x) => x.view?.webContents?.getURL() === u);
+    return w._filoTabs.riquadri.stato(t.view.webContents);
+  }, p.url());
+  const [a] = ultimo.avvisi;
+  console.log('stato strato', JSON.stringify(st), 'avviso', JSON.stringify(a));
+  expect(st.visibile).toBe(true);
+  const c = st.cornice;
+  expect(a.x >= c.x - 1 && a.r <= c.x + c.width + 1 && a.y >= c.y - 1 && a.b <= c.y + c.height + 1, 'l\'avviso sta nella cornice').toBe(true);
 }
 
 test('carta prima, poi feedback su un sito: il «Grazie» non sta sotto la carta', async ({ app, openTab, testServer, shell, avvisi }) => {
