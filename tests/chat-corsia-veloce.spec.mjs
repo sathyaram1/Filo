@@ -99,3 +99,52 @@ test('«solo modelli a pesi aperti»: il classificatore non viene chiamato', asy
   expect(await tema(app)).toBe('light');
   await rimetti(app);
 });
+
+// Sotto il giro della chat c'è il fornitore vero: si guarda col ragionamento di quale richiesta parte davvero.
+async function fornitoreCheRegistra(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const vero = globalThis.SN_PROVIDER_OPENROUTER;
+    globalThis.__fornitore = { chiamate: [], ripristina: () => { globalThis.SN_PROVIDER_OPENROUTER = vero; } };
+    globalThis.SN_PROVIDER_OPENROUTER = {
+      ...vero,
+      streamComplete: async ({ reasoning, onDelta, signal }) => {
+        globalThis.__fornitore.chiamate.push({ reasoning: reasoning == null ? null : reasoning });
+        await new Promise((ok, ko) => {
+          const t = setTimeout(ok, 300);
+          if (signal) signal.addEventListener('abort', () => { clearTimeout(t); ko(Object.assign(new Error('fermato'), { name: 'AbortError' })); });
+        });
+        onDelta('Ciao!');
+        return { text: 'Ciao!', toolCalls: [], usage: {}, finishReason: 'stop' };
+      },
+    };
+  });
+}
+
+test('«ciao Filo» riconosciuto come risposta breve: la richiesta al modello parte col ragionamento spento', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await fornitoreCheRegistra(app);
+  await classificatoreFinto(app, { sicuro: 'risposta_breve' });
+  try {
+    await chiedi(page, 'ciao Filo');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Ciao!' })).toBeVisible({ timeout: 10_000 });
+    const chiamate = await app.evaluate(() => globalThis.__fornitore.chiamate);
+    expect(chiamate.at(-1).reasoning).toBe('off');
+
+    // Il classificatore incerto: il turno di sempre, col ragionamento com'era.
+    await classificatoreFinto(app, { sicuro: null });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 8000 });
+    await chiedi(page, 'ciao di nuovo');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Ciao!' })).toHaveCount(2, { timeout: 10_000 });
+    const dopo = await app.evaluate(() => globalThis.__fornitore.chiamate);
+    expect(dopo.at(-1).reasoning).not.toBe('off');
+  } finally {
+    await app.evaluate(() => { try { globalThis.__fornitore?.ripristina(); } catch (_) {} });
+    await rimetti(app);
+  }
+});
