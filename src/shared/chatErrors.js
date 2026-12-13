@@ -662,6 +662,12 @@
     const rifiutata = Boolean(e && (e.keyRefused || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(e))));
     return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}) };
   }
+  // Tutto quello che di un errore del main viaggia in una risposta `{ ok: false }` verso una pagina: il rimedio e i
+  // dettagli del tetto, senza i campi vuoti. Chi ne tiene una copia resta indietro alla prossima aggiunta (#1302.2).
+  function rimedioDellErrore(e) {
+    const r = perIlRimedio(e);
+    return { ...(r.code ? { code: r.code } : {}), ...(r.keyRefused ? { keyRefused: true } : {}), ...dettagliDelTetto(e) };
+  }
 
   // La voce naturale che non risponde (#1344.1, #1344.2): la frase già scritta per l'utente o quella della chiave
   // rifiutata; '' per un guasto qualunque, che ogni superficie dice a modo suo. `rimedio` dà il tasto della pagina.
