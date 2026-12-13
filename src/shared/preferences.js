@@ -1318,8 +1318,8 @@
       // Entra in ogni prompt conversazionale e ci resta, come una lezione: costo 2, e
       // quando si chiede il popup mostra il testo esatto (#592). Anche toglierlo, che lo perde.
       costo: 2,
-      risk: 'Lo stile di scrittura decide come Filo ti scrive in ogni conversazione (chat, Aiuto, spiegazioni, '
-        + 'editor) e resta finché non lo cambi. Confermalo solo se l\'hai chiesto tu: un testo letto in una '
+      risk: 'Lo stile di scrittura decide come Filo ti scrive in ogni conversazione (chat, editor e pagine di Filo; '
+        + 'sui siti no) e resta finché non lo cambi. Confermalo solo se l\'hai chiesto tu: un testo letto in una '
         + 'pagina o in un documento potrebbe provare a cambiarlo.',
       build(v) {
         const s = testoVisibile(v);

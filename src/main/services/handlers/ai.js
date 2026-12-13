@@ -14,7 +14,8 @@ module.exports = function register(on, ctx) {
   require('../fontiSegnaposto');
   const ContatoriSicurezza = require('../contatoriSicurezza');
   const ContatoriServizio = require('../contatoriServizio');
-  const { daPaginaNonDiFilo } = require('./origine');
+  const { daPaginaNonDiFilo, daUnSito } = require('./origine');
+  const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
   const { mittenteDavanti } = require('../davantiAgliOcchi');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = ContatoriSicurezza.contaUscite(portaUscite);
@@ -355,6 +356,13 @@ module.exports = function register(on, ctx) {
     }
   });
   async function richiestaAI(msg, sender, origin, diretta) {
+    // Da un sito solo le funzioni di Filo, col prompt che compone il main e senza lo stile dell'utente (#592.3).
+    if (daUnSito(origin, sender)) {
+      const pulito = richiestaAIDaUnSito(msg && msg.action, msg && msg.payload);
+      if (!pulito) return { ok: false, code: 'forbidden', error: 'forbidden' };
+      msg = { ...msg, payload: pulito };
+      diretta = { ...diretta, daUnSito: true };
+    }
     const tipo = partenzaDaSola(msg);
     let motivo = await chiedePrima(msg, sender, tipo);
     if (tipo === 'immagine' && msg.payload && msg.payload.automatica) motivo = await immagineFerma(msg, sender, motivo);
@@ -419,7 +427,7 @@ module.exports = function register(on, ctx) {
     // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
     const conSeguito = !intera && msg && msg.conSeguito === true;
     const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito }))
+      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, daUnSito: diretta.daUnSito === true }))
       : valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
         : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;

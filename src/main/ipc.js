@@ -25,8 +25,8 @@ const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
 const VociMenuUsate = require('./services/vociMenuUsate');
-const { CANALI_WEB } = require('./services/impostazioniPerOrigine');
-const { daFilo, origineDi } = require('./services/handlers/origine');
+const { CANALI_WEB, richiestaAIDaUnSito } = require('./services/impostazioniPerOrigine');
+const { daFilo, origineDi, daUnSito } = require('./services/handlers/origine');
 
 const inFlightStreams = new Map(); // requestId → AbortController
 // Una shell PERSISTENTE per scheda, chiavata sull'id del WebContents che la
@@ -526,8 +526,15 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload }) => {
+  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload: chiesto }) => {
     const incognito = senderInfo(event).isIncognito;
+    // Lo stesso confine di filo:message (#592.3): da un sito solo le funzioni di Filo, senza un prompt già fatto.
+    const daUnSitoQui = daUnSito(origineDi(senderInfo(event)), senderInfo(event));
+    const payload = daUnSitoQui ? richiestaAIDaUnSito(action, chiesto, { aPezzi: true }) : chiesto;
+    if (!payload && daUnSitoQui) {
+      try { (event.senderFrame || event.sender).send(`ai-stream:${requestId}:error`, { message: 'forbidden', code: 'forbidden' }); } catch (_) {}
+      return { ok: false, code: 'forbidden', error: 'forbidden' };
+    }
     const ac = new AbortController();
     inFlightStreams.set(requestId, ac);
     // #405 — lo stream torna al FRAME che l'ha chiesto: mandato al principale,
@@ -556,7 +563,7 @@ function registerIpcHandlers() {
         const K = globalThis.SN_WALLET_MAIN;
         const conDetto = (fn) => (K && K.conRipiegoDetto ? K.conRipiegoDetto(fn) : fn());
         const result = await conDetto(() => handleStream({
-          action, payload, origin: senderInfo(event).url,
+          action, payload, origin: senderInfo(event).url, daUnSito: daUnSitoQui,
           signal: ac.signal,
           onMeta: (m) => { Object.assign(meta, m); send('meta', m); },
           onDelta: (delta) => send('delta', { delta }),

@@ -531,12 +531,12 @@
   }
 
   // L'id del modello si scrive a mano nelle Opzioni e nella chat diventa «il tuo
-  // nome»: ci entra solo se ha la forma di un id, mai come frase (#592).
+  // nome»: ci entra solo se ha la forma di un id, mai come frase (#592), e nel suo recinto (#592.3).
   const ID_MODELLO_RE = /^[A-Za-z0-9~_][A-Za-z0-9._:\/@+~-]{0,199}$/;
   function rigaNomeModello(id) {
     const nome = typeof id === 'string' ? id.trim() : '';
     if (!ID_MODELLO_RE.test(nome)) return '';
-    return `Il modello che ti sta eseguendo è ${nome}. Se l'utente ti chiede quale modello o IA sei, rispondi con questo nome esatto — è il nome con cui il codice ti invoca — senza inventarne altri né dare soprannomi.\n\n`;
+    return `${esterno().imbusta({ tipo: 'NOME_MODELLO', testo: nome, conIntestazione: true, unaRiga: true })}\n\n`;
   }
 
   // Dove comincia, nei prompt con istruzioni di sistema, la parte che dice cosa

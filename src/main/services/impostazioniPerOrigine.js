@@ -214,6 +214,31 @@ const chiaveDelSito = (k, origineRiquadro) => typeof k === 'string' && typeof or
 // la conferma nella pagina la dà anche il sito.
 const AZIONI_WEB = Object.freeze(new Set(['INVIA_FEEDBACK', 'NAVIGA']));
 
+// Le funzioni AI che il codice di Filo dentro un sito chiede (#592.3): spiega, traduci, descrivi e trascrivi, la
+// modifica di un testo, il correttore, l'Aiuto. Il prompt lo compone il main dai dati: da un sito un elenco di messaggi
+// già fatto non vale (ignorato su filo:message, rifiutato sul canale a pezzi), e lo stile dell'utente non entra.
+// Sentinella: tests/unit/aiDaUnSito.test.mjs (ogni azione che i content script chiedono sta qui).
+const AI_WEB = Object.freeze(new Set([
+  'explain', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'describe_image',
+  'transcribe_image', 'transcribe_audio', 'edit_text', 'help', 'spellcheck_semantic', 'spellcheck_context',
+]));
+// La cronologia dell'Aiuto la scrive la pagina: domande e risposte, mai un messaggio di sistema. Le domande dopo una
+// risposta del riquadro (`turniDopo`) le ripulisce chi compone il prompt (chiamateModello.js), da ogni origine.
+const RUOLI_DEI_TURNI = new Set(['user', 'assistant']);
+const soloTurni = (turni) => (Array.isArray(turni) ? turni.filter((m) => m && RUOLI_DEI_TURNI.has(m.role)) : turni);
+
+/** La richiesta AI di un sito come la lascia passare il main: null se si rifiuta, se no il payload ripulito. PURA. */
+function richiestaAIDaUnSito(action, payload, { aPezzi = false } = {}) {
+  if (typeof action !== 'string' || !AI_WEB.has(action)) return null;
+  const p = payload && typeof payload === 'object' && !Array.isArray(payload) ? { ...payload } : {};
+  if (own(p, 'messages')) {
+    if (aPezzi) return null;
+    delete p.messages;
+  }
+  if (own(p, 'history')) p.history = soloTurni(p.history);
+  return p;
+}
+
 // Da un sito NAVIGA apre solo indirizzi web, che il sito sa già aprire da sé; le
 // pagine di Filo no. Un indirizzo senza schema lo completa l'apertura con https.
 function indirizzoWeb(url) {
@@ -449,6 +474,8 @@ module.exports = {
   CHIAVI_STORAGE_WEB,
   BOZZE_PER_SITO,
   AZIONI_WEB,
+  AI_WEB,
+  richiestaAIDaUnSito,
   isFilo,
   impostazioniPerWeb,
   impostazioniPerOrigine,
