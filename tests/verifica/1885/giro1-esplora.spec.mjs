@@ -187,6 +187,21 @@ test('foto per il modello con l\'Aiuto aperto: cosa c\'è dove sta il pannello',
   if (sb && sb.x < vw) console.log('aiuto: quota tinta dove sta il pannello', await quotaTinta(p, cap, { left: sb.x + 10, top: sb.y + 60, width: Math.min(sb.width, vw - sb.x) - 20, height: 200 }));
 });
 
+test('ritaglio con la risposta aperta: lo strato resta sopra il velo del ritaglio?', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await modelloFinto(app);
+  const p = await testServer.openReady(openTab, pagina());
+  const pop = await traduzione(app, p);
+  await nelMondoDiFilo(app, p, () => { globalThis.SN_ACTIONS.takePartialScreenshot(); return 1; });
+  await p.waitForTimeout(1500);
+  const st = await app.evaluate(({ BrowserWindow }, u) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const t = w._filoTabs.tabs.find((x) => x.view?.webContents?.getURL() === u);
+    return w._filoTabs.riquadri.stato(t.view.webContents);
+  }, p.url());
+  console.log('ritaglio: stato strato', JSON.stringify(st), 'risposta', JSON.stringify({ l: pop.left, t: pop.top, w: pop.width, h: pop.height }), 'risposte aperte', await conta(app, p, '.sn-popup'));
+});
+
 test('trascinare con Ctrl una parola nella casella del feedback la copia', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const p = await testServer.openReady(openTab, pagina());
