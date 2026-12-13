@@ -204,7 +204,8 @@ function cifreAttaccate(testo) {
   piano += s.slice(i);
   for (; i < s.length; i++) posto[k++] = i;
   posto[k] = s.length;
-  return { piano, posto, tratti: tratti.map((m) => [m.index, m.index + m[0].length]) };
+  // `coppie[k]`: il tratto k è a coppie, e può essere un orario («10 30»).
+  return { piano, posto, tratti: tratti.map((m) => [m.index, m.index + m[0].length]), coppie: tratti.map((m) => m[2] !== undefined) };
 }
 
 // «Marco: …» a inizio riga: chi scrive il messaggio.
