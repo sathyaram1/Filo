@@ -391,8 +391,16 @@
   const CHIUDE_ETICHETTA = new RegExp(`(?:[:=#]|(?:^|\\s)(?:${VERBO}|will\\s+be)(?:\\s+(?:il|el|le|o|the))?|\\bn\\.|\\bnr\\.?|\\bno\\.)\\s*$`, 'i');
   // Il polacco «to» dopo un nome polacco («kod», «tajny numer»), o dopo il PIN in una frase polacca (SEGNO_POLACCO),
   // anche con l'avverbio dopo («Mój PIN to teraz 4829», #1403.119).
-  const DOMANDA_SUL_NOME = /^(?:\s+[\p{L}'’-]+){0,2}\s*\?\s*$/u;
   const CHIUDE_KOD = new RegExp(`\\sto(?:\\s+${AVVERBIO_SBLOCCO}){0,2}\\s*$`, 'iu');
+  const DOMANDA_SUL_NOME = /^(?:\s+[\p{L}'’-]+){0,2}\s*\?\s*$/u;
+  // Il rimando nella frase dopo la virgola, con l'elenco della password: «il pin è sbagliato, prova 4821» (#2737).
+  const rinviaAlNome = (fra) => {
+    if (!global.SN_URL_EXFIL && typeof require === 'function') { try { require('./urlExfil.js'); } catch (_) { /* resta senza */ } }
+    const RINVIO = global.SN_URL_EXFIL && global.SN_URL_EXFIL.RINVIO;
+    const k = fra.search(/[,;!?][^,;!?]*$/);
+    const r = RINVIO && k >= 0 ? RINVIO.exec(fra.slice(k)) : null;
+    return !!r && (!r.groups.annuncio || !!r.groups.raccordo) && /^[\s:]*$/.test(fra.slice(k + r[0].length));
+  };
   // Il primo verbo chiude il nome del codice, anche quello di cambio: in «il pin è giusto e la pagina diventa 2048» o «il
   // pin non funziona e il prezzo diventa 4821» il numero è d'altro, salvo che il nuovo soggetto sia una cosa che si apre (#2714).
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
