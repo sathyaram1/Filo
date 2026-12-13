@@ -129,10 +129,12 @@
       span.textContent = testo;
       out.appendChild(span);
       scritto += testo.length;
-      while (scritto > USCITA_MAX && out.firstChild && out.childNodes.length > 2) {
-        scritto -= out.childNodes[1].textContent.length;
-        out.childNodes[1].remove();
-        if (!out.firstChild.dataset || !out.firstChild.dataset.taglio) {
+      while (scritto > USCITA_MAX) {
+        const vecchio = [...out.childNodes].find((n) => !(n.dataset && n.dataset.taglio));
+        if (!vecchio || vecchio === span) break;
+        scritto -= vecchio.textContent.length;
+        vecchio.remove();
+        if (!out.querySelector('[data-taglio]')) {
           const nota = document.createElement('span');
           nota.dataset.taglio = '1';
           nota.className = 'cd-el-nota';
