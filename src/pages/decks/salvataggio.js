@@ -27,7 +27,7 @@
         for (let i = 0; i < TENTATIVI; i++) {
           const prima = mazzo();
           const next = change(prima);
-          if (!next || next === prima) return riletto ? 'riletto' : 'invariato';
+          if (!next || next === prima) return 'invariato';
           const res = await send({ type: MSG.DECKS_UPDATE, deck: next, base: prima.versione }).catch(() => null);
           if (!mazzo() || (res && res.deck && res.deck.id !== mazzo().id)) return 'altrove';
           if (res && res.deck) imposta(res.deck);
