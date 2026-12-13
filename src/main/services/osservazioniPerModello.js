@@ -1104,7 +1104,7 @@ function pageReadsForPrompt(actions) {
     }
     const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
-    const meta = [out.fonte === 'scheda' ? 'letta dalla scheda aperta' : 'scaricata'];
+    const meta = [{ scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte] || 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
     let blocco = `[Pagina web (${meta.join(', ')})]\n`
