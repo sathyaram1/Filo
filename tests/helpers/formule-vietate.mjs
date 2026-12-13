@@ -91,7 +91,7 @@ const AUTORE = String.raw`(?:scritt|registrat|trovat|fatt|emess|firmat|redatt|co
 const CHI_HA_VERIFICATO = new RegExp([
   // «un altro verificatore» è già un ruolo distinto da chi ha verificato.
   /(?<!\b(?:altr[oaie]|nuov[oaie]|prossim[oaie]) )\bverificator[ei]\b/.source,
-  String.raw`\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena |già )?(?:verificat\w*|criticat\w*|${AUTORE} (?:la |le |i |il )?(?:critic\w*|riliev\w*|verific\w*))`,
+  String.raw`\b(?:chi|che) (?:l[aoie] |l['’])?(?:ha|abbia|aveva|avrà) (?:appena |già )?(?:verificat\w*|criticat\w*|${AUTORE} (?:la |le |i |il )?(?:critic\w*|riliev\w*|verific\w*))`,
   String.raw`\bchi l(?:[ioae] |')ha ${AUTORE}`,
   String.raw`\b(?:riliev\w*|critic\w*) che (?:hai|avevi) (?:appena )?${AUTORE}`,
   // Il tu rivolto a chi verifica.
