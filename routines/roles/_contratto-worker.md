@@ -211,7 +211,9 @@ perché non ti serve più non è un guasto.
 blocca `sleep` in primo piano e chiede un permesso che nessuno approva: il
 worker resta fermo in silenzio finché la veglia non lo dichiara guasto (#1685).
 In primo piano un gancio rifiuta queste attese e i timeout oltre il tetto,
-dicendo la strada giusta (#3055).
+dicendo la strada giusta (#3055). Nemmeno un sotto-agente in primo piano
+aspetta per te: tiene fermo il tuo turno senza tetto, e il gancio lo rifiuta
+(#3165).
 
 Un comando o un sotto-agente in sottofondo **si aspetta prima del rilascio**:
 finché un tuo processo lavora nella cartella o un tuo sotto-agente è al lavoro
