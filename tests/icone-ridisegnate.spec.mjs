@@ -54,7 +54,7 @@ test('il tasto destro di testo, immagine e filmato mostra i disegni nuovi', asyn
   const trascrivi = menu.locator('[data-sn-verbo="transcribe"]');
   await expect(trascrivi).toBeVisible();
   expect(await disegno(trascrivi), 'Trascrivi sono le barre del suono e le righe').toContain(SEGNO.transcribe);
-  await page.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-immagine.png') });
+  await menu.principale.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-immagine.png') });
   await page.keyboard.press('Escape');
 
   await page.locator('#film').click({ button: 'right' });
