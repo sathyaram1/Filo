@@ -180,6 +180,97 @@ function parteFingerprint(seed) {
         return R(oConvert, copyOrNull(this, F) || this, arguments);
       }, oConvert, 'convertToBlob');
     }
+    return F;
+  }
+
+  // ---- Strade che fanno di un canvas dei pixel leggibili senza passare da qui (#798.3) ----
+  // VideoFrame e createImageBitmap ricevono la copia rumorosa al posto del canvas: copyTo, o il disegno su un canvas
+  // pulito, danno lo stesso rumore della lettura diretta (il rumore è un punto fisso, riletto non cambia). Un video che
+  // mostra il flusso di un canvas si legge col rumore da un canvas; un VideoFrame preso da lui si rifà dalla copia.
+  var flussiDaCanvas = new WeakSet();
+  function copiaDi(src, Fh, Fo) {
+    if (src === null || typeof src !== 'object') return null;
+    var fam = [Fh, Fo];
+    for (var i = 0; i < 2; i++) {
+      var F = fam[i];
+      if (!F) continue;
+      try { R(F.w, src, []); } catch (e) { continue; }
+      return copyOrNull(src, F);
+    }
+    return null;
+  }
+  function conSorgente(args, src) {
+    var a = { __proto__: null, length: args.length };
+    for (var i = 0; i < args.length; i++) a[i] = args[i];
+    a[0] = src;
+    return a;
+  }
+  function costruttore(fn, orig, name) {
+    var m = fn;
+    try {
+      m = ({ [name]: function () {
+        try { return R(fn, this, [arguments, new.target]); } catch (e) { throw pulisci(e); }
+      } })[name];
+      defP(m, 'prototype', { __proto__: null, value: orig.prototype, writable: false, enumerable: false, configurable: false });
+      defP(orig.prototype, 'constructor', { __proto__: null, value: m, writable: true, enumerable: false, configurable: true });
+      travesti(m, orig);
+      R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
+    } catch (e) {}
+    return m;
+  }
+  function sostituisci(w, nome, nuovo) {
+    var d = gOPD(w, nome);
+    if (!d || !R(proprio0, d, ['value'])) return;
+    defP(w, nome, { __proto__: null, value: nuovo, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable });
+  }
+  function fotogrammi(w, Fh, Fo) {
+    var VF = w.VideoFrame, VE = w.HTMLVideoElement && w.HTMLVideoElement.prototype;
+    var srcObj = VE && gget(getProto(VE), 'srcObject') || gget(VE, 'srcObject');
+    var vw = gget(VE, 'videoWidth'), vh = gget(VE, 'videoHeight');
+    if (typeof VF === 'function' && VF.prototype) {
+      var VP = VF.prototype, vfClose = VP.close, vfTs = gget(VP, 'timestamp'), vfDur = gget(VP, 'duration');
+      var vfFmt = gget(VP, 'format');
+      // Il fotogramma del video si fa prima col nativo (le opzioni della pagina si leggono una volta), poi si rifà
+      // dalla sua copia col rumore.
+      var daVideo = function (vf) {
+        if (!Fh) return vf;
+        var W = R(vw, this0, []) | 0;
+        return vf;
+      };
+      var this0 = null;
+      sostituisci(w, 'VideoFrame', costruttore(function (args, nt) {
+        var src = args[0], c = copiaDi(src, Fh, Fo);
+        if (c) return nuovo0(VF, conSorgente(args, c), nt || VF);
+        var vf = nuovo0(VF, args, nt || VF);
+        var stream = null;
+        try { if (srcObj && vw) stream = R(srcObj, src, []); } catch (e) { stream = null; }
+        if (!stream || !R(waHas, flussiDaCanvas, [stream])) return vf;
+        try {
+          var W = R(vw, src, []) | 0, H = R(vh, src, []) | 0;
+          var tmp = Fh.make(W, H), t = R(Fh.getCtx, tmp, ['2d', { __proto__: null, willReadFrequently: true }]);
+          R(Fh.draw, t, [vf, 0, 0]);
+          var img = R(Fh.get, t, [0, 0, W, H]);
+          perturb(R(idData, img, []), W, H, 0, 0);
+          R(Fh.put, t, [img, 0, 0]);
+          var init = { __proto__: null, timestamp: R(vfTs, vf, []) };
+          var dur = R(vfDur, vf, []);
+          if (dur !== null) init.duration = dur;
+          var f = '' + R(vfFmt, vf, []);
+          if (f[f.length - 1] === 'X') init.alpha = 'discard';
+          var nuovoVf = nuovo0(VF, [tmp, init], nt || VF);
+          R(vfClose, vf, []);
+          return nuovoVf;
+        } catch (e) { return vf; }
+      }, VF, 'VideoFrame'));
+    }
+    var cib = gOPD(w, 'createImageBitmap');
+    if (cib && R(proprio0, cib, ['value']) && typeof cib.value === 'function') {
+      var oCib = cib.value;
+      sostituisci(w, 'createImageBitmap', mask(function createImageBitmap(src) {
+        var c = arguments.length ? copiaDi(src, Fh, Fo) : null;
+        return R(oCib, this, c ? conSorgente(arguments, c) : arguments);
+      }, oCib, 'createImageBitmap'));
+    }
   }
 
   // ---- WebGL readPixels ----
