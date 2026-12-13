@@ -46,7 +46,8 @@
   }
 
   // La memoria vive nei suoi file e lì si dimentica (#1541): una copia in chiaro qui la terrebbe dopo «dimentica».
-  const CAMPI_MEMORIA = ['profilo', 'preferenze', 'espansioni', 'lezioni', 'tolte', 'moduli'];
+  // `parteUtente` è la parte del CONTESTO della chat che la porta imbustata, con stile e file (filoTrattoVivo.js).
+  const CAMPI_MEMORIA = ['profilo', 'preferenze', 'espansioni', 'lezioni', 'tolte', 'moduli', 'parteUtente'];
   const eMisura = (v) => isVoce(v) && Object.values(v).every((n) => Number.isFinite(n));
   function misura(v) {
     if (v === '' || (typeof v !== 'string' && !(v && typeof v === 'object')) || eMisura(v)) return v;
