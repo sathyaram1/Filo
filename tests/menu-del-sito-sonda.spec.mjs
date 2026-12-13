@@ -12,12 +12,23 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8">
   // Ogni chiamata alle versioni riscritte finisce nel registro; quelle degli strumenti delle prove si riconoscono.
   // Le altre parti di Filo nel mondo della pagina e gli strumenti delle prove non sono la sonda: il filtro sta nella prova.
   window.registro = [];
-  const aggiungi = Array.prototype.push;
+  const aggiungi = Array.prototype.push, esegui = RegExp.prototype.exec, DI_FILO = /\\(v[a-z0-9]{10}:/;
   let dentro = false;
   const nota = (n) => {
     if (dentro) return;
     dentro = true;
-    try { Reflect.apply(aggiungi, window.registro, [{ n, pila: String(new Error().stack) }]); } finally { dentro = false; }
+    try {
+      const pila = String(new Error().stack);
+      if (Reflect.apply(esegui, DI_FILO, [pila]) !== null) Reflect.apply(aggiungi, window.registro, [{ n, pila }]);
+    } finally { dentro = false; }
+  };
+  window.filtra = (sorgente) => {
+    const re = new RegExp(sorgente), out = [];
+    for (let i = 0; i < window.registro.length; i++) {
+      const x = window.registro[i];
+      if (Reflect.apply(esegui, re, [x.pila]) !== null) Reflect.apply(aggiungi, out, [x.n + ' <- ' + x.pila]);
+    }
+    return out;
   };
   const avvolgi = (P, k, nome) => {
     const o = P[k];
