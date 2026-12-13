@@ -131,13 +131,16 @@ function creaMotoreCua({ eseguibile, casa = () => '', avvia = Mcp.avvia, ambient
     if (inArrivo) return inArrivo;
     const exe = eseguibile();
     if (!exe) throw new Mcp.ErroreMcp('avvio', 'driver non installato');
-    const path = require('path');
+    const dimora = casa() || '';
+    if (dimora) {
+      try { fs.mkdirSync(dimora, { recursive: true }); } catch (e) { throw new Mcp.ErroreMcp('avvio', `la casa del driver non si crea: ${e.message}`); }
+    }
     const mia = generazione;
     inArrivo = avvia({
       comando: exe,
       argomenti: ['mcp', '--direct'],
-      cwd: path.dirname(exe),
-      env: ambiente(ambienteBase, idApp),
+      cwd: dimora || path.dirname(exe),
+      env: ambiente(ambienteBase, idApp, dimora),
       cliente: { name: 'Filo', version: String(versioneFilo) },
     }).then((c) => {
       if (mia !== generazione) { c.chiudi(); throw new Mcp.ErroreMcp('chiuso', 'fermato mentre partiva'); }
