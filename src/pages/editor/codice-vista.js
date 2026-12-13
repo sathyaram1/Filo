@@ -235,10 +235,8 @@
     function ripeti() {
       const g = ripetibili.pop();
       if (!g) return false;
-      const resto = ripetibili.slice();
       applicaPassi(g.passi, false);
       annulli.push(g);
-      ripetibili.push(...resto.slice(ripetibili.length));
       return true;
     }
 
