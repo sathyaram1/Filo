@@ -109,6 +109,7 @@
         aiutoAcceso: 'featureFlags.help',
         aiutoCommenti: 'aiutoCommenti.enabled',
         strumentiSviluppo: 'strumentiSviluppo.enabled',
+        editorCodicePredefinito: 'editorCodice.predefinito',
         correttoreAcceso: 'featureFlags.spellcheck',
         correttoreSuggerimenti: 'featureFlags.spellcheckContext',
         correttoreModello: 'correttore.modelloErrori',
