@@ -452,9 +452,11 @@
   // compattazione): il tratto non comincia prima di `a`, e i messaggi fra `da` e `a` non tornano nemmeno come conversazione
   // ripresa, li dicono le righe delle ore. `senzaEsiti`: oltre il listino di Haiku gli esiti dei turni passati escono per primi, e la risposta lo dice.
   // `fissi`: i token che la richiesta porta oltre al tratto (tettoDelTratto); l'ancora resta legata a `token`.
+  // `fissa(m, prima, fai)`: chi chiama tiene la resa di una risposta già mandata (fai() → { messaggi, giro }), che non
+  // cambia più per la scheda né per il tempo (#1562.1); `dopoIl(m)`: i messaggi partiti in coda dopo `m` in un turno passato.
   function finestra(messaggi, {
     ora = Date.now(), giorni, token, fissi = 0, ancora = null, chatCorrente = null, inVista = null, esiti = null, osserva = null, immagini = null,
-    preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false,
+    preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false, fissa = null, dopoIl = null,
   } = {}) {
     const tettoTratto = tettoDelTratto(token, fissi);
     const lista0 = Array.isArray(messaggi) ? messaggi : [];
