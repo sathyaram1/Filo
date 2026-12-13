@@ -538,11 +538,6 @@
       avvisaCursore();
     }
 
-    function comando(cosa) {
-      ta.focus();
-      try { document.execCommand(cosa); } catch (_) {}
-    }
-
     return {
       textarea: ta,
       valore: () => ta.value,
