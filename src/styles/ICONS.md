@@ -92,7 +92,14 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `reload` | Doppio arco circolare con due frecce contrapposte (ricarica) |
 | `close` | Croce X centrata |
 | `options` | Ingranaggio a 8 denti con foro centrale |
-| `colorPicker` | Pipetta diagonale con ampolla in alto a destra |
+| `colorPicker` | Contagocce: pompetta in alto, punta in basso. Solo «Contagocce»: Preferenze è l'ingranaggio |
+| `incognito` | Cappello in alto e occhiali staccati sotto: finestra incognito |
+| `readAloud` | Una «A» con le onde della voce: leggi a voce (l'altoparlante è il volume) |
+| `stopReading` | La stessa «A» con la croce al posto delle onde: ferma la lettura |
+| `transcribe` | Tre barre del suono e tre righe di testo: trascrivi |
+| `reopen` | Una finestra con la freccia che torna: riapri |
+| `credits` | Due monete, la prima con l'«1»: crediti, ricarica il conto |
+| `run` | Finestra con ">_": esegui un comando |
 | `plus` | Croce simmetrica (nuova scheda) |
 | `minimize` | Singola linea orizzontale in basso (minimizza finestra) |
 | `maximize` | Quadrato vuoto (massimizza finestra) |
