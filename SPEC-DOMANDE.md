@@ -1505,7 +1505,9 @@ vale per tutti i compiti di quel tipo.
   ramo; da lì il rilascio non salva più niente e la risposta va al server. Il
   ramo resta scritto da un biglietto pulito e il lavoro resta fidato (§ 1.5).
   Una spinta sul ramo arrivata dopo la consegna della domanda è del biglietto
-  sporco: il lavoro diventa non fidato.
+  sporco: il lavoro diventa non fidato. Dal #2769 (D-343) la domanda di un
+  manutentore ancora fidato non sporca chi la riceve, nemmeno quando porta il
+  segno riservato: lui prende il solo segno, e la sessione resta aperta.
 - **Limite accettato dall'owner (23/10), accanto a quello dei feedback
   (§ 5.1):** la domanda della gestione del lavoro è testo riservato, e chi la
   riceve fuori dall'ambiente dei riservati può ancora scrivere un file che il
@@ -1556,7 +1558,9 @@ riservato rientra nel limite accettato dall'owner (§ 5.1). Feedback,
 domande, compiti e il perché di una sveglia nascono riservati; le novità riscritte, che
 arrivano a tutti gli utenti, da lì si rifiutano. La sua domanda di fine turno
 la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
-riservato e lo sporco. Cosa salva ogni sua operazione lo dice un elenco chiuso
+riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
+privato nella domanda lo possono leggere i lavori dopo nello stesso
+contenitore, rischio accettato dall'owner). Cosa salva ogni sua operazione lo dice un elenco chiuso
 sul server: un'operazione che non c'è si rifiuta. Il segno che mette lui (sui
 lavori che tocca, sui feedback che apre e sui loro figli) non gli toglie la
 lettura di quei lavori; un segno d'altra origine, come quello della posta,
