@@ -112,6 +112,39 @@ test('la sentinella dei file di prova legge i titoli in ogni forma e i messaggi 
   assert.ok(colpeDelFile('x.test.mjs', aCapo)[0] === `x.test.mjs:2: ${aCapo.split('\'')[1]}`, 'il titolo andato a capo si legge alla sua riga');
 });
 
+// Le frasi stanno in tests/helpers/formule-vietate-esempi.mjs: qui la camminata le prenderebbe per frasi del file.
+const ESEMPI_794 = async () => (await import('../helpers/formule-vietate-esempi.mjs')).ESEMPI;
+
+test('la sentinella prende il passivo, altri verbi, il presente oltre la virgola, il nome e il tu, e lascia i ruoli in elenco', async () => {
+  const { svela } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  assert.deepEqual(E.altreFormeVietate.map((f, i) => (svela(f).length ? null : i)).filter((i) => i !== null), [], 'altreFormeVietate non prese');
+  assert.deepEqual(E.altreFormeLegittime.map((f, i) => (svela(f).length ? i : null)).filter((i) => i !== null), [], 'altreFormeLegittime prese per sbaglio');
+});
+
+test('la regola dei titoli prende lo stesso annuncio con altri verbi e lascia le prove dei testi accorciati', async () => {
+  const { TITOLI } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  const preso = (t) => TITOLI.some((r) => r.test(t));
+  assert.deepEqual(E.titoliConAltriVerbi.map((t, i) => (preso(t) ? null : i)).filter((i) => i !== null), [], 'titoliConAltriVerbi non presi');
+  assert.deepEqual(E.titoliDiTestiAccorciati.map((t, i) => (preso(t) ? i : null)).filter((i) => i !== null), [], 'titoliDiTestiAccorciati presi per sbaglio');
+});
+
+test('un titolo o un messaggio messo in una costante, o preso da un elenco su cui gira un ciclo, si legge come gli altri', async () => {
+  const { colpeDelFile } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  assert.deepEqual(E.corpiConCostanti.map((c, i) => (colpeDelFile('x.spec.mjs', c).length ? null : i)).filter((i) => i !== null), [], 'corpiConCostanti non presi');
+  assert.deepEqual(E.corpiConCostantiLegittimi.map((c, i) => (colpeDelFile('x.spec.mjs', c).length ? i : null)).filter((i) => i !== null), [], 'corpiConCostantiLegittimi presi per sbaglio');
+  // La riga è quella dove il titolo si stampa, non quella della costante.
+  assert.match(colpeDelFile('x.spec.mjs', E.corpiConCostanti[0])[0], /^x\.spec\.mjs:2: /);
+});
+
+test('un commento in coda a una riga di codice che continua sotto si legge come una frase sola', async () => {
+  const { svela, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  for (const c of E.commentiInCoda) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), 'commentiInCoda non preso');
+});
+
 // Un documento si nomina col percorso o, per quelli in cima al repo, anche senza estensione («SPEC-DOMANDE § 3.1», #794.4).
 function documentiNominati(testo) {
   const nomi = [
