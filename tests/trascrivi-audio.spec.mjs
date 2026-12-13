@@ -393,7 +393,11 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
       globalThis.__in--;
       return { text: ` PEZZO-${globalThis.__pezzi.push({ secondi })} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
     };
-    P.streamComplete = async ({ onDelta }) => { onDelta('RISPOSTA-DOMANDA'); return { text: 'RISPOSTA-DOMANDA', usage: {} }; };
+    P.streamComplete = async ({ messages, onDelta }) => {
+      globalThis.__domanda = JSON.parse(JSON.stringify(messages || []));
+      onDelta('RISPOSTA-DOMANDA');
+      return { text: 'RISPOSTA-DOMANDA', usage: {} };
+    };
   });
   const src = testServer.asset(wav(70), 'audio/wav');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
