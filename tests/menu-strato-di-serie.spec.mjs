@@ -212,7 +212,7 @@ test('l\'interruttore delle Preferenze torna al menu di prima, anche sulle sched
   expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
 });
 
-// Sulla pagina di Filo il mondo dei content script è la pagina stessa.
+// menu-dal-sito: il menu nel documento di una pagina di Filo, dove il mondo dei content script è la pagina stessa.
 const MENU_NEL_DOCUMENTO = `(() => {
   const el = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test.trova('.sn-menu');
   if (!el) return null;
