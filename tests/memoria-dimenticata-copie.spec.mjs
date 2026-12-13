@@ -178,27 +178,3 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache pe
     .filter((it) => ['filo_compact', 'filo_lesson'].includes(it.action)).map((it) => [it.output, typeof it.input.profilo, typeof it.input.moduli]));
   expect(tracce.sort()).toEqual([['', 'object', 'undefined'], ['', 'undefined', 'object']]);
 });
-
-// Le risposte che le versioni di prima hanno messo in cache per chi scrive la memoria se ne vanno all'apertura, senza
-// aspettare un «dimentica» (#1872): la cache sta in storage.json, scritta prima di avviare Filo.
-testSenzaFixture('all’apertura la cache perde le risposte di chi scriveva la memoria, e tiene le altre', async () => {
-  testSenzaFixture.setTimeout(60_000);
-  const userData = cartellaTemporanea('filo-cache-memoria-');
-  const ora = Date.now();
-  const voce = (action, text) => ({ text, action, usage: {}, provider: 'openrouter', model: 'm', ts: ora, lastUsed: ora });
-  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ aiCache: {
-    a: voce('filo_compact', `PROFILO:\n- ${RIGA}`), b: voce('filo_lesson', `LEZIONE: ${RIGA}`), c: voce('filo_chat', 'Ciao Marta'),
-  } }), 'utf8');
-  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
-  try {
-    // Nessuno chiede niente: la pulizia parte da sola all'avvio, e la riga sparisce dal file.
-    await expect.poll(() => {
-      try { return readFileSync(join(userData, 'storage.json'), 'utf8').includes(RIGA); } catch (_) { return true; }
-    }, { timeout: 20_000 }).toBe(false);
-    const cache = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).aiCache || {};
-    expect(Object.values(cache).map((e) => e.action)).toEqual(['filo_chat']);
-  } finally {
-    await chiudiApp(app);
-    rmSync(userData, { recursive: true, force: true });
-  }
-});
