@@ -132,6 +132,7 @@ test('lo screenshot del feedback vede la risposta di Filo aperta sul sito, non i
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 20_000 }).toBe(1);
   const foto = await app.evaluate(() => globalThis.__rete.payload[0].images.find((i) => i.name === 'schermata annotata')?.dataUrl || null);
   expect(foto, 'la schermata deve partire').toMatch(/^data:image\//);
+  salva(foto, '1509-4-feedback.png');
   const zona = await pixelNonDellaPagina(p, foto, dentro(risposta));
   expect(zona.n / zona.totale, 'nella zona della risposta la foto mostra la pagina vuota').toBeGreaterThan(0.5);
   // Il riquadro del feedback non finisce nella sua foto: dove stava, fuori dalla risposta, c'è la pagina.
