@@ -59,7 +59,16 @@ async function tastoSulloSchermo(app, tastiera, k) {
 
 // Il clic sul tasto come lo fa l'utente: col mouse vero, se c'è; altrimenti quello di Playwright dentro la tastiera.
 async function premiTasto(app, tastiera, k, ms = 50) {
-  if (disponibili()) clic(await tastoSulloSchermo(app, tastiera, k), ms);
+  if (disponibili()) {
+    // Lo schermo virtuale delle prove non ha un gestore delle finestre che tenga la figlia sopra la madre (lo fa ogni
+    // sistema vero): una madre portata davanti dal codice la coprirebbe.
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      const f = globalThis.__tastiera._perProve.finestra(w);
+      if (f) f.moveTop();
+    });
+    clic(await tastoSulloSchermo(app, tastiera, k), ms);
+  }
   else {
     const t = tastiera.locator(`.tasto[data-k="${k}"]`).first();
     await t.dispatchEvent('pointerdown', { button: 0, pointerId: 1 });
