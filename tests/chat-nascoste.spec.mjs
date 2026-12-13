@@ -419,9 +419,9 @@ test('il menu di una scheda chiusa nel filo si usa da tastiera', async ({ app, o
   // Invio su «Copia l’indirizzo» la copia davvero.
   await home.keyboard.press('Shift+F10');
   await expect.poll(() => fuoco(home)).toBe('menu:Riapri la pagina');
-  await home.keyboard.press('ArrowRight');
+  await tasto(home, 'ArrowRight');
   expect(await fuoco(home)).toBe('menu:Copia l’indirizzo');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(menuDi(home).pannelli).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://example.com/orche');
 });
