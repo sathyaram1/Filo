@@ -171,9 +171,9 @@ async function leggiPrecedenti(piattaforma, t) {
 }
 
 // Come il sistema deve lanciare Filo: l'AppImage da cui gira su Linux, in sviluppo Electron più la cartella di Filo.
-function lanciatore() {
+function lanciatore({ env = process.env, piattaforma = process.platform } = {}) {
   const { app } = require('electron');
-  const eseguibile = (process.platform === 'linux' && process.env.APPIMAGE) || process.execPath;
+  const eseguibile = (piattaforma === 'linux' && env.APPIMAGE) || process.execPath;
   const argomenti = process.defaultApp && process.argv.length >= 2 ? [path.resolve(process.argv[1])] : [];
   return { eseguibile, argomenti, impacchettato: !!(app && app.isPackaged) };
 }
