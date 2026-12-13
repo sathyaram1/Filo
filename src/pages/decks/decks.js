@@ -848,14 +848,17 @@
   // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
   // (Decks.replaceCommander); qui la riga che dice quale carta è tornata nel mazzo, per poterla togliere (#789).
   async function setCommanderTo(cardId) {
-    const r = await inCoda(() => send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: cardId }));
+    const r = await inCoda(async () => {
+      const res = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: cardId });
+      if (res && res.ok && current && res.deck.id === current.id) current = res.deck;
+      return res;
+    });
     if (r === false) return;
     if (!r || !r.ok) {
       toastErrore('Non sono riuscito a cambiare il commander.');
       return;
     }
     if (!current || r.deck.id !== current.id) return;
-    current = r.deck;
     await renderBuilder();
     if (r.previous) showToast(`${r.previous.name || 'Il commander di prima'} torna nel mazzo come carta normale.`);
   }
