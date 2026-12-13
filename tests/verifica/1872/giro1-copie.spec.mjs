@@ -197,7 +197,7 @@ test('«Cancella per sempre» dal quaderno, riga di 11 caratteri: via da Cronolo
   expect(JSON.stringify(await voci(app, ids))).toContain('Si chiama Marta');
   expect(Object.values(await cache(app)).filter((e) => String(e.text).includes('Ama i gatti'))).toEqual([]);
   await page.waitForTimeout(2000);
-  console.log('RESTA (quaderno):\n' + (await fileCon(app, 'Ama i gatti')).join('\n'));
+  expect(await fileCon(app, 'Ama i gatti'), 'la riga non resta in nessun file').toEqual([]);
 });
 
 test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro, la cache perde chi la scrive', async ({ app, shell }) => {
