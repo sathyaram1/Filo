@@ -129,3 +129,25 @@ test('senza prove aperte la sezione non c\'è', async ({ app, openTab }) => {
   await pref.evaluate(() => window.SN_PREF_IN_PROVA.disegna());
   await expect(rigaDelNome(pref)).toBeVisible();
 });
+
+// La strada dalla chat: il modello apre l'indirizzo che la capacità gli dà, e la pagina arriva sulla sezione.
+test('«cosa state provando?»: l\'indirizzo della capacità apre le Preferenze sulla sezione «In prova»', async ({ app }) => {
+  test.setTimeout(60_000);
+  const invoke = await app.evaluate(() => globalThis.SN_CAPABILITIES.get('in-prova').invoke);
+  const url = (invoke.match(/filo:\/\/\S+#[\w-]+/) || [])[0];
+  expect(url).toBe('filo://preferences/preferences.html#sec-in-prova');
+  const page = await home(app);
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 'p1', name: 'scheda', arguments: JSON.stringify({ azione: 'apri', url }) }] },
+    { text: 'Eccole.' },
+  ]);
+  const t0 = Date.now();
+  await chiedi(page, 'cosa state provando?');
+  await expect.poll(() => app.windows().some((w) => { try { return w.url() === url; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
+  const pref = app.windows().find((w) => { try { return w.url() === url; } catch (_) { return false; } });
+  await pronta(pref);
+  await expect(pref.locator('#sec-in-prova')).toBeInViewport();
+  await expect(rigaDelNome(pref)).toBeInViewport();
+  test.info().annotations.push({ type: 'tempo', description: `dalla domanda alla sezione visibile: ${Date.now() - t0} ms` });
+  await ripristina(app);
+});
