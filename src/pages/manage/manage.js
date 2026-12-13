@@ -1734,7 +1734,7 @@
         ${fiduciaSegnoHtml(fb)}
       `;
     // Un lavoro server in coda fermo «resta locale» (#2258) non ha iter, ma il suo fermo si dice lo stesso.
-    const html = progress || (leggibile && fermoRestaLocale(fb, progress))
+    const html = progress || (leggibile && fermoRestaLocale(fb))
       ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
       : rowHtml;
     return { classi, bordo, titolo, html };
