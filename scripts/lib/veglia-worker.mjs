@@ -190,6 +190,18 @@ export function ultimoPasso(righe) {
 export const TRACCE_MOSTRATE = 6;
 export const PROCESSI_MOSTRATI = 3;
 
+/**
+ * I processi che nomina un guasto, gli stessi nel battito e nel quadro del fermo (#3110.1): i primi comandi diversi
+ * nell'ordine comune, e quanti processi restano fuori da quelli nominati. Voci `{ pid, ppid, cmd }` o righe. PURA.
+ */
+export function processiDelGuasto(comandi) {
+  const voci = (Array.isArray(comandi) ? comandi : []).map((c) => (typeof c === 'string' ? { cmd: c } : c))
+    .map((c) => ({ ...c, cmd: c && pulito(comandoLeggibile(c.cmd)) }));
+  const righe = processiInOrdine(voci).map((c) => c.cmd);
+  const mostrati = [...new Set(righe)].slice(0, PROCESSI_MOSTRATI);
+  return { totale: righe.length, mostrati, altri: righe.filter((r) => !mostrati.includes(r)).length };
+}
+
 /** Lo strumento chiamato per ultimo fra tutte le tracce, o null. PURA. */
 export function ultimoStrumento(tracce) {
   const elenco = tracce && tracce.viste && Array.isArray(tracce.elenco) ? tracce.elenco : [];
