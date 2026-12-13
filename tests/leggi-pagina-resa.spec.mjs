@@ -235,13 +235,11 @@ test('una pagina in JavaScript che mostra subito l\'intestazione aspetta i dati:
 <main id="m"></main>
 <script>setTimeout(()=>fetch('${api}').then((r)=>r.json()).then((d)=>{document.getElementById('m').innerHTML='<p>La piscina chiude alle '+d.orario+'.</p><p>${PROSA}</p>'}),50)</script></body></html>`),
   ];
-  // L'API risponde dopo un secondo e mezzo, come un servizio vero sotto carico.
-  await app.evaluate(({ session }, api) => {
-    globalThis.__apiLenta = api;
-  }, api);
-  const [biblioteca, piscina] = await Promise.all(urls.map((u) => leggiDiretta(app, u)));
-  expect(biblioteca.testo).toContain('chiude alle 19:30');
-  expect(piscina.testo).toContain('La piscina chiude alle 19:30');
+  try {
+    const [biblioteca, piscina] = await Promise.all(urls.map((u) => leggiDiretta(app, u)));
+    expect(biblioteca.testo).toContain('chiude alle 19:30');
+    expect(piscina.testo).toContain('La piscina chiude alle 19:30');
+  } finally { lenta.close(); }
 });
 
 test('una pagina aperta da Filo non raggiunge il computer dell\'utente né la rete di casa', async ({ app, testServer }) => {
