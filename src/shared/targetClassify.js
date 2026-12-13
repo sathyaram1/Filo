@@ -315,11 +315,8 @@
     // Per la sentinella che vuole ogni elenco pieno: uno vuoto spegnerebbe una regola senza dirlo.
     elenchi: () => ({
       GESTI_INERTI, SOLO_ETICHETTA, FRASI_INNOCUE, RINUNCE, NEGAZIONI, RUOLI_DESCRITTIVI, RUOLI_NAVIGAZIONE, RUOLI_LINK,
-      RUOLI_VOCE_MENU, PAGINAZIONE, RUOLI_PAVIMENTO, CAMPI_PAGAMENTO, CAPTCHA, URL_PAVIMENTO, FILE_MANAGER_LOCALI,
-      ...Object.fromEntries(Object.entries(VERBI).map(([k, v]) => [`VERBI.${k}`, v])),
-      ...Object.fromEntries(Object.entries(APP_PAVIMENTO).map(([k, v]) => [`APP_PAVIMENTO.${k}`, v])),
-      ...Object.fromEntries(Object.entries(TITOLI_PAVIMENTO).map(([k, v]) => [`TITOLI_PAVIMENTO.${k}`, v])),
-      ...Object.fromEntries(Object.entries(AZIONI_PAVIMENTO).map(([k, v]) => [`AZIONI_PAVIMENTO.${k}`, v])),
+      RUOLI_VOCE_MENU, PAGINAZIONE, CAMPI_PAGAMENTO, CAPTCHA, FILE_MANAGER_LOCALI,
+      ...aPiatto({ VERBI, APP_PAVIMENTO, TITOLI_PAVIMENTO, RUOLI_PAVIMENTO, URL_PAVIMENTO, AZIONI_PAVIMENTO }),
     }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
