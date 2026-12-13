@@ -37,8 +37,11 @@ export const MOTIVO_IGNOTO = 'Lancio rifiutato: il server ha deciso un modello o
 export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notifiche. Un giro chiuso per un guasto è avanzamento normale: lo riaccende il pacemaker, e il motivo sta nei log del run. Una decisione che serve davvero si chiede con una domanda in Gestione, se il tuo ruolo la prevede.';
 // Fermare il worker vivo butta il suo lavoro e passa per un guasto del contenitore (#3107): chi guida il giro lo ferma
 // solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
+// Ogni altra uscita 3 lascia un segno con ferma false: il biglietto è già rilasciato, e rilanciare la veglia direbbe
+// «riparti dal passo 0» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
 export const FILE_FERMATA = 'filo-ferma-worker.json';
-export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
+export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Se la veglia è già uscita con 3, il biglietto è già rilasciato: non rilanciarla e non fermare il worker, chiudi il giro senza chiedere biglietti né lanciare altri worker. Se invece la veglia ti ha dato 5, il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
+export const MOTIVO_GIRO_CHIUSO = 'TaskStop rifiutato: la veglia è già uscita con 3 e ha rilasciato il biglietto di questo worker, senza chiedere di fermarlo. Non fermare il worker e non rilanciare la veglia: chiudi il giro come dopo un guasto, senza chiedere biglietti né lanciare altri worker.';
 export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile';
 // TaskStop ha una voce e un comando suoi: il comando di decidi sta già vicino al tetto della riga di comando di Windows,
 // e con dentro la fermata il cancello Windows è diventato rosso (#3107). Sentinella: LIMITE_COMANDO nel test.
