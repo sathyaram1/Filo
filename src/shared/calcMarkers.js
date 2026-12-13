@@ -60,15 +60,16 @@
       if (!DUE_LETTURE_RE.test(t)) return decimale;
       const migliaia = { valore: Number(i + f) };
       const ha = (forma) => !!scritti && scritti.has(forma);
+      const detto = (forma) => !!detti && detti.has(forma);
+      if (sep[0] === '.' && detto(`${i},${f}`) && !detto(`${i}.${f}`)) return decimale;
       const virgola = ha(`${i},${f}`);
       const punto = ha(`${i}.${f}`);
-      if (virgola !== punto) return virgola ? decimale : migliaia;
-      if (virgola) return { ambiguo: true };
+      if (virgola) return punto ? { ambiguo: true } : decimale;
       const lettaVirgola = ha(`${LETTO}${i},${f}`);
       const lettoPunto = ha(`${LETTO}${i}.${f}`);
       if (lettaVirgola && !lettoPunto && sep[0] === '.') return decimale;
       if (f.endsWith('0')) return migliaia;
-      if (lettaVirgola || lettoPunto) return { ambiguo: true };
+      if (punto || lettaVirgola || lettoPunto) return { ambiguo: true };
       return scritti && sep[0] === '.' ? decimale : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
