@@ -154,6 +154,11 @@ async function azioneComandoFinestra(action, { sender }) {
     const r = await win._filoTabs.barra.comandoChat(cmd);
     return { executed: true, kept: false, output: { window: cmd, ...(r && r.gia ? { gia: true } : {}) } };
   }
+  // #1982 — la tastiera su schermo, la stessa porta dell'icona della barra e della scorciatoia.
+  if (cmd === 'tastiera' || cmd === 'tastiera_chiudi') {
+    const r = await require('../../tastieraSchermo').comanda(win, { aperta: cmd === 'tastiera', via: 'chat' });
+    return { executed: !!r.ok, kept: false, output: { window: cmd, ...(r.giaCosi ? { gia: true } : {}) } };
+  }
   // #1433 — l'Aiuto chiesto in chat si apre sulla scheda davanti come col suo tasto: nell'Editor è la chat del documento.
   if (cmd === 'aiuto') {
     require('../../shortcuts').dispatch('open-help-sidebar', win, dallaChat() ? 'chat' : '');
