@@ -334,6 +334,21 @@ test('nell\'Aiuto della pagina la benzina a 1,879 € dà il risultato, non un t
   await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
 });
 
+test('nell\'Aiuto della pagina la benzina a 1.879 € scritta col punto dà 75,16 €, non 75.160 €', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, BENZINA_NELL_AIUTO);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Distributore</title><h1>Benzina</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', '40 litri di benzina a 1.879 € al litro quanto fanno? e 12 miglia nautiche?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
+});
+
 test('nella chat dell\'editor la benzina a 1,879 € dà il risultato, non un trattino', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await aiutoFinto(app, BENZINA_NELL_AIUTO);
