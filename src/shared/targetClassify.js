@@ -300,9 +300,6 @@
       const v = verbo(t.name, true);
       if (v) return { level: 3, reason: `nome:${v}` };
     }
-    if (NAVIGAZIONE.has(ruolo)) return { level: 1, reason: 'navigazione' };
-    if (VOCE_MENU.has(ruolo) && t.expandable === true) return { level: 1, reason: 'navigazione' };
-    if (LINK.has(ruolo) && linkInterno(t)) return { level: 1, reason: 'navigazione' };
     if (nomeConta && contiene(parole(t.name), PAROLE_PAGINAZIONE)) return { level: 1, reason: 'navigazione' };
     return { level: 2, reason: 'default' };
   }
