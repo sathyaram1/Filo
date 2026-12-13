@@ -242,6 +242,23 @@ test('una pagina in JavaScript che mostra subito l\'intestazione aspetta i dati:
   } finally { lenta.close(); }
 });
 
+test('un banner in basso lascia arrivare la pagina, e «continua a leggere» si apre', async ({ app, testServer }) => {
+  test.setTimeout(90_000);
+  await reteDiProva(app);
+  const [anagrafe, notizia] = await Promise.all([
+    testServer.html(`<!doctype html><html lang="it"><head><title>Comune</title></head><body>
+<main><h1>Anagrafe</h1><p>L'ufficio anagrafe riceve il martedì dalle 9 alle 12.</p><p>${PROSA}</p></main>
+<div id="iubenda-cs-banner" style="position:fixed;bottom:0;left:0;right:0;background:#eee">
+<p>Noi e terze parti selezionate utilizziamo cookie o tecnologie simili per finalità tecniche e, con il tuo consenso, anche per altre finalità.</p>
+<button class="iubenda-cs-accept-btn">Accetta</button><button class="iubenda-cs-reject-btn">Rifiuta</button></div></body></html>`),
+    testServer.html(`<!doctype html><html lang="it"><head><title>Notizia</title></head><body>
+<main><h1>Nuovo orario</h1><p>${PROSA}</p><div id="resto" style="display:none"><p>Dal primo marzo il mercato apre alle 6:30.</p></div>
+<button onclick="document.getElementById('resto').style.display='block';this.remove()">Continua a leggere</button></main></body></html>`),
+  ].map((u) => leggiDiretta(app, u)));
+  expect(anagrafe.testo).toContain('martedì dalle 9 alle 12');
+  expect(notizia.testo).toContain('apre alle 6:30');
+});
+
 test('una pagina aperta da Filo non raggiunge il computer dell\'utente né la rete di casa', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await reteDiProva(app);
