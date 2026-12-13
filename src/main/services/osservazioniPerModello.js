@@ -913,6 +913,8 @@ function documentReadsForPrompt(actions) {
 function consiglioPaginaNonLetta(out) {
   const stato = Number(out.stato) || 0;
   switch (out.errore) {
+    case 'solo-avviso':
+      return `Filo ha aperto la pagina e ha provato a chiudere l'avviso, ma della pagina si vede solo quello: non rispondere su quel testo. Di' all'utente che hai visto solo ${out.avviso === 'cookie' ? 'l\'avviso sui cookie' : 'un avviso'}, non la pagina, e se il dato serve prova un'altra fonte.`;
     case 'rete-locale':
       return 'È un indirizzo della rete di casa o dell\'ufficio: Filo non lo scarica. Se l\'utente l\'ha aperto in una scheda, richiamando web(leggi) con lo stesso indirizzo lo leggi da lì.';
     case 'pericoloso':
