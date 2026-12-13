@@ -12,6 +12,7 @@ import { cartellaDelServer } from './lib/ramo-server.mjs';
 import './lib/freno-letture.mjs';
 import '../src/shared/schede.js';
 import { RIFIUTI_DEFINITIVI } from './lib/feedback-cloud.mjs';
+import { STRUMENTI_DI_SOLA_LETTURA } from './lib/sola-lettura.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 
 for (const m of ['filoContesto.js', 'feedbackAttese.js']) createRequire(import.meta.url)(`../src/shared/${m}`);
