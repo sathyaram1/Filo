@@ -178,40 +178,17 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
     w._filoTabs.activate(t.id);
   }, sito.url());
   await expect.poll(async () => (await statoTastiera(app)).visibile).toBe(true);
-  await salvaSchermata(app, 'debug-1-dopo-cambio.png');
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     globalThis.__scorciatoie.dispatch('open-help-sidebar', w);
   });
-  await new Promise((r) => setTimeout(r, 1500));
-  await salvaSchermata(app, 'debug-2-dopo-aiuto.png');
   const aiuto = await paginaDellAiuto(app, sito);
   const ta = '.sn-sidebar textarea';
   await aiuto.locator(ta).waitFor({ timeout: 15_000 });
-  await salvaSchermata(app, 'tastiera-schermo-aiuto.png');
-  console.log('COPRE', await copre(app, sito, aiuto, ta), JSON.stringify((await statoTastiera(app)).bounds), JSON.stringify(await sulloSchermo(app, sito, aiuto, ta)));
   await fuocoNelCampo(app, sito, aiuto, ta);
-  console.log('PRIMA', await app.evaluate(({ BrowserWindow, webContents }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const f = webContents.getFocusedWebContents();
-    const d = globalThis.__tastiera.destinazione(w);
-    return JSON.stringify({ fuoco: f && f.getURL(), dest: d && d.wc.getURL(), aFuoco: d && d.aFuoco, winFocused: w.isFocused() });
-  }));
-  for (const k of ['Shift', 'f', 'i', 'l', 'o']) {
-    await premiTasto(app, tastiera, k);
-    console.log('TASTO', k, await app.evaluate(({ BrowserWindow, webContents }) => {
-      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-      const f = webContents.getFocusedWebContents();
-      const kb = globalThis.__tastiera._perProve.finestra(w);
-      return JSON.stringify({ fuoco: f && f.getURL(), w: w.isFocused(), kb: kb.isFocused(), st: globalThis.__tastiera._perProve.stato(w), vis: kb.isVisible(), b: kb.getBounds(), op: kb.getOpacity(), wb: w.getBounds() });
-    }));
-  }
-  console.log('DOPO', await app.evaluate(({ BrowserWindow, webContents }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const f = webContents.getFocusedWebContents();
-    return JSON.stringify({ fuoco: f && f.getURL(), stato: globalThis.__tastiera._perProve.stato(w) });
-  }), await aiuto.evaluate(() => document.activeElement && document.activeElement.tagName));
+  for (const k of ['Shift', 'f', 'i', 'l', 'o']) await premiTasto(app, tastiera, k, 50, { vero: false });
   await expect.poll(() => valore(aiuto, ta)).toBe('Filo');
+  expect(await haIlFuoco(aiuto, ta)).toBe(true);
 
   // La scorciatoia la chiude e la riapre; la chat la chiude.
   await premi(app, 'scheda', 'K', ['control', 'shift']);
