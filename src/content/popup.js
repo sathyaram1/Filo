@@ -1230,18 +1230,15 @@
 
     startTurn(popup, popup.conversation, (assistantText) => {
       popup.conversation.push({ role: 'assistant', content: assistantText });
-    }, { payload: payloadDaComporreNelMain(action, payload) });
+    }, { payload: daComporre });
   }
 
-  // I cambi del giorno li ha solo il main: «Spiega» e «Approfondisci» gli
-  // mandano il testo selezionato e si fanno comporre il prompt da lui, come già
-  // fa la spiegazione nel menu del tasto destro. Qui il prompt si costruisce
-  // comunque, ma solo come storia da cui ripartono le domande successive
-  // finché non torna quella vera. #724
+  // Il prompt lo compone il main dai dati (#724: i cambi del giorno li ha solo lui; #592.3: da un sito un prompt già
+  // fatto non vale). Qui si costruisce comunque, solo come storia locale finché non torna quella vera.
   function payloadDaComporreNelMain(action, payload) {
     if (action === ACTIONS.TRANSCRIBE_AUDIO) return { mediaId: String(payload?.mediaId || '') };
-    if (action !== ACTIONS.EXPLAIN && action !== ACTIONS.EXPLAIN_DEEP) return null;
     const sel = payload?.selection || '';
+    if (action === ACTIONS.TRANSLATE_SELECTION) return { selection: sel };
     return { selection: sel, sentence: payload?.sentence || sel };
   }
 
