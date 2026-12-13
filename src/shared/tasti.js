@@ -498,6 +498,8 @@
     // La barra laterale (src/main/barraLaterale.js), da qualunque vista abbia il fuoco.
     [ACCEL_BARRA, 'apre e chiude la barra laterale'],
     [ACCEL_LUCCHETTO_BARRA, 'tiene aperta la barra laterale accanto alla pagina, o la sblocca'],
+    // La tastiera su schermo (src/main/tastieraSchermo.js), da qualunque vista abbia il fuoco.
+    [ACCEL_TASTIERA, 'apre e chiude la tastiera su schermo'],
   ];
   const PRESI_SU_MAC = [
     // Le voci della barra dei menu (src/main/menu.js), anche col tasto che un role di Electron
