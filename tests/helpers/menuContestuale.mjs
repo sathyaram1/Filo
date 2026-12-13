@@ -29,6 +29,19 @@ export function superficieDelMenu(scheda) {
   return strato || scheda;
 }
 
+/**
+ * Porta davanti la scheda di `pagina`: lo strato sta sopra la scheda davanti, e un tasto destro dato a una di dietro
+ * (che l'utente non può dare) apre il menu nel suo documento come riserva.
+ */
+export function davanti(app, pagina) {
+  return app.evaluate(({ BrowserWindow }, u) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const t = w._filoTabs?.tabs.find((x) => x.view.webContents.getURL() === u);
+      if (t) { w._filoTabs.activate(t.id); return; }
+    }
+  }, pagina.url());
+}
+
 /** Lo strato che ha un menu aperto, fra quelli di tutte le finestre: si passa a `menuDi` al posto della scheda. */
 export async function stratoConMenu(scheda, { timeout = 5000 } = {}) {
   const fine = Date.now() + timeout;
