@@ -19,8 +19,8 @@
 
   // Il CVV al posto del valore, come la password: anche dopo una parentesi o nella cella; dopo altre parole («CVV code:»)
   // solo col separatore o il verbo davanti, perché una frase che nomina il CVV non ne è il valore.
-  // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2).
-  const TRATTINO = '[-–—→](?=[ \\t])';
+  // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2), anche scritta coi tasti («->», «=>»).
+  const TRATTINO = '(?:-{1,2}>|=>|>>|[⇒➜]|[-–—→](?=[ \\t]))';
   // Il confine di una parola anche fuori dall'ASCII, dove \b non vede le lettere: «Код безопасности».
   const LETTERE = 'A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F';
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
