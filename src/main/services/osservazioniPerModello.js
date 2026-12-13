@@ -913,6 +913,8 @@ function documentReadsForPrompt(actions) {
 function consiglioPaginaNonLetta(out) {
   const stato = Number(out.stato) || 0;
   switch (out.errore) {
+    case 'solo-avviso':
+      return `Filo ha aperto la pagina e ha provato a chiudere l'avviso, ma della pagina si vede solo quello: non rispondere su quel testo. Di' all'utente che hai visto solo ${out.avviso === 'cookie' ? 'l\'avviso sui cookie' : 'un avviso'}, non la pagina, e se il dato serve prova un'altra fonte.`;
     case 'rete-locale':
       return 'È un indirizzo della rete di casa o dell\'ufficio: Filo non lo scarica. Se l\'utente l\'ha aperto in una scheda, richiamando web(leggi) con lo stesso indirizzo lo leggi da lì.';
     case 'pericoloso':
@@ -954,8 +956,8 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 // La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
 // solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
 function avvisoCopiaScaricata(out) {
-  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
-    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  const copia = `[Il testo qui sopra non viene dalla scheda aperta dell'utente: ${out.fonte === 'resa' ? 'viene da una copia aperta a parte' : 'è stato scaricato a parte'}, `
+    + 'forse senza il suo accesso, e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
   // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
   if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
   const scheda = out.schedaNonRisponde
@@ -1083,6 +1085,9 @@ function pageReadsForPrompt(actions) {
           + 'dillo all\'utente e non inventare il contenuto.]');
       } else if (out.schedaNonRisponde) {
         blocks.push(schedaMuta('la copia scaricata a parte è senza testo'));
+      } else if (out.fonte === 'resa') {
+        blocks.push(`[Pagina "${indirizzo}" aperta come la vedrebbe l'utente, ma non mostra testo da leggere (un video, `
+          + 'un\'immagine, un\'app, una pagina vuota): dillo all\'utente e non inventare il contenuto.]');
       } else {
         blocks.push(`[Pagina "${indirizzo}" letta, ma senza testo${out.soloJavaScript ? ': si costruisce in JavaScript' : ''}. `
           + 'Se il dato serve, aprila con scheda(apri) con background: true e poi rileggila con web(leggi), che la legge dalla scheda; '
@@ -1101,7 +1106,7 @@ function pageReadsForPrompt(actions) {
     }
     const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
-    const meta = [out.fonte === 'scheda' ? 'letta dalla scheda aperta' : 'scaricata'];
+    const meta = [{ scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte] || 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
     let blocco = `[Pagina web (${meta.join(', ')})]\n`

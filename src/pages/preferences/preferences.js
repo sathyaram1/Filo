@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, ACCESSI_LETTURA, accessiLettura, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
@@ -984,6 +984,7 @@
       case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
+      case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
@@ -1123,6 +1124,7 @@
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
+      case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
@@ -1404,6 +1406,7 @@
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
     if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
+    if (vuole('letturaPagineAccessi')) $('letturaPagineAccessi').value = accessiLettura(settings.letturaPagineAccessi);
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
@@ -2184,6 +2187,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
     for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
+    for (const o of $('letturaPagineAccessi').options) o.value = ACCESSI_LETTURA[o.dataset.modo];
     for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     // #2398 — solo Windows sa accorgersi che un dispositivo Bluetooth si è acceso: altrove quelle voci non servono.
@@ -2310,6 +2314,7 @@
     }
     $('menuNelloStrato').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
+    $('letturaPagineAccessi').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
     $('bluetoothSondaggioFuori').addEventListener('change', persist);
     $('bluetoothAccesi').addEventListener('change', persist);

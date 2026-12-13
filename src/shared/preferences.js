@@ -3168,6 +3168,33 @@
         };
       },
     },
+    // #757 — dove si aprono le pagine che Filo legge: coi login dell'utente una pagina di sconosciuti guida un agente
+    // che ha le sue credenziali, quindi aprirle «con» allenta.
+    {
+      scrive: ['letturaPagineAccessi'],
+      aiuto: '"senza" | "con" (le pagine che Filo apre per leggerle: "senza" in una finestra usa-e-getta, senza i tuoi accessi ai siti; "con" coi tuoi accessi, così legge anche le pagine riservate a te)',
+      costo: 2,
+      keys: ['lettura_pagine_accessi', 'accessi nella lettura delle pagine', 'leggere le pagine coi miei accessi',
+        'pagine lette coi miei login', 'lettura delle pagine con i login', 'letturapagineaccessi'],
+      allenta: (r) => r.partial.letturaPagineAccessi === global.SN_CONST.ACCESSI_LETTURA.CON,
+      risk: 'Con i tuoi accessi Filo apre le pagine da leggere coi tuoi login: legge anche quello che è riservato a te, ma una '
+        + 'pagina scritta da sconosciuti si trova davanti un assistente con le tue credenziali.',
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { SENZA, CON } = global.SN_CONST.ACCESSI_LETTURA;
+        const parole = {
+          [SENZA]: ['senza', 'senza accessi', 'senza login', 'usa e getta', 'di serie', 'predefinito'],
+          [CON]: ['con', 'con accessi', 'coi miei accessi', 'con i miei accessi', 'con login', 'coi miei login'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? CON : SENZA));
+        if (!modo) return null;
+        return {
+          partial: { letturaPagineAccessi: modo },
+          label: `Pagine che Filo apre per leggerle → ${modo === CON ? 'coi tuoi accessi' : 'senza i tuoi accessi'}`,
+        };
+      },
+    },
     // #2395 — quanto spesso la home chiama i dispositivi Bluetooth abbinati per sapere chi è vicino.
     {
       scrive: ['bluetoothSondaggio'],

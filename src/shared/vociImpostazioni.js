@@ -99,6 +99,7 @@
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuNelloStrato: 'menuNelloStrato.enabled',
         traduzioneNascoste: 'traduzionePagina.nascoste',
+        letturaPagineAccessi: 'letturaPagineAccessi',
         bluetoothSondaggio: 'bluetoothSondaggio',
         bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
         bluetoothAccesi: 'bluetoothAccesi',
