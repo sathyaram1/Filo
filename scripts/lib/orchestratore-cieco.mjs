@@ -305,7 +305,17 @@ export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSIO
   return { ok: true, file };
 }
 
-const nostro = (gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
+/** L'uscita 3 che la veglia ha già dato per `ticket` in questa sessione: "ferma", "chiudi" o "". */
+export function segnoDelBiglietto(ticket, { dir = dirImpostazioniUtente(), sessione = process.env.CLAUDE_CODE_SESSION_ID || '', adesso = Date.now() } = {}) {
+  let f = null;
+  try { f = JSON.parse(readFileSync(join(dir, FILE_FERMATA), 'utf8')); } catch (_) { return ''; }
+  if (!f || typeof f !== 'object' || f.impronta !== impronta(ticket)) return '';
+  if (!(adesso - Date.parse(String(f.ora)) < VALIDITA_MS)) return '';
+  if (f.sessione && sessione && f.sessione !== String(sessione)) return '';
+  return f.ferma === false ? 'chiudi' : 'ferma';
+}
+
+const nostro =(gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
 
 // Unisce senza toccare il resto delle impostazioni dell'utente; un file illeggibile non si riscrive. I ganci del checkout
 // `progetto` entrano nella stessa scrittura: dopo, la ConfigChange qui sotto ferma ogni altra modifica (#1967).
