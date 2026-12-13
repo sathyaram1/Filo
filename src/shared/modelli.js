@@ -78,6 +78,7 @@
     [ACTIONS.FILO_TAB_SUMMARY]: 'Gestione schede',
     [ACTIONS.FILO_TAB_SEARCH]: 'Gestione schede',
     [ACTIONS.FILO_CHAT_TRIAGE]: 'Chat con Filo',
+    [ACTIONS.FILO_CHAT_CORSIA]: 'Chat con Filo',
     [ACTIONS.FILE_NAME]: 'Nomi dei file',
     [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
     [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
