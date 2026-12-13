@@ -1634,13 +1634,12 @@
   }
 
   async function shareCurrentPage() {
-    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
+    await condividiIndirizzo(indirizzoDellaPagina());
   }
 
   // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
-    const href = indirizzoDelLink(linkEl);
-    await condividiIndirizzo(href, nomeDelLink(linkEl) || href);
+    await condividiIndirizzo(indirizzoDelLink(linkEl));
   }
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
