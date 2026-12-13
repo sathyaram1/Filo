@@ -187,6 +187,7 @@
   const NAVIGAZIONE = set(RUOLI_NAVIGAZIONE);
   const LINK = set(RUOLI_LINK);
   const VOCE_MENU = set(RUOLI_VOCE_MENU);
+  const NON_CAMPO = set(RUOLI_NON_CAMPO);
   const RUOLI_FONDO = Object.fromEntries(Object.entries(RUOLI_PAVIMENTO).map(([k, v]) => [k, set(v)]));
   const INERTI = set(GESTI_INERTI);
 
