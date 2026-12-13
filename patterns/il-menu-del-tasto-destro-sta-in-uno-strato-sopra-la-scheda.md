@@ -53,6 +53,10 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   finestra perde il fuoco, con Esc
   (dalla scheda, dallo strato o dalla barra: prima di ogni altro uso del tasto) e con un clic fuori, anche
   sulla barra. Se aveva la tastiera, la restituisce alla scheda.
+- **Aperto, per la scheda il puntatore è uscito** (`mouseLeave` dato dal main in `mostra`): senza, la pagina teneva il
+  passaggio sul pezzo cliccato finché lo strato restava aperto, il fumetto si teneva il title e un trascinamento
+  subito dopo non arrivava (#1055.1; prove `tests/home-tastiera.spec.mjs` «dal tasto destro di un tasto…» e
+  `tests/newtab-barra-siti.spec.mjs` «#1657…»).
 - **Segue la scheda sotto come il menu nella pagina.** La stessa scheda con l'area cambiata (finestra accorciata,
   barra compatta) non lo chiude: lo strato prende la nuova area e il menu rientra da sé (#500). La pagina che scorre
   chiude il menu normale e lascia quello di una selezione: lo strato non scorre con lei.
