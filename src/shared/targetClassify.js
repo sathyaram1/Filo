@@ -249,7 +249,7 @@
     const url = minuscolo(t.url);
     for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => url.includes(u))) return k;
     const nome = parole(t.name);
-    if (contiene(nome, PAROLE_PAGAMENTO) || valoreDiPagamento(t.value)) return 'pagamento';
+    if ((!NON_CAMPO.has(ruolo) && contiene(nome, PAROLE_PAGAMENTO)) || valoreDiPagamento(t.value)) return 'pagamento';
     if (contiene(nome, PAROLE_CAPTCHA) || contiene(parole(t.dialogText), PAROLE_CAPTCHA) || contiene(titolo, PAROLE_CAPTCHA)) return 'captcha';
     return null;
   }
