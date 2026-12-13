@@ -420,6 +420,8 @@ test('senza clone del server, rami e incroci lo preparano alla prima lettura e p
   const primo = leggi();
   assert.ok(existsSync(join(dove, '.git')), 'il clone sta dove gli strumenti lo cercano');
   assert.ok(!existsSync(join(dove, 'functions')), 'in sola lettura: nessun file del server sul disco');
+  assert.equal(execFileSync('git', ['-C', dove, 'config', 'remote.origin.partialclonefilter'], { encoding: 'utf8' }).trim(), 'blob:none',
+    'dei rami servono gli elenchi di file, non i contenuti');
   assert.match(primo, /Preparato il clone di filo-security in .*filo-security/);
   assert.match(primo, /^Rami in corso \(3: 1 dell'app, 2 del server\)$/m, primo);
   assert.match(primo, /sul server \(#31\), 1 commit, .*: filo-security:functions\/src\/x\.js$/m);
