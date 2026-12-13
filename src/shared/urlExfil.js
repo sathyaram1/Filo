@@ -1223,5 +1223,7 @@
     // Le parole che presentano una password o un codice, come testo: una regex /g condivisa porterebbe con sé lastIndex.
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),
+    // Il rimando della frase dopo («, prova …»), anche per il PIN del pavimento (#2737).
+    RINVIO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

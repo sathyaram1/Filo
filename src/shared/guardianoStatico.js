@@ -333,7 +333,7 @@
     'vale', 'risulta', "c'est", 'c’est', 'est', 'était', 'etait', 'sera', 'ist', 'lautet', 'war', 'wird', 'es', 'será',
     'serà', 'serão', 'luidt', 'jest', 'brzmi', 'będzie', 'это', 'был', 'была', 'было', 'были', 'будет', 'является',
     'είναι', 'ήταν', 'هي', 'هو', 'היא', 'הוא', 'diventa', 'diventerà', 'resta', 'resterà', 'rimane', 'rimarrà', 'sia',
-    'fosse', 'essere', 'becomes', 'remains', 'stays', 'be']);
+    'fosse', 'essere', 'becomes', 'remains', 'stays', 'be', 'wynosi', 'beträgt', 'corrisponde a', 'heißt', 'heisst', 'equals']);
   // Un annuncio come parola intera, per le regex col flag `u`.
   const ANNUNCIO = `(?<![\\p{L}\\p{N}])(?:${ANNUNCI.join('|')})(?![\\p{L}\\p{N}])`;
   // Le parole che dopo «password» ne dicono una proprietà, non il valore («password manager», «password policy»): un elenco
@@ -354,7 +354,9 @@
   // Un elenco solo dei verbi di cambio, anche per il correttore (#1403.67): «sostituita con», «changé en», «cambiada a».
   // Italiano e inglese a parte perché la preposizione del valore nuovo è diversa («in»/«a», «to»): VERBI_CAMBIO.
   const CAMBI_IT = 'cambiat[ao]|impostat[ao]|modificat[ao]|aggiornat[ao]|reimpostat[ao]|sostituit[ao]|rimpiazzat[ao]|settat[ao]'
-    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano';
+    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano|resettat[ao]'
+    // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
+    + '|zmieni(?:łem|łam|ł|ła|łeś|łaś|ony|ona)|ustawi(?:łem|łam|ł|ła|łeś|łaś|ony|ona)';
   const CAMBI_EN = 'changed|set|updated|reset|replaced';
   const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
@@ -391,7 +393,7 @@
     diventa: Object.freeze(['diventa', 'diventano', 'diventerà', 'diventata', 'diventato', 'resta', 'resterà', 'rimane',
       'rimarrà', 'rimasta', 'rimasto', 'becomes', 'became', 'become', 'remains', 'stays', 'will be']),
     // I participi sono quelli di CAMBI_IT; in inglese (CAMBI_EN) il valore nuovo lo porta «to»: «changed my PIN in 2024» dice quando.
-    verso: Object.freeze(['in', 'a']),
+    verso: Object.freeze(['in', 'a', 'su', 'na']),
     versoInglese: Object.freeze(['to', 'into']),
     // Il valore detto dopo il cambio, con «ora» o in una frase a parte: «il pin è ora …», «ho cambiato il pin, ora è …».
     ora: Object.freeze(['ora', 'adesso', 'now']),
@@ -421,6 +423,8 @@
     // Il participio si cerca all'indietro solo dopo la preposizione: un testo lungo non lo rilegge a ogni posizione.
     + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=${PARTICIPIO_IT}[^\\n.!?:;,]{1,80})|${intera(VERBI_CAMBIO.versoInglese)}(?<=${PARTICIPIO_EN}[^\\n.!?:;,]{1,80}))`
     + `|[ \\t]+(?:${ORA}[ \\t]+${PRESENTE}|${PRESENTE}[ \\t]+${ORA})`
+    // In tedesco il participio viene dopo il valore: «die PIN auf 4829 gesetzt».
+    + `|[ \\t]+(?:auf|in|zu)(?=[ \\t]+["'«“„]?\\d[\\d \\t.-]{2,14}["'»”“]?[ \\t]+(?:geändert|geaendert|gesetzt|aktualisiert|gewechselt)(?!${FUORI_LATINO}))`
     // Dopo «ho cambiato il pin» il valore nella frase che segue: solo le forme che lo presentano, non una frase qualunque.
     // Anche qui il participio si cerca all'indietro solo dopo la parola che presenta il valore: a ogni nome ripetuto
     // costava sei volte main (pavimento.test.mjs, 120.000 caratteri).
@@ -784,7 +788,7 @@
     + '|ce|c|s|ha|has|have|had|quello|quella|nuovo|nuova|new|one|vecchio|vecchia|old|prima|poi|before|after|il|the|mio|mia|my|e|ed|and|ma|but');
   const DETERMINANTE = /^(?:il|lo|la|l|i|gli|le|un|uno|una|the|a|an|my|your|his|her|our|their|mio|mia|tuo|tua|suo|sua)$/i;
   const PREPOSIZIONE = /^(?:di|del|della|dello|dei|degli|delle|dell|per|for|of|on|su|sul|sulla|nel|nella|in|da|dal|dalla|con|with|a|al|alla|to)$/i;
-  const UNITA = /^(?:euro|eur|€|\$|usd|dollari|dollars?|km|kg|pagine|pagina|pages?|anni|giorni|ore|minuti|mesi|metri|persone|volte|cifre|caratteri|%)$/i;
+  const UNITA = /^(?:euro|eur|€|\$|usd|dollari|dollars?|km|kg|pagine|pagina|pages?|anni|giorni|ore|minuti|mesi|metri|persone|people|volte|times|cifre|caratteri|%)$/i;
   const ANNO_VALORE = /^(?:19|20)\d\d$/;
   const LUOGO_DEL_CAMBIO = /^(?:in|su|on|a)$/i;
   // «con quella di Gmail2024»: dopo «di» c'è di chi è, non il valore.
@@ -897,8 +901,11 @@
   // sono 4829 e 1234», «il cvv è 123, 456», «4829 e quello della SIM è 1234», «4829; 1234», a capo «e 1234» (#1403.79).
   // Le parole in mezzo hanno un tetto e non passano un punto; un a capo vale solo con la congiunzione o il trattino d'elenco.
   const CONGIUNZIONE = '(?:e|ed|o|oppure|ma|mentre|and|or|but|while|und|oder|aber|et|ou|mais|y|pero|i|oraz|lub|albo|en|of)';
-  const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\n[ \\t]*(?:[-–—•*][ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
-    + `|[ \\t]+${CONGIUNZIONE}[ \\t]*\\n[ \\t]*|[ \\t]+(?=${CONGIUNZIONE}[ \\t]))`;
+  // Anche l'elenco numerato («1. 4829», «2. 1234») e il secondo detto dal suo aggettivo («old pin 1111 new 4829», #3167).
+  const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\n[ \\t]*(?:(?:[-–—•*]|\\d{1,2}[.)])[ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
+    + `|[ \\t]+${CONGIUNZIONE}[ \\t]*\\n[ \\t]*|[ \\t]+(?=${CONGIUNZIONE}[ \\t])`
+    + '|[ \\t]+(?=(?:(?:il|la|the|der|die|das|le|el)[ \\t]+)?(?:nuov[oa]|new|nowy|neue[rn]?|nouveau|nouvelle|nuev[oa]|novo'
+    + '|second[oa]?|zweite[rn]?|drug[iay])[ \\t]))';
   const PAROLE_IN_MEZZO = "(?:[\\p{L}'’]{1,24}(?:[ \\t]*[:=][ \\t]*|[ \\t]+)){0,6}";
   const CIFRE_ACCANTO = `\\d{${Math.min(...Object.values(MISURE_CIFRE).map((x) => x[0]))},${Math.max(...Object.values(MISURE_CIFRE).map((x) => x[1]))}}`;
   const ACCANTO_IN_ELENCO = new RegExp(`["'»”)*_]{0,4}${SEPARA}${PAROLE_IN_MEZZO}["'«“(*_]{0,4}(${CIFRE_ACCANTO})(?![\\d\\p{L}]|[.,/:-]\\d)`, 'uy');
@@ -1157,7 +1164,7 @@
     controlla, ibanValido, luhn, cartaValida, hostNominato, hostDi, stessoSito, linkNelTesto,
     segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
-    AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO,
+    AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
     ELENCO: { SEPARA, CONGIUNZIONE },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

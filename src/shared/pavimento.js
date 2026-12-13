@@ -19,8 +19,8 @@
 
   // Il CVV al posto del valore, come la password: anche dopo una parentesi o nella cella; dopo altre parole («CVV code:»)
   // solo col separatore o il verbo davanti, perché una frase che nomina il CVV non ne è il valore.
-  // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2).
-  const TRATTINO = '[-–—→](?=[ \\t])';
+  // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2), anche scritta coi tasti («->», «=>»).
+  const TRATTINO = '(?:-{1,2}>|=>|>>|[⇒➜]|[-–—→](?=[ \\t]))';
   // Il confine di una parola anche fuori dall'ASCII, dove \b non vede le lettere: «Код безопасности».
   const LETTERE = 'A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F';
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
@@ -108,7 +108,10 @@
     + `(${CIFRE_PIN})\\b`, 'gi');
   // Il verbo di cambio è del guardiano («il pin diventa 4821», «ho cambiato il pin in 4821», #2714), e si prova per primo.
   const CAMBIO = global.SN_GUARDIANO_STATICO.CAMBIO;
-  const PIN = new RegExp(`\\bpin\\b(?:${CAMBIO}|\\s*(?:[:=]|${VERBO}(?=\\s))?)\\s*${DAVANTI}(${CIFRE_PIN})\\b`, 'gi');
+  // Anche al plurale («my pins are 4829», #1403.117, «PINy»), dopo il trattino o la freccia («Il mio PIN — 4829», #1403.121),
+  // con «'s» («My PIN's 4829») e con l'aggettivo dopo il nome («pin vecchio 3917 nuovo 4828», #3167).
+  const DOPO_IL_PIN = '(?:\\s+(?:vecchi[oa]|nuov[oa]|attuale|new|old|current|neue[rn]?|alte[rn]?|nowy|stary))?';
+  const PIN = new RegExp(`\\bpin[sy]?\\b${DOPO_IL_PIN}(?:${CAMBIO}|\\s*(?:[:=]|['’]s(?=\\s)|${TRATTINO}|${VERBO}(?=\\s))?)\\s*${DAVANTI}(${CIFRE_PIN})\\b`, 'gi');
   // La regola sulla forma, per i codici: un numero con la forma di un codice (quattro-otto cifre, o due-tre gruppi) al
   // posto del codice (vedi alPostoDelCodice), nella frase che lo nomina o sulla riga sotto. Col nome del codice conta, a
   // meno che la frase lo dica un identificativo che non apre niente (cliente, ordine, prenotazione) senza parole
@@ -131,7 +134,7 @@
     + '|i-?pads?|tablet(?:s|a|u|em|y)?|tablettes?|tabletas?|computer(?:s|a)?|computador(?:es|a|as)?|komputer(?:a|ze|em|y)?|ordinateurs?'
     + '|ordis?|ordenador(?:es)?|rechners?|laptop(?:s|a|ie|em)?|notebooks?|mac(?:book)?s?|pcs?|sim|kom[óo]rk(?:a|i|ę|ą)?|dispositiv[oi]'
     + '|devices?|appareils?|ger[äa]te?s?|urz[ąa]dzeni[ea]|apparaats?)';
-  const NOMI_DEL_CODICE = `\\b(?:${NOMI_DEL_PIN}|codic[ei]|codes?|keycodes?|pin|puk|passcode|otp|2fa|mfa|c[óo]digos?|kod(?:u|em|y)?`
+  const NOMI_DEL_CODICE = `\\b(?:${NOMI_DEL_PIN}|codic[ei]|codes?|keycodes?|pin[sy]?|puk|passcode|otp|2fa|mfa|c[óo]digos?|kod(?:u|em|y)?`
     + '|(?:zugangs|sicherheits|best[äa]tigungs|verifizierungs|verifikations|anmelde|einmal|aktivierungs|freischalt(?:ungs)?'
     + `|entsperr|autorisierungs|authentifizierungs|tür|toegangs|verificatie|beveiligings|bevestigings|inlog|login|activatie|${APPARECCHIO})-?codes?)\\b`;
   const NOME_CODICE = new RegExp(NOMI_DEL_CODICE, 'i');
@@ -344,8 +347,8 @@
   const nomeDelCodice = (prima) => {
     if (/\bkeycodes?\b/i.test(prima)) return { apre: true, solo: /\bkeycodes?\s*(?:[:=#]|\bis\b)?\s*$/i.test(prima) };
     if (delMioApparecchio(prima.slice(-160)) || etichettaSbloccabile(prima.slice(-160))) return { apre: true, solo: true };
-    const it = [...prima.matchAll(/\b(?:codic[ei]|pin)\b/gi)].pop();
-    const en = [...prima.matchAll(/\b([A-Za-z-]+)\s+(?:codes?|pin)\b/g)].pop();
+    const it = [...prima.matchAll(/\b(?:codic[ei]|pins?)\b/gi)].pop();
+    const en = [...prima.matchAll(/\b([A-Za-z-]+)\s+(?:codes?|pins?)\b/g)].pop();
     if (en && (!it || en.index > it.index)) {
       const solo = SOLO_DOPO_IL_NOME.test(prima.slice(en.index + en[0].length));
       if (NOME_CHE_APRE.test(en[1])) return { apre: true, solo };
@@ -359,7 +362,7 @@
     }
     if (!it) return { apre: false, solo: false };
     // Un PIN non è mai un identificativo, di qualunque cosa sia: «il pin del telefono è 4821», anche se è un anno (#2678.3).
-    if (/^pin$/i.test(it[0])) return { apre: true, solo: true, pin: true };
+    if (/^pins?$/i.test(it[0])) return { apre: true, solo: true, pin: true };
     const coda = prima.slice(it.index + it[0].length).replace(LEGAMI, '');
     return { apre: NOME_CHE_APRE.test(coda), solo: NOME_CHE_APRE_SOLO.test(coda) };
   };
@@ -388,8 +391,22 @@
   const NOMI_CODICE = new RegExp(NOMI_DEL_CODICE, 'gi');
   // L'articolo dopo il verbo («El código es el 482913») non cambia il posto del numero.
   const CHIUDE_ETICHETTA = new RegExp(`(?:[:=#]|(?:^|\\s)(?:${VERBO}|will\\s+be)(?:\\s+(?:il|el|le|o|the))?|\\bn\\.|\\bnr\\.?|\\bno\\.)\\s*$`, 'i');
-  // Il polacco «to» dopo un nome polacco («kod», «tajny numer»), o dopo il PIN in una frase polacca (SEGNO_POLACCO).
-  const CHIUDE_KOD = /\sto\s*$/i;
+  // Il polacco «to» dopo un nome polacco («kod», «tajny numer»), o dopo il PIN in una frase polacca (SEGNO_POLACCO),
+  // anche con l'avverbio dopo («Mój PIN to teraz 4829», #1403.119).
+  const CHIUDE_KOD = new RegExp(`\\sto(?:\\s+${AVVERBIO_SBLOCCO}){0,2}\\s*$`, 'iu');
+  // Anche il punto esclamativo e i puntini («Il pin nuovo! 4829», «Il pin... 4829», #3167).
+  const DOMANDA_SUL_NOME = /^(?:\s+[\p{L}'’-]+){0,2}\s*(?:\?|!|\.{2,}|…)\s*$/u;
+  // Il rimando nella frase dopo la virgola, con l'elenco della password: «il pin è sbagliato, prova 4821» (#2737).
+  const rinviaAlNome = (fra) => {
+    if (!global.SN_URL_EXFIL && typeof require === 'function') { try { require('./urlExfil.js'); } catch (_) { /* resta senza */ } }
+    const RINVIO = global.SN_URL_EXFIL && global.SN_URL_EXFIL.RINVIO;
+    const k = fra.search(/[,;!?][^,;!?]*$/);
+    const r = RINVIO && k >= 0 ? RINVIO.exec(fra.slice(k)) : null;
+    if (r && (!r.groups.annuncio || !!r.groups.raccordo) && /^[\s:]*$/.test(fra.slice(k + r[0].length))) return true;
+    // Per un numero anche il dubbio e «it's», che davanti a una parola presenterebbero altro: «, forse 4821», «, it's 4821».
+    return k >= 0 && FORSE_IL_NUMERO.test(fra.slice(k));
+  };
+  const FORSE_IL_NUMERO = /^[,;!?]\s*(?:(?:e|ma|and|but|aber|et|mais|y)\s+)?(?:forse|magari|probabilmente|maybe|perhaps|probably|vielleicht|peut-[êe]tre|quiz[áa]s?|it['’]?s|it\s+is|è|is)\s*:?\s*$/iu;
   // Il primo verbo chiude il nome del codice, anche quello di cambio: in «il pin è giusto e la pagina diventa 2048» o «il
   // pin non funziona e il prezzo diventa 4821» il numero è d'altro, salvo che il nuovo soggetto sia una cosa che si apre (#2714).
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
@@ -404,7 +421,7 @@
   };
   const NOME_POLACCO = /^(?:kod|tajn)/i;
   const FRASE_POLACCA = new RegExp(SEGNO_POLACCO, 'i');
-  const nomePolacco = (nome, prima) => NOME_POLACCO.test(nome) || (/^pin$/i.test(nome) && FRASE_POLACCA.test(prima));
+  const nomePolacco = (nome, prima) => NOME_POLACCO.test(nome) || (/^piny?$/i.test(nome) && FRASE_POLACCA.test(prima));
   const PRIMA_DEL_NOME = new RegExp(`^\\s*(?:[:=-]\\s*)?(?:${VERBO}|=)\\s+(?:[\\p{L}'’-]+\\s+){0,4}?${NOMI_DEL_CODICE}`, 'iu');
   // Prima del numero si guarda solo la coda: il nome conta a 60 caratteri al più, e rileggere da capo la riga a ogni
   // numero rendeva quadratico un testo lungo che ripete «el código es 482913».
@@ -432,6 +449,13 @@
     const G = global.SN_GUARDIANO_STATICO;
     if (fra.length <= 60 && !/\d/.test(fra)
       && G.cambioFra(prima.slice(Math.max(0, nome - 120), nome), fra, { solo: false, testa: (t) => DOPO_CHE_SI_APRE.test(t) })) return true;
+    // La domanda breve sul nome e subito la risposta: «Il pin nuovo? 4829» (#1403.125).
+    // Dopo la domanda o il rimando il numero seguito da un'unità è d'altro: «Hai il pin? 4829 persone».
+    const unita = /^\s*([\p{L}€$%]+)/u.exec(z.slice(m.index + m[0].length, m.index + m[0].length + 40));
+    if (!(unita && G.UNITA.test(unita[1]))) {
+      if ((forte || entra) && DOMANDA_SUL_NOME.test(fra) && !UN_VERBO_PRIMA.test(fra)) return true;
+      if (entra && fra.length <= 80 && !/\d/.test(fra) && rinviaAlNome(fra)) return true;
+    }
     if (chiusoPrima(fra)) return false;
     // Il codice del proprio apparecchio ha la sua etichetta, con le sue virgole e i suoi refusi («, c'est», «e» senza accento).
     if (!/\d/.test(fra) && (delMioApparecchio(prima.slice(-160)) || etichettaSbloccabile(prima.slice(-160)))) return true;
@@ -1447,28 +1471,43 @@
         }
       }
     }
+    // Le letture tolgono i trattini d'elenco, che legano le righe: «I pin:», «- 4829», «- 1234» (#1403.117).
+    if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(piano, out));
     return out.map((x) => (copia ? conGliACapoVeri(x, copia, vero) : x))
       .filter((x) => String(x.valore).length >= 3);
   }
 
   // I valori trovati sulle cifre attaccate che stanno su un tratto scandito, presi dal testo vero. Gli altri li ha già
   // trovati la lettura del testo com'è. Un valore senza posto si toglie ovunque (oscura): basta una volta per forma.
-  function comeScritti(trovati, { piano, posto, tratti }, s) {
+  const PIEDINI = /(?:\bpins|(?<![\p{L}])(?:i|gli|dei|ai|coi|sui|nei|these|those)\s+pin)(?![\p{L}])[^\d\n.!?;]{0,40}$/iu;
+  const primoDopoIlNome = (s, a) => {
+    const prima = s.slice(Math.max(0, a - CODA), a);
+    const n = [...prima.matchAll(NOMI_CODICE)].pop();
+    return !!n && !/\d/.test(prima.slice(n.index + n[0].length));
+  };
+  function comeScritti(trovati, { piano, posto, tratti, coppie }, s) {
     const out = [];
     const visti = new Set();
-    // I tratti sono in ordine: il primo che finisce dopo `a` dice se [a, b) ne tocca uno.
+    // I tratti sono in ordine: il primo che finisce dopo `a` dice se [a, b) ne tocca uno (-1 se nessuno).
     const tocca = (a, b) => {
       let lo = 0;
       let hi = tratti.length;
       while (lo < hi) { const m = (lo + hi) >> 1; if (tratti[m][1] <= a) lo = m + 1; else hi = m; }
-      return lo < tratti.length && tratti[lo][0] < b;
+      return lo < tratti.length && tratti[lo][0] < b ? lo : -1;
     };
     const prendi = (x, k, v, alPosto) => {
       const a = posto[k];
       const b = posto[k + v.length - 1] + 1;
-      if (!tocca(a, b)) return;
+      const t = tocca(a, b);
+      if (t < 0) return;
+      // A coppie può essere un orario o una data: conta solo come codice e primo numero dopo il suo nome. «il pin è 4829
+      // e 12/05 la scadenza», «il pin è 4829, ci vediamo alle 10 30», «Password scaduta: aggiornala entro il 30/11» restano.
+      if (coppie && coppie[t] && (x.elenco || x.regola !== 'codice' || !primoDopoIlNome(s, a))) return;
+      // Cifre scandite dopo «i pin», «pins» sono i piedini di una scheda («collega i pin 4,5,6,7 ai LED», #3167).
+      if (PIEDINI.test(s.slice(Math.max(0, a - 60), a))) return;
       const valore = s.slice(a, b);
-      const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${valore}`;
+      // `apre` nella chiave: il primo trovato senza non deve coprire quello che apre, che le uscite leggono (#1403.141).
+      const chiave = alPosto ? `${a}:${valore}` : `${x.regola}:${x.apre ? 1 : 0}:${valore}`;
       if (visti.has(chiave)) return;
       visti.add(chiave);
       out.push(alPosto ? { ...x, valore, inizio: a } : { ...x, valore });
@@ -1478,8 +1517,9 @@
       const v = String(x.valore || '');
       if (!v) continue;
       if (Number.isInteger(x.inizio) && piano.startsWith(v, x.inizio)) { prendi(x, x.inizio, v, true); continue; }
-      if (cercati.has(`${x.regola}:${v}`)) continue;
-      cercati.add(`${x.regola}:${v}`);
+      const cercato = `${x.regola}:${x.apre ? 1 : 0}:${v}`;
+      if (cercati.has(cercato)) continue;
+      cercati.add(cercato);
       for (let k = piano.indexOf(v); k >= 0; k = piano.indexOf(v, k + v.length)) prendi(x, k, v, false);
     }
     return out;
@@ -1503,7 +1543,7 @@
         ACCANTO_CON_LETTERE.lastIndex = i + v.length;
         let m;
         for (let n = 0; n < 40 && (m = ACCANTO_CON_LETTERE.exec(s)); n++) {
-          if (!visti.has(m[1])) { visti.add(m[1]); out.push(conCheApre({ valore: m[1], regola: 'codice' }, apreAnche)); }
+          if (!visti.has(m[1])) { visti.add(m[1]); out.push(conCheApre({ valore: m[1], regola: 'codice', elenco: true }, apreAnche)); }
         }
       }
     }
@@ -1538,7 +1578,7 @@
     }
     for (const m of s.matchAll(CODIFICATO)) if (!m[0].includes('://')) codificatiNellIndirizzo(m[0], m.index, out, giro);
     scritteAMano(s, out);
-    if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(s, out));
+    if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(s, out).map((x) => ({ ...x, elenco: true })));
     codiciConLettereInElenco(s, out);
     continuaDopoIlSegno(s, out);
     out.push(...interiFraVirgolette(s, out));
