@@ -164,6 +164,7 @@ test('lo Screenshot e la foto per l’Aiuto vedono la risposta di Filo aperta su
   for (const via of ['screenshot', 'aiuto']) {
     const url = await foto(via);
     expect(url, `foto da ${via}`).toMatch(/^data:image\//);
+    salva(url, `1509-4-${via}.${url.startsWith('data:image/jpeg') ? 'jpg' : 'png'}`);
     const zona = await pixelNonDellaPagina(p, url, dentro(risposta));
     expect(zona.n / zona.totale, `${via}: nella zona della risposta c'è la pagina vuota`).toBeGreaterThan(0.5);
   }
