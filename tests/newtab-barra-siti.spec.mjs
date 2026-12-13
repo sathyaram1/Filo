@@ -183,29 +183,24 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   await expect(collegamento(page, 'example.org')).toBeVisible();
   await expect.poll(() => postoDi(page, 'example.org')).toBe(qui);
 
-  // Rinomina dal tasto destro: un nome con markup resta testo. La voce si sceglie dalla tastiera dello strato (#1055.1):
-  // dopo un clic del mouse di prova sullo strato, il trascinamento di prova qui sotto non arriva alla pagina.
+  // Rinomina dal tasto destro: un nome con markup resta testo.
   await collegamento(page, 'example.org').click({ button: 'right' });
-  const rinomina = menuDi(page).voce('Rinomina…').first();
-  await rinomina.waitFor();
-  await rinomina.focus();
-  await menuDi(page).tastiera.press('Enter');
+  await menuDi(page).scegli('Rinomina…');
   await page.locator('.dash-collegamento-campo input').fill('<b>Esempio</b>');
   await page.keyboard.press('Enter');
   await expect(collegamento(page, '<b>Esempio</b>')).toBeVisible();
   await expect(page.locator('#altro b')).toHaveCount(0);
 
-  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato: il mouse a passi, come una mano.
+  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato. Si trascina a griglia ferma: dopo
+  // una voce dello strato (#1055.1) la griglia può ridisegnarsi ancora, e un ridisegno a metà annulla il trascinamento.
+  const DIESEMPIO = `${GRIGLIA} .dash-altro-app[data-collegamento][aria-label="<b>Esempio</b>"]`;
+  await expect.poll(() => page.evaluate(async (sel) => {
+    const prima = document.querySelector(sel);
+    await new Promise((r) => setTimeout(r, 700));
+    return !!prima && prima.isConnected && prima === document.querySelector(sel);
+  }, DIESEMPIO), { timeout: 10_000 }).toBe(true);
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
-  await collegamento(page, '<b>Esempio</b>').hover();
-  await page.waitForTimeout(300);
-  const da = await collegamento(page, '<b>Esempio</b>').boundingBox();
-  const a = await page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).boundingBox();
-  await page.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(da.x + da.width / 2 - 20, da.y + da.height / 2, { steps: 5 });
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 10 });
-  await page.mouse.up();
+  await collegamento(page, '<b>Esempio</b>').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
   await expect.poll(() => postoDi(page, '<b>Esempio</b>')).toBe(0);
   await expect.poll(() => page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`).evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella))).toBe(daEsempio);
 
