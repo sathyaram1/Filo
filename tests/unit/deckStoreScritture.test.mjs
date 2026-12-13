@@ -105,7 +105,7 @@ test('una modifica già fatta altrove non si salva due volte, e la pagina mostra
   const p = pagina(d);
   await update({ deck: Decks.addCard(d, 'bolt-1').deck, base: d.versione });
   const r = await p.salva.salva((m) => Decks.addCard(m, 'bolt-1').deck);
-  assert.deepEqual(r, { esito: 'invariato', riletto: true });
+  assert.deepEqual(r, { esito: 'invariato', riletto: true, aperto: true });
   assert.deepEqual(p.current.carte.map((c) => c.scryfall_id), ['bolt-1']);
 });
 
