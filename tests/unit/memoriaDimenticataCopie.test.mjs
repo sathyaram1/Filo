@@ -23,6 +23,7 @@ Module._load = function (request, parent, isMain) {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
+require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
 require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
 require(join(ROOT, 'src', 'main', 'shim', 'chrome-api.js'));
 require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
