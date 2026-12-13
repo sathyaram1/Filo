@@ -222,9 +222,9 @@ const AI_WEB = Object.freeze(new Set([
   'explain', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'describe_image',
   'transcribe_image', 'transcribe_audio', 'edit_text', 'help', 'spellcheck_semantic', 'spellcheck_context',
 ]));
+// La cronologia dell'Aiuto la scrive la pagina: domande e risposte, mai un messaggio di sistema. Le domande dopo una
+// risposta del riquadro (`turniDopo`) le ripulisce chi compone il prompt (chiamateModello.js), da ogni origine.
 const RUOLI_DEI_TURNI = new Set(['user', 'assistant']);
-// I turni scritti dalla pagina (le domande dopo una risposta, la cronologia dell'Aiuto): domande e risposte, mai un
-// messaggio di sistema.
 const soloTurni = (turni) => (Array.isArray(turni) ? turni.filter((m) => m && RUOLI_DEI_TURNI.has(m.role)) : turni);
 
 /** La richiesta AI di un sito come la lascia passare il main: null se si rifiuta, se no il payload ripulito. PURA. */
