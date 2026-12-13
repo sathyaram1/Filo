@@ -24,6 +24,7 @@ const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const VociMenuUsate = require('../services/vociMenuUsate');
 const Arrivo = require('./arrivoPagina');
+const FingerprintWorker = require('../services/fingerprintWorker');
 
 // Le pagine web girano nella sandbox di Chromium: il loro preload è page-preload.js impacchettato in un file (#834).
 const { percorsoDelPreload } = require('../preloadPacchetto');
@@ -108,6 +109,8 @@ class AperturaSchede {
     Permessi.seguiGesti(view.webContents);
     this._seguiRifiutiDiChromium(view.webContents);
     ReteDiCasa.attach(view.webContents.session);
+    // I worker di una pagina dei siti ricevono la guardia anti-fingerprint (#800.1).
+    if (view.webContents._filoPaginaWeb) { try { FingerprintWorker.segui(view.webContents); } catch (_) {} }
     return view;
   }
 
