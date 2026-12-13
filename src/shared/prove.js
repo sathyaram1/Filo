@@ -49,14 +49,5 @@
       + `In prova dal ${dataLeggibile(p.nata)}, nata dalla segnalazione #${p.feedback}.`;
   }
 
-  // Il recap del manutentore: quante sono aperte e quali da più di tre settimane.
-  function riassunto(oggi = new Date(), elenco = ELENCO) {
-    const a = aperte(elenco);
-    const v = vecchie(21, oggi, elenco);
-    const conta = a.length === 1 ? '1 prova aperta' : `${a.length} prove aperte`;
-    if (!v.length) return `${conta}; nessuna da più di tre settimane.`;
-    return `${conta}; da più di tre settimane: ${v.map((p) => `${p.id} (dal ${p.nata}, #${p.feedback})`).join(', ')}.`;
-  }
-
-  global.SN_PROVE = { ELENCO, aperte, vecchie, giorniDa, nomeDellaForma, spiegazione, riassunto };
+  global.SN_PROVE = { ELENCO, aperte, nomeDellaForma, spiegazione };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
