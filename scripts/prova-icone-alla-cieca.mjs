@@ -197,7 +197,7 @@ async function run() {
   const letti = await prezziLetti(canonico);
   const stima = letti.prezzi ? stimaCosto({ uso: prima.uso, prezzi: letti.prezzi, chiamate }) : null;
   const rigaStima = stima
-    ? `Modello ${canonico}, servito da ${prima.servito.fornitore}. Prezzi di adesso (${letti.id}, OpenRouter): ingresso ${letti.prezzi.ingresso.toFixed(2)} $, uscita ${letti.prezzi.uscita.toFixed(2)} $ per milione. Stima della corsa: ${chiamate} chiamate, circa ${stima.totale.toFixed(3)} $ (${stima.una.toFixed(5)} $ l'una).`
+    ? `Modello ${canonico}, servito da ${prima.servito.fornitore}. Prezzi di adesso (${letti.id}, OpenRouter): ingresso ${letti.prezzi.ingresso.toFixed(2)} $, uscita ${letti.prezzi.uscita.toFixed(2)} $ per milione. Stima della corsa: ${chiamate} chiamate, circa ${stima.totale.toFixed(4)} $ (${stima.una.toFixed(5)} $ l'una).`
     : `Modello ${canonico}, servito da ${prima.servito.fornitore}. Stima non fatta: ${letti.errore}.`;
   console.log(rigaStima);
   if (o.soloStima) return 0;
