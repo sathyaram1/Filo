@@ -356,9 +356,9 @@ test('un numero con tre decimali si legge come lo scrive la conversazione', () =
   assert.equal(risolvi('12 miglia nautiche sono [[calc: 12*1.852]] km', nessuno), '12 miglia nautiche sono 22,224 km');
   assert.equal(risolvi('250 kcal sono [[calc: 250*4.184]] kJ', nessuno), '250 kcal sono 1046 kJ');
   assert.equal(risolvi('[[calc: 40*1.850 | eur]] €', { numeriScritti: ['1,850'] }), '74,00 €');
-  // Scritto col punto dall'utente resta migliaia.
+  // Il punto dell'utente da solo non dice migliaia (#1801.4): resta il trattino, che non è un numero sbagliato.
   const rupie = numeriScrittiIn('quanto fanno 1.299 rupie?');
-  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', { numeriScritti: rupie }), '14,06 €');
+  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', { numeriScritti: rupie }), '— €');
   // Restano un trattino: la virgola che nessuno ha scritto, i due modi insieme, la conversazione che non si conosce.
   assert.equal(risolvi('[[calc: 3,141*2]]', nessuno), '—');
   assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', { numeriScritti: ['1,879', '1.879'] }), '— €');
