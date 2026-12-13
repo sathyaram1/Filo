@@ -162,7 +162,8 @@ const cambioTema = (f, id, prima, dopo, t) => f.transazione((x) => x.scrivi([x.e
 test('#1562.2 (a) tema cambiato, rimesso com\'era entro due minuti, poi una chat vecchia tolta: il secondo messaggio non perde il cambio', async () => {
   const f = azzera();
   const t0 = ORA - 60 * MIN;
-  await Chats.append('zz00', { role: 'user', text: 'chat di ieri', ts: iso(t0 - 24 * 60 * MIN) });
+  // Più vecchia del tratto: il modello non l'ha davanti.
+  await Chats.append('zz00', { role: 'user', text: 'chat della settimana scorsa', ts: iso(t0 - 5 * 24 * 60 * MIN) });
   const s = scheda('ab12');
   const turni = [await turno(s, { testo: 'ciao', t: t0 })];
   await cambioTema(f, 'c9z8y7x6w5', 'light', 'dark', t0 + 2 * MIN);
