@@ -11,6 +11,8 @@ const Archivi = require('./archivi');
 const MARCA = 'installato.json';
 const PARZIALE = '.scarica';
 const ERRORE = 'errore.json';
+// La casa del driver (configurazione, storico): dentro la cartella del componente, così chi spegne non ne trova avanzi.
+const CASA = 'casa';
 
 const FRASI = {
   'non-supportato': (p) => `Il componente non esiste per questo sistema (${p.sistema}).`,
