@@ -81,6 +81,19 @@ export const ESEMPI = {
     'FASE 2 — adesso correggi tu.',
     'FASE 2: correggi solo questo.',
     'chi verifica dà i livelli solo se non sa cosa ne seguirà: che poi correggerà lui',
+    // Il presente col nome della correzione vale come il passato, il passivo anche col presente (#3161).
+    'chi verifica si occupa della correzione',
+    'chi verifica passa poi alla correzione',
+    'chi verifica cura anche la correzione',
+    'la correzione è di chi verifica',
+    'la correzione resta a chi verifica',
+    'la correzione viene fatta da chi verifica',
+    'i rilievi vengono corretti da chi verifica',
+    'chi l\'ha verificato lo corregge',
+    'la verificatrice corregge',
+    'dopo aver verificato, correggi',
+    'finita la verifica correggi i rilievi',
+    'una volta verificato, correggi i rilievi',
   ],
   // I ruoli in elenco con l'articolo (#794.3), e frasi vere dei documenti che le forme nuove non devono prendere.
   altreFormeLegittime: [
