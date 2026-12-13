@@ -1,5 +1,5 @@
 // #3173: una richiesta sola. Un controllo di sicurezza bocciato su un lavoro che tocca anche file che vogliono il sì
-// alla fusione: il pentagono mostra il rilievo e quei file, e un tasto solo vale salto e sì. Canale verso il main
+// alla fusione: il pentagono mostra il rilievo e quei file, e un tasto solo vale salto e sì (il sì lo applica il server). Canale verso il main
 // sostituito come in livelli-forme.spec.mjs: si prova il codice vero di lettura e disegno della pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
