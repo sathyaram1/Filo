@@ -194,16 +194,21 @@ test('#2036: un lavoro server che nessuna routine prende sta fermo sulla scheda,
   await expect(rigaSporca).toHaveAttribute('title', /non torna pulito da solo: se l’hai letto, «Dichiara fidato com’è»/);
   await expect(rigaSporca).not.toHaveAttribute('title', /riparte da solo|sanatoria/i);
   await expect(page.locator('.mg-item[data-id="srv-6"] b')).toHaveCount(0);
-  await expect(page.locator('.mg-item[data-id="srv-7"]')).toBeVisible();
-  await expect(page.locator('.mg-item[data-id="srv-7"] .mg-attesa-server')).toHaveCount(0);
+  await expect(page.locator('.mg-item[data-id="srv-7"]')).toHaveCount(0);
   await page.locator('.mg-item[data-id="srv-6"]').screenshot({ path: 'tests/.shots/manage-resta-locale-2036.png' });
   // L'indice cambia senza che cambi una scheda (il giro del server l'ha sanato): al giro dopo della pagina il fermo sparisce.
   await page.evaluate(() => {
     window.__locali = Object.fromEntries(Object.entries(window.__locali).filter(([k]) => k !== 'srv-6'));
     return window.__mgTest.caricaLocali();
   });
-  await expect(page.locator('.mg-item[data-id="srv-6"] .mg-attesa-server')).toHaveCount(0);
+  await expect(page.locator('.mg-item[data-id="srv-6"]')).toHaveCount(0);
   await expect(rigaSporca).toHaveText('Fermo: resta locale');
+  // Sanati, tornano all'iter nella Fila.
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  for (const id of ['srv-6', 'srv-7']) {
+    await expect(page.locator(`.mg-item[data-id="${id}"]`)).toBeVisible();
+    await expect(page.locator(`.mg-item[data-id="${id}"] .mg-attesa-server`)).toHaveCount(0);
+  }
 });
 
 test('#2826: senza l’indice dei locali (server di prima) vale il segno sulla scheda; una lettura fallita non toglie il fermo', async ({ openTab }) => {
