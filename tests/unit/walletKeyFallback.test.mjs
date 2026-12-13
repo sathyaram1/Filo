@@ -212,6 +212,42 @@ test('vale anche per lo streaming, la voce, la dettatura e i vettori: stesso pun
   assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL, OWN, PERSONAL, OWN, PERSONAL, OWN, PERSONAL]);
 });
 
+// #1302.2 — la chiave propria quasi a zero paga ancora una risposta normale: il 402 «can only afford N» si rifà con la
+// stessa chiave a N, senza passare ai crediti di Filo né far dire a Crediti che la chiave è stata rifiutata.
+test('chiave propria che paga 20.000 token di risposta: risponde lei, col tetto che regge', async () => {
+  const corpi = [];
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.Authorization || '').replace('Bearer ', '');
+    const b = JSON.parse(init.body);
+    calls.push({ url, key });
+    corpi.push(b.max_tokens);
+    if (key === OWN && (!b.max_tokens || b.max_tokens > 20000)) {
+      return new Response(JSON.stringify({ error: { code: 402, message: `This request requires more credits, or fewer max_tokens. You requested up to ${b.max_tokens} tokens, but can only afford 20000.` } }), { status: 402 });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
+  };
+  const r = await P.complete({ apiKey: OWN, model: 'm', messages: [], maxTokens: 65536 });
+  assert.equal(r.text, 'ok');
+  assert.deepEqual(calls.map((c) => c.key), [OWN, OWN]);
+  assert.deepEqual(corpi, [65536, 20000]);
+  assert.equal(r.keyUsed, OWN);
+  assert.equal(r.keyFallback, null);
+  assert.equal(refusals.length, 0, 'Crediti non segna un rifiuto della chiave');
+  // Sotto il minimo utile il credito è finito davvero: ripiego sui crediti di Filo, col tetto chiesto.
+  calls = []; corpi.length = 0;
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.Authorization || '').replace('Bearer ', '');
+    corpi.push(JSON.parse(init.body).max_tokens);
+    calls.push({ url, key });
+    if (key === OWN) return new Response(JSON.stringify({ error: { message: 'You requested up to 65536 tokens, but can only afford 200.' } }), { status: 402 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }], usage: {} }), { status: 200 });
+  };
+  const f = await P.complete({ apiKey: OWN, model: 'm', messages: [], maxTokens: 65536 });
+  assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL]);
+  assert.deepEqual(corpi, [65536, 65536]);
+  assert.equal(f.keyFallback.status, 402);
+});
+
 // ── Secondo giro di verifica del ramo ────────────────────────────────────────
 // OpenRouter documenta il 403 anche come moderazione del testo: non è la
 // chiave, non si ripiega, Crediti non segna un rifiuto, e la chat parla del
