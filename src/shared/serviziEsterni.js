@@ -246,9 +246,9 @@
       base: [], indirizzo: 'la pagina che l’agente legge, e la home del sito in cui cerca',
       quando: 'funzione',
       occasione: 'quando all’agente della chat serve un dato dentro una pagina che non è già aperta in una scheda',
-      riceve: 'una richiesta della pagina, senza i tuoi cookie',
-      frase: 'Filo la scarica senza i tuoi cookie',
-      dove: ['src/main/services/pageRead.js', 'src/main/services/safe-fetch.js'], prova: 'dip.scarica(',
+      riceve: 'le richieste di chi apre la pagina (anche quelle dei suoi script), di serie senza i tuoi cookie',
+      frase: 'Filo la apre in una finestra che non vedi, di serie senza i tuoi cookie (o la scarica, se è un PDF o un file)',
+      dove: ['src/main/services/pageRead.js', 'src/main/services/safe-fetch.js', 'src/main/services/paginaResa.js'], prova: 'dip.scarica(',
     },
     {
       id: 'file-della-pagina', nome: 'Il sito di un’immagine o di un video',
