@@ -423,6 +423,7 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   const domanda = await app.evaluate(() => globalThis.__domanda);
   expect(domanda.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
   expect(domanda[0].content).toMatch(/^Questa è la trascrizione di un audio della pagina /);
+  expect(domanda[0].content, 'manca la riga che dice di chi è il parlato').toContain('fa parte della trascrizione');
   expect(domanda[1].content).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
   expect(domanda[2].content).toBe('di cosa parla?');
   await clicca(app, page, '.sn-popup-close');
