@@ -476,7 +476,7 @@ test('senza clone del server e senza modo di prepararlo, rami e incroci dicono q
 test('il passo che manca dipende da chi ha respinto il clone: in cloud è agganciare filo-security alla routine (#3168)', () => {
   const { rigaClonePreparazioneFallita: riga } = M;
   const cloud = riga('/root/filo-security', { motivo: 'fatal: unable to access: The requested URL returned error: 403', chi: 'proxy', cloud: true, cercati: ['/root/filo-security', '/tmp/filo-lavori/filo-security'] });
-  assert.match(cloud, /cercato anche in \/tmp\/filo-lavori\/filo-security/);
+  assert.match(cloud, /nessun clone di filo-security in \/root\/filo-security né in \/tmp\/filo-lavori\/filo-security, e prepararlo in \/root\/filo-security non è riuscito/);
   assert.match(cloud, /respinto dal proxy della sessione\)/);
   assert.match(cloud, /Manca un passo dell'owner: agganciare il repository filo-security alla routine del manutentore/);
   for (const chi of ['github', 'ignoto']) assert.match(riga('/x', { motivo: 'm', chi, cloud: true }), /agganciare il repository filo-security/);
