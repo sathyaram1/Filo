@@ -190,7 +190,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
   // Il testo della fase 2 è dell'owner e può tacerla: la regola che ferma la stampa lo strumento.
   assert.match(fix, /--record-fixed <id> "<report>" --domanda <file\.json>/);
   assert.doesNotMatch(fix, /--segnala/, 'il server non compone domande da un markdown (#1790)');
-  assert.ok(fix.indexOf('FERMA il lavoro') > fix.indexOf('FASE 2 — correggi'), 'dopo le istruzioni, non al loro posto');
+  assert.ok(fix.indexOf('FERMA il lavoro') > fix.indexOf('FASE 2 — il testo del server'), 'dopo le istruzioni, non al loro posto');
   assert.match(verifierReplyText({ outcome: 'pass', derived: { num: '#42.1' } }), /#42\.1/);
   assert.match(verifierReplyText({ outcome: 'stop', blocking: [{ level: 3, text: 'grave' }] }), /si ferma[\s\S]*\[3i\] grave/);
 
