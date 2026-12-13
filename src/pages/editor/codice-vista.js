@@ -554,8 +554,9 @@
       sostituisciTutti,
       fineRicerca: () => { ricerca.testo = ''; ricerca.colpi = []; ricerca.ora = -1; pianifica(); },
       vaiARiga,
-      annulla: () => comando('undo'),
-      ripeti: () => comando('redo'),
+      annulla,
+      ripeti,
+      insieme,
       fuoco: () => ta.focus(),
       ridisegna: () => { misura(); dimensioni(); disegna(); },
     };
