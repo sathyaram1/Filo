@@ -131,6 +131,11 @@ export const ESEMPI = {
     'un documento più lungo del tetto arriva a pagine, e il modello ne legge il seguito con filo(esito)',
     'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
     'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
+    // Prove di prodotto che mostrano il passo dopo di un'azione dell'interfaccia (#3161).
+    'il testo dice cosa succede dopo il clic',
+    'il documento spiega cosa succede dopo il salvataggio',
+    'il titolo della scheda mostra il prossimo passo',
+    'il titolo lungo mostra il seguito all\'hover',
   ],
   // Lo stesso annuncio con altri verbi; e le prove di un testo accorciato, dove «il resto» e «nascosto» da soli non
   // sono il seguito del giro (#794.3).
