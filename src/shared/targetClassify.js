@@ -283,9 +283,14 @@
       const azione = fondoDellAzione({ ...t, name: nomeConta && !rinuncia(t.name) ? t.name : '' }, ereditaDalDialogo);
       if (azione) return { level: 'floor', reason: `pavimento:${azione}` };
     }
-    // § 4.4: senza l'albero Filo non sa cosa tocca. Vale anche per lo scorrimento.
-    if (t.resolvedBy !== 'tree') return { level: 3, reason: 'pixel' };
+    // § 4.4: senza l'albero Filo non sa cosa tocca, e un bersaglio che non dice come è stato trovato vale come visto a pixel.
+    if (t.resolvedBy !== 'tree') return { level: 3, reason: t.resolvedBy === 'pixel' ? 'pixel' : 'non-risolto' };
     if (inerte) return { level: 1, reason: 'gesto-inerte' };
+
+    // Schede, sottomenu e ancore spostano solo la vista: la scheda «Condividi» di una barra non condivide niente.
+    if (NAVIGAZIONE.has(ruolo)) return { level: 1, reason: 'navigazione' };
+    if (VOCE_MENU.has(ruolo) && t.expandable === true) return { level: 1, reason: 'navigazione' };
+    if (LINK.has(ruolo) && linkInterno(t)) return { level: 1, reason: 'navigazione' };
 
     if (ereditaDalDialogo) {
       const v = verbo(t.dialogText, false);
