@@ -119,6 +119,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `readDocument` | Foglio con angolo piegato e lente in basso a destra: legge un documento |
 | `calendar` | Calendario con anelli e "+" nel foglio: evento creato |
 | `broom` | Scopa: pulisce le schede |
+| `archive` | Scatola d'archivio col coperchio e la maniglia: archivia |
 | `trash` | Cestino con coperchio: elimina definitivamente |
 | `eraser` | Gomma da cancellare: cancella la memoria |
 | `palette` | Tavolozza a fagiolo con l'incavo del pollice e tre pozzetti: estetica |
