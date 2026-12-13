@@ -257,3 +257,72 @@ test('un video su un sito segnalato come pericoloso non si scarica per tagliarlo
   expect(r.output.frase).toMatch(/segnalato come pericoloso/);
   expect(existsSync(join(dir, 'Pericolosa.mp4'))).toBe(false);
 });
+
+// #3076.1 — del video salvato con «Salva video come…» la chat vede solo il nome: quello basta, senza chiedere l'OK.
+test('un video appena salvato con «Salva video come…» diventa una clip chiesta col solo nome che la chat vede', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  ilCaso({ errore: 'Video unavailable' });
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  await app.evaluate(async (_e, { url, dir, sorgente }) => {
+    const rq = process.mainModule.require;
+    const P = rq('node:path');
+    const fs = rq('node:fs');
+    const v = rq(P.join(process.cwd(), 'src/main/services/downloads.js')).beginManual({ url, filename: 'Video salvato.mp4', totalBytes: 0, scope: '', via: 'streaming' });
+    fs.mkdirSync(dir, { recursive: true });
+    const finale = P.join(dir, 'Video salvato.mp4');
+    fs.copyFileSync(sorgente, finale);
+    v.progress(fs.statSync(finale).size, fs.statSync(finale).size);
+    v.done(finale);
+  }, { url: URL_SEGNALATO, dir, sorgente });
+  await chatCheTaglia(app, ['0:01-0:04 Da quello salvato'], { url: 'Video salvato.mp4' });
+  const page = await openTab('filo://newtab/');
+  const partito = Date.now();
+  await chiedi(page, 'fammi una clip da 0:01 a 0:04 di quel video');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Clip pronte: Da quello salvato.mp4' })).toBeVisible({ timeout: 90_000 });
+  test.info().annotations.push({ type: 'attesa', description: `clip dal video salvato pronta in ${Date.now() - partito} ms` });
+  expect(existsSync(join(dir, 'Da quello salvato.mp4'))).toBe(true);
+});
+
+// #3076.1 — una clip del computer si rifà da dove si rifà quella di un indirizzo: pagina Download e home dicono lo stesso.
+test('una clip del computer si ri-scarica dalla pagina Download, e la home offre «Riprova» su quella non riuscita', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  ilCaso({ errore: 'Video unavailable' });
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const esegui = (pezzi) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { parole: `clip di ${a.url}`, confirmed: true }),
+    { type: 'RITAGLIA_VIDEO', url: videoDelComputer, pezzi });
+  const ok = await esegui(['0:01-0:03 Da riscaricare']);
+  expect(ok.executed, JSON.stringify(ok.output)).toBe(true);
+  const no = await esegui(['0:30-0:35 Oltre la fine']);
+  expect(no.executed).toBe(false);
+
+  const dl = await openTab('filo://downloads/downloads.html');
+  const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'Da riscaricare.mp4' }) }).first();
+  await expect(riga).toBeVisible({ timeout: 15_000 });
+  await riga.click({ button: 'right' });
+  await menuDi(await stratoConMenu(dl)).voce('Ri-scarica').click();
+  await expect.poll(() => readdirSync(dir).filter((f) => /^Da riscaricare/.test(f)).length, { timeout: 60_000 }).toBe(2);
+
+  const home = await openTab('filo://newtab/');
+  const carta = home.locator('.dash-carta[data-tipo="download"]', { hasText: 'Oltre la fine' });
+  await expect(carta).toBeVisible({ timeout: 15_000 });
+  await expect(carta.getByRole('button', { name: 'Riprova' })).toBeVisible();
+});
+
+// #3076.1 — l'assistente sopra una pagina vive nel DOM del sito: i video del computer non li taglia, per percorso né per scheda.
+test('l\'assistente sopra una pagina non taglia un video del computer, né dal percorso né dalla scheda che lo mostra', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  ilCaso({ errore: 'Video unavailable' });
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  await openTab('filo://newtab/');
+  const aperto = await app.evaluate((_e, { url }) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url }, { parole: `apri ${url}` }), { url: fileDelVideo });
+  expect(aperto.executed, JSON.stringify(aperto.output)).toBe(true);
+  await expect.poll(() => numeroDellaScheda(app, fileDelVideo), { timeout: 15_000 }).toBeGreaterThan(0);
+  const n = await numeroDellaScheda(app, fileDelVideo);
+  const opts = { sender: { url: 'https://sito-pubblico.test/' }, assistente: true, confirmed: true, parole: 'taglia quel video' };
+  for (const dove of [{ url: videoDelComputer }, { scheda: n }]) {
+    const r = await app.evaluate((_e, { a, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(a, opts), { a: { type: 'RITAGLIA_VIDEO', ...dove, pezzi: ['0:01-0:03 Dall\'assistente'] }, opts });
+    expect(r.executed, JSON.stringify(dove)).toBe(false);
+    expect(r.output.motivo, JSON.stringify(r.output)).toBe('assistente');
+  }
+  expect(existsSync(join(dir, 'Dall\'assistente.mp4'))).toBe(false);
+});
