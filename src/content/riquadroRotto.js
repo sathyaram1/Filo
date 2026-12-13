@@ -185,7 +185,7 @@ button:focus-visible { outline: 2px solid var(--sn-accent, #c45a3b); outline-off
         w = w.parent;
       }
       if (!w || w.parent !== window) return null;
-      return [...document.querySelectorAll('iframe, frame')].find((f) => f.contentWindow === w) || null;
+      return global.SN_RIQUADRI_IN_ARRIVO?.riquadroDi(w, document) || null;
     } catch (_) { return null; }
   }
 
@@ -344,6 +344,7 @@ button:focus-visible { outline: 2px solid var(--sn-accent, #c45a3b); outline-off
       const f = trovaRiquadro(m.url, m.origin, m.segno);
       if (f) { disegna(m, f); return; }
       if (Date.now() < fino) setTimeout(cerca, 250);
+      else ask({ type: T_RISPOSTA, token: m.token, nonTrovato: true });
     };
     cerca();
   }

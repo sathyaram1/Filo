@@ -31,6 +31,28 @@
         ]
       }
     ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-end.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/attesa-in-primo-piano.sh\""
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|NotebookEdit",
@@ -42,16 +64,29 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell|Read|Edit|MultiEdit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/letture-shell.sh\""
+          }
+        ]
+      },
+      {
         "matcher": "*",
         "hooks": [
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/branch-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/limite-sessione.sh\""
           }
         ]
       },
       {
-        "matcher": "^(?!(?:Bash|PowerShell|BashOutput|KillShell|Monitor|Grep|Glob|LS|Edit|MultiEdit|Write|NotebookEdit|TodoWrite|TaskCreate|TaskGet|TaskList|TaskUpdate|TaskStop|CronCreate|CronDelete|CronList|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|AskUserQuestion|Skill|SlashCommand|PushNotification|SendUserFile|SubagentHandback)$).*",
+        "matcher": "^(?!(?:Bash|PowerShell|BashOutput|KillShell|Monitor|Glob|LS|Edit|MultiEdit|Write|NotebookEdit|TodoWrite|TaskCreate|TaskGet|TaskList|TaskUpdate|TaskStop|CronCreate|CronDelete|CronList|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|AskUserQuestion|PushNotification|SendUserFile|SubagentHandback)$).*",
         "hooks": [
           {
             "type": "command",
@@ -62,7 +97,7 @@
     ],
     "PostToolUseFailure": [
       {
-        "matcher": "^(?!(?:Bash|PowerShell|BashOutput|KillShell|Monitor|Grep|Glob|LS|Edit|MultiEdit|Write|NotebookEdit|TodoWrite|TaskCreate|TaskGet|TaskList|TaskUpdate|TaskStop|CronCreate|CronDelete|CronList|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|AskUserQuestion|Skill|SlashCommand|PushNotification|SendUserFile|SubagentHandback)$).*",
+        "matcher": "^(?!(?:Bash|PowerShell|BashOutput|KillShell|Monitor|Glob|LS|Edit|MultiEdit|Write|NotebookEdit|TodoWrite|TaskCreate|TaskGet|TaskList|TaskUpdate|TaskStop|CronCreate|CronDelete|CronList|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|AskUserQuestion|PushNotification|SendUserFile|SubagentHandback)$).*",
         "hooks": [
           {
             "type": "command",

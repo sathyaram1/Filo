@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { testiCronologia } from './helpers/cronologiaAppunti.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PASSWORD = 'Pw-segreta-5894!';
 const MONDO_CONTENT_SCRIPT = 999;
@@ -26,13 +27,15 @@ async function copiaPassword(shell) {
 
 async function cronologiaDelMenu(dove) {
   await dove.locator('#ta').click({ button: 'right' });
-  await expect(dove.locator('.sn-menu')).toBeVisible();
-  await dove.locator('.sn-menu-paste-arrow').click();
+  await expect(menuDi(dove).principale).toBeVisible();
+  await menuDi(dove).incolla.click({ button: 'right' });
 }
 
-// La cronologia sta in uno shadow root chiuso e i suoi testi non sono nodi di testo (#589.8): in un riquadro di un
-// altro sito la legge solo il protocollo di debug, che attraversa gli shadow root chiusi.
-async function testiNelRiquadro(page) {
+// Col menu nello strato (di serie, #1055) la cronologia sta lì, qualunque riquadro l'abbia aperta. Nel menu dentro la
+// pagina sta in uno shadow root chiuso e i suoi testi non sono nodi di testo (#589.8): in un riquadro di un altro sito
+// la legge solo il protocollo di debug, che attraversa gli shadow root chiusi.
+async function testiNelRiquadro(app, page) {
+  if (app.windows().some((w) => w.url().startsWith('filo://menu/'))) return testiCronologia(app, page);
   const frame = page.frames().find((f) => f.url().includes('blocked.test'));
   let s;
   try { s = await page.context().newCDPSession(frame); } catch (_) { s = await page.context().newCDPSession(page); }
@@ -84,13 +87,13 @@ test('da una scheda di sfondo o senza un gesto la cronologia appunti non esce; i
   expect(await sfondo(domande[0])).toMatchObject({ ok: false, code: 'forbidden' });
 });
 
-test('nel riquadro di un altro sito il menu Incolla mostra la cronologia', async ({ shell, openTab, testServer }) => {
+test('nel riquadro di un altro sito il menu Incolla mostra la cronologia', async ({ app, shell, openTab, testServer }) => {
   await copiaPassword(shell);
   const dentro = testServer.html(CAMPO).replace('127.0.0.1', 'blocked.test');
   const page = await testServer.openReady(openTab,
     `<!doctype html><html><body style="margin:0;padding:12px"><iframe id="embed" src="${dentro}" width="640" height="460"></iframe></body></html>`);
   await cronologiaDelMenu(page.frameLocator('#embed'));
-  await expect.poll(() => testiNelRiquadro(page)).toContain(PASSWORD);
+  await expect.poll(() => testiNelRiquadro(app, page)).toContain(PASSWORD);
 });
 
 test('le pagine di Filo leggono la cronologia senza gesto', async ({ shell }) => {
@@ -115,6 +118,7 @@ test('un clic qualunque sulla pagina non apre la cronologia: serve il menu, aper
   const frame = ospite.frames().find((f) => f.url().includes('blocked.test'));
   await frame.waitForFunction(() => document.getElementById('ta'));
   await ospite.locator('#ospite').click();
+  // menu-dal-sito: è lo script del riquadro a cercare il menu e a premerlo.
   const letto = await frame.evaluate(async () => {
     const ta = document.getElementById('ta');
     const r = ta.getBoundingClientRect();
@@ -123,9 +127,11 @@ test('un clic qualunque sulla pagina non apre la cronologia: serve il menu, aper
       for (let i = 0; i < 60; i++) { const el = document.querySelector(sel); if (el) return el; await new Promise((ok) => setTimeout(ok, 50)); }
       return null;
     };
-    const freccia = await aspetta('.sn-menu-paste-arrow');
-    if (!freccia) return '(nessun menu)';
-    freccia.click();
+    // La cronologia è il menu dell'icona Incolla, che si apre col suo tasto destro (#2555).
+    const incolla = await aspetta('.sn-menu-griglia [data-sn-verbo="paste"]');
+    if (!incolla) return '(nessun menu)';
+    const ri = incolla.getBoundingClientRect();
+    incolla.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: ri.left + 4, clientY: ri.top + 4, button: 2 }));
     const sub = await aspetta('.sn-menu-history-sub, .sn-menu-sub');
     return sub ? sub.textContent : '(nessun sottomenu)';
   });
@@ -157,19 +163,19 @@ test('su un sito che annulla il tasto destro il menu aperto da tastiera con Shif
   const page = await testServer.openReady(openTab, CAMPO.replace('</body>', "<script>window.addEventListener('contextmenu', (e) => e.preventDefault(), true);</script></body>"), { pubblico: true });
   await page.locator('#ta').click();
   await page.keyboard.press('Shift+F10');
-  await expect(page.locator('.sn-menu[role=menu]')).toBeVisible();
-  await page.locator('.sn-menu-paste-arrow').click();
+  await expect(menuDi(page).locator('.sn-menu[role=menu]')).toBeVisible();
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(PASSWORD);
 });
 
-test('nel riquadro di un altro sito che annulla il tasto destro il menu Incolla mostra la cronologia', async ({ shell, openTab, testServer }) => {
+test('nel riquadro di un altro sito che annulla il tasto destro il menu Incolla mostra la cronologia', async ({ app, shell, openTab, testServer }) => {
   await copiaPassword(shell);
   const blocca = "<script>window.addEventListener('contextmenu', (e) => e.preventDefault(), true);</script></body>";
   const dentro = testServer.html(CAMPO.replace('</body>', blocca)).replace('127.0.0.1', 'blocked.test');
   const page = await testServer.openReady(openTab,
     `<!doctype html><html><body style="margin:0;padding:12px"><iframe id="embed" src="${dentro}" width="640" height="460"></iframe></body></html>`);
   await cronologiaDelMenu(page.frameLocator('#embed'));
-  await expect.poll(() => testiNelRiquadro(page)).toContain(PASSWORD);
+  await expect.poll(() => testiNelRiquadro(app, page)).toContain(PASSWORD);
 });
 
 test('il tasto destro nel riquadro di un altro sito non apre la cronologia alla pagina che lo ospita', async ({ app, shell, openTab, testServer }) => {
@@ -178,7 +184,7 @@ test('il tasto destro nel riquadro di un altro sito non apre la cronologia alla 
   const page = await testServer.openReady(openTab,
     `<!doctype html><html><body style="margin:0;padding:12px"><iframe id="embed" src="${dentro}" width="640" height="460"></iframe></body></html>`, { pubblico: true });
   await page.frameLocator('#embed').locator('#ta').click({ button: 'right' });
-  await expect(page.frameLocator('#embed').locator('.sn-menu')).toBeVisible();
+  await expect(menuDi(page.frameLocator('#embed')).locator('.sn-menu')).toBeVisible();
   const r = await dalSito(app, 'sito-pubblico.test')({ type: 'get_clipboard_history' });
   expect(JSON.stringify(r), 'la pagina ospite ha avuto la cronologia col menu aperto nel riquadro').not.toContain(PASSWORD);
 });

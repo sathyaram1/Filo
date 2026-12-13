@@ -69,7 +69,7 @@ pubblica del repo.
 Dove vive: `firestore.rules` (`match /paths`), `src/shared/pathsSafety.js` (la
 pulizia condivisa col server e l'incapsulamento in lettura), `src/shared/paths.js`
 (l'invio alla callable `pathSubmit`), il blocco «Percorsi condivisi» in
-`src/shared/constants.js`. Le sentinelle sono due:
+`src/shared/prompts.js`. Le sentinelle sono due:
 `tests/unit/firestoreRulesPaths.test.mjs`, dove una collezione con scrittura
 anonima o è dichiarata col suo perché o non passa, e
 `tests/unit/percorsiCondivisi.test.mjs`, che controlla intestazione, marcature,

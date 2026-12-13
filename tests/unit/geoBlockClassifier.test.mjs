@@ -1,5 +1,5 @@
 // Unit test per src/main/services/geoBlockClassifier.js — livello 2 del
-// rilevamento geo-block (proxy-per-tab-spec.md §4, classificatore LLM):
+// rilevamento geo-block (docs/proxy-per-tab-spec.md §4, classificatore LLM):
 // gate sulla coda ambigua, costruzione del prompt (con hardening
 // prompt-injection), parsing/validazione dell'output vincolato, chiave e
 // logica di cache con TTL, routing per classe, e l'orchestratore classify()
@@ -378,7 +378,8 @@ test('nella scheda: una pagina vuota su un secchio che si riscrive l\'indirizzo 
   let chiamate = 0;
   globalThis.SN_GEO_CLASSIFY = (input) => C.classify(input, { complete: async () => { chiamate++; return 'errore_generico'; }, cache });
   let adesso = '';
-  const wc = { getURL: () => adesso, isDestroyed: () => false, send() {}, executeJavaScript: async () => '\n' };
+  // La pagina vuota: titolo e testo visibile vuoti, come li ridà la lettura del caricamento (testoPagina.js).
+  const wc = { getURL: () => adesso, isDestroyed: () => false, send() {}, executeJavaScript: async () => ({ titolo: '', testo: '' }) };
   const tab = { id: 1, title: '', _lastStatus: 200, view: { webContents: wc } };
   schede.tabs = [tab];
   const campione = async () => { schede._geoTextCheck(tab); await new Promise((r) => setTimeout(r, 5)); };

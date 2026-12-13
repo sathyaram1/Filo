@@ -1,43 +1,12 @@
-// F4 — Feedback autonomo di Filo.
-//
-// Logica PURA (nessun I/O): composizione di un auto-feedback sanitizzato
-// quando l'agente di chat rileva con ALTA CONFIDENZA:
-//   a) una richiesta FUORI CAPACITÀ — usando il manifest SN_CAPABILITIES
-//   b) una LAMENTELA "di sfuggita" su qualcosa di rotto
-//   c) (#419) una capacità che ESISTE nel manifest ma che l'assistente non sa
-//      azionare: invece di farla, spiega a parole dove cliccare
-//
-// Privacy: il feedback è GENERICO — nessun URL, nessun testo utente verbatim.
-// Il contesto allegato è solo l'id strutturale del gap (capabilityGapId) e
-// una descrizione derivata dalle voci del manifesto, non dai messaggi raw.
-//
-// API:
-//   SN_AUTO_FEEDBACK.analyzeReply(textReply, actions, userMessage, capabilities)
-//     → { kind: null } | { kind: 'capability-gap', capabilityId?, genericDesc }
-//                       | { kind: 'complaint', genericDesc }
-//
-//   SN_AUTO_FEEDBACK.compose(analysis, options?)
-//     → { text, name, clientId, capabilityGapId? } | null
-//
-// I campi ritornati da compose() vanno passati direttamente a SN_FEEDBACK.submit()
-// nel main process.
-//
-//   SN_AUTO_FEEDBACK.composeProposal(analysis, { userMessage, textReply })
-//     → { type: 'INVIA_FEEDBACK', testo, titolo } | null      (#360)
-//
-// La PROPOSTA è l'altra faccia del feedback autonomo: invece di partire di
-// nascosto (compose, generico), Filo mette in chat una segnalazione GIÀ SCRITTA
-// con il tasto di conferma — l'utente la legge e decide. Siccome la vede prima
-// che parta, qui il testo dell'utente può essere citato per intero: è la stessa
-// cosa che scriverebbe a mano nel box feedback, e senza la sua richiesta la
-// segnalazione sarebbe inutile per chi sviluppa.
+// F4 — feedback autonomo di Filo, logica PURA: compone una segnalazione quando l'agente
+// rileva un buco fra ciò che gli chiedono e il manifesto delle capacità.
+// compose() non porta URL né testo utente; composeProposal() cita, ma l'utente legge prima.
 
 (function (global) {
   'use strict';
 
-  // ── Segnali testuali che indicano "fuori capacità" nella risposta dell'agente ─
-  // Frammenti in italiano che l'agente usa quando si trova senza una capacità.
-  // Sono pattern nelle sue risposte (non nell'input utente: evita injection).
+  // Frammenti che l'AGENTE usa quando si trova senza una capacità. Si guardano solo le sue
+  // risposte, mai l'input dell'utente: così non c'è injection.
   const NOT_CAPABLE_PHRASES = [
     'non posso fare',
     'non so fare',
@@ -56,12 +25,8 @@
     'al momento non è possibile',
     'per ora non è possibile',
     'questa funzionalità non è disponibile',
-    // #360 — "quanti crediti ho?": Filo ha ammesso di non saperlo, ma con parole
-    // che nessuna frase qui sopra intercettava ("non ho accesso al saldo"), così
-    // il gap è passato inosservato e nessuna segnalazione è stata proposta.
-    // Queste sono le formulazioni con cui ammette di non AVERE un dato o un
-    // canale per ottenerlo: tenute strette (serve il "non ho/non posso/non
-    // riesco" attaccato) per non scattare su una frase qualunque.
+    // #360 — formulazioni con cui l'agente ammette di non avere un dato o un canale: le frasi
+    // sopra non le prendevano. Strette (serve «non ho/non posso») per non scattare a caso.
     'non ho accesso',
     'non posso accedere',
     'non ho modo di',
@@ -83,8 +48,7 @@
     'non è previsto',
   ];
 
-  // Segnali di lamentela: l'utente o l'agente usa queste frasi per indicare
-  // che qualcosa non funziona. SOLO nella risposta dell'agente (non input).
+  // Frasi che indicano qualcosa di rotto, cercate SOLO nella risposta dell'agente.
   const COMPLAINT_PHRASES = [
     'sembra che non funzioni',
     'non funziona correttamente',
@@ -97,25 +61,12 @@
     'non sta funzionando',
   ];
 
-  // Alta confidenza = la risposta contiene almeno una frase segnale ED è
-  // relativamente lunga (l'agente ha spiegato il rifiuto, non è un errore di
-  // parsing). Soglia caratteri: abbastanza per distinguere una risposta reale
-  // da un "(vuoto)" o un errore di parsing.
+  // Alta confidenza = una frase segnale E una risposta lunga: l'agente ha spiegato il rifiuto,
+  // non è un errore di parsing o un «(vuoto)».
   const MIN_REPLY_LENGTH = 30;
 
-  // ── #419 — il "buco muto": la capacità c'è, l'assistente non sa azionarla ───
-  //
-  // Il caso peggiore non è quello in cui Filo ammette di non saper fare una
-  // cosa (lì l'ammissione stessa fa scattare la rete di sicurezza qui sopra):
-  // è quello in cui la funzione ESISTE nel manifesto, l'utente chiede di
-  // farla, e l'assistente — che non ha un'azione per comandarla — si limita a
-  // spiegare a parole dove cliccare. Quella risposta non contiene nessuna
-  // ammissione: è indistinguibile da una risposta riuscita, e senza rete di
-  // sicurezza il buco resta invisibile a tutti.
-  //
-  // Segnale = risposta che dà INDICAZIONI MANUALI ("clicca", "tasto destro",
-  // "in alto a destra"…) su una capacità riconoscibile nel manifesto, senza
-  // che nel turno sia stata eseguita nessuna azione.
+  // #419 — il buco muto: la funzione esiste nel manifesto ma l'assistente, senza un'azione,
+  // la spiega a parole: quella risposta sembra riuscita e il buco resta invisibile a tutti.
   const MANUAL_HOWTO_PHRASES = [
     'clicca',
     'cliccando',
@@ -155,11 +106,11 @@
     'seleziona la voce',
   ];
 
-  // Se l'utente ha chiesto ISTRUZIONI ("come faccio a…", "dove si trova…",
-  // "cosa sai fare?"), spiegargliele è la risposta GIUSTA, non un buco: qui la
-  // proposta di segnalazione sarebbe rumore. Il segnale vale solo quando
-  // l'utente voleva che la cosa venisse fatta.
-  const HOWTO_QUESTION_RE = new RegExp([
+  // Se l'utente ha chiesto ISTRUZIONI («come faccio a…»), spiegargliele è la risposta giusta:
+  // il segnale vale solo quando voleva che la cosa venisse fatta. Gira sul testo di
+  // normalizzaDomanda (senza accenti): una forma per variante, non una per grafia (#474).
+  // «non si può…», «non è possibile…» sono lamentele: lì la proposta deve restare.
+  const HOWTO_QUESTION_RE = new RegExp('(?<!\\bnon )(?:' + [
     '\\b(come|dove)\\s+(si|posso|puoi|potrei|faccio|fare|far|trovo|attivo|apro|cambio|metto|funziona|configuro|imposto)',
     'come si fa',
     'dove si trova',
@@ -169,20 +120,127 @@
     'spiegami',
     'mi spieghi',
     'insegnami',
-    'mi dici come',
-    'si pu(o|ò) ',
-    '(e|è)\' ?possibile',
+    '\\b(dimmi|mi dici|mi diresti|(puoi|potresti) dirmi|mi (puoi|potresti) dire) (come|dove|se|qual|quale|quali|cosa|che cosa|in che modo)\\b',
+    '\\bsi puo ',
+    '\\b(e|sarebbe|sara) possibile',
+    '\\bc\'e (un |qualche |il )?(modo|maniera|sistema|verso|comando|tasto|scorciatoia)',
+    '\\bci sono (dei |altri )?(modi|sistemi|comandi)',
+    '\\bqual(e\\s+|\\s*\'\\s*|\\s+)e\\s+((il|lo|la|un|una)\\s+)?(modo|maniera|sistema|procedura|comando|tasto|scorciatoia)',
+    '\\bsai (come|dove|se|quale?|quando|cosa|che cosa|[a-z]+(are|ere|ire)(l[aoie]|mi|ti|ci|vi|si|ne)?)\\b',
     'cosa sai fare',
     'cosa puoi fare',
     'cosa riesci',
     'quali (funzioni|cose|capacit)',
     'che cosa sai',
     'a cosa serve',
-  ].join('|'), 'i');
+  ].join('|') + ')', 'i');
 
-  // Una risposta di sole indicazioni è lunga: sotto questa soglia è più
-  // probabile un frammento o un errore di parsing che una spiegazione.
+  // Una risposta di sole indicazioni è lunga: sotto la soglia è più probabile un frammento
+  // o un errore di parsing.
   const MIN_HOWTO_REPLY_LENGTH = 80;
+
+  // #2348 — si segnala solo se l'utente ha CHIESTO qualcosa: su una riflessione o una discussione ogni proposta è falsa.
+  // Un verbo di comando in testa a una frase (imperativo, o seconda persona: «mi salvi la pagina?»), o una richiesta
+  // cortese seguita da un infinito. Sentinella: tests/unit/autoFeedbackRichiesta.test.mjs.
+  const VERBI_DI_COMANDO = [
+    'apri', 'riapri', 'chiudi', 'richiudi', 'metti', 'rimetti', 'togli', 'leva', 'passa', 'passi', 'vai', 'torna', 'torni',
+    'salva', 'salvi', 'cerca', 'cerchi', 'trova', 'trovi', 'mostra', 'mostri', 'fai', 'fammi', 'fammelo', 'fammela', 'fallo',
+    'falla', 'dammi', 'dammelo', 'dammela', 'cambia', 'cambi',
+    'imposta', 'imposti', 'attiva', 'attivi', 'disattiva', 'disattivi', 'accendi', 'spegni', 'sposta', 'sposti', 'aggiungi',
+    'rimuovi', 'cancella', 'cancelli', 'elimina', 'elimini', 'scrivi', 'riscrivi', 'manda', 'mandi', 'invia', 'invii',
+    'porta', 'porti', 'riporta', 'ingrandisci', 'rimpicciolisci', 'zooma', 'traduci', 'copia', 'copi', 'incolla',
+    'scarica', 'scarichi', 'stampa', 'stampi', 'blocca', 'blocchi', 'sblocca', 'ricarica', 'ricarichi', 'riavvia',
+    'aggiorna', 'segna', 'ricorda', 'leggi', 'rileggi', 'riassumi', 'prendi', 'crea', 'crei', 'ordina', 'riordina',
+    'organizza', 'sistema', 'archivia', 'ripristina', 'annulla', 'rifai', 'ripeti', 'avvia', 'ferma', 'riproduci',
+    'riprendi', 'alza', 'abbassa', 'silenzia', 'condividi', 'rinomina', 'sostituisci', 'correggi', 'controlla',
+    'calcola', 'converti', 'genera', 'seleziona', 'evidenzia', 'collega', 'scollega', 'accedi', 'esci', 'entra',
+    'carica', 'allega', 'usa', 'tieni', 'lascia', 'avvisa', 'sveglia', 'programma', 'svuota', 'pulisci', 'nascondi',
+    'fissa', 'sgancia', 'duplica', 'esporta', 'importa', 'installa', 'disinstalla', 'ascolta',
+  ];
+  const ENCLITICHE = '(?:mi|ti|ci|vi|si|lo|la|li|le|ne|gli|glie(?:lo|la|li|le|ne)|me(?:lo|la|li|le|ne)|te(?:lo|la|li|le|ne)|ce(?:lo|la|li|le|ne))?';
+  // Niente «sì», «no» né «si»: un «si passa» impersonale non è un comando.
+  const RIEMPITIVI = '(?:(?:ok|okay|dai|allora|ora|adesso|poi|e|ma|ecco|filo|bene|perfetto|grazie|ciao|scusa|ehi|hey|per favore|perfavore|per piacere|ti prego|subito|anche|invece|pure|mi|ci|me lo|me la|ce lo|ce la)\\s+)*';
+  const COMANDO_RE = new RegExp(`^${RIEMPITIVI}(?:${VERBI_DI_COMANDO.join('|')})${ENCLITICHE}(?![a-z])`);
+  // Un infinito di fare, non di dire o di capire: chi chiede di spiegare vuole parole, non un'azione.
+  const INFINITO_DI_FARE = '(?!(?:dir|spiegar|raccontar|descriver|chiarir|capir|saper|conoscer|pensar|parlar|discuter|rifletter|ragionar|creder|esser|aver)[a-z]*(?![a-z]))'
+    + '[a-z]{2,}(?:are|ere|ire|rre|(?:ar|er|ir|ur|or|ar)(?:mi|ti|ci|vi|lo|la|li|le|ne|gli|melo|mela|meli|mele|celo|cela|glielo|gliela))(?![a-z])';
+  // «Non riesco a tradurre la pagina» chiede anche lui che la cosa si faccia (#474).
+  const RICHIESTA_CORTESE_RE = new RegExp('\\b(?:puoi|potresti|riesci a|riusciresti a|sapresti|ti dispiace(?:rebbe)?|vorrei|voglio|mi serve|mi servirebbe|ho bisogno di'
+    + '|non (?:riesco a|riesco|e possibile|si puo|sai|posso))\\s+(?:[a-z\']+\\s+){0,2}?'
+    + INFINITO_DI_FARE);
+  const RICHIESTA_CHE_RE = /\b(?:vorrei|voglio|mi piacerebbe|ho bisogno|mi serve) che\b/;
+  // Senza punto di domanda valgono solo gli attacchi che non aprono mai una riflessione.
+  const INTERROGATIVI_RE = /^(?:(?:e|ma|ok|allora|filo|scusa)\s+)*(?:quant[aeio]|qual[ei]|mi dici|dimmi|elenca|elencami)(?![a-z])/;
+
+  function frasiDi(text) {
+    return normalizzaDomanda(text).split(/[\n.!;:,]+|\?+/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  function chiedeAzione(text) {
+    const norm = normalizzaDomanda(text);
+    if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
+    return frasiDi(text).some((f) => COMANDO_RE.test(f));
+  }
+
+  // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») è discussione, non una richiesta (#2371).
+  const PARERE_RE = new RegExp('^(?:(?:e|ma|ok|allora|filo|scusa|pero)\\s+)*(?:secondo te|per te|tu che|che ne (?:pensi|dici)'
+    + '|cosa ne (?:pensi|dici)|che dici|pensi che|credi che|dici che|non (?:trovi|credi|pensi|ti sembra|ti pare|sei d\'accordo'
+    + '|e vero|e cosi|e strano)|trovi (?:che|anche|giusto|normale|strano)|ti sembra|ti pare|ti piace|sei d\'accordo|e normale'
+    + '|e strano|ha senso|avrebbe senso|giusto|vero|no|o no|dico bene|o sbaglio)(?![a-z])');
+  const PARERE_OVUNQUE_RE = /\b(?:secondo (?:te|me)|per te|che ne (?:pensi|dici)|cosa ne (?:pensi|dici))\b/;
+
+  function domandeDi(text) {
+    return (normalizzaDomanda(text).match(/[^.!?\n;]*\?/g) || []).map((s) => s.replace(/\?+$/, '').trim()).filter(Boolean);
+  }
+  const diParere = (q) => PARERE_OVUNQUE_RE.test(q) || q.split(/[,:]/).some((c) => PARERE_RE.test(c.trim()));
+
+  // Una domanda che chiede un dato («quanti crediti ho?»): una richiesta anche lei, ma di sapere, non di fare.
+  function chiedeInformazione(text) {
+    if (domandeDi(text).some((q) => !diParere(q))) return true;
+    return frasiDi(text).some((f) => INTERROGATIVI_RE.test(f));
+  }
+
+  // Senza «?» una domanda si riconosce dalla parola che la apre; chiedere di spiegare, o dire di non aver capito, è una
+  // domanda anche quella (#2349: «ho letto quel feedback e non l'ho capito»).
+  const APRE_DOMANDA_RE = /^(?:(?:e|ma|ok|allora|filo|scusa|poi|invece|pero)\s+)*(?:perch|cos[aei']|che cos|come\b|dove\b|quando\b|chi\b|quant[aeio]|qual|mi dici|dimmi|elenca|spiega|mi spieg|raccontami)/;
+  const SPIEGAZIONE_RE = /\b(?:spiegami|spiegamel[aoie]|spiegaci|mi spieghi|me l[oa] spieghi|raccontami|mi racconti)\b|\bnon (?:l'|lo |la |li |le |ti |ci )?(?:ho (?:ben )?capit[oaie]|capisco)\b|\bnon (?:mi )?e chiar[oa]\b/;
+
+  // Una domanda che non è il comando stesso («metti il tema scuro. Cos'è quel feedback?», «apri youtube, quanti video ho
+  // visto?»): un'azione secca non le risponde (#2349). «Puoi mettere il tema scuro?» è un comando, non una domanda in più.
+  // Sbagliare per eccesso costa una chiamata al modello in più; per difetto, una domanda senza risposta.
+  // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
+  // mostrato chiude il turno (#1130).
+  function domandaOltreAlComando(text) {
+    const norm = normalizzaDomanda(text);
+    if (SPIEGAZIONE_RE.test(norm)) return true;
+    if (!chiedeAzione(text)) return false;
+    return norm.split(/(?<=[.!?\n;])\s*/).map((s) => s.trim()).filter(Boolean).some((f) => {
+      const corpo = f.replace(/[.!?;\s]+$/, '');
+      const parti = corpo.split(/[,:]|\s+(?:e|ma|poi)\s+/).map((s) => s.trim()).filter(Boolean);
+      if (!chiedeAzione(corpo)) return /\?\s*$/.test(f) || parti.some((p) => APRE_DOMANDA_RE.test(p));
+      return parti.slice(1).some((p) => APRE_DOMANDA_RE.test(p));
+    });
+  }
+
+  // La voce del manifesto ha uno strumento della chat che la comanda? (capabilities.js, mappa STRUMENTO: SOLO_A_MANO
+  // vuol dire nessuno). Una voce senza dichiarazione conta come senza strumento.
+  function haStrumento(cap) {
+    if (!cap) return false;
+    const Caps = global.SN_CAPABILITIES;
+    const s = cap.strumento !== undefined ? cap.strumento : (Caps && Caps.STRUMENTO ? Caps.STRUMENTO[cap.id] : undefined);
+    if (!s) return false;
+    return !(Caps && s === Caps.SOLO_A_MANO);
+  }
+
+  function voceDi(id, capabilities) {
+    return Array.isArray(capabilities) ? capabilities.find((c) => c && c.id === id) || null : null;
+  }
+
+  function categoriaDi(cap) {
+    const Caps = global.SN_CAPABILITIES;
+    const cat = cap && cap.category;
+    return (Caps && Caps.CATEGORIES && Caps.CATEGORIES[cat]) || cat || '';
+  }
 
   // Parole troppo comuni per identificare una capacità.
   const TITLE_STOPWORDS = new Set([
@@ -192,19 +250,26 @@
     'anche', 'tutto', 'tutte', 'sono', 'essere', 'fare', 'cosa', 'filo',
   ]);
 
-  // ── Analisi della risposta dell'agente ──────────────────────────────────────
-
+  // Apostrofi e virgolette tipografici valgono quelli dritti: sulla tastiera del Mac e del
+  // telefono «c’è» arriva col tipografico.
   function normalize(s) {
-    return String(s || '').toLowerCase().replace(/['''"""]/g, "'");
+    return String(s || '').toLowerCase().replace(/[‘’‚‛ʼ`´“”„"]/g, "'");
   }
 
-  // Trova nella risposta la capacità di Filo più probabilmente menzionata
-  // confrontando con i titoli/descrizioni del manifesto (match semplice, puro,
-  // senza eseguire nulla). Ritorna l'id stabile della voce o null.
+  // Per riconoscere una domanda: «è», «e'», «é» ed «e» sono la stessa lettera.
+  function normalizzaDomanda(s) {
+    return normalize(s).normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/([aeiou])'(?![a-z0-9])/g, '$1');
+  }
+
+  function isHowtoQuestion(text) {
+    return HOWTO_QUESTION_RE.test(normalizzaDomanda(text));
+  }
+
+  // Match puro coi titoli e le descrizioni del manifesto: l'id stabile della voce, o null.
   function guessCapabilityId(replyNorm, capabilities) {
     if (!capabilities || !Array.isArray(capabilities)) return null;
-    // Cerca la voce il cui titolo compare nella risposta (corrispondenza parziale
-    // normalizzata). Sceglie la più lunga (più specifica) tra le corrispondenze.
+    // Fra le corrispondenze vince la più lunga, cioè la più specifica.
     let best = null;
     let bestLen = 0;
     for (const cap of capabilities) {
@@ -219,9 +284,8 @@
     return best;
   }
 
-  // Radici (prime 6 lettere) delle parole significative di una frase: basta a
-  // far combaciare "ingrandisci" del manifesto con "ingrandire" della risposta
-  // senza tirare dentro un analizzatore morfologico.
+  // Radici (prime 6 lettere) delle parole significative: bastano a far combaciare
+  // «ingrandisci» con «ingrandire» senza tirare dentro un analizzatore morfologico.
   function stems(phrase) {
     const out = [];
     const words = normalize(phrase).replace(/[^a-zà-ÿ0-9\s]/g, ' ').split(/\s+/);
@@ -233,15 +297,8 @@
     return out;
   }
 
-  // Riconosce di QUALE capacità del manifesto parla uno scambio, anche quando
-  // il titolo non compare alla lettera ("ingrandire la pagina" ↔ "Ingrandisci o
-  // rimpicciolisci la pagina"). Serve almeno il combaciare di due radici, di cui
-  // una lunga: una parola sola (es. "pagina") non identifica niente.
-  //
-  // Le parole della RICHIESTA pesano il doppio di quelle della risposta: è ciò
-  // che l'utente voleva a dire quale capacità c'entra, mentre la risposta
-  // nomina di passaggio anche cose vicine ("il testo originale") che
-  // altrimenti farebbero vincere la capacità sbagliata.
+  // Servono almeno due radici in comune, di cui una lunga: una parola sola non identifica
+  // niente. La RICHIESTA pesa il doppio: la risposta nomina di passaggio anche cose vicine.
   function matchCapabilityByWords(userText, replyText, capabilities) {
     if (!capabilities || !Array.isArray(capabilities)) return null;
     const hayOf = (t) => ` ${normalize(t).replace(/[^a-zà-ÿ0-9\s]/g, ' ')} `;
@@ -261,8 +318,7 @@
     return best;
   }
 
-  // #419 — il buco muto. Ritorna l'id della capacità che l'assistente ha
-  // spiegato a parole invece di azionare, o null.
+  // #419 — l'id della capacità spiegata a parole invece di azionarla, o null.
   function detectUncommandable(reply, replyNorm, userMessage, actions, capabilities) {
     // Un turno in cui qualcosa è stato fatto non è un turno a mani vuote.
     if (Array.isArray(actions) && actions.length) return null;
@@ -270,7 +326,7 @@
     const user = String(userMessage || '').trim();
     if (!user) return null;
     // Chi chiede istruzioni le istruzioni le vuole: nessun buco da segnalare.
-    if (HOWTO_QUESTION_RE.test(user)) return null;
+    if (isHowtoQuestion(user)) return null;
     // La risposta deve dare indicazioni manuali, non solo parlare.
     if (!MANUAL_HOWTO_PHRASES.some((p) => replyNorm.includes(p))) return null;
     // …e devono riguardare una capacità che Filo dichiara di avere.
@@ -278,38 +334,42 @@
       || guessCapabilityId(replyNorm, capabilities);
   }
 
-  // Analizza la risposta dell'agente e il messaggio utente per rilevare un
-  // segnale di auto-feedback. Ritorna:
-  //   { kind: null }                                          — nessun segnale
-  //   { kind: 'capability-gap', capabilityId?, genericDesc } — fuori capacità
-  //   { kind: 'complaint', genericDesc }                     — lamentela su bug
-  //   { kind: 'capability-uncommandable', capabilityId, genericDesc } — #419:
-  //       la capacità esiste, l'assistente l'ha spiegata a mano invece di farla
-  //
-  // Parametri:
-  //   textReply    — testo della risposta dell'agente (non dell'utente: più sicuro)
-  //   actions      — array delle azioni nella risposta (per context extra)
-  //   userMessage  — messaggio utente (usato SOLO per rilevare segnali di lamentela
-  //                  nelle sue parole, non per includere nel feedback)
-  //   capabilities — array SN_CAPABILITIES.all() per il match del capabilityId
+  // Una funzione del manifesto senza strumento, spiegata o rifiutata invece di farla.
+  function nonAzionabile(cap) {
+    const titolo = String(cap.title || cap.id);
+    const categoria = categoriaDi(cap);
+    return {
+      kind: 'capability-uncommandable',
+      capabilityId: cap.id,
+      capabilityTitle: titolo,
+      categoria,
+      genericDesc: `Funzione esistente che l'assistente non sa azionare: «${titolo}» (${cap.id}${categoria ? `, ${categoria}` : ''}). `
+        + 'L\'utente gli ha chiesto di farla e l\'assistente, senza uno strumento che la comandi, gli ha spiegato come farla a mano.',
+    };
+  }
+
+  // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
+  // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   function analyzeReply(textReply, actions, userMessage, capabilities) {
     const reply = String(textReply || '');
     if (reply.length < MIN_REPLY_LENGTH) return { kind: null };
+    const user = String(userMessage || '');
+    const azione = chiedeAzione(user);
+    // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
+    if (!azione && !chiedeInformazione(user)) return { kind: null };
 
     const replyNorm = normalize(reply);
 
-    // ── Segnale 1: fuori capacità ──────────────────────────────────────────────
     const hasNotCapable = NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p));
     if (hasNotCapable) {
-      const capabilityId = guessCapabilityId(replyNorm, capabilities);
-      // Descrizione generica derivata dall'id (non dal testo utente):
-      const genericDesc = capabilityId
-        ? `Richiesta di funzione non disponibile: ${capabilityId}`
-        : 'Richiesta di funzione non disponibile in Filo';
-      return { kind: 'capability-gap', capabilityId, genericDesc };
+      const capabilityId = guessCapabilityId(replyNorm, capabilities) || matchCapabilityByWords(user, reply, capabilities);
+      const cap = capabilityId ? voceDi(capabilityId, capabilities) : null;
+      // Una voce del manifesto non è mai una funzione mancante (#2364). Senza strumento, ed era una richiesta di farla, è
+      // una funzione che l'assistente non sa azionare; con lo strumento, o chiesta come dato, non c'è niente da segnalare.
+      if (cap) return !haStrumento(cap) && azione ? nonAzionabile(cap) : { kind: null };
+      return { kind: 'capability-gap', capabilityId: null, genericDesc: 'Richiesta di funzione non disponibile in Filo' };
     }
 
-    // ── Segnale 2: lamentela su bug ────────────────────────────────────────────
     const hasComplaint = COMPLAINT_PHRASES.some((p) => replyNorm.includes(p));
     if (hasComplaint) {
       return {
@@ -318,28 +378,16 @@
       };
     }
 
-    // ── Segnale 3 (#419): capacità esistente spiegata a mano ──────────────────
-    const uncommandable = detectUncommandable(reply, replyNorm, userMessage, actions, capabilities);
-    if (uncommandable) {
-      return {
-        kind: 'capability-uncommandable',
-        capabilityId: uncommandable,
-        genericDesc: `Funzione esistente che l'assistente non sa azionare: ${uncommandable}`,
-      };
-    }
+    if (!azione) return { kind: null };
+    const uncommandable = detectUncommandable(reply, replyNorm, user, actions, capabilities);
+    const cap = uncommandable ? voceDi(uncommandable, capabilities) : null;
+    if (cap && !haStrumento(cap)) return nonAzionabile(cap);
 
     return { kind: null };
   }
 
-  // ── Composizione del feedback auto ──────────────────────────────────────────
-
-  // Compone il payload da passare a SN_FEEDBACK.submit() in modo sanitizzato:
-  //   - nessun URL, nessun testo verbatim dell'utente
-  //   - descrizione generica derivata dal manifesto o dal tipo di segnale
-  //   - clientId strutturato per il dedup di F5
-  //
-  // Ritorna { text, name, clientId, capabilityGapId? } oppure null se il kind
-  // non è un segnale valido.
+  // Payload sanitizzato per submit(): nessun URL né testo verbatim, descrizione derivata dal
+  // manifesto, clientId strutturato per il dedup. Null se il kind non è un segnale valido.
   function compose(analysis, options) {
     if (!analysis || !analysis.kind) return null;
     const opts = options || {};
@@ -371,15 +419,14 @@
       };
     }
 
-    // #419 — stessa famiglia di dedup dei gap (l'id resta estraibile dal
-    // clientId), ma con un prefisso che tiene distinti i due casi: "non esiste"
-    // e "esiste ma l'assistente non la sa azionare" si risolvono in modi diversi.
+    // #419: stessa famiglia di dedup dei gap ma con un prefisso a parte, perché «non esiste» ed
+    // «esiste ma l'assistente non la sa azionare» si risolvono in modi diversi.
     if (analysis.kind === 'capability-uncommandable') {
       const capId = `uncommandable-${String(analysis.capabilityId || 'unknown')}`
         .replace(/[^a-z0-9-]/g, '-');
       return {
         text: String(analysis.genericDesc || 'Funzione esistente che l\'assistente non sa azionare').slice(0, 500),
-        name: `Non azionabile dall'assistente: ${analysis.capabilityId || 'sconosciuta'}`.slice(0, 100),
+        name: `Non azionabile dall'assistente: ${analysis.capabilityTitle || analysis.capabilityId || 'sconosciuta'}`.slice(0, 100),
         clientId: `auto:capability-gap:${capId}`,
         capabilityGapId: capId,
         source: 'auto:capability-uncommandable',
@@ -389,17 +436,22 @@
     return null;
   }
 
-  // ── Proposta di segnalazione da mostrare in chat (#360) ─────────────────────
-  // Quando Filo ammette una mancanza, l'utente non deve chiedergli "mandane una
-  // segnalazione": la segnalazione compare GIÀ SCRITTA con il tasto di conferma.
-  // Qui componiamo il contenuto dell'azione INVIA_FEEDBACK; è il sistema che poi
-  // mostra l'anteprima e chiede l'OK (livello 2), quindi niente parte da solo.
-  //
-  // A differenza di compose() questo testo CITA la richiesta dell'utente: la
-  // legge prima di autorizzare l'invio, ed è ciò che rende la segnalazione utile.
+  // L'invio anonimo parte al più una volta per voce e per versione di Filo (#2371: tre segnalazioni uguali in nove
+  // minuti). Regola pura: il registro `{ versione, chiavi }` lo tiene su disco src/main/services/autoFeedbackInviati.js.
+  function chiaveInvio(analysis) {
+    return `${analysis && analysis.kind}:${(analysis && analysis.capabilityId) || '-'}`;
+  }
+  function primoInvio(registro, versione, chiave) {
+    const v = String(versione || '');
+    const chiavi = registro && registro.versione === v && Array.isArray(registro.chiavi) ? registro.chiavi : [];
+    if (chiavi.includes(chiave)) return { invia: false, registro: { versione: v, chiavi } };
+    return { invia: true, registro: { versione: v, chiavi: [...chiavi, chiave] } };
+  }
 
-  // Prima frase "sensata" di un testo, per citare l'ammissione di Filo senza
-  // trascinarsi dietro tutta la risposta.
+  // Proposta in chat (#360): a differenza di compose() questo testo CITA la richiesta
+  // dell'utente, che la legge prima di autorizzare — è ciò che la rende utile.
+
+  // Prima frase sensata: cita l'ammissione senza trascinarsi dietro tutta la risposta.
   function firstSentence(s, max) {
     const t = String(s || '').replace(/\s+/g, ' ').trim();
     if (!t) return '';
@@ -427,8 +479,8 @@
     if (!analysis || !analysis.kind) return null;
     const opts = options || {};
     const userMessage = String(opts.userMessage || '').replace(/\s+/g, ' ').trim();
-    // Senza la richiesta dell'utente la segnalazione non dice nulla di
-    // azionabile: meglio nessuna proposta che una proposta vuota.
+    // Senza la richiesta dell'utente la segnalazione non dice niente di azionabile: meglio
+    // nessuna proposta che una vuota.
     if (!userMessage) return null;
     const asked = userMessage.length > 400 ? `${userMessage.slice(0, 399).trimEnd()}…` : userMessage;
     const admitted = firstSentence(opts.textReply, 260);
@@ -447,11 +499,13 @@
     }
 
     if (analysis.kind === 'capability-uncommandable') {
+      // La funzione per nome (#2348): una proposta che non la nomina non si capisce.
+      const funzione = analysis.capabilityTitle ? `«${analysis.capabilityTitle}»` : 'questa cosa';
       const parts = [`Ho chiesto a Filo: "${asked}"`];
       parts.push(admitted
-        ? `Filo sa fare questa cosa, ma l'assistente non l'ha fatta: mi ha spiegato come farla a mano ("${admitted}")`
-        : 'Filo sa fare questa cosa, ma l\'assistente non l\'ha fatta: mi ha spiegato come farla a mano.');
-      parts.push('Mi piacerebbe poterla chiedere all\'assistente e basta.');
+        ? `Filo sa fare ${funzione}, ma l'assistente non ha uno strumento per farlo e mi ha spiegato come farlo a mano ("${admitted}")`
+        : `Filo sa fare ${funzione}, ma l'assistente non ha uno strumento per farlo e mi ha spiegato come farlo a mano.`);
+      parts.push('Mi piacerebbe poterlo chiedere all\'assistente e basta.');
       return {
         type: 'INVIA_FEEDBACK',
         testo: parts.join('\n').slice(0, 1500),
@@ -474,16 +528,8 @@
     return null;
   }
 
-  // ── Bonus giornaliero crediti (puro) ────────────────────────────────────────
-  // Ritorna +AUTO_FEEDBACK_BONUS se il setting è ON e il bonus non è già stato
-  // concesso OGGI. Idempotente: un secondo refill nello stesso giorno non ripaga.
-  //
-  // Questa funzione è PURA (testabile): prende lo stato e la data, ritorna il
-  // delta. L'applicazione concreta (write storage, emitChange) spetta a applyRefill
-  // in creditStore.js che chiama questa funzione.
-  //
-  // Lo stato crediti porta `lastAutoFeedbackBonusDate` (string 'YYYY-MM-DD')
-  // per il tracking idempotente.
+  // Bonus giornaliero crediti, PURO: il delta se il setting è ON e il bonus non è già stato
+  // dato oggi, così un secondo refill nello stesso giorno non ripaga.
   function calcAutoFeedbackBonus(state, today, autoFeedbackEnabled) {
     if (!autoFeedbackEnabled) return 0;
     const last = String(state.lastAutoFeedbackBonusDate || '');
@@ -491,8 +537,7 @@
     return 10; // AUTO_FEEDBACK_DAILY_BONUS
   }
 
-  // Applica il bonus al stato (mutazione): aggiorna saldo e lastAutoFeedbackBonusDate.
-  // Ritorna { state, bonusAdded }.
+  // Muta lo stato (saldo e data) e ritorna { state, bonusAdded }.
   function applyAutoFeedbackBonus(state, today, autoFeedbackEnabled) {
     const bonus = calcAutoFeedbackBonus(state, today, autoFeedbackEnabled);
     if (bonus <= 0) return { state, bonusAdded: 0 };
@@ -515,6 +560,12 @@
     _COMPLAINT_PHRASES: COMPLAINT_PHRASES,
     _MANUAL_HOWTO_PHRASES: MANUAL_HOWTO_PHRASES,
     _matchCapabilityByWords: matchCapabilityByWords,
+    _isHowtoQuestion: isHowtoQuestion,
+    chiedeAzione,
+    chiedeInformazione,
+    domandaOltreAlComando,
+    chiaveInvio,
+    primoInvio,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

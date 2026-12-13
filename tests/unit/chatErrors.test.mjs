@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/chatErrors.js');
@@ -141,7 +142,7 @@ test('nessun host con gli strumenti per il modello scelto: dice di cambiare mode
   e.provider = 'openrouter';
   const out = CE.friendly(e);
   assert.match(out, /strumenti/);
-  assert.match(out, /Modelli predefiniti/);
+  assert.match(out, /Opzioni → Modelli per azione/);
   assert.ok(!/riprova tra qualche minuto/i.test(out), out);
 });
 
@@ -173,7 +174,7 @@ test('ogni errore che il main scrive per l’utente è nella lista dei codici gi
   const { fileURLToPath } = await import('node:url');
   const { dirname, join } = await import('node:path');
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers.js'), 'utf8');
+  const src = sorgenteHandlers();
   const righe = src.split('\n');
   for (let i = 0; i < righe.length; i += 1) {
     const m = /\b\w+\.code\s*=\s*'([A-Z_]+)'/.exec(righe[i]);
@@ -275,7 +276,7 @@ test('l’errore dello stream porta gli stessi campi della risposta dell’IPC, 
   for (const campo of ['message', 'code', 'status', 'provider', 'userMessage']) {
     assert.match(invio[1], new RegExp(`\\b${campo}\\s*:`), `lo stream non manda più ${campo}`);
   }
-  for (const f of ['page-preload.js', 'internal-preload.js']) {
+  for (const f of ['page-preload.js', 'chrome-shim.js']) {
     const src = readFileSync(join(ROOT, 'src', 'preload', f), 'utf8');
     const m = /onMessage\(\{\s*type:\s*'error',([^}]*)\}\)/.exec(src);
     assert.ok(m, `${f} non inoltra più l'errore dello stream`);
@@ -311,4 +312,18 @@ test('la risposta d’errore del main porta il rifiuto della chiave già deciso'
   assert.match(ipc, /keyRefusalOf/, 'src/main/ipc.js non chiede più a SN_WALLET se è un rifiuto della chiave');
   const quante = (ipc.match(/keyRefused:/g) || []).length;
   assert.ok(quante >= 2, `il rifiuto della chiave manca su un canale d'errore (trovato ${quante} volte su 2)`);
+});
+
+// #1344.1: il modello di lettura che vuole il nome di una voce, o non conosce quello scritto, manda alla sezione della
+// lettura nelle Preferenze; l'ancora deve esistere nella pagina.
+test('una voce da scrivere porta alla sezione «Lettura ad alta voce» delle Preferenze', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const code of ['TTS_VOICE_REQUIRED', 'TTS_VOICE_UNKNOWN']) {
+    assert.equal(CE.rimedio(code), 'voce');
+    const p = CE.rimedioPagina({ code });
+    assert.equal(p.url, 'filo://preferences/preferences.html#sec-lettura');
+    assert.equal(p.label, 'Apri Preferenze');
+  }
+  const html = readFileSync(new URL('../../src/pages/preferences/preferences.html', import.meta.url), 'utf8');
+  assert.match(html, /<section id="sec-lettura">\s*<h2>Lettura ad alta voce<\/h2>/);
 });

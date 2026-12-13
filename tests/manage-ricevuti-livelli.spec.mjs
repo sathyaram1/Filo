@@ -1,5 +1,6 @@
-// #1150 (SPEC-DOMANDE §2.2): i cinque pulsanti L1…L5 in testa ai Ricevuti. Acceso uno, solo quel livello; più
-// accesi, l'unione; tutti spenti, tutto. Ognuno porta il suo numero, e la scheda e l'intestazione seguono il filtro.
+// #1150 (SPEC-DOMANDE §2.2): i pulsanti L1…L3 in testa ai Ricevuti. Acceso uno, solo quel livello; più accesi,
+// l'unione; tutti spenti, tutto. Ognuno porta il suo numero, e la scheda e l'intestazione seguono il filtro. L4 e L5
+// fermano lavori già iniziati: stanno in Aspettano (#3114), e nei Ricevuti il loro pulsante non c'è.
 import { test, expect } from './fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -46,28 +47,31 @@ test('ogni pulsante filtra il suo livello, più pulsanti l’unione, spenti tutt
   await apri(page);
 
   await expect(page.locator('#mgLivelliFiltro')).toBeVisible();
-  const attesi = { l1: 'L1 (2)', l2: 'L2 (1)', l3: 'L3 (1)', l4: 'L4 (1)', l5: 'L5 (1)' };
+  const attesi = { l1: 'L1 (2)', l2: 'L2 (1)', l3: 'L3 (1)' };
   for (const [l, testo] of Object.entries(attesi)) await expect(pulsante(page, l), l).toHaveText(testo);
-  expect(await livelliInLista(page)).toEqual(['l1', 'l1', 'l2', 'l3', 'l4', 'l5']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (6)');
+  await expect(pulsante(page, 'l4')).toHaveCount(0);
+  await expect(pulsante(page, 'l5')).toHaveCount(0);
+  expect(await livelliInLista(page)).toEqual(['l1', 'l1', 'l2', 'l3']);
+  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (4)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (2)');
 
   await pulsante(page, 'l1').click();
   await expect(pulsante(page, 'l1')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1']);
   await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (2)');
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (2)');
-  // I numeri dei pulsanti e della sezione restano quelli a filtro spento.
-  await expect(pulsante(page, 'l4')).toHaveText('L4 (1)');
+  // I numeri dei pulsanti e della sezione restano quelli a filtro spento; la sezione conta anche Aspettano.
+  await expect(pulsante(page, 'l3')).toHaveText('L3 (1)');
   await expect(page.locator('.mg-sezione[data-sezione="feedback"] .mg-sezione-count')).toHaveText('(6)');
 
-  await pulsante(page, 'l4').click();
-  await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l4']);
+  await pulsante(page, 'l3').click();
+  await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l3']);
   await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (3)');
 
   await pulsante(page, 'l1').click();
-  await pulsante(page, 'l4').click();
-  await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l2', 'l3', 'l4', 'l5']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (6)');
+  await pulsante(page, 'l3').click();
+  await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l2', 'l3']);
+  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (4)');
 });
 
 test('il filtro sta solo sui Ricevuti, nasconde le azioni in blocco su ciò che non si vede, e non si ricorda', async ({ openTab }) => {
@@ -75,19 +79,19 @@ test('il filtro sta solo sui Ricevuti, nasconde le azioni in blocco su ciò che 
   await apri(page);
 
   await expect(page.locator('#mgAlignedBar')).toBeVisible();
-  await pulsante(page, 'l5').click();
+  await pulsante(page, 'l3').click();
   await expect(page.locator('#mgAlignedBar')).toBeHidden();
   await expect(page.locator('#mgListEmpty')).toBeHidden();
 
   await page.locator('.mg-tab[data-tab="queue"]').click();
   await expect(page.locator('#mgLivelliFiltro')).toBeHidden();
   await page.locator('.mg-tab[data-tab="inbox"]').click();
-  await expect(pulsante(page, 'l5')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pulsante(page, 'l3')).toHaveAttribute('aria-pressed', 'true');
 
   // Un'apertura sui Ricevuti riparte a filtri spenti: un blocco nuovo non resta nascosto.
   expect((await page.evaluate(() => window.__mgTest.sceltaApertura())).motivo).toBe('ricevuti');
   expect(await page.evaluate(() => window.__mgTest.livelliFiltro())).toEqual([]);
-  await expect(pulsante(page, 'l5')).toHaveAttribute('aria-pressed', 'false');
+  await expect(pulsante(page, 'l3')).toHaveAttribute('aria-pressed', 'false');
 
   await page.reload();
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
@@ -98,8 +102,8 @@ test('il filtro sta solo sui Ricevuti, nasconde le azioni in blocco su ciò che 
 test('aprire una pratica nascosta dal filtro la fa vedere', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.livelliFiltro(['l4']));
-  await expect.poll(() => livelliInLista(page)).toEqual(['l4']);
+  await page.evaluate(() => window.__mgTest.livelliFiltro(['l3']));
+  await expect.poll(() => livelliInLista(page)).toEqual(['l3']);
   // Dalle Statistiche: «apri la segnalazione» porta alla scheda giusta, a filtro spento se serviva.
   await page.evaluate(() => window.__mgTest.apriSegnalazione('l1a'));
   expect(await page.evaluate(() => window.__mgTest.livelliFiltro())).toEqual([]);

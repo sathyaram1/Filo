@@ -78,7 +78,12 @@ function esegui(azione, params, wc, schede, tab, { win = null, frame = '', incog
   if (azione === 'link-copia') { clipboard.writeText(params.linkURL); return; }
   if (azione === 'immagine-copia') { wc.copyImageAt(params.x, params.y); return; }
   if (azione === 'immagine-url') { clipboard.writeText(params.srcURL); return; }
-  if (azione === 'link-apri') { if (schede) schede.apriDaCollegamento(params.linkURL); return; }
+  if (azione === 'link-apri') {
+    let da = '';
+    try { da = wc.getURL(); } catch (_) {}
+    if (schede) schede.apriDaCollegamento(params.linkURL, { daScheda: tab, fromUrl: da, gesto: true });
+    return;
+  }
   const metodo = { indietro: 'goBack', avanti: 'goForward', ricarica: 'reload' }[azione];
   if (!metodo) return;
   // Le schede passano dalle loro porte (pagina d'errore, siti bloccati); una finestra d'accesso no.
@@ -97,7 +102,7 @@ async function mostra(wc, params, frame) {
   if (!win) win = BrowserWindow.fromWebContents(wc);
   if (!win || win.isDestroyed()) return;
   // In incognito l'elenco dei siti è quello della sessione, come per le sue pagine.
-  const incognito = !!win._filoIncognito;
+  const incognito = require('./mittente').incognitoDi(wc, win);
   const spento = incognito
     ? await require('./shim/storage').runIncognito(() => spentoQui(wc, frame))
     : await spentoQui(wc, frame);

@@ -1,5 +1,5 @@
 // Regole d'azione su geo-block rilevato — livello decisionale (#151,
-// proxy-per-tab-spec.md §5). Qui si asserisce il COMPORTAMENTO dei due flussi
+// docs/proxy-per-tab-spec.md §5). Qui si asserisce il COMPORTAMENTO dei due flussi
 // principali del "criterio di fatto" del feedback:
 //
 //   (a) retry silenzioso con toast: sito non flaggato + nessun cookie di login
@@ -141,7 +141,7 @@ test('(b) login attivo → niente retry silenzioso, proposta inline; accettando 
     const vista = await confermaSopraPagina(app, { timeout: 10_000 });
     const s = await confirmState(vista);
     expect(s).toMatchObject({ okLabel: 'Apri da Stati Uniti', cancelLabel: 'No' });
-    expect(s.text).toContain('In questa tab non sarai loggato.');
+    expect(s.text).toContain('In questa tab dovrai rifare l\'accesso.');
     await expect(page.locator('#filo-geoproposal-host')).toHaveCount(0);
 
     // Invariante forte (b): a sessione attiva NON si riprova mai in silenzio.

@@ -3,7 +3,7 @@
 // Il mouse di Playwright entra dritto in una vista e salta questa scelta: qui no. Senza XTest si salta.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { barraPage, statoBarra, premi, comandaBarra, menuAperto, vociDelMenu, scegliNelMenu } from './helpers/barra.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { serviSiti } from './helpers/reteChiusa.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -106,6 +107,34 @@ test('fermo sul bordo sinistro la barra si apre anche dove il sistema ridimensio
     await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
   } finally {
     await chiudi();
+  }
+});
+
+// #1292 — a finestra staccata dal bordo dello schermo la fascia è la presa per ridimensionarla: chi si ferma lì per
+// prenderla non apre la barra. Contro il bordo dello schermo il puntatore si spinge, e vale l'attesa scelta.
+test('a finestra staccata dal bordo dello schermo la spinta aspetta di più; contro il bordo dello schermo no', async () => {
+  test.skip(!xtestDisponibile(), 'serve uno schermo X con XTest (contenitore Linux sotto xvfb-run)');
+  test.setTimeout(90_000);
+  let f = await avvia();
+  try {
+    const { app, x0, y, px } = f;
+    await barraPage(app);
+    // Mezzo secondo fermo sulla fascia (l'attesa scelta è 250 ms): è ancora chiusa.
+    puntatore(`move:${x0 + px(400)}:${y};wait:150;move:${x0 + 1}:${y};wait:40;move:${x0 + 1}:${y + 2};wait:500`);
+    expect(await aperta(app)).toBe(false);
+    // Chi resta lì la vuole: si apre.
+    await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
+  } finally {
+    await f.chiudi();
+  }
+  f = await avvia({ xFinestra: 0 });
+  try {
+    const { app, x0, y, px } = f;
+    await barraPage(app);
+    puntatore(`move:${x0 + px(400)}:${y};wait:150;move:${x0}:${y};wait:40;move:${x0}:${y + 2};wait:500`);
+    expect(await aperta(app)).toBe(true);
+  } finally {
+    await f.chiudi();
   }
 });
 
@@ -228,15 +257,10 @@ test('sopra l\'avviso del sito pericoloso, fermo sul bordo la barra si apre, e i
   test.setTimeout(90_000);
   const { app, x0, y, px, chiudi } = await avvia();
   try {
-    await app.evaluate(async ({ session, net }) => {
-      const pagina = '<title>Accedi</title><body style="margin:0"><button style="position:fixed;inset:0;width:100%">Accedi</button></body>';
-      const risposta = (req) => (new URL(req.url).hostname === 'conto-paypa1.com'
-        ? new Response(pagina, { headers: { 'content-type': 'text/html; charset=utf-8' } })
-        : net.fetch(req, { bypassCustomProtocolHandlers: true }));
-      for (const s of ['http', 'https']) {
-        try { session.defaultSession.protocol.unhandle(s); } catch (_) {}
-        session.defaultSession.protocol.handle(s, risposta);
-      }
+    await serviSiti(app, {
+      'conto-paypa1.com': '<title>Accedi</title><body style="margin:0"><button style="position:fixed;inset:0;width:100%">Accedi</button></body>',
+    });
+    await app.evaluate(async () => {
       globalThis.SN_SAFEBROWSE.setProviders({ gsb: async (u) => ({ listed: /paypa1/.test(String(u && (u.url || u))), category: 'phishing' }), rdap: null, ct: null, sandbox: null, llm: async () => ({ suspicious: false }) });
     });
     const sito = app.windows().find((w) => { try { return w.url().endsWith('/sito'); } catch (_) { return false; } });

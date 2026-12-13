@@ -14,12 +14,14 @@ const NEWTAB = 'filo://newtab/';
 const execAction = (app, action) =>
   app.evaluate((_electron, { action }) => globalThis.SN_EXECUTE_FILO_ACTION(action), { action });
 
+// filo_su_di_se(documento) come parte verso il fornitore: la sua riga e il parametro `doc` dello strumento.
 const toolTrasparenza = (app) => app.evaluate(() => {
   const T = globalThis.SN_ACTION_TOOLS;
   const def = T.definitions({ sistema: process.platform })
-    .find((d) => d.function.name === 'LEGGI_TRASPARENZA');
+    .find((d) => d.function.name === 'filo_su_di_se');
+  const riga = def ? def.function.description.split('\n').find((r) => r.startsWith('- documento(')) : null;
   return {
-    def: def ? def.function : null,
+    def: riga ? { description: riga, parameters: { properties: { doc: { description: '', ...def.function.parameters.properties.doc } } } } : null,
     esistenti: globalThis.SN_TRANSPARENCY.ids(),
     previsti: globalThis.SN_TRANSPARENCY.NAV.map((n) => n.id),
     conNota: globalThis.SN_TRANSPARENCY.conNota().map((n) => n.id),
@@ -29,7 +31,7 @@ const toolTrasparenza = (app) => app.evaluate(() => {
 test('il prompt dichiara al modello solo i documenti che esistono davvero', async ({ app, openTab }) => {
   await openTab(NEWTAB);
   const { def, esistenti, previsti, conNota } = await toolTrasparenza(app);
-  expect(def, 'LEGGI_TRASPARENZA non arriva più al modello').toBeTruthy();
+  expect(def, 'filo_su_di_se(documento) non arriva più al modello').toBeTruthy();
   expect(esistenti.length).toBeGreaterThan(0);
   // Le sezioni non scritte con la loro nota si leggono come un documento (#888).
   expect(def.parameters.properties.doc.enum).toEqual(esistenti.concat(conNota));
@@ -173,7 +175,9 @@ test('il documento rientra nel prompt intero, fonti comprese', async ({ app, she
 });
 
 // #951 — «quali dati condividi?»: il modello trova il documento sulla privacy fra gli strumenti, lo chiede e lo riceve intero.
-test('a «quali dati condividi?» il documento sulla privacy arriva al modello, intero', async ({ app, shell }) => {
+// Da #1483 la privacy è breve e rimanda a «privacy-completa»: quella, chiesta dopo, passa il tetto di un esito e arriva a
+// pagine, con il modo di chiedere il seguito (#1563.1).
+test('a «quali dati condividi?» il documento sulla privacy arriva al modello, intero o a pagine', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 10_000 });
   const page = await (async () => {
@@ -201,11 +205,13 @@ test('a «quali dati condividi?» il documento sulla privacy arriva al modello, 
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, tools, onDelta, onToolCall }) => {
       const n = globalThis.__calls.push({ messages: JSON.parse(JSON.stringify(messages)), tools: JSON.parse(JSON.stringify(tools || [])) });
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      if (n === 1) {
-        try { onToolCall && onToolCall({ id: 't1', name: 'LEGGI_TRASPARENZA' }); } catch (_) {}
+      if (n <= 2) {
+        const id = `t${n}`;
+        const doc = n === 1 ? 'privacy' : 'privacy-completa';
+        try { onToolCall && onToolCall({ id, name: 'filo_su_di_se' }); } catch (_) {}
         return {
           ...base, text: '',
-          toolCalls: [{ id: 't1', name: 'LEGGI_TRASPARENZA', arguments: '{"doc":"privacy"}' }],
+          toolCalls: [{ id, name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'documento', doc }) }],
           reasoningDetails: [], finishReason: 'tool_calls',
         };
       }
@@ -219,18 +225,30 @@ test('a «quali dati condividi?» il documento sulla privacy arriva al modello, 
   await expect(page.locator('.dash-bubble-filo', { hasText: 'documento sulla privacy' })).toBeVisible({ timeout: 20_000 });
 
   const calls = await app.evaluate(() => globalThis.__calls);
-  const strumento = calls[0].tools.find((t) => t && t.function && t.function.name === 'LEGGI_TRASPARENZA');
-  expect(strumento, 'LEGGI_TRASPARENZA non arriva al modello').toBeTruthy();
-  expect(strumento.function.parameters.properties.doc.enum).toEqual(expect.arrayContaining(['privacy', 'security']));
-  expect(strumento.function.description).toContain('Cosa resta sul tuo computer');
+  const strumento = calls[0].tools.find((t) => t && t.function && t.function.name === 'filo_su_di_se');
+  expect(strumento, 'filo_su_di_se non arriva al modello').toBeTruthy();
+  expect(strumento.function.parameters.properties.doc.enum).toEqual(expect.arrayContaining(['privacy', 'privacy-completa', 'security']));
+  // Da #1564 il documento ci sta col suo titolo, che dice di cosa parla, non con una frase sugli argomenti.
+  expect(strumento.function.description).toMatch(/- documento\(doc\?\): un documento di trasparenza \([^)]*privacy «[^»]+»[^)]*\): [^\n]*leggilo prima di rispondere/);
+  expect(strumento.function.description).toMatch(/privacy-completa «[^»]+»/);
 
-  const tool = calls[1].messages.filter((x) => x.role === 'tool').pop();
-  const intero = await app.evaluate(() => globalThis.SN_TRANSPARENCY.asText('privacy'));
-  expect(tool.content).toContain('Privacy');
-  expect(tool.content).toContain('Safe Browsing');
-  expect(tool.content).toContain('I punti deboli');
-  expect(tool.content).not.toContain('NON esiste');
-  expect(tool.content.length).toBeGreaterThanOrEqual(intero.length);
+  const breve = calls[1].messages.filter((x) => x.role === 'tool').pop();
+  const interoBreve = await app.evaluate(() => globalThis.SN_TRANSPARENCY.asText('privacy'));
+  expect(breve.content).toContain('Privacy');
+  expect(breve.content).toContain('I punti deboli');
+  expect(breve.content, 'la privacy breve deve dire al modello dove stanno i dettagli').toContain('privacy-completa');
+  expect(breve.content).not.toContain('NON esiste');
+  expect(breve.content.length).toBeGreaterThanOrEqual(interoBreve.length);
+
+  const completa = calls[2].messages.filter((x) => x.role === 'tool').pop();
+  const interoCompleta = await app.evaluate(() => globalThis.SN_TRANSPARENCY.asText('privacy-completa'));
+  const tetto = await app.evaluate(() => globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.esito * globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN);
+  expect(interoCompleta.length, 'il documento è più lungo del tetto di un esito').toBeGreaterThan(tetto);
+  expect(completa.content).toContain('Safe Browsing');
+  expect(completa.content).not.toContain('NON esiste');
+  expect(completa.content, 'il documento arriva tagliato').not.toContain('documento troncato');
+  expect(completa.content.length).toBeLessThanOrEqual(tetto);
+  expect(completa.content).toMatch(/\[Esito lungo circa [\d.]+ token: pagina 1 di \d+\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 2, se ti serve\.\]$/);
 });
 
 // #888 — «quanto costa Filo?»: prima l'agente chiedeva la sezione su come Filo
@@ -265,10 +283,10 @@ test('a «quanto costa Filo?» la chat riceve la nota su come si sostiene', asyn
       const n = globalThis.__calls.push({ messages: JSON.parse(JSON.stringify(messages)), tools: JSON.parse(JSON.stringify(tools || [])) });
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (n === 1) {
-        try { onToolCall && onToolCall({ id: 't1', name: 'LEGGI_TRASPARENZA' }); } catch (_) {}
+        try { onToolCall && onToolCall({ id: 't1', name: 'filo_su_di_se' }); } catch (_) {}
         return {
           ...base, text: '',
-          toolCalls: [{ id: 't1', name: 'LEGGI_TRASPARENZA', arguments: '{"doc":"business"}' }],
+          toolCalls: [{ id: 't1', name: 'filo_su_di_se', arguments: '{"azione":"documento","doc":"business"}' }],
           reasoningDetails: [], finishReason: 'tool_calls',
         };
       }
@@ -286,8 +304,8 @@ test('a «quanto costa Filo?» la chat riceve la nota su come si sostiene', asyn
   expect(nota).toContain('Fino ad allora è tutto offerto');
   // Lo strumento offerto al modello ammette la sezione: senza, il modello non
   // potrebbe nemmeno chiederla.
-  const def = (calls[0].tools || []).map((t) => t.function || t).find((f) => f && f.name === 'LEGGI_TRASPARENZA');
-  expect(def, 'LEGGI_TRASPARENZA non arriva al modello').toBeTruthy();
+  const def = (calls[0].tools || []).map((t) => t.function || t).find((f) => f && f.name === 'filo_su_di_se');
+  expect(def, 'filo_su_di_se non arriva al modello').toBeTruthy();
   expect(def.parameters.properties.doc.enum).toContain('business');
   const tool = calls[1].messages.filter((x) => x.role === 'tool').pop();
   expect(tool, 'l\'esito di LEGGI_TRASPARENZA non torna al modello').toBeTruthy();

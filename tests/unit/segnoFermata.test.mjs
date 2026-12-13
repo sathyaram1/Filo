@@ -138,15 +138,11 @@ test('richiede lavoro locale: con una segnalazione salvata le mostra tutte e due
   assert.match(senzaNote.pannello.righe[0].valore, /lavoro locale/);
 });
 
-test('ogni colore dei livelli ha la sua regola CSS, uguale, in gestione e nella pagina dei feedback', () => {
-  const pagina = (p) => readFileSync(join(__dirname, '..', '..', 'src', 'pages', p), 'utf8');
-  const gestione = pagina('manage/manage.html');
-  const feedback = pagina('feedback/feedback.html');
+test('ogni colore dei livelli ha la sua regola CSS, uguale, in gestione', () => {
+  const gestione = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'manage', 'manage.html'), 'utf8');
   for (const [classe, colore] of Object.entries(MR.LIVELLO_COLORI)) {
-    for (const [html, prefisso] of [[gestione, 'mg-forma'], [feedback, 'fb-segno']]) {
-      const m = html.match(new RegExp(`\\.${prefisso}--${classe}\\s*\\{\\s*color:\\s*(#[0-9a-f]{6})`, 'i'));
-      assert.ok(m, `.${prefisso}--${classe} manca`);
-      assert.equal(m[1].toLowerCase(), colore.toLowerCase(), `.${prefisso}--${classe}`);
-    }
+    const m = gestione.match(new RegExp(`\\.mg-forma--${classe}\\s*\\{\\s*color:\\s*(#[0-9a-f]{6})`, 'i'));
+    assert.ok(m, `.mg-forma--${classe} manca`);
+    assert.equal(m[1].toLowerCase(), colore.toLowerCase(), `.mg-forma--${classe}`);
   }
 });

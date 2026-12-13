@@ -110,3 +110,31 @@ test('#590: la pagina «Sito bloccato» si riconosce, tiene il sito e offre «Ap
   // Non è un errore di rete: il ramo di did-fail-load non la produce mai.
   assert.equal(NE.shouldShowErrorPage({ code: NE.BLOCKED_CODE, failedUrl: 'https://x.esempio/', isMainFrame: true }), false);
 });
+
+test('«File non trovato» (#1905.3): il file sta in un campo suo, mai fra i bersagli che si navigano', () => {
+  const u = NE.buildUrl('file:///home/u/Report%20vendite/capitolo3.html', NE.FILE_CODE, 'assente');
+  const p = NE.parse(u);
+  assert.equal(p.file, 'file:///home/u/Report%20vendite/capitolo3.html');
+  assert.equal(p.target, null);
+  assert.equal(NE.targetOf(u), null);
+  assert.equal(NE.parse(NE.buildUrl('file:///x', -105, 'ERR')).file, null, 'solo col codice dei file');
+  assert.equal(NE.parse(NE.buildUrl('https://x.it/', NE.FILE_CODE, 'assente')).file, null, 'solo un indirizzo file:');
+  const d = NE.describe(NE.FILE_CODE, 'assente');
+  assert.equal(d.title, 'File non trovato');
+  assert.equal(d.file, true);
+  assert.equal(NE.describe(NE.FILE_CODE, 'illeggibile').title, 'Il file non si apre');
+});
+
+test('#2988.1 nome non trovato perché Internet non arriva: la pagina dice la rete, non il refuso', () => {
+  const u = NE.buildUrl('https://google.com/', -105, 'ERR_NAME_NOT_RESOLVED', { senzaRete: true });
+  const p = NE.parse(u);
+  assert.equal(p.senzaRete, true);
+  assert.equal(p.target, 'https://google.com/');
+  const d = NE.describe(p.code, p.desc, { senzaRete: p.senzaRete });
+  assert.equal(d.title, 'Non c’è connessione a Internet');
+  assert.doesNotMatch(d.hint, /refuso/);
+  assert.equal(d.offline, true);
+  // Senza la marca resta il refuso.
+  assert.equal(NE.parse(NE.buildUrl('https://google.com/', -105, 'ERR_NAME_NOT_RESOLVED')).senzaRete, false);
+  assert.match(NE.describe(-105, 'ERR_NAME_NOT_RESOLVED').hint, /refuso/);
+});

@@ -60,8 +60,10 @@ async function assertPublicHost(hostname) {
 // `lanSeGiaDiPartenza`: un host di partenza GIÀ privato (l'utente è su una pagina della sua rete) si legge, ma solo in
 // https e restando sulla sua origine: il certificato lega il nome al servizio, così un nome pubblico che il DNS di un
 // sito ostile punta sul router non passa, e un redirect non porta altrove nella rete di casa.
-async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAmmesso, lanSeGiaDiPartenza = false } = {}) {
+// `method`/`body`: un POST (#3018, il lettore per app di YouTube); dopo un redirect si prosegue in GET, come il browser.
+async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAmmesso, lanSeGiaDiPartenza = false, method = 'GET', body } = {}) {
   let current = String(rawUrl || '');
+  let metodo = method === 'POST' ? 'POST' : 'GET';
   let partenza = null;
   let origineLan = null;
   for (let i = 0; i <= maxRedirects; i++) {
@@ -80,7 +82,7 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
         origineLan = u.origin;
       }
     }
-    const res = await fetch(current, { method: 'GET', redirect: 'manual', signal, headers });
+    const res = await fetch(current, { method: metodo, ...(metodo === 'POST' ? { body } : {}), redirect: 'manual', signal, headers });
     const loc = (res.status >= 300 && res.status < 400) ? res.headers.get('location') : null;
     if (loc) {
       try { res.body?.cancel?.(); } catch (_) {}
@@ -88,6 +90,7 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
       try { prossimo = new URL(loc, current); } catch (_) { throw new Error('bad-url'); }
       if (typeof redirectAmmesso === 'function' && !redirectAmmesso(partenza, prossimo)) throw new Error('blocked-redirect');
       current = prossimo.href; // rivalidato al giro dopo
+      metodo = 'GET';
       continue;
     }
     return res;

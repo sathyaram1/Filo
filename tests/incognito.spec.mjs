@@ -230,10 +230,153 @@ test('Alt+S in incognito su una pagina ancora in caricamento la salva nella sess
     await apriIncognitoCon(app, shell, url);
     await expect.poll(() => apertaInIncognito(app, url), { timeout: 8000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 800));
-    await altSInIncognitoSalvaNellaSessione(app, url, 'Segreta lenta');
+    // Su una macchina carica il titolo può non essere ancora arrivato: allora la carta porta l'indirizzo (#2934).
+    await altSInIncognitoSalvaNellaSessione(app, url, /Segreta lenta|localhost/);
   } finally {
     for (const res of attese.splice(0)) { try { res.end(''); } catch (_) {} }
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
   }
+});
+
+// #589.7, #1523 — una finestrella di accesso aperta da un sito in incognito parla per la finestra incognito: quello
+// che vi si salva o vi si apre resta lì, la finestra normale non lo vede.
+const MONDO_CONTENT_SCRIPT = 999;
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+// Il sito con «Accedi con…» e la sua finestrella, riconoscibile da `marca`; `dallaFinestrella(msg)` parla come il suo
+// codice di Filo.
+function sitoConAccesso(testServer, marca, foto = '') {
+  const login = `${testServer.html(`<h1>accedi</h1>${foto ? `<img id="foto" src="${foto}">` : ''}`)}?client_id=${marca}&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
+  return testServer.html(`<!doctype html><title>Sito ${marca}</title>
+    <button id="accedi" onclick='window.open(${JSON.stringify(login)}, "_blank", "width=480,height=600")'>Accedi con…</button>`);
+}
+async function apriFinestrella(app, sito, marca) {
+  let pagina = null;
+  await expect.poll(async () => {
+    pagina = app.windows().find((w) => { try { return w.url() === sito; } catch (_) { return false; } });
+    return pagina ? pagina.evaluate(() => document.documentElement.dataset.filoContentReady === '1').catch(() => false) : false;
+  }, { timeout: 10000 }).toBe(true);
+  // Col blocco dei popup la finestrella la apre solo il clic (#737.1).
+  await pagina.click('#accedi');
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }, m) => {
+    const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && String(x.webContents.getURL()).includes(`client_id=${m}`));
+    if (!w) return 'nessuna finestrella';
+    try { return await w.webContents.executeJavaScript('document.documentElement.dataset.filoContentReady || "non pronta"'); } catch (_) { return 'non pronta'; }
+  }, marca), { timeout: 10000 }).toBe('1');
+  return (msg) => app.evaluate(async ({ webContents }, { m, mondo, marca: k }) => {
+    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes(`client_id=${k}`));
+    return wc.executeJavaScriptInIsolatedWorld(mondo, [{ code: `chrome.runtime.sendMessage(${JSON.stringify(m)})` }]);
+  }, { m: msg, mondo: MONDO_CONTENT_SCRIPT, marca });
+}
+
+async function finestrellaInIncognito(app, shell, openTab, testServer) {
+  const foto = testServer.asset(PNG, 'image/png');
+  const normale = sitoConAccesso(testServer, 'filo1806n');
+  await openTab(normale);
+  const sito = sitoConAccesso(testServer, 'filo1806', foto);
+  await apriIncognitoCon(app, shell, sito);
+  const dallaFinestrella = await apriFinestrella(app, sito, 'filo1806');
+  let incShell = null;
+  await expect.poll(() => { incShell = app.windows().find((p) => { try { return p.url().includes('incognito=1'); } catch (_) { return false; } }); return !!incShell; }).toBe(true);
+  return { foto, dallaFinestrella, incShell, dallaNormale: () => apriFinestrella(app, normale, 'filo1806n') };
+}
+
+test('«Salva immagine» da una finestrella di accesso in incognito va fra gli scaricamenti dell\'incognito, non della normale', async ({ app, shell, openTab, testServer }) => {
+  const { foto, dallaFinestrella, incShell } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  // Il tasto destro dell'utente sulla foto: da un sito lo scaricamento vuole un gesto (#1822).
+  await app.evaluate(async ({ webContents }) => {
+    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes('client_id=filo1806&'));
+    const b = await wc.executeJavaScript('(() => { const r = document.getElementById("foto").getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()');
+    const p = { x: b.x, y: b.y, button: 'right', clickCount: 1 };
+    wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
+    wc.sendInputEvent({ type: 'mouseDown', ...p });
+    wc.sendInputEvent({ type: 'mouseUp', ...p });
+  });
+  const r = await dallaFinestrella({ type: 'download_image', url: foto, kind: 'image' });
+  expect(r && r.ok, JSON.stringify(r)).toBe(true);
+  const elenco = (p) => p.evaluate(async () => ((await window.filoShell.message({ type: 'downloads_list' })).items || []).map((x) => x.url));
+  await expect.poll(() => elenco(incShell), { timeout: 10000, message: 'lo scaricamento dell\'incognito deve mostrarla' }).toContain(foto);
+  expect(await elenco(shell), 'la finestra normale non vede lo scaricamento dell\'incognito').not.toContain(foto);
+});
+
+// #2866 — Alt+S premuto in una vista di Filo dentro la finestrella (lo strato del menu, collegato come i riquadri) non
+// salva e non chiude niente dietro: né nella finestra normale né la scheda in incognito che aspetta l'accesso.
+test.describe('scorciatoie dalla finestrella', () => {
+  test.use({ stratoDelMenu: true });
+  test('Alt+S da una finestrella di accesso in incognito non salva né chiude le schede dietro', async ({ app, shell, openTab, testServer }) => {
+    await finestrellaInIncognito(app, shell, openTab, testServer);
+    const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+    const prima = await schede();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+      const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+      const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
+      if (!wc || wc.isLoading()) return false;
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'S', modifiers: ['alt'] });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'S', modifiers: ['alt'] });
+      return true;
+    }), { timeout: 10000 }).toBe(true);
+    // Oltre l'attesa della pagina (3,5 s) dopo cui il main salva da sé.
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await schede()).toEqual(prima);
+    const salvate = await app.evaluate(async () => ({
+      disco: (await globalThis.SN_SAVED_PAGES.list()).length,
+      sessione: await globalThis.__filoStorage.runIncognito(async () => (await globalThis.SN_SAVED_PAGES.list()).length),
+    }));
+    expect(salvate).toEqual({ disco: 0, sessione: 0 });
+  });
+
+  // #2866.1 — le lettere del doppio Ctrl battute nello stesso punto seguono la regola dei tasti.
+  test('Ctrl, Ctrl e A o F da una finestrella di accesso in incognito non salvano la scheda dietro né mettono la finestra a schermo intero', async ({ app, shell, openTab, testServer }) => {
+    await finestrellaInIncognito(app, shell, openTab, testServer);
+    const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .map((w) => `${w._filoIncognito ? 'incognito' : 'normale'}: ${w._filoTabs.tabs.map((t) => t.url).join(' ')}`).sort());
+    const prima = await schede();
+    const doppioCtrl = (lettera) => app.evaluate(async ({ BrowserWindow }, k) => {
+      const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && w._filoOrigine && w._filoOrigine._filoIncognito);
+      const wc = f && f._filoStrato && f._filoStrato.vista && f._filoStrato.vista.webContents;
+      if (!wc || wc.isLoading()) return false;
+      const pausa = () => new Promise((r) => setTimeout(r, 40));
+      for (let i = 0; i < 2; i++) {
+        wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] });
+        await pausa();
+        wc.sendInputEvent({ type: 'keyUp', keyCode: 'Control' });
+        await pausa();
+      }
+      wc.sendInputEvent({ type: 'keyDown', keyCode: k });
+      wc.sendInputEvent({ type: 'keyUp', keyCode: k });
+      return true;
+    }, lettera);
+    await expect.poll(() => doppioCtrl('A'), { timeout: 10000 }).toBe(true);
+    await new Promise((r) => setTimeout(r, 800));
+    expect(await doppioCtrl('F')).toBe(true);
+    // Oltre l'attesa della pagina (3,5 s) dopo cui il main salva da sé.
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await schede()).toEqual(prima);
+    const salvate = await app.evaluate(async () => ({
+      disco: (await globalThis.SN_SAVED_PAGES.list()).length,
+      sessione: await globalThis.__filoStorage.runIncognito(async () => (await globalThis.SN_SAVED_PAGES.list()).length),
+    }));
+    expect(salvate).toEqual({ disco: 0, sessione: 0 });
+    const aSchermoIntero = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .filter((w) => w.isFullScreen()).map((w) => (w._filoTabs ? (w._filoIncognito ? 'incognito' : 'normale') : 'finestrella')));
+    expect(aSchermoIntero).toEqual([]);
+  });
+});
+
+// Le due direzioni: quale finestra venga prima nell'elenco di Electron cambia a runtime, e il ripiego sbagliato ne
+// prendeva una a caso.
+test('un collegamento aperto da Filo in una finestrella di accesso nasce fra le schede della finestra da cui è nata', async ({ app, shell, openTab, testServer }) => {
+  const { dallaFinestrella, dallaNormale } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  const dove = (u) => app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows()
+    .filter((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === x))
+    .map((w) => (w._filoIncognito ? 'incognito' : 'normale')), u);
+  const daIncognito = testServer.html('<!doctype html><title>Da incognito</title><h1>da incognito</h1>');
+  await dallaFinestrella({ type: 'open_url', url: daIncognito });
+  await expect.poll(() => dove(daIncognito), { timeout: 10000 }).toEqual(['incognito']);
+  const parla = await dallaNormale();
+  const daNormale = testServer.html('<!doctype html><title>Da normale</title><h1>da normale</h1>');
+  await parla({ type: 'open_url', url: daNormale });
+  await expect.poll(() => dove(daNormale), { timeout: 10000 }).toEqual(['normale']);
 });

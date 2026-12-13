@@ -1,0 +1,227 @@
+// I commenti già caricati nella pagina per l'Aiuto (#3018), su ogni sito, anche fuori schermo e con le risposte aperte:
+// `leggi` gira nella pagina, `perModello` nel main, che non si fida di quello che arriva. Non scorre e non scarica.
+// Prove: tests/unit/commentiPagina.test.mjs e tests/aiuto-commenti.spec.mjs.
+
+(function (global) {
+  'use strict';
+
+  // Ottanta commenti lunghi: sta in ~11.000 token, e la stima accanto all'interruttore la fa su questo tetto.
+  const TETTO_CARATTERI = 40000;
+  const MAX_COMMENTI = 3000;
+  const MAX_TESTO = 3000;
+  const MAX_CAMPO = 120;
+
+  // Un commento per forma di sito: `testo` e `autore` cercati dentro il commento, mai dentro una sua risposta annidata.
+  const FORME = [
+    {
+      // YouTube, video e Shorts: le risposte aperte stanno in ytd-comment-replies-renderer.
+      sel: 'ytd-comment-view-model, ytd-comment-renderer',
+      testo: '#content-text', autore: '#author-text', voti: '#vote-count-middle', quando: '#published-time-text',
+      risposta: (el) => !!el.closest('ytd-comment-replies-renderer'),
+    },
+    {
+      sel: 'shreddit-comment',
+      testo: '[slot="comment"]', attrAutore: 'author', attrVoti: 'score',
+      risposta: (el) => Number(el.getAttribute('depth')) > 0,
+    },
+    {
+      sel: '[itemtype$="schema.org/Comment"], [role="comment"]',
+      testo: '[itemprop="text"]', autore: '[itemprop="author"]', quando: 'time, [itemprop="dateCreated"]',
+    },
+  ];
+  const TUTTE = FORME.map((f) => f.sel).join(', ');
+
+  const pulito = (s, max) => (typeof s === 'string' || typeof s === 'number' ? String(s) : '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+  function dentro(el, sel) {
+    try {
+      for (const x of el.querySelectorAll(sel)) if (x.closest(TUTTE) === el) return x;
+    } catch (_) {}
+    return null;
+  }
+
+  function testoDi(el, sel) {
+    const x = sel ? dentro(el, sel) : null;
+    return x ? x.textContent : '';
+  }
+
+  // Il testo del commento senza quello delle sue risposte annidate (forma generica senza itemprop).
+  function testoProprio(el) {
+    let s = '';
+    const visita = (n) => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) s += c.nodeValue;
+        else if (c.nodeType === 1 && !c.matches(TUTTE) && !/^(SCRIPT|STYLE|BUTTON)$/.test(c.tagName)) visita(c);
+        if (s.length > MAX_TESTO * 2) return;
+      }
+    };
+    visita(el);
+    return s;
+  }
+
+  // Negli Shorts le schede scorse restano nel documento: contano solo i commenti di quella in vista.
+  function nellaSchedaAttiva(el) {
+    const reel = el.closest && el.closest('ytd-reel-video-renderer');
+    return !reel || reel.hasAttribute('is-active');
+  }
+
+  function totaleDichiarato(doc) {
+    try {
+      const n = Array.from(doc.querySelectorAll('ytd-comments-header-renderer #count, #comments-button .yt-spec-button-shape-with-label__label'))
+        .find(nellaSchedaAttiva);
+      return n ? pulito(n.textContent, 40) : '';
+    } catch (_) { return ''; }
+  }
+
+  // ── Ogni altro sito (#3018 r1): blog, forum, social. Un nodo è «di commento» se una sua classe, il suo id o un suo
+  // data-* nomina «comment»; moduli, titoli e contatori no. Il commento è il livello in cui quei nodi si ripetono.
+  const SEL_GENERICO = '[class*="comment" i], [id*="comment" i], [data-e2e*="comment" i], [data-testid*="comment" i]';
+  const RE_ESCLUSO = /form|respond|composer|editor|input|count|header|title|link|button|toggle|icon|avatar|sort|filter|empty|loading|placeholder|widget|recent|more/i;
+  const TAG_FUORI = /^(HTML|BODY|HEAD|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|A|BUTTON|INPUT|TEXTAREA|SELECT|FORM|IMG|SVG|TIME|LABEL)$/i;
+  const SITI_CON_FORMA = /(^|\.)(youtube\.com|reddit\.com)$/;
+
+  function nomeDiCommento(el) {
+    if (!el || el.nodeType !== 1 || TAG_FUORI.test(el.tagName)) return '';
+    const nomi = [
+      ...String(el.getAttribute('class') || '').split(/\s+/),
+      String(el.getAttribute('data-e2e') || ''), String(el.getAttribute('data-testid') || ''),
+      String(el.id || '').replace(/\d+/g, ''),
+    ];
+    return nomi.find((n) => /comment/i.test(n) && !RE_ESCLUSO.test(n)) || '';
+  }
+
+  function firma(el) { return `${el.tagName}|${nomeDiCommento(el)}`; }
+
+  function genitoreDiCommento(el, fino) {
+    for (let p = el.parentElement; p && p !== fino; p = p.parentElement) if (nomeDiCommento(p)) return p;
+    return null;
+  }
+
+  // Il testo del nodo senza quello dei nodi in `salta` (le sue risposte), coi blocchi separati da uno spazio.
+  function testoSenza(el, salta) {
+    let s = '';
+    const visita = (n) => {
+      for (const c of n.childNodes) {
+        if (s.length > MAX_TESTO * 2) return;
+        if (c.nodeType === 3) s += c.nodeValue;
+        else if (c.nodeType === 1 && !salta.has(c) && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BUTTON|TEXTAREA|INPUT|SELECT|SVG)$/i.test(c.tagName)) {
+          visita(c);
+          s += ' ';
+        }
+      }
+    };
+    visita(el);
+    return s;
+  }
+
+  function generici(d, aggiungi) {
+    let host = '';
+    try { host = String(d.location.hostname || ''); } catch (_) {}
+    if (SITI_CON_FORMA.test(host)) return;
+    let nodi = [];
+    try { nodi = Array.from(d.querySelectorAll(SEL_GENERICO)).filter((el) => nomeDiCommento(el) && !el.closest('.sn-sidebar')); } catch (_) { return; }
+    const figli = new Map();
+    const radici = [];
+    for (const el of nodi) {
+      const p = genitoreDiCommento(el, null);
+      if (!p) { radici.push(el); continue; }
+      if (!figli.has(p)) figli.set(p, []);
+      figli.get(p).push(el);
+    }
+    // Scende finché trova un livello che si ripete (i commenti); un nodo con parti tutte diverse è un commento solo.
+    const commentiDi = (el) => {
+      const sotto = figli.get(el) || [];
+      if (!sotto.length) return [el];
+      if (sotto.length === 1) return commentiDi(sotto[0]);
+      const conta = new Map();
+      for (const x of sotto) conta.set(firma(x), (conta.get(firma(x)) || 0) + 1);
+      const [migliore, n] = [...conta.entries()].sort((a, b) => b[1] - a[1])[0];
+      return n >= 2 ? sotto.filter((x) => firma(x) === migliore) : [el];
+    };
+    // Le risposte: i nodi con la stessa forma del commento, annidati dentro di lui.
+    const emetti = (el, risposta) => {
+      const f = firma(el);
+      const risposte = [];
+      const cerca = (n) => { for (const x of figli.get(n) || []) { if (firma(x) === f) risposte.push(x); else cerca(x); } };
+      cerca(el);
+      aggiungi({ autore: '', testo: testoSenza(el, new Set(risposte)), voti: '', quando: '', risposta, generico: true });
+      for (const r of risposte) emetti(r, true);
+    };
+    for (const r of radici) for (const c of commentiDi(r)) emetti(c, false);
+  }
+
+  function leggi(doc) {
+    const d = doc || (typeof document !== 'undefined' ? document : null);
+    if (!d || !d.querySelectorAll) return null;
+    const commenti = [];
+    // Oltre il tetto i commenti si contano soltanto: il modello saprà quanti ne restano fuori, senza portarli nel messaggio.
+    let altri = 0;
+    let caratteri = 0;
+    const aggiungi = (c) => {
+      const testo = pulito(c.testo, MAX_TESTO + 1);
+      if (!testo) return;
+      if (caratteri > TETTO_CARATTERI || commenti.length >= MAX_COMMENTI) { altri++; return; }
+      caratteri += testo.length + 40;
+      commenti.push({ ...c, testo });
+    };
+    let nodi = [];
+    try { nodi = Array.from(d.querySelectorAll(TUTTE)); } catch (_) { return null; }
+    for (const el of nodi) {
+      if (el.closest('.sn-sidebar') || !nellaSchedaAttiva(el)) continue;
+      const f = FORME.find((x) => el.matches(x.sel));
+      if (!f) continue;
+      const genitore = el.parentElement && el.parentElement.closest(TUTTE);
+      aggiungi({
+        autore: pulito(f.attrAutore ? el.getAttribute(f.attrAutore) : testoDi(el, f.autore), MAX_CAMPO),
+        testo: f.testo ? (testoDi(el, f.testo) || testoProprio(el)) : testoProprio(el),
+        voti: pulito(f.attrVoti ? el.getAttribute(f.attrVoti) : testoDi(el, f.voti), 20),
+        quando: pulito(testoDi(el, f.quando), 40),
+        risposta: f.risposta ? f.risposta(el) : !!genitore,
+      });
+    }
+    if (!nodi.length) generici(d, aggiungi);
+    // Se è la pagina di un video di YouTube lo decide il main dall'indirizzo della scheda, non la pagina.
+    return { commenti, altri, totale: totaleDichiarato(d) };
+  }
+
+  // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
+  // quanti commenti restano fuori: mai un taglio muto.
+  // `youtube`: lo decide il main dall'indirizzo della scheda (r4); senza, vale quello scritto in `grezzi`.
+  function perModello(grezzi, { tetto = TETTO_CARATTERI, youtube } = {}) {
+    if ((!grezzi || typeof grezzi !== 'object') && youtube === true) grezzi = { commenti: [] };
+    if (!grezzi || typeof grezzi !== 'object') return null;
+    const lista = Array.isArray(grezzi.commenti) ? grezzi.commenti.slice(0, MAX_COMMENTI) : [];
+    const righe = [];
+    let usati = 0;
+    let presi = 0;
+    for (const c of lista) {
+      if (!c || typeof c !== 'object') continue;
+      let testo = pulito(c.testo, MAX_TESTO + 1);
+      if (!testo) continue;
+      if (testo.length > MAX_TESTO) testo = `${testo.slice(0, MAX_TESTO)} [… commento tagliato qui]`;
+      // Un commento letto con la forma generica ha l'autore dentro il testo: «anonimo» sarebbe falso.
+      const meta = c.generico === true ? [] : [pulito(c.autore, MAX_CAMPO) || 'anonimo'];
+      const voti = pulito(c.voti, 20);
+      if (voti) meta.push(`${voti} mi piace`);
+      const quando = pulito(c.quando, 40);
+      if (quando) meta.push(quando);
+      const riga = `${c.risposta === true ? '    ↳ ' : '- '}${meta.length ? `${meta.join(' · ')}: ` : ''}${testo}`;
+      if (usati + riga.length + 1 > tetto) break;
+      righe.push(riga);
+      usati += riga.length + 1;
+      presi++;
+    }
+    const altri = Number.isInteger(grezzi.altri) && grezzi.altri > 0 ? Math.min(grezzi.altri, 1e6) : 0;
+    const validi = lista.filter((c) => c && typeof c === 'object' && pulito(c.testo, 1)).length + altri;
+    return {
+      testo: righe.join('\n'),
+      presi,
+      caricati: validi,
+      fuori: validi - presi,
+      totale: pulito(grezzi.totale, 40),
+      youtube: typeof youtube === 'boolean' ? youtube : grezzi.youtube === true,
+    };
+  }
+
+  global.SN_COMMENTI_PAGINA = { leggi, perModello, TETTO_CARATTERI, MAX_TESTO };
+})(typeof globalThis !== 'undefined' ? globalThis : self);

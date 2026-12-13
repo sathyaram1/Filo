@@ -86,8 +86,10 @@ test('il comando che ripulisce i vecchi percorsi non porta via quelli nuovi', ()
 });
 
 test('nel prompt dell\u2019assistente i percorsi di sconosciuti sono dichiarati non fidati', () => {
-  const conPercorsi = PROMPTS.helpContext({ url: 'https://x.it', knownPaths: '## "una cosa" (da /a)' });
-  const senza = PROMPTS.helpContext({ url: 'https://x.it' });
+  // Quello che il modello legge in un passo: il messaggio di sistema, coi percorsi, e il contesto del passo (#1098).
+  const aiuto = (p) => `${PROMPTS.helpSistema(p)}\n${PROMPTS.helpPasso(p)}`;
+  const conPercorsi = aiuto({ url: 'https://x.it', knownPaths: '## "una cosa" (da /a)' });
+  const senza = aiuto({ url: 'https://x.it' });
 
   assert.ok(conPercorsi.includes('## "una cosa" (da /a)'));
   assert.ok(!senza.includes('Percorsi condivisi'), 'senza percorsi il blocco non deve comparire');

@@ -1,0 +1,54 @@
+/* L'app Wi-Fi della colonna destra (#2400): il resto viene dall'app Bluetooth (dashboard-bluetooth.css) e dal riquadro
+   di sistema (dashboard.css, .dash-sis-*); qui il segnale, il lucchetto e la password. */
+.dash-wifi-nuove { margin-top: 4px; }
+.dash-wifi-nuove[hidden] { display: none; }
+/* Segnale e lucchetto a destra, attenuati: informano, non chiamano il clic. */
+.dash-wifi-segno {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 6px;
+  color: var(--sn-muted);
+}
+.dash-wifi-segno svg { display: block; }
+.dash-sis-box .sn-select-option.dash-wifi-rete > .dash-wifi-segno + .dash-bt-piu { margin-left: 4px; }
+.dash-sis-box .sn-select-option.dash-wifi-nuova .dash-sis-disp-icona { color: var(--sn-muted); opacity: 0.8; }
+/* La password: lo stesso riquadro del codice Bluetooth, subito sotto la sua rete. */
+.dash-wifi-password {
+  margin: 2px 4px 6px;
+  padding: 8px 6px 4px;
+  border: 1px solid rgba(var(--sn-accent-rgb), 0.45);
+  border-radius: 12px;
+  background: rgba(var(--sn-accent-rgb), 0.07);
+}
+.dash-wifi-password .dash-sis-errore { margin: 0 4px 4px; }
+.dash-wifi-campo { position: relative; margin: 0 4px; }
+.dash-wifi-campo .dash-bt-codice-campo {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 2px 0 6px;
+  padding-right: 36px;
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.dash-wifi-occhio {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-wifi-occhio:hover,
+.dash-wifi-occhio:focus-visible { background: rgba(var(--sn-accent-rgb), 0.18); color: var(--sn-fg); outline: none; }

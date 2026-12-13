@@ -1,4 +1,4 @@
-// L'AVVISO DELLE FUSIONI IN ATTESA — SPEC-RIDISEGNO-MAX.md §10.
+// L'AVVISO DELLE FUSIONI IN ATTESA — docs/SPEC-RIDISEGNO-MAX.md §10.
 //
 // COSA DEVE ESSERE VERO
 //   I controlli deterministici del server fermano le fusioni che toccano le
@@ -292,7 +292,7 @@ test('l’elenco vive in Automazioni: sulle schede-lista non c’è', async ({ o
   await apriGestione(page, { pending: [richiesta()] });
   await expect(page.locator('#mgMergeApprovalsOrphans .sn-mac')).toBeVisible({ timeout: 8_000 });
 
-  for (const scheda of ['inbox', 'queue', 'local', 'resolved', 'archived']) {
+  for (const scheda of ['inbox', 'queue', 'waiting', 'resolved', 'archived']) {
     await apriScheda(page, scheda);
     await expect(page.locator('#mgMergeApprovalsOrphans .sn-mac')).not.toBeVisible();
     await expect(page.locator('#panel-list .sn-mac')).toHaveCount(0);
@@ -454,6 +454,27 @@ test('se il ramo è andato avanti l’avviso lo dice, e non finge di aver pubbli
   await expect(status).toContainText(/andato avanti/i, { timeout: 8_000 });
   await expect(status).toContainText(/npm run finish/);
   await expect(status).not.toContainText(/su main/);
+});
+
+test('#1497: la richiesta di un ramo del server lo dice, e il sì racconta che la fusione la porta il server', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apriGestione(page, {
+    pending: [richiesta({ repo: 'server', who: 'cancello del server', blocks: [
+      { gate: 'guard_the_guards', label: 'Tocca aree protette (guardie, regole del database, chiavi, automatismi)', items: ['functions/src/l5/gates.js'], more: 0 },
+    ] })],
+    approveReply: { ok: true, result: 'server', esito: 'server:attesa_suite' },
+  });
+  const ramo = page.locator('#mgMergeApprovalsOrphans .sn-mac-branch');
+  await expect(ramo).toHaveText('server · claude/approvazione-fusioni', { timeout: 8_000 });
+  await expect(ramo).toHaveAttribute('title', /filo-security/);
+  await page.locator('#mgMergeApprovalsOrphans .sn-mac').first().screenshot({ path: 'tests/.shots/merge-approvals-server-1497.png' }).catch(() => {});
+  const btn = page.locator('#mgMergeApprovalsOrphans .sn-mac-btn-go');
+  await btn.click();
+  await btn.click();
+  const status = page.locator('#mgMergeApprovalsOrphans .sn-mac-status');
+  await expect(status).toContainText(/Approvata: il server riprende/, { timeout: 8_000 });
+  await expect(status).not.toContainText(/inatteso|nessuna fusione/i);
+  await page.locator('#mgMergeApprovalsOrphans .sn-mac').first().screenshot({ path: 'tests/.shots/merge-approvals-server-1497-dopo.png' }).catch(() => {});
 });
 
 test('un guasto del server non diventa un “fatto”: si dice, e la richiesta resta', async ({ openTab }) => {
@@ -642,8 +663,8 @@ test('se la segnalazione c’è, la richiesta NON sta in Automazioni: sta sulla 
   // Sparita da Automazioni…
   await expect(page.locator('#mgMergeApprovalsOrphans .sn-mac-card')).toHaveCount(0);
 
-  // …e riconoscibile nella lista, dove aspetta una decisione.
-  await apriScheda(page, 'inbox');
+  // …e riconoscibile nella lista, fra i lavori che aspettano una tua decisione (#3114).
+  await apriScheda(page, 'waiting');
   const card = page.locator('.mg-item', { hasText: 'Menu copertina' });
   await expect(card).toBeVisible({ timeout: 8_000 });
   await expect(card.locator('.mg-fusione-badge')).toBeVisible();

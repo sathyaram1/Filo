@@ -64,11 +64,37 @@ cambia, e vanno aggiornate nello stesso commit: `superficiSoloOwner.test.mjs`
 strade verso una pagina `filo://`, che ora partono da più file — legge la
 cartella intera, così un pezzo spostato non esce dal controllo in silenzio).
 
+## Quando le funzioni condividono lo stato: le fette
+
+Con le parti, una funzione che legge `chatId` o `threadHistory` va riscritta
+per chiederlo con una funzione. Il cuore della home (turni, invio, seguiti,
+casella) ne condivide una quarantina, e il #3040 voleva un puro spostamento:
+nessun corpo riscritto. Lì la pagina stessa si divide in **fette**,
+`<pagina>.<compito>.js`, che condividono lo scope globale degli script
+classici con `<pagina>.js`:
+
+- una fetta contiene solo dichiarazioni di funzione, più lo stato che leggono
+  soltanto le sue funzioni con un valore iniziale che non chiama niente; al
+  caricamento non fa nulla;
+- `<pagina>.js` tiene lo stato condiviso, il cablaggio e le istruzioni,
+  nell'ordine di prima, e si carica dopo le fette: le funzioni di un IIFE erano
+  già issate in cima, quindi caricarle prima non cambia niente;
+- tutto è globale, quindi un nome della pagina non deve coprire un globale del
+  browser, un nome di primo livello di un altro script della pagina, o una
+  cosa che il preload scrive sul globale.
+
+Le parti restano la scelta per un compito nuovo o separabile: incapsulano.
+Le fette servono a dividere codice già scritto senza toccarlo. La sentinella
+è `tests/unit/dashboardFette.test.mjs`; le sentinelle che cercano un pezzo
+della home per testo leggono tutte le fette con `sorgenteHome()`
+(`tests/helpers/home.mjs`).
+
 ## Dove vive
 
-- `src/pages/dashboard/dashboard.js` — la home tiene chat e turni, il messaggio
-  centrale, la colonna live, i controlli, il recap e i premi; in cima c'è la
-  sezione che lega le quattro parti e passa le dipendenze.
+- `src/pages/dashboard/dashboard.js` — lo stato della home, il cablaggio e
+  l'avvio; in cima la sezione che lega le parti e passa le dipendenze.
+- `src/pages/dashboard/dashboard.{chat,turno,invio,casella,avvio}.js` — le
+  fette con le funzioni della home (#3040).
 - `src/pages/dashboard/dashboard-{attivita,onboarding,comandi,terminale}.js`
 - `tests/unit/dashboardParti.test.mjs` — la sentinella.
 - Il piano di divisione dei file del 17/09/2026 elenca le altre pagine in coda

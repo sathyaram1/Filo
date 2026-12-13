@@ -1,5 +1,5 @@
 // Copia locale delle segnalazioni mandate da questo computer (#986): testo, nomi degli allegati, data, numero e stato, in file propri (userData/segnalazioni-mie).
-// Non spedisce e non legge niente dal server: «risolta» arriva dall'annuncio all'avvio. L'incognito non scrive e non legge.
+// Non spedisce e non legge niente dal server: «risolta» arriva dal controllo delle proprie schede all'avvio della home. L'incognito non scrive e non legge.
 // Regole: patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md; prove: tests/unit/segnalazioniMie.test.mjs, tests/segnalazioni-mie.spec.mjs.
 
 (function (global) {
@@ -209,6 +209,21 @@
     return (await apri()).tutti();
   }
 
+  /**
+   * Gli identificativi delle segnalazioni dell'elenco (`tutti`) e di quelle non ancora chiuse (`aperti`): sono proprie
+   * qualunque strada le abbia mandate (riquadro, chat, «Ancora rotto?»), anche senza l'impronta dell'installazione
+   * (#1338). Le tolte non ci sono più.
+   */
+  async function numeri() {
+    if (Disco.inIncognito()) return { tutti: [], aperti: [] };
+    const conNumero = (await apri()).tutti().filter((v) => v.feedbackId);
+    const aperte = conNumero.filter((v) => v.stato !== 'risolta' && v.stato !== 'chiusa');
+    return {
+      tutti: [...new Set(conNumero.map((v) => v.feedbackId))],
+      aperti: [...new Set(aperte.map((v) => v.feedbackId))],
+    };
+  }
+
   async function togli(id) {
     if (Disco.inIncognito()) return [];
     const d = await apri();
@@ -243,7 +258,7 @@
   global.SN_SEGNALAZIONI_MIE = {
     CHIAVE_BACKUP, STATI,
     nomiAllegati, voce, applica, rimandate,
-    registra, inviata, nonPartita, chiusa, elenco, togli, svuota, importa, cartella, haPrecedenti,
+    registra, inviata, nonPartita, chiusa, elenco, numeri, togli, svuota, importa, cartella, haPrecedenti,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 

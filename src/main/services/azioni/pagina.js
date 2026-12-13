@@ -1,0 +1,196 @@
+// Le azioni di Filo dentro una pagina aperta (#575, #1656): guarda (anche scorrendo o aspettando), clicca, scrivi, anche
+// in una scheda dietro. Il motore è src/main/services/motorePagina.js; costo e conferme dal registro (actionLevels.js), i giudizi sui
+// clic dalle regole fisse di src/shared/agirePagina.js. Qui non si decide se un clic compra: lo si legge.
+
+'use strict';
+
+const Motore = require('../motorePagina');
+const PageRead = require('../pageRead');
+const Storage = globalThis.SN_STORAGE;
+const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
+const { schedaPerNumero } = require('../osservazioniPerModello');
+
+const R = () => globalThis.SN_AGIRE_PAGINA;
+// Quello che la conferma ha mostrato, per clic: al sì si clicca solo se la pagina dice ancora lo stesso.
+const MOSTRATI_TTL_MS = 30 * 60 * 1000;
+const mostrati = new Map();
+// I venditori da cui l'utente ha già comprato con Filo: lo scontrino lo dice. Un tetto largo, i più vecchi escono.
+const MAX_VENDITORI = 1000;
+
+function riferimento(action) {
+  const n = Number(action && (action.elemento ?? action.rif ?? action.riferimento));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+// La scheda su cui agire: per numero di TAB APERTE, per indirizzo (anche quello da cui è partita), o la web davanti.
+async function schedaPerAgire(action, { sender, schedeViste }) {
+  const tm = winOf(sender)?._filoTabs;
+  let tab = null;
+  let gestore = tm;
+  if (action.scheda != null) {
+    if (!tm) return { errore: 'nessuna finestra con schede' };
+    const b = await schedaPerNumero(tm, action, schedeViste);
+    if (!b) return { errore: 'numero di scheda non valido' };
+    if (b.errore) return { errore: b.errore };
+    tab = b.tab;
+  } else if (globalThis.SN_ACTION_LEVELS.indirizzoDi(action)) {
+    const s = PageRead.trovaScheda(globalThis.SN_ACTION_LEVELS.indirizzoDi(action), schedeLeggibili(sender));
+    const x = s && schedaDelWc(s.wc);
+    if (!x) return { errore: 'nessuna scheda aperta su quell\'indirizzo: aprila con scheda(apri), anche con background: true' };
+    tab = x.tab;
+    gestore = x.tm;
+  } else {
+    const t = targetWebTab(sender);
+    tab = t.tab;
+    gestore = t.tm;
+  }
+  const wc = tab && tab.view && tab.view.webContents;
+  if (!wc || wc.isDestroyed()) return { errore: 'nessuna pagina web aperta su cui agire' };
+  let url = '';
+  try { url = wc.getURL(); } catch (_) {}
+  if (!/^https?:/i.test(url)) return { errore: 'Filo agisce solo nelle pagine web (http o https)' };
+  return { tab, tm: gestore, wc, url };
+}
+
+const chiaveMostrata = (wc, rif) => `${wc.id}|${rif}`;
+function ricordaMostrato(wc, rif, giudizio) {
+  const ora = Date.now();
+  for (const [k, v] of mostrati) if (ora - v.at > MOSTRATI_TTL_MS) mostrati.delete(k);
+  mostrati.set(chiaveMostrata(wc, rif), { ...giudizio, at: ora });
+}
+
+async function impostazioniAcquisti() {
+  let s = {};
+  try { s = (await Storage.getSettings()).acquistiPagina || {}; } catch (_) {}
+  return { tetto: Number(s.tettoPerAcquisto) > 0 ? Number(s.tettoPerAcquisto) : 0, venditori: Array.isArray(s.venditori) ? s.venditori : [] };
+}
+
+async function ricordaVenditore(sito) {
+  if (!sito) return;
+  try {
+    const { venditori } = await impostazioniAcquisti();
+    if (venditori.includes(sito)) return;
+    await Storage.updateSettings({ acquistiPagina: { venditori: [...venditori, sito].slice(-MAX_VENDITORI) } });
+  } catch (_) {}
+}
+
+// Prima del cancello dei livelli (fase `prepara` di tabellaAzioni.js): quanto costa il clic lo leggono le regole fisse
+// sulla pagina, mai il modello; `_bersaglio` e `_scontrino` li scrive solo questo punto. Un campo di credenziali si
+// ferma qui e mostra la scheda; un acquisto oltre il tetto pure. → esito o null.
+async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed = false } = {}) {
+  delete action._bersaglio;
+  delete action._scontrino;
+  if (type !== 'CLICCA' && type !== 'SCRIVI_NELLA_PAGINA') return null;
+  const rif = riferimento(action);
+  if (!rif) return null;
+  const s = await schedaPerAgire(action, { sender, schedeViste });
+  if (s.errore) return null;
+  const r = await Motore.tratti(s.wc, rif);
+  if (!r || !r.ok) return null;
+  const A = R();
+  const sito = A.sitoDi(s.url);
+  const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
+  if (type === 'SCRIVI_NELLA_PAGINA') {
+    if (r.credenziale) {
+      try { s.tm.activate(s.tab.id); } catch (_) {}
+      return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta, sito, mostrata: true } };
+    }
+    // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
+    const invia = A.sceltaCheInvia(r.tratti);
+    action._bersaglio = invia ? { genere: 'invio', costo: invia.costo, etichetta, sito, scelta: true } : { genere: 'scrivi', costo: 0, etichetta, sito };
+    return null;
+  }
+  const g = r.giudizio || { genere: 'naviga', costo: 0 };
+  action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito };
+  if (g.genere === 'acquisto') {
+    const imp = await impostazioniAcquisti();
+    const sc = A.scontrino(r.tratti, { venditori: imp.venditori });
+    action._scontrino = sc;
+    const fermo = A.fermoDalTetto(sc, imp.tetto);
+    if (fermo) {
+      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
+    }
+  }
+  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null });
+  return null;
+}
+
+const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
+const DETTI = {
+  rif: 'quel numero non indica più niente: la pagina è cambiata o il numero è sbagliato. Rileggila con scheda(guarda)',
+  tempo: 'la pagina non ha risposto in tempo',
+  pagina: 'la pagina non si lascia leggere',
+  scheda: 'la scheda non c\'è più',
+  non_campo: 'quell\'elemento non è un campo in cui scrivere',
+  voce: 'la tendina non ha quella voce',
+  media: 'il video non è partito',
+};
+const fallito = (r) => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci } : {});
+
+const VERSI = Object.freeze({ giu: 'giu', 'giù': 'giu', su: 'su', inizio: 'inizio', fine: 'fine' });
+
+// Guardare comprende scorrere (`verso`, o fino all'elemento) e aspettare che compaia un testo (`cerca`): tutte letture.
+async function azioneGuarda(action, ctx) {
+  const s = await schedaPerAgire(action, ctx);
+  if (s.errore) return errore(s.errore);
+  try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
+  const cerca = String(action.cerca ?? '').trim();
+  const verso = VERSI[String(action.verso ?? '').trim().toLowerCase()] || '';
+  let r;
+  if (cerca) r = await Motore.aspetta(s.wc, { cerca, ms: Motore.ATTESA_MAX_MS });
+  else if (verso || riferimento(action)) r = await Motore.scorri(s.wc, { verso: verso || 'giu', rif: verso ? null : riferimento(action) });
+  else r = await Motore.leggi(s.wc, { da: Number(action.da) || 0 });
+  if (!r.ok) return fallito(r);
+  return { executed: true, kept: true, output: { paginaAgita: true, ...r } };
+}
+
+async function azioneClicca(action, ctx) {
+  const rif = riferimento(action);
+  if (!rif) return errore('manca il numero dell\'elemento: lo dà scheda(guarda)');
+  const s = await schedaPerAgire(action, ctx);
+  if (s.errore) return errore(s.errore);
+  const b = action._bersaglio || null;
+  let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
+  // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
+  if (ctx.confirmed) {
+    const k = chiaveMostrata(s.wc, rif);
+    const visto = mostrati.get(k);
+    mostrati.delete(k);
+    costoMax = visto ? visto.costo : 0;
+    if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
+      return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi', { cambiata: true });
+    }
+  }
+  try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
+  const r = await Motore.clicca(s.wc, rif, { costoMax });
+  if (r.cambiata) return errore('la pagina è cambiata: quel clic adesso chiede la tua conferma. Rileggila con scheda(guarda) e riprova', { cambiata: true });
+  if (!r.ok) return fallito(r);
+  if (r.giudizio && r.giudizio.genere === 'acquisto' && b) await ricordaVenditore(b.sito);
+  return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? b.etichetta : '', genere: r.giudizio ? r.giudizio.genere : '' } };
+}
+
+async function azioneScrivi(action, ctx) {
+  const rif = riferimento(action);
+  if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
+  const s = await schedaPerAgire(action, ctx);
+  if (s.errore) return errore(s.errore);
+  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''));
+  if (r.credenziale) {
+    try { s.tm.activate(s.tab.id); } catch (_) {}
+    return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
+  }
+  if (!r.ok) return fallito(r);
+  return { executed: true, kept: true, output: { paginaAgita: true, scritto: true, valore: r.valore, url: s.url } };
+}
+
+const PREPARA = {
+  CLICCA: preparaNellaPagina,
+  SCRIVI_NELLA_PAGINA: preparaNellaPagina,
+};
+
+module.exports = {
+  ELEMENTI_PAGINA: azioneGuarda,
+  CLICCA: azioneClicca,
+  SCRIVI_NELLA_PAGINA: azioneScrivi,
+  prepara: PREPARA,
+};

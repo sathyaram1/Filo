@@ -14,6 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
 const OWNER_EMAIL = 'owner@prova.test';
@@ -170,9 +171,10 @@ test('la pagina Crediti mostra il proprio pseudonimo solo con un portafoglio, e 
 
   await app.evaluate(({ clipboard }) => clipboard.writeText(''));
   await page.click('#pseudonym', { button: 'right' });
-  const menu = page.locator('.sn-wallet-me-menu');
+  // A icone (#2555): la spiegazione è la riga di testo sotto la griglia.
+  const menu = menuDi(page).principale;
   await expect(menu).toBeVisible();
-  await expect(menu).toContainText('regalo di crediti');
+  await expect(menu.locator('.sn-menu-inline')).toContainText('regalo di crediti');
   await menu.getByRole('menuitem', { name: 'Copia lo pseudonimo' }).click();
   await expect(menu).toHaveCount(0);
   await expect.poll(() => leggiAppunti(app)).toBe(MIO);
@@ -197,8 +199,9 @@ test('la pagina Crediti mostra il proprio pseudonimo solo con un portafoglio, e 
   }
 });
 
-test('«/gift NUMERO INIZIO» fa salire quel portafoglio e la persona vede il movimento; un’email non regala niente', async ({ app, openTab }) => {
+test('«/gift NUMERO INIZIO» fa salire quel portafoglio e la persona vede il movimento; un’email non regala niente', async ({ app, openTab, shell }) => {
   const crediti = await openTab('filo://credits/credits.html');
+  const schedaCrediti = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
   await riscatta(crediti);
   await expect(crediti.locator('#balance')).toHaveText(await crediti.evaluate(() => window.SN_WALLET.formatCredits(5000)));
   expect(await simulaOwner(app)).toBe(true);
@@ -225,16 +228,19 @@ test('«/gift NUMERO INIZIO» fa salire quel portafoglio e la persona vede il mo
   expect(stato.richieste.filter((r) => r.url === '/walletGrant').map((r) => r.data))
     .toEqual([{ pseudonym: MIO, credits: 500, why: 'owner' }]);
 
-  // La persona (qui la stessa installazione) vede il saldo e il movimento.
+  // La persona (qui la stessa installazione) vede il saldo e il movimento quando torna sulla pagina: dietro
+  // un'altra scheda la pagina Crediti non chiede niente al server (#2059).
+  await shell.evaluate((id) => window.filoShell.tabs.activate(id), schedaCrediti);
   await expect(crediti.locator('#balance')).toHaveText(await fmt(5500), { timeout: 15_000 });
   const movimento = crediti.locator('#moves li').first();
   await expect(movimento).toContainText('+500');
   await expect(movimento).toContainText('Regalo di Filo');
 
-  // La vista owner lo conta: la riga di quella persona è salita. (Le due pagine
-  // hanno lo stesso host: ci si arriva dal rimando, come fa l'owner.)
+  // La vista owner lo conta: la riga di quella persona è salita. Ci si arriva dal
+  // rimando della pagina Crediti, come fa l'owner: porta in Gestione (#1414).
   await crediti.click('#ownerLink a');
-  await crediti.waitForURL(/owner\.html/);
+  await crediti.waitForURL(/manage\/manage\.html/);
+  await expect(crediti.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible({ timeout: 15_000 });
   const rigaOwner = crediti.locator('#ownerUsers tbody tr.sn-wallet-user')
     .filter({ has: crediti.locator('td.sn-wallet-pseudonym', { hasText: MIO }) });
   await expect(rigaOwner).toContainText(await fmt(5500), { timeout: 15_000 });

@@ -6,10 +6,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import {
-  cartellaDelServer, leggiArgomenti, esegui, notaFine, ramiApertiDellaPratica, PRATICA_ENV, USCITA_SOLO_APP, USCITA_SPINTA_RIFIUTATA,
+  cartellaDelServer, leggiArgomenti, esegui, notaFine, ramiApertiDellaPratica, stessoAlbero, PRATICA_ENV, USCITA_SOLO_APP, USCITA_SPINTA_RIFIUTATA,
 } from '../../scripts/server-fondi-pratica.mjs';
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { classifyServerMerge, messageForServerMerge } from '../../scripts/lib/owner-merge.mjs';
 import { FIRESTORE_BASE } from '../../scripts/lib/firestore-auth.mjs';
+import { sessione } from '../../scripts/owner-feedback.mjs';
+import { PULITO } from '../helpers/bigliettoFinto.mjs';
+
+// Una sessione col biglietto pulito: la nota su un fidato da una sessione sporca ha le sue prove in notaTogliFiducia.test.mjs.
+sessione.biglietto = async () => PULITO;
 
 test('cartellaDelServer: il checkout del server accanto al repo, dal checkout principale e da una sua worktree', () => {
   const server = resolve('/x', 'filo-security', 'functions');
@@ -17,6 +25,17 @@ test('cartellaDelServer: il checkout del server accanto al repo, dal checkout pr
   assert.equal(cartellaDelServer(resolve('/x', 'Filo'), esiste), server);
   assert.equal(cartellaDelServer(resolve('/x', 'Filo', '.claude', 'worktrees', 'lavoro'), esiste), server);
   assert.equal(cartellaDelServer(resolve('/y', 'Filo'), () => false), '');
+});
+
+// #2237.5: dal clone di un worker (/tmp/filo-lavori/N) il clone del server non sta accanto, ma dove lo mette `git-server clone`.
+test('cartellaDelServer: da un clone di worker trova il clone dei lavori server; da un checkout qualunque no', () => {
+  const clone = resolve('/casa', 'filo-security');
+  const worker = resolve('/tmp', 'filo-lavori', '1');
+  const server = join(clone, 'functions', 'tools', 'server-fondi.js');
+  const marcatore = join(worker, '.claude', 'filo-worker.json');
+  assert.equal(cartellaDelServer(worker, (p) => p === server || p === marcatore, { clone }), join(clone, 'functions'));
+  assert.equal(cartellaDelServer(worker, (p) => p === marcatore, { clone }), '', 'senza il clone del server, niente');
+  assert.equal(cartellaDelServer(resolve('/y', 'Filo'), (p) => p === server, { clone }), '', 'fuori da un worker vale solo il checkout accanto');
 });
 
 test('leggiArgomenti: ramo, pratica e prova a vuoto, anche quando npm si prende le opzioni', () => {
@@ -70,12 +89,13 @@ const fissaFinta = (_c, ramo, sha) => ({ ok: true, ramo: `${ramo}-verificato-${s
 // Il registro dei rami (#1159): per difetto il ramo non ne ha uno, come i lavori locali di prima.
 const SENZA_REGISTRO = async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '', motivo: 'il ramo non ha un registro' });
 
-function giro({ docs, argv, codiceServer = 0, ramiAperti = [], verdetto = null, fissa = fissaFinta, lavoroDelRamo = SENZA_REGISTRO, puntaRamo = () => 'c'.repeat(40), cancello = null, daGitHub = false }) {
+function giro({ docs, argv, codiceServer = 0, ramiAperti = [], verdetto = null, fissa = fissaFinta, lavoroDelRamo = SENZA_REGISTRO, puntaRamo = () => 'c'.repeat(40), cancello = null, daGitHub = false, registro = () => ({ outcome: 'registrato' }), mainPrima = () => 'b'.repeat(40), stessoAlbero = () => false }) {
   return conRete(docs, async (scritture) => {
     const lanci = [];
     const righe = [];
     const chiesti = [];
     const alCancello = [];
+    const registrati = [];
     const k = await esegui(argv, {
       env: {}, bearer: 'finto', base: FIRESTORE_BASE, funzioni: '/srv/functions',
       log: (s) => righe.push(String(s)), err: (s) => righe.push(String(s)),
@@ -84,8 +104,9 @@ function giro({ docs, argv, codiceServer = 0, ramiAperti = [], verdetto = null, 
       lavoroDelRamo: async (x) => { chiesti.push(x); return lavoroDelRamo(x); }, puntaRamo,
       chiediAlCancello: async (x) => { alCancello.push(x); return cancello ? cancello(x) : { outcome: 'fault', reason: 'nessun cancello nella prova' }; },
       allinea: () => {}, deployDaGitHub: () => daGitHub,
+      registraMain: async (x) => { registrati.push(x); return registro(x); }, mainPrima, stessoAlbero,
     });
-    return { k, lanci, scritture, chiesti, alCancello, testo: righe.join('\n') };
+    return { k, lanci, scritture, chiesti, alCancello, registrati, testo: righe.join('\n') };
   });
 }
 
@@ -251,6 +272,30 @@ test('pratica chiusa da poco dalla fusione dell’app dello stesso lavoro, e nes
   assert.match(r.testo, /resta chiusa/);
 });
 
+// #1428.1: le note di server:fondi le compone lo strumento; un terminale senza biglietto pulito le scrive lo stesso.
+test('ultima parte di una pratica fidata già chiusa, da un terminale senza biglietto pulito: la nota di fine resta scritta, uscita 0', async () => {
+  const { SPORCO } = await import('../helpers/bigliettoFinto.mjs');
+  const veri = { ...sessione };
+  const tolte = [];
+  sessione.biglietto = async () => SPORCO;
+  sessione.togliFiducia = async (id) => { tolte.push(id); return { ok: false, motivo: 'da chiusa non si toglie' }; };
+  try {
+    const d = doc('p', { status: 'done', parti: { app: ORA - 3 * ORE, ramo: 'claude/x' } });
+    d.fields.statusPublic = { stringValue: 'closed' };
+    const r = await giro({ docs: { p: d }, argv: ['claude/x', '--feedback', 'p'] });
+    assert.equal(r.k, 0, r.testo);
+    assert.equal(r.scritture.length, 2, 'la parte e la nota di fine');
+    assert.match(r.scritture[1], /updateMask\.fieldPaths=notes/);
+    assert.doesNotMatch(r.testo, /non l'ha annotato/);
+    assert.deepEqual(tolte, [], 'la nota di uno strumento non tocca la fiducia');
+    // Le altre note dello strumento passano allo stesso modo: presa in carico su una pratica aperta, e chiusura.
+    const aperta = await giro({ docs: { p: doc('p', { status: 'todo', parti: { app: ORA - ORE } }) }, argv: ['claude/x', '--feedback', 'p'] });
+    assert.equal(aperta.k, 0, aperta.testo);
+    assert.match(aperta.testo, /chiusa: claude\/x è su main del server/);
+    assert.deepEqual(tolte, []);
+  } finally { Object.assign(sessione, veri); }
+});
+
 test('pratica chiusa che non viene da poco dall’app dello stesso lavoro: si rifiuta prima di toccare il server, col perché', async () => {
   const casi = [
     [{ status: 'done', parti: { app: ORA - 49 * ORE, ramo: 'claude/x' } }, /più di 48 ore/],
@@ -352,12 +397,39 @@ test('con la verifica che regge si fonde, e se main finisce su un altro sha lo s
   assert.doesNotMatch(r.testo, /Attenzione/);
   const altro = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: { ...si, server: { ramo: 'claude/x', sha: 'b'.repeat(40) } } });
   assert.match(altro.testo, /Attenzione: main del server è su aaaaaaaaa, non sullo sha verificato bbbbbbbbb/);
+  // Il commit vuoto con cui il cancello ha acceso la suite (#2574): sha diverso, stesso albero, niente allarme.
+  const vuoto = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: { ...si, server: { ramo: 'claude/x', sha: 'b'.repeat(40) } },
+    stessoAlbero: (_c, x, y) => x === 'a'.repeat(40) && y === 'b'.repeat(40) });
+  assert.equal(vuoto.k, 0, vuoto.testo);
+  assert.doesNotMatch(vuoto.testo, /Attenzione/);
   // Allo strumento del server va il ramo fermo sullo sha verificato, non quello che può ancora muoversi (#1062).
   assert.deepEqual(r.lanci.map((l) => l.args), [[`claude/x-verificato-${'a'.repeat(12)}`]]);
   const senzaFermo = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: si, fissa: () => ({ ok: false, motivo: 'push rifiutato' }) });
   assert.equal(senzaFermo.k, 1);
   assert.equal(senzaFermo.lanci.length, 0, 'senza il ramo fermo lo strumento del server non parte');
   assert.match(senzaFermo.testo, /non riesco a fermare lo sha verificato aaaaaaaaa[\s\S]*push rifiutato/);
+});
+
+test('stessoAlbero: un commit vuoto sopra lo sha verificato ha lo stesso albero, un commit con codice no', () => {
+  const dir = cartellaTemporanea('albero-');
+  try {
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...a], { cwd: dir, encoding: 'utf8' }).trim();
+    git('init', '-q');
+    writeFileSync(join(dir, 'f.js'), 'uno\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'verificato');
+    const verificato = git('rev-parse', 'HEAD');
+    git('commit', '-q', '--allow-empty', '-m', '[suite del server] accesa');
+    const acceso = git('rev-parse', 'HEAD');
+    writeFileSync(join(dir, 'f.js'), 'due\n');
+    git('commit', '-q', '-am', 'altro codice');
+    const altro = git('rev-parse', 'HEAD');
+    assert.equal(stessoAlbero(dir, acceso, verificato), true);
+    assert.equal(stessoAlbero(dir, altro, verificato), false);
+    assert.equal(stessoAlbero(dir, 'f'.repeat(40), verificato), false, 'uno sha che il clone non ha non vale uguale');
+  } finally {
+    togliCartella(dir);
+  }
 });
 
 test('la prova a vuoto con un verdetto guarda lo sha verificato, come la fusione vera', async () => {
@@ -441,6 +513,41 @@ test('GitHub rifiuta la spinta su main: la stessa fusione la chiede il cancello,
   assert.match(r.testo, /Pratica #910 chiusa/);
 });
 
+// #1521: il server allarma su un main che nessun cammino registrato ha portato.
+test('la spinta su main riuscita dal PC si registra sul server; quella del cancello la registra lui', async () => {
+  const fidato = async () => ({ ok: true, registro: true, lavoroFidato: true, attesa: '', motivo: '' });
+  const dalPc = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato });
+  assert.equal(dalPc.k, 0, dalPc.testo);
+  assert.deepEqual(dalPc.registrati, [{ branch: 'claude/x', sha: 'a'.repeat(40), feedbackId: 'p' }], 'lo sha su cui main è davvero');
+  assert.doesNotMatch(dalPc.testo, /fuori registro/);
+  const cancello = await giro({
+    docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato,
+    codiceServer: USCITA_SPINTA_RIFIUTATA, cancello: () => ({ outcome: 'merged', sha: 'c'.repeat(40) }),
+  });
+  assert.deepEqual(cancello.registrati, []);
+  const fermo = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato, codiceServer: 1 });
+  assert.deepEqual(fermo.registrati, [], 'main non si è mosso: niente da registrare');
+  // Il server dice di no: main è spinto, la pratica si chiude come sempre, e l'owner sa dell'allarme che arriverà.
+  const no = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato, registro: () => ({ outcome: 'unreachable', reason: 'rete giù' }) });
+  assert.equal(no.k, 0, no.testo);
+  assert.match(no.testo, /non l’ha registrato come portato da server:fondi \(Server non raggiungibile: rete giù\)\. Aprirà un allarme su main fuori registro/);
+  assert.match(no.testo, /Pratica #910 chiusa/);
+  assert.equal(classifyServerMerge(200, { result: { ok: true, result: 'registrato', sha: 'a'.repeat(40) } }).outcome, 'registrato');
+});
+
+// #1521: server:fondi esce 0 anche col ramo già dentro main; main non si è mosso e lo sha su cui sta non è del PC.
+test('server:fondi che non ha spinto niente non registra main; main non letto prima non si registra e si dice', async () => {
+  const fidato = async () => ({ ok: true, registro: true, lavoroFidato: true, attesa: '', motivo: '' });
+  const fermo = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato, mainPrima: () => 'a'.repeat(40) });
+  assert.equal(fermo.k, 0, fermo.testo);
+  assert.deepEqual(fermo.registrati, []);
+  assert.doesNotMatch(fermo.testo, /fuori registro/);
+  const ignoto = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato, mainPrima: () => null });
+  assert.equal(ignoto.k, 0, ignoto.testo);
+  assert.deepEqual(ignoto.registrati, []);
+  assert.match(ignoto.testo, /non ho letto main del server prima della fusione.*non lo registro.*per aaaaaaaaa/);
+});
+
 test('il cancello non fonde (suite non verde): la pratica resta in lavorazione, col motivo', async () => {
   const fidato = async () => ({ ok: true, registro: true, lavoroFidato: true, attesa: '', motivo: '' });
   const r = await giro({
@@ -467,6 +574,35 @@ test('classifyServerMerge e messageForServerMerge: gli esiti del cancello per il
   assert.equal(classifyServerMerge(403, {}).outcome, 'denied');
   assert.equal(classifyServerMerge(0, {}).outcome, 'unreachable');
   assert.match(messageForServerMerge({ outcome: 'non_rapido' }, 'claude/x'), /claude\/x non contiene main di filo-security/);
+  // #2574: senza corse sullo sha la suite la accende il cancello col suo commit vuoto; «Run workflow» lì non c'è.
+  const accesa = ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'accesa', accesa: 'd'.repeat(40) });
+  assert.deepEqual(accesa, { outcome: 'aspetta_suite', sha: 'c'.repeat(40), suite: 'accesa', accesa: 'd'.repeat(40) });
+  const rigaAccesa = messageForServerMerge(accesa, 'worker/x');
+  assert.equal(rigaAccesa, 'Su ccccccccc la suite di filo-security non aveva nessuna corsa: il cancello l’ha accesa con un suo commit vuoto su worker/x (ddddddddd). Rilancia lo stesso comando quando è verde.');
+  const senzaCorse = messageForServerMerge(ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'assente' }), 'worker/x');
+  assert.match(senzaCorse, /non ha nessuna corsa: rilancia lo stesso comando, e il cancello la accende con un suo commit vuoto su worker\/x/);
+  for (const m of [rigaAccesa, senzaCorse]) assert.doesNotMatch(m, /Run workflow|Re-run/);
+  assert.match(messageForServerMerge(ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'in_corso' })), /non è ancora verde/);
+  // #2540: una corsa che GitHub non ha avviato (pagamenti, limite di spesa) non è un rosso da correggere.
+  const nonPartita = ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'non_partita', url: 'https://github.com/x/actions/runs/43709496611' });
+  assert.equal(nonPartita.suite, 'non_partita');
+  const riga = messageForServerMerge(nonPartita, 'worker/x');
+  assert.match(riga, /senza avviarla \(https:\/\/github\.com\/x\/actions\/runs\/43709496611\): non è un rosso del ramo/);
+  assert.match(riga, /limite di spesa di Actions\. Sistemati quelli, apri quella corsa e rifalla con «Re-run jobs», poi rilancia lo stesso comando\./);
+  assert.doesNotMatch(riga, /correggi/);
+  // «Suite del server» parte solo dalle spinte (#2540.1): il pulsante «Run workflow» lì non c'è.
+  assert.doesNotMatch(riga, /Run workflow/);
+  const senzaIndirizzo = messageForServerMerge(ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'non_partita' }), 'worker/x');
+  assert.match(senzaIndirizzo, /apri l’ultima corsa di «Suite del server» sul ramo worker\/x in Actions di filo-security e rifalla con «Re-run jobs»/);
   assert.match(messageForServerMerge({ outcome: 'rifiutata', detail: '422' }), /bypass della regola di main/);
   assert.match(messageForServerMerge({ outcome: 'not_deployed' }), /server della fase 2/);
+  // Le guardie del server toccate (#1497): un esito, non un guasto, e la riga dice cosa manca.
+  const si = ok('chiedi_si', { sha: 'c'.repeat(40), detail: 'il ramo del server tocca functions/src/l5/gates.js' });
+  assert.equal(si.outcome, 'chiedi_si');
+  assert.match(messageForServerMerge(si, 'worker/x'), /^Il cancello non porta worker\/x su main di filo-security senza il tuo sì: .*functions\/src\/l5\/gates\.js/);
+  // L'app in attesa del server (#2199.5): il cancello la porta prima del server, e la riga lo dice.
+  const insieme = ok('merged', { sha: 'a'.repeat(40), app: 'd'.repeat(40) });
+  assert.equal(insieme.app, 'd'.repeat(40));
+  assert.match(messageForServerMerge(insieme, 'claude/x'), /parte dell’app in attesa su main di Filo \(ddddddddd\), poi claude\/x su main di filo-security \(aaaaaaaaa\)/);
+  assert.doesNotMatch(messageForServerMerge(ok('merged', { sha: 'a'.repeat(40) }), 'claude/x'), /app/);
 });

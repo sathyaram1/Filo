@@ -157,7 +157,7 @@ test('se i file non si scrivono, i byte non finiscono in stampa: la voce porta i
   assert.deepEqual(p.immagini[2], fascicolo().immagini[2]);
 });
 
-test('dispatch porta «immagini» a chi vede il feedback, mai a secaudit né al prober', () => {
+test('dispatch porta «immagini» a chi vede il feedback, mai a secaudit', () => {
   const server = { payload: fascicolo() };
   const ruoli = [
     ['new-work', {}], ['verifier', {}], ['fixer', { ripresa: { domanda: 'd', risposta: 'r' } }], ['fixer', {}],
@@ -168,7 +168,6 @@ test('dispatch porta «immagini» a chi vede il feedback, mai a secaudit né al 
     assert.deepEqual(p.immagini, server.payload.immagini, `${role} ${p.case || ''}`);
   }
   assert.equal(buildPayload({ role: 'secaudit', branch: 'b' }, serverCtx({ role: 'secaudit' }, server, 'diff')).immagini, undefined);
-  assert.equal(buildPayload({ role: 'prober' }, serverCtx({ role: 'prober' }, server)).immagini, undefined);
   const senza = buildPayload({ role: 'new-work', id: 'a' }, serverCtx({ role: 'new-work' }, { payload: { feedback: { text: 'x' } } }));
   assert.equal('immagini' in senza, false, 'nessuna immagine: nessun campo');
 });
@@ -201,7 +200,12 @@ test('id che il ruolo non vede: rifiuto, non guasto; un 200 senza voce (server v
 test('argomenti: un id della forma del contratto, biglietto davanti o con --ticket', () => {
   assert.deepEqual(argomentiImmagine(['r1.3']), { id: 'r1.3', ticket: '' });
   assert.deepEqual(argomentiImmagine(['s2'], 'tkt'), { id: 's2', ticket: 'tkt' });
-  for (const male of [[], ['s'], ['../s1'], ['s1', 's2'], ['r1']]) assert.ok(argomentiImmagine(male).errore, JSON.stringify(male));
+  for (const male of [[], ['s'], ['../s1'], ['s1', 's2'], ['r1'], ['u1'], ['u1.'], ['u.s1'], ['u123.s1'], ['x1.s1']]) assert.ok(argomentiImmagine(male).errore, JSON.stringify(male));
+});
+
+test('argomenti: un\'immagine di un\'unita del pacchetto si chiede col suo id (#2267)', () => {
+  assert.deepEqual(argomentiImmagine(['u2.s1']), { id: 'u2.s1', ticket: '' });
+  assert.deepEqual(argomentiImmagine(['u12.r1.3']), { id: 'u12.r1.3', ticket: '' });
 });
 
 function fintoServer(rispondi) {

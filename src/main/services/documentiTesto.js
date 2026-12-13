@@ -31,6 +31,13 @@ function tipoDi(percorso) {
   return '';
 }
 
+// Quello che Filo apre col programma del sistema (bottone in chat, avviso di un file aperto): un documento o
+// un'immagine, mai un programma. Il percorso può averlo scritto un modello o una pagina.
+const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.tif', '.tiff']);
+function apribileColProgramma(percorso) {
+  return !!tipoDi(percorso) || IMMAGINI.has(path.extname(String(percorso || '')).toLowerCase());
+}
+
 function taglia(t) {
   const s = String(t || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
   if (s.length <= MAX_CARATTERI) return s;
@@ -79,12 +86,10 @@ async function estrai(percorso) {
         const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
         buf = buf.subarray(0, bytesRead);
       } finally { await fh.close(); }
-      const letto = DR.decodeTextDettaglio(buf);
-      const pulito = DR.senzaRumore(letto.text);
-      if (pulito.persi > DR.RUMORE_TOLLERATO && DR.quotaNonTesto(letto.text) >= DR.QUOTA_NON_TESTO) {
-        return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
-      }
-      return { testo: taglia(pulito.text), pagine: 0, vuoto: false, errore: '' };
+      // La regola di chi legge il documento, una sola: l'indice non segna illeggibile un file che la lettura apre (#1317).
+      const letto = DR.testoDiUnFile(buf);
+      if (!letto.ok) return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
+      return { testo: taglia(letto.text), pagine: 0, vuoto: false, errore: '' };
     }
     if (tipo === 'office') {
       const t = await require('./nomiFile').testoDocumento(percorso);
@@ -98,4 +103,4 @@ async function estrai(percorso) {
   }
 }
 
-module.exports = { estrai, tipoDi, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };
+module.exports = { estrai, tipoDi, apribileColProgramma, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };

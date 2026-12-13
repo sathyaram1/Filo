@@ -4,6 +4,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -133,6 +135,10 @@ test('#968: al posto del programma il percorso fra virgolette è un comando che 
   await expect(input).toHaveValue(windows ? `/& "${programma}"` : `/"${programma}"`, { timeout: 8_000 });
   await expect(input).toHaveClass(/is-cmd-shell/, { timeout: 12_000 });
   await page.keyboard.press('Enter');
+  // Un programma che il terminale non riconosce chiede prima; incollato, vuole la parola «conferma» (#892.1).
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
   await expect(page.locator('.dash-term-out').last()).toContainText('eseguito-968', { timeout: 15_000 });
 });
 
@@ -160,9 +166,9 @@ test('#968: un comando fallito per le virgolette mancanti propone la versione gi
 
   // Il tasto destro offre di correggerla a mano: la riga va nella barra, non parte.
   await proposta.click({ button: 'right' });
-  await expect(page.locator('.sn-rinomina-menu')).toBeVisible();
+  await expect(menuDi(page).principale).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/968-proposta-menu.png' }).catch(() => {});
-  await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Modifica prima di eseguire' }).click();
+  await menuDi(page).scegli('Modifica prima di eseguire');
   await expect(input).toHaveValue('/cd "Nome Cognome"');
   await expect(page.locator('.dash-term-cmd')).toHaveCount(3);
   await input.fill('');

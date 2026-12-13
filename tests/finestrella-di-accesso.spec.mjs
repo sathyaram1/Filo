@@ -3,20 +3,15 @@
 // Regole: setWindowOpenHandler e _hardenAuthPopup in src/main/tabs.js.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { serviSiti } from './helpers/reteChiusa.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
 
 // Le pagine https dei test le serve Filo stesso: niente rete, e i verdetti sui siti restano fuori.
 async function servi(app, pagine) {
-  await app.evaluate(({ session, net }, pg) => {
-    const risposta = (req) => {
-      const u = new URL(req.url);
-      const html = pg[u.hostname + u.pathname];
-      if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      return net.fetch(req, { bypassCustomProtocolHandlers: true });
-    };
-    try { session.defaultSession.protocol.unhandle('https'); } catch (_) {}
-    session.defaultSession.protocol.handle('https', risposta);
+  await serviSiti(app, pagine, { schemi: ['https'] });
+  await app.evaluate(() => {
     globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null });
-  }, pagine);
+  });
 }
 
 const bloccoPopup = (app, acceso) => app.evaluate(({ BrowserWindow }, a) => {
@@ -78,6 +73,32 @@ test('il clic su «Accedi con Google» apre la finestrella, e il titolo dice goo
   await expect.poll(() => finestrelle(app), { timeout: 8000 })
     .toEqual([{ url: GOOGLE, titolo: 'google.com', pagina: 'accounts.google.com.sicuro' }]);
   expect(await quante(app)).toBe(prima + 1);
+});
+
+// #2934.1 — col cursore nel campo del sito dentro la finestrella, Alt+H è di Filo come dal suo menu del tasto destro:
+// l'Aiuto si apre nella finestra da cui è nata, e il sito non vede il tasto.
+test('Alt+H scritto nel campo del sito dentro la finestrella apre l\'Aiuto nella finestra da cui è nata', async ({ app, openTab, testServer }) => {
+  await servi(app, { 'accounts.google.com/o/oauth2/v2/auth': `${GOOGLE_HTML}<input id="nome"><script>window.__tasti=[];
+    addEventListener('keydown',function(e){window.__tasti.push((e.altKey?'alt+':'')+e.key)},true)</script>` });
+  const page = await testServer.openReady(openTab, bottone(GOOGLE));
+  await page.click('#b');
+  await expect.poll(() => finestrelle(app), { timeout: 8000 }).toHaveLength(1);
+  const nelSito = (codice) => app.evaluate(({ BrowserWindow }, c) => {
+    const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && !w.isDestroyed() && w.webContents.getURL().startsWith('https://accounts.google.com/'));
+    return f.webContents.executeJavaScript(c);
+  }, codice);
+  await expect.poll(() => nelSito('document.getElementById("nome").focus(); document.activeElement && document.activeElement.id'), { timeout: 8000 }).toBe('nome');
+  await app.evaluate(({ BrowserWindow }) => {
+    const f = BrowserWindow.getAllWindows().find((w) => !w._filoTabs && !w.isDestroyed() && w.webContents.getURL().startsWith('https://accounts.google.com/'));
+    f.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'H', modifiers: ['alt'] });
+    f.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'H', modifiers: ['alt'] });
+    f.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'X' });
+    f.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'X' });
+  });
+  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000, message: 'l\'Aiuto si apre nella scheda dietro' }).toBe(true);
+  // La X dopo dice che i tasti arrivano al sito: Alt+H no.
+  await expect.poll(() => nelSito('window.__tasti.join(" ")'), { timeout: 5000 }).toContain('x');
+  expect(await nelSito('window.__tasti.join(" ")')).not.toMatch(/alt\+h/i);
 });
 
 test('la finta pagina di accesso aperta col clic porta nel titolo il suo sito, e il titolo segue il sito quando cambia', async ({ app, openTab, testServer }) => {

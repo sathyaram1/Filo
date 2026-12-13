@@ -24,6 +24,7 @@
   });
 
   api.onDimentica((ids) => {
+    if (ids && ids.tutte === true) { immagini.clear(); return; }
     for (const id of Array.isArray(ids) ? ids : []) immagini.delete(id);
   });
 

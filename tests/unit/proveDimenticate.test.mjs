@@ -103,12 +103,12 @@ function repo() {
   return { dir, g, scrivi, avvio, critica, commit };
 }
 
-// Il finto Playwright legge la copia rimessa: rosso se dice ROSSA.
+// Il finto Playwright legge la prova rimessa nella copia del ramo: rosso se dice ROSSA.
 function finto(dir, visti) {
-  return (cmd, args) => {
+  return (cmd, args, opz = {}) => {
     const file = args.find((a) => a.endsWith('.spec.mjs'));
     visti.push(file);
-    return { status: readFileSync(resolve(dir, file), 'utf8').startsWith('ROSSA') ? 1 : 0 };
+    return { status: readFileSync(resolve(opz.cwd || dir, file), 'utf8').startsWith('ROSSA') ? 1 : 0 };
   };
 }
 

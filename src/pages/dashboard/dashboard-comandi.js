@@ -31,7 +31,13 @@
   let isTerminalMode = () => false;
   let getShell = () => 'powershell';
   let getCwd = () => '';
-  let runShellCommand = () => {};
+  let runShellCommand = async () => false;
+  let rimettiNellaBarra = () => {};
+
+  // I contatori della barra (#1473): il nome del comando o la strada, mai quello che si è scritto dopo.
+  function contaComando(cosa, scelta = '') {
+    try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'comando-home', cosa, ...(scelta ? { scelta } : {}) })).catch(() => {}); } catch (_) {}
+  }
 
   // Vero se l'account loggato è l'owner (admin): abilita i comandi /users e
   // /gift in /help. Il gate forte resta nel main (auth.isAdmin) e sul server.
@@ -39,27 +45,28 @@
 
   const SLASH_COMMANDS = {
     '/home': () => { goHome(); },
-    '/clear': () => { goHome(); },
+    // Il filo è uno (#869): «pulisci» chiude la conversazione in corso, e il messaggio dopo ne comincia un'altra.
+    '/clear': () => { goHome({ nuova: true }); },
     '/clear all': () => { send({ type: MSG.CLOSE_ALL_TABS }); },
     '/kill': () => { send({ type: MSG.QUIT_APP }); },
-    '/newtab': () => { send({ type: MSG.OPEN_URL, url: 'filo://newtab/' }); },
-    '/models': () => { send({ type: MSG.OPEN_OPTIONS }); },
-    '/modelli': () => { send({ type: MSG.OPEN_OPTIONS }); },
-    '/sicurezza': () => { send({ type: MSG.OPEN_URL, url: 'filo://security/security.html' }); },
-    '/preferenze': () => { send({ type: MSG.OPEN_URL, url: 'filo://preferences/preferences.html' }); },
-    '/editor': () => { send({ type: MSG.OPEN_URL, url: 'filo://editor/editor.html' }); },
-    // #583 — apre la POSTA delle segnalazioni, che legge solo chi le gestisce:
+    '/newtab': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://newtab/' }); },
+    '/models': () => { send({ type: MSG.OPEN_OPTIONS, via: 'comando_slash' }); },
+    '/modelli': () => { send({ type: MSG.OPEN_OPTIONS, via: 'comando_slash' }); },
+    '/sicurezza': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://security/security.html' }); },
+    '/preferenze': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://preferences/preferences.html' }); },
+    '/editor': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://editor/editor.html' }); },
+    // #583 — apre la Gestione, dove i feedback li legge solo chi li gestisce:
     // a chiunque altro darebbe una pagina vuota. Chi vuole MANDARE un feedback
     // lo fa dal menu del tasto destro → "Invia feedback", oppure chiedendolo a
     // Filo in chat, e quella strada non cambia.
     '/feedback': (text, chat) => {
       if (!isOwner) {
         // #986 — chi cerca le sue segnalazioni ci arriva, non legge solo dove sono.
-        showFiloLine('I feedback li vede chi li gestisce: ti apro quelli che hai mandato tu, in Bacheca. Per mandarne uno: tasto destro → «Invia feedback», oppure scrivimi cosa non va e lo scrivo io.', chat);
-        send({ type: MSG.OPEN_URL, url: 'filo://board/board.html#segnalazioni' });
+        showFiloLine('I feedback li vede chi li gestisce: ti apro quelli che hai mandato tu. Per mandarne uno: tasto destro → «Invia feedback», oppure scrivimi cosa non va e lo scrivo io.', chat);
+        send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://board/board.html#segnalazioni' });
         return;
       }
-      send({ type: MSG.OPEN_URL, url: 'filo://feedback/feedback.html' });
+      send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://manage/manage.html' });
     },
     '/incognito': () => { send({ type: MSG.OPEN_INCOGNITO }); },
     '/pulisci': (text, chat) => { runTabCleanup(chat); },
@@ -73,7 +80,8 @@
     '/help': (text, chat) => {
       if (document.body.dataset.state !== 'thread') goThread();
       const lines = [
-        '/home, /clear — ricarica la dashboard',
+        '/home — torna in fondo al filo',
+        '/clear — chiudi la conversazione in corso: il messaggio dopo ne apre un\'altra',
         '/clear all — chiudi tutte le schede',
         '/kill — chiudi Filo',
         '/newtab — apri una nuova scheda',
@@ -91,7 +99,7 @@
       ];
       if (isOwner) {
         lines.push(
-          '/feedback — apri la posta delle segnalazioni (proprietario)',
+          '/feedback — apri la Gestione (proprietario)',
           '/users — elenca chi ha un portafoglio: pseudonimo, saldo, chi l\'ha invitato (proprietario)',
           '/users INIZIO — cerca una persona dall\'inizio dello pseudonimo (proprietario)',
           '/gift NUMERO PSEUDONIMO — regala crediti a una persona, basta l\'inizio dello pseudonimo (proprietario)',
@@ -125,8 +133,8 @@
   function numeroCrediti(raw) {
     const t = String(raw || '').trim();
     if (/^\d+$/.test(t)) return Number(t);
-    if (/^\d{1,3}([.'’]\d{3})+$/.test(t)) return Number(t.replace(/[.'’]/g, ''));
-    return NaN;
+    const m = global.SN_NUMERI.migliaia(t);
+    return m >= 0 ? m : NaN;
   }
 
   // Lo pseudonimo intero vince; poi chi comincia così, e le maiuscole contano
@@ -275,7 +283,7 @@
     if (!res || !res.ok) {
       const rifiuto = {
         no_wallet: 'nessuna persona con questo pseudonimo',
-        global_cap: 'si supererebbe il tetto di tutti i regali, alzalo nella pagina «Inviti e utenti» o carica OpenRouter',
+        global_cap: 'si supererebbe il tetto di tutti i regali, alzalo in Gestione, sezione Utenti, o carica OpenRouter',
         missing_exchange_rate: 'manca il cambio del giorno',
         provider_error: 'OpenRouter non ha accettato il tetto nuovo, niente è cambiato',
       }[res && res.reason];
@@ -311,7 +319,7 @@
   // basta, senza riportare a schermo una chat che l'utente aveva chiuso.
   async function handleInviteCommand(text, chat) {
     const resto = String(text || '').trim().replace(/^\/invito/i, '').trim();
-    if (!resto) { send({ type: MSG.OPEN_URL, url: 'filo://credits/credits.html' }); return; }
+    if (!resto) { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://credits/credits.html' }); return; }
     let r = null;
     try { r = await send({ type: MSG.WALLET_REDEEM, code: resto }); } catch (_) { r = null; }
     showFiloLine((r && r.message) || 'Non ci sono riuscito: riprova.', chat);
@@ -329,13 +337,9 @@
   // "/pulisci" (o "/pulizia"): il riordino delle schede con la stessa regola e lo stesso popup della chat (#530).
   async function runTabCleanup(chat) {
     showFiloLine('🧹 Riordino in corso…', chat);
-    const r = await global.SN_DASH_ATTIVITA.riordinaSchede();
-    if (r.annullato) { showFiloLine('Riordino annullato.', chat); return; }
-    if (r.errore) { showFiloLine(`Riordino non riuscito: ${r.errore}.`, chat); return; }
-    const n = r.archived;
-    showFiloLine(n > 0
-      ? `✓ Archiviate ${n} ${n === 1 ? 'scheda' : 'schede'}.`
-      : '✓ Nessuna scheda da archiviare.', chat);
+    const e = await global.SN_DASH_ATTIVITA.riordinaSchede();
+    if (e.annullato) { showFiloLine('Riordino annullato.', chat); return; }
+    showFiloLine(e.ok ? `✓ ${e.testo}.` : `✗ ${e.testo}: ${e.motivo}`, chat);
   }
 
   // "/riordina": riordina la striscia delle schede per colore, esattamente come
@@ -423,8 +427,7 @@
   }
 
   // Cache "il comando shell esiste?" (shell + token → bool), per non rifare lo
-  // spawn di controllo a ogni tasto. Il risultato non dipende dalla cwd per i comandi
-  // su PATH; per i casi limite (script relativi) la piccola imprecisione è ok.
+  // spawn di controllo a ogni tasto: decide anche se l'Invio va alla shell o a Filo (#892.1).
   // Tiene solo risposte certe: un controllo scaduto (macchina carica) resta senza
   // colore e si ritenta passati RIPROVA_INCERTO_MS, alla prossima battitura (#1176).
   const shellCmdCache = new Map();
@@ -432,7 +435,8 @@
   const shellCmdInVolo = new Set();
   const RIPROVA_INCERTO_MS = 20000;
   let whichTimer = null;
-  const chiaveShell = (cmd) => `${getShell() || ''}\u0000${cmd}`;
+  // Un programma dato col percorso dipende dalla cartella: lo stesso «./x» c'è in una e non nell'altra.
+  const chiaveShell = (cmd) => `${getShell() || ''}\u0000${/[\\/]/.test(cmd) ? getCwd() || '' : ''}\u0000${cmd}`;
 
   // Cache "il dominio /sito.tld esiste?" (host → bool). Evita di rifare il
   // lookup DNS a ogni tasto; popolata sia dalla verifica live sia da quella
@@ -462,7 +466,9 @@
     if (isTerminalMode()) {
       // In terminale "/x" è un comando shell: azzurro se esiste, rosso se no.
       const cmd = programmaDi(t);
-      if (!cmd) return 'none';
+      if (cmd === SINTASSI) return 'incerto';
+      // Senza programma va a Filo: rosso, salvo mentre si sta ancora aprendo la riga («/», «/(»).
+      if (!cmd) return /^\/[\s({!&]*$/.test(t) ? 'none' : 'unknown';
       const chiave = chiaveShell(cmd);
       if (shellCmdCache.has(chiave)) return shellCmdCache.get(chiave) ? 'shell' : 'unknown';
       if (Date.now() - (shellCmdIncerti.get(chiave) ?? -Infinity) < RIPROVA_INCERTO_MS) return 'incerto';
@@ -487,10 +493,25 @@
     );
   }
 
-  // Il programma di un "/comando": un percorso fra virgolette (#968) è uno solo, anche con gli spazi.
+  // Il programma che la shell lancerebbe, sempre da cercare (#892.1): oltre i segni d'apertura e le assegnazioni, fino
+  // al primo segno che chiude la parola. «(nota) …», «ciao; …», «$5 …» non esistono e restano messaggi per Filo.
+  // SINTASSI: una riga senza programma da cercare (`$x = 1`, `X=1`, `` `date` ``); un percorso fra virgolette è uno (#968).
+  const SINTASSI = Symbol('sintassi');
   function programmaDi(t) {
+    let s = String(t).trim().slice(1).trimStart();
+    for (let prima = null; prima !== s;) {
+      prima = s;
+      s = s.replace(/^[({!&]+\s*/, '');
+      const a = s.match(/^[\p{L}_][\p{L}\p{N}_]*=("[^"]*"|'[^']*'|\S*)(\s+|$)/u);
+      if (a) { s = s.slice(a[0].length); if (!s) return SINTASSI; }
+    }
+    if (/^\$[\p{L}_{(]/u.test(s) || s.startsWith('`') || /^\[[\p{L}\p{N}_.]+\]::/u.test(s)) return SINTASSI;
     const V = global.SN_VIRGOLETTE;
-    return V ? V.primoComando(t.slice(1)) : (t.split(/\s+/)[0] || '').slice(1);
+    if (V && /^["']/.test(s)) return V.primoComando(s);
+    const nome = s.split(/[\s|<>;&(){}`]/)[0] || '';
+    // «:)» e «:(» sono faccine, non il `:` della shell attaccato a una parentesi (#892.5).
+    if (!/[\p{L}\p{N}]/u.test(nome) && /[()]/.test(s.charAt(nome.length))) return '';
+    return nome;
   }
 
   // Verifica (con debounce) se il primo token è un comando shell esistente e
@@ -501,38 +522,122 @@
     clearTimeout(whichTimer);
     whichTimer = setTimeout(async () => {
       const cmd = programmaDi(value.trim());
-      if (!cmd) { updateInputClass(); return; }
+      if (!cmd || cmd === SINTASSI) { updateInputClass(); return; }
       const chiave = chiaveShell(cmd);
       // Lo stesso comando già in controllo non ne lancia un secondo (sotto carico ogni spawn in più allunga gli
       // altri): ricolora quello in volo, quando risponde.
       if (shellCmdInVolo.has(chiave)) return;
       if (shellCmdCache.has(chiave)) { updateInputClass(); return; }
-      shellCmdInVolo.add(chiave);
+      await esisteInShell(cmd);
+      updateInputClass(); // ricolora sullo stato attuale dell'input
+    }, 250);
+  }
+
+  // true/false se la shell ha risposto, null se il controllo non ha saputo dirlo.
+  const controlliInVolo = new Map();
+  function esisteInShell(cmd) {
+    const chiave = chiaveShell(cmd);
+    if (shellCmdCache.has(chiave)) return Promise.resolve(shellCmdCache.get(chiave));
+    if (controlliInVolo.has(chiave)) return controlliInVolo.get(chiave);
+    shellCmdInVolo.add(chiave);
+    const p = (async () => {
       let exists = null;
       try {
         const r = await window.filo?.shellWhich?.({ command: cmd, shell: getShell(), cwd: getCwd() });
         if (r && typeof r.exists === 'boolean') exists = r.exists;
       } catch (_) { exists = null; }
       shellCmdInVolo.delete(chiave);
+      controlliInVolo.delete(chiave);
       if (exists === null) shellCmdIncerti.set(chiave, Date.now());
       else { shellCmdCache.set(chiave, exists); shellCmdIncerti.delete(chiave); }
-      updateInputClass(); // ricolora sullo stato attuale dell'input
-    }, 250);
+      return exists;
+    })();
+    controlliInVolo.set(chiave, p);
+    return p;
   }
 
-  // Verifica (immediata) se l'host di un "/sito.tld" risolve, e popola la cache.
-  // Usata sull'invio: in caso di dubbio (rete giù, errore) torna true così non
-  // blocca mai una navigazione legittima.
-  async function ensureSiteResolved(host) {
-    if (!host) return true;
-    if (siteResolveCache.has(host)) return siteResolveCache.get(host);
-    let resolves = true;
-    try {
-      const r = await window.filo?.siteResolves?.({ host });
-      resolves = !(r && r.resolves === false);
-    } catch (_) { resolves = true; }
+  // 'esiste' | 'non_esiste' | 'senza_rete' per l'host di un "/sito.tld". Un dubbio (errore, risposta assente) è
+  // 'esiste': non blocca mai una navigazione legittima. Il «senza rete» non va in cache: passa col ritorno della rete (#2988).
+  async function statoSito(host) {
+    if (!host) return 'esiste';
+    if (siteResolveCache.has(host)) return siteResolveCache.get(host) ? 'esiste' : 'non_esiste';
+    let r = null;
+    try { r = await window.filo?.siteResolves?.({ host }); } catch (_) { r = null; }
+    if (r && r.offline === true) return 'senza_rete';
+    const resolves = !(r && r.resolves === false);
     siteResolveCache.set(host, resolves);
-    return resolves;
+    return resolves ? 'esiste' : 'non_esiste';
+  }
+
+  // #2988 — «/sito» senza connessione: Filo lo dice e lo apre da sé quando la rete torna, invece di «Non trovo».
+  const RIPROVA_RETE_MS = 3000;
+  const inAttesaDiRete = new Map(); // host → { bubble, chiudi, aperto }
+  function apriAlRitornoDellaRete(text, host) {
+    const prima = inAttesaDiRete.get(host);
+    if (prima) { prima.chiudi(); prima.bubble.remove(); }
+    if (unresolvedLine && unresolvedLine.host === host) { unresolvedLine.el.remove(); unresolvedLine = null; }
+    if (document.body.dataset.state !== 'thread') goThread();
+    const bubble = makeBubble({ role: 'filo', text: `Non c’è connessione a Internet: apro ${host} appena torna.` });
+    const row = document.createElement('div');
+    row.className = 'dash-bubble-actions';
+    const annulla = document.createElement('button');
+    annulla.type = 'button';
+    annulla.className = 'dash-action-btn';
+    annulla.textContent = 'Annulla';
+    annulla.title = `Non aprire ${host}`;
+    row.appendChild(annulla);
+    bubble.appendChild(row);
+    bubblesEl.appendChild(bubble);
+    bubblesEl.scrollTop = bubblesEl.scrollHeight;
+    if (inputEl.value.trim() === text) { inputEl.value = ''; autoGrowInput(); }
+    updateInputClass();
+
+    let timer = null;
+    let finito = false;
+    let inVolo = false;
+    const suOnline = () => controlla();
+    function chiudi() {
+      finito = true;
+      clearTimeout(timer);
+      window.removeEventListener('online', suOnline);
+      if (inAttesaDiRete.get(host)?.bubble === bubble) inAttesaDiRete.delete(host);
+    }
+    function concludi(frase) {
+      chiudi();
+      row.remove();
+      bubble.textContent = frase;
+    }
+    async function controlla() {
+      if (finito || inVolo) return;
+      inVolo = true;
+      clearTimeout(timer);
+      const stato = await statoSito(host);
+      inVolo = false;
+      if (finito) return;
+      if (stato === 'senza_rete') { timer = setTimeout(controlla, RIPROVA_RETE_MS); return; }
+      if (stato === 'non_esiste') {
+        chiudi();
+        bubble.remove();
+        // Come un «Non trovo» subito: il testo resta da correggere nel campo, se non ne è stato scritto un altro.
+        if (!inputEl.value.trim()) { inputEl.value = text; autoGrowInput(); }
+        showUnresolvedSite(text, host);
+        updateInputClass();
+        return;
+      }
+      contaComando('sito_diretto');
+      send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
+      aperto();
+    }
+    const aperto = () => concludi(`La connessione è tornata: ho aperto ${host}.`);
+    annulla.addEventListener('click', () => {
+      if (finito) return;
+      concludi(`Non apro ${host}.`);
+      // Annullare riporta a prima dell'Invio: il testo torna nel campo, se nel frattempo non ne è stato scritto un altro.
+      if (!inputEl.value.trim()) { inputEl.value = text; autoGrowInput(); updateInputClass(); }
+    });
+    window.addEventListener('online', suOnline);
+    inAttesaDiRete.set(host, { bubble, chiudi, aperto });
+    timer = setTimeout(controlla, RIPROVA_RETE_MS);
   }
 
   // #433 — Enter su "/sito" il cui host il DNS non conosce. Prima non succedeva
@@ -543,6 +648,13 @@
   // lascia comunque aprire con un clic, invece di rifiutare in silenzio.
   // Il testo resta nel campo: se era un typo, si corregge senza riscriverlo.
   let unresolvedLine = null; // { el, host } dell'ultimo avviso ancora non agito
+  // L'avviso che aspetta ancora una scelta per i contatori (#1473): l'invio dopo, o la pagina che se ne va, lo lascia.
+  let nonRisoltoInAttesa = null;
+  function lasciaNonRisolto() {
+    if (!nonRisoltoInAttesa) return;
+    nonRisoltoInAttesa = null;
+    contaComando('sito_non_risolto', 'lascia');
+  }
   function showUnresolvedSite(text, host) {
     // Un secondo invio dello STESSO indirizzo non impila avvisi identici. Uno su
     // un indirizzo diverso, o uno già agito ("Apri comunque"), resta in chat: è
@@ -568,9 +680,11 @@
     btn.addEventListener('click', () => {
       btn.disabled = true;
       if (unresolvedLine && unresolvedLine.el === bubble) unresolvedLine = null;
-      // L'utente ha deciso: da qui in poi quell'host non viene più messo in
-      // dubbio (niente rosso, niente avviso al prossimo invio).
+      if (nonRisoltoInAttesa === bubble) { nonRisoltoInAttesa = null; contaComando('sito_non_risolto', 'apri_lo_stesso'); }
+      // L'utente ha deciso: da qui in poi quel sito non viene più messo in dubbio, in ogni scheda e dopo un
+      // riavvio: entra fra i siti di cui si fida (#967).
       siteResolveCache.set(host, true);
+      send({ type: MSG.SITI_FIDATI_IMPOSTA, fidato: true, indirizzo: host, avvisa: true });
       send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
       if (inputEl.value.trim() === text) { inputEl.value = ''; autoGrowInput(); }
       updateInputClass();
@@ -580,6 +694,9 @@
     bubblesEl.appendChild(bubble);
     bubblesEl.scrollTop = bubblesEl.scrollHeight;
     unresolvedLine = { el: bubble, host };
+    lasciaNonRisolto();
+    nonRisoltoInAttesa = bubble;
+    contaComando('sito_non_risolto', 'in_attesa');
   }
 
   // Come sopra ma con debounce, per la verifica live mentre si scrive: parte
@@ -588,8 +705,8 @@
     clearTimeout(siteResolveTimer);
     siteResolveTimer = setTimeout(async () => {
       if (!host || siteResolveCache.has(host)) { updateInputClass(); return; }
-      await ensureSiteResolved(host);
-      updateInputClass();
+      // Senza rete il colore resta quello di un sito, e ricolorare rilancerebbe il controllo ogni 250 ms.
+      if ((await statoSito(host)) !== 'senza_rete') updateInputClass();
     }, 250);
   }
 
@@ -615,7 +732,7 @@
     }
   }
 
-  function handleSlashCommand(text) {
+  async function handleSlashCommand(text, { incollato = false } = {}) {
     if (!text.startsWith('/')) return false;
     const firstToken = text.split(/\s+/)[0];
     // 1) Comandi interni di Filo: vincono SEMPRE, anche in modalità terminale.
@@ -624,6 +741,8 @@
     // Invio: quello che il comando dirà fra dieci secondi appartiene a questa
     // chat anche se intanto l'utente è tornato alla home.
     if (handler) {
+      const chiave = SLASH_COMMANDS[text] ? text : firstToken;
+      if (chiave !== '/incognito') contaComando(chiave);
       handler(text, chatDellaRiga());
       inputEl.value = ''; autoGrowInput(); updateInputClass(); return true;
     }
@@ -633,19 +752,28 @@
     //    indirizzi — SN_URL_NAV.normalizeUrl (#398) — così "/localhost:3000" o
     //    "/192.168.1.1" si aprono davvero invece di partire su un https vuoto.
     if (isSiteToken(text)) {
+      contaComando('sito_diretto');
       send({ type: MSG.OPEN_URL, url: siteUrlOf(text), parole: [text] });
+      // Lo stesso sito in attesa della rete non si apre una seconda volta quando il controllo la ritrova.
+      inAttesaDiRete.get(siteHostOf(text))?.aperto();
       inputEl.value = '';
       autoGrowInput();
       updateInputClass();
       return true;
     }
-    // 3) Modalità terminale: tutto il resto con `/` viene eseguito dalla shell
-    //    (non passa mai all'LLM).
+    // 3) Modalità terminale: alla shell va un programma che c'è (#892.1). Una parola qualsiasi o un percorso incollato
+    //    dopo la barra restano un messaggio per Filo, come col terminale spento; un controllo senza risposta non decide.
     if (isTerminalMode()) {
-      runShellCommand(text.slice(1).trim(), chatDellaRiga());
+      const chat = chatDellaRiga();
+      const programma = programmaDi(text);
+      if (!programma || (programma !== SINTASSI && (await esisteInShell(programma)) === false)) { updateInputClass(); return false; }
       inputEl.value = '';
       autoGrowInput();
       updateInputClass();
+      // Passa dai livelli di autonomia: se la persona dice no, il comando torna nella barra com'era.
+      const partito = await runShellCommand(text.slice(1).trim(), chat, { daFuori: incollato });
+      if (partito === false) rimettiNellaBarra(text, incollato);
+      else contaComando('shell');
       return true;
     }
     // 4) Modalità normale, comando `/` sconosciuto: lascialo all'LLM (storico).
@@ -673,6 +801,7 @@
     if (deps.getShell) getShell = deps.getShell;
     if (deps.getCwd) getCwd = deps.getCwd;
     if (deps.runShellCommand) runShellCommand = deps.runShellCommand;
+    if (deps.rimettiNellaBarra) rimettiNellaBarra = deps.rimettiNellaBarra;
   }
 
   global.SN_DASH_COMANDI = {
@@ -684,8 +813,11 @@
     isSiteToken,
     siteHostOf,
     siteUrlOf,
-    ensureSiteResolved,
+    statoSito,
     showUnresolvedSite,
+    apriAlRitornoDellaRete,
+    lasciaNonRisolto,
+    contaComando,
     showFiloLine,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

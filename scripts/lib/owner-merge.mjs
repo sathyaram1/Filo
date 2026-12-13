@@ -1,6 +1,6 @@
 // Chiedere al SERVER di fondere il proprio ramo su main — lato sessione locale.
 //
-// PERCHÉ ESISTE (SPEC-RIDISEGNO-MAX.md §10)
+// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Il cancello delle routine aveva già tolto alla macchina che lavora il
 //   potere di scrivere su `main`. Restava però la porta accanto: `npm run
 //   finish` fondeva e pubblicava da qui, con le credenziali dell'owner —
@@ -38,6 +38,7 @@
 
 import { findAdminRefreshToken, mintIdToken } from './firestore-auth.mjs';
 import { fetchRitentato, descriviErroreDiRete } from './rete.mjs';
+import { githubNonRisponde } from './motivi-del-server.mjs';
 
 // Dove vive il server. `FILO_ROUTINE_API` esiste per i test e per un eventuale
 // ambiente di prova: NON è un segreto, è solo un indirizzo.
@@ -49,8 +50,8 @@ export const OWNER_MERGE_APPROVALS_URL = `${BASE}/ownerMergeApprovals`;
 
 /**
  * In che stato è la richiesta `id` secondo l'elenco del deposito (`ownerMergeApprovals`, op list). PURA.
- * Il server dà il nome della richiesta anche quando il deposito ha rifiutato di riaprirla perché già decisa (#486):
- * una richiesta rinfrescata adesso è la più nuova, quindi se non sta fra quelle in attesa è stata decisa.
+ * Il ripiego per un server che non dice `requestState` (#486): una richiesta rinfrescata adesso è la più nuova,
+ * quindi se non sta fra quelle in attesa è stata decisa.
  * @returns {{ state: 'pending'|'discarded'|'used'|'decided'|'', outcome?: string, motivo?: string }} '' = elenco illeggibile
  */
 export function statoDellaRichiesta(id, elenco) {
@@ -97,7 +98,10 @@ export function classifyOwnerMerge(status, body) {
     // (deposito non raggiungibile, oppure server non ancora rideployato): sono
     // due situazioni diverse per chi legge, e vanno dette diverse.
     if (r.result === 'blocked') {
-      return { outcome: 'blocked', reason: String(r.reason || ''), requestId: String(r.requestId || ''), ...campiLocali(r) };
+      // Il server dice da sé se la richiesta aspetta o era già decisa (#486); uno vecchio no, e allora si rilegge l'elenco.
+      const stato = ['pending', 'discarded', 'used'].includes(r.requestState) ? { requestState: r.requestState } : {};
+      if (stato.requestState === 'used' && r.requestOutcome) stato.requestOutcome = String(r.requestOutcome).slice(0, 40);
+      return { outcome: 'blocked', reason: String(r.reason || ''), requestId: String(r.requestId || ''), ...stato, ...campiLocali(r) };
     }
     if (r.result === 'conflict') return { outcome: 'conflict', reason: String(r.reason || '') };
     if (r.result === 'stale') return { outcome: 'stale', headSha: String(r.headSha || '') };
@@ -109,7 +113,7 @@ export function classifyOwnerMerge(status, body) {
   if (status === 200 && r.ok === false) {
     const reason = String(r.reason || '');
     if (reason === 'github_no_token') return { outcome: 'no_credential', reason };
-    if (reason === 'github_unreachable' || /^github_5/.test(reason)) return { outcome: 'unreachable', reason };
+    if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
     return { outcome: 'fault', reason: reason || 'guasto senza motivo' };
   }
   // Una chiamata che non esiste (ancora) è il caso più probabile di tutti finché
@@ -350,7 +354,7 @@ export async function askServerMerge({ branch, sha = '', feedbackId = '', pendin
     let body = {};
     try { body = text ? JSON.parse(text) : {}; } catch (_) { body = {}; }
     const reply = classifyOwnerMerge(res.status, body);
-    if (reply.outcome !== 'blocked' || !reply.requestId) return reply;
+    if (reply.outcome !== 'blocked' || !reply.requestId || reply.requestState) return reply;
     const stato = await statoDalDeposito({ id: reply.requestId, idToken, fetchImpl, listUrl });
     return Object.assign(reply, { requestState: stato.state },
       stato.outcome ? { requestOutcome: stato.outcome } : {}, stato.motivo ? { requestCheck: stato.motivo } : {});
@@ -365,7 +369,8 @@ async function statoDalDeposito({ id, idToken, fetchImpl, listUrl }) {
   const lettura = () => fetchImpl(listUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ data: { op: 'list' } }),
+    // Decisa o scartata si legge nelle parti che il server dà solo a richiesta.
+    body: JSON.stringify({ data: { op: 'list', parti: ['recent', 'preapproved'] } }),
     ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(30000) } : {}),
   });
   try {
@@ -399,7 +404,8 @@ export function erroreDiConnessione(e) {
 // ── Il ramo del server, dopo il passo 10 (#1159 fase 2) ─────────────────────
 // Su main di filo-security scrive solo il cancello: server:fondi prova la spinta e, rifiutata, chiede a lui.
 
-const ESITI_SERVER = new Set(['merged', 'aspetta_suite', 'suite_rossa', 'non_rapido', 'rifiutata', 'main_moved']);
+// `registrato`: la risposta a `registraMain`, la spinta su main fatta dal PC entrata nel registro di chi porta main (#1521).
+const ESITI_SERVER = new Set(['merged', 'aspetta_suite', 'suite_rossa', 'non_rapido', 'rifiutata', 'main_moved', 'registrato', 'chiedi_si']);
 
 /** La risposta di ownerMerge con `repo: 'server'` in un esito. PURA. */
 export function classifyServerMerge(status, body) {
@@ -408,13 +414,13 @@ export function classifyServerMerge(status, body) {
   const errMsg = String((b.error && b.error.message) || '');
   if (status === 200 && r.ok === true && ESITI_SERVER.has(String(r.result))) {
     const out = { outcome: String(r.result) };
-    for (const k of ['sha', 'url', 'detail', 'mainSha']) if (r[k]) out[k] = String(r[k]);
+    for (const k of ['sha', 'url', 'detail', 'mainSha', 'app', 'suite', 'accesa']) if (r[k]) out[k] = String(r[k]);
     return out;
   }
   if (status === 200 && r.ok === true) return { outcome: 'fault', reason: `risposta inattesa: ${String(r.result || '')}` };
   if (status === 200) {
     const reason = String(r.reason || '');
-    if (reason === 'github_unreachable' || /^github_5/.test(reason)) return { outcome: 'unreachable', reason };
+    if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
     return { outcome: 'fault', reason: `${reason || 'guasto senza motivo'}${r.detail ? `: ${String(r.detail).slice(0, 200)}` : ''}` };
   }
   if (status === 404) return { outcome: 'not_deployed', reason: errMsg };
@@ -429,12 +435,23 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
   const r = reply || {};
   const sha = String(r.sha || '').slice(0, 9);
   switch (r.outcome) {
-    case 'merged': return `Il cancello ha portato ${ramo} su main di filo-security${sha ? ` (${sha})` : ''}. La pubblicazione la fa GitHub (deploy.yml).`;
-    case 'aspetta_suite': return `La suite di filo-security su ${sha || 'quel commit'} non è ancora verde${r.url ? ` (${r.url})` : ''}: rilancia lo stesso comando quando lo è.`;
+    case 'merged': return `${r.app ? `Il cancello ha portato prima la parte dell’app in attesa su main di Filo (${String(r.app).slice(0, 9)}), poi ` : 'Il cancello ha portato '}${ramo} su main di filo-security${sha ? ` (${sha})` : ''}. La pubblicazione la fa GitHub (deploy.yml).`;
+    // «Suite del server» parte solo dalle spinte, senza «Run workflow» (#2540.1, #2574): su una punta senza corse la
+    // accende il cancello col suo commit vuoto, che la richiesta dopo porta su main al posto dello sha verificato.
+    case 'aspetta_suite': return r.suite === 'accesa'
+      ? `Su ${sha || 'quel commit'} la suite di filo-security non aveva nessuna corsa: il cancello l’ha accesa con un suo commit vuoto su ${ramo}${r.accesa ? ` (${String(r.accesa).slice(0, 9)})` : ''}. Rilancia lo stesso comando quando è verde.`
+      : r.suite === 'assente'
+      ? `Su ${sha || 'quel commit'} la suite di filo-security non ha nessuna corsa: rilancia lo stesso comando, e il cancello la accende con un suo commit vuoto su ${ramo}.`
+      // #2540: lavori chiusi senza un passo, di solito pagamenti o limite di spesa: non è un rosso del ramo.
+      : r.suite === 'non_partita'
+      ? `GitHub ha chiuso la suite di filo-security su ${sha || 'quel commit'} senza avviarla${r.url ? ` (${r.url})` : ''}: non è un rosso del ramo, di solito sono i pagamenti dell’account GitHub o il limite di spesa di Actions. Sistemati quelli, apri ${r.url ? 'quella corsa' : `l’ultima corsa di «Suite del server» sul ramo ${ramo} in Actions di filo-security`} e rifalla con «Re-run jobs», poi rilancia lo stesso comando.`
+      : `La suite di filo-security su ${sha || 'quel commit'} non è ancora verde${r.url ? ` (${r.url})` : ''}: rilancia lo stesso comando quando lo è.`;
     case 'suite_rossa': return `La suite di filo-security è rossa su ${sha || 'quel commit'}${r.url ? ` (${r.url})` : ''}: correggi il ramo, spingi e rilancia.`;
     case 'non_rapido': return `${ramo} non contiene main di filo-security: nel ramo git merge origin/main, prove, spinta, poi rilancia.`;
     case 'rifiutata': return `Anche il cancello è stato rifiutato da GitHub (${String(r.detail || '').slice(0, 160)}): controlla il bypass della regola di main di filo-security.`;
     case 'main_moved': return 'main di filo-security si è mosso mentre il cancello fondeva: rilancia lo stesso comando.';
+    case 'registrato': return `Il server sa che main di filo-security${sha ? ` (${sha})` : ''} l’ha portato server:fondi dal PC.`;
+    case 'chiedi_si': return `Il cancello non porta ${ramo} su main di filo-security senza il tuo sì: ${String(r.detail || 'il ramo tocca le guardie del server').slice(0, 1200)}`;
     case 'no_owner_credential': return 'Su questa macchina non c’è la credenziale admin per chiedere la fusione al server.';
     case 'not_deployed': return 'Il server non conosce ancora la fusione del ramo del server (ownerMerge senza repo «server»): va pubblicato il server della fase 2.';
     case 'denied': return `Il server non riconosce l’owner: ${String(r.reason || '').slice(0, 160)}`;
@@ -445,10 +462,10 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
 }
 
 /**
- * «Porta questo sha del ramo del server su main di filo-security»: ownerMerge con `repo: 'server'`. Ritorna sempre un
- * esito classificato, mai un'eccezione.
+ * «Porta questo sha del ramo del server su main di filo-security»: ownerMerge con `repo: 'server'`. Con `registraMain`
+ * invece «main è su questo sha perché l'ho spinto io dal PC». Ritorna sempre un esito classificato, mai un'eccezione.
  */
-export async function askServerMergeServer({ branch, sha, feedbackId, fetchImpl = fetch, mintImpl = fetch, attese = null, url = OWNER_MERGE_URL } = {}) {
+export async function askServerMergeServer({ branch, sha, feedbackId, registraMain = false, fetchImpl = fetch, mintImpl = fetch, attese = null, url = OWNER_MERGE_URL } = {}) {
   const refresh = findAdminRefreshToken();
   if (!refresh) return { outcome: 'no_owner_credential' };
   let idToken;
@@ -462,7 +479,7 @@ export async function askServerMergeServer({ branch, sha, feedbackId, fetchImpl 
     const res = await fetchRitentato(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify({ data: { repo: 'server', branch: String(branch || ''), sha: String(sha || ''), feedbackId: String(feedbackId || '') } }),
+      body: JSON.stringify({ data: Object.assign({ repo: 'server', branch: String(branch || ''), sha: String(sha || ''), feedbackId: String(feedbackId || '') }, registraMain ? { registraMain: true } : {}) }),
     }, { fetchImpl, ...(attese ? { attese } : {}) });
     const text = await res.text();
     let body = {};
@@ -472,3 +489,6 @@ export async function askServerMergeServer({ branch, sha, feedbackId, fetchImpl 
     return { outcome: 'unreachable', reason: `rete verso il server: ${descriviErroreDiRete(e)}`.slice(0, 300) };
   }
 }
+
+/** La spinta su main del server fatta dal PC entra nel registro di chi porta main: senza, il server alza un allarme. */
+export const registraSpintaServer = (x) => askServerMergeServer(Object.assign({}, x, { registraMain: true }));

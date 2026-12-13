@@ -47,7 +47,8 @@ test('create e update admin controllano la forma di localOnly', () => {
   assert.equal(update.length, 1);
   assert.match(create[0].cond, /localOnlyValido\(request\.resource\.data\)/);
   assert.ok(liste(update[0].cond)[0].includes('localOnly'), 'il triage admin deve poterlo mettere e togliere');
-  assert.match(update[0].cond, /localOnlyValido\(request\.resource\.data\)/);
+  assert.match(update[0].cond, /formeToccateValide\(request\.resource\.data, resource\.data\)/);
+  assert.match(RULES, /\(!\('localOnly' in toccati\) \|\| localOnlyValido\(d\)\)/, 'l’update ne controlla la forma quando lo tocca (#3093)');
 });
 
 test('la forma: una mappa con by (testo, non vuoto) e at (intero)', () => {
@@ -90,7 +91,8 @@ test('localApproval: nessun ramo non-admin lo nomina, create e update admin ne c
   const update = admin.filter((s) => s.verbi.includes('update'));
   assert.match(create[0].cond, /localApprovalValido\(request\.resource\.data\)/);
   assert.ok(liste(update[0].cond)[0].includes('localApproval'), 'il triage admin deve poterlo mettere e togliere');
-  assert.match(update[0].cond, /localApprovalValido\(request\.resource\.data\)/);
+  assert.match(update[0].cond, /formeToccateValide\(request\.resource\.data, resource\.data\)/);
+  assert.match(RULES, /\(!\('localApproval' in toccati\) \|\| localApprovalValido\(d\)\)/);
   const m = /function localApprovalValido\(d\) \{([\s\S]*?)\n\s*\}/.exec(RULES);
   assert.ok(m, 'funzione localApprovalValido non trovata');
   const corpo = m[1].replace(/\s+/g, ' ');

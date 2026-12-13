@@ -180,10 +180,10 @@ test.describe('l’interruttore nella pagina, con la lettura che fallisce', () =
   });
 });
 
-test.describe('fermarsi nella fase 2: chi corregge lo viene a sapere, su tutte le strade', () => {
+test.describe('fermarsi su una decisione: la porta si nomina su tutte le strade', () => {
   test('la risposta alla critica nomina la porta anche se il testo dell’owner tace o manca', async () => {
     const d = await carica('scripts/dispatch.mjs');
-    for (const instructions of ['FASE 2 — adesso correggi tu. Consegna con --record-fixed.', '', undefined]) {
+    for (const instructions of ['FASE 2 — il testo del server. Consegna con --record-fixed.', '', undefined]) {
       const testo = d.verifierReplyText({ outcome: 'fix', phase2: { findings: [{ level: 2, decision: true, text: 'Serve una scelta' }], derived: [], instructions } });
       expect(testo).toContain('--segnala <file.md> --ferma');
       expect(testo).toMatch(/decisione dell'owner/);
@@ -196,7 +196,7 @@ test.describe('fermarsi nella fase 2: chi corregge lo viene a sapere, su tutte l
 
   test('in locale la coda dice che fermarsi così non si può, e cosa fare invece', async () => {
     const v = await carica('scripts/verify-local.mjs');
-    const coda = v.codaDalServer('FASE 2 — adesso correggi tu. Se serve una decisione: --segnala <file.md> --ferma');
+    const coda = v.codaDalServer('FASE 2 — il testo del server. Se serve una decisione: --segnala <file.md> --ferma');
     const locale = coda.slice(coda.indexOf('IN LOCALE'));
     expect(locale).toContain('--ferma');
     expect(locale).toMatch(/non c'è nemmeno/);

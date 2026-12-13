@@ -195,7 +195,7 @@ test('un worker che parte: si rilegge il SUO feedback e lo si segue, senza riall
   assert.equal(log.versioni, 1);
 });
 
-test('un feedback del registro esce dai seguiti quando la pagina lo segue da sé o dopo il tempo', async () => {
+test('un feedback del registro resta seguito a ogni giro fino al tempo, anche quando lo segue la pagina', async () => {
   const mondo = { ore: { b: 't1' }, registro: [], numeri: { 7: 'b' } };
   const { w, avanza } = giro(mondo);
   await primoGiroEPoi(w, avanza);
@@ -203,7 +203,7 @@ test('un feedback del registro esce dai seguiti quando la pagina lo segue da sé
   await w.tick();
   assert.deepEqual(w.seguitiDalRegistro(), ['b']);
   avanza(LIVE.REGISTRO_SEGUI_MS + 1);
-  await w.tick(); // questo è il riallineamento della mezz'ora
+  await w.tick();
   avanza(60_000);
   await w.tick();
   assert.deepEqual(w.seguitiDalRegistro(), [], 'scaduto');
@@ -215,7 +215,11 @@ test('un feedback del registro esce dai seguiti quando la pagina lo segue da sé
   mondo.seguiti = ['b'];
   avanza(60_000);
   await w.tick();
-  assert.deepEqual(w.seguitiDalRegistro(), [], 'ora lo segue la pagina');
+  // La pagina lo guarda ogni cinque minuti; chi l'ha appena preso può riscriverlo senza firma a ogni minuto (#2470).
+  assert.deepEqual(w.seguitiDalRegistro(), ['b'], 'resta anche se lo segue la pagina');
+  avanza(LIVE.REGISTRO_SEGUI_MS);
+  await w.tick();
+  assert.deepEqual(w.seguitiDalRegistro(), [], 'scaduto');
 });
 
 test('un registro illeggibile non vale «registro svuotato»', async () => {
@@ -248,6 +252,24 @@ test('idDelNumero: una lettura sul seq, e il sotto-numero sceglie il figlio', as
     assert.equal(await FB.idDelNumero('boh'), null);
     assert.equal(corpi.length, 3);
     assert.deepEqual(corpi[0].structuredQuery.where.fieldFilter.value, { integerValue: '676' });
+  } finally { globalThis.fetch = vere; }
+});
+
+// #1517: un documento estraneo col numero di un altro non deve diventare «quel» feedback per il giro o per Aspetta.
+test('idDelNumero: due documenti #5 → rifiuta ed elenca gli id; lettura piena → non sceglie', async () => {
+  const vere = globalThis.fetch;
+  const doc = (id, seq, sub) => ({ document: { name: `p/feedback/${id}`, fields: { seq: { integerValue: String(seq) }, ...(sub != null ? { subSeq: { integerValue: String(sub) } } : {}) } } });
+  let righe = [doc('vero', 5, null), doc('estraneo', 5, 0), doc('figlio', 5, 1)];
+  globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => '', json: async () => righe });
+  try {
+    await assert.rejects(() => FB.idDelNumero('#5'), (e) => {
+      assert.match(e.message, /#5 è il numero di 2 feedback \(vero, estraneo\)/);
+      assert.deepEqual(e.numeroDoppio, ['vero', 'estraneo']);
+      return true;
+    });
+    assert.equal(await FB.idDelNumero('5.1'), 'figlio', 'il figlio unico si trova ancora');
+    righe = [doc('vero', 5, null), ...Array.from({ length: 199 }, (_, i) => doc(`f${i}`, 5, i + 1))];
+    await assert.rejects(() => FB.idDelNumero('#5'), /non so dire se è uno solo/);
   } finally { globalThis.fetch = vere; }
 });
 

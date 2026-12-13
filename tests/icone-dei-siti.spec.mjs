@@ -3,6 +3,7 @@
 // I siti sono finti e serviti dentro la sessione: ogni richiesta, compresa una a www.google.com, resta registrata.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { chiudiLaRete } from './helpers/reteChiusa.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,8 @@ const dato = (b64) => `data:image/png;base64,${b64}`;
 
 // sito-con-icona.test ha solo /favicon.ico; scheda.test dichiara la sua icona in un altro indirizzo; senza-icona.test niente.
 async function sitiFinti(app) {
-  await app.evaluate(({ session, net }, { rosso, blu }) => {
+  await chiudiLaRete(app);
+  await app.evaluate(({ session }, { rosso, blu }) => {
     const richieste = [];
     globalThis.__richiesteSiti = richieste;
     const png = (b64) => new Response(Buffer.from(b64, 'base64'), { headers: { 'content-type': 'image/png' } });
@@ -25,7 +27,7 @@ async function sitiFinti(app) {
     session.defaultSession.protocol.handle('https', (req) => {
       const u = new URL(req.url);
       const finto = /\.test$/.test(u.hostname) || /(^|\.)google\.com$/.test(u.hostname) || /gstatic\.com$/.test(u.hostname);
-      if (!finto) return net.fetch(req, { bypassCustomProtocolHandlers: true });
+      if (!finto) return globalThis.__reteChiusa.resto(req);
       richieste.push(`${u.hostname}${u.pathname}`);
       if (u.hostname === 'sito-con-icona.test' && u.pathname === '/favicon.ico') return png(rosso);
       if (u.hostname === 'scheda.test' && u.pathname === '/icona-della-scheda.png') return png(blu);
@@ -80,10 +82,11 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
   await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_ROSSO));
   expect((await richieste(app)).filter((r) => r === 'sito-con-icona.test/favicon.ico')).toHaveLength(1);
 
-  // Senza icona la riga resta col nome del sito.
+  // Senza icona la riga resta col nome del sito: il posto dell'icona aspetta nascosto che una scheda la trovi.
   const rigaSenza = await rigaDiChat(home, 'riga-senza-icona', 'https://senza-icona.test/x');
   await expect(rigaSenza).toContainText('senza-icona.test');
-  await expect(rigaSenza.locator('img')).toHaveCount(0, { timeout: 10000 });
+  await expect(rigaSenza.locator('img')).toBeHidden({ timeout: 10000 });
+  await expect(rigaSenza.locator('img')).not.toHaveAttribute('src', /./);
 
   const tutte = await richieste(app);
   expect(versoTerzi(tutte), 'nessuna richiesta parte verso un servizio di icone di terzi').toEqual([]);
@@ -103,33 +106,104 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
   }
 });
 
-test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dall\'archivio: mai da /favicon.ico se il sito ne dichiara un\'altra', async ({ app, openTab }) => {
+test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'archivio: senza nessuna richiesta', async ({ app, openTab }) => {
   await sitiFinti(app);
+  // La pagina aperta scarica da sé la sua icona per il colore della scheda: quella richiesta è sua, non della riga, e su
+  // una macchina carica arriva dopo l'icona della fila (#1153.3). Qui le impostazioni le arrivano tardi apposta.
+  await app.evaluate(() => {
+    const S = globalThis.SN_STORAGE;
+    const vera = S.getSettings;
+    globalThis.__impostazioniLente = true;
+    S.getSettings = async (...a) => {
+      if (globalThis.__impostazioniLente) await new Promise((ok) => setTimeout(ok, 800));
+      return vera.apply(S, a);
+    };
+  });
   await openTab('https://scheda.test/pagina');
+  // Il conto parte quando la scheda ha l'icona e la pagina ha già mandato il suo colore, cioè ha finito di scaricarla.
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    return (w._filoTabs.tabs.find((t) => /scheda\.test/.test(t.url || '')) || {}).favicon || '';
+    const t = w._filoTabs.tabs.find((x) => /scheda\.test/.test(x.url || '')) || {};
+    return t._identitaNota === true ? t.favicon || '' : '';
   }), { timeout: 15000 }).toBe(dato(PNG_BLU));
   const dopoLaScheda = (await richieste(app)).length;
+  await app.evaluate(() => { globalThis.__impostazioniLente = false; });
 
   const home = await openTab(NEWTAB);
   const riga = await rigaDiChat(home, 'riga-scheda', 'https://scheda.test/un-altra-pagina');
   await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 10000 });
   expect((await richieste(app)).slice(dopoLaScheda), 'la copia della scheda aperta non chiede niente a nessuno').toEqual([]);
 
-  // Chiusa la scheda, l'archivio ricorda l'indirizzo che il sito dichiarava: la home lo usa, senza passare da /favicon.ico.
+  // Chiusa la scheda, l'archivio tiene la copia dell'icona che la scheda aveva scaricato (#1273): né l'indirizzo
+  // dichiarato né /favicon.ico ricevono niente.
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     w._filoTabs.closeTab(w._filoTabs.tabs.find((t) => /scheda\.test/.test(t.url || '')).id);
   });
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list())
-    .some((t) => /scheda\.test/.test(t.url) && t.favicon)), { timeout: 15000 }).toBe(true);
+    .some((t) => /scheda\.test/.test(t.url) && /^filo:\/\/icone\//.test(t.favicon))), { timeout: 15000 }).toBe(true);
   await home.reload();
   const rigaDopo = await rigaDiChat(home, 'riga-archivio', 'https://scheda.test/un-altra-pagina');
   await expect(rigaDopo.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 10000 });
-  const nuove = (await richieste(app)).slice(dopoLaScheda);
-  expect(nuove).toEqual(['scheda.test/icona-della-scheda.png']);
+  expect((await richieste(app)).slice(dopoLaScheda)).toEqual([]);
   expect(versoTerzi(await richieste(app))).toEqual([]);
+});
+
+// #848.2 — la riga disegnata mentre la scheda del sito si apre, per un sito senza /favicon.ico: prima restava senza
+// icona anche quando la scheda, poco dopo, aveva la sua.
+test('la riga di un sito che si sta aprendo prende l\'icona appena la scheda la trova, senza ridisegnarsi', async ({ app, openTab }) => {
+  await chiudiLaRete(app);
+  await app.evaluate(({ session }, blu) => {
+    session.defaultSession.protocol.handle('https', (req) => {
+      const u = new URL(req.url);
+      if (u.hostname.replace(/^www\./, '') !== 'lento.test') return globalThis.__reteChiusa.resto(req);
+      if (u.pathname === '/icona.png') return new Response(Buffer.from(blu, 'base64'), { headers: { 'content-type': 'image/png' } });
+      if (u.pathname === '/favicon.ico') return new Response('no', { status: 404 });
+      // La pagina arriva dopo un attimo, come un sito vero: la riga della chat è già disegnata.
+      return new Promise((ok) => setTimeout(() => ok(new Response(
+        '<!doctype html><html><head><meta charset="utf-8"><title>Lento</title><link rel="icon" href="/icona.png"></head><body>s</body></html>',
+        { headers: { 'content-type': 'text/html; charset=utf-8' } })), 3000));
+    });
+  }, PNG_BLU);
+  const home = await openTab(NEWTAB);
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.openTab('https://lento.test/p', { activate: false });
+  });
+  const riga = await rigaDiChat(home, 'riga-lenta', 'https://www.lento.test/p');
+  const iconaDellaScheda = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return (w._filoTabs.tabs.find((t) => /lento\.test/.test(t.url || '')) || {}).favicon || '';
+  });
+  expect(await iconaDellaScheda(), 'la riga va disegnata prima che la scheda abbia l\'icona').toBe('');
+  await riga.evaluate((el) => { el.__primaDellIcona = true; });
+  // Il sito non ha /favicon.ico: la prima ricerca torna senza niente, e il posto dell'icona si nasconde.
+  await expect(riga.locator('img')).toBeHidden({ timeout: 2500 });
+
+  await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 15000 });
+  await expect(riga.locator('img')).toBeVisible();
+  expect(await iconaDellaScheda()).toBe(dato(PNG_BLU));
+  expect(await riga.evaluate((el) => el.__primaDellIcona === true && el.isConnected), 'la riga è la stessa di prima').toBe(true);
+  await expect(riga).toContainText('lento.test');
+});
+
+test('l\'icona trovata da una scheda arriva solo alle pagine di Filo del suo ambito: l\'incognito non la dice alla finestra normale', async ({ app, openTab }) => {
+  await sitiFinti(app);
+  const home = await openTab(NEWTAB);
+  const riga = await rigaDiChat(home, 'riga-ambito', 'https://senza-icona.test/x');
+  await expect(riga.locator('img')).toBeHidden({ timeout: 10000 });
+
+  // In fila, come le manda il main: l'ambito incognito, un altro sito e un indirizzo al posto dell'immagine non toccano
+  // la riga; l'ultima sì, e la prima icona arrivata resta, quindi trovarci il blu dice che le altre non sono passate.
+  await app.evaluate(({ BrowserWindow }, { rosso, blu }) => {
+    const H = globalThis.__filoHandlers;
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    H.annunciaIconaScheda({ _filoIncognito: true, _filoTabs: { partition: 'incognito-prova' } }, 'senza-icona.test', rosso);
+    H.annunciaIconaScheda(w, 'altro.test', rosso);
+    H.annunciaIconaScheda(w, 'senza-icona.test', 'https://senza-icona.test/favicon.ico');
+    H.annunciaIconaScheda(w, 'senza-icona.test', blu);
+  }, { rosso: dato(PNG_ROSSO), blu: dato(PNG_BLU) });
+  await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 5000 });
+  await expect(riga.locator('img')).toBeVisible();
 });
 
 test('un sito visitato non può chiedere al main l\'icona di un sito: la porta risponde solo alle pagine di Filo', async ({ app, shell }) => {
@@ -180,9 +254,12 @@ test('un suggerimento che chiede l\'OK non contatta il sito per l\'icona prima d
 
   const home = await openTab(NEWTAB);
   await home.reload();
-  await expect(vociSuggerite(home).filter({ hasText: 'L\'articolo con l\'icona' }).locator('img')).toHaveAttribute('src', dato(PNG_ROSSO), { timeout: 15000 });
+  // Un suggerimento scritto dal modello prende l'icona solo dalle copie, anche verso un sito che ne ha una (#1505).
+  const articolo = vociSuggerite(home).filter({ hasText: 'L\'articolo con l\'icona' });
+  await expect(articolo.locator('.dash-carta-voce-ico svg')).toBeVisible({ timeout: 15000 });
   const offerte = vociSuggerite(home).filter({ hasText: 'Offerte per te' });
   await expect(offerte.locator('.dash-carta-voce-ico svg')).toBeVisible({ timeout: 10000 });
+  expect((await richieste(app)).filter((r) => r.startsWith('sito-con-icona.test')), 'la carta di un suggerimento ha contattato il sito').toEqual([]);
   // Anche chi chiede l'icona senza sapere dell'OK riceve il no del main: il collegamento in attesa basta.
   const diretta = await app.evaluate((_e, SPIA) => globalThis.SN_HANDLE_MESSAGE(
     { type: globalThis.SN_MSG.MSG.ICONA_SITO, url: `https://${SPIA}/altro` }, { url: 'filo://newtab/' }), SPIA);

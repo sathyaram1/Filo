@@ -14,7 +14,7 @@ test('il pattern non prescrive più che il rifiuto della fusione rimetta il lavo
 });
 
 test('la specifica del canale descrive il cancello com\'è adesso: niente rientro in verifica dettato dal rifiuto', () => {
-  const spec = leggi('ROUTINE-AUTH-SPEC.md');
+  const spec = leggi('docs/ROUTINE-AUTH-SPEC.md');
   expect(spec).not.toContain('dice quale passo lo mette a registro: il rientro in verifica');
   expect(spec).not.toContain('sono decaduti come per un ramo mosso sotto i piedi, quindi si registra il rientro in verifica');
   expect(spec).not.toContain('non la chiede se un via libera registrato su questa macchina parla di un altro commit');

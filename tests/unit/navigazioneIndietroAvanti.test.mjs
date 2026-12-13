@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -126,7 +127,7 @@ test('chi si assegna una scorciatoia sa che queste sono già prese', () => {
 const sorgente = (...parti) => readFileSync(join(ROOT, ...parti), 'utf8');
 
 test('i tasti arrivano sia dalla pagina sia dalla barra di Filo', () => {
-  const tabs = sorgente('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /comandoNavigazione/, 'tabs.js non chiede più la regola a src/shared/tasti.js');
   // Due porte: la webContents della scheda (fuoco nella pagina) e quella della
   // shell (fuoco sulla fila delle schede, dopo un clic lì). Coprirne una sola è
@@ -147,7 +148,7 @@ test('i tasti arrivano sia dalla pagina sia dalla barra di Filo', () => {
 // #685.1 — sulla pagina Cmd+freccia è prima della pagina, come in Safari e Chrome:
 // il main la lascia passare, e naviga solo se il preload la rimanda perché nessuno l'ha usata.
 test('Cmd+freccia: la pagina la usa per prima, e solo un tasto vero torna al main', () => {
-  const tabs = sorgente('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /if \(fuoriDalCampo\) wc\._filoCmdFreccia = \{ verso: fuoriDalCampo, t: Date\.now\(\) \}/,
     'dalla pagina il main naviga da sé invece di lasciare il tasto alla pagina');
   assert.match(tabs, /cmdFrecciaNonUsata\(wc, verso\) \{\s*const visto = wc && wc\._filoCmdFreccia;\s*if \(!visto \|\| visto\.verso !== verso/,
@@ -209,6 +210,29 @@ test('si scrive anche in un campo "solo testo" e in un campo dentro un riquadro'
   };
   assert.equal(C.scriveQui({ activeElement: contenitore('dentro') }), false, 'il campo lasciato sta dentro il contenitore a fuoco');
   assert.equal(C.scriveQui({ activeElement: contenitore('dopo') }), false, 'il campo lasciato sta subito dopo l\'elemento a fuoco');
+
+  // #1707.1 — il menu del tasto destro chiede alla stessa regola dove si scrive in un blocco sigillato: Incolla c'è dove
+  // Ctrl+Z annulla il testo, e solo lì.
+  for (const el of [chiuso(true), chiuso(false), chiuso(true, false), suDiv(true), contenitore('dopo'), editabile, fermo]) {
+    const doc = { activeElement: el };
+    const sigillato = C.ospiteSigillato(doc);
+    assert.equal(sigillato === el, C.scriveQui(doc) === true && !C.campoDiTesto(el));
+  }
+  assert.equal(C.ospiteSigillato({ activeElement: chiuso(true) }) !== null, true);
+  assert.equal(C.ospiteSigillato({ activeElement: riquadro(null) }), null);
+});
+
+test('il menu su un blocco sigillato non ha una regola sua né un\'attesa sua (#1707.1)', () => {
+  const content = sorgente('src', 'content', 'content.js');
+  assert.match(content, /SN_CAMPO_TESTO\?\.ospiteSigillato\?\.\(document\)/, 'il menu deve chiedere a src/shared/campoTesto.js');
+  // Al tasto destro il browser risponde una volta sola: l'attesa della sua risposta sta nel correttore (onNextNativeSuggestion).
+  const tabs = sorgenteSchede();
+  const da = tabs.indexOf("wc.on('context-menu'");
+  const alClic = tabs.slice(da, tabs.indexOf('\n    });', da));
+  assert.equal((alClic.match(/\.send\('filo:broadcast'/g) || []).length, 1, 'un tasto destro, un messaggio dal browser');
+  for (const rel of [['src', 'shared', 'messages.js'], ['src', 'content', 'content.js']]) {
+    assert.doesNotMatch(sorgente(...rel), /CAMPO_SOTTO_IL_CLIC|campoNativoDopo/, `${rel.join('/')} rifà l'attesa del browser per conto suo`);
+  }
 });
 
 test('i tasti laterali del mouse e lo scorrimento a due dita sono attaccati', () => {
@@ -219,16 +243,19 @@ test('i tasti laterali del mouse e lo scorrimento a due dita sono attaccati', ()
   assert.match(win, /'swipe'/, 'nessuno ascolta lo scorrimento a due dita (Mac)');
   // La direzione è quella delle dita: si spinge la pagina a destra per tornare
   // indietro. Invertirla manderebbe avanti chi voleva tornare.
-  assert.match(win, /direzione === 'right'\) tabs\.navigaCronologia\('indietro'\)/);
-  assert.match(win, /direzione === 'left'\) tabs\.navigaCronologia\('avanti'\)/);
+  assert.match(win, /direzione === 'right'\) naviga\('indietro'\)/);
+  assert.match(win, /direzione === 'left'\) naviga\('avanti'\)/);
+  // `naviga` è la stessa porta, contata come gli altri indietro e avanti (#1461).
+  assert.match(win, /const naviga = \(verso\) => [^\n]*tabs\.navigaCronologia\(verso\)/);
 });
 
 test('la barra dei menu del Mac chiama la stessa porta', () => {
   const menu = sorgente('src', 'main', 'menu.js');
   assert.match(menu, /label: 'Indietro'/);
   assert.match(menu, /label: 'Avanti'/);
-  assert.match(menu, /navigaCronologia\('indietro'/);
-  assert.match(menu, /navigaCronologia\('avanti'/);
+  assert.match(menu, /c\.tabs\.navigaCronologia\(verso, c\.tab\.id\)/);
+  assert.match(menu, /muovi\('indietro', ev\)/);
+  assert.match(menu, /muovi\('avanti', ev\)/);
   // Il nome del tasto non si scrive a mano nemmeno qui.
   assert.match(menu, /acceleratoreElectron/);
 });

@@ -24,9 +24,11 @@ vivono in `settings.themeTokens` e si applicano **live** su tutte le superfici
 - **Durate (#837):** ogni transition/animation scrive `calc(<durata> * var(--sn-motion, 1))`, anche
   nel CSS dentro i .js; le `.animate()` e i timer che aspettano un'animazione usano
   `SN_THEME_TOKENS.motionMs()`/`motionFactor()`, lo scorrimento morbido `scrollBehavior()`, il main
-  `src/main/movimento.js`. A 0 non si anima niente. Fa eccezione solo un'animazione che misura un tempo
-  vero (l'anello per annullare la voce): sta fra le eccezioni della sentinella
-  `tests/unit/motionSentinella.test.mjs`.
+  `src/main/movimento.js`. A 0 non si anima niente, salvo gli indicatori che dicono «sto lavorando»
+  (#1270): un'animazione senza fine è un indicatore d'attesa, che con le animazioni tolte gira 2,5 volte
+  più lento e col movimento ridotto del sistema rallenta invece di fermarsi, o una decorativa col suo
+  perché. La forma del calcolo, l'elenco delle decorative e le eccezioni che misurano un tempo vero
+  (l'anello per annullare la voce) stanno nella sentinella `tests/unit/motionSentinella.test.mjs`.
 - **Ombre:** l'alfa di un'ombra scura scritta a mano si moltiplica per `var(--sn-ombra, 1)`, il rapporto
   fra il token `shadow` e il suo 0.18; `--sn-shadow` lo usa già.
 - **Viste che non caricano theme.css** (barra laterale, avvisi, anteprima delle schede, avviso del sito,

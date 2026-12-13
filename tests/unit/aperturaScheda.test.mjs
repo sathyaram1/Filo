@@ -46,11 +46,11 @@ test('la durata si dice come la direbbe una persona', () => {
 });
 
 test('il contesto dell\'Aiuto la mette fuori dalla busta dei dati del sito', () => {
-  const ctx = PROMPTS.helpContext({ url: 'https://example.org/a', title: 'A', apertaIl: new Date(2026, 9, 15, 10, 42).toISOString(), adesso: ADESSO });
+  const ctx = PROMPTS.helpPasso({ url: 'https://example.org/a', title: 'A', apertaIl: new Date(2026, 9, 15, 10, 42).toISOString(), adesso: ADESSO });
   const fineBusta = ctx.indexOf('<<<FINE_DATI_PAGINA>>>');
   assert.ok(fineBusta > 0);
   assert.ok(ctx.indexOf("l'utente l'ha aperta") > fineBusta);
-  assert.doesNotMatch(PROMPTS.helpContext({ url: 'https://example.org/a', title: 'A' }), /l'ha aperta/);
+  assert.doesNotMatch(PROMPTS.helpPasso({ url: 'https://example.org/a', title: 'A' }), /l'ha aperta/);
 });
 
 test('la pagina arrivata dopo l\'apertura ha la sua ora; arrivata con la scheda, niente riga in più', () => {

@@ -50,7 +50,7 @@ puntino. Due forme, misurate:
 ## Dove vive
 
 - `SN_FEEDBACK.linkLabel` in `src/shared/feedback.js` — pura, una fonte sola.
-- Chi la usa: `src/pages/feedback/feedback.js` (l'indirizzo in cima alla scheda).
-- Guardie: `tests/unit/feedbackLinkLabel.test.mjs` (la forma della scritta, caso
-  per caso) e `tests/feedback-indirizzo-della-pagina.spec.mjs` (che la pagina la
-  usi davvero).
+- Chi la usava: la vecchia pagina dei feedback (tolta, #1051), per l'indirizzo in
+  cima alla scheda. Chi torna a mostrare l'indirizzo di una segnalazione la chiama.
+- Guardia: `tests/unit/feedbackLinkLabel.test.mjs` (la forma della scritta, caso
+  per caso).

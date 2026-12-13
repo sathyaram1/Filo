@@ -130,3 +130,18 @@ test('#590: «.sito.it» e «*.sito.it», la forma «il sito e i sottodomini» d
     assert.equal(SB.shouldBlockNavigation(u).block, true, u);
   }
 });
+
+test('#1813.1: «è già fra i bloccati?» risponde come il blocco, anche a blocco spento', () => {
+  const voci = ['m.facebook.com', 'www.evil.example', 'non un sito'];
+  // m.facebook.com in lista non ferma www.facebook.com: per il menu della scheda non c'è ancora.
+  assert.deepEqual(SB.vociCheBloccano('https://www.facebook.com/', voci), []);
+  assert.deepEqual(SB.vociCheBloccano('https://m.facebook.com/x', voci), ['m.facebook.com']);
+  assert.deepEqual(SB.vociCheBloccano('https://cdn.evil.example/', voci), ['www.evil.example']);
+  SB.setForTest({ enabled: false, useAdblockLists: false, blacklist: voci });
+  assert.deepEqual(SB.vociCheBloccano('https://m.facebook.com/', voci), ['m.facebook.com']);
+  assert.deepEqual(SB.vociCheBloccano('filo://home/', voci), []);
+  SB.setForTest({ enabled: true, useAdblockLists: false, blacklist: voci });
+  for (const u of ['https://www.facebook.com/', 'https://m.facebook.com/x', 'https://cdn.evil.example/']) {
+    assert.equal(SB.shouldBlockNavigation(u).block, SB.vociCheBloccano(u, voci).length > 0, u);
+  }
+});

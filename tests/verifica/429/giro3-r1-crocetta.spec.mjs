@@ -4,7 +4,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const PAGINE = ['filo://manage/manage.html', 'filo://options/options.html', 'filo://history/history.html',
-  'filo://feedback/feedback.html', 'filo://board/board.html', 'filo://downloads/downloads.html', 'filo://archive/archive.html'];
+  'filo://editor/editor.html', 'filo://board/board.html', 'filo://downloads/downloads.html', 'filo://archive/archive.html'];
 
 async function apri(shell, quante) {
   for (const u of PAGINE.slice(0, quante)) await shell.evaluate((u) => window.filoShell.tabs.open(u), u);

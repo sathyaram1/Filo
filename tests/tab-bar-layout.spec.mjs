@@ -11,7 +11,8 @@
 // dove arrivano `shell`/`openTab` (helper locali sull'app condivisa) e
 // l'inquadramento in describe per file di provenienza.
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -1,5 +1,5 @@
 // Unit test per src/main/services/geoBlockRules.js — livello decisionale del
-// geo-block (proxy-per-tab-spec.md §5, feedback #151): la matrice "cosa fare
+// geo-block (docs/proxy-per-tab-spec.md §5, feedback #151): la matrice "cosa fare
 // quando un geo-block è rilevato". Logica pura: gira via `npm run test:unit`
 // senza Electron né rete.
 //

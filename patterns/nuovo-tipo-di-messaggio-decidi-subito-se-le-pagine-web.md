@@ -7,6 +7,17 @@ Il canale `filo:message` è **uno solo** e ci arrivano sia le pagine interne
 handler senza dire nulla significa **aprirlo a qualunque sito visitato**: è il
 default sbagliato, e non ce ne si accorge finché qualcuno non lo cerca.
 
+**Il primo strato è una lista** (#589.1): da un sito passano solo le domande di
+`DOMANDE_WEB` e i canali di `CANALI_WEB` (`services/impostazioniPerOrigine.js`),
+cioè quelle che il codice di Filo dentro le pagine fa davvero; ognuna porta il
+suo confine (scheda in vista, gesto recente, una per gesto, solo la voce del
+sito che chiede). Un tipo nuovo chiesto da un content script si aggiunge lì, o
+la sentinella `tests/unit/domandeDaiSiti.test.mjs` diventa rossa; un canale
+nuovo di `ipc.js` passa da `handle`/`ascolta`, che lo apre alla barra e alle
+pagine di Filo salvo che stia in `CANALI_WEB` o `CANALI_DELLA_BARRA` (#1527).
+La lista dice **quali** domande, non **fin dove** arriva la risposta: il
+controllo per gestore qui sotto resta il secondo strato.
+
 - **Domanda obbligatoria** per ogni `MSG.*` nuovo: *"ha senso che un sito
   qualsiasi lo chiami?"*. Se la risposta è no — e lo è per tutto ciò che legge
   dati dell'utente, tocca il disco, o aziona il sistema operativo — gattalo:
@@ -22,6 +33,12 @@ default sbagliato, e non ce ne si accorge finché qualcuno non lo cerca.
   di una finestra qualunque: un popup «Accedi con…» è una finestra vera con
   dentro un sito, e le porte chiuse ai siti gli rispondevano (#589.3,
   `tests/popup-di-accesso-da-un-sito.spec.mjs`).
+- **Filo è la vista, non l'indirizzo**: vale come Filo la barra, una scheda
+  interna o la home pronta (`sender.interna`, da `vistaInterna` in
+  `origine.js`). Una pagina filo:// in una finestrella o in una scheda del web
+  gira col preload delle pagine web, e per i servizi la sua origine è vuota.
+  Un sito non porta nessuna vista su un filo:// (#1506,
+  `src/main/services/navigazioneVersoFilo.js`).
 - **Due bandiere rosse** che rendono il gate non negoziabile: la risposta
   contiene **percorsi assoluti su disco** (rivelano lo username e la struttura
   del computer), oppure il comando fa **aprire/eseguire qualcosa** al sistema
@@ -94,14 +111,6 @@ l'intervista di benvenuto, che un sito non poteva chiedere, arrivava da sola).
 Tutto quello che attraversa il confine con un sito sta in **liste di ciò che è
 ammesso**, in un file solo (`src/main/services/impostazioniPerOrigine.js`):
 
-- i **canali** su cui parla il preload delle pagine web; gli altri (schede,
-  finestra, terminale) passano da `handle`/`ascolta` di `ipc.js` e rispondono
-  solo alla cornice e alle pagine di Filo;
-- le **domande** (tipi di `filo:message`) che il codice di Filo dentro le pagine
-  fa davvero: da un sito ogni altra si rifiuta in `handleMessage`, prima di
-  arrivare all'handler, anche se l'handler non ha un gate suo (#589.1: memoria,
-  pagine salvate, stato della home, archivio, categorie, chiusura di altre
-  schede rispondevano a qualunque sito);
 - i **tipi di messaggio** spinti che raggiungono un frame non `filo://` (quelli
   che un content script ascolta); un tipo nuovo resta nelle pagine di Filo;
 - i **campi delle impostazioni** che un sito riceve (risposte, letture dello
@@ -116,78 +125,13 @@ ammesso**, in un file solo (`src/main/services/impostazioniPerOrigine.js`):
 
 Quattro regole valgono per tutte le liste. Un destinatario è di Filo solo se lo
 è anche la **scheda** che lo contiene: l'indirizzo di un riquadro lo sceglie la
-pagina, e un sito può puntarlo su `filo://`. Nell'altro verso un mittente è di
-Filo solo se lo sono la scheda e la pagina che parla, e la **cornice** è la
-finestra che tiene le schede: un popup di accesso aperto da un sito ha la sua
-finestra tutta per sé, ma resta un sito (#589.1). Di un dato che il sito usa per un
+pagina, e un sito può puntarlo su `filo://`. Di un dato che il sito usa per un
 sì o un no (i siti esclusi) gli arriva solo la parte che lo riguarda. La lista
 scende **dentro le sezioni**: di una sezione ammessa passano i campi elencati, e
 un campo nuovo resta a casa finché qualcuno non lo decide (#589, giro 8: un
 segreto messo nella sezione della voce sarebbe arrivato a ogni sito). E ciò che
 si mostra una volta sola, come un avviso, va solo al frame principale della
-scheda **in primo piano**: le altre non lo mostrerebbero mai. Lo stesso per le
-foto che un sito chiede: le ottiene solo il frame principale della scheda in
-vista, che inquadra sé stessa; una scheda di sfondo avrebbe quella che l'utente
-sta guardando.
-
-Una domanda ammessa non arriva **oltre la scheda che la fa** (#589.1, giro 1).
-Ciò che cambia quello che l'utente guarda (i tasti della barra, lo schermo
-intero, una scheda o una finestra portata davanti, l'ombra del feedback, la
-lettura ferma altrove) lo chiede solo la scheda in primo piano, da qualunque
-suo riquadro: da una scheda di sfondo il tasto Home portava via la pagina che
-l'utente stava scrivendo. E una risposta porta solo ciò che serve a chi chiede:
-il premio del feedback dice la cifra, non il saldo; la foto della barra in alto,
-che mostra i titoli delle altre schede, un sito la riceve solo mentre l'utente
-ci ha disegnato sopra per un feedback. Al giro 4 la stessa porta è rientrata da
-domande nuove: aprire il collegamento scritto dal modello, l'invito ai crediti
-e «apri comunque» portavano davanti una scheda dallo sfondo, e spegnere Filo o
-scegliere il menu del sito rispondevano con l'elenco di tutti i siti
-dell'utente. Una domanda che apre una scheda entra in
-`DOMANDE_WEB_SCHEDA_IN_VISTA`; una risposta con un elenco di siti si ritaglia
-in `RISPOSTE_WEB`, sulla voce di chi chiede, come la lettura delle impostazioni.
-Un verdetto su un testo scelto da chi chiede è un oracolo: il controllo del
-campo dell'assistente di pagina diceva a un sito se il suo IBAN inventato era
-uno letto altrove, e dove. La porta delle uscite si chiede nel main sul testo
-del modello (la risposta dell'Aiuto arriva alla pagina già senza il testo
-fermato), mai con una domanda della pagina. Al giro 5 la porta è rientrata una
-terza volta. Un sito leggeva dal magazzino il segno con cui Filo firma i
-feedback, uguale su ogni sito: riconosceva l'utente ovunque e poteva
-sceglierlo lui. Adesso al feedback mandato da un sito il segno lo mette il main.
-E i byte di un'immagine Filo li scaricava per qualunque sito coi cookie
-dell'utente, anche dalla rete di casa: per un sito ora scarica come un estraneo
-(`safeFetch`), e coi cookie solo dopo il tasto destro vero in quel riquadro,
-nella scheda in vista. La regola: ciò che Filo dà a un sito, o va a prendere per
-lui, è quello che il sito potrebbe avere da sé.
-
-Una domanda che il codice di Filo fa solo **dopo un gesto dell'utente** vuole il
-gesto anche nel main (#589.1, giro 2). Incolla e Detta si danno il permesso
-breve di appunti e microfono, Salva per dopo scrive nella lista, il dizionario,
-le correzioni e la disposizione del menu si scrivono dopo un clic, e da un clic
-partono l'invio di un feedback, gli scaricamenti e un altro paese: da un sito
-senza gesto il permesso leggeva la password copiata, mille salvataggi da una
-scheda di sfondo spingevano fuori tutte le pagine salvate, e una richiesta
-cancellava dizionario e menu. Il gesto è quello vero, visto dal main
-(`seguiGesti` in `permessiPagine.js`): un clic o un tasto nella pagina, il
-tasto destro o un tasto anche dentro un riquadro di un altro sito, dove il clic
-sinistro non arriva. Per questo il margine è largo, venti secondi: copre la
-scelta dal menu aperto col tasto destro in un riquadro. I salvataggi sono **uno
-per gesto**: la lista tiene le ultime mille. E la risposta a un sito dice dove
-è finita la pagina, non il titolo o la miniatura della voce che c'era già. Il
-«Ha funzionato?» dell'Aiuto costa due chiamate al modello e pubblica i passi per
-chi userà Filo su quel sito: vuole il gesto, uno per risposta, e da un sito vale
-solo per l'indirizzo della pagina che lo chiede (#589.1, giro 3). Una
-domanda nuova di questo genere entra in `DOMANDE_WEB_COL_GESTO`, uno scomparto
-in `CHIAVI_STORAGE_WEB_COL_GESTO`.
-
-Due porte restano aperte per decisione dell'owner (17/10/2026), con le prove del
-giro segnate come rosso atteso. Un sito, con l'isolamento rotto, chiede al
-modello, alla voce e alla ricerca dell'utente un testo suo anche da una scheda
-di sfondo: la lista sa quali domande, non quali valori (la stringe l'unione che
-prende #899; un tetto di spesa per sito sarebbe un lavoro a parte). E il gesto
-che vale per Incolla, dizionario e menu è anche un clic sul sito, non solo verso
-Filo: lo chiude il menu fuori dalla pagina (D14). I rifiuti per provenienza
-dentro i singoli gestori restano come secondo strato; la regola su cosa un sito
-può chiedere è la lista.
+scheda **in primo piano**: le altre non lo mostrerebbero mai.
 
 Ogni spinta che gira su più schede o finestre passa da `spingiAllaScheda` /
 `spingiAllaFinestra` di quel file, o si limita da sé alle superfici di Filo: una
@@ -195,13 +139,9 @@ strada parallela (l'avviso dei dati dal vivo, quello degli scaricamenti, lo
 schermo intero) scavalcava la lista, e un popup di accesso è una finestra che
 contiene un sito (#589, giro 7).
 
-Un content script che comincia ad ascoltare una spinta, fare una domanda,
-leggere un campo o usare uno scomparto nuovo lo aggiunge lì: le sentinelle di
-`tests/unit/impostazioniPerOrigine.test.mjs` e `tests/unit/domandeDaiSiti.test.mjs`
-diventano rosse finché non lo fa, invece di lasciarlo spegnere in silenzio solo
-sui siti; e una domanda che nessuno fa più va tolta. La sentinella conta ogni
-`MSG.X` nominato da uno script delle pagine, anche quando il tipo arriva al
-messaggio da un argomento: i bottoni dei file dell'Aiuto erano rimasti fuori così. La prova dal vero parla dal
-mondo isolato del preload di un sito (`tests/domande-dai-siti.spec.mjs`). Un dato che un sito non
+Un content script che comincia ad ascoltare una spinta, leggere un campo o
+usare uno scomparto nuovo lo aggiunge lì: le sentinelle di
+`tests/unit/impostazioniPerOrigine.test.mjs` diventano rosse finché non lo fa,
+invece di lasciarlo spegnere in silenzio solo sui siti. Un dato che un sito non
 deve vedere affatto può andare anche con `broadcastToFiloPages`, che lo dice
 esplicitamente.

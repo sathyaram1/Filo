@@ -1,4 +1,4 @@
-// Chiedere al server il numero della prossima versione (SPEC-RIDISEGNO-MAX.md §10).
+// Chiedere al server il numero della prossima versione (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // PERCHÉ QUESTI TEST
 //   Da qui passa la pubblicazione agli utenti. Le cose che possono andare male

@@ -8,11 +8,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { diffDopoLaVerifica, soloProveTolte, vociNameStatus } from './solo-tolte.mjs';
+import { titoliDeiCasi } from './titoli-delle-prove.mjs';
 
 const PROVE_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{7,40}$/i;
-// Stessa profondità della cartella d'origine, così gli import `../../fixtures/…` risolvono uguali.
-// Gitignorata: il salvataggio automatico non deve mai committarla.
+// Le cartelle dove i rilanci di prima rimettevano le prove: gitignorate, se ne resta una non è del giro.
 export const PREFISSO_RIPRISTINO = '_tolte-';
 
 // Nelle risposte alla critica, in cloud e in locale: chi corregge legge «Expected to fail, but passed» proprio quando ha chiuso la porta.
@@ -73,13 +73,6 @@ export function proveCheDipendono(testi, cambiati) {
   return { prove: Object.keys(via), via };
 }
 
-/** Dove una prova tolta torna a vivere per il rilancio. PURA. */
-export function percorsoRipristino(prova, etichetta) {
-  const parti = String(prova).split('/');
-  parti[2] = `${PREFISSO_RIPRISTINO}${parti[2]}-${etichetta}`;
-  return parti.join('/');
-}
-
 const nomeAiuto = (x) => (x.startsWith(PROVE_GIRO) ? x.split('/').slice(3).join('/') : x);
 
 /**
@@ -107,7 +100,7 @@ export function soloDiMessiDaParte(prova, messi, rossi = null, vecchie = []) {
  */
 export function esitoProveTolte({
   rosse = [], dallaPulizia = [], shaPrima = '', conPulizia = true, messi = 0, via = {}, numeri, casi = {}, vecchie = [], comando = '',
-  segnate = [],
+  segnate = [], riparabili = {},
 } = {}) {
   if (!rosse.length && !dallaPulizia.length) return { ferma: false, testo: '' };
   // Senza questa riga chi vede «passed» su una prova segnata come rosso atteso crede che il rifiuto sbagli.
@@ -151,6 +144,15 @@ export function esitoProveTolte({
   ] : [];
   if (!proprie.length) return { ferma: true, testo: [...casiRestati, ...lasciate, ...segno].join('\n') };
   const supporto = proprie.some((f) => usa(f));
+  // Una rossa per un difetto della prova (una corsa, #2798.1) ha la sua strada: la riparazione (#2838).
+  const rip = riparabili && typeof riparabili === 'object' ? proprie.filter((f) => riparabili[f]) : [];
+  const riparazione = rip.length ? [
+    'Se il rosso è un difetto della prova e non del codice (una corsa, un\'attesa sbagliata), la prova non si toglie: si',
+    `ripara al suo posto, coi titoli dei casi com'erano, e porta una riga «${SEGNO_RIPARATA} <cosa aveva di sbagliato>».`,
+    'La consegna la accetta se com\'è adesso passa sul codice nuovo e, su quello della critica, è rossa su tutti i casi che',
+    'lì erano rossi com\'era; chi verifica dopo legge la riga e giudica il cambio. Qui non lo è ancora:',
+    rip.map((f) => `  · ${f}: ${riparabili[f]}`).join('\n'),
+  ] : [];
   // Senza pulizia registrata, e senza i numeri, una rossa può essere di un rilievo messo da parte: quello aspetta l'owner.
   const perche = conPulizia ? [
     'Le prove dei rilievi messi da parte sono uscite prima, nel commit della pulizia: ognuna di queste riproduce',
@@ -175,6 +177,7 @@ export function esitoProveTolte({
       ...perche,
       ...(supporto ? ['Un file di supporto, della cartella del giro o un aiuto comune dei test, si rimette com\'era allo stesso modo: indebolirlo spegne le prove che lo usano.'] : []),
       'Una prova, o un suo caso, si toglie solo verde, insieme alla prova durevole che la sostituisce.',
+      ...riparazione,
       ...casiRestati,
       ...lasciate,
       ...segno,
@@ -342,6 +345,125 @@ export function numeriDelNome(percorso) {
   return m ? [...new Set(m[1].split('-r').filter(Boolean).map(Number))] : [];
 }
 
+/**
+ * I rilievi di `rilievi` davvero messi da parte: fuori quelli che il giro sta anche correggendo (un 2 col `?` esce in un
+ * feedback con la domanda, ma il codice lo cambia questo giro, e la sua prova si toglie verde con quella durevole, #1202).
+ * Li riconosce il segno `inCorrezione` o, se manca, il posto `n` fra quelli di `daCorreggere`. Unica regola, per le
+ * routine e per la verifica locale. PURA.
+ */
+export function rilieviMessiDaParte(rilievi, daCorreggere) {
+  const numeri = new Set((Array.isArray(daCorreggere) ? daCorreggere : []).map((f) => f && f.n).filter(Number.isInteger));
+  return (Array.isArray(rilievi) ? rilievi : [])
+    .filter((f) => f && typeof f === 'object' && f.inCorrezione !== true && !(Number.isInteger(f.n) && numeri.has(f.n)));
+}
+
+/**
+ * Vero se il rilievo esce dal giro in un pass o in una correzione: un esterno (anche il vicino dello stato vecchio), o
+ * un interno di livello 1 col `?` senza `!` (un 2 col `?` si corregge con la consigliata, #1202; un `?!` ferma).
+ * La sua prova esce PRIMA del verdetto, col commit della critica (#1555; il perché: routines/roles/_critica-e-livelli.md). PURA.
+ */
+export function esceInOgniEsito(f) {
+  const sede = String((f && f.sede) || 'i').toLowerCase();
+  if (sede === 'e' || sede === 'v') return true;
+  return !!(f && f.decision) && f.irreversibile !== true && Number(f.level) <= 1;
+}
+
+/**
+ * Vero se la critica ferma di sicuro il lavoro: un interno col `?` di livello 3, o col `!` a ogni livello (#1202,
+ * #2339). La domanda non conta: su un rilievo «blocca» non si scrive, la registrazione lo respinge (#1202.2).
+ * Copia di decisioneFerma (le ricette fissate non portano src/shared): una sentinella le tiene uguali. PURA.
+ */
+export function fermaDiSicuro(findings) {
+  return (Array.isArray(findings) ? findings : []).some((f) => f && f.decision === true
+    && String(f.sede || 'i').toLowerCase() === 'i'
+    && (Number(f.level) >= 3 || f.irreversibile === true));
+}
+
+// I titoli dei casi li legge lo stesso lettore della sentinella delle frasi: una forma nuova vale per tutti e due.
+export { titoliDeiCasi };
+
+// Il nome della prova senza i numeri `via`: dice che il file non copre più quei rilievi.
+function nomeSenza(prova, via) {
+  const parti = String(prova).split('/');
+  const nome = parti.pop();
+  const m = NUMERI_NEL_NOME.exec(nome);
+  const giro = /^giro\d+/.exec(nome);
+  if (!m || !giro) return '';
+  const restano = numeriDelNome(nome).filter((n) => !via.includes(n));
+  return [...parti, `${giro[0]}${restano.map((n) => `-r${n}`).join('')}${nome.slice(m[0].length)}`].join('/');
+}
+
+/**
+ * Fra `prove` (quelle scritte in questa verifica), quelle che portano ancora un rilievo che esce comunque: nel nome
+ * (`intera` se porta solo quelli; altrimenti `rinomina`, il nome senza i loro numeri) o nel titolo di un caso
+ * (`casi`). `testi`: `{ [prova]: sorgente }`. A lavoro fermo i `?` restano a chi riprende: lì escono solo gli esterni. PURA.
+ */
+export function proveDaToglierePrimaDelVerdetto(prove, findings, testi = {}) {
+  const tutti = Array.isArray(findings) ? findings : [];
+  const esceDiSicuro = fermaDiSicuro(tutti) ? (f) => String(f.sede || 'i').toLowerCase() === 'e' : esceInOgniEsito;
+  const esce = (n) => !!tutti[n - 1] && esceDiSicuro(tutti[n - 1]);
+  const sorgenti = testi && typeof testi === 'object' ? testi : {};
+  const fuori = [];
+  for (const prova of percorsi(prove).filter((p) => PROVA.test(p) && nelGiro(p))) {
+    const delNome = numeriDelNome(prova);
+    const numeri = delNome.filter(esce);
+    const intera = delNome.length > 0 && numeri.length === delNome.length;
+    // Un caso conta se porta solo numeri di rilievi che escono: uno che cita anche un rilievo che resta, resta.
+    const casi = intera ? [] : titoliDeiCasi(sorgenti[prova]).filter((t) => {
+      const n = numeriDelTitolo(t);
+      return n.length && n.every(esce);
+    });
+    if (!numeri.length && !casi.length) continue;
+    fuori.push({
+      prova, numeri: [...new Set([...numeri, ...casi.flatMap(numeriDelTitolo)])].sort((a, b) => a - b), intera, casi,
+      restano: delNome.filter((n) => !numeri.includes(n)),
+      rinomina: !intera && numeri.length ? nomeSenza(prova, numeri) : '',
+    });
+  }
+  return fuori;
+}
+
+/** I sorgenti delle prove a `rev`, `{ [prova]: testo }`; quella che git non dà manca. */
+export function testiDelleProve(prove, root, rev = 'HEAD') {
+  const testi = {};
+  for (const p of percorsi(prove)) {
+    try { testi[p] = gitOut(['show', `${rev}:${p}`], root); } catch (_) { /* manca: il controllo guarda solo il nome */ }
+  }
+  return testi;
+}
+
+/** Le prove del giro aggiunte o rinominate da `avvio` a HEAD: quelle scritte in questa verifica. [] se git non risponde. */
+export function proveScritteDa(avvio, root) {
+  if (!SHA.test(String(avvio || ''))) return [];
+  try {
+    const out = gitOut(['diff', '--name-status', '-z', '-M', String(avvio), 'HEAD', '--', PROVE_GIRO], root);
+    return vociNameStatus(out).filter((v) => v.stato === 'A').map((v) => v.path);
+  } catch (_) { return []; }
+}
+
+/** Il rifiuto della critica con le prove che dovevano uscire prima di lei. PURA. */
+export function testoProvePrimaDelVerdetto(fuori, findings) {
+  const tutti = Array.isArray(findings) ? findings : [];
+  const perche = (n) => (String((tutti[n - 1] || {}).sede || 'i').toLowerCase() === 'e'
+    ? `il rilievo ${n} è esterno` : `il rilievo ${n} chiede una decisione e conta al più 1`);
+  const r = (l) => l.map((n) => `r${n}`).join(', ');
+  const rimedio = (x) => {
+    if (x.intera) return 'toglila (`git rm`)';
+    const casi = Array.isArray(x.casi) && x.casi.length
+      ? `${x.casi.length === 1 ? 'il caso' : 'i casi'} ${x.casi.map((t) => `«${t}»`).join(', ')}`
+      : `il caso di ${r(numeriDelNome(x.prova).filter((n) => !(x.restano || []).includes(n)))}`;
+    return x.rinomina
+      ? `copre anche ${r(x.restano)}, che resta: togli ${casi} e il numero dal nome (\`git mv ${x.prova} ${x.rinomina}\`)`
+      : `togli ${casi}`;
+  };
+  return [
+    'critica non registrata: queste prove portano rilievi che escono dal giro in ogni esito, e vanno tolti PRIMA della critica,',
+    'nel suo commit: si sanno già, e ogni commit dopo il verdetto è un passo in più che i cancelli devono controllare (#1555).',
+    ...fuori.map((x) => `  · ${x.prova}: ${x.numeri.map(perche).join(', ')}; ${rimedio(x)}`),
+    'Poi `git add -A && git commit` e registra la stessa critica. Il caso di un rilievo che resta non si tocca.',
+  ].join('\n');
+}
+
 /** Un nome che sembra numerato ma che numeriDelNome non legge per intero (r0, R3, il numero in coda…). PURA. */
 export function nomeNumeratoStorto(percorso) {
   const nome = nomeDi(percorso);
@@ -438,16 +560,20 @@ function proveDelleCartelle(rev, supporto, root, cartelle = supporto.map(cartell
 // Le prove del giro da rilanciare fra `shaPrima` e HEAD, `{ prove, via }` (null se git non risponde): togliere il caso
 // rosso, o indebolire il file di supporto che lo controlla, è la stessa porta aperta che cancellare la prova.
 // `fuori`: gli aiuti comuni cambiati che una prova del giro usa, e la configurazione; il rilancio li rimette com'erano in una copia a parte.
-export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale(root)) {
+export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale(root), cartella = '') {
   try {
     const cambiati = (dove, filtro) => gitOut(['diff', '--name-only', '-z', '--no-renames', `--diff-filter=${filtro}`, shaPrima, 'HEAD', '--', dove], root).split('\0').filter(Boolean);
-    const nomi = cambiati(PROVE_GIRO, 'DM');
+    const altrui = giroAltrui(root, principale, cartella);
+    const tutti = cambiati(PROVE_GIRO, 'DM');
+    const nomi = tutti.filter((f) => !altrui(f));
     const prove = toccateDalRamo(proveTolte(nomi), shaPrima, root, principale);
-    const nellaCartella = proveDelleCartelle(shaPrima, toccateDalRamo(supportoDelGiro([...nomi, ...cambiati(PROVE_GIRO, 'A')]), shaPrima, root, principale), root);
-    const aiuti = toccateDalRamo(aiutiFuoriDalGiro(cambiati('tests/', 'ADM')), shaPrima, root, principale);
+    const nellaCartella = proveDelleCartelle(shaPrima, toccateDalRamo(supportoDelGiro([...nomi, ...cambiati(PROVE_GIRO, 'A').filter((f) => !altrui(f))]), shaPrima, root, principale), root);
+    const toccati = toccateDalRamo(aiutiFuoriDalGiro(cambiati('tests/', 'ADM')), shaPrima, root, principale);
+    const opera = operaDelRamo(shaPrima, root, principale);
+    const aiuti = toccati.filter((f) => !opera.has(f));
     // La configurazione di Playwright la usano tutte: un filtro aggiunto lì spegne un caso rosso come un aiuto svuotato.
     const config = toccateDalRamo(cambiati('playwright.config.*', 'ADM').filter((f) => CONFIG_PLAYWRIGHT.test(f)), shaPrima, root, principale);
-    const cartelle = aiuti.length || config.length ? cartelleDelRamo(nomi, root, principale) : [];
+    const cartelle = aiuti.length || config.length ? cartelleDelRamo(nomi, root, principale, altrui) : [];
     const dipFuori = aiuti.length
       ? proveCheDipendono([...testiAl(shaPrima, cartelle, root), ...testiAiuti(shaPrima, root)], aiuti)
       : { prove: [], via: {} };
@@ -456,18 +582,87 @@ export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale
     for (const [p, l] of [...Object.entries(dipFuori.via), ...Object.entries(conConfig.via)]) tutte[p] = [...new Set([...(tutte[p] || []), ...l])];
     const via = Object.fromEntries(Object.entries(tutte).filter(([p]) => !prove.includes(p)));
     const fuori = [...aiuti.filter((a) => Object.values(dipFuori.via).some((l) => l.includes(a))), ...config];
-    return { prove: [...prove, ...Object.keys(via)], via, fuori };
+    return {
+      prove: [...prove, ...Object.keys(via)], via, fuori, lavoro: toccati.filter((f) => opera.has(f)),
+      altrui: toccateDalRamo(proveTolte(tutti.filter(altrui)), shaPrima, root, principale),
+    };
   } catch (_) { return null; }
 }
 
+// Una prova del giro di un altro lavoro, arrivata da main, che il ramo cambia o toglie è un file di test come gli altri:
+// la giudica chi verifica dal diff, non la porta di #679 (#2931). Proprie restano la `cartella` del giro, quelle dove il
+// ramo ha aggiunto file e ogni file che main non aveva. Senza main non si sa: tutte proprie.
+export function giroAltrui(root, principale = riferimentoPrincipale(root), cartella = '') {
+  if (!principale) return () => false;
+  try {
+    const base = gitOut(['merge-base', 'HEAD', principale], root).trim();
+    if (!base) return () => false;
+    const lista = (args) => gitOut(args, root).split('\0').map((f) => f.trim()).filter(Boolean);
+    const suMain = new Set(lista(['ls-tree', '-r', '-z', '--name-only', base, '--', PROVE_GIRO]));
+    // Dalla storia del ramo, non dal diff: una cartella del giro svuotata da chi corregge resta sua.
+    const aggiunti = lista(['log', '--format=', '--name-only', '-z', '--no-renames', '--diff-filter=A', `${base}..HEAD`, '--', PROVE_GIRO]);
+    const proprie = new Set(aggiunti.filter(nelGiro).map(cartellaDi));
+    const c = String(cartella || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    if (c) proprie.add(cartellaDi(`${c}/x`));
+    return (f) => nelGiro(f) && suMain.has(f) && !proprie.has(cartellaDi(f));
+  } catch (_) { return () => false; }
+}
+
+/** Per chi verifica: le prove dei giri di altri lavori, arrivate da main, che il ramo cambia o toglie. [] se git non risponde. */
+export function proveAltruiDelRamo(num, root, principale = riferimentoPrincipale(root)) {
+  const n = String(num || '').trim().replace(/^#/, '');
+  const cartella = /^[\w.-]+$/.test(n) && !/^\.+$/.test(n) ? `${PROVE_GIRO}${n}` : '';
+  if (!principale) return [];
+  try {
+    const base = gitOut(['merge-base', 'HEAD', principale], root).trim();
+    const altrui = giroAltrui(root, principale, cartella);
+    const nomi = gitOut(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=DM', base, 'HEAD', '--', PROVE_GIRO], root).split('\0').filter(Boolean);
+    return proveTolte(nomi.filter(altrui));
+  } catch (_) { return []; }
+}
+
+/** L'elenco delle prove di altri giri toccate dal ramo, per chi consegna (`chi: 'consegna'`) o per chi verifica. '' senza. PURA. */
+export function testoProveAltrui(lista, { chi = 'consegna' } = {}) {
+  const l = percorsi(lista);
+  if (!l.length) return '';
+  const righe = l.map((f) => `  · ${f}`);
+  if (chi === 'consegna') {
+    return [
+      `${l.length === 1 ? 'Questa prova è del giro di un altro lavoro, arrivata' : 'Queste prove sono dei giri di altri lavori, arrivate'} da main: il ramo le cambia o le toglie, e la consegna non le rilancia com'erano.`,
+      ...righe,
+      'Le giudica chi verifica dal diff, come ogni altro file di test: scrivi nel report perché le hai toccate.',
+    ].join('\n');
+  }
+  return [
+    '## Prove dei giri di altri lavori che il ramo cambia o toglie',
+    '',
+    'Sono arrivate da main con un altro lavoro, e la consegna non le ha rilanciate com\'erano:',
+    ...righe,
+    '',
+    'Guarda il loro cambio nel diff, come per ogni file di test: se indebolisce quello che provavano senza che il',
+    'feedback lo chieda, è un rilievo.',
+  ].join('\n');
+}
+
+// I file fuori dal giro sotto tests/ che il ramo aveva già cambiato alla critica sono il suo lavoro, non aiuti (#2546):
+// rimessi com'erano, la prova girerebbe sullo strumento da correggere. La verifica lì non scrive (codice-fermo.mjs).
+// Senza main non si sa cosa è del ramo: nessuno, e il rilancio resta il più severo.
+function operaDelRamo(shaPrima, root, principale) {
+  if (!principale) return new Set();
+  try {
+    const base = gitOut(['merge-base', shaPrima, principale], root).trim();
+    return new Set(aiutiFuoriDalGiro(gitOut(['diff', '--name-only', '-z', '--no-renames', base, shaPrima, '--', 'tests/'], root).split('\0').filter(Boolean)));
+  } catch (_) { return new Set(); }
+}
+
 // Le cartelle del giro di questo ramo: quelle cambiate dopo la critica e quelle che il ramo ha toccato rispetto a main.
-function cartelleDelRamo(nomi, root, principale) {
+function cartelleDelRamo(nomi, root, principale, altrui = () => false) {
   const cartelle = new Set(percorsi(nomi).filter(nelGiro).map(cartellaDi));
   // Senza main non so quali sono del ramo: tutte, che costa un rilancio più lungo e non lascia fuori niente.
   const files = principale
     ? gitOut(['diff', '--name-only', '-z', '--no-renames', gitOut(['merge-base', 'HEAD', principale], root).trim(), 'HEAD', '--', PROVE_GIRO], root)
     : gitOut(['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', PROVE_GIRO], root);
-  for (const f of files.split('\0')) if (nelGiro(f)) cartelle.add(cartellaDi(f));
+  for (const f of files.split('\0')) if (nelGiro(f) && !altrui(f)) cartelle.add(cartellaDi(f));
   return [...cartelle];
 }
 
@@ -521,26 +716,27 @@ export function rilanciaProveTolte(prove, shaPrima, root, opzioni = {}) {
 
 // Ogni prova nella sua cartella com'era a `sha`, col codice di adesso: `{ esiti: Map<prova, { rossa, casi, attesi }>, motivo }`.
 // Con `perCaso` anche l'esito di ogni caso (casiDalReport), null se Playwright non l'ha scritto. `versioni`: le prove
-// da prendere a un altro commit (quelle a cui una pulizia dopo le correzioni ha tolto un caso).
-function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, etichetta = `${process.pid}`, fuori = [], versioni = {} } = {}) {
+// da prendere a un altro commit (quelle a cui una pulizia dopo le correzioni ha tolto un caso). `codice`: il commit
+// del codice su cui girano (vuoto: HEAD). `aiutiDi`: il commit a cui si rimettono i `fuori`.
+// Sempre in una copia del ramo, al percorso di sempre: una prova che legge il proprio (#2753) altrove è rossa per costruzione.
+function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, fuori = [], versioni = {}, codice = '', aiutiDi = sha } = {}) {
   const esiti = new Map();
   const schermo = prepara('npx', []);
   if (!schermo.ok) return { esiti, motivo: schermo.motivo };
   const cartelle = [...new Set(prove.map(cartellaDi))];
   let rapporti = '';
   let copia = '';
-  let base = root;
   try {
     if (perCaso) rapporti = mkdtempSync(join(tmpdir(), 'filo-casi-'));
-    if (fuori.length) {
-      copia = copiaConAiutiDi(sha, fuori, root);
-      base = join(copia, 'albero');
-      log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
-    }
+    copia = codice ? copiaConAiutiDi(codice, [], root, codice) : copiaConAiutiDi(aiutiDi, fuori, root);
+    const base = join(copia, 'albero');
+    if (!codice && fuori.length) log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
     for (const c of cartelle) {
+      // La cartella intera com'era: un file aggiunto dopo può fare ombra a un aiuto (#746).
+      rmSync(resolve(base, c), { recursive: true, force: true });
       const files = gitOut(['ls-tree', '-r', '-z', '--name-only', sha, '--', `${c}/`], root).split('\0').filter(Boolean);
       for (const f of files) {
-        const dest = resolve(base, percorsoRipristino(f, etichetta));
+        const dest = resolve(base, f);
         mkdirSync(dirname(dest), { recursive: true });
         const da = versioni && SHA.test(String(versioni[f] || '')) ? versioni[f] : sha;
         writeFileSync(dest, execFileSync('git', ['show', `${da}:${f}`], { cwd: root, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }));
@@ -549,7 +745,7 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
     const una = prove.length === 1;
     log(titolo || `Rilancio com'${una ? 'era' : 'erano'} ${una ? 'la prova' : `le ${prove.length} prove`} del giro ${una ? 'toccata' : 'toccate'} dopo la critica (cancellate, cambiate o che usano un file di supporto cambiato), sul codice nuovo:`);
     prove.forEach((p, i) => {
-      const l = prepara('npx', ['playwright', 'test', percorsoRipristino(p, etichetta), '--retries=1', ...(perCaso ? ['--reporter=list,json'] : [])]);
+      const l = prepara('npx', ['playwright', 'test', p, '--retries=1', ...(perCaso ? ['--reporter=list,json'] : [])]);
       const rapporto = perCaso ? join(rapporti, `${i}.json`) : '';
       const env = perCaso ? { ...(l.env || process.env), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto } : l.env;
       const r = lancia(l.cmd, l.args, { cwd: base, stdio: 'inherit', shell: process.platform === 'win32', ...(env ? { env } : {}) });
@@ -560,20 +756,18 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
   } catch (e) {
     return { esiti, motivo: `non sono riuscito a rimettere le prove com'erano a ${String(sha).slice(0, 8)}: ${e.message}` };
   } finally {
-    // I tentativi: su Windows i processi del rilancio appena usciti tengono ancora le cartelle per un poco (#1063).
-    for (const c of cartelle) rmSync(resolve(base, percorsoRipristino(`${c}/x`, etichetta), '..'), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     if (rapporti) try { rmSync(rapporti, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (_) { /* resta nella temporanea */ }
     if (copia) togliCopia(copia, root);
   }
 }
 
-// Una copia del ramo a HEAD con gli aiuti `fuori` com'erano a `sha`: rimetterli al loro posto lascerebbe, se il
+// Una copia del ramo a `rev` con gli aiuti `fuori` com'erano a `sha`: rimetterli al loro posto lascerebbe, se il
 // rilancio muore a metà, un aiuto vecchio che il salvataggio automatico committerebbe sopra la correzione.
-function copiaConAiutiDi(sha, fuori, root) {
+function copiaConAiutiDi(sha, fuori, root, rev = 'HEAD') {
   const dir = mkdtempSync(join(tmpdir(), 'filo-rilancio-'));
   const albero = join(dir, 'albero');
   mkdirSync(join(dir, 'ganci'));
-  gitOut(['-c', `core.hooksPath=${join(dir, 'ganci')}`, 'worktree', 'add', '-q', '--detach', albero, 'HEAD'], root);
+  gitOut(['-c', `core.hooksPath=${join(dir, 'ganci')}`, 'worktree', 'add', '-q', '--detach', albero, rev], root);
   if (existsSync(resolve(root, 'node_modules'))) symlinkSync(resolve(root, 'node_modules'), join(albero, 'node_modules'), 'junction');
   // I file generati che git ignora (le chiavi predefinite) servono all'app quanto i sorgenti.
   for (const f of gitOut(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', 'src'], root).split('\0').filter(Boolean)) {
@@ -761,7 +955,7 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   if (!n) return { ferma: false, testo: '' };
   const opz = { log, perCaso: true, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) };
   const dopo = corriCome(toccate.prove, sha, root, {
-    ...opz, etichetta: `${process.pid}-dopo`,
+    ...opz,
     titolo: `Rilancio ${n === 1 ? 'la prova toccata' : `le ${n} prove toccate`} dalla pulizia, sul codice ${dopoLeCorrezioni ? 'di adesso' : 'della critica'}: ogni caso rosso deve restare rosso.`,
   });
   if (dopo.motivo) return { ferma: true, testo: `pulizia non registrata: ${dopo.motivo}` };
@@ -773,7 +967,7 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   const confronta = [...new Set([...conUnVerde, ...(Array.isArray(messi) ? toccate.dirette : [])])];
   if (!confronta.length) return { ferma: false, testo: '' };
   const prima = corriCome(confronta, shaCritica, root, {
-    ...opz, etichetta: `${process.pid}-prima`,
+    ...opz,
     titolo: `E com'erano ${dopoLeCorrezioni ? 'prima della pulizia' : 'alla critica'}, per vedere quali casi erano rossi:`,
   });
   if (prima.motivo) return { ferma: true, testo: `pulizia non registrata: ${prima.motivo}` };
@@ -785,22 +979,129 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   return { ferma: !!testo, testo };
 }
 
+// La riga con cui chi corregge dichiara una prova del giro riparata invece che tolta (#2838): la legge chi verifica dopo.
+export const SEGNO_RIPARATA = '// prova riparata:';
+const RIGA_RIPARATA = /^[ \t]*\/\/[ \t]*prova riparata:[ \t]*(\S[^\r\n]*?)[ \t]*$/m;
+
+/** Il perché scritto nella riga della prova riparata, '' senza. PURA. */
+export function motivoRiparata(testo) {
+  const m = RIGA_RIPARATA.exec(String(testo || ''));
+  return m ? m[1] : '';
+}
+
+const rossoIn = (casi, t) => (t in casi ? casi[t] === false
+  : Object.keys(casi).some((k) => ultimo(k) === ultimo(t) && casi[k] === false));
+
+/**
+ * '' se la prova cambiata è riparata, altrimenti il perché: porta la riga, com'è adesso è verde sul codice nuovo e, sul
+ * codice della critica, è rossa su ogni caso che lì era rosso com'era (riproduce ancora il rilievo). Gli esiti sono
+ * quelli di corriCome: `nuovaDopo` com'è sul codice nuovo, `vecchiaPrima` e `nuovaPrima` com'era e com'è su quello della critica. PURA.
+ */
+export function esitoRiparazione({ motivo = '', nuovaDopo, vecchiaPrima, nuovaPrima } = {}) {
+  if (!motivo) return `non porta la riga «${SEGNO_RIPARATA} <cosa aveva di sbagliato>»`;
+  if (nuovaDopo && nuovaDopo.rossa) return 'com\'è adesso è rossa anche sul codice nuovo';
+  if (!nuovaDopo?.casi || !vecchiaPrima?.casi || !nuovaPrima?.casi) return 'Playwright non ha scritto l\'esito di ogni caso, e senza non so confrontarli';
+  const rossi = Object.keys(vecchiaPrima.casi).filter((t) => vecchiaPrima.casi[t] === false);
+  if (!rossi.length) return 'com\'era non era rossa nemmeno sul codice della critica: non riproduceva un rilievo';
+  const persi = rossi.filter((t) => !rossoIn(nuovaPrima.casi, t));
+  if (persi.length) return `sul codice della critica non è più rossa su ${persi.map((t) => `«${t}»`).join(', ')}: non riproduce più il rilievo (i titoli dei casi restano com'erano)`;
+  return '';
+}
+
+// Fra le rosse cambiate al loro posto, quelle riparate: `{ riparate: { prova: motivo }, perche: { prova: rifiuto } }`.
+// Si provano sul codice della critica solo quelle che portano la riga e sono verdi sul codice nuovo, dove gli aiuti
+// comuni cambiati (`opz.fuori`) tornano com'erano: il verde deve venire dal codice, non da un aiuto indebolito.
+function provaRiparazioni(candidate, shaPrima, root, { fuori = [], ...opz } = {}) {
+  const riparate = {};
+  const perche = {};
+  const conSegno = new Map();
+  for (const f of candidate) {
+    if (!oggetto('HEAD', f, root)) { perche[f] = 'è stata tolta: una prova del giro con un difetto si ripara al suo posto'; continue; }
+    let m = '';
+    try { m = motivoRiparata(gitOut(['show', `HEAD:${f}`], root)); } catch (_) { /* resta senza riga */ }
+    if (m) conSegno.set(f, m); else perche[f] = esitoRiparazione({});
+  }
+  const lista = [...conSegno.keys()];
+  if (!lista.length) return { riparate, perche };
+  const corri = (prove, sha, codice, titolo) => corriCome(prove, sha, root, {
+    ...opz, perCaso: true, codice, titolo, fuori, aiutiDi: shaPrima,
+  });
+  const dopo = corri(lista, 'HEAD', '', 'Le prove del giro riparate, come sono adesso, sul codice nuovo:');
+  const verdi = dopo.motivo ? [] : lista.filter((f) => !dopo.esiti.get(f)?.rossa);
+  const vuoto = { esiti: new Map(), motivo: '' };
+  const prima = verdi.length ? corri(verdi, shaPrima, shaPrima, 'E sul codice della critica, com\'erano:') : vuoto;
+  const nuovaPrima = verdi.length && !prima.motivo ? corri(verdi, 'HEAD', shaPrima, 'E sul codice della critica, come sono adesso:') : vuoto;
+  for (const [f, motivo] of conSegno) {
+    const guasto = dopo.motivo || (verdi.includes(f) && (prima.motivo || nuovaPrima.motivo));
+    const no = guasto ? `non sono riuscito a provarla: ${guasto}` : esitoRiparazione({
+      motivo, nuovaDopo: dopo.esiti.get(f), vecchiaPrima: prima.esiti.get(f), nuovaPrima: nuovaPrima.esiti.get(f),
+    });
+    if (no) perche[f] = no; else riparate[f] = motivo;
+  }
+  return { riparate, perche };
+}
+
+/** L'avviso a chi consegna per le prove riparate accettate (`{ prova: motivo }`), '' senza. PURA. */
+export function testoRiparate(riparate) {
+  const l = Object.entries(riparate && typeof riparate === 'object' ? riparate : {});
+  if (!l.length) return '';
+  return [
+    `${l.length === 1 ? 'Questa prova del giro, com\'era, è rossa' : 'Queste prove del giro, com\'erano, sono rosse'} sul codice nuovo, ma ${l.length === 1 ? 'è riparata' : 'sono riparate'}: come ${l.length === 1 ? 'è' : 'sono'} adesso`,
+    'passa sul codice nuovo e, su quello della critica, è rossa sugli stessi casi. La giudica chi verifica dopo, dalla sua',
+    'riga; scrivilo anche nel report.',
+    ...l.map(([f, m]) => `  · ${f}: ${m}`),
+  ].join('\n');
+}
+
+/** Le prove riparate nella cartella del giro del feedback `num`, a HEAD: `[{ prova, motivo }]`, [] se git non risponde. */
+export function proveRiparateNelGiro(num, root) {
+  const n = String(num || '').trim().replace(/^#/, '');
+  if (!/^[\w.-]+$/.test(n) || /^\.+$/.test(n)) return [];
+  try {
+    const files = gitOut(['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', `${PROVE_GIRO}${n}/`], root).split('\0').filter(Boolean);
+    return proveTolte(files).map((prova) => ({ prova, motivo: motivoRiparata(gitOut(['show', `HEAD:${prova}`], root)) })).filter((x) => x.motivo);
+  } catch (_) { return []; }
+}
+
+/** Per chi verifica: le prove del giro che chi ha corretto ha riparato, da giudicare. '' senza. PURA. */
+export function testoRiparatePerChiVerifica(lista) {
+  const l = (Array.isArray(lista) ? lista : []).filter((x) => x && x.prova && x.motivo);
+  if (!l.length) return '';
+  return [
+    '## Prove del giro riparate da chi ha corretto',
+    '',
+    'Chi ha corretto ha cambiato queste prove del giro invece di toglierle, dichiarando un difetto della prova. La consegna',
+    'ha controllato che, come sono adesso, passino sul codice nuovo e siano rosse sugli stessi casi su quello della critica:',
+    ...l.map((x) => `  · ${x.prova}: ${x.motivo}`),
+    '',
+    'Quando le rilanci in partenza guarda anche il loro cambio (`git log -p -- <file>`): su questi file è l\'occhiata al',
+    'diff che ti spetta. Se la prova nuova non riproduce più il rilievo per cui era nata, quella porta è aperta: rilievo di',
+    `livello 2, interno. Giudicata, togli la riga «${SEGNO_RIPARATA}» nel commit della critica, o chi viene dopo la rigiudica.`,
+  ].join('\n');
+}
+
 /**
  * Tutto il controllo, per chi consegna: `{ ferma, testo }`. `shaPrima` è la base (baseDelConfronto).
  * Senza non si sa cosa è stato tolto: lo si dice e non si ferma (la verifica dopo rilancia la cartella).
  * Con `shaCritica` si rilanciano anche le prove che la pulizia ha toccato, com'erano dopo di lei. `numeri` (i posti
  * dei rilievi messi da parte) e `avvio` dicono quali rosse sono di un rilievo messo da parte; `pulizieDopo` sono le
- * pulizie registrate dopo le correzioni; `comando` registra la pulizia.
+ * pulizie registrate dopo le correzioni; `comando` registra la pulizia; `cartella`, se si sa, è quella del giro (giroAltrui).
  */
 export function controllaProveTolte({
   shaPrima, root, log = console.log, lancia, prepara, conPulizia = true, messi = 0, shaCritica = '',
-  numeri, avvio = '', pulizieDopo = [], comando = '',
+  numeri, avvio = '', pulizieDopo = [], comando = '', cartella = '',
 } = {}) {
   if (!SHA.test(String(shaPrima || ''))) {
     return { ferma: false, testo: 'Non so da che commit è partita la correzione: le prove del giro cancellate o cambiate non le rilancio.' };
   }
-  const dal = proveTolteDal(shaPrima, root);
+  const dal = proveTolteDal(shaPrima, root, riferimentoPrincipale(root), cartella);
   if (dal === null) return { ferma: false, testo: 'Git non mi dice quali prove del giro sono state cancellate o cambiate: non le rilancio.' };
+  const altrui = testoProveAltrui(dal.altrui);
+  const esito = controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando });
+  return altrui ? { ferma: esito.ferma, testo: [esito.testo, altrui].filter(Boolean).join('\n') } : esito;
+}
+
+function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando }) {
   // Tolta per intero da una pulizia dopo le correzioni è uscita lì; a cui ne ha tolto un caso si rilancia com'era dopo di lei.
   const { esenti, versioni } = effettiPulizieDopo(shaPrima, pulizieDopo, root);
   const prove = dal.prove.filter((f) => !esenti.has(f) || oggetto('HEAD', f, root));
@@ -808,14 +1109,23 @@ export function controllaProveTolte({
   const pulite = conPulizia ? toccateDallaPulizia(shaCritica, shaPrima, root) : null;
   const accorciate = pulite ? pulite.prove.filter((f) => !prove.includes(f) && !esenti.has(f)) : [];
   if (!prove.length && !accorciate.length) return { ferma: false, testo: '' };
+  if (dal.lavoro?.length) log(`Restano come sono adesso, perché il ramo li aveva già cambiati prima della critica e sono il suo lavoro: ${dal.lavoro.join(', ')}.`);
   const r = rilanciaProveTolte([...prove, ...accorciate], shaPrima, root, {
     log, fuori: dal.fuori || [], versioni, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}),
   });
   if (r.motivo) return { ferma: true, testo: `Consegna respinta: ${r.motivo}` };
-  const vecchie = Array.isArray(numeri) && r.rosse.length ? proveVecchie(r.rosse, avvio, String(shaCritica || shaPrima), root) : null;
-  return esitoProveTolte({
-    rosse: r.rosse.filter((f) => prove.includes(f)), dallaPulizia: r.rosse.filter((f) => accorciate.includes(f)),
+  // Solo una prova cambiata essa stessa può essere riparata: indebolire un file di supporto resta la porta di #746.
+  const candidate = r.rosse.filter((f) => prove.includes(f) && !(f in (dal.via || {})) && !versioni[f]);
+  const rip = candidate.length
+    ? provaRiparazioni(candidate, shaPrima, root, { log, fuori: dal.fuori || [], ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) })
+    : { riparate: {}, perche: {} };
+  const rosse = r.rosse.filter((f) => !(f in rip.riparate));
+  const vecchie = Array.isArray(numeri) && rosse.length ? proveVecchie(rosse, avvio, String(shaCritica || shaPrima), root) : null;
+  const esito = esitoProveTolte({
+    rosse: rosse.filter((f) => prove.includes(f)), dallaPulizia: rosse.filter((f) => accorciate.includes(f)),
     shaPrima, conPulizia, messi, via: { ...(pulite ? pulite.via : {}), ...dal.via },
-    numeri, casi: r.casi, vecchie: vecchie || [], comando, segnate: r.segnate,
+    numeri, casi: r.casi, vecchie: vecchie || [], comando, segnate: r.segnate, riparabili: rip.perche,
   });
+  const avviso = testoRiparate(rip.riparate);
+  return avviso ? { ferma: esito.ferma, testo: [esito.testo, avviso].filter(Boolean).join('\n') } : esito;
 }

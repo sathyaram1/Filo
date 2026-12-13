@@ -1,6 +1,6 @@
 // Chiedere al SERVER il numero della prossima versione — lato pubblicazione.
 //
-// PERCHÉ ESISTE (SPEC-RIDISEGNO-MAX.md §10)
+// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Il numero di versione continua a vivere nel manifesto del repo: le note di
 //   rilascio per l'utente sono organizzate per versione, e senza quel numero
 //   smetterebbero di raggiungerlo. Ma su `main` scrive UNA SOLA identità,

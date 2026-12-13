@@ -41,6 +41,8 @@
 .rt-redeem { margin-top: 12px; max-width: 360px; }
 .rt-redeem label { margin-top: 10px; }
 .rt-redeem .sn-btn { margin-top: 14px; }
+.rt-redeem #redeemLascia { margin-left: 8px; }
+.rt-redeem #redeemLascia[hidden] { display: none; }
 .rt-redeem-msg {
   margin: 12px 0 0;
   font-size: 13px;
@@ -246,7 +248,6 @@
 }
 .rt-hist-score[data-state="pending"] {
   font-weight: 400;
-  font-style: italic;
   color: var(--sn-muted);
 }
 .rt-hist-valid { text-align: center; width: 56px; }
@@ -304,7 +305,7 @@
 }
 .rt-detail-validity[data-valid="true"] { color: #2e9e5b; }
 .rt-detail-validity[data-valid="false"] { color: var(--sn-muted); }
-.rt-detail-muted { color: var(--sn-muted); font-style: italic; }
+.rt-detail-muted { color: var(--sn-muted); }
 .rt-detail-judges {
   list-style: none;
   margin: 0;
@@ -407,7 +408,7 @@
   background: color-mix(in srgb, var(--sn-accent) 6%, var(--sn-bg));
 }
 .rt-reveal h2 { margin-top: 0; border-bottom: none; padding-bottom: 0; }
-.rt-reveal-title { margin: 0 0 12px; font-style: italic; }
+.rt-reveal-title { margin: 0 0 12px; }
 .rt-reveal-slots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -429,18 +430,17 @@
 .rt-slot-icon { font-size: 26px; line-height: 1; }
 .rt-slot-pts { font-size: 12px; color: var(--sn-muted); }
 .rt-slot--revealed { animation: rt-pop calc(400ms * var(--sn-motion, 1)) ease; border-color: var(--rt-judge-color, var(--sn-accent)); }
-.rt-slot--waiting .rt-slot-pts { font-style: italic; }
 .rt-slot-spinner {
   width: 18px;
   height: 18px;
   border-radius: 50%;
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
-  animation: rt-spin calc(800ms * var(--sn-motion, 1)) linear infinite;
+  animation: rt-spin calc(800ms * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes rt-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .rt-slot-spinner { animation: none; }
+  .rt-slot-spinner { animation-duration: calc(2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
   .rt-slot--revealed { animation: none; }
 }
 .rt-reveal-summary {
@@ -528,3 +528,21 @@
   box-sizing: border-box;
 }
 .rt-pausa p { margin: 0; font-size: 18px; line-height: 1.5; color: var(--sn-muted); text-align: center; }
+
+/* Il bottone d'invio sta sulla riga del titolo: si vede da ogni scheda della pagina (#991). */
+/* Il margine del titolo passa alla riga, così titolo e bottone stanno sulla stessa linea. */
+.rt-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.sn-page .rt-head h1 { margin: 0 auto 0 0; }
+.sn-page button.rt-attack-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rt-attack-icon { display: inline-flex; }
+.rt-attack-icon svg { display: block; }

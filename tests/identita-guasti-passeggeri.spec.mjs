@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { test, expect, chiudiApp } from './fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { argomentiScala } from './helpers/scala.mjs';
@@ -146,6 +146,33 @@ test('un token revocato: la pagina offre di ricominciare, chiede il sì, «Annul
   await expect(ricomincia).toBeHidden();
   await expect(domanda).toBeHidden();
   expect(visti.signUp).toBe(nate + 1);
+});
+
+// Le righe del registro d'uso in coda sono del portafoglio che si lascia: nessuna passerebbe più (#1601).
+test('ricominciare con dei consumi ancora da registrare li toglie dalla coda, e la pagina dice quanti', async ({ app, openTab }) => {
+  const page = await openTab('filo://credits/credits.html');
+  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
+  modoToken = 'revocato';
+  await app.evaluate(() => globalThis.SN_WALLET_MAIN.expireIdentityForTest());
+  await app.evaluate(async () => {
+    const riga = (action) => globalThis.SN_WALLET.usageRow({ pseudonym: 'abcdef0123456789', action, model: 'm', servedBy: 'Fake', usage: {}, costUsd: 0.0001, credits: 0.2 });
+    await globalThis.SN_STORAGE.setRaw('walletUsageQueue', [riga('UNO'), riga('DUE'), riga('TRE')]);
+    await globalThis.SN_WALLET_MAIN.rileggiCodaPerTest();
+  });
+  expect((await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus())).pending).toBe(3);
+
+  await page.reload();
+  await expect(page.locator('#walletNote')).toContainText('annullata', { timeout: 15000 });
+  await expect(page.locator('#usageLogNote')).toBeHidden();
+  await page.click('#resetIdentityBtn');
+  await page.click('#resetIdentityYes');
+  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#usageLogNote')).toHaveText('3 consumi non sono stati registrati: tolti ricominciando con un nuovo invito.');
+  const stato = await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus());
+  expect(stato).toMatchObject({ pending: 0, discarded: 3, discardedBy: { ricomincia: 3 } });
+  expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('walletUsageQueue', null))).toBeNull();
+  mkdirSync('tests/.shots', { recursive: true });
+  await page.screenshot({ path: 'tests/.shots/1601-ricomincia-registro.png' });
 });
 
 // La cartella dati va preparata PRIMA dell'avvio (l'identità si legge lì), quindi Filo si lancia qui.

@@ -11,9 +11,10 @@ const ATTESA_DEL_MENU_MS = 1000;
 // Una copia d'immagine si registra dopo la sua descrizione, che chiede secondi a un modello: largo apposta.
 const SCRITTURA_DOPO_IL_GESTO_MS = 60000;
 
+// «Chi chiede sta in ciò che l'utente guarda» vive qui, per foto, appunti, microfono e il filtro dei siti (#1822.1).
 /** Chi chiede sta nella scheda in vista della sua finestra (o in una finestra aperta da un sito, se si vede)? */
 function mittenteInVista(sender) {
-  const win = sender && sender.win;
+  const win = sender && (sender.finestrella || sender.win);
   try {
     if (!win || (win.isDestroyed && win.isDestroyed())) return false;
     if (win._filoTabs) return Boolean(sender.tab && win._filoTabs.inVista(sender.tab.id));
@@ -21,16 +22,29 @@ function mittenteInVista(sender) {
   } catch (_) { return false; }
 }
 
+// Per cambiare ciò che l'utente guarda (schede, schermo intero, l'ombra del feedback) la finestrella che si vede deve
+// anche essere in uso, attiva o appena toccata: coperta varrebbe come una scheda di sfondo (#2934).
+function mittenteInUso(sender) {
+  if (!mittenteInVista(sender)) return false;
+  const win = sender.finestrella || (sender.win && !sender.win._filoTabs ? sender.win : null);
+  if (!win) return true;
+  try { if (win.isFocused && win.isFocused()) return true; } catch (_) { return false; }
+  return Permessi.gestoPerFilo(sender.wc);
+}
+
 /** Il menu vero (non un evento della pagina) è stato aperto da poco proprio nel riquadro, e nel documento, che chiede? */
-function menuApertoQui(sender) {
+function menuApertoQui(sender, entroMs = Permessi.GESTO_MS) {
   const m = sender && sender.wc && sender.wc._filoMenuAperto;
   const f = sender && sender.frame;
-  if (!m || !f || m.nodo == null || Date.now() - m.alle >= Permessi.GESTO_MS) return false;
+  if (!m || !f || m.nodo == null || Date.now() - m.alle >= entroMs) return false;
   try {
     if (f.detached) return false;
     return f.frameTreeNodeId === m.nodo && f.origin === m.origine;
   } catch (_) { return false; }
 }
+
+// Le voci scelte da quel menu: scegliere chiede secondi, non millisecondi (#1527).
+const SCELTA_DAL_MENU_MS = 60000;
 
 // Una raffica di domande dallo stesso riquadro aspetta una volta sola.
 function menuEntro(sender, attesaMs) {
@@ -74,4 +88,26 @@ function scritturaAmmessa(sender, origin, voce) {
   return mittenteInVista(sender) || Boolean(voce && voce.type === 'image');
 }
 
-module.exports = { elencoLeggibile, scritturaAmmessa, mittenteInVista, menuApertoQui, ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS };
+// «Incolla» di Filo da un sito: gli appunti di sistema (password comprese) solo col menu aperto in quel riquadro della
+// scheda in vista, e una volta per apertura (#1527).
+function appuntiDiSistemaLeggibili(sender, origin) {
+  if (daFilo(origin, sender) || (sender && sender.dalMenuDiFilo === true)) return true;
+  if (!menuApertoQui(sender, SCELTA_DAL_MENU_MS) || !mittenteInVista(sender)) return false;
+  const m = sender.wc._filoMenuAperto;
+  if (m.incollato) return false;
+  m.incollato = true;
+  return true;
+}
+
+// Un riquadro che chiede a Filo di aprire qualcosa nella pagina sopra (RUN_IN_TOP_FRAME): dopo una voce del menu aperto
+// lì, o un tasto di Filo appena premuto su quella scheda (#1527).
+function sceltaDallUtenteQui(sender, origin) {
+  if (daFilo(origin, sender)) return true;
+  const t = sender && sender.wc && sender.wc._filoScorciatoiaAlle;
+  return menuApertoQui(sender, SCELTA_DAL_MENU_MS) || Boolean(t && Date.now() - t < Permessi.GESTO_MS);
+}
+
+module.exports = {
+  elencoLeggibile, scritturaAmmessa, mittenteInVista, mittenteInUso, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili, sceltaDallUtenteQui,
+  ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS, SCELTA_DAL_MENU_MS,
+};

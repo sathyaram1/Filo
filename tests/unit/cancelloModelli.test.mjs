@@ -67,7 +67,8 @@ function cancello(extra = {}) {
 
 async function spesaGiaOltre(limite) {
   impostazioni.monthlyLimitEur = limite;
-  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: limite + 1 }, usdToEur: 1 });
+  // Il limite conta solo la chiave propria (#591.4): qui la spesa e le chiamate sono sue.
+  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: limite + 1, keySource: 'own' }, usdToEur: 1 });
 }
 
 const speso = async (azione) => ((await Costs.getMonthly()).byAction[azione] || 0);
@@ -118,7 +119,8 @@ test('giudice anti-phishing: oltre il limite non chiama il modello, sotto il lim
   risposta = { text: '{"suspicious":true,"reason":"brand_mimic","confidence":"high"}', usage: { promptTokens: 300, completionTokens: 20, costUsd: 0.0002 } };
 
   await spesaGiaOltre(5);
-  assert.equal(await Giudice.judge(meta, runLlm), null);
+  // Il rifiuto per il limite si dice, perché il rilevatore si fermi e lo racconti (#1310).
+  assert.deepEqual(await Giudice.judge(meta, runLlm), { fermo: 'limite' });
   assert.equal(chiamate.length, 0);
 
   impostazioni.monthlyLimitEur = 0; // nessun limite

@@ -194,7 +194,7 @@ test('chi corregge viene a sapere che può fermarsi: la risposta alla critica no
     phase2: {
       findings: [{ level: 2, text: 'Il pulsante non salva' }], derived: [],
       budgets: { cap2: { left: 2, cap: 3 } },
-      instructions: 'FASE 2 — adesso correggi tu.\n8. Consegna:\n  node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "<frase>"] [--segnala <file.md>]',
+      instructions: 'FASE 2 — il testo del server.\n8. Consegna:\n  node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "<frase>"] [--segnala <file.md>]',
     },
   });
   expect(testo).toContain('--ferma');

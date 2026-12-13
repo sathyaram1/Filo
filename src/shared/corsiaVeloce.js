@@ -1,0 +1,263 @@
+// Il catalogo delle intenzioni che la corsia veloce della chat serve da sola (#1376), e le domande chiuse che lo
+// interrogano: non dipende dal classificatore (oggi uno via router, domani uno locale). Puro, niente rete.
+// Regole e prove: tests/unit/corsiaVeloce.test.mjs; chi lo usa: src/main/services/corsiaVeloce.js.
+
+(function (global) {
+  'use strict';
+
+  // Filo agisce solo sopra SOGLIA, e solo se nessun'altra risposta passa AMBIGUA: in dubbio il turno è quello di sempre.
+  const SOGLIA = 0.9;
+  const AMBIGUA = 0.5;
+  // Un comando semplice sta in una riga: un messaggio più lungo va al modello e basta, e al classificatore non parte.
+  const MAX_MESSAGGIO = 500;
+  // Le domande sui pezzi partono solo con più candidati; oltre questo numero il messaggio non è un comando secco.
+  const MAX_CANDIDATI = 6;
+
+  const CONTESTO = 'Una persona ha scritto a Filo, l\'assistente del suo computer, il messaggio in «messaggio». '
+    + 'Filo è un browser con una chat: ha schede, un tema chiaro o scuro, un timer, le sveglie, e regola il volume del computer.';
+  const CRITERI = Object.freeze({
+    true: 'Il messaggio chiede proprio questo, e nient\'altro insieme.',
+    false: 'Chiede altro, più cose insieme, o è solo un argomento di cui parla.',
+  });
+  const CRITERI_PEZZO = Object.freeze({
+    true: 'Nel messaggio questo valore è proprio quello che la richiesta usa.',
+    false: 'Il valore sta nel messaggio per altro, o la richiesta ne usa un altro.',
+  });
+
+  // ── Candidati meccanici: frammenti del messaggio, ognuno col valore che ne esce ──
+  // { testo, valore }: il classificatore legge il frammento com'è scritto, l'azione riceve il valore.
+  const unici = (lista) => {
+    const visti = new Set();
+    return lista.filter((c) => (visti.has(String(c.valore)) ? false : (visti.add(String(c.valore)), true)));
+  };
+
+  const numeri = (m) => [...String(m).matchAll(/(?<![\d.:,])(\d{1,3})(?:\s*(?:%|percento|per\s*cento))?(?![\d:.,]?\d)/gi)]
+    .map((x) => ({ testo: x[0].trim(), valore: Number(x[1]) }));
+
+  // Un numero detto a parole o in cifre, fino a novantanove; NaN se non lo è.
+  const UNITA_A_PAROLE = { zero: 0, un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8,
+    nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17,
+    diciotto: 18, diciannove: 19 };
+  const DECINE_A_PAROLE = [['vent', 20], ['trent', 30], ['quarant', 40], ['cinquant', 50], ['sessant', 60], ['settant', 70],
+    ['ottant', 80], ['novant', 90]];
+  function numeroDetto(t) {
+    const w = String(t || '').toLowerCase();
+    if (/^\d+$/.test(w)) return Number(w);
+    if (UNITA_A_PAROLE[w] != null) return UNITA_A_PAROLE[w];
+    for (const [radice, decina] of DECINE_A_PAROLE) {
+      if (!w.startsWith(radice)) continue;
+      const resto = w.slice(radice.length);
+      if (resto === 'i' || resto === 'a') return decina;
+      const u = UNITA_A_PAROLE[resto] != null ? UNITA_A_PAROLE[resto] : UNITA_A_PAROLE[resto.replace(/^[ia]/, '')];
+      return u >= 1 && u <= 9 ? decina + u : NaN;
+    }
+    return NaN;
+  }
+
+  // Una durata è un tratto di parole di tempo di fila («un'ora e mezza», «2 minuti e 30», «1,5 ore»), letto intero dalla
+  // lettura unica delle durate: mai il primo pezzo da solo (#1376, giro 1). Un tratto che non si legge non è candidato.
+  const UNITA_DI_TEMPO = /^(?:s|sec|secondo|secondi|m|min|minuto|minuti|h|ora|ore)$/;
+  const FRAZIONI = /^(?:mezz[oa]?|quarto|quarti)$/;
+  const LEGANTI = /^(?:e|d)$/;
+  const parolaDiTempo = (t) => /^\d/.test(t) || UNITA_DI_TEMPO.test(t) || FRAZIONI.test(t) || LEGANTI.test(t) || !Number.isNaN(numeroDetto(t));
+  function durate(m) {
+    const C = global.SN_CONST;
+    if (!C || typeof C.durataDaTesto !== 'function') return [];
+    const s = String(m).toLowerCase();
+    const tratti = [];
+    let tratto = null;
+    for (const x of s.matchAll(/\d+(?:[.,]\d+)?|[a-zà-ù]+/g)) {
+      const parola = { t: x[0], inizio: x.index, fine: x.index + x[0].length };
+      if (!parolaDiTempo(x[0])) { tratto = null; continue; }
+      if (tratto && /^[\s'’]*$/.test(s.slice(tratto[tratto.length - 1].fine, x.index))) tratto.push(parola);
+      else tratti.push(tratto = [parola]);
+    }
+    const out = [];
+    for (const t of tratti) {
+      // In coda «e» e «uno» legano alla frase dopo, non alla durata: «5 minuti e uno di 10».
+      while (t.length && (LEGANTI.test(t[t.length - 1].t) || /^un[oa]?$/.test(t[t.length - 1].t))) t.pop();
+      while (t.length && LEGANTI.test(t[0].t)) t.shift();
+      const conUnita = t.some((p) => UNITA_DI_TEMPO.test(p.t));
+      const conQuanto = t.some((p) => /^\d/.test(p.t) || FRAZIONI.test(p.t) || !Number.isNaN(numeroDetto(p.t)));
+      if (!conUnita || !conQuanto) continue;
+      const testo = String(m).slice(t[0].inizio, t[t.length - 1].fine);
+      const secondi = Math.round(C.durataDaTesto(testo, 's'));
+      if (Number.isFinite(secondi) && secondi > 0 && secondi <= 24 * 3600) out.push({ testo, valore: secondi });
+    }
+    return unici(out);
+  }
+
+  // L'orario intero com'è detto: «alle 7 e mezza», «alle 8 meno un quarto», «all'una», «alle 7:30», e la parte del giorno
+  // («di sera», «stasera», «del pomeriggio»). Sera e mattina insieme non si leggono: niente candidati.
+  const NUMERO = '(\\d{1,2}|\\p{L}+)';
+  const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
+    + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)`, 'giu');
+  const SERA = /(?<!\p{L})(?:sera|stasera|pomeriggio|notte|stanotte)(?!\p{L})/iu;
+  const MATTINA = /(?<!\p{L})(?:mattin[ao]|mattinata|stamattina|stamani|domattina)(?!\p{L})/iu;
+  const NOTTE = /(?<!\p{L})(?:notte|stanotte)(?!\p{L})/iu;
+  const minutiDetti = (t) => {
+    const w = String(t || '').toLowerCase().replace(/\s+/g, ' ');
+    if (/^mezz/.test(w)) return 30;
+    if (w === 'un quarto') return 15;
+    if (w === 'tre quarti') return 45;
+    const n = numeroDetto(w);
+    return Number.isInteger(n) && n >= 0 && n <= 59 ? n : NaN;
+  };
+  const hhmm = (h, min) => `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  function orari(m) {
+    const s = String(m);
+    const sera = SERA.test(s);
+    if (sera && MATTINA.test(s)) return [];
+    const notte = NOTTE.test(s);
+    const allaParte = (h) => (sera && h >= 1 && h <= 11 && !(notte && h <= 5) ? h + 12 : h);
+    const out = [];
+    for (const x of s.matchAll(ORA_DETTA)) {
+      let h = numeroDetto(x[1]);
+      let min = x[2] ? Number(x[2]) : 0;
+      if (!Number.isInteger(h) || h < 0 || h > 23) continue;
+      let testo = x[0];
+      if (x[3] && !x[2]) {
+        const piu = minutiDetti(x[4]);
+        if (Number.isNaN(piu)) testo = x[0].replace(/\s+(?:e|meno)\s+\S[\s\S]*$/iu, '');
+        else if (x[3].toLowerCase() === 'e') min = piu;
+        else if (piu > 0) { h = (h + 23) % 24; min = 60 - piu; }
+      }
+      out.push({ testo: testo.trim(), valore: hhmm(allaParte(h), min) });
+    }
+    for (const x of s.matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
+    for (const x of s.matchAll(/(?<!\p{L})mezzogiorno(?!\p{L})/giu)) out.push({ testo: x[0], valore: '12:00' });
+    for (const x of s.matchAll(/(?<!\p{L})mezzanotte(?!\p{L})/giu)) out.push({ testo: x[0], valore: '00:00' });
+    return unici(out);
+  }
+
+  // Solo un indirizzo scritto per intero («apri wikipedia.org»), letto come lo legge l'apertura di sempre: un nome di file
+  // («conto.pdf») è un file, non un sito. Un nome da cercare lo trova il modello.
+  function domini(m) {
+    const U = global.SN_URL_NAV;
+    if (!U || typeof U.indirizzoChiesto !== 'function') return [];
+    const out = [];
+    for (const x of String(m).matchAll(/(?<![@\w.-])((?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?:\/[^\s"'<>]*)?)/gi)) {
+      const u = x[1].replace(/[.,;:!?)]+$/, '');
+      if (/^\d+(\.\d+)+$/.test(u.replace(/^https?:\/\//i, '').split('/')[0])) continue;
+      let valore = '';
+      try { valore = U.indirizzoChiesto(u); } catch (_) { valore = ''; }
+      if (/^https?:\/\//i.test(valore)) out.push({ testo: u, valore });
+    }
+    return unici(out);
+  }
+
+  const fra = (min, max) => (lista) => unici(lista.filter((c) => Number.isInteger(c.valore) && c.valore >= min && c.valore <= max));
+
+  // ── Il catalogo ──────────────────────────────────────────────────────────────
+  // `tipo` è l'azione della chat che la intenzione esegue (la stessa che chiamerebbe il modello, e un comando secco che
+  // parla da sé); `pezzo` il valore che serve, coi candidati presi dal messaggio; `soloTesto` niente azione: il modello
+  // risponde senza ragionamento. Una voce nuova: domanda chiara, un'azione sola, e la sentinella la controlla.
+  const INTENZIONI = Object.freeze([
+    { id: 'tema_scuro', domanda: 'Chiede di passare Filo al tema scuro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'scuro' }) },
+    { id: 'tema_chiaro', domanda: 'Chiede di passare Filo al tema chiaro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'chiaro' }) },
+    { id: 'zoom_piu', domanda: 'Chiede di ingrandire la pagina che ha davanti (zoom avanti), senza dire di quanto?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'in' }) },
+    { id: 'zoom_meno', domanda: 'Chiede di rimpicciolire la pagina che ha davanti (zoom indietro), senza dire di quanto?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'out' }) },
+    { id: 'zoom_normale', domanda: 'Chiede di riportare la pagina che ha davanti alla grandezza normale (zoom al 100%)?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'reset' }) },
+    {
+      id: 'zoom_percentuale', domanda: 'Chiede di mettere lo zoom della pagina che ha davanti a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
+      pezzo: { ruolo: 'la percentuale di zoom chiesta', candidati: (m) => fra(25, 500)(numeri(m)) }, argomenti: (v) => ({ percentuale: v }),
+    },
+    { id: 'volume_su', domanda: 'Chiede di alzare il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
+    { id: 'volume_giu', domanda: 'Chiede di abbassare il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
+    { id: 'volume_muto', domanda: 'Chiede di togliere l\'audio del computer (muto)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
+    {
+      id: 'volume_livello', domanda: 'Chiede di mettere il volume del computer a un livello preciso?', tipo: 'VOLUME',
+      pezzo: { ruolo: 'il livello di volume chiesto', candidati: (m) => fra(0, 100)(numeri(m)) }, argomenti: (v) => ({ livello: v }),
+    },
+    {
+      id: 'timer', domanda: 'Chiede di far partire un timer (un conto alla rovescia) di una durata precisa?', tipo: 'TIMER',
+      pezzo: { ruolo: 'la durata del timer', candidati: durate }, argomenti: (v) => ({ secondi: v }),
+    },
+    {
+      id: 'sveglia', domanda: 'Chiede di mettere una sveglia per oggi o domani a un orario preciso, senza ripeterla?', tipo: 'SVEGLIA',
+      pezzo: { ruolo: 'l\'orario della sveglia', candidati: orari }, argomenti: (v) => ({ orario: v }),
+    },
+    {
+      id: 'apri_sito', domanda: 'Chiede di aprire un sito di cui scrive l\'indirizzo, e solo di aprirlo?', tipo: 'NAVIGA',
+      pezzo: { ruolo: 'l\'indirizzo del sito da aprire', candidati: domini }, argomenti: (v) => ({ url: v }),
+    },
+    { id: 'risposta_breve', domanda: 'È un saluto, un ringraziamento, o una domanda a cui si risponde a memoria in una o due frasi, senza cercare niente e senza fare niente?', soloTesto: true },
+  ]);
+  const NESSUNA = Object.freeze({ id: 'nessuna', domanda: 'Chiede qualcosa di diverso da tutte queste cose, o più cose insieme: aprire un sito cercandolo per nome, cercare sul web, leggere una pagina, il meteo, un lavoro in più passi?' });
+
+  // Le domande che contano per questo messaggio: un'intenzione col pezzo e nessun candidato nel messaggio non si chiede.
+  function richiesta(messaggio) {
+    const m = String(messaggio == null ? '' : messaggio).trim();
+    if (!m || m.length > MAX_MESSAGGIO) return null;
+    const questions = {};
+    const voci = [];
+    const domandaDi = (testo, criteria) => ({ type: 'noul', instructions: testo, criteria: { ...criteria } });
+    for (const it of INTENZIONI) {
+      const candidati = it.pezzo ? it.pezzo.candidati(m) : null;
+      if (candidati && (!candidati.length || candidati.length > MAX_CANDIDATI)) continue;
+      questions[`i_${it.id}`] = domandaDi(it.domanda, CRITERI);
+      const voce = { id: it.id, candidati: candidati || null };
+      if (candidati && candidati.length > 1) {
+        candidati.forEach((c, k) => {
+          questions[`p_${it.id}_${k + 1}`] = domandaDi(`Se il messaggio chiede questo («${it.domanda}»), il pezzo «${c.testo}» è ${it.pezzo.ruolo}?`, CRITERI_PEZZO);
+        });
+      }
+      voci.push(voce);
+    }
+    questions.i_nessuna = domandaDi(NESSUNA.domanda, { true: 'Sì, chiede altro o più cose.', false: 'No, chiede una sola delle cose elencate.' });
+    return { state: { contesto: CONTESTO, messaggio: m }, questions, voci };
+  }
+
+  // La probabilità di «sì» fra 0 e 1, null se la risposta non ne porta una: la stessa lettura della ricerca fra i feedback.
+  function probabilita(risposta) {
+    const M = global.SN_MANAGE_SEARCH;
+    if (M && typeof M.probabilityOf === 'function') return M.probabilityOf(risposta);
+    return typeof risposta === 'number' && Number.isFinite(risposta) ? Math.min(1, Math.max(0, risposta)) : null;
+  }
+
+  // Il più probabile fra `voci` ({ chiave, valore }), se sta sopra SOGLIA e nessun altro passa AMBIGUA.
+  function unoSolo(voci, answers) {
+    const lette = voci.map((v) => ({ ...v, p: probabilita(answers[v.chiave]) }));
+    if (lette.some((v) => v.p == null)) return null;
+    lette.sort((a, b) => b.p - a.p);
+    const [primo, secondo] = lette;
+    if (!primo || primo.p < SOGLIA || (secondo && secondo.p >= AMBIGUA)) return { incerta: true, p: primo ? primo.p : 0 };
+    return primo;
+  }
+
+  // Le risposte del classificatore → { intenzione, confidenza, chiamata | soloTesto }; `intenzione: 'nessuna'` vuol dire
+  // il turno di sempre. `chiamata` ha la forma di una chiamata di strumento del modello, per il giro della chat.
+  function leggi(req, answers) {
+    const nessuna = { intenzione: 'nessuna', confidenza: 0, chiamata: null, soloTesto: false };
+    if (!req || !answers || typeof answers !== 'object') return nessuna;
+    const pNessuna = probabilita(answers.i_nessuna);
+    if (pNessuna == null || pNessuna >= AMBIGUA) return { ...nessuna, confidenza: pNessuna || 0 };
+    const scelta = unoSolo(req.voci.map((v) => ({ chiave: `i_${v.id}`, valore: v })), answers);
+    if (!scelta || scelta.incerta) return { ...nessuna, confidenza: scelta ? scelta.p : 0 };
+    const voce = scelta.valore;
+    const it = INTENZIONI.find((x) => x.id === voce.id);
+    if (it.soloTesto) return { intenzione: it.id, confidenza: scelta.p, chiamata: null, soloTesto: true };
+    let valore;
+    if (voce.candidati) {
+      if (voce.candidati.length === 1) valore = voce.candidati[0].valore;
+      else {
+        const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${it.id}_${k + 1}`, valore: c.valore })), answers);
+        if (!pezzo || pezzo.incerta) return { ...nessuna, confidenza: scelta.p };
+        valore = pezzo.valore;
+      }
+    }
+    const T = global.SN_ACTION_TOOLS;
+    const def = T && T.TOOLS[it.tipo];
+    if (!def) return nessuna;
+    const [strumento, azione] = def.via;
+    return {
+      intenzione: it.id, confidenza: scelta.p, soloTesto: false,
+      chiamata: { id: `corsia_${it.id}`, name: strumento, arguments: JSON.stringify({ azione, ...it.argomenti(valore) }) },
+    };
+  }
+
+  global.SN_CORSIA_VELOCE = {
+    SOGLIA, AMBIGUA, MAX_MESSAGGIO, INTENZIONI, NESSUNA, richiesta, leggi,
+    candidati: { numeri, durate, orari, domini },
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : self);

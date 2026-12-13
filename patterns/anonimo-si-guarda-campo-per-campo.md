@@ -101,7 +101,7 @@ stava per uscire.
 - `src/main/services/pathsCollector.js` — il rifiuto che arriva PRIMA dei due
   modelli, e il giudice che riceve `domain`, `initialUrl` e `steps`, cioè quello
   che verrebbe pubblicato.
-- `src/shared/constants.js` — `PROMPTS.helpIntentJudge`: il giudice vede le
+- `src/shared/prompts.js` — `PROMPTS.helpIntentJudge`: il giudice vede le
   quattro parti che verrebbero pubblicate, sa quando il nome del sito è un motivo
   per rifiutare, e i segnaposto sono dichiarati per non farlo rifiutare quello
   che è già pulito.

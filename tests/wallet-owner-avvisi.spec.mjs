@@ -7,10 +7,12 @@ import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, rmSync } from 'node:fs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { test, expect, aspettaFinestra, chiudiApp } from './fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { argomentiScala } from './helpers/scala.mjs';
+import { GESTIONE } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
@@ -152,7 +154,9 @@ test('all’85% del tetto l’owner trova l’avviso nella home e il pulsante ap
       expect(primo.caso).toBe('tetto');
 
       await carta.locator('.dash-carta-az.principale').click();
-      const owner = await aspettaFinestra(app, (w) => w.url().startsWith('filo://credits/owner.html'), 'la pagina dell’owner non si è aperta');
+      // «Inviti e utenti» sta in Gestione (#1414): l'avviso apre quella scheda.
+      const owner = await aspettaFinestra(app, (w) => w.url().startsWith(GESTIONE), 'Gestione non si è aperta');
+      await expect(owner.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible({ timeout: 15_000 });
       await owner.waitForFunction(() => { const s = document.getElementById('ownerSection'); return s && !s.hidden; }, null, { timeout: 15_000 });
     } finally { await chiudiApp(app); }
 
@@ -211,11 +215,12 @@ test('i quattro casi insieme: una carta ciascuno col numero, «Apri Inviti e ute
     await home.screenshot({ path: join(SHOTS, `wallet-owner-avvisi-${tema}.png`) });
   }
 
-  const voci = home.locator('.dash-menu .dash-menu-voce');
+  // A icone (#2555): le voci della carta sono icone col loro nome.
+  const voci = menuDi(home);
   const inviti = carte(home).filter({ hasText: 'Resta 1 ingresso con invito' });
   await inviti.click({ button: 'right', position: { x: 30, y: 12 } });
-  await expect(voci.filter({ hasText: 'Apri Inviti e utenti' })).toBeVisible();
-  await expect(voci.filter({ hasText: 'Chiudi' }).first()).toBeVisible();
+  await expect(voci.voce('Apri Inviti e utenti')).toBeVisible();
+  await expect(voci.voce('Chiudi').first()).toBeVisible();
   await home.screenshot({ path: join(SHOTS, 'wallet-owner-avvisi-menu.png') });
   await home.keyboard.press('Escape');
 
@@ -231,8 +236,9 @@ test('i quattro casi insieme: una carta ciascuno col numero, «Apri Inviti e ute
 
   // Il tasto destro apre la stessa pagina del pulsante.
   await carte(home).filter({ hasText: 'del tetto' }).click({ button: 'right', position: { x: 30, y: 12 } });
-  await voci.filter({ hasText: 'Apri Inviti e utenti' }).click();
-  await aspettaFinestra(app, (w) => w.url().startsWith('filo://credits/owner.html'), 'il tasto destro non apre la pagina dell’owner');
+  await voci.scegli('Apri Inviti e utenti');
+  const owner = await aspettaFinestra(app, (w) => w.url().startsWith(GESTIONE), 'il tasto destro non apre Gestione');
+  await expect(owner.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible({ timeout: 15_000 });
 });
 
 test('chi non è owner non fa partire nessuna lettura: né la home, né il controllo dell’avvio, né quello delle sei ore', async ({ app }) => {

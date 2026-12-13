@@ -299,6 +299,23 @@ test('ordine: grigi chiari dal più chiaro, poi i colori per tinta, poi i grigi 
   ]);
 });
 
+test('ordine: i rossi che tendono al magenta aprono l\'arcobaleno accanto al rosso pieno, i magenta lo chiudono (#822.1)', () => {
+  const schede = [
+    { n: 'blu', c: 'rgb(0, 0, 255)' },
+    { n: 'netflix', c: 'rgb(229, 9, 20)' },
+    { n: 'arancio', c: 'rgb(255, 140, 0)' },
+    { n: 'magenta', c: 'rgb(255, 0, 255)' },
+    { n: 'youtube', c: 'rgb(255, 0, 0)' },
+    { n: 'rosaShocking', c: 'rgb(255, 20, 147)' },
+    { n: 'pinterest', c: 'rgb(230, 0, 35)' },
+    { n: 'viola', c: 'rgb(128, 0, 255)' },
+  ];
+  assert.deepEqual(ordina(schede), ['pinterest', 'netflix', 'youtube', 'arancio', 'blu', 'viola', 'magenta', 'rosaShocking']);
+  // Il taglio sta a metà fra magenta e rosso (330°): appena sopra si apre, appena sotto si chiude.
+  assert.ok(TC.rainbowKey('rgb(255, 0, 127)')[1] < TC.rainbowKey('rgb(255, 0, 0)')[1]);
+  assert.ok(TC.rainbowKey('rgb(255, 0, 129)')[1] > TC.rainbowKey('rgb(255, 0, 255)')[1]);
+});
+
 test('ordine: è grigio quello che hasIdentity scarta, alla stessa soglia di croma', () => {
   for (const c of ['rgb(123, 100, 100)', 'rgb(124, 100, 100)', 'rgb(15, 15, 15)', 'rgb(29, 161, 242)', 'rgb(250, 250, 252)']) {
     assert.equal(TC.rainbowKey(c)[0] === 1, TC.hasIdentity(c), c);
@@ -314,12 +331,9 @@ test('ordine: con saturazione_tab a 0 una scheda rossa e una blu restano rosso, 
   assert.deepEqual(ordina([{ n: 'blu', c: blu }, { n: 'rosso', c: rosso }]), ['rosso', 'blu']);
 });
 
-test('la barra e la Cronologia ordinano con la stessa funzione, senza una copia propria', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const radice = join(__dirname, '..', '..', 'src');
-  for (const f of [join(radice, 'main', 'tabs.js'), join(radice, 'pages', 'archive', 'archive.js')]) {
-    const src = await readFile(f, 'utf8');
-    assert.match(src, /compareRainbow\(/, f);
-    assert.doesNotMatch(src, /function hueOf\b/, f);
-  }
+test('la barra ordina con la funzione condivisa, senza una copia propria', async () => {
+  const { sorgenteSchede } = await import('../helpers/sorgenteSchede.mjs');
+  const src = sorgenteSchede();
+  assert.match(src, /compareRainbow\(/, 'src/main/tabs.js');
+  assert.doesNotMatch(src, /function hueOf\b/, 'src/main/tabs.js');
 });

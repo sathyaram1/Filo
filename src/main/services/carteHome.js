@@ -17,10 +17,51 @@ function modifica(mossa) {
   const giro = coda.then(async () => {
     const esito = Carte().applica(await leggi(), mossa);
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
+    if (!esito.errore) contaMossa(mossa);
     return esito;
   });
   coda = giro.catch(() => {});
   return giro;
 }
 
-module.exports = { leggi, modifica };
+// I collegamenti dell'utente (#2711) sono app della griglia: dopo ogni cambio delle voci, e alla lettura per chi le
+// aveva prima che ci stessero. `voci`: quelle di src/main/services/barraSiti.js, se chi chiama le ha già.
+async function allineaCollegamenti(voci) {
+  const elenco = Array.isArray(voci) ? voci : await require('./barraSiti').leggi();
+  return modifica({ tipo: 'collegamenti', ids: elenco.map((v) => Carte().PREFISSO_COLLEGAMENTO + v.id) });
+}
+// Il nome di ogni collegamento per id della griglia, per chi descrive la home al modello.
+async function nomiCollegamenti() {
+  const nomi = {};
+  for (const v of await require('./barraSiti').leggi()) nomi[Carte().PREFISSO_COLLEGAMENTO + v.id] = v.nome;
+  return nomi;
+}
+// Le app finite nel «+» per far posto a un'altra (`spinte` di una mossa), coi nomi che vede l'utente: le dicono la riga
+// della chat e Filo (osservazioniPerModello). L'id dice se il nome è dell'utente o di un sito, e va recintato.
+async function nomiSpinte(spinte) {
+  if (!Array.isArray(spinte) || !spinte.length) return {};
+  const nomi = await nomiCollegamenti().catch(() => ({}));
+  return { finiteNelPiu: spinte.map((id) => ({ id, nome: Carte().titoloDi(id, nomi) })) };
+}
+
+// Per i contatori (#1471): la mossa, e la carta che muove (del catalogo, o il tipo di una carta di sinistra).
+function contaMossa(mossa) {
+  const K = globalThis.SN_CONTATORI_MAIN;
+  const v = K && globalThis.SN_CONTATORI?.cartaDellaMossa(mossa);
+  if (!v) return;
+  try {
+    K.gesto('carta_home', v);
+    if (v.mossa === 'ripristina') K.gesto('ripristino', { cosa: 'carte_home' });
+  } catch (_) {}
+}
+
+// In incognito il segno «già accolto» arriva dal disco per regola dello storage (#1661, #2578).
+async function primoIncontro(settings) {
+  try {
+    const K = globalThis.SN_CONST;
+    const onb = await globalThis.SN_FILO_MEMORY.getOnboarding();
+    return Carte().primoIncontro(onb, K.whyCannotServe(settings, [K.ACTIONS.FILO_DASHBOARD, K.ACTIONS.FILO_CHAT]));
+  } catch (_) { return false; }
+}
+
+module.exports = { leggi, modifica, primoIncontro, allineaCollegamenti, nomiCollegamenti, nomiSpinte };
