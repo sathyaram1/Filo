@@ -458,22 +458,27 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
       const l = await leggiLaScheda(scheda.wc, `${scheda.wc.id}|${url}`, url, da, (x) => conTrascrizione(x, scheda.wc));
       if (l && l.esito) { esito = l.esito; fonte = 'scheda'; } else if (l) schedaVuota = l.vuota;
     } catch (_) { esito = null; schedaNonRisponde = true; }
+    // La scheda dell'utente non si tocca: se mostra solo un avviso, Filo lo dice invece di rispondere su quello.
+    const solo = esito && !(Number(da) > 0) ? soloAvviso(await coperture(scheda.wc), esito.testo) : null;
+    if (solo) return { ...vuoto, pageRead: richiesto, url: esito.url || url, fonte: 'scheda', ...solo };
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
     esito = Number(da) > 0 ? daCache(url) : null;
     if (!esito) {
-      esito = await scaricaPagina(url);
+      // #757 — la pagina si apre com'è per l'utente; si scarica solo quello che non si rende (PDF, file).
+      esito = (await rendiPagina(url)) || (await scaricaPagina(url));
       if (esito.ok) {
         esito = await conTrascrizione(esito, null);
         inCache(url, esito);
       }
     }
+    if (esito.ok && esito.fonte) fonte = esito.fonte;
     if (schedaVuota && (!esito.ok || !String(esito.testo || '').trim())) { esito = schedaVuota; fonte = 'scheda'; }
   }
   // #1307.6 — la copia scaricata che prende il posto della scheda aperta porta con sé quello che si sapeva della scheda:
   // che è una copia (senza l'accesso dell'utente) e che la scheda, letta solo in parte, continua oltre.
-  const copiaScaricata = !!scheda && fonte === 'rete';
+  const copiaScaricata = !!scheda && fonte !== 'scheda';
   const schedaInParte = copiaScaricata && !!(schedaVuota && schedaVuota.lettaInParte);
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
