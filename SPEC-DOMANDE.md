@@ -1505,7 +1505,9 @@ vale per tutti i compiti di quel tipo.
   ramo; da lì il rilascio non salva più niente e la risposta va al server. Il
   ramo resta scritto da un biglietto pulito e il lavoro resta fidato (§ 1.5).
   Una spinta sul ramo arrivata dopo la consegna della domanda è del biglietto
-  sporco: il lavoro diventa non fidato.
+  sporco: il lavoro diventa non fidato. Dal #2769 (D-343) la domanda di un
+  manutentore ancora fidato non sporca chi la riceve, nemmeno quando porta il
+  segno riservato: lui prende il solo segno, e la sessione resta aperta.
 - **Limite accettato dall'owner (23/10), accanto a quello dei feedback
   (§ 5.1):** la domanda della gestione del lavoro è testo riservato, e chi la
   riceve fuori dall'ambiente dei riservati può ancora scrivere un file che il
