@@ -716,9 +716,9 @@ function diMandate(r) {
 }
 
 
-// L'agente legge testo che chiunque può scrivere: con un comando o una scrittura potrebbe falsare le schede degli altri o
-// la chiave dei timbri, anche dopo il giro (#1680.1). Testo del feedback e fusioni li raccoglie lo script; lui solo legge.
-export const STRUMENTI_SCHEDA = Object.freeze(['Read', 'Grep', 'Glob']);
+// L'agente legge testo che chiunque può scrivere (#1680.1): testo del feedback e fusioni li raccoglie lo script; lui solo
+// legge, con la lista di sola lettura che usa anche il giro di lettura.
+export const STRUMENTI_SCHEDA = STRUMENTI_DI_SOLA_LETTURA;
 
 /** Gli argomenti di `claude -p` per l'agente di una scheda: sola lettura nelle radici, il resto negato senza chiedere. PURA. */
 export function argomentiScheda(argomentiClaude, { modello, num, radiceServer = '' }) {
