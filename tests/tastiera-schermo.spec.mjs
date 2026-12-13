@@ -65,7 +65,7 @@ async function premiTasto(app, tastiera, k, ms = 50) {
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
       const f = globalThis.__tastiera._perProve.finestra(w);
-      if (f) { f.hide(); f.showInactive(); }
+      if (f) { f.setBounds({ ...f.getBounds(), x: f.getBounds().x + 1 }); f.setBounds({ ...f.getBounds(), x: f.getBounds().x - 1 }); }
     });
     if (k === 'Shift') await salvaSchermata(app, 'debug-dopo-movetop.png');
     clic(await tastoSulloSchermo(app, tastiera, k), ms);
