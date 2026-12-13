@@ -59,7 +59,8 @@ function daRighe(riga) {
 // Un momento è una riga «da-a titolo» o un oggetto { da, a, titolo }; più righe in una stringa sola valgono come elenco.
 function normalizza(pezzi) {
   const grezzi = typeof pezzi === 'string' ? pezzi.split(/[\n;]+/) : (Array.isArray(pezzi) ? pezzi : []);
-  const lista = grezzi.filter((p) => p != null && String(typeof p === 'object' ? 'x' : p).trim());
+  const lista = grezzi.filter((p) => p != null && String(typeof p === 'object' ? 'x' : p).trim())
+    .flatMap((p) => (typeof p === 'object' ? [p] : daRighe(p)));
   if (!lista.length) return { frase: 'Mancano i momenti da tagliare: per ognuno servono da e a, come i tempi della trascrizione (per esempio 1:20-2:05).' };
   if (lista.length > MAX_CLIP) return { frase: `Sono ${lista.length} clip: ne taglio al massimo ${MAX_CLIP} per volta. Dividile in più richieste.` };
   const out = [];
