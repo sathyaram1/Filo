@@ -319,7 +319,8 @@ test('l\'assistente sopra una pagina non taglia un video del computer, né dal p
   expect(aperto.executed, JSON.stringify(aperto.output)).toBe(true);
   await expect.poll(() => numeroDellaScheda(app, fileDelVideo), { timeout: 15_000 }).toBeGreaterThan(0);
   const n = await numeroDellaScheda(app, fileDelVideo);
-  const opts = { sender: { url: 'https://sito-pubblico.test/' }, assistente: true, confirmed: true, parole: 'taglia quel video' };
+  // Da un sito RITAGLIA_VIDEO non passa affatto: l'assistente lo chiede dallo strato di Filo sopra la pagina.
+  const opts = { assistente: true, confirmed: true, parole: 'taglia quel video' };
   for (const dove of [{ url: videoDelComputer }, { scheda: n }]) {
     const r = await app.evaluate((_e, { a, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(a, opts), { a: { type: 'RITAGLIA_VIDEO', ...dove, pezzi: ['0:01-0:03 Dall\'assistente'] }, opts });
     expect(r.executed, JSON.stringify(r)).toBe(false);
