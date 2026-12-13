@@ -290,10 +290,6 @@
 
   Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items);
     if (!acceso()) return locale.open(o);
-    if (!dalTastoDestro()) {
-      if (corrente) chiudi();
-      return locale.open(o);
-    }
     if (locale.isOpen()) locale.close();
     return apri(o);
   };
