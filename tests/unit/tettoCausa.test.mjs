@@ -92,8 +92,20 @@ test('un testo che da solo non sta nella memoria resta un rifiuto di contesto, n
 });
 
 // #1302 — col tetto di serie oltre metà della memoria, i rifiuti per conversazione lunga restano curabili dalla home: la
-// regola è quella di stringiDopoRifiuto (handlers.js), che accorcia se non è il tetto o se è `stringibile`.
-const laHomeAccorcia = (e) => !!(e && (e.code !== 'TETTO_RISPOSTA' || e.stringibile) && globalThis.SN_FILO_CONTESTO.troppoLungo(e));
+// regola è quella che il turno della chat chiama (#1302.2: la prova non ne tiene una copia).
+const laHomeAccorcia = (e) => !!globalThis.SN_FILO_CONTESTO.rifiutoDaStringere(e);
+
+test('il turno della chat decide se accorciare con la regola condivisa, non con una sua copia', () => {
+  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  const stringi = turno.slice(turno.indexOf('const stringiDopoRifiuto = async'), turno.indexOf('const senzaFotoDopoRifiuto'));
+  assert.match(stringi, /const rifiuto = FC\.rifiutoDaStringere\(e\);/);
+  assert.doesNotMatch(stringi, /TETTO_RISPOSTA|stringibile/);
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const lungo = { status: 400, message: rifiutoOR(65536, 100000, 8192) };
+  assert.ok(FC.rifiutoDaStringere(lungo));
+  assert.equal(FC.rifiutoDaStringere({ ...lungo, code: 'TETTO_RISPOSTA' }), null);
+  assert.ok(FC.rifiutoDaStringere({ ...lungo, code: 'TETTO_RISPOSTA', stringibile: true }));
+});
 const rifiutoOR = (finestra, testo, out) => `This endpoint's maximum context length is ${finestra} tokens. However, you requested about ${testo + out} tokens (${testo} of text input, ${out} in the output).`;
 
 test('conversazione più lunga della memoria col tetto di serie: rifiuto di contesto, la home accorcia e la frase non dice di abbassare il tetto', async () => {
