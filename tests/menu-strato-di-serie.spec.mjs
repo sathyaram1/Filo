@@ -211,21 +211,53 @@ test('l\'interruttore delle Preferenze torna al menu di prima, anche sulle sched
   expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
 });
 
+// Sulla pagina di Filo il mondo dei content script è la pagina stessa.
+const MENU_NEL_DOCUMENTO = `(() => {
+  const el = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test.trova('.sn-menu');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  return b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
+})()`;
+
 test.describe('pagine di Filo', () => {
-  // Sulle pagine di Filo il menu resta nella pagina in questo passo: lì non c'è un sito che lo legga, e i menu propri
-  // delle pagine (le carte della home, Maiusc+F10) si aprono senza il tasto destro del browser.
-  test('il menu di Filo resta nella pagina; dove la pagina ha un menu suo, vince il suo', async ({ app, openTab }) => {
+  // #1055.1 — anche sulle pagine di Filo il menu del tasto destro sta nello strato; i menu propri delle pagine (un
+  // tasto destro preso dalla pagina, un menu aperto da un clic) restano nel documento.
+  test('il tasto destro e Maiusc+F10 aprono il menu di Filo nello strato, e il punto è quello del clic', async ({ app, openTab }) => {
+    const pref = await openTab('filo://preferences/preferences.html');
+    await expect(pref.locator('#menuNelloStrato')).toBeChecked({ timeout: 15_000 });
+    const vista = await strato(app);
+    await pref.locator('#sec-menu-icone h2').scrollIntoViewIfNeeded();
+    const h2 = await pref.locator('#sec-menu-icone h2').boundingBox();
+    await pref.mouse.click(h2.x + 10, h2.y + h2.height / 2, { button: 'right' });
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    const menu = menuDi(pref);
+    await expect(menu.principale).toBeVisible();
+    await expect(menu.voce('Chiedi a Filo')).toBeVisible();
+    // Il menu sta dove si è cliccato: il suo angolo vicino al punto, nei px della scheda.
+    const m = await menu.principale.boundingBox();
+    expect(Math.abs(m.x - (h2.x + 10)) < 40 || Math.abs(m.x + m.width - (h2.x + 10)) < 40, `menu a x ${m.x}, clic a ${h2.x + 10}`).toBe(true);
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    await scattaFinestra(app, pref, 'pagina-di-filo');
+    await pref.keyboard.press('Escape');
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+    expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(false);
+
+    // Da tastiera: Maiusc+F10 sul campo col fuoco.
+    await pref.locator('#menuNelloStrato').focus();
+    await pref.keyboard.press('Shift+F10');
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    await expect(menuDi(pref).principale).toBeVisible();
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    await vista.keyboard.press('Escape');
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+  });
+
+  test('dove la pagina ha un menu suo vince il suo; un menu aperto da un clic resta nella pagina e compare subito', async ({ app, openTab }) => {
     const pref = await openTab('filo://preferences/preferences.html');
     await expect(pref.locator('#menuNelloStrato')).toBeChecked({ timeout: 15_000 });
     await strato(app);
     await pref.locator('#sec-menu-icone h2').scrollIntoViewIfNeeded();
     const h2 = await pref.locator('#sec-menu-icone h2').boundingBox();
-    await pref.mouse.click(h2.x + 10, h2.y + h2.height / 2, { button: 'right' });
-    await expect(menuDi(pref).principale).toBeVisible();
-    expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(true);
-    expect((await statoDelloStrato(app)).aperto).toBe(false);
-    await pref.keyboard.press('Escape');
-    await expect(menuDi(pref).pannelli).toHaveCount(0);
 
     // Un elemento col menu suo (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md).
     await pref.evaluate(() => {
@@ -238,6 +270,73 @@ test.describe('pagine di Filo', () => {
     await pref.waitForTimeout(1800);
     expect((await statoDelloStrato(app)).aperto).toBe(false);
     expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(false);
+
+    // Un menu della pagina aperto da un clic (come «Altro» sulle righe della home), subito dopo un tasto destro: nel
+    // documento, senza aspettare lo strato.
+    await pref.evaluate(() => {
+      const el = document.querySelector('#sec-menu-icone h2');
+      window.__sceltaDellaPagina = 0;
+      el.addEventListener('click', (e) => {
+        globalThis.SN_MENU.open({ x: e.clientX, y: e.clientY, items: [{ type: 'item', label: 'Voce della pagina', onClick: () => { window.__sceltaDellaPagina += 1; } }] });
+      });
+    });
+    const prima = Date.now();
+    await pref.mouse.click(h2.x + 30, h2.y + h2.height / 2);
+    const proprio = menuDi(pref, { nellaPagina: true });
+    await expect(proprio.voce('Voce della pagina')).toBeVisible();
+    const dopo = Date.now() - prima;
+    expect(dopo, `il menu della pagina è comparso dopo ${dopo} ms`).toBeLessThan(800);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
+    await proprio.voce('Voce della pagina').click();
+    await expect.poll(() => pref.evaluate(() => window.__sceltaDellaPagina)).toBe(1);
+  });
+});
+
+// L'utente chiude il menu fra il tasto destro e il disegno (lo strato che finisce di caricare, appena aperto Filo): la
+// pagina rinuncia alla riserva, e il menu non ricompare nel documento un secondo e mezzo dopo.
+test.describe('chiuso prima di comparire', () => {
+  async function apriLento(app, page) {
+    await app.evaluate(({ BrowserWindow }) => {
+      const s = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato;
+      s._pronta = () => new Promise((ok) => setTimeout(() => ok(true), 800));
+    });
+    const t = await page.locator('#testo').boundingBox();
+    await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+      const m = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato.menu;
+      return !!m && !m.pronto;
+    })).toBe(true);
+  }
+  const attiva = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((x) => x.view.webContents.getURL() === u).id);
+  }, url);
+
+  test('con Esc', async ({ app, openTab, testServer }) => {
+    const { page } = await sitoColRiquadro(openTab, testServer);
+    await strato(app);
+    await apriLento(app, page);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(2500);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+  });
+
+  test('passando a un\'altra scheda', async ({ app, openTab, testServer }) => {
+    const altra = await testServer.openReady(openTab, '<!doctype html><body><p>altra</p></body>');
+    const { page } = await sitoColRiquadro(openTab, testServer);
+    await strato(app);
+    await apriLento(app, page);
+    await attiva(app, altra.url());
+    await page.waitForTimeout(2500);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
+    // Tornato alla scheda, niente menu nel documento.
+    await attiva(app, page.url());
+    await page.waitForTimeout(300);
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
   });
 });
 
