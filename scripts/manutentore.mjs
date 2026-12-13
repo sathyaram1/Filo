@@ -154,36 +154,7 @@ export function rigaRamo(r) {
   return `${r.ramo}${dove}${fb}, ${r.avanti} commit, ${String(r.data).slice(0, 10)}: ${r.file.map((f) => fileConRepo(r, f)).join(', ')}${nuovi}${r.file.length || nuovi ? '' : '(nessun file)'}`;
 }
 
-/**
- * Dove sta il clone di filo-security da cui leggere i rami del server: `--clone-server`, se no quello dei lavori server
- * (cartellaCloneServer), se no accanto al checkout di Filo anche da una sua worktree (cartellaDelServer, la ricerca di
- * chiusura e verifica locali), se no accanto alla cartella della sessione che il marcatore di un clone del giro nomina
- * (#2340.2). Un clone ha `.git`. → { dir } | { dir: '', cercati }. PURA rispetto a `esiste` e `marcatore`.
- */
-export function cloneDelServer({ root, env = {}, scelta = '', esiste = existsSync, marcatore = marcatoreWorker } = {}) {
-  const dato = String(scelta || '').trim();
-  const accanto = dato ? '' : cartellaDelServer(root, esiste);
-  const m = dato ? null : marcatore(root);
-  const daSessione = m ? join(dirname(resolve(m.principale)), 'filo-security') : '';
-  const cercati = dato ? [resolve(dato)] : [cartellaCloneServer(env), accanto ? dirname(accanto) : join(dirname(resolve(root)), 'filo-security'), daSessione].filter(Boolean);
-  const dir = cercati.find((d) => esiste(join(d, '.git')));
-  return dir ? { dir } : { dir: '', cercati: [...new Set(cercati)] };
-}
-
-/** Quando il clone ha visto il server l'ultima volta: l'ultimo fetch, o il clone stesso. NaN se non si sa. */
-function ultimoAggiornamentoDel(dir) {
-  for (const f of ['FETCH_HEAD', 'packed-refs', 'HEAD']) {
-    try { return statSync(join(dir, '.git', f)).mtimeMs; } catch (_) { /* il prossimo */ }
-  }
-  return NaN;
-}
-
-/** L'avviso dei rami del server letti da un clone che non si è aggiornato. PURA. */
-export function rigaCloneComEra(dir, ms, { motivo = '', corto = false } = {}) {
-  const quando = Number.isFinite(ms) ? `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'un momento che non so';
-  const parziale = corto ? ' È un clone poco profondo, come quello con cui parte una sessione cloud: probabilmente ha solo main e il ramo della sessione, e i lavori del server mancano.' : '';
-  return `Rami del server NON aggiornati${motivo ? ` (${motivo})` : ''}: sono quelli del clone ${dir} com'era alle ${quando}.${parziale}`;
-}
+export { cloneDelServer, rigaCloneComEra, rigaServerAssente } from './lib/clone-del-server.mjs';
 
 /** Un lavoro in un incrocio: il ramo, dove sta e il primo feedback. PURA. */
 export function rigaLavoro(l) {
