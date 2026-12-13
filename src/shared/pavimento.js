@@ -1460,6 +1460,11 @@
 
   // I valori trovati sulle cifre attaccate che stanno su un tratto scandito, presi dal testo vero. Gli altri li ha già
   // trovati la lettura del testo com'è. Un valore senza posto si toglie ovunque (oscura): basta una volta per forma.
+  const primoDopoIlNome = (s, a) => {
+    const prima = s.slice(Math.max(0, a - CODA), a);
+    const n = [...prima.matchAll(NOMI_CODICE)].pop();
+    return !!n && !/\d/.test(prima.slice(n.index + n[0].length));
+  };
   function comeScritti(trovati, { piano, posto, tratti, coppie }, s) {
     const out = [];
     const visti = new Set();
