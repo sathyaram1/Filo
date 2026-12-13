@@ -653,4 +653,5 @@ app.on('second-instance', (_event, argv) => {
   // (in sviluppo il secondo argomento è `.`, nei test `.` è l'ultimo):
   // l'indirizzo si CERCA, mai si prende per indice.
   apriInvitoDaArgv(argv);
+  apriFileDelSistema(require('./services/fileCodice').fileDaArgv(argv));
 });
