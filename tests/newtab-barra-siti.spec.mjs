@@ -191,7 +191,14 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   await expect(collegamento(page, '<b>Esempio</b>')).toBeVisible();
   await expect(page.locator('#altro b')).toHaveCount(0);
 
-  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato.
+  // Trascinato sopra un'app di Filo ne prende il posto, e lei prende quello lasciato. Si trascina a griglia ferma: dopo
+  // la voce scelta nello strato (#1055.1) il ridisegno del nome nuovo può cadere a trascinamento iniziato.
+  await page.evaluate(() => new Promise((ok) => {
+    const fine = () => { mo.disconnect(); ok(); };
+    let t = setTimeout(fine, 300);
+    const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(fine, 300); });
+    mo.observe(document.querySelector('#altro'), { childList: true, subtree: true });
+  }));
   const daEsempio = await postoDi(page, '<b>Esempio</b>');
   await collegamento(page, '<b>Esempio</b>').dragTo(page.locator(`${GRIGLIA} .dash-altro-app[data-id="cerca"]`));
   await expect.poll(() => postoDi(page, '<b>Esempio</b>')).toBe(0);
