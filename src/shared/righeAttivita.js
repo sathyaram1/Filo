@@ -513,6 +513,7 @@
         settings: 'Impostazioni aperte', apps: 'Menu App aperto', account: 'Menu Account aperto',
         sidebar: 'Barra laterale aperta', sidebar_close: 'Barra laterale chiusa',
         sidebar_lock: 'Barra laterale bloccata aperta', sidebar_unlock: 'Barra laterale sbloccata', aiuto: 'Aiuto aperto',
+        tastiera: 'Tastiera su schermo aperta', tastiera_chiudi: 'Tastiera su schermo chiusa',
       };
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e
