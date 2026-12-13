@@ -270,6 +270,34 @@ test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno
   await expect(bolla).toContainText(BENZINA_FATTA);
 });
 
+// #1801.4 — chi scrive in inglese o in fretta mette il punto decimale: «1.879» dell'utente non vale mille volte tanto.
+// La risposta che lo scrive con la virgola dice che è un decimale; dove niente lo decide resta il trattino.
+test('nella chat della home la benzina a 1.879 € scritta col punto dà 75,16 €, non 75.160 €', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €. Fine.');
+  await page.locator('#input').fill('40 litri di benzina a 1.879 € al litro quanto fanno?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €. Fine.');
+});
+
+test('nella chat della home $3.459 al gallone scritto in inglese non dà 41.508 $', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '12 gallons at $3.459 are [[calc: 12*3.459]] $. Done.');
+  await page.locator('#input').fill('gas is $3.459 a gallon, how much for 12 gallons?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Done.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('12 gallons at $3.459 are — $. Done.');
+});
+
 // #1801.3 — il dong non è fra i cambi: la chat lo converte col tasso trovato sul web, come le chiedono le istruzioni,
 // e quel conto non usa nessun cambio non aggiornato. Il dollaro, che è fra quelli di ieri, resta una stima.
 test('coi cambi di ieri il dong convertito col cambio trovato sul web non si dichiara stima', async ({ app, shell }) => {
