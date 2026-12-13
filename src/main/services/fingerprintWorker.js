@@ -15,9 +15,8 @@ const seguiti = new WeakSet();
 // Il seme è quello della pagina in cima alla scheda: un worker nasce da lei o da un suo riquadro dello stesso processo,
 // cioè del suo sito. Un worker che si presenta con un indirizzo esente (un accesso) resta com'è.
 function configDelWorker(wc, url) {
-  const F = require('./fingerprint');
   let ambito = '';
-  try { ambito = require('../mittente').ambitoIncognitoDi({ wc }) || ''; } catch (_) {}
+  try { ambito = Mittente.ambitoIncognitoDi({ wc }) || ''; } catch (_) {}
   const cima = wc.getURL();
   const cfg = F.configForHref(cima, ambito);
   if (!cfg.level) return cfg;
