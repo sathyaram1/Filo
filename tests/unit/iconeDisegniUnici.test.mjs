@@ -72,6 +72,7 @@ function barre(svg) {
 const SPENTE = /Off$|^blocked$/;
 
 test('la barra obliqua sta solo sulle icone di spento, bloccato o nascosto', () => {
-  const fuori = nomi.filter((k) => barre(ICONS[k](24)) && !SPENTE.test(k));
-  assert.deepEqual(fuori, [], 'una barra obliqua su un\'icona che non dice spento, bloccato o nascosto');
+  const conBarra = nomi.filter((k) => barre(ICONS[k](24)));
+  for (const k of ['wifiOff', 'bluetoothOff', 'globeOff', 'eyeOff', 'blocked']) assert.ok(conBarra.includes(k), `${k}: la barra non si riconosce`);
+  assert.deepEqual(conBarra.filter((k) => !SPENTE.test(k)), [], 'una barra obliqua su un\'icona che non dice spento, bloccato o nascosto');
 });
