@@ -3294,6 +3294,8 @@
     },
   ];
 
+  // Una voce con `nascosta()` vera non può ancora funzionare: la chat non la vede e non la risolve.
+  const offerti = () => PREF_SETTERS.filter((s) => !(typeof s.nascosta === 'function' && s.nascosta()));
 
   // Il nome con cui la pagina mostra la voce di un setter: è quello che legge l'utente, la chiave è per il modello.
   function nomeVoce(setter) {
