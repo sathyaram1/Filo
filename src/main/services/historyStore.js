@@ -42,7 +42,27 @@
     if (Array.isArray(out.daCompattare)) {
       out.daCompattare = { messaggi: out.daCompattare.length, caratteri: out.daCompattare.reduce((n, m) => n + testoDi(m && m.content).length, 0) };
     }
-    return out;
+    return senzaMemoria(out);
+  }
+
+  // La memoria vive nei suoi file e lì si dimentica (#1541): una copia in chiaro qui la terrebbe dopo «dimentica».
+  const CAMPI_MEMORIA = ['profilo', 'preferenze', 'espansioni', 'lezioni', 'tolte', 'moduli'];
+  const eMisura = (v) => isVoce(v) && Object.values(v).every((n) => Number.isFinite(n));
+  function misura(v) {
+    if (v === '' || (typeof v !== 'string' && !(v && typeof v === 'object')) || eMisura(v)) return v;
+    if (typeof v === 'string') return { caratteri: v.length, righe: v.split('\n').filter((r) => r.trim()).length };
+    return { caratteri: (JSON.stringify(v) || '').length };
+  }
+  // Lo stesso oggetto se non c'era niente da misurare: `redigi` conta solo le voci cambiate.
+  function senzaMemoria(input) {
+    if (!isVoce(input)) return input;
+    let out = null;
+    for (const k of CAMPI_MEMORIA) {
+      if (!Object.hasOwn(input, k)) continue;
+      const m = misura(input[k]);
+      if (m !== input[k]) { out = out || { ...input }; out[k] = m; }
+    }
+    return out || input;
   }
 
   // Le voci che entrano da un'altra strada (storage.json di prima, un backup) passano dalla stessa pulizia dell'append.
