@@ -359,7 +359,7 @@ test('il menu di una conversazione del filo si apre con Shift+F10 e si usa tutto
   await expect.poll(() => fuoco(home)).toBe('menu:Modifica');
   const nascondi = (await vociDelMenu(home)).find((v) => v.id === 'menu:Nascondi la conversazione');
   expect(nascondi.tasto, 'l’icona ha il suo tasto').toMatch(/^[a-z0-9]$/);
-  await home.keyboard.press(nascondi.tasto);
+  await tasto(home, nascondi.tasto);
   await expect(home.locator('.dash-nascosta')).toBeVisible({ timeout: 10_000 });
   expect((await inVista(app)).map((c) => c.id)).not.toContain('c-epicuro');
   await expect.poll(() => fuoco(home)).toMatch(/^button\.dash-nascosta-rimetti/);
