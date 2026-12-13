@@ -81,6 +81,7 @@ test('tasti laterali sopra la risposta: niente clic alla pagina', async ({ app, 
   await modelloFinto(app);
   const p = await testServer.openReady(openTab, pagina('<button id="bottone" style="margin-top:300px;font-size:30px" onclick="window.__clic++">Premi</button>'));
   await traduzione(app, p);
+  await p.evaluate(() => { window.__down = []; });
   const strato = await paginaDelloStrato(app, p);
   const b = await p.locator('#bottone').boundingBox();
   const x = Math.round(b.x + b.width / 2); const y = Math.round(b.y + b.height / 2);
