@@ -60,16 +60,14 @@ function risposta(chiave, esito) {
 async function registra(v, ora) {
   const voce = S().voce(v);
   if (!voce) return null;
-  const stato = await leggiStato();
-  stato.registro = S().pota([...stato.registro, voce], ora);
   let impostazioni = {};
   try { impostazioni = (await Storage().getSettings()) || {}; } catch (_) {}
+  // Spento con «Non dirmelo più», i tempi delle risposte non servono più a niente: non si tengono.
+  if (impostazioni.consiglioAutonomia && impostazioni.consiglioAutonomia.attivo === false) return null;
+  const stato = await leggiStato();
+  stato.registro = S().pota([...stato.registro, voce], ora);
   const c = S().valuta(stato.registro, {
-    livello: impostazioni.autonomia && impostazioni.autonomia.livello,
-    ora,
-    soglie: module.exports.soglie(),
-    ultimo: stato.ultimo,
-    attivo: !(impostazioni.consiglioAutonomia && impostazioni.consiglioAutonomia.attivo === false),
+    livello: impostazioni.autonomia && impostazioni.autonomia.livello, ora, soglie: module.exports.soglie(), ultimo: stato.ultimo,
   });
   if (c) stato.ultimo = ora;
   await Storage().setRaw(CHIAVE, stato);
