@@ -54,6 +54,8 @@ function statoDi(parent) {
     parent.on('move', segui);
     parent.on('enter-full-screen', segui);
     parent.on('leave-full-screen', segui);
+    // Senza un gestore delle finestre che tenga le figlie sopra (X11 nudo), la madre portata davanti la coprirebbe.
+    parent.on('focus', () => { if (s.aperta && vivo(s.win)) { try { s.win.moveTop(); } catch (_) {} } });
     parent.once('closed', () => { stati.delete(parent); if (vivo(s.win)) s.win.destroy(); });
   }
   return s;
