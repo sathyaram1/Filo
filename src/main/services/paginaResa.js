@@ -4,6 +4,7 @@
 
 'use strict';
 
+const net = require('node:net');
 const { isPrivateAddr } = require('./safe-fetch');
 
 const PARTIZIONE = 'filo-letture';
