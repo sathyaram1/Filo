@@ -60,8 +60,9 @@ for (const caso of CASI) {
       await expect.poll(async () => (await timers(app)).length, { timeout: 10_000 }).toBeGreaterThan(0);
       const [t] = await timers(app);
       if (caso.secondi) {
-        expect(Math.round((Date.parse(t.endsAt) - t0) / 1000)).toBeGreaterThan(caso.secondi - 30);
-        expect(Math.round((Date.parse(t.endsAt) - t0) / 1000)).toBeLessThan(caso.secondi + 30);
+        // Fra l'invio e il timer passano pochi secondi: 10 di tolleranza distinguono 150 da 120.
+        expect(Math.round((Date.parse(t.endsAt) - t0) / 1000)).toBeGreaterThan(caso.secondi - 10);
+        expect(Math.round((Date.parse(t.endsAt) - t0) / 1000)).toBeLessThan(caso.secondi + 10);
       } else {
         expect({ ora: t.ora, minuti: t.minuti }).toEqual({ ora: caso.ora, minuti: caso.minuti });
       }
