@@ -936,8 +936,8 @@ test('la coda locale è il testo del server più le sole differenze locali', asy
   const { codaDalServer } = await import('../../scripts/verify-local.mjs');
   assert.equal(codaDalServer(''), '', 'senza testo dal server non si inventa niente: decide il ripiego');
   assert.equal(codaDalServer('   '), '');
-  const t = codaDalServer('FASE 2 — adesso correggi tu.\n8. Consegna: node scripts/dispatch.mjs --record-fixed <id>');
-  assert.ok(t.startsWith('FASE 2 — adesso correggi tu.'), 'il testo del server arriva intero e per primo');
+  const t = codaDalServer('FASE 2 — il testo del server.\n8. Consegna: node scripts/dispatch.mjs --record-fixed <id>');
+  assert.ok(t.startsWith('FASE 2 — il testo del server.'), 'il testo del server arriva intero e per primo');
   assert.match(t, /IN LOCALE/);
   assert.match(t, /verify-local\.mjs corretto/, 'la consegna locale è detta per esteso');
   assert.match(t, /non c'è un biglietto/);
