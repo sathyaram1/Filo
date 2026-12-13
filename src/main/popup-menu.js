@@ -911,7 +911,7 @@ function buildHTML(entries, isDark, margin = MARGIN) {
   const html = entries && entries.length ? vociHTML(entries) : '';
   const voci = html ? `<div class="menu${html.includes('data-al-passaggio="1"') ? ' al-passaggio' : ''}">${html}</div>` : '';
   return `<!DOCTYPE html><html${isDark ? ' class="scuro"' : ''}><head><meta charset="utf-8"><style>${stile(margin)}</style></head>` +
-    `<body>${voci}<script>${SCRIPT_MENU}</script></body></html>`;
+    `<body>${voci}<script>${SCRIPT_MENU()}</script></body></html>`;
 }
 
 module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
