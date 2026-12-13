@@ -69,6 +69,12 @@
     const { soloTesto: _s, ...misure } = m;
     return misure;
   }
+  // Il rifiuto che la chat cura accorciando la conversazione: non quello del tetto della risposta, salvo `stringibile`
+  // (sotto il testo non resta posto per una risposta), dove accorciare basta e non chiede niente all'utente (#1302).
+  function rifiutoDaStringere(err) {
+    if (!err) return null;
+    return err.code !== 'TETTO_RISPOSTA' || err.stringibile ? troppoLungo(err) : null;
+  }
 
   // Il rifiuto di una richiesta per le immagini che porta: modello di solo testo, troppe immagini, richiesta troppo grossa.
   function rifiutaImmagini(err) {
@@ -231,7 +237,7 @@
   }
 
   global.SN_FILO_FINESTRA_MODELLO = {
-    finestraPiena, troppoLungo, rifiutaImmagini, tettoDopoRifiuto, RILETTURA_MIN, capRilettura, pagineDellEsito, paginaDellEsito,
+    finestraPiena, troppoLungo, rifiutoDaStringere, rifiutaImmagini, tettoDopoRifiuto, RILETTURA_MIN, capRilettura, pagineDellEsito, paginaDellEsito,
     GIRO_MIN, giroNelBudget, rilettureDopoRifiuto, eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO,
     pagineDaTenere,
   };
