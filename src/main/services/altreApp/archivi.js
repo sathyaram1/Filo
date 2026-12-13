@@ -27,9 +27,7 @@ function dentro(dest, nome) {
   const pezzi = pulito.split('/').filter((x) => x && x !== '.');
   if (!pezzi.length || pezzi.some((x) => x === '..')) return null;
   const pieno = path.resolve(dest, ...pezzi);
-  const radice = path.resolve(dest);
-  if (pieno !== radice && !pieno.startsWith(radice + path.sep)) return null;
-  return pieno;
+  return dentroCartella(dest, pieno) ? pieno : null;
 }
 
 function conta(stato, byte) {
