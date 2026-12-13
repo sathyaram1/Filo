@@ -761,6 +761,21 @@
         </div>
       </section>
 
+      <!-- #1982 — la tastiera su schermo: le stesse scelte del suo tasto destro, con la misura esatta dei tasti. -->
+      <section id="sec-tastiera-schermo">
+        <h2>Tastiera su schermo</h2>
+        <label for="tastieraDisposizione" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="La disposizione dei tasti. «Segue la lingua di Filo» usa quella della lingua in cui Filo ti parla.">Disposizione</label>
+        <select id="tastieraDisposizione">
+          <option value="auto">Segue la lingua di Filo</option>
+          <option value="it">Italiana</option>
+          <option value="en">Inglese</option>
+        </select>
+        <label for="tastieraTasto" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Il lato di un tasto: la tastiera è grande quanto i suoi tasti. Piccola è 34, media 44, grande 58; tirando l'angolo della tastiera cambia anche questo numero.">Dimensione dei tasti (pixel, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <input type="number" id="tastieraTasto" step="1" style="width:120px;" />
+        <label for="tastieraOpacita" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Quanto si vede la pagina attraverso la tastiera: 100 è piena.">Opacità (percento, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <input type="number" id="tastieraOpacita" step="5" style="width:120px;" />
+      </section>
+
       <!-- #430.1 — l'attesa della prima carta d'anteprima: sopra resta solo l'interruttore con la misura. -->
       <section id="sec-anteprima-attesa">
         <h2>Anteprima delle schede</h2>
