@@ -104,8 +104,9 @@
   }
 
   // Il consiglio, o null. `livello`: quello salvato; `ultimo`: quando l'avviso è comparso l'ultima volta; `attivo`:
-  // falso dopo «Non dirmelo più». Il livello consigliato è il primo sopra quello di adesso che toglie almeno una
-  // delle richieste confermate: un passo alla volta, mai uno che non si sceglie.
+  // falso dopo «Non dirmelo più». Il livello consigliato è il primo sopra quello di adesso che alleggerisce almeno una
+  // delle richieste confermate (non la chiede più, o vuole un OK invece della parola): un passo alla volta, mai uno
+  // che non si sceglie. Senza il guardiano un sì da costo 2 in su chiede a ogni livello: lì nessun livello aiuta.
   function valuta(registro, { livello, ora = Date.now(), soglie: s = SOGLIE_DI_SERIE, ultimo = 0, attivo = true } = {}) {
     const Aut = A();
     if (!Aut || attivo === false) return null;
