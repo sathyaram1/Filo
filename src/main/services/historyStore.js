@@ -275,6 +275,6 @@
   }
 
   global.SN_HISTORY = {
-    list, append, patch, remove, clear, redigi, importa, prepara, resetIncognito, vistaPagina, cartella, CAMPI_MEMORIA, senzaMemoria,
+    list, append, patch, remove, clear, redigi, importa, prepara, resetIncognito, vistaPagina, cartella, memoriaDi, senzaMemoria,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
