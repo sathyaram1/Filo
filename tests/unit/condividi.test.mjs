@@ -43,8 +43,8 @@ test('su Mac senza finestra, o se il riquadro non parte, si copia', async () => 
   class Rotto { popup() { throw new Error('no'); } }
   const scritti = [];
   const scrivi = (u) => { scritti.push(u); return true; };
-  assert.equal((await condividi('https://a.it', { win: null, piattaforma: 'darwin', ShareMenu: finto().ShareMenu, scrivi })).esito, 'copiato');
-  assert.equal((await condividi('https://b.it', { win, piattaforma: 'darwin', ShareMenu: Rotto, scrivi })).esito, 'copiato');
+  assert.equal((await condividi('https://a.it', { win: null, piattaforma: 'darwin', ShareMenu: finto().ShareMenu, scrivi })).esito, 'appunti');
+  assert.equal((await condividi('https://b.it', { win, piattaforma: 'darwin', ShareMenu: Rotto, scrivi })).esito, 'appunti');
   assert.deepEqual(scritti, ['https://a.it', 'https://b.it']);
 });
 
