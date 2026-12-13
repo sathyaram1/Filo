@@ -135,6 +135,7 @@
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
+        autonomia: 'autonomia.livello',
       },
       altrove: { documentiCercate: 'cartelleCercate' },
       fuori: {
