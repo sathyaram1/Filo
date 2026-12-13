@@ -461,15 +461,11 @@
     document.addEventListener('focusin', suFuoco, cattura);
     document.addEventListener('focusout', suSfuocato, cattura);
     document.addEventListener('scroll', suScorrimento, cattura);
-    window.addEventListener('blur', () => via());
+    window.addEventListener('blur', () => { nascondi(); restituisci(null); ultimoBersaglio = null; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { nascondi(); restituisci(null); } });
   }
-  // Il puntatore non è più sul documento: i title tolti al passaggio tornano al loro posto.
-  function via() { nascondi(); restituisci(null); ultimoBersaglio = null; }
 
   api.installa = installa;
-  // Lo strato del menu copre la pagina (#1055.1): il puntatore passa lì senza che il documento lo veda uscire.
-  api.via = () => via();
   api.ombra = (host, radice) => { if (host && radice) ombreProprie.set(host, radice); };
   // Per chi sposta i pezzi sotto il puntatore (il menu che si riposiziona): il fumetto aperto resterebbe dov'era.
   api.nascondi = () => nascondi();
