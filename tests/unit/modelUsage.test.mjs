@@ -83,7 +83,13 @@ test('ogni funzione dell\'app è censita, e il censimento non inventa funzioni',
 });
 
 test('ogni funzione censita ha un modello di default', () => {
-  const senza = Usage.userActions().filter((a) => !globalThis.SN_TEST_MODELS.models[a]);
+  // Una funzione facoltativa (la corsia veloce, #1376) vuota è spenta: nelle prove si accende solo dove serve.
+  const facoltative = new Set(Usage.ENTRIES.filter((e) => e.facoltativa).map((e) => e.ref));
+  for (const e of Usage.ENTRIES.filter((x) => x.facoltativa)) {
+    assert.equal(e.from, 'user', `${e.id}: facoltativa vale per le funzioni di chi usa Filo`);
+    assert.match(e.note, /Vuoto: .*spenta/, `${e.id}: la nota dice che vuota è spenta`);
+  }
+  const senza = Usage.userActions().filter((a) => !globalThis.SN_TEST_MODELS.models[a] && !facoltative.has(a));
   assert.deepEqual(senza, [], `funzioni senza modello di partenza: ${senza.join(', ')}`);
 });
 
