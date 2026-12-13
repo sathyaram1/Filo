@@ -76,6 +76,24 @@ test('un file vero lasciato su «/cat » scrive il percorso fra virgolette, ness
   await expect(page.locator('.dash-term-out').last()).toContainText('contenuto-del-secondo-1825', { timeout: 15_000 });
 });
 
+test('ESPLORA cat scritto a mano', async ({ app }) => {
+  const { a } = cartelle();
+  const page = await home(app);
+  const input = page.locator('#input');
+  await input.click();
+  await page.keyboard.type(`/cat "${a}"`);
+  await input.press('Enter');
+  await page.waitForTimeout(4000);
+  console.log('DEBUG-MANO', JSON.stringify({ val: await input.inputValue(), body: await page.evaluate(() => document.body.dataset.state), bolle: await page.evaluate(() => document.getElementById('bubbles')?.innerText?.slice(0, 500)) }));
+  await input.click();
+  await page.keyboard.type('/ls ');
+  await lasciaFileVeri(page, [a]);
+  await expect(input).toHaveValue(`/ls "${a}"`, { timeout: 8_000 });
+  await input.press('Enter');
+  await page.waitForTimeout(4000);
+  console.log('DEBUG-LS', JSON.stringify({ val: await input.inputValue(), body: await page.evaluate(() => document.body.dataset.state), bolle: await page.evaluate(() => document.getElementById('bubbles')?.innerText?.slice(0, 800)) }));
+});
+
 test('a terminale spento lo stesso file vero resta un allegato', async ({ app }) => {
   const { a } = cartelle();
   const page = await home(app);
