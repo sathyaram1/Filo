@@ -142,7 +142,7 @@
     const href = String(url).trim();
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href });
-      if (r && r.ok && r.esito !== 'non_copiato') {
+      if (r && r.ok && r.esito !== 'fallito') {
         if (r.avviso) Popup.showToast(I18n.t(r.avviso));
         return true;
       }
