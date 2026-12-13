@@ -4,7 +4,7 @@
 // di partenza. Regole: tests/unit/orchestratoreCieco.test.mjs.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ganciDelProgetto, unisciGanci } from './ganci-del-progetto.mjs';
@@ -106,16 +106,18 @@ export function vocePer(voci, mia, adesso) {
   return (Array.isArray(voci) ? voci : []).find((v) => v && mia && v.impronta === mia && adesso - Date.parse(v.ora) < DURATA_VOCE_MS) || null;
 }
 
-// Il segno della veglia vale nel giro di questa installazione, nella sua sessione, e per il worker vegliato: un biglietto
-// chiesto dopo il segno è di un altro worker. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
+// L'unica lettura del segno, per il gancio e per la veglia rilanciata (worker = la sua impronta): due letture scritte a
+// parte potevano dire una «chiudi» e l'altra «riparti» (#3107.2). Vale nel giro di questa installazione, nella sua
+// sessione, per l'ultimo worker chiesto. Finisce nel corpo del gancio come decidi, con le sue stesse regole.
 // fermata e registro = { testo } del file o { errore }. Torna "ferma" (TaskStop chiesto), "chiudi" (uscita 3 senza
 // fermata) o "" (nessun segno valido).
-export function segnoDellaVeglia(fermata, registro, { sessione = "", creato = 0, adesso = Date.now() } = {}) {
+export function segnoDellaVeglia(fermata, registro, { sessione = "", creato = 0, adesso = Date.now(), worker = "" } = {}) {
   let f = null;
   let voci = null;
   try { f = JSON.parse(fermata && fermata.testo); } catch (_) { f = null; }
   try { voci = JSON.parse(registro && registro.testo).voci; } catch (_) { voci = null; }
   if (!f || typeof f !== "object" || typeof f.impronta !== "string" || !Array.isArray(voci)) return "";
+  if (worker && f.impronta !== worker) return "";
   const ms = Date.parse(String(f.ora));
   if (!(ms >= Number(creato) && adesso - ms < VALIDITA_MS)) return "";
   if (f.sessione && sessione && f.sessione !== sessione) return "";
@@ -305,14 +307,11 @@ export function segnaFermata({ ticket, sessione = process.env.CLAUDE_CODE_SESSIO
   return { ok: true, file };
 }
 
-/** L'uscita 3 che la veglia ha già dato per `ticket` in questa sessione: "ferma", "chiudi" o "". */
+/** L'uscita 3 che la veglia ha già dato per `ticket`, letta come la legge il gancio: "ferma", "chiudi" o "". */
 export function segnoDelBiglietto(ticket, { dir = dirImpostazioniUtente(), sessione = process.env.CLAUDE_CODE_SESSION_ID || '', adesso = Date.now() } = {}) {
-  let f = null;
-  try { f = JSON.parse(readFileSync(join(dir, FILE_FERMATA), 'utf8')); } catch (_) { return ''; }
-  if (!f || typeof f !== 'object' || f.impronta !== impronta(ticket)) return '';
-  if (!(adesso - Date.parse(String(f.ora)) < VALIDITA_MS)) return '';
-  if (f.sessione && sessione && f.sessione !== String(sessione)) return '';
-  return f.ferma === false ? 'chiudi' : 'ferma';
+  const leggi = (nome) => { try { return { testo: readFileSync(join(dir, nome), 'utf8') }; } catch (e) { return { errore: String(e?.code || e) }; } };
+  // L'inizio del giro lo sa solo il gancio: al suo posto installa toglie il segno rimasto da prima.
+  return segnoDellaVeglia(leggi(FILE_FERMATA), leggi(FILE_REGISTRO), { sessione: String(sessione || ''), adesso, worker: impronta(ticket) });
 }
 
 const nostro =(gruppo) => (gruppo?.hooks || []).some((h) => String(h?.command || '').includes(ETICHETTA));
@@ -345,6 +344,7 @@ export function installa({ dir = dirImpostazioniUtente(), sessione = '', creato 
     const tmp = `${file}.${process.pid}.tmp`;
     writeFileSync(tmp, `${JSON.stringify(nuovo, null, 2)}\n`);
     renameSync(tmp, file);
+    rmSync(join(dir, FILE_FERMATA), { force: true });
   } catch (e) { return { ok: false, file, why: e.message }; }
   return { ok: true, file };
 }
