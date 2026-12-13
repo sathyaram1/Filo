@@ -494,11 +494,7 @@
     document.title = `${r.nome} — Filo`;
     docTitle.textContent = r.nome;
     docSwitch.title = r.percorso;
-    vista = V.crea(area, {
-      codice: file.codice, lingua: linguaAttiva(), rientro: rientroAttivo(), etichetta: `Testo di ${r.nome}`,
-      onCambio: cambiato, onCursore: (pos) => aggiornaElementi(pos),
-    });
-    vista.imposta(testo);
+    creaVista(testo);
     statoSalva('Salvato');
     if (testo !== salvato) cambiato();
     pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
