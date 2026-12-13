@@ -34,9 +34,25 @@ const tempo = (s) => require('./trascrizioneYoutube').tempo((Number(s) || 0) * 1
 const formatoDi = (f) => (/^(originale|orizzontale|intero|16:9)$/i.test(String(f || '').trim()) ? 'originale' : 'verticale');
 
 // «1:20-2:05 Il titolo» (o «[1:20] – [2:05]: Il titolo») → { da, a, titolo } coi tempi ancora da leggere.
+const RIGA = /^\s*\[?([\d:.,]+s?)\]?\s*(?:-|–|—|→|>|a)\s*\[?([\d:.,]+s?)\]?\s*[:\-–—|]?\s*([\s\S]*)$/i;
 function daRiga(riga) {
-  const m = /^\s*\[?([\d:.,]+s?)\]?\s*(?:-|–|—|→|>|a)\s*\[?([\d:.,]+s?)\]?\s*[:\-–—|]?\s*([\s\S]*)$/i.exec(String(riga));
+  const m = RIGA.exec(String(riga));
   return m ? { da: m[1], a: m[2], titolo: m[3] } : { da: String(riga).slice(0, 40) };
+}
+
+// «0:01-0:03, 0:05-0:08»: un «titolo» che è a sua volta un intervallo valido è il momento dopo, non il nome del primo.
+function daRighe(riga) {
+  const out = [];
+  let resto = String(riga);
+  while (out.length <= MAX_CLIP) {
+    const p = daRiga(resto);
+    out.push(p);
+    const dopo = p.titolo ? RIGA.exec(p.titolo) : null;
+    if (!dopo || !Number.isFinite(secondi(dopo[1])) || !Number.isFinite(secondi(dopo[2]))) break;
+    p.titolo = '';
+    resto = p.titolo = '', dopo[0];
+  }
+  return out;
 }
 
 // I momenti come li manda il modello → { pezzi: [{ da, a, titolo }] } o { frase } col perché, prima di scaricare niente.
