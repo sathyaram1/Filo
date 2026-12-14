@@ -394,7 +394,7 @@ module.exports = function register(on, ctx) {
     try {
       r = await callable('walletReissue', {});
     } catch (e) {
-      return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
+      return erroreChiamata(e);
     }
     const status = (r && r.status) || 'internal';
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status === 'no_wallet' ? 'internal' : status) };
