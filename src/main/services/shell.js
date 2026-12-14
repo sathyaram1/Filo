@@ -111,10 +111,21 @@ function cartellaViva(p) {
   try { return fs.statSync(p).isDirectory(); } catch (_) { return false; }
 }
 
+// PowerShell riporta una cartella di rete col nome del suo fornitore davanti
+// (`Microsoft.PowerShell.Core\FileSystem::\\host\x`): per il disco è `\\host\x` (#1072.2).
+function cartellaDelDisco(p) {
+  return String(p || '').replace(/^(?:Microsoft\.PowerShell\.Core\\)?FileSystem::/i, '');
+}
+
 // Le lettere d'unità viste puntare a un altro computer: `pushd \\host\x` di cmd ne crea una, e da lì un `dir`
 // manda nomi a quel computer come col percorso scritto per intero (#1072). Fuori da Windows non ci sono lettere.
+// Quelle che l'utente ha collegato da sé non contano (#1072.3): chi le ha collegate lo sa unitaDiRete.js.
 const _unita = new Map();
-function unitaDiRete(cwd, { win = process.platform === 'win32', realpath = (p) => fs.realpathSync.native(p) } = {}) {
+function unitaDiRete(cwd, {
+  win = process.platform === 'win32',
+  realpath = (p) => fs.realpathSync.native(p),
+  diUtente = (u) => require('./unitaDiRete').diUtente(u),
+} = {}) {
   if (!win) return [];
   const m = /^([A-Za-z]):/.exec(String(cwd || ''));
   const u = m && `${m[1].toLowerCase()}:`;
@@ -122,7 +133,7 @@ function unitaDiRete(cwd, { win = process.platform === 'win32', realpath = (p) =
     // Windows risolve un'unità di rete nel suo percorso `\\host\cartella`; un errore non si ricorda, si riprova.
     try { _unita.set(u, /^(?:[\\/]{2}[^\\/?.]|\\\\\?\\UNC\\)/i.test(realpath(`${u}\\`))); } catch (_) {}
   }
-  return [..._unita].filter(([, rete]) => rete).map(([u]) => u);
+  return [..._unita].filter(([l, rete]) => rete && !diUtente(l)).map(([l]) => l);
 }
 
 // La cartella iniziale può arrivare da uno stato persistito (#259: "riparti da
