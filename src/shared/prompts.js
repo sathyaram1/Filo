@@ -8,7 +8,7 @@
   function crea({
     descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
     INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
-    memoriaImbustata, injectAgentStyle,
+    memoriaImbustata, injectAgentStyle, CODICE_DI_FILO,
   }) {
   // Le colonne della home nella mappa dell'assistente le scrive il catalogo delle carte (#2363), letto alla chiamata.
   function mappaDelleColonne() {
@@ -1171,7 +1171,9 @@
         ? `═══ COSA SA FARE FILO (capacità) ═══\n`
           + `Questo è l'elenco COMPLETO e VERO di ciò che Filo (il browser) sa fare, raggruppato per area. Ogni voce ha tra parentesi quadre il suo id stabile.\n`
           + `${capacita}\n`
-          + `Come si attiva una voce e i suoi limiti li dà filo_su_di_se(capacita) con l'id: leggili prima di spiegarla, non a memoria. Quello che qui non c'è Filo non lo sa fare: non inventare procedure né voci di menu. Una voce che l'utente ti ha chiesto di fare adesso e che nessuno strumento comanda la spieghi a mano e la segnali con filo_su_di_se(feedback), nominandola col suo titolo; una voce che ha il suo strumento la fai, e una che l'utente nomina discutendo, senza chiedere di farla, non si segnala.\n\n`
+          + `Come si attiva una voce e i suoi limiti li dà filo_su_di_se(capacita) con l'id: leggili prima di spiegarla, non a memoria. Quello che qui non c'è Filo non lo sa fare: non inventare procedure né voci di menu. Una voce che l'utente ti ha chiesto di fare adesso e che nessuno strumento comanda la spieghi a mano e la segnali con filo_su_di_se(feedback), nominandola col suo titolo; una voce che ha il suo strumento la fai, e una che l'utente nomina discutendo, senza chiedere di farla, non si segnala.\n`
+          // #1658: qui e non nella parte fissa, che sta al suo tetto di token (tettiDelContesto.test).
+          + `Il codice di Filo è pubblico, su ${CODICE_DI_FILO}: lo dai a chi lo chiede, e a una domanda su come è fatto Filo rispondi leggendolo da lì.\n\n`
         : '',
     // La chat riceve lo stile nel suo CONTESTO, non da injectAgentStyle: la parte fissa è uguale per tutti (SPEC-CONTESTO).
     // Lì viene dopo le regole sul contenuto esterno, e la frase dopo la busta gli toglie l'ultima parola su di esse (#592).

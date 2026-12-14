@@ -8,13 +8,21 @@ const { SN_MSG } = globalThis;
 const { MSG } = SN_MSG;
 
 // Le capacità che l'agente conosce dipendono da chi usa Filo: Red Team (#896), Bacheca e Mazzi (#1592) in pausa
-// solo a chi li vede.
-function cancelliAperti() {
+// solo a chi li vede. «Da un altro paese» (#771.2) solo col fornitore configurato, letto come lo legge la scheda.
+function cancelliAperti(settings = null) {
   const aperti = {};
+  try { aperti.paese = require('./proxyTab').isConfigured(settings); } catch (_) {}
   try { aperti.redteam = require('./redteamGate').visibile(); } catch (_) {}
   try { Object.assign(aperti, require('./inPausa').aperti()); } catch (_) {}
   try { aperti.streaming = require('./funzioniBuild').salvaVideoInStreaming; } catch (_) {}
   return aperti;
+}
+
+// Quelli che legge il modello: con le impostazioni di adesso, le stesse da cui la scheda decide se il paese si cambia.
+async function cancelliDelModello() {
+  let settings = null;
+  try { settings = await globalThis.SN_STORAGE?.getSettings?.(); } catch (_) {}
+  return cancelliAperti(settings);
 }
 
 function broadcastLiveUpdate() {
@@ -90,6 +98,7 @@ function annunciaIconaScheda(win, sito, dato) {
 
 module.exports = {
   cancelliAperti,
+  cancelliDelModello,
   broadcastLiveUpdate,
   broadcastToTabs,
   broadcastToFiloPages,
