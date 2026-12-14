@@ -100,7 +100,8 @@ async function ask(page, text) {
   await page.fill('#chatInput', text);
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-bot')).toHaveCount(before + 1);
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-msg-pending', { hasText: 'sta pensando' })).toHaveCount(0);
+  // La bolla che aspetta è segnata occupata finché la risposta non arriva.
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
 }
 
 async function savedChats(app) {
