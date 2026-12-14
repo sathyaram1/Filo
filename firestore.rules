@@ -957,35 +957,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Il registro d'uso: una riga per chiamata ai modelli fatta con la chiave
-    // personale. SOLA AGGIUNTA, e solo per il proprio pseudonimo: lo
-    // pseudonimo della riga deve essere quello scritto dal server nel
-    // portafoglio di chi scrive (chi non ha un portafoglio non scrive). Campi
-    // fissi (hasOnly): sono gli stessi di src/shared/wallet.js USAGE_FIELDS.
-    // Nessuna modifica né cancellazione: il server confronta ogni ora la somma
-    // delle righe col consumo che OpenRouter dichiara per la chiave.
+    // Il vecchio registro d'uso dei crediti (#3147: col limite settimanale lo
+    // tiene OpenRouter). Le righe di prima restano leggibili all'admin; nessuno
+    // ne scrive più: un'app vecchia riceve il rifiuto e scarta la riga.
     match /wallet-usage/{id} {
       allow read: if isAdmin();
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['pseudonym', 'at', 'action', 'model', 'servedBy',
-             'promptTokens', 'completionTokens', 'costUsd', 'credits'])
-        && request.resource.data.pseudonym is string
-        && request.resource.data.pseudonym.size() == 16
-        && request.resource.data.pseudonym
-             == get(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid)).data.pseudonym
-        && request.resource.data.at is string && request.resource.data.at.size() <= 40
-        && request.resource.data.action is string && request.resource.data.action.size() <= 80
-        && request.resource.data.model is string && request.resource.data.model.size() <= 200
-        && request.resource.data.servedBy is string && request.resource.data.servedBy.size() <= 100
-        && request.resource.data.promptTokens is number
-        && request.resource.data.completionTokens is number
-        && request.resource.data.costUsd is number
-        && request.resource.data.credits is number;
-      allow update, delete: if false;
+      allow write: if false;
     }
 
-    // Stato delle funzioni programmate (giornaliera, riconciliazione): solo
-    // il server scrive, l'admin legge.
+    // La lista d'attesa dei posti (#3147): solo il server. La posizione
+    // l'app la chiede al server (walletState).
+    match /wallet-attesa/{uid} {
+      allow read, write: if false;
+    }
+
+    // Lo stato del giro dei posti (posti attivi, freno comune, stima del
+    // credito): solo il server scrive, l'admin legge.
     match /wallet-state/{doc} {
       allow read: if isAdmin();
       allow write: if false;
