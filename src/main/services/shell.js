@@ -167,7 +167,7 @@ function usableCwd(chiesta) {
 // nemmeno quella (profilo su un disco di rete staccato) si lascia decidere al
 // sistema invece di insistere su un percorso che non c'è.
 function cartellaPerComando(cwd) {
-  const chiesta = String(cwd || '');
+  const chiesta = cartellaDelDisco(cwd);
   if (chiesta && cartellaViva(chiesta)) return { cwd: chiesta, persa: false };
   const casa = defaultCwd();
   return { cwd: cartellaViva(casa) ? casa : undefined, persa: !!chiesta };
