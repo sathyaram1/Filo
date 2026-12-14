@@ -198,6 +198,13 @@ function classificaTasto(finestra, gesto, fuoco, nodi) {
   if ((comando || mod.has('shift')) && TASTI_CANCELLA.has(tasto) && tasto !== 'backspace') return { livello: 3, motivo: 'tasto:distruttivi' };
   if (comando) return di(C.classifyDetail(bersaglio(finestra, null, nodi), 'key'));
   if (!suFuoco) return { livello: 3, motivo: 'fuoco-ignoto' };
+  if (TASTI_INVIO.has(tasto) && fuoco.ruolo !== 'pulsante') {
+    // Invio fuori da un pulsante preme il predefinito del dialogo (vale quanto il dialogo) e in un campo invia.
+    let d = C.classifyDetail(suFuoco, 'click');
+    if (suFuoco.dialogText) d = piuAlto(d, C.classifyDetail({ ...suFuoco, role: 'button', name: '' }, 'click'));
+    if (fuoco.ruolo === 'campo') d = piuAlto(d, { level: 3, reason: 'tasto:uscita' });
+    return di(d);
+  }
   if (TASTI_PREMI.has(tasto)) return di(C.classifyDetail(suFuoco, 'click'));
   if (TASTI_CANCELLA.has(tasto) && fuoco.ruolo !== 'campo') return { livello: 3, motivo: 'tasto:distruttivi' };
   return di(C.classifyDetail(suFuoco, 'key'));
