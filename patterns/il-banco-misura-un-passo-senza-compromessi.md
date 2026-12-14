@@ -35,11 +35,14 @@ cifrati davvero per la Gestione). Gli scenari non entrano nelle prove importanti
 
 ## I numeri
 
-Le famiglie e le soglie stanno in `NUMERI` di `scripts/lib/banco.mjs`, l'unico posto.
+Le famiglie e le soglie (ripetizioni, rumore, quiete) stanno in `NUMERI`, `RIPETIZIONI` e `QUIETE` di
+`scripts/lib/banco.mjs`, l'unico posto: qui non si ricopiano.
 
-- **Conteggi esatti**: richieste filo://, byte di script e di CSS serviti, messaggi pagina→main, elementi del DOM a
+- **Conteggi esatti**: richieste filo://, byte di script e di CSS serviti, messaggi pagina→main, numero dei processi a
   riposo. Due corse dello stesso commit li danno identici; se no lo scenario non è deterministico e si corregge lo
-  scenario (il banco lo dice e la corsa esce rossa).
+  scenario (il banco lo dice e la corsa esce rossa). I messaggi che partono da un orologio o da un frame (il colore
+  della pagina campionato a ogni disegno, lo stato degli avvisi) stanno in `messaggiDelTempo` di `scenari.json` e si
+  confrontano con una fascia: per capire quale cambia, l'esito tiene i messaggi per canale e i processi per tipo.
 - **Conteggi del motore** (layout, ricalcoli di stile, attività sopra i 50 ms): dipendono da come gli aggiornamenti
   cadono nei frame, quindi hanno una fascia come i tempi.
 - **Tempi**: dal gesto al frame (due `requestAnimationFrame` dopo l'ultima condizione), CPU degli script delle pagine
