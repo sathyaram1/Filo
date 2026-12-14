@@ -94,8 +94,14 @@ test('senza la N il recap resta; senza il recap si dice perché; una funzione no
 const DA_PARTE = {
   ok: true,
   attuale: { nonFidato: true, testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', da: 'manutentore', versione: 8, vuotoArrivatoAt: '2026-12-06T06:00:00Z' },
-  messoDaParte: { testo: 'criterio nuovo', il: '2026-12-07T06:00:00Z', at: '2026-12-05T09:00:00Z', da: 'manutentore', fiducia: 'non_fidato' },
+  messoDaParte: { testo: 'criterio nuovo', il: '2026-12-07T06:00:00Z', at: '2026-12-05T09:00:00Z', da: 'manutentore', fiducia: 'non_fidato', segno: '0123456789abcdef0123456789abcdef' },
   indicazioniNonFidate: [{ id: 'I-1', giorno: '2026-12-05', testo: 'schede da riscrivere', canale: 'chiave', fiducia: 'non_fidato' }, { id: 'storto', testo: 'x' }],
+};
+const DA_PARTE_PAGINA = {
+  ok: true,
+  attuale: { testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', vuotoArrivatoAt: '2026-12-06T06:00:00Z', versione: 8 },
+  messoDaParte: { testo: 'criterio nuovo', il: '2026-12-07T06:00:00Z', fiducia: 'non_fidato', segno: '0123456789abcdef0123456789abcdef' },
+  indicazioniNonFidate: [{ id: 'I-1', giorno: '2026-12-05', testo: 'schede da riscrivere' }],
 };
 
 test('il taccuino messo da parte arriva alla pagina coi soli campi che mostra', async () => {
