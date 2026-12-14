@@ -427,7 +427,7 @@ test('#382: se una pagina dopo la prima non risponde nemmeno riprovata, la chat 
   await app.evaluate(() => { globalThis.__failPages = {}; });
   await bubble.locator('[data-retry]').click();
   const again = page.locator('.dk-msg-bot').last();
-  await expect(again.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 60_000 });
+  await expect(again).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
   await expect(again.locator('.dk-cardlist .dk-row')).toHaveCount(3);
   await expect(again).not.toContainText('smesso di rispondere');
 });
