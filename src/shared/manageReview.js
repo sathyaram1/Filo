@@ -567,6 +567,8 @@
     // #1515: i due motivi con cui il server lascia un non fidato all'owner senza giudici.
     budget_giudici: 'tetto di spesa dei giudici raggiunto',
     lunghezza_giudici: 'troppo lungo per i giudici',
+    // #3137: lo archivia la sessione che l'ha aperto (owner-feedback.mjs --ritira), non l'owner.
+    ritirato: 'ritirato dalla sessione che l’ha aperto',
   };
   function reasonText(statusReason) {
     const k = String(statusReason || '');
