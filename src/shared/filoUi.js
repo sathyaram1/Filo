@@ -319,6 +319,61 @@
     return { dentro: radice, strato: true, inerte: true, pieno };
   }
 
+  // Un riquadro di Filo che si usa (il QR della pagina) va dove dice ospite(): nello strato alto della finestra modale del
+  // sito, dentro l'elemento a schermo intero, e sopra un <video> a tutto schermo in una finestra modale sua, l'unica che
+  // lì si clicca (#586.2). Se quel primo piano se ne va, il riquadro torna dove si vede, intero. Torna chi lo toglie.
+  const CORNICE = 'all:initial!important;display:block!important;position:fixed!important;inset:0!important;'
+    + 'width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;'
+    + 'padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;';
+  function inPrimoPiano(el) {
+    let cornice = null;
+    let via = false;
+    let dialogoDelSito = null;
+    const togliCornice = () => {
+      if (!cornice) return;
+      try { if (cornice.open) cornice.close(); else if (cornice.matches(':popover-open')) cornice.hidePopover(); } catch (_) {}
+      cornice.remove();
+      cornice = null;
+    };
+    const monta = () => {
+      if (via) return;
+      togliCornice();
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      dialogoDelSito = null;
+      const o = ospite();
+      try {
+        if (!o.strato) { o.dentro.appendChild(el); return; }
+        cornice = document.createElement(o.inerte ? 'dialog' : 'div');
+        cornice.className = 'sn-cornice';
+        mark(cornice);
+        cornice.style.cssText = CORNICE;
+        cornice.appendChild(el);
+        if (o.inerte) {
+          document.documentElement.appendChild(cornice);
+          cornice.addEventListener('cancel', (e) => e.preventDefault());
+          cornice.showModal();
+        } else {
+          o.dentro.appendChild(cornice);
+          cornice.setAttribute('popover', 'manual');
+          cornice.showPopover();
+          dialogoDelSito = o.dentro;
+          dialogoDelSito.addEventListener('close', monta);
+        }
+      } catch (_) {
+        if (!el.isConnected || (cornice && !cornice.isConnected)) document.documentElement.appendChild(el);
+      }
+    };
+    monta();
+    document.addEventListener('fullscreenchange', monta);
+    return () => {
+      via = true;
+      document.removeEventListener('fullscreenchange', monta);
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      togliCornice();
+      el.remove();
+    };
+  }
+
   function trovaTutti(sel) {
     const out = [];
     try {
