@@ -47,9 +47,11 @@ function agganciaDebugger(wc) {
   try {
     if (wc.debugger.isAttached()) return;
     wc.debugger.attach('1.3');
-    wc.debugger.sendCommand('Performance.enable').catch(() => {});
-    wc.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: OSSERVA_LUNGHE }).catch(() => {});
-  } catch (_) {}
+    const manda = (cmd, arg) => wc.debugger.sendCommand(cmd, arg).catch((e) => console.warn(`[banco] ${cmd}: ${e?.message || e}`));
+    manda('Performance.enable');
+    manda('Page.enable');
+    manda('Page.addScriptToEvaluateOnNewDocument', { source: OSSERVA_LUNGHE });
+  } catch (e) { console.warn(`[banco] debugger: ${e?.message || e}`); }
 }
 
 async function metricheDi(wc) {
