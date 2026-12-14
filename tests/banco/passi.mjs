@@ -207,8 +207,9 @@ export const PASSI = {
   },
 
   /** Scrive `testo` tasto per tasto in `selettore`, finché `attendi` si vede. */
-  async scrivi(ctx, { selettore = '#input', testo, attendi }) {
-    const p = dove(ctx, arguments[1]);
+  async scrivi(ctx, a) {
+    const { selettore = '#input', testo, attendi } = a;
+    const p = dove(ctx, a);
     await p.locator(selettore).first().click({ timeout: TETTO });
     await p.keyboard.type(String(testo || ''));
     if (attendi) await p.locator(attendi).first().waitFor({ state: 'visible', timeout: TETTO });
