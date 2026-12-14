@@ -151,6 +151,22 @@ test('un sito che chiede di salvare per dopo qualcosa che non è un indirizzo vi
   expect(voci).not.toContain('javascript:alert(1)');
 });
 
+test('su un\'immagine dentro un link le due voci dicono quale indirizzo prendono, e ognuna prende il suo', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, pagina(`<a id="a" href="${LINK}"><img id="img" src="/foto-1714.png" width="160" height="120" style="background:#e07b39"></a>`));
+  const foto = new URL('/foto-1714.png', page.url()).href;
+  await semina(app);
+  let menu = await menuSu(page, '#img');
+  const condividi = menu.icona('share').first();
+  await expect(condividi).toHaveAttribute('aria-label', 'Condividi link');
+  await menu.scegli(condividi);
+  await expect.poll(() => appunti(app)).toBe(LINK);
+
+  await page.keyboard.press('Escape');
+  menu = await menuSu(page, '#img');
+  await menu.variante(menu.icona('share').first(), 'Condividi l\'indirizzo dell\'immagine');
+  await expect.poll(() => appunti(app)).toBe(foto);
+});
+
 test('l\'indirizzo di un\'immagine scritta nella pagina (data:) si copia intero e l\'avviso dice cos\'è', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pagina(`<img id="img" src="${PX}" width="120" height="120">`));
   await semina(app);
