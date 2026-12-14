@@ -1,0 +1,142 @@
+// USA_COMPUTER (#781): leggere una finestra di un'altra applicazione e farci un gesto alla volta. Gate duro prima dei
+// livelli, livello calcolato da targetClassify sul controllo risolto nell'albero e ricalcolato subito prima dell'atto.
+// Le regole senza driver stanno in ../altreApp/usoComputer.js; prove in tests/unit/usoComputer.test.mjs e tests/usa-computer.spec.mjs.
+
+const U = require('../altreApp/usoComputer');
+const { bersagliMostrati } = require('../porteUscita');
+const Storage = globalThis.SN_STORAGE;
+
+const driver = () => require('../altreApp').computerDriver;
+const accesa = (s) => !!(s && s.altreApp && s.altreApp.enabled === true);
+const pidFilo = () => process.pid;
+
+// Un no che il modello e il diario raccontano: `perche` è una frase di Filo, i nomi dell'altra app stanno a parte.
+const no = (output) => ({ executed: false, kept: false, output });
+
+function sintesi(finestra, nodo, gesto, livello, motivo) {
+  return {
+    idFinestra: finestra.id,
+    applicazione: finestra.applicazione || '',
+    finestra: finestra.titolo || '',
+    controllo: nodo ? nodo.id : null,
+    ruolo: nodo ? nodo.ruolo : '',
+    nome: nodo ? String(nodo.nome || '') : '',
+    gesto: gesto.nome,
+    livello,
+    motivo,
+  };
+}
+
+// Legge l'albero e trova il controllo detto dal modello: { finestra, nodo, nodi } o l'esito con cui fermarsi.
+async function risolvi(action, gesto, finestra) {
+  if (!gesto.conControllo) return { nodo: null, nodi: [] };
+  const t = await driver().tree(finestra.id);
+  if (!t.ok) return { esito: no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, applicazione: finestra.applicazione, finestra: finestra.titolo }) };
+  const r = U.risolviControllo(t.nodi, { ruolo: action.ruolo, nome: action.nome, numero: action.numero });
+  const dove = { applicazione: finestra.applicazione, finestra: finestra.titolo, ruolo: String(action.ruolo || ''), nome: String(action.nome || '') };
+  if (r.assente) return { esito: no({ nonTrovato: true, perche: 'il controllo non c\'è nella finestra', ...dove }) };
+  if (r.ambigui) return { esito: no({ ambigui: r.ambigui, perche: 'nella finestra ci sono più controlli con quel nome', ...dove }) };
+  return { nodo: r.nodo, nodi: t.nodi };
+}
+
+function livelloDi(action, gesto, finestra, nodo, nodi) {
+  const c = U.classifica(U.bersaglio(finestra, nodo, nodi), gesto);
+  // Il testo da scrivere che porta fuori cose lette nel compito (`_exfil`, dalla porta delle uscite) vuole «conferma» (§ 8).
+  if (c.livello !== 'floor' && action._exfil && gesto.nome === 'scrivi') return { livello: 3, motivo: 'exfil' };
+  return c;
+}
+
+const pavimento = (s) => no({
+  pavimento: true, perche: 'password, pagamenti, terminali e impostazioni del sistema li fai tu', cosa: U.frasePavimento(s.motivo),
+  applicazione: s.applicazione, finestra: s.finestra, ruolo: s.ruolo, nome: s.nome,
+});
+
+// Prima del gate dei livelli: tutto quello che il popup mostra e il registro misura lo scrive il main, mai il modello.
+async function prepara(action, { sender, confirmed }) {
+  delete action._altraApp;
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
+  if (!accesa(s)) return no({ spenta: true, perche: '«Filo può usare le altre applicazioni» è spenta in Preferenze' });
+  const gesto = U.gestoDi(action);
+  if (gesto.errore) return no({ error: gesto.errore, perche: 'la richiesta non era completa' });
+
+  const w = await driver().windows();
+  if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
+  const detta = String(action.finestra || '').trim();
+  const finestre = w.finestre.filter((f) => !U.diFilo(f, pidFilo()));
+  if (!detta) {
+    if (gesto.nome !== 'leggi') return no({ error: 'manca la finestra', perche: 'non si sapeva in quale finestra', elenco: finestre });
+    action._altraApp = { elenco: true, gesto: 'leggi', livello: 1, motivo: 'elenco' };
+    return null;
+  }
+  const trovata = U.trovaFinestra(w.finestre, detta, { pidFilo: pidFilo() });
+  if (trovata.filo) return no({ filo: true, perche: 'le finestre di Filo si usano dalla chat, non con le sue mani' });
+  if (trovata.nessuna) return no({ nessuna: true, perche: 'quella finestra non è aperta', richiesta: detta, elenco: finestre });
+  if (trovata.ambigue) return no({ ambigue: true, perche: 'più finestre hanno quel nome', richiesta: detta, elenco: trovata.ambigue });
+  const finestra = trovata.finestra;
+
+  const r = await risolvi(action, gesto, finestra);
+  if (r.esito) return r.esito;
+  const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi);
+  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo);
+  // Il pavimento non arriva al gate: nessuna conferma lo sblocca.
+  if (c.livello === 'floor') return pavimento(fresco);
+  if (confirmed) {
+    // All'OK vale quello che il popup ha mostrato, se è ancora lì uguale e non più rischioso.
+    const mostrato = (bersagliMostrati(sender, action) || {}).altraApp;
+    const v = U.stessoBersaglio(mostrato, fresco);
+    if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata dopo la tua conferma', ...dovePer(fresco) });
+    action._altraApp = mostrato;
+  } else {
+    action._altraApp = fresco;
+  }
+  return null;
+}
+
+const dovePer = (x) => ({ applicazione: x.applicazione, finestra: x.finestra, ruolo: x.ruolo, nome: x.nome });
+
+async function esegui(action) {
+  const a = action._altraApp;
+  if (!a) return no({ error: 'gesto non preparato', perche: 'la richiesta non era completa' });
+  const gesto = U.gestoDi(action);
+  if (gesto.errore) return no({ error: gesto.errore, perche: 'la richiesta non era completa' });
+  if (a.elenco) {
+    const w = await driver().windows();
+    if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
+    return { executed: true, kept: false, output: { elenco: w.finestre.filter((f) => !U.diFilo(f, pidFilo())) } };
+  }
+  if (gesto.nome === 'leggi') {
+    const t = await driver().tree(a.idFinestra, { cerca: typeof action.cerca === 'string' ? action.cerca : undefined });
+    if (!t.ok) return no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, ...dovePer(a) });
+    // Il pavimento vale anche per guardare: un gestore di password o un terminale non si leggono.
+    const c = livelloDi(action, gesto, t.finestra, null, []);
+    if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
+    const albero = U.alberoInTesto(t.nodi);
+    return {
+      executed: true,
+      kept: false,
+      output: {
+        letta: true, applicazione: t.finestra.applicazione || a.applicazione, finestra: t.finestra.titolo || a.finestra,
+        albero: albero.testo, mostrati: albero.mostrati, totali: albero.totali, troncato: t.troncato === true || albero.mostrati < albero.totali,
+      },
+    };
+  }
+
+  // § 4.5: subito prima dell'atto l'albero si rilegge e il livello si ricalcola.
+  const finestra = { id: a.idFinestra, applicazione: a.applicazione, titolo: a.finestra };
+  const r = await risolvi(action, gesto, finestra);
+  if (r.esito) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata prima del gesto' });
+  const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi);
+  const ora = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo);
+  if (c.livello === 'floor') return pavimento(ora);
+  const v = U.stessoBersaglio(a, ora);
+  if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
+  const res = await driver().act({ finestra: a.idFinestra, elemento: a.controllo || undefined }, gesto.driver);
+  if (!res.ok) return no({ fallito: res.codice, perche: 'il gesto non è riuscito', motivoDriver: res.motivo, ...dovePer(a) });
+  return { executed: true, kept: false, output: { fatto: true, gesto: gesto.nome, effetto: res.effetto, ...dovePer(a) } };
+}
+
+module.exports = {
+  USA_COMPUTER: esegui,
+  prepara: { USA_COMPUTER: prepara },
+};
