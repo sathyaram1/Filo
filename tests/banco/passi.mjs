@@ -206,13 +206,13 @@ export const PASSI = {
 
   /** La croce della linguetta `indice` (di serie l'attiva), finché la scheda non c'è più. */
   async chiudiScheda(ctx, { indice } = {}) {
-    const s = await schedeNelMain(ctx.app);
+    const s = await schedePronte(ctx.app);
     const id = indice === undefined ? s.attiva : s.ids[indice];
     const linguetta = ctx.shell.locator(`.tab[data-id="${id}"]`);
     await linguetta.hover();
     await linguetta.locator('.close').click({ timeout: TETTO });
-    await finche(async () => !(await schedeNelMain(ctx.app)).ids.includes(id), 'la scheda non si è chiusa');
-    const dopo = await schedeNelMain(ctx.app);
+    await finche(async () => { const x = await schedeNelMain(ctx.app); return x && !x.ids.includes(id); }, 'la scheda non si è chiusa');
+    const dopo = await schedePronte(ctx.app);
     ctx.pagina = await paginaDi(ctx, dopo.attiva);
   },
 
