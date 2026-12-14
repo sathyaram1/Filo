@@ -8,7 +8,9 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
-import { REPO_ROOT } from '../../scripts/run-unit-tests.mjs';
+import {
+  REPO_ROOT, guardiaPerFile, testoFileChiusi, testoFermo, sommaRiepiloghi, testoRiepilogo, argomentiInPiu,
+} from '../../scripts/run-unit-tests.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
