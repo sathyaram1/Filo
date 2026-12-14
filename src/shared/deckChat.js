@@ -84,8 +84,11 @@
     const out = { who: 'bot' };
     const turn = str(m.turn);
     if (turn) out.turn = turn;
+    // Il ragionamento in un pezzo solo è delle bolle salvate prima del filo dell'attesa: si rilegge, non si scrive più.
     const reasoning = str(m.reasoning);
     if (reasoning) out.reasoning = reasoning;
+    const attivita = attivitaDi(m.attivita);
+    if (attivita) out.attivita = attivita;
     const names = nameMap(m.nameIds);
     if (names) out.nameIds = names;
     if (m.pending && turn) { out.pending = true; return out; }
