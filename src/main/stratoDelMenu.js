@@ -393,6 +393,14 @@ class StratoDelMenu {
     }
   }
 
+  // Lo stesso giro di rotella, alla scheda: per il menu che resta aperto e per quello che si chiude (#1054.2).
+  _rigiocaRotella(wc, area, d) {
+    const q = d ? puntoNellArea({ x: d.x, y: d.y }, area) : null;
+    const delta = (v) => (Number.isFinite(Number(v)) ? Math.max(-10000, Math.min(10000, Number(v))) : 0);
+    if (!q || !wc || wc.isDestroyed()) return;
+    try { wc.sendInputEvent({ type: 'mouseWheel', x: q.x, y: q.y, deltaX: -delta(d.dx), deltaY: -delta(d.dy), canScroll: true }); } catch (_) {}
+  }
+
   _rigiocaDestro(wc, p) {
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
