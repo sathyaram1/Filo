@@ -20,6 +20,8 @@ require(join(__dirname, '..', '..', 'src', 'shared', 'decks.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'chatErrors.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'scryfallQuery.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'deckImportExport.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'deckChat.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
 
 const { MSG } = globalThis.SN_MSG;
 const Decks = globalThis.SN_DECKS;
