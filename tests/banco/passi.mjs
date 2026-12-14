@@ -2,6 +2,7 @@
 // codice, un passo nuovo si aggiunge qui. Ogni passo finisce quando l'utente vedrebbe il suo effetto.
 import { join } from 'node:path';
 import { electron } from '../helpers/electronAlTurno.mjs';
+import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { paginaDellaScheda } from '../helpers/schede.mjs';
 import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
