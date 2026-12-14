@@ -16,37 +16,8 @@
     else el.textContent = value;
   }
 
-  // Dove montarsi lo dice SN_FILO_UI.ospite(), la regola degli avvisi. Sopra un <video> a schermo intero il menu nello
-  // strato alto si vedrebbe senza rispondere: resta dentro il video, com'era (difetto a parte, #1719 r8).
   function menuHost() {
-    const o = global.SN_FILO_UI?.ospite?.();
-    if (!o) return document.fullscreenElement || document.documentElement;
-    if (o.inerte) return o.pieno;
-    return (o.strato && strato(o.dentro)) || o.dentro;
-  }
-  let stratoEl = null;
-  function strato(dialogo) {
-    try {
-      if (!stratoEl) {
-        stratoEl = document.createElement('div');
-        global.SN_FILO_UI?.mark(stratoEl);
-        stratoEl.setAttribute('popover', 'manual');
-        stratoEl.style.cssText = 'all:initial!important;display:block!important;position:fixed!important;inset:0 auto auto 0!important;'
-          + 'width:0!important;height:0!important;overflow:visible!important;margin:0!important;padding:0!important;'
-          + 'border:0!important;background:transparent!important;';
-      }
-      const nuovo = stratoEl.parentNode !== dialogo;
-      if (nuovo) dialogo.appendChild(stratoEl);
-      // Sopra a ciò che il sito ha portato nello strato più alto prima di questo menu.
-      if (!activeMenu && stratoEl.matches(':popover-open')) stratoEl.hidePopover();
-      if (!stratoEl.matches(':popover-open')) stratoEl.showPopover();
-      return stratoEl;
-    } catch (_) {
-      return null;
-    }
-  }
-  function chiudiStrato() {
-    try { if (stratoEl && !activeMenu && stratoEl.matches(':popover-open')) stratoEl.hidePopover(); } catch (_) {}
+    return document.fullscreenElement || document.documentElement;
   }
 
   // Uno zoom del foglio di stile sul contenitore (html { zoom: 1.5 }) moltiplicherebbe le misure del menu, che sono
