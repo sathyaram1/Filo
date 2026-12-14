@@ -112,9 +112,6 @@ export const test = base.extend({
   // La home nascosta pronta per la scheda nuova (#1128) nelle prove è spenta (playwright.config.js): chi la prova la
   // riaccende con `test.use({ riservaNuovaScheda: true })`.
   riservaNuovaScheda: [false, { option: true }],
-  // Lo strato del menu del tasto destro sopra la scheda (#1055): null segue le impostazioni, come l'app (acceso di
-  // serie); true o false lo forzano. Il menu dentro la pagina si prova con `test.use({ stratoDelMenu: false })`.
-  stratoDelMenu: [null, { option: true }],
   argomentiInPiu: [[], { option: true }],
   // Nomi in più portati al loopback, per le prove che vogliono un sito col suo nome (example.org, #823).
   hostInPiu: [[], { option: true }],
