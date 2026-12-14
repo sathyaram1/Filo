@@ -1315,8 +1315,7 @@
     el.addEventListener('mouseleave', () => lettura.via());
   }
 
-  // Chi apre un pannello sostando sopra durante un trascinamento, e chi esegue l'icona del tasto singolo: chiamati da
-  // qui, perché un clic fabbricato da codice non passerebbe da `soloGestiVeri`.
+  // Chi apre un pannello sostando sopra durante un trascinamento, e chi esegue l'icona del tasto singolo: chiamati da qui.
   const apritori = new WeakMap();
   const esecutori = new WeakMap();
   const menuDellIcona = new WeakMap();
