@@ -321,7 +321,7 @@ async function impostaCommander(st, a) {
   modifica(st, swap.deck, (d) => Decks.replaceCommander(d, found.id, meta).deck);
   if (Array.isArray(found.colorIdentity)) st.identity = found.colorIdentity;
   st.carte[found.id] = found;
-  return fine('ok', `Commander · ${found.name}`, swap.previousId
+  return fine('ok', ['Commander · ', suo(found.name)], swap.previousId
     ? `Ora il commander è [[${found.name}]] e le ricerche restano nei suoi colori. ${swap.previousName ? `[[${swap.previousName}]]` : 'Quello di prima'} torna nel mazzo come carta normale.`
     : `Ho impostato [[${found.name}]] come commander: le ricerche ora restano nei suoi colori.`);
 }
