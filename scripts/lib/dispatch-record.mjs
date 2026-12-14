@@ -748,7 +748,7 @@ export async function recordPulizia(id) {
   sealTransition(r.state, 'pulizia');
   return { ...r.state, files: r.files, sha: controllo.sha, dopo: !!controllo.dopo };
 }
-export async function recordSecaudit(id, verdict, testo = '', motivi = []) {
+export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo = '') {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // Un pass senza nota si ferma QUI, prima del server (che comunque lo
