@@ -600,9 +600,16 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (puliziaPass && baseTolte === puliziaPass) {
     process.stderr.write(`Dopo la verifica superata le prove del giro tolte in ${puliziaPass.slice(0, 8)} sono la pulizia: il confronto parte da lì.\n`);
   }
-  if (baseTolte && baseTolte !== headSha(ROOT)) {
+  const contese = Array.isArray(contestate) ? contestate : [];
+  if (contese.length && !baseTolte) {
+    return { rejected: true, formatRejected: true, message: `consegna non registrata: ${USO_CONTESTA} vale per chi corregge dopo una critica, e qui nessuna critica è registrata.` };
+  }
+  const num = String(guard.state?.num || '');
+  if (baseTolte && (baseTolte !== headSha(ROOT) || contese.length)) {
     const md = guard.state?.messiDaParteGiro && guard.state.messiDaParteGiro.sha === shaCritica ? guard.state.messiDaParteGiro : null;
     const tolte = controllaProveTolte({
+      cartella: num ? `tests/verifica/${num}` : '',
+      contestate: contese,
       shaPrima: baseTolte, root: ROOT,
       conPulizia: baseTolte !== shaCritica,
       messi: md ? Number(md.n) || 0 : 0,
