@@ -722,8 +722,15 @@ export async function scrivi(id, to, nota, opts = {}) {
     // esattamente ciò che il vecchio automatismo faceva "per prudenza".
     return { ok: false, motivo: 'stato attuale non decifrabile: non posso sapere se il passaggio è legale' };
   }
-  const vietata = partenzaVietata(from);
-  if (vietata) return { ok: false, motivo: vietata, from };
+  // Il ritiro (#3137) parte anche dai Ricevuti, con la sua regola al posto di quella delle sessioni.
+  if (opts.ritiro) {
+    if (to !== 'archived' || !fissa) return { ok: false, motivo: 'il ritiro archivia, con la sua nota fissa', from };
+    const r = await ritiroDelDoc(doc, await bigliettoDiChiScrive());
+    if (!r.ok) return { ok: false, motivo: r.motivo, from, ritiro: true };
+  } else {
+    const vietata = partenzaVietata(from);
+    if (vietata) return { ok: false, motivo: vietata, from };
+  }
   const lavoro = from === to ? null : await lavoroVietato(doc, to);
   if (lavoro) return { ok: false, motivo: lavoro.motivo, utente: lavoro.utente, routine: lavoro.routine, senzaProva: lavoro.senzaProva, senzaSegno: lavoro.senzaSegno, from };
   const check = transizioneAmmessa(from, to, opts.attore || 'owner');
