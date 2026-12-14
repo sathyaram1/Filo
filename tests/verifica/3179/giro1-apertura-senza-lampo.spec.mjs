@@ -61,7 +61,7 @@ async function nasceCol(app, re, tema, sfondo) {
   }, re.source), { timeout: 15_000 }).toBe(true);
   let r = null;
   await expect.poll(async () => { r = await temiDellaScheda(app, re); return Boolean(r && r.temi && r.temi.some((x) => x.fotogrammi >= 1)); },
-    { timeout: 15_000 }).toBe(true);
+    { timeout: 15_000 }).toBe(true).catch((e) => { throw new Error(`${e.message}\nultimo: ${JSON.stringify(r)}`); });
   expect(r.nascita, 'colore della vista alla nascita').toBe(sfondo);
   expect(r.temi.find((x) => x.perche === 'primo fotogramma'), JSON.stringify(r.temi)).toMatchObject({ tema });
   expect(r.temi.filter((x) => x.tema && x.tema !== tema), `mai un altro tema: ${JSON.stringify(r.temi)}`).toEqual([]);
