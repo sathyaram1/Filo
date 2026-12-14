@@ -182,8 +182,8 @@ test('sulla seconda riga il valore copre la parola sopra e si legge come sulla p
   await valoreSullaSecondaRiga({ app, openTab, testServer }, 'light');
 });
 
-test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema scuro)', async (a) => {
-  await valoreSullaSecondaRiga(a, 'dark');
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema scuro)', async ({ app, openTab, testServer }) => {
+  await valoreSullaSecondaRiga({ app, openTab, testServer }, 'dark');
 });
 
 test('sopra le parole della riga prima il valore lascia il clic al testo; col puntatore sulle x si sveglia e si mette', async ({ app, openTab, testServer }) => {
