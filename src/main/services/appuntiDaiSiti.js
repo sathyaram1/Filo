@@ -116,6 +116,6 @@ function sceltaDallUtenteQui(sender, origin) {
 }
 
 module.exports = {
-  elencoLeggibile, scritturaAmmessa, mittenteInVista, mittenteInUso, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili, sceltaDallUtenteQui,
+  elencoLeggibile, scritturaAmmessa, mittenteInVista, mittenteInUso, menuApertoQui, menuEntro, leggiAppuntiDiSistema, sceltaDallUtenteQui,
   ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS, SCELTA_DAL_MENU_MS,
 };
