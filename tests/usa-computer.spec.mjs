@@ -192,7 +192,7 @@ test('dopo «conferma» il clic su «Elimina» arriva', async ({ app }) => {
   await fillConfirmInput(page, 'conferma');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
-  await expect.poll(() => atti().map((a) => `${a.chiamata}:${a.argomenti.element_token}`), { timeout: 15_000 }).toEqual(['click:tok:2']);
+  await expect.poll(ricevuti, { timeout: 15_000 }).toEqual(['click:2']);
 });
 
 test('scrivere in un campo password: niente popup, niente al driver, e il modello deve dire di farlo di persona', async ({ app }) => {
