@@ -24,7 +24,7 @@ async function classificatoreFinto(app, { sicuro, openWeightsOnly = false, quant
       globalThis.__corsia.richieste.push({ model, domande: Object.keys(questions || {}) });
       const answers = {};
       for (const nome of Object.keys(questions || {})) {
-        const p = nome === 'i_nessuna' ? (sicuro ? 0.02 : 0.93) : nome === `i_${sicuro}` ? 0.97 : 0.04;
+        const p = nome === 'i_nessuna' ? (sicuro ? 0.02 : 0.93) : nome === `i_${sicuro}` ? quanto : 0.04;
         answers[nome] = { type: 'noul', noul: p };
       }
       return { answers, model, servedBy: 'TypeSafe', usage: { promptTokens: 300, completionTokens: 0, costUsd: 0.00001 } };
