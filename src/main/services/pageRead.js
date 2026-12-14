@@ -617,13 +617,7 @@ async function dalFileDellaScheda(scheda, chiave, vuota) {
 // #1977 — della pagina di un video di YouTube si legge anche la trascrizione: dalla scheda coi suoi accessi, o dalla rete.
 async function conTrascrizione(letto, wc) {
   if (!letto || !letto.ok || !Trascrizione.idVideo(letto.url)) return letto;
-  const scaricaRete = async (u, { metodo, corpo } = {}) => {
-    const post = metodo === 'POST' ? { method: 'POST', body: corpo } : {};
-    const headers = metodo === 'POST' ? { ...intestazioni(), 'content-type': 'application/json' } : intestazioni();
-    const res = await dip.scarica(u, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), ...post });
-    const { testo } = await leggiTesto(res, 30 * 1024 * 1024);
-    return { ok: res.ok, stato: res.status, testo };
-  };
+  const scaricaRete = Trascrizione.scaricatoreRete((u, o) => dip.scarica(u, o), { headers: intestazioni(), tempo: TIMEOUT_MS });
   let e = null;
   try {
     e = wc ? await Trascrizione.perScheda(wc, letto.url, { scaricaRete }) : await Trascrizione.dallaRete(letto.url, scaricaRete);
