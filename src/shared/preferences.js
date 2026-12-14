@@ -1751,7 +1751,7 @@
     },
     {
       scrive: ['altreApp.enabled'],
-      aiuto: 'true | false (accesa scarica e installa il componente che legge le finestre delle altre applicazioni; spenta lo toglie)',
+      aiuto: 'true | false (accesa scarica e installa il componente con cui Filo legge e usa le altre applicazioni; spenta lo toglie)',
       keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',
         'usa le altre applicazioni', 'altre app', 'uso del computer', 'driver delle applicazioni', 'componente altre applicazioni'],
       // Accenderla installa un programma di terzi che legge le finestre del computer: conferma esplicita.
