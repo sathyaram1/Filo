@@ -34,6 +34,7 @@ async function serverFinto(app, approva, { usataEsce = false } = {}) {
     };
   }, {
     approva,
+    usataEsce,
     req: {
       id: 'ab12cd34ef56ab12cd34ef56', branch: 'claude/lavoro-server', sha: 'a1b2c3d4'.repeat(5), who: 'owner@esempio',
       blocks: [{ gate: 'guard_the_guards', label: 'Tocca aree protette', items: ['firestore.rules'], more: 0 }],
