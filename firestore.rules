@@ -978,7 +978,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // I riscatti riusciti per rete (#1120), per impronta: li legge e scrive
+    // Gli ingressi liberi per rete (#1120, #3147), per impronta: li legge e scrive
     // solo il server. Nessun client, nemmeno l'admin: un'impronta non dice
     // niente a chi guarda, e un contatore scritto da fuori aprirebbe il tetto.
     match /wallet-redeem-nets/{hash} {
