@@ -88,8 +88,8 @@ async function prepara(action, { sender, confirmed }) {
   // Dopo l'OK un controllo sparito è una finestra cambiata, non una richiesta sbagliata.
   if (r.esito && confirmed) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata dopo la tua conferma' });
   if (r.esito) return r.esito;
-  const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi);
-  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo);
+  const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
+  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco);
   // Il pavimento non arriva al gate: nessuna conferma lo sblocca.
   if (c.livello === 'floor') return pavimento(fresco);
   if (confirmed) {
