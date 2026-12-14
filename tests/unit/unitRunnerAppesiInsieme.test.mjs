@@ -1,7 +1,6 @@
 // Il lanciatore degli unit con più file appesi in mezzo ai sani (#1322): un tetto e poco più per tutti, ogni rosso col
 // suo tempo vero, nessun esito di un sano perso; a gruppi conti uguali a node. Le regole stanno in scripts/run-unit-tests.mjs.
 
-import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
