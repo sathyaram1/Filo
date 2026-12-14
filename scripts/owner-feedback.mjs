@@ -945,6 +945,7 @@ export async function ritira(id, opts = {}) {
     sostituto = { id: r.id, num: numeroDelDoc(dm).slice(1) };
   }
   const dipendenti = await chiLoAspetta({ id, num }, { bearer });
+  if (sostituto && dipendenti.length && !sostituto.num) return { ok: false, motivo: 'il sostituto non ha un numero, e le attese su questo si scrivono per numero' };
   const nota = notaRitiro({ sostituitoDa: sostituto ? sostituto.num : '' });
   const base = { from: '', nota: nota.testo, num, dipendenti, sostituto, ...(regola.senzaBiglietto ? { senzaBiglietto: true } : {}) };
   // Controllato a vuoto prima di scrivere: il passaggio e le attese che passerebbero al sostituto.
