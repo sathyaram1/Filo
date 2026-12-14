@@ -189,7 +189,7 @@ function leggiRicevuta() {
     const testo = testoDellaRichiesta(r);
     const type = globalThis.SN_MSG?.MSG?.FORM_SENT || 'form_sent';
     const inVista = !!(r.w._filoTabs && r.w._filoTabs.activeId === r.tab.id);
-    if (testo) spingiAllaScheda(r.tab.view.webContents, { type, testo, respinto: r.respinto === true }, { inVista, soloFrame: (url) => Cookies.registrableOf(url) === r.sito });
+    if (testo) spingiAllaScheda(r.tab.view.webContents, { type, testo, respinto: r.respinto === true, lettura: r.lettura === true }, { inVista, soloFrame: (url) => Cookies.registrableOf(url) === r.sito });
   } catch (_) {}
   setImmediate(leggiRicevuta);
 }
