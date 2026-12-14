@@ -106,5 +106,45 @@
     return true;
   }
 
-  global.SN_DK_ATTESA = { vivo, ridisegna, nuovoContenitore, inCorso, avanzamento };
+  // Il blocco vive fuori dall'HTML delle bolle, che si rifà a ogni ridisegno: le bolle hanno solo il posto
+  // (`.dk-attesa`) e `monta` ci rimette il blocco giusto. `bollaDi(el)`: la bolla della chat a cui appartiene il posto.
+  // Le bolle riaperte ridisegnano il loro blocco quando arrivano vicino alla vista: una chat salvata ne ha migliaia.
+  function montatore({ log, bollaDi }) {
+    const blocchi = new WeakMap(); // bolla → contenitore del suo blocco
+    let osserva = null;
+    function riprendi(ph) {
+      const m = ph.isConnected ? bollaDi(ph) : null;
+      if (!m || blocchi.has(m) || m.pending) return;
+      const box = nuovoContenitore();
+      ph.replaceChildren(box);
+      if (ridisegna(box, m)) blocchi.set(m, box);
+      else box.remove();
+    }
+    return {
+      // Lo ha la risposta in arrivo e ogni risposta che ha un lavoro da raccontare.
+      posto: (m) => (m.pending || blocchi.has(m) || m.attivita || m.reasoning ? '<div class="dk-attesa"></div>' : ''),
+      tieni: (m, box) => blocchi.set(m, box),
+      monta() {
+        const el = log();
+        for (const ph of el.querySelectorAll('.dk-attesa')) {
+          const m = bollaDi(ph);
+          if (!m) continue;
+          const box = blocchi.get(m);
+          if (box) { if (box.parentNode !== ph) ph.replaceChildren(box); continue; }
+          if (!osserva) {
+            osserva = new IntersectionObserver((entries) => {
+              for (const en of entries) {
+                if (!en.isIntersecting) continue;
+                osserva.unobserve(en.target);
+                riprendi(en.target);
+              }
+            }, { root: el, rootMargin: '400px 0px' });
+          }
+          osserva.observe(ph);
+        }
+      },
+    };
+  }
+
+  global.SN_DK_ATTESA = { vivo, ridisegna, montatore, inCorso, avanzamento };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
