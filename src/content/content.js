@@ -643,17 +643,18 @@
     function partito(inviato, lettura) {
       if (typeof inviato !== 'string' || !inviato) return;
       const dentro = (t, righe) => porta(inviato, t, righe);
-      const cercato = lettura === true && Date.now() - ultimoInvioAMano < CERCA_MS;
+      // Cercato = scritto, poi chiesto con un bottone o con Invio; un controllo a ogni pausa parte senza.
+      const cercato = (area) => lettura === true && Date.now() - ultimoInvioAMano < CERCA_MS
+        && ultimoInvioAMano >= (scrittoIl.get(area) || 0);
       // Il campo può sparire mentre la richiesta è in viaggio: prima diventa un orfano, poi si cerca.
       stato();
       for (const area of [...aree.keys()]) {
         if (!viva(area)) continue;
         const ora = testo(area);
         if (!pulito(ora) || !dentro(ora, righeDi(area))) continue;
-        if (lunghe.has(area) || !(cercato || diAccesso(area))) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
+        if (lunghe.has(area) || !(cercato(area) || diAccesso(area))) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
-      for (const s of inAttesaDInvio) if (Date.now() - s.at < CERCA_MS) scelte.spegni(s.scope);
-      inAttesaDInvio.length = 0;
+      if (scelte) for (const s of inviiDiScelte.splice(0)) if (Date.now() - s.at < CERCA_MS) scelte.spegni(s.form);
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
       aggiorna();
     }
