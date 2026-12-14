@@ -200,7 +200,6 @@
     return Math.min(...ore) - 60_000;
   }
 
-  // Le copie si tolgono dopo che la chat è già uscita dall'elenco: chi le aspetta (prove, chiusura) le trova qui.
   let copieInCorso = Promise.resolve();
 
   // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
