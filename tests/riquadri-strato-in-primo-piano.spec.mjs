@@ -155,7 +155,7 @@ for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina',
 
     test('#1453.1 un avviso della pagina non copre il menu aperto in un riquadro incorporato in basso a destra', async ({ app, openTab, testServer }) => {
       const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh;background:#f4f0e8">
-        <a id="l" href="https://example.com/una-pagina" style="position:absolute;right:6px;bottom:4px;font-size:16px">un collegamento</a>
+        <a id="l" href="${testServer.origin}/una-pagina" style="position:absolute;right:6px;bottom:4px;font-size:16px">un collegamento</a>
       </body></html>`);
       const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;height:100vh">
         <iframe id="f" src="${dentro}" style="position:fixed;right:0;bottom:0;width:560px;height:420px;border:0"></iframe>
