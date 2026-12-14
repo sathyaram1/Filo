@@ -143,8 +143,8 @@ test('a gruppi una promessa mai risolta e un test oltre il tempo si contano come
     const r = await corsa(dir, [], { FILO_UNIT_TETTO_RIGA: '1' });
     const coda = r.stdout.slice(r.stdout.lastIndexOf('[test:unit] riepilogo'));
     assert.match(coda, /riepilogo di 2 gruppi, 2 file: 3 test, 1 passato, 0 falliti, 2 annullati\./, r.stdout);
-    assert.match(coda, /✖ .*b-annullati\.test\.mjs:3 {2}oltre il tempo {2}\(gruppo 2, annullato: non è finito\)/);
-    assert.match(coda, /✖ .*b-annullati\.test\.mjs:4 {2}promessa mai risolta {2}\(gruppo 2, annullato: non è finito\)/);
+    assert.match(coda, /✖ .*b-annullati\.test\.mjs:2 {2}oltre il tempo {2}\(gruppo 2, annullato: non è finito\)/);
+    assert.match(coda, /✖ .*b-annullati\.test\.mjs:3 {2}promessa mai risolta {2}\(gruppo 2, annullato: non è finito\)/);
     assert.doesNotMatch(coda, /senza un test rosso registrato/);
     assert.match(coda, /ROSSO: gruppo 2 di 2\.\s*$/);
     assert.equal(r.status, 1);
