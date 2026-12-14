@@ -225,7 +225,7 @@ test('l\'interruttore dei commenti sta in Preferenze con la sua stima, e spegner
   const casella = page.locator('#aiutoCommenti');
   await expect(casella).toBeChecked();
   const riga = page.locator('label', { has: casella });
-  await expect(riga).toContainText('L\'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)');
+  await expect(riga).toContainText('L\'Aiuto legge i commenti della pagina (circa 0,30 $ al mese, al più mezzo secondo in più)');
   await casella.click();
   await expect.poll(() => app.evaluate(async () => {
     const s = await globalThis.SN_STORAGE.getSettings();
