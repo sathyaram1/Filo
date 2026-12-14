@@ -228,14 +228,14 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       ...campiDelBiglietto(b),
     });
   } catch (e) {
+    if (e && e.name === 'ErroreAllegati') {
+      return { ok: false, motivo: motivoAllegatiMancanti(e.allegatiFalliti), codice: e.permanente ? EXIT.RIFIUTATO : EXIT.IRRAGGIUNGIBILE };
+    }
     return { ok: false, motivo: String((e && e.message) || e), codice: exitCodeForError(e) };
   }
-  // Un allegato che non si è caricato NON è silenzioso: il feedback esiste,
-  // ma senza il documento per cui magari è stato aperto. Si riporta.
-  const falliti = Array.isArray(res && res.failed) ? res.failed : [];
   const caricati = ((res && res.files) || []).length + ((res && res.images) || []).length;
   return {
-    ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati, falliti,
+    ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati,
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
