@@ -49,7 +49,16 @@ const temiDellaScheda = (app, re) => app.evaluate(async ({ BrowserWindow }, src)
 const apri = (app, url) => app.evaluate(({ BrowserWindow }, u) =>
   BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.openTab(u), url);
 
+// La spia si registra dopo che la prima navigazione è già partita: il documento si guarda ricaricato, che rifà lo stesso
+// cammino (preload, poi lo script d'avvio della pagina).
 async function nasceCol(app, re, tema, sfondo) {
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, src) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const t = tm.tabs.find((x) => new RegExp(src).test(x.view.webContents.getURL()));
+    if (!t || t.view.webContents.isLoading()) return false;
+    t.view.webContents.reload();
+    return true;
+  }, re.source), { timeout: 15_000 }).toBe(true);
   let r = null;
   await expect.poll(async () => { r = await temiDellaScheda(app, re); return Boolean(r && r.temi && r.temi.some((x) => x.fotogrammi >= 1)); },
     { timeout: 15_000 }).toBe(true);
