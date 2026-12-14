@@ -228,13 +228,21 @@
     return count === 1 ? `1 risultato: ${what}` : `${count} ${what}`;
   }
 
-  // Lo storico per il modello: domande e risposte scritte, niente bolle d'errore o interrotte.
+  // Lo storico per il modello: domande e risposte scritte, niente bolle d'errore o interrotte. Una risposta porta la
+  // lista che ha mostrato, col suo ordine: il main la scrive al modello come la vede l'utente (#976).
   function historyFor(msgs) {
     return (msgs || [])
-      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && m.reply)))
-      .map((m) => (m.who === 'user'
-        ? { role: 'user', content: m.text }
-        : { role: 'assistant', content: m.reply }));
+      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && (m.reply || idList(m.cardIds).length))))
+      .map((m) => {
+        if (m.who === 'user') return { role: 'user', content: m.text };
+        const ids = idList(m.cardIds);
+        if (!ids.length) return { role: 'assistant', content: m.reply };
+        return {
+          role: 'assistant', content: str(m.reply), cardIds: ids,
+          ...(SORTS.includes(m.sort) && m.sort !== SORTS[0] ? { sort: m.sort } : {}),
+          ...(str(m.title) ? { title: str(m.title) } : {}),
+        };
+      });
   }
 
   // Le carte che la chat mostra o cita, dalla bolla più recente: è l'ordine in cui servono a chi guarda.
