@@ -360,7 +360,14 @@ function getPublicForAdmin() {
     contestoFiloDiSerie: contestoDiSerie(),
     lunghezzaRisposte: eff.lunghezzaRisposte || {},
     lunghezzaRisposteDiSerie: risposteDiSerie(),
+    corsiaVeloce: eff.corsiaVeloce || {},
   };
+}
+// Solo un numero dentro i limiti: un valore assente vuol dire «quello di partenza del modello».
+function sogliaCorsia(o) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const soglia = CV ? CV.sogliaIn(o && o.soglia) : null;
+  return soglia != null ? { soglia } : {};
 }
 const PD = () => globalThis.SN_PAGINE_DELICATE || null;
 
