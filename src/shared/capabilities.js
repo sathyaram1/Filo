@@ -75,7 +75,7 @@
     },
     {
       // #771.2: senza fornitore la voce resta, e dice che oggi non c'è: gli strumenti del paese il modello li vede comunque.
-      id: 'open-from-country', title: '{se:paese}Apri un sito da un altro paese{altrimenti}Apri un sito da un altro paese: oggi non c’è{/se}', category: 'navigation',
+      id: 'open-from-country', title: '{se:paese}Apri un sito da un altro paese{altrimenti}Apri un sito da un altro paese: oggi non c’è{/se}', category: 'navigation', strumentoCon: 'paese',
       desc: '{se:paese}Una scheda esce su internet da un altro paese, per i siti che dall’Italia non si aprono o si vedono diversi; il paese resta finché la scheda è aperta e torna con lei se la riapri. Un sito si può anche aprire sempre da un paese. Quando un sito si rifiuta per il paese, Filo riprova da un altro paese o te lo propone.{altrimenti}In questo Filo non si può: manca il servizio che fa uscire una scheda da un altro paese. Non è una soluzione da proporre per un sito bloccato in Italia.{/se}',
       invoke: '{se:paese}Tasto destro sulla linguetta della scheda → «Apri da un altro paese» (il tasto destro dell’icona dà l’elenco dei paesi), poi «Cambia paese» o «Torna in Italia». Oppure chiedilo a Filo in chat: «apri questa scheda dagli Stati Uniti», «apri sempre questo sito dalla Francia», «torna in Italia».{altrimenti}Non si attiva: non c’è.{/se}',
     },
