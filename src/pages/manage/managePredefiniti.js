@@ -791,18 +791,7 @@
       models: collectModels(),
       providerSort: normSort($('providerSort').value) || '',
     };
-    // La lista si invia SOLO se l'owner l'ha toccata, [] compreso: salvarla sempre congelerebbe
-    // nel doc quella letta dal codice, e un'esclusione aggiunta con un rilascio non arriverebbe.
-    const excluded = collectExcluded();
-    if (JSON.stringify(excluded) !== JSON.stringify(loadedExcluded)) {
-      config.excludedProviders = excluded;
-    }
-    // I motivi stanno in un campo a parte e non decidono niente: viaggiano se
-    // sono cambiati, o insieme ai nomi.
-    const reasons = collectExcludedReasons();
-    if (config.excludedProviders || JSON.stringify(reasons) !== loadedReasons) {
-      config.excludedProviderReasons = reasons;
-    }
+    aggiungiAlSalvataggio(config);
     const delicate = collectDelicate();
     if (delicate) config.sitiDelicati = delicate;
     const contesto = collectContesto();
