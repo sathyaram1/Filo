@@ -74,8 +74,11 @@
   function segna(ev, g) {
     let e = '';
     try { e = T.candidatoDi(pagina, ev.target); } catch (_) { e = ''; }
-    inAttesa.push({ nome: ev.type, ts: ev.timeStamp, g, e: typeof e === 'string' ? e.slice(0, 80) : '' });
+    const voce = { nome: ev.type, ts: ev.timeStamp, g, e: typeof e === 'string' ? e.slice(0, 80) : '', fotogramma: null };
+    inAttesa.push(voce);
     if (inAttesa.length > 200) inAttesa.shift();
+    // Dove Event Timing non riporta il gesto (sotto la sua soglia, o un disegno che non gli arriva) vale il fotogramma dopo.
+    try { global.requestAnimationFrame(() => setTimeout(() => { voce.fotogramma = global.performance.now() - voce.ts; }, 0)); } catch (_) {}
     if (!timerRisolvi) timerRisolvi = setTimeout(risolvi, ASPETTA_MS);
   }
 
