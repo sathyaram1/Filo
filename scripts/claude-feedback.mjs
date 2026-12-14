@@ -288,6 +288,36 @@ export const attese = {
   },
 };
 
+/**
+ * `--sostituisce N` (#3137): il ritiro di owner-feedback.mjs, provato a vuoto prima di aprire e fatto dopo la nascita
+ * intera del nuovo. Oggetto: i test lo sostituiscono.
+ */
+export const sostituzione = {
+  async prova(rif, idToken) {
+    const of = await import('./owner-feedback.mjs');
+    const r = await of.idDelFeedback(rif, { bearer: idToken });
+    if (!r.ok) return r;
+    return { ...(await of.ritira(r.id, { bearer: idToken, dryRun: true })), id: r.id };
+  },
+  async ritira(id, idToken, nuovo) {
+    const of = await import('./owner-feedback.mjs');
+    return of.ritira(id, { bearer: idToken, sostitutoNato: nuovo });
+  },
+};
+
+/** Le righe del ritiro di chi è sostituito, a vuoto prima di aprire o dopo. PURA. */
+export function righeSostituzione(rif, r, { dryRun = false, nuovo = '' } = {}) {
+  const n = `#${String(rif).replace(/^#+/, '')}`;
+  const dip = Array.isArray(r && r.dipendenti) ? r.dipendenti : [];
+  const ATT = globalThis.SN_FB_ATTESE;
+  const righe = [dryRun
+    ? `(prova a vuoto) poi ritirerei ${n}: ${r.from} → archived, motivo «ritirato», nota «Ritirato dalla sessione che l'ha aperto, sostituito da #<nuovo>.»`
+    : `${n} ritirato: archiviato con la nota «${r.nota}». L’owner lo ritrova in Gestione, fra gli archiviati.`];
+  if (dip.length) righe.push(`${dryRun ? 'Passerebbero' : 'Passate'} al nuovo${nuovo ? ` (${nuovo})` : ''} le attese di ${ATT.testoAttese(dip)}.`);
+  if (r && r.senzaBiglietto) righe.push(`${n} non registra la sessione che l’ha aperto: lo poteva ritirare qualunque sessione locale.`);
+  return righe;
+}
+
 // Le unioni hanno una strada sola, il pacchetto del manutentore (#2270): `--pacchetto` non apre niente e lo dice.
 export const PACCHETTO_TOLTO = 'RIFIUTATO: --pacchetto non c’è più: le unioni le chiede il manutentore (npm run manutentore -- pacchetto 812,815), '
   + 'che fa nascere un pacchetto col testo del server e assorbe gli originali. Non ho aperto niente.';
