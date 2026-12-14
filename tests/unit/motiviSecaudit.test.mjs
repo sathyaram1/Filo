@@ -15,7 +15,7 @@ process.env.FILO_REPO_ROOT = TMP;
 process.env.FILO_TOOLS_ROOT = TMP;
 
 const { leggiOpzioniRegistrazione, secauditPayload } = await import('../../scripts/dispatch.mjs');
-const { leggiMotivi, motiviFuoriPosto } = await import('../../scripts/lib/motiviSecaudit.mjs');
+const { leggiMotivi, motiviFuoriPosto, tipoFuoriPosto } = await import('../../scripts/lib/motiviSecaudit.mjs');
 
 after(() => togliCartella(TMP));
 
