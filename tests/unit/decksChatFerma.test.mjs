@@ -122,25 +122,27 @@ beforeEach(() => {
   aiReply = '{}'; modelHangs = false; searchHangs = false; searchError = null; cancello = null; aiTurno = null;
 });
 
-// #1302: la query corretta dopo un rifiuto di Scryfall fermata dal tetto dice la lunghezza massima e porta il tasto per
-// le Preferenze, non «riformula».
-test('la query corretta fermata dal tetto: la bolla dice la lunghezza massima, non di riformulare', async () => {
+// #1302: il giro che segue un rifiuto di Scryfall, fermato dal tetto prima di una parola: la bolla dice la lunghezza
+// massima e porta il tasto per le Preferenze, non «riformula». La query rifiutata è arrivata al modello col suo motivo.
+test('il giro dopo una query rifiutata fermato dal tetto: la bolla dice la lunghezza massima, non di riformulare', async () => {
   const CE = globalThis.SN_CHAT_ERRORS;
   const deck = seedDeck();
   searchError = Object.assign(new Error('Scryfall 400'), { status: 400, details: 'unknown keyword' });
   aiTurno = (args, n) => {
-    if (n === 1) return { text: JSON.stringify({ reply: 'Cerco.', query: 'o:hast3 t:creatur' }), finishReason: 'stop' };
-    assert.equal(args.intera, true);
+    if (n === 1) return { text: '', toolCalls: [{ id: 'q', name: 'cerca_carte', arguments: '{"query":"o:hast3 t:creatur"}' }], finishReason: 'tool_calls' };
+    const esito = args.payload.messages.at(-1);
+    assert.equal(esito.role, 'tool');
+    assert.match(esito.content, /Scryfall ha rifiutato la query/);
+    assert.match(esito.content, /unknown keyword/);
     throw CE.erroreTagliata('length');
   };
   const r = await chat({ deckId: deck.id, text: 'creature con rapidità', reasoningReqId: 'q1' }, scheda(1));
   assert.equal(aiCalls.length, 2);
-  assert.equal(r.ok, true);
-  assert.match(r.reply, /lunghezza massima/);
-  assert.match(r.reply, /Preferenze/);
-  assert.doesNotMatch(r.reply, /riformulare/);
-  assert.equal(r.rimedio?.code, 'RISPOSTA_TAGLIATA');
-  assert.equal(CE.rimedioPagina(r.rimedio)?.dove, 'preferenze');
+  assert.equal(r.ok, false);
+  assert.match(r.error, /lunghezza massima/);
+  assert.doesNotMatch(r.error, /riformulare/);
+  assert.equal(r.code, 'RISPOSTA_TAGLIATA');
+  assert.equal(CE.rimedioPagina(r)?.dove, 'preferenze');
 });
 
 test('Ferma annulla davvero la chiamata al modello e il turno torna «fermato»', async () => {
