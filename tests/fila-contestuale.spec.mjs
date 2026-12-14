@@ -248,15 +248,15 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
     const leggi = menu.locator('.sn-menu-altro [data-sn-icon-id="testo:readAloud"]');
     await expect(leggi).toBeVisible();
-    // Trascinata col mouse vero davanti a «Copia», nella fila.
+    // Trascinata col mouse vero davanti a «Copia», nella fila: il mouse dello strato, dove sta il menu.
     const da = await fermo(leggi);
     const davanti = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="testo:copy"]'));
-    await page.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
-    await page.mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
+    await menu.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
+    await menu.mouse.down();
+    await menu.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
+    await menu.mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
-    await page.mouse.up();
+    await menu.mouse.up();
     // Si vede subito, nel menu ancora aperto.
     await expect.poll(() => iconeDellaFila(menu)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search', 'testo:help']);
     await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 4)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search']);
