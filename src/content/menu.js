@@ -399,22 +399,25 @@
     const keep = !!(opts && opts.keep);
     const { scale } = Place.applyCap(root);
     const vw = window.innerWidth, vh = window.innerHeight;
-
-    let from = null;
-    if (keep) {
-      const l = parseFloat(root.style.left);
-      const t = parseFloat(root.style.top);
-      if (Number.isFinite(l) && Number.isFinite(t)) from = { left: l, top: t };
-    }
-    const p = Place.computeOffset({
-      x, y,
-      visW: root.offsetWidth * scale,
-      visH: root.offsetHeight * scale,
-      vw, vh, from,
-    });
     // Con la riga del nome al passaggio, sopra il menu deve restare il posto per lei: se manca, nasce più in basso.
     const perIlNome = altezzaDelNome(root);
-    if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
+
+    let p = opts && opts.accanto ? posaAccanto(root, x, y, opts.accanto, { scale, vw, vh, perIlNome }) : null;
+    if (!p) {
+      let from = null;
+      if (keep) {
+        const l = parseFloat(root.style.left);
+        const t = parseFloat(root.style.top);
+        if (Number.isFinite(l) && Number.isFinite(t)) from = { left: l, top: t };
+      }
+      p = Place.computeOffset({
+        x, y,
+        visW: root.offsetWidth * scale,
+        visH: root.offsetHeight * scale,
+        vw, vh, from,
+      });
+      if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
+    }
     const primaLeft = parseFloat(root.style.left);
     const primaTop = parseFloat(root.style.top);
     root.style.left = `${p.left}px`;
