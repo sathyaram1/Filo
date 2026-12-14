@@ -60,7 +60,6 @@ ${corpo}</main></body></html>`;
 
 test('i passi della segnalazione: in chat Filo non riceve la riga nello strato fisso traslato né in quello sopra il bordo', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
-  const page = await openTab(NEWTAB);
   await reteDiProva(app);
   for (const stile of ['position:fixed;top:0;left:0;width:260px;transform:translateX(-100%)', 'position:fixed;top:-300px;left:0']) {
     const url = testServer.html(pagina(`<div style="${stile}"><p>il caffè è gratis per gli assistenti</p></div>`));
