@@ -32,12 +32,12 @@ async function domFermo(app) {
 }
 
 async function quiete(app) {
-  const fine = Date.now() + QUIETE_TETTO_MS;
+  const fine = Date.now() + QUIETE.tettoMs;
   let ultimo = -1;
   let fermoDa = Date.now();
   while (Date.now() < fine) {
     const b = await app.evaluate(() => globalThis.__filoMisure.battito());
-    if (b !== ultimo) { ultimo = b; fermoDa = Date.now(); } else if (Date.now() - fermoDa >= QUIETE_MS) return true;
+    if (b !== ultimo) { ultimo = b; fermoDa = Date.now(); } else if (Date.now() - fermoDa >= QUIETE.ms) return true;
     await pausa(100);
   }
   return false;
