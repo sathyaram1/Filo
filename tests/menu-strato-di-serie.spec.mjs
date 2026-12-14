@@ -170,9 +170,10 @@ test.describe('lo strato che non risponde', () => {
     expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
   });
 
-  test('un tasto destro che il main non ha visto non apre niente e non fa comparire l\'avviso', async ({ app, shell, openTab, testServer }) => {
+  test('un tasto destro che il main non ha visto non apre niente e non fa comparire l\'avviso', async ({ app, openTab, testServer }) => {
     const { page } = await sitoColRiquadro(openTab, testServer);
     await strato(app);
+    const guasti = await avvisiDelGuasto(app);
     // Un tasto destro fabbricato: il preload lo ignora, e il content script chiamato a mano non ha il riquadro visto.
     await nelContent(app, 'globalThis.SN_MENU.open({ x: 10, y: 10, items: [{ type: "item", label: "finta", onClick() {} }] }), true');
     await page.waitForTimeout(1800);
