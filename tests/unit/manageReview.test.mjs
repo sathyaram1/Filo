@@ -1602,6 +1602,18 @@ test('livelli L4: una bocciatura con i file delle guardie porta conSi, solo da b
   assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: 'true' } } }).pannello.conSi, false);
 });
 
+// #2628: un difetto da correggere su un lavoro fidato è tornato da solo in correzione: la scheda lo dice, col perché.
+test('livelli L4: la bocciatura tornata da sola in correzione lo dice, col perché e senza il tasto del salto', () => {
+  const tornata = MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'Il titolo va scritto come testo.', rimandoDaSolo: true, conSi: true } } });
+  assert.equal(tornata.pannello.righe.find((r) => r.etichetta === 'Esito').valore, 'Bocciato, tornato in correzione da solo');
+  assert.equal(tornata.pannello.testo, 'Il titolo va scritto come testo.');
+  assert.deepEqual(tornata.pannello.azioni, []);
+  assert.equal(tornata.pannello.conSi, false);
+  const allOwner = MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', rimandoDaSolo: false } } });
+  assert.equal(allOwner.pannello.righe.find((r) => r.etichetta === 'Esito').valore, 'Bocciato');
+  assert.deepEqual(allOwner.pannello.azioni, ['salta_l4']);
+});
+
 // #2627: il salto dell'owner tenuto dal server dopo un riallineamento a modifiche identiche dice su quale punta vale.
 test('livelli L4: il salto che vale dopo il riallineamento mostra la punta nuova accanto al commit letto', () => {
   const letto = 'ab12'.repeat(10);
