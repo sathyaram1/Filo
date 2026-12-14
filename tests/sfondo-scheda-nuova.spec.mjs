@@ -64,18 +64,8 @@ test('tema scuro: la scheda di un sito che tarda è scura finché non arriva, po
     expect(Date.now() - t0, 'il controllo deve cadere prima della risposta del sito').toBeLessThan(6000);
     // Arrivato il sito: sotto torna il bianco che il sito si aspetta.
     await expect.poll(() => coloreVista(app, id), { timeout: 15000 }).toBe('#ffffff');
+    // Il colore della vista diventa lo sfondo di base della pagina: un sito senza sfondo, con la vista scura, è scuro.
     await expect.poll(() => pixel(app, id), { timeout: 5000 }).toBe('#ffffff');
-    const prova = await app.evaluate(async ({ BrowserWindow }, idScheda) => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-      const t = tm.tabs.find((x) => x.id === idScheda);
-      t.view.setBackgroundColor('#1e1d1b');
-      await new Promise((r) => setTimeout(r, 500));
-      const img = await t.view.webContents.capturePage();
-      const b = img.resize({ width: 21, height: 21 }).toBitmap();
-      const i = (18 * 21 + 17) * 4;
-      return [b[i + 2], b[i + 1], b[i]];
-    }, id);
-    console.log('ESPERIMENTO sito senza sfondo con la vista scura:', JSON.stringify(prova));
   } finally { await sito.chiudi(); }
 });
 
