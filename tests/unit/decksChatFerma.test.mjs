@@ -23,6 +23,7 @@ require(join(ROOT, 'src', 'shared', 'scryfallQuery.js'));
 require(join(ROOT, 'src', 'shared', 'deckChat.js'));
 require(join(ROOT, 'src', 'shared', 'deckOpinions.js'));
 require(join(ROOT, 'src', 'main', 'services', 'deckChats.js'));
+require(join(ROOT, 'src', 'shared', 'actionTools.js'));
 
 const { MSG } = globalThis.SN_MSG;
 const Decks = globalThis.SN_DECKS;
