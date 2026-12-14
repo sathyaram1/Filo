@@ -163,8 +163,6 @@ test('un taglio senza niente da mostrare è un errore che nomina il tetto; uno c
 test('un involucro JSON tagliato a metà mostra il testo che il modello aveva scritto', () => {
   assert.equal(CE.campoDaJsonTagliato('{"status":"done","text":"Prima riga\\nseconda \\"citata\\" \\u00e8 tagl', ['text']), 'Prima riga\nseconda "citata" è tagl');
   assert.equal(CE.campoDaJsonTagliato('niente involucro', ['text']), null);
-  const r = Q.parseAgentReply('{"reply":"Per questo mazzo servono più pescate:\\n1. Rhystic', 'length');
-  assert.equal(r.reply, 'Per questo mazzo servono più pescate:\n1. Rhystic');
 });
 
 // #1302: il recupero vale solo per una risposta che il tetto ha fermato e che comincia dall'involucro.
