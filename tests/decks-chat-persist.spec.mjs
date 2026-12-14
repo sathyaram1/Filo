@@ -337,7 +337,7 @@ test('chiusa la pagina mentre Filo risponde: alla riapertura la risposta è «in
   await trattieni(app);
   await page.fill('#chatInput', 'domanda lasciata a metà');
   await page.press('#chatInput', 'Enter');
-  await expect(page.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  await expect(page.locator('.dk-msg-bot[aria-busy="true"] .dash-activity')).toBeVisible();
   await expect.poll(async () => ((await savedChats(app))[deckId] || { messages: [] }).messages.length).toBe(2);
 
   await reloadBuilder(page);
