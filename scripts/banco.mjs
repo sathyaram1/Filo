@@ -139,6 +139,8 @@ async function main() {
     mkdirSync(CARTELLA_ESITI, { recursive: true });
     const grezzo = join(CARTELLA_ESITI, `.corsa-${process.pid}.json`);
     const inizio = Date.now();
+    // Commit e modifiche si leggono prima della corsa: sono quelli corsi, anche se intanto l'albero cambia.
+    const alberi = new Map([app, contro].filter(Boolean).map((c) => [c, commitDi(c)]));
     const codice = await corri(opt, app, contro, grezzo);
     if (!existsSync(grezzo)) {
       console.error(`La corsa del banco non ha scritto niente (uscita ${codice}): l'errore è qui sopra.`);
