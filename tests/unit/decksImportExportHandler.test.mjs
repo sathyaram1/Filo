@@ -59,12 +59,19 @@ globalThis.SN_DECK_STORE = {
   list: async () => [...db.values()],
 };
 
+// Cosa decide il modello, coi campi di una volta: il primo giro li chiama come strumenti, quello dopo gli esiti scrive.
 let aiReply = '{}';
 const registerScryfall = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'handlers', 'scryfall.js'));
 const handlers = new Map();
 registerScryfall((type, fn) => handlers.set(type, fn), {
   MSG,
-  handleAIRequest: async () => ({ text: aiReply }),
+  handleAIRequest: async (args) => {
+    const j = JSON.parse(aiReply);
+    const msgs = (args.payload && args.payload.messages) || [];
+    if ((msgs[msgs.length - 1] || {}).role === 'tool') return { text: j.reply || '', toolCalls: [] };
+    const toolCalls = chiamateDaiCampi(j).map((c, i) => ({ id: `c${i}`, name: c.name, arguments: JSON.stringify(c.args) }));
+    return { text: toolCalls.length ? '' : (j.reply || ''), toolCalls };
+  },
 });
 const call = (type, msg) => handlers.get(type)(msg);
 
