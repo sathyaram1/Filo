@@ -54,7 +54,6 @@
   const etichettaDi = (b) => String(((b.querySelector('.sn-menu-label') || b).textContent) || '').trim()
     .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  // Ritorna true se il tasto l'ha usato il menu. Solo i tasti veri: sul sito anche il suo script ne fabbrica.
   // La voce più vicina nella riga sopra o sotto (`verso` 1 giù, -1 su), in una griglia di icone o in una lista.
   function vicinaInVerticale(voci, i, verso) {
     if (i < 0) return verso > 0 ? 0 : voci.length - 1;
