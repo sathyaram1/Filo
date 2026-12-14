@@ -295,6 +295,10 @@ function get() {
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
+    // #3178 — la soglia della corsia veloce della chat: vale per chi non l'ha cambiata in Preferenze.
+    if (remoteModels.corsiaVeloce && typeof remoteModels.corsiaVeloce === 'object') {
+      out.corsiaVeloce = sogliaCorsia(remoteModels.corsiaVeloce);
+    }
     // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
     if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
       out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
