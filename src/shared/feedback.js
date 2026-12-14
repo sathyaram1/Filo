@@ -2037,6 +2037,9 @@
   // riuscirà solo se le regole consentono l'accesso anonimo (sconsigliato).
   async function updateStatus(id, { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges, waitsFor }, opts = {}) {
     if (!id) throw new Error('id mancante');
+    // Prima di ogni cifratura e scrittura: oltre il tetto le regole rifiutano tutto il gesto, con un 403 senza causa.
+    const commentoLungo = reviewComment !== undefined ? commentoRevisioneTroppoLungo(reviewComment) : null;
+    if (commentoLungo) throw erroreCommentoLungo(commentoLungo);
     const idToken = opts.idToken;
     const fields = {};
     const mask = [];
