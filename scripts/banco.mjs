@@ -104,13 +104,14 @@ function corri(opt, app, contro, uscitaGrezza) {
   });
 }
 
+// Un conteggio esatto che cambia fra due ripetizioni è un difetto dello scenario (o di Filo) da correggere: i numeri
+// restano scritti, ma la corsa esce rossa, e in GitHub lo dice anche come errore sulla corsa. Dice se ce ne sono.
 function avvisaInstabili(esito) {
-  // Un conteggio che cambia fra due ripetizioni è un difetto dello scenario (o di Filo) da correggere, ma i numeri ci
-  // sono: la corsa resta verde e lo dice, in GitHub come avviso sulla corsa.
   const instabili = Object.entries(esito.scenari).filter(([, s]) => s.instabili?.length);
   if (instabili.length && process.env.GITHUB_ACTIONS === 'true') {
-    console.log(`::warning::Banco: scenari non deterministici ${instabili.map(([n, s]) => `${n} (${s.instabili.join(', ')})`).join('; ')}`);
+    console.log(`::error::Banco: scenari non deterministici ${instabili.map(([n, s]) => `${n} (${s.instabili.join(', ')})`).join('; ')}`);
   }
+  return instabili.length > 0;
 }
 
 async function main() {
