@@ -7,7 +7,7 @@ import { apriScheda } from './helpers/gestione.mjs';
 const MANAGE = 'filo://manage/manage.html';
 const GIORNO = 24 * 60 * 60 * 1000;
 
-async function serverFinto(app, approva) {
+async function serverFinto(app, approva, { usataEsce = false } = {}) {
   await app.evaluate((_e, cfg) => {
     const rq = process.mainModule.require;
     const auth = rq(rq('node:path').join(process.cwd(), 'src/main/auth/google-auth.js'));
