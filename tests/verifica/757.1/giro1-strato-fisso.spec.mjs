@@ -71,7 +71,7 @@ test('i passi della segnalazione: in chat Filo non riceve la riga nello strato f
     const page = await openTab(NEWTAB);
     await page.locator('#input').fill(`quanto costa il caffè qui? ${url}`);
     await page.locator('#sendBtn').click();
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: il caffè costa 1,20 euro.' }).last()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: il caffè costa 1,20 euro.' })).toBeVisible({ timeout: 60_000 });
     const msgs = (await app.evaluate(() => globalThis.__chiamate))[1];
     const esiti = msgs.filter((m) => m.role === 'tool').map((m) => String(m.content || '')).join('\n');
     expect(esiti).toContain('Il caffè al banco costa 1,20 euro.');
