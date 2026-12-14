@@ -732,7 +732,7 @@
         chiavi.add(k);
       }
     }
-    const spazi = String.raw`(?:\s|\\+[ntr])*`;
+    const spazi = String.raw`(?:\s|\\+(?:[ntrf]|u000[bB]))*`;
     const solo = soli.length ? new RegExp(`"${spazi}(?:${soli.join('|')})${spazi}\\\\*"`, 'u') : null;
     const elenco = [...chiavi];
     return (riga) => elenco.some((k) => riga.includes(k)) || (!!solo && solo.test(riga));
