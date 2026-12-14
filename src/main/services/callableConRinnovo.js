@@ -70,7 +70,7 @@ function creaCallable({ base, fonti, versione = () => '', fetchFn = (...a) => fe
     return body && body.result;
   }
 
-  return async function callable(name, data = {}, { asOwner = false } = {}) {
+  async function callable(name, data = {}, { asOwner = false } = {}) {
     const k = asOwner ? 'owner' : 'identita';
     const st = stato(k);
     let tok = await fonti[k].getIdToken();
