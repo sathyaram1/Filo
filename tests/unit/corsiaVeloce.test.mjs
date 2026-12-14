@@ -134,7 +134,7 @@ test('chi decide la soglia: utente, poi owner, poi il valore di partenza del mod
 test('la soglia si chiede anche a Filo, e il registro dei cambi la nomina', () => {
   require('../../src/shared/preferences.js');
   require('../../src/shared/cambi.js');
-  const P = globalThis.SN_PREFERENCES;
+  const P = globalThis.SN_PREF;
   assert.deepEqual(P.buildPreferencePartial('soglia della corsia veloce', '95').partial, { corsiaVeloce: { soglia: 0.95 } });
   assert.deepEqual(P.buildPreferencePartial('corsiaveloce.soglia', 'predefinito').partial, { corsiaVeloce: { soglia: null } });
   assert.equal(P.buildPreferencePartial('soglia della corsia veloce', '20'), null, 'fuori dai limiti: rifiutato, non stretto di nascosto');
