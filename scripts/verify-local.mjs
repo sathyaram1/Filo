@@ -1439,6 +1439,9 @@ if (isMain) {
       else togliRichiesta(ROOT);
     } catch (e) { console.error(`La richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare.`); }
     console.log(compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart }));
+    // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
+    const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
+    if (contese) console.log(`\n${contese}`);
     // I bilanci servono a chi guida, non a chi verifica: sapere prima quanti
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
