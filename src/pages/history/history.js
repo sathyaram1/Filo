@@ -24,11 +24,15 @@
     $('empty').textContent = I18n.t('history_empty');
 
     await leggi();
+    // Ricaricata col dettaglio aperto, la pagina lo riapre.
+    const id = idDallIndirizzo();
+    if (id) mostraDettaglio(id, false);
   }
 
   async function leggi() {
     const r = await chrome.runtime.sendMessage({ type: MSG.GET_HISTORY });
     items = r?.items || [];
+    dettagli.clear();
     buildFilterOptions();
     render();
     preparaRicerca();
