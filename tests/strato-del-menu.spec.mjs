@@ -1,6 +1,6 @@
 // #1053 — lo strato del menu del tasto destro: una vista di Filo sopra la scheda, fuori dal documento del sito, che si
 // apre nel punto del tasto destro (anche con la pagina ingrandita e dentro un riquadro) e si chiude da sola.
-// Acceso di serie (#1055). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
+// L'unico posto del menu (#1055, #1056). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 import { test, expect } from './fixtures/electron.mjs';
 import { paginaDelloStrato, statoDelloStrato } from './helpers/menuContestuale.mjs';
