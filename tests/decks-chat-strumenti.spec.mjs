@@ -105,7 +105,7 @@ test('due strumenti in fila: l\'esito della ricerca decide cosa aggiungere, e il
   await bolla.locator('.dash-activity-head').click();
   await expect(bolla.locator('.dash-activity')).toHaveAttribute('data-filo', 'srotolato');
   await expect(bolla.locator('.dash-activity-seg-label').first()).toContainText('Cercate carte');
-  await expect(bolla.locator('.dash-activity-seg-label').nth(1)).toContainText('Aggiunte al mazzo');
+  await expect(bolla.locator('.dash-activity-seg-label').nth(1)).toContainText('Aggiunte carte al mazzo · Shock');
 
   // Ricaricata la pagina, la bolla ridisegna il suo lavoro già avvolto.
   await page.reload();
