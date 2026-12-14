@@ -59,7 +59,17 @@
       if (!x || typeof x !== 'object') return null;
       const voci = (Array.isArray(x.voci) ? x.voci : [])
         .filter((a) => a && TIPO_AZIONE.test(str(a.tipo)))
-        .map((a) => ({ tipo: a.tipo, testo: str(a.testo), esito: a.esito === 'fallita' ? 'fallita' : 'ok' }));
+        .map((a) => {
+          // I pezzi della riga: le parole di Filo come testo, un nome che non è suo nel suo riquadro (#2648).
+          const parti = (Array.isArray(a.parti) ? a.parti : [])
+            .map((p) => (typeof p === 'string' ? p
+              : (p && typeof p.citazione === 'string' ? { citazione: p.citazione, ...(p.nuda === true ? { nuda: true } : {}) } : null)))
+            .filter((p) => p !== null);
+          return {
+            tipo: a.tipo, testo: str(a.testo), esito: a.esito === 'fallita' ? 'fallita' : 'ok',
+            ...(parti.some((p) => typeof p !== 'string') ? { parti } : {}),
+          };
+        });
       const pensiero = str(x.pensiero);
       const nota = str(x.nota);
       if (!pensiero && !nota && !voci.length) return null;
