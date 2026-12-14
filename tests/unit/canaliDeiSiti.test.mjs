@@ -1,5 +1,4 @@
-// #1527 — i canali che la lista dei siti ammette controllano chi chiede: gli appunti col menu appena aperto in quel
-// riquadro e una volta sola, i byte di un'immagine senza cookie né rete di casa senza menu e coi cookie solo verso
+// #1527 — i canali che la lista dei siti ammette controllano chi chiede: gli appunti mai (#1056), i byte di un'immagine senza cookie né rete di casa senza menu e coi cookie solo verso
 // l'host del riquadro, la porta delle uscite solo su un testo uscito dall'Aiuto. Senza il lavoro è ROSSO.
 
 import { test, beforeEach } from 'node:test';
