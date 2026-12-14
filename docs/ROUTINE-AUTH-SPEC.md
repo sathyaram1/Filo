@@ -82,7 +82,9 @@ cifratura sta accecando i controlli, non gli estranei.**
 | **Owner da una sede non fidata** (#2011) | una parola d'ordine di classe `owner-non-fidato` | i poteri del manutentore più le domande per l'owner tranne quelle dell'addetto comunicazioni (`chiaveDomande`, il contratto di `ownerDomande`): leggere, rispondere, archiviare, riaprire. Mai fusioni, L5, chiavi, interruttori, «segna fidato», abbassare o archiviare una priorità 3, bilanci. Scrive non fidato, e la risposta porta il segno della chiave (Gestione, recap del mattino) |
 
 Una parola d'ordine **per routine schedulata**: si revoca la singola, e nel
-registro del server si vede quale ha fatto cosa.
+registro del server si vede quale ha fatto cosa. Se una macchina va persa,
+l'owner revoca la sua con `npm run routine:chiavi -- revoca <nome>`
+(`npm run routine:chiavi -- elenco` per i nomi, `crea` per la sostituta).
 
 **La parola d'ordine non è fuori portata del worker.** Sta nel prompt della
 sessione, quindi nel transcript su disco, leggibile dallo stesso utente che fa
