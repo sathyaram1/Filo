@@ -29,6 +29,8 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
   let elenco = null;
 
   const fileDi = (mese) => path.join(cartella, mese + EST);
+  // Una stringa accorciata con slice tiene viva quella intera (V8): la forma corta si ricopia, così resta solo lei.
+  const corto = (r) => JSON.parse(JSON.stringify(leggero(r)));
 
   function meseDelRecord(r) {
     let m = null;
