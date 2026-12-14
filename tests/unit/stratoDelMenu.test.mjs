@@ -260,10 +260,9 @@ test('#1450: il contorno della selezione arriva allo strato solo coi numeri, ins
   });
 });
 
-test('#1450: righe dalla selezione dentro i limiti, di serie 2; dalla chat e nel registro dei cambi', () => {
+test('#1450: righe dalla selezione dentro i limiti, di serie 2, e dalla chat', () => {
   require('../../src/shared/constants.js');
   require('../../src/shared/preferences.js');
-  require('../../src/shared/cambi.js');
   const C = globalThis.SN_CONST;
   assert.equal(C.DEFAULT_SETTINGS.menuNelloStrato.righeSelezione, 2);
   assert.equal(C.righeSelezione(undefined), 2);
