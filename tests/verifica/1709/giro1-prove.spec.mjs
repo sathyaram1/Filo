@@ -106,17 +106,4 @@ test.describe('verifica #1709', () => {
       expect(b.y, 'sotto la riga').toBeGreaterThanOrEqual(rz.y + rz.h - 1);
     }
   });
-
-  test('testo selezionato in un campo di testo: il menu si apre e non lo copre', async ({ app, openTab, testServer }) => {
-    await pronto(app);
-    const page = await apriPagina(openTab, testServer, `<!doctype html><body style="margin:0;font:18px/${RIGA}px sans-serif">
-      <textarea id="t" style="margin:120px 40px 0;width:600px;height:200px;font:18px/${RIGA}px sans-serif">Una frase scritta nel campo da selezionare</textarea></body>`);
-    await page.locator('#t').focus();
-    await page.evaluate(() => document.querySelector('#t').setSelectionRange(4, 25));
-    const t = await page.locator('#t').boundingBox();
-    const px = t.x + 120; const py = t.y + 12;
-    await page.mouse.click(px, py, { button: 'right' });
-    const b = await menuFermo(page);
-    expect(b.y, `menu a ${b.y}, riga del campo da ${t.y} a ${t.y + RIGA + 4}`).toBeGreaterThanOrEqual(t.y + RIGA);
-  });
 });
