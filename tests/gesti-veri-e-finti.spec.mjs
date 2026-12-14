@@ -25,11 +25,6 @@ const RIQUADRO_CHE_FINGE = RIQUADRO.replace('</body>', `<input id="campo"><scrip
   }, 500);
 </script></body>`);
 
-const scheda = (app) => app.evaluate(({ BrowserWindow }) => {
-  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-  return tm.activeId;
-});
-
 // Il modello registra il testo che riceve: la risposta è finta, nessuna rete. Senza la spiegazione preparata alla
 // selezione, che manderebbe da sé ogni testo scelto: qui conta solo quello che manda la scorciatoia.
 async function modelloCheRegistra(app) {
