@@ -249,7 +249,6 @@
     activeMenu.subHost = null;
   }
 
-  // Gli eventi di dentro uno shadow root arrivano al documento col suo host come bersaglio.
   function nelSub(t) {
     const s = activeMenu && (activeMenu.subHost || activeMenu.subRoot);
     return !!(s && t && s.contains(t));
