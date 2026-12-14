@@ -37,6 +37,7 @@
   const STR_PREFIX = 'FENC1:';
   const EPH_LEN = 65; // chiave pubblica P-256 in formato raw (0x04 || X || Y)
   const IV_LEN = 12;  // nonce AES-GCM
+  const TAG_LEN = 16; // etichetta AES-GCM, in coda al ct
 
   function subtle() {
     const c = (global && global.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
