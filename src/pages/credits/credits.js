@@ -311,6 +311,9 @@
       } else if (w.usingOwnKey) {
         note.textContent = 'Stai usando la tua chiave OpenRouter: i crediti di Filo servono solo se OpenRouter la rifiuta.';
         note.hidden = false;
+      } else if (server.cached && w.error === 'identita_rifiutata') {
+        note.textContent = 'Ultimo saldo letto: il server dei crediti non riconosce questa installazione, e finché non la riconosce il saldo non si aggiorna.';
+        note.hidden = false;
       } else if (server.cached) {
         note.textContent = w.identity && w.identity.unreadable
           ? 'Ultimo saldo letto: questo computer non riesce più a leggere l\'identità di Filo salvata qui.'
