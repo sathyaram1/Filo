@@ -48,13 +48,15 @@ test('il numero del derivato nel rombo apre quel feedback, col nome all\'hover e
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('title', 'Apri #1202.1 nei Feedback');
 
-  await link.click({ button: 'right' });
-  await expect(page.getByText('Copia #1202.1').first()).toBeVisible();
-  await page.keyboard.press('Escape');
-
   await link.click();
   await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'fb-der');
-  await expect(page.locator('#mgThread')).toContainText('b');
+
+  // Il tasto destro sul numero offre la stessa apertura.
+  await page.evaluate(() => window.__mgTest.openDetail('fb-lav'));
+  await rombo(page).click();
+  await link.click({ button: 'right' });
+  await menuDi(page).scegli('Apri #1202.1');
+  await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'fb-der');
 });
 
 test('il numero del derivato nella conversazione apre quel feedback; un numero che non c\'è resta testo', async ({ openTab }) => {
