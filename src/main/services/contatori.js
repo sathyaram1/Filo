@@ -92,6 +92,7 @@ function crea(dip = {}) {
   const H = dip.contatoriHomePagina || globalThis.SN_CONTATORI_HOME_PAGINA || null;
   const R = dip.contatoriServizio || globalThis.SN_CONTATORI_SERVIZIO || null;
   const T = dip.contatoriStrade || globalThis.SN_CONTATORI_STRADE || null;
+  const M = dip.contatoriTempi || globalThis.SN_CONTATORI_TEMPI || null;
   const disco = () => require('../shim/storage');
   const storage = dip.storage || globalThis.SN_STORAGE;
   const impostazioni = dip.impostazioni || (() => storage.getSettings());
