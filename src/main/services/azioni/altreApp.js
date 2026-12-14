@@ -92,7 +92,7 @@ async function prepara(action, { sender, confirmed }) {
   if (r.esito && confirmed) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata dopo la tua conferma' });
   if (r.esito) return r.esito;
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco);
+  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi);
   // Il pavimento non arriva al gate: nessuna conferma lo sblocca.
   if (c.livello === 'floor') return pavimento(fresco);
   if (confirmed) {
