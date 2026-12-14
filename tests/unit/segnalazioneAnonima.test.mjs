@@ -121,7 +121,7 @@ test('la proposta automatica passa dalla stessa rete prima di citare il messaggi
 });
 
 test('l\'informativa sulla privacy lo dice, e non promette indirizzo e titolo della pagina dalla chat', () => {
-  const md = readFileSync(new URL('../../transparency/privacy.md', import.meta.url), 'utf8');
+  const md = readFileSync(new URL('../../transparency/privacy-completa.md', import.meta.url), 'utf8');
   const sezione = md.slice(md.indexOf('## I feedback'), md.indexOf('## I crediti'));
   assert.match(sezione, /accetti in chat porta meno cose/);
   assert.match(sezione, /Niente indirizzo o titolo della pagina/);
