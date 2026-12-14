@@ -132,10 +132,12 @@ test('banco delle prestazioni', async () => {
   const tetto = Number(process.env.BANCO_TETTO_MS) || 0;
   const server = await serverDellePagine();
   const grezzi = {};
+  const guasti = {};
   try {
     const modello = await preparaModello(server.origine, apriEChiudi);
     for (const passata of ['A', 'B']) {
       for (const s of scelti.scenari) {
+        if (guasti[s.nome]) continue;
         const g = grezzi[s.nome] || (grezzi[s.nome] = { A: [], B: [] });
         const fatte = g[passata];
         const quanteA = g.A.length;
@@ -143,7 +145,13 @@ test('banco delle prestazioni', async () => {
           if (passata === 'B' ? fatte.length >= quanteA : bastano(fatte.map((x) => x.tempoMs), quante)) break;
           // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
           if (passata === 'A' && tetto && Date.now() - inizio > tetto && fatte.length >= quante.min) break;
-          const r = await ripetizione(s, modello);
+          let r;
+          // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
+          try { r = await ripetizione(s, modello); } catch (e) {
+            guasti[s.nome] = String(e?.message || e).split('\n')[0];
+            console.log(`[banco] ${passata} ${s.nome}: ROTTO, ${guasti[s.nome]}`);
+            break;
+          }
           fatte.push(r);
           console.log(`[banco] ${passata} ${s.nome} #${fatte.length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
         }
@@ -151,8 +159,10 @@ test('banco delle prestazioni', async () => {
     }
   } finally {
     await server.chiudi();
+    const scenari = Object.fromEntries(Object.entries(grezzi).filter(([n]) => !guasti[n])
+      .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), grezzi: g }]));
+    const esito = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio, scenari, guasti };
+    writeFileSync(process.env.BANCO_USCITA || 'banco-esito.json', JSON.stringify(esito, null, 2));
   }
-  const scenari = Object.fromEntries(Object.entries(grezzi).map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), grezzi: g }]));
-  const esito = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio, scenari };
-  writeFileSync(process.env.BANCO_USCITA || 'banco-esito.json', JSON.stringify(esito, null, 2));
+  if (Object.keys(guasti).length) throw new Error(`scenari rotti: ${Object.entries(guasti).map(([n, e]) => `${n} (${e})`).join('; ')}`);
 });
