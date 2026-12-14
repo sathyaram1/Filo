@@ -9,7 +9,7 @@ import { certificato } from './helpers/immagineFirmata.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 
 base.use({
-  hostInPiu: ['www.youtube.com'],
+  hostInPiu: ['www.youtube.com', 'old.reddit.com', 'www.reddit.com'],
   argomentiInPiu: ['--ignore-certificate-errors', '--no-proxy-server'],
 });
 
