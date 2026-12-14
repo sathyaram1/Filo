@@ -267,8 +267,15 @@ async function siConsumato(esito, frase) {
     } finally {
       await chiudi();
     }
-  });
 }
+
+test('un sì che il server prende e rimanda alle routine: la frase resta e la card non chiede un altro sì', async () => {
+  await siConsumato('rimandato', /il lavoro torna alle routine/);
+});
+
+test('un sì che il server prende e ridà all’owner: la frase resta e la card non chiede un altro sì', async () => {
+  await siConsumato('all_owner', /la pratica torna a te/);
+});
 
 // #2199.10: il sì a un lavoro locale del server dice, anche da browser, il comando da rilanciare sul PC.
 test('il sì a un lavoro locale del server: la pagina da browser dice il comando del server', async () => {
