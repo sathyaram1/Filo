@@ -51,6 +51,7 @@ module.exports = function register(on, ctx) {
   // da cui lo salvi non passa da un proxy.
   // Ciò che non è un indirizzo non entra in lista, da qualunque pagina arrivi (#454).
   on(MSG.SAVE_LINK, async (msg, sender, origin) => {
+    if (!globalThis.SN_URL_NAV) require('../../../shared/urlNav.js');
     if (!globalThis.SN_URL_NAV.isShareableAddress(msg.url)) return { ok: false, error: 'not_an_address' };
     const tab = schedaDi(sender);
     const entry = await SavedPages.save({ url: msg.url, title: msg.title }, { proxy: tab ? tab.proxy : null, daUnSito: daUnSito(origin, sender) });
