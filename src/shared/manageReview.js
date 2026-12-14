@@ -1550,11 +1550,22 @@
     return norm.status === 'design' && String(norm.statusReason || '') === 'fidato';
   }
 
+  // Il titolo del rombo lo dice già: in testa a «In breve» e al perché la stessa frase si toglie, e l'occhio va al
+  // motivo vero (#1060.1). PURA.
+  function senzaIlTitolo(testo, titolo) {
+    const s = String(testo || '');
+    const t = String(titolo || '');
+    if (!t || s.slice(0, t.length).toLowerCase() !== t.toLowerCase()) return s;
+    const resto = s.slice(t.length).replace(/^\s*[.:;,!]?\s*/, '');
+    if (!resto || /^\w/.test(s.charAt(t.length))) return s;
+    return resto.charAt(0).toUpperCase() + resto.slice(1);
+  }
+
   // Il rombo azzurro (#1060): lo stato basta a dirlo, quindi si colora anche prima che arrivi il documento intero.
   function livelloL3Locale(fb, l, letto, titoloL3 = L3_LOCALE) {
     const L3_LOCALE = titoloL3;
     const nota = judgesNote(fb);
-    const righe = (nota && nota.text) ? [riga('In breve', nota.text)] : [];
+    const righe = (nota && nota.text) ? [riga('In breve', senzaIlTitolo(nota.text, L3_LOCALE))] : [];
     if (!letto) {
       return forma('l3', 'rombo', L3_LOCALE, 'locale', 'nonletto', {
         titolo: L3_LOCALE, righe,
