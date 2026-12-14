@@ -3,8 +3,6 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { giroFinto, preparaFinto, provaFinta } from '../helpers/giroFinto.mjs';
 import { casiSpenti, casiToltiNonMessi, controllaCasiDellaPulizia, rossiPersi, stessoCasoDopo } from '../../scripts/lib/prove-tolte.mjs';
