@@ -44,7 +44,7 @@ test('il numero del derivato nel rombo apre quel feedback, col nome all\'hover e
   await apri(page, [LAVORO, DERIVATO]);
   await page.evaluate(() => window.__mgTest.openDetail('fb-lav'));
   await rombo(page).click();
-  const link = page.locator('#mgSideBody .mg-num-link', { hasText: '#1202.1' });
+  const link = page.locator('#mgSideBody .mg-num-link', { hasText: '#1202.1' }).first();
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('title', 'Apri #1202.1 nei Feedback');
 
