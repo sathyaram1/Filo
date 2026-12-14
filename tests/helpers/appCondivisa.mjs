@@ -27,7 +27,6 @@ export function lancio(userData, { accoglienzaFatta, riservaNuovaScheda, argomen
       FILO_USER_DATA: userData,
       FILO_TEST_ACCOLTO: accoglienzaFatta ? '1' : '0',
       ...(riservaNuovaScheda ? { FILO_RISERVA_NUOVA_SCHEDA: '1' } : {}),
-      FILO_STRATO_MENU: stratoDelMenu === true ? '1' : stratoDelMenu === false ? '0' : '',
       FILO_TEST_IN_PAUSA_APERTE: inPausaAperte ? '1' : '0',
       FILO_DOWNLOAD_DIR: join(userData, 'downloads'),
       NODE_ENV: 'test',
