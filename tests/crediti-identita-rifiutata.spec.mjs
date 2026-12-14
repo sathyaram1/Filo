@@ -64,6 +64,11 @@ test('identità rifiutata senza saldo letto: la frase al posto dell’invito, e 
   await page.waitForTimeout(1000);
   expect(stati).toHaveLength(ferme);
 
+  // Un invito arrivato da un link dice la stessa causa, non «controlla la connessione».
+  const riscatto = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'wallet_redeem', code: 'ABCD-EFGH' }));
+  expect(riscatto.ok).toBe(false);
+  expect(riscatto.message).toContain('non riconosce questa installazione');
+
   // Riprova con il server che rifiuta ancora: un tentativo solo, e la frase torna.
   await riprova.click();
   await expect.poll(() => stati.length).toBe(ferme + 1);
