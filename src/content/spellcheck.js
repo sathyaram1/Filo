@@ -372,12 +372,13 @@
     chiudiLaParola(state, { vero: evento.isTrusted, aEventoFinito: !campoDiTesto(state.el) });
   }
 
-  // Invio e Maiusc+Invio chiudono la parola prima che l'editor crei la riga: una chat che invia manda il testo corretto.
+  // Invio e Maiusc+Invio chiudono la parola prima che l'editor crei la riga, in ogni campo: una chat che invia manda il
+  // testo corretto (#1447.1). L'a capo scritto dopo trova la parola già chiusa e non la ricorregge.
   function chiudeAlloInvio(e) {
     if (e.key !== 'Enter' || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
     const el = editabileDellEvento(e);
     const state = el && monitored.get(el);
-    if (!state || !state.attivo || campoDiTesto(el)) return;
+    if (!state || !state.attivo) return;
     chiudiLaParola(state, { vero: true, aCapo: true });
   }
 
