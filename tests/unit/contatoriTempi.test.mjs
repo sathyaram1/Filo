@@ -249,17 +249,32 @@ test('le somme dell’owner: peso, soglia di cinque copie, filtro della classe e
     docs.push(doc(`b${i}`, '0.3.12', 'g16', { 'barra.icone.help:clic:ms50': '4', 'barra.icone.help:clic:ms200': '8' }));
   }
   docs.push(doc('c0', '0.3.13', 'g8', { 'manage.altro:clic:oltre': '50' }));
+  const conta = (c) => !!c && !c.sotto;
+  const viste = (s) => s.righe.filter((r) => conta(r.a) || conta(r.b));
   const s = TempiSomme.somma(docs, { app: '0.3.13', confronto: '0.3.12', T });
-  assert.deepEqual(s.righe.map((r) => r.chiave), ['shell.schede.nuova:clic', 'barra.icone.help:clic', 'manage.altro:clic']);
-  const [nuova, aiuto, altro] = s.righe;
+  assert.deepEqual(viste(s).map((r) => r.chiave), ['shell.schede.nuova:clic', 'barra.icone.help:clic']);
+  const [nuova, aiuto] = viste(s);
   assert.equal(nuova.a.peso, 30);
-  assert.equal(nuova.b, null, 'senza conti nella versione di confronto è un trattino, non uno zero');
+  assert.deepEqual(nuova.b, { sotto: true }, 'mai contata nella versione di confronto: lo zero è sotto soglia come gli altri');
   assert.equal(aiuto.a.n, 72);
   assert.equal(aiuto.a.peso, 12);
   assert.equal(Math.round(aiuto.b.quota * 100), 67);
+  assert.deepEqual(aiuto.a.fasce[2], { sotto: true }, 'una fascia vuota non dice zero');
+  const altro = s.righe.find((r) => r.chiave === 'manage.altro:clic');
   assert.deepEqual(altro.a, { sotto: true }, 'una copia sola non mostra numeri');
+  // Le voci dell'elenco chiuso ci sono tutte, anche mai viste: una sotto soglia non dice di esistere per qualcuno.
+  assert.ok(s.righe.some((r) => r.chiave === 'avvisi.avviso.chiudi:rilascio'), 'una voce mai vista c’è');
+  assert.ok(s.righe.some((r) => r.chiave === 'cambio_scheda:g1'));
+  const fuori = TempiSomme.somma([...docs, doc('d0', '0.3.14', 'g8', { 'editor.nuovo.pezzo:clic:ms50': '1' })], { T });
+  assert.ok(!fuori.righe.some((r) => r.chiave.startsWith('editor.nuovo')), 'un nome fuori elenco sotto soglia non esce');
   assert.deepEqual(s.versioni, ['0.3.13', '0.3.12']);
   const g16 = TempiSomme.somma(docs, { classe: 'ram:g16', T });
-  assert.deepEqual(g16.righe.map((r) => r.chiave), ['barra.icone.help:clic']);
+  assert.deepEqual(viste(g16).map((r) => r.chiave), ['barra.icone.help:clic']);
+  // La quota nasce dalle volte lente: se quelle stanno su meno di cinque copie, la quota non si mostra.
+  const poche = TempiSomme.somma(docs.map((d) => (d.app === '0.3.12' ? d : { ...d, gesti: { ...d.gesti, 'barra.icone.help:clic:s1': d.pseudonimo.startsWith('a0') ? '2' : '0' } })), { app: '0.3.13', T });
+  const h = poche.righe.find((r) => r.chiave === 'barra.icone.help:clic');
+  assert.equal(h.a.lentiSotto, true);
+  assert.equal(h.a.quota, null);
+  assert.equal(h.a.peso, null);
   assert.equal(TempiSomme.richiestaStorta({ dal: '2026-12-01', al: '2026-12-14', classe: 'ram:banca' }, globalThis.SN_CONTATORI, T), 'Classe del computer non valida.');
 });
