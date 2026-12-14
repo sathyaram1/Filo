@@ -184,6 +184,8 @@
   const finisceCon = (testo, elenco) => !!testo && elenco.some((f) => testo.endsWith(f));
 
   const PAROLE_VERBI = Object.fromEntries(Object.entries(VERBI).map(([k, v]) => [k, frasi(v)]));
+  const NOMI_ORDINE = new Set(ORDINE.nomi.map(minuscolo));
+  const VERBI_ORDINE = new Set(ORDINE.verbi.map(minuscolo));
   const PAROLE_SOLO_ETICHETTA = frasi(SOLO_ETICHETTA);
   const PAROLE_INNOCUE = frasi(FRASI_INNOCUE);
   const PAROLE_RINUNCE = frasi(RINUNCE);
