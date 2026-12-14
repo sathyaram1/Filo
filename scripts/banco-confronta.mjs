@@ -60,7 +60,7 @@ function main() {
     process.exit(2);
   }
   const righe = confronta(a.esito, b.esito);
-  console.log(testoConfronto(righe, { etichettaA: a.etichetta, etichettaB: b.etichetta, tutte: opt.tutte }));
+  console.log(testoConfronto(righe, { etichettaA: a.etichetta, etichettaB: b.etichetta, tutte: opt.tutte, spaiati: scenariSpaiati(a.esito, b.esito) }));
   process.exit(regolaDelPasso(righe).uscita);
 }
 
