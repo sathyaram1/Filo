@@ -240,6 +240,7 @@
 
   function fasce(c) {
     const box = document.createElement('span');
+    if (c == null) { box.textContent = '—'; return box; }
     if (sotto(c)) { box.className = 'mg-ct-sotto'; box.textContent = SOTTO; box.title = SPIEGA_SOTTO; return box; }
     box.className = 'mg-ct-fasce';
     box.setAttribute('role', 'img');
