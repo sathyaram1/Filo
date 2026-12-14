@@ -1,0 +1,182 @@
+// #847 — Un clic su una voce della Cronologia AI apre il dettaglio: testo selezionato e frase interi (oltre i 400
+// caratteri dell'elenco), la risposta e, per una conversazione nel riquadro, tutti i turni in ordine. Tornando
+// all'elenco ricerca, filtro e posizione sono quelli di prima, e rimuovere continua a funzionare.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { conta, scrivi, clicca, testoDi } from './helpers/riquadri.mjs';
+
+const FRASE = `Nel capitolo terzo ${'il narratore descrive con molta pazienza la valle, '.repeat(14)}e qui compare la parola anacoluto, che non conosco affatto.`;
+const SELEZIONE = `anacoluto ${'(figura della sintassi spezzata) '.repeat(16)}`.trim();
+
+const registra = (app, voci) => app.evaluate(async (_e, lista) => {
+  const fatte = [];
+  for (const v of lista) fatte.push(await globalThis.SN_HISTORY.append(v));
+  return fatte.map((v) => v.id);
+}, voci);
+
+const spiega = (selection, sentence, output, extra = {}) => ({
+  action: 'explain_selection', provider: 'openrouter', model: 'deepseek/deepseek-v4-pro',
+  input: { selection, sentence }, output, origin: 'https://esempio.test/articolo', costEur: 0.001, ...extra,
+});
+
+test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400 caratteri, e si torna all\'elenco com\'era', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  expect(SELEZIONE.length).toBeGreaterThan(400);
+  expect(FRASE.length).toBeGreaterThan(600);
+  const altre = Array.from({ length: 40 }, (_, i) => spiega(`parola ${i}`, `una frase con parola ${i}`, `spiegazione ${i}`));
+  await registra(app, [spiega(SELEZIONE, FRASE, 'Un anacoluto è una frase che cambia costruzione a metà.'), ...altre]);
+  const page = await openTab('filo://history/history.html');
+  await expect(page.locator('.sn-history-item')).toHaveCount(41, { timeout: 20_000 });
+
+  // La ricerca e la posizione da ritrovare al ritorno.
+  await page.locator('#search').fill('a');
+  const voce = page.locator('.sn-history-item', { hasText: 'Un anacoluto è una frase' });
+  await voce.scrollIntoViewIfNeeded();
+  const scorrimento = await page.evaluate(() => document.scrollingElement.scrollTop);
+  expect(scorrimento).toBeGreaterThan(100);
+  await expect(voce.locator('.sn-history-input')).toHaveText(/…$/);
+
+  const t0 = Date.now();
+  await voce.click();
+  const dettaglio = page.locator('#dettaglio');
+  await expect(dettaglio.locator('.sn-history-frase')).toHaveText(FRASE, { timeout: 5000 });
+  const attesa = Date.now() - t0;
+  console.log(`[#847] dettaglio aperto in ${attesa} ms`);
+  expect(attesa).toBeLessThan(2000);
+  await expect(dettaglio.locator('.sn-history-frase mark')).toHaveText(SELEZIONE);
+  await expect(dettaglio.locator('.sn-history-output')).toHaveText('Un anacoluto è una frase che cambia costruzione a metà.');
+  await expect(dettaglio).toContainText('https://esempio.test/articolo');
+  await expect(page.locator('#list')).toBeHidden();
+  await expect(page.locator('#search')).toBeHidden();
+  await page.screenshot({ path: 'tests/.shots/cronologia-ai-dettaglio.png' });
+
+  await dettaglio.locator('.sn-history-back').click();
+  await expect(page.locator('#list')).toBeVisible();
+  await expect(page.locator('#search')).toHaveValue('a');
+  await expect(page.locator('.sn-history-item')).toHaveCount(41);
+  await expect.poll(() => page.evaluate(() => document.scrollingElement.scrollTop)).toBe(scorrimento);
+
+  // Indietro del browser e Esc fanno lo stesso del tasto.
+  await voce.click();
+  await expect(dettaglio.locator('.sn-history-frase')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#list')).toBeVisible();
+  await expect(dettaglio).toBeHidden();
+  await voce.click();
+  await expect(dettaglio.locator('.sn-history-frase')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#list')).toBeVisible();
+  await expect(page.locator('#search')).toHaveValue('a');
+});
+
+async function modelloCheConta(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN]: 'deepseek-flash', [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__orig847 = globalThis.__orig847 || globalThis.SN_PROVIDER_OPENROUTER;
+    let n = 0;
+    const testo = () => `Risposta numero ${++n}.`;
+    globalThis.SN_PROVIDER_OPENROUTER = {
+      ...globalThis.__orig847,
+      complete: async () => ({ text: testo(), toolCalls: [], reasoningDetails: [], usage: {} }),
+      streamComplete: async ({ onDelta }) => { const t = testo(); onDelta(t); return { text: t, usage: {} }; },
+    };
+  });
+}
+
+test('un riquadro con tre domande successive produce un dettaglio con tutti gli scambi in ordine', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await modelloCheConta(app);
+  try {
+    const page = await openTab('filo://newtab/');
+    await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 15_000 });
+    await page.evaluate(({ selection, sentence }) => {
+      window.SN_POPUP.openStreaming({
+        action: window.SN_CONST.ACTIONS.EXPLAIN,
+        payload: { selection, sentence },
+        anchor: { x: 120, y: 200 },
+        title: 'Spiega',
+      });
+    }, { selection: 'anacoluto', sentence: 'Qui compare la parola anacoluto, che non conosco.' });
+    await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 8000 }).toBeGreaterThan(0);
+    await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-body'), { timeout: 20_000 }).toContain('Risposta numero 1.');
+    const domande = ['Mi fai un esempio?', 'E uno nella poesia?', 'Si usa ancora oggi?'];
+    for (const [i, d] of domande.entries()) {
+      await scrivi(app, page, '.sn-popup .sn-popup-input', d);
+      await clicca(app, page, '.sn-popup .sn-popup-send');
+      await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-body'), { timeout: 20_000 }).toContain(`Risposta numero ${i + 2}.`);
+    }
+    // Un'altra richiesta in mezzo, fuori dal riquadro: non entra nella conversazione.
+    await app.evaluate(() => globalThis.SN_HISTORY.append({ action: 'filo_chat', input: { userMessage: 'altro' }, output: 'altro ancora' }));
+
+    const h = await openTab('filo://history/history.html');
+    await expect(h.locator('.sn-history-item')).toHaveCount(5, { timeout: 20_000 });
+    for (const quale of ['Risposta numero 4.', 'Risposta numero 1.']) {
+      await h.locator('.sn-history-item', { hasText: quale }).click();
+      const d = h.locator('#dettaglio');
+      await expect(d.locator('.sn-history-turno')).toHaveCount(4, { timeout: 5000 });
+      await expect(d.locator('.sn-history-frase')).toHaveText('Qui compare la parola anacoluto, che non conosco.');
+      await expect(d.locator('.sn-history-frase mark')).toHaveText('anacoluto');
+      await expect(d.locator('.sn-history-domanda')).toHaveText(domande);
+      await expect(d.locator('.sn-history-output')).toHaveText(['Risposta numero 1.', 'Risposta numero 2.', 'Risposta numero 3.', 'Risposta numero 4.']);
+      await expect(d).not.toContainText('altro ancora');
+      if (quale === 'Risposta numero 4.') await h.screenshot({ path: 'tests/.shots/cronologia-ai-conversazione.png' });
+      await d.locator('.sn-history-back').click();
+      await expect(h.locator('#list')).toBeVisible();
+    }
+  } finally {
+    await app.evaluate(() => { if (globalThis.__orig847) globalThis.SN_PROVIDER_OPENROUTER = globalThis.__orig847; });
+  }
+});
+
+test('rimuovi, ricerca e filtro funzionano anche tornando dal dettaglio', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await registra(app, [
+    spiega('primo', 'il primo esempio', 'spiegazione del primo'),
+    { action: 'translate_selection', input: { selection: 'secondo' }, output: 'second', costEur: 0.001 },
+    spiega('terzo', 'il terzo esempio', 'spiegazione del terzo'),
+    { action: 'translate_selection', input: { selection: 'quarto' }, output: 'fourth', costEur: 0.001 },
+  ]);
+  const page = await openTab('filo://history/history.html');
+  await expect(page.locator('.sn-history-item')).toHaveCount(4, { timeout: 20_000 });
+  const etichetta = await page.locator('#filter option').nth(1).textContent();
+  await page.locator('#filter').selectOption({ label: etichetta });
+  const filtrate = await page.locator('.sn-history-item').count();
+  expect(filtrate).toBe(2);
+
+  await page.locator('.sn-history-item').first().click();
+  await expect(page.locator('#dettaglio .sn-history-output')).toBeVisible();
+  await page.locator('#dettaglio .sn-history-back').click();
+  await expect(page.locator('#filter')).toHaveValue(etichetta);
+  await expect(page.locator('.sn-history-item')).toHaveCount(2);
+
+  // Rimuovi dopo il ritorno: tolta, e l'altra resta aperta col clic.
+  const prima = page.locator('.sn-history-item').first();
+  const testo = await prima.locator('.sn-history-output').textContent();
+  await prima.hover();
+  await prima.locator('.sn-history-remove').click();
+  await expect(page.locator('.sn-history-item')).toHaveCount(1);
+  await expect(page.locator('.sn-history-item', { hasText: testo })).toHaveCount(0);
+  await page.locator('#dettaglio').evaluate(() => {});
+  await page.locator('#filter').selectOption('');
+  await expect(page.locator('.sn-history-item')).toHaveCount(3);
+
+  // La ricerca dopo il ritorno filtra come prima.
+  await page.locator('.sn-history-item').last().click();
+  await page.keyboard.press('Escape');
+  await page.locator('#search').fill('quarto');
+  await expect(page.locator('.sn-history-item')).toHaveCount(1);
+  await page.locator('.sn-history-item').click();
+  await expect(page.locator('#dettaglio .sn-history-output')).toHaveText('fourth');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#search')).toHaveValue('quarto');
+  await expect(page.locator('.sn-history-item')).toHaveCount(1);
+  // Riaperta, la pagina non ritrova la voce tolta.
+  await page.reload();
+  await expect(page.locator('.sn-history-item')).toHaveCount(3, { timeout: 20_000 });
+});
