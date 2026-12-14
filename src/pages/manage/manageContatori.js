@@ -382,7 +382,7 @@
     {
       id: 'intervista', titolo: 'Intervista di benvenuto', righe: (s) => s.intervista, fisso: true, copie: true, colonne: [
         tx('Passo', (r) => r.etichetta), n('Superato', C('spuntata'), 'copie'), n('Abbandonata qui', C('abbandono'), 'copie'),
-        ch('Risposte e chiusure', (r) => r.celle.scelte.map((x) => ({ etichetta: nomeScelta(x.scelta), cella: x.copie }))),
+        ch('Risposte e chiusure', (r) => r.celle.scelte.map((x) => ({ etichetta: x.etichetta, cella: x.copie }))),
       ],
     },
     {
