@@ -159,7 +159,7 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     expect(await menu.vociScritte()).toEqual(['Apri una segnalazione su questo elemento', 'Copia la riga', 'Copia la tabella', 'Rileggi']);
     await menu.scegli('Apri una segnalazione su questo elemento');
     await expect.poll(() => page.evaluate(() => window.__aperta && window.__aperta.testo)).toMatch(
-      /^Tempo di risposta lento: shell\.schede\.nuova \(clic\)\.\nDal \d{4}-\d\d-\d\d al \d{4}-\d\d-\d\d, Filo 0\.3\.13, tutti i computer: 24 volte, 100% sopra i 100 ms .*con Filo 0\.3\.12: 0% sopra i 100 ms\.$/s);
+      /^Tempo di risposta lento: shell\.schede\.nuova \(clic\)\.\nDal \d{4}-\d\d-\d\d al \d{4}-\d\d-\d\d, Filo 0\.3\.13, tutti i computer: 24 volte, 100% sopra i 100 ms \(fino a 50 ms: meno di 5, .*fino a 0,5 s: 24, .*\); con Filo 0\.3\.12: meno di 5 sopra i 100 ms\.$/s);
 
     await page.locator('#mgCtTempi').screenshot({ path: `${SHOTS}/tempi-gestione-segnalazione.png` });
     await page.evaluate(() => window.SN_FEEDBACK_UI.close());
