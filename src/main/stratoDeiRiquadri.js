@@ -380,6 +380,8 @@ class StratoDeiRiquadri {
         s.visibile = true;
         s.cornice.setVisible(true);
         s.vista.setVisible(true);
+        if (s.apertoAlle) TempiRisposta.misura('strato', 'riquadro', 'apri', s.apertoAlle, { incognito: !!this.win._filoIncognito });
+        s.apertoAlle = 0;
         // Un riquadro che copre la pagina, tornato a vedersi, riprende la tastiera: dietro di lui non si scrive. Così chi
         // scriveva nello strato prima di cambiare scheda: i tasti dopo il ritorno sono suoi, non del sito.
         if (s.modale || s.scriveQui) s.vuoleTastiera = true;
