@@ -185,4 +185,22 @@ function ascolta(servizio, cancello) {
   });
 }
 
-module.exports = { crea, misura, ascolta, incognitoDelMittente, MONDO, LOTTO_MAX };
+// Le navigazioni che una pagina di Filo fa da sé verso un'altra pagina di Filo (#3181): le altre aperture le registra
+// chi le chiede (tabs/apertura.js, tabs/navigazione.js).
+function seguiNavigazioni(servizio, app) {
+  if (!app || typeof app.on !== 'function') return;
+  app.on('web-contents-created', (_e, wc) => {
+    wc.on('did-start-navigation', (a, url, inPagina, principale) => {
+      const d = a && typeof a === 'object' && typeof a.url === 'string' ? a : { url, isSameDocument: inPagina, isMainFrame: principale };
+      if (!d.isMainFrame || d.isSameDocument) return;
+      let da = '';
+      try { da = String(wc.getURL() || ''); } catch (_) { da = ''; }
+      const T = globalThis.SN_CONTATORI_TEMPI;
+      const tempi = servizio();
+      if (!T || !tempi || !T.paginaDi(da)) return;
+      tempi.navigazione(wc, String(d.url || ''), { incognito: incognitoDelMittente(wc) });
+    });
+  });
+}
+
+module.exports = { crea, misura, ascolta, seguiNavigazioni, incognitoDelMittente, MONDO, LOTTO_MAX };
