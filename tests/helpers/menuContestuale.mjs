@@ -30,7 +30,7 @@ export function superficieDelMenu(scheda) {
 
 /**
  * Porta davanti la scheda di `pagina`: lo strato sta sopra la scheda davanti, e un tasto destro dato a una di dietro
- * (che l'utente non può dare) apre il menu nel suo documento come riserva.
+ * (che l'utente non può dare) non apre nessun menu.
  */
 export function davanti(app, pagina) {
   return app.evaluate(({ BrowserWindow }, u) => {
