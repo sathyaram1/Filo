@@ -1297,7 +1297,7 @@ if (isMain) {
   };
   if ([cmd, ...rest].some(chiedeAiuto)) {
     console.log(USO);
-    console.log('Non ho toccato niente. L’unica opzione è --feedback <N> di start (la pratica del lavoro, per npm run finish); il testo va fra virgolette, tutto in un pezzo solo.');
+    console.log('Non ho toccato niente. Le opzioni sono --feedback <N> di start (la pratica del lavoro, per npm run finish) e --contesta <prova> "<perché>" di corretto (una prova del giro sbagliata); il testo va fra virgolette, tutto in un pezzo solo.');
     process.exit(0);
   }
 
