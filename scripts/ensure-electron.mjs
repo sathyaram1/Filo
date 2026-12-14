@@ -75,15 +75,9 @@ if (delLock && delLock !== version) {
   process.exit(1);
 }
 
-function isInstalled() {
-  try {
-    if (readFileSync(join(DIST, 'version'), 'utf8').replace(/^v/, '') !== version) return false;
-    if (readFileSync(join(ELECTRON_DIR, 'path.txt'), 'utf8') !== PLATFORM_PATH) return false;
-    return existsSync(join(DIST, PLATFORM_PATH));
-  } catch {
-    return false;
-  }
-}
+// I controlli sono gli stessi del lanciatore degli unit (#1420). Qui si rimette la cartella del pacchetto: un
+// ELECTRON_OVERRIDE_DIST_PATH di chi lancia non conta.
+const isInstalled = () => statoDelMotore({ cartella: ELECTRON_DIR, env: {}, platform: 'linux' }).pronto;
 
 if (isInstalled()) {
   log(`Electron v${version} già pronto.`);
