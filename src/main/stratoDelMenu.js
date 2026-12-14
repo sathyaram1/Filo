@@ -422,7 +422,7 @@ class StratoDelMenu {
     if (!this.aperto || !dati || Number(dati.seq) !== this.aperto.seq) return;
     const { wc: sotto, area } = this.aperto;
     if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
-    this.nascondi();
+    this.nascondi({ gesto: this.clicAlle || Date.now() });
     if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
   }
 
