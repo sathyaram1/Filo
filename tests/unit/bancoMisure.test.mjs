@@ -88,6 +88,8 @@ test('gli argomenti del banco: scenari, ripetizioni, un commit o una cartella, i
   assert.match(leggiArgomenti(['--commit']).errore, /--commit vuole un valore/);
   assert.match(leggiArgomenti(['--commit', 'abc', '--app', '.']).errore, /o l'uno o l'altro/);
   assert.match(leggiArgomenti(['--boh']).errore, /Opzione non capita: --boh/);
+  assert.equal(leggiArgomenti(['chat', '--contro', 'origin/main']).contro, 'origin/main');
+  assert.match(leggiArgomenti(['--contro', '.', '--registro']).errore, /non va con --contro/);
   assert.equal(nomeDellEsito('abc', false), 'abc');
   assert.equal(nomeDellEsito('abc', true), 'abc-modificato');
 });
