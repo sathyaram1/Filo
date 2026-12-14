@@ -180,9 +180,23 @@ test.describe('lo strato che non risponde', () => {
     expect((await statoDelloStrato(app)).aperto).toBe(false);
     expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
     expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
-    await expect(shell.getByText(AVVISO)).toHaveCount(0);
+    expect(await guasti()).toEqual([]);
   });
 });
+
+// Gli avvisi di strato guasto che la cornice riceve.
+async function avvisiDelGuasto(app) {
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__guasti1056 = [];
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const send = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (canale, d, ...resto) => {
+      if (canale === 'shell:toast' && d && d.opts && d.opts.key === 'strato-menu-guasto') globalThis.__guasti1056.push(d.text);
+      return send(canale, d, ...resto);
+    };
+  });
+  return () => app.evaluate(() => globalThis.__guasti1056.slice());
+}
 
 // menu-dal-sito: il menu nel documento di una pagina di Filo, dove il mondo dei content script è la pagina stessa.
 const MENU_NEL_DOCUMENTO = `(() => {
