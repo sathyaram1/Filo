@@ -281,6 +281,9 @@ class StratoDelMenu {
       return;
     }
     m.pronto = true;
+    setTimeout(() => {
+      if (this.menu === m && typeof m.rispondi === 'function') this._guasto(m, `non ha disegnato il menu entro ${DISEGNO_MS} ms`);
+    }, DISEGNO_MS).unref?.();
     // Aperto da tastiera: lo strato prende la tastiera, e alla chiusura la ridà alla scheda col fuoco dov'era (#1295).
     if (r.menu.tastiera && this.win && this.win.isFocused()) { try { this.vista.webContents.focus(); } catch (_) {} }
     for (const dati of m.coda.splice(0)) this._alloStrato('strato:aggiorna', dati);
