@@ -1352,7 +1352,24 @@
     pilaSottoMenu = !!on;
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
     segnalaZone();
+    // Un menu in un riquadro incorporato sta sotto tutto il documento che lo contiene (#1453.1): lo si dice a chi lo
+    // contiene, dal main, che lo gira solo ai documenti sopra questo.
+    if (window.top !== window) {
+      try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.MENU_IN_UN_RIQUADRO, aperto: pilaSottoMenu })).catch(() => {}); } catch (_) {}
+    }
   }
+  // Lì nessun z-index del documento di sopra lo porta sotto il menu: la pila si nasconde e i suoi tempi aspettano finché
+  // il menu è aperto, e la pila della barra lo sa dalle zone. Un nuovo tocco qui vuol dire che quel menu non c'è più.
+  let menuDiSotto = false;
+  function menuInUnRiquadro(on) {
+    on = !!on;
+    if (on === menuDiSotto) return;
+    menuDiSotto = on;
+    if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-via', on);
+    tempi().ferma(on);
+    segnalaZone();
+  }
+  document.addEventListener('pointerdown', (e) => { if (menuDiSotto && e.isTrusted) menuInUnRiquadro(false); }, true);
 
   // La pila della barra sopra la pagina (#1288) non copre quello di Filo dove l'utente sta agendo: menu e riquadri le
   // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
