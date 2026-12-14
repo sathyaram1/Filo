@@ -44,7 +44,11 @@ test('la corsia col classificatore vero: agisce sui comandi, non sulle trappole'
   for (const [k, m] of casi.entries()) {
     await modelloFinto(app, [{ text: DAL_MODELLO, ritardoMs: 12_000 }]);
     await chiedi(page, m);
-    await expect.poll(async () => (await vociCorsia(app)).length, { timeout: 15_000, message: await app.evaluate(() => JSON.stringify(globalThis.__traccia)) }).toBe(k + 1);
+    try {
+      await expect.poll(async () => (await vociCorsia(app)).length, { timeout: 15_000 }).toBe(k + 1);
+    } catch (e) {
+      throw new Error(`«${m}»: nessuna voce della corsia; traccia ${await app.evaluate(() => JSON.stringify(globalThis.__traccia))}`);
+    }
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 25_000 });
     await ripristina(app);
     if (k === 0) expect(await tema(app), 'la negazione non cambia il tema').toBe('light');
