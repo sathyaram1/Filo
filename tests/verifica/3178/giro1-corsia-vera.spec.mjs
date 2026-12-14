@@ -11,7 +11,7 @@ async function classificatoreVero(app) {
     const C = globalThis.SN_CONST;
     const s = await globalThis.SN_STORAGE.getSettings();
     await globalThis.SN_STORAGE.updateSettings({
-      theme: 'light', apiKeys: { ...(s.apiKeys || {}), openrouter: chiave },
+      apiKeys: { ...(s.apiKeys || {}), openrouter: chiave },
       models: { ...(s.models || {}), [C.ACTIONS.FILO_CHAT_CORSIA]: 'jev' },
       modelRegistry: { ...(s.modelRegistry || {}), jev: { label: 'Jev', provider: 'openrouter', model: 'typesafe/jev-1.14' } },
     });
