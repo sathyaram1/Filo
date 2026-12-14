@@ -475,7 +475,6 @@ class StratoDelMenu {
   nascondi({ dopo = null } = {}) {
     const m = this.menu;
     this.menu = null;
-    // Chiuso dall'utente (Esc, un'altra scheda) prima di disegnarsi: niente riserva nella pagina.
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       this.aperto = null;
