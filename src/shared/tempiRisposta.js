@@ -19,6 +19,10 @@
   const TRASCINA_PX = 8;
   const TIPI = { click: 'clic', contextmenu: 'destro', keydown: 'tasto', drop: 'rilascio' };
   const MODIFICATORI = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
+  // Scrivendo in un campo i tasti di fila sono una raffica, che conta una volta sola col suo tasto più lento: contati
+  // uno per uno direbbero quanto è lungo il testo. Una pausa più lunga di questa apre la raffica dopo.
+  const RAFFICA_MS = 1000;
+  const NON_SCRITTURA = new Set(['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image', 'hidden']);
 
   const inAttesa = [];
   const durate = new Map();
