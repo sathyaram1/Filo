@@ -206,7 +206,7 @@
       return dellIncognito.slice();
     }
     const d = await apri();
-    d.togli([id]);
+    await d.togliAPezzi([id]);
     return d.tutti();
   }
 
