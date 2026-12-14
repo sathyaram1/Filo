@@ -135,6 +135,9 @@ test('dai log: il fermo del lanciatore degli unit è un rosso, col file fermo e 
     '[test:unit] chiusi insieme, senza esito: tests/unit/b.test.mjs, tests/unit/c.test.mjs.',
   ].join('\n')), ['tests/unit/a.test.mjs', 'tests/unit/b.test.mjs', 'tests/unit/c.test.mjs']);
   assert.deepEqual(estraiRossi('[test:unit] ROSSO: per 20 minuti non è andato avanti niente, e la corsa è stata chiusa.'), ['test:unit fermo']);
+  assert.deepEqual(estraiRossi(testoFermo([join(REPO_ROOT, 'tests', 'unit', 'a.test.mjs'), join(REPO_ROOT, 'tests', 'unit', 'b.test.mjs')],
+    20 * 60 * 1000, REPO_ROOT, { fermi: { [join(REPO_ROOT, 'tests', 'unit', 'b.test.mjs')]: 33 * 60 * 1000 } })),
+  ['tests/unit/a.test.mjs', 'tests/unit/b.test.mjs'], 'il tempo fermo di ciascuno non entra nel nome del file');
 });
 
 test('con una base già rossa, un worker che esce con errore senza rossi suoi cade: i rossi degli altri non lo coprono', () => {
