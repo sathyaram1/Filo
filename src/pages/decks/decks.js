@@ -2519,17 +2519,9 @@
     });
     $('chatStop').addEventListener('click', stopChat);
     const log = $('chatLog');
-    // Toggle del Ragionamento (#331): vale per bolle normali, pending e d'errore.
-    const toggleCot = (target) => {
-      const cot = target.closest && target.closest('[data-toggle-cot]');
-      if (!cot) return false;
-      const bubble = cot.closest('[data-msg-i]');
-      const m = bubble && chatMsgs()[Number(bubble.dataset.msgI)];
-      if (m) { m.cotOpen = cot.dataset.open !== '1'; renderChat(); }
-      return true;
-    };
     log.addEventListener('click', (e) => {
-      if (toggleCot(e.target)) return;
+      // Il filo dell'attesa ha i suoi clic (nodi, gomitolo): non sono della bolla.
+      if (e.target.closest('.dk-attesa')) return;
       if (e.target.closest('[data-retry]')) { retryLastTurn(); return; }
       const via = e.target.closest('[data-rimedio]');
       if (via) {
