@@ -51,17 +51,23 @@ export function leggiArgomenti(argv) {
 
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-/** Il commit dell'albero corso, con «-modificato» se ha modifiche non salvate (non è più quel commit). */
-export function nomeDellEsito(sha, modificato) {
-  return `${sha || 'senza-commit'}${modificato ? '-modificato' : ''}`;
+/**
+ * Il commit dell'albero corso, con «-modificato-<impronta delle modifiche>» se ha modifiche non salvate: due prove
+ * diverse sullo stesso commit tengono ognuna il suo esito, la stessa prova rifatta lo rinnova.
+ */
+export function nomeDellEsito(sha, modificato, impronta = '') {
+  return `${sha || 'senza-commit'}${modificato ? `-modificato${impronta ? `-${impronta}` : ''}` : ''}`;
 }
 
 function commitDi(cartella) {
   try {
     const sha = git(cartella, ['rev-parse', 'HEAD']);
     const modificato = git(cartella, ['status', '--porcelain', '--untracked-files=no']).length > 0;
-    return { sha, modificato };
-  } catch (_) { return { sha: '', modificato: false }; }
+    const impronta = modificato
+      ? createHash('sha1').update(execFileSync('git', ['diff', 'HEAD'], { cwd: cartella, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 })).digest('hex').slice(0, 10)
+      : '';
+    return { sha, modificato, impronta };
+  } catch (_) { return { sha: '', modificato: false, impronta: '' }; }
 }
 
 // Un altro commit si corre in un worktree a parte, con le librerie di questo albero: gli scenari e la corsa restano
