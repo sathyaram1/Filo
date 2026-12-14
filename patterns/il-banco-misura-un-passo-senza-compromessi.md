@@ -42,9 +42,14 @@ Le famiglie e le soglie stanno in `NUMERI` di `scripts/lib/banco.mjs`, l'unico p
   e del main. Mediana di N ripetizioni, con N che cresce finché la fascia sta sotto il 5% (fra 3 e 8).
 - **Memoria a riposo** dopo la raccolta: heap JS delle pagine e del main, memoria e numero dei processi.
 
-Il rumore lo misura il banco stesso: due passate sullo stesso commit, e la fascia di un numero è la più larga fra due
-volte l'errore della mediana e la distanza fra le due passate. Una differenza conta solo fuori dalla fascia (e oltre un
-minimo assoluto per numero).
+Il rumore lo misura il banco stesso: due passate sullo stesso commit (o, con `--contro`, le ripetizioni pari e
+dispari di ogni lato), e la fascia di un numero è la più larga fra due volte l'errore della mediana e la distanza fra
+le due passate. Una differenza conta solo oltre la somma delle fasce dei due lati (e oltre un minimo assoluto).
+
+Fra due corse dello stesso commit fatte una dopo l'altra (14/12, nel contenitore delle routine) i conteggi sono usciti
+identici, ma l'avvio è sceso del 24% e la CPU del main del 18%: la macchina era cambiata, non il codice. Per questo il
+passo si misura alternando i due alberi nella stessa corsa, e lo storico di main aggiunge alle fasce due volte la
+deriva di ogni numero (la mediana dei suoi salti fra corse vicine, da quattro corse in su).
 
 ## Perché è fatto così
 
