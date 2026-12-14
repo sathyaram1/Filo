@@ -12,6 +12,7 @@
 // farebbe l'utente, e poi lasciarla proseguire.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
