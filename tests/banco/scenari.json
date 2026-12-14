@@ -5,6 +5,7 @@
     "filo:message/wallet_saldo_prepara",
     "filo:message/tab_dominant_color",
     "avvisi:stato",
+    "avvisi:misura",
     "barra:misure"
   ],
   "scenari": [
