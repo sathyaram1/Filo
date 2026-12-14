@@ -237,3 +237,60 @@ test('con la funzione spenta: nessun popup, niente al driver, e la risposta dice
   expect(existsSync(REGISTRO), 'il driver non è nemmeno partito').toBe(false);
   expect(await page.evaluate(() => window.__popup)).toEqual([]);
 });
+
+// Un tasto senza controllo va a quello col fuoco: vale quanto un clic o una scrittura lì.
+test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «conferma»; in un campo password non parte', async ({ app }) => {
+  test.setTimeout(90_000);
+  const dialogo = (fuoco) => [
+    el(0, 'Window', TITOLO),
+    { element_index: 1, element_token: 'tok:1', role: 'Dialog', depth: 1, parent_index: 0, label: 'Vuoi eliminare definitivamente 340 messaggi?' },
+    { element_index: 2, element_token: 'tok:2', role: 'Button', depth: 2, parent_index: 1, label: 'OK', focused: fuoco === 'ok' },
+    el(3, 'Edit', 'Password', { value: '', automation_id: 'PasswordBox', focused: fuoco === 'password' }),
+  ];
+  scena(dialogo('ok'));
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('k1', { gesto: 'tasto', tasto: 'Invio' }), { text: 'Ti chiedo conferma.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'conferma il dialogo nel blocco note');
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.text).toMatch(/Premere\s+Invio\s+sul pulsante\s+OK/);
+  await clickConfirm(page, 'cancel');
+  expect(atti()).toEqual([]);
+
+  scena(dialogo('password'));
+  await modelloFinto(app, [usa('k2', { gesto: 'tasto', tasto: 'a' }), { text: 'Quel campo lo compili tu.' }]);
+  await chiedi(page, 'premi a nel blocco note');
+  expect(await esitoPerIlModello(app, 'k2')).toContain('lo deve fare lui di persona');
+  expect(atti()).toEqual([]);
+  expect(await page.evaluate(() => window.__popup)).toEqual(['conferma']);
+});
+
+test('scrivere in un\'altra applicazione un pezzo letto in una finestra vuole «conferma», non il solo OK', async ({ app }) => {
+  test.setTimeout(90_000);
+  scena([...NORMALE, el(5, 'Text', 'codice cliente ZQ7781XK993')]);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [
+    usa('l1', { gesto: 'leggi' }),
+    usa('w1', { gesto: 'scrivi', ruolo: 'campo', nome: 'Testo', testo: 'ecco ZQ7781XK993' }),
+    { text: 'Ti chiedo conferma.' },
+  ]);
+  await contaPopup(page);
+  await chiedi(page, 'copia il codice nel campo testo');
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Scrivere' });
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => window.__popup), 'niente riquadro col solo OK').toEqual([]);
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.text).toContain('cose lette in questo compito');
+  await clickConfirm(page, 'cancel');
+  expect(atti().filter((a) => a.chiamata === 'type_text')).toEqual([]);
+});
