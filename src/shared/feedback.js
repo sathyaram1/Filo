@@ -2366,6 +2366,8 @@
     countLabel,
     COUNT_INCOMPLETE_HINT,
     updateStatus,
+    TETTO_COMMENTO_REVISIONE,
+    commentoRevisioneTroppoLungo,
     // Esportata perché owner-feedback.mjs la riusa per scrivere statusPublic.
     statusToPublic,
     // La riapertura svuota il registro delle parti (#938).
