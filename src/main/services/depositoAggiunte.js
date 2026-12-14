@@ -368,7 +368,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
       }
       return cedi();
     }, { fino: misura(file) });
-    if (!nuove.size) return 0;
+    if (!nuove.size || giro !== svuotato) return 0;
 
     const fino = misura(file);
     const tmp = file + '.tmp';
