@@ -9,6 +9,7 @@
 // seconda ricerca IDENTICA riusa la cache (nessuna nuova chiamata al giudice).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 // Due carte candidate: BOLT rispetta il criterio, CRASHER no. Entrambe R
 // (dentro la color identity UR del commander).
