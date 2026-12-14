@@ -130,7 +130,7 @@ function crea(dip = {}) {
     return apertura(wc, url, { incognito });
   }
 
-  return { gesti, apertura, paginaPronta, strato, cambio, classe };
+  return { gesti, apertura, paginaPronta, strato, cambio, navigazione, classe };
 }
 
 // Per gli agganci: una misura che non c'è o che si rompe non ferma mai chi la chiama.
