@@ -1537,11 +1537,11 @@ function crea(dip = {}) {
       const righe = ((await res.json()) || []).filter((r) => r && r.document);
       letti += righe.length;
       for (const r of righe) {
-        const d = Somme.documentoDa(r.document.fields || {}, C);
+        const d = fonte.da(r.document.fields || {});
         if (d) docs.push(d);
       }
       // Quanti documenti ci sono è quante ore le copie erano aperte: resta qui, nel registro, e non va alla pagina.
-      if (righe.length < PAGINA_LETTURA) { log(`somme: ${letti} documenti letti dal ${dal} al ${al}`); return { docs, completo: true }; }
+      if (righe.length < PAGINA_LETTURA) { log(`${fonte.nome}: ${letti} documenti letti dal ${dal} al ${al}`); return { docs, completo: true }; }
       const ultimo = righe[righe.length - 1].document;
       dopo = { nome: ultimo.name, giorno: String(Somme.daFs(ultimo.fields && ultimo.fields.giorno) || '') };
     }
