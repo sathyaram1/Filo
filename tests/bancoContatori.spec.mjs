@@ -56,8 +56,7 @@ test('aprire Download con i contatori accesi conta richieste, byte, messaggi del
 test('l\'avvio del banco arriva alla home anche se la prima lettura trova la finestra senza scheda attiva', async () => {
   test.setTimeout(180_000);
   const modello = modelloVuoto();
-  const primo = { modello: null, radiceApp: RADICE_APP };
-  primo.modello = modello;
+  const primo = { modello, radiceApp: RADICE_APP };
   await PASSI.avvio(primo);
   const proto = Object.getPrototypeOf(primo.app);
   await chiudiApp(primo.app);
