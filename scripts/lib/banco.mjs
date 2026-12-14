@@ -171,7 +171,7 @@ export function verdettoNumero(chiave, a, b, deriva = 0) {
   // Le due fasce si sommano: con la sola più larga la CPU di Download usciva «meglio» del 10% fra due corse dello
   // stesso commit.
   const base = Math.max(Math.abs(a.valore), Math.abs(b.valore));
-  const soglia = Math.max(def.minimo || 0, ((a.fascia || 0) + (b.fascia || 0) + (deriva || 0)) * base);
+  const soglia = Math.max(def.minimo || 0, (def.minimoRel || 0) * base, ((a.fascia || 0) + (b.fascia || 0) + (deriva || 0)) * base);
   if (Math.abs(delta) <= soglia) return 'uguale';
   return delta < 0 ? 'meglio' : 'peggio';
 }
