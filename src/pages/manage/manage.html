@@ -77,8 +77,9 @@
       --mg-tabs-gap: 14px;
       /* Più stretta: la barra di ricerca appartiene a quella delle sezioni e le due si leggono come una cosa sola. */
       --mg-search-gap: 8px;
-      /* Il minimo delle tre aree: 300 pixel su una finestra normale, meno su una bassa, invece di uscire dal fondo. */
-      --mg-aree-min: min(300px, 60vh);
+      /* Le aree si prendono quello che resta sotto la testata, a ogni zoom (#498.1): un minimo in frazione della
+         finestra le faceva uscire dal fondo quando la testata, alta a zoom alto, ne lasciava meno. */
+      --mg-aree-min: 0px;
       /* La fiducia (#1575): muschio fidata, prugna non fidata, lontani dai colori che dicono già una decisione (rosso,
          arancio, verde, blu, azzurro). Sul chiaro più scuri per stare sulla carta, sullo scuro più accesi. */
       --mg-fidata-color: #6f8f2e;
