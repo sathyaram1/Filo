@@ -463,7 +463,7 @@ module.exports = function register(on, ctx) {
       try {
         r = await callable('walletRedeem', { code, localCredits });
       } catch (e) {
-        return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
+        return erroreChiamata(e);
       }
       if (!r || r.status !== 'invalid_code') break;
     }
