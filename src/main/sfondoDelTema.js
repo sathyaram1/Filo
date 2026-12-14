@@ -101,12 +101,11 @@ function perLaPagina(s = impostazioni) {
   };
 }
 
-// SINCRONO: il preload delle pagine interne lo chiede prima degli script della pagina. Solo a un documento filo:.
-function ascolta(ipcMain) {
-  ipcMain.on('filo:tema-pagina', (event) => {
-    let filo = false;
-    try { filo = /^filo:/i.test(String(event.senderFrame && event.senderFrame.url)); } catch (_) {}
-    try { event.returnValue = filo ? perLaPagina() : null; } catch (_) { event.returnValue = null; }
+// SINCRONO: il preload delle pagine interne lo chiede prima degli script della pagina. `cancello` è l'ipcMain di ipc.js,
+// che lo lascia passare solo da una pagina di Filo.
+function ascolta(cancello) {
+  cancello.on('filo:tema-pagina', (event) => {
+    try { event.returnValue = perLaPagina(); } catch (_) { event.returnValue = null; }
   });
 }
 
