@@ -134,24 +134,20 @@ test('la misura non pesa: lo stesso giro di clic a misura accesa e spenta', asyn
   test.setTimeout(90_000);
   const page = await openTab('filo://history/');
   await page.waitForFunction(() => !!window.SN_TEMPI_RISPOSTA);
-  // Quanto lavorano i gestori di ogni clic, misurato da Event Timing con un osservatore della prova.
+  // Dal clic al gestore del bottone: dentro c'è tutto quello che gira prima di lui, ascoltatori della misura compresi.
   await page.evaluate(() => {
     window.__lavoro = [];
-    new PerformanceObserver((l) => {
-      for (const e of l.getEntries()) if (e.name === 'click') window.__lavoro.push(e.processingEnd - e.processingStart);
-    }).observe({ type: 'event', durationThreshold: 16, buffered: false });
     const b = document.createElement('button');
     b.id = '__giro';
     b.textContent = 'giro';
     b.style.cssText = 'position:fixed;left:20px;top:20px;width:120px;height:40px;z-index:99999';
-    // Un gestore che pesa sempre 20 ms: Event Timing riporta ogni clic, e il confronto guarda solo la differenza.
-    b.addEventListener('click', () => { const t = performance.now(); while (performance.now() - t < 20) { /* lavoro fisso */ } });
+    for (const t of ['pointerdown', 'pointerup', 'click']) b.addEventListener(t, (ev) => { window.__lavoro.push(performance.now() - ev.timeStamp); });
     document.body.appendChild(b);
   });
   const giro = async () => {
     await page.evaluate(() => { window.__lavoro = []; });
-    for (let i = 0; i < 25; i++) await page.locator('#__giro').click();
-    await page.waitForFunction(() => window.__lavoro.length >= 20, null, { timeout: 10_000 });
+    for (let i = 0; i < 30; i++) await page.locator('#__giro').click();
+    await page.waitForFunction(() => window.__lavoro.length >= 90, null, { timeout: 10_000 });
     return page.evaluate(() => window.__lavoro.slice().sort((a, b) => a - b)[Math.floor(window.__lavoro.length / 2)]);
   };
   const accesa = await giro();
