@@ -525,7 +525,7 @@ test('due schede sullo stesso mazzo mentre Filo risponde in una: pensa, svuotata
   await trattieni(app);
   await page.fill('#chatInput', 'ancora');
   await page.press('#chatInput', 'Enter');
-  await expect(other.locator('.dk-msg-bot').last()).toContainText('sta pensando');
+  await pensa();
   await page.reload();
   await expect(other.locator('.dk-msg-bot').last()).toContainText('interrotta');
   await expect(other.locator('.dk-retry')).toHaveCount(1);
