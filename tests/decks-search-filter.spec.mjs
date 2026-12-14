@@ -202,7 +202,8 @@ async function send(page, text) {
   await page.press('#chatInput', 'Enter');
   await expect(bots).toHaveCount(before + 1);
   const bubble = bots.nth(before);
-  await expect(bubble.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 15_000 });
+  // Finché Filo lavora la bolla è segnata occupata.
+  await expect(bubble).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
   return bubble;
 }
 
