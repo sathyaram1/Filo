@@ -144,8 +144,9 @@ test('apertura di una pagina interna: la prima dall’avvio e le altre sono due 
   s.paginaPronta(wc2, 'filo://options/', { disegno: 20030, usabile: 20040 });
   const wc3 = {};
   t = 30000;
+  // La riserva si misura dal main, al primo fotogramma in vista: quello che la pagina dice non conta.
   s.apertura(wc3, 'filo://newtab/', { riserva: true, schedaNuova: true });
-  s.paginaPronta(wc3, 'filo://newtab/', { disegno: 30020, usabile: 30020 });
+  await new Promise((r) => setImmediate(r));
   const a = T.dati(f.ora).attese;
   assert.deepEqual(a, {
     'pagina:options:prima:nuova:disegno:ms100': 1, 'pagina:options:prima:nuova:usabile:ms500': 1,
