@@ -64,6 +64,34 @@ function segnalazioneConfermataPulita(sender, action) {
   return !!scade && scade > Date.now();
 }
 
+// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google e il nome che la memoria ricorda.
+async function identitaDellUtente() {
+  const nomi = [];
+  const email = [];
+  try {
+    const p = require('../auth/google-auth').getProfile();
+    if (p && p.name) nomi.push(p.name);
+    if (p && p.email) email.push(p.email);
+  } catch (_) {}
+  // Le lezioni stanno nei moduli della memoria, in quello che sceglie l'argomento: si leggono tutti.
+  try {
+    const mem = await globalThis.SN_FILO_MEMORY.getMemory();
+    const ricordo = Object.values(mem || {}).filter((t) => typeof t === 'string').join('\n');
+    nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo));
+  } catch (_) {}
+  return { nomi, email };
+}
+// Riscrive la segnalazione PRIMA del riquadro: l'utente approva il testo che parte, e la richiesta e la conferma la
+// riscrivono uguale, così la firma della conferma combacia anche quando il client rimanda il testo del modello.
+async function segnalazioneSenzaPersona(action) {
+  if (!action || typeof action !== 'object' || String(action.type || '').toUpperCase() !== 'INVIA_FEEDBACK') return action;
+  const identita = await identitaDellUtente();
+  for (const k of ['testo', 'text', 'messaggio', 'titolo', 'title', 'name']) {
+    if (typeof action[k] === 'string') action[k] = globalThis.SN_SEGNALAZIONE_ANONIMA.ripulisci(action[k], identita);
+  }
+  return action;
+}
+
 // Ciò che una chat ha letto resta suo anche fuori dallo storico che la pagina rimanda a ogni turno (riaperta
 // dall'archivio, oltre gli ultimi venti messaggi): lo tiene il main, per la sessione e nell'archivio (#530).
 const fontiPerChat = new Map();   // chatId → fonti lette dalla chat
@@ -439,6 +467,8 @@ module.exports = {
   compitoSenzaTestoDiAltri,
   ricordaSegnalazione,
   segnalazioneConfermataPulita,
+  identitaDellUtente,
+  segnalazioneSenzaPersona,
   fontiDellaChat,
   segnaFonteLetta,
   segnaFonte,
