@@ -10,11 +10,14 @@ stesso metodo) o una domanda all'owner.
 - `npm run banco -- [scenario …]`: corre gli scenari (tutti senza nomi) su un Filo vero e scrive l'esito in
   `tests/.banco/<commit>.json` (`-modificato` se l'albero ha modifiche non salvate). In cloud e in locale, in
   sottofondo: la corsa intera dura decine di minuti (tetto 60, `--tetto-minuti`).
-- `npm run banco -- --commit origin/main [scenario …]`: lo stesso su un altro commit, in un worktree temporaneo con
-  le librerie e gli scenari di adesso. Serve un commit che abbia `src/main/misure.js`.
-- `npm run banco:confronta -- <prima> <dopo>`: ogni lato è un file d'esito o un commit (esito locale, poi lo storico
-  di GitHub). Stampa meglio, uguale o peggio per ogni numero; l'uscita è la regola del passo: 0 senza compromessi,
-  1 peggiora, 3 compromesso, 4 niente cambia, 2 errore. `--tutte` mostra anche gli uguali.
+- **`npm run banco -- --contro origin/main [scenario …]`: il passo.** Corre questo albero e `origin/main` (un commit
+  o una cartella) alternando le ripetizioni, poi stampa meglio, uguale o peggio per ogni numero; l'uscita è la regola
+  del passo: 0 senza compromessi, 1 peggiora, 3 compromesso, 4 niente cambia, 2 errore. `--contro .` corre lo stesso
+  albero contro sé stesso: è la misura del rumore.
+- `npm run banco -- --commit <rev>` / `--app <cartella>`: un altro commit o albero, con le librerie e gli scenari di
+  adesso. Serve un commit che abbia `src/main/misure.js`.
+- `npm run banco:confronta -- <prima> <dopo>`: due esiti già fatti (file, o commit con esito locale o nello storico di
+  GitHub), stesse uscite. Sono corse di momenti diversi: vedi sotto perché per un passo vale `--contro`.
 - `npm run banco:storico -- [--giorni N]`: l'andamento per scenario su main e quale fusione ha peggiorato cosa, dalle
   righe `[registro-banco]` di `.github/workflows/banco.yml` (Windows, a ogni fusione, non blocca e non apre feedback).
 
