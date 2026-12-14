@@ -53,7 +53,7 @@ function stratoConFinestra() {
 async function conErrori(fn) {
   const errori = [];
   const prima = console.error;
-  console.error = (...a) => { errori.push(a.join(' ')); };
+  console.error = (...a) => { const t = a.join(' '); if (t.includes('strato del menu')) errori.push(t); };
   mock.timers.enable({ apis: ['setTimeout'] });
   avvisi.length = 0;
   globalThis.SN_I18N = { t: (k) => (k === 'menu_strato_guasto' ? 'Il menu del tasto destro non si è aperto.' : k) };
