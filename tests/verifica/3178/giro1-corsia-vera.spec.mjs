@@ -33,7 +33,7 @@ test('la corsia col classificatore vero: agisce sui comandi, non sulle trappole'
   test.skip(!CHIAVE, 'serve una chiave OpenRouter');
   test.setTimeout(240_000);
   const page = await home(app);
-  await classificatoreVero(app);
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ theme: 'light' }); });
   const casi = [
     'non mettere il tema scuro',
     'ricordami alle 18 di chiamare Marco',
