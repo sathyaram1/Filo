@@ -3,7 +3,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
-test('aspetto del rifiuto per testo lungo', async ({ openTab, electronApp }) => {
+test('aspetto del rifiuto per testo lungo', async ({ openTab, app: electronApp }) => {
   const page = await openTab(MANAGE);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo);
