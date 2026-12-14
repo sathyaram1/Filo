@@ -5,6 +5,7 @@
 const path = require('node:path');
 const { webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
+const TempiRisposta = require('./services/contatoriTempi');
 
 // Acceso di serie (#1055); l'utente torna al menu nella pagina da Preferenze → Avanzate (`menuNelloStrato.enabled`).
 // FILO_STRATO_MENU=1 o 0 lo forza, per le prove.
