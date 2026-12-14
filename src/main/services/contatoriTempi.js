@@ -58,11 +58,15 @@ function crea(dip = {}) {
   // ── La pagina interna che si apre: dal gesto (l'apertura chiesta al main) al primo disegno e a quando si usa ───────
   const aperture = new WeakMap();
   const giaAperte = new Set();
-  // `wc`: la vista della scheda; `riserva`: la pagina era già pronta e nascosta; `schedaNuova`: è la scheda nuova (Ctrl+T, +).
+  // `wc`: la vista della scheda; `riserva`: la pagina era già pronta e nascosta; `schedaNuova`: una scheda che nasce, che
+  // sulla home è la scheda nuova (Ctrl+T, +).
   function apertura(wc, url, { riserva = false, schedaNuova = false, incognito = false, t0 = null } = {}) {
     const pagina = T.paginaDi(url);
     if (!wc || typeof wc !== 'object' || !T.PAGINE_APERTE.includes(pagina)) return false;
-    aperture.set(wc, { pagina, riserva: !!riserva, schedaNuova: !!schedaNuova, incognito: !!incognito, t0: typeof t0 === 'number' ? t0 : adesso() });
+    aperture.set(wc, {
+      pagina, riserva: !!riserva, schedaNuova: !!schedaNuova && pagina === 'newtab', incognito: !!incognito,
+      t0: typeof t0 === 'number' ? t0 : adesso(),
+    });
     return true;
   }
   // Dalla pagina: le ore (del sistema) del primo disegno e di quando si usa.
