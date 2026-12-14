@@ -163,6 +163,46 @@ test('apertura di una pagina interna: la prima dall’avvio e le altre sono due 
   assert.equal(s.paginaPronta({}, 'filo://editor/', { disegno: 1, usabile: 2 }), false, 'senza apertura chiesta non conta niente');
 });
 
+test('un link fra pagine di Filo apre un’attesa; la stessa navigazione chiesta dal main non ne apre una seconda', () => {
+  const f = finto();
+  let t = 1000;
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => t, log: () => {} });
+  const wc = {};
+  assert.equal(s.navigazione(wc, 'filo://transparency/transparency.html'), true);
+  t = 1300;
+  s.paginaPronta(wc, 'filo://transparency/transparency.html', { disegno: 1400, usabile: 1500 });
+  assert.deepEqual(T.dati(f.ora).attese, {
+    'pagina:transparency:prima:nuova:disegno:ms500': 1, 'pagina:transparency:prima:nuova:usabile:ms500': 1,
+  });
+  const chiesta = {};
+  s.apertura(chiesta, 'filo://editor/editor.html', { t0: 900 });
+  assert.equal(s.navigazione(chiesta, 'filo://editor/editor.html'), false, 'già chiesta dal main');
+  assert.equal(s.navigazione({}, 'https://sito.example/'), false, 'una pagina web non si misura');
+  assert.equal(s.navigazione({}, 'filo://shell/fumetto.html'), false, 'una vista della finestra non è una pagina');
+});
+
+test('la chiusura di menu e riquadri: dal gesto al fotogramma della scheda sotto; senza gesto non conta', async () => {
+  const f = finto();
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => 5000, fotogramma: async () => 5260, log: () => {} });
+  assert.equal(s.strato('menu', 'chiudi', 4900, { sotto: {} }), true);
+  assert.equal(s.strato('riquadro', 'chiudi', 0, { sotto: {} }), false, 'senza gesto');
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(T.dati(f.ora).attese, { 'menu:chiudi:ms500': 1 });
+});
+
+test('il lento si conta dalla soglia: le fasce oltre i 100 ms, qualunque sia il loro nome', () => {
+  assert.deepEqual(TempiSomme.fasceLente(T), ['ms200', 'ms500', 's1', 's2', 'oltre']);
+  const altra = { FASCE: [['a', 80], ['b', 150], ['c', Infinity]], LENTO_MS: 150 };
+  assert.deepEqual(TempiSomme.fasceLente(altra), ['c']);
+});
+
+test('la tabella di Gestione prende fasce, classi e soglia dagli elenchi dei contatori, senza copie scritte a mano', () => {
+  const src = leggi('src/pages/manage/manageTempi.js');
+  for (const k of [...T.RAM, ...T.CORE].map(([x]) => x)) assert.ok(!new RegExp(`['"](ram|core):${k}['"]`).test(src), `classe ${k} scritta a mano`);
+  assert.ok(!/100 ms|0,5 s|oltre 2 s/.test(src), 'fasce o soglia scritte a mano');
+  assert.match(leggi('src/pages/manage/manage.html'), /filo:\/\/shared\/contatoriTempi\.js"><\/script>\s*<script src="manageTempi\.js">/);
+});
+
 test('il cambio di scheda: età in fasce e attesa fino al fotogramma; senza fotogramma non conta', async () => {
   const f = finto();
   let t = 0;
