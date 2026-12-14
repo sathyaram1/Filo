@@ -108,7 +108,8 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
-  await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  // L'attesa è il filo della home, col ragionamento che scorre sulla trama.
+  await expect(bot.locator('.dash-activity-trama')).toContainText('Penso ai colori del commander.');
   await expect(page.locator('#chatStop')).toBeVisible();
   // Il tempo dell'attesa cammina.
   await expect(page.locator('#chatWaitTime')).toHaveText(/^0:0[2-9]$/, { timeout: 10_000 });
