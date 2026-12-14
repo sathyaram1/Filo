@@ -229,6 +229,9 @@ class AperturaSchede {
       : null;
     const id = pronta ? pronta.id : (idRimessa && !idInUso(idRimessa) ? idRimessa : randomUUID());
     const view = pronta ? pronta.vista : this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
+    if (isInternal && activate && !adotta && !bloccata) {
+      TempiRisposta.misura('apertura', view.webContents, url, { riserva: !!pronta, schedaNuova: true, incognito: this.incognito });
+    }
 
     const tab = {
       id,
