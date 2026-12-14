@@ -35,7 +35,7 @@ function corsa(dir, args, env = {}) {
 }
 
 const secondiDetti = (uscita, nome) => {
-  const m = uscita.match(new RegExp(`ROSSO: \\S*${nome.replace(/\./g, '\\.')} non è andato avanti per (\\d+) (secondi|minut[oi])`));
+  const m = uscita.match(new RegExp(`ROSSO: .*${nome.replace(/\./g, '\\.')} non è andato avanti per (\\d+) (secondi|minut[oi])`));
   return m ? Number(m[1]) * (m[2] === 'secondi' ? 1 : 60) : null;
 };
 
