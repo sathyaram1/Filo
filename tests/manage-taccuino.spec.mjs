@@ -72,7 +72,7 @@ test('la riga del taccuino messo da parte: Leggi mostra il testo come testo, Rim
   expect(await page.evaluate(() => window.__tc.inviati)).toEqual([]);
   await r.getByRole('button', { name: 'Conferma' }).click();
   await expect(page.locator('#mgTaccuinoMsg')).toHaveText('Rimesso. Il testo che c’era è messo da parte: «Rimetti» lo riporta.');
-  expect(await page.evaluate(() => window.__tc.inviati)).toEqual([['manutentore_taccuino_rimetti', { quale: 'messoDaParte' }]]);
+  expect(await page.evaluate(() => window.__tc.inviati)).toEqual([['manutentore_taccuino_rimetti', { quale: 'messoDaParte', segno: 'aaaabbbbccccdddd' }]]);
   // Dopo la rimessa la riga resta, col testo scambiato e aperto com'era: Rimetti lo riporta.
   await expect(riga(page, 'messoDaParte').locator('.mg-taccuino-corpo')).toHaveText('ricostruito dal recap');
 });
