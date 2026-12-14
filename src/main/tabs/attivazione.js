@@ -11,6 +11,7 @@ const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
+const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
