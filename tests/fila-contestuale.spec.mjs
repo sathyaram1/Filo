@@ -359,7 +359,6 @@ test('un\'icona della barra portata nella fila del tasto destro lascia la barra,
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('la fila c\'è anche lì: un\'icona fa la sua azione, e una portata dal «+» alla fila resta', async ({ app, openTab, testServer }) => {
     // Condividi sta nella fila di partenza (#2555): a parole lo si porta nel «+», da cui il gesto lo riprende.
