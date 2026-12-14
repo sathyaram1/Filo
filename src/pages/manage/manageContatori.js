@@ -133,6 +133,8 @@
     el.guasto.hidden = true;
     el.dati.hidden = false;
     disegna();
+    // I tempi di risposta (manageTempi.js) leggono con la stessa scelta.
+    document.dispatchEvent(new CustomEvent('mg-contatori-letti', { detail: { forza } }));
   }
 
   // ── Filtri ──────────────────────────────────────────────────────────────────
