@@ -37,6 +37,8 @@ test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400
   expect(await page.evaluate(() => document.scrollingElement.scrollTop)).toBeGreaterThan(100);
   const doveEra = (await voce.boundingBox()).y;
   await expect(voce.locator('.sn-history-input')).toHaveText(/…$/);
+  await voce.hover();
+  await page.screenshot({ path: 'tests/.shots/cronologia-ai-elenco.png' });
 
   const t0 = Date.now();
   await voce.click();
