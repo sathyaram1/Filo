@@ -66,7 +66,7 @@ test('la finestra si trova per titolo o applicazione; le finestre di Filo non si
   assert.equal(U.trovaFinestra(finestre, 'Relazione.docx').finestra.id, '778:99');
   assert.equal(U.trovaFinestra(finestre, 'word').ambigue.length, 2);
   assert.ok(U.trovaFinestra(finestre, 'Filo').filo);
-  assert.ok(U.trovaFinestra(finestre, 'x', { pidFilo: 777 }).nessuna);
+  assert.ok(U.trovaFinestra(finestre, 'Excel', { pidFilo: 777 }).nessuna);
   assert.ok(U.trovaFinestra(finestre, 'Blocco note', { pidFilo: 777 }).filo, 'la finestra del processo di Filo è di Filo');
   assert.ok(U.trovaFinestra(finestre, '').nessuna);
 });
