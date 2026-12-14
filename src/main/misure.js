@@ -56,7 +56,7 @@ function agganciaDebugger(wc) {
     wc.on('did-start-navigation', (d) => {
       if (d && d.isMainFrame && !d.isSameDocument) manda('Page.addScriptToEvaluateOnNewDocument', { source: OSSERVA_LUNGHE });
     });
-  } catch (e) { console.warn(`[banco] debugger: ${e?.message || e}`); }
+  } catch (e) { errori.push(`debugger: ${e?.message || e}`); }
 }
 
 async function metricheDi(wc) {
