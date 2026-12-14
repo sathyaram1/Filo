@@ -1054,6 +1054,8 @@
     if (contesto) config.contestoFilo = contesto;
     const lunghezza = collectLunghezza();
     if (lunghezza) config.lunghezzaRisposte = lunghezza;
+    const corsia = collectCorsia();
+    if (corsia) config.corsiaVeloce = corsia;
     if (Object.keys(apiKeys).length) config.apiKeys = apiKeys;
     const gsb = $('apiKeySafebrowse').value.trim();
     if (gsb) config.safeBrowsingKey = gsb;
