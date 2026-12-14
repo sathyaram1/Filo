@@ -116,7 +116,7 @@ async function main() {
   const arg = process.argv.slice(2);
   const iSoglia = arg.indexOf('--soglia');
   const soglia = iSoglia >= 0 ? arg[iSoglia + 1] : null;
-  const modelli = arg.filter((a, i) => a !== '--soglia' && i !== iSoglia + 1 || iSoglia < 0 && a !== '--soglia');
+  const modelli = arg.filter((a, i) => a !== '--soglia' && !(iSoglia >= 0 && i === iSoglia + 1));
   if (!modelli.length) { console.error('Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]'); process.exit(1); }
   const chiave = process.env.AGENT_BENCH_OPENROUTER_KEY || process.env.OPENROUTER_API_KEY
     || leggiEnv(path.join(ROOT, 'tests', 'agent', '.env')).OPENROUTER_KEY;
