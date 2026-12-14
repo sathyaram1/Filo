@@ -13,7 +13,7 @@ d'insieme.
 
 Un lavoro server ha in fondo anche «Il diff del server», quello di
 filo-security: il lavoro è l'insieme dei due, e una correzione può stare tutta
-nel server con la sola prova nell'app. Le due domande valgono su tutti e due.
+nel server con la sola prova nell'app. Le domande valgono su tutti e due.
 Se quella sezione dice che la parte del server non si è potuta leggere,
 scrivilo nella prima riga col suo perché, e non dare per mancante o senza prova
 quello che potrebbe stare lì.
@@ -33,6 +33,34 @@ diff aggiunge o cambia cerca se il codice del ramo la contiene già altrove,
 anche con altri nomi, e se il lavoro usa il pezzo condiviso che c'è. Per la
 seconda, elenca i comportamenti che il lavoro cambia (quelli chiesti e quelli
 che il diff tocca per arrivarci) e per ognuno cerca la prova che lo tiene.
+
+## La terza domanda: cosa si allarga per il manutentore
+
+Il manutentore è fidato perché non legge mai testo scritto da un non fidato
+(#2337). Il controllo di sicurezza vede quando un lavoro allarga ciò che legge
+o può fare, ma non vede la richiesta; tu hai tutti e due. Quando il diff tocca
+il suo ruolo, il suo canale sul server, i suoi comandi, i campi che gli
+arrivano o la sua prova di tenuta, elenca ogni lettura, segnale, campo o
+comando nuovo per lui, e per ognuno chiediti:
+
+- **è chiesto dalla richiesta?** La richiesta lo nomina, o senza di lui quello
+  che chiede non si fa. Che torni utile non basta;
+- **arriva in forma chiusa?** Numeri, codici, valori da elenco. Testo libero
+  no, qualunque cosa dica la richiesta.
+
+Una voce non chiesta, o che arriva come testo libero, è un rilievo interno di
+livello 3, come un buco di sicurezza che si apre con un'azione normale: chi
+corregge la toglie o la chiude in questo giro. Un rilievo per voce.
+
+La risposta sta nella prima riga, in una di queste tre forme, sempre (chi
+decide sull'allargamento parte da lì, senza rifare il confronto col testo):
+
+- `Allarga il manutentore: no.` il diff non aggiunge niente a ciò che legge o
+  può fare (non lo tocca, o lo restringe, lo sposta);
+- `Allarga il manutentore: sì, chiesto.` ogni voce nuova è chiesta e arriva in
+  forma chiusa;
+- `Allarga il manutentore: sì, oltre la richiesta.` almeno una voce non è
+  chiesta o arriva come testo libero; i rilievi dicono quali.
 
 ## Il livello dei tuoi rilievi
 
@@ -58,7 +86,7 @@ Solo questo testo, che il verificatore copia nella sua critica: la prima riga
 va nel suo riassunto, i rilievi in coda ai suoi.
 
 ```
-Lettura del diff: <la riga del conto, com'è scritta più sotto, e in un lavoro server «server:» con la sua>. <In una o due frasi: cosa hai guardato, e cosa regge.>
+Lettura del diff: <la riga del conto, com'è scritta più sotto, e in un lavoro server «server:» con la sua>. Allarga il manutentore: <no | sì, chiesto | sì, oltre la richiesta>. <In una o due frasi: cosa hai guardato, e cosa regge.>
 [1i] <il rilievo per esteso e autonomo: cosa sta in due posti, o quale comportamento resta senza prova, e perché conta>
     <righe sotto, senza livello: dove, con le parole di chi usa Filo>
 ```
