@@ -89,6 +89,20 @@ export function fileArgs(files, root = REPO_ROOT, { modelli = NODE_LEGGE_MODELLI
   return files.map((f) => (modelli ? allaLettera(perLaRiga(f, root)) : perLaRiga(f, root)));
 }
 
+/**
+ * Gli argomenti per node dei file dati a mano che non sono già fra i trovati. Un modello lo espanderebbe node accanto ai
+ * trovati, e a gruppi i file in comune giravano due volte (#1322): si espande qui, e restano i soli file nuovi.
+ * `espandi(modello)` dà i percorsi relativi a `root`. PURA salvo `espandi`.
+ */
+export function argomentiInPiu(posizionali, trovati, { root = REPO_ROOT, modelli = NODE_LEGGE_MODELLI, espandi = (m) => fs.globSync(m, { cwd: root }) } = {}) {
+  const gia = new Set([...trovati].map((f) => resolve(f)));
+  return posizionali.flatMap((p) => {
+    const presi = modelli && /[*?[\]{}]/.test(p) ? espandi(p).map((f) => resolve(root, f)) : [];
+    if (!presi.length) return gia.has(resolve(root, p)) ? [] : [p];
+    return fileArgs(presi.filter((f) => !gia.has(f)), root, { modelli });
+  });
+}
+
 /** I file di ogni `node --test`, a gruppi la cui riga intera (eseguibile e flag compresi) sta in `tetto`. PURA. */
 export function gruppiDiLancio(files, { root = REPO_ROOT, flags = [], execPath = process.execPath, tetto = TETTO_RIGA, modelli = NODE_LEGGE_MODELLI, extra = [] } = {}) {
   const fisso = [execPath, '--test', ...flags].reduce((n, a) => n + costoArgomentoWindows(a), 0);
