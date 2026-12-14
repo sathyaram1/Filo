@@ -443,7 +443,9 @@ Cookies.osservaRichieste((d) => {
   const schede = schedeConTestoDi(d).filter((s) => Cookies.registrableOf(s.apertura ? s.tab.url : (da || d.referrer || s.tab.url)) === sito);
   if (!schede.length) return;
   if (inViaggio.size >= 200) inViaggio.delete(inViaggio.keys().next().value);
-  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData) });
+  // Una richiesta che legge soltanto (una ricerca senza modulo) non tiene niente: la pagina lo sa dal gesto (#824.1).
+  const lettura = /^(GET|HEAD)$/i.test(String(d.method || 'GET'));
+  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData), lettura });
 }, (d, riuscita) => {
   const k = d ? chiaveRichiesta(d) : '';
   const r = inViaggio.get(k);
