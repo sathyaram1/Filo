@@ -40,6 +40,7 @@ async function apri(app, openTab, testServer, opz = {}) {
       apiKeys: { openrouter: 'k-test' },
       models: { [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      ...(opz.tema ? { theme: opz.tema } : {}),
       featureFlags: { spellcheck: true, spellcheckContext: opz.suggerimenti !== false },
       correttore: { modelloErrori: true, ripetizioni: true, pausaRagionatoMs: 1000, segnaposti: opz.segnaposti !== false, segnapostiWeb: opz.web !== false },
     });
