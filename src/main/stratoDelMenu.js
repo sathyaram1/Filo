@@ -132,10 +132,8 @@ class StratoDelMenu {
     this.menu = null; // il menu disegnato: { id, wc, frame, nodo, cronologia, pronto, coda }
     this.gestoAlle = 0;
     this.clicAlle = 0;
-    // Gli ascolti ci sono anche spento: l'interruttore si gira a finestra aperta.
     if (!win || typeof win.once !== 'function') return;
-    vivi.add(this);
-    win.once('closed', () => { vivi.delete(this); this._butta(); });
+    win.once('closed', () => this._butta());
     // Lo schermo intero cambia tutto quello che c'è sotto, anche quando lo chiede il sistema.
     win.on('enter-full-screen', () => this.nascondi());
     win.on('leave-full-screen', () => this.nascondi());
