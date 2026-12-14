@@ -221,7 +221,8 @@
     return d;
   }
   // Senza un elenco intero in memoria: ogni campo ha la sua forma, e l'elenco chiuso si controlla al documento.
-  const ammessa = (campo, chiave) => typeof chiave === 'string' && !!chiave && new RegExp(`^${CHIAVI_FORMA[campo]}$`).test(chiave);
+  const FORMA_RE = Object.freeze(Object.fromEntries(MAPPE.map((c) => [c, new RegExp(`^${CHIAVI_FORMA[c]}$`)])));
+  const ammessa = (campo, chiave) => typeof chiave === 'string' && !!chiave && has(FORMA_RE, campo) && FORMA_RE[campo].test(chiave);
   function piuUno(ora, campo, chiave, pc) {
     if (!ammessa(campo, chiave)) return false;
     const d = dati(ora);
