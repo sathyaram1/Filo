@@ -520,6 +520,14 @@
       const R = globalThis.SN_RICERCA_CAMPO;
       try { return !!R && R.eRicerca(R.trattiDi(el)); } catch (_) { return false; }
     }
+    // Il nome o la mail di un accesso: arrivati al sito non sono una bozza, anche se restano nel campo.
+    function diAccesso(area) {
+      if (/^input$/i.test(area.tagName) && String(area.type).toLowerCase() === 'password') return true;
+      try {
+        const box = area.form || area.parentElement?.parentElement?.parentElement;
+        return !!box && !!box.querySelector('input[type=password i]');
+      } catch (_) { return false; }
+    }
     const grande = (el) => { try { const r = el.getBoundingClientRect(); return r.width >= 8 && r.height >= 8; } catch (_) { return true; } };
     function primoGrande(da, body) {
       for (let p = da, n = 0; p && p !== body && n < 8; p = p.parentElement, n++) if (grande(p)) return p;
