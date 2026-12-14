@@ -150,7 +150,10 @@ Una volta a settimana, il lunedì, il server ti sveglia col segnale `rilettura`.
 settimana (`interventi`: le domande e i «da fare» a cui ha risposto, le fusioni che ha approvato lui, i gesti sulla
 scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la fiducia, i feedback che ha scritto; più le
 indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
-segnale)? Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
+segnale)? Ogni risposta porta da dove veniva la domanda (fermata, rilievo, giri finiti, terzo guasto, processo, da
+fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi del registro c'erano già sul tema (#3213):
+una consigliata scelta con un principio già scritto è un'attesa che toccava a te. Conta per origine quante erano così e
+apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
 
