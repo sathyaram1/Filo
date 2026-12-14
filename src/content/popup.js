@@ -1461,7 +1461,7 @@
     host.appendChild(el);
     if (el.dataset.snModale) sopraLoSchermoIntero(host);
     tempi().ripulisci();
-    enforceToastCap();
+    coda().disponi();
     syncToastOverflow();
     return el;
   }
