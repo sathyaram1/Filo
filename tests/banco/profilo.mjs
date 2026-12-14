@@ -71,6 +71,8 @@ export async function preparaModello(origine, apriEChiudi) {
   const cartella = cartellaTemporanea('filo-banco-modello-');
   const storage = join(cartella, 'storage.json');
   writeFileSync(storage, JSON.stringify({
+    // Chi usa Filo da tempo: la home intera, non quella del primo incontro.
+    filo_onboarding: { done: true },
     sn_open_tabs: schede(origine),
     downloads: scaricamenti(join(cartella, 'downloads')),
     aiHistory: cronologia(),
