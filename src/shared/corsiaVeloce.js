@@ -285,6 +285,14 @@
     if (!id) return SOGLIA;
     return SOGLIE_PROVATE[id] != null ? SOGLIE_PROVATE[id] : (SOGLIE_PROVATE[id.split(':')[0]] != null ? SOGLIE_PROVATE[id.split(':')[0]] : SOGLIA);
   }
+  // La stessa, a partire da come la funzione nomina il modello (un nome del registro o un id), per le pagine.
+  function sogliaDiPartenzaDelRef(ref, registry) {
+    const K = global.SN_CONST;
+    const S = global.SN_STIMA_COSTO;
+    const primo = K && typeof K.parseModelRefs === 'function' ? K.parseModelRefs(ref || '')[0] : String(ref || '').split(',')[0].trim();
+    const voce = primo && S && typeof S.voceDi === 'function' ? S.voceDi(primo, registry || {}) : null;
+    return sogliaDiPartenza(voce ? voce.model : primo);
+  }
   function sogliaPer({ utente = null, owner = null, modello = '' } = {}) {
     const u = sogliaIn(utente);
     if (u != null) return u;
