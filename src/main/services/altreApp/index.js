@@ -1,4 +1,4 @@
-// «Filo può usare le altre applicazioni» (#779, COMPUTER-USE-SPEC §2.2): segue l'impostazione e tiene il componente.
+// «Filo può usare le altre applicazioni» (#779): segue l'impostazione e tiene il componente.
 // Accesa: scarica e installa il driver; spenta: lo ferma e lo toglie, così chi non la usa non ha niente sul disco.
 // Da qui esce il ComputerDriver per chi agirà sulle finestre; la pagina Preferenze legge lo stato con `statoPerPagina`.
 'use strict';
