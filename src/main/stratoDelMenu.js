@@ -57,15 +57,10 @@ function interi(a) {
   return Array.isArray(a) && a.length <= 64 && a.every((i) => Number.isInteger(i) && i >= 0) ? a : null;
 }
 
-// Le richieste dello strato per la cronologia e gli appunti passano dalle stesse porte di Filo, come una sua pagina.
-async function comeFilo(win, wc, richiesta, scheda = null) {
+// Le richieste dello strato per la cronologia passano dalle stesse porte di Filo, come una sua pagina.
+async function comeFilo(win, wc, richiesta) {
   const { handleMessage } = require('./services/handlers');
-  const info = {
-    tab: scheda, url: scheda ? scheda.url : INDIRIZZO, isShell: false, win,
-    isIncognito: !!(win && win._filoIncognito), wc: scheda ? scheda.wc : wc, frame: null,
-    // La voce l'ha scelta l'utente con un clic vero sul menu di Filo: nessun IPC porta questo segno (appuntiDaiSiti.js).
-    dalMenuDiFilo: true,
-  };
+  const info = { tab: null, url: INDIRIZZO, isShell: false, win, isIncognito: !!(win && win._filoIncognito), wc, frame: null };
   const run = () => require('./services/registroCambi').con({ via: 'interfaccia', dove: 'menu' }, () => handleMessage(richiesta, info));
   try {
     return info.isIncognito ? await require('./shim/storage').runIncognito(run) : await run();
