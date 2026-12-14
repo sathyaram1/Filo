@@ -491,10 +491,7 @@
     const scorsoDopo = fotoDelloScorrimento(x, y);
     const root = document.createElement('div');
     root.className = 'sn-menu';
-    // UI di Filo dentro la pagina del sito, marcata alla nascita: la traduzione la salta senza
-    // indovinarla dal nome. In pieno schermo il menu finisce DENTRO l'elemento del sito.
     global.SN_FILO_UI?.mark(root);
-    global.SN_FILO_UI?.soloGestiVeri(root);
     root.setAttribute('role', 'menu');
     root.dataset.snTheme = document.documentElement.dataset.snTheme || '';
 
