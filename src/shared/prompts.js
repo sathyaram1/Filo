@@ -392,7 +392,7 @@
         return c.youtube
           ? '\nCommenti: nella pagina non ce n\'è ancora nessuno caricato. YouTube li carica quando si scorre fino a loro, '
             + 'e negli Shorts quando si apre il pannello dei commenti: se l\'utente ne chiede, diglielo (o apri tu il pannello) invece di inventarli.\n'
-          : '';
+          : PROMPTS.testoPaginaAiuto(c.pagina);
       }
       // Il conto che scrive il sito («1.731 commenti») sta nella busta: è testo suo.
       const dichiarati = c.totale ? ' La prima riga della busta è il numero di commenti che dichiara il sito.' : '';
@@ -405,6 +405,18 @@
         : ' Sono solo quelli che la pagina ha già caricato, anche fuori schermo.';
       return `\nCommenti della pagina: ${c.presi} (una riga per commento, ↳ per le risposte).${dichiarati}${nonCaricati}${fuori}\n`
         + `${esterno().imbusta({ tipo: 'COMMENTI_PAGINA', testo: `${c.totale ? `Numero dichiarato dal sito: ${c.totale}\n` : ''}${c.testo}` })}\n`;
+    },
+
+    // #3018.1 — dove Filo non riconosce i commenti, il testo già caricato della pagina (`p` da perModello, già col tetto).
+    testoPaginaAiuto: (p) => {
+      if (!p || !p.testo) return '';
+      const taglio = p.tagliato
+        ? ` La pagina ne ha ${p.lunghezza} caratteri e qui ci sono i primi ${p.testo.length}: del resto non sai niente, e se te ne chiedono dillo.`
+        : '';
+      return '\nTesto della pagina: Filo non vi ha riconosciuto commenti scritti come tali, quindi ti passa il testo che la pagina '
+        + 'ha già caricato, anche quello fuori schermo. Se ci sono commenti, risposte o post già caricati stanno qui dentro; '
+        + `quelli che il sito non ha ancora caricato no, quindi non dire che sono tutti.${taglio}\n`
+        + `${esterno().imbusta({ tipo: 'TESTO_IN_PAGINA', testo: p.testo, max: Infinity })}\n`;
     },
 
     // Ciò che è fisso per dominio (#1098): sta nel sistema dopo le regole, così il prefisso regge fra un passo e l'altro.

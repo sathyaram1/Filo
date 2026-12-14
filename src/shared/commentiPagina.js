@@ -1,5 +1,5 @@
-// I commenti già caricati nella pagina per l'Aiuto (#3018), su ogni sito, anche fuori schermo e con le risposte aperte:
-// `leggi` gira nella pagina, `perModello` nel main, che non si fida di quello che arriva. Non scorre e non scarica.
+// I commenti già caricati nella pagina per l'Aiuto (#3018), anche fuori schermo e con le risposte aperte, o dove non si
+// riconoscono il testo già caricato: `leggi` gira nella pagina, `perModello` nel main, che non si fida di quello che arriva.
 // Prove: tests/unit/commentiPagina.test.mjs e tests/aiuto-commenti.spec.mjs.
 
 (function (global) {
@@ -78,7 +78,16 @@
   const SEL_GENERICO = '[class*="comment" i], [id*="comment" i], [data-e2e*="comment" i], [data-testid*="comment" i]';
   const RE_ESCLUSO = /form|respond|composer|editor|input|count|header|title|link|button|toggle|icon|avatar|sort|filter|empty|loading|placeholder|widget|recent|more/i;
   const TAG_FUORI = /^(HTML|BODY|HEAD|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|A|BUTTON|INPUT|TEXTAREA|SELECT|FORM|IMG|SVG|TIME|LABEL)$/i;
-  const SITI_CON_FORMA = /(^|\.)(youtube\.com|reddit\.com)$/;
+  const TAG_SENZA_TESTO = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i;
+
+  // Dove vale una forma dedicata la lettura generica raccoglierebbe solo rumore. Il Reddit nuovo si riconosce dalla sua
+  // app, non dal dominio: old.reddit.com (e www con la preferenza del vecchio) non ce l'ha, e lì vale la generica (#3018.1).
+  function haLaSuaForma(d) {
+    let host = '';
+    try { host = String(d.location.hostname || '').toLowerCase(); } catch (_) {}
+    if (/(^|\.)youtube\.com$/.test(host)) return true;
+    try { return /(^|\.)reddit\.com$/.test(host) && !!d.querySelector('shreddit-app, shreddit-post, shreddit-comment-tree'); } catch (_) { return false; }
+  }
 
   function nomeDiCommento(el) {
     if (!el || el.nodeType !== 1 || TAG_FUORI.test(el.tagName)) return '';
@@ -115,9 +124,6 @@
   }
 
   function generici(d, aggiungi) {
-    let host = '';
-    try { host = String(d.location.hostname || ''); } catch (_) {}
-    if (SITI_CON_FORMA.test(host)) return;
     let nodi = [];
     try { nodi = Array.from(d.querySelectorAll(SEL_GENERICO)).filter((el) => nomeDiCommento(el) && !el.closest('.sn-sidebar')); } catch (_) { return; }
     const figli = new Map();
@@ -150,6 +156,33 @@
     for (const r of radici) for (const c of commentiDi(r)) emetti(c, false);
   }
 
+  // Dove i commenti non si riconoscono (X, Facebook, Instagram, Discourse: nomi generati o parole loro) l'Aiuto riceve
+  // il testo già caricato della pagina, anche fuori schermo: una regola che non dipende da come il sito scrive il codice.
+  function testoDellaPagina(d) {
+    const corpo = d.body;
+    if (!corpo) return null;
+    const resa = (el) => { try { return el.getClientRects().length > 0; } catch (_) { return true; } };
+    const diFilo = (el) => !!(el.closest('.sn-sidebar') || (global.SN_FILO_UI && global.SN_FILO_UI.is && global.SN_FILO_UI.is(el)));
+    // Un dialogo aperto sopra la pagina (il post di Facebook coi suoi commenti) è quello che l'utente guarda: va in testa,
+    // così il tetto non lo lascia fuori; il resto segue, perché un dialogo può anche essere solo l'avviso dei cookie.
+    let dialoghi = [];
+    try { dialoghi = Array.from(d.querySelectorAll('[aria-modal="true"], dialog[open]')).filter((x) => resa(x) && !diFilo(x)).reverse(); } catch (_) {}
+    const conDialogo = (el) => dialoghi.some((x) => el.contains(x));
+    const testoDi = (el) => `\n${typeof el.innerText === 'string' ? el.innerText : el.textContent}\n`;
+    let s = '';
+    const leggiNodo = (c) => {
+      if (c.nodeType === 3) { s += c.nodeValue; return; }
+      // innerText di un nodo non reso è il suo testo grezzo: quello nascosto non si legge.
+      if (c.nodeType !== 1 || TAG_SENZA_TESTO.test(c.tagName) || diFilo(c) || !resa(c) || dialoghi.includes(c)) return;
+      if (conDialogo(c)) { for (const f of c.childNodes) leggiNodo(f); return; }
+      s += testoDi(c);
+    };
+    for (const x of dialoghi) s += testoDi(x);
+    for (const c of corpo.childNodes) leggiNodo(c);
+    s = s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return s ? { testo: s.slice(0, TETTO_CARATTERI), lunghezza: s.length } : null;
+  }
+
   function leggi(doc) {
     const d = doc || (typeof document !== 'undefined' ? document : null);
     if (!d || !d.querySelectorAll) return null;
@@ -179,9 +212,11 @@
         risposta: f.risposta ? f.risposta(el) : !!genitore,
       });
     }
-    if (!nodi.length) generici(d, aggiungi);
+    const conForma = haLaSuaForma(d);
+    if (!nodi.length && !conForma) generici(d, aggiungi);
+    const pagina = !commenti.length && !altri && !conForma ? testoDellaPagina(d) : null;
     // Se è la pagina di un video di YouTube lo decide il main dall'indirizzo della scheda, non la pagina.
-    return { commenti, altri, totale: totaleDichiarato(d) };
+    return { commenti, altri, totale: totaleDichiarato(d), ...(pagina ? { pagina } : {}) };
   }
 
   // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
@@ -213,14 +248,26 @@
     }
     const altri = Number.isInteger(grezzi.altri) && grezzi.altri > 0 ? Math.min(grezzi.altri, 1e6) : 0;
     const validi = lista.filter((c) => c && typeof c === 'object' && pulito(c.testo, 1)).length + altri;
+    const suYoutube = typeof youtube === 'boolean' ? youtube : grezzi.youtube === true;
     return {
       testo: righe.join('\n'),
       presi,
       caricati: validi,
       fuori: validi - presi,
       totale: pulito(grezzi.totale, 40),
-      youtube: typeof youtube === 'boolean' ? youtube : grezzi.youtube === true,
+      youtube: suYoutube,
+      pagina: presi || suYoutube ? null : paginaPerModello(grezzi.pagina, tetto),
     };
+  }
+
+  // Il testo della pagina al posto dei commenti: a capo tenuti, tetto dichiarato con la lunghezza vera.
+  function paginaPerModello(p, tetto) {
+    if (!p || typeof p !== 'object' || typeof p.testo !== 'string') return null;
+    const testo = p.testo.replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, tetto);
+    if (!testo) return null;
+    const dichiarata = Number.isInteger(p.lunghezza) ? Math.min(p.lunghezza, 1e9) : 0;
+    const lunghezza = Math.max(dichiarata, testo.length);
+    return { testo, lunghezza, tagliato: lunghezza > testo.length };
   }
 
   global.SN_COMMENTI_PAGINA = { leggi, perModello, TETTO_CARATTERI, MAX_TESTO };
