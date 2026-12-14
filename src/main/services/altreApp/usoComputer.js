@@ -206,6 +206,7 @@ function frasePavimento(motivo) {
 function stessoBersaglio(mostrato, attuale) {
   if (!mostrato || !attuale) return { ok: false, perche: 'cambiato' };
   if (mostrato.idFinestra !== attuale.idFinestra || (mostrato.controllo || null) !== (attuale.controllo || null)
+    || (mostrato.fuoco || null) !== (attuale.fuoco || null)
     || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)) {
     return { ok: false, perche: 'cambiato' };
   }
