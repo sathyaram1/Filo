@@ -62,7 +62,7 @@
   // Il blocco di un turno che parte adesso. `box` va nella bolla che aspetta; gli eventi arrivano col reqId del turno.
   function vivo() {
     const box = nuovoContenitore();
-    const act = global.SN_DASH_ATTIVITA.create(box);
+    const act = blocco(box);
     let finita = () => {};
     const fine = new Promise((ok) => { finita = ok; });
     let rispondendo = false;
