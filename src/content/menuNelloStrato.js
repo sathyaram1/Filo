@@ -1,5 +1,5 @@
-// Il menu del tasto destro nello strato di Filo sopra la scheda (#1054, acceso di serie da #1055): qui restano il
-// contesto e le funzioni delle voci, tenute per numero; nel documento entra solo la riserva, se lo strato non disegna.
+// Il menu del tasto destro nello strato di Filo sopra la scheda (#1054): qui restano il contesto e le funzioni delle
+// voci, tenute per numero. Nel documento del sito non entra niente del menu, nemmeno se lo strato non risponde (#1056).
 // Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 (function (global) {
@@ -10,25 +10,7 @@
   const MSG = global.SN_MSG && global.SN_MSG.MSG;
   if (!Menu || !D || !MSG || typeof chrome === 'undefined' || !chrome.runtime) return;
 
-  // Lo chiede il preload al main, una volta, e di nuovo dopo un cambio delle impostazioni.
-  function acceso() {
-    try { return typeof global.SN_STRATO_MENU_ACCESO === 'function' && global.SN_STRATO_MENU_ACCESO() === true; } catch (_) { return false; }
-  }
-
-  // Lo strato disegna in qualche decina di ms (le misure stanno nel pattern in testa al file); oltre questo tempo, o a
-  // un suo no, il menu si apre nella pagina come prima del passo 4 (#1055).
-  const RISERVA_MS = 1500;
-
-  const locale = {
-    open: Menu.open,
-    close: Menu.close,
-    openLinkSubmenu: Menu.openLinkSubmenu,
-    refreshIconRow: Menu.refreshIconRow,
-    isSubMenuOpen: Menu.isSubMenuOpen,
-    isOpen: Menu.isOpen,
-    testoNascosto: Menu.testoNascosto,
-    trascinaDaFuori: Menu.trascinaDaFuori,
-  };
+  const testoNascostoNellaPagina = Menu.testoNascosto;
 
   // Le sezioni che si riempiono dopo (spiegazioni) e le righe di correzione nascono in un documento senza finestra:
   // il sito non lo raggiunge, e un'immagine scritta lì dentro non si scarica. Lo strato ne riceve una copia pulita.
