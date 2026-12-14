@@ -252,20 +252,24 @@ function serializzaVisibile(opz, regole) {
     let tFigli = taglio;
     let sFigli = scorre;
     if (taglio && cs) {
-      // Sotto uno strato fisso le misure cambiano scorrendo; uno posizionato a parte sfugge al ritaglio di chi lo contiene.
-      if (cs.position === 'fixed') tFigli = null;
-      else if (cs.position === 'absolute') { tFigli = TUTTO; sFigli = TUTTO; }
+      // Uno posizionato a parte sfugge al ritaglio di chi lo contiene; uno fisso si misura sulla finestra.
+      if (cs.position === 'fixed' && (taglio.fisso || !ancorato(nodo))) { tFigli = vista(); sFigli = TUTTO; }
+      else if (/absolute|fixed/.test(cs.position)) { tFigli = taglio.fisso ? vista() : TUTTO; sFigli = TUTTO; }
       const ox = /hidden|clip/.test(cs.overflowX);
       const oy = /hidden|clip/.test(cs.overflowY);
       const vx = /auto|scroll/.test(cs.overflowX);
       const vy = /auto|scroll/.test(cs.overflowY);
-      if (tFigli && (ox || oy || vx || vy) && nodo !== document.body && nodo !== document.documentElement) {
+      if ((ox || oy || vx || vy) && nodo !== document.body && nodo !== document.documentElement) {
         let b = null;
-        try { b = nelDoc(nodo.getBoundingClientRect()); } catch (_) {}
+        try { b = (tFigli.fisso ? inVista : nelDoc)(nodo.getBoundingClientRect()); } catch (_) {}
         if (b) {
           const lato = (x, y) => ({ l: x ? b.l : -Infinity, r: x ? b.r : Infinity, t: y ? b.t : -Infinity, b: y ? b.b : Infinity });
           if (ox || oy) tFigli = taglia(tFigli, lato(ox, oy));
-          if (vx || vy) sFigli = taglia(sFigli, lato(vx, vy));
+          if ((vx || vy) && tFigli.fisso) {
+            // Dentro uno strato fisso chi scorre porta in vista tutto il suo contenuto, purché lui stesso si veda.
+            if (!pieno(taglia(tFigli, b))) tFigli = { l: 0, t: 0, r: 0, b: 0, fisso: true };
+            else tFigli = { ...tFigli, ...(vx ? { l: -Infinity, r: Infinity } : {}), ...(vy ? { t: -Infinity, b: Infinity } : {}) };
+          } else if (vx || vy) sFigli = taglia(sFigli, lato(vx, vy));
         }
       }
     }
