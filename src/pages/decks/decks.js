@@ -1363,15 +1363,22 @@
     } catch (e) {
       failure = e;
     }
-    // Fermata: la bolla l'ha già detto e la chat è già libera. Una risposta che il main aveva già finito di scrivere
-    // nel mazzo arriva lo stesso, perché il mazzo è cambiato e la bolla deve dire come.
-    if (turno.stopped && !(r && r.ok)) return;
+    // Fermata: la bolla l'ha già detto e la chat è già libera; il lavoro fatto fin lì si salva con lei. Una risposta che
+    // il main aveva già finito di scrivere nel mazzo arriva lo stesso, perché il mazzo è cambiato e la bolla deve dire come.
+    if (turno.stopped && !(r && r.ok)) {
+      if (r && r.attivita) {
+        bot.attivita = r.attivita;
+        editChat(deckId, { op: 'fill', turn: bot.turn, message: bot });
+      }
+      return;
+    }
+    await attesa.aspettaFine();
     stopListening();
     bot.pending = false;
     bot.stopped = false;
-    // Il testo completo del ragionamento torna con la risposta (anche in
-    // caso d'errore): è la versione autoritativa rispetto ai chunk live.
-    if (r && r.reasoning) bot.reasoning = r.reasoning;
+    // Il lavoro del turno, giro per giro: la bolla riaperta ridisegna da qui il suo filo.
+    if (r && r.attivita) bot.attivita = r.attivita;
+    attesa.chiudi({ failed: !!failure || !r || (!r.ok && !r.stopped) });
     if (failure) {
       bot.error = (failure && failure.message) || 'errore di rete';
     } else if (r && r.stopped) {
