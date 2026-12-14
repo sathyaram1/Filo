@@ -327,16 +327,29 @@
     + 'padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;';
   function inPrimoPiano(el) {
     let cornice = null;
+    let osservatore = null;
     let via = false;
+    let montato = false;
     let dialogoDelSito = null;
     const togliCornice = () => {
+      if (osservatore) { osservatore.disconnect(); osservatore = null; }
       if (!cornice) return;
       try { if (cornice.open) cornice.close(); else if (cornice.matches(':popover-open')) cornice.hidePopover(); } catch (_) {}
       cornice.remove();
       cornice = null;
     };
-    const monta = () => {
+    const fine = () => {
       if (via) return;
+      via = true;
+      document.removeEventListener('fullscreenchange', monta);
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      togliCornice();
+    };
+    function monta() {
+      if (via) return;
+      // Chiuso da chi l'ha aperto togliendolo dalla pagina: non torna, e la sua cornice non resta a prendere i clic.
+      if (montato && !el.isConnected) { fine(); return; }
+      montato = true;
       togliCornice();
       if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
       dialogoDelSito = null;
@@ -359,19 +372,16 @@
           dialogoDelSito = o.dentro;
           dialogoDelSito.addEventListener('close', monta);
         }
+        const mia = cornice;
+        osservatore = new MutationObserver(() => { if (!mia.contains(el)) fine(); });
+        osservatore.observe(mia, { childList: true });
       } catch (_) {
         if (!el.isConnected || (cornice && !cornice.isConnected)) document.documentElement.appendChild(el);
       }
-    };
+    }
     monta();
     document.addEventListener('fullscreenchange', monta);
-    return () => {
-      via = true;
-      document.removeEventListener('fullscreenchange', monta);
-      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
-      togliCornice();
-      el.remove();
-    };
+    return () => { fine(); el.remove(); };
   }
 
   function trovaTutti(sel) {
