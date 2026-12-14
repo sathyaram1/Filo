@@ -15,7 +15,7 @@ test('cancellata una chat con 20 MB di Cronologia AI, un\'altra scheda riceve ri
     const chat = await C.open({});
     await C.append(chat.id, [{ role: 'user', text: segreto }, { role: 'assistant', text: 'Ne parliamo con calma: ecco cosa chiedere al medico.' }]);
     // Richieste come quelle della chat: il filo intero della conversazione a ogni turno, qualche KB di pagina.
-    const pagina = 'testo della pagina letta dal modello durante la conversazione '.repeat(150);
+    const pagina = 'testo della pagina letta dal modello durante la conversazione '.repeat(175);
     const ora = new Date().toISOString();
     const voci = [];
     for (let i = 0; i < 2000; i++) {
