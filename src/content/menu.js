@@ -1882,7 +1882,6 @@
         if (dragging) { try { ponteBarra?.fine(); } catch (_) {} }
       };
       const onUp = (e) => {
-        if (!e.isTrusted) return;
         if (!dragging) { cleanup(); return; }
         let inBarra = false;
         try { inBarra = !!ponteBarra?.posa(id, e.clientX, e.clientY); } catch (_) {}
