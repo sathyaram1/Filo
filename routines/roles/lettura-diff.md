@@ -13,7 +13,7 @@ d'insieme.
 
 Un lavoro server ha in fondo anche «Il diff del server», quello di
 filo-security: il lavoro è l'insieme dei due, e una correzione può stare tutta
-nel server con la sola prova nell'app. Le due domande valgono su tutti e due.
+nel server con la sola prova nell'app. Le domande valgono su tutti e due.
 Se quella sezione dice che la parte del server non si è potuta leggere,
 scrivilo nella prima riga col suo perché, e non dare per mancante o senza prova
 quello che potrebbe stare lì.
