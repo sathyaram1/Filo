@@ -415,55 +415,6 @@ export function proveScritteDa(avvio, root) {
   } catch (_) { return []; }
 }
 
-/** Il rifiuto della critica con le prove che dovevano uscire prima di lei. PURA. */
-export function testoProvePrimaDelVerdetto(fuori, findings) {
-  const tutti = Array.isArray(findings) ? findings : [];
-  const perche = (n) => (String((tutti[n - 1] || {}).sede || 'i').toLowerCase() === 'e'
-    ? `il rilievo ${n} è esterno` : `il rilievo ${n} chiede una decisione e conta al più 1`);
-  const r = (l) => l.map((n) => `r${n}`).join(', ');
-  const rimedio = (x) => {
-    if (x.intera) return 'toglila (`git rm`)';
-    const casi = Array.isArray(x.casi) && x.casi.length
-      ? `${x.casi.length === 1 ? 'il caso' : 'i casi'} ${x.casi.map((t) => `«${t}»`).join(', ')}`
-      : `il caso di ${r(numeriDelNome(x.prova).filter((n) => !(x.restano || []).includes(n)))}`;
-    return x.rinomina
-      ? `copre anche ${r(x.restano)}, che resta: togli ${casi} e il numero dal nome (\`git mv ${x.prova} ${x.rinomina}\`)`
-      : `togli ${casi}`;
-  };
-  return [
-    'critica non registrata: queste prove portano rilievi che escono dal giro in ogni esito, e vanno tolti PRIMA della critica,',
-    'nel suo commit: si sanno già, e ogni commit dopo il verdetto è un passo in più che i cancelli devono controllare (#1555).',
-    ...fuori.map((x) => `  · ${x.prova}: ${x.numeri.map(perche).join(', ')}; ${rimedio(x)}`),
-    'Poi `git add -A && git commit` e registra la stessa critica. Il caso di un rilievo che resta non si tocca.',
-  ].join('\n');
-}
-
-/** Un nome che sembra numerato ma che numeriDelNome non legge per intero (r0, R3, il numero in coda…). PURA. */
-export function nomeNumeratoStorto(percorso) {
-  const nome = nomeDi(percorso);
-  const m = NUMERI_NEL_NOME.exec(nome);
-  return /(?:^|[-_.])r\d+(?=[-_.]|$)/i.test(m ? nome.slice(m[0].length) : nome);
-}
-
-/**
- * Ogni rilievo di `parte` col suo posto nella critica (`n`, da 1), ritrovato per livello, sede e testo fra
- * `tutti` (parseFindings della critica). `n` null se non si ritrova. PURA.
- */
-export function numeraRilievi(tutti, parte) {
-  const chiave = (f) => `${Number(f && f.level)}|${String((f && f.sede) || 'i').toLowerCase()}|${String((f && f.text) || '').trim()}`;
-  const liberi = (Array.isArray(tutti) ? tutti : []).map((f, i) => ({ k: chiave(f), n: i + 1 }));
-  return (Array.isArray(parte) ? parte : []).filter((f) => f && typeof f === 'object').map((f) => {
-    const i = liberi.findIndex((l) => l.k === chiave(f));
-    return { ...f, n: i < 0 ? null : liberi.splice(i, 1)[0].n };
-  });
-}
-
-/** «- r3 [2i] testo»: la riga del rilievo col numero che le sue prove portano nel nome. PURA. */
-export function rigaNumerata(f, formatta) {
-  const riga = formatta(f);
-  return Number.isInteger(f && f.n) ? riga.replace(/^- /, `- r${f.n} `) : riga;
-}
-
 /**
  * '' se la pulizia regge, altrimenti il rifiuto. Esce intera solo la prova che nel nome porta soli numeri di
  * rilievi messi da parte; a una che copre anche un rilievo da correggere si toglie solo il caso, e la consegna
