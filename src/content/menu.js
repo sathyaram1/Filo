@@ -1262,7 +1262,6 @@
     const sub = document.createElement('div');
     sub.className = 'sn-menu sn-menu-sub sn-menu-link';
     global.SN_FILO_UI?.mark(sub);
-    global.SN_FILO_UI?.soloGestiVeri(sub);
     sub.dataset.snTheme = document.documentElement.dataset.snTheme || '';
     const campo = document.createElement('input');
     campo.type = 'text';
