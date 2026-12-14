@@ -1000,5 +1000,5 @@ function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPuli
     numeri, casi: r.casi, vecchie: vecchie || [], comando, segnate: r.segnate, riparabili: rip.perche,
   });
   const testo = [esito.testo, testoRiparate(rip.riparate), testoContestate(contestate)].filter(Boolean).join('\n');
-  return { ferma: esito.ferma, testo, contestate };
+  return { ferma: esito.ferma, testo, ...(contestate.length ? { contestate } : {}) };
 }
