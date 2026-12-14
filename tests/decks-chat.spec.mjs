@@ -390,23 +390,19 @@ test('carte fuori dai colori del commander vengono filtrate dai risultati dell\'
   await page.screenshot({ path: 'tests/.shots/decks-chat-identity-filter.png' });
 });
 
-// #331.2 — se anche il retry fallisce, l'utente riceve una SPIEGAZIONE in
-// italiano nella bolla normale (con la reply originale preservata), non una
-// bolla d'errore con un codice HTTP.
+// #331.2 — se anche la correzione fallisce e il modello non spiega niente, l'utente riceve una SPIEGAZIONE in
+// italiano nella bolla normale, non una bolla d'errore con un codice HTTP.
 test('doppio fallimento Scryfall → spiegazione chiara, niente codice 400', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
   await mockProvider(app);
+  // LLM: la stessa query rotta due volte, poi nessuna parola.
+  await giriMazzi(app, [
+    { text: 'Provo a cercare i dinosauri.', toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { text: '' },
+  ]);
   await app.evaluate(() => {
-    // LLM: risponde SEMPRE con la stessa query rotta (anche al retry).
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      globalThis.__chatCalls.push(messages);
-      return {
-        text: JSON.stringify({ reply: 'Provo a cercare i dinosauri.', query: 't:dinosaur (o:"deal' }),
-        model: attempts[0].model, provider: attempts[0].provider, usage: {},
-      };
-    };
     // Scryfall: /cards/search risponde SEMPRE 400.
     globalThis.SN_SCRYFALL._setFetch(async (url) => {
       const u = new URL(String(url));
