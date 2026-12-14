@@ -76,7 +76,8 @@ registerScryfall((type, fn) => handlers.set(type, fn), {
     return { text: toolCalls.length ? '' : (j.reply || ''), toolCalls };
   },
 });
-const call = (type, msg) => handlers.get(type)(msg);
+// Dalla pagina dei Mazzi: la chat risponde solo alle superfici di Filo.
+const call = (type, msg) => handlers.get(type)(msg, {}, 'filo://decks/decks.html');
 
 function seedDeck() {
   const d = Decks.newDeck({ nome: 'Test' });
