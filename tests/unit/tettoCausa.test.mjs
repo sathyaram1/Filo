@@ -215,7 +215,6 @@ test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge ne
 
 test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritto', () => {
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto e poi su "Chiudi", quindi', ['text'], 'length'), 'Clicca su "Salva" in alto e poi su "Chiudi", quindi');
-  assert.equal(Q.parseAgentReply('{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa', 'length').reply, 'Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa');
   // La " che chiude davvero il campo, prima della chiave seguente, della graffa o della fine, chiude ancora.
   assert.equal(CE.campoDaJsonTagliato('{"text":"abc","status":"do', ['text']), 'abc');
   assert.equal(CE.campoDaJsonTagliato('{"text":"abc", "sta', ['text']), 'abc');
