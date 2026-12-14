@@ -808,6 +808,10 @@
       fotografaRighe();
       if (inDialogo.size) fotografaDialoghi();
     }
+    // Al clic, non alla pressione: il campo lasciato manda il suo «change» in mezzo, e varrebbe come scritto dopo.
+    function onClic(e) {
+      if (e.isTrusted && !campoDiTesto(bersaglio(e))) ultimoInvioAMano = Date.now();
+    }
     function onTasto(e) {
       if (e.key !== 'Enter') return;
       if (e.isTrusted) ultimoInvioAMano = Date.now();
