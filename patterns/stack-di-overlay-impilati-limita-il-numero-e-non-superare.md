@@ -18,6 +18,10 @@ irraggiungibili.
   una carta), perché una raffica di avvisi che restano non si chiude a uno a uno.
   Chiusa una carta, entra la più recente di quelle che aspettano; un avviso
   `unica` rinnovato mentre aspetta è la notizia più fresca e torna in fondo.
+  Lo stesso nelle pile delle pagine web e dell'editor (#1477.1): la regola è
+  una, `SN_AVVISI.inAttesa` (quante aspettano) e `SN_AVVISI.pila` (il «+N» e i
+  suoi comandi, anche dal tasto destro) in `src/shared/avvisiTempo.js`;
+  sentinella `tests/unit/avvisiTempo.test.mjs`.
 - **Tetto all'altezza:** `max-height: calc(100vh - margini)` + `overflow-y:auto`
   come rete di sicurezza per finestre molto basse, dove anche il piccolo gruppo
   non entrerebbe. Quando c'è overflow, tieni in vista la card più recente
