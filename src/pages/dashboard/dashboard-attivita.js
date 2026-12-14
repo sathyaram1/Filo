@@ -743,7 +743,8 @@
     const parts = [];
     for (const [t, c] of counts) {
       if (c.proposte) parts.push(ACTIVITY_VERBS_PROPOSTI[t](c.proposte));
-      if (c.altre && ACTIVITY_VERBS[t]) parts.push(ACTIVITY_VERBS[t](c.altre));
+      const verbo = (verbi && verbi[t]) || ACTIVITY_VERBS[t];
+      if (c.altre && verbo) parts.push(verbo(c.altre));
     }
     if (!parts.length) return hasReasoning ? 'Ragionamento' : 'Come ha lavorato';
     const ultima = parts[parts.length - 1];
