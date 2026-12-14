@@ -3132,6 +3132,7 @@
         ${manutentore ? manutentoreBadgeHtml(fb, manutentore) : fusione ? `<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}
+        ${leggibile ? ritiratoBadgeHtml(fb) : ''}
         ${attesaBadgeHtml(fb)}
         ${leggibile ? domandaBadgeHtml(fb) : ''}
         ${priorityDotsHtml(fb)}
