@@ -1,5 +1,5 @@
-// #3152 — L'icona di Scacchissimi sulla scheda si vede in tutti e due i temi di Filo: inchiostro scuro sulla barra chiara,
-// chiaro sulla barra scura, anche cambiando tema a scheda aperta. Si misura sui pixel della finestra vera.
+// #3152 — L'icona di Scacchissimi sulla scheda si vede sempre: sulla barra chiara e su quella scura, e sulla scheda
+// attiva, che prende il colore chiaro del foglio del gioco anche col tema scuro. Si misura sui pixel della finestra vera.
 // Le foto vanno in tests/.shots/scacchissimi-icona-*.png.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -12,48 +12,61 @@ const SHOTS = join(ROOT, 'tests', '.shots');
 const URL_GIOCO = 'filo://scacchissimi/scacchissimi.html';
 
 async function tema(app, shell, theme) {
-  const r = await app.evaluate(async (_e, theme) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { theme } },
+  await app.evaluate(async (_e, theme) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { theme } },
     { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' }), theme);
   await expect.poll(() => shell.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches),
-    { timeout: 5_000, message: `la barra non è passata al tema ${theme}: ${JSON.stringify(r)}` }).toBe(theme === 'dark');
+    { timeout: 5_000, message: `la barra non è passata al tema ${theme}` }).toBe(theme === 'dark');
 }
 
-// Quanto il tratto dell'icona della scheda attiva è più chiaro (positivo) o più scuro (negativo) del fondo, fotografato
-// dalla finestra: il fondo è l'angolo del posto dell'icona, dove il pedone non arriva.
-async function staccoDellIcona(app, shell, nome) {
+// Quanto il pedone si stacca da quello che gli sta intorno: la differenza di luce fra il punto più chiaro e il più scuro
+// nel mezzo del posto dell'icona, dove stanno solo il pedone e il suo fondo. Fotografato dalla finestra.
+async function staccoDelPedone(app, shell, nome) {
   const r = await shell.evaluate(() => {
-    const b = document.querySelector('.tab.active .favicon').getBoundingClientRect();
-    return { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.ceil(b.width), height: Math.ceil(b.height) };
+    const tab = [...document.querySelectorAll('.tab')].find((t) => t.textContent.includes('Scacchissimi'));
+    const b = tab.querySelector('.favicon').getBoundingClientRect();
+    const m = 0.2;
+    return { x: Math.round(b.x + b.width * m), y: Math.round(b.y + b.height * m),
+      width: Math.round(b.width * (1 - 2 * m)), height: Math.round(b.height * (1 - 2 * m)) };
   });
   const { png, stacco } = await app.evaluate(async ({ BrowserWindow }, r) => {
     const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const bgra = (await win.webContents.capturePage(r)).toBitmap();
-    const luce = (i) => (0.2126 * bgra[i + 2] + 0.7152 * bgra[i + 1] + 0.0722 * bgra[i]) / 255;
-    const fondo = luce(0);
-    let stacco = 0;
-    for (let i = 0; i + 3 < bgra.length; i += 4) if (Math.abs(luce(i) - fondo) > Math.abs(stacco)) stacco = luce(i) - fondo;
-    return { png: (await win.webContents.capturePage()).toPNG().toString('base64'), stacco };
+    let min = 1, max = 0;
+    for (let i = 0; i + 3 < bgra.length; i += 4) {
+      const l = (0.2126 * bgra[i + 2] + 0.7152 * bgra[i + 1] + 0.0722 * bgra[i]) / 255;
+      min = Math.min(min, l);
+      max = Math.max(max, l);
+    }
+    return { png: (await win.webContents.capturePage()).toPNG().toString('base64'), stacco: max - min };
   }, r);
   mkdirSync(SHOTS, { recursive: true });
   writeFileSync(join(SHOTS, `scacchissimi-icona-${nome}.png`), Buffer.from(png, 'base64'));
   return stacco;
 }
 
-test('l’icona di Scacchissimi sulla scheda si vede col tema chiaro e col tema scuro, anche cambiandolo a scheda aperta', async ({ app, shell, openTab }) => {
-  test.setTimeout(60_000);
+const tabAttiva = (shell) => shell.evaluate(() => document.querySelector('.tab.active')?.textContent || '');
+
+test('l’icona di Scacchissimi si vede sulla scheda attiva e su quella dietro, col tema chiaro e col tema scuro', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
   // Playwright fissa il tema chiaro sulle pagine che guida: tolto, la barra segue il tema di Filo come per l'utente.
   await shell.emulateMedia({ colorScheme: null });
   await tema(app, shell, 'light');
-  await openTab(URL_GIOCO);
-  await expect.poll(() => shell.evaluate(() => document.querySelector('.tab.active .favicon')?.style.backgroundImage || ''),
-    { timeout: 15_000 }).toContain('data:image/svg+xml');
+  const gioco = await openTab(URL_GIOCO);
+  await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.tab .favicon')]
+    .some((f) => f.style.backgroundImage.includes('data:image/svg+xml'))), { timeout: 15_000 }).toBe(true);
 
-  // Sulla barra chiara il pedone è d'inchiostro, ben più scuro del fondo.
-  await expect.poll(() => staccoDellIcona(app, shell, 'chiaro'),
-    { timeout: 10_000, message: 'col tema chiaro l’icona non si stacca dalla barra' }).toBeLessThan(-0.4);
+  for (const t of ['light', 'dark']) {
+    await tema(app, shell, t);
+    await gioco.bringToFront();
+    await expect.poll(() => tabAttiva(shell)).toContain('Scacchissimi');
+    await expect.poll(() => staccoDelPedone(app, shell, `${t}-attiva`),
+      { timeout: 10_000, message: `tema ${t}: sulla scheda attiva il pedone non si vede` }).toBeGreaterThan(0.4);
 
-  // Sulla barra scura il pedone diventa chiaro: prima era inchiostro scuro su fondo scuro, e spariva.
-  await tema(app, shell, 'dark');
-  await expect.poll(() => staccoDellIcona(app, shell, 'scuro'),
-    { timeout: 10_000, message: 'col tema scuro l’icona non si stacca dalla barra' }).toBeGreaterThan(0.4);
+    // Un'altra scheda davanti: Scacchissimi resta sulla barra, col fondo del tema (scuro, col tema scuro).
+    await openTab('filo://options/options.html');
+    await expect.poll(() => tabAttiva(shell)).not.toContain('Scacchissimi');
+    await expect.poll(() => staccoDelPedone(app, shell, `${t}-dietro`),
+      { timeout: 10_000, message: `tema ${t}: sulla scheda dietro il pedone non si vede` }).toBeGreaterThan(0.4);
+    await shell.evaluate(() => [...document.querySelectorAll('.tab')].find((x) => x.textContent.includes('Scacchissimi'))?.click());
+  }
 });
