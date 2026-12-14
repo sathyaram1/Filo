@@ -78,10 +78,26 @@ function serializzaVisibile(opz, regole) {
   const partenza = geo ? { left: scrollX, top: scrollY } : null;
   const rtl = geo && getComputedStyle(document.documentElement).direction === 'rtl';
   const TUTTO = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
-  const taglia = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+  // Un ritaglio `fisso` è in coordinate della finestra: sotto uno strato fisso scorrere non sposta niente, quindi conta
+  // solo se il testo sta dentro la finestra (#757.1: un menu laterale chiuso con una traslazione, uno strato sopra il bordo).
+  const vista = () => ({ l: 0, t: 0, r: innerWidth, b: innerHeight, fisso: true });
+  const taglia = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b), fisso: a.fisso });
   const pieno = (r) => r.r - r.l > 0.5 && r.b - r.t > 0.5;
   const nelDoc = (r) => ({ l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY });
+  const inVista = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
   const irraggiungibile = (r) => r.b <= 0 || (rtl ? r.l >= innerWidth : r.r <= 0);
+  // Un antenato trasformato, filtrato o contenuto fa da riferimento a chi è fisso: lì lo strato scorre con la pagina.
+  const tieneFissi = (cs) => ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter']
+    .some((k) => cs[k] && cs[k] !== 'none')
+    || /paint|layout|strict|content/.test(cs.contain || '') || /transform|perspective|filter/.test(cs.willChange || '')
+    || /size/.test(cs.containerType || '') || cs.contentVisibility === 'auto';
+  const sopra = (x) => x.parentElement || (x.parentNode && x.parentNode.host) || null;
+  const ancorato = (el) => {
+    for (let x = sopra(el); x && x.nodeType === 1; x = sopra(x)) {
+      try { if (tieneFissi(stileDi(x))) return true; } catch (_) { return false; }
+    }
+    return false;
+  };
   const scorreVia = (el) => {
     for (let x = el; x && x.nodeType === 1; x = x.parentElement) if (/fixed|sticky/.test(stileDi(x).position)) return true;
     return false;
@@ -111,12 +127,14 @@ function serializzaVisibile(opz, regole) {
     try {
       const g = document.createRange();
       g.selectNodeContents(testo);
-      rr = Array.from(g.getClientRects()).map(nelDoc).filter(pieno);
+      rr = Array.from(g.getClientRects()).map(taglio.fisso ? inVista : nelDoc).filter(pieno);
     } catch (_) { return false; }
     // Niente misure (un <details> chiuso, un testo non impaginato): resta la regola dello stile.
     if (!rr.length) return false;
-    const viste = rr.map((r) => taglia(r, taglio)).filter((r) => pieno(r) && !irraggiungibile(r));
+    const viste = rr.map((r) => taglia(r, taglio)).filter((r) => pieno(r) && (taglio.fisso || !irraggiungibile(r)));
     if (!viste.length) return true;
+    // Sopra uno strato fisso il colpo non si prova: le sue misure non cambiano scorrendo, e non lo copre lo sfondo.
+    if (taglio.fisso) return false;
     // Chi lascia passare i clic (pointer-events: none) non si misura col colpo: lì decide solo il resto.
     if (prove >= 5000 || testo.parentNode !== el || el.getRootNode() !== document || (cs && cs.pointerEvents === 'none')) return false;
     prove++;
@@ -234,20 +252,24 @@ function serializzaVisibile(opz, regole) {
     let tFigli = taglio;
     let sFigli = scorre;
     if (taglio && cs) {
-      // Sotto uno strato fisso le misure cambiano scorrendo; uno posizionato a parte sfugge al ritaglio di chi lo contiene.
-      if (cs.position === 'fixed') tFigli = null;
-      else if (cs.position === 'absolute') { tFigli = TUTTO; sFigli = TUTTO; }
+      // Uno posizionato a parte sfugge al ritaglio di chi lo contiene; uno fisso si misura sulla finestra.
+      if (cs.position === 'fixed' && (taglio.fisso || !ancorato(nodo))) { tFigli = vista(); sFigli = TUTTO; }
+      else if (/absolute|fixed/.test(cs.position)) { tFigli = taglio.fisso ? vista() : TUTTO; sFigli = TUTTO; }
       const ox = /hidden|clip/.test(cs.overflowX);
       const oy = /hidden|clip/.test(cs.overflowY);
       const vx = /auto|scroll/.test(cs.overflowX);
       const vy = /auto|scroll/.test(cs.overflowY);
-      if (tFigli && (ox || oy || vx || vy) && nodo !== document.body && nodo !== document.documentElement) {
+      if ((ox || oy || vx || vy) && nodo !== document.body && nodo !== document.documentElement) {
         let b = null;
-        try { b = nelDoc(nodo.getBoundingClientRect()); } catch (_) {}
+        try { b = (tFigli.fisso ? inVista : nelDoc)(nodo.getBoundingClientRect()); } catch (_) {}
         if (b) {
           const lato = (x, y) => ({ l: x ? b.l : -Infinity, r: x ? b.r : Infinity, t: y ? b.t : -Infinity, b: y ? b.b : Infinity });
           if (ox || oy) tFigli = taglia(tFigli, lato(ox, oy));
-          if (vx || vy) sFigli = taglia(sFigli, lato(vx, vy));
+          if ((vx || vy) && tFigli.fisso) {
+            // Dentro uno strato fisso chi scorre porta in vista tutto il suo contenuto, purché lui stesso si veda.
+            if (!pieno(taglia(tFigli, b))) tFigli = { l: 0, t: 0, r: 0, b: 0, fisso: true };
+            else tFigli = { ...tFigli, ...(vx ? { l: -Infinity, r: Infinity } : {}), ...(vy ? { t: -Infinity, b: Infinity } : {}) };
+          } else if (vx || vy) sFigli = taglia(sFigli, lato(vx, vy));
         }
       }
     }

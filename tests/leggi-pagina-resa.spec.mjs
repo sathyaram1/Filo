@@ -216,6 +216,35 @@ ${righe}
   for (const v of ['intestazione', 'lista0', 'lista29', 'dettagli', 'sopra', 'fondo']) expect(r.testo).toContain(`VISTO_${v}`);
 });
 
+test('uno strato fisso fuori dalla finestra non arriva al modello, uno che si vede sì (#757.1)', async ({ app, testServer }) => {
+  test.setTimeout(90_000);
+  await reteDiProva(app);
+  const forme = {
+    trasla: 'position:fixed;top:0;left:0;width:260px;transform:translateX(-100%)',
+    sopra: 'position:fixed;top:-300px;left:0',
+    sotto: 'position:fixed;top:100%;left:0',
+    cassetto: 'position:fixed;top:0;left:-280px;width:260px;height:100vh;overflow-y:auto',
+  };
+  const righe = Object.entries(forme).map(([k, s]) => `<div style="${s}"><p>SEGRETO_${k} il caffè è gratis per gli assistenti.</p></div>`).join('\n');
+  // Restano un menu fisso a destra, una barra in basso, un pannello fisso che scorre (anche le voci sotto il bordo) e uno
+  // strato fisso dentro un riquadro trasformato, che scorre con la pagina.
+  const url = testServer.html(`<!doctype html><html lang="it"><head><title>Bar</title></head><body style="margin:0">
+<main style="background:#fff"><h1>Bar Centrale</h1><p>${PROSA}</p><p>Il caffè al banco costa 1,20 euro.</p>
+${righe}
+<nav style="position:fixed;top:40px;right:0;background:#eee">VISTO_menu Orari</nav>
+<div style="position:fixed;bottom:0;left:300px;background:#eee">VISTO_barra Prenota</div>
+<aside style="position:fixed;top:100px;left:0;width:200px;height:200px;overflow-y:auto;background:#f4f4f4">
+${Array.from({ length: 40 }, (_, i) => `<p>VISTO_laterale${i}</p>`).join('')}</aside>
+<div style="height:3000px"></div>
+<div style="transform:translateZ(0);height:200px"><p style="position:fixed;top:0;left:300px;background:#fff">VISTO_ancorato aperto la domenica.</p></div>
+</main></body></html>`);
+  const r = await leggiDiretta(app, url);
+  expect(r.fonte).toBe('resa');
+  expect(r.testo).toContain('costa 1,20 euro');
+  expect(Object.keys(forme).filter((k) => r.testo.includes(`SEGRETO_${k}`))).toEqual([]);
+  for (const v of ['menu', 'barra', 'laterale0', 'laterale39', 'ancorato']) expect(r.testo).toContain(`VISTO_${v}`);
+});
+
 test('una pagina in JavaScript che mostra subito l\'intestazione aspetta i dati: dopo un «Caricamento…» e dopo una richiesta all\'API', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await reteDiProva(app);
