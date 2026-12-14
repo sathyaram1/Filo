@@ -715,13 +715,16 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     }
     const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
+    const vero = performance.now();
+    if (testo.length !== dimensione) { dimensione = testo.length; cambiata = vero; }
     const segnali = finite ? righeNuove(finite).nuove : [];
     for (const r of segnali) {
       if (!r.finite) continue;
       figli[r.finite] = Array.isArray(r.figli) ? r.figli : [];
       lavori[r.finite] = Array.isArray(r.lavoro) ? r.lavoro : [];
     }
-    const giudizio = fileFermo([...nuove, ...segnali], ora);
+    const giudizio = fileFermo([...nuove, ...segnali], ora, vero);
+    const tempoFermo = (lista) => { for (const f of lista) fermi[f] ??= fileFermo.fermo(f, vero) ?? undefined; };
     const tutto = eFermo(testo.length, ora);
     if (giudizio?.finite) {
       // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
