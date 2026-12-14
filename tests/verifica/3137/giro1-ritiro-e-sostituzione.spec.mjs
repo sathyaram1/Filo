@@ -39,6 +39,7 @@ async function conRete(fn, { cifraLaNascita = false } = {}) {
       const id = w.name.split('/').pop();
       db.set(id, { name: w.name, fields: { ...w.fields, senderProof: { stringValue: 'admin' } }, updateTime: new Date(Date.now() + (++tick)).toISOString() });
       scritture.push({ id, nascita: true });
+      globalThis.SN_FEEDBACK_ENC_ENABLED = false;
       return new Response(JSON.stringify({ writeResults: [{}] }), { status: 200 });
     }
     if (u.pathname.endsWith(':runQuery')) {
