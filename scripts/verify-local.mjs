@@ -1310,6 +1310,14 @@ if (isMain) {
     richiestaOwnerStart = a.richiestaOwner;
     rest.splice(0, rest.length, ...a.resto);
   }
+  // `corretto` ha una sola opzione, come --record-fixed: le prove del giro contestate (#1553).
+  let contestateLocali = [];
+  if (cmd === 'corretto') {
+    const c = estraiContestazioni(rest);
+    if (c.errore) { console.error(`${c.errore} — non ho toccato niente.`); process.exit(1); }
+    contestateLocali = c.contestate;
+    rest.splice(0, rest.length, ...c.resto);
+  }
   if (['critica', 'corretto', 'start'].includes(cmd)) {
     const { sembraOpzione, sembraOpzioneNelReport } = await import('./lib/argomenti.mjs');
     const opzione = rest.find((a) => (cmd === 'corretto' ? sembraOpzioneNelReport(a) : sembraOpzione(a)));
