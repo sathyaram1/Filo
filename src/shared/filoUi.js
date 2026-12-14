@@ -1,7 +1,7 @@
 // Chi ha disegnato questo pezzo di pagina: il sito o Filo?
 //
-// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — menu del
-// tasto destro, avvisi, popup, barra laterale, riquadri di conferma. Chi
+// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — avvisi,
+// popup, riquadri di conferma (il menu del tasto destro no: sta nello strato). Chi
 // cammina sulla pagina per lavorarci (oggi "Traduci la pagina", e la sentinella
 // che si accorge del testo arrivato dopo) deve poterla riconoscere e lasciarla
 // stare: è già scritta nella lingua dell'utente, e tradurla vorrebbe dire
