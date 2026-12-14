@@ -28,6 +28,8 @@ const ID_MAX = 80;
 // Uno strato rimasto vuoto resta pronto per il riquadro dopo, poi se ne va: ogni strato è un processo.
 const VUOTO_MS = 60000;
 const RITORNO_MS = 50;
+// Un riquadro che si chiude entro questo tempo da un gesto sullo strato l'ha chiuso quel gesto.
+const GESTO_CHIUSURA_MS = 2000;
 // Chi apre un riquadro e scrive subito scrive per lui, ma lo strato freddo prende la tastiera qualche decimo dopo: le
 // lettere battute sulla pagina in quell'attesa si trattengono e gli arrivano dopo, o tornano alla pagina se resta lei.
 const TRATTIENI_MS = 5000;
