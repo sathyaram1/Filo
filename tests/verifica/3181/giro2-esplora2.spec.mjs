@@ -28,6 +28,8 @@ test('riquadro sopra un sito: trenta lettere nel testo della segnalazione', asyn
   const dopo = await gesti(app);
   const nuove = Object.fromEntries(Object.entries(dopo).map(([k, n]) => [k, n - (prima[k] || 0)]).filter(([, n]) => n));
   console.log('strato', JSON.stringify(nuove));
+  console.log('strato tutti', JSON.stringify(dopo));
+  console.log('valore', await nelMondoDiFilo(app, sito, () => 'x').catch(() => '?'));
   expect(tasti(dopo) - tasti(prima)).toBeLessThanOrEqual(5);
 });
 
