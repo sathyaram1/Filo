@@ -41,6 +41,8 @@ async function staccoDellIcona(app, shell, nome) {
 
 test('l’icona di Scacchissimi sulla scheda si vede col tema chiaro e col tema scuro, anche cambiandolo a scheda aperta', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
+  // Playwright fissa il tema chiaro sulle pagine che guida: tolto, la barra segue il tema di Filo come per l'utente.
+  await shell.emulateMedia({ colorScheme: null });
   await tema(app, shell, 'light');
   await openTab(URL_GIOCO);
   await expect.poll(() => shell.evaluate(() => document.querySelector('.tab.active .favicon')?.style.backgroundImage || ''),
