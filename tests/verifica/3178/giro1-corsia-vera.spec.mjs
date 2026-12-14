@@ -16,6 +16,7 @@ async function classificatoreVero(app) {
       modelRegistry: { ...(s.modelRegistry || {}), jev: { label: 'Jev', provider: 'openrouter', model: 'typesafe/jev-1.14' } },
     });
     const P = globalThis.SN_PROVIDER_OPENROUTER;
+    if (globalThis.__traccia) return;
     const vero = P.decisions;
     globalThis.__traccia = [];
     P.decisions = async (o) => {
