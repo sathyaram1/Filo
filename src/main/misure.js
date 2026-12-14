@@ -57,10 +57,14 @@ async function metricheDi(wc) {
     if (wc.isDestroyed() || !wc.debugger.isAttached()) return null;
     const { metrics } = await wc.debugger.sendCommand('Performance.getMetrics');
     const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
+    // Gli elementi del documento, non i nodi del motore: quelli contano anche gli staccati che la raccolta non ha preso.
     let lunghe = 0;
+    let elementi = 0;
     try {
-      const r = await wc.debugger.sendCommand('Runtime.evaluate', { expression: 'window.__filoBancoLunghe || 0', returnByValue: true });
-      lunghe = Number(r?.result?.value) || 0;
+      const r = await wc.debugger.sendCommand('Runtime.evaluate', {
+        expression: '[window.__filoBancoLunghe || 0, document.getElementsByTagName("*").length]', returnByValue: true,
+      });
+      [lunghe, elementi] = (r?.result?.value || []).map((x) => Number(x) || 0);
     } catch (_) {}
     return {
       id: wc.id, url: wc.getURL(), tipo: wc.getType(),
