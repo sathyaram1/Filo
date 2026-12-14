@@ -154,7 +154,7 @@
         leggi.textContent = corpo.hidden ? 'Leggi' : 'Chiudi';
       });
       const rimetti = bottone('Rimetti', riga.chiave === 'indicazioni' ? 'Le rimanda dal tuo canale: il manutentore le vede' : 'Lo riscrive dal tuo canale: il manutentore lo legge');
-      conConferma(rimetti, 'Rimetti', () => scriviTaccuino({ type: T_RIMETTI, quale: riga.rimetti }, riga.chiave === 'indicazioni'
+      conConferma(rimetti, 'Rimetti', () => scriviTaccuino({ type: T_RIMETTI, ...riga.rimetti }, riga.chiave === 'indicazioni'
         ? 'Rimesse: il manutentore le vede dalla prossima accensione.'
         : riga.chiave === 'messoDaParte' ? 'Rimesso. Il testo che c’era è messo da parte: «Rimetti» lo riporta.' : 'Rimesso: il manutentore lo legge dalla prossima accensione.'));
       el.append(cosa, leggi, rimetti);
