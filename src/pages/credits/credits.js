@@ -863,6 +863,7 @@
     $('ownKeyRemoveBtn').hidden = false;
   });
   $('ownKeyRemoveYes').addEventListener('click', () => { removeOwnKey().catch(() => {}); });
+  $('walletRetryBtn').addEventListener('click', () => { riprovaLettura().catch(() => {}); });
   $('reissueBtn').addEventListener('click', () => { reissueKey().catch(() => {}); });
   $('pseudonym').addEventListener('click', () => { copiaPseudonimo().catch(() => {}); });
   $('pseudonymRow').addEventListener('contextmenu', (ev) => {
