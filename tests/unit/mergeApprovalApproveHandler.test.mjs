@@ -182,8 +182,9 @@ test('sentinella: rispostaPerCard lascia passare tutti i campi che outcomeMessag
   const UI = globalThis.SN_MERGE_APPROVALS;
   const corpo = UI.outcomeMessage.toString();
   const letti = [...new Set([...corpo.matchAll(/\br\.([a-zA-Z_]\w*)/g)].map((m) => m[1]))]
-    .filter((k) => !['ok', 'error', 'detail'].includes(k));
-  assert.ok(letti.includes('esito') && letti.includes('result'), letti.join(','));
+    .filter((k) => !['ok', 'error'].includes(k));
+  // `detail` compreso: escluso, la pagina da browser perdeva il comando da lanciare sul PC (#2199.10).
+  assert.ok(letti.includes('esito') && letti.includes('result') && letti.includes('detail'), letti.join(','));
   const pieno = {};
   for (const k of letti) pieno[k] = k === 'realigned' ? { from: 'a', to: 'b', mainSha: 'c' } : 'x';
   const out = UI.rispostaPerCard({ ok: true, ...pieno });
