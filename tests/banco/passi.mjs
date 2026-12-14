@@ -73,7 +73,7 @@ export const PASSI = {
       },
     });
     ctx.shell = await primaFinestra(ctx.app);
-    const s = await finche(() => schedeNelMain(ctx.app), 'la finestra delle schede non è nata');
+    const s = await schedePronte(ctx.app);
     ctx.pagina = await paginaDi(ctx, s.attiva, 'filo://newtab');
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
     ctx.home = ctx.pagina;
