@@ -40,6 +40,12 @@ test('un nuovo da giudicare resta nei Ricevuti; fuori dalle schede dell’owner 
   assert.ok(lavoro && !/Ricevuti|Aspettano/.test(lavoro), lavoro);
 });
 
+test('un aspettato che aspetta a sua volta la fusione della sua origine si dice nella Fila, non col suo stato', () => {
+  const f = fb('unlabeled', 'attesa_origine');
+  assert.equal(MR.manageTabFor(f), 'queue');
+  assert.equal(MR.doveStaAtteso(f), `nella ${MR.NOMI_SCHEDE.queue}`);
+});
+
 test('Gestione chiede la scheda dell’aspettato alla regola, non allo stato', () => {
   const src = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manage.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function statoAttesaTesto('), src.indexOf('function testoStatiAttese('));
