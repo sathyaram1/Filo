@@ -118,7 +118,7 @@ test('#1202.1 il derivato che sta in un\'altra sezione si apre dal rombo, nella 
   await link.click();
   await attiva(page, 'resolved');
   await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'fb-der2');
-  await expect(page.locator('#mgDetail')).toContainText('Derivato già risolto');
+  await expect(page.locator('.mg-item--selected')).toContainText('Derivato già risolto');
 
   // Dalla conversazione, stessa apertura.
   await apriScheda(page, 'waiting');
