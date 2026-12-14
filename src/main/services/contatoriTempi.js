@@ -88,27 +88,46 @@ function crea(dip = {}) {
     ], a.incognito);
   }
 
+  // Il primo fotogramma di `wc` dopo adesso, come ora del sistema; null se non arriva (la finestra ridotta a icona non
+  // disegna): allora non si conta niente, non era un'attesa della persona.
+  const fotogramma = dip.fotogramma || ((wc) => wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: FOTOGRAMMA_JS }]));
+  function dopoIlFotogramma(wc, t0, chiave, incognito) {
+    if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return false;
+    let timer = null;
+    const scade = new Promise((r) => { timer = setTimeout(() => r(null), T.ATTESA_MAX_MS); });
+    if (timer && typeof timer.unref === 'function') timer.unref();
+    Promise.race([Promise.resolve().then(() => fotogramma(wc)), scade]).then((t) => {
+      clearTimeout(timer);
+      const d = t == null ? null : ms(Number(t) - t0);
+      if (d != null) conti('attese', [chiave(d)], incognito);
+    }, () => clearTimeout(timer));
+    return true;
+  }
+
   // ── Menu e riquadri che passano dal main: dal gesto alla vista che si vede o se ne va ─────────────────────────
-  function strato(nome, verso, t0, { incognito = false } = {}) {
-    const t = ms(adesso() - Number(t0));
+  // `sotto`: la scheda che torna a vedersi quando lo strato se ne va; la chiusura finisce al suo fotogramma.
+  function strato(nome, verso, t0, { incognito = false, sotto = null } = {}) {
+    const inizio = Number(t0);
+    if (!(inizio > 0)) return false;
+    if (sotto) return dopoIlFotogramma(sotto, inizio, (d) => T.chiaveStrato(nome, verso, d), incognito);
+    const t = ms(adesso() - inizio);
     return t != null && conti('attese', [T.chiaveStrato(nome, verso, t)], incognito);
   }
 
   // ── Il cambio di scheda: da activate al primo fotogramma della scheda, con l'età della scheda ─────────────────
-  const fotogramma = dip.fotogramma || ((wc) => wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: FOTOGRAMMA_JS }]));
   function cambio(wc, etaMs, { incognito = false } = {}) {
-    const t0 = adesso();
-    if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed()) || !(Number(etaMs) >= 0)) return false;
-    let timer = null;
-    const scade = new Promise((r) => { timer = setTimeout(() => r(null), T.ATTESA_MAX_MS); });
-    if (timer && typeof timer.unref === 'function') timer.unref();
-    // Senza risposta (la finestra ridotta a icona non disegna) non si conta niente: non era un'attesa della persona.
-    Promise.race([Promise.resolve().then(() => fotogramma(wc)), scade]).then((t) => {
-      clearTimeout(timer);
-      const d = t == null ? null : ms(Number(t) - t0);
-      if (d != null) conti('attese', [T.chiaveCambio(Number(etaMs), d)], incognito);
-    }, () => clearTimeout(timer));
-    return true;
+    if (!(Number(etaMs) >= 0)) return false;
+    return dopoIlFotogramma(wc, adesso(), (d) => T.chiaveCambio(Number(etaMs), d), incognito);
+  }
+
+  // Una pagina interna che una pagina di Filo apre da sé (un link, l'Editor che passa a un altro documento): il main
+  // non l'ha chiesta, e l'apertura parte dalla navigazione. Quelle chieste dal main sono già registrate.
+  function navigazione(wc, url, { incognito = false } = {}) {
+    const pagina = T.paginaDi(url);
+    if (!wc || !T.PAGINE_INTERNE.includes(pagina)) return false;
+    const a = aperture.get(wc);
+    if (a && a.pagina === pagina && adesso() - a.t0 < GIA_CHIESTA_MS) return false;
+    return apertura(wc, url, { incognito });
   }
 
   return { gesti, apertura, paginaPronta, strato, cambio, classe };
