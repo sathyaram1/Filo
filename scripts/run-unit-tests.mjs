@@ -750,10 +750,12 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     clearInterval(guardia);
     const inCorso = fileInCorso(leggiRighe(avanzamento));
     fermo = inCorso.length ? inCorso : fileFermo.sospetti();
+    ferma = vero - cambiata;
+    tempoFermo(fermo);
     chiudiAlbero(c);
   }, controlloPer(Math.min(tetto, margine)));
   const fuoriDalFermo = (lista) => lista.filter((f) => !(fermo || []).includes(f));
-  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, lavori, margini, ...raccolto() }); };
+  const fine = (esito) => { if (guardia) clearInterval(guardia); ok({ ...esito, chiusi: fuoriDalFermo(chiusi), finiti: fuoriDalFermo(finiti), figli, lavori, margini, fermi, ferma, ...raccolto() }); };
   c.on('error', (error) => fine({ error }));
   c.on('close', (status, signal) => fine({ status, signal, fermo, appeso }));
 });
