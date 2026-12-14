@@ -64,12 +64,9 @@ const NOMINATI_MA_NON_CHIESTI = new Map([
 ]);
 
 test('da un sito passano le domande dei content script, le altre no', () => {
-  for (const t of ['get_settings', 'save_page', 'close_tab', 'ai_request', '_storage:get', 'push_clipboard_entry']) {
+  // Gli appunti e la loro cronologia passano la lista per lo strato dei riquadri: il loro cancello è appuntiDaiSiti.js.
+  for (const t of ['get_settings', 'save_page', 'close_tab', 'ai_request', '_storage:get', 'get_clipboard_history']) {
     assert.equal(W.domandaAmmessaDaUnSito(t), true, t);
-  }
-  // Gli appunti e la loro cronologia li legge il main per lo strato del menu (#1056).
-  for (const t of ['appunti_di_filo', 'get_clipboard_history']) {
-    assert.equal(W.domandaAmmessaDaUnSito(t, { inVista: true, schedaInVista: true }), false, t);
   }
   const personali = [
     MSG.FILO_GET_MEMORY, MSG.GET_SAVED_PAGES, MSG.FILO_GET_STATE, MSG.GET_ARCHIVED_TABS, MSG.GET_CREDITS, MSG.AUTH_SIGNOUT, MSG.OPEN_INCOGNITO, MSG.CLOSE_ALL_TABS, '_tabs:remove', '_tabs:create', '_storage:clear',
