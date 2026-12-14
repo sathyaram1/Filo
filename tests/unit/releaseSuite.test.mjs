@@ -419,11 +419,13 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
       });
 
       test('unit rossi: feedback coi rossi del registro di Windows e le chiavi del cancello', () => {
-        const registro = "not ok 3 - tests\\unit\\x.test.mjs\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\x.test.mjs:12:3'\n";
+        const registro = "not ok 3 - il percorso\n  ---\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\x.test.mjs:12:3'\n"
+          + "  error: |-\n    atteso 'C:/x', arrivato 'C:\\\\x'\n  ...\n";
         const r = gira(allarmeUnit, { file: { 'esiti-unit/unit.log': registro } });
         assert.equal(r.stato, 0, r.registro);
         assert.deepEqual(r.chiavi, ['--chiavi-unit', 'esiti-unit/unit.log', '--commit', SHA_PROVATO]);
-        assert.match(r.testo, /Test rossi \(2 righe\):\nnot ok 3/);
+        assert.match(r.testo, /Test rossi \(1\):\n✖ tests\/unit\/x\.test\.mjs:12:3 {2}il percorso — errore: atteso 'C:\/x', arrivato 'C:\\\\x'\n/,
+          'ogni rosso col suo errore (#1429.2)');
         // Il registro è nato su Windows e lo legge Linux: le chiavi devono restare quelle del cancello.
         assert.deepEqual(chiaviDelRegistroUnit(registro, '/home/runner/work/Filo/Filo'), chiaviDelRegistroUnit(registro, 'D:\\a\\Filo\\Filo'));
         assert.deepEqual(chiaviDelRegistroUnit(registro, '/home/runner/work/Filo/Filo'), ['unit:tests/unit/x.test.mjs']);
