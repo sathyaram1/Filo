@@ -129,6 +129,15 @@ test('regressione finta della memoria: un array grande tenuto in memoria esce da
   assert.deepEqual(righe.filter((r) => r.verdetto !== 'uguale').map((r) => [r.chiave, r.verdetto]), [['heapPagineKB', 'peggio']]);
 });
 
+test('uno scenario corso da una parte sola non si confronta, e il testo lo dice', () => {
+  const a = { scenari: { ...esitoDa().scenari, ...esitoDa({}, 'avvio').scenari } };
+  const b = esitoDa({ richieste: 41 });
+  const righe = confronta(a, b);
+  assert.deepEqual([...new Set(righe.map((r) => r.scenario))], ['download']);
+  assert.deepEqual(scenariSpaiati(a, b), ['avvio']);
+  assert.match(testoConfronto(righe, { spaiati: scenariSpaiati(a, b) }), /Corsi da una parte sola, non confrontati: avvio\./);
+});
+
 test('una differenza dentro la fascia, o sotto il minimo assoluto, è uguale', () => {
   const a = { valore: 500, fascia: 0.04 };
   assert.equal(verdettoNumero('tempoMs', a, { valore: 515, fascia: 0.04 }), 'uguale');
