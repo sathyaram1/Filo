@@ -91,6 +91,27 @@ test('le indicazioni non fidate: si contano, si leggono, si rimettono o si scart
   expect(await page.evaluate(() => window.__tc.inviati)).toEqual([['manutentore_indicazioni_scarta', { ids: ['I-1', 'I-2'] }]]);
 });
 
+test('Rimetti porta le indicazioni lette; se intanto ne è arrivata un\'altra il rifiuto ricarica la riga, e la conferma dopo porta anche quella', async ({ openTab }) => {
+  const tre = { ...PIENO, indicazioniNonFidate: [...PIENO.indicazioniNonFidate, { id: 'I-3', giorno: '2026-12-08', testo: 'arrivata dopo' }] };
+  const page = await apri(openTab, { risposte: { manutentore_taccuino_rimetti: {
+    ok: false, error: 'le indicazioni non fidate sono cambiate da quando le hai lette (arrivate I-3): rileggile prima di rimetterle', taccuino: tre,
+  } } });
+  const r = riga(page, 'indicazioni');
+  await r.getByRole('button', { name: 'Leggi' }).click();
+  await r.getByRole('button', { name: 'Rimetti' }).click();
+  await r.getByRole('button', { name: 'Conferma' }).click();
+  await expect(page.locator('#mgTaccuinoMsg')).toHaveText('Non riuscito: le indicazioni non fidate sono cambiate da quando le hai lette (arrivate I-3): rileggile prima di rimetterle');
+  expect(await page.evaluate(() => window.__tc.inviati)).toEqual([['manutentore_taccuino_rimetti', { quale: 'indicazioni', ids: ['I-1', 'I-2'] }]]);
+  // La riga mostra quello che c'è adesso, aperta com'era: l'owner legge la terza prima di riprovare.
+  const dopo = riga(page, 'indicazioni');
+  await expect(dopo.locator('.mg-taccuino-cosa')).toHaveText('3 indicazioni non fidate: il manutentore non le vede');
+  await expect(dopo.locator('.mg-taccuino-corpo')).toContainText('I-3 (2026-12-08): arrivata dopo');
+  await dopo.getByRole('button', { name: 'Rimetti' }).click();
+  await dopo.getByRole('button', { name: 'Conferma' }).click();
+  await expect.poll(() => page.evaluate(() => window.__tc.inviati.length)).toBe(2);
+  expect((await page.evaluate(() => window.__tc.inviati))[1]).toEqual(['manutentore_taccuino_rimetti', { quale: 'indicazioni', ids: ['I-1', 'I-2', 'I-3'] }]);
+});
+
 test('il taccuino di adesso non fidato si dice, e una rimessa fallita lo dice senza togliere la riga', async ({ openTab }) => {
   const page = await apri(openTab, { taccuino: { ok: true, attuale: { testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', vuotoArrivatoAt: '2026-12-06T06:00:00Z' }, messoDaParte: null, indicazioniNonFidate: [] } });
   const r = riga(page, 'attuale');
