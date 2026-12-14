@@ -6673,10 +6673,14 @@
   }
 
   async function loadData() {
-    mgListLoading.textContent = 'Caricamento…';
-    mgListLoading.hidden = false;
-    mgList.hidden = true;
-    mgListEmpty.hidden = true;
+    // Una ricarica (Ri-valuta, riprova) lascia lista e dettaglio dove sono finché arrivano i dati nuovi (#1332).
+    const ricarica = dataLoaded && !loadFailed;
+    if (!ricarica) {
+      mgListLoading.textContent = 'Caricamento…';
+      mgListLoading.hidden = false;
+      mgList.hidden = true;
+      mgListEmpty.hidden = true;
+    }
 
     // DB3: la versione in esecuzione è per definizione l'ultima rilasciata (l'owner gira una
     // build pubblicata). Si legge dal recap aggiornamento, che il main calcola.
