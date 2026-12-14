@@ -239,7 +239,8 @@ export function testoConfronto(righe, { etichettaA = 'A', etichettaB = 'B', tutt
   }
   const passo = regolaDelPasso(righe);
   const uguali = righe.filter((r) => r.verdetto === 'uguale').length;
-  out.unshift(`Confronto ${etichettaA} → ${etichettaB}: ${passo.meglio} meglio, ${passo.peggio} peggio, ${uguali} uguali dentro il rumore.`);
+  out.unshift(`Confronto ${etichettaA} → ${etichettaB}: ${passo.meglio} meglio, ${passo.peggio} peggio, ${uguali} uguali dentro il rumore.`
+    + (spaiati.length ? `\nCorsi da una parte sola, non confrontati: ${spaiati.join(', ')}.` : ''));
   out.push('', FRASI_DEL_PASSO[passo.esito]);
   return out.join('\n');
 }
