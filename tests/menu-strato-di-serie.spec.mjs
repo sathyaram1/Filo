@@ -330,7 +330,7 @@ test.describe('chiuso prima di comparire', () => {
     expect((await statoDelloStrato(app)).aperto).toBe(false);
     expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
     expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
-    await expect(shell.getByText('Il menu del tasto destro non si è aperto')).toHaveCount(0);
+    expect(await guasti()).toEqual([]);
   });
 
   test('passando a un\'altra scheda', async ({ app, openTab, testServer }) => {
