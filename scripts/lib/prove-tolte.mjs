@@ -898,7 +898,7 @@ export function esitoRiparazione({ motivo = '', nuovaDopo, vecchiaPrima, nuovaPr
   if (!nuovaDopo?.casi || !vecchiaPrima?.casi || !nuovaPrima?.casi) return 'Playwright non ha scritto l\'esito di ogni caso, e senza non so confrontarli';
   const rossi = Object.keys(vecchiaPrima.casi).filter((t) => vecchiaPrima.casi[t] === false);
   if (!rossi.length) return 'com\'era non era rossa nemmeno sul codice della critica: non riproduceva un rilievo';
-  const persi = rossi.filter((t) => !rossoIn(nuovaPrima.casi, t));
+  const persi = rossiPersi(vecchiaPrima.casi, nuovaPrima.casi);
   if (persi.length) return `sul codice della critica non è più rossa su ${persi.map((t) => `«${t}»`).join(', ')}: non riproduce più il rilievo (i titoli dei casi restano com'erano)`;
   return '';
 }
