@@ -237,7 +237,11 @@ export function testoConfronto(righe, { etichettaA = 'A', etichettaB = 'B', tutt
     if (!tutte && r.verdetto === 'uguale') continue;
     if (r.scenario !== scenario) { scenario = r.scenario; out.push('', `${scenario}`); }
     const def = numero(r.chiave) || { nome: r.chiave, unita: '' };
-    const delta = r.a && r.b && r.a.valore ? ` (${r.b.valore >= r.a.valore ? '+' : ''}${percento((r.b.valore - r.a.valore) / r.a.valore)})` : '';
+    const segno = (x) => (x >= 0 ? '+' : '');
+    const diff = r.a && r.b ? r.b.valore - r.a.valore : 0;
+    // Uno script in più di cento byte su 670 KB arrotonda a 0%: lì si dice la differenza nella sua unità.
+    const piccola = def.unita && formatta(r.a?.valore, def.unita) === formatta(r.b?.valore, def.unita);
+    const delta = r.a && r.b && r.a.valore ? ` (${piccola ? `${segno(diff)}${diff} ${def.unita}` : `${segno(diff)}${percento(diff / r.a.valore)}`})` : '';
     const fascia = Math.max(r.a?.fascia || 0, r.b?.fascia || 0);
     out.push(`  ${r.verdetto.padEnd(17)} ${def.nome}: ${formatta(r.a?.valore, def.unita)} → ${formatta(r.b?.valore, def.unita)}${delta}${r.a?.esatto && r.b?.esatto ? ', esatto' : `, rumore ${percento(fascia)}`}`);
   }
