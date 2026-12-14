@@ -82,7 +82,7 @@ function senzaMotore(opzioni) {
     } finally {
       togliCartella(casa);
     }
-  });
+  }
 }
 
 test('con ELECTRON_OVERRIDE_DIST_PATH il controllo guarda la cartella scelta: senza binario lì, stesso avviso e nessun install.js', () => {
