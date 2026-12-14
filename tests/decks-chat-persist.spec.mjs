@@ -565,7 +565,7 @@ test('su una chat salvata lunga il ragionamento in diretta non blocca la pagina'
   });
   await page.fill('#chatInput', 'creature con haste');
   await page.press('#chatInput', 'Enter');
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cot-body')).toContainText('pezzo 10');
+  await expect(page.locator('.dk-msg-bot').last().locator('.dash-activity-reasoning')).toContainText('pezzo 10');
   await expect(page.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row')).toHaveCount(2, { timeout: 30_000 });
   const bloccata = await page.evaluate(() => window.__lunghi.reduce((a, b) => a + b, 0));
   expect(bloccata).toBeLessThan(300);
