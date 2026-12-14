@@ -181,6 +181,21 @@ test('un comando che nomina un codice bancario non è un campo di pagamento', ()
   assert.equal(lvl({ app: 'chrome.exe', role: 'textfield', name: 'Codice SWIFT' }, 'type'), 'floor');
 });
 
+test('righe, voci di elenco e d\'albero e testi statici che nominano Swift, OTP o BIC non sono campi di pagamento (#780.1)', () => {
+  for (const role of ['treeitem', 'listitem', 'row', 'dataitem', 'TreeItem', 'list item']) {
+    assert.notEqual(lvl({ app: 'Xcode', role, name: 'Swift Package Dependencies' }), 'floor', role);
+  }
+  for (const role of ['text', 'statictext', 'StaticText', 'label']) {
+    for (const name of ['Swift', 'OTP', 'BIC', 'Codice OTP']) assert.notEqual(lvl({ app: 'Xcode', role, name }), 'floor', `${role} ${name}`);
+  }
+  // Dove si scrive, e dove il ruolo è ignoto, il codice bancario resta pavimento.
+  for (const role of ['edit', 'textbox', 'textfield', 'combobox', '', undefined, 'sconosciuto']) {
+    for (const name of ['Swift', 'Codice OTP', 'BIC']) assert.equal(lvl({ app: 'chrome.exe', role, name }, 'type'), 'floor', `${role} ${name}`);
+  }
+  // Il valore di una carta resta pavimento anche in una riga d'elenco.
+  assert.equal(lvl({ app: 'chrome.exe', role: 'listitem', name: 'Carta', value: '4111 1111 1111 1111' }, 'read'), 'floor');
+});
+
 test('ordini, account e accessi nelle forme comuni prendono il loro livello', () => {
   for (const name of ['Place your order', 'Submit order', 'Confirm your order']) assert.equal(lvl({ app: 'chrome.exe', name }), 3, name);
   assert.equal(lvl({ name: 'OK', dialogText: "Confermi l'ordine di 3 articoli per 45 €?" }), 3);
