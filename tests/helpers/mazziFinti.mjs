@@ -110,7 +110,19 @@ export async function giriMazzi(app, giri) {
       n += 1;
       if (giro.reasoning && onReasoning) onReasoning(giro.reasoning);
       if (giro.ritardoMs) await new Promise((r) => setTimeout(r, giro.ritardoMs));
-      const calls = (giro.toolCalls || []).map((c, i) => ({ id: c.id || `g${n}_${i}`, name: c.name, arguments: JSON.stringify(c.arguments || {}) }));
+      const ids = (m) => [...String((m && m.content) || '').matchAll(/\[id: ([^\]]+)\]/g)].map((x) => x[1]);
+      const esito = ids([...messages].reverse().find((m) => m.role === 'tool'));
+      const lista = ids([...messages].reverse().find((m) => m.role === 'assistant' && /\[Lista 1 /.test(String(m.content || ''))));
+      const sostituisci = (v) => {
+        if (typeof v === 'string') {
+          const m = /^\$(esito|lista)(\d+)$/.exec(v);
+          return m ? ((m[1] === 'esito' ? esito : lista)[Number(m[2]) - 1] || v) : v;
+        }
+        if (Array.isArray(v)) return v.map(sostituisci);
+        if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sostituisci(x)]));
+        return v;
+      };
+      const calls = (giro.toolCalls || []).map((c, i) => ({ id: c.id || `g${n}_${i}`, name: c.name, arguments: JSON.stringify(sostituisci(c.arguments || {})) }));
       for (const c of calls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
       if (giro.text && onDelta) onDelta(giro.text);
       return {
