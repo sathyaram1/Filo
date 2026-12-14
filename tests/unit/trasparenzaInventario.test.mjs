@@ -98,7 +98,7 @@ const COLLEZIONI = {
   '/wallet-invites/{code}': { frase: 'con un link d\'invito, e quale' },
   '/wallet-state/{doc}': { perche: 'l\'esito del giro dei posti: conteggi, uso della settimana per pseudonimo, stima del credito del server' },
   '/wallet-redeem-nets/{hash}': { frase: 'il server segna l\'ora dell\'ingresso sotto un\'impronta della tua connessione' },
-  '/wallet-google-invites/{hash}': { frase: 'serve a dare un solo giro di inviti per account Google' },
+  '/wallet-google-invites/{hash}': { frase: 'serviva a dare un solo giro di inviti per account Google' },
   '/identities/{doc}': { frase: 'nell\'elenco dei mittenti del filtro all\'ingresso' },
   '/attacks/{doc}': { frase: 'con il testo ci sono il codice dell\'installazione, browser e sistema' },
   '/judge-verdicts/{doc}': { perche: 'un registro dei giudizi previsto dalle regole, in cui oggi il server non scrive' },
