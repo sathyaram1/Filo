@@ -111,13 +111,15 @@ test('tema scuro: un sito senza sfondo, caricato, è bianco col testo nero leggi
       if (t.view.webContents.isLoading()) return null;
       const img = await t.view.webContents.capturePage().catch(() => null);
       if (!img || img.isEmpty()) return null;
-      const b = img.resize({ width: 40, height: 40 }).toBitmap();
-      let bianchi = 0; let neri = 0;
-      for (let i = 0; i < b.length; i += 4) {
+      // A piena risoluzione: rimpicciolita, la lettera si sfuma in grigio.
+      const b = img.toBitmap();
+      let bianchi = 0; let neri = 0; let tutti = 0;
+      for (let i = 0; i < b.length; i += 4 * 7) {
         const l = 0.299 * b[i + 2] + 0.587 * b[i + 1] + 0.114 * b[i];
+        tutti++;
         if (l > 240) bianchi++; else if (l < 60) neri++;
       }
-      return { sfondoBianco: bianchi / 1600 > 0.4, testoNero: neri / 1600 > 0.05 };
+      return { sfondoBianco: bianchi / tutti > 0.4, testoNero: neri / tutti > 0.05 };
     }, id);
     await expect.poll(quote, { timeout: 15_000 }).toEqual({ sfondoBianco: true, testoNero: true });
   } finally { server.closeAllConnections?.(); await new Promise((r) => server.close(r)); }
