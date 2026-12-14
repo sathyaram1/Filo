@@ -80,6 +80,9 @@ const SCRITTURE_ANONIME_DICHIARATE = {
   'contatori-strade':
     'le strade di un’ora dei contatori (#1468), accanto all’ora e con lo stesso id: stesse ragioni, e solo numeri sotto ' +
     'chiavi di elenchi chiusi (azioni, strade, tasti per nome, pagine di Filo, fasce), mai un testo, un indirizzo o un sito.',
+  'contatori-tempi':
+    'i tempi di risposta di un’ora dei contatori (#3181), accanto all’ora e con lo stesso id: stesse ragioni, e solo numeri ' +
+    'sotto chiavi di elenchi chiusi (elementi di Filo, gesti, attese, fasce, classe del PC), mai un indirizzo, un titolo o un testo.',
 };
 
 const VERBI_SCRITTURA = ['write', 'create', 'update', 'delete'];
