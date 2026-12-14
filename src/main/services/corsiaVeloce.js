@@ -139,6 +139,7 @@ function app() {
   istanza = crea({
     gate: Eff.Gate, impostazioni: Eff.getEffectiveSettings, modelloPer: Eff.modelForAction, catena: Eff.buildAttemptChain,
     storia: globalThis.SN_HISTORY || null,
+    sogliaOwner: () => (require('./defaultsStore').get().corsiaVeloce || {}).soglia,
   });
   return istanza;
 }
