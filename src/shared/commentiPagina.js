@@ -78,7 +78,16 @@
   const SEL_GENERICO = '[class*="comment" i], [id*="comment" i], [data-e2e*="comment" i], [data-testid*="comment" i]';
   const RE_ESCLUSO = /form|respond|composer|editor|input|count|header|title|link|button|toggle|icon|avatar|sort|filter|empty|loading|placeholder|widget|recent|more/i;
   const TAG_FUORI = /^(HTML|BODY|HEAD|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|A|BUTTON|INPUT|TEXTAREA|SELECT|FORM|IMG|SVG|TIME|LABEL)$/i;
-  const SITI_CON_FORMA = /(^|\.)(youtube\.com|reddit\.com)$/;
+  const TAG_SENZA_TESTO = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i;
+
+  // Dove vale una forma dedicata la lettura generica raccoglierebbe solo rumore. Il Reddit nuovo si riconosce dalla sua
+  // app, non dal dominio: old.reddit.com (e www con la preferenza del vecchio) non ce l'ha, e lì vale la generica (#3018.1).
+  function haLaSuaForma(d) {
+    let host = '';
+    try { host = String(d.location.hostname || '').toLowerCase(); } catch (_) {}
+    if (/(^|\.)youtube\.com$/.test(host)) return true;
+    try { return /(^|\.)reddit\.com$/.test(host) && !!d.querySelector('shreddit-app, shreddit-post, shreddit-comment-tree'); } catch (_) { return false; }
+  }
 
   function nomeDiCommento(el) {
     if (!el || el.nodeType !== 1 || TAG_FUORI.test(el.tagName)) return '';
