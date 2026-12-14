@@ -136,7 +136,7 @@ test('un clic di livello 2 apre il popup in chiaro; dopo OK il driver riceve que
   await chiedi(page, 'metti in grassetto nel blocco note');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
   const s = await confirmState(page);
-  expect(s.text).toContain('Cliccare il pulsante «Grassetto»');
+  expect(s.text).toMatch(/Cliccare il pulsante\s+Grassetto/);
   expect(s.text).toContain('Blocco note');
   expect(s.text).toContain(TITOLO);
   expect(s.hasInput).toBe(false);
