@@ -3197,19 +3197,6 @@
       },
     },
     {
-      scrive: ['menuNelloStrato.enabled'],
-      aiuto: 'true | false (il menu del tasto destro si disegna sopra la pagina, fuori dal sito: i riquadri piccoli non lo tagliano e il sito non lo legge; false torna al menu di prima, disegnato dentro la pagina)',
-      costo: 1,
-      // Nessuna chiave nomina il menu di prima: un sì lo spegnerebbe.
-      keys: ['menu_nello_strato', 'menu sopra la pagina', 'menu del tasto destro sopra la pagina', 'strato del menu',
-        'menunellostrato', 'menunellostrato.enabled'],
-      build(v) {
-        const b = parsePrefBool(v);
-        if (b === null) return null;
-        return { partial: { menuNelloStrato: { enabled: b } }, label: `Menu del tasto destro → ${b ? 'sopra la pagina' : 'dentro la pagina, come prima'}` };
-      },
-    },
-    {
       scrive: ['menuNelloStrato.righeSelezione'],
       aiuto: `righe ${(global.SN_CONST && global.SN_CONST.RIGHE_SELEZIONE_LIMITI || [0, 20]).join('-')} (col tasto destro su un testo selezionato il menu si apre sotto o sopra la selezione, senza coprirla, se il suo bordo sta entro queste righe dal puntatore; più lontano si apre al puntatore; 0 lo apre sempre al puntatore)`,
       costo: 1,
