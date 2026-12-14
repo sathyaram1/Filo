@@ -174,7 +174,8 @@ function fuocoDi(nodi) {
 }
 
 // Un tasto senza Ctrl, Alt o Cmd va al controllo col fuoco: Invio e spazio lo premono, il resto ci scrive (§ 4.3, § 4.4).
-const TASTI_PREMI = new Set(['invio', 'enter', 'return', 'spazio', 'space', 'spacebar']);
+const TASTI_INVIO = new Set(['invio', 'enter', 'return', 'numpadenter', 'kp_enter']);
+const TASTI_PREMI = new Set([...TASTI_INVIO, 'spazio', 'space', 'spacebar']);
 const TASTI_CANCELLA = new Set(['canc', 'delete', 'del', 'cancella', 'backspace']);
 const MOD = { ctrl: 'ctrl', control: 'ctrl', cmd: 'cmd', command: 'cmd', meta: 'cmd', win: 'cmd', super: 'cmd', alt: 'alt', option: 'alt', shift: 'shift', maiusc: 'shift' };
 
