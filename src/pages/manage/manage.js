@@ -6657,7 +6657,7 @@
   // Se il freno sulle pagine scatta, la pagina lo dice (loadHitCap → «N+»).
   let caricoIncompleto = false;
   function leggiTutti() {
-    return FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true });
+    return liveSources.leggiTutti();
   }
 
   // Mentre il main apre le buste dice a che punto è (#3129): un numero vero invece della sola attesa.
