@@ -9255,6 +9255,14 @@
     el.addEventListener('dblclick', () => {
       if (setColWidth(prop, LAYOUT_DEFAULT[prop])) persistLayout();
     });
+    // Tasto destro (#383): le stesse misure iniziali, di questa colonna o di tutte e due.
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      apriMenu(e.clientX, e.clientY, [
+        { testo: 'Riporta questa colonna alla misura iniziale', azione: () => { if (setColWidth(prop, LAYOUT_DEFAULT[prop])) persistLayout(); } },
+        { testo: 'Riporta tutte le colonne alla misura iniziale', azione: () => { layout = { ...LAYOUT_DEFAULT }; applyLayout(); persistLayout(); } },
+      ]);
+    });
     el.addEventListener('keydown', (e) => {
       let delta = 0;
       if (e.key === 'ArrowLeft')  delta = -KEY_STEP;
