@@ -92,6 +92,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo con Lightning Bolt + Shivan Dragon dentro, builder aperto.
