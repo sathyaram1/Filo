@@ -126,6 +126,8 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
 
   await page.click('#chatStop');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
+  // Il filo si taglia e resta srotolato sul punto dov'era.
+  await expect(bot.locator('.dash-activity')).toHaveAttribute('data-fermato', '1');
   await expect(bot.locator('[data-retry]')).toBeVisible();
   await expect(page.locator('#chatStop')).toBeHidden();
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(1);
