@@ -201,7 +201,9 @@ test('banco delle prestazioni', async () => {
         }
       }
     } else {
-      const doppie = { ...quante, min: 2 * quante.min, max: 2 * quante.max };
+      // Per albero almeno due volte il minimo (le pari e le dispari fanno le due passate), al massimo il massimo di una
+      // corsa sola: con due alberi la corsa raddoppia già.
+      const doppie = { ...quante, min: 2 * quante.min, max: Math.max(2 * quante.min, quante.max) };
       for (const s of scelti.scenari) {
         for (let k = 0; ; k += 1) {
           const tempi = alberi.map((a) => { const g = grezzi[a.nome][s.nome]; return g ? [...g.A, ...g.B].map((x) => x.tempoMs) : []; });
