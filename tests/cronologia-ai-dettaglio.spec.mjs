@@ -81,12 +81,11 @@ async function modelloCheConta(app) {
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__orig847 = globalThis.__orig847 || globalThis.SN_PROVIDER_OPENROUTER;
-    let n = 0;
-    const testo = () => `Risposta numero ${++n}.`;
+    // La risposta numero k al turno con k domande dell'utente: non dipende da quante altre chiamate fa l'app.
+    const testo = (messages) => `Risposta numero ${(messages || []).filter((m) => m && m.role === 'user').length}.`;
     globalThis.SN_PROVIDER_OPENROUTER = {
       ...globalThis.__orig847,
-      complete: async () => ({ text: testo(), toolCalls: [], reasoningDetails: [], usage: {} }),
-      streamComplete: async ({ onDelta }) => { const t = testo(); onDelta(t); return { text: t, usage: {} }; },
+      streamComplete: async ({ messages, onDelta }) => { const t = testo(messages); onDelta(t); return { text: t, usage: {} }; },
     };
   });
 }
