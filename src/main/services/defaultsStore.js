@@ -489,6 +489,10 @@ async function update(partial, idToken) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
   }
+  if (partial.corsiaVeloce && typeof partial.corsiaVeloce === 'object' && !Array.isArray(partial.corsiaVeloce)) {
+    modelFields.corsiaVeloce = toFsValue(sogliaCorsia(partial.corsiaVeloce));
+    modelMask.push('corsiaVeloce');
+  }
   if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
     modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
     modelMask.push('consiglioAutonomia');
