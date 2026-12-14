@@ -609,6 +609,12 @@ test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al
   assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
+test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manutentore (#3216)', () => {
+  const b = { num: '#3147', sha: 'a'.repeat(40), titolo: 'T', motivo: 'm' };
+  assert.ok(M.righeL4({ bocciature: [{ ...b, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
+  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
+});
+
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
   const s = { num: '1800', stato: 'todo', priorita: 3, titolo: 'T', aspetta: [], aspettava: [], nonFermano: ['1563', ''], unisce: [] };
   const riga = M.rigaSchedaServer(s);
