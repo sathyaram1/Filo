@@ -348,6 +348,8 @@
     // #437 — src di un'immagine o href di un link possono essere qualsiasi cosa: dirlo è meglio
     // che riempire gli appunti con una stringa che altrove non apre niente.
     toast_not_an_address: 'Questo non è un indirizzo: non c\'è niente da copiare',
+    toast_not_an_address_save: 'Questo non è un indirizzo: non c\'è niente da salvare',
+    toast_copied_inline_image: 'Copiata un\'immagine scritta nella pagina, lunga %s caratteri',
     toast_copied_saving: 'Copiato negli appunti, salvataggio in corso…',
     toast_translating_page: 'Traduzione pagina in corso…',
     toast_translating_page_progress: 'Traduzione pagina… %s/%s',
