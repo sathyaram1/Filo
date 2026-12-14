@@ -3,6 +3,9 @@
 // spenti e in incognito niente; la misura non pesa sul clic. Forma, privacy e invio: tests/unit/contatoriTempi.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { home } from './helpers/chatFinta.mjs';
+import { homeIntera } from './helpers/tastiHome.mjs';
+import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
 
 const FASCIA = /:(ms50|ms100|ms200|ms500|s1|s2|oltre)$/;
 
