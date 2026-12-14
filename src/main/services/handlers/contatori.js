@@ -10,6 +10,7 @@ const Sicurezza = require('../contatoriSicurezza');
 const HomePagina = require('../contatoriHomePagina');
 const MisureServizio = require('../contatoriServizio');
 const Strade = require('../contatoriStrade');
+const Tempi = require('../contatoriTempi');
 const Somme = require('../contatoriSomme');
 const Disco = require('../../shim/storage');
 const Registro = require('../registroCambi');
