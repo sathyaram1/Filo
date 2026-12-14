@@ -14,7 +14,8 @@ const pidFilo = () => process.pid;
 const no = (output) => ({ executed: false, kept: false, output });
 
 // `fuoco`: il controllo che riceve un tasto premuto senza indicarne uno; il riquadro lo nomina e all'atto deve essere lo stesso.
-function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null) {
+// `controllo` è il gettone di QUESTA lettura (il driver rifiuta quelli vecchi); fra una lettura e l'altra vale `chi`.
+function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null, nodi = []) {
   const chi = nodo || fuoco;
   return {
     idFinestra: finestra.id,
@@ -22,6 +23,8 @@ function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null) {
     finestra: finestra.titolo || '',
     controllo: nodo ? nodo.id : null,
     fuoco: !nodo && fuoco ? fuoco.id : null,
+    chi: U.impronta(nodi, nodo),
+    chiFuoco: !nodo && fuoco ? U.impronta(nodi, fuoco) : null,
     ruolo: chi ? chi.ruolo : '',
     nome: chi ? String(chi.nome || '') : '',
     gesto: gesto.nome,
