@@ -712,6 +712,23 @@
     return trovati;
   }
 
+  // Ciò che una copia grezza (riga JSON, anche annidata) contiene per forza se `pezzi` vi trova una forma (#1259): ogni
+  // pezzo parte dal seme o finisce con la coda, e i caratteri fra uno spazio e l'altro l'escape JSON non li tocca.
+  // Null quando una forma non ne ha (solo spazi e virgolette): allora non si può scartare niente.
+  const SPEZZA_GREZZA = /[\s"\\\u0000-\u001f]|\p{Cs}/u;
+  function chiaviGrezze(forme) {
+    const chiavi = new Set();
+    const lunga = (s) => s.split(SPEZZA_GREZZA).reduce((a, b) => (b.length > a.length ? b : a), '');
+    for (const f of Array.isArray(forme) ? forme : []) {
+      for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+        const k = lunga(pezzo);
+        if (!k) return null;
+        chiavi.add(k);
+      }
+    }
+    return [...chiavi];
+  }
+
   function stringhe(valore, fn) {
     if (typeof valore === 'string') return fn(valore);
     if (Array.isArray(valore)) return valore.map((v) => stringhe(v, fn));
