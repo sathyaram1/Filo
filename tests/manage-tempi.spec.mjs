@@ -110,7 +110,8 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     await expect(nuova.locator('td').nth(5)).toHaveText('24');
     // La copia sola col suo pezzo lento: sotto la soglia, senza numeri, dietro il suo bottone.
     const altre = page.locator('#mgCtTempi .mg-ct-altre button');
-    await expect(altre).toHaveText('Altre 1 voce, ognuna contata su meno di cinque copie');
+    // Le voci dell'elenco chiuso ci sono tutte, anche mai viste: quella della copia sola non si distingue dalle altre.
+    await expect(altre).toHaveText(/^Altre \d{3,} voci, ognuna contata su meno di cinque copie$/);
     await expect(page.locator('#mgCtTempi')).not.toContainText('beef');
 
     mkdirSync(SHOTS, { recursive: true });
