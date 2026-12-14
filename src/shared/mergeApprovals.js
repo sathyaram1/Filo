@@ -1033,8 +1033,8 @@
     if (volo) segui(volo.attesa || ATTESA_CLIC, volo.risposta, volo.daMs);
     else if (prima) {
       say(prima);
-      // Già fusa, scartata o sostituita: non c'è più niente da approvare finché la rilettura non la toglie.
-      if (prima.kind === 'ok' || prima.reload) { setBusy(true); finita(); }
+      // Consumata dal server: non c'è più niente da approvare finché la rilettura non la toglie.
+      if (richiestaChiusa(prima)) { setBusy(true); finita(); }
     }
     return card;
   }
