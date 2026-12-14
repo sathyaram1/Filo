@@ -314,9 +314,9 @@ test('le voci di serie non danno l\'avviso del nome sconosciuto, un nome inventa
   await inventata.locator('.sn-excluded-name').fill('Fornitore Inventato');
   await expect(inventata.locator('.sn-model-row-msg')).toContainText('non esclude nessuno');
 
-  const qwen = righe.filter({ has: page.locator('.sn-excluded-name[value="Qwen"]') });
-  await expect(qwen).toHaveCount(1);
-  await expect(qwen.locator('.sn-model-row-msg')).toBeEmpty();
+  const nomi = await righe.locator('.sn-excluded-name').evaluateAll((els) => els.map((e) => e.value));
+  expect(nomi).toContain('Qwen');
+  await expect(righe.nth(nomi.indexOf('Qwen')).locator('.sn-model-row-msg')).toBeEmpty();
   await expect(page.locator('#excludedList .sn-excluded-row.sn-row-invalid')).toHaveCount(1);
   await page.screenshot({ path: 'tests/.shots/admin-defaults-excluded-qwen.png', fullPage: true }).catch(() => {});
 });
