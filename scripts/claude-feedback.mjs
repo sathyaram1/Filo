@@ -166,6 +166,22 @@ export function campiDelBiglietto(b, { nonFidato = '' } = {}) {
 }
 
 /**
+ * Gli allegati salgono tutti prima che il feedback nasca (#3137): un guasto di rete si riprova, con una pausa che cresce, e
+ * un allegato che dopo i tentativi manca non fa nascere niente. Oggetto: i test tolgono la pausa.
+ */
+export const caricamento = {
+  tentativi: 3,
+  pausa(i) { return new Promise((r) => setTimeout(r, i === 1 ? 2000 : 5000)); },
+};
+
+/** Il rifiuto di un allegato che non è salito: nome del file, motivo, tentativi. PURA. */
+export function motivoAllegatiMancanti(falliti) {
+  const elenco = (Array.isArray(falliti) ? falliti : [])
+    .map((f) => `${f.name} (${f.reason}${f.permanente ? '' : `, ${caricamento.tentativi} tentativi`})`).join(', ');
+  return `allegato non caricato: ${elenco}. Non ho aperto niente: rilancia lo stesso comando`;
+}
+
+/**
  * Deposita il feedback. Ritorna { ok, id, seq } oppure { ok:false, ... }.
  *
  * `seq` è il numero leggibile (#N): è best-effort già nell'app (se la query di
