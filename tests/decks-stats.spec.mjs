@@ -9,6 +9,7 @@
 // la probabilità è un caso deterministico al 100%.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const CARDS = {
   'c-bolt': {
