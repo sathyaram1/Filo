@@ -1347,36 +1347,15 @@ function crea(dip = {}) {
     return out;
   }
 
-  // La finestra di un'ora (#1470), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
-  function documentoFinestra(k, base) {
-    if (!F) return null;
-    const d = F.documento(base);
-    if (F.senzaDati(d)) return null;
-    const v = F.valida(d);
+  // Il documento di un'ora in una collezione sua (finestra #1470, sicurezza #1474, servizio #1472, home #1473, strade
+  // #1468, tempi #3181), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
+  function documentoDi(mod, k, base, cosa) {
+    if (!mod) return null;
+    const d = mod.documento(base);
+    if (mod.senzaDati(d)) return null;
+    const v = mod.valida(d);
     if (v.ok) return d;
-    log(`la finestra di ${k} non parte: ${v.motivo}`);
-    return null;
-  }
-
-  // La sicurezza di un'ora (#1474), se ne ha: come la finestra.
-  function documentoSicurezza(k, base) {
-    if (!S) return null;
-    const d = S.documento(base);
-    if (S.senzaDati(d)) return null;
-    const v = S.valida(d);
-    if (v.ok) return d;
-    log(`la sicurezza di ${k} non parte: ${v.motivo}`);
-    return null;
-  }
-
-  // Il servizio di un'ora (#1472), se ne ha: come la sicurezza.
-  function documentoServizio(k, base) {
-    if (!R) return null;
-    const d = R.documento(base);
-    if (R.senzaDati(d)) return null;
-    const v = R.valida(d);
-    if (v.ok) return d;
-    log(`il servizio di ${k} non parte: ${v.motivo}`);
+    log(`${cosa} di ${k}: non parte (${v.motivo})`);
     return null;
   }
 
