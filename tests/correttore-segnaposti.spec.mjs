@@ -178,8 +178,8 @@ async function valoreSullaSecondaRiga({ app, openTab, testServer }, tema) {
   }
 }
 
-test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema chiaro)', async (a) => {
-  await valoreSullaSecondaRiga(a, 'light');
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema chiaro)', async ({ app, openTab, testServer }) => {
+  await valoreSullaSecondaRiga({ app, openTab, testServer }, 'light');
 });
 
 test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema scuro)', async (a) => {
