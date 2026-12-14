@@ -6,6 +6,7 @@ import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { paginaDellaScheda } from '../helpers/schede.mjs';
 import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
 import { modelloFinto } from '../helpers/chatFinta.mjs';
+import { stratoAperto, menuAperto } from '../helpers/menuContestuale.mjs';
 import { copiaDelModello } from './profilo.mjs';
 
 const TETTO = 60_000;
