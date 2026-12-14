@@ -171,12 +171,19 @@ export function verdettoNumero(chiave, a, b) {
   return delta < 0 ? 'meglio' : 'peggio';
 }
 
-/** Le righe del confronto fra due esiti ({ scenari: { nome: { numeri } } }), nell'ordine degli scenari di A. PURA. */
+/** Gli scenari corsi da una parte sola: non si confrontano, e il testo lo dice. PURA. */
+export function scenariSpaiati(esitoA, esitoB) {
+  const sa = Object.keys(esitoA?.scenari || {});
+  const sb = Object.keys(esitoB?.scenari || {});
+  return [...sa.filter((n) => !sb.includes(n)), ...sb.filter((n) => !sa.includes(n))];
+}
+
+/** Le righe del confronto fra due esiti ({ scenari: { nome: { numeri } } }), sugli scenari dei due lati. PURA. */
 export function confronta(esitoA, esitoB) {
   const righe = [];
   const sa = esitoA?.scenari || {};
   const sb = esitoB?.scenari || {};
-  const nomi = [...Object.keys(sa), ...Object.keys(sb).filter((n) => !(n in sa))];
+  const nomi = Object.keys(sa).filter((n) => n in sb);
   for (const scenario of nomi) {
     for (const { chiave } of NUMERI) {
       const a = sa[scenario]?.numeri?.[chiave];
