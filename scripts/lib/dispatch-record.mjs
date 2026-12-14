@@ -267,7 +267,6 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   }
   const senzaLettura = letturaMancante(ROOT, headSha(ROOT));
   if (senzaLettura) return { rejected: true, nonSpedito: true, message: senzaLettura };
-  const avvio = avvioDellaCritica(guard.state);
   if (avvio) {
     const fermo = codiceCambiatoDallAvvio(avvio, ROOT);
     if (fermo.cambiati.length) return { rejected: true, formatRejected: true, message: testoCodiceCambiato(fermo.cambiati, avvio) };
