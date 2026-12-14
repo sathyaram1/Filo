@@ -1583,7 +1583,7 @@
     return forma('l3', 'rombo', L3_LOCALE, 'locale', 'locale', {
       titolo: L3_LOCALE,
       righe,
-      testo: perche && segnalazione ? `## ${L3_LOCALE}\n${perche}\n\n## Segnalazione\n${segnalazione}`
+      testo: perche && segnalazione ? `## Perché\n${perche}\n\n## Segnalazione\n${segnalazione}`
         : (perche || segnalazione),
       illeggibile: conversazioneCifrata && !segnalazione,
       azioni: [],
