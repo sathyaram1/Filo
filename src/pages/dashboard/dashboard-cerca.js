@@ -10,6 +10,7 @@
   let campo = null;
   let pannello = null;
   let giro = 0;
+  let ultimaBattuta = 0;
   let attesa = null;
   let voci = [];
   let scelta = -1;
