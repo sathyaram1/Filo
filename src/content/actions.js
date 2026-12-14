@@ -2615,6 +2615,8 @@
     copySelection,
     testoCopiato,
     copyUrlToClipboard,
+    copiaIndirizzoImmagine,
+    scriviNegliAppunti,
     isAddress,
     cutSelection,
     prendiLaSelezioneDiAdesso,
