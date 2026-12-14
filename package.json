@@ -177,6 +177,7 @@
       "artifactName": "Filo-Linux.${ext}",
       "icon": "assets/icons/icon-1024.png",
       "category": "Network",
+      "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
         "StartupWMClass": "Filo"
       },
