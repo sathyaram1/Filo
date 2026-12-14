@@ -662,4 +662,4 @@ class StratoDelMenu {
   }
 }
 
-module.exports = { StratoDelMenu, acceso, segui, puntoNellArea, ACCESO_DI_SERIE, INDIRIZZO };
+module.exports = { StratoDelMenu, acceso, segui, puntoNellArea, riapreIlMenu, ACCESO_DI_SERIE, INDIRIZZO };
