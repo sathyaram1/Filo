@@ -616,9 +616,9 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (baseTolte && (baseTolte !== headSha(ROOT) || contese.length)) {
     const md = guard.state?.messiDaParteGiro && guard.state.messiDaParteGiro.sha === shaCritica ? guard.state.messiDaParteGiro : null;
     const tolte = controllaProveTolte({
+      shaPrima: baseTolte, root: ROOT,
       cartella: num ? `tests/verifica/${num}` : '',
       contestate: contese,
-      shaPrima: baseTolte, root: ROOT,
       conPulizia: baseTolte !== shaCritica,
       messi: md ? Number(md.n) || 0 : 0,
       shaCritica,
