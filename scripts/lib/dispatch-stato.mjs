@@ -192,6 +192,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--prova': { tipo: 'cartella', comandi: ['--record-fixed'] },
   // La consegna con la prova accanto (#2505) di chi riprende un primo lavoro fermo su una domanda.
   '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
+  // Una prova del giro che chi corregge dichiara sbagliata: resta com'era e la giudica chi verifica dopo (#1553).
+  '--contesta': { tipo: 'coppia', forma: ' <prova> "<perché>"', comandi: ['--record-fixed'], manca: 'la prova del giro e, fra virgolette, perché controlla la cosa sbagliata' },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
@@ -216,6 +218,14 @@ export function leggiOpzioniRegistrazione(list) {
     if (tipo === 'bandiera') {
       if (a !== nome) return no(`${nome} non vuole un valore: non ho consegnato niente.`);
       valori[nome] = true;
+      continue;
+    }
+    // Due valori, e ripetibile: una contestazione per prova (#1553).
+    if (tipo === 'coppia') {
+      const prova = String((a === nome ? lista[++i] : a.slice(nome.length + 1)) ?? '').trim();
+      const perche = lista[++i];
+      if (!prova || SEMBRA_OPZIONE(prova) || perche === undefined || sembraOpzioneNelReport(perche)) return no(`${nome} vuole ${manca} dopo di sé — non ho consegnato niente.`);
+      valori[nome] = [...(valori[nome] || []), { prova, perche }];
       continue;
     }
     if (nome in valori) return no(`${nome} va passato una volta sola: non ho consegnato niente.`);
