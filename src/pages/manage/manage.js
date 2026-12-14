@@ -9235,6 +9235,7 @@
   function wireDivider(el, prop, computeW) {
     if (!el || !mgReviewGrid) return;
     el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       el.classList.add('mg-divider--dragging');
       document.body.style.cursor = 'col-resize';
