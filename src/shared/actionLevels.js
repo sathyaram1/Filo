@@ -73,23 +73,32 @@
     'voce-menu': 'la voce di menu', menu: 'il menu', scheda: 'la scheda', 'elemento-elenco': 'la voce', 'elemento-albero': 'la voce',
     tendina: 'la tendina', cursore: 'il cursore', cella: 'la cella', documento: 'il documento', testo: 'il testo',
   };
-  const VERSI = { up: 'verso l\'alto', down: 'verso il basso', left: 'verso sinistra', right: 'verso destra', su: 'verso l\'alto', giu: 'verso il basso', sinistra: 'verso sinistra', destra: 'verso destra' };
+  // `x.direzione` la scrive il main con la sua tabella dei sinonimi (usoComputer.js): qui solo le quattro che ne escono.
+  const VERSI = { su: 'verso l\'alto', giu: 'verso il basso', sinistra: 'verso sinistra', destra: 'verso destra' };
   function controlloAltraApp(x) {
     const ruolo = NOMI_RUOLO[x.ruolo] || 'il controllo';
     return x.nome ? [`${ruolo} `, cit(x.nome)] : [ruolo];
   }
+  // «in il campo» → «nel campo», «su la finestra» → «sulla finestra».
+  const ARTICOLATE = { in: [['il ', 'nel '], ['lo ', 'nello '], ['la ', 'nella '], ['l\'', 'nell\'']], su: [['il ', 'sul '], ['lo ', 'sullo '], ['la ', 'sulla '], ['l\'', 'sull\'']] };
+  function con(prep, parti) {
+    const [primo, ...resto] = parti;
+    const art = ARTICOLATE[prep].find(([a]) => primo.startsWith(a));
+    return art ? [art[1] + primo.slice(art[0].length), ...resto] : [`${prep} ${primo}`, ...resto];
+  }
   function gestoAltraApp(a, x) {
-    const c = x.controllo ? controlloAltraApp(x) : ['la finestra'];
+    const c = x.controllo || x.fuoco ? controlloAltraApp(x) : ['la finestra'];
+    const dentro = !(x.controllo || x.fuoco) || ['campo', 'documento'].includes(x.ruolo);
     switch (x.gesto) {
       case 'leggi': return ['Leggere i controlli della finestra'];
       case 'clic': return ['Cliccare ', ...c];
-      case 'doppio_clic': return ['Fare doppio clic su ', ...c];
-      case 'clic_destro': return ['Aprire il menu del tasto destro su ', ...c];
-      case 'scrivi': return ['Scrivere in ', ...c, ' questo testo:\n', cit(String((a && a.testo) ?? ''), true)];
-      case 'scorri': return ['Scorrere ', ...c, ` ${VERSI[String((a && a.direzione) || '').toLowerCase()] || 'verso il basso'}`];
+      case 'doppio_clic': return ['Fare doppio clic ', ...con('su', c)];
+      case 'clic_destro': return ['Aprire il menu del tasto destro ', ...con('su', c)];
+      case 'scrivi': return ['Scrivere ', ...con('in', c), ' questo testo:\n', cit(String((a && a.testo) ?? ''), true)];
+      case 'scorri': return ['Scorrere ', ...c, ` ${VERSI[x.direzione] || 'verso il basso'}`];
       case 'tasto': {
         const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
-        return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' in ', ...c];
+        return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
       }
       default: return ['Un gesto su ', ...c];
     }
