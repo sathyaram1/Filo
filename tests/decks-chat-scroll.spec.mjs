@@ -146,9 +146,9 @@ test('scrollando su mentre genera, la vista NON torna in fondo', async ({ app, o
   await page.fill('#chatInput', 'modi per dare haste alle creature');
   await page.press('#chatInput', 'Enter');
 
-  // Compare la bolla in generazione col ragionamento in diretta.
-  const cotBody = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
-  await expect(cotBody).toBeVisible();
+  // Compare la bolla in generazione col ragionamento in diretta, sulla trama del filo dell'attesa.
+  const trama = page.locator('.dk-msg-bot').last().locator('.dash-activity-trama');
+  await expect(trama).toContainText('Passo 59');
 
   // L'utente scrolla in cima per rileggere mentre Filo genera.
   await page.evaluate(() => { document.getElementById('chatLog').scrollTop = 0; });
