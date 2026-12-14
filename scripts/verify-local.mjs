@@ -1488,9 +1488,8 @@ if (isMain) {
       console.error(`Nessuna verifica avviata per '${branch}': prima serve "verify-local.mjs start".`);
       process.exit(1);
     }
-    // Come --record-verifier: chi verifica e cambia prove dei giri passati lo dichiara in una riga sua (#1553). Con
-    // la correzione in sospeso la critica è già registrata, e la stessa ristampa la risposta: la riga non si aggiunge.
-    const giriPassati = scritto && prev.verdict !== 'fix-pending' ? rigaGiriPassati(proveDeiGiriPassatiCambiate(prev.requestedSha, ROOT)) : '';
+    // Come --record-verifier: chi verifica e cambia prove dei giri passati lo dichiara in una riga sua (#1553).
+    const giriPassati = scritto ? rigaGiriPassati(proveDeiGiriPassatiCambiate(prev.requestedSha, ROOT)) : '';
     const text = giriPassati ? `${giriPassati}\n${scritto}` : scritto;
     if (!scritto) {
       console.error('Una verifica senza riassunto non dice cosa hai provato: scrivi cosa funziona, e i rilievi se ci sono.');
