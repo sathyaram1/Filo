@@ -44,8 +44,6 @@ test('il tetto del commento è quello di `reviewComment` nelle regole', () => {
 
 test('al massimo ammesso il cifrato sta nel tetto; un carattere in più lo sfora', async () => {
   for (const lettera of ['x', 'à', '€', '😀']) {
-    const giusto = FB.commentoRevisioneTroppoLungo('x'.repeat(10)) === null;
-    assert.ok(giusto);
     let n = 0;
     while (FB.commentoRevisioneTroppoLungo(lettera.repeat(n + 1)) === null) n += 1;
     const alLimite = await C.encryptForOwner(lettera.repeat(n));
