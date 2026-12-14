@@ -267,16 +267,26 @@ test('su un sito qualunque l\'Aiuto legge i commenti scritti come tali (schema.o
 async function primoPassoSu(app, shell, openTab, testServer, corpo) {
   const url = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><title>Post</title></head><body>
     <article><h1>Post</h1><p>Testo del post.</p></article><div style="height:3000px"></div>${corpo}</body></html>`);
+  return (await chiediSu(app, shell, openTab, url)).primo;
+}
+
+async function chiediSu(app, shell, openTab, url, { impostazioni = {}, domanda = 'cosa dicono nei commenti?' } = {}) {
   const page = await openTab(url);
-  await modelli(app);
+  await modelli(app, impostazioni);
   await aiutoFinto(app);
   const id = await app.evaluate(({ BrowserWindow }, u) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     return (tm.tabs.find((x) => x.url === u) || {}).id;
   }, url);
-  const aiuto = await chiediAllAiuto(app, shell, page, id, 'cosa dicono nei commenti?');
+  const aiuto = await chiediAllAiuto(app, shell, page, id, domanda);
   await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toBeVisible({ timeout: 20_000 });
-  return JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]);
+  return { aiuto, primo: JSON.stringify((await app.evaluate(() => globalThis.__visti))[0]) };
+}
+
+// Il pezzo del primo passo dentro una busta, fra la sua apertura e la sua chiusura.
+function busta(primo, tipo) {
+  const i = primo.indexOf(`<<<${tipo}>>>`);
+  return i < 0 ? '' : primo.slice(i, primo.indexOf(`<<<FINE_${tipo}>>>`, i));
 }
 
 // r1 — i siti che non marcano i commenti: la forma generica li trova dai nomi, con le risposte e senza il modulo.
