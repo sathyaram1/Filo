@@ -185,6 +185,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo riquadri] testoDiAltri.js', e); }
   try { require(path.join(SHARED_DIR, 'ricercaCampo.js')); } catch (e) { console.error('[Filo riquadri] ricercaCampo.js', e); }
   try { require(path.join(SHARED_DIR, 'accessoFisso.js')); } catch (e) { console.error('[Filo riquadri] accessoFisso.js', e); }
+  try { require(path.join(CONTENT_DIR, 'scelteModulo.js')); } catch (e) { console.error('[Filo riquadri] scelteModulo.js', e); }
   try { require(path.join(SHARED_DIR, 'urlNav.js')); } catch (e) { console.error('[Filo riquadri] urlNav.js', e); }
   try { require(path.join(SHARED_DIR, 'nomiSito.js')); } catch (e) { console.error('[Filo riquadri] nomiSito.js', e); }
   try { require(path.join(SHARED_DIR, 'wallet.js')); } catch (e) { console.error('[Filo riquadri] wallet.js', e); }

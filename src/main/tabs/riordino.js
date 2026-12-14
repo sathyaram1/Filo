@@ -6,6 +6,7 @@ const {
 } = require('./comuni');
 const { spingiAllaScheda } = require('../services/impostazioniPerOrigine');
 const ProxyTab = require('../services/proxyTab');
+const Cookies = require('../services/cookies');
 const FileDelComputer = require('../services/fileDelComputer');
 const IconaScheda = require('../services/iconaScheda');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
@@ -23,6 +24,7 @@ const COLORI_TETTO_MS = 8000;
 // Oltre, la pagina che arriva non è più la risposta all'invio di un modulo (#824).
 const INVIO_PAGINA_MS = 120_000;
 const PAGINA_DI_ACCESSO = /(?:^|[^a-z])(?:log-?in|sign-?in|accedi|accesso|auth|anmelden|connexion|iniciar-sesion)(?:[^a-z]|$)/i;
+const sitoWeb = (u) => { try { return /^https?:/i.test(String(u || '')) ? Cookies.registrableOf(u) || '' : ''; } catch (_) { return ''; } };
 // Un invio col testo dell'utente che il sito non ha tenuto: errore, rete caduta, o la pagina d'accesso di una sessione
 // scaduta. Vale per la pagina e per i riquadri. `r`: { codice, fallito, accesso, pwPrima, prima: { dove, titolo } }.
 const invioRespinto = (r) => !!r && (r.fallito || !(r.codice >= 200 && r.codice < 400) || r.accesso === true);
@@ -108,7 +110,24 @@ class RiordinoSchede {
   }
 
   _testoNonInviato(tab) {
-    return !!tab.formDirty || this._invioNonTenuto(tab);
+    return !!tab.formDirty || this._invioNonTenuto(tab) || this._bozzaLasciata(tab);
+  }
+
+  // Una bozza lasciata seguendo un collegamento vive nella pagina di prima, che Indietro rimette: protegge finché la scheda
+  // resta sullo stesso sito (#824.2, scelta B dell'owner). L'invio lo segue _dopoInvio; ricarica e ritorno lì la chiudono.
+  _bozzaDopoNavigazione(tab, prima, dopo) {
+    const invio = [tab._invioPagina, tab._uscitaModulo].some((t) => t && Date.now() - t < INVIO_PAGINA_MS);
+    tab._uscitaModulo = 0;
+    const da = sitoWeb(prima);
+    if (tab.formDirty && !invio && da && senzaAncora(prima) !== senzaAncora(dopo)) {
+      tab._bozza = { sito: da, url: senzaAncora(prima) };
+    } else if (tab._bozza && (sitoWeb(dopo) !== tab._bozza.sito || senzaAncora(dopo) === tab._bozza.url)) {
+      tab._bozza = null;
+    }
+  }
+
+  _bozzaLasciata(tab) {
+    return !!tab._bozza && sitoWeb(tab.url) === tab._bozza.sito;
   }
 
   // Una ricarica decisa da Filo, non chiesta, non tocca una scheda così: il passaggio di «Resta connesso» e la
