@@ -1239,13 +1239,12 @@
       setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (_) {} }, 0);
     }
 
-    const host = pannelloChiuso(sub);
-    monta(host);
+    monta(sub);
     // Compensazione zoom anche per il sub-menu
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(sub);
     activeMenu.cleanups.push(cleanupZoom);
     activeMenu.subRoot = sub;
-    activeMenu.subHost = host;
+    activeMenu.subHost = sub;
 
     // La cronologia incolla è ATTACCATA al bordo del menu con un leggero overlap, non
     // ancorata alla freccetta con un gap: si leggono come un pezzo solo.
