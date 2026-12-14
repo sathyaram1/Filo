@@ -86,8 +86,8 @@ const tasto = (id, t) => ({ toolCalls: [{ id, name: 'computer', arguments: JSON.
 // Il riquadro che si apre per il tasto: o subito (solo OK) o dal bottone in chat (livello 3).
 async function riquadro(page) {
   const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });
-  await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 20_000 });
-  if (await bottone.isVisible()) await bottone.click();
+  await expect(page.locator(CONFIRM_HOST).or(bottone).first()).toBeVisible({ timeout: 20_000 });
+  if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   return confirmState(page);
 }
