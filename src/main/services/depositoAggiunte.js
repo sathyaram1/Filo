@@ -274,6 +274,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     while (interi.size > recenti) interi.delete(interi.keys().next().value);
   }
 
+  const senzaBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
   const leggiJson = (t) => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch (_) { return null; } };
 
   // Il record intero: dalla sua riga (posizione in memoria), o scorrendo il mese se il file è cambiato sotto.
