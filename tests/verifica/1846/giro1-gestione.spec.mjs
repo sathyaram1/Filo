@@ -70,9 +70,9 @@ test('#1332 la routine riscrive la pratica aperta: il report resta in vista dura
   });
   await page.evaluate(() => { window.__vuoto = 0; });
 
-  for (const v of ['due', 'tre']) {
-    await page.evaluate(({ v, note }) => {
-      window.__lista = { ...window.__lista, _updateTime: `v-${v}` };
+  for (const [v, ora] of [['due', '2026-12-14T10:01:00.000000Z'], ['tre', '2026-12-14T10:02:00.000000Z']]) {
+    await page.evaluate(({ v, ora, note }) => {
+      window.__lista = { ...window.__lista, _updateTime: ora };
       window.__note = note;
       return window.__mgTest.liveMessage({ kind: 'changed', rows: [JSON.parse(JSON.stringify(window.__lista))] });
     }, { v, note: righe(v) });
