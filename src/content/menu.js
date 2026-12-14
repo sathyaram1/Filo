@@ -898,7 +898,6 @@
 
     separatoriFraVoci(sub);
     placeSub(sub, anchorEl, 'anchor');
-    sorveglia(sub);
     attachSubmenuHover(sub);
     if (activeMenu.root.contains(document.activeElement)) {
       const prima = sub.querySelector('button:not(.sn-disabled)');
