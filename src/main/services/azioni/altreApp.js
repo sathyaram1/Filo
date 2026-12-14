@@ -54,7 +54,7 @@ function livelloDi(action, gesto, finestra, nodo, nodi, fuoco = null) {
 }
 
 const pavimento = (s) => no({
-  pavimento: true, perche: 'password, pagamenti, terminali e impostazioni del sistema li fai tu', cosa: U.frasePavimento(s.motivo),
+  pavimento: true, perche: 'password, dati della carta, terminali e impostazioni del sistema li fai tu', cosa: U.frasePavimento(s.motivo),
   applicazione: s.applicazione, finestra: s.finestra, ruolo: s.ruolo, nome: s.nome,
 });
 
