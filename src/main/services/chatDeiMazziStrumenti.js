@@ -431,7 +431,7 @@ async function aggiungiCarte(st, a) {
   for (const f of frasi) nota(st, f);
   return {
     esito: aggiunte.length ? 'ok' : 'fallita',
-    riga: aggiunte.length ? `Aggiunte al mazzo · ${aggiunte.map((id) => cards[id].name).join(', ')}` : 'Nessuna carta aggiunta',
+    riga: aggiunte.length ? ['Aggiunte al mazzo · ', suo(aggiunte.map((id) => cards[id].name).join(', '))] : 'Nessuna carta aggiunta',
     perModello: giaDetta(frasi).trim() || 'Niente da aggiungere.',
   };
 }
