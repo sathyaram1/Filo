@@ -279,8 +279,8 @@
     const mc = window.__mgContatori;
     const { dal, al } = mc ? mc.intervallo() : { dal: '', al: '' };
     const classe = (CLASSI.find(([k]) => k === scelta.classe) || CLASSI[0])[1].toLowerCase();
-    const numeri = cella(r.a, (c) => `${intero(c.n)} volte, ${pct(quota(c))} sopra i 100 ms (${c.fasce.map((f, i) => `${FASCE[i]}: ${sotto(f) ? SOTTO : f.n}`).join(', ')})`);
-    const conf = tempi && tempi.confronto ? `; con Filo ${tempi.confronto}: ${cella(r.b, (c) => `${pct(quota(c))} sopra i 100 ms`)}` : '';
+    const numeri = cella(r.a, (c) => `${intero(c.n)} volte, ${lenta(c, (x) => pct(quota(x)))} sopra i 100 ms (${c.fasce.map((f, i) => `${FASCE[i]}: ${sotto(f) ? SOTTO : f.n}`).join(', ')})`);
+    const conf = tempi && tempi.confronto ? `; con Filo ${tempi.confronto}: ${lenta(r.b, (c) => pct(quota(c)))} sopra i 100 ms` : '';
     const testo = `Tempo di risposta lento: ${n.elemento}${n.cosa ? ` (${n.cosa})` : ''}.\n`
       + `Dal ${dal} al ${al}, ${versioneA()}, ${classe}: ${numeri}${conf}.`;
     if (window.SN_FEEDBACK_UI && typeof window.SN_FEEDBACK_UI.open === 'function') window.SN_FEEDBACK_UI.open({ testo });
