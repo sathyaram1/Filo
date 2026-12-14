@@ -31,10 +31,13 @@ test('aprire Download con i contatori accesi conta richieste, byte, messaggi del
     const prima = await leggi();
     await PASSI.apri(ctx, { indirizzo: 'filo://downloads/downloads.html', pronta: 'body' });
     let dopo;
+    const nuovi = () => Object.fromEntries(Object.entries(dopo.canali).filter(([k, v]) => v !== (prima.canali[k] || 0)));
     await expect.poll(async () => {
       dopo = await leggi();
       return (dopo.canali['filo:zoom-ciao'] || 0) > (prima.canali['filo:zoom-ciao'] || 0);
-    }, { timeout: 15_000, message: 'il saluto dello zoom della pagina nuova, che arriva da una porta della pagina, non è contato' }).toBe(true);
+    }, { timeout: 15_000 }).toBe(true).catch(() => {
+      throw new Error(`il saluto dello zoom della pagina nuova, che arriva da una porta della pagina, non è contato: ${JSON.stringify(nuovi())}`);
+    });
     expect(dopo.richieste - prima.richieste).toBeGreaterThan(5);
     expect(dopo.byteScript - prima.byteScript).toBeGreaterThan(10_000);
     expect(dopo.byteCss - prima.byteCss).toBeGreaterThan(1_000);
