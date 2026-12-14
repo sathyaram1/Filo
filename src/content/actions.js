@@ -121,11 +121,15 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
-  // Un indirizzo copiato si dice sempre, anche quando gli appunti dicono no (#3069.5).
-  async function copiaIndirizzo(url) {
-    if (await scriviNegliAppunti(url)) { Popup.showToast(I18n.t('toast_copied')); return true; }
-    Popup.showToast(I18n.t('appunti_non_scritti'));
-    return false;
+  const copiaIndirizzo = (url) => copyToClipboard(url);
+
+  // Un'immagine scritta nella pagina (data:image/…) non ha un indirizzo, ma la sua stringa la ricrea ovunque: si copia
+  // intera e l'avviso dice cos'è e quanto è lunga (#456). Gli altri data: restano «non è un indirizzo».
+  const IMMAGINE_SCRITTA = /^data:image\//i;
+  async function copiaImmagineScritta(src) {
+    if (!(await scriviNegliAppunti(src))) { Popup.toastErrore('appunti_non_scritti'); return false; }
+    Popup.showToast(I18n.t('toast_copied_inline_image', src.length.toLocaleString('it-IT')));
+    return true;
   }
 
   function copyUrlToClipboard(url) {
@@ -135,6 +139,14 @@
     }
     copiaIndirizzo(String(url).trim());
     return true;
+  }
+
+  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si copia.
+  function copiaIndirizzoImmagine(src, { condividi = false } = {}) {
+    const s = String(src || '').trim();
+    if (IMMAGINE_SCRITTA.test(s)) { copiaImmagineScritta(s); return true; }
+    if (condividi) { condividiIndirizzo(s); return isAddress(s); }
+    return copyUrlToClipboard(s);
   }
 
   // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Cosa fare lo decide il main (services/condividi.js), lo
