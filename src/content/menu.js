@@ -1281,7 +1281,6 @@
     };
     ok.addEventListener('click', (e) => { e.stopPropagation(); applica(); });
     campo.addEventListener('keydown', (e) => {
-      if (!e.isTrusted) return;
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); applica(); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSubmenu(); }
     });
