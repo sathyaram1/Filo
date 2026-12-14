@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import { REPO_ROOT } from '../../scripts/run-unit-tests.mjs';
-import { statoDelMotore, comandoPerIlMotore, binarioPer, testiDelMotore } from '../../scripts/lib/motore-electron.mjs';
+import { statoDelMotore, comandoPerIlMotore, binarioPer, testiDelMotore, cartellaDiElectron } from '../../scripts/lib/motore-electron.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
