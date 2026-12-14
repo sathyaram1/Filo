@@ -24,6 +24,15 @@ test('diagnosi', async ({ app, shell, openTab, testServer }) => {
     const u = w.url();
     if (/^filo:\/\/(menu|shell\/avvisi|shell\/shell)/.test(u)) console.log(u, await w.evaluate(() => JSON.stringify({ r: !!window.SN_TEMPI_RISPOSTA, p: window.SN_TEMPI_RISPOSTA && window.SN_TEMPI_RISPOSTA.pagina, t: !!window.SN_CONTATORI_TEMPI, f: typeof window.filoTempi })).catch((e) => String(e)));
   }
+  console.log('barra raf', await barra.evaluate(() => new Promise((r) => {
+    const t = setTimeout(() => r(`niente rAF in 2 s, visibilita=${document.visibilityState} hidden=${document.hidden}`), 2000);
+    requestAnimationFrame(() => { clearTimeout(t); r(`rAF ok, visibilita=${document.visibilityState}`); });
+  })));
+  await pausa(3000);
+  console.log('prima di svuota', JSON.stringify(await gesti(app)));
+  await barra.evaluate(() => window.SN_TEMPI_RISPOSTA.svuota());
+  await pausa(1000);
+  console.log('dopo svuota', JSON.stringify(await gesti(app)));
   await shell.locator('#tab-new').click();
   await pausa(4000);
   console.log('gesti', JSON.stringify(await gesti(app)));
