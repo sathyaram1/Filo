@@ -1,4 +1,9 @@
 {
+  "messaggiDelTempo": [
+    "shell:rettangoli-schede",
+    "filo:message/sistema_stato",
+    "filo:message/wallet_saldo_prepara"
+  ],
   "scenari": [
     {
       "nome": "avvio",
