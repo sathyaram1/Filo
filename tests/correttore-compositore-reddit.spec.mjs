@@ -1,5 +1,6 @@
 // #3123 — il compositore dei commenti di reddit: un campo ricco (Lexical) messo in un componente web, in una pagina in
-// inglese. Le parole sbagliate si segnano, e il tasto destro su una di loro porta la correzione in cima al menu.
+// inglese. Le parole sbagliate le segna Filo e non il browser, anche dentro l'ombra del componente, e il tasto destro su
+// una di loro porta la correzione in cima al menu.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi, nelMondoDelMenu } from './helpers/menuContestuale.mjs';
