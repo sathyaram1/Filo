@@ -2206,6 +2206,7 @@ export function controlliLocali(cmd, argv) {
     case 'archivia': return num(a, cmd) || num(b, 'archivia: l\'originale');
     case 'pacchetto': return ignote(cmd) || datiDelPacchetto(argv.slice(1)).motivo || '';
     case 'taccuino': {
+      if (a !== undefined && !String(a).startsWith('--') && a !== 'scrivi' && a !== 'sezione') return `taccuino non conosce «${String(a).slice(0, 30)}»: taccuino, taccuino scrivi o taccuino sezione`;
       // La forma del nome la giudica solo il server (manutentoreRegole.validaSezione): qui basta che ci sia.
       if (a === 'sezione' && (!String(b ?? '').trim() || b === '-' || String(b).startsWith('--'))) return 'taccuino sezione vuole il nome della sezione, come nelle intestazioni del taccuino (stato, problemi…), prima del «-»';
       const versione = /^\d+$/.test(String(opzione(argv, '--versione') ?? ''));
