@@ -136,8 +136,8 @@ async function azioneUsaComputer(action) {
   const finestra = { id: a.idFinestra, applicazione: a.applicazione, titolo: a.finestra };
   const r = await risolvi(action, gesto, finestra);
   if (r.esito) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata prima del gesto' });
-  const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi);
-  const ora = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo);
+  const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
+  const ora = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco);
   if (c.livello === 'floor') return pavimento(ora);
   const v = U.stessoBersaglio(a, ora);
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
