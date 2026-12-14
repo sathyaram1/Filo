@@ -364,53 +364,8 @@ function proveVecchie(prove, avvio, critica, root) {
   } catch (_) { return null; }
 }
 
-/**
- * I rilievi di `rilievi` davvero messi da parte: fuori quelli che il giro sta anche correggendo (un 2 col `?` esce in un
- * feedback con la domanda, ma il codice lo cambia questo giro, e la sua prova si toglie verde con quella durevole, #1202).
- * Li riconosce il segno `inCorrezione` o, se manca, il posto `n` fra quelli di `daCorreggere`. Unica regola, per le
- * routine e per la verifica locale. PURA.
- */
-export function rilieviMessiDaParte(rilievi, daCorreggere) {
-  const numeri = new Set((Array.isArray(daCorreggere) ? daCorreggere : []).map((f) => f && f.n).filter(Number.isInteger));
-  return (Array.isArray(rilievi) ? rilievi : [])
-    .filter((f) => f && typeof f === 'object' && f.inCorrezione !== true && !(Number.isInteger(f.n) && numeri.has(f.n)));
-}
-
-/**
- * Vero se il rilievo esce dal giro in un pass o in una correzione: un esterno (anche il vicino dello stato vecchio), o
- * un interno di livello 1 col `?` senza `!` (un 2 col `?` si corregge con la consigliata, #1202; un `?!` ferma).
- * La sua prova esce PRIMA del verdetto, col commit della critica (#1555; il perché: routines/roles/_critica-e-livelli.md). PURA.
- */
-export function esceInOgniEsito(f) {
-  const sede = String((f && f.sede) || 'i').toLowerCase();
-  if (sede === 'e' || sede === 'v') return true;
-  return !!(f && f.decision) && f.irreversibile !== true && Number(f.level) <= 1;
-}
-
-/**
- * Vero se la critica ferma di sicuro il lavoro: un interno col `?` di livello 3, o col `!` a ogni livello (#1202,
- * #2339). La domanda non conta: su un rilievo «blocca» non si scrive, la registrazione lo respinge (#1202.2).
- * Copia di decisioneFerma (le ricette fissate non portano src/shared): una sentinella le tiene uguali. PURA.
- */
-export function fermaDiSicuro(findings) {
-  return (Array.isArray(findings) ? findings : []).some((f) => f && f.decision === true
-    && String(f.sede || 'i').toLowerCase() === 'i'
-    && (Number(f.level) >= 3 || f.irreversibile === true));
-}
-
 // I titoli dei casi li legge lo stesso lettore della sentinella delle frasi: una forma nuova vale per tutti e due.
 export { titoliDeiCasi };
-
-// Il nome della prova senza i numeri `via`: dice che il file non copre più quei rilievi.
-function nomeSenza(prova, via) {
-  const parti = String(prova).split('/');
-  const nome = parti.pop();
-  const m = NUMERI_NEL_NOME.exec(nome);
-  const giro = /^giro\d+/.exec(nome);
-  if (!m || !giro) return '';
-  const restano = numeriDelNome(nome).filter((n) => !via.includes(n));
-  return [...parti, `${giro[0]}${restano.map((n) => `-r${n}`).join('')}${nome.slice(m[0].length)}`].join('/');
-}
 
 /**
  * Fra `prove` (quelle scritte in questa verifica), quelle che portano ancora un rilievo che esce comunque: nel nome
