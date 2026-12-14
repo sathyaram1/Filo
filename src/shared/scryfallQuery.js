@@ -129,17 +129,8 @@
     return now - t < ttlMs;
   }
 
-  // ── Chat unificata (§3): parsing della risposta dell'agente ───────────────
-  // L'agente risponde con un JSON { reply?, query?, cards?, budget?, prob? }.
-  // I modelli a volte lo avvolgono in ```json … ``` o aggiungono testo attorno:
-  // qui si estrae il primo oggetto JSON valido in modo tollerante. Output
-  // sempre normalizzato: { reply, query, cards } sempre presenti; in più
-  //   hasBudget/budget  → l'utente ha chiesto di impostare (numero ≥ 0) o
-  //                       rimuovere (null) il tetto di budget (§9.2)
-  //   prob              → richiesta al calcolatore di probabilità (§9.3):
-  //                       { turn: int ≥ 1, needs: [{ tag, n }], game, mulligans,
-  //                       keep: [{ tag, n }], extraDraws } oppure null. `game`
-  //                       resta grezzo: lo valida SN_DECK_STATS.gameOf.
+  // La richiesta al calcolatore di probabilità (§9.3) dagli argomenti del modello: { turn: int ≥ 1, needs: [{ tag, n }],
+  // game, mulligans, keep: [{ tag, n }], extraDraws } oppure null. `game` resta grezzo: lo valida SN_DECK_STATS.gameOf.
   function normalizeNeeds(raw) {
     const needs = [];
     if (Array.isArray(raw)) {
