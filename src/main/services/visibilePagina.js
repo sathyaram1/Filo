@@ -127,12 +127,14 @@ function serializzaVisibile(opz, regole) {
     try {
       const g = document.createRange();
       g.selectNodeContents(testo);
-      rr = Array.from(g.getClientRects()).map(nelDoc).filter(pieno);
+      rr = Array.from(g.getClientRects()).map(taglio.fisso ? inVista : nelDoc).filter(pieno);
     } catch (_) { return false; }
     // Niente misure (un <details> chiuso, un testo non impaginato): resta la regola dello stile.
     if (!rr.length) return false;
-    const viste = rr.map((r) => taglia(r, taglio)).filter((r) => pieno(r) && !irraggiungibile(r));
+    const viste = rr.map((r) => taglia(r, taglio)).filter((r) => pieno(r) && (taglio.fisso || !irraggiungibile(r)));
     if (!viste.length) return true;
+    // Sopra uno strato fisso il colpo non si prova: le sue misure non cambiano scorrendo, e non lo copre lo sfondo.
+    if (taglio.fisso) return false;
     // Chi lascia passare i clic (pointer-events: none) non si misura col colpo: lì decide solo il resto.
     if (prove >= 5000 || testo.parentNode !== el || el.getRootNode() !== document || (cs && cs.pointerEvents === 'none')) return false;
     prove++;
