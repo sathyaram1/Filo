@@ -17,7 +17,8 @@ const AF = globalThis.SN_AUTO_FEEDBACK;
 
 const ID = { nomi: ['Giulia Ferraris'], email: ['giulia.ferraris@example.com'] };
 
-test('la regola sta nel prompt della chat, in quello dell\'Aiuto e nello strumento', () => {
+// Nella chat la regola sta nella parte fissa: le descrizioni degli strumenti hanno un tetto di token più stretto.
+test('la regola sta nel prompt della chat e in quello dell\'Aiuto', () => {
   const regola = C.SEGNALAZIONE_SENZA_PERSONA;
   assert.match(regola, /terza persona/);
   assert.match(regola, /«utente»/);
