@@ -58,7 +58,7 @@ test('dopo un tasto destro lo script del sito non trova niente del menu nel suo 
   expect(await page.evaluate(() => document.querySelectorAll('.sn-menu, [class*="sn-menu"]').length)).toBe(0);
 });
 
-test('lo strato che non risponde non lascia il menu nella pagina: niente entra nel documento, e l\'utente lo sa', async ({ app, shell, openTab, testServer }) => {
+test('lo strato che non risponde non lascia il menu nella pagina: niente entra nel documento, e l\'utente lo sa', async ({ app, avvisi, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await apri(app, openTab, testServer);
   await app.evaluate(({ BrowserWindow }) => {
