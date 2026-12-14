@@ -24,8 +24,10 @@ test('r1 «solo al passaggio»: uscito il puntatore, la riga si richiude senza p
     const menu = document.querySelector('.menu').getBoundingClientRect();
     // Ogni volta che la riga cambia, si annota cosa dice e se si vede.
     window.__visto = [];
-    const n = document.querySelector('.nome');
-    const annota = () => window.__visto.push({ testo: n.textContent, vista: n.getBoundingClientRect().height > 0 });
+    const annota = () => {
+      const n = document.querySelector('.nome');
+      if (n) window.__visto.push({ testo: n.textContent, vista: n.getBoundingClientRect().height > 0 });
+    };
     new MutationObserver(annota).observe(document.querySelector('.menu'), { subtree: true, childList: true, characterData: true, attributes: true });
     return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2),
       bx: Math.max(1, Math.round(menu.left) - 3), by: Math.max(1, Math.round(menu.top) - 3) };
