@@ -617,7 +617,10 @@ test('il microfono aperto per la scheda in vista si chiude quando l\'utente pass
       return send(canale, msg, ...resto);
     };
   });
-  await page.locator('#h').click();
+  // Il clic su una voce del menu nello strato (#1056): il microfono si apre per la scheda che si guarda.
+  await page.locator('#h').selectText();
+  await page.locator('#h').click({ button: 'right' });
+  await menuDi(page).icona('copy').click();
   const davanti = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
   expect((await davanti(`globalThis.SN_MICROFONO_CORNICE.apri({}).then(() => 'aperto', (e) => e.name)`)).risposta).toBe('aperto');
 
