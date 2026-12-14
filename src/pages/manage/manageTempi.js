@@ -17,7 +17,7 @@
   const SPIEGA_SOTTO = 'Contato su meno di cinque copie di Filo: il numero non si mostra, per non leggere il comportamento di un tester.';
   // Fasce e classi vengono dagli elenchi dei contatori: qui solo come si leggono.
   const T = window.SN_CONTATORI_TEMPI;
-  const durata = (ms) => (ms < 1000 ? `${ms} ms` : `${String(ms / 1000).replace('.', ',')} s`);
+  const durata = (ms) => (ms < 500 ? `${ms} ms` : `${String(ms / 1000).replace('.', ',')} s`);
   const FASCE = T.FASCE.map(([, fino], i) => (Number.isFinite(fino) ? `fino a ${durata(fino)}` : `oltre ${durata(T.FASCE[i - 1][1])}`));
   const classi = (campo, fasce, nome, oltre, ignota) => [
     ...fasce.map(([k, fino]) => [`${campo}:${k}`, Number.isFinite(fino) ? nome(fino) : oltre(fasce[fasce.length - 2][1])]),
