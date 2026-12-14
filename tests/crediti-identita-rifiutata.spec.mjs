@@ -53,7 +53,7 @@ test('identità rifiutata senza saldo letto: la frase al posto dell’invito, e 
   await expect(riprova).toBeVisible();
   await expect(page.locator('#redeemForm')).toBeHidden();
   mkdirSync('tests/.shots', { recursive: true });
-  await page.locator('#wallet').screenshot({ path: 'tests/.shots/crediti-identita-rifiutata.png' });
+  await page.screenshot({ path: 'tests/.shots/crediti-identita-rifiutata.png' });
 
   // Ferme da sole: riaperta la pagina, la frase resta e il server non sente niente.
   await page.waitForTimeout(3000);
