@@ -2076,6 +2076,7 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
     // #3116: i lavori fermi sull'owner, la spesa a consumo col costo di un risveglio, gli interventi dell'owner.
     case 'fermi': { const r = await chiama(cred, 'fermi'); return esito(r, (x) => righeFermi(x).join('\n')); }
     case 'costi': { const r = await chiama(cred, 'costi'); return esito(r, (x) => righeCosti(x).join('\n')); }
+    case 'posti': { const r = await chiama(cred, 'posti'); return esito(r, (x) => righePosti(x).join('\n')); }
     case 'interventi': {
       const g = giorniInterventi(opzione(argv, '--giorni'));
       const r = await chiama(cred, 'interventi', g.giorni ? { giorni: g.giorni } : {});
