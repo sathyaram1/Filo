@@ -1,0 +1,100 @@
+// I rossi di un registro degli unit (TAP di `node --test` e righe del lanciatore), uno per riga con nome, file:riga e il
+// perché: errore, atteso e arrivato (#1429.2). Lo leggono le annotazioni e il feedback dei rossi su Windows, dalla cloud
+// dove il registro non si scarica. Non decide niente. Uso: node scripts/rossi-unit.mjs <registro>. Sentinella: tests/unit/rossiUnit.test.mjs.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Un pezzo per campo: l'annotazione tiene 3.500 byte, e dieci rossi devono starci con il loro perché.
+export const MAX_ERRORE = 700;
+export const MAX_VALORE = 300;
+const ACCORCIATO = ' … (accorciato: intero nel registro)';
+
+const accorcia = (s, max) => (s.length > max ? `${s.slice(0, max)}${ACCORCIATO}` : s);
+
+/** Il file di una `location:` di node, relativo alla radice del repo e con le barre normali, anche da un registro di Windows. PURA. */
+export function dovePerLaRiga(location) {
+  const l = String(location || '').trim().replace(/^['"]|['"]$/g, '').replace(/\\+/g, '/');
+  const i = l.lastIndexOf('/tests/');
+  return i >= 0 ? l.slice(i + 1) : l;
+}
+
+// Le righe del lanciatore che nominano un file fermo o chiuso: il rosso di node per quel file dice solo che è caduto.
+const RIGA_DEL_LANCIATORE = /^\[test:unit\] (?:ROSSO: .*(?:non è andato avanti|non è uscito|era appeso lui)|chiusi insieme, senza esito)/;
+
+/** Il valore di una chiave YAML in un blocco di node, scalare o `|-` sulle righe sotto. PURA. */
+function valoreYaml(righe, chiave) {
+  for (let i = 0; i < righe.length; i++) {
+    const m = righe[i].match(/^(\s*)([A-Za-z_]+):\s?(.*)$/);
+    if (!m || m[2] !== chiave) continue;
+    if (!/^\|[-+]?$/.test(m[3])) return m[3].trim();
+    const sotto = [];
+    for (let j = i + 1; j < righe.length; j++) {
+      const r = righe[j];
+      if (r.trim() && r.search(/\S/) <= m[1].length) break;
+      sotto.push(r.slice(m[1].length + 2));
+    }
+    return sotto.join('\n').trim();
+  }
+  return null;
+}
+
+const nomeTap = (s) => s.replace(/\s+#\s*(?:TODO|SKIP)\b.*$/i, '').replace(/\\#/g, '#').replace(/\\\\/g, '\\').trim();
+
+/**
+ * I rossi di un registro: `{ nome, dove, errore, atteso, arrivato }` per ogni caso rosso di node (non i genitori, rossi
+ * solo per un figlio; non i «da fare»), e `{ lanciatore }` per le righe con cui il lanciatore dice un file fermo. PURA.
+ */
+export function rossiDelRegistro(testo) {
+  const righe = String(testo || '').split(/\r?\n/);
+  const out = [];
+  for (let i = 0; i < righe.length; i++) {
+    const riga = righe[i];
+    if (RIGA_DEL_LANCIATORE.test(riga)) { out.push({ lanciatore: riga.trim() }); continue; }
+    const m = riga.match(/^(\s*)not ok \d+ - (.*)$/);
+    if (!m || /\s#\s*TODO\b/i.test(m[2])) continue;
+    const rientro = m[1].length;
+    const blocco = [];
+    if ((righe[i + 1] || '').trim() === '---') {
+      for (let j = i + 2; j < righe.length; j++) {
+        if (righe[j].trim() === '...' && righe[j].search(/\S/) <= rientro + 2) { i = j; break; }
+        blocco.push(righe[j]);
+      }
+    }
+    if (valoreYaml(blocco, 'failureType') === "'subtestsFailed'") continue;
+    const tolto = (v) => (v === null ? null : v.replace(/^'(.*)'$/s, '$1'));
+    out.push({
+      nome: nomeTap(m[2]),
+      dove: dovePerLaRiga(tolto(valoreYaml(blocco, 'location')) || ''),
+      errore: tolto(valoreYaml(blocco, 'error')) || '',
+      atteso: valoreYaml(blocco, 'expected'),
+      arrivato: valoreYaml(blocco, 'actual'),
+    });
+  }
+  return out;
+}
+
+/** Un rosso in una riga: dove, nome, errore e, se ci sono, atteso e arrivato; i campi lunghi accorciati dicendolo. PURA. */
+export function rigaDelRosso(r) {
+  if (r.lanciatore) return r.lanciatore;
+  const errore = r.errore.split('\n').map((x) => x.trim()).filter(Boolean).join(' ⏎ ');
+  const parti = [`✖ ${r.dove || '?'}  ${r.nome}`];
+  if (errore) parti.push(`errore: ${accorcia(errore, MAX_ERRORE)}`);
+  if (r.atteso !== null && r.atteso !== undefined) parti.push(`atteso: ${accorcia(r.atteso, MAX_VALORE)}`);
+  if (r.arrivato !== null && r.arrivato !== undefined) parti.push(`arrivato: ${accorcia(r.arrivato, MAX_VALORE)}`);
+  return parti.join(' — ');
+}
+
+/** Le righe dei rossi di un registro, una per rosso. PURA. */
+export const righeDeiRossi = (testo) => rossiDelRegistro(testo).map(rigaDelRosso);
+
+function main([file]) {
+  if (!file || !existsSync(resolve(file))) return;
+  const righe = righeDeiRossi(readFileSync(resolve(file), 'utf8'));
+  if (righe.length) console.log(righe.join('\n'));
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); } catch (e) { console.error(`rossi non letti: ${String(e?.message || e)}`); }
+}
