@@ -1656,6 +1656,8 @@
   // I prompt si costruiscono alla prima lettura: chi apre una pagina o legge una chiave non li paga. In Node prompts.js
   // si carica da solo; una pagina che li usa lo include (sentinella: constantsDiviso.test).
   let prompts = null;
+  // Il codice pubblico di Filo (#1658): l'assistente lo dà a chi lo chiede e lo legge per rispondere su com'è fatto.
+  const CODICE_DI_FILO = 'https://github.com/sathyaram1/Filo';
   function promptsDiSistema() {
     if (prompts) return prompts;
     if (!global.SN_PROMPTS && typeof require === 'function') require('./prompts.js');
@@ -1663,7 +1665,7 @@
     prompts = global.SN_PROMPTS.crea({
       descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
       INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
-      memoriaImbustata, injectAgentStyle,
+      memoriaImbustata, injectAgentStyle, CODICE_DI_FILO,
     });
     return prompts;
   }
