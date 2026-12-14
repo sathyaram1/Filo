@@ -3,7 +3,8 @@
 // Prove: tests/unit/banco.test.mjs. Corsa: tests/banco/, comandi: scripts/banco*.mjs.
 
 // `esatto`: deve uscire identico fra due corse dello stesso commit (non dipende dalla macchina). Gli altri hanno una
-// fascia di rumore misurata; `minimo` è la differenza assoluta sotto la quale non si guarda nemmeno la fascia.
+// fascia di rumore misurata; `minimo` (assoluto) e `minimoRel` (relativo) sono le differenze sotto le quali non si
+// guarda nemmeno la fascia: lo stesso albero contro sé stesso dava «meglio» a ricalcoli -1,1% e heap del main -2,4%.
 export const NUMERI = Object.freeze([
   { chiave: 'richieste', famiglia: 'conteggi', esatto: true, unita: '', nome: 'richieste filo://' },
   { chiave: 'byteScript', famiglia: 'conteggi', esatto: true, unita: 'B', nome: 'byte di script' },
