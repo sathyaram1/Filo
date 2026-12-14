@@ -1524,22 +1524,16 @@
     const pagina = opts.rimedio ? paginaDelRimedio(opts.rimedio) : null;
     let closed = false;
     let tempo = null;
-    // Rimozione immediata usata dallo sfratto per tetto: niente animazione, ma
-    // il timer va spento o continuerebbe a puntare a un elemento morto.
-    t._snDispose = () => {
-      closed = true;
-      if (tempo) { tempo.annulla(); tempo = null; }
-      unmountToast(t);
-    };
     mountToast(t);
     requestAnimationFrame(() => t.classList.add('sn-toast-visible'));
     const close = () => {
       if (closed) return;
       closed = true;
       if (tempo) { tempo.annulla(); tempo = null; }
-      // Marcato in uscita: non occupa più uno slot del tetto mentre sfuma.
+      // Marcato in uscita: lascia subito il posto a chi aspettava oltre il tetto.
       t.dataset.snClosing = '1';
       t.classList.remove('sn-toast-visible');
+      coda().disponi();
       setTimeout(() => unmountToast(t), self.SN_THEME_TOKENS?.motionMs(250) ?? 250);
     };
     // Sotto il puntatore il toast prende i clic: chiuderlo è la risposta, e l'unica strada con la durata a 0.
