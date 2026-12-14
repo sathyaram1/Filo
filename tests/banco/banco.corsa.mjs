@@ -134,7 +134,7 @@ function seminaIlFilo(app) {
 }
 
 async function apriEChiudi(cartella) {
-  const app = await electron.launch({ args: ['.'], cwd: RADICE_APP, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
+  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: RADICE_APP, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
   try {
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
