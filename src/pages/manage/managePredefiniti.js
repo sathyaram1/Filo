@@ -523,7 +523,7 @@
     input.classList.remove('sn-input-invalid');
     const name = input.value.trim();
     if (!name || !providerCatalog || !C || typeof C.providerCoversCatalog !== 'function') return;
-    if (C.providerCoversCatalog(name, providerCatalog)) return;
+    if (C.providerCoversCatalog(name, providerCatalog) || isDefaultExcludedName(name)) return;
     row.classList.add('sn-row-invalid');
     input.classList.add('sn-input-invalid');
     const text = document.createElement('span');
