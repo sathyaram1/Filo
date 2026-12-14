@@ -61,20 +61,12 @@
     invia(MSG.STRATO_MENU_AGGIORNA, { id: m.id, cosa, ...dati });
   }
 
-  // `riserva`: il menu passa alla pagina, e chi l'ha aperto saprà della chiusura da lì.
-  function pulisci(m, { riserva = false } = {}) {
+  function pulisci(m) {
     if (!m) return;
     for (const fn of m.pulizie.splice(0)) { try { fn(); } catch (_) {} }
-    if (!riserva && typeof m.alChiudere === 'function') { try { m.alChiudere(); } catch (_) {} }
+    if (typeof m.alChiudere === 'function') { try { m.alChiudere(); } catch (_) {} }
     m.alChiudere = null;
     if (corrente === m) corrente = null;
-  }
-
-  function riserva(m, opzioni) {
-    if (corrente !== m) return;
-    invia(MSG.STRATO_MENU_CHIUDI, { id: m.id });
-    pulisci(m, { riserva: true });
-    try { locale.open(opzioni); } catch (e) { console.error(e); }
   }
 
   // Una sezione che cresce dopo: ogni cambio diventa una copia del suo HTML, spedita allo strato al fotogramma dopo.
