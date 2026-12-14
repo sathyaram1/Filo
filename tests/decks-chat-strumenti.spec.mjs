@@ -63,6 +63,15 @@ async function scrivi(page, testo) {
   await page.press('#chatInput', 'Enter');
 }
 
+// La colonna della chat nei due temi, da guardare (tests/.shots/, non tracciata).
+async function fotografa(page, nome) {
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => window.SN_PAGE_BOOTSTRAP.applyTheme(t), tema);
+    await page.locator('#colChat').screenshot({ path: `tests/.shots/decks-chat-strumenti-${nome}-${tema}.png` });
+  }
+  await page.evaluate(() => window.SN_PAGE_BOOTSTRAP.applyTheme('light'));
+}
+
 const carteDelMazzo = (page) => page.locator('#deckList .dk-row[data-card-id]').evaluateAll((els) => els.map((e) => e.dataset.cardId).sort());
 
 test('due strumenti in fila: l\'esito della ricerca decide cosa aggiungere, e il filo fa due nodi e poi il gomitolo', async ({ app, openTab }) => {
