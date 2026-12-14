@@ -48,6 +48,8 @@ test('il numero del derivato nel rombo apre quel feedback, col nome all\'hover e
   const link = page.locator('#mgSideBody .mg-num-link', { hasText: '#1202.1' }).first();
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('title', 'Apri #1202.1 nei Feedback');
+  await link.hover();
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/rombo-numero-derivato.png' });
 
   await link.click();
   await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'fb-der');
