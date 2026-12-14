@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as zlib from 'node:zlib';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
-import { home, modelloFinto, chiedi } from '../../helpers/chatFinta.mjs';
+import { home, modelloFinto, chiamateAlModello, chiedi } from '../../helpers/chatFinta.mjs';
 import { CONFIRM_HOST, clickConfirm, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
 
 test.skip(process.platform === 'win32', 'il driver finto è uno script sh');
