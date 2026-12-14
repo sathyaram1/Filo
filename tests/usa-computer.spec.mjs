@@ -227,6 +227,63 @@ test('la finestra cambia fra la proposta e l\'atto: dopo OK il driver non riceve
   expect(atti()).toEqual([]);
 });
 
+// Il controllo c'è ancora col suo nome, ma non è più quello del riquadro (finito in un dialogo) o il gesto è diventato più
+// rischioso (il dialogo ora chiede di eliminare): il confronto dopo l'OK lo ferma e la chat lo dice.
+for (const [caso, prima, dopo] of [
+  ['finito dentro un dialogo che elimina', NORMALE, [
+    el(0, 'Window', TITOLO),
+    { element_index: 7, role: 'Dialog', depth: 1, parent_index: 0, label: 'Vuoi eliminare tutto?' },
+    { element_index: 1, role: 'Button', depth: 2, parent_index: 7, label: 'Grassetto' },
+  ]],
+  ['il dialogo che lo contiene ora chiede di eliminare', [
+    el(0, 'Window', TITOLO),
+    { element_index: 7, role: 'Dialog', depth: 1, parent_index: 0, label: 'Conferma' },
+    { element_index: 8, role: 'Text', depth: 2, parent_index: 7, label: 'Vuoi salvare le modifiche?' },
+    { element_index: 1, role: 'Button', depth: 2, parent_index: 7, label: 'Grassetto' },
+  ], [
+    el(0, 'Window', TITOLO),
+    { element_index: 7, role: 'Dialog', depth: 1, parent_index: 0, label: 'Conferma' },
+    { element_index: 8, role: 'Text', depth: 2, parent_index: 7, label: 'Vuoi eliminare definitivamente il file?' },
+    { element_index: 1, role: 'Button', depth: 2, parent_index: 7, label: 'Grassetto' },
+  ]],
+]) {
+  test(`dopo l'OK lo stesso nome non basta: ${caso}`, async ({ app }) => {
+    test.setTimeout(90_000);
+    scena(prima);
+    const page = await home(app);
+    await accendi(page);
+    await modelloFinto(app, [usa('x1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Grassetto' }), { text: 'Ti chiedo l\'OK.' }]);
+    await chiedi(page, 'metti in grassetto nel blocco note');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+    expect((await confirmState(page)).hasInput).toBe(false);
+    scena(dopo);
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect(page.locator('.dash-bubble-filo, .dash-bubble-actions', { hasText: 'la finestra è cambiata dopo la tua conferma' }).first()).toBeVisible({ timeout: 15_000 });
+    expect(atti()).toEqual([]);
+  });
+}
+
+test('Invio nel campo del messaggio di una chat vuole «conferma», come il clic su «Invia»', async ({ app }) => {
+  test.setTimeout(90_000);
+  scena([el(0, 'Window', TITOLO), el(1, 'Edit', 'Scrivi un messaggio', { value: 'arrivo tra 5 minuti', focused: true }), el(2, 'Button', 'Invia')]);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('i1', { gesto: 'tasto', tasto: 'Invio' }), { text: 'Ti chiedo conferma.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'manda il messaggio');
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => window.__popup), 'niente riquadro col solo OK').toEqual([]);
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.text).toContain('in molte applicazioni quel tasto invia');
+  await clickConfirm(page, 'cancel');
+  expect(atti()).toEqual([]);
+});
+
 test('con la funzione spenta: nessun popup, niente al driver, e la risposta dice come accenderla', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
