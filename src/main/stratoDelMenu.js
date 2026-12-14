@@ -451,7 +451,7 @@ class StratoDelMenu {
   }
 
   mostra(wc, punto, dati = {}) {
-    if (!acceso() || !wc || wc.isDestroyed() || !this.win || this.win.isDestroyed()) return false;
+    if (!wc || wc.isDestroyed() || !this.win || this.win.isDestroyed()) return false;
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
     const area = davanti === wc ? this._area() : null;
