@@ -34,6 +34,8 @@
     "feedback:vista-pubblica": "node scripts/publish-public-view.mjs",
     "feedback:login": "node scripts/admin-login.mjs",
     "regole:pubblica": "node scripts/regole-pubblica.mjs",
+    "routine:chiavi": "node scripts/routine-keys.mjs",
+    "vendor:consent": "node scripts/aggiorna-consent-o-matic.mjs",
     "server:fondi": "node scripts/server-fondi-pratica.mjs",
     "orchestra": "node scripts/orchestratore-locale.mjs",
     "pulisci:disco": "node scripts/pulisci-disco.mjs",
