@@ -147,7 +147,7 @@ test('un clic di livello 2 apre il popup in chiaro; dopo OK il driver riceve que
   await foto(page, 'popup');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
-  await expect.poll(() => atti().map((a) => `${a.chiamata}:${a.argomenti.element_token}`), { timeout: 15_000 }).toEqual(['click:tok:1']);
+  await expect.poll(ricevuti, { timeout: 15_000 }).toEqual(['click:1']);
   expect(await page.evaluate(() => window.__popup)).toEqual(['ok']);
 });
 
