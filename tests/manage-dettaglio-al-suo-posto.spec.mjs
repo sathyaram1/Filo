@@ -107,7 +107,7 @@ test('una bozza nel dettaglio resta durante la ricarica, e il ridisegno arriva q
 });
 
 test('il giro al minuto su una pratica in lavorazione: mai «Caricamento», una lettura solo se il documento cambia', async ({ openTab }) => {
-  const inLavoro = riga('v1', { status: 'labeled', workerSession: { at: '2026-12-14T10:00:00Z' } });
+  const inLavoro = riga('v1', { status: 'todo', workerSession: { at: '2026-12-14T10:00:00Z' } });
   const page = await prepara(openTab, { lista: inLavoro, dettaglio: inLavoro });
   await page.evaluate(() => window.__mgTest.openDetail('fbR'));
   await expect(page.locator('#mgThread')).toContainText('Riga 120 del report', { timeout: 15_000 });
