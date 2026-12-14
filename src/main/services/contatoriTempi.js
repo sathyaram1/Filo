@@ -138,7 +138,7 @@ function incognitoDelMittente(wc) {
 
 // I due canali delle superfici, col cancello di src/main/ipc.js: solo dal frame principale di un documento filo://, e la
 // superficie si ricava dal suo indirizzo. `servizio`: chi dà il servizio dei tempi, creato dopo i canali.
-function ascolta(servizio, ipcMain) {
+function ascolta(servizio, cancello) {
   const T = globalThis.SN_CONTATORI_TEMPI;
   const mittente = (e) => {
     const f = e && e.senderFrame;
