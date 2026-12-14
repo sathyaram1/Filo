@@ -8,8 +8,8 @@ import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './hel
 const DAL_MODELLO = 'Questa frase arriva solo dal modello della chat.';
 
 // Il classificatore finto: `sicuro` è l'intenzione di cui è certo (null: di niente). Le richieste restano in __corsia.
-async function classificatoreFinto(app, { sicuro, openWeightsOnly = false }) {
-  await app.evaluate(async (_e, { sicuro, openWeightsOnly }) => {
+async function classificatoreFinto(app, { sicuro, openWeightsOnly = false, quanto = 0.97 }) {
+  await app.evaluate(async (_e, { sicuro, openWeightsOnly, quanto }) => {
     const C = globalThis.SN_CONST;
     const s = await globalThis.SN_STORAGE.getSettings();
     await globalThis.SN_STORAGE.updateSettings({
