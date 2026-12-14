@@ -162,7 +162,6 @@ test('rimuovi, ricerca e filtro funzionano anche tornando dal dettaglio', async 
   await prima.locator('.sn-history-remove').click();
   await expect(page.locator('.sn-history-item')).toHaveCount(1);
   await expect(page.locator('.sn-history-item', { hasText: testo })).toHaveCount(0);
-  await page.locator('#dettaglio').evaluate(() => {});
   await page.locator('#filter').selectOption('');
   await expect(page.locator('.sn-history-item')).toHaveCount(3);
 
