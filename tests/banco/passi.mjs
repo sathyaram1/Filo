@@ -126,6 +126,11 @@ export const PASSI = {
     await ctx.pagina.evaluate(() => { window.__bancoAggiornamento = window.__mgTest.pollNow(); });
   },
 
+  /** L'aggiornamento chiesto da aggiornaGestione arrivato e disegnato. */
+  async fineAggiornamento(ctx) {
+    await ctx.pagina.evaluate(() => window.__bancoAggiornamento);
+  },
+
   /** Clic vero del mouse su `selettore`, nella scheda corrente o nella shell (`pagina: "shell"`). */
   async clic(ctx, a) {
     await dove(ctx, a).locator(a.selettore).first().click({ timeout: TETTO });
