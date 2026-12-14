@@ -133,7 +133,7 @@
     for (; drawn < fine; drawn++) frag.appendChild(renderItem(shown[drawn]));
     $('list').appendChild(frag);
     if (!fondo) return;
-    fondo.hidden = drawn >= shown.length;
+    fondo.hidden = drawn >= shown.length || !!aperta;
     // Una finestra alta può avere il fondo ancora in vista dopo il lotto: l'osservatore non riscatta da solo.
     if (!fondo.hidden) { osservatore.unobserve(fondo); osservatore.observe(fondo); }
   }
