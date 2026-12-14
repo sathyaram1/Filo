@@ -517,9 +517,16 @@ export async function main(argvIn) {
   if (r.priorita != null) console.log(`Priorità ${r.priorita} impostata.`);
   else if (p.valore != null) console.log(`Priorità ${p.valore} NON impostata: mettila con npm run feedback -- ${r.seq || r.id} --priorita ${p.valore}`);
   else if (!locale) console.log('Priorità: la decide il giudice di priorità, come per ogni feedback che entra in coda.');
-  // Un allegato mancante è un rifiuto parziale: chi lancia lo script deve
-  // accorgersene, perché il feedback senza il documento può non avere senso.
-  return r.falliti && r.falliti.length ? EXIT.RIFIUTATO : EXIT.FATTO;
+  if (!sostituito) return EXIT.FATTO;
+  let rr;
+  try { rr = await sostituzione.ritira(sostituito.prova.id, sostituito.token, { id: r.id, num: r.seq ? String(r.seq) : '' }); }
+  catch (e) { rr = { ok: false, motivo: String((e && e.message) || e) }; }
+  if (!rr || !rr.ok) {
+    console.error(`NON RITIRATO: #${sostituito.num} (${(rr && rr.motivo) || 'senza motivo'}). Il nuovo è aperto; ritira il vecchio con: npm run feedback -- ${sostituito.num} --ritira --sostituito-da ${r.seq || r.id}`);
+    return EXIT.RIFIUTATO;
+  }
+  for (const riga of righeSostituzione(sostituito.num, rr, { nuovo: r.seq ? `#${r.seq}` : r.id })) console.log(riga);
+  return EXIT.FATTO;
 }
 
 if (isMain) {
