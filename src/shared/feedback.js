@@ -2012,7 +2012,9 @@
   /** null se il commento entra; se no { caratteri, entrano }, contati come li vede chi scrive (#3093.1). PURA. */
   function commentoRevisioneTroppoLungo(testo) {
     const C = global.SN_FEEDBACK_CRYPTO;
-    const massimo = C && C.byteChiariMassimi ? C.byteChiariMassimi(TETTO_COMMENTO_REVISIONE) : 0;
+    // Senza il modulo che cifra la scrittura si ferma già in maybeEncrypt, col suo motivo.
+    if (!C || !C.byteChiariMassimi) return null;
+    const massimo = C.byteChiariMassimi(TETTO_COMMENTO_REVISIONE);
     const lettere = Array.from(String(testo == null ? '' : testo));
     let byte = 0;
     let entrano = 0;
