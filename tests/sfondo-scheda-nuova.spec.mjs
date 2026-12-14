@@ -34,8 +34,10 @@ const pixel = (app, id) => app.evaluate(async ({ BrowserWindow }, idScheda) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
   const t = tm.tabs.find((x) => x.id === idScheda);
   if (!t) return null;
-  const img = await t.view.webContents.capturePage();
-  if (img.isEmpty()) return null;
+  // Prima del primo fotogramma Chromium non ha una superficie da copiare (UnknownVizError): si riprova.
+  let img = null;
+  try { img = await t.view.webContents.capturePage(); } catch (e) { return `senza immagine: ${e.message}`; }
+  if (img.isEmpty()) return 'immagine vuota';
   const b = img.resize({ width: 21, height: 21 }).toBitmap();
   // In basso a destra: lì le pagine non hanno contenuto, e il testo del sito sta in alto a sinistra.
   const i = (18 * 21 + 17) * 4;
