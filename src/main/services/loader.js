@@ -102,6 +102,7 @@ require(path.join(SHARED, 'filoEventi.js'));  // #866 — forma degli eventi del
 require(path.join(SHARED, 'filoAccaduti.js'));  // #1561 — cosa di azioni, sistema ed editor entra nel filo (logica pura)
 require(path.join(SHARED, 'filoApp.js'));  // #974 — le chat delle app come righe ripiegate del filo (logica pura)
 require(path.join(SHARED, 'filoCoda.js'));  // #869 — la home come coda del filo: righe, pezzi, ricerca (logica pura)
+require(path.join(SHARED, 'filoFinestraModello.js'));  // le misure della finestra del modello, esposte da filoContesto
 require(path.join(SHARED, 'filoContesto.js'));  // #868 — il tratto del filo che la chat ha davanti (logica pura)
 require(path.join(SHARED, 'immaginePrincipale.js'));  // #2371 — l'immagine della pagina che cercano Aiuto e chat
 require(path.join(SHARED, 'commentiPagina.js'));  // #3018 — i commenti caricati della pagina, per l'Aiuto

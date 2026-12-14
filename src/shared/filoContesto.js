@@ -166,6 +166,19 @@
       : `(qui l'utente aveva mandato ${n} immagini che non hai più davanti: quello che ne hai scritto dopo l'avevi letto da lì. Se ti serve rivederle, chiedi di rimandarle.)`;
   }
 
+  // Le foto di un messaggio che stanno da sole nei tetti, nell'ordine: la domanda parte già così e il tratto la rimanda
+  // uguale (#1562.2); le altre lasciano la nota.
+  function fotoNeiTetti(urls, caratteri = 0) {
+    const tenute = [];
+    let c = caratteri;
+    for (const u of Array.isArray(urls) ? urls : []) {
+      if (tenute.length + 1 > MAX_IMMAGINI_RIMANDATE || c + u.length > MAX_CARATTERI_IMMAGINI) break;
+      c += u.length;
+      tenute.push(u);
+    }
+    return tenute;
+  }
+
   // Il taglio per giorni si muove a scatti (un'ora per un giorno, sei ore oltre i tre): fra uno scatto e l'altro due
   // turni vedono lo stesso inizio. Arrotondato in avanti, così la finestra non supera mai il tetto.
   function passoTaglio(giorni) {
@@ -439,9 +452,11 @@
   // compattazione): il tratto non comincia prima di `a`, e i messaggi fra `da` e `a` non tornano nemmeno come conversazione
   // ripresa, li dicono le righe delle ore. `senzaEsiti`: oltre il listino di Haiku gli esiti dei turni passati escono per primi, e la risposta lo dice.
   // `fissi`: i token che la richiesta porta oltre al tratto (tettoDelTratto); l'ancora resta legata a `token`.
+  // `fissa(m, prima, fai)`: chi chiama tiene la resa di una risposta già mandata (fai() → { messaggi, giro }), che non
+  // cambia più per la scheda né per il tempo (#1562.1); `dopoIl(m)`: i messaggi partiti in coda dopo `m` in un turno passato.
   function finestra(messaggi, {
     ora = Date.now(), giorni, token, fissi = 0, ancora = null, chatCorrente = null, inVista = null, esiti = null, osserva = null, immagini = null,
-    preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false,
+    preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false, fissa = null, dopoIl = null,
   } = {}) {
     const tettoTratto = tettoDelTratto(token, fissi);
     const lista0 = Array.isArray(messaggi) ? messaggi : [];
@@ -499,12 +514,7 @@
             continue;
           }
           if (scala === 1 || out.size) return { out, primo, oltre: true };
-          const tenute = [];
-          for (const u of urls) {
-            if (tenute.length + 1 > MAX_IMMAGINI_RIMANDATE || caratteri + u.length > MAX_CARATTERI_IMMAGINI) break;
-            caratteri += u.length;
-            tenute.push(u);
-          }
+          const tenute = fotoNeiTetti(urls, caratteri);
           if (tenute.length) out.set(i, tenute);
           return { out, primo: tenute.length ? m.ts : primo, oltre: true };
         }
@@ -530,10 +540,16 @@
     // Un messaggio diventa uno o più messaggi per il modello (una risposta col suo giro).
     const rendiIl = (i, prima) => {
       const m = lista[i];
-      const g = m.role !== 'user' && !senzaEsiti && typeof giro === 'function' ? conGiro(m, prima, giro(m)) : null;
-      if (g) return g;
-      const r = rendi(m, prima, opzioni(i));
-      return r ? [r] : [];
+      const fai = () => {
+        const g = m.role !== 'user' && !senzaEsiti && typeof giro === 'function' ? giro(m) : null;
+        const conG = g ? conGiro(m, prima, g) : null;
+        if (conG) return { messaggi: conG, giro: g };
+        const r = rendi(m, prima, opzioni(i));
+        return { messaggi: r ? [r] : [], giro: null };
+      };
+      const resi = m.role !== 'user' && !senzaEsiti && typeof fissa === 'function' ? fissa(m, prima, fai) : fai().messaggi;
+      const coda = typeof dopoIl === 'function' ? dopoIl(m) : null;
+      return Array.isArray(coda) && coda.length ? [...resi, ...coda] : resi;
     };
     const memo = new Map();
     const pesa = (i) => {
@@ -717,225 +733,6 @@
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────
-  // Il rifiuto di un fornitore perché la richiesta supera la finestra del modello, letto dal solo testo: null se è un
-  // altro errore. Lo usano anche i fornitori (openrouter.js) per decidere se la colpa è del tetto della risposta: due
-  // riconoscitori diversi lasciavano un cammino col vecchio errore (#1596.3). Le misure servono a stringere quanto basta.
-  const NUMERO = '(\\d[\\d,.\']*)';
-  const numeroDa = (s, re) => {
-    const m = s.match(re);
-    const n = m ? Number(String(m[1]).replace(/[,.']/g, '')) : NaN;
-    return Number.isFinite(n) && n > 0 ? n : null;
-  };
-  // Forme in cui la finestra conta anche il tetto della risposta; Together: «`inputs` tokens + `max_new_tokens` must be
-  // <= 32769. Given: 30000 `inputs` tokens and 4096 `max_new_tokens`», Moonshot: «exceeded model token limit: 131072».
-  const FINESTRA = /maximum context|context[ _-]?(?:length|window)|context limit:|tokens? limit exceeded|model token limit|`?inputs`? tokens \+ `?max_new_tokens/i;
-  // Forme in cui sfora il solo testo: Gemini «The input token count (1196265) exceeds the maximum number of tokens allowed
-  // (1048575)», xAI «maximum prompt length is 131072 but the request contains 145000 tokens». `soloTesto`: il tetto non c'entra.
-  const SOLO_TESTO = /too many tokens|prompt is too long|input is too long|reduce the length of the (?:messages|prompt)|input token count|maximum prompt length/i;
-  function finestraPiena(testo) {
-    const s = String(testo == null ? '' : testo);
-    const conTetto = FINESTRA.test(s);
-    if (!conTetto && !SOLO_TESTO.test(s)) return null;
-    const soloTesto = conTetto ? {} : { soloTesto: true };
-    // Anthropic ha due forme: «prompt is too long: 214263 tokens > 200000 maximum» (il solo ingresso) e, quando a far
-    // sforare è il tetto della risposta, «exceed context limit: 188240 + 21333 > 200000» (ingresso + tetto > finestra).
-    const somma = s.match(new RegExp(`context limit:?\\s*${NUMERO}\\s*\\+\\s*${NUMERO}\\s*>\\s*${NUMERO}`, 'i'));
-    if (somma) {
-      const [a, b, f] = somma.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
-      if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
-    }
-    const together = s.match(new RegExp(`max_new_tokens\`? must be <=\\s*${NUMERO}[^]*?Given:?\\s*${NUMERO}\\s*\`?inputs\`? tokens and ${NUMERO}`, 'i'));
-    if (together) {
-      const [f, a, b] = together.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
-      if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
-    }
-    // OpenRouter mette nel chiesto anche il tetto della risposta e dice a parte l'ingresso («69000 of text input»):
-    // solo quando c'è, `ingresso`.
-    const ingresso = numeroDa(s, new RegExp(`${NUMERO} of (?:text )?input`, 'i'));
-    return {
-      ...(ingresso ? { ingresso } : {}),
-      max: numeroDa(s, new RegExp(`maximum context (?:length|window) (?:is|of) ${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`context (?:length|window|limit)[^0-9]{0,24}${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`tokens? > ${NUMERO} maximum`, 'i'))
-        || numeroDa(s, new RegExp(`limit exceeded:?\\s*${NUMERO.replace('(', '(?:')}\\s*>\\s*${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`model token limit:?\\s*${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`maximum number of tokens allowed\\s*\\(?${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`maximum prompt length (?:is|of)\\s*${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`max_new_tokens\`? must be <=\\s*${NUMERO}`, 'i')),
-      chiesti: numeroDa(s, new RegExp(`requested:?\\s*(?:about )?${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`(?:prompt|input) (?:is|has|contains) ${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i'))
-        || numeroDa(s, new RegExp(`limit exceeded:?\\s*${NUMERO}\\s*>`, 'i'))
-        || numeroDa(s, new RegExp(`input token count\\s*\\(?${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`request contains ${NUMERO}`, 'i')),
-      ...soloTesto,
-    };
-  }
-  function troppoLungo(err) {
-    const st = Number(err && err.status);
-    if (Number.isFinite(st) && st > 0 && ![400, 413, 422].includes(st)) return null;
-    const m = finestraPiena((err && (err.message || err.error)) || err || '');
-    if (!m) return null;
-    const { soloTesto: _s, ...misure } = m;
-    return misure;
-  }
-
-  // Il rifiuto di una richiesta per le immagini che porta: modello di solo testo, troppe immagini, richiesta troppo grossa.
-  function rifiutaImmagini(err) {
-    const st = Number(err && err.status);
-    if (st === 413) return true;
-    if (Number.isFinite(st) && st > 0 && ![400, 404, 415, 422].includes(st)) return false;
-    const s = String((err && (err.message || err.error)) || err || '');
-    return /imag|vision|multi-?modal|content must be a string|payload too large|entity too large/i.test(s);
-  }
-
-  // Il tetto in token con cui riprovare dopo quel rifiuto. `caratteri`: tutta la richiesta; `caratteriTratto`: la
-  // parte che si può stringere. Con le misure si va un po' sotto la finestra; senza, il tratto si dimezza.
-  const MARGINE_FINESTRA = 0.85;
-  function tettoDopoRifiuto({ max = null, chiesti = null, caratteri = 0, caratteriTratto = 0 } = {}) {
-    const ct = Math.max(0, Number(caratteriTratto) || 0);
-    if (!ct) return null;
-    let restano = ct / 2;
-    if (max && chiesti && chiesti > max && caratteri > 0) {
-      restano = Math.min(ct * 0.9, (caratteri * (max / chiesti) * MARGINE_FINESTRA) - (caratteri - ct));
-    }
-    return Math.max(0, Math.floor(Math.max(0, restano) / CARATTERI_PER_TOKEN));
-  }
-
-  // Una rilettura (CERCA_CHAT con l'id) sta nella finestra fin dal primo tentativo (#868.7), con la richiesta già fatta
-  // (`occupati`) e il tetto della risposta, che il fornitore conta dentro. Mai sotto il minimo: il resto si legge a pezzi.
-  const RILETTURA_MIN = 8000;
-  // Lo spazio della finestra che si lascia alla risposta prima di mandare: al più un quarto, perché un tetto largo non
-  // tolga contesto alla chat; se testo più tetto sforano, il fornitore rifà la richiesta col tetto che ci sta (#1302).
-  const riservaRisposta = (risposta, finestra) => Math.min(Math.max(0, Number(risposta) || 0), finestra / 4);
-  // Sta anche nel tetto di un esito (`esito`, in token), meno lo spazio delle righe intorno: il seguito lo dà la rilettura
-  // stessa col suo `da`, invece delle pagine generiche (pagineDellEsito).
-  const CORNICE_RILETTURA = 1000;
-  function capRilettura({ tetto = TETTI_DI_SERIE.token, finestra = null, occupati = 0, risposta = 0, esito = TETTI_DI_SERIE.esito } = {}) {
-    let token = Number(tetto) > 0 ? Number(tetto) : TETTI_DI_SERIE.token;
-    const f = Number(finestra);
-    if (Number.isFinite(f) && f > 0) {
-      const riserva = riservaRisposta(risposta, f);
-      token = Math.min(token, f * MARGINE_FINESTRA - Math.max(0, Number(occupati) || 0) - riserva);
-    }
-    const perEsito = (numeroDelTetto('esito', esito) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN - CORNICE_RILETTURA;
-    return Math.max(RILETTURA_MIN, Math.floor(Math.min(token * CARATTERI_PER_TOKEN, perEsito)));
-  }
-
-  // Un esito oltre il tetto arriva a pagine (SPEC-CONTESTO § Gli esiti degli strumenti). Il taglio cade a un a capo vicino
-  // alla fine e mai dentro una marcatura; una busta aperta si chiude a fine pagina e si riapre in testa alla dopo, perché
-  // il testo di fuori resti dentro la sua cornice anche a pezzi (src/shared/contenutoEsterno.js).
-  const MARCATURA = /<<<(FINE_)?([A-Z][A-Z0-9_]*)>>>/g;
-  function pagineDellEsito(testo, tetto = TETTI_DI_SERIE.esito) {
-    const s = String(testo == null ? '' : testo);
-    const intero = Math.floor((numeroDelTetto('esito', tetto) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN);
-    if (s.length <= intero) return [s];
-    // Il posto per le marcature riaperte e la riga del seguito: una pagina, con loro, sta nel tetto.
-    const max = intero - 400;
-    const pezzi = [];
-    for (let i = 0; i < s.length;) {
-      let fine = Math.min(s.length, i + max);
-      if (fine < s.length) {
-        const a = s.lastIndexOf('\n', fine - 1);
-        if (a >= i + max * 0.8) fine = a + 1;
-        const m = s.lastIndexOf('<<<', fine - 1);
-        if (m > i && m > fine - 80 && s.indexOf('>>>', m) + 3 > fine) fine = m;
-        const c = s.charCodeAt(fine - 1);
-        if (c >= 0xd800 && c <= 0xdbff) fine -= 1;
-      }
-      pezzi.push(s.slice(i, fine));
-      i = fine;
-    }
-    const aperte = [];
-    return pezzi.map((p) => {
-      const prima = aperte.map((t) => `<<<${t}>>>\n`).join('');
-      for (const [, fine, tipo] of p.matchAll(MARCATURA)) {
-        if (!fine) aperte.push(tipo);
-        else if (aperte.lastIndexOf(tipo) >= 0) aperte.splice(aperte.lastIndexOf(tipo), 1);
-      }
-      const dopo = [...aperte].reverse().map((t) => `\n<<<FINE_${t}>>>`).join('');
-      return `${prima}${p}${dopo}`;
-    });
-  }
-  // La pagina `k` (da 1) con la riga che dice quanto è lungo l'esito e come chiedere il seguito. `id`: dove il main la tiene.
-  function paginaDellEsito(pagine, k, id) {
-    const n = pagine.length;
-    if (n <= 1) return String(pagine[0] == null ? '' : pagine[0]);
-    const token = Math.ceil(pagine.reduce((t, p) => t + p.length, 0) / CARATTERI_PER_TOKEN);
-    const seguito = k < n ? ` Il seguito con filo(esito) id "${id}" e da ${k + 1}, se ti serve.` : ' È l\'ultima.';
-    return `${pagine[k - 1]}\n\n[Esito lungo circa ${token.toLocaleString('it-IT', { useGrouping: true })} token: pagina ${k} di ${n}.${seguito}]`;
-  }
-  // Il giro dopo parte se le richieste del turno, lui compreso, stanno nel budget; il primo parte sempre. Una stima
-  // mancata vale il minimo, così un turno non gira senza fine perché non si sa misurare.
-  const GIRO_MIN = 1000;
-  function giroNelBudget({ spesi = 0, prossima = 0, budget = TETTI_DI_SERIE.budget, primo = false } = {}) {
-    if (primo) return true;
-    const b = numeroDelTetto('budget', budget) ?? TETTI_DI_SERIE.budget;
-    return (Number(spesi) || 0) + Math.max(GIRO_MIN, Number(prossima) || 0) <= b;
-  }
-
-  // Dopo un rifiuto per finestra, i caratteri che restano alle riletture del turno (null se già al minimo). Con la finestra
-  // detta dal rifiuto vale la misura del primo tentativo: il turno dopo, che se le ritrova davanti, ci sta ancora.
-  function rilettureDopoRifiuto({ max = null, chiesti = null, caratteri = 0, caratteriRiletture = 0, n = 1, risposta = 0, fuori = 0 } = {}) {
-    const minimo = RILETTURA_MIN * Math.max(1, n);
-    const cr = Math.max(0, Number(caratteriRiletture) || 0);
-    if (cr <= minimo) return null;
-    let resta = Math.floor((tettoDopoRifiuto({ max, chiesti, caratteri, caratteriTratto: cr }) || 0) * CARATTERI_PER_TOKEN);
-    if (max) {
-      const occupati = Math.ceil((Math.max(0, caratteri - cr) + Math.max(0, Number(fuori) || 0)) / CARATTERI_PER_TOKEN);
-      resta = Math.min(resta, capRilettura({ tetto: Infinity, finestra: max, occupati, risposta }));
-    }
-    return Math.max(minimo, resta);
-  }
-
-  // I caratteri da togliere perché la richiesta (strumenti compresi) stia nella finestra insieme al tetto della risposta,
-  // che il fornitore conta dentro: 0 se ci sta o se la finestra non si sa.
-  function eccessoNellaFinestra({ finestra = null, caratteri = 0, risposta = 0, margine = MARGINE_FINESTRA } = {}) {
-    const f = Number(finestra);
-    if (!Number.isFinite(f) || f <= 0) return 0;
-    const riserva = riservaRisposta(risposta, f);
-    return Math.max(0, Math.ceil((Number(caratteri) || 0) - (f * margine - riserva) * CARATTERI_PER_TOKEN));
-  }
-  // Le pagine si accorciano prima di mandare con un margine stretto: sbagliare la stima costa un rifiuto, che non si
-  // paga e porta le misure; un margine largo toglierebbe al modello pagine che ci stavano.
-  const MARGINE_PAGINE = 0.95;
-
-  // Dopo un rifiuto per finestra, i caratteri da togliere: in proporzione con le misure, dalla stima con la sola
-  // finestra; null se il rifiuto non dice abbastanza (chi taglia dimezza). Il tetto della risposta occupa la finestra
-  // ma non si accorcia togliendo caratteri: va fuori dalla proporzione, o le pagine si tagliano molto oltre (#1596).
-  // Margine stretto come prima di mandare: un taglio corto costa un altro rifiuto, con misure nuove.
-  function eccessoDopoRifiuto({ max = null, chiesti = null, ingresso = null, caratteri = 0, risposta = 0 } = {}) {
-    const c = Math.max(0, Number(caratteri) || 0);
-    if (max && chiesti && chiesti > max && c > 0) {
-      const dentro = ingresso && ingresso < chiesti ? ingresso : chiesti;
-      const fuori = dentro < chiesti ? chiesti - dentro : Math.min(Math.max(0, Number(risposta) || 0), max / 2);
-      const posto = max - fuori;
-      const e = posto > 0 ? Math.ceil(c - c * (posto / dentro) * MARGINE_PAGINE) : 0;
-      return e > 0 ? e : null;
-    }
-    const stimato = max ? eccessoNellaFinestra({ finestra: max, caratteri: c, risposta }) : 0;
-    return stimato > 0 ? stimato : null;
-  }
-
-  // #1596 — quanto resta, in caratteri, di ogni pagina letta nel turno perché insieme stiano nella finestra. `pagine`:
-  // le lunghezze nell'ordine in cui tenerle. Le prime restano intere, la prima che non ci sta resta a metà se ne avanza
-  // il minimo, le altre scendono a 0 (titolo e indirizzo, che costano PESO_RIMANDO ciascuna, la prima esclusa: resta
-  // quasi sempre, e il margine della finestra copre il caso in cui no).
-  const PAGINA_MIN = 4000;
-  const PESO_RIMANDO = 800;
-  function pagineDaTenere(pagine, eccesso) {
-    const lunghe = (Array.isArray(pagine) ? pagine : []).map((n) => Math.max(0, Math.floor(Number(n) || 0)));
-    const e = Math.max(0, Math.ceil(Number(eccesso) || 0));
-    if (!e) return lunghe;
-    let resta = lunghe.reduce((s, n) => s + n, 0) - e - PESO_RIMANDO * Math.max(0, lunghe.length - 1);
-    return lunghe.map((n) => {
-      if (n <= resta) { resta -= n; return n; }
-      if (resta < PAGINA_MIN) return 0;
-      const tenuti = resta;
-      resta = 0;
-      return tenuti;
-    });
-  }
 
   // La riga sotto la risposta sulle letture rimaste fuori (#1596): `pagine` è [{ url, origine, parziale, intera, tipo }], `tipo`
   // 'documento' per i documenti e i file dell'Editor (#1596.1). Nomina i siti e non i titoli né i nomi dei file, perché la
@@ -1162,14 +959,16 @@
   }
 
   global.SN_FILO_CONTESTO = {
-    TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, pagineDellEsito, paginaDellEsito, giroNelBudget, GIRO_MIN, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
-    TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
+    TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
+    TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, fotoNeiTetti, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
     tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimatoreBudget, stimatoreMemoria, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
     ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
     provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,
-    finestraPiena, troppoLungo, tettoDopoRifiuto, rifiutaImmagini, pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
-    RILETTURA_MIN, capRilettura, rilettureDopoRifiuto, giaDavanti, senzaCancellati, ricordoComeAzione,
-    eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO, pagineDaTenere, frasePagineLasciate, avvisoRipartizione,
+    pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
+    giaDavanti, senzaCancellati, ricordoComeAzione, frasePagineLasciate, avvisoRipartizione,
   };
+  // Le misure della finestra del modello stanno in un file loro, e si leggono da qui come sempre.
+  if (!global.SN_FILO_FINESTRA_MODELLO && typeof require === 'function') require('./filoFinestraModello.js');
+  Object.assign(global.SN_FILO_CONTESTO, global.SN_FILO_FINESTRA_MODELLO);
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -211,3 +211,26 @@ test('una pagina aperta fra due messaggi arriva al modello col suo sito e il suo
   expect(due.messages.slice(0, uno.messages.length)).toEqual(uno.messages);
   expect(tre.messages.slice(0, due.messages.length)).toEqual(due.messages);
 });
+
+// #1562.1 — il turno interrotto da un guasto entra nella richiesta dopo, in coda; quella dopo ancora non lo toglie.
+test('una risposta interrotta da un guasto: entrata nella richiesta, resta al suo posto nei turni dopo', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await preparaModello(app, [
+    { text: 'Ciao!' },
+    { text: 'Guardo il tema.', toolCalls: [{ id: 'l1', name: 'LEGGI_IMPOSTAZIONI', arguments: JSON.stringify({ cerca: 'tema' }) }] },
+    { errore: 'servizio non raggiungibile' },
+    { text: 'Ripreso.' },
+    { text: 'Prego.' },
+  ]);
+  const home = await apriHome(openTab);
+  await scrivi(home, 'ciao', 'Ciao!');
+  await home.locator('#input').fill('che tema ho?');
+  await home.locator('#sendBtn').click();
+  await expect(home.locator('.dash-action-btn', { hasText: 'Riprova' })).toBeVisible({ timeout: 15_000 });
+  await expect(home.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await scrivi(home, 'allora?', 'Ripreso.');
+  await scrivi(home, 'grazie', 'Prego.');
+  const [quattro, cinque] = (await app.evaluate(() => globalThis.__chiamate)).slice(-2);
+  expect(quattro.messages.slice(1).map(testo).join('\n')).toContain('si è interrotto per un guasto');
+  expect(cinque.messages.slice(0, quattro.messages.length)).toEqual(quattro.messages);
+});

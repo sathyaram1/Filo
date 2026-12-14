@@ -442,6 +442,13 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     const v = await vista(opts);
     return (v.stato.tagli ? v.stato.tagli.length : 0) + (v.stato.chatTolte ? v.stato.chatTolte.size : 0);
   }
+  // Se una cancellazione ha portato via un evento già scritto davanti a un messaggio: una pagina tolta, un accaduto
+  // coperto da un taglio o da una chat tolta. Un cambio annullato o un evento uscito dal limite dei giorni no (#1562.2).
+  async function tolto(opts) {
+    const v = await vista(opts);
+    const st = v.stato;
+    return (ev) => !!ev && (ev.tipo === E().TIPI.NAVIGAZIONE ? !st.pagine.has(ev.id) : E().coperto(st, ev));
+  }
 
   async function pagine(periodo, opts) {
     const v = await vista(opts);
@@ -645,7 +652,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   }
 
   return {
-    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
+    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, tolto, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
     esporta, importa, importaChatSalvate,
     resetIncognito, dispositivo, quandoFermo, percorso: fileEventi,
     ...(process.env.NODE_ENV === 'test' ? { ricomincia } : {}),
