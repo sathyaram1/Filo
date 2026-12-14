@@ -808,6 +808,20 @@ export async function scrivi(id, to, nota, opts = {}) {
   if (chiusaPrima && chiusa(to)) {
     return { ok: false, motivo: `la pratica è chiusa e fidata, e da chiusa la fiducia non si toglie: senza toglierla la nota non la scrivo, perché ${fiduciaTolta}. Non ho toccato niente. La scrive una sessione col biglietto pulito; oppure riaprila con la stessa nota, e la fiducia cade prima della nota`, from };
   }
+  // #3137: tolta la fiducia, un lavoro server il server lo porta nei Ricevuti, da dove una sessione non scrive. Si
+  // calcola prima: un comando che non arriverebbe in fondo non toglie niente.
+  if (fiduciaTolta) {
+    const quando = chiusaPrima ? to : from;
+    const previsto = statoDopoFiduciaTolta({ status: quando, locale: !!doc.fields?.localOnly?.mapValue });
+    if (previsto !== quando) {
+      const rif = String(opts.rif || numeroDelDoc(doc) || id).replace(/^#+/, '');
+      const ritirabile = to === 'archived' && (await ritiroDelDoc(doc, biglietto)).ok;
+      const strada = ritirabile
+        ? `Per togliere un feedback aperto da questa sessione c’è il ritiro, che non tocca la fiducia: npm run feedback -- ${rif} --ritira (con --sostituito-da <numero> se l’hai riaperto).`
+        : 'La nota la scrive una sessione col biglietto pulito.';
+      return { ok: false, motivo: `togliendo la fiducia, perché ${fiduciaTolta}, il server porterebbe la pratica da «${quando}» nei Ricevuti («${previsto}»), e da lì una sessione non scrive: la nota resterebbe fuori. Non ho toccato niente. ${strada}`, from };
+    }
+  }
   // La prova a vuoto lo dice solo a chi l'ha chiesta (la riga di comando): server:fondi la usa come controllo prima di scrivere.
   if (opts.dryRun) return { ok: true, from, to, dryRun: true, campi: mask, ...(fiduciaTolta ? { fiduciaTolta } : {}) };
   // Con uno stato atteso la prima scrittura vale solo sul documento appena letto: chi lo cambia in mezzo la respinge.
