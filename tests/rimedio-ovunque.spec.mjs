@@ -456,6 +456,8 @@ async function modelloDeiMazzi(app) {
     P.completeWithFallback = async (o) => risposta(o);
     P.streamCompleteWithFallback = async (o) => { const r = risposta(o); try { o.onDelta && o.onDelta(r.text); } catch (_) {} return r; };
   });
+  // La chat dei Mazzi lavora con gli strumenti (#976): la ricerca decisa qui diventa la chiamata a cerca_carte.
+  await mazziFinti(app);
 }
 
 async function mazzoNuovo(page) {
