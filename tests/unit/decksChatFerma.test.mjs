@@ -67,7 +67,9 @@ globalThis.SN_DECK_STORE = {
   list: async () => [...db.values()],
 };
 
-// Modello finto: `modelHangs` non risponde mai finché la chiamata non viene annullata.
+// Modello finto: `modelHangs` non risponde mai finché la chiamata non viene annullata. `aiReply` dice cosa decide il
+// modello coi campi di una volta: il primo giro li chiama come strumenti (chiamateDaiCampi), quello dopo gli esiti scrive
+// la `reply`.
 let aiReply = '{}';
 let modelHangs = false;
 let cancello = null;
@@ -86,7 +88,13 @@ const handleAIRequest = async (args) => {
       s.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
     });
   }
-  return { text: aiReply };
+  let j = null;
+  try { j = JSON.parse(aiReply); } catch (_) {}
+  const testo = j && typeof j.reply === 'string' ? j.reply : '';
+  const msgs = (args.payload && args.payload.messages) || [];
+  if (!args.tools || (msgs[msgs.length - 1] || {}).role === 'tool') return { text: testo, toolCalls: [] };
+  const toolCalls = chiamateDaiCampi(j).map((c, i) => ({ id: `c${aiCalls.length}_${i}`, name: c.name, arguments: JSON.stringify(c.args) }));
+  return toolCalls.length ? { text: '', toolCalls } : { text: testo, toolCalls: [] };
 };
 
 const handlers = new Map();
