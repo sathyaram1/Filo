@@ -345,8 +345,8 @@
     const scorre = document.scrollingElement || document.documentElement;
     if (!aperta) {
       // La posizione si ritrova sulla voce, non sul numero: le voci fuori schermo hanno un'altezza stimata.
-      const it0 = items.find((x) => x.id === id);
-      const nodo = it0 && nodi.get(shown.find((x) => x.id === id) || it0);
+      const vista = shown.find((x) => x.id === id);
+      const nodo = vista && nodi.get(vista);
       aperta = { id, scorrimento: scorre.scrollTop, spinto, nodo, alto: nodo && nodo.isConnected ? nodo.getBoundingClientRect().top : null };
       document.querySelector('.sn-toolbar').hidden = true;
       $('list').hidden = true;
