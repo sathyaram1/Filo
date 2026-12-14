@@ -84,7 +84,8 @@ test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo
   assert.deepEqual(db.get(d.id).carte.map((c) => c.scryfall_id), ['c2']);
   assert.equal(scritture, 1);
   assert.deepEqual(r.cardIds, ['c2']);
-  assert.match(r.reply, /^Fatto\.\nAggiunta al mazzo: \[\[Shock\]\]\./);
+  // Prima le parole del modello, poi le frasi di Filo nell'ordine degli strumenti.
+  assert.equal(r.reply, 'Fatto.\nHo escluso 1 carta fuori dai colori del commander.\nAggiunta al mazzo: [[Shock]].');
   // La carta verde non è arrivata al modello né all'utente: fuori dai colori del commander.
   assert.doesNotMatch(chiamate[1].messages.at(-1).content, /Llanowar/);
   // Il lavoro giro per giro, per il filo dell'attesa: un nodo a giro con le sue azioni, e la coda senza azioni.
