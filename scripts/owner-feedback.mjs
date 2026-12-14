@@ -607,41 +607,6 @@ function packageVersion() {
   } catch (_) { return ''; }
 }
 
-// `campi`: i soli campi che chi chiama guarda. Senza maschera qui arrivava la
-// segnalazione INTERA — testo cifrato, note, allegati — per leggerne due (#680).
-async function getDoc(id, bearer, campi = null) {
-  const maschera = (Array.isArray(campi) && campi.length)
-    ? `?${campi.map((f) => `mask.fieldPaths=${encodeURIComponent(f)}`).join('&')}` : '';
-  const res = await fetchRitentato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}${maschera}`, {
-    headers: { Authorization: `Bearer ${bearer}` },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`lettura fallita (${res.status}): ${(await res.text()).slice(0, 200)}`);
-  return res.json();
-}
-
-/**
- * Lo stato ATTUALE, decifrato. È il punto su cui il vecchio automatismo era
- * cieco: senza questo, "la transizione è legale?" non è una domanda a cui si
- * possa rispondere.
- * @returns {Promise<{ from: string, leggibile: boolean }>}
- */
-export async function statoAttuale(doc) {
-  const grezzo = doc?.fields?.status?.stringValue || '';
-  if (!CRYPTO?.isEncrypted?.(grezzo)) return { from: grezzo, leggibile: true };
-  try {
-    const { decryptFeedbackFields } = await import('./lib/decrypt-feedback-fields.mjs');
-    const dec = await decryptFeedbackFields({ _id: doc.name, status: grezzo });
-    const from = String(dec.status || '').trim();
-    // Il placeholder che l'helper mette quando non riesce a decifrare non è uno
-    // stato: fingerlo tale vorrebbe dire validare contro un'invenzione.
-    if (!from || !FS.isCanonical(from)) return { from, leggibile: false };
-    return { from, leggibile: true };
-  } catch (_) {
-    return { from: '', leggibile: false };
-  }
-}
-
 /**
  * La transizione è ammessa? PURA rispetto ai suoi ingressi.
  *
