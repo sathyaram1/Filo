@@ -574,6 +574,11 @@
     const k = String(statusReason || '');
     return REASON_TEXTS[k] || k;
   }
+  /** Archiviato dalla sessione che l'ha aperto, non dall'owner (#3137). PURA. */
+  function isRitirato(fb) {
+    const { status, statusReason } = normalizeStatus(fb || {});
+    return status === 'archived' && statusReason === 'ritirato';
+  }
 
   // «Allineato» = status `aligned` (badge blu, aspetta approvazione). Ma se anche un solo
   // giudice ha segnalato un rischio NON lo è: non deve finire nell'approvazione in blocco.
