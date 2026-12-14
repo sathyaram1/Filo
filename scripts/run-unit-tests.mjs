@@ -739,6 +739,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
       // Tutti provati, anche dopo un no: chi è chiuso è un rosso col suo nome comunque vada.
       const riusciti = daChiudere.filter((f) => chiudiFile(c, f));
       chiusi.push(...riusciti);
+      tempoFermo(riusciti);
       if (riusciti.length === daChiudere.length) {
         // Node scrive l'esito dei file chiusi fra un attimo: fino ad allora la corsa non è ferma.
         eFermo = guardiaFermo(tetto);
