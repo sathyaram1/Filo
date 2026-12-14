@@ -84,3 +84,21 @@ test('dopo il sì «torna alle routine» la card non chiede un altro sì, anche 
 test('dopo il sì «torna a te» la card non chiede un altro sì, anche ridisegnata, e la frase resta', async ({ app, openTab }) => {
   await siConsumato(app, openTab, 'all_owner', /torna a te/);
 });
+
+// #2199.10: il comando da lanciare sul PC è un passo dell'owner: la card non se ne va con lui un secondo dopo il sì.
+test('dopo il sì a un lavoro locale del server il comando da lanciare resta sulla card spenta', async ({ app, openTab }) => {
+  const comando = 'Rilancia la fusione del server dal PC (npm run orchestra -- fusioni-server).';
+  await serverFinto(app, { ok: true, result: 'server', esito: 'al_pc', detail: comando }, { usataEsce: true });
+  const page = await apriAutomazioni(app, openTab);
+  const btn = page.locator('#mgMergeApprovalsOrphans .sn-mac-btn-go');
+  const stato = page.locator('#mgMergeApprovalsOrphans .sn-mac-status');
+  await expect(btn).toBeVisible({ timeout: 10_000 });
+  await btn.click();
+  await btn.click();
+  await expect(stato).toContainText('Approvata. ' + comando, { timeout: 10_000 });
+  // Oltre il secondo e poco dopo il quale la card di un esito riuscito rilegge l'elenco.
+  await page.waitForTimeout(3000);
+  await expect(stato).toContainText('npm run orchestra -- fusioni-server');
+  await expect(btn).toBeDisabled();
+  expect(await app.evaluate(() => globalThis.__siMandati)).toBe(1);
+});
