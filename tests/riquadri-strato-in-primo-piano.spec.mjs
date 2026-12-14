@@ -125,23 +125,39 @@ for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina',
 
     test('#1453.1 un avviso della pagina non copre il menu aperto in un riquadro incorporato in basso a destra', async ({ app, openTab, testServer }) => {
       const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh;background:#f4f0e8">
-        <a id="l" href="https://example.com/una-pagina" style="position:absolute;right:24px;bottom:10px;font-size:16px">un collegamento</a>
+        <a id="l" href="https://example.com/una-pagina" style="position:absolute;right:6px;bottom:4px;font-size:16px">un collegamento</a>
       </body></html>`);
       const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;height:100vh">
-        <iframe id="f" src="${dentro}" style="position:fixed;right:0;bottom:0;width:460px;height:320px;border:0"></iframe>
+        <iframe id="f" src="${dentro}" style="position:fixed;right:0;bottom:0;width:560px;height:420px;border:0"></iframe>
       </body></html>`);
       const frame = page.frames().find((f) => f.url() === dentro) || await (await page.locator('#f').elementHandle()).contentFrame();
       await frame.waitForSelector('#l');
-      await nelMondoDiFilo(app, page, () => { globalThis.SN_POPUP.showToast('Copiato negli appunti', { duration: 0 }); });
+      // Durata 0: resta finché non lo si chiude, e intanto ogni menu in quell'angolo ne sarebbe coperto.
+      await nelMondoDiFilo(app, page, () => {
+        globalThis.SN_POPUP.showToast('Copiato negli appunti: https://example.com/una-pagina-con-un-indirizzo-abbastanza-lungo', { duration: 0 });
+      });
       await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.visibile ?? false, { timeout: 4000 }).toBe(true);
       await frame.locator('#l').click({ button: 'right' });
       const menu = menuDi(frame);
       await expect(menu.principale).toBeVisible({ timeout: 8000 });
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(400);
+      if (menu.superficie === frame) {
+        // Il menu nel documento del riquadro: al centro di ogni sua voce, nella pagina principale, non c'è l'avviso.
+        const f = await page.locator('#f').boundingBox();
+        const centri = await menu.locator('.sn-menu button').evaluateAll((bs) => bs.filter((b) => b.getClientRects().length)
+          .map((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }));
+        expect(centri.length).toBeGreaterThan(3);
+        const coperte = await nelMondoDiFilo(app, page, (pts) => pts.filter((p) => {
+          const el = globalThis.SN_FILO_UI._test.daPunto(p.x, p.y);
+          return !!(el && el.closest && el.closest('.sn-toasts'));
+        }).length, centri.map((c) => ({ x: f.x + c.x, y: f.y + c.y })));
+        expect(coperte, 'l’avviso della pagina copre delle voci del menu').toBe(0);
+      }
       await menu.scegli('Invia feedback');
       await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text', frame))?.visibile
         || (await statoDi(app, page, '.sn-fb-text'))?.visibile || false, { timeout: 8000 }).toBe(true);
-      expect((await statoDi(app, page, '.sn-toast'))?.visibile, 'il clic sulla voce ha chiuso l’avviso').toBe(true);
+      // Chiuso il menu, l'avviso torna: il clic sulla voce non l'ha chiuso.
+      await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.visibile ?? false, { timeout: 4000 }).toBe(true);
       void clicca;
     });
   });
