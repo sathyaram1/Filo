@@ -5,12 +5,16 @@ const fs = require('node:fs');
 
 const ACCESO = process.env.FILO_BANCO === '1';
 
-// Le attività sopra i 50 ms di una pagina, contate dal primo script del documento.
-const OSSERVA_LUNGHE = `(() => { try {
-  if (window.__filoBancoLunghe !== undefined) return;
-  window.__filoBancoLunghe = 0;
-  new PerformanceObserver((l) => { window.__filoBancoLunghe += l.getEntries().length; }).observe({ type: 'longtask', buffered: true });
-} catch (_) {} })();`;
+// Le attività sopra i 50 ms di una pagina e i suoi elementi. L'osservatore nasce alla prima lettura e si fa dare anche
+// quelle già passate (buffered), che arrivano un giro dopo: lo script registrato alla nascita della pagina non partiva.
+const LEGGI_PAGINA = `(async () => {
+  if (window.__filoBancoLunghe === undefined) {
+    window.__filoBancoLunghe = 0;
+    try { new PerformanceObserver((l) => { window.__filoBancoLunghe += l.getEntries().length; }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return [window.__filoBancoLunghe, document.getElementsByTagName('*').length];
+})()`;
 
 function nuovi() {
   return { richieste: 0, byteScript: 0, byteCss: 0, messaggi: 0, canali: {} };
