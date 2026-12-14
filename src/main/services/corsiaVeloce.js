@@ -8,7 +8,7 @@ const ACTION = () => globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA;
 const NIENTE = Object.freeze({ intenzione: 'nessuna', chiamata: null, soloTesto: false });
 
 // Le dipendenze si iniettano per le prove (tests/unit/corsiaVeloce.test.mjs); nell'app le danno quelle di sempre.
-function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Date.now } = {}) {
+function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Date.now, sogliaOwner = () => null } = {}) {
   // Il turno non aspetta mai la corsia per sapere se c'è: torna una promessa che non fallisce, null se non parte.
   function avvia(messaggio, { signal } = {}) {
     return classifica(messaggio, { signal }).catch(() => null);
