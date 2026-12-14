@@ -1672,6 +1672,7 @@
     gruppiDiBlocchi: gruppiDiBlocchi,
     outcomeMessage: outcomeMessage,
     rispostaPerCard: rispostaPerCard,
+    richiestaChiusa: richiestaChiusa,
     skipOutcomeMessage: skipOutcomeMessage,
     skipsHeadline: skipsHeadline,
     skipReasonNote: skipReasonNote,
