@@ -145,15 +145,18 @@
       }
       const g = window.getSelection();
       if (!g || g.isCollapsed || !g.rangeCount) return null;
-      let su = Infinity, giu = -Infinity, sx = Infinity, dx = -Infinity, riga = Infinity;
+      let su = Infinity, giu = -Infinity, sx = Infinity, dx = -Infinity;
+      const altezze = [];
       for (let i = 0; i < g.rangeCount; i++) {
         for (const r of g.getRangeAt(i).getClientRects()) {
           if (!(r.width > 0 && r.height > 0)) continue;
           su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); sx = Math.min(sx, r.left); dx = Math.max(dx, r.right);
-          riga = Math.min(riga, r.height);
+          altezze.push(r.height);
         }
       }
-      return Number.isFinite(su) ? { x: sx, y: su, w: dx - sx, h: giu - su, riga } : null;
+      if (!altezze.length) return null;
+      altezze.sort((a, b) => a - b);
+      return { x: sx, y: su, w: dx - sx, h: giu - su, riga: altezze[Math.floor(altezze.length / 2)] };
     } catch (_) { return null; }
   }
 
