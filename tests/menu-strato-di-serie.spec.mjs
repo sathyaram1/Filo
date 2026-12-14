@@ -320,9 +320,10 @@ test.describe('chiuso prima di comparire', () => {
     tm.activate(tm.tabs.find((x) => x.view.webContents.getURL() === u).id);
   }, url);
 
-  test('con Esc', async ({ app, shell, openTab, testServer }) => {
+  test('con Esc', async ({ app, openTab, testServer }) => {
     const { page } = await sitoColRiquadro(openTab, testServer);
     await strato(app);
+    const guasti = await avvisiDelGuasto(app);
     await apriLento(app, page);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(2500);
