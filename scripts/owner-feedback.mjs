@@ -1110,6 +1110,18 @@ if (isMain) {
     process.exit(3);
   }
 
+  // Il ritiro (#3137): da solo, senza stato né nota (la nota la compone lo strumento).
+  const ritiro = argv.includes('--ritira');
+  if (argv.includes('--sostituito-da') && !ritiro) { console.error('RIFIUTATO: --sostituito-da vale solo con --ritira — non ho toccato niente.'); process.exit(1); }
+  if (ritiro) {
+    const altre = OPZ.opzioni.filter((o) => argv.includes(o) && !['--ritira', '--sostituito-da', '--dry-run'].includes(o));
+    if (status || altre.length) { console.error(`RIFIUTATO: --ritira va da solo, senza ${status ? 'stato né nota (la nota la scrive lo strumento)' : altre.join(' ')} — non ho toccato niente.`); process.exit(1); }
+    if (!riferimento) { uso(); process.exit(1); }
+    if (isRoutineInstance(ROOT)) { console.error('RIFIUTATO: una routine non ritira feedback: il ritiro è della sessione locale che l’ha aperto — non ho toccato niente.'); process.exit(3); }
+    const sost = flag('sostituito-da');
+    if (argv.includes('--sostituito-da') && !numeroDiFeedback(sost)) { console.error(`RIFIUTATO: --sostituito-da vuole un numero di feedback (--sostituito-da 3140), non «${String(sost || '').slice(0, 30)}» — non ho toccato niente.`); process.exit(1); }
+  }
+
   let id = riferimento;
   let bearer;
   if (riferimento && numeroDiFeedback(riferimento)) {
