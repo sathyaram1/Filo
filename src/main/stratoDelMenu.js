@@ -281,7 +281,8 @@ class StratoDelMenu {
     }
     const m = this.menu;
     if (!m || !d || m.id !== d.id || m.wc !== (sender && sender.wc) || m.nodo !== nodoDi(sender && sender.frame)) return { ok: false };
-    this.nascondi();
+    // La pagina chiude il suo menu per un gesto che ha visto lei (Esc, un clic sulla pagina): l'attesa parte da qui.
+    this.nascondi({ gesto: Date.now() });
     return { ok: true };
   }
 
