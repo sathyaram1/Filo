@@ -796,8 +796,10 @@ export async function scrivi(id, to, nota, opts = {}) {
   // #1428: chi lavora legge le note come decisioni dell'owner, e un fidato salta giudici e L5. Da una sessione senza
   // biglietto pulito la nota non si distingue da una falsa: il feedback perde prima la fiducia, e senza questo niente nota.
   let fiduciaTolta = '';
+  let biglietto = null;
   if (notaNuova && !fissa && MR.isFidato({ fiducia: doc.fields?.fiducia?.stringValue })) {
-    fiduciaTolta = bigliettoNonPulito(await bigliettoDiChiScrive());
+    biglietto = await bigliettoDiChiScrive();
+    fiduciaTolta = bigliettoNonPulito(biglietto);
   }
   // Il server toglie la fiducia solo a una pratica aperta (MR.fiduciaTogliCheck): chi la riapre la riapre prima e scrive
   // la nota dopo; chi la lascia chiusa non ha modo di toglierla, quindi la nota non parte.
