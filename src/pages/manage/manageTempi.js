@@ -263,11 +263,11 @@
   // ── Testi, menu ─────────────────────────────────────────────────────────────
   function testoRiga(r) {
     return colonne().map((c) => (c.fasce
-      ? (sotto(r.a) ? SOTTO : r.a.fasce.map((f, i) => `${FASCE[i]}: ${sotto(f) ? SOTTO : f.n}`).join(', '))
+      ? cella(r.a, (x) => x.fasce.map((f, i) => `${FASCE[i]}: ${sotto(f) ? SOTTO : f.n}`).join(', '))
       : c.di(r))).join('\t');
   }
   function testoTabella() {
-    const righe = (tempi && tempi.righe || []).filter((r) => espansi || !sotto(r.a));
+    const righe = (tempi && tempi.righe || []).filter((r) => espansi || conta(r.a) || conta(r.b));
     return [colonne().map((c) => c.titolo).join('\t'), ...righe.map(testoRiga)].join('\n');
   }
   function copia(t) { try { navigator.clipboard.writeText(t); } catch (_) {} }
