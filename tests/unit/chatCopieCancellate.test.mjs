@@ -74,20 +74,26 @@ test('ogni copia che il confronto fine riconosce passa il filtro grezzo, scritta
     '🙂 emoji in testa, poi parole che continuano abbastanza a lungo da superare il seme',
   ];
   const forme = CA.formeDaDimenticare(messaggi);
-  const chiavi = CA.chiaviGrezze(forme);
-  assert.ok(Array.isArray(chiavi) && chiavi.length && chiavi.every((k) => k.length));
+  const passa = CA.filtroGrezzo(forme);
   const copie = [];
   for (const m of messaggi) {
     const piatto = m.replace(/\s+/g, ' ');
-    copie.push(m, piatto, `Domanda: ${piatto.slice(0, 40)}…`, `…${piatto.slice(-40)}`, { text: m }, JSON.stringify({ messages: [{ content: m }] }));
+    copie.push(m, piatto, `\n ${m} \t`, `Domanda: ${piatto.slice(0, 40)}…`, `…${piatto.slice(-40)}`, { text: m },
+      JSON.stringify({ messages: [{ content: m }] }), [{ role: 'user', content: m }]);
   }
+  let riconosciute = 0;
   for (const c of copie) {
     if (!CA.riguardaChat(c, forme)) continue;
+    riconosciute++;
     for (const riga of [JSON.stringify({ r: { input: c } }), JSON.stringify({ r: { input: JSON.stringify(c) } })]) {
-      assert.ok(chiavi.some((k) => riga.includes(k)), `scartata: ${riga.slice(0, 120)}`);
+      assert.ok(passa(riga), `scartata: ${riga.slice(0, 120)}`);
     }
   }
-  assert.ok(!chiavi.some((k) => JSON.stringify({ r: { input: 'un’altra chat sul Barocco' } }).includes(k) && k.length > 3));
-  // Una forma senza caratteri utili non dà chiavi: allora non si scarta niente.
-  assert.equal(CA.chiaviGrezze(CA.formeDaDimenticare(['" " "'])), null);
+  assert.ok(riconosciute > 20);
+  // Le righe di altre conversazioni non passano, nemmeno quando contengono la parola corta dentro una frase.
+  for (const altra of ['un’altra chat sul Barocco', 'ho detto ok a tutti', 'okay, si parte']) {
+    assert.equal(passa(JSON.stringify({ r: { input: { userMessage: altra } } })), false, altra);
+  }
+  // Una forma senza caratteri utili non dà un filtro: allora non si scarta niente.
+  assert.equal(CA.filtroGrezzo(CA.formeDaDimenticare(['" " "  "" "'])), null);
 });
