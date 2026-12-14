@@ -125,6 +125,7 @@ test('l\'informativa sulla privacy lo dice, e non promette indirizzo e titolo de
   const sezione = md.slice(md.indexOf('## I feedback'), md.indexOf('## I crediti'));
   assert.match(sezione, /accetti in chat porta meno cose/);
   assert.match(sezione, /Niente indirizzo o titolo della pagina/);
+  assert.ok(!/accettando quello che Filo ti propone in chat/.test(sezione));
   assert.match(sezione, /senza il tuo nome né altri tuoi dati/);
   assert.ok(!/accettando quello che Filo ti propone in chat, parte un documento con il testo, l'indirizzo/.test(sezione));
 });
