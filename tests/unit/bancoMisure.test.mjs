@@ -61,7 +61,7 @@ test('acceso conta messaggi per canale e per tipo, richieste e byte di script e 
     e.ipcMain.emit('newListener', 'x', () => {});
     assert.equal(arrivati, 1);
 
-    const cartella = mkdtempSync(join(tmpdir(), 'filo-misure-'));
+    const cartella = cartellaTemporanea('filo-misure-');
     writeFileSync(join(cartella, 'a.js'), 'x'.repeat(1000));
     writeFileSync(join(cartella, 'b.css'), 'y'.repeat(300));
     writeFileSync(join(cartella, 'c.html'), '<p>');
