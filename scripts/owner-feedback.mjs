@@ -850,9 +850,13 @@ export async function scrivi(id, to, nota, opts = {}) {
       riaperta = true;
       daScrivere = ['notes', 'updatedAt'];
     }
-    const giaRiaperta = riaperta ? ` Ho già riaperto la pratica («${from}» → «${to}»): rilancia lo stesso comando, da aperta la fiducia si toglie prima della nota.` : ' Non ho toccato niente.';
     const t = await sessione.togliFiducia(id).catch((e) => ({ ok: false, motivo: String((e && e.message) || e) }));
     if (!t || !t.ok) {
+      // La riapertura senza la nota sarebbe un comando a metà: si rimette com'era (#3137).
+      const rimessa = riaperta ? await rimettiComEra(id, doc, mask, bearer) : '';
+      const giaRiaperta = !riaperta ? ' Non ho toccato niente.'
+        : rimessa ? ` Avevo riaperto la pratica («${from}» → «${to}») e non sono riuscito a rimetterla com’era (${rimessa}): rilancia lo stesso comando.`
+          : ' Avevo riaperto la pratica e l’ho rimessa com’era.';
       return { ok: false, motivo: `non ho potuto togliere la fiducia (${(t && t.motivo) || 'senza motivo'}). Senza, su un feedback fidato la nota non la scrivo, perché ${fiduciaTolta}.${giaRiaperta}`, from };
     }
     // Ogni porta (riga di comando, giri di verifica, server:fondi, finish) lo dice sul terminale senza doverlo ripetere.
