@@ -3,6 +3,7 @@
 // LLM e Scryfall finti nel main; i messaggi passano dal cammino IPC vero della pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const CARTE = ['bolt-1', 'shock-1', 'crasher-1'];
 
