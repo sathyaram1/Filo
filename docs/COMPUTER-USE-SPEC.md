@@ -245,6 +245,9 @@ farlo di persona.
 1. Campi password e credenziali (`IsPassword`, gestori di password, schermate di
    accesso di sistema).
 2. Dati di pagamento: numeri di carta, CVV, IBAN, codici di conferma bancari.
+   Dal nome si riconoscono solo nei campi in cui si scrive, o di ruolo ignoto:
+   bottoni, menu, schede, intestazioni, righe, voci di elenco e d'albero e
+   testi statici non lo sono («Swift Packages» di Xcode). Dal valore, ovunque.
 3. Eseguire un pagamento, un acquisto, un bonifico o un ordine.
 4. CAPTCHA e verifiche anti-bot.
 5. Finestre di elevazione permessi di Windows (UAC) e impostazioni di sistema.
