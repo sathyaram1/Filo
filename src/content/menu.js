@@ -430,6 +430,24 @@
     repositionSub();
   }
 
+  // Il menu su un testo selezionato, accanto e non sopra (#1450): il lato si sceglie alla prima posa e si tiene, e un
+  // menu che cresce oltre il lato libero scorre dentro. `lato: 'punto'`: alla prima posa stava al punto, e lì resta.
+  function posaAccanto(root, x, y, a, { scale, vw, vh, perIlNome }) {
+    if (a.lato === 'punto') return null;
+    const misura = () => Place.accantoAllaSelezione({
+      x, y, visW: root.offsetWidth * scale, visH: root.offsetHeight * scale, vw, vh,
+      sel: a.sel, distanza: a.distanza, lato: a.lato, sopraIlMenu: perIlNome,
+    });
+    let p = misura();
+    if (!p) { a.lato = 'punto'; return null; }
+    a.lato = p.lato;
+    if (root.offsetHeight * scale > p.limite) {
+      Place.applyCap(root, { limit: p.limite / scale });
+      p = misura() || p;
+    }
+    return p;
+  }
+
   // 'anchor': a fianco della voce che l'ha aperto, a sinistra se a destra non ci sta.
   // 'edge': attaccato al bordo del menu, così si leggono come un pezzo solo.
   function computeSubOffset({ aTop, aLeft, aRight, mLeft, mRight, w, h, vw, vh, mode }) {
