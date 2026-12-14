@@ -116,8 +116,8 @@ function somma(docs, { app = '', confronto = '', os = '', classe = '', completo 
     id,
     tipo: id[0] === 'g' ? 'gesto' : 'attesa',
     chiave: id.slice(2),
-    a: confronto && !lati.a.has(id) && lati.b.has(id) ? null : chiusa(lati.a.get(id), T),
-    b: confronto ? (lati.b.has(id) || !lati.a.has(id) ? chiusa(lati.b.get(id), T) : null) : null,
+    a: chiusa(lati.a.get(id), T),
+    b: confronto ? chiusa(lati.b.get(id), T) : null,
   })).filter((r) => elenco.has(r.id) || conta(r.a) || conta(r.b));
   const peso = (r) => (conta(r.a) && r.a.peso != null ? r.a.peso : -1);
   const volte = (r) => (conta(r.a) ? r.a.n : 0);
