@@ -25,13 +25,21 @@ export function leggiArgomenti(argv) {
 
 const sha = (rev) => { try { return execFileSync('git', ['rev-parse', '--verify', `${rev}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (_) { return ''; } };
 
+// Un esito locale porta le ripetizioni: si riassume con le regole di adesso, così due file di giorni diversi si
+// confrontano con la stessa fascia. Lo storico di GitHub porta solo i riassunti.
+export function riassumiDiNuovo(esito) {
+  const scenari = Object.fromEntries(Object.entries(esito?.scenari || {}).map(([n, s]) => [n, s.grezzi ? { ...riassumiScenario(s.grezzi.A, s.grezzi.B), grezzi: s.grezzi } : s]));
+  return { ...esito, scenari };
+}
+const leggiFile = (f) => riassumiDiNuovo(JSON.parse(readFileSync(f, 'utf8')));
+
 let storicoLetto = null;
 function esitoDi(lato) {
-  if (existsSync(lato)) return { esito: JSON.parse(readFileSync(lato, 'utf8')), etichetta: lato };
+  if (existsSync(lato)) return { esito: leggiFile(lato), etichetta: lato };
   const s = sha(lato);
   if (!s) return { errore: `«${lato}» non è un file né un commit.` };
   const locale = join(CARTELLA_ESITI, `${s}.json`);
-  if (existsSync(locale)) return { esito: JSON.parse(readFileSync(locale, 'utf8')), etichetta: `${lato} (${s.slice(0, 10)})` };
+  if (existsSync(locale)) return { esito: leggiFile(locale), etichetta: `${lato} (${s.slice(0, 10)})` };
   if (storicoLetto === null) {
     const repo = repoDiQui();
     try { storicoLetto = repo ? corseDelBanco(repo, 90) : []; } catch (_) { storicoLetto = []; }
