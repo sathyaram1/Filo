@@ -506,7 +506,14 @@
   }
 
   // Un nome che non copre nessun fornitore del catalogo non esclude niente: lo
-  // si dice sulla riga, con la correzione più probabile a un click.
+  // si dice sulla riga, con la correzione più probabile a un click. Le voci di
+  // serie no: alcune («Qwen») sono riserve volute, e le tiene una prova unit (#1354).
+  function isDefaultExcludedName(name) {
+    const C = window.SN_CONST;
+    const k = C.normalizeProviderName(name);
+    return (C.DEFAULT_EXCLUDED_PROVIDERS || []).some((d) => C.normalizeProviderName(d) === k);
+  }
+
   function checkExcludedName(row) {
     const C = window.SN_CONST;
     const msg = row.querySelector('.sn-model-row-msg');
