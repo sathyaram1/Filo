@@ -498,6 +498,10 @@
       const k = CHIAVI_AUTOMAZIONE[a.chiave];
       return `${k.nome}: ${a.valore !== k.spegne ? 'accendi' : 'spegni'}`;
     }
+    if (a.tipo === 'manopola') {
+      const k = CHIAVI_MANOPOLA[a.chiave];
+      return `${k.nome}: ${String(a.valore).replace('.', ',')}${k.unita}`;
+    }
     const r = riferimentoDi(riferimenti, a.feedbackId);
     if (!r) return null;
     if (a.tipo === 'riprendi') return `Riprendi ${r.num} con questa scelta`;
