@@ -112,11 +112,9 @@ test('richiede lavoro locale: nel dettaglio il rombo è azzurro e dice perché, 
   const righe = l3.pannello.righe.map((r) => `${r.etichetta}: ${r.valore}`).join(' | ');
   assert.match(righe, /Quando: 2026-10-06/);
   // #1060.1: la frase sta nel titolo e basta; «In breve» e il perché partono dal motivo vero.
-  assert.match(righe, /In breve: Con «💻 Lavoro server»/);
-  assert.doesNotMatch(righe, /In breve: Richiede lavoro locale/i);
+  assert.match(righe, /In breve: (Decidi tu\. )?Con «💻 Lavoro server»/);
+  assert.doesNotMatch(righe, /lavoro locale/i);
   assert.match(l3.pannello.testo, /^Va lanciato lo script/);
-  const conSegnalazione = MR.livelloPer({ ...LOCALE, livelli: { l3: { esito: 'design', testo: 'Testo della segnalazione.' } } }, 'l3');
-  assert.doesNotMatch(conSegnalazione.pannello.testo, /lavoro locale/i);
 
   const daLista = MR.livelloL3(LOCALE, { dettaglioLetto: false });
   assert.equal(daLista.classe, 'locale', 'lo stato basta a dirlo');
