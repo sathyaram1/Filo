@@ -250,27 +250,20 @@ test('il ragionamento del modello è visibile e collassabile al click', async ({
   await expect(body).toBeHidden();
 });
 
-// #331.3 — una query Scryfall invalida (400) NON butta il turno: il sistema fa
-// correggere la query al modello e riprova. SUCCESSO = la CardList arriva
-// comunque, senza bolla d'errore.
+// #331.3, #976 — una query Scryfall invalida (400) NON butta il turno: l'esito torna al modello col motivo del
+// servizio, e lui la corregge nel giro dopo. SUCCESSO = la CardList arriva comunque, senza bolla d'errore.
 test('query Scryfall rifiutata (400) → il modello la corregge e i risultati arrivano', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
   await mockProvider(app);
-  // Sovrascrive LLM e Scryfall: la query ROTTA (parentesi orfana) risponde
-  // 400 con details; quella corretta dal retry funziona.
+  // LLM: primo giro → query ROTTA; letto l'esito → query corretta; poi la risposta.
+  await giriMazzi(app, [
+    { text: 'Cerco carte con haste.', toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { toolCalls: [{ name: 'cerca_carte', arguments: { query: 'o:haste' } }] },
+    { text: 'Query sistemata.' },
+  ]);
+  // Sovrascrive Scryfall: la query ROTTA (parentesi orfana) risponde 400 con details; quella corretta funziona.
   await app.evaluate(() => {
-    // LLM: primo turno → query ROTTA; il messaggio di sistema di correzione
-    // ("(Sistema) La ricerca Scryfall…") → query corretta.
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      globalThis.__chatCalls.push(messages);
-      const last = String(messages[messages.length - 1].content || '');
-      const text = /\(Sistema\) La ricerca Scryfall/.test(last)
-        ? JSON.stringify({ reply: 'Query sistemata.', query: 'o:haste' })
-        : JSON.stringify({ reply: 'Cerco carte con haste.', query: 't:dinosaur (o:"deal' });
-      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-    };
     // Il fetch Scryfall: 400 con details sulla query rotta.
     globalThis.SN_SCRYFALL._setFetch(async (url) => {
       globalThis.__scryRequests.push(String(url));
