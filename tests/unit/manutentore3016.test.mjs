@@ -32,7 +32,6 @@ function serverFinto(t, risposte) {
 
 const root = cartellaTemporanea('manutentore-3016');
 const CHIAVE = { FILO_MANUTENTORE_KEY: 'chiave-di-prova' };
-const TOKEN = { FILO_ADMIN_REFRESH_TOKEN: 'token-di-prova' };
 function ownerFinto(risposte) {
   const chiamate = [];
   const fn = async (data, opts) => {
