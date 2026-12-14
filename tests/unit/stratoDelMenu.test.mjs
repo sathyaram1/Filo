@@ -67,7 +67,7 @@ test('#1056: lo strato che non disegna entro il tetto è guasto: il no, la vista
   await unGiro();
   assert.ok(s.menu && s.menu.pronto, 'mostrato, aspetta il disegno');
   mock.timers.tick(Strato.DISEGNO_MS - 1);
-  assert.equal(errori.length, 0, 'prima del tetto non è guasto');
+  assert.deepEqual(errori, [], 'prima del tetto non è guasto');
   mock.timers.tick(1);
   assert.deepEqual(await p, { ok: false });
   assert.equal(s.menu, null);
