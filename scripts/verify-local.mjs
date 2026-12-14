@@ -1586,7 +1586,8 @@ if (isMain) {
   }
 
   if (cmd === 'corretto') {
-    const report = rest.join(' ').trim();
+    let report = rest.join(' ').trim();
+    let shaConsegna = sha;
     // Anche di qui si esce con un verdetto (a rilievi minori, il lavoro
     // diventa pubblicabile): il motivo si scrive, con lo stesso minimo della
     // critica. Senza, promuovere costava una parola da questa porta e ottanta
