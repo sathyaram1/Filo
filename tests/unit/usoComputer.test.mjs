@@ -55,6 +55,7 @@ test('il gesto: sinonimi, predefiniti e richieste incomplete', () => {
   assert.equal(U.gestoDi({ nome: 'Titolo', testo: 'ciao' }).nome, 'scrivi');
   assert.equal(U.gestoDi({ gesto: 'double click', nome: 'x' }).nome, 'doppio_clic');
   assert.deepEqual(U.gestoDi({ gesto: 'scorri', direzione: 'su' }).driver, { tipo: 'scorri', direzione: 'su', quanto: 3 });
+  assert.deepEqual(U.gestoDi({ gesto: 'tasto', tasto: 'Ctrl+S' }).driver, { tipo: 'tasto', tasto: 'S', modificatori: ['Ctrl'] });
   assert.match(U.gestoDi({ gesto: 'clic' }).errore, /serve il controllo/);
   assert.match(U.gestoDi({ gesto: 'trascina', nome: 'x' }).errore, /non c'è/);
   assert.match(U.gestoDi({ gesto: 'scrivi', nome: 'Titolo', testo: '' }).errore, /testo/);
