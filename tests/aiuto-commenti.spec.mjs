@@ -432,7 +432,9 @@ test('su Facebook coi commenti aperti in un dialogo, l\'Aiuto legge prima il dia
   const testo = busta(primo, 'TESTO_IN_PAGINA');
   expect(testo).toContain('Ho sfornato il primo pane!');
   expect(testo, 'il commento sotto nel dialogo c\'è').toContain('Troppo sale nella ricetta');
-  expect(testo, 'il feed dietro al dialogo no').not.toContain('Post del feed dietro al dialogo');
+  // Il dialogo in testa resta dentro il tetto; il feed segue, perché un dialogo può essere solo l'avviso dei cookie.
+  expect(testo.indexOf('Troppo sale nella ricetta')).toBeLessThan(testo.indexOf('Post del feed dietro al dialogo'));
+  expect(testo.split('Ho sfornato il primo pane!').length, 'il dialogo una volta sola').toBe(2);
 });
 
 test('una pagina coi commenti riconosciuti non manda anche il testo della pagina', async ({ app, shell, openTab, testServer }) => {
