@@ -319,21 +319,23 @@
   // gesto e quale icona può andare nella barra li decide menu.js, lo stesso della pagina.
   Menu.setPonteBarra((d) => api.barra(d));
 
-  // Fuori dal menu c'è solo lo strato vuoto: chiude, e un tasto destro lì apre il menu nuovo sulla scheda (il Ctrl+clic
-  // del Mac arriva già come tasto destro).
+  // Fuori dal menu c'è solo lo strato vuoto: chiude, e se il clic è un tasto destro (sul Mac anche Ctrl+clic) il main
+  // apre lì il menu nuovo sulla scheda.
   const vuoto = (t) => t === document.documentElement || t === document.body || t === ancora;
   const fuori = (e) => {
     if (!seq || !vuoto(e.target)) return;
     e.preventDefault();
-    api.fuori(seq, e.button === 2 ? { x: e.clientX, y: e.clientY } : null);
+    api.fuori(seq, { clic: { x: e.clientX, y: e.clientY, button: e.button, ctrl: e.ctrlKey, meta: e.metaKey } });
   };
   document.addEventListener('pointerdown', fuori, true);
-  // Il menu di una selezione o di una parola resta mentre la pagina scorre, come nella pagina: la rotella passa sotto.
+  // La rotella passa sotto in tutti e due i casi: il menu di una selezione o di una parola resta mentre la pagina scorre,
+  // quello normale si chiude e la pagina scorre già da questo giro (#1054.2).
   document.addEventListener('wheel', (e) => {
     if (!seq || !vuoto(e.target)) return;
     e.preventDefault();
-    if (m && m.restaAperto) api.chiedi('rotella', { seq, id: m.id, x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY });
-    else api.fuori(seq);
+    const rotella = { x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY };
+    if (m && m.restaAperto) api.chiedi('rotella', { seq, id: m.id, ...rotella });
+    else api.fuori(seq, { rotella });
   }, { capture: true, passive: false });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), true);
 })();
