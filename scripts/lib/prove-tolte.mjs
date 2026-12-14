@@ -14,7 +14,15 @@ import {
   stessoCasoDopo, ultimo,
 } from './casi-delle-prove.mjs';
 
+import {
+  contestazioniPulite, contestazioniStorte, esitoRiparazione, motivoRiparata, testoContestate, testoContestazioniStorte, testoRiparate,
+  USO_CONTESTA,
+} from './dichiarazioni-del-giro.mjs';
+
 export { casiDalReport, casiSpenti, casiToltiNonMessi, esitoDelRilancio, numeriDelNome, numeriDelTitolo, rossiPersi, stessoCasoDopo };
+export {
+  esitoRiparazione, motivoRiparata, proveRiparateNelGiro, SEGNO_RIPARATA, testoRiparate, testoRiparatePerChiVerifica,
+} from './dichiarazioni-del-giro.mjs';
 
 const PROVE_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{7,40}$/i;
