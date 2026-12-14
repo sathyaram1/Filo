@@ -489,7 +489,6 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   try { require('../movimento').segui(merged); } catch (_) {}
   try { require('../popup-menu').segui(merged); } catch (_) {}
-  try { require('../stratoDelMenu').segui(merged); } catch (_) {}
   try { require('../tastieraSchermo').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
