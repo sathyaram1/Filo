@@ -321,8 +321,8 @@
     'menu_dictate_not_supported', 'toast_transcribe_empty', 'download_failed',
     'toast_media_transcribe_failed', 'toast_media_avvio_fallito',
     // Quelli che Filo manda a tutte le schede dal main, e quelli delle sue pagine (la barra delle schede, i Mazzi).
-    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito',
-    'mazzi_non_riuscito',
+    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore',
+    'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     // Quelli della cornice della finestra, della barra delle schede e dell'Editor.
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
