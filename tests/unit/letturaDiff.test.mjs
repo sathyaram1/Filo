@@ -309,7 +309,7 @@ test('la lettura dice in prima riga se il lavoro allarga il manutentore, e il ma
   const manutentore = ruolo('manutentore.md');
   assert.match(manutentore, /parti dalla riga «Allarga il manutentore» della lettura del diff/);
   for (const f of forme.slice(1)) assert.ok(manutentore.includes(`«${f}»`), `il manutentore sa cosa fare con «${f}»`);
-  assert.match(manutentore, /«sì, chiesto»[^.]*\.[^.]*`l4 salta`/);
+  assert.match(manutentore, /«sì, chiesto»[^.]*`l4 salta`/);
   assert.match(manutentore, /«sì, oltre la richiesta» `l4 rimanda`/);
   assert.match(ruolo('verifier.md'), /La sua prima riga va nel tuo riassunto così com'è/, 'la riga arriva al manutentore intera');
 });
