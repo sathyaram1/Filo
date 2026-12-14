@@ -10,8 +10,8 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   letta, un «Incolla» travestito (#586, #589.11, #592.13). L'owner ha deciso di portarlo tutto fuori
   (29/09/2026) con un piano in cinque passi: 1 le prove che lo trovano ovunque sia
   (`tests/helpers/menuContestuale.mjs`), 2 lo strato, 3 il menu nello strato, 4 l'accensione, 5 via la riserva e le
-  vecchie difese nella pagina.
-- **Acceso di serie dal passo 4 (#1055)**, sui siti e sulle pagine di Filo (#1055.1). Su una pagina di Filo va nello
+  vecchie difese nella pagina (#1056, fatto: il menu nella pagina e il suo interruttore non ci sono più).
+- **L'unico posto del menu**, sui siti e sulle pagine di Filo (#1055.1). Su una pagina di Filo va nello
   strato ogni `SN_MENU.open`: quello di Filo, quello di un elemento con le voci sue (carte della home, titolo
   dell'Editor: il loro `preventDefault` toglie al main il `context-menu`) e quello di un clic su «Altro». Il main lo apre
   subito, al punto che la pagina dice per lo zoom della scheda, solo dal documento principale di una scheda filo://
