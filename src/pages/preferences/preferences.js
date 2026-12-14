@@ -2335,7 +2335,6 @@
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
         + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
     }
-    $('menuNelloStrato').addEventListener('change', (e) => { $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked; persist(e); });
     $('traduzioneNascoste').addEventListener('change', persist);
     $('letturaPagineAccessi').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
