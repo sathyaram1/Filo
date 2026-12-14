@@ -124,8 +124,10 @@ test('#1072.3 — nel dubbio la lettera non è dell\'utente', async () => {
   assert.equal(P.diUtente('q:'), false);
   // Due comandi insieme: quello che nasce mentre l'altro gira è di Filo.
   let libera;
-  const lungo = P.comando(() => new Promise((r) => { libera = r; }));
-  await new Promise((r) => setImmediate(r));
+  let partito;
+  const avviato = new Promise((r) => { partito = r; });
+  const lungo = P.comando(() => { partito(); return new Promise((r) => { libera = r; }); });
+  await avviato;
   f.lettere.set('r:', '\\\\host\\r');
   await P.comando(async () => {});
   libera();
