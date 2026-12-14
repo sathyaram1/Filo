@@ -19,6 +19,19 @@ const QUIETE_MS = 1500;
 const QUIETE_TETTO_MS = 15_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// A riposo anche il DOM: un menu che si chiude con un'animazione toglie i suoi elementi qualche frame dopo.
+async function domFermo(app) {
+  const fine = Date.now() + 5000;
+  let prima = await leggi(app);
+  for (;;) {
+    await pausa(250);
+    const ora = await leggi(app);
+    const conta = (s) => s.pagine.reduce((a, p) => a + p.nodi, 0);
+    if (conta(ora) === conta(prima) || Date.now() > fine) return ora;
+    prima = ora;
+  }
+}
+
 async function quiete(app) {
   const fine = Date.now() + QUIETE_TETTO_MS;
   let ultimo = -1;
