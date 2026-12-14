@@ -2007,12 +2007,41 @@
     return statusPublicPrima === 'closed' && statusToPublic(statusDopo) === 'open';
   }
 
+  // Il tetto di `reviewComment` cifrato nelle regole (firestore.rules): sentinella in tests/unit/commentoRevisioneTetto.
+  const TETTO_COMMENTO_REVISIONE = 4000;
+  /** null se il commento entra; se no { caratteri, entrano }, contati come li vede chi scrive (#3093.1). PURA. */
+  function commentoRevisioneTroppoLungo(testo) {
+    const C = global.SN_FEEDBACK_CRYPTO;
+    // Senza il modulo che cifra la scrittura si ferma già in maybeEncrypt, col suo motivo.
+    if (!C || !C.byteChiariMassimi) return null;
+    const massimo = C.byteChiariMassimi(TETTO_COMMENTO_REVISIONE);
+    const lettere = Array.from(String(testo == null ? '' : testo));
+    let byte = 0;
+    let entrano = 0;
+    for (const ch of lettere) {
+      const cp = ch.codePointAt(0);
+      byte += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+      if (byte > massimo) return { caratteri: lettere.length, entrano };
+      entrano += 1;
+    }
+    return null;
+  }
+  function erroreCommentoLungo({ caratteri, entrano }) {
+    const n = (x) => x.toLocaleString('it-IT', { useGrouping: true });
+    const err = new Error(`Il testo è troppo lungo: ${n(caratteri)} caratteri, ne entrano ${n(entrano)}. Accorcialo e riprova.`);
+    err.tettoSuperato = true;
+    return err;
+  }
+
   // Aggiorna stato/note di un feedback esistente. status ∈ new|todo|done|verified|ignored.
   // opts.idToken (Firebase ID token) viene allegato come Bearer: serve perché le
   // Firestore rules verifichino che l'utente è un admin. Senza token la scrittura
   // riuscirà solo se le regole consentono l'accesso anonimo (sconsigliato).
   async function updateStatus(id, { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges, waitsFor }, opts = {}) {
     if (!id) throw new Error('id mancante');
+    // Prima di ogni cifratura e scrittura: oltre il tetto le regole rifiutano tutto il gesto, con un 403 senza causa.
+    const commentoLungo = reviewComment !== undefined ? commentoRevisioneTroppoLungo(reviewComment) : null;
+    if (commentoLungo) throw erroreCommentoLungo(commentoLungo);
     const idToken = opts.idToken;
     const fields = {};
     const mask = [];
@@ -2339,6 +2368,8 @@
     countLabel,
     COUNT_INCOMPLETE_HINT,
     updateStatus,
+    TETTO_COMMENTO_REVISIONE,
+    commentoRevisioneTroppoLungo,
     // Esportata perché owner-feedback.mjs la riusa per scrivere statusPublic.
     statusToPublic,
     // La riapertura svuota il registro delle parti (#938).
