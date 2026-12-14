@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  NUMERI, erroriScenari, scegliScenari, mediana, erroreRelativo, bastano, riassumiNumero, riassumiScenario,
+  NUMERI, erroriScenari, scegliScenari, dividiMessaggi, mediana, erroreRelativo, bastano, riassumiNumero, riassumiScenario,
   verdettoNumero, confronta, regolaDelPasso, testoConfronto, testoEsito, righeRegistro, leggiRegistro, storico, testoStorico,
 } from '../../scripts/lib/banco.mjs';
 
