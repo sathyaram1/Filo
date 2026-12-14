@@ -90,12 +90,32 @@ export function rigaDelRosso(r) {
   return parti.join(' — ');
 }
 
-/** Le righe dei rossi di un registro, una per rosso. PURA. */
-export const righeDeiRossi = (testo) => rossiDelRegistro(testo).map(rigaDelRosso);
+/**
+ * Le righe dei rossi di un registro, una per rosso. Con `maxCaratteri` (il testo di un feedback ha un tetto) le righe che
+ * non ci stanno diventano un'ultima riga che dice quante sono: un elenco mozzato in silenzio sembrerebbe intero. PURA.
+ */
+export function righeDeiRossi(testo, { maxCaratteri = Infinity } = {}) {
+  const tutte = rossiDelRegistro(testo).map(rigaDelRosso);
+  const out = [];
+  let usati = 0;
+  for (const r of tutte) {
+    if (out.length && usati + r.length + 1 > maxCaratteri) break;
+    out.push(r);
+    usati += r.length + 1;
+  }
+  const fuori = tutte.length - out.length;
+  if (fuori) out.push(`… elenco tagliato: altri ${fuori} rossi stanno nel registro degli unit`);
+  return out;
+}
 
-function main([file]) {
-  if (!file || !existsSync(resolve(file))) return;
-  const righe = righeDeiRossi(readFileSync(resolve(file), 'utf8'));
+/** `<registro> [--max-caratteri N]` stampa le righe; `<registro> --conta` quanti rossi. */
+function main(argv) {
+  const [file] = argv;
+  if (!file || !existsSync(resolve(file))) { if (argv.includes('--conta')) console.log(0); return; }
+  const testo = readFileSync(resolve(file), 'utf8');
+  if (argv.includes('--conta')) { console.log(rossiDelRegistro(testo).length); return; }
+  const i = argv.indexOf('--max-caratteri');
+  const righe = righeDeiRossi(testo, { maxCaratteri: i >= 0 ? Number(argv[i + 1]) || Infinity : Infinity });
   if (righe.length) console.log(righe.join('\n'));
 }
 
