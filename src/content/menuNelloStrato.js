@@ -279,8 +279,7 @@
   });
 
   // Ogni strada del menu passa da qui: nessuna disegna nel documento del sito (#1056).
-  Menu.open = (o) => {
-    if (o) Menu.misuraLeAzioni(o.items);
+  Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items);
     return apri(o);
   };
   Menu.close = () => { if (corrente) chiudi(); };
