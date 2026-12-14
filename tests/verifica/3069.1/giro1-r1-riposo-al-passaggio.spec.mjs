@@ -37,5 +37,6 @@ test('r1 «solo al passaggio»: uscito il puntatore, la riga si richiude senza p
   await puntatore(app, { type: 'mouseMove', x: s.bx, y: s.by });
   await expect.poll(() => m.evaluate(() => document.querySelector('.nome').getBoundingClientRect().height), { timeout: 3000 }).toBe(0);
   const visto = await m.evaluate(() => window.__visto);
+  expect(visto.some((v) => v.vista && v.testo !== 'Ricette di casa'), `la riga non si è mai vista con un nome: ${JSON.stringify(visto)}`).toBe(true);
   expect(visto.filter((v) => v.vista && v.testo === 'Ricette di casa'), 'la riga aperta ha detto il titolo della scheda prima di chiudersi').toEqual([]);
 });
