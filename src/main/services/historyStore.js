@@ -211,8 +211,10 @@
   }
 
   // Pochi campi di una voce già scritta («chi ha servito» delle chiamate audio arriva secondi dopo): una riga in coda.
-  async function patch(id, fields) {
-    if (!id || !fields || typeof fields !== 'object') return null;
+  async function patch(id, campi) {
+    if (!id || !campi || typeof campi !== 'object') return null;
+    // L'ingresso in memoria è un estratto: una modifica che lo toccasse non arriverebbe intera al disco.
+    const { input: _, ...fields } = campi;
     const i = dellIncognito.findIndex((it) => it.id === id);
     if (i >= 0) {
       dellIncognito[i] = { ...dellIncognito[i], ...fields };
