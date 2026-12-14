@@ -245,12 +245,15 @@
   // Ciò che scriviamo noi in un campo di un riquadro di Filo lo deve sentire anche il riquadro, che ai finti è chiuso.
   const nostro = (ev) => (global.SN_FILO_UI?.nostro ? global.SN_FILO_UI.nostro(ev) : ev);
 
-  // Incolla quello che il main ha letto dagli appunti (`letti`, prima l'immagine poi il testo) dopo il clic su «Incolla»
-  // nello strato sopra la scheda (#1054): la pagina non riceve nessun permesso e non può chiederli (#1056).
+  // Incolla dagli appunti, prima l'immagine poi il testo. Li legge il main, e la pagina non riceve nessun permesso (#586).
+  // `letti`: quelli che il main ha letto dopo il clic su «Incolla» nello strato del menu (#1054). Senza, li chiede solo
+  // il menu dello strato dei riquadri (l'Aiuto): al content script di una pagina il main dice no (#1056).
   async function pasteFromClipboard(letti = null) {
     deps.restorePasteContext();
-    const appunti = letti && typeof letti === 'object' ? { ok: true, testo: letti.testo, immagine: letti.immagine } : null;
-    if (!appunti) { Popup.toastErrore('toast_paste_failed'); return; }
+    let appunti = null;
+    if (letti && typeof letti === 'object') appunti = { ok: true, testo: letti.testo, immagine: letti.immagine };
+    else try { appunti = await chrome.runtime.sendMessage({ type: MSG.APPUNTI_DI_FILO }); } catch (_) { appunti = null; }
+    if (!appunti || !appunti.ok) { Popup.toastErrore('toast_paste_failed'); return; }
     const text = typeof appunti.testo === 'string' ? appunti.testo : '';
     let blob = null;
     if (appunti.immagine) blob = blobDaDataUrl(appunti.immagine);
