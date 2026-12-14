@@ -175,7 +175,7 @@ test('tasto destro sulla bolla in attesa o sull\'intestazione della chat: «Ferm
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
-  await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  await expect(bot.locator('.dash-activity-trama')).toContainText('Penso ai colori del commander.');
   await bot.click({ button: 'right' });
   await menu.scegli('Ferma la risposta');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
