@@ -144,7 +144,7 @@ Per i crediti non serve il login: l'identità è quella dell'installazione, un a
 
 **Gli inviti dal sito.** Se apri un link d'invito sul sito di Filo, il server salva il codice insieme a un'impronta del tuo indirizzo IP, mescolato con un segreto che sta solo sul server. Se entro un'ora Filo si apre per la prima volta dallo stesso indirizzo, l'invito si attiva da solo, senza bisogno di copiarlo. L'impronta si cancella quando l'invito viene usato, e comunque entro due giorni.
 
-**Quante persone entrano da una connessione.** Quando entri con un invito, il server segna l'ora dell'ingresso sotto un'impronta della tua connessione: l'indirizzo IP (per IPv6 la sua parte di rete, la stessa per tutti i dispositivi di casa), mescolato con un segreto che sta solo sul server. Serve a far entrare dalla stessa connessione poche persone al giorno, così una persona sola non apre portafogli a catena. L'indirizzo non resta, e l'impronta si cancella al più tardi il giorno dopo che è finita la finestra in cui si contano gli ingressi, di serie 24 ore.
+**Quante persone entrano da una connessione.** Quando entri senza invito, il server segna l'ora dell'ingresso sotto un'impronta della tua connessione: l'indirizzo IP (per IPv6 la sua parte di rete, la stessa per tutti i dispositivi di casa), mescolato con un segreto che sta solo sul server. Serve a far entrare dalla stessa connessione pochi posti nuovi a settimana, così una persona sola non apre posti a catena. L'indirizzo non resta, e l'impronta si cancella al più tardi il giorno dopo che è finita la settimana in cui si contano gli ingressi.
 
 ## Contatori e percorsi
 
