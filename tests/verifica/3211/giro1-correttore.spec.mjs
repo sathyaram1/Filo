@@ -40,7 +40,7 @@ const CHAT_CON_STATO = `<!doctype html><meta charset="utf-8">
   </script>
 </body>`;
 
-test('chat con la casella tenuta dallo stato della pagina: «Ci vediamo da marco» e «Non so perchè» mandati con Invio arrivano corretti', async ({ app, openTab, testServer }) => {
+test('chat con la casella tenuta dallo stato della pagina: «Non so perchè» mandato con Invio arriva corretto, «Va bene» uguale', async ({ app, openTab, testServer }) => {
   await correttore(app, true);
   const page = await testServer.openReady(openTab, CHAT_CON_STATO, { pubblico: true });
   await pronta(app, page);
