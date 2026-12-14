@@ -4,7 +4,7 @@
 
 'use strict';
 
-const { safeFetch, leggiTesto, assertPublicHost } = require('./safe-fetch');
+const { safeFetch, assertPublicHost } = require('./safe-fetch');
 const Trascrizione = require('./trascrizioneYoutube');
 const PT = require('./pageText');
 const { regoleVisibilita, serializzaVisibile } = require('./visibilePagina');
