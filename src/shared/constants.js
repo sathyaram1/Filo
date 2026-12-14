@@ -1683,9 +1683,9 @@
     return prompts;
   }
 
-  // L'interruttore delle altre applicazioni si offre solo quando un'azione di Filo usa il componente (arriva con #781):
-  // prima, accenderlo scaricherebbe 35-50 MB per niente. Nelle prove lo offre un elenco di pacchetti di prova.
-  const ALTRE_APP_IN_USO = false;
+  // L'interruttore delle altre applicazioni si offre solo quando un'azione di Filo usa il componente: da #781 lo usa
+  // computer(usa). Spento, accenderlo scaricherebbe 35-50 MB per niente.
+  const ALTRE_APP_IN_USO = true;
   function altreAppOfferta(env = typeof process !== 'undefined' && process ? process.env : null) {
     if (ALTRE_APP_IN_USO) return true;
     return !!(env && env.FILO_USER_DATA && env.FILO_ALTRE_APP_PACCHETTI);
