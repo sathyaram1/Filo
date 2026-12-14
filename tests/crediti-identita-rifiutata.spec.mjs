@@ -97,5 +97,5 @@ test('identità rifiutata con un saldo letto prima: resta il saldo, con la frase
   await expect(page.locator('#walletRetryBtn')).toBeVisible();
   await expect(page.locator('#redeemForm')).toBeHidden();
   mkdirSync('tests/.shots', { recursive: true });
-  await page.locator('#wallet').screenshot({ path: 'tests/.shots/crediti-identita-rifiutata-saldo.png' });
+  await page.screenshot({ path: 'tests/.shots/crediti-identita-rifiutata-saldo.png' });
 });
