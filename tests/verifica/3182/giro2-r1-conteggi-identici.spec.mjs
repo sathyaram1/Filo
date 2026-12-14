@@ -1,5 +1,6 @@
-// Verifica #3182 giro 1, rilievo 2: due passate dello stesso commit devono dare conteggi identici. Il banco stesso
-// segna «non deterministico» i messaggi pagina→main di scheda nuova e chat, e il numero dei processi.
+// Verifica #3182 giro 2, rilievo 1 (era giro 1, rilievo 2): due passate dello stesso commit devono dare conteggi
+// identici. Al giro 2 la scheda nuova dava ancora processi 30…31 in tre corse su tre, e una volta messaggi 62…63.
+// Niente riprove: una riprova verde nasconderebbe proprio il conteggio che cambia.
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
