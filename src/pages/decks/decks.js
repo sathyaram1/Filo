@@ -1075,43 +1075,15 @@
   // Il filo dell'attesa della bolla (#1372): qui solo il posto, il blocco vive fuori dall'HTML delle bolle (che si
   // rifà a ogni ridisegno) e lo rimette al suo posto montaAttese. Lo ha la risposta in arrivo e ogni risposta che ha
   // un lavoro salvato.
-  const attese = new WeakMap(); // bolla → contenitore del suo blocco
-  function attesaHtml(m) {
-    return m.pending || attese.has(m) || m.attivita || m.reasoning ? '<div class="dk-attesa"></div>' : '';
-  }
-  // Le bolle riaperte ridisegnano il loro blocco quando arrivano vicino alla vista: una chat salvata ne ha migliaia.
-  let osservaAttese = null;
-  function montaAttese() {
-    const log = $('chatLog');
-    const msgs = current ? chatByDeck.get(current.id) || [] : [];
-    for (const ph of log.querySelectorAll('.dk-attesa')) {
-      const bubble = ph.closest('[data-msg-i]');
-      const m = bubble && msgs[Number(bubble.dataset.msgI)];
-      if (!m) continue;
-      const box = attese.get(m);
-      if (box) { if (box.parentNode !== ph) ph.replaceChildren(box); continue; }
-      if (!osservaAttese) {
-        osservaAttese = new IntersectionObserver((entries) => {
-          for (const en of entries) {
-            if (!en.isIntersecting) continue;
-            osservaAttese.unobserve(en.target);
-            ridisegnaAttesa(en.target);
-          }
-        }, { root: log, rootMargin: '400px 0px' });
-      }
-      osservaAttese.observe(ph);
-    }
-  }
-  function ridisegnaAttesa(ph) {
-    if (!ph.isConnected || !current) return;
-    const bubble = ph.closest('[data-msg-i]');
-    const m = bubble && (chatByDeck.get(current.id) || [])[Number(bubble.dataset.msgI)];
-    if (!m || attese.has(m) || m.pending) return;
-    const box = window.SN_DK_ATTESA.nuovoContenitore();
-    ph.replaceChildren(box);
-    if (window.SN_DK_ATTESA.ridisegna(box, m)) attese.set(m, box);
-    else box.remove();
-  }
+  const attese = window.SN_DK_ATTESA.montatore({
+    log: () => $('chatLog'),
+    bollaDi: (el) => {
+      const bubble = el.closest('[data-msg-i]');
+      return bubble && current ? (chatByDeck.get(current.id) || [])[Number(bubble.dataset.msgI)] : null;
+    },
+  });
+  const attesaHtml = (m) => attese.posto(m);
+  const montaAttese = () => attese.monta();
 
   function chatBubbleHtml(m, isLast) {
     // `sn-con-azioni-msg`: lo spazio sotto per Copia e Rispondi (#2096), tenuto sempre, così comparendo non spostano niente.
