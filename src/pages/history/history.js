@@ -290,11 +290,10 @@
     if ($('filter').value !== prima) { render(); return; }
     // Ridisegnare da capo riporterebbe in cima chi ha scorso fino a questa voce: si toglie solo lei.
     const i = shown.findIndex((x) => x.id === it.id);
+    const nodo = i >= 0 ? nodi.get(shown[i]) : null;
     if (i >= 0) { shown = shown.filter((x) => x.id !== it.id); if (i < drawn) drawn--; }
-    const nodo = nodi.get(it) || (i >= 0 ? null : null);
     if (nodo) nodo.remove();
-    else $('list').querySelectorAll('.sn-history-item').forEach((n) => { if (n.dataset.id === it.id) n.remove(); });
-    if (!shown.length && $('dettaglio').hidden) showEmpty();
+    if (!shown.length && !aperta) showEmpty();
   }
 
   // ── Il dettaglio di una voce (#847) ─────────────────────────────────────
