@@ -134,19 +134,22 @@
     return app ? `Filo ${app}` : 'tutte le versioni';
   };
 
+  // La soglia del lento è quella con cui il main ha contato il peso: arriva con la risposta.
+  const sopra = () => `sopra ${durata(tempi && Number(tempi.lentoMs) > 0 ? Number(tempi.lentoMs) : T.LENTO_MS)}`;
+  const Sopra = () => sopra().replace(/^s/, 'S');
   function colonne() {
     const conf = tempi && tempi.confronto;
     return [
       { titolo: 'Elemento o attesa', di: (r) => nomi(r).elemento, classe: 'mg-ct-nome' },
       { titolo: 'Gesto', di: (r) => nomi(r).cosa, testo: true },
       { titolo: 'Volte', piccolo: conf ? versioneA() : '', di: (r) => cella(r.a, (c) => intero(c.n)) },
-      { titolo: 'Sopra 100 ms', piccolo: conf ? versioneA() : 'quota delle volte', di: (r) => lenta(r.a, (c) => pct(quota(c))) },
+      { titolo: Sopra(), piccolo: conf ? versioneA() : 'quota delle volte', di: (r) => lenta(r.a, (c) => pct(quota(c))) },
       ...(conf ? [
-        { titolo: 'Sopra 100 ms', piccolo: `Filo ${conf}`, di: (r) => lenta(r.b, (c) => pct(quota(c))) },
+        { titolo: Sopra(), piccolo: `Filo ${conf}`, di: (r) => lenta(r.b, (c) => pct(quota(c))) },
         { titolo: 'Differenza', piccolo: 'in punti', di: (r) => differenza(r), delta: true },
       ] : [
-        { titolo: 'Fasce', piccolo: '50 ms → oltre 2 s', fasce: true },
-        { titolo: 'Peso', piccolo: 'volte sopra 100 ms', di: (r) => lenta(r.a, (c) => intero(c.peso)) },
+        { titolo: 'Fasce', piccolo: `${FASCE[0].replace(/^fino a /, '')} → ${FASCE[FASCE.length - 1]}`, fasce: true },
+        { titolo: 'Peso', piccolo: `volte ${sopra()}`, di: (r) => lenta(r.a, (c) => intero(c.peso)) },
       ]),
     ];
   }
