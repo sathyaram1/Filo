@@ -1554,7 +1554,7 @@ function crea(dip = {}) {
     const tenuta = letture.get(chiave);
     if (tenuta && !forza && (tenuta.promessa || adesso() - tenuta.at < LETTURA_VALE_MS)) return tenuta.promessa || Promise.resolve(tenuta);
     const voce = { at: 0, docs: [], completo: true };
-    voce.promessa = documentiFra(idToken, dal, al).then((r) => {
+    voce.promessa = documentiFra(idToken, dal, al, fonte).then((r) => {
       Object.assign(voce, r, { at: adesso() });
       delete voce.promessa;
       return voce;
