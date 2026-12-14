@@ -890,6 +890,104 @@ function numeroDelDoc(doc) {
   return n ? `#${n}` : '';
 }
 
+// I campi che `scrivi` può toccare oltre a quelli della pratica: letti prima, per rimetterli com'erano.
+const CAMPI_SCRITTI = ['branch', 'statusReason', 'blockReason', 'starred', 'priority', 'priorityManual', 'resolvedInVersion', 'workingResets'];
+
+/** Rimette i campi di `mask` (tranne note e ora) come li aveva `doc` letto prima: '' se fatto, sennò il motivo. */
+async function rimettiComEra(id, doc, mask, bearer) {
+  const campi = mask.filter((k) => k !== 'notes' && k !== 'updatedAt');
+  const fields = { updatedAt: firmaOra() };
+  // Un campo che prima non c'era va nella maschera senza valore: per Firestore vuol dire «via».
+  for (const k of campi) if (doc.fields?.[k] !== undefined) fields[k] = doc.fields[k];
+  const q = [...campi, 'updatedAt'].map((k) => `updateMask.fieldPaths=${k}`).join('&');
+  try {
+    const res = await patchFirmato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}?${q}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
+      body: JSON.stringify({ fields }),
+    }, { fetchImpl: fetchRitentato });
+    return res.ok ? '' : `scrittura fallita (${res.status})`;
+  } catch (e) { return String((e && e.message) || e); }
+}
+
+/** La regola del ritiro (lib/ritiro.mjs) sul documento letto, col biglietto di chi scrive. */
+async function ritiroDelDoc(doc, biglietto) {
+  const fb = await praticaInChiaro(doc);
+  if (!fb) return { ok: false, motivo: 'mittente o stato non decifrabili: non so di chi è' };
+  const f = doc.fields || {};
+  const registrato = f.bigliettoLocale?.stringValue || f.bigliettoDelSegno?.stringValue || '';
+  return ritiroVietato({ ...fb, resolvedInVersion: f.resolvedInVersion?.stringValue || '', biglietto: registrato },
+    { fpSessione: (biglietto && !biglietto.errore && biglietto.fp) || '' });
+}
+
+/**
+ * Il ritiro (#3137): la sessione che ha aperto `id` lo archivia, con la nota fissa e il motivo «ritirato»; con
+ * `sostitutoDa` (numero o id) le attese su di lui passano al sostituto prima dell'archiviazione. Nessuna fiducia tolta:
+ * la nota la compone lo strumento. `dryRun` legge e dice cosa scriverebbe, attese comprese.
+ * → { ok, from, nota, dipendenti, spostati?, sostituto?, senzaBiglietto?, dryRun? } | { ok: false, motivo, passo? }
+ */
+export async function ritira(id, opts = {}) {
+  const bearer = opts.bearer || await acquireBearer();
+  const doc = await getDoc(id, bearer, [...CAMPI_PRATICA, 'seq', 'subSeq', 'resolvedInVersion', 'bigliettoLocale', 'bigliettoDelSegno']);
+  if (!doc) return { ok: false, motivo: `feedback ${id} inesistente` };
+  const regola = await ritiroDelDoc(doc, await bigliettoDiChiScrive());
+  if (!regola.ok) return { ok: false, motivo: regola.motivo };
+  const num = numeroDelDoc(doc).slice(1);
+  let sostituto = null;
+  if (opts.sostitutoDa) {
+    const r = await idDelFeedback(String(opts.sostitutoDa), { bearer });
+    if (!r.ok) return { ok: false, motivo: `sostituto: ${r.motivo}` };
+    const dm = await getDoc(r.id, bearer, CAMPI_PRATICA.concat(['seq', 'subSeq']));
+    const m = dm && await praticaInChiaro(dm);
+    const vietato = sostitutoVietato(m && { ...m, id: r.id, num: numeroDelDoc(dm).slice(1) }, { idRitirato: id });
+    if (vietato) return { ok: false, motivo: vietato };
+    sostituto = { id: r.id, num: numeroDelDoc(dm).slice(1) };
+  }
+  const dipendenti = await chiLoAspetta({ id, num }, { bearer });
+  const nota = notaRitiro({ sostituitoDa: sostituto ? sostituto.num : '' });
+  const base = { from: '', nota: nota.testo, num, dipendenti, sostituto, ...(regola.senzaBiglietto ? { senzaBiglietto: true } : {}) };
+  // Controllato a vuoto prima di scrivere: il passaggio e le attese che passerebbero al sostituto.
+  const prova = await scrivi(id, 'archived', nota, { bearer, ritiro: true, reason: MOTIVO_RITIRO, dryRun: true });
+  if (!prova.ok) return { ok: false, motivo: prova.motivo };
+  base.from = prova.from;
+  const conSostituto = sostituto && dipendenti.length;
+  const provaAttese = conSostituto ? await spostaAttese(dipendenti, { id, num }, sostituto, { bearer, dryRun: true }) : null;
+  if (provaAttese && !provaAttese.ok) return { ok: false, motivo: `le attese di #${provaAttese.fallito.num || provaAttese.fallito.id} non passerebbero a #${sostituto.num}: ${provaAttese.fallito.motivo}. Non ho toccato niente` };
+  if (opts.dryRun) return { ok: true, dryRun: true, ...base, campi: prova.campi, spostati: provaAttese ? provaAttese.spostati : [] };
+  const spostate = conSostituto ? await spostaAttese(dipendenti, { id, num }, sostituto, { bearer }) : { ok: true, spostati: [] };
+  if (!spostate.ok) {
+    const gia = spostate.spostati.length ? ` Già passate al sostituto: ${spostate.spostati.map((d) => `#${d.num || d.id}`).join(', ')}.` : '';
+    return { ok: false, passo: 'attese', motivo: `le attese di #${spostate.fallito.num || spostate.fallito.id} non sono passate a #${sostituto.num} (${spostate.fallito.motivo}): non l’ho ritirato.${gia} Rilancia lo stesso comando` };
+  }
+  const r = await scrivi(id, 'archived', nota, { bearer, ritiro: true, reason: MOTIVO_RITIRO, statoAtteso: doc.fields?.status?.stringValue || '' });
+  if (!r.ok) return { ok: false, passo: 'archivio', motivo: `${r.motivo}${spostate.spostati.length ? `. Le attese su di lui sono già passate a #${sostituto.num}` : ''}` };
+  return { ok: true, ...base, spostati: spostate.spostati };
+}
+
+/** Cosa stampa il ritiro, a vuoto o per davvero. PURA. */
+export function righeRitiro(rif, r) {
+  const n = `#${String(rif).replace(/^#+/, '')}`;
+  const ATT = globalThis.SN_FB_ATTESE;
+  const righe = [r.dryRun
+    ? `(prova a vuoto) ${n}: ${r.from} → archived, motivo «${MOTIVO_RITIRO}», nota «${r.nota}». Campi che scriverei: ${campiLeggibili(r.campi)}`
+    : `OK: ${n} ritirato (da «${r.from}» ad archiviato). In Gestione si ritrova fra gli archiviati, segnato «ritirato», e l’owner lo ripristina da lì.`];
+  const dip = r.dipendenti || [];
+  if (dip.length && r.sostituto) {
+    righe.push(`${r.dryRun ? 'Passerebbero' : 'Passate'} a #${r.sostituto.num} le attese di ${ATT.testoAttese(dip)}: ${r.dryRun ? 'aspetterebbero' : 'aspettano'} il sostituto invece di ${n}.`);
+  } else if (dip.length) {
+    righe.push(`ATTENZIONE: lo ${r.dryRun ? 'aspettano' : 'aspettavano'} ${ATT.testoAttese(dip)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Se c’è un sostituto, ritiralo con --sostituito-da <numero>.`);
+  }
+  if (r.senzaBiglietto) righe.push('Il feedback non registra la sessione che l’ha aperto: lo poteva ritirare qualunque sessione locale.');
+  return righe;
+}
+
+/** Chi aspetta un feedback appena archiviato a mano, detto (#3137): da solo resterebbe fermo su un archiviato. PURA. */
+export function rigaAttesiArchiviato(rif, dipendenti) {
+  if (!dipendenti || !dipendenti.length) return '';
+  const n = String(rif).replace(/^#+/, '');
+  return `ATTENZIONE: #${n} lo aspettano ${globalThis.SN_FB_ATTESE.testoAttese(dipendenti)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Per farli aspettare un altro: npm run feedback -- <numero> --aspetta-anche <altro>.`;
+}
+
 // ─── CLI ─────────────────────────────────────────────────────────────────────
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
