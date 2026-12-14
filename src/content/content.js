@@ -2641,7 +2641,7 @@
     return {
       copy: () => Actions.copyImage(imgEl),
       save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { shareLink: () => Actions.condividiIndirizzo(fuori), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
+      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
     };

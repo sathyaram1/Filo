@@ -57,6 +57,8 @@
     // Menu — link / immagine
     menu_open_in_new_tab: 'Apri in nuova tab',
     menu_copy_link: 'Copia URL',
+    // Accanto a «Copia URL immagine» la voce del collegamento dice di chi è l'indirizzo (#434.1).
+    menu_copy_link_of_link: 'Copia URL link',
     menu_save_file: 'Salva file',
     menu_save_link_for_later: 'Salva link per dopo',
     menu_copy_image: 'Copia immagine',
@@ -348,6 +350,8 @@
     // #437 — src di un'immagine o href di un link possono essere qualsiasi cosa: dirlo è meglio
     // che riempire gli appunti con una stringa che altrove non apre niente.
     toast_not_an_address: 'Questo non è un indirizzo: non c\'è niente da copiare',
+    toast_not_an_address_save: 'Questo non è un indirizzo: non c\'è niente da salvare',
+    toast_copied_inline_image: 'Copiata un\'immagine scritta nella pagina, lunga %s caratteri',
     toast_copied_saving: 'Copiato negli appunti, salvataggio in corso…',
     toast_translating_page: 'Traduzione pagina in corso…',
     toast_translating_page_progress: 'Traduzione pagina… %s/%s',
