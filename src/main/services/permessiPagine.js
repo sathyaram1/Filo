@@ -454,7 +454,7 @@ function delDocumentoInVista(wc, frame) {
 function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
   if (!ereditato) wc._filoGestoAlle = 0;
   wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
-  wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+  wc._filoGestoUiAlle = 0; wc._filoGestoSuFiloAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
 }
 
 function gestoRecente(wc) {
