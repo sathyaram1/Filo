@@ -177,7 +177,8 @@ function catalogo(g = globalThis) {
     },
     valore(k, valore) {
       if (valore === 'cambiato') return 'un valore scritto';
-      const v = Object.prototype.hasOwnProperty.call(vociCambi, k) ? vociCambi[k] : null;
+      if (k === 'autonomia.livello') return livello(valore) || valore;
+      const v =Object.prototype.hasOwnProperty.call(vociCambi, k) ? vociCambi[k] : null;
       const nomi = v && v.valori && typeof v.valori === 'object' ? v.valori : null;
       return nomi && Object.prototype.hasOwnProperty.call(nomi, valore) && typeof nomi[valore] === 'string' ? nomi[valore] : valore;
     },
