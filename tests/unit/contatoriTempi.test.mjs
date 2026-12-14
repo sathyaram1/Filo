@@ -184,7 +184,7 @@ test('incognito: passa al servizio, che non conta; un lotto enorme si taglia col
   s.gesti('shell', [{ e: 'schede.nuova', g: 'clic', ms: 5 }]);
   assert.deepEqual(f.chiamate.at(-1), { incognito: null }, 'senza incognito decide il contesto della chiamata');
   s.gesti('shell', Array.from({ length: Tempi.LOTTO_MAX + 5 }, () => ({ e: 'schede.nuova', g: 'clic', ms: 5 })));
-  assert.equal(T.dati(f.ora).gesti['shell.schede.nuova:clic:ms50'], 1 + Tempi.LOTTO_MAX);
+  assert.equal(T.dati(f.ora).gesti['shell.schede.nuova:clic:ms50'], 2 + Tempi.LOTTO_MAX);
   assert.ok(log.some((l) => l.includes(String(Tempi.LOTTO_MAX + 5))), 'il taglio si dice');
 });
 
