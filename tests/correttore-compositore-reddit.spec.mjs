@@ -33,6 +33,10 @@ for (const dove of ['slot', 'ombra']) {
     await batti(page, 'non funziona il corretore, le parole vengono sottolineate ');
     const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'corretore' });
     await expect(segno).toHaveCount(1, { timeout: 8000 });
+    // Lo zigzag del browser si spegne anche dentro il componente: le parole le segna Filo, e il menu segue lui.
+    const zigzag = await campo(page, dove).evaluate((el) => [el, el.querySelector('p') || el.firstChild?.parentElement]
+      .map((n) => getComputedStyle(n, '::spelling-error').textDecorationLine));
+    console.log('ZIGZAG', dove, JSON.stringify(zigzag), await page.evaluate(() => { const d = document.createElement('div'); d.contentEditable = 'true'; document.body.appendChild(d); const h = document.createElement('div'); document.body.appendChild(h); const c = document.createElement('div'); c.contentEditable = 'true'; h.attachShadow({ mode: 'open' }).appendChild(c); return JSON.stringify([getComputedStyle(d, '::spelling-error').textDecorationLine, getComputedStyle(c, '::spelling-error').textDecorationLine]); }));
     const b = await riquadroDelSegno(segno);
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
     const menu = menuDi(page);
