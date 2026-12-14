@@ -20,6 +20,7 @@
         { testo: 'Le clip si fanno anche da un video del computer: chiedile di quello appena salvato con «Salva video come…», dai il percorso o aprilo in una scheda, e Filo lo taglia senza scaricare niente.', segnalazione: 3076 },
       ],
       fixes: [
+        'Nel tasto destro di linguette, barra laterale e avvisi il nome dell\'icona va via quando il puntatore lascia le icone, come nei menu delle pagine. Su Mac Condividi apre il riquadro di condivisione del sistema anche dalle pagine.',
         { testo: 'Nei comandi scritti nella home un file trascinato scrive il suo percorso fra virgolette invece di diventare un allegato, e un comando giusto non resta rosso mentre Filo lo controlla: se il controllo tarda diventa grigio.', segnalazione: [968, 1176] },
         { testo: 'Quando Filo legge una pagina per risponderti la apre come la vedresti tu: chiude i banner dei cookie e gli avvisi sopra il contenuto, aspetta il testo che arriva dopo e ignora quello nascosto. Se vede solo l\'avviso sui cookie te lo dice.', segnalazione: 757 },
         { testo: 'Se passi a un\'altra scheda subito dopo il tasto destro, il menu non ricompare più dentro la pagina un attimo dopo. Anche sulle pagine di Filo il menu si apre sopra la pagina, come sui siti.', segnalazione: 1055 },

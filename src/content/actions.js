@@ -135,14 +135,18 @@
     return true;
   }
 
-  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Il riquadro del sistema dove esiste, se no l'indirizzo
-  // negli appunti, detto.
-  async function condividiIndirizzo(url, titolo = '') {
+  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Cosa fare lo decide il main (services/condividi.js), lo
+  // stesso dell'avviso del sito; se non risponde o non ce la fa, la copia da qui, detta uguale.
+  async function condividiIndirizzo(url) {
     if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
     const href = String(url).trim();
-    if (navigator.share) {
-      try { await navigator.share({ title: String(titolo || '').trim() || href, url: href }); return true; } catch (_) {}
-    }
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href });
+      if (r && r.ok && r.esito !== 'fallito') {
+        if (r.avviso) Popup.showToast(I18n.t(r.avviso));
+        return true;
+      }
+    } catch (_) {}
     return copiaIndirizzo(href);
   }
 
@@ -1630,22 +1634,21 @@
   }
 
   async function shareCurrentPage() {
-    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
+    await condividiIndirizzo(indirizzoDellaPagina());
   }
 
   // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
-    const href = indirizzoDelLink(linkEl);
-    await condividiIndirizzo(href, nomeDelLink(linkEl) || href);
+    await condividiIndirizzo(indirizzoDelLink(linkEl));
   }
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
-  async function shareMedia(el, link = null, titolo = '') {
+  async function shareMedia(el, link = null) {
     const src = mediaSrc(el);
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
-    await condividiIndirizzo(url, titolo || document.title);
+    await condividiIndirizzo(url);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).

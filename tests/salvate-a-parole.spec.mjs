@@ -59,6 +59,13 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     expect(esito).toContain('(2 su 3)');
     await page.screenshot({ path: 'tests/.shots/salvate-chat-bottone.png' });
 
+    // «Copia link» passa da Condividi (#3069.1): l'indirizzo negli appunti, detto.
+    await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+    await bottone.click({ button: 'right' });
+    await menuDi(page).scegli('Copia link');
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(RICETTA);
+    await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+
     // Tasto destro: si apre tenendola in lista, come dal menu di «Aperti per dopo».
     await bottone.click({ button: 'right' });
     await menuDi(page).scegli('Apri e tienila in lista');
