@@ -136,7 +136,12 @@
       }
       out.push({ testo: testo.trim(), valore: hhmm(allaParte(h), min) });
     }
-    for (const x of s.matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
+    for (const x of s.matchAll(ORA_CIFRE)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
+    for (const x of s.matchAll(ORA_AMPM)) {
+      const h = Number(x[1]);
+      if (h < 1 || h > 12) continue;
+      out.push({ testo: x[0].trim(), valore: hhmm((h % 12) + (x[3].toLowerCase() === 'p' ? 12 : 0), x[2] ? Number(x[2]) : 0) });
+    }
     for (const x of s.matchAll(/(?<!\p{L})mezzogiorno(?!\p{L})/giu)) out.push({ testo: x[0], valore: '12:00' });
     for (const x of s.matchAll(/(?<!\p{L})mezzanotte(?!\p{L})/giu)) out.push({ testo: x[0], valore: '00:00' });
     return unici(out);
