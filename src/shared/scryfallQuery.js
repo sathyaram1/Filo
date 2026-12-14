@@ -190,6 +190,6 @@
 
   global.SN_SCRYFALL_Q = {
     WUBRG, identityCode, buildSearchQuery, isPureSyntax, listTitle, listSort, withinIdentity, parseManaCost, simplifyCard, isFresh,
-    parseAgentReply, proseSegments,
+    normalizeProb, proseSegments,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
