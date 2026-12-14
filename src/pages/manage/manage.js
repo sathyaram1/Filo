@@ -7048,6 +7048,11 @@
     },
     // Chi la pagina chiede al giro di seguire con l'ora vera di Firestore.
     idsDaSeguire,
+    // La ricarica intera che fa «Ri-valuta i non filtrati», sulla sorgente `leggiTutti` di setLiveSources.
+    async ricarica() {
+      testDataInjected = false;
+      try { await loadData(); } finally { testDataInjected = true; }
+    },
     // Una riga della lista com'è in mano alla pagina, qualunque sezione la mostri.
     riga(id) { const f = allFeedbacks.find((x) => x._id === id); return f ? { name: f.name, status: f.status } : null; },
     // Aggiornamento continuo: un giro subito (ritorna { changed }), e le
