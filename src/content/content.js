@@ -493,6 +493,15 @@
     let ultimeImpronte = '';
     let ultimoTocco = null;
     let rilettura = null;
+    // L'ultimo clic fuori da un campo o Invio: dice «chiesto adesso» a una richiesta che legge soltanto.
+    const CERCA_MS = 10_000;
+    let ultimoInvioAMano = -Infinity;
+    const scrittoIl = new WeakMap();
+    // Pallini, spunte e tendine di un questionario (#824.5): le pagine di Filo salvano da sole.
+    const scelte = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
+      ? globalThis.SN_SCELTE_MODULO.crea({ diFilo: (el) => diFilo(el), cambiato: () => aggiorna() }) : null;
+    // Un modulo di scelte mandato da uno script della pagina: lo spegne la prima richiesta riuscita che segue.
+    const inviiDiScelte = [];
     const TIPI_DI_TESTO = /^(text|search|email|url|tel|password|number)$/;
     function campoDiTesto(t) {
       if (t && t.nodeType === 3) t = t.parentElement;
