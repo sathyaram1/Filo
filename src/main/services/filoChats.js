@@ -185,7 +185,7 @@
     if (H && H.redigi) {
       await H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it), { inizio: inizioDi(chat), chiavi: CA().chiaviGrezze(forme) });
+        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) });
     }
   }
 
