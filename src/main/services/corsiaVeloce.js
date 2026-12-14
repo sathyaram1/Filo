@@ -38,7 +38,12 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
         onAnswer: (_i, a) => { answers = a; },
       });
     } catch (e) { errore = e; }
-    const esito = answers ? { ...C.leggi(req, answers), modello: (r && r.model) || attempts[0].model, provider: (r && r.provider) || attempts[0].provider } : null;
+    const modello = (r && r.model) || attempts[0].model;
+    // Letta a ogni turno: una soglia cambiata in Preferenze o in Modelli predefiniti vale dal turno dopo (#3178).
+    let owner = null;
+    try { owner = sogliaOwner(); } catch (_) {}
+    const soglia = C.sogliaPer({ utente: s.corsiaVeloce && s.corsiaVeloce.soglia, owner, modello });
+    const esito = answers ? { ...C.leggi(req, answers, { soglia }), soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
     // La Cronologia AI la mostra accanto al turno della chat, coi suoi tempi: è lì che si misura il guadagno.
     if (storia) {
       Promise.resolve(storia.append({
