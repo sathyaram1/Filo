@@ -1,6 +1,6 @@
-// I motivi di un fail del controllo di sicurezza, in forma chiusa (#3142): letti da `--motivi <file.json>` e mandati
-// accanto alla nota. Tipi ed espressione delle voci li decide il server, che rifiuta tutto il verdetto se non tornano:
-// qui solo la forma del file e la regola «fail con motivi, pass senza». Il ruolo: routines/roles/secaudit.md.
+// I motivi di un fail del controllo di sicurezza in forma chiusa (#3142) e il suo tipo (#2628), mandati accanto alla nota.
+// Tipi ed espressione delle voci li decide il server, che rifiuta tutto il verdetto se non tornano: qui la forma e la
+// regola «fail con motivi e tipo, pass senza». Il ruolo: routines/roles/secaudit.md.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
