@@ -1576,6 +1576,16 @@ function crea(dip = {}) {
     return Somme.somma(l.docs, { dal, al, app: app || '', os: os || '', completo: l.completo, lettoAlle: l.at, C });
   }
 
+  // I tempi di risposta per elemento (#3181), coi filtri della scheda più la classe del PC e una versione di confronto.
+  async function sommeTempi({ idToken, dal, al, app = '', os = '', confronto = '', classe = '', forza = false } = {}) {
+    if (!M) throw new Error('tempi non caricati');
+    const storta = TempiSomme.richiestaStorta({ dal, al, app, os, confronto, classe }, C, M);
+    if (storta) throw new Error(storta);
+    if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
+    const l = await lettura(idToken, dal, al, forza === true, FONTE_TEMPI);
+    return TempiSomme.somma(l.docs, { app, confronto, os, classe, completo: l.completo, lettoAlle: l.at, T: M });
+  }
+
   async function letto() { await carica(); return JSON.parse(JSON.stringify(stato)); }
 
   return {
