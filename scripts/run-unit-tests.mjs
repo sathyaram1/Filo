@@ -897,12 +897,14 @@ async function main() {
   const rapporti = utente(0).rapporti;
   // Con un documento su stdout, stdout porta solo quello: le nostre righe vanno su stderr.
   if (tanti && rapporti.includes('stdout')) canale = process.stderr;
+  if (motore) await new Promise((ok) => (rapporti.includes('stdout') ? process.stderr : canale).write(`${motore.avviso}\n`, ok));
+  const envMotore = motore?.env || {};
 
   try {
     if (!tanti) {
       // Un gruppo solo: l'uscita è quella di un `node --test` qualunque, riepilogo compreso.
       const l = lancioDi(0, date);
-      const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l);
+      const r = await lancia(['--test', ...l.flags, ...gruppi[0]], temp, l, envMotore);
       if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       if (r.fermo) {
         await scrivi(testoDelFermo(r));
