@@ -34,17 +34,18 @@ function messaggio(canale) {
   conti.canali[canale] = (conti.canali[canale] || 0) + 1;
 }
 
-// Ogni handle/on di ipcMain, di qualunque file, passa di qui: va chiamata prima che il main ne registri uno.
+// Ogni messaggio a ipcMain, di qualunque file: va chiamata prima che il main registri un handle. Gli `on` si contano
+// sull'emit e non avvolgendo l'ascoltatore, che poi non si toglierebbe più con removeListener.
 function installa(electron) {
   if (!ACCESO || !electron?.ipcMain) return;
   const ipc = electron.ipcMain;
   const handle = ipc.handle.bind(ipc);
-  const on = ipc.on.bind(ipc);
-  const once = ipc.once.bind(ipc);
-  const conta = (canale, fn) => (event, ...args) => { messaggio(canale); return fn(event, ...args); };
-  ipc.handle = (canale, fn) => handle(canale, conta(canale, fn));
-  ipc.on = (canale, fn) => on(canale, conta(canale, fn));
-  ipc.once = (canale, fn) => once(canale, conta(canale, fn));
+  const emit = ipc.emit.bind(ipc);
+  ipc.handle = (canale, fn) => handle(canale, (event, ...args) => { messaggio(canale); return fn(event, ...args); });
+  ipc.emit = (canale, event, ...args) => {
+    if (event && typeof event === 'object' && 'sender' in event && ipc.listenerCount(canale) > 0) messaggio(canale);
+    return emit(canale, event, ...args);
+  };
   globalThis.__filoMisure = {
     async leggi() {
       await Promise.all([...inAttesa]);
