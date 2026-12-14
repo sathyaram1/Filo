@@ -11,49 +11,47 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
 const URL_GIOCO = 'filo://scacchissimi/scacchissimi.html';
 
-const tema = (app, theme) => app.evaluate(async (_e, theme) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { theme } },
-  { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' }), theme);
+async function tema(app, shell, theme) {
+  const r = await app.evaluate(async (_e, theme) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { theme } },
+    { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' }), theme);
+  await expect.poll(() => shell.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches),
+    { timeout: 5_000, message: `la barra non è passata al tema ${theme}: ${JSON.stringify(r)}` }).toBe(theme === 'dark');
+}
 
-// Luminanza più chiara e più scura dentro il posto dell'icona della scheda attiva, fotografato dalla finestra.
-async function luciDellIcona(app, shell, nome) {
+// Quanto il tratto dell'icona della scheda attiva è più chiaro (positivo) o più scuro (negativo) del fondo, fotografato
+// dalla finestra: il fondo è l'angolo del posto dell'icona, dove il pedone non arriva.
+async function staccoDellIcona(app, shell, nome) {
   const r = await shell.evaluate(() => {
     const b = document.querySelector('.tab.active .favicon').getBoundingClientRect();
     return { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.ceil(b.width), height: Math.ceil(b.height) };
   });
-  const { png, min, max } = await app.evaluate(async ({ BrowserWindow }, r) => {
+  const { png, stacco } = await app.evaluate(async ({ BrowserWindow }, r) => {
     const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    const img = await win.webContents.capturePage(r);
-    const bgra = img.toBitmap();
-    let min = 1, max = 0;
-    for (let i = 0; i + 3 < bgra.length; i += 4) {
-      const l = (0.2126 * bgra[i + 2] + 0.7152 * bgra[i + 1] + 0.0722 * bgra[i]) / 255;
-      if (l < min) min = l;
-      if (l > max) max = l;
-    }
-    return { png: (await win.webContents.capturePage()).toPNG().toString('base64'), min, max };
+    const bgra = (await win.webContents.capturePage(r)).toBitmap();
+    const luce = (i) => (0.2126 * bgra[i + 2] + 0.7152 * bgra[i + 1] + 0.0722 * bgra[i]) / 255;
+    const fondo = luce(0);
+    let stacco = 0;
+    for (let i = 0; i + 3 < bgra.length; i += 4) if (Math.abs(luce(i) - fondo) > Math.abs(stacco)) stacco = luce(i) - fondo;
+    return { png: (await win.webContents.capturePage()).toPNG().toString('base64'), stacco };
   }, r);
   mkdirSync(SHOTS, { recursive: true });
   writeFileSync(join(SHOTS, `scacchissimi-icona-${nome}.png`), Buffer.from(png, 'base64'));
-  return { min, max };
+  return stacco;
 }
 
 test('l’icona di Scacchissimi sulla scheda si vede col tema chiaro e col tema scuro, anche cambiandolo a scheda aperta', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
-  await tema(app, 'light');
+  await tema(app, shell, 'light');
   await openTab(URL_GIOCO);
   await expect.poll(() => shell.evaluate(() => document.querySelector('.tab.active .favicon')?.style.backgroundImage || ''),
     { timeout: 15_000 }).toContain('data:image/svg+xml');
 
-  // Sulla barra chiara il pedone è d'inchiostro: c'è un tratto scuro ben staccato dal fondo.
-  await expect.poll(async () => {
-    const { min, max } = await luciDellIcona(app, shell, 'chiaro');
-    return min < 0.35 && max - min > 0.4;
-  }, { timeout: 10_000, message: 'col tema chiaro l’icona non si stacca dalla barra' }).toBe(true);
+  // Sulla barra chiara il pedone è d'inchiostro, ben più scuro del fondo.
+  await expect.poll(() => staccoDellIcona(app, shell, 'chiaro'),
+    { timeout: 10_000, message: 'col tema chiaro l’icona non si stacca dalla barra' }).toBeLessThan(-0.4);
 
   // Sulla barra scura il pedone diventa chiaro: prima era inchiostro scuro su fondo scuro, e spariva.
-  await tema(app, 'dark');
-  await expect.poll(async () => {
-    const { min, max } = await luciDellIcona(app, shell, 'scuro');
-    return max > 0.6 && max - min > 0.4;
-  }, { timeout: 10_000, message: 'col tema scuro l’icona non si stacca dalla barra' }).toBe(true);
+  await tema(app, shell, 'dark');
+  await expect.poll(() => staccoDellIcona(app, shell, 'scuro'),
+    { timeout: 10_000, message: 'col tema scuro l’icona non si stacca dalla barra' }).toBeGreaterThan(0.4);
 });
