@@ -48,8 +48,8 @@ export function statoDelMotore({ cartella, env = process.env, platform = process
   return { pronto: true, motivo: '', dist, versione };
 }
 
-/** Il comando che rimette il motore. PURA. */
-export function comandoPerIlMotore({ versione = 'x', platform = process.platform, arch = process.arch } = {}) {
-  if (!versione) return 'npm ci';
+/** Il comando che rimette il motore; `versione` null: manca il pacchetto stesso. PURA. */
+export function comandoPerIlMotore({ versione, platform = process.platform, arch = process.arch } = {}) {
+  if (versione === null) return 'npm ci';
   return platform === 'linux' && arch === 'x64' ? 'node scripts/ensure-electron.mjs' : 'node node_modules/electron/install.js';
 }
