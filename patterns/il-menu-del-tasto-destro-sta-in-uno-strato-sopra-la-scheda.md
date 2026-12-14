@@ -79,10 +79,11 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   selezione e l'altezza di riga, lo strato li porta nei suoi px col punto della pagina (`origine`) e `place` usa
   `SN_PLACE.accantoAllaSelezione`: sotto, sopra se sotto non ci sta, al punto se il lato libero è oltre le righe di
   `menuNelloStrato.righeSelezione` (Preferenze → Tasto destro). Il lato si sceglie alla prima posa; un menu che cresce
-  oltre scorre dentro. Il menu nella pagina non lo fa.
+  oltre scorre dentro.
 - **Test:** `tests/strato-del-menu.spec.mjs` (lo strato), `tests/menu-nello-strato.spec.mjs` (il menu, e il sito
-  ostile di #586 giro 16) e `tests/menu-strato-di-serie.spec.mjs` (riquadro piccolo, riserva, interruttore, pagine di
-  Filo, chiuso prima di comparire, tempi). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli; il
+  ostile di #586 giro 16), `tests/menu-strato-di-serie.spec.mjs` (riquadro piccolo, strato che non risponde, pagine di
+  Filo, chiuso prima di comparire, tempi) e `tests/menu-fuori-dalla-pagina.spec.mjs` (il documento del sito resta
+  senza menu, la pagina non chiede appunti né microfono). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli; il
   tasto destro si dà alla scheda davanti (`davanti`), e con più finestre lo strato giusto lo dà `stratoConMenu`. Il tasto destro passa da `page.mouse` (lo smistamento di
   Chromium lo porta dentro un riquadro di un altro sito; un `sendInputEvent` andrebbe sempre al documento
   principale). La pagina dello strato e il suo stato si chiedono a `paginaDelloStrato` e
