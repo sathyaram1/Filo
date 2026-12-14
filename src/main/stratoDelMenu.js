@@ -192,7 +192,10 @@ class StratoDelMenu {
 
   disegnato(dati) {
     const m = this.menu;
-    if (m && m.pronto && this.aperto && Number(dati && dati.seq) === this.aperto.seq) this._rispondi(m, { ok: true, mostrato: true });
+    if (!m || !m.pronto || !this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
+    // Dal tasto destro al menu disegnato (#3181): una volta per menu.
+    if (m.rispondi) TempiRisposta.misura('strato', 'menu', 'apri', m.dalClic, { incognito: !!(this.win && this.win._filoIncognito) });
+    this._rispondi(m, { ok: true, mostrato: true });
   }
 
   get acceso() { return acceso(); }
