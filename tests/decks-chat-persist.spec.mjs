@@ -545,6 +545,7 @@ test('su una chat salvata lunga il ragionamento in diretta non blocca la pagina'
       return prev(args);
     };
   });
+  await mazziFinti(app);
   const page = await openTab('filo://decks/decks.html');
   await page.waitForLoadState('domcontentloaded');
   const deckId = await newDeckWithCommander(page);
