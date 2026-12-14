@@ -182,7 +182,7 @@ export function scenariSpaiati(esitoA, esitoB) {
 }
 
 /** Le righe del confronto fra due esiti ({ scenari: { nome: { numeri } } }), sugli scenari dei due lati. PURA. */
-export function confronta(esitoA, esitoB) {
+export function confronta(esitoA, esitoB, { derive = {} } = {}) {
   const righe = [];
   const sa = esitoA?.scenari || {};
   const sb = esitoB?.scenari || {};
@@ -192,7 +192,7 @@ export function confronta(esitoA, esitoB) {
       const a = sa[scenario]?.numeri?.[chiave];
       const b = sb[scenario]?.numeri?.[chiave];
       if (!a && !b) continue;
-      righe.push({ scenario, chiave, a: a || null, b: b || null, verdetto: verdettoNumero(chiave, a, b) });
+      righe.push({ scenario, chiave, a: a || null, b: b || null, verdetto: verdettoNumero(chiave, a, b, derive[scenario]?.[chiave]) });
     }
   }
   return righe;
