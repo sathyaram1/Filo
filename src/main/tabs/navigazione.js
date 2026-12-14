@@ -9,6 +9,7 @@ const { fileDellErrore } = FileDelComputer;
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
+const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/urlNav');
 const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN_URL_NAV;
 require('../../shared/tasti');
