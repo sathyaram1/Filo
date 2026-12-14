@@ -179,7 +179,7 @@
     };
     for (const x of dialoghi) s += testoDi(x);
     for (const c of corpo.childNodes) leggiNodo(c);
-    s = s.replace(/[ \t ]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    s = s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return s ? { testo: s.slice(0, TETTO_CARATTERI), lunghezza: s.length } : null;
   }
 
