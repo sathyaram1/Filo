@@ -1009,12 +1009,13 @@ function crea(dip = {}) {
     return conta(scrivi, { incognito }).catch(() => false);
   }
   function primaDiOgniScrittura(fn) { if (typeof fn === 'function') primaDiScrivere.push(fn); }
-  // La sicurezza (#1474), il servizio (#1472), la home e gli automatismi sulla pagina (#1473) e le strade (#1468) entrano
-  // dalla stessa porta.
+  // La sicurezza (#1474), il servizio (#1472), la home e gli automatismi sulla pagina (#1473), le strade (#1468) e i tempi
+  // di risposta (#3181) entrano dalla stessa porta.
   const sicurezza = finestra;
   const servizio = finestra;
   const homePagina = finestra;
   const strade = finestra;
+  const tempi = finestra;
   const impostazioniViste = () => ultimeImpostazioni;
 
   // ── I gesti della personalizzazione (#1471) ─────────────────────────────
