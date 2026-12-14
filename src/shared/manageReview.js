@@ -1776,10 +1776,10 @@
       illeggibile: valueUnreadable(l.testo),
       // Bocciato: l'owner legge e può andare avanti lo stesso. Il cancello di fusione (L5) resta,
       // quindi non è un via libera cieco.
-      azioni,
+      azioni: daSolo ? [] : azioni,
       sha,
       // #3173: il server ha già calcolato i file che vorrebbero il sì alla fusione (sono nel testo): un tasto vale tutti e due.
-      conSi: esito === 'fail' && l.conSi === true,
+      conSi: esito === 'fail' && !daSolo && l.conSi === true,
     });
   }
 
