@@ -467,36 +467,37 @@
     }
     var shaTxt = r.sha ? ' (' + shortSha(r.sha) + ')' : '';
     var ria = !!(r.realigned && typeof r.realigned === 'object');
+    // Ogni risultato che il server conosce ha consumato la richiesta (fusa, rimandata, decaduta, in conflitto, scartata).
     if (r.result === 'merged') {
-      return ria
+      return chiusa(ria
         ? { kind: 'ok', text: 'Fatto: main era andato avanti, il server ha riallineato il ramo, rifatto i controlli e fuso' + shaTxt + '.' }
-        : { kind: 'ok', text: 'Fatto: il lavoro è su main' + shaTxt + '.' };
+        : { kind: 'ok', text: 'Fatto: il lavoro è su main' + shaTxt + '.' });
     }
     if (r.result === 'conflict') {
       var tentativo = realignFailureText(r.realignReason);
-      return { kind: 'warn', text: 'Main è andato avanti e le modifiche non si incastrano da sole. '
-        + (tentativo ? tentativo + ' ' : '') + dopoIlConflitto(req) };
+      return chiusa({ kind: 'warn', text: 'Main è andato avanti e le modifiche non si incastrano da sole. '
+        + (tentativo ? tentativo + ' ' : '') + dopoIlConflitto(req) });
     }
     if (r.result === 'stale') {
       // Riallineata dal server: la richiesta vecchia è consumata ma il lavoro non è perso e non
       // c'è niente da rilanciare — la scheda nuova, con la sola differenza, arriva nell'elenco.
       if (ria) {
-        return {
+        return chiusa({
           kind: 'warn',
           reload: true,
           text: 'Main era andato avanti: il server ha riallineato il ramo, ma i controlli hanno trovato qualcosa che non avevi visto. C’è una richiesta nuova con solo quella differenza.',
-        };
+        });
       }
-      return { kind: 'warn', text: 'Il ramo è andato avanti dopo i controlli: la richiesta decade. ' + retry };
+      return chiusa({ kind: 'warn', text: 'Il ramo è andato avanti dopo i controlli: la richiesta decade. ' + retry });
     }
-    if (r.result === 'discarded') return { kind: 'ok', text: 'Scartata.' };
+    if (r.result === 'discarded') return chiusa({ kind: 'ok', text: 'Scartata.' });
     // Il sì a un ramo del server: la fusione la fa il server, quando i suoi controlli sono verdi.
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
-    if (r.result === 'server' && r.esito === 'al_pc') return { kind: 'ok', text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' };
+    if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
     // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
-    if (r.result === 'server' && r.esito === 'rimandato') return { kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' };
-    if (r.result === 'server' && r.esito === 'all_owner') return { kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' };
-    if (r.result === 'server') return { kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' };
+    if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
+    if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
+    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' });
     return { kind: 'warn', text: 'Esito inatteso: nessuna fusione è avvenuta.' };
   }
 
