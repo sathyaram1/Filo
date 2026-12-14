@@ -97,7 +97,7 @@ test('al tetto dei giri il modello non può più chiamare strumenti e risponde c
   const d = mazzo();
   giri = [(args) => (args.toolChoice === 'none' ? { text: 'Mi fermo qui.' } : chiama('ordina_lista', { ordine: 'price' }))];
   const r = await chat({ deckId: d.id, text: 'gira' });
-  assert.equal(chiamate.length, S.DEFINIZIONI && 8);
+  assert.equal(chiamate.length, 8);
   assert.equal(chiamate.at(-1).toolChoice, 'none');
   assert.equal(r.reply.split('\n')[0], 'Mi fermo qui.');
 });
