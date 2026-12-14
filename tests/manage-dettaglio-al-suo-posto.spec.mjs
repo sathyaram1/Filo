@@ -93,8 +93,9 @@ test('una bozza nel dettaglio resta durante la ricarica, e il ridisegno arriva q
   await expect(page.locator('#mgThread')).toContainText('Riga 120 del report', { timeout: 15_000 });
   const casella = page.locator('#mgDetail textarea:visible').first();
   await casella.fill('Bozza che non deve sparire');
+  const azioniPrima = await page.locator('#mgActions').innerText();
   await page.evaluate(() => {
-    window.__lista = { ...window.__lista, _updateTime: 'v2', name: 'Titolo cambiato altrove' };
+    window.__lista = { ...window.__lista, _updateTime: 'v2', name: 'Titolo cambiato altrove', status: 'archived', statusPublic: 'closed' };
     window.__dett = { ...window.__lista };
     return window.__mgTest.ricarica();
   });
