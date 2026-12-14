@@ -260,8 +260,6 @@ app.whenReady().then(async () => {
   t = Date.now();
   await registerFiloProtocol();
   registerIpcHandlers();
-  // Insieme agli altri canali, prima di ogni pagina: il preload delle pagine interne chiede il tema sincrono.
-  require('./sfondoDelTema').ascolta(ipcMain);
   passo('protocollo_ipc', t);
   try { require('./services/dizionarioDiFilo').prepara({ locale: app.getLocale(), dopoMs: 1500 }); } catch (_) {}
   // PRIMA di qualsiasi finestra: su Mac la barra vince sui tasti delle pagine.
