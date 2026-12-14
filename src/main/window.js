@@ -236,8 +236,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 720,
     minHeight: 500,
-    // Diverso dal cream della shell: se la WebContentsView non rende si vede.
-    backgroundColor: '#222222',
+    backgroundColor: SfondoDelTema.colore(),
     title: 'Filo',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
