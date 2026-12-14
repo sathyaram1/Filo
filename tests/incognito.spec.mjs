@@ -303,7 +303,6 @@ test('«Salva immagine» da una finestrella di accesso in incognito va fra gli s
 // #2866 — Alt+S premuto in una vista di Filo dentro la finestrella (lo strato del menu, collegato come i riquadri) non
 // salva e non chiude niente dietro: né nella finestra normale né la scheda in incognito che aspetta l'accesso.
 test.describe('scorciatoie dalla finestrella', () => {
-  test.use({ stratoDelMenu: true });
   test('Alt+S da una finestrella di accesso in incognito non salva né chiude le schede dietro', async ({ app, shell, openTab, testServer }) => {
     await finestrellaInIncognito(app, shell, openTab, testServer);
     const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
