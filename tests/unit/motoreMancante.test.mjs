@@ -128,7 +128,7 @@ test('i controlli del motore: versione in dist, path.txt esatto, binario; il com
     assert.match(stato().motivo, /path\.txt manca o è sbagliato/, 'esatto, come lo vuole l\'installatore');
     writeFileSync(join(el, 'path.txt'), binarioPer());
     assert.match(stato().motivo, /manca il binario/);
-    writeFileSync(join(el, 'dist', binarioPer()), '');
+    metti(join(el, 'dist', binarioPer()));
     assert.deepEqual(stato(), { pronto: true, motivo: '', dist: join(el, 'dist'), versione: VERSIONE });
     assert.equal(statoDelMotore({ cartella: join(casa, 'non-ce') }).motivo, 'il pacchetto electron non è installato');
     assert.equal(statoDelMotore({ cartella: null }).pronto, false);
