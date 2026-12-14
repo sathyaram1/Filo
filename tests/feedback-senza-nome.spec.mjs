@@ -120,14 +120,15 @@ test('la segnalazione che Filo propone da sé toglie il nome che la memoria rico
   });
   await catturaConferme(page);
 
-  // In minuscolo, come si scrive in chat: chi si presenta perde il nome anche senza la maiuscola.
-  await page.locator('#input').fill('sono luca, quanti crediti ho?');
+  // In minuscolo, come si scrive in chat: chi si presenta perde il nome anche senza la maiuscola. Una funzione che Filo
+  // non ha, perché la proposta nasca: una domanda a cui un'impostazione risponde non si segnala.
+  await page.locator('#input').fill('sono luca, ordinami una pizza margherita');
   await page.locator('#sendBtn').click();
 
   await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary', { hasText: /Inviare questo feedback/i })).toBeVisible({ timeout: 20_000 });
-  await expect.poll(() => page.evaluate(() => (window.__confirmSeen || []).join('\n')), { timeout: 10_000 }).toMatch(/quanti crediti ho/i);
+  await expect.poll(() => page.evaluate(() => (window.__confirmSeen || []).join('\n')), { timeout: 10_000 }).toMatch(/pizza margherita/i);
   const visto = await page.evaluate(() => window.__confirmSeen.join('\n'));
-  expect(visto).toContain('sono l\'utente, quanti crediti ho?');
+  expect(visto).toContain('sono l\'utente, ordinami una pizza margherita');
   expect(visto).not.toMatch(/luca|moretti/i);
   await expect.poll(() => app.evaluate(() => globalThis.__submitted.length), { timeout: 10_000 }).toBe(1);
   const inviato = await app.evaluate(() => globalThis.__submitted[0]);
