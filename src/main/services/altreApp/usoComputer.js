@@ -43,7 +43,12 @@ function gestoDi(a) {
   let driver = g.driver || null;
   if (nome === 'scrivi') driver = { tipo: 'scrivi', testo: stringa(x.testo) };
   if (nome === 'scorri') driver = { tipo: 'scorri', direzione: DIREZIONI[minuscolo(x.direzione).trim()] || 'giu', quanto: Number.isInteger(x.quanto) ? x.quanto : 3 };
-  if (nome === 'tasto') driver = { tipo: 'tasto', tasto: stringa(x.tasto).trim(), modificatori: Array.isArray(x.modificatori) ? x.modificatori.map(stringa) : [] };
+  if (nome === 'tasto') {
+    // «ctrl+s»: l'ultimo pezzo è il tasto, quelli prima i modificatori.
+    const pezzi = stringa(x.tasto).split('+').map((p) => p.trim()).filter(Boolean);
+    const mod = Array.isArray(x.modificatori) ? x.modificatori.map(stringa) : [];
+    driver = { tipo: 'tasto', tasto: pezzi.length ? pezzi[pezzi.length - 1] : '', modificatori: [...mod, ...pezzi.slice(0, -1)] };
+  }
   if (driver) {
     const v = gestoValido(driver);
     if (!v.ok) return { errore: v.motivo };
