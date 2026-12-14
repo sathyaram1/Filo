@@ -796,6 +796,7 @@
   global.SN_CHAT_ARCHIVE = {
     CHAT_CANCELLATA,
     formeDaDimenticare,
+    chiaviGrezze,
     riguardaChat,
     redigiChat,
     RICORDO_CANCELLATO,
