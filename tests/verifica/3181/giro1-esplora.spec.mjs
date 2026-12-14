@@ -52,7 +52,7 @@ test('incognito pagina interna clic', async ({ app, shell }) => {
 
 test('aperture da shell e da link', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
-  await shell.locator('#nav-settings').click();
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://options/'));
   await new Promise((r) => setTimeout(r, 4000));
   console.log('DOPO IMPOSTAZIONI', JSON.stringify((await tempi(app)).attese));
   const pref = await openTab('filo://preferences/preferences.html');
