@@ -79,6 +79,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function openBuilder(app, openTab) {
