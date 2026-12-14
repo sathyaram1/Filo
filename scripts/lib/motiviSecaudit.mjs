@@ -29,3 +29,17 @@ export function motiviFuoriPosto(verdict, motivi) {
   }
   return '';
 }
+
+export const TIPI_BOCCIATURA = Object.freeze(['difetto', 'decisione']);
+
+/**
+ * Il tipo di un fail (#2628), dovuto come i motivi: «difetto» torna da solo in correzione, «decisione» va all'owner.
+ * Quali motivi lo portano comunque all'owner lo decide il server. '' se si può consegnare. PURA.
+ */
+export function tipoFuoriPosto(verdict, tipo) {
+  const t = tipo === undefined || tipo === true ? '' : String(tipo).trim();
+  if (verdict === 'pass') return t ? 'Un «pass» non ha il tipo della bocciatura: togli --tipo.' : '';
+  if (!t) return 'Un «fail» dichiara il suo tipo: --tipo difetto (un difetto da correggere, la nota dice cosa e come) o --tipo decisione (serve una decisione dell\'owner: un potere nuovo, una regola di sicurezza cambiata, un sospetto di attacco). Nel dubbio decisione. Non ho consegnato niente.';
+  if (!TIPI_BOCCIATURA.includes(t)) return `--tipo «${t.slice(0, 40)}» non c'è: ${TIPI_BOCCIATURA.join(' o ')}. Non ho consegnato niente.`;
+  return '';
+}
