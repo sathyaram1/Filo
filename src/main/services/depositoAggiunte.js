@@ -61,6 +61,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
 
   // Riscrive un mese coi soli record che `scegli` tiene (null = via). Prima il disco, poi la memoria.
   function riscriviMese(mese, scegli) {
+    if (leggero) throw new Error('deposito leggero: la memoria non ha i record interi, si riscrive a pezzi dal disco');
     const tenuti = [];
     const via = [];
     for (const [id, v] of viviDel(mese)) {
