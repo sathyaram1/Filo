@@ -85,6 +85,7 @@ test('due strumenti in fila: l\'esito della ricerca decide cosa aggiungere, e il
   await expect(bolla.locator('.dash-activity-nodo')).toHaveCount(1, { timeout: 10_000 });
   await expect(bolla.locator('.dash-activity-nodo')).toHaveCount(2, { timeout: 10_000 });
   await expect(bolla.locator('.dash-activity')).not.toHaveAttribute('data-filo', 'gomitolo');
+  await fotografa(page, 'lavoro');
   // Alla risposta il filo si avvolge: una riga sola, col riassunto di cosa ha fatto.
   await expect(bolla.locator('.dash-activity')).toHaveAttribute('data-filo', 'gomitolo', { timeout: 10_000 });
   await expect(bolla.locator('.dash-activity-label')).toContainText('Ha cercato carte e aggiunto carte al mazzo');
