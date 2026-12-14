@@ -106,7 +106,7 @@ test('varianti comuni di menu laterale chiuso e di strati fissi visibili', async
   for (const v of ['modale', 'centrato']) expect(r.testo).toContain(`VISTO_${v}`);
 });
 
-test('esplora: figli spostati fuori da uno strato fisso visibile, e lo stesso con un riquadro normale', async ({ app, testServer }) => {
+test('un figlio ritagliato o spostato fuori da uno strato fisso visibile non arriva', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await reteDiProva(app);
   const casi = {
