@@ -112,6 +112,8 @@ test('il giro al minuto su una pratica in lavorazione: mai «Caricamento», una 
   await page.evaluate(() => window.__mgTest.openDetail('fbR'));
   await expect(page.locator('#mgThread')).toContainText('Riga 120 del report', { timeout: 15_000 });
   expect(await page.evaluate(() => window.__letture)).toBe(1);
+  // La prima apertura da riga d'elenco lo dice per un attimo: conta da qui in poi.
+  await page.evaluate(() => { window.__caricamentoVisto = 0; });
 
   // Primo giro: la riga riletta è alla stessa versione del documento in mano.
   await page.evaluate(() => window.__mgTest.liveMessage({ kind: 'reconcile', versions: [{ _id: 'fbR', _updateTime: 'v1' }], complete: true }));
