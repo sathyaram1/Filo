@@ -65,7 +65,7 @@ test('tema scuro col sistema chiaro: Download cliccato dalla home non ha mai un 
   expect(g.filter((x) => x.chiari > 0.3), JSON.stringify(g.slice(0, 8))).toEqual([]);
 });
 
-test('tema chiaro col sistema scuro: la pagina interna nuova non ha mai un fotogramma scuro', async ({ app }) => {
+test('tema chiaro partendo dal sistema scuro: la pagina interna nuova non ha mai un fotogramma scuro', async ({ app }) => {
   expect(await temaDiSistema(app, 'dark')).toBe(true);
   await impostazioni(app, { theme: 'light' });
   await registra(app);
