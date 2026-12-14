@@ -169,66 +169,6 @@
     };
   }
 
-  // `finishReason`: solo una risposta fermata dal tetto si recupera dall'involucro (chatErrors.testoDaInvolucro).
-  function parseAgentReply(text, finishReason = null) {
-    const none = {
-      reply: '', query: '', filter: '', title: '', sort: '', cards: [], hasBudget: false, budget: null, prob: null, evaluate: '',
-      tagWith: [], import: [], commanderName: '', replaceCommander: false, clearChat: false,
-    };
-    const raw = String(text || '').trim();
-    if (!raw) return none;
-    // Solo un involucro che è tutta la risposta porta azioni: un esempio fra graffe in mezzo alla prosa è prosa (#1302).
-    const o = global.SN_CHAT_ERRORS?.involucroIntero?.(raw, ['reply', 'query', 'cards', 'import', 'evaluate', 'filter']) ?? null;
-    if (o) {
-      try {
-        // Budget presente = intenzione esplicita: null lo rimuove, un numero valido lo imposta, il
-        // resto si ignora. La virgola decimale è valida («40,50»), come nel campo Budget.
-        let hasBudget = false; let budget = null;
-        if ('budget' in o) {
-          const rawB = typeof o.budget === 'string' ? o.budget.trim().replace(',', '.') : o.budget;
-          if (o.budget === null) { hasBudget = true; budget = null; }
-          else if (Number.isFinite(Number(rawB)) && Number(rawB) >= 0) {
-            hasBudget = true; budget = Number(rawB);
-          }
-        }
-        return {
-          reply: typeof o.reply === 'string' ? o.reply.trim() : '',
-          query: typeof o.query === 'string' ? o.query.trim() : '',
-          // Filtro semantico (§4.1): un LLM economico tiene solo le carte che rispettano il
-          // criterio.
-          filter: typeof o.filter === 'string' ? o.filter.trim() : '',
-          title: listTitle(o.title),
-          sort: listSort(o.sort, o.query),
-          cards: Array.isArray(o.cards) ? o.cards.map(String).filter(Boolean) : [],
-          hasBudget,
-          budget,
-          prob: normalizeProb(o.prob),
-          // Valutazione batch (§6.1): 'deck' | 'results'; un `true` dei modelli vale 'deck'.
-          evaluate: o.evaluate === 'deck' || o.evaluate === 'results' ? o.evaluate
-            : (o.evaluate === true ? 'deck' : ''),
-          tagWith: Array.isArray(o.tagWith)
-            ? o.tagWith.map((t) => String(t).trim().toLowerCase()).filter(Boolean) : [],
-          // Import via chat (§11.2): nomi indovinati dal modello, MAI scryfall_id — la risoluzione
-          // la fa il sistema via fuzzy match, e di un id inventato dal modello non ci si fida.
-          import: Array.isArray(o.import)
-            ? o.import.map((it) => ({
-                name: typeof (it && it.name) === 'string' ? it.name.trim() : '',
-                qty: Math.max(1, Math.floor(Number(it && it.qty)) || 1),
-              })).filter((it) => it.name)
-            : [],
-          commanderName: typeof o.commander === 'string' ? o.commander.trim() : '',
-          // Sostituire un commander già impostato vuole questo segnale esplicito del modello: una menzione non basta.
-          replaceCommander: o.replaceCommander === true && typeof o.commander === 'string' && !!o.commander.trim(),
-          // Svuotare la chat chiesto a parole: la pagina chiede conferma, qui solo l'intenzione.
-          clearChat: o.clearChat === true,
-        };
-      } catch (_) { /* campi illeggibili: la risposta resta testo */ }
-    }
-    // Nessun JSON: il testo grezzo diventa la reply (degradazione garbata); di un involucro tagliato a metà, il suo testo.
-    const salvato = global.SN_CHAT_ERRORS?.testoDaInvolucro?.(raw, ['reply'], finishReason) ?? null;
-    return { ...none, reply: salvato ?? raw };
-  }
-
   // Prosa coi nomi marcati [[Nome Carta]] (§3.5) → segmenti tipizzati; il renderer rende i
   // segmenti 'card' span hoverable risolti via fuzzy. Marcatori vuoti restano testo.
   function proseSegments(text) {
