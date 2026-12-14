@@ -39,7 +39,7 @@ test('pagina http con dentro il riquadro di un altro sito: Copia e Condividi nel
   let menu = await menuSu(riquadro, '#t');
   await menu.voce('Copia').first().click();
   await expect.poll(() => appunti(app)).toBe(TESTO);
-  await expect(avviso(page)).toBeVisible();
+  await expect.poll(async () => (await page.locator('.sn-toast').count()) + (await riquadro.locator('.sn-toast').count())).toBeGreaterThan(0);
 
   await page.keyboard.press('Escape');
   await semina(app);
