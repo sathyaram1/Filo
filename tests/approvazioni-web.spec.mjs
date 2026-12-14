@@ -246,8 +246,7 @@ test('scarta, segna sistemata una fusione mai avvenuta, e dice quando una richie
 });
 
 // #2199.7: il sì preso dal server senza fondere consuma la richiesta; un secondo sì cancellava la frase con «già stata usata».
-for (const [esito, frase] of [['rimandato', /il lavoro torna alle routine/], ['all_owner', /la pratica torna a te/]]) {
-  test(`un sì che il server prende senza fondere («${esito}»): la frase resta e la card non chiede un altro sì`, async () => {
+async function siConsumato(esito, frase) {
     const finto = serverFinto({ pending: [richiesta('r1', 'claude/lavoro-server', { origin: 'routine', num: '#42', feedbackId: 'fb42' })] });
     finto.rispostaSi = { ok: true, result: 'server', esito };
     const { page, chiudi } = await apri(`${sito.origin}/`, finto);
