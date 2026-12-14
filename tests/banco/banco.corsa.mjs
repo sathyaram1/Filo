@@ -3,6 +3,7 @@
 // i numeri e le regole stanno in scripts/lib/banco.mjs.
 import { test } from '@playwright/test';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chiudiApp } from '../fixtures/electron.mjs';
 import { electron } from '../helpers/electronAlTurno.mjs';
