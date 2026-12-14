@@ -1,36 +1,10 @@
 // Lo strato del menu del tasto destro (#1053): una vista trasparente per finestra, posata sopra la scheda attiva, dove
-// il menu si disegna fuori dal documento del sito (#1054). Nasce una volta e resta pronta e nascosta; acceso di serie.
-// Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
+// il menu si disegna fuori dal documento del sito (#1054). Nasce una volta e resta pronta e nascosta; è l'unico posto
+// dove il menu si disegna (#1056). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 const path = require('node:path');
 const { webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
-
-// Acceso di serie (#1055); l'utente torna al menu nella pagina da Preferenze → Avanzate (`menuNelloStrato.enabled`).
-// FILO_STRATO_MENU=1 o 0 lo forza, per le prove.
-const ACCESO_DI_SERIE = true;
-let dalleImpostazioni = ACCESO_DI_SERIE;
-const vivi = new Set();
-function acceso() {
-  const forzato = process.env.FILO_STRATO_MENU;
-  if (forzato === '1') return true;
-  if (forzato === '0') return false;
-  return dalleImpostazioni;
-}
-
-// All'avvio e a ogni cambio delle impostazioni: il menu aperto si chiude, la vista nasce o se ne va.
-function segui(settings) {
-  const prima = acceso();
-  const m = settings && settings.menuNelloStrato;
-  dalleImpostazioni = !(m && m.enabled === false);
-  if (acceso() === prima) return;
-  for (const s of vivi) {
-    try {
-      s.nascondi();
-      if (acceso()) s._vista(); else s._butta();
-    } catch (_) {}
-  }
-}
 
 const INDIRIZZO = 'filo://menu/';
 // I tasti del menu aperto, col nome che vuole sendInputEvent.
