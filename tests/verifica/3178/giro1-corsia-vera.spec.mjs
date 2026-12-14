@@ -15,6 +15,13 @@ async function classificatoreVero(app) {
       models: { ...(s.models || {}), [C.ACTIONS.FILO_CHAT_CORSIA]: 'jev' },
       modelRegistry: { ...(s.modelRegistry || {}), jev: { label: 'Jev', provider: 'openrouter', model: 'typesafe/jev-1.14' } },
     });
+    const P = globalThis.SN_PROVIDER_OPENROUTER;
+    const vero = P.decisions;
+    globalThis.__traccia = [];
+    P.decisions = async (o) => {
+      globalThis.__traccia.push(['chiamato', o.model]);
+      try { const r = await vero(o); globalThis.__traccia.push(['ok', JSON.stringify(r.answers).slice(0, 300)]); return r; } catch (e) { globalThis.__traccia.push(['errore', String(e && e.message)]); throw e; }
+    };
   }, CHIAVE);
 }
 const vociCorsia = (app) => app.evaluate(async () => (await globalThis.SN_HISTORY.list())
