@@ -18,7 +18,12 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 test('diagnosi', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   await openTab(testServer.html('<title>B</title><p>testo</p>'));
-  await premiNellaBarra(app, 'saveForLater');
+  const barra = await premiNellaBarra(app, 'saveForLater');
+  console.log('barra stato', await barra.evaluate(() => JSON.stringify({ r: !!window.SN_TEMPI_RISPOSTA, p: window.SN_TEMPI_RISPOSTA && window.SN_TEMPI_RISPOSTA.pagina, t: !!window.SN_CONTATORI_TEMPI, f: typeof window.filoTempi, po: typeof PerformanceObserver, csp: (document.querySelector('meta[http-equiv]') || {}).content, scripts: [...document.scripts].map((s) => s.src).filter((s) => /tempi|Tempi/.test(s)) })));
+  for (const w of app.windows()) {
+    const u = w.url();
+    if (/^filo:\/\/(menu|shell\/avvisi|shell\/shell)/.test(u)) console.log(u, await w.evaluate(() => JSON.stringify({ r: !!window.SN_TEMPI_RISPOSTA, p: window.SN_TEMPI_RISPOSTA && window.SN_TEMPI_RISPOSTA.pagina, t: !!window.SN_CONTATORI_TEMPI, f: typeof window.filoTempi })).catch((e) => String(e)));
+  }
   await shell.locator('#tab-new').click();
   await pausa(4000);
   console.log('gesti', JSON.stringify(await gesti(app)));
