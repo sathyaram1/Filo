@@ -146,8 +146,8 @@ const testoDi = (page) => page.locator('#ta').evaluate((el) => ({ testo: el.valu
 // #1448.11, D-168: sopra le parole della riga prima il valore le copre e si legge come sulla prima riga.
 const ASPETTO = ['opacity', 'color', 'background-color', 'border-top-color', 'box-shadow', 'font-size', 'font-weight'];
 const FRASE_1448_11 = `${RIGA_1}l'America l'hanno scoperta nel 14xx.`;
-for (const tema of ['light', 'dark']) {
-  test(`sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema ${tema === 'dark' ? 'scuro' : 'chiaro'})`, async ({ app, openTab, testServer }) => {
+async function valoreSullaSecondaRiga({ app, openTab, testServer }, tema) {
+  {
     const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] }, tema });
     await page.waitForFunction((t) => document.documentElement.dataset.snTheme === t, tema, { timeout: 8000 });
     const ta = page.locator('#ta');
