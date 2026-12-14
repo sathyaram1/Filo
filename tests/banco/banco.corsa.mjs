@@ -67,8 +67,7 @@ async function ripetizione(scenario, modello) {
     ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
-    await pausa(300);
-    const s2 = await leggi(ctx.app);
+    const s2 = await domFermo(ctx.app);
     const processi = await ctx.app.evaluate(({ app }) => app.getAppMetrics().map((m) => m.memory.workingSetSize));
     const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, messaggi: 0, mainCpuMs: 0 };
     return {
