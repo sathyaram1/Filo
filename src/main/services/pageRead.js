@@ -965,6 +965,7 @@ const api = {
   leggiDallaScheda,
   soloAvviso,
   esitoErroreRete,
+  intestazioni,
   MAX_TEXT_CHARS,
   _dip: dip,
   _tempi: tempi,
