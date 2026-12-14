@@ -51,7 +51,7 @@ test('l’icona di Scacchissimi si vede sulla scheda attiva e su quella dietro, 
   // Playwright fissa il tema chiaro sulle pagine che guida: tolto, la barra segue il tema di Filo come per l'utente.
   await shell.emulateMedia({ colorScheme: null });
   await tema(app, shell, 'light');
-  const gioco = await openTab(URL_GIOCO);
+  await openTab(URL_GIOCO);
   await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.tab .favicon')]
     .some((f) => f.style.backgroundImage.includes('data:image/svg+xml'))), { timeout: 15_000 }).toBe(true);
 
