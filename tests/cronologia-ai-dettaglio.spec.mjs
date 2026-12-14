@@ -34,8 +34,8 @@ test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400
   await page.locator('#search').fill('a');
   const voce = page.locator('.sn-history-item', { hasText: 'Un anacoluto è una frase' });
   await voce.scrollIntoViewIfNeeded();
-  const scorrimento = await page.evaluate(() => document.scrollingElement.scrollTop);
-  expect(scorrimento).toBeGreaterThan(100);
+  expect(await page.evaluate(() => document.scrollingElement.scrollTop)).toBeGreaterThan(100);
+  const doveEra = (await voce.boundingBox()).y;
   await expect(voce.locator('.sn-history-input')).toHaveText(/…$/);
 
   const t0 = Date.now();
