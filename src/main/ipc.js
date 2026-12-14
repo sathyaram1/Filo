@@ -429,21 +429,6 @@ function registerIpcHandlers() {
     } catch (_) {}
   });
 
-  // #1054 — il menu del tasto destro di questa scheda, o della finestrella di accesso, si disegna nello strato sopra?
-  ipcMain.on('filo:strato-menu', (event) => {
-    let si = false;
-    try {
-      const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) si = !!(win._filoTabs.strato && win._filoTabs.strato.acceso);
-      else {
-        const propria = BrowserWindow.fromWebContents(wc);
-        si = !!(propria && propria.webContents === wc && propria._filoStrato && propria._filoStrato.acceso);
-      }
-    } catch (_) {}
-    event.returnValue = si;
-  });
-
   // #1585 — il dizionario del correttore (dizionarioDiFilo.js). La pagina chiede sincrona (decide i segni mentre li
   // disegna) e aspetta il thread del dizionario, il principale no. `null` finché non è pronto: risponde il browser.
   const dalDizionario = (event, chiedi) => {
