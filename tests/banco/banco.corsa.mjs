@@ -18,6 +18,7 @@ const FILE_SCENARI = fileURLToPath(new URL('./scenari.json', import.meta.url));
 const QUIETE_MS = 1500;
 const QUIETE_TETTO_MS = 15_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+let delTempo = [];
 
 // A riposo anche il DOM: un menu che si chiude con un'animazione toglie i suoi elementi qualche frame dopo.
 async function domFermo(app) {
