@@ -1339,6 +1339,7 @@
       toastHostEl.className = 'sn-toasts';
       toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
       toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
+      toastHostEl.classList.toggle('sn-toasts-via', menuDiSotto);
       global.SN_FILO_UI?.mark(toastHostEl);
     }
     sopraLoSchermoIntero(toastHostEl);
