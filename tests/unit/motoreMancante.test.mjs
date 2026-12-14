@@ -1,7 +1,6 @@
 // Electron mancante o a metà scarico davanti agli unit (#1420): nessuna prova lancia install.js, chi apre il motore esce
 // col comando per rimetterlo, le prove di sola logica girano, l'avviso compare una volta. Regole: scripts/lib/motore-electron.mjs.
 
-import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
