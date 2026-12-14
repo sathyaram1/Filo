@@ -946,10 +946,28 @@
     return state;
   }
 
+  // Il foglio del documento non entra nell'ombra di un componente: lì lo zigzag del browser restava su parole che Filo
+  // sa giuste, e il tasto destro non dava correzione (#3123). Gemella della regola ::spelling-error di spellcheck.css.
+  const FUORI_GRAMMARLY = ':not([data-gramm="false"], [data-gramm="false"] *, [data-enable-grammarly="false"], [data-enable-grammarly="false"] *)';
+  const ZIGZAG_NELL_OMBRA = `:host-context(html[data-sn-correttore]) textarea${FUORI_GRAMMARLY}::spelling-error,
+:host-context(html[data-sn-correttore]) [contenteditable]${FUORI_GRAMMARLY}::spelling-error,
+:host-context(html[data-sn-correttore]) [contenteditable]${FUORI_GRAMMARLY} *::spelling-error,
+:host-context(html[data-sn-correttore="senza-errori"]) *::spelling-error { text-decoration: none; }`;
+  let foglioNellOmbra = null;
+  function zigzagSpentoNellOmbra(el) {
+    try {
+      const r = el.getRootNode();
+      if (!r || !r.host || !Array.isArray(r.adoptedStyleSheets)) return;
+      if (!foglioNellOmbra) { foglioNellOmbra = new CSSStyleSheet(); foglioNellOmbra.replaceSync(ZIGZAG_NELL_OMBRA); }
+      if (!r.adoptedStyleSheets.includes(foglioNellOmbra)) r.adoptedStyleSheets = [...r.adoptedStyleSheets, foglioNellOmbra];
+    } catch (_) {}
+  }
+
   function attach(el) {
     const state = statoDi(el);
     if (!ascoltate.has(el)) {
       ascoltate.add(el);
+      zigzagSpentoNellOmbra(el);
       el.addEventListener('input', (e) => {
         const vivo = monitored.get(el);
         if (vivo) vivo.inputVisti++;
