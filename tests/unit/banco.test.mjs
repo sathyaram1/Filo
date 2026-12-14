@@ -141,6 +141,8 @@ test('uno scenario corso da una parte sola non si confronta, e il testo lo dice'
 test('una differenza dentro la fascia, o sotto il minimo assoluto, è uguale', () => {
   const a = { valore: 500, fascia: 0.04 };
   assert.equal(verdettoNumero('tempoMs', a, { valore: 515, fascia: 0.04 }), 'uguale');
+  // Le fasce dei due lati si sommano: 10% di differenza con due fasce dell'8% è rumore fra due corse.
+  assert.equal(verdettoNumero('scriptMs', { valore: 288, fascia: 0.083 }, { valore: 259, fascia: 0.06 }), 'uguale');
   assert.equal(verdettoNumero('tempoMs', a, { valore: 560, fascia: 0.04 }), 'peggio');
   assert.equal(verdettoNumero('tempoMs', a, { valore: 440, fascia: 0.04 }), 'meglio');
   assert.equal(verdettoNumero('tempoMs', { valore: 2, fascia: 0 }, { valore: 6, fascia: 0 }), 'uguale');
