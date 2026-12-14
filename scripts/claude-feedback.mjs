@@ -220,6 +220,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       files: (Array.isArray(allegati) ? allegati : []).filter((a) => !a.type.startsWith('image/')),
     }, {
       idToken, soloAdmin: true,
+      tuttiGliAllegati: true, tentativi: caricamento.tentativi, pausa: (i) => caricamento.pausa(i),
       // Nasce col documento: il server alla nascita la vede e non la fa decidere al giudice (#914).
       ...(Number.isInteger(priorita) ? { priority: priorita } : {}),
       ...(locale ? { localOnly: { by: CLIENT_ID, at: Date.now() } } : {}),
