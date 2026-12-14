@@ -135,7 +135,8 @@
   };
 
   // La soglia del lento è quella con cui il main ha contato il peso: arriva con la risposta.
-  const sopra = () => `sopra ${durata(tempi && Number(tempi.lentoMs) > 0 ? Number(tempi.lentoMs) : T.LENTO_MS)}`;
+  const soglia = () => durata(tempi && Number(tempi.lentoMs) > 0 ? Number(tempi.lentoMs) : T.LENTO_MS);
+  const sopra = () => `sopra ${soglia()}`;
   const Sopra = () => sopra().replace(/^s/, 'S');
   function colonne() {
     const conf = tempi && tempi.confronto;
