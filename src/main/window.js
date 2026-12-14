@@ -309,7 +309,7 @@ function createIncognitoWindow() {
     height: 800,
     minWidth: 720,
     minHeight: 500,
-    backgroundColor: '#1f1b2e',
+    backgroundColor: SfondoDelTema.SFONDO_FINESTRA_INCOGNITO,
     title: 'Filo — Incognito',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
