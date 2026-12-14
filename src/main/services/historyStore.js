@@ -108,7 +108,10 @@
   function apri() {
     if (!apertura) {
       apertura = (async () => {
-        const d = creaDeposito({ cartella: cartella(), meseDi });
+        // In memoria la vista della pagina (#1259): il testo intero mandato al modello si rilegge dal disco.
+        const d = creaDeposito({
+          cartella: cartella(), meseDi, leggero: vistaPagina, ricomponi: (l, dalDisco) => ({ ...l, input: dalDisco.input }), recenti: RECENTI,
+        });
         await d.carica();
         await Disco.fuoriDaIncognito(() => migra(d));
         return d;
