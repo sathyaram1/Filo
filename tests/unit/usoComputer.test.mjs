@@ -182,8 +182,8 @@ test('un tasto vale quanto il controllo col fuoco; inviare, cancellare e incolla
   assert.equal(tasto('Canc', 'f').motivo, 'tasto:distruttivi');
   assert.equal(tasto('Canc', 't').livello, 2, 'in un campo Canc cancella una lettera');
   // Fra il riquadro e il gesto il fuoco è passato a un altro controllo: non vale più.
-  const m = { idFinestra: '1:1', controllo: null, fuoco: 't', ruolo: 'campo', nome: 'Testo', livello: 2 };
-  assert.equal(U.stessoBersaglio(m, { ...m, fuoco: 'x' }).perche, 'cambiato');
+  const m = { idFinestra: '1:1', controllo: null, fuoco: 't', chiFuoco: 'campo|testo||1', ruolo: 'campo', nome: 'Testo', livello: 2 };
+  assert.equal(U.stessoBersaglio(m, { ...m, fuoco: 'x', chiFuoco: 'campo|testo||2' }).perche, 'cambiato');
 });
 
 test('il riquadro: preposizioni articolate, la direzione che il driver eseguirà, il controllo col fuoco', () => {
