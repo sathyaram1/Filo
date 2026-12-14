@@ -312,9 +312,28 @@ export function storico(corse, { chiavi = ['tempoMs', 'memoriaKB', 'richieste', 
     commit: c.commit, quando: c.quando,
     numeri: Object.fromEntries(chiavi.map((k) => [k, c.esito.scenari[s]?.numeri?.[k]?.valore ?? null])),
   }))]));
+  // Le corse di main girano su macchine di GitHub diverse, ore lontane: la deriva di ogni numero è la mediana dei suoi
+  // salti fra corse vicine, e un salto conta solo oltre le fasce più due volte la deriva. Con meno di quattro corse
+  // la mediana non regge e la deriva resta zero.
+  const derive = {};
+  if (valide.length >= 4) {
+    for (const s of scenari) {
+      derive[s] = {};
+      for (const { chiave, esatto } of NUMERI) {
+        if (esatto) continue;
+        const salti = [];
+        for (let i = 1; i < valide.length; i += 1) {
+          const a = valide[i - 1].esito.scenari[s]?.numeri?.[chiave]?.valore;
+          const b = valide[i].esito.scenari[s]?.numeri?.[chiave]?.valore;
+          if (Number.isFinite(a) && Number.isFinite(b) && a) salti.push(Math.abs(b - a) / Math.abs(a));
+        }
+        if (salti.length >= 3) derive[s][chiave] = arrotonda(2 * mediana(salti), 4);
+      }
+    }
+  }
   const peggioramenti = [];
   for (let i = 1; i < valide.length; i += 1) {
-    const righe = confronta(valide[i - 1].esito, valide[i].esito).filter((r) => r.verdetto === 'peggio');
+    const righe = confronta(valide[i - 1].esito, valide[i].esito, { derive }).filter((r) => r.verdetto === 'peggio');
     if (righe.length) peggioramenti.push({ da: valide[i - 1].commit, a: valide[i].commit, fusione: valide[i].fusione || '', righe });
   }
   return { andamento, peggioramenti, corse: valide.length };
