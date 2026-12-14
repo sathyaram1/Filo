@@ -67,8 +67,7 @@ async function menuFermo(page) {
 const PAGINA = `<!doctype html><body style="margin:0;font:18px/${RIGA}px sans-serif">
   <p id="riga" style="margin:160px 40px 0">Una frase da selezionare in mezzo alla riga, con altre parole dopo.</p>
   <p id="paragrafo" style="margin:40px 40px 0;width:420px">${'Un paragrafo lungo che va a capo molte volte, '.repeat(9)}</p>
-  <div style="height:calc(100vh - 690px);min-height:40px"></div>
-  <p id="fondo" style="margin:0 40px">Una riga in fondo alla finestra da selezionare.</p>
+  <p id="fondo" style="position:absolute;left:40px;top:calc(100vh - 44px);margin:0">Una riga in fondo alla finestra da selezionare.</p>
   <div style="height:2000px"></div></body>`;
 
 test.describe('#1709 menu nello strato', () => {
