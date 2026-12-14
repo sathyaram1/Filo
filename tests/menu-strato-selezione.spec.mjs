@@ -135,6 +135,8 @@ test.describe('#1709 menu nello strato', () => {
     const campo = pref.locator('#menuRigheSelezione');
     await expect(campo).toHaveValue('2', { timeout: 15_000 });
     await campo.scrollIntoViewIfNeeded();
+    mkdirSync(SHOTS, { recursive: true });
+    await pref.locator('#sec-menu-icone').screenshot({ path: `${SHOTS}/preferenze.png` });
     await campo.fill('0');
     await campo.blur();
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuNelloStrato)).toEqual({ enabled: true, righeSelezione: 0 });
