@@ -18,6 +18,13 @@ function cancelliAperti(settings = null) {
   return aperti;
 }
 
+// Quelli che legge il modello: con le impostazioni di adesso, le stesse da cui la scheda decide se il paese si cambia.
+async function cancelliDelModello() {
+  let settings = null;
+  try { settings = await globalThis.SN_STORAGE?.getSettings?.(); } catch (_) {}
+  return cancelliAperti(settings);
+}
+
 function broadcastLiveUpdate() {
   broadcastToTabs({ type: MSG.FILO_LIVE_UPDATED });
 }
