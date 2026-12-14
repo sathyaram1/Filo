@@ -105,8 +105,12 @@ la cartella.
   Nella pulizia un file di supporto non conta fra le prove tolte.
 - **La pulizia non spegne un caso rosso.** Prima di registrarla si rilanciano, sul codice
   della critica, le prove a cui ha tolto un caso e quelle della cartella di un file di supporto
-  a cui ha tolto righe: ogni caso rosso prima deve restare rosso dopo (il confronto è per titolo del
-  caso, dal rapporto JSON di Playwright, e regge le righe tolte di un describe intorno), e la prova deve avere ancora un rosso. Togliere col
+  a cui ha tolto righe: ogni caso rosso prima deve restare rosso dopo (il confronto è per titolo
+  completo del caso, raggruppamenti compresi, dal rapporto JSON di Playwright: un omonimo in un altro
+  describe è un altro caso, #746.1; le righe tolte di un describe intorno si reggono solo se il
+  titolo del caso è unico prima e dopo), e la prova deve avere ancora un rosso. Si confronta caso
+  per caso anche una prova tutta rossa prima e dopo: una voce tolta da un elenco di supporto le
+  toglie un caso rosso senza spegnerne nessuno. Togliere col
   caso del rilievo messo da parte anche la riga che controlla quello da correggere la fa
   respingere, e così togliere per intero il caso rosso di un rilievo da correggere: in una prova
   che copre più rilievi il titolo di ogni caso porta il numero del suo (`r2 …`), ed esce solo un
