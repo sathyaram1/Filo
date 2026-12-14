@@ -372,7 +372,11 @@ module.exports = function register(on, ctx) {
     return fn(msg, sender, origin);
   };
 
-  on(MSG.WALLET_STATE, filoOnly(async () => readState()));
+  // `riprova`: il clic su Riprova della pagina Crediti, che ridà un tentativo a un'identità che il server ha rifiutato.
+  on(MSG.WALLET_STATE, filoOnly(async (msg) => {
+    if (msg && msg.riprova === true) callable.sblocca('identita');
+    return readState();
+  }));
 
   // Chi scrive nella chat manderà presto un turno: il saldo si rilegge adesso, così all'invio è pronto (#1353).
   on(MSG.WALLET_SALDO_PREPARA, filoOnly(async () => { rileggiSaldo(); return { ok: true }; }));
