@@ -865,7 +865,8 @@ export async function scrivi(id, to, nota, opts = {}) {
     const atteso = riaperta ? to : from;
     const dopo = await getDoc(id, bearer, ['status']).then((d) => (d ? statoAttuale(d) : { leggibile: false })).catch(() => ({ leggibile: false }));
     if (!dopo.leggibile || dopo.from !== atteso) {
-      return { ok: false, motivo: `ho tolto la fiducia, ma la pratica ${dopo.leggibile ? `è passata da «${atteso}» a «${dopo.from}»` : 'non si rilegge'}: la nota non l'ho scritta, rilancia il comando`, from };
+      const ferma = dopo.leggibile && partenzaVietata(dopo.from);
+      return { ok: false, motivo: `ho tolto la fiducia, ma la pratica ${dopo.leggibile ? `è passata da «${atteso}» a «${dopo.from}»` : 'non si rilegge'}: la nota non l'ho scritta, ${ferma ? 'e da lì una sessione non la sposta: decide l’owner, in Gestione' : 'rilancia il comando'}`, from };
     }
   }
 
