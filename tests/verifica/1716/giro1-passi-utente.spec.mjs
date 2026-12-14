@@ -26,17 +26,6 @@ async function schermoIntero(app, page) {
   await page.waitForFunction(() => document.fullscreenElement && document.fullscreenElement.id === 'stage', null, { timeout: 8000 });
 }
 
-async function qrInVista(app, page) {
-  await expect.poll(async () => (await statoDi(app, page, '.sn-qr-card img'))?.visibile ?? false, { timeout: 8000 }).toBe(true);
-  return nelMondoDiFilo(app, page, () => {
-    const T = globalThis.SN_FILO_UI._test;
-    const img = T.trova('.sn-qr-card img');
-    const r = img.getBoundingClientRect();
-    const el = T.daPunto(r.left + r.width / 2, r.top + r.height / 2);
-    return !!el && (el === img || img.contains(el));
-  });
-}
-
 test('dialogo modale: «Chiedi a Filo» dal tasto destro apre l\'Aiuto e ci si scrive', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, DIALOGO);
   await page.locator('#dp').click({ button: 'right' });
