@@ -65,6 +65,18 @@ function idValido(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= ID_MAX;
 }
 
+// Solo i campi chiesti, tutti numeri finiti: quello che la pagina scrive in più non arriva allo strato.
+function numeri(o, campi) {
+  if (!o || typeof o !== 'object') return null;
+  const out = {};
+  for (const k of campi) {
+    const v = Number(o[k]);
+    if (!Number.isFinite(v)) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
 function interi(a) {
   return Array.isArray(a) && a.length <= 64 && a.every((i) => Number.isInteger(i) && i >= 0) ? a : null;
 }
@@ -82,6 +94,15 @@ async function comeFilo(win, wc, richiesta, scheda = null) {
   try {
     return info.isIncognito ? await require('./shim/storage').runIncognito(run) : await run();
   } catch (_) { return null; }
+}
+
+// Un clic fuori dal menu che apre lì il menu nuovo: il tasto destro ovunque; sul Mac anche Ctrl+clic (#1054.3), che
+// Chromium consegna come clic sinistro con Ctrl. Cmd+clic resta un clic, e altrove Ctrl+clic non è un tasto destro.
+function riapreIlMenu(clic, piattaforma = process.platform) {
+  if (!clic) return false;
+  if (clic.button === 2) return true;
+  if (piattaforma === 'darwin') return clic.button === 0 && clic.ctrl === true && clic.meta !== true;
+  return false;
 }
 
 function stessaArea(a, b) {
@@ -196,7 +217,12 @@ class StratoDelMenu {
     if (!acceso() || !wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
     const menu = d.menu;
     if (!menu || !Array.isArray(menu.items) || pesa(menu) > MENU_MAX_BYTE) return { ok: false, error: 'menu' };
-    const richiesta = { wc, frame, nodo, id: d.id, menu: { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true }, coda: [], alle: Date.now(), rispondi: null };
+    const voci = { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true };
+    const origine = numeri(menu.origine, ['x', 'y', 'zoom']);
+    const selezione = numeri(menu.selezione, ['x', 'y', 'w', 'h', 'riga']);
+    if (origine) voci.origine = origine;
+    if (origine && selezione) voci.selezione = selezione;
+    const richiesta = { wc, frame, nodo, id: d.id, menu: voci, coda: [], alle: Date.now(), rispondi: null };
     const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
     // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
     // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
@@ -275,7 +301,9 @@ class StratoDelMenu {
     if (this.menu !== m) { this._rispondi(m, { ok: false, chiuso: true }); return; }
     m.cronologia = cronologia && cronologia.ok && Array.isArray(cronologia.items) ? cronologia.items : [];
     const tema = { tema: (impostazioni && impostazioni.theme) || 'system', tokens: (impostazioni && impostazioni.themeTokens) || {} };
-    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, ...tema })) {
+    const C = globalThis.SN_CONST;
+    const righeSelezione = C && C.righeSelezione ? C.righeSelezione(impostazioni && impostazioni.menuNelloStrato && impostazioni.menuNelloStrato.righeSelezione) : 0;
+    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, ...tema, righeSelezione })) {
       this.menu = null;
       this._rifiuta(m);
       return;
@@ -331,10 +359,7 @@ class StratoDelMenu {
     }
     // La rotella fuori da un menu che resta aperto scorre la pagina sotto, come se lo strato non ci fosse.
     if (canale === 'strato:rotella') {
-      const q = puntoNellArea({ x: d.x, y: d.y }, a.area);
-      const delta = (v) => (Number.isFinite(Number(v)) ? Math.max(-10000, Math.min(10000, Number(v))) : 0);
-      if (!q || m.wc.isDestroyed()) return;
-      try { m.wc.sendInputEvent({ type: 'mouseWheel', x: q.x, y: q.y, deltaX: -delta(d.dx), deltaY: -delta(d.dy), canScroll: true }); } catch (_) {}
+      this._rigiocaRotella(m.wc, a.area, d);
       return;
     }
     if (canale === 'strato:esegui') {
@@ -385,6 +410,24 @@ class StratoDelMenu {
       m.cronologia = [];
       await comeFilo(this.win, vista, { type: M.CLEAR_CLIPBOARD_HISTORY });
     }
+  }
+
+  // Un gesto fuori dal menu lo chiude. Il giro di rotella passa anche alla pagina, prima di chiudere, così non se ne
+  // perde uno (#1054.2); un tasto destro altrove apre lì il menu nuovo, rigiocato sulla scheda come nella pagina.
+  _fuori(dati) {
+    if (!this.aperto || !dati || Number(dati.seq) !== this.aperto.seq) return;
+    const { wc: sotto, area } = this.aperto;
+    if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
+    this.nascondi();
+    if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
+  }
+
+  // Lo stesso giro di rotella, alla scheda: per il menu che resta aperto e per quello che si chiude (#1054.2).
+  _rigiocaRotella(wc, area, d) {
+    const q = d ? puntoNellArea({ x: d.x, y: d.y }, area) : null;
+    const delta = (v) => (Number.isFinite(Number(v)) ? Math.max(-10000, Math.min(10000, Number(v))) : 0);
+    if (!q || !wc || wc.isDestroyed()) return;
+    try { wc.sendInputEvent({ type: 'mouseWheel', x: q.x, y: q.y, deltaX: -delta(d.dx), deltaY: -delta(d.dy), canScroll: true }); } catch (_) {}
   }
 
   _rigiocaDestro(wc, p) {
@@ -594,14 +637,7 @@ class StratoDelMenu {
     wc.on('ipc-message', (_e, canale, dati) => {
       // Un clic fuori dal menu chiude e basta: lo strato copre la scheda, e alla pagina sotto non arriva.
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
-      if (canale === 'strato:fuori') {
-        if (!this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
-        const sotto = this.aperto.wc;
-        this.nascondi();
-        // Un tasto destro altrove apre lì il menu nuovo, come nella pagina: lo strato lo rigioca sulla scheda.
-        if (dati.destro && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.destro);
-        return;
-      }
+      if (canale === 'strato:fuori') { this._fuori(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
@@ -646,4 +682,4 @@ class StratoDelMenu {
   }
 }
 
-module.exports = { StratoDelMenu, acceso, segui, puntoNellArea, ACCESO_DI_SERIE, INDIRIZZO };
+module.exports = { StratoDelMenu, acceso, segui, puntoNellArea, riapreIlMenu, ACCESO_DI_SERIE, INDIRIZZO };

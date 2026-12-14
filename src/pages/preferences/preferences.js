@@ -987,6 +987,7 @@
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
+      case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
@@ -1132,6 +1133,7 @@
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
+      case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
@@ -1424,7 +1426,11 @@
     if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
-    if (vuole('menuNelloStrato.enabled')) $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
+    if (vuole('menuNelloStrato.enabled')) {
+      $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
+      $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked;
+    }
+    if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('letturaPagineAccessi')) $('letturaPagineAccessi').value = accessiLettura(settings.letturaPagineAccessi);
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
@@ -2335,7 +2341,7 @@
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
         + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
     }
-    $('menuNelloStrato').addEventListener('change', persist);
+    $('menuNelloStrato').addEventListener('change', (e) => { $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked; persist(e); });
     $('traduzioneNascoste').addEventListener('change', persist);
     $('letturaPagineAccessi').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
@@ -2389,6 +2395,9 @@
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
     $('menuIconeNome').addEventListener('change', persist);
+    limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
+    $('menuRigheSelezione').addEventListener('change', persist);
+    $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });
     const T = window.SN_TASTIERA_SCHERMO;
     for (const [id, campo, limiti] of [['tastieraTasto', 'tasto', T.TASTO], ['tastieraOpacita', 'opacita', T.OPACITA]]) {
       limitiDelCampo(id, [limiti.min, limiti.max]);

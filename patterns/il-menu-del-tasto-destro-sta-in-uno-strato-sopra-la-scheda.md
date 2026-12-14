@@ -76,7 +76,15 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   catturato al tasto destro, col fuoco rimesso lì. Il sito vede quello che si incolla, come in ogni browser.
 - **Alla pagina non si regala il gesto** (`patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md`): la voce
   scelta parte col fuoco tornato alla scheda.
-- **Un tasto destro fuori dal menu** chiude e il main lo rigioca sulla scheda: il menu nuovo si apre lì, come oggi.
+- **Un tasto destro fuori dal menu** chiude e il main lo rigioca sulla scheda: il menu nuovo si apre lì, come oggi. Sul
+  Mac vale anche Ctrl+clic, che Chromium consegna come clic sinistro con Ctrl (#1054.3): lo decide `riapreIlMenu` col
+  sistema del main, Cmd+clic resta un clic. **Un giro di rotella fuori** passa alla scheda nei due casi, con lo stesso
+  `_rigiocaRotella`: il menu di una selezione resta, quello normale si chiude dopo averlo passato (#1054.2).
+- **Su un testo selezionato il menu sta accanto, non sopra** (#1450): il content script manda il contorno della
+  selezione e l'altezza di riga, lo strato li porta nei suoi px col punto della pagina (`origine`) e `place` usa
+  `SN_PLACE.accantoAllaSelezione`: sotto, sopra se sotto non ci sta, al punto se il lato libero è oltre le righe di
+  `menuNelloStrato.righeSelezione` (Preferenze → Tasto destro). Il lato si sceglie alla prima posa; un menu che cresce
+  oltre scorre dentro. Il menu nella pagina non lo fa.
 - **Test:** `tests/strato-del-menu.spec.mjs` (lo strato), `tests/menu-nello-strato.spec.mjs` (il menu, e il sito
   ostile di #586 giro 16) e `tests/menu-strato-di-serie.spec.mjs` (riquadro piccolo, riserva, interruttore, pagine di
   Filo, chiuso prima di comparire, tempi). Gli spec che trovano il menu da `menuDi` lo trovano nello strato da soli; il

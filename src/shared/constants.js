@@ -1050,7 +1050,9 @@
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
     editorCodice: { predefinito: false },
     // #1055 — il menu del tasto destro nello strato di Filo sopra la scheda; spento, torna quello nella pagina.
-    menuNelloStrato: { enabled: true },
+    // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
+    // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
+    menuNelloStrato: { enabled: true, righeSelezione: 2 },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
@@ -1178,6 +1180,14 @@
       return Number.isFinite(x) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, x)) : d[k];
     };
     return { icona: n('icona'), colonne: n('colonne'), nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome };
+  }
+
+  // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
+  const RIGHE_SELEZIONE_LIMITI = Object.freeze([0, 20]);
+  function righeSelezione(v) {
+    const x = Math.round(Number(v));
+    const [min, max] = RIGHE_SELEZIONE_LIMITI;
+    return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
   }
 
   // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
@@ -1732,6 +1742,8 @@
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
     opzioniMenuIcone,
+    RIGHE_SELEZIONE_LIMITI,
+    righeSelezione,
     AVVISO_SCHERMO_PIENO_LIMITI,
     opzioniAvvisoSchermoPieno,
     ZOOM_PAGINA_LIMITI,
