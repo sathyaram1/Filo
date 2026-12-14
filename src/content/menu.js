@@ -2008,12 +2008,8 @@
     const r = sub.getBoundingClientRect();
     const lista = sub.querySelector('.sn-menu-history-list');
     const cerca = sub.querySelector('.sn-menu-history-search-input');
-    // Un clic conta solo su una voce che il browser ha già visto scoperta (#589.11): gli spec aspettano questo.
-    const pronta = (el) => !el || !global.SN_VISTO || global.SN_VISTO._test.pronta(el);
-    // Una voce scorsa fuori dalla lista non ha niente da dire: null. Con la guardia accesa decide lei cosa è a
-    // schermo, così una riga tagliata dal bordo sotto il pixel non resta «da aspettare» per sempre.
+    // Una voce scorsa fuori dalla lista non ha niente da dire: null.
     const nellaLista = (el) => {
-      if (global.SN_VISTO?.ATTIVO) return global.SN_VISTO._test.aSchermo(el);
       if (!lista) return true;
       const a = el.getBoundingClientRect(), b = lista.getBoundingClientRect();
       return a.bottom > b.top && a.top < b.bottom;
