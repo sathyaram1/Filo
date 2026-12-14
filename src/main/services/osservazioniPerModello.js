@@ -1746,6 +1746,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const t = vediSchermoPerModello(action, res);
     if (t) return t;
   }
+  if (type === 'USA_COMPUTER' && res.output && !res.needsConfirm) return require('./altreApp/perModello').esito(res.output);
   if (res.output && res.output.blocked === 'disabled') {
     return 'Comando NON eseguito: la modalità terminale è spenta. Proponi all\'utente di attivarla (impostazioni(imposta) modalita_terminale true) e non riprovare finché non è attiva.';
   }
