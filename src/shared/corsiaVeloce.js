@@ -97,9 +97,13 @@
 
   // L'orario intero com'è detto: «alle 7 e mezza», «alle 8 meno un quarto», «all'una», «alle 7:30», e la parte del giorno
   // («di sera», «stasera», «del pomeriggio»). Sera e mattina insieme non si leggono: niente candidati.
+  // In inglese «at 7», e am o pm (#3178): un orario con am o pm lo legge solo ORA_AMPM, che sa la parte del giorno.
   const NUMERO = '(\\d{1,2}|\\p{L}+)';
-  const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
-    + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)`, 'giu');
+  const NON_AMPM = '(?!\\s*[ap]\\.?\\s?m\\.?(?!\\p{L}))';
+  const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+|at\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
+    + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)${NON_AMPM}`, 'giu');
+  const ORA_AMPM = /(?<![\p{L}\d.:])(\d{1,2})(?:[:.]([0-5]\d))?\s*([ap])\.?\s?m\.?(?!\p{L})/giu;
+  const ORA_CIFRE = new RegExp(`(?<![\\d.:])([01]?\\d|2[0-3])[:.]([0-5]\\d)(?![\\d.:])${NON_AMPM}`, 'gu');
   const SERA = /(?<!\p{L})(?:sera|stasera|pomeriggio|notte|stanotte)(?!\p{L})/iu;
   const MATTINA = /(?<!\p{L})(?:mattin[ao]|mattinata|stamattina|stamani|domattina)(?!\p{L})/iu;
   const NOTTE = /(?<!\p{L})(?:notte|stanotte)(?!\p{L})/iu;
