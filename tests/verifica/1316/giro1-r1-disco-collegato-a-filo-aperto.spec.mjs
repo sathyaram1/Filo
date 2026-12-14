@@ -28,7 +28,6 @@ test('una lettera collegata da un comando di Filo continua a chiedere', async ()
   await u.avvia();
   await u.comando(async () => { ora.set('z:', '\\\\altro\\x'); });
   u.diUtente('z:');
-  await new Promise((r) => setTimeout(r, 300));
   await u.fotografa();
   expect(u.diUtente('z:')).toBe(false);
 });
