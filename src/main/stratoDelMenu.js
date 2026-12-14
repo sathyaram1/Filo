@@ -594,7 +594,7 @@ class StratoDelMenu {
 
   _vista() {
     if (this.vista && !this.vista.webContents.isDestroyed()) return this.vista;
-    if (!acceso() || !this.win || this.win.isDestroyed()) return null;
+    if (!this.win || this.win.isDestroyed()) return null;
     const { WebContentsView } = require('electron');
     const vista = new WebContentsView({
       webPreferences: {
