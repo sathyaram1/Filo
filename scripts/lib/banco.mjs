@@ -31,6 +31,9 @@ const PER_CHIAVE = new Map(NUMERI.map((n) => [n.chiave, n]));
 export const numero = (chiave) => PER_CHIAVE.get(chiave) || null;
 
 export const RIPETIZIONI = Object.freeze({ min: 3, max: 8, rumore: 0.05 });
+// Prima e dopo il gesto Filo deve essere fermo: nessuna richiesta né messaggio per `ms`, entro `tettoMs`. Con una
+// finestra fissa i messaggi dei timer dell'avvio cadevano dentro o fuori a caso (da 35 a 57 nello stesso scenario).
+export const QUIETE = Object.freeze({ ms: 1500, tettoMs: 15_000 });
 export const MARCA_REGISTRO = '[registro-banco]';
 
 // ── Scenari ─────────────────────────────────────────────────────────────────────────────────────────────────────────
