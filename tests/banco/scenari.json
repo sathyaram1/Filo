@@ -107,10 +107,10 @@
       "gesto": [{ "passo": "chiudiScheda" }]
     },
     {
-      "nome": "barra-suggerimenti",
-      "descrizione": "Scrittura nella barra della home fino ai suggerimenti",
-      "prima": [{ "passo": "avvio" }],
-      "gesto": [{ "passo": "scrivi", "selettore": "#input", "testo": "pagina", "attendi": "#suggestions .dash-suggestion" }]
+      "nome": "ricerca-suggerimenti",
+      "descrizione": "Scrittura nella ricerca della home fino ai primi risultati: è il campo che suggerisce mentre si scrive",
+      "prima": [{ "passo": "avvio" }, { "passo": "clic", "selettore": "#altro .dash-altro-app[data-tasto=\"1\"][data-id=\"cerca\"]" }],
+      "gesto": [{ "passo": "scrivi", "selettore": "#cercaInput", "testo": "pagina", "attendi": "#cercaRisultati .dash-cerca-voce" }]
     },
     {
       "nome": "barra-laterale",
