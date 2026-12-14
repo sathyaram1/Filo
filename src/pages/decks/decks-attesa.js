@@ -103,7 +103,7 @@
       : (m && m.reasoning ? { giri: [{ pensiero: m.reasoning }] } : null);
     if (!att || !att.giri.length) return false;
     box.classList.add('dk-attesa-ripresa');
-    const act = global.SN_DASH_ATTIVITA.create(box);
+    const act = blocco(box);
     let k = 0;
     for (const g of att.giri) {
       if (g.pensiero) act.pushReasoning(g.pensiero);
