@@ -1,6 +1,6 @@
 // Gestione → Automazioni (#3016): il taccuino che il manutentore fidato non legge. L'owner vede la riga, legge il testo
-// come testo e lo rimette dal suo canale con due clic sullo stesso punto; le indicazioni non fidate si rimettono o si
-// scartano. Il main è finto in pagina, come manage-recap.spec.mjs; il server lo prova la sua suite.
+// come testo e lo rimette dal suo canale con due clic sullo stesso punto, portando quello che ha letto; le indicazioni
+// non fidate si rimettono o si scartano. Il main è finto in pagina, come manage-recap.spec.mjs; il server lo prova la sua suite.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
