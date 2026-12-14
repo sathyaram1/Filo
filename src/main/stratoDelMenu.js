@@ -168,7 +168,7 @@ class StratoDelMenu {
     win.on('blur', () => this.nascondi());
     const shell = win.webContents;
     if (shell && typeof shell.on === 'function') {
-      shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown') this.nascondi(); });
+      shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown' && (this.menu || this.aperto)) this.nascondi({ gesto: Date.now() }); });
       shell.on('before-input-event', (e, input) => { if (this.tasto(input)) e.preventDefault(); });
     }
     // Dopo la shell: all'avvio non le contende il caricamento.
