@@ -19,6 +19,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const { paginaNonDiFilo } = require('../services/handlers/origine');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
+const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/urlNav');
 const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN_URL_NAV;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
