@@ -73,12 +73,11 @@ async function identitaDellUtente() {
     if (p && p.name) nomi.push(p.name);
     if (p && p.email) email.push(p.email);
   } catch (_) {}
+  // Le lezioni stanno nei moduli della memoria, in quello che sceglie l'argomento: si leggono tutti.
   try {
-    const FiloMem = globalThis.SN_FILO_MEMORY;
-    const mem = await FiloMem.getMemory();
-    const lezioni = await FiloMem.getLessonsBuffer();
-    const ricordo = [mem.PROFILO, mem.PREFERENZE, ...(Array.isArray(lezioni) ? lezioni.map((l) => l && l.text) : [])];
-    nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo.filter((t) => typeof t === 'string').join('\n')));
+    const mem = await globalThis.SN_FILO_MEMORY.getMemory();
+    const ricordo = Object.values(mem || {}).filter((t) => typeof t === 'string').join('\n');
+    nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo));
   } catch (_) {}
   return { nomi, email };
 }
