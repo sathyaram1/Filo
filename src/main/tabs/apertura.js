@@ -99,6 +99,8 @@ class AperturaSchede {
     // Qui e nella finestrella di accesso (finestreDellaPagina.js) una vista diventa una pagina dei siti: gli strumenti per
     // sviluppatori si aprono solo su queste (#981).
     view.webContents._filoPaginaWeb = !view.webContents._filoVistaInterna;
+    // Senza, una vista nasce bianca e lo resta finché la pagina non disegna (#3179).
+    SfondoDelTema.vesti(view);
     // #410.1 — segui gli scaricamenti anche sulle sessioni NON predefinite
     // (privacy, proxy, incognito): una sessione non agganciata scarica col
     // dialogo nativo, senza barra e senza il controllo sui programmi (#588.2).
