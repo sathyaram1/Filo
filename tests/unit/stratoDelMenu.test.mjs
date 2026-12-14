@@ -26,7 +26,10 @@ test('l\'interruttore del menu nella pagina non c\'è più: né l\'impostazione 
   assert.equal(Strato.acceso, undefined);
   assert.equal(Strato.segui, undefined);
   assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.menuNelloStrato, { righeSelezione: 2 });
-  assert.equal(globalThis.SN_PREF.buildPreferencePartial('menu sopra la pagina', 'no'), null);
+  for (const chiave of ['menu sopra la pagina', 'menu_nello_strato']) {
+    const r = globalThis.SN_PREF.buildPreferencePartial(chiave, 'no');
+    assert.equal(r && r.partial && r.partial.menuNelloStrato, undefined, chiave);
+  }
 });
 
 // Uno strato con una finestra finta: la vista e il disegno li fa il test.
