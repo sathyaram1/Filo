@@ -106,21 +106,7 @@
     .sn-page:has(> #panel-list.mg-panel--active), .sn-page:has(> #panel-domande.mg-panel--active) { height: 100vh; }
     /* Testata: altezza sua, non si lascia stringere dalla pressione qui sopra. */
     .mg-banner, .mg-sezioni, .mg-tabs, .mg-no-sections, .mg-searchbar { flex: 0 0 auto; }
-    /* Su una finestra bassa (o a zoom alto) la testata cede i margini alle aree. */
-    @media (max-height: 420px) {
-      .sn-page { padding: 6px 12px 6px; }
-      :root { --mg-tabs-gap: 6px; --mg-search-gap: 4px; }
-      .mg-banner { margin-bottom: 6px; padding: 4px 10px; }
-      .mg-searchbar { margin-bottom: 6px; padding: 4px 10px; }
-    }
-    /* Ancora più bassa (zoom al 249% su una finestra minima): una riga per barra, che scorre di lato invece di andare
-       a capo, e la frase del riquadro di sola lettura su una riga, intera all'hover. */
-    @media (max-height: 300px) {
-      .mg-sezioni, .mg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-      .mg-banner > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .mg-sezione { padding: 3px 8px; }
-      .mg-tab { padding: 4px 10px; }
-    }
+    /* Quando la testata cede, su una finestra bassa: in fondo al foglio, dove vince sulle regole di base. */
 
     /* `.sn-page label` (pages.css) impone `display: block` a OGNI label di una pagina filo:// e con specificità 0-1-1
        batteva `.mg-switch`: della levetta restava la sola pallina. Vincere senza toccare pages.css costa questo selettore. */
