@@ -219,7 +219,7 @@
       }
       tr.appendChild(td);
     }
-    if (!sotto(r.a)) tr.title = r.a.fasce.map((f, i) => `${FASCE[i]}: ${sotto(f) ? SOTTO : intero(f.n)}`).join('\n');
+    if (conta(r.a)) tr.title = r.a.fasce.map((f, i) => `${FASCE[i]}: ${sotto(f) ? SOTTO : intero(f.n)}`).join('\n');
     // Trascinata in una chat porta la riga in testo, coi suoi numeri.
     tr.draggable = true;
     tr.addEventListener('dragstart', (ev) => { try { ev.dataTransfer.setData('text/plain', testoRiga(r)); } catch (_) {} });
