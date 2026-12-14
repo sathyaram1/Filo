@@ -6779,6 +6779,7 @@
     // massimo: una richiesta appesa terrebbe il pannello su «Caricamento…» e
     // dietro di sé tutti i tasti che scrivono sulla conversazione.
     getDettagli: (ids) => FB.getMany(ids, { timeoutMs: 20000 }),
+    leggiTutti: () => FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true }),
   };
   const live = window.SN_FEEDBACK_LIVE_PAGINA.crea({
     nome: 'manage',
