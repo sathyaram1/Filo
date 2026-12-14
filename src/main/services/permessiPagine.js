@@ -617,7 +617,15 @@ function gestoNelloStrato(wc, input) {
   segnaTastoGiu(wc, input);
   if (!wc || !GESTI.has(type) || !AVVII_DI_UN_GESTO.has(type)) return;
   gestoDiFilo(wc);
+  wc._filoGestoSuFiloAlle = Date.now();
   if (tastoDelMenu(input)) segnaMenu(wc, wc.mainFrame);
+}
+
+// Un gesto che il main ha visto su una superficie di Filo sopra la scheda (strato del menu, riquadri, barra, scorciatoia):
+// mai un clic dato alla pagina né il segno del preload, che il sito può pilotare. Lo vuole il microfono (#1056).
+function gestoSuFilo(wc, entro = GESTO_FILO_MS) {
+  const t = wc && wc._filoGestoSuFiloAlle;
+  return Boolean(t && Date.now() - t < entro);
 }
 
 // Ciò che l'utente ha scelto di aprire (il collegamento che ha cliccato, la voce del menu di Filo) si apre anche se la
