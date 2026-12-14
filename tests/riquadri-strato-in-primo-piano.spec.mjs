@@ -33,6 +33,10 @@ const PANNELLO = `<!doctype html><html><body style="margin:0;height:100vh;font-f
         if (!p.hidden && !p.contains(e.target)) { p.hidden = true; window.__chiusoDa = t; }
       });
     }
+    document.getElementById('campo').addEventListener('focusout', (e) => {
+      const p = document.getElementById('panel');
+      if (!p.hidden && !(e.relatedTarget && p.contains(e.relatedTarget))) { p.hidden = true; window.__chiusoDa = 'focusout'; }
+    });
   </script>
 </body></html>`;
 
