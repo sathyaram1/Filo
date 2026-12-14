@@ -89,7 +89,7 @@ async function ripetizione(scenario, modello) {
       processi: processi.length,
       // Senza quiete prima o dopo, i conteggi dipendono dall'attimo in cui si leggono: lo scenario va corretto.
       ferma,
-      canali: Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - ((s0?.canali || {})[k] || 0)]).filter(([, v]) => v)),
+      canali,
     };
   } finally {
     if (ctx.app) await chiudiApp(ctx.app);
