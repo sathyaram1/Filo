@@ -126,7 +126,7 @@ test.describe('lo strato che non risponde', () => {
   const erroriStrato = (app) => app.evaluate(() => globalThis.__erroriStrato.filter((e) => e.includes('strato del menu')));
   const AVVISO = 'Il menu del tasto destro non si è aperto';
 
-  test('non disegna: niente menu nella pagina, la vista rinasce, l\'utente lo sa, e il tasto destro dopo funziona', async ({ app, shell, openTab, testServer }) => {
+  test('non disegna: niente menu nella pagina, la vista rinasce, l\'utente lo sa, e il tasto destro dopo funziona', async ({ app, avvisi, openTab, testServer }) => {
     test.setTimeout(60_000);
     const { page } = await sitoColRiquadro(openTab, testServer);
     await strato(app);
