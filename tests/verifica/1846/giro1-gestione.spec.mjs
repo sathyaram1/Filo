@@ -75,7 +75,7 @@ test('#1332 la routine riscrive la pratica aperta: il report resta in vista dura
       window.__lista = { ...window.__lista, _updateTime: ora };
       window.__note = note;
       return window.__mgTest.liveMessage({ kind: 'changed', rows: [JSON.parse(JSON.stringify(window.__lista))] });
-    }, { v, note: righe(v) });
+    }, { v, ora, note: righe(v) });
     await expect(page.locator('#mgThread')).toContainText(`Riga 120 versione ${v}`, { timeout: 15_000 });
   }
   expect(await page.evaluate(() => window.__letture), 'una lettura all\'apertura e una per giro cambiato').toBe(3);
