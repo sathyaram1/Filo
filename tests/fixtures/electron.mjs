@@ -121,7 +121,7 @@ export const test = base.extend({
   // Variabili d'ambiente in più per l'app, come il programma finto dei video in streaming (#1488).
   envInPiu: [{}, { option: true }],
 
-  app: async ({ accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu, inPausaAperte, envInPiu }, use, testInfo) => {
+  app: async ({ accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu, inPausaAperte, envInPiu }, use, testInfo) => {
     // Canonica, non abbreviata: vedi tests/helpers/percorsi.mjs. Da qui esce
     // anche FILO_DOWNLOAD_DIR, che gli spec degli scaricamenti confrontano con
     // il percorso che l'app riporta.
