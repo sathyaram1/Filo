@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { confronta, regolaDelPasso, riassumiScenario, testoConfronto } from './lib/banco.mjs';
+import { confronta, regolaDelPasso, riassumiScenario, scenariSpaiati, testoConfronto } from './lib/banco.mjs';
 import { CARTELLA_ESITI } from './banco.mjs';
 import { corseDelBanco, repoDiQui } from './banco-storico.mjs';
 
