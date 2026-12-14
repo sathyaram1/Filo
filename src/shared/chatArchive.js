@@ -745,11 +745,45 @@
     });
   }
 
+  // ── Le copie di una riga di memoria dimenticata (#1541) ──────────────────
+  // Una riga di memoria è spesso corta («Vive a Roma»): vale a ogni lunghezza, ma solo intera, come riga di un elenco o
+  // stringa JSON (a capo vero o scritto «\n», «- », «LEZIONE:», «[R3]», le virgolette). La soglia delle chat non cambia.
+  const RICORDO_CANCELLATO = '[ricordo cancellato]';
+  const PRIMA_RIGA = String.raw`(^|\n|\\n|")([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
+  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|"))`;
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function regoleRighe(righe) {
+    const forme = new Set();
+    for (const r of Array.isArray(righe) ? righe : [righe]) {
+      const s = String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').trim();
+      if (!s) continue;
+      forme.add(s);
+      forme.add(JSON.stringify(s).slice(1, -1));
+    }
+    return [...forme].sort((a, b) => b.length - a.length).map((f) => new RegExp(PRIMA_RIGA + escRe(f) + DOPO_RIGA, 'g'));
+  }
+
+  function riguardaMemoria(valore, righe) {
+    const regole = regoleRighe(righe);
+    let si = false;
+    stringhe(valore, (s) => { if (!si && regole.some((re) => { re.lastIndex = 0; return re.test(s); })) si = true; return s; });
+    return si;
+  }
+
+  function redigiMemoria(valore, righe) {
+    const regole = regoleRighe(righe);
+    return stringhe(valore, (s) => regole.reduce((acc, re) => acc.replace(re, `$1$2${RICORDO_CANCELLATO}`), s));
+  }
+
   global.SN_CHAT_ARCHIVE = {
     CHAT_CANCELLATA,
     formeDaDimenticare,
     riguardaChat,
     redigiChat,
+    RICORDO_CANCELLATO,
+    riguardaMemoria,
+    redigiMemoria,
     KIND_TALK,
     KIND_COMMAND,
     KINDS,

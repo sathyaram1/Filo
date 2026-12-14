@@ -502,7 +502,13 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_MEMORY_FOREVER, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
-    return { ok: true, cancellata: await FiloMem.forgetHiddenForever(msg.id) };
+    // Il testo si legge prima: dopo, nel quaderno non c'è più, e serve a toglierlo dalle copie (#1541).
+    const n = (await FiloMem.getFonti()).nascoste.find((x) => x.id === msg.id);
+    const cancellata = await FiloMem.forgetHiddenForever(msg.id);
+    if (cancellata && n && n.testo) {
+      await FiloChats.dimenticaMemoria([n.testo]).catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
+    }
+    return { ok: true, cancellata };
   });
 
   // Il salto al punto del filo: la home chiede dove sta un evento, e ci va. Dall'incognito il filo è quello in memoria.

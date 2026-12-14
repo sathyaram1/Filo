@@ -308,6 +308,9 @@
     SALVA_LEZIONE: (a) => aPezzi('🧠', ['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
     DIMENTICA: (a) => {
       const tolte = (a._output && Array.isArray(a._output.dimenticate)) ? a._output.dimenticate : [];
+      const via = (a._output && Number(a._output.cancellate)) || 0;
+      // Il testo cancellato per sempre non c'è più nemmeno qui (#1872): resta il conto.
+      if (via && !tolte.length) return aPezzi('🧠', [`Cancellato per sempre · ${via === 1 ? 'una riga' : `${via} righe`} della memoria`]);
       return aPezzi('🧠', ['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
     },
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.

@@ -189,6 +189,25 @@
     }
   }
 
+  // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
+  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache. I messaggi delle chat restano.
+  async function dimenticaMemoria(righe) {
+    const tutta = righe == null;
+    const testi = tutta ? [] : (Array.isArray(righe) ? righe : [righe]).filter((t) => typeof t === 'string' && t.trim());
+    if (!tutta && !testi.length) return;
+    const C = global.SN_AI_CACHE;
+    const H = global.SN_HISTORY;
+    const tocca = (v) => tutta || CA().riguardaMemoria(v, testi);
+    if (C && C.togli) await C.togli((e) => C.scriveMemoria(e.action) && tocca(e.text));
+    if (!H || !H.redigi) return;
+    await H.redigi((it) => {
+      const inp = (tutta || H.memoriaDi(it.input).some(tocca)) ? H.senzaMemoria(it.input) : it.input;
+      const out = C && C.scriveMemoria(it.action) && it.output && tocca(it.output)
+        ? (tutta ? '' : CA().redigiMemoria(it.output, testi)) : it.output;
+      return inp === it.input && out === it.output ? it : { ...it, input: inp, output: out };
+    });
+  }
+
   // Cancellare è un evento in coda, e il contenuto della chat sparisce anche dal file.
   async function remove(id) {
     if (id) {
@@ -245,6 +264,6 @@
 
   global.SN_FILO_CHATS = {
     list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close, setTriage, setUserTriage,
-    remove, clear, segnaFonti, nascondi,
+    remove, clear, segnaFonti, nascondi, dimenticaMemoria,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
