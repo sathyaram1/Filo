@@ -462,7 +462,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
       const codeStr = sep === -1 ? '' : rest.slice(0, sep);
       const cwdStr = sep === -1 ? rest : rest.slice(sep + 1);
       const code = codeStr === '' ? 0 : (parseInt(codeStr, 10) || 0);
-      if (cwdStr) session.cwd = cwdStr;
+      if (cwdStr) session.cwd = cartellaDelDisco(cwdStr);
       const cur = session.current;
       inAttesa = { code, cwd: session.cwd, timer: null };
       if (cfg.fineErr && cur && !cur.errFinito) inAttesa.timer = setTimeout(chiudiComando, ATTESA_ERR_MS);
