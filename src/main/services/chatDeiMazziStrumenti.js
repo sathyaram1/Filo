@@ -257,7 +257,7 @@ async function cercaCarte(st, a, callId) {
   const n = st.lista.cardIds.length;
   return {
     esito: 'ok',
-    riga: `Cercate carte · ${g().SN_DECK_CHAT.listLabel(n, title || query)}`,
+    riga: ['Cercate carte · ', suo(g().SN_DECK_CHAT.listLabel(n, title || query))],
     perModello: (n
       ? `Trovate ${n} carte, ora nella lista mostrata all'utente, in quest'ordine:\n${righeLista(st.lista.cardIds, st.lista.cards, st.lista.sort)}`
       : 'Nessuna carta trovata.') + giaDetta(pulite),
