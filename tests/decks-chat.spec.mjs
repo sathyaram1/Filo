@@ -312,12 +312,11 @@ test('query Scryfall rifiutata (400) → il modello la corregge e i risultati ar
   // Nessuna bolla d'errore e nessun codice tecnico in chat.
   await expect(page.locator('.dk-msg-error')).toHaveCount(0);
   await expect(page.locator('#chatLog')).not.toContainText('400');
-  // Il retry è partito con il dettaglio dell'errore Scryfall nel prompt.
-  const retryCall = await app.evaluate(() => globalThis.__chatCalls
-    .map((ms) => String(ms[ms.length - 1].content || ''))
-    .find((c) => c.includes('(Sistema) La ricerca Scryfall')));
-  expect(retryCall).toBeTruthy();
-  expect(retryCall).toContain('Unmatched parenthesis');
+  // Il giro della correzione ha letto l'esito col dettaglio dell'errore Scryfall.
+  const retryCall = (await giriVisti(app))[1].at(-1);
+  expect(retryCall.role).toBe('tool');
+  expect(retryCall.content).toContain('Scryfall ha rifiutato la query');
+  expect(retryCall.content).toContain('Unmatched parenthesis');
 });
 
 // #351 — l'agente NON deve MAI proporre carte fuori dai colori del commander,
