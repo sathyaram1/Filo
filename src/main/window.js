@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
+const SfondoDelTema = require('./sfondoDelTema');
 
 const SHELL_HEIGHT = 88;
 
