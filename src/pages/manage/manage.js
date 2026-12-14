@@ -2955,7 +2955,6 @@
       routine: orfane ? 'automation' : '',
     };
   }
-  let schedaDelNumero = {};
 
   // ── Rendering colonna sinistra ────────────────────────────────────────────
   function renderList() {
