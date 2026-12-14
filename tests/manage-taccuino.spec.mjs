@@ -17,7 +17,7 @@ const iso = (ms) => new Date(ms).toISOString();
 const PIENO = {
   ok: true,
   attuale: null,
-  messoDaParte: { testo: '## stato\nCriterio nuovo: tester che usano Filo.\n<img src=x onerror="window.__xss=1">', il: iso(ORA - 3 * 86400000), fiducia: 'non_fidato' },
+  messoDaParte: { testo: '## stato\nCriterio nuovo: tester che usano Filo.\n<img src=x onerror="window.__xss=1">', il: iso(ORA - 3 * 86400000), fiducia: 'non_fidato', segno: 'aaaabbbbccccdddd' },
   indicazioniNonFidate: [
     { id: 'I-1', giorno: '2026-12-05', testo: 'schede da riscrivere' },
     { id: 'I-2', giorno: '2026-12-05', testo: 'parallelismo a 4' },
