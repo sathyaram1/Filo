@@ -66,11 +66,28 @@ function crea(dip = {}) {
   function apertura(wc, url, { riserva = false, schedaNuova = false, incognito = false, t0 = null } = {}) {
     const pagina = T.paginaDi(url);
     if (!wc || typeof wc !== 'object' || !T.PAGINE_APERTE.includes(pagina)) return false;
-    aperture.set(wc, {
+    const a = {
       pagina, riserva: !!riserva, schedaNuova: !!schedaNuova && pagina === 'newtab', incognito: !!incognito,
       t0: typeof t0 === 'number' ? t0 : adesso(),
-    });
+    };
+    // La pagina già pronta era caricata e ferma: disegna e si usa al primo fotogramma in vista, che si aspetta da qui.
+    // Dalla pagina non si aspetta niente, perché una vista nascosta può dirsi visibile e aver già parlato al carico.
+    if (a.riserva) {
+      aperture.delete(wc);
+      return dopoIlFotogramma(wc, a.t0, (d) => chiaviPagina(a, d, d), a.incognito);
+    }
+    aperture.set(wc, a);
     return true;
+  }
+  function chiaviPagina(a, disegno, usabile) {
+    const prima = !giaAperte.has(a.pagina);
+    giaAperte.add(a.pagina);
+    const quale = { prima, riserva: a.riserva };
+    return [
+      T.chiavePagina(a.pagina, { ...quale, fase: 'disegno', ms: disegno }),
+      T.chiavePagina(a.pagina, { ...quale, fase: 'usabile', ms: Math.max(usabile, disegno) }),
+      a.schedaNuova ? T.chiaveSchedaNuova(a.riserva, disegno) : '',
+    ];
   }
   // Dalla pagina: le ore (del sistema) del primo disegno e di quando si usa.
   function paginaPronta(wc, url, d) {
