@@ -9,6 +9,12 @@ import { dirname, join, resolve } from 'node:path';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { diffDopoLaVerifica, soloProveTolte, vociNameStatus } from './solo-tolte.mjs';
 import { titoliDeiCasi } from './titoli-delle-prove.mjs';
+import {
+  casiDalReport, casiSpenti, casiToltiNonMessi, esitoDelRilancio, NUMERI_NEL_NOME, nomeDi, numeriDelNome, numeriDelTitolo, rossiPersi,
+  stessoCasoDopo, ultimo,
+} from './casi-delle-prove.mjs';
+
+export { casiDalReport, casiSpenti, casiToltiNonMessi, esitoDelRilancio, numeriDelNome, numeriDelTitolo, rossiPersi, stessoCasoDopo };
 
 const PROVE_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{7,40}$/i;
