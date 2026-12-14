@@ -106,6 +106,13 @@ async function foto(page, nome) {
     await page.screenshot({ path: `${SHOTS}/usa-computer-${nome}-${t}.png` });
   }
 }
+async function apriDalBottone(page) {
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Cliccare' });
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  expect(atti(), 'il bottone in chat non ha ancora fatto niente').toEqual([]);
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+}
 const usa = (id, args) => ({ toolCalls: [{ id, name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: TITOLO, ...args }) }] });
 // L'esito che il modello ha letto per la chiamata `id`.
 async function esitoPerIlModello(app, id) {
