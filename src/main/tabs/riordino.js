@@ -116,7 +116,8 @@ class RiordinoSchede {
   // Una bozza lasciata seguendo un collegamento vive nella pagina di prima, che Indietro rimette: protegge finché la scheda
   // resta sullo stesso sito (#824.2, scelta B dell'owner). L'invio lo segue _dopoInvio; ricarica e ritorno lì la chiudono.
   _bozzaDopoNavigazione(tab, prima, dopo) {
-    const invio = tab._invioPagina && Date.now() - tab._invioPagina < INVIO_PAGINA_MS;
+    const invio = [tab._invioPagina, tab._uscitaModulo].some((t) => t && Date.now() - t < INVIO_PAGINA_MS);
+    tab._uscitaModulo = 0;
     const da = sitoWeb(prima);
     if (tab.formDirty && !invio && da && senzaAncora(prima) !== senzaAncora(dopo)) {
       tab._bozza = { sito: da, url: senzaAncora(prima) };
