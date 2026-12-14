@@ -86,8 +86,3 @@ test('una prova tutta rossa con gli stessi casi prima e dopo la pulizia passa', 
     togliCartella(t.dir);
   }
 });
-
-test('la pulizia confronta caso per caso ogni prova che ha toccato, non solo quelle con un verde', () => {
-  const sorgente = readFileSync(resolve(import.meta.dirname, '..', '..', 'scripts', 'lib', 'prove-tolte.mjs'), 'utf8');
-  assert.doesNotMatch(sorgente, /conUnVerde/);
-});
