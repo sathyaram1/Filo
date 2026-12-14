@@ -451,9 +451,11 @@ test('su old.reddit.com l\'Aiuto legge i commenti, anche quelli sotto lo schermo
   expect(primo).toContain('Commenti della pagina: 3 (');
   const commenti = busta(primo, 'COMMENTI_PAGINA');
   expect(commenti).toContain('Troppo sale nella ricetta');
-  expect(commenti).toMatch(/↳ lia[^\n]*Per me va bene così/);
+  // Il primo passo è JSON: gli a capo della busta sono «\n» scritti.
+  const righe = commenti.split('\\n');
+  expect(righe).toContain('    ↳ lia Per me va bene così');
   expect(commenti).toContain('Ottima con la biga');
-  expect(commenti, 'il testo della risposta non finisce in quello del commento').not.toMatch(/Troppo sale[^\n]*Per me va bene/);
+  expect(righe.filter((r) => r.includes('Troppo sale') && r.includes('Per me va bene')), 'il testo della risposta non finisce in quello del commento').toEqual([]);
 });
 
 test('sul Reddit nuovo senza commenti caricati non si legge rumore al posto dei commenti', async ({ app, shell, openTab, youtube }) => {
