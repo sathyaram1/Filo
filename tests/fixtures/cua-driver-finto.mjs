@@ -69,12 +69,26 @@ function scena() {
   try { return JSON.parse(readFileSync(process.env.FINTO_SCENA, 'utf8')); } catch (_) { return null; }
 }
 
+// Con una scena, come il driver vero: ogni lettura è un'istantanea nuova (`s<n>:<indice>`) e un gettone vecchio si rifiuta.
+let istantanea = 0;
+const sigla = (n) => `s${String(n).padStart(8, '0')}`;
+
 function chiama(nome, a) {
-  registra({ chiamata: nome, argomenti: a });
   const sc = scena();
+  if (sc && a.element_token && nome !== 'get_window_state' && !String(a.element_token).startsWith(`${sigla(istantanea)}:`)) {
+    registra({ rifiutato: nome, argomenti: a });
+    return testo(`stale_element_token: current snapshot is ${sigla(istantanea)}`, { code: 'stale_element_token', current_snapshot_ids: [sigla(istantanea)] }, true);
+  }
+  registra({ chiamata: nome, argomenti: a });
   if (sc && nome === 'list_windows') return testo('finestre', { windows: sc.windows });
   if (sc && nome === 'get_window_state' && a.tree_format === 'elements') {
-    return testo('(tree is in structuredContent.elements)', { pid: a.pid, window_id: a.window_id, app_name: sc.app_name, window_title: sc.window_title, elements: sc.elements, total_element_count: sc.elements.length, truncated: false });
+    const prima = istantanea ? [sigla(istantanea)] : [];
+    istantanea += 1;
+    const elements = sc.elements.map((e) => ({ ...e, element_token: `${sigla(istantanea)}:${e.element_index}` }));
+    return testo('(tree is in structuredContent.elements)', {
+      pid: a.pid, window_id: a.window_id, app_name: sc.app_name, window_title: sc.window_title, snapshot_id: sigla(istantanea),
+      invalidated_snapshot_ids: prima, elements, total_element_count: elements.length, truncated: false,
+    });
   }
   switch (nome) {
     case 'list_windows':
