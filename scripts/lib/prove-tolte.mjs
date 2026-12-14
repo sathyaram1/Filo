@@ -939,46 +939,66 @@ function provaRiparazioni(candidate, shaPrima, root, { fuori = [], ...opz } = {}
  * Con `shaCritica` si rilanciano anche le prove che la pulizia ha toccato, com'erano dopo di lei. `numeri` (i posti
  * dei rilievi messi da parte) e `avvio` dicono quali rosse sono di un rilievo messo da parte; `pulizieDopo` sono le
  * pulizie registrate dopo le correzioni; `comando` registra la pulizia; `cartella`, se si sa, è quella del giro (giroAltrui).
+ * `contestate` (`[{ prova, perche }]`): le prove della `cartella` che chi corregge dichiara sbagliate (#1553); restano
+ * com'erano, si rilanciano per dirne l'esito e non fermano. Nel risultato `contestate` porta quell'esito.
  */
 export function controllaProveTolte({
   shaPrima, root, log = console.log, lancia, prepara, conPulizia = true, messi = 0, shaCritica = '',
-  numeri, avvio = '', pulizieDopo = [], comando = '', cartella = '',
+  numeri, avvio = '', pulizieDopo = [], comando = '', cartella = '', contestate = [],
 } = {}) {
+  const contese = contestazioniPulite(contestate);
   if (!SHA.test(String(shaPrima || ''))) {
-    return { ferma: false, testo: 'Non so da che commit è partita la correzione: le prove del giro cancellate o cambiate non le rilancio.' };
+    return contese.length
+      ? { ferma: true, testo: testoContestazioniStorte(['non so da che commit è partita la correzione: senza, non so se le prove contestate sono com\'erano.']) }
+      : { ferma: false, testo: 'Non so da che commit è partita la correzione: le prove del giro cancellate o cambiate non le rilancio.' };
   }
+  const storte = contestazioniStorte(contese, cartella);
+  // Una prova contestata resta com'era: cambiarla e contestarla insieme aprirebbe il cancello di #679 senza dirlo.
+  for (const { prova } of storte.length ? [] : contese) {
+    const ora = oggetto('HEAD', prova, root);
+    if (!ora) storte.push(`${prova}: nel ramo non c'è`);
+    else if (ora !== oggetto(shaPrima, prova, root)) storte.push(`${prova}: è cambiata dopo ${String(shaPrima).slice(0, 8)}; una prova contestata resta com'era (git checkout ${String(shaPrima).slice(0, 12)} -- ${prova})`);
+  }
+  if (storte.length) return { ferma: true, testo: testoContestazioniStorte(storte) };
   const dal = proveTolteDal(shaPrima, root, riferimentoPrincipale(root), cartella);
   if (dal === null) return { ferma: false, testo: 'Git non mi dice quali prove del giro sono state cancellate o cambiate: non le rilancio.' };
   const altrui = testoProveAltrui(dal.altrui);
-  const esito = controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando });
-  return altrui ? { ferma: esito.ferma, testo: [esito.testo, altrui].filter(Boolean).join('\n') } : esito;
+  const esito = controllaLeProprie(dal, {
+    shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando, contese,
+  });
+  return altrui ? { ...esito, testo: [esito.testo, altrui].filter(Boolean).join('\n') } : esito;
 }
 
-function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando }) {
+function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando, contese }) {
   // Tolta per intero da una pulizia dopo le correzioni è uscita lì; a cui ne ha tolto un caso si rilancia com'era dopo di lei.
   const { esenti, versioni } = effettiPulizieDopo(shaPrima, pulizieDopo, root);
   const prove = dal.prove.filter((f) => !esenti.has(f) || oggetto('HEAD', f, root));
   // Chi corregge può non toccarle mai: senza rilanciarle, un caso da correggere uscito al posto di uno messo da parte non si vedrebbe.
   const pulite = conPulizia ? toccateDallaPulizia(shaCritica, shaPrima, root) : null;
   const accorciate = pulite ? pulite.prove.filter((f) => !prove.includes(f) && !esenti.has(f)) : [];
-  if (!prove.length && !accorciate.length) return { ferma: false, testo: '' };
+  const nomiContese = contese.map((c) => c.prova);
+  const soloContese = nomiContese.filter((f) => !prove.includes(f) && !accorciate.includes(f));
+  if (!prove.length && !accorciate.length && !soloContese.length) return { ferma: false, testo: '', contestate: [] };
   if (dal.lavoro?.length) log(`Restano come sono adesso, perché il ramo li aveva già cambiati prima della critica e sono il suo lavoro: ${dal.lavoro.join(', ')}.`);
-  const r = rilanciaProveTolte([...prove, ...accorciate], shaPrima, root, {
+  const r = rilanciaProveTolte([...prove, ...accorciate, ...soloContese], shaPrima, root, {
     log, fuori: dal.fuori || [], versioni, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}),
   });
   if (r.motivo) return { ferma: true, testo: `Consegna respinta: ${r.motivo}` };
+  const contestate = contese.map((c) => ({ ...c, rossa: r.rosse.includes(c.prova), casi: r.rosse.includes(c.prova) ? r.casi[c.prova] : null }));
+  // La contestazione esenta solo la prova contestata: per le altre il cancello resta quello di sempre.
+  const giudicabili = r.rosse.filter((f) => !nomiContese.includes(f));
   // Solo una prova cambiata essa stessa può essere riparata: indebolire un file di supporto resta la porta di #746.
-  const candidate = r.rosse.filter((f) => prove.includes(f) && !(f in (dal.via || {})) && !versioni[f]);
+  const candidate = giudicabili.filter((f) => prove.includes(f) && !(f in (dal.via || {})) && !versioni[f]);
   const rip = candidate.length
     ? provaRiparazioni(candidate, shaPrima, root, { log, fuori: dal.fuori || [], ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) })
     : { riparate: {}, perche: {} };
-  const rosse = r.rosse.filter((f) => !(f in rip.riparate));
+  const rosse = giudicabili.filter((f) => !(f in rip.riparate));
   const vecchie = Array.isArray(numeri) && rosse.length ? proveVecchie(rosse, avvio, String(shaCritica || shaPrima), root) : null;
   const esito = esitoProveTolte({
     rosse: rosse.filter((f) => prove.includes(f)), dallaPulizia: rosse.filter((f) => accorciate.includes(f)),
     shaPrima, conPulizia, messi, via: { ...(pulite ? pulite.via : {}), ...dal.via },
     numeri, casi: r.casi, vecchie: vecchie || [], comando, segnate: r.segnate, riparabili: rip.perche,
   });
-  const avviso = testoRiparate(rip.riparate);
-  return avviso ? { ferma: esito.ferma, testo: [esito.testo, avviso].filter(Boolean).join('\n') } : esito;
+  const testo = [esito.testo, testoRiparate(rip.riparate), testoContestate(contestate)].filter(Boolean).join('\n');
+  return { ferma: esito.ferma, testo, contestate };
 }
