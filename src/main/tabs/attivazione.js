@@ -37,7 +37,7 @@ class AttivazioneSchede {
     // §2.1 — una scheda che diventa attiva è "usata adesso". Approssimazione
     // grossolana: il content script la raffina con gli eventi veri.
     const now = Date.now();
-    // Da quanto non era davanti: quanto costa tornare su una scheda vecchia (#3181). Una rinviata la misura il caricamento.
+    // Da quanto non era davanti: quanto costa tornare su una scheda vecchia (#3181). Una rinviata non si è mai caricata.
     const vista = cambiata && !this._restoring && !tab._rinviata ? tab.lastActiveAt || Date.parse(tab.openedAt) : NaN;
     tab.lastActiveAt = now;
     tab.lastInteractionAt = now;
