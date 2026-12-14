@@ -174,7 +174,6 @@ test('un avviso fuori politica mostrato si conta fra gli errori visti, senza «s
     { tipo: 'avviso:non_dal_produttore', esito: true },
   ]);
 
-  await servitoDa(app, { host: 'Together', modello: 'deepseek/deepseek-v4-flash', openWeightsOnly: true });
   await servitoDa(app, { host: 'DeepSeek', modello: 'deepseek/deepseek-v4-flash', openWeightsOnly: true });
   expect((await spiega(app, 'fiume1849')).ok).toBe(true);
   await expect(page.locator('.sn-toast', { hasText: '«DeepSeek»' })).toHaveCount(1, { timeout: 5_000 });
