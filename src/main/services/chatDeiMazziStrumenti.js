@@ -121,9 +121,9 @@ function scryfallDownText(e) {
 }
 
 // Le carte di una lista come le legge il modello: nell'ordine a schermo, col nome e l'id.
-function righeLista(ids, cards, sort, { tutte = false } = {}) {
+function righeLista(ids, cards, sort, { tutte = false, max = RIGHE_PER_IL_MODELLO } = {}) {
   const ordinati = g().SN_DECK_CHAT.sortIds(ids, cards, sort);
-  const viste = tutte ? ordinati : ordinati.slice(0, RIGHE_PER_IL_MODELLO);
+  const viste = tutte ? ordinati : ordinati.slice(0, max);
   const righe = viste.map((id, i) => `${i + 1}. ${(cards[id] && cards[id].name) || id} [id: ${id}]`);
   const altre = ordinati.length - viste.length;
   if (altre > 0) righe.push(`… e altre ${altre}: chiedile con carte_mostrate.`);
