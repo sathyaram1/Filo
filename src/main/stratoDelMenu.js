@@ -610,10 +610,12 @@ class StratoDelMenu {
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
       if (canale === 'strato:fuori') {
         if (!this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
-        const sotto = this.aperto.wc;
+        const { wc: sotto, area } = this.aperto;
+        // Il giro di rotella che chiude passa anche alla pagina, prima di chiudere: non se ne perde uno (#1054.2).
+        if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
         this.nascondi();
         // Un tasto destro altrove apre lì il menu nuovo, come nella pagina: lo strato lo rigioca sulla scheda.
-        if (dati.destro && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.destro);
+        if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
         return;
       }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
