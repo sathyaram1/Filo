@@ -2200,6 +2200,11 @@
       .mg-sezione { padding: 3px 8px; }
       .mg-tab { padding: 4px 10px; }
     }
+    /* Più stretta delle colonne al loro minimo: scorrono le aree di lato, non la pagina, che perderebbe in fondo
+       l'altezza della barra di scorrimento. */
+    @media (max-width: 700px) {
+      .mg-review { overflow-x: auto; overflow-y: hidden; }
+    }
   </style>
 </head>
 <body>
