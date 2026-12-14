@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { chiudiApp } from '../fixtures/electron.mjs';
 import { electron } from '../helpers/electronAlTurno.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
-import { erroriScenari, scegliScenari, bastano, riassumiScenario, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
+import { erroriScenari, scegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
 import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
 import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
 
