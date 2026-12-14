@@ -607,7 +607,7 @@ function segnoDiFilo(wc) {
 // vale per gestoDellUtente come quello sul menu disegnato nella pagina, e alla pagina non dà niente (#1506). Così anche
 // «Salva per dopo» chiesto col tasto, la barra dei menu o la chat (shortcuts.js, #2927).
 function gestoSulloStrato(wc) {
-  if (wc) wc._filoGestoUiAlle = Date.now();
+  if (wc) wc._filoGestoUiAlle = wc._filoGestoSuFiloAlle = Date.now();
 }
 
 // Un gesto sui riquadri di Filo sopra la pagina (src/main/stratoDeiRiquadri.js) è dell'interfaccia di Filo: vale per
