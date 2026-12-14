@@ -6711,6 +6711,12 @@
       loadFailed = false;
     } catch (err) {
       if (testDataInjected) return;
+      // Una ricarica non riuscita lascia quello che c'era, e lo dice.
+      if (ricarica) {
+        console.error('[manage] ricarica non riuscita:', err);
+        setManageMsg('Lista non ricaricata: resta quella di prima, si riallinea da sola al prossimo giro.', 'err');
+        return;
+      }
       // Il guasto va RICORDATO, non scritto una volta sola: il primo click su una scheda rirende
       // il riquadro, e senza il flag ci scriverebbe «Nessun feedback» al posto di un guasto.
       loadFailed = true;
