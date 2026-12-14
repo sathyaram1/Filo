@@ -66,6 +66,16 @@ test('l’icona di Scacchissimi si vede sulla scheda attiva e su quella dietro, 
     await expect.poll(() => tabAttiva(shell)).not.toContain('Scacchissimi');
     await expect.poll(() => staccoDelPedone(app, shell, `${t}-dietro`),
       { timeout: 10_000, message: `tema ${t}: sulla scheda dietro il pedone non si vede` }).toBeGreaterThan(0.4);
+    // Il foglio sotto il pedone non tinge la scheda: dietro resta del colore della barra, come la Home.
+    const fondi = await shell.evaluate(() => {
+      const luce = (el) => {
+        const [r, g, b] = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      };
+      const tab = (nome) => [...document.querySelectorAll('.tab')].find((x) => x.textContent.includes(nome));
+      return { gioco: luce(tab('Scacchissimi')), home: luce(tab('Home')) };
+    });
+    expect(Math.abs(fondi.gioco - fondi.home), `tema ${t}: la scheda dietro ha preso una tinta`).toBeLessThan(0.08);
     await shell.evaluate(() => [...document.querySelectorAll('.tab')].find((x) => x.textContent.includes('Scacchissimi'))?.click());
   }
 });
