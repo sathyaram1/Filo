@@ -128,7 +128,7 @@
   const IMMAGINE_SCRITTA = /^data:image\//i;
   async function copiaImmagineScritta(src) {
     if (!(await scriviNegliAppunti(src))) { Popup.toastErrore('appunti_non_scritti'); return false; }
-    Popup.showToast(I18n.t('toast_copied_inline_image', src.length.toLocaleString('it-IT')));
+    Popup.showToast(I18n.t('toast_copied_inline_image', src.length.toLocaleString('it-IT', { useGrouping: true })));
     return true;
   }
 
