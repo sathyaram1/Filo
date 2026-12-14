@@ -70,7 +70,7 @@ test('dopo una ricarica il dettaglio aperto mostra stato e pulsanti nuovi, e tie
 
   // Il server ha giudicato la segnalazione: la ricarica la porta fuori dai Ricevuti.
   await page.evaluate(() => {
-    window.__lista = { ...window.__lista, _updateTime: 'v2', status: 'labeled' };
+    window.__lista = { ...window.__lista, _updateTime: 'v2', status: 'archived', statusPublic: 'closed' };
     window.__dett = { ...window.__lista };
     return window.__mgTest.ricarica();
   });
