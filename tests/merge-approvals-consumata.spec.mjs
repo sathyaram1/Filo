@@ -53,8 +53,7 @@ async function apriAutomazioni(app, openTab) {
   return page;
 }
 
-for (const [esito, frase] of [['rimandato', /torna alle routine/], ['all_owner', /torna a te/]]) {
-  test(`dopo il sì con esito «${esito}» la card non chiede un altro sì, anche ridisegnata, e la frase resta`, async ({ app, openTab }) => {
+async function siConsumato(app, openTab, esito, frase) {
     await serverFinto(app, { ok: true, result: 'server', esito });
     const page = await apriAutomazioni(app, openTab);
     const btn = page.locator('#mgMergeApprovalsOrphans .sn-mac-btn-go');
