@@ -489,11 +489,14 @@ class StratoDeiRiquadri {
     s.visibile = false;
     if (!s.aperti) s.scriveQui = false;
     const aveva = this._haTastiera(s);
-    const t0 = Date.now();
     try { s.cornice.setVisible(false); } catch (_) {}
     try { s.vista.setVisible(false); } catch (_) {}
-    // Chiuso l'ultimo riquadro, non nascosto dietro un'altra scheda (#3181).
-    if (!s.aperti) TempiRisposta.misura('strato', 'riquadro', 'chiudi', t0, { incognito: !!(this.win && this.win._filoIncognito) });
+    // Dal gesto che ha chiuso l'ultimo riquadro al fotogramma della pagina tornata in vista (#3181); nascosto dietro
+    // un'altra scheda o tolto per un trascinamento non è una chiusura.
+    if (!s.aperti && s.chiusoDal) {
+      TempiRisposta.misura('strato', 'riquadro', 'chiudi', s.chiusoDal, { incognito: !!(this.win && this.win._filoIncognito), sotto: s.wc });
+    }
+    s.chiusoDal = 0;
     if (aveva) this._restituisci(s, { forza: true });
   }
 
