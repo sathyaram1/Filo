@@ -61,6 +61,8 @@ function main() {
   }
   const righe = confronta(a.esito, b.esito);
   console.log(testoConfronto(righe, { etichettaA: a.etichetta, etichettaB: b.etichetta, tutte: opt.tutte, spaiati: scenariSpaiati(a.esito, b.esito) }));
+  // Due corse fatte in momenti diversi portano anche quanto è cambiata la macchina (fino al 25% sull'avvio).
+  console.log('\nSono corse fatte in momenti diversi: per decidere un passo vale npm run banco -- --contro <prima>, che alterna i due alberi.');
   process.exit(regolaDelPasso(righe).uscita);
 }
 
