@@ -48,8 +48,8 @@ async function provaIlCompositore({ app, openTab, testServer }, dove) {
   }
 }
 
-test('compositore di un componente web col campo nello slot: il tasto destro sulla parola segnata porta la correzione', async (a) => {
-  await provaIlCompositore(a, 'slot');
+test('compositore di un componente web col campo nello slot: il tasto destro sulla parola segnata porta la correzione', async ({ app, openTab, testServer }) => {
+  await provaIlCompositore({ app, openTab, testServer }, 'slot');
 });
 
 test('compositore di un componente web col campo nell\'ombra: niente zigzag del browser, e il tasto destro sulla parola segnata porta la correzione', async (a) => {
