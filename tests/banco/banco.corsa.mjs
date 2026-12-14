@@ -164,38 +164,64 @@ test('banco delle prestazioni', async () => {
   const quante = ripetizioni();
   const tetto = Number(process.env.BANCO_TETTO_MS) || 0;
   const server = await serverDellePagine();
-  const grezzi = {};
+  // Con un albero «contro» le ripetizioni dei due si alternano: la macchina che rallenta o accelera fra un'ora e l'altra
+  // (fino al 25% sull'avvio, fra due corse dello stesso commit) pesa uguale sui due lati del confronto.
+  const alberi = [{ nome: 'base', cartella: RADICE_APP }, ...(process.env.BANCO_CONTRO ? [{ nome: 'contro', cartella: process.env.BANCO_CONTRO }] : [])];
+  const grezzi = Object.fromEntries(alberi.map((a) => [a.nome, {}]));
   const guasti = {};
+  const prova = async (s, albero, passata, modello) => {
+    const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
+    // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
+    try {
+      const r = await ripetizione(s, modello, albero.cartella);
+      g[passata].push(r);
+      console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
+      return true;
+    } catch (e) {
+      guasti[s.nome] = `${alberi.length > 1 ? `${albero.nome}: ` : ''}${String(e?.message || e).split('\n')[0]}`;
+      console.log(`[banco] ${albero.nome} ${passata} ${s.nome}: ROTTO, ${guasti[s.nome]}`);
+      return false;
+    }
+  };
+  // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
+  const fuoriTempo = (n, min) => tetto && Date.now() - inizio > tetto && n >= min;
   try {
     const modello = await preparaModello(server.origine, apriEChiudi);
-    for (const passata of ['A', 'B']) {
-      for (const s of scelti.scenari) {
-        if (guasti[s.nome]) continue;
-        const g = grezzi[s.nome] || (grezzi[s.nome] = { A: [], B: [] });
-        const fatte = g[passata];
-        const quanteA = g.A.length;
-        for (;;) {
-          if (passata === 'B' ? fatte.length >= quanteA : bastano(fatte.map((x) => x.tempoMs), quante)) break;
-          // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
-          if (passata === 'A' && tetto && Date.now() - inizio > tetto && fatte.length >= quante.min) break;
-          let r;
-          // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
-          try { r = await ripetizione(s, modello); } catch (e) {
-            guasti[s.nome] = String(e?.message || e).split('\n')[0];
-            console.log(`[banco] ${passata} ${s.nome}: ROTTO, ${guasti[s.nome]}`);
-            break;
+    if (alberi.length === 1) {
+      // Un albero solo: due passate intere, una dopo l'altra, e la loro distanza entra nella fascia.
+      for (const passata of ['A', 'B']) {
+        for (const s of scelti.scenari) {
+          for (;;) {
+            if (guasti[s.nome]) break;
+            const g = grezzi.base[s.nome] || { A: [], B: [] };
+            if (passata === 'B' ? g.B.length >= g.A.length : bastano(g.A.map((x) => x.tempoMs), quante)) break;
+            if (passata === 'A' && fuoriTempo(g.A.length, quante.min)) break;
+            if (!(await prova(s, alberi[0], passata, modello))) break;
           }
-          fatte.push(r);
-          console.log(`[banco] ${passata} ${s.nome} #${fatte.length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
+        }
+      }
+    } else {
+      const doppie = { ...quante, min: 2 * quante.min, max: 2 * quante.max };
+      for (const s of scelti.scenari) {
+        for (let k = 0; ; k += 1) {
+          const tempi = alberi.map((a) => { const g = grezzi[a.nome][s.nome]; return g ? [...g.A, ...g.B].map((x) => x.tempoMs) : []; });
+          if (tempi.every((t) => bastano(t, doppie)) || fuoriTempo(tempi[0].length, doppie.min)) break;
+          const ordine = k % 2 ? [...alberi].reverse() : alberi;
+          let ok = true;
+          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A', modello));
+          if (!ok) break;
         }
       }
     }
   } finally {
     await server.chiudi();
-    const scenari = Object.fromEntries(Object.entries(grezzi).filter(([n]) => !guasti[n])
-      .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), senzaQuiete: [...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }]));
-    const esito = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio, scenari, guasti };
-    writeFileSync(process.env.BANCO_USCITA || 'banco-esito.json', JSON.stringify(esito, null, 2));
+    const esiti = Object.fromEntries(alberi.map((a) => [a.nome, {
+      scenari: Object.fromEntries(Object.entries(grezzi[a.nome]).filter(([n]) => !guasti[n])
+        .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), senzaQuiete: [...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }])),
+      guasti,
+    }]));
+    const comune = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio };
+    writeFileSync(process.env.BANCO_USCITA || 'banco-esito.json', JSON.stringify({ ...comune, esiti }, null, 2));
   }
   if (Object.keys(guasti).length) throw new Error(`scenari rotti: ${Object.entries(guasti).map(([n, e]) => `${n} (${e})`).join('; ')}`);
 });
