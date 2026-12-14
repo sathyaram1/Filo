@@ -36,7 +36,8 @@ async function modelloCheRagiona(app) {
       globalThis.__chiamate.push({ seguito, maxTokens: attempts[0].maxTokens, vuoto });
       if (!seguito) return fatto('', 'tetto_ragionamento');
       if (sistema.includes('# Protocollo di risposta')) return fatto(JSON.stringify({ text: 'Ecco la risposta intera.', status: 'done' }), 'stop');
-      if (sistema.includes('deck builder per Magic')) return fatto(JSON.stringify({ reply: 'Ecco la risposta intera.' }), 'stop');
+      // La chat dei Mazzi lavora con gli strumenti (#976): risponde in testo.
+      if (sistema.includes('deck builder per Magic')) return fatto('Ecco la risposta intera.', 'stop');
       return fatto('Ecco la risposta intera.', 'stop');
     };
     globalThis.SN_PROVIDERS.completeWithFallback = async (o) => risposta(o);
