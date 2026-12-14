@@ -104,6 +104,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 test('build-around: imposta il commander da solo e filtra la ricerca sui suoi colori', async ({ app, openTab }) => {
