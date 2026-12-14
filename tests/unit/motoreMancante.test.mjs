@@ -16,6 +16,9 @@ import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 const LANCIATORE = join(REPO_ROOT, 'scripts', 'run-unit-tests.mjs');
 const VERSIONE = '44.10.2';
 
+// Su Mac il binario sta in fondo a Electron.app.
+const metti = (f) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, ''); };
+
 /** Un pacchetto electron finto col vero index.js e un install.js che lascia un segno se parte. */
 function pacchetto(casa, { percorso = null, inDist = null, binario = false } = {}) {
   const el = join(casa, 'node_modules', 'electron');
