@@ -181,7 +181,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
           const len = Buffer.byteLength(righe[i]);
           record.set(x.r.id, { r: leggero(x.r), seq: x.seq, mese, pos, len });
           pos += len + 1;
-          if (!inCodaOpzione(x)) ricorda(x.r.id, x.r);
+          if (!inCoda) ricorda(x.r.id, x.r);
         } else record.set(x.r.id, { r: x.r, seq: x.seq, mese });
         aggiunti.push(x.r);
       });
@@ -189,8 +189,6 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
       elenco = null;
     }
     return aggiunti;
-
-    function inCodaOpzione() { return inCoda; }
   }
 
   function aggiungi(r, opzioni) {
