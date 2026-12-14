@@ -16,22 +16,16 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   dell'Editor: il loro `preventDefault` toglie al main il `context-menu`) e quello di un clic su «Altro». Il main lo apre
   subito, al punto che la pagina dice per lo zoom della scheda, solo dal documento principale di una scheda filo://
   (`puntoDiUnaPaginaDiFilo`): un sito resta legato al tasto destro visto dal main. Un menu che la pagina disegna da sé
-  (`.sn-select-pop`, col `preventDefault`) vince e resta suo. L'utente torna al menu
-  nella pagina con `menuNelloStrato.enabled` (Preferenze → Avanzate → «Tasto destro», o chiedendolo a Filo): il main
-  lo segue con `segui(settings)`, il preload richiede la risposta a ogni `settings_updated`, e chi aveva un menu aperto
-  dall'altra parte lo chiude. Spento, la vista se ne va e Filo fa quello che faceva prima. Nelle prove l'opzione
-  `stratoDelMenu` vale null (come l'app); `false` forza il menu nella pagina (`FILO_STRATO_MENU=0`).
-- **La riserva.** APRI ha risposta «mostrato» solo quando la pagina dello strato dice di aver disegnato quel menu
-  (`strato:disegnato`). Un no dello strato, o nessuna risposta entro `RISERVA_MS` (1.500 ms, in
-  `src/content/menuNelloStrato.js`), e il content script apre il menu nella pagina e chiude lo strato; chiuso
-  dall'utente prima di comparire (Esc, altra scheda anche mentre lo strato carica: `posa`), la risposta è «chiuso» e
-  niente riserva (prove in «chiuso prima di comparire»). Misura del 09/12/2026 in
-  `tests/menu-strato-di-serie.spec.mjs` (mousedown del tasto destro → menu nel DOM, 9 aperture): strato mediana
-  15 ms, massimo 54; nella pagina mediana 9 ms, massimo 29. Il tetto sta sopra anche lo strato che finisce di caricare
-  appena aperta la finestra. La riserva è il menu di prima tranne la cronologia degli appunti: con lo strato acceso
-  la pagina non la riceve mai, nemmeno in riserva, e Incolla incolla senza le cose copiate prima (voluto: è lo scopo
-  dello strato; lo prova la riserva in `tests/menu-strato-di-serie.spec.mjs`). Lo stato spento si legge all'avvio
-  (`src/main/main.js`) e a ogni cambio: la prova del riavvio sta nello stesso spec.
+  (`.sn-select-pop`, col `preventDefault`) vince e resta suo.
+- **Nessuna riserva nella pagina (#1056).** APRI ha risposta «mostrato» solo quando la pagina dello strato dice di aver
+  disegnato quel menu (`strato:disegnato`); ogni no chiude il menu nel content script e nel documento non entra niente.
+  Lo strato che non risponde (non finisce di caricare entro `PRONTA_MS`, o non disegna entro `DISEGNO_MS`, 3 s, in
+  `src/main/stratoDelMenu.js`) è guasto: il main scrive l'errore nel registro (`console.error`, che finisce nella
+  diagnosi dei feedback), butta la vista e la ricrea, e la cornice dice all'utente che può riprovare
+  (`menu_strato_guasto`). Chiuso dall'utente prima di comparire (Esc, altra scheda anche mentre lo strato carica:
+  `posa`), la risposta è «chiuso» e niente avviso. Misura del 09/12/2026 (mousedown del tasto destro → menu nel DOM,
+  9 aperture): strato mediana 15 ms, massimo 54; il tetto sta molto sopra, così un menu lento non passa per guasto.
+  Prove in `tests/menu-strato-di-serie.spec.mjs` («lo strato che non risponde») e `tests/menu-fuori-dalla-pagina.spec.mjs`.
 - **Da tastiera** (Maiusc+F10, il tasto Menu: #1295) il content script lo dice ad APRI (`tastiera`): lo strato prende
   la tastiera e il fuoco parte dalla prima voce che riguarda l'elemento; chiuso, la tastiera torna alla scheda e il fuoco
   resta dov'era. Nelle prove i tasti del menu si danno a `menuDi(pagina).tastiera` (`tests/chat-nascoste.spec.mjs`,
