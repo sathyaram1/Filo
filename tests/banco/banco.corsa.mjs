@@ -80,6 +80,27 @@ async function ripetizione(scenario, modello) {
   }
 }
 
+// Sessanta conversazioni nel filo, metà sulle pagine: la ricerca della home ha di che trovare.
+function seminaIlFilo(app) {
+  return app.evaluate(async (_e, n) => {
+    const E = globalThis.SN_FILO_EVENTI;
+    const qui = await globalThis.SN_IL_FILO.dispositivo();
+    const base = Date.parse('2026-11-01T09:00:00Z');
+    const iso = (min) => new Date(base + min * 60_000).toISOString();
+    const ev = [];
+    for (let i = 0; i < n; i += 1) {
+      const chat = `banco-${i}`;
+      ev.push(E.crea(E.TIPI.CHAT_APERTA, { chat }, { ts: iso(i * 10), dispositivo: qui }));
+      const domanda = i % 2 ? `cosa dice la pagina ${i} sul tema?` : `una domanda qualunque numero ${i}`;
+      ev.push(E.crea(E.TIPI.MESSAGGIO, { chat, msg: { role: 'user', text: domanda } }, { ts: iso(i * 10 + 1), dispositivo: qui, autore: 'utente' }));
+      ev.push(E.crea(E.TIPI.MESSAGGIO, { chat, msg: { role: 'assistant', text: `Una risposta di qualche riga alla domanda ${i}.` } }, { ts: iso(i * 10 + 2), dispositivo: qui, autore: 'filo' }));
+      ev.push(E.crea(E.TIPI.CHAT_CHIUSA, { chat }, { ts: iso(i * 10 + 3), dispositivo: qui }));
+    }
+    await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
+    await globalThis.SN_IL_FILO.quandoFermo?.();
+  }, 60);
+}
+
 async function apriEChiudi(cartella) {
   const app = await electron.launch({ args: ['.'], cwd: RADICE_APP, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
   try {
