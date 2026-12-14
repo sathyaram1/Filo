@@ -242,7 +242,7 @@ test('cancellata una chat, al confronto fine passano solo le voci nate dopo il s
     visti.push(it.id);
     return CA.riguardaChat([it.input, it.output], forme)
       ? { ...it, input: CA.redigiChat(it.input, forme), output: CA.redigiChat(it.output, forme) } : it;
-  }, { inizio, chiavi: CA.chiaviGrezze(forme) });
+  }, { inizio, grezza: CA.filtroGrezzo(forme) });
   assert.deepEqual(visti, [annidata.id], 'la voce di prima e quella senza pezzi non arrivano al confronto fine');
   assert.ok(!visti.includes(senza.id));
   assert.equal(cambiate, 1);
