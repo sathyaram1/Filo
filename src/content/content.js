@@ -851,6 +851,7 @@
       const campo = campoDa(e);
       if (!campo) return;
       const area = areaDi(campo);
+      scrittoIl.set(area, Date.now());
       scritto(area, testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
