@@ -25,6 +25,8 @@ if (!app.requestSingleInstanceLock()) {
 // Dopo userData, prima di ogni altro require: un modulo caricato prima non passa dalla cache (#2118).
 const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
+// I contatori del banco (#3182), prima di ogni ipcMain.handle; spenti senza FILO_BANCO.
+require('./misure').installa(require('electron'));
 
 // Gli errori del main dall'avvio, per il feedback che li allega (#2117).
 try { require('./services/diagnosiFeedback').installa(); } catch (_) {}
