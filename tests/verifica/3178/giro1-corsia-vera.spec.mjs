@@ -44,6 +44,7 @@ test('la corsia col classificatore vero: agisce sui comandi, non sulle trappole'
   ];
   for (const [k, m] of casi.entries()) {
     await modelloFinto(app, [{ text: DAL_MODELLO, ritardoMs: 12_000 }]);
+    await classificatoreVero(app);
     await chiedi(page, m);
     try {
       await expect.poll(async () => (await vociCorsia(app)).length, { timeout: 15_000 }).toBe(k + 1);
