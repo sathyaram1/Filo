@@ -429,7 +429,8 @@
     if (!r) return { ok: false, error: 'Il server non ha risposto.' };
     if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
     var out = { ok: true };
-    ['result', 'esito', 'sha', 'headSha', 'newRequest', 'realignReason', 'reason'].forEach(function (k) {
+    // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
+    ['result', 'esito', 'sha', 'headSha', 'newRequest', 'realignReason', 'reason', 'detail'].forEach(function (k) {
       if (r[k] != null && r[k] !== '') out[k] = String(r[k]);
     });
     if (r.realigned && typeof r.realigned === 'object') {
