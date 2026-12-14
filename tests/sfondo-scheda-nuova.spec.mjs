@@ -37,7 +37,8 @@ const pixel = (app, id) => app.evaluate(async ({ BrowserWindow }, idScheda) => {
   const img = await t.view.webContents.capturePage();
   if (img.isEmpty()) return null;
   const b = img.resize({ width: 21, height: 21 }).toBitmap();
-  const i = (10 * 21 + 10) * 4;
+  // In basso a destra: lì le pagine non hanno contenuto, e il testo del sito sta in alto a sinistra.
+  const i = (18 * 21 + 17) * 4;
   return '#' + [b[i + 2], b[i + 1], b[i]].map((n) => n.toString(16).padStart(2, '0')).join('');
 }, id);
 
