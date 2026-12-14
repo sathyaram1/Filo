@@ -763,10 +763,13 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
 const lancia = (args, temp, { avanzamento = null, finite = null } = {}) => lanciaSorvegliato(args, { env: ambientePerITest(process.env, temp), avanzamento, finite });
 
 /** L'avviso di una corsa chiusa: un file fermo, o node --test appeso lui (`appeso`, il margine dopo cui si è visto). PURA. */
-export const testoDelFermo = (r) => (r.appeso ? testoRunnerAppeso(r.fermo, r.appeso) : testoFermo(r.fermo, TETTO_FERMO_MS));
+export const testoDelFermo = (r) => (r.appeso ? testoRunnerAppeso(r.fermo, r.appeso)
+  : testoFermo(r.fermo, r.ferma ?? TETTO_FERMO_MS, REPO_ROOT, { fermi: r.fermi || {} }));
 
-const testoChiusi = (r) => [r.finiti.length && testoFileFiniti(r.finiti, r.margini, REPO_ROOT, r.figli, { lavori: r.lavori }), r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS)]
-  .filter(Boolean).join('\n');
+const testoChiusi = (r) => [
+  r.finiti.length && testoFileFiniti(r.finiti, r.margini, REPO_ROOT, r.figli, { lavori: r.lavori }),
+  r.chiusi.length && testoFileChiusi(r.chiusi, TETTO_FERMO_MS, REPO_ROOT, { fermi: r.fermi || {} }),
+].filter(Boolean).join('\n');
 
 async function main() {
   const argv = process.argv.slice(2);
