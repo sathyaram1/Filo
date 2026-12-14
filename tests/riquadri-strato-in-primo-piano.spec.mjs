@@ -1,0 +1,148 @@
+// #586.2, #1453.1 — I riquadri aperti dal menu si vedono e si usano dove si è aperto il menu: dentro una finestra modale
+// del sito e a schermo intero; Incolla in un pannello del sito che si chiude al clic fuori non lo chiude; un avviso della
+// pagina non copre il menu aperto in un riquadro incorporato. Ogni caso col menu nello strato (di serie) e nella pagina.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { statoDi, scrivi, nelMondoDiFilo, clicca } from './helpers/riquadri.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
+
+const DIALOGO = `<!doctype html><html><body style="margin:0;height:100vh;font-family:sans-serif">
+  <p>Pagina sotto il dialogo</p>
+  <dialog id="d" style="width:560px;height:380px"><p id="dp" style="font-size:22px">Testo dentro il dialogo del sito</p></dialog>
+  <script>document.getElementById('d').showModal();</script>
+</body></html>`;
+
+const PIENO = `<!doctype html><html><body style="margin:0;font-family:sans-serif">
+  <div id="stage" style="width:480px;height:320px;background:#000;color:#fff">
+    <p id="sp" style="font-size:22px;margin:0;padding:40px">Il lettore del sito</p>
+    <video width="320" height="120" style="background:#111"></video>
+  </div>
+</body></html>`;
+
+// Il pannello che il sito chiude al primo clic fuori, come una ricerca che si apre sopra la pagina.
+const PANNELLO = `<!doctype html><html><body style="margin:0;height:100vh;font-family:sans-serif">
+  <div id="panel" style="position:fixed;top:40px;left:40px;width:420px;padding:24px;background:#eee">
+    <input id="campo" style="width:360px;font-size:18px">
+  </div>
+  <script>
+    window.__chiusoDa = '';
+    for (const t of ['pointerdown', 'mousedown', 'click']) {
+      document.addEventListener(t, (e) => {
+        const p = document.getElementById('panel');
+        if (!p.hidden && !p.contains(e.target)) { p.hidden = true; window.__chiusoDa = t; }
+      });
+    }
+  </script>
+</body></html>`;
+
+async function schermoIntero(app, page) {
+  const id = await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const tab = tm.tabs.find((t) => t.view.webContents.getURL() === u);
+    tab.view.webContents.executeJavaScript('document.getElementById("stage").requestFullscreen().catch(()=>{}); true', true);
+    return tab.id;
+  }, page.url());
+  await page.waitForFunction(() => document.fullscreenElement && document.fullscreenElement.id === 'stage', null, { timeout: 8000 });
+  return id;
+}
+
+// Il riquadro del feedback a schermo e capace di ricevere quello che l'utente scrive col suo mouse e la sua tastiera.
+async function feedbackUsabile(app, page) {
+  await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text'))?.visibile ?? false, { timeout: 8000 }).toBe(true);
+  // Il riquadro si posa per qualche frame: il clic va dove sta fermo.
+  await page.waitForTimeout(400);
+  await scrivi(app, page, '.sn-fb-text', 'ciao filo');
+  await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text'))?.valore ?? '', { timeout: 4000 }).toContain('ciao filo');
+}
+
+// Il QR è dove lo vede l'utente: al centro dell'immagine il punto più in alto è il QR, non il dialogo o lo schermo intero.
+async function qrInVista(app, page) {
+  await expect.poll(async () => (await statoDi(app, page, '.sn-qr-card img'))?.visibile ?? false, { timeout: 8000 }).toBe(true);
+  return nelMondoDiFilo(app, page, () => {
+    const T = globalThis.SN_FILO_UI._test;
+    const img = T.trova('.sn-qr-card img');
+    const r = img.getBoundingClientRect();
+    const el = T.daPunto(r.left + r.width / 2, r.top + r.height / 2);
+    return !!el && (el === img || img.contains(el));
+  });
+}
+
+for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina', false]]) {
+  test.describe(modo, () => {
+    test.use({ stratoDelMenu: strato });
+
+    test('dialogo modale: «Invia feedback» apre un riquadro che si usa', async ({ app, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, DIALOGO);
+      await page.locator('#dp').click({ button: 'right' });
+      const menu = menuDi(page);
+      await expect(menu.principale).toBeVisible({ timeout: 8000 });
+      await menu.scegli('Invia feedback');
+      await feedbackUsabile(app, page);
+    });
+
+    test('dialogo modale: il QR della pagina si apre davanti al dialogo e si chiude', async ({ app, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, DIALOGO);
+      await premiNellaBarra(app, 'qrCode');
+      expect(await qrInVista(app, page), 'il QR sta dietro il dialogo del sito').toBe(true);
+      // Si usa: «Copia link» risponde al clic vero, e il clic fuori dalla carta lo chiude.
+      const copia = await statoDi(app, page, '.sn-qr-card button:last-child');
+      expect(copia && copia.visibile).toBe(true);
+      await page.mouse.click(10, 10);
+      await expect.poll(async () => statoDi(app, page, '.sn-qr-overlay'), { timeout: 4000 }).toBeNull();
+    });
+
+    test('schermo intero: «Invia feedback» apre un riquadro visibile che si usa', async ({ app, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, PIENO);
+      await schermoIntero(app, page);
+      await page.locator('#sp').click({ button: 'right' });
+      const menu = menuDi(page);
+      await expect(menu.principale).toBeVisible({ timeout: 8000 });
+      await menu.scegli('Invia feedback');
+      await feedbackUsabile(app, page);
+    });
+
+    test('schermo intero: il QR della pagina si vede sopra il lettore', async ({ app, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, PIENO);
+      await schermoIntero(app, page);
+      await premiNellaBarra(app, 'qrCode');
+      expect(await qrInVista(app, page), 'il QR sta sotto l’elemento a schermo intero').toBe(true);
+    });
+
+    test('pannello che si chiude al clic fuori: Incolla scrive nel campo e il pannello resta aperto', async ({ app, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, PANNELLO);
+      await app.evaluate(({ clipboard }) => clipboard.writeText('testo incollato'));
+      await page.locator('#campo').click();
+      await page.locator('#campo').click({ button: 'right' });
+      const menu = menuDi(page);
+      await expect(menu.principale).toBeVisible({ timeout: 8000 });
+      await menu.scegli('Incolla');
+      await expect(page.locator('#campo')).toHaveValue('testo incollato', { timeout: 4000 });
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.__chiusoDa), 'il clic sul menu è arrivato al sito come clic fuori').toBe('');
+      await expect(page.locator('#panel')).toBeVisible();
+    });
+
+    test('#1453.1 un avviso della pagina non copre il menu aperto in un riquadro incorporato in basso a destra', async ({ app, openTab, testServer }) => {
+      const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh;background:#f4f0e8">
+        <a id="l" href="https://example.com/una-pagina" style="position:absolute;right:24px;bottom:10px;font-size:16px">un collegamento</a>
+      </body></html>`);
+      const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;height:100vh">
+        <iframe id="f" src="${dentro}" style="position:fixed;right:0;bottom:0;width:460px;height:320px;border:0"></iframe>
+      </body></html>`);
+      const frame = page.frames().find((f) => f.url() === dentro) || await (await page.locator('#f').elementHandle()).contentFrame();
+      await frame.waitForSelector('#l');
+      await nelMondoDiFilo(app, page, () => { globalThis.SN_POPUP.showToast('Copiato negli appunti', { duration: 0 }); });
+      await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.visibile ?? false, { timeout: 4000 }).toBe(true);
+      await frame.locator('#l').click({ button: 'right' });
+      const menu = menuDi(frame);
+      await expect(menu.principale).toBeVisible({ timeout: 8000 });
+      await page.waitForTimeout(300);
+      await menu.scegli('Invia feedback');
+      await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text', frame))?.visibile
+        || (await statoDi(app, page, '.sn-fb-text'))?.visibile || false, { timeout: 8000 }).toBe(true);
+      expect((await statoDi(app, page, '.sn-toast'))?.visibile, 'il clic sulla voce ha chiuso l’avviso').toBe(true);
+      void clicca;
+    });
+  });
+}
