@@ -114,7 +114,7 @@
   el.confronto.addEventListener('change', () => { scelta = { ...scelta, confronto: el.confronto.value }; salvaScelta(); carica().catch(() => {}); });
 
   // ── Disegno ─────────────────────────────────────────────────────────────────
-  const intero = (n) => new Intl.NumberFormat('it-IT').format(Math.round(Number(n) || 0));
+  const intero = (n) => new Intl.NumberFormat('it-IT', { useGrouping: true }).format(Math.round(Number(n) || 0));
   // Un lato senza conti è null e si scrive col trattino; uno contato su meno di cinque copie è «meno di 5».
   const sotto = (c) => !!c && c.sotto === true;
   const conta = (c) => !!c && !c.sotto;
