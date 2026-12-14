@@ -214,6 +214,11 @@
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.enabled': { nome: 'menu del tasto destro sopra la pagina', valore: ATTIVO, livello: 1 },
+    'menuNelloStrato.righeSelezione': {
+      nome: 'distanza del tasto destro da un testo selezionato',
+      valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
+      livello: 1,
+    },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
