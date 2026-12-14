@@ -135,6 +135,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function deckWithCommander(page) {
