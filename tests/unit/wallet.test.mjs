@@ -67,7 +67,7 @@ test('la riga del registro ha SOLO i campi del contratto, nell\'ordine, con tipi
 test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura, e l\'app tratta il rifiuto come una riga scartata', () => {
   const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
   const inizio = regole.indexOf('match /wallet-usage/{id}');
-  const blocco = regole.slice(inizio, regole.indexOf('}', inizio));
+  const blocco = regole.slice(inizio, regole.indexOf('}', inizio + 'match /wallet-usage/{id}'.length));
   assert.match(blocco, /allow write: if false;/);
   assert.doesNotMatch(blocco, /allow (create|update)/);
   assert.equal(W.rifiutoDellaRigaUso(403, '{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}'), true);
