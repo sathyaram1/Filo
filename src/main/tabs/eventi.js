@@ -798,7 +798,7 @@ class EventiSchede {
     // ortografici della parola sotto lo zigzag rosso. Li spingiamo al
     // content script perché li mostri nel menu di correzione custom.
     wc.on('context-menu', (_e, params) => {
-      if (this.strato.acceso) this.strato.segnaClic(wc, params);
+      if (this.strato) this.strato.segnaClic(wc, params);
       // «Nascondi questo riquadro» da un riquadro incorporato toglie quello che sta in questo punto (#1813.1).
       segnaTastoDestro(wc, params);
       // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
