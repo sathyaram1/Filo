@@ -1379,18 +1379,23 @@
     return b.length ? b : ['pagina'];
   }
 
-  // Le azioni dell'avviso e «Chiudi», nello stesso ordine del menu degli avvisi della barra.
-  function openAvvisoMenu({ el, chiudi, azioni }, e) {
+  // Le azioni dell'avviso e «Chiudi», poi i comandi della sua pila, nello stesso ordine del menu degli avvisi della barra.
+  function openAvvisoMenu(avviso, e, pila = null) {
     const items = [];
-    if (azioni) {
-      for (const a of azioni) items.push({ type: 'item', label: a.label, onClick: () => a.fn() });
-    } else {
-      for (const b of el.querySelectorAll('button')) {
-        const label = (b.textContent || '').trim();
-        if (label) items.push({ type: 'item', label, onClick: () => b.click() });
+    if (avviso) {
+      const { el, chiudi, azioni } = avviso;
+      if (azioni) {
+        for (const a of azioni) items.push({ type: 'item', label: a.label, onClick: () => a.fn() });
+      } else {
+        for (const b of el.querySelectorAll('button')) {
+          const label = (b.textContent || '').trim();
+          if (label) items.push({ type: 'item', label, onClick: () => b.click() });
+        }
       }
+      items.push({ type: 'item', label: I18n.t('popup_close'), onClick: () => chiudi() });
     }
-    items.push({ type: 'item', label: I18n.t('popup_close'), onClick: () => chiudi() });
+    for (const c of (pila ? pila.comandi() : [])) items.push({ type: 'item', label: c.label, onClick: () => c.fn() });
+    if (!items.length) return;
     Menu.open({ x: e.clientX, y: e.clientY, items });
   }
 
