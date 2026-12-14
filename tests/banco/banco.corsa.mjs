@@ -87,6 +87,8 @@ async function ripetizione(scenario, modello) {
       heapMainKB: Math.round(s2.mainHeap / 1024),
       memoriaKB: processi.reduce((a, b) => a + b, 0),
       processi: processi.length,
+      // Senza quiete prima o dopo, i conteggi dipendono dall'attimo in cui si leggono: lo scenario va corretto.
+      ferma,
       canali: Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - ((s0?.canali || {})[k] || 0)]).filter(([, v]) => v)),
     };
   } finally {
