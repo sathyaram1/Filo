@@ -13,9 +13,23 @@ import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
 
 const RADICE_APP = process.env.BANCO_APP || fileURLToPath(new URL('../..', import.meta.url));
 const FILE_SCENARI = fileURLToPath(new URL('./scenari.json', import.meta.url));
-// Prima e dopo il gesto: le richieste nate dal gesto arrivano, i timer dell'avvio si calmano.
-const RIPOSO_MS = 1000;
+// Prima e dopo il gesto Filo deve essere fermo: nessuna richiesta né messaggio per QUIETE_MS, entro QUIETE_TETTO_MS.
+// Con una finestra fissa i messaggi dei timer dell'avvio cadevano dentro o fuori a caso (da 35 a 57 nello stesso scenario).
+const QUIETE_MS = 1500;
+const QUIETE_TETTO_MS = 15_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function quiete(app) {
+  const fine = Date.now() + QUIETE_TETTO_MS;
+  let ultimo = -1;
+  let fermoDa = Date.now();
+  while (Date.now() < fine) {
+    const b = await app.evaluate(() => globalThis.__filoMisure.battito());
+    if (b !== ultimo) { ultimo = b; fermoDa = Date.now(); } else if (Date.now() - fermoDa >= QUIETE_MS) return true;
+    await pausa(100);
+  }
+  return false;
+}
 
 function ripetizioni() {
   const [min, max] = String(process.env.BANCO_RIPETIZIONI || '').split(',').map(Number);
