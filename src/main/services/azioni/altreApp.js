@@ -13,25 +13,32 @@ const pidFilo = () => process.pid;
 // Un no che il modello e il diario raccontano: `perche` è una frase di Filo, i nomi dell'altra app stanno a parte.
 const no = (output) => ({ executed: false, kept: false, output });
 
-function sintesi(finestra, nodo, gesto, livello, motivo) {
+// `fuoco`: il controllo che riceve un tasto premuto senza indicarne uno; il riquadro lo nomina e all'atto deve essere lo stesso.
+function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null) {
+  const chi = nodo || fuoco;
   return {
     idFinestra: finestra.id,
     applicazione: finestra.applicazione || '',
     finestra: finestra.titolo || '',
     controllo: nodo ? nodo.id : null,
-    ruolo: nodo ? nodo.ruolo : '',
-    nome: nodo ? String(nodo.nome || '') : '',
+    fuoco: !nodo && fuoco ? fuoco.id : null,
+    ruolo: chi ? chi.ruolo : '',
+    nome: chi ? String(chi.nome || '') : '',
     gesto: gesto.nome,
+    // La direzione come la eseguirà il driver: il riquadro la racconta da qui, non dalla parola del modello.
+    ...(gesto.nome === 'scorri' && gesto.driver ? { direzione: gesto.driver.direzione } : {}),
     livello,
     motivo,
   };
 }
 
-// Legge l'albero e trova il controllo detto dal modello: { finestra, nodo, nodi } o l'esito con cui fermarsi.
+// Legge l'albero e trova il controllo detto dal modello: { finestra, nodo, nodi, fuoco } o l'esito con cui fermarsi.
 async function risolvi(action, gesto, finestra) {
-  if (!gesto.conControllo) return { nodo: null, nodi: [] };
+  // Un tasto senza controllo va a quello col fuoco: senza l'albero non si sa quale.
+  if (!gesto.conControllo && gesto.nome !== 'tasto') return { nodo: null, nodi: [] };
   const t = await driver().tree(finestra.id);
   if (!t.ok) return { esito: no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, applicazione: finestra.applicazione, finestra: finestra.titolo }) };
+  if (!gesto.conControllo) return { nodo: null, nodi: t.nodi, fuoco: U.fuocoDi(t.nodi) };
   const r = U.risolviControllo(t.nodi, { ruolo: action.ruolo, nome: action.nome, numero: action.numero });
   const dove = { applicazione: finestra.applicazione, finestra: finestra.titolo, ruolo: String(action.ruolo || ''), nome: String(action.nome || '') };
   if (r.assente) return { esito: no({ nonTrovato: true, perche: 'il controllo non c\'è nella finestra', ...dove }) };
