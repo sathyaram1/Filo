@@ -49,7 +49,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'shortcut_receipt', 'spiegazione_anticipata_usata', 'strato_menu_aggiorna', 'strato_menu_apri',
   'strato_menu_chiudi', 'strumenti_ispeziona', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
   'toggle_fullscreen', 'translate_frames', 'trascrivi_media_prepara', 'tts_reading_state', 'tts_reading_status',
-  'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'visto_sospendi', 'wallet_invite_open', 'web_search',
+  'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'wallet_invite_open', 'web_search',
 ]));
 
 // Le fotografie: da un sito le chiede solo la scheda in primo piano, che inquadra sé stessa;
