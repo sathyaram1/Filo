@@ -256,6 +256,10 @@ if (IN_STRATO) {
   globalThis.SN_MICROFONO_CORNICE = microfonoDellaCornice;
   // Chi lavora nei riquadri sopra la pagina è al computer, e su quella pagina.
   try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo riquadri] presenza', e); }
+  // I tempi di risposta dei gesti nello strato (#3181).
+  globalThis.filoTempi = (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []);
+  try { require(path.join(SHARED_DIR, 'contatoriTempi.js')); } catch (e) { console.error('[Filo riquadri] contatoriTempi.js', e); }
+  try { require(path.join(SHARED_DIR, 'tempiRisposta.js')); } catch (e) { console.error('[Filo riquadri] tempiRisposta.js', e); }
   const consegnaScorciatoia = require('./scorciatoia.js');
   ipcRenderer.on('shortcut:triggered', (_event, payload = {}) => consegnaScorciatoia(broadcastListeners, payload, filoMessage));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadContentScripts, { once: true });
