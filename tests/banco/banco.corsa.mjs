@@ -43,6 +43,22 @@ async function quiete(app) {
   return false;
 }
 
+// I processi a riposo: Chromium chiude il processo di una pagina lasciata, o ne prepara uno di scorta, qualche istante
+// dopo la quiete dei messaggi; letti al primo colpo erano 30 o 31 nello stesso scenario.
+async function processiFermi(app) {
+  const leggiProcessi = () => app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => ({ kb: m.memory.workingSetSize, tipo: m.type })));
+  const fine = Date.now() + 8000;
+  let ora = await leggiProcessi();
+  let fermoDa = Date.now();
+  while (Date.now() < fine && Date.now() - fermoDa < 1500) {
+    await pausa(250);
+    const dopo = await leggiProcessi();
+    if (dopo.length !== ora.length) fermoDa = Date.now();
+    ora = dopo;
+  }
+  return ora;
+}
+
 function ripetizioni() {
   const [min, max] = String(process.env.BANCO_RIPETIZIONI || '').split(',').map(Number);
   return { ...RIPETIZIONI, ...(min > 0 ? { min } : {}), ...(max >= (min || 1) ? { max } : min > 0 ? { max: Math.max(min, RIPETIZIONI.max) } : {}) };
