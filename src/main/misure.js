@@ -56,12 +56,6 @@ function agganciaDebugger(wc) {
     wc.debugger.attach('1.3');
     const manda = (cmd, arg) => wc.debugger.sendCommand(cmd, arg).catch((e) => errori.push(`${cmd}: ${e?.message || e}`));
     manda('Performance.enable');
-    manda('Page.enable');
-    manda('Page.addScriptToEvaluateOnNewDocument', { source: OSSERVA_LUNGHE });
-    // Chi cambia processo navigando perde lo script registrato alla nascita: lo si rimette a ogni navigazione.
-    wc.on('did-start-navigation', (d) => {
-      if (d && d.isMainFrame && !d.isSameDocument) manda('Page.addScriptToEvaluateOnNewDocument', { source: OSSERVA_LUNGHE });
-    });
   } catch (e) { errori.push(`debugger: ${e?.message || e}`); }
 }
 
