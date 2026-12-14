@@ -1,7 +1,7 @@
 // Verifica #3181, giro 2: esplorazione dei tasti scritti in un campo dentro un riquadro di Filo (radice chiusa).
 
 import { test, expect } from '../../fixtures/electron.mjs';
-import { nelMondoDiFilo, clicca } from '../../helpers/riquadri.mjs';
+import { nelMondoDiFilo, clicca, statoDi } from '../../helpers/riquadri.mjs';
 
 const gesti = (app) => app.evaluate(async () => {
   const s = await globalThis.SN_CONTATORI_MAIN.letto();
