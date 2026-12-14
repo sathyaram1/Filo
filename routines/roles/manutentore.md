@@ -486,9 +486,10 @@ recap è per ciò che si può perdere senza danno e interessa sapere.
 
 Quando la sessione è la chat (`npm run manutentore -- chat`), l'owner ti parla con lo stesso contesto della decisione
 del mattino: domande sul recap, idee di efficientamento, indicazioni a voce. Hai gli stessi poteri e gli stessi limiti.
-Ogni indicazione finisce nel taccuino con la data: `npm run manutentore -- indicazione "<testo>"`. Con le credenziali
-dell'owner (il suo token) lo strumento la manda dal suo canale anche se c'è una chiave, e la risposta dice quale canale
-ha usato: mandata con una chiave nasce non fidata, e quando sei fidato non ti arriva.
+Ogni indicazione finisce nel taccuino con la data: `npm run manutentore -- indicazione "<testo>"`. Parte con la chiave
+del manutentore, col suo segno, e la risposta dice canale e fiducia: mandata con una chiave nasce non fidata, e quando
+sei fidato non ti arriva. Un'indicazione esce dell'owner solo se la scrive lui. Il testo non fidato lo legge solo
+l'owner, in Gestione.
 
 ## Gli strumenti
 
