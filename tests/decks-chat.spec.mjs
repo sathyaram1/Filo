@@ -431,16 +431,16 @@ test('doppio fallimento Scryfall → spiegazione chiara, niente codice 400', asy
   await page.fill('#chatInput', 'dinosauri che fanno danni');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
-  // La bolla è NORMALE (niente classe errore), la reply del modello resta
-  // visibile e la spiegazione invita a riformulare — mai "400" nudo.
-  await expect(bubble).toContainText('Provo a cercare i dinosauri.');
-  await expect(bubble).toContainText(/riformulare/i);
+  // La bolla è NORMALE (niente classe errore), la spiegazione invita a riformulare — mai "400" nudo; quello che il
+  // modello aveva scritto fra un giro e l'altro resta nel filo dell'attesa, come nota.
+  await expect(bubble.locator('.dk-msg-text')).toContainText(/riformulare/i);
+  await expect(bubble.locator('.dash-activity-note')).toHaveText('Provo a cercare i dinosauri.');
   await expect(page.locator('.dk-msg-error')).toHaveCount(0);
   await expect(page.locator('#chatLog')).not.toContainText('Scryfall 400');
   // Traccia visiva ispezionabile (gitignorata).
   await page.screenshot({ path: 'tests/.shots/decks-chat-scryfall-fallito.png' });
-  // Il retry è stato tentato (2 chiamate LLM), poi il sistema ha spiegato.
-  expect(await app.evaluate(() => globalThis.__chatCalls.length)).toBe(2);
+  // La correzione è stata tentata (due giri con la ricerca, e quello della risposta), poi il sistema ha spiegato.
+  expect(await giriVisti(app)).toHaveLength(3);
 });
 
 // #788 — la riga di sintesi di una lista. Il modello dà il titolo nella stessa risposta della query.
