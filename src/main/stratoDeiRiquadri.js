@@ -656,6 +656,8 @@ class StratoDeiRiquadri {
     });
     // Un gesto sui riquadri è dell'interfaccia di Filo: vale per ciò che Filo fa (appunti, il suo menu), mai per il sito.
     v.on('input-event', (_e, input) => {
+      const t = input && input.type;
+      if (t === 'mouseDown' || t === 'keyDown' || t === 'rawKeyDown') s.gestoAlle = Date.now();
       try { require('./services/permessiPagine').gestoNelloStrato(s.wc, input); } catch (_) {}
       try { if (vivo(s.wc)) this.suInput(s.wc, input); } catch (_) {}
     });
