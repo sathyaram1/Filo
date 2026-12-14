@@ -1,8 +1,15 @@
-// Contatori del banco delle prestazioni (#3182): richieste filo:// coi byte di script e CSS, messaggi pagina→main.
-// Accesi solo con FILO_BANCO=1, prima di ogni registrazione ipc; spenti non toccano niente. Uso: tests/banco/.
+// Contatori del banco delle prestazioni (#3182): richieste filo:// coi byte di script e CSS, messaggi pagina→main,
+// metriche DevTools di ogni webContents dalla nascita. Accesi solo con FILO_BANCO=1; spenti non toccano niente.
+// Chi li legge: tests/banco/ (regole in scripts/lib/banco.mjs).
 const fs = require('node:fs');
 
 const ACCESO = process.env.FILO_BANCO === '1';
+
+// Le attività sopra i 50 ms di una pagina, contate dal primo script del documento.
+const OSSERVA_LUNGHE = `(() => { try {
+  window.__filoBancoLunghe = 0;
+  new PerformanceObserver((l) => { window.__filoBancoLunghe += l.getEntries().length; }).observe({ type: 'longtask', buffered: true });
+} catch (_) {} })();`;
 
 function nuovi() {
   return { richieste: 0, byteScript: 0, byteCss: 0, messaggi: 0, canali: {} };
@@ -34,11 +41,40 @@ function messaggio(canale) {
   conti.canali[canale] = (conti.canali[canale] || 0) + 1;
 }
 
-// Ogni messaggio a ipcMain, di qualunque file: va chiamata prima che il main registri un handle. Gli `on` si contano
-// sull'emit e non avvolgendo l'ascoltatore, che poi non si toglierebbe più con removeListener.
+// Il debugger si aggancia alla nascita: Performance.enable conta solo da quando lo si accende, e una pagina aperta
+// dal gesto misurato non deve partire da zero a metà strada.
+function agganciaDebugger(wc) {
+  try {
+    if (wc.debugger.isAttached()) return;
+    wc.debugger.attach('1.3');
+    wc.debugger.sendCommand('Performance.enable').catch(() => {});
+    wc.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: OSSERVA_LUNGHE }).catch(() => {});
+  } catch (_) {}
+}
+
+async function metricheDi(wc) {
+  try {
+    if (wc.isDestroyed() || !wc.debugger.isAttached()) return null;
+    const { metrics } = await wc.debugger.sendCommand('Performance.getMetrics');
+    const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
+    let lunghe = 0;
+    try {
+      const r = await wc.debugger.sendCommand('Runtime.evaluate', { expression: 'window.__filoBancoLunghe || 0', returnByValue: true });
+      lunghe = Number(r?.result?.value) || 0;
+    } catch (_) {}
+    return {
+      id: wc.id, url: wc.getURL(), tipo: wc.getType(),
+      nodi: m.Nodes || 0, layout: m.LayoutCount || 0, stili: m.RecalcStyleCount || 0,
+      scriptMs: (m.ScriptDuration || 0) * 1000, compitiMs: (m.TaskDuration || 0) * 1000,
+      heap: m.JSHeapUsedSize || 0, lunghe,
+    };
+  } catch (_) { return null; }
+}
+
 function installa(electron) {
   if (!ACCESO || !electron?.ipcMain) return;
-  const ipc = electron.ipcMain;
+  const { ipcMain: ipc, app, webContents } = electron;
+  // Gli `on` si contano sull'emit e non avvolgendo l'ascoltatore, che poi non si toglierebbe più con removeListener.
   const handle = ipc.handle.bind(ipc);
   const emit = ipc.emit.bind(ipc);
   ipc.handle = (canale, fn) => handle(canale, (event, ...args) => { messaggio(canale); return fn(event, ...args); });
@@ -46,12 +82,30 @@ function installa(electron) {
     if (event && typeof event === 'object' && 'sender' in event && ipc.listenerCount(canale) > 0) messaggio(canale);
     return emit(canale, event, ...args);
   };
+  app.on('web-contents-created', (_e, wc) => agganciaDebugger(wc));
+
   globalThis.__filoMisure = {
     async leggi() {
       await Promise.all([...inAttesa]);
-      return JSON.parse(JSON.stringify(conti));
+      const pagine = (await Promise.all(webContents.getAllWebContents().map(metricheDi))).filter(Boolean);
+      const cpu = process.cpuUsage();
+      return {
+        ...JSON.parse(JSON.stringify(conti)),
+        pagine,
+        mainCpuMs: (cpu.user + cpu.system) / 1000,
+        mainHeap: process.memoryUsage().heapUsed,
+      };
     },
-    azzera() { conti = nuovi(); },
+    // La memoria a riposo si legge dopo la raccolta, nel main e in ogni pagina.
+    async raccogli() {
+      for (const wc of webContents.getAllWebContents()) {
+        try { if (!wc.isDestroyed() && wc.debugger.isAttached()) await wc.debugger.sendCommand('HeapProfiler.collectGarbage'); } catch (_) {}
+      }
+      try {
+        require('node:v8').setFlagsFromString('--expose-gc');
+        require('node:vm').runInNewContext('gc')();
+      } catch (_) {}
+    },
   };
 }
 
