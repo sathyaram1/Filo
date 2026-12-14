@@ -495,7 +495,7 @@ function somma(documenti, { dal, al, app = '', os = '', completo = true, lettoAl
     .map((r) => chiusa(r, periodi, K.passo(r.id), {
       scelte: [...r.scelte.entries()].filter(([s]) => s !== 'spuntata' && s !== 'abbandono')
         .sort((a, b) => indice(C.SCELTE_INTERVISTA, a[0]) - indice(C.SCELTE_INTERVISTA, b[0]))
-        .map(([s, c]) => ({ scelta: s, copie: cellaCopie(c) })).filter((x) => !x.copie.sotto),
+        .map(([s, c]) => ({ scelta: s, etichetta: K.scelta(s), copie: cellaCopie(c) })).filter((x) => !x.copie.sotto),
       spuntata: cellaCopie(r.scelte.get('spuntata')), abbandono: cellaCopie(r.scelte.get('abbandono')),
     }, { copie: true }));
   const outPrime = lista(primeVolte).map((r) => chiusa(r, periodi, K.primaVolta(r.id), {}, { copie: true }));
