@@ -106,17 +106,20 @@ function somma(docs, { app = '', confronto = '', os = '', classe = '', completo 
       }
     }
   }
-  const ids = new Set([...lati.a.keys(), ...(confronto ? lati.b.keys() : [])]);
-  // Un lato senza conti per la riga è null (un trattino), diverso da un lato contato su meno di cinque copie.
+  // Ogni riga dell'elenco chiuso c'è; una fuori elenco (da una versione più nuova) solo se si mostra. Nel confronto, un
+  // lato che quella versione non ha mai contato è null (un trattino), diverso da uno contato su meno di cinque copie.
+  const conta = (c) => !!c && !c.sotto;
+  const chiuse = righeChiuse(T);
+  const ids = new Set([...chiuse, ...lati.a.keys(), ...(confronto ? lati.b.keys() : [])]);
+  const elenco = new Set(chiuse);
   const righe = [...ids].map((id) => ({
     id,
     tipo: id[0] === 'g' ? 'gesto' : 'attesa',
     chiave: id.slice(2),
-    a: lati.a.has(id) ? chiusa(lati.a.get(id), T) : null,
-    b: confronto && lati.b.has(id) ? chiusa(lati.b.get(id), T) : null,
-  }));
-  const conta = (c) => !!c && !c.sotto;
-  const peso = (r) => (conta(r.a) ? r.a.peso : -1);
+    a: confronto && !lati.a.has(id) && lati.b.has(id) ? null : chiusa(lati.a.get(id), T),
+    b: confronto ? (lati.b.has(id) || !lati.a.has(id) ? chiusa(lati.b.get(id), T) : null) : null,
+  })).filter((r) => elenco.has(r.id) || conta(r.a) || conta(r.b));
+  const peso = (r) => (conta(r.a) && r.a.peso != null ? r.a.peso : -1);
   const volte = (r) => (conta(r.a) ? r.a.n : 0);
   righe.sort((x, y) => peso(y) - peso(x) || volte(y) - volte(x) || x.chiave.localeCompare(y.chiave));
   return {
