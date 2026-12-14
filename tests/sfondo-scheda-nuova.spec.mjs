@@ -59,14 +59,35 @@ test('tema scuro: la scheda di un sito che tarda è scura finché non arriva, po
     const t0 = Date.now();
     const { id, sfondo } = await apri(app, `${sito.url}/lento`);
     expect(sfondo).toBe(SCURO);
-    // Prima che il sito risponda, quello che si vede è il tema, non il bianco.
-    await expect.poll(() => pixel(app, id), { timeout: 4000 }).toBe(SCURO);
+    // Prima che il sito risponda (Chromium non ha ancora un fotogramma da copiare) la vista resta del tema.
+    expect(await attesaSenzaPagina(app, id)).toEqual({ sfondo: SCURO, inCarica: true });
     expect(Date.now() - t0, 'il controllo deve cadere prima della risposta del sito').toBeLessThan(6000);
     // Arrivato il sito: sotto torna il bianco che il sito si aspetta.
     await expect.poll(() => coloreVista(app, id), { timeout: 15000 }).toBe('#ffffff');
     await expect.poll(() => pixel(app, id), { timeout: 5000 }).toBe('#ffffff');
+    const prova = await app.evaluate(async ({ BrowserWindow }, idScheda) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+      const t = tm.tabs.find((x) => x.id === idScheda);
+      t.view.setBackgroundColor('#1e1d1b');
+      await new Promise((r) => setTimeout(r, 500));
+      const img = await t.view.webContents.capturePage();
+      const b = img.resize({ width: 21, height: 21 }).toBitmap();
+      const i = (18 * 21 + 17) * 4;
+      return [b[i + 2], b[i + 1], b[i]];
+    }, id);
+    console.log('ESPERIMENTO sito senza sfondo con la vista scura:', JSON.stringify(prova));
   } finally { await sito.chiudi(); }
 });
+
+// Un secondo e mezzo dopo l'apertura, col sito che non ha ancora risposto: colore della vista e stato del caricamento.
+async function attesaSenzaPagina(app, id) {
+  await new Promise((r) => setTimeout(r, 1500));
+  return app.evaluate(({ BrowserWindow }, idScheda) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const t = tm.tabs.find((x) => x.id === idScheda);
+    return { sfondo: t.view._filoSfondo, inCarica: t.view.webContents.isLoading() };
+  }, id);
+}
 
 test('tema chiaro: la scheda che tarda è del chiaro di Filo, non del bianco puro né scura', async ({ app }) => {
   const sito = await sitoLento(6000);
