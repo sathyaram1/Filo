@@ -5,9 +5,13 @@
 (function (global) {
   'use strict';
 
-  // Filo agisce solo sopra SOGLIA, e solo se nessun'altra risposta passa AMBIGUA: in dubbio il turno è quello di sempre.
+  // Filo agisce solo sopra la soglia, e solo se nessun'altra risposta passa AMBIGUA: in dubbio il turno è quello di
+  // sempre. La soglia è del modello (#3178): ognuno ha la sua taratura, misurata col banco (scripts/banco-corsia.mjs).
   const SOGLIA = 0.9;
   const AMBIGUA = 0.5;
+  const LIMITI_SOGLIA = Object.freeze([0.5, 1]);
+  // Il valore di partenza per i modelli provati sul banco; gli altri partono da SOGLIA.
+  const SOGLIE_PROVATE = Object.freeze({ 'perplexity/pplx-decider-v1.2': 0.95 });
   // Un comando semplice sta in una riga: un messaggio più lungo va al modello e basta, e al classificatore non parte.
   const MAX_MESSAGGIO = 500;
   // Le domande sui pezzi partono solo con più candidati; oltre questo numero il messaggio non è un comando secco.
