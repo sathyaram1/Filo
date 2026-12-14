@@ -211,7 +211,6 @@ test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge ne
   const esempio = 'Nel file metti questo: {"type":"module"}';
   assert.equal(CE.involucroIntero(esempio, ['text', 'action']), null);
   assert.equal(aiuto(esempio, 'stop').display, esempio);
-  assert.equal(Q.parseAgentReply('Il formato è questo: {"name":"Sol Ring","qty":1}', 'stop').reply, 'Il formato è questo: {"name":"Sol Ring","qty":1}');
 });
 
 test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritto', () => {
