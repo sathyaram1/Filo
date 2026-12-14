@@ -72,6 +72,31 @@ async function qrInVista(app, page) {
   });
 }
 
+// Dove il riquadro resta nel documento (le pagine di Filo, un sito senza lo strato dei riquadri) vale lo stesso punto
+// d'aggancio: dentro la finestra modale aperta, e quando questa si chiude torna alla radice con quello che c'era scritto.
+test('nel documento il feedback si apre dentro la finestra modale e, chiusa questa, resta col testo scritto', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await expect(page.locator('#input')).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => {
+    const d = document.createElement('dialog');
+    d.id = 'finestra';
+    d.innerHTML = '<p id="dp" style="font-size:22px">Una finestra modale</p>';
+    document.body.appendChild(d);
+    d.showModal();
+  });
+  await page.locator('#dp').click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible({ timeout: 8000 });
+  await menu.scegli('Invia feedback');
+  await feedbackUsabile(app, page);
+  expect(await page.evaluate(() => !!document.querySelector('#finestra .sn-fb-text')), 'il riquadro non sta nella finestra modale').toBe(true);
+  await page.evaluate(() => document.getElementById('finestra').close());
+  await expect.poll(() => page.evaluate(() => {
+    const t = document.querySelector('.sn-fb-text');
+    return !!t && !document.getElementById('finestra').contains(t) && t.getClientRects().length > 0 ? t.value : null;
+  }), { timeout: 4000 }).toContain('ciao filo');
+});
+
 for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina', false]]) {
   test.describe(modo, () => {
     test.use({ stratoDelMenu: strato });
