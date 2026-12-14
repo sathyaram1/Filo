@@ -103,7 +103,7 @@ test('una bozza nel dettaglio resta durante la ricarica, e il ridisegno arriva q
   await expect(casella).toHaveValue('Bozza che non deve sparire');
   await casella.fill('');
   await casella.blur();
-  await expect(page.locator('#mgDetail')).toContainText('Titolo cambiato altrove', { timeout: 10_000 });
+  await expect.poll(() => page.locator('#mgActions').innerText(), { timeout: 10_000 }).not.toBe(azioniPrima);
 });
 
 test('il giro al minuto su una pratica in lavorazione: mai «Caricamento», una lettura solo se il documento cambia', async ({ openTab }) => {
