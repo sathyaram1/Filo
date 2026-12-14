@@ -42,10 +42,12 @@ async function conOrologioFinto(fn) {
   try { await fn(); } finally { mock.timers.reset(); }
 }
 
-test('un sito non legge l\'elenco, nemmeno in vista col menu appena aperto nel suo riquadro', () => {
+test('la pagina di un sito non legge l\'elenco, nemmeno in vista col menu appena aperto; lo strato dei riquadri sì', async () => {
   const s = sito();
   apriMenu(s, PRINCIPALE);
-  assert.equal(Appunti.elencoLeggibile(s, 'https://sito.example/'), false);
+  assert.equal(await Appunti.elencoLeggibile(s, 'https://sito.example/'), false);
+  assert.equal(await Appunti.elencoLeggibile({ ...s, strato: { id: 'riquadri' } }, 'https://sito.example/'), true);
+  assert.equal(await Appunti.elencoLeggibile({ ...s, strato: { id: 'riquadri' }, tab: { id: 2, url: 'https://sito.example/' } }, 'https://sito.example/'), false, 'dallo sfondo');
 });
 
 test('il menu conta solo aperto nel riquadro che chiede: un clic qualunque non basta', () => conOrologioFinto(async () => {
