@@ -143,4 +143,4 @@ function richiestaStorta({ dal, al, app = '', os = '', confronto = '', classe = 
   return '';
 }
 
-module.exports = { somma, documentoDa, richiestaStorta, classeValida, CAMPI_LETTI };
+module.exports = { somma, documentoDa, richiestaStorta, classeValida, fasceLente, CAMPI_LETTI };
