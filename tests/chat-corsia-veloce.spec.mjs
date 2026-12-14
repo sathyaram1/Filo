@@ -148,3 +148,68 @@ test('«ciao Filo» riconosciuto come risposta breve: la richiesta al modello pa
     await rimetti(app);
   }
 });
+
+// #3178 — la soglia è un dato: si cambia in Preferenze (avanzate) e vale dal turno dopo, senza riavviare.
+test('la sicurezza della corsia si cambia nelle Preferenze e vale dal turno dopo', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await modelloFinto(app, [{ text: DAL_MODELLO }, { text: DAL_MODELLO }]);
+  await classificatoreFinto(app, { sicuro: 'tema_scuro', quanto: 0.93 });
+  try {
+    const prefs = await openTab('filo://preferences/preferences.html');
+    const campo = prefs.locator('#corsiaSoglia');
+    await expect(campo, 'il segnaposto dice la soglia che vale col campo vuoto').toHaveAttribute('placeholder', '90', { timeout: 10_000 });
+    await campo.fill('95');
+    await campo.blur();
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).corsiaVeloce.soglia), { timeout: 10_000 }).toBe(0.95);
+    await prefs.locator('#sec-corsia').screenshot({ path: 'tests/.shots/corsia-soglia-preferenze.png' });
+
+    // A 95% una risposta a 93% non basta: risponde il modello, il tema resta.
+    let page = await home(app);
+    await chiedi(page, 'metti il tema scuro');
+    await expect(page.locator('.dash-bubble-filo', { hasText: DAL_MODELLO })).toBeVisible({ timeout: 10_000 });
+    expect(await tema(app)).toBe('light');
+
+    // Campo vuoto: torna quella di partenza (90%), e lo stesso comando parte da solo.
+    await campo.fill('');
+    await campo.blur();
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).corsiaVeloce.soglia), { timeout: 10_000 }).toBe(null);
+    page = await home(app);
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 8000 });
+    await chiedi(page, 'metti il tema scuro');
+    await expect.poll(() => tema(app), { timeout: 8000, intervals: [50] }).toBe('dark');
+    expect((await richiesteAlClassificatore(app)).length).toBe(2);
+  } finally {
+    await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ corsiaVeloce: { soglia: null } }); });
+    await rimetti(app);
+  }
+});
+
+// La pagina dell'owner vuole un admin loggato: la configurazione condivisa è finta, il salvataggio si guarda mandato.
+test('nei Modelli predefiniti l\'owner cambia la sicurezza della corsia, e il salvataggio la porta', async ({ openTab }) => {
+  const page = await openTab(GESTIONE);
+  await page.addInitScript(() => {
+    const config = () => ({
+      apiKeysPresent: { openrouter: true, tavily: false }, safeBrowsingKeyPresent: false, models: {}, modelRegistry: {},
+      excludedProviders: [], corsiaVeloce: { soglia: 0.93 }, corsiaVeloceDiSerie: { soglia: 0.95 },
+    });
+    window.__mandati = [];
+    const vero = window.chrome.runtime.sendMessage.bind(window.chrome.runtime);
+    window.chrome.runtime.sendMessage = async (msg) => {
+      if (msg.type === 'defaults_get') return { ok: true, config: config() };
+      if (msg.type === 'defaults_update') { window.__mandati.push(msg.config); return { ok: true, config: config() }; }
+      return vero(msg);
+    };
+  });
+  await ricaricaSu(page, 'predefiniti');
+  const campo = page.locator('#corsiaSoglia');
+  await expect(campo).toHaveValue('93', { timeout: 10_000 });
+  await expect(campo, 'col campo vuoto vale quella di partenza del modello').toHaveAttribute('placeholder', '95');
+  await page.locator('#sec-corsia').screenshot({ path: 'tests/.shots/corsia-soglia-predefiniti.png' });
+  await campo.fill('97');
+  await page.click('#saveBtn');
+  await expect.poll(() => page.evaluate(() => (window.__mandati.at(-1) || {}).corsiaVeloce || null), { timeout: 10_000 }).toEqual({ soglia: 0.97 });
+  await campo.fill('');
+  await page.click('#saveBtn');
+  await expect.poll(() => page.evaluate(() => window.__mandati.length), { timeout: 10_000 }).toBe(2);
+  expect(await page.evaluate(() => window.__mandati.at(-1).corsiaVeloce)).toEqual({});
+});
