@@ -10,7 +10,8 @@
   let campo = null;
   let pannello = null;
   let giro = 0;
-  let ultimaBattuta = 0;
+  // Il timeStamp del tasto che ha fatto partire la ricerca, per i tempi di risposta (#3181).
+  let tastoDellaRicerca = 0;
   let attesa = null;
   let voci = [];
   let scelta = -1;
