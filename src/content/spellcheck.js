@@ -432,6 +432,11 @@
   // `aCampo` riporta una sua posizione al campo. Oltre LUNGO vale il testo del campo.
   function testoPerChiudere(el, pos, aCapo) {
     if (pos < 0) return null;
+    if (campoDiTesto(el) && aCapo) {
+      const v = getEditableText(el);
+      if (!pos || v[pos - 1] === '\n') return null;
+      return { testo: `${v.slice(0, pos)}\n${v.slice(pos)}`, pos: pos + 1, aCampo: (q) => (q > pos ? q - 1 : q) };
+    }
     if (campoDiTesto(el) || (!aCapo && getEditableText(el).length > LUNGO)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
     const d = testoDaControllare(el);
     let p = d.verso(pos);
