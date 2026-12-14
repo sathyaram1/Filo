@@ -1582,7 +1582,7 @@ function crea(dip = {}) {
     congeda, riaperta, memoriaCorretta, erroreVisto, intervista, intervistaToccata, intervistaAbbandonata, confermaDecisa,
     confermaChiesta, confermaRisposta,
     navigazione, riquadro, allUscita,
-    azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, sicurezza, servizio, homePagina, strade, impostazioniViste, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
+    azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, sicurezza, servizio, homePagina, strade, tempi, impostazioniViste, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
     turnoChat, reazione, copia: copiaDaBolla, chatChiusa, chatClassificata, chatInUscita, uscitaFinita, usciteInSospeso,
     controlla, avvia, seguiImpostazioni, installazioni, somme, accesi, letto, salva, alChiudere,
     passoAvvio, passoAvvioFino, processoMorto, eccezione, ipcSincrono, aggiornamento, seguiFinestra, sessione,
