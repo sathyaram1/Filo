@@ -1289,6 +1289,13 @@
     // Oltre il tetto il main la rifiuta: la pagina lo dice (renderChat), la conversazione continua qui.
     editChat(deckId, { op: 'append', messages: [user, bot] });
     renderChat(true); // nuovo turno: porta la vista in fondo per mostrarlo
+    // Il filo cresce fuori dai ridisegni della chat: chi era in fondo ci resta, chi è salito a leggere no (#336).
+    const log = $('chatLog');
+    let inFondo = true;
+    const segnaFondo = () => { inFondo = log.scrollHeight - log.scrollTop - log.clientHeight < 48; };
+    log.addEventListener('scroll', segnaFondo, { passive: true });
+    const seguiFondo = new ResizeObserver(() => { if (inFondo && attesa.box.isConnected) log.scrollTop = log.scrollHeight; });
+    seguiFondo.observe(attesa.box);
     const mio = (data) => !!data && data.reqId === reasoningReqId && !turno.stopped;
     const ascolti = window.filo ? [
       window.filo.onReasoning?.((d) => { if (mio(d) && d.text) attesa.ragiona(d.text); }),
