@@ -623,6 +623,12 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     });
     if (tolte.ferma) return { rejected: true, formatRejected: true, message: tolte.testo };
     if (tolte.testo) process.stderr.write(`${tolte.testo}\n`);
+    // Il report va all'owner; a chi verifica dopo il report non arriva, e le contestazioni le porta un commit vuoto (#1553).
+    if (tolte.contestate?.length) {
+      report = `${report}\n\n${testoContestate(tolte.contestate)}`;
+      const scritte = registraContestazioni(tolte.contestate, ROOT);
+      if (!scritte.sha) return { rejected: true, formatRejected: true, message: `consegna non registrata: il commit che porta le contestazioni a chi verifica dopo non si è scritto (${scritte.motivo}).` };
+    }
   }
   const next = applyFixed({ ...(guard.state || defaultState(id, '')), id });
   next.id = id;
