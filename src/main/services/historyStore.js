@@ -139,14 +139,31 @@
     await chrome.storage.local.remove(CHIAVE);
   }
 
+  // Le voci intere, lette dal disco: per chi porta fuori la cronologia (esportazione, backup).
   async function list() {
     if (Disco.inIncognito()) return dellIncognito.slice();
+    return (await apri()).tuttiInteri();
+  }
+
+  // Le voci come le mostra la pagina, dalla memoria.
+  async function listaPagina() {
+    if (Disco.inIncognito()) return dellIncognito.map(vistaPagina);
     return (await apri()).tutti();
   }
 
+  const RECENTI = 50;
+  // L'identificativo che il riquadro dà alla sua conversazione (#847): un codice, mai un testo.
+  const CONVERSAZIONE = /^[A-Za-z0-9_-]{8,64}$/;
+  const conversazioneDi = (e) => {
+    const c = e.conversazione != null ? e.conversazione : (isVoce(e.input) ? e.input.conversazione : null);
+    return typeof c === 'string' && CONVERSAZIONE.test(c) ? c : null;
+  };
+
   async function append(entry) {
     const e = isVoce(entry) ? entry : {};
+    const conversazione = conversazioneDi(e);
     const full = {
+      ...(conversazione ? { conversazione } : {}),
       id: uuid(),
       timestamp: new Date().toISOString(),
       action: e.action,
