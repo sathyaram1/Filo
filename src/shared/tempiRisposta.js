@@ -32,6 +32,7 @@
   let osservatore = null;
   let premuto = null;
   let trascinatoAl = -1;
+  let raffica = null;
 
   const manda = (lista) => {
     const fn = global.filoTempi;
