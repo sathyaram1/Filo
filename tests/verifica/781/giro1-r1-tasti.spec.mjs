@@ -131,5 +131,6 @@ test('r1 lettere premute mentre il fuoco è in un campo password: non partono, n
   await arrivata(app, page, 'k2');
   // Il pavimento delle password vale per qualunque gesto: un tasto che finisce in quel campo non si sblocca con un OK.
   expect(await page.evaluate(() => window.__popup), 'tasto nel campo password aperto col solo OK').toEqual([]);
+  expect(await page.locator('.dash-bubble-actions button.dash-action-btn-primary').count(), 'nessuna conferma lo sblocca').toBe(0);
   expect(atti()).toEqual([]);
 });
