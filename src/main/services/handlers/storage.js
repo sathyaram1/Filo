@@ -528,7 +528,13 @@ module.exports = function register(on, ctx) {
   // riservato, che nessuna pagina web deve leggere, scrivere o cancellare.
   on(MSG.GET_HISTORY, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
-    return { ok: true, items: (await History.list()).map(History.vistaPagina) };
+    return { ok: true, items: await History.listaPagina() };
+  });
+
+  on(MSG.GET_HISTORY_ENTRY, async (msg, sender, origin) => {
+    if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
+    const voce = typeof msg.id === 'string' ? await History.dettaglio(msg.id) : null;
+    return voce ? { ok: true, voce } : { ok: false, error: 'not_found' };
   });
 
   on(MSG.APPEND_HISTORY, async (msg, sender, origin) => {
