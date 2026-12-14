@@ -2342,9 +2342,6 @@
         + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
     }
     $('menuNelloStrato').addEventListener('change', (e) => { $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked; persist(e); });
-    limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
-    $('menuRigheSelezione').addEventListener('change', persist);
-    $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });
     $('traduzioneNascoste').addEventListener('change', persist);
     $('letturaPagineAccessi').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
