@@ -1460,6 +1460,8 @@
     const host = toastHost();
     host.appendChild(el);
     if (el.dataset.snModale) sopraLoSchermoIntero(host);
+    // Nello strato alto un avviso nuovo sale sopra ciò che vi è entrato dopo la pila (il QR), mai sopra il menu aperto.
+    try { if (!pilaSottoMenu && host.matches(':popover-open')) { host.hidePopover(); host.showPopover(); } } catch (_) {}
     tempi().ripulisci();
     coda().disponi();
     syncToastOverflow();
