@@ -278,9 +278,9 @@ async function micNellaCornice(shell) {
 async function dettaSulSito(app, shell, page, selettore) {
   const giaScritto = await page.locator(selettore).inputValue();
   await shell.evaluate(() => { window.__micFinto = null; });
+  // Detta dal menu nello strato, come l'utente: il microfono vuole un clic che il main ha visto (#1056).
   await page.locator(selettore).click({ button: 'right' });
-  await page.keyboard.press('Escape');
-  await nelMondoDiFilo(app, page, () => globalThis.SN_TTS.startDictation());
+  await menuDi(page).icona('dictate').click();
   await expect.poll(() => shell.evaluate(() => Boolean(window.__micFinto)), { timeout: 10_000 }).toBe(true);
   await page.waitForTimeout(1800);
   await shell.evaluate(() => { window.__micFinto.gain.gain.value = 0; });
