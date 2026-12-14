@@ -497,7 +497,7 @@ async function taggaCarte(st, a) {
     ? `Ho taggato ${rt.taggedCount} cart${rt.taggedCount === 1 ? 'a' : 'e'} con: ${tags.join(', ')}. Raggruppa "per tag" per vederle divise.`
     : 'Nessuna carta del mazzo corrisponde ai tag richiesti.';
   nota(st, frase);
-  return { esito: rt.taggedCount ? 'ok' : 'fallita', riga: `Taggate le carte · ${tags.join(', ')}`, perModello: giaDetta([frase]).trim() };
+  return { esito: rt.taggedCount ? 'ok' : 'fallita', riga: ['Taggate le carte · ', suo(tags.join(', '))], perModello: giaDetta([frase]).trim() };
 }
 
 // MAI in automatico, solo su richiesta: calcola in un colpo i pareri mancanti o stantii e li mette in cache.
