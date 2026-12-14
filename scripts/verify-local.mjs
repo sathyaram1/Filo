@@ -1600,21 +1600,33 @@ if (isMain) {
     const statoC = statoDirectory(ROOT);
     if (!statoC.ok) { console.error(statoIllegibileText(statoC.motivo, 'consegna')); process.exit(1); }
     const aperto = readState()[branch];
-    if (aperto && aperto.verdict === 'fix-pending' && aperto.pending && aperto.pending.sha && !statoC.lines.length) {
+    const conCritica = aperto && aperto.verdict === 'fix-pending' && aperto.pending && aperto.pending.sha;
+    if (contestateLocali.length && !conCritica) {
+      console.error(`${USO_CONTESTA} vale per chi corregge dopo una critica, e su '${branch}' nessuna correzione è aperta: non ho toccato niente.`);
+      process.exit(1);
+    }
+    if (conCritica && !statoC.lines.length) {
       const { controllaProveTolte, baseDelConfronto } = await import('./lib/prove-tolte.mjs');
       const base = baseDelConfronto(aperto.pending.sha, aperto.pending.shaPulizia, ROOT);
       const messi = [aperto.pending.derived, aperto.pending.external].reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
-      const tolte = base !== sha
+      const tolte = base !== sha || contestateLocali.length
         ? controllaProveTolte({ shaPrima: base, root: ROOT, conPulizia: base !== aperto.pending.sha, messi, shaCritica: aperto.pending.sha,
           // Il numero nel nome dice quali rosse sono di un rilievo messo da parte: quelle escono con la pulizia (#747).
           numeri: numeriMessiDaParte(aperto), avvio: aperto.requestedSha, pulizieDopo: aperto.pending.pulizieDopo,
-          comando: 'node scripts/verify-local.mjs pulizia', cartella: cartellaProveGiro(branch) })
+          comando: 'node scripts/verify-local.mjs pulizia', cartella: cartellaProveGiro(branch), contestate: contestateLocali })
         : { ferma: false, testo: '' };
       if (tolte.ferma) { console.error(tolte.testo); process.exit(1); }
       if (tolte.testo) console.log(tolte.testo);
+      // Come in cloud: le contestazioni nel report e, per chi verifica dopo, nel commit che le porta (#1553).
+      if (tolte.contestate?.length) {
+        report = `${report}\n\n${testoContestate(tolte.contestate)}`;
+        const scritte = registraContestazioni(tolte.contestate, ROOT);
+        if (!scritte.sha) { console.error(`Il commit che porta le contestazioni a chi verifica dopo non si è scritto (${scritte.motivo}): non ho consegnato niente.`); process.exit(1); }
+        shaConsegna = scritte.sha;
+      }
     }
     const srvC = serverDelRamo(branch);
-    const r = withFixed(readState(), branch, { report, sha, dirtyFiles: statoC.lines, server: srvC });
+    const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
     const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
