@@ -12,7 +12,7 @@ const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
-const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
+const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount } = require('../autonomiaFonti');
 const {
   saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
