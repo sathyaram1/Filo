@@ -2,7 +2,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
-import { statoDi, scrivi, nelMondoDiFilo } from '../../helpers/riquadri.mjs';
+import { statoDi, scrivi } from '../../helpers/riquadri.mjs';
 
 const DIALOGO = `<!doctype html><html><body style="margin:0;height:100vh;font-family:sans-serif">
   <p>Pagina sotto il dialogo</p>
