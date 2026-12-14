@@ -246,14 +246,26 @@
     }
     const altri = Number.isInteger(grezzi.altri) && grezzi.altri > 0 ? Math.min(grezzi.altri, 1e6) : 0;
     const validi = lista.filter((c) => c && typeof c === 'object' && pulito(c.testo, 1)).length + altri;
+    const suYoutube = typeof youtube === 'boolean' ? youtube : grezzi.youtube === true;
     return {
       testo: righe.join('\n'),
       presi,
       caricati: validi,
       fuori: validi - presi,
       totale: pulito(grezzi.totale, 40),
-      youtube: typeof youtube === 'boolean' ? youtube : grezzi.youtube === true,
+      youtube: suYoutube,
+      pagina: presi || suYoutube ? null : paginaPerModello(grezzi.pagina, tetto),
     };
+  }
+
+  // Il testo della pagina al posto dei commenti: a capo tenuti, tetto dichiarato con la lunghezza vera.
+  function paginaPerModello(p, tetto) {
+    if (!p || typeof p !== 'object' || typeof p.testo !== 'string') return null;
+    const testo = p.testo.replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, tetto);
+    if (!testo) return null;
+    const dichiarata = Number.isInteger(p.lunghezza) ? Math.min(p.lunghezza, 1e9) : 0;
+    const lunghezza = Math.max(dichiarata, testo.length);
+    return { testo, lunghezza, tagliato: lunghezza > testo.length };
   }
 
   global.SN_COMMENTI_PAGINA = { leggi, perModello, TETTO_CARATTERI, MAX_TESTO };
