@@ -240,6 +240,7 @@ function creaMotoreCua({ eseguibile, casa = () => '', avvia = Mcp.avvia, ambient
         idAutomazione: e.automation_id || e.identifier,
         abilitato: e.enabled,
         selezionato: e.selected,
+        fuoco: [e.focused, e.is_focused, e.has_focus, e.has_keyboard_focus].find((v) => typeof v === 'boolean'),
         posizione: e.frame,
         password: e.is_password === true || e.isPassword === true || e.protected === true,
       }));
