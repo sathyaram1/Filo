@@ -93,15 +93,18 @@ function somma(docs, { app = '', confronto = '', os = '', classe = '', completo 
     }
   }
   const ids = new Set([...lati.a.keys(), ...(confronto ? lati.b.keys() : [])]);
+  // Un lato senza conti per la riga è null (un trattino), diverso da un lato contato su meno di cinque copie.
   const righe = [...ids].map((id) => ({
     id,
     tipo: id[0] === 'g' ? 'gesto' : 'attesa',
     chiave: id.slice(2),
-    a: chiusa(lati.a.get(id), T),
-    b: confronto ? chiusa(lati.b.get(id), T) : null,
+    a: lati.a.has(id) ? chiusa(lati.a.get(id), T) : null,
+    b: confronto && lati.b.has(id) ? chiusa(lati.b.get(id), T) : null,
   }));
-  const peso = (r) => (r.a.sotto ? -1 : r.a.peso);
-  righe.sort((x, y) => peso(y) - peso(x) || (x.a.sotto ? 0 : y.a.n - x.a.n) || x.chiave.localeCompare(y.chiave));
+  const conta = (c) => !!c && !c.sotto;
+  const peso = (r) => (conta(r.a) ? r.a.peso : -1);
+  const volte = (r) => (conta(r.a) ? r.a.n : 0);
+  righe.sort((x, y) => peso(y) - peso(x) || volte(y) - volte(x) || x.chiave.localeCompare(y.chiave));
   return {
     righe,
     versioni: [...versioni].sort((x, y) => y.localeCompare(x, 'it', { numeric: true })),
