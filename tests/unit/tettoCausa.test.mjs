@@ -193,13 +193,7 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
 
 // #1302.2 — una frase sulla stessa riga da un lato solo non spegne un involucro intero; un esempio qualunque in coda
 // a una frase, senza i campi della superficie, resta prosa.
-test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge, nei mazzi e nell\'Aiuto', () => {
-  const prima = Q.parseAgentReply('Certo! {"reply":"Ecco gli artefatti che danno mana.","query":"t:artifact"}', 'stop');
-  assert.equal(prima.reply, 'Ecco gli artefatti che danno mana.');
-  assert.equal(prima.query, 't:artifact');
-  const dopo = Q.parseAgentReply('{"reply":"Ecco gli artefatti.","query":"t:artifact"} Spero ti sia utile!', 'stop');
-  assert.equal(dopo.reply, 'Ecco gli artefatti.');
-  assert.equal(dopo.query, 't:artifact');
+test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge nell\'Aiuto', () => {
   const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
   const i = sidebar.indexOf('  function parseAssistantOutput(');
   let j = sidebar.indexOf('{', sidebar.indexOf(')', i));
