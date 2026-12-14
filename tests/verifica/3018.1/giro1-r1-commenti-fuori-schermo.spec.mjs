@@ -123,7 +123,8 @@ for (const [sito, html] of Object.entries(PAGINE)) {
   });
 }
 
-test('sul Reddit vecchio servito da www.reddit.com l\'Aiuto legge commento e risposta sotto lo schermo', async ({ app, shell, openTab, reddit }) => {
+// Un solo commento in cima con una risposta: la lettura generica scende fino alla risposta e perde il commento.
+test('r1 sul Reddit vecchio, con un solo commento e la sua risposta, l\'Aiuto li legge tutti e due', async ({ app, shell, openTab, reddit }) => {
   test.setTimeout(90_000);
   const aiuto = await chiedi(app, shell, openTab, reddit.url('/r/pane/comments/x1/lievito/'), 'cosa ne pensa la gente?');
   await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toBeVisible({ timeout: 20_000 });
