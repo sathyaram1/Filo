@@ -349,8 +349,8 @@
     const q = campo.value.trim();
     const mio = ++giro;
     // Dal tasto ai risultati a schermo (#3181): solo per una ricerca nata da una battuta.
-    const t0 = ultimaBattuta;
-    ultimaBattuta = 0;
+    const t0 = tastoDellaRicerca;
+    tastoDellaRicerca = 0;
     if (q.length < 2) { svuotaRisultati(); return; }
     const res = await d.send({ type: MSG.FILO_CERCA, q });
     if (mio !== giro || !res || !res.ok) return;
