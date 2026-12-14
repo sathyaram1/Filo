@@ -431,7 +431,7 @@ export function proveDeiGiriPassatiCambiate(avvio, root, principale = riferiment
       if (!/^[DMR]/.test(stato) || altrui(da)) continue;
       const come = stato[0] === 'D' ? 'tolta' : stato[0] === 'M' ? 'cambiata' : `rinominata in ${a}${stato === 'R100' ? '' : ' e cambiata'}`;
       if (proveTolte([da]).length) cambiate.push({ prova: da, come, aiuti: [] });
-      else if (stato[0] !== 'R' || stato !== 'R100') supporto.push(da);
+      else supporto.push(da);
     }
     const fuori = aiutiFuoriDalGiro(gitOut(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=DM', String(avvio), 'HEAD', '--', 'tests/'], root).split('\0').filter(Boolean));
     const passate = proveTolte(gitOut(['ls-tree', '-r', '-z', '--name-only', String(avvio), '--', PROVE_GIRO], root).split('\0').filter((f) => f && !altrui(f)));
