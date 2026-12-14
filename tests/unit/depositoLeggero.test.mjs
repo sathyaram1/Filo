@@ -151,7 +151,7 @@ test('le riscritture del modo intero restano vietate nel modo leggero: scrivereb
   const d = await aperto(nuovo());
   d.aggiungi(voce(1));
   assert.throws(() => d.togli(['v-1']), /leggero/);
-  assert.throws(() => d.riscrivi((r) => r), /leggero/);
+  assert.throws(() => d.riscrivi((r) => ({ ...r, output: 'cambiata' })), /leggero/);
 });
 
 test('la memoria non cresce col testo intero: 40 MB su disco ne tengono in memoria una piccola parte', async () => {
