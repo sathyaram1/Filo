@@ -193,7 +193,7 @@ test('banco delle prestazioni', async () => {
   } finally {
     await server.chiudi();
     const scenari = Object.fromEntries(Object.entries(grezzi).filter(([n]) => !guasti[n])
-      .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), grezzi: g }]));
+      .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), senzaQuiete: [...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }]));
     const esito = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio, scenari, guasti };
     writeFileSync(process.env.BANCO_USCITA || 'banco-esito.json', JSON.stringify(esito, null, 2));
   }
