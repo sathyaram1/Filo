@@ -856,11 +856,16 @@
     // mandato in un'altra scheda, in un riquadro o senza cambiare pagina lo lascia nella casella.
     function onSubmit(e) {
       const form = e.target;
-      if (!form || !aree.size) return;
+      const conScelte = !!form && !!scelte && scelte.contaNel(form);
+      if (!form || (!aree.size && !conScelte)) return;
       mandaImpronte();
       setTimeout(() => {
-        if (e.defaultPrevented) return;
-        let conTesto = false;
+        if (e.defaultPrevented) {
+          if (conScelte) inviiDiScelte.push({ form, at: Date.now() });
+          return;
+        }
+        if (conScelte) scelte.spegni(form);
+        let conTesto = conScelte;
         for (const [a, base] of [...aree]) {
           if (a.form !== form && !(form.contains && form.contains(a))) continue;
           const ora = pulito(testo(a));
