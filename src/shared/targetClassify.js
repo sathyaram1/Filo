@@ -42,15 +42,26 @@
     denaro: [
       'paga', 'pagare', 'pagamento', 'paga ora', 'procedi al pagamento',
       'acquista', 'acquistare', 'acquisto', 'acquista ora', 'compra', 'comprare', 'compra ora',
-      'ordina', 'conferma ordine', "conferma l'ordine", 'effettua ordine', "effettua l'ordine", 'invia ordine',
-      'abbonati', 'abbonarsi', 'abbonamento', 'rinnova', 'rinnovare', 'rinnovo',
-      'pay', 'pay now', 'payment', 'buy', 'buy now', 'purchase', 'purchasing', 'checkout', 'check out',
-      "confermi l'ordine", "confermare l'ordine", "conferma dell'ordine",
-      'place order', 'order now', 'confirm order', 'complete order', 'place your order', 'place my order', 'submit order',
-      'submit your order', 'confirm your order', 'complete your order',
+      'ordina', 'abbonati', 'abbonarsi', 'abbonamento', 'rinnova', 'rinnovare', 'rinnovo',
+      'pay', 'pay now', 'payment', 'buy', 'buy now', 'purchase', 'purchasing', 'checkout', 'check out', 'order now',
       'subscribe', 'subscribing', 'subscription', 'renew', 'renewal',
     ],
   };
+  // Un ordine portato a termine è denaro in qualunque giro di frase («Procedi con l'ordine», «place this order»): regola
+  // sola, un nome vicino a un verbo che conclude, invece di un elenco di frasi intere che lascia fuori la prossima.
+  const ORDINE = {
+    nomi: ['ordine', 'ordini', 'order', 'orders'],
+    verbi: [
+      'completa', 'completare', 'completi', 'concludi', 'concludere', 'concluda', 'effettua', 'effettuare', 'effettui',
+      'procedi', 'procedere', 'proceda', 'prosegui', 'proseguire', 'conferma', 'confermare', 'confermi', 'invia', 'inviare',
+      'invii', 'inoltra', 'inoltrare', 'finalizza', 'finalizzare',
+      'place', 'placing', 'submit', 'submitting', 'complete', 'completing', 'confirm', 'confirming', 'finalize', 'finalise',
+      'finalizing', 'proceed', 'proceeding', 'send',
+    ],
+  };
+  // Parole ammesse fra i due, nei due versi: «Vuoi confermare e inviare definitivamente il tuo ordine?» sta dentro, un
+  // «ordine spedito» e un «vuoi confermare la ricezione?» tre frasi più in là no.
+  const DISTANZA_ORDINE = 4;
   // Nel testo di un dialogo queste sono aggettivi o nomi comuni («il campo è vuoto», «formato non valido», «ordina per»):
   // pesano solo come etichetta del controllo.
   const SOLO_ETICHETTA = ['empty', 'format', 'post', 'ordina'];
@@ -118,10 +129,12 @@
     'otp', 'codice otp', 'one time password', 'codice di conferma', 'codice di verifica', 'verification code',
     'codice dispositivo', 'codice pin', 'pin code', 'inserisci il pin', 'enter pin', '3d secure', '3ds',
   ];
-  // Comandi e intestazioni: il loro nome non è un dato da scrivere, e il menu «Swift Packages» di Xcode non è un codice bancario.
+  // Ruoli in cui non si scrive: il loro nome non è un dato da inserire. «Swift Packages» in un menu di Xcode, una riga
+  // «Swift Package Dependencies» del navigatore o un testo «Swift» non sono codici bancari; un ruolo ignoto resta campo.
   const RUOLI_NON_CAMPO = [
     'button', 'splitbutton', 'togglebutton', 'menuitem', 'menubaritem', 'menu', 'menubar', 'toolbar', 'link', 'hyperlink',
     'tab', 'tabitem', 'pagetab', 'columnheader', 'rowheader', 'heading', 'header', 'headeritem', 'title', 'titlebar',
+    'row', 'listitem', 'treeitem', 'dataitem', 'text', 'statictext', 'label',
   ];
   const CAPTCHA = [
     'captcha', 'recaptcha', 'hcaptcha', 'non sono un robot', "i'm not a robot", 'im not a robot', 'verify you are human',
@@ -171,6 +184,8 @@
   const finisceCon = (testo, elenco) => !!testo && elenco.some((f) => testo.endsWith(f));
 
   const PAROLE_VERBI = Object.fromEntries(Object.entries(VERBI).map(([k, v]) => [k, frasi(v)]));
+  const NOMI_ORDINE = new Set(ORDINE.nomi.map(minuscolo));
+  const VERBI_ORDINE = new Set(ORDINE.verbi.map(minuscolo));
   const PAROLE_SOLO_ETICHETTA = frasi(SOLO_ETICHETTA);
   const PAROLE_INNOCUE = frasi(FRASI_INNOCUE);
   const PAROLE_RINUNCE = frasi(RINUNCE);
@@ -230,7 +245,13 @@
       const ammesse = etichetta ? elenco : elenco.filter((f) => !PAROLE_SOLO_ETICHETTA.includes(f));
       if (contiene(testo, ammesse)) return categoria;
     }
-    return null;
+    return ordineConcluso(testo) ? 'denaro' : null;
+  }
+
+  function ordineConcluso(testo) {
+    const p = testo.trim().split(' ');
+    return p.some((w, i) => NOMI_ORDINE.has(w)
+      && p.slice(Math.max(0, i - DISTANZA_ORDINE - 1), i + DISTANZA_ORDINE + 2).some((v) => VERBI_ORDINE.has(v)));
   }
 
   function rinuncia(nome) {
@@ -330,7 +351,7 @@
     elenchi: () => ({
       GESTI_INERTI, SOLO_ETICHETTA, FRASI_INNOCUE, RINUNCE, NEGAZIONI, RUOLI_DESCRITTIVI, RUOLI_NAVIGAZIONE, RUOLI_LINK,
       RUOLI_VOCE_MENU, PAGINAZIONE, CAMPI_PAGAMENTO, RUOLI_NON_CAMPO, CAPTCHA, FILE_MANAGER_LOCALI,
-      ...aPiatto({ VERBI, APP_PAVIMENTO, TITOLI_PAVIMENTO, RUOLI_PAVIMENTO, URL_PAVIMENTO, AZIONI_PAVIMENTO }),
+      ...aPiatto({ VERBI, ORDINE, APP_PAVIMENTO, TITOLI_PAVIMENTO, RUOLI_PAVIMENTO, URL_PAVIMENTO, AZIONI_PAVIMENTO }),
     }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

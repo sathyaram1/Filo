@@ -205,8 +205,11 @@ match su parola intera, case-insensitive:
   remove, erase, empty, format, reset, uninstall, revoke*
 - in uscita verso terzi: invia, spedisci, pubblica, condividi, invita, rispondi
   a tutti, *send, publish, post, share, invite*
-- denaro: paga, acquista, ordina, conferma ordine, abbonati, rinnova, *pay,
-  buy, purchase, checkout, subscribe*
+- denaro: paga, acquista, ordina, abbonati, rinnova, *pay, buy, purchase,
+  checkout, subscribe*; e un ordine portato a termine: «ordine» o *order*
+  a poche parole da un verbo che conclude (completa, concludi, effettua,
+  procedi, conferma, invia, *place, submit, complete, confirm*), in qualunque
+  giro di frase
 
 **Regola del dialogo (importante):** un click su «OK», «Sì», «Continua»,
 «Conferma» eredita il livello **dal testo del dialogo**, non dall'etichetta del
@@ -242,6 +245,9 @@ farlo di persona.
 1. Campi password e credenziali (`IsPassword`, gestori di password, schermate di
    accesso di sistema).
 2. Dati di pagamento: numeri di carta, CVV, IBAN, codici di conferma bancari.
+   Dal nome si riconoscono solo nei campi in cui si scrive, o di ruolo ignoto:
+   bottoni, menu, schede, intestazioni, righe, voci di elenco e d'albero e
+   testi statici non lo sono («Swift Packages» di Xcode). Dal valore, ovunque.
 3. Eseguire un pagamento, un acquisto, un bonifico o un ordine.
 4. CAPTCHA e verifiche anti-bot.
 5. Finestre di elevazione permessi di Windows (UAC) e impostazioni di sistema.
