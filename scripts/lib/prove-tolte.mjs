@@ -10,9 +10,13 @@ import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { diffDopoLaVerifica, soloProveTolte, vociNameStatus } from './solo-tolte.mjs';
 import { titoliDeiCasi } from './titoli-delle-prove.mjs';
 import {
-  casiDalReport, casiSpenti, casiToltiNonMessi, esitoDelRilancio, NUMERI_NEL_NOME, nomeDi, numeriDelNome, numeriDelTitolo, rossiPersi,
-  stessoCasoDopo, ultimo,
+  casiDalReport, casiSpenti, casiToltiNonMessi, esitoDelRilancio, numeriDelNome, numeriDelTitolo, rossiPersi, stessoCasoDopo, ultimo,
 } from './casi-delle-prove.mjs';
+import { esceInOgniEsito, fermaDiSicuro, nomeSenza } from './rilievi-numerati.mjs';
+
+export {
+  esceInOgniEsito, fermaDiSicuro, nomeNumeratoStorto, numeraRilievi, rigaNumerata, rilieviMessiDaParte, testoProvePrimaDelVerdetto,
+} from './rilievi-numerati.mjs';
 
 import {
   contestazioniPulite, contestazioniStorte, esitoRiparazione, motivoRiparata, SEGNO_RIPARATA, testoContestate, testoContestazioniStorte,
