@@ -133,6 +133,30 @@
     return el;
   }
 
+  // Il contorno del testo selezionato e l'altezza di una sua riga, in px di questo documento: lo strato apre il menu
+  // accanto, senza coprirlo (#1450). In un'area di testo i pezzi della selezione non si misurano: niente contorno.
+  function contornoDellaSelezione() {
+    try {
+      const campo = document.activeElement;
+      if (campo && campo.matches && campo.matches('input, textarea') && campo.selectionStart !== campo.selectionEnd) {
+        if (campo.localName !== 'input') return null;
+        const r = campo.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, riga: r.height } : null;
+      }
+      const g = window.getSelection();
+      if (!g || g.isCollapsed || !g.rangeCount) return null;
+      let su = Infinity, giu = -Infinity, sx = Infinity, dx = -Infinity, riga = Infinity;
+      for (let i = 0; i < g.rangeCount; i++) {
+        for (const r of g.getRangeAt(i).getClientRects()) {
+          if (!(r.width > 0 && r.height > 0)) continue;
+          su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); sx = Math.min(sx, r.left); dx = Math.max(dx, r.right);
+          riga = Math.min(riga, r.height);
+        }
+      }
+      return Number.isFinite(su) ? { x: sx, y: su, w: dx - sx, h: giu - su, riga } : null;
+    } catch (_) { return null; }
+  }
+
   function apri(opzioni) {
     const items = Array.isArray(opzioni && opzioni.items) ? opzioni.items : [];
     if (corrente) chiudi();
