@@ -352,7 +352,7 @@ html.pd-aperto .ed-toasts { right: calc(18px + var(--pd-destra, 0px) + var(--pd-
 .ed-toasts::-webkit-scrollbar-thumb { background: var(--sn-border); border-radius: 3px; }
 /* Oltre il tetto gli avvisi aspettano fuori vista; in cima il «+N», e aperta Riduci e Chiudi tutti (#1477.1), come
    nella pila della barra: pillole piccole e quiete. */
-.ed-toasts > [data-sn-attesa="1"] { display: none; }
+.ed-toasts > [data-sn-attesa="1"] { display: none !important; }
 .ed-toasts-testa { flex: none; display: flex; justify-content: flex-end; gap: 6px; }
 .ed-toasts-testa > button {
   padding: 3px 10px;
