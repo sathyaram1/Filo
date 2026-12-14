@@ -42,16 +42,13 @@ async function conOrologioFinto(fn) {
   try { await fn(); } finally { mock.timers.reset(); }
 }
 
-test('una scheda di sfondo non legge l\'elenco, nemmeno col menu appena aperto, e non aspetta', () => conOrologioFinto(async () => {
-  const s = sito({ tab: { id: 2, url: 'https://sito.example/' } });
+test('un sito non legge l\'elenco, nemmeno in vista col menu appena aperto nel suo riquadro', () => {
+  const s = sito();
   apriMenu(s, PRINCIPALE);
-  const esito = inAttesa(leggi(s));
-  await scorri(0);
-  assert.equal(esito.fatto, true, 'il rifiuto per la scheda di sfondo è subito, senza che passi tempo');
-  assert.equal(esito.valore, false);
-}));
+  assert.equal(Appunti.elencoLeggibile(s, 'https://sito.example/'), false);
+});
 
-test('la scheda in vista legge solo col menu aperto nel suo riquadro: un clic qualunque non basta', () => conOrologioFinto(async () => {
+test('il menu conta solo aperto nel riquadro che chiede: un clic qualunque non basta', () => conOrologioFinto(async () => {
   const s = sito();
   s.wc.emetti('input-event', {}, { type: 'mouseDown', modifiers: ['leftbuttondown'] });
   const lettura = leggi(s);
