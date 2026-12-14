@@ -106,7 +106,7 @@ async function main() {
   try {
     if (!existsSync(join(app, 'src', 'main', 'misure.js'))) {
       console.error(`${app} non ha i contatori del banco (src/main/misure.js, arrivati con #3182): quel commit non si misura.`);
-      process.exit(2);
+      return 2;
     }
     const { sha, modificato } = commitDi(app);
     mkdirSync(CARTELLA_ESITI, { recursive: true });
