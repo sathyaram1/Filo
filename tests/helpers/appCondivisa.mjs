@@ -12,7 +12,7 @@ import { primaFinestra } from './primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const OPZIONI_FIXTURE = Object.freeze({ accoglienzaFatta: true, riservaNuovaScheda: false, stratoDelMenu: null, argomentiInPiu: [], hostInPiu: [], inPausaAperte: true, envInPiu: {} });
+export const OPZIONI_FIXTURE = Object.freeze({ accoglienzaFatta: true, riservaNuovaScheda: false, argomentiInPiu: [], hostInPiu: [], inPausaAperte: true, envInPiu: {} });
 // Le stesse della fixture, nello stesso ordine: la sentinella le confronta col suo sorgente.
 export const REGOLE_HOST = Object.freeze(['MAP blocked.test 127.0.0.1', 'MAP 192.168.1.1 127.0.0.1:9', 'MAP sito-pubblico.test 127.0.0.1']);
 
