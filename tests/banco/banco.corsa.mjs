@@ -69,12 +69,13 @@ async function ripetizione(scenario, modello) {
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
     const s2 = await domFermo(ctx.app);
     const processi = await ctx.app.evaluate(({ app }) => app.getAppMetrics().map((m) => m.memory.workingSetSize));
-    const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, messaggi: 0, mainCpuMs: 0 };
+    const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, mainCpuMs: 0, canali: {} };
+    const canali = Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - (z.canali[k] || 0)]).filter(([, v]) => v));
     return {
       richieste: s1.richieste - z.richieste,
       byteScript: s1.byteScript - z.byteScript,
       byteCss: s1.byteCss - z.byteCss,
-      messaggi: s1.messaggi - z.messaggi,
+      ...dividiMessaggi(canali, delTempo),
       nodi: somma(s2, 'nodi'),
       layout: deltaPagine(s0, s1, 'layout'),
       stili: deltaPagine(s0, s1, 'stili'),
