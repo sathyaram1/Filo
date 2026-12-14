@@ -486,19 +486,21 @@ class StratoDelMenu {
   }
 
   // `dopo`: l'azione scelta, consegnata quando la tastiera è già tornata alla scheda e prima che il menu si dica chiuso.
-  nascondi({ dopo = null } = {}) {
+  // `gesto`: quando l'utente ha chiesto la chiusura (Esc, un clic fuori o su una voce); senza, la chiusura non l'ha
+  // chiesta lui (fuoco perso, schermo intero, un'altra scheda) e non è un'attesa da misurare (#3181).
+  nascondi({ dopo = null, gesto = 0 } = {}) {
     const m = this.menu;
     this.menu = null;
     // Chiuso dall'utente (Esc, un'altra scheda) prima di disegnarsi: niente riserva nella pagina.
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
+      const sotto = this.aperto.wc;
       this.aperto = null;
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
-        const t0 = Date.now();
         const aveva = this._haTastiera();
         vista.setVisible(false);
-        TempiRisposta.misura('strato', 'menu', 'chiudi', t0, { incognito: !!(this.win && this.win._filoIncognito) });
+        if (gesto) TempiRisposta.misura('strato', 'menu', 'chiudi', gesto, { incognito: !!(this.win && this.win._filoIncognito), sotto });
         vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
         try { vista.webContents.send('strato:via'); } catch (_) {}
         if (aveva) this._restituisci();
