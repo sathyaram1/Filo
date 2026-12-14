@@ -157,6 +157,7 @@ test('banco delle prestazioni', async () => {
   const dati = JSON.parse(readFileSync(FILE_SCENARI, 'utf8'));
   const errori = erroriScenari(dati, NOMI_DEI_PASSI);
   if (errori.length) throw new Error(`scenari.json non valido:\n${errori.join('\n')}`);
+  delTempo = dati.messaggiDelTempo || [];
   const scelti = scegliScenari(dati, String(process.env.BANCO_SCENARI || '').split(','));
   if (scelti.errore) throw new Error(scelti.errore);
   const quante = ripetizioni();
