@@ -102,6 +102,7 @@ async function mockGatedProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Turno di riscaldamento: una prosa lunga che fa (e tiene) la chat in overflow.
