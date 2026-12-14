@@ -2028,7 +2028,7 @@
   }
   function erroreCommentoLungo({ caratteri, entrano }) {
     const n = (x) => x.toLocaleString('it-IT', { useGrouping: true });
-    const err = new Error(`Il testo è troppo lungo: ${n(caratteri)} caratteri, ne entrano ${n(entrano)}. Accorcialo e riprova; non è partito niente.`);
+    const err = new Error(`Il testo è troppo lungo: ${n(caratteri)} caratteri, ne entrano ${n(entrano)}. Accorcialo e riprova.`);
     err.tettoSuperato = true;
     return err;
   }
