@@ -10,6 +10,7 @@
 // il commander non viene mai impostato → gli assert diventano rossi.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 // Scryfall finto: un commander Izzet (U/R), una carta rossa (dentro identità) e
 // una verde (fuori). La ricerca torna ENTRAMBE apposta: il filtro duro di
