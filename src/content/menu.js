@@ -1810,8 +1810,7 @@
   function attachDrag(el, { id, source }) {
     el.dataset.snDraggable = '1';
     el.addEventListener('pointerdown', (ev) => {
-      // Solo gesti veri: un trascinamento finto aprirebbe la barra a comando di un sito.
-      if (!ev.isTrusted || ev.button !== 0) return;
+      if (ev.button !== 0) return;
       const startX = ev.clientX, startY = ev.clientY;
       let dragging = false;
       let preview = null;
