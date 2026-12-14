@@ -149,6 +149,41 @@ function classifica(b, gesto) {
   return { livello: d.level, motivo: d.reason };
 }
 
+/** Il controllo che riceve la tastiera, se l'albero lo dice: il più interno fra quelli col fuoco. */
+function fuocoDi(nodi) {
+  const col = (Array.isArray(nodi) ? nodi : []).filter((x) => x && x.id && x.stato && x.stato.fuoco === true);
+  return col.length ? col[col.length - 1] : null;
+}
+
+// Un tasto senza Ctrl, Alt o Cmd va al controllo col fuoco: Invio e spazio lo premono, il resto ci scrive (§ 4.3, § 4.4).
+const TASTI_PREMI = new Set(['invio', 'enter', 'return', 'spazio', 'space', 'spacebar']);
+const TASTI_CANCELLA = new Set(['canc', 'delete', 'del', 'cancella', 'backspace']);
+const MOD = { ctrl: 'ctrl', control: 'ctrl', cmd: 'cmd', command: 'cmd', meta: 'cmd', win: 'cmd', super: 'cmd', alt: 'alt', option: 'alt', shift: 'shift', maiusc: 'shift' };
+
+/** Il livello di un tasto: sul controllo col fuoco (o su quello indicato), e alcune combinazioni valgono per sé. */
+function classificaTasto(finestra, gesto, fuoco, nodi) {
+  const C = globalThis.SN_TARGET_CLASSIFY;
+  const tasto = minuscolo(gesto.driver.tasto).replace(/\s+/g, '');
+  const mod = new Set((gesto.driver.modificatori || []).map((m) => MOD[minuscolo(m).trim()] || minuscolo(m).trim()));
+  const comando = mod.has('ctrl') || mod.has('cmd') || mod.has('alt');
+  const suFuoco = fuoco ? bersaglio(finestra, fuoco, nodi) : null;
+  const di = (d) => ({ livello: d.level, motivo: d.reason });
+  // Il pavimento del contesto vale per qualunque tasto: password, terminali, impostazioni del sistema.
+  for (const b of [suFuoco, bersaglio(finestra, null, nodi)]) {
+    const d = b && C.classifyDetail(b, 'focus');
+    if (d && d.level === 'floor') return di(d);
+  }
+  const incolla = (comando && tasto === 'v') || (mod.has('shift') && (tasto === 'insert' || tasto === 'ins'));
+  if (incolla) return { livello: 3, motivo: 'tasto:incolla' };
+  if (comando && TASTI_PREMI.has(tasto)) return { livello: 3, motivo: 'tasto:uscita' };
+  if ((comando || mod.has('shift')) && TASTI_CANCELLA.has(tasto) && tasto !== 'backspace') return { livello: 3, motivo: 'tasto:distruttivi' };
+  if (comando) return di(C.classifyDetail(bersaglio(finestra, null, nodi), 'key'));
+  if (!suFuoco) return { livello: 3, motivo: 'fuoco-ignoto' };
+  if (TASTI_PREMI.has(tasto)) return di(C.classifyDetail(suFuoco, 'click'));
+  if (TASTI_CANCELLA.has(tasto) && fuoco.ruolo !== 'campo') return { livello: 3, motivo: 'tasto:distruttivi' };
+  return di(C.classifyDetail(suFuoco, 'key'));
+}
+
 // Cosa il pavimento ha incontrato, a parole per l'utente.
 const PAVIMENTI = {
   password: 'un campo password o un gestore di password',
