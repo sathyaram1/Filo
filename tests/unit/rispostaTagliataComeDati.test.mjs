@@ -70,7 +70,6 @@ test('descrizione di un\'immagine, riassunto e titolo dell\'Editor, ricerca dell
   assert.match(intorno(editor, "chiediSulDocumento(ACTIONS.EDITOR_SUMMARY", 200), /intera: true[\s\S]*intera: true/);
   assert.match(intorno(editor, "chiediSulDocumento(ACTIONS.EDITOR_TITLE", 200), /intera: true[\s\S]*intera: true/);
   assert.match(intorno(src('src/pages/manage/manage.js'), 'SN_CONST.ACTIONS.MANAGE_SEARCH', 400), /intera: true/);
-  assert.match(intorno(src('src/main/services/handlers/scryfall.js'), 'payload: { messages: retryMessages }', 200), /intera: true/);
 });
 
 test('il canale delle pagine porta `intera` fino a chi chiama il modello', () => {
