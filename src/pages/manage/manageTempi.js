@@ -75,6 +75,8 @@
     const mia = ++lettura;
     const { dal, al } = mc.intervallo();
     const base = mc.scelta();
+    // Le tendine si riempiono subito: anche con una lettura non riuscita si vede cosa è scelto.
+    disegnaFiltri();
     let r;
     try {
       r = await send({ type: TEMPI, dal, al, app: base.app, os: base.os, classe: scelta.classe, confronto: scelta.confronto, forza });
