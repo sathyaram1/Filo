@@ -271,10 +271,14 @@ canale (`owner`, `manutentore`, `chiave`) e fiducia, e il testo tiene la sua:
 fidato riceve il taccuino vuoto perché non fidato, il server lo registra e
 l'owner lo vede in Gestione; il manutentore lo scrive nella prima riga del
 recap. Il testo non fidato, quello attuale o quello messo da parte quando il
-fidato l'ha riscritto, l'owner lo legge (`taccuino.messoDaParte`; dal
-terminale `taccuino messo-da-parte`) e lo rimette dal suo canale
-(`taccuino.rimetti`), quindi fidato. Rimettere quello messo da parte scambia
-i due testi, e rimettere di nuovo annulla.
+fidato l'ha riscritto, l'owner lo legge solo in Gestione
+(`taccuino.messoDaParte`: lo strumento del manutentore non ha un comando per
+leggerlo) e lo rimette dal suo canale (`taccuino.rimetti`), quindi fidato.
+Rimettere quello messo da parte scambia i due testi, e rimettere di nuovo
+annulla. La rimessa porta quello che l'owner ha visto: la `versione` del testo
+di adesso, il `segno` di quello messo da parte, gli `ids` delle indicazioni.
+Se nel frattempo è cambiato, il server rifiuta (`cambiato_nel_frattempo`) e la
+pagina si ricarica, così l'owner rilegge prima di confermare.
 
 **Aggiornare a sezioni** (08/11/2026, #2340). L'operazione `taccuino.sezione`
 (`sezione`, `testo`, `versione`) riscrive il corpo di una sola sezione e lascia
