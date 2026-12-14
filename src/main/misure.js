@@ -7,6 +7,7 @@ const ACCESO = process.env.FILO_BANCO === '1';
 
 // Le attività sopra i 50 ms di una pagina, contate dal primo script del documento.
 const OSSERVA_LUNGHE = `(() => { try {
+  if (window.__filoBancoLunghe !== undefined) return;
   window.__filoBancoLunghe = 0;
   new PerformanceObserver((l) => { window.__filoBancoLunghe += l.getEntries().length; }).observe({ type: 'longtask', buffered: true });
 } catch (_) {} })();`;
