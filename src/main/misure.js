@@ -1,5 +1,5 @@
 // Contatori del banco delle prestazioni (#3182): richieste filo:// coi byte di script e CSS, messaggi pagina→main,
-// metriche DevTools di ogni webContents dalla nascita. Prova dentro un Filo acceso: tests/bancoContatori.spec.mjs. Accesi solo con FILO_BANCO=1; spenti non toccano niente.
+// metriche DevTools di ogni webContents dalla nascita. Accesi solo con FILO_BANCO=1; spenti non toccano niente.
 // Chi li legge: tests/banco/ (regole in scripts/lib/banco.mjs).
 const fs = require('node:fs');
 
