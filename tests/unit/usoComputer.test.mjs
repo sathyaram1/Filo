@@ -97,10 +97,11 @@ test('il livello dal controllo: scorrere 1, un pulsante 2, «Elimina» e l\'OK d
 });
 
 test('all\'atto vale il bersaglio mostrato: un altro controllo o un livello più alto fermano il gesto', () => {
-  const m = { idFinestra: '1:1', controllo: 'b1', ruolo: 'pulsante', nome: 'Grassetto', livello: 2 };
+  const m = { idFinestra: '1:1', controllo: 's1:1', chi: 'pulsante|grassetto||1', ruolo: 'pulsante', nome: 'Grassetto', livello: 2 };
   assert.ok(U.stessoBersaglio(m, { ...m }).ok);
+  assert.ok(U.stessoBersaglio(m, { ...m, controllo: 's2:1' }).ok, 'il gettone di una lettura nuova è sempre diverso');
   assert.ok(U.stessoBersaglio(m, { ...m, livello: 1 }).ok);
-  assert.equal(U.stessoBersaglio(m, { ...m, controllo: 'b9' }).perche, 'cambiato');
+  assert.equal(U.stessoBersaglio(m, { ...m, chi: 'pulsante|grassetto||2' }).perche, 'cambiato');
   assert.equal(U.stessoBersaglio(m, { ...m, nome: 'Elimina' }).perche, 'cambiato');
   assert.equal(U.stessoBersaglio(m, { ...m, livello: 3 }).perche, 'salito');
   assert.equal(U.stessoBersaglio(null, m).perche, 'cambiato');
