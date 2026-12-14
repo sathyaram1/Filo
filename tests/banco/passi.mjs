@@ -57,7 +57,7 @@ export const PASSI = {
   async avvio(ctx) {
     ctx.userData = copiaDelModello(ctx.modello);
     ctx.app = await electron.launch({
-      args: ['.'],
+      args: [...argomentiScala, '.'],
       cwd: ctx.radiceApp,
       env: {
         ...process.env, FILO_USER_DATA: ctx.userData, FILO_DOWNLOAD_DIR: join(ctx.userData, 'downloads'),
