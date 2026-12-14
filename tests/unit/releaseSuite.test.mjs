@@ -359,6 +359,8 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
         'process.exit(Number(process.env.INVIO_ESITO || 0));',
       ].join('\n');
       const SHA_PROVATO = '1090323ab'.padEnd(40, '0');
+      // Lo script vero: dice i rossi del registro col loro errore (#1429.2), e usa solo moduli di Node come l'avviso.
+      const ROSSI_UNIT = readFileSync(resolve(ROOT, 'scripts', 'rossi-unit.mjs'), 'utf8');
       const gira = (passo, { file = {}, env = {} } = {}) => {
         const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${scriptDelPasso(passo.corpo)}`, {
           env: { CARTELLA_PASSO: '{{dir}}', FILO_BUILD_PASSPHRASE: 'x', GH_TOKEN: '', ESECUZIONE: 'https://github.com/o/r/actions/runs/1', COMMIT_PROVATO: SHA_PROVATO, ...env },
