@@ -24,6 +24,22 @@
     IMPOSTA_BUDGET: '💶', CALCOLA_PROBABILITA: '🎲', TAGGA_CARTE: '🏷', VALUTA_CARTE: '⚖', ORDINA_LISTA: '↕',
     SVUOTA_CHAT: '🧹', CARTE_MOSTRATE: '📜',
   };
+  // Il riassunto del gomitolo («Ha cercato carte e aggiunto carte al mazzo»): i verbi di questi strumenti.
+  const VERBI = {
+    CERCA_CARTE: (n) => (n > 1 ? `cercato carte ${n} volte` : 'cercato carte'),
+    CARTE_DEI_MAZZI: () => 'scelto carte dagli altri mazzi',
+    IMPOSTA_COMMANDER: () => 'impostato il commander',
+    IMPORTA_LISTA: (n) => (n > 1 ? `riconosciuto ${n} liste` : 'riconosciuto una lista'),
+    AGGIUNGI_CARTE: () => 'aggiunto carte al mazzo',
+    IMPOSTA_BUDGET: () => 'cambiato il budget',
+    CALCOLA_PROBABILITA: (n) => (n > 1 ? `calcolato ${n} probabilità` : 'calcolato una probabilità'),
+    TAGGA_CARTE: () => 'taggato le carte',
+    VALUTA_CARTE: () => 'valutato le carte',
+    ORDINA_LISTA: () => 'riordinato la lista',
+    SVUOTA_CHAT: () => 'chiesto di svuotare la chat',
+    CARTE_MOSTRATE: () => 'riletto una lista',
+  };
+  const blocco = (box) => global.SN_DASH_ATTIVITA.create(box, { verbi: VERBI });
   const inCorso = (tipo) => IN_CORSO[String(tipo || '').toUpperCase()] || 'Lavoro sul mazzo…';
   const icona = (tipo) => ICONE[String(tipo || '').toUpperCase()] || '•';
   const num = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
