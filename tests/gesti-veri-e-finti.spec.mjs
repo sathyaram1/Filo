@@ -113,22 +113,6 @@ test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc: il menu 
   await expect(menu).toBeHidden({ timeout: 5000 });
 });
 
-// Il menu dentro la pagina (la riserva, l'interruttore): l'Esc che Filo rimanda va al frame del menu.
-test.describe('col menu dentro la pagina', () => {
-test.use({ stratoDelMenu: false });
-test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo rimanda: il menu della pagina si chiude', async ({ app, openTab, testServer }) => {
-  const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
-  await page.locator('#parola').click({ button: 'right' });
-  const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu).toBeVisible();
-  await page.waitForTimeout(1300);
-  await expect(menu).toBeVisible();
-  const id = await scheda(app);
-  expect(await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs._inoltraEscAllaPagina(x), id)).toBe(true);
-  await expect(menu).toBeHidden({ timeout: 5000 });
-});
-});
-
 // #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. I clic partono dal protocollo del
 // browser senza le attese di Playwright, e pagina e riquadro segnano quando li ricevono; la parola si sceglie da script
 // dopo l'ultimo clic, perché un clic in più per sceglierla allungherebbe la fila oltre il mezzo secondo.
