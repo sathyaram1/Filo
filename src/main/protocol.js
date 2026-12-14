@@ -142,6 +142,7 @@ async function filoHandler(request) {
     }
 
     const servito = (await paginaInPausa(resolved)) || resolved;
+    misure.richiesta(servito);
     const media = await require('./services/rispostaAPezzi').risposta(request, servito);
     if (media) return media;
     const res = await net.fetch(pathToFileURL(servito).href);
