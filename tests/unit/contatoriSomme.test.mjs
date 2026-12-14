@@ -290,6 +290,20 @@ test('la lettura negata o una richiesta storta dicono perché, e non restano in 
   await assert.rejects(s.somme({ dal: '2026-10-14', al: '2026-10-20' }), /Sessione scaduta/);
 });
 
+// #1462.2: il rifiuto diceva sempre 1101, qualunque fosse la lunghezza scelta.
+test('un intervallo troppo lungo si rifiuta coi giorni veri; 1100 passa, 1101 no', () => {
+  const giorni = (dal, al) => Math.round((Date.UTC(...al.split('-').map((x, i) => Number(x) - (i === 1 ? 1 : 0)))
+    - Date.UTC(...dal.split('-').map((x, i) => Number(x) - (i === 1 ? 1 : 0)))) / 86400000) + 1;
+  const veri = giorni('2021-01-01', '2026-10-30');
+  assert.ok(veri > 2000);
+  assert.equal(S.richiestaStorta({ dal: '2021-01-01', al: '2026-10-30' }, C), `Intervallo troppo lungo: ${veri} giorni, al massimo 1100.`);
+  const dopo = (g, n) => { const d = new Date(`${g}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  // A cavallo del cambio dell'ora legale e di un 29 febbraio.
+  assert.equal(S.richiestaStorta({ dal: '2023-03-01', al: dopo('2023-03-01', 1099) }, C), '');
+  assert.equal(S.richiestaStorta({ dal: '2023-03-01', al: dopo('2023-03-01', 1100) }, C), 'Intervallo troppo lungo: 1101 giorni, al massimo 1100.');
+  assert.equal(S.richiestaStorta({ dal: '2026-10-30', al: '2026-10-30' }, C), '');
+});
+
 test('i riquadri delle installazioni attive seguono la stessa soglia', () => {
   assert.deepEqual(S.sottoSoglia({ giorno: '2026-10-15', n: 4, completo: true }), { giorno: '2026-10-15', n: null, completo: true, sotto: true });
   assert.deepEqual(S.sottoSoglia({ mese: '2026-10', n: 5, completo: true }), { mese: '2026-10', n: 5, completo: true });
