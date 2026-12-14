@@ -163,7 +163,7 @@ test.describe('lo strato che non risponde', () => {
     });
     const t = await page.locator('#testo').boundingBox();
     await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
-    await expect(shell.getByText(AVVISO)).toBeVisible({ timeout: 8000 });
+    await expect((await avvisi()).locator('.shell-notif', { hasText: AVVISO })).toBeVisible({ timeout: 8000 });
     expect((await erroriStrato(app)).join('\n')).toContain('non ha finito di caricare');
     await page.waitForTimeout(500);
     expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
