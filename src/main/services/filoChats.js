@@ -231,10 +231,7 @@
         await t.scrivi([t.evento(T().CANCELLAZIONE, { chat: id }, { autore: 'utente' })]);
         return c;
       });
-      if (tolta) {
-        copieInCorso = copieInCorso.then(() => dimenticaCopie(tolta))
-          .catch((e) => console.warn('[Filo] copie della chat cancellata:', e?.message || e));
-      }
+      if (tolta) await dimenticaCopie(tolta).catch((e) => console.warn('[Filo] copie della chat cancellata:', e?.message || e));
     }
     return list();
   }
