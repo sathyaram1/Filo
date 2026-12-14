@@ -537,14 +537,17 @@ test('#382: mentre il giudice lavora la bolla dice cosa fa, con la frase di Filo
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
   await expect.poll(() => app.evaluate(() => globalThis.__inFlight || 0), { timeout: 15_000 }).toBeGreaterThan(0);
-  const status = bubble.locator('.dk-progress');
+  // La riga del nodo della ricerca, nel filo dell'attesa (#1372).
+  const status = bubble.locator('.dash-activity-seg-label').last();
   await expect(status).toContainText('Controllo una per una le 120 carte trovate');
   await expect(status).toContainText('0 di 120');
-  await expect(bubble).toContainText('Cerco carte che danno haste.');
   await page.screenshot({ path: 'tests/.shots/decks-search-filter-382-attesa.png' });
   await app.evaluate(() => globalThis.__openGate());
   await expect(bubble.locator('.dk-cardlist .dk-row')).toHaveCount(1);
-  await expect(bubble.locator('.dk-progress')).toHaveCount(0);
+  await expect(bubble).toContainText('Cerco carte che danno haste.');
+  // Alla risposta il filo si avvolge, e la riga dell'avanzamento diventa il titolo del nodo.
+  await expect(bubble.locator('.dash-activity')).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bubble.locator('.dash-activity-seg-label').last()).toContainText('Cercate carte');
 });
 
 // Il giudice finto delle prove qui sotto è SEVERO come un modello onesto: tiene una carta solo se il suo prompt gli
