@@ -51,9 +51,11 @@
     return true;
   }
 
+  // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
   async function copyToClipboard(text, html = '') {
-    // Niente toast su errore: UX silenziosa.
-    if (await scriviNegliAppunti(text, html)) Popup.showToast(I18n.t('toast_copied'));
+    if (await scriviNegliAppunti(text, html)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+    Popup.toastErrore('appunti_non_scritti');
+    return false;
   }
 
   // La selezione della pagina (testo o campo con la formattazione) in HTML, coi contenitori che le danno lo stile
