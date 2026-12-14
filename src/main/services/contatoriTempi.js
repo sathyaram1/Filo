@@ -150,11 +150,13 @@ function ascolta(servizio, ipcMain) {
   };
   ipcMain.on('filo:tempi', (e, lista) => {
     const m = mittente(e);
-    if (m) tempi.gesti(m.pagina, lista, { incognito: incognitoDelMittente(m.wc) });
+    const tempi = servizio();
+    if (m && tempi) tempi.gesti(m.pagina, lista, { incognito: incognitoDelMittente(m.wc) });
   });
   ipcMain.on('filo:tempi-pagina', (e, d) => {
     const m = mittente(e);
-    if (m) tempi.paginaPronta(m.wc, m.url, d);
+    const tempi = servizio();
+    if (m && tempi) tempi.paginaPronta(m.wc, m.url, d);
   });
 }
 
