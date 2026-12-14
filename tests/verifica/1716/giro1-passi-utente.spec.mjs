@@ -76,7 +76,7 @@ test('sei «Copia URL» di fila dal tasto destro: quattro avvisi e «+2», e il 
     await page.locator(`#l${i}`).click({ button: 'right' });
     const menu = menuDi(page);
     await expect(menu.principale).toBeVisible({ timeout: 8000 });
-    await menu.scegli('Copia URL');
+    await menu.scegli('Copia l’indirizzo');
     await expect(menu.principale).toBeHidden({ timeout: 4000 });
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain(`/pagina-${i}`);
   }
