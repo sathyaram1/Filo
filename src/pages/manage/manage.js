@@ -3282,7 +3282,7 @@
     localiLetti = nuovi;
     if (!dataLoaded) return;
     renderList();
-    if (selectedId) openDetail(selectedId, { ridisegno: true });
+    ridisegnaDettaglioAperto();
   }
 
   // Traduce l'avanzamento (MR.workProgress) in una riga leggibile: i tre
