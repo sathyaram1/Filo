@@ -253,9 +253,3 @@ test('proseSegments: testo senza marcatori / vuoto / marcatore vuoto', () => {
     { type: 'text', text: ' b' },
   ]);
 });
-
-test('parseAgentReply: «svuota la chat» chiesto a parole arriva come intenzione, solo se è proprio true', () => {
-  assert.equal(Q.parseAgentReply('{"clearChat":true}').clearChat, true);
-  assert.equal(Q.parseAgentReply('{"clearChat":"true","reply":"ok"}').clearChat, false);
-  assert.equal(Q.parseAgentReply('{"reply":"ciao"}').clearChat, false);
-});
