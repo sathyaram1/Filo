@@ -210,7 +210,7 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
   const avvia = async () => {
     const app = await electron.launch({
       args: [...argomentiScala, '.'], cwd: APP_ROOT,
-      env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_STRATO_MENU: '0', NODE_ENV: 'test' },
+      env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
     });
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
