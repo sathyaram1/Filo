@@ -169,7 +169,7 @@
     try { return (el && (el.shadowRoot || ombre.get(el))) || null; } catch (_) { return null; }
   }
 
-  // Lo strato chiuso di un pezzo di Filo in un sito (menu, riquadri, correttore), coi suoi fogli: uno solo, perché una
+  // Lo strato chiuso di un pezzo di Filo in un sito (riquadri, correttore), coi suoi fogli: uno solo, perché una
   // falla chiusa qui valga per tutti. Sui siti, dentro `ambito`, solo caratteri generici: dai pezzi di un font chiamato
   // per nome che il browser carica il sito saprebbe quali lettere abbiamo disegnato.
   const paginaDiFilo = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
