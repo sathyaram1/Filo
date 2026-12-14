@@ -4017,13 +4017,14 @@
     }
     return edToastHost;
   }
-  // Oltre il tetto si tengono le più recenti. Nessun rischio di perdita: l'undo di
-  // un'eliminazione resta comunque nel cestino.
-  function enforceEdToastCap() {
-    const host = edToastHostEl();
-    const live = Array.from(host.children).filter((c) => c.dataset.closing !== '1');
-    for (let i = 0; i < live.length - ED_TOAST_MAX; i++) removeEdToast(live[i], true);
-  }
+  // Oltre il tetto i più vecchi aspettano dietro un «+N», col tempo fermo (#1477.1, regola in avvisiTempo.js).
+  const edCoda = window.SN_AVVISI.pila({
+    max: ED_TOAST_MAX,
+    host: edToastHostEl,
+    vive: () => Array.from(edToastHostEl().children).filter((c) => c.classList.contains('ed-toast') && c.dataset.closing !== '1'),
+    chiudi: (el) => removeEdToast(el),
+    classe: 'ed-toasts',
+  });
   // Va misurato a transizione FINITA: durante l'entrata la card è traslata, e in un contenitore
   // scrollabile ciò allarga l'area scrollabile — la barra resterebbe lì per sempre.
   let edToastOverflowTimer = null;
