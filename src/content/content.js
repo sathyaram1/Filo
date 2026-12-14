@@ -896,7 +896,9 @@
     }
     // Il testo ora sta nella pagina di prima: se il sito respinge l'invio la pulizia deve saperlo (main). Da un
     // riquadro cambia pagina il riquadro, e il main ne riconosce la risposta dall'indirizzo del modulo.
-    function segnalaInvio(form, dest, azione = '') {
+    // Un modulo con la password è un accesso o un'iscrizione, non una bozza: della sua risposta non si tiene conto, ma
+    // la pagina che lascia non è una bozza abbandonata seguendo un collegamento (#824.2).
+    function segnalaInvio(form, dest, azione = '', accesso = false) {
       let url = '';
       try {
         if (/^dialog$/i.test(form.getAttribute('method') || '')) return;
@@ -904,8 +906,9 @@
       } catch (_) {}
       const nelRiquadro = IS_SUBFRAME || form.ownerDocument !== document;
       if (!nelRiquadro || /^_top$/i.test(dest)) {
-        if (/^(|_self|_top)$/i.test(dest)) invia({ type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
-      } else if (/^(|_self)$/i.test(dest) && /^https?:/i.test(url)) {
+        if (!/^(|_self|_top)$/i.test(dest)) return;
+        invia(accesso ? { type: MSG.TAB_ACTIVITY, uscitaModulo: true } : { type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
+      } else if (!accesso && /^(|_self)$/i.test(dest) && /^https?:/i.test(url)) {
         let titoloPrima = '';
         try { titoloPrima = form.ownerDocument.title || ''; } catch (_) {}
         invia({ type: MSG.TAB_ACTIVITY, invioRiquadro: url, pwPrima: passwordFuori(form), titoloPrima });
