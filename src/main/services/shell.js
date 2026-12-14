@@ -141,7 +141,8 @@ function unitaDiRete(cwd, {
 // cwd inesistente farebbe morire la shell. Ripieghiamo sulla home. I path in
 // stile Linux passati a WSL (bash su Windows) non sono verificabili con `fs`
 // dell'host Windows: li lasciamo passare (li validerà WSL).
-function usableCwd(cwd) {
+function usableCwd(chiesta) {
+  const cwd = cartellaDelDisco(chiesta);
   if (!cwd) return defaultCwd();
   if (process.platform === 'win32' && /^\//.test(cwd)) return cwd;
   return cartellaViva(cwd) ? cwd : defaultCwd();
