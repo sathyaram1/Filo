@@ -1680,6 +1680,7 @@
 
   global.SN_CONST = {
     altreAppOfferta,
+    CODICE_DI_FILO,
     // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriDellaConversazione).
     NUMERI_NEL_MARKER,
     DATE_DA_GIUDICARE,
