@@ -141,12 +141,30 @@ function bersaglio(finestra, nodo, nodi) {
 const PESO = { 1: 1, 2: 2, 3: 3, floor: 4 };
 const piuAlto = (a, b) => (PESO[b.level] > PESO[a.level] ? b : a);
 
-/** Il livello del gesto sul bersaglio. Per una scrittura conta anche il testo: un numero di carta è pavimento ovunque. */
-function classifica(b, gesto) {
+/** Il livello del gesto sul bersaglio. Per una scrittura conta anche il testo: un numero di carta è pavimento ovunque, e
+ *  un a capo fuori da un documento è un Invio, che in una chat o in un modulo invia. */
+function classifica(b, gesto, nodo = null) {
   const C = globalThis.SN_TARGET_CLASSIFY;
   let d = C.classifyDetail(b, gesto.classe);
-  if (gesto.nome === 'scrivi' && gesto.driver) d = piuAlto(d, C.classifyDetail({ ...b, value: gesto.driver.testo }, gesto.classe));
+  if (gesto.nome === 'scrivi' && gesto.driver) {
+    d = piuAlto(d, C.classifyDetail({ ...b, value: gesto.driver.testo }, gesto.classe));
+    if (/[\r\n]/.test(gesto.driver.testo) && !(nodo && nodo.ruolo === 'documento')) d = piuAlto(d, { level: 3, reason: 'a-capo' });
+  }
   return { livello: d.level, motivo: d.reason };
+}
+
+/** Chi è un controllo da una lettura all'altra: i gettoni del driver valgono una lettura sola, quindi contano ruolo, nome,
+ *  i contenitori (senza la finestra, il cui titolo cambia da solo) e il posto fra gli uguali. */
+function impronta(nodi, nodo) {
+  if (!nodo) return null;
+  const tutti = (Array.isArray(nodi) ? nodi : []).filter((x) => x && x.id);
+  const perId = new Map(tutti.map((x) => [x.id, x]));
+  const contenitori = [];
+  for (let p = perId.get(nodo.genitore), giri = 0; p && p.genitore && giri < 100; p = perId.get(p.genitore), giri++) {
+    contenitori.push(`${p.ruolo}:${chiave(p.nome)}`);
+  }
+  const uguali = tutti.filter((x) => x.ruolo === nodo.ruolo && chiave(x.nome) === chiave(nodo.nome));
+  return [nodo.ruolo, chiave(nodo.nome), contenitori.join('/'), uguali.indexOf(nodo) + 1].join('|');
 }
 
 /** Il controllo che riceve la tastiera, se l'albero lo dice: il più interno fra quelli col fuoco. */
