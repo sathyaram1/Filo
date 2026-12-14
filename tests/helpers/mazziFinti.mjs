@@ -84,7 +84,8 @@ export async function mazziFinti(app) {
 export const giriVisti = (app) => app.evaluate(() => globalThis.__mazziFinti_giri || []);
 
 // Giri dati uno per uno: { toolCalls: [{ id?, name, arguments (oggetto) }], text, reasoning, ritardoMs }. Quelli finiti
-// ripetono l'ultimo. Senza ripiego: la chat della home resta col suo finto.
+// ripetono l'ultimo. Un argomento "$esitoN" diventa l'N-esimo id che l'ultimo esito ha dato al modello, "$listaN" l'N-esimo
+// della lista più recente che lo storico gli mostra: così il finto usa davvero quello che il modello legge.
 export async function giriMazzi(app, giri) {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
