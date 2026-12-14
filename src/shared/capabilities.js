@@ -1033,7 +1033,7 @@
   }
   function conTasti(c, aperti) {
     const out = { ...c };
-    for (const k of ['desc', 'invoke', 'doesNot']) {
+    for (const k of ['title', 'desc', 'invoke', 'doesNot']) {
       if (typeof c[k] !== 'string') continue;
       out[k] = c[k]
         .replace(/\{se:([a-z-]+)\}([\s\S]*?)(?:\{altrimenti\}([\s\S]*?))?\{\/se\}/g,
