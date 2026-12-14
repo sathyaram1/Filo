@@ -352,6 +352,11 @@
           ? 'Il servizio di accesso non risponde adesso. Riprova fra poco.'
           : `Non riesco a preparare l\'identità di questa installazione: ${w.identity.error || 'errore sconosciuto'}.`;
       note.hidden = false;
+    } else if (w.error === 'identita_rifiutata') {
+      // Il portafoglio può esserci: il server non sa di chi è questa installazione, e un invito lo rifiuterebbe uguale.
+      form.hidden = true;
+      note.textContent = 'Il server dei crediti non riconosce questa installazione, e finché non la riconosce non ti mostra i tuoi crediti.';
+      note.hidden = false;
     } else if (w.error === 'not_reachable') {
       // Con la chiave propria il numero qui sopra non è un saldo (#1353).
       note.textContent = noKey || w.keySource === 'own'
