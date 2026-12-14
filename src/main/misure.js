@@ -68,11 +68,9 @@ async function metricheDi(wc) {
     let lunghe = 0;
     let elementi = 0;
     try {
-      const r = await wc.debugger.sendCommand('Runtime.evaluate', {
-        expression: '[window.__filoBancoLunghe || 0, document.getElementsByTagName("*").length]', returnByValue: true,
-      });
+      const r = await wc.debugger.sendCommand('Runtime.evaluate', { expression: LEGGI_PAGINA, returnByValue: true, awaitPromise: true });
       [lunghe, elementi] = (r?.result?.value || []).map((x) => Number(x) || 0);
-    } catch (_) {}
+    } catch (e) { errori.push(`Runtime.evaluate: ${e?.message || e}`); }
     return {
       id: wc.id, url: wc.getURL(), tipo: wc.getType(),
       nodi: elementi, layout: m.LayoutCount || 0, stili: m.RecalcStyleCount || 0,
