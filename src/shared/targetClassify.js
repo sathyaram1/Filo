@@ -245,7 +245,13 @@
       const ammesse = etichetta ? elenco : elenco.filter((f) => !PAROLE_SOLO_ETICHETTA.includes(f));
       if (contiene(testo, ammesse)) return categoria;
     }
-    return null;
+    return ordineConcluso(testo) ? 'denaro' : null;
+  }
+
+  function ordineConcluso(testo) {
+    const p = testo.trim().split(' ');
+    return p.some((w, i) => NOMI_ORDINE.has(w)
+      && p.slice(Math.max(0, i - DISTANZA_ORDINE - 1), i + DISTANZA_ORDINE + 2).some((v) => VERBI_ORDINE.has(v)));
   }
 
   function rinuncia(nome) {
