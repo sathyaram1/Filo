@@ -629,7 +629,8 @@
     // per decidere, #824). { impronte: del documento di prima } → TAB_ACTIVITY con formDirty.
     FORM_RECHECK: 'form_recheck',
     // Main → frame dello stesso sito: una richiesta della scheda ha portato fuori questo testo
-    // (senza spazi, in più forme). Le righe dell'utente che ci stanno dentro sono partite. { testo }
+    // (senza spazi, in più forme). Le righe dell'utente che ci stanno dentro sono partite.
+    // { testo, respinto?, lettura?: la richiesta era una GET o una HEAD }
     FORM_SENT: 'form_sent',
 
     // §2.1 — pulizia/riordino su richiesta esplicita dell'utente (lo invoca
