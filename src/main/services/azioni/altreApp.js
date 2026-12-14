@@ -140,6 +140,6 @@ async function azioneUsaComputer(action) {
 }
 
 module.exports = {
-  USA_COMPUTER: esegui,
+  USA_COMPUTER: azioneUsaComputer,
   prepara: { USA_COMPUTER: prepara },
 };
