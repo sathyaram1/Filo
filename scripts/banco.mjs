@@ -115,7 +115,7 @@ async function main() {
     const codice = await corri(opt, app, grezzo);
     if (!existsSync(grezzo)) {
       console.error(`La corsa del banco non ha scritto niente (uscita ${codice}): l'errore è qui sopra.`);
-      process.exit(1);
+      return 1;
     }
     const esito = { ...JSON.parse(readFileSync(grezzo, 'utf8')), commit: sha || null, modificato, durataMs: Date.now() - inizio };
     rmSync(grezzo, { force: true });
