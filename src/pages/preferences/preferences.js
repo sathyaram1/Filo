@@ -1189,6 +1189,11 @@
     }
   }
 
+  // La sicurezza della corsia veloce (#3178): salvata fra 0,5 e 1, nel campo in percento; vuoto = come i predefiniti.
+  const sogliaCorsia = (v) => window.SN_CORSIA_VELOCE.sogliaIn(v);
+  const percentoCorsia = (v) => { const n = sogliaCorsia(v); return n == null ? '' : String(Math.round(n * 100)); };
+  const canonCorsia = () => { $('corsiaSoglia').value = percentoCorsia($('corsiaSoglia').value); };
+
   // Accanto alla soglia di compattazione, la sua stima: costo al mese e attesa, coi prezzi di adesso (filo_design.txt).
   const stimaSoglia = window.SN_FILO_CONTESTO.stimatoreSoglia({
     campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
