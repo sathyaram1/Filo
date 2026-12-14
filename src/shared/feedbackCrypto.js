@@ -176,6 +176,13 @@
     return openBytes(packed instanceof Uint8Array ? packed : new Uint8Array(packed), privKeyB64);
   }
 
+  // Quanti byte in chiaro stanno in un cifrato lungo al più `tetto` caratteri: il cifrato ha lunghezza fissa per
+  // lunghezza di chiaro, e le regole contano i caratteri del cifrato (#3093.1).
+  function byteChiariMassimi(tetto) {
+    const b64 = Math.max(0, Number(tetto) - STR_PREFIX.length);
+    return Math.max(0, Math.floor(b64 * 3 / 4) - (1 + EPH_LEN + IV_LEN + TAG_LEN));
+  }
+
   function isEncrypted(value) {
     return typeof value === 'string' && value.startsWith(STR_PREFIX);
   }
