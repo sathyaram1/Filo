@@ -79,8 +79,8 @@
     return [...root.querySelectorAll('[data-sn-tasto]')].find((b) => b.dataset.snTasto === c && b.dataset.snDisabled !== '1') || null;
   }
 
+  // Vero se il tasto l'ha usato il menu.
   function tastoNelMenu(e, m) {
-    if (!e.isTrusted) return false;
     const attivo = document.activeElement;
     // La cronologia degli appunti ha il suo campo e le sue frecce: lì il menu non si prende i tasti. Nelle varianti e
     // nei valori di un'icona le frecce si muovono fra le voci, e a sinistra si torna all'icona.
