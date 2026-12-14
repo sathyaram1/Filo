@@ -965,6 +965,7 @@
     renderDelicate(cfg.sitiDelicati, cfg.sitiDelicatiDiSerie);
     renderContesto(cfg.contestoFilo, cfg.contestoFiloDiSerie);
     renderLunghezza(cfg.lunghezzaRisposte, cfg.lunghezzaRisposteDiSerie);
+    renderCorsia(cfg.corsiaVeloce, cfg.corsiaVeloceDiSerie);
     ensureProviderCatalog();
     $('providerSort').value = normSort(cfg.providerSort) || 'auto';
     // Combobox modelli: semina con gli id già nel registry (compaiono subito),
