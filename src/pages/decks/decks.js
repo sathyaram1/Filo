@@ -1344,8 +1344,9 @@
       turno.stopped = true;
       bot.pending = false;
       bot.stopped = true;
-      // Chi ferma ha visto qualcosa che non gli torna: il ragionamento resta aperto dov'era.
-      if (bot.reasoning && bot.cotOpen === undefined) bot.cotOpen = true;
+      // Il filo si taglia subito, senza aspettare il main: chi ferma ha visto qualcosa che non gli torna, e il blocco
+      // resta srotolato dov'era.
+      attesa.taglia();
       stopListening();
       send({ type: MSG.DECKS_CHAT_STOP, reqId: reasoningReqId }).catch(() => {});
       if (onScreen() && chatByDeck.get(current.id) === msgs) renderChat();
