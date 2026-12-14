@@ -426,8 +426,8 @@ jobs:
         run: |
           $atteso = (Get-Content package.json -Raw | ConvertFrom-Json).build.productName
           $app = Get-ChildItem dist -Recurse -Filter "$atteso.exe" | Where-Object { $_.DirectoryName -like '*win-unpacked' } | Select-Object -First 1
-          $setup = Get-Item "dist/$atteso-Setup.exe" -ErrorAction SilentlyContinue
-          if (-not $app -or -not $setup) { Write-Output "::error::non trovo $atteso.exe o $atteso-Setup.exe in dist: non pubblico la bozza"; exit 1 }
+          $setup = Get-Item dist/Filo-Setup.exe -ErrorAction SilentlyContinue
+          if (-not $app -or -not $setup) { Write-Output "::error::non trovo $atteso.exe o Filo-Setup.exe in dist: non pubblico la bozza"; exit 1 }
           $sbagliati = 0
           foreach ($f in @($app, $setup)) {
             $d = $f.VersionInfo.FileDescription
