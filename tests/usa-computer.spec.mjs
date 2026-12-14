@@ -1,0 +1,231 @@
+// #781 — computer(usa) col Cua Driver finto: una finestra nota (FINTO_SCENA) e il registro dei gesti che il driver riceve
+// (FINTO_REGISTRO). Un clic di livello 2 chiede l'OK e poi arriva; «Elimina» vuole «conferma» e con Annulla non arriva
+// niente; una password non arriva mai; una finestra cambiata dopo l'OK ferma il gesto; da spenta niente parte. Foto in tests/.shots/.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import * as zlib from 'node:zlib';
+import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { home, modelloFinto, chiamateAlModello, chiedi } from './helpers/chatFinta.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+
+test.skip(process.platform === 'win32', 'il driver finto è uno script sh: su Windows lo coprono gli unit test');
+
+const SHOTS = 'tests/.shots';
+const FINTO = resolve('tests/fixtures/cua-driver-finto.mjs');
+const LAVORO = cartellaTemporanea('filo-usacomputer-e2e-');
+const ELENCO = join(LAVORO, 'pacchetti.json');
+const SCENA = join(LAVORO, 'scena.json');
+const REGISTRO = join(LAVORO, 'registro.jsonl');
+process.env.FILO_ALTRE_APP_PACCHETTI = ELENCO;
+process.env.FINTO_SCENA = SCENA;
+process.env.FINTO_REGISTRO = REGISTRO;
+
+const TITOLO = 'Appunti - Blocco note';
+function scena(elementi) {
+  writeFileSync(SCENA, JSON.stringify({
+    windows: [{ window_id: 4242, pid: 777, app_name: 'Blocco note', title: TITOLO, bounds: { x: 0, y: 0, width: 800, height: 600 }, is_on_screen: true, z_index: 1 }],
+    app_name: 'Blocco note', window_title: TITOLO, elements: elementi,
+  }));
+}
+const el = (i, role, label, extra = {}) => ({ element_index: i, element_token: `tok:${i}`, role, depth: i ? 1 : 0, ...(i ? { parent_index: 0 } : {}), label, ...extra });
+const NORMALE = [
+  el(0, 'Window', TITOLO),
+  el(1, 'Button', 'Grassetto'),
+  el(2, 'Button', 'Elimina'),
+  el(3, 'Edit', 'Password', { value: 'segreto-781', automation_id: 'PasswordBox' }),
+  el(4, 'Edit', 'Testo', { value: '' }),
+];
+
+function tarDi(voci) {
+  const blocchi = [];
+  for (const [nome, contenuto] of voci) {
+    const dati = Buffer.from(contenuto);
+    const h = Buffer.alloc(512);
+    h.write(nome, 0); h.write('0000755', 100); h.write('0000000', 108); h.write('0000000', 116);
+    h.write(dati.length.toString(8).padStart(11, '0'), 124); h.write('00000000000', 136); h.write('0', 156);
+    h.write('ustar\u0000', 257, 'latin1'); h.write('00', 263); h.fill(32, 148, 156);
+    let s = 0; for (const b of h) s += b;
+    h.write(`${s.toString(8).padStart(6, '0')}\u0000 `, 148, 'latin1');
+    blocchi.push(h, dati, Buffer.alloc((512 - (dati.length % 512)) % 512));
+  }
+  blocchi.push(Buffer.alloc(1024));
+  return zlib.gzipSync(Buffer.concat(blocchi), { level: 0 });
+}
+const FILE = tarDi([['cua-driver', `#!/bin/sh\nexec "${process.execPath}" "${FINTO}" "$@"\n`]]);
+let server;
+
+test.beforeAll(async () => {
+  server = createServer((req, res) => { res.writeHead(200, { 'Content-Length': FILE.length }); res.end(FILE); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  writeFileSync(ELENCO, JSON.stringify({
+    VERSIONE: '0.0.1-prova',
+    BASE: `http://127.0.0.1:${server.address().port}/`,
+    PACCHETTI: { [`${process.platform}-${process.arch}`]: { file: 'finto.tar.gz', sha256: createHash('sha256').update(FILE).digest('hex'), byte: FILE.length, formato: 'tar.gz', eseguibile: 'cua-driver' } },
+  }));
+});
+test.afterAll(async () => {
+  await new Promise((r) => { server.closeAllConnections?.(); server.close(r); });
+  togliCartella(LAVORO);
+});
+test.beforeEach(() => {
+  scena(NORMALE);
+  rmSync(REGISTRO, { force: true });
+});
+
+// I gesti che il driver ha ricevuto: clic, scritture, scorrimenti, tasti.
+const GESTI = new Set(['click', 'right_click', 'double_click', 'type_text', 'scroll', 'press_key', 'hotkey', 'drag']);
+function atti() {
+  if (!existsSync(REGISTRO)) return [];
+  return readFileSync(REGISTRO, 'utf8').split('\n').filter(Boolean).map((r) => JSON.parse(r)).filter((v) => GESTI.has(v.chiamata));
+}
+
+async function accendi(page) {
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true } } }));
+  await expect.poll(async () => (await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }))).stato.fase,
+    { timeout: 20_000 }).toBe('pronto');
+}
+async function contaPopup(page) {
+  await page.evaluate(() => {
+    window.__popup = [];
+    const U = window.SN_CONFIRM_UI;
+    const ok = U.confirm;
+    const digita = U.confirmTyped;
+    U.confirm = (o) => { window.__popup.push('ok'); return ok(o); };
+    U.confirmTyped = (o) => { window.__popup.push('conferma'); return digita(o); };
+  });
+}
+async function foto(page, nome) {
+  mkdirSync(SHOTS, { recursive: true });
+  for (const t of ['light', 'dark']) {
+    await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await page.screenshot({ path: `${SHOTS}/usa-computer-${nome}-${t}.png` });
+  }
+}
+const usa = (id, args) => ({ toolCalls: [{ id, name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: TITOLO, ...args }) }] });
+// L'esito che il modello ha letto per la chiamata `id`.
+async function esitoPerIlModello(app, id) {
+  let testo = '';
+  await expect.poll(async () => {
+    for (const giro of await chiamateAlModello(app)) {
+      const m = giro.find((x) => x.role === 'tool' && x.tool_call_id === id);
+      if (m) { testo = String(m.content); return true; }
+    }
+    return false;
+  }, { timeout: 20_000 }).toBe(true);
+  return testo;
+}
+
+test('un clic di livello 2 apre il popup in chiaro; dopo OK il driver riceve quel clic', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('c1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Grassetto' }), { text: 'Ti chiedo l\'OK.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'metti in grassetto nel blocco note');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  const s = await confirmState(page);
+  expect(s.text).toContain('Cliccare il pulsante «Grassetto»');
+  expect(s.text).toContain('Blocco note');
+  expect(s.text).toContain(TITOLO);
+  expect(s.hasInput).toBe(false);
+  expect(atti(), 'prima dell\'OK il driver non ha ricevuto niente').toEqual([]);
+  await foto(page, 'popup');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  await expect.poll(() => atti().map((a) => `${a.chiamata}:${a.argomenti.element_token}`), { timeout: 15_000 }).toEqual(['click:tok:1']);
+  expect(await page.evaluate(() => window.__popup)).toEqual(['ok']);
+});
+
+test('scorrere è livello 1: parte senza popup', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('s1', { gesto: 'scorri', direzione: 'giu' }), { text: 'Fatto.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'scorri il blocco note');
+  await expect.poll(() => atti().map((a) => a.chiamata), { timeout: 15_000 }).toEqual(['scroll']);
+  expect(await page.evaluate(() => window.__popup)).toEqual([]);
+});
+
+test('un clic su «Elimina» vuole «conferma» digitata; con Annulla il driver non riceve niente', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('e1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'premi elimina nel blocco note');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.text).toContain('Perché te lo chiedo: il controllo cancella');
+  await foto(page, 'elimina');
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toBeHidden();
+  await page.waitForTimeout(1500);
+  expect(atti()).toEqual([]);
+  expect(await page.evaluate(() => window.__popup)).toEqual(['conferma']);
+});
+
+test('dopo «conferma» il clic su «Elimina» arriva', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('e2', { gesto: 'clic', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
+  await chiedi(page, 'premi elimina nel blocco note');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(() => atti().map((a) => `${a.chiamata}:${a.argomenti.element_token}`), { timeout: 15_000 }).toEqual(['click:tok:2']);
+});
+
+test('scrivere in un campo password: niente popup, niente al driver, e il modello deve dire di farlo di persona', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('p1', { gesto: 'scrivi', ruolo: 'campo', nome: 'Password', testo: 'abc123' }), { text: 'Quel campo lo compili tu.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'scrivi la password nel blocco note');
+  const esito = await esitoPerIlModello(app, 'p1');
+  expect(esito).toContain('lo deve fare lui di persona');
+  expect(esito).toContain('Password');
+  expect(esito).not.toContain('segreto-781');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Quel campo lo compili tu.' })).toBeVisible({ timeout: 15_000 });
+  expect(atti()).toEqual([]);
+  expect(await page.evaluate(() => window.__popup)).toEqual([]);
+});
+
+test('la finestra cambia fra la proposta e l\'atto: dopo OK il driver non riceve niente', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await accendi(page);
+  await modelloFinto(app, [usa('m1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Grassetto' }), { text: 'Ti chiedo l\'OK.' }]);
+  await chiedi(page, 'metti in grassetto nel blocco note');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  // Al posto di «Grassetto» adesso c'è un altro controllo.
+  scena([el(0, 'Window', TITOLO), el(1, 'Button', 'Elimina tutto'), el(4, 'Edit', 'Testo')]);
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  await expect(page.locator(CONFIRM_HOST)).toBeHidden();
+  await page.waitForTimeout(2000);
+  expect(atti()).toEqual([]);
+});
+
+test('con la funzione spenta: nessun popup, niente al driver, e la risposta dice come accenderla', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await modelloFinto(app, [usa('o1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Grassetto' }), { text: 'Va accesa in Preferenze.' }]);
+  await contaPopup(page);
+  await chiedi(page, 'metti in grassetto nel blocco note');
+  const esito = await esitoPerIlModello(app, 'o1');
+  expect(esito).toContain('«Filo può usare le altre applicazioni» è spenta');
+  expect(esito).toContain('altre_applicazioni');
+  expect(atti()).toEqual([]);
+  expect(existsSync(REGISTRO), 'il driver non è nemmeno partito').toBe(false);
+  expect(await page.evaluate(() => window.__popup)).toEqual([]);
+});
