@@ -84,7 +84,7 @@ test('domande vicine che si escludono, e la coppia che porta allo stesso risulta
   const q = Object.fromEntries(C.INTENZIONI.map((it) => [it.id, it.domanda]));
   assert.match(q.volume_giu, /senza toglierlo del tutto/);
   assert.match(q.zoom_meno, /senza chiedere di tornare alla grandezza normale/);
-  assert.match(q.zoom_percentuale, /volume.*non è lo zoom/);
+  assert.match(q.zoom_percentuale, /non il volume/);
   // «riporta la pagina al 100%»: zoom normale e zoom al 100% insieme non sono un dubbio.
   const cento = C.richiesta('riporta la pagina al 100%');
   const a = sicuro(cento, 'zoom_normale');
