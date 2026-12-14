@@ -384,6 +384,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     await Promise.race([new Promise((ok) => ws.end(ok)), errore]);
 
     // Da qui alla rinomina niente cede: un'aggiunta non può cadere fra la copia della coda e il file nuovo.
+    if (giro !== svuotato) { try { fs.unlinkSync(tmp); } catch (_) {} return 0; }
     const ora = misura(file);
     if (ora > fino) {
       const coda = Buffer.alloc(ora - fino);
