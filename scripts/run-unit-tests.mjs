@@ -384,6 +384,8 @@ export function guardiaFermo(tetto = TETTO_FERMO_MS) {
  * - Anche `{ passo }` viene dal file stesso. Un file per cui `conPassi` dice sì si chiude dopo un tetto senza un suo
  *   passo, ovunque sia nella fila: dietro al primo node tiene i suoi passi per sé, e ogni appeso aspettava un tetto
  *   intero dopo la chiusura di quello davanti (#3004).
+ * - `vero` è l'orologio di chi legge l'avviso, `ora` quello della macchina che decide: `.fermo(f, vero)` dice da quanto
+ *   `f` non va avanti, in tempo vero; il rosso dice quello e non il tetto (#1322).
  */
 export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_MS, { conPassi = null, margineLavoro = MARGINE_LAVORO_MS } = {}) {
   const partenza = new Map();
@@ -392,22 +394,28 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
   const proveFinite = new Map();
   const detteFinite = new Set();
   const passi = new Map();
+  const segni = new Map();
   let primo = null;
   let dal = null;
   let ultimaFine = null;
   let chiusiSenzaFine = false;
   let partitiAllaChiusura = 0;
   let sospetti = [];
-  const giudica = (righe, ora) => {
+  const segna = (f, vero) => segni.set(f, Math.max(segni.get(f) ?? -Infinity, vero));
+  const giudica = (righe, ora, vero = ora) => {
     for (const r of righe) {
-      if (r.via) { if (!partenza.has(r.via)) partenza.set(r.via, ora); }
+      if (r.via) { if (!partenza.has(r.via)) { partenza.set(r.via, ora); segna(r.via, vero); } }
       else if (r.fine) {
         finiti.add(r.fine);
         if (!chiusi.has(r.fine)) { ultimaFine = ora; chiusiSenzaFine = false; }
       } else if (r.finite) proveFinite.set(r.finite, { da: ora, margine: r.lavoro?.length ? margineLavoro : margine });
       else if (r.riprende) proveFinite.delete(r.riprende);
-      else if (r.passo) passi.set(r.passo, ora);
-      else dal = ora;
+      else if (r.passo) { passi.set(r.passo, ora); segna(r.passo, vero); }
+      else {
+        dal = ora;
+        // Per chi scrive i suoi passi quelli di node possono essere vecchi, tenuti indietro mentre il primo era fermo.
+        if (primo !== null && !conPassi?.(primo)) segna(primo, vero);
+      }
     }
     const inCorso = [...partenza.keys()].filter((f) => !finiti.has(f));
     const adesso = inCorso[0] ?? null;
