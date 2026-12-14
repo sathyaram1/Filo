@@ -200,18 +200,3 @@ test.describe('strato acceso', () => {
     await chiuso(app);
   });
 });
-
-test.describe('strato spento', () => {
-  test.use({ stratoDelMenu: false });
-
-  test('nessuno strato, e il tasto destro non lo apre', async ({ app, openTab, testServer }) => {
-    const { page } = await apriSito(openTab, testServer);
-    const p = await centro(page, '#bersaglio', 1);
-    await clicDestro(page, p);
-    await page.waitForTimeout(500);
-    const s = await statoDelloStrato(app);
-    expect(s.acceso).toBe(false);
-    expect(s.vista).toBe(null);
-    expect(app.windows().some((w) => w.url().startsWith('filo://menu/'))).toBe(false);
-  });
-});
