@@ -1,5 +1,6 @@
-// Chi tocca gli appunti e la loro cronologia (dentro ci sono anche le password copiate). Li legge solo Filo, menu del tasto
-// destro compreso (#1056); un sito scrive solo dopo un gesto dell'utente (#589.4), e le scritture non rispondono con l'elenco.
+// Chi tocca gli appunti e la loro cronologia (dentro ci sono anche le password copiate). Li legge solo Filo (strati sopra
+// la scheda compresi), mai la pagina del sito (#1056); un sito scrive solo dopo un gesto dell'utente (#589.4), e le
+// scritture non rispondono con l'elenco.
 // Prove: tests/appunti-dai-siti.spec.mjs, tests/unit/appuntiDaiSiti.test.mjs.
 'use strict';
 
