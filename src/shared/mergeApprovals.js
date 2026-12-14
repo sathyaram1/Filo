@@ -494,7 +494,8 @@
     if (r.result === 'discarded') return chiusa({ kind: 'ok', text: 'Scartata.' });
     // Il sì a un ramo del server: la fusione la fa il server, quando i suoi controlli sono verdi.
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
-    if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
+    // `resta`: è un passo dell'owner, la card non si rilegge via con la frase (#2199.10).
+    if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', resta: true, text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
     // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
