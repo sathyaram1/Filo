@@ -72,52 +72,75 @@ test('il recap ha in testa il taccuino arrivato vuoto e la funzione ferma, poi �
   assert.match(taccuino, /`indicazione togli <id>`/);
 });
 
-test('l\'indicazione: col token dell\'owner parte dal suo canale anche con la chiave accanto (#3016)', () => {
+test('l\'indicazione parte con la chiave; dal canale dell\'owner solo se lui lo chiede (#3016)', () => {
   const cred = M.credenziale({ env: CHIAVE });
   assert.ok(cred && cred.passphrase, 'la chiave c\'è');
-  assert.equal(M.canaleIndicazione({ tokenAdmin: 'token', cred }), 'owner');
-  assert.equal(M.canaleIndicazione({ tokenAdmin: 'token', cred: null }), 'owner');
-  assert.equal(M.canaleIndicazione({ tokenAdmin: '  ', cred }), 'manutentore');
-  assert.equal(M.canaleIndicazione({ tokenAdmin: '', cred: null }), '');
+  assert.equal(M.canaleIndicazione({ cred }), 'manutentore');
+  assert.equal(M.canaleIndicazione({ owner: true, cred }), 'owner');
+  assert.equal(M.canaleIndicazione({ cred: null }), '');
   assert.deepEqual(M.richiestaIndicazione(['togli', 'i-3']), { togli: 'I-3' });
   assert.deepEqual(M.richiestaIndicazione(['togli', 'le', 'grafiche']), { testo: 'togli le grafiche' }, 'un testo che comincia con «togli» resta un testo');
 });
 
-test('chiave e token insieme: l\'indicazione va al canale dell\'owner, non alla chiave, e la risposta lo dice (#3016)', async (t) => {
-  const s = serverFinto(t, {});
-  const o = ownerFinto({ indicazione: { ok: true, id: 'I-7', canale: 'owner', fiducia: 'fidato', taccuinoFidato: true } });
-  assert.equal(await M.main(['indicazione', 'priorità', 'a', '#1817'], { root, env: { ...CHIAVE, ...TOKEN }, chiamaOwner: o.fn }), 0);
-  assert.deepEqual(o.chiamate, [{ data: { op: 'indicazione', testo: 'priorità a #1817' }, funzione: 'ownerManutentore' }]);
-  assert.equal(s.corpi.length, 0, 'la chiave non parla col server');
-  assert.match(s.out.join('\n'), /Indicazione I-7 nell'elenco, dal canale dell'owner, fidata: il manutentore la riceve sempre\. Il testo del taccuino è rimasto fidato\./);
-  // Toglierla segue lo stesso canale.
-  const o2 = ownerFinto({ 'indicazione.togli': { ok: true, id: 'I-7' } });
-  assert.equal(await M.main(['indicazione', 'togli', 'I-7'], { root, env: { ...CHIAVE, ...TOKEN }, chiamaOwner: o2.fn }), 0);
-  assert.deepEqual(o2.chiamate.map((c) => c.data), [{ op: 'indicazione.togli', id: 'I-7' }]);
-  // Senza token, la chiave; per toglierne una, l'operazione del manutentore.
-  const s2 = serverFinto(t, { 'taccuino.indicazione.togli': [200, { ok: true, id: 'I-2' }] });
-  assert.equal(await M.main(['indicazione', 'togli', 'I-2'], { root, env: CHIAVE, chiamaOwner: o2.fn }), 0);
-  assert.deepEqual(s2.corpi.map((c) => [c.op, c.dati]), [['taccuino.indicazione.togli', { id: 'I-2' }]]);
-  assert.equal(o2.chiamate.length, 1);
+// Il token dell'owner «sul disco»: findAdminRefreshToken lo prende dall'ambiente del processo prima che dal file dei test.
+function tokenSulDisco(t) {
+  const prima = process.env.FILO_ADMIN_REFRESH_TOKEN;
+  process.env.FILO_ADMIN_REFRESH_TOKEN = 'token-sul-disco';
+  t.after(() => { if (prima === undefined) delete process.env.FILO_ADMIN_REFRESH_TOKEN; else process.env.FILO_ADMIN_REFRESH_TOKEN = prima; });
+}
+
+test('chiave e token dell\'owner sul disco insieme: l\'indicazione esce col segno del manutentore (#3016)', async (t) => {
+  tokenSulDisco(t);
+  const s = serverFinto(t, {
+    'taccuino.indicazione': [200, { ok: true, id: 'I-7', canale: 'chiave', fiducia: 'non_fidato', taccuinoFidato: true }],
+    'taccuino.indicazione.togli': [200, { ok: true, id: 'I-7' }],
+  });
+  const o = ownerFinto({ indicazione: new Error('il canale dell\'owner non va toccato') });
+  const ambiente = { ...process.env, ...CHIAVE };
+  assert.equal(await M.main(['indicazione', 'priorità', 'a', '#1817'], { root, env: ambiente, chiamaOwner: o.fn }), 0);
+  assert.equal(await M.main(['indicazione', 'togli', 'I-7'], { root, env: ambiente, chiamaOwner: o.fn }), 0);
+  assert.equal(o.chiamate.length, 0, 'il canale dell\'owner non parte');
+  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati, c.passphrase]), [
+    ['taccuino.indicazione', { testo: 'priorità a #1817' }, 'chiave-di-prova'],
+    ['taccuino.indicazione.togli', { id: 'I-7' }, 'chiave-di-prova'],
+  ]);
+  assert.ok(s.corpi.every((c) => !/securetoken/.test(c.url)), 'nessun token dell\'owner coniato');
+  assert.match(s.out.join('\n'), /Indicazione I-7 nell'elenco, con una chiave, NON fidata/);
 });
 
-test('il taccuino messo da parte si legge solo dal canale dell\'owner (#3016)', async (t) => {
+test('senza chiave il token sul disco non basta: nessun ripiego sul canale dell\'owner (#3016)', async (t) => {
+  tokenSulDisco(t);
   const s = serverFinto(t, {});
-  const o = ownerFinto({ 'taccuino.messoDaParte': {
-    ok: true,
-    attuale: { nonFidato: true, at: '2026-12-05T09:00:00Z', vuotoArrivatoAt: '2026-12-06T06:00:00Z', testo: 'criterio del 26/11' },
-    messoDaParte: { il: '2026-12-07T06:00:00Z', at: '2026-12-05T09:00:00Z', fiducia: 'non_fidato', testo: 'criterio nuovo' },
-    indicazioniNonFidate: [{ id: 'I-1', giorno: '2026-12-05', canale: 'chiave', fiducia: 'non_fidato', testo: 'schede da riscrivere' }],
-  } });
-  assert.equal(await M.main(['taccuino', 'messo-da-parte'], { root, env: CHIAVE, chiamaOwner: o.fn }), 1, 'con la sola chiave no');
-  assert.match(s.err.join('\n'), /si legge dal canale dell'owner/);
+  const o = ownerFinto({ indicazione: { ok: true, id: 'I-8', canale: 'owner', fiducia: 'fidato' } });
+  const senzaChiave = { ...process.env };
+  delete senzaChiave.FILO_MANUTENTORE_KEY; delete senzaChiave.FILO_OWNER_NON_FIDATO_KEY;
+  assert.equal(await M.main(['indicazione', 'priorità', 'a', '#1817'], { root, env: senzaChiave, chiamaOwner: o.fn, stdin: async () => 'non letto' }), 1);
   assert.equal(o.chiamate.length + s.corpi.length, 0);
-  assert.equal(await M.main(['taccuino', 'messo-da-parte'], { root, env: TOKEN, chiamaOwner: o.fn }), 0);
-  const testo = s.out.join('\n');
-  assert.match(testo, /Il taccuino di adesso non è fidato \(dal 2026-12-05 09:00\): il manutentore lo riceve vuoto, l'ultima volta il 2026-12-06 06:00\./);
-  assert.match(testo, /criterio del 26\/11/);
-  assert.match(testo, /Taccuino messo da parte il 2026-12-07 06:00.*\n\ncriterio nuovo/);
-  assert.match(testo, /- I-1 \(2026-12-05, con una chiave, non fidata\): schede da riscrivere/);
+  assert.match(s.err.join('\n'), /Dal canale dell'owner solo con --owner e il suo token sullo standard input/);
+});
+
+test('con --owner il token passa a mano sullo standard input, e senza non parte niente (#3016)', async (t) => {
+  tokenSulDisco(t);
+  const s = serverFinto(t, {});
+  const chiamate = [];
+  const fn = async (data, opts) => { chiamate.push({ data, opts }); return { ok: true, id: 'I-9', canale: 'owner', fiducia: 'fidato', taccuinoFidato: true }; };
+  assert.equal(await M.main(['indicazione', '--owner', 'agire', 'nelle', 'pagine'], { root, env: CHIAVE, chiamaOwner: fn, stdin: async () => '  \n' }), 1);
+  assert.match(s.err.join('\n'), /con --owner il token dell'owner arriva a mano sullo standard input, e non c'è/);
+  assert.equal(chiamate.length + s.corpi.length, 0, 'il token sul disco non lo sostituisce');
+  assert.equal(await M.main(['indicazione', '--owner', 'agire', 'nelle', 'pagine'], { root, env: CHIAVE, chiamaOwner: fn, stdin: async () => 'token-a-mano\n' }), 0);
+  assert.deepEqual(chiamate, [{ data: { op: 'indicazione', testo: 'agire nelle pagine' }, opts: { funzione: 'ownerManutentore', refreshToken: 'token-a-mano' } }]);
+  assert.equal(s.corpi.length, 0, 'la chiave non parla col server');
+  assert.match(s.out.join('\n'), /Indicazione I-9 nell'elenco, dal canale dell'owner, fidata/);
+});
+
+test('lo strumento del manutentore non legge il testo non fidato né cerca il token dell\'owner (#3016)', async (t) => {
+  const sorgente = leggiDoc('scripts/manutentore.mjs');
+  assert.doesNotMatch(sorgente, /taccuino\.messoDaParte|findAdminRefreshToken|FILO_ADMIN_REFRESH_TOKEN/);
+  assert.doesNotMatch(RUOLO, /messo-da-parte|taccuino\.messoDaParte/);
+  const s = serverFinto(t, {});
+  assert.equal(await M.main(['taccuino', 'messo-da-parte'], { root, env: CHIAVE }), 1);
+  assert.equal(s.corpi.length, 0);
+  assert.match(s.err.join('\n'), /taccuino non conosce «messo-da-parte»/);
 });
 
 test('il taccuino letto dal manutentore: le indicazioni accanto al testo, e il conto di quelle che non vede (#3016)', () => {
