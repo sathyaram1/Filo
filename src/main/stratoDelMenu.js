@@ -288,8 +288,8 @@ class StratoDelMenu {
   // la vista si butta e rinasce, l'errore va nel registro del main e l'utente sa che può riprovare.
   _guasto(m, motivo) {
     console.error(`[Filo] strato del menu: ${motivo}; lo ricreo`);
-    if (this.menu === m) this.nascondi();
     this._rispondi(m, { ok: false });
+    if (this.menu === m) this.nascondi();
     this._butta();
     if (this.win && !this.win.isDestroyed()) {
       setImmediate(() => this._vista());
