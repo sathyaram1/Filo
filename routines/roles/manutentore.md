@@ -507,6 +507,7 @@ npm run manutentore -- registro <parole>           # i principi delle domande ch
 npm run manutentore -- spesa                       # la spesa della settimana per account
 npm run manutentore -- fermi                       # i lavori fermi sull'owner, per tipo ed età, uno per uno
 npm run manutentore -- costi                       # la spesa a consumo (OpenRouter, Google Cloud), il tetto, il costo di un risveglio
+npm run manutentore -- posti                       # posti, lista d'attesa, credito Anthropic, freno comune, chi passa il 50/90/100%
 npm run manutentore -- interventi [--giorni G]     # cosa ha chiesto, sbloccato o scritto l'owner (7 giorni, al più 31)
 npm run manutentore -- l5 | l5 approva <id>        # le richieste L5 dei lavori fidati; il tuo sì a una
 npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bocciati dei lavori fidati; il salto
