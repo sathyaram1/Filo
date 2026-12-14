@@ -451,6 +451,7 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
     return chiudi([...new Set([...file, ...fermiDaSe])]);
   };
   giudica.sospetti = () => (chiusiSenzaFine ? [...sospetti] : []);
+  giudica.fermo = (f, vero) => (segni.has(f) ? Math.max(0, vero - segni.get(f)) : null);
   // Il rosso dice il margine con cui il file è stato chiuso: deciso qui sopra, non ricalcolato (#2997.2).
   giudica.margine = (f) => proveFinite.get(f)?.margine ?? null;
   return giudica;
