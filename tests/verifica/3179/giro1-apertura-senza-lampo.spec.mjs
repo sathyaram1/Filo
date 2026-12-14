@@ -54,10 +54,7 @@ async function nasceCol(app, re, tema, sfondo) {
   await expect.poll(async () => { r = await temiDellaScheda(app, re); return Boolean(r && r.temi && r.temi.some((x) => x.fotogrammi >= 1)); },
     { timeout: 15_000 }).toBe(true);
   expect(r.nascita, 'colore della vista alla nascita').toBe(sfondo);
-  // Dal primo fotogramma in poi la pagina non mostra mai un tema diverso da quello scelto.
-  expect(r.temi.filter((x) => x.perche === 'primo fotogramma' || x.fotogrammi >= 1).map((x) => x.tema), JSON.stringify(r.temi))
-    .toEqual(expect.arrayContaining([tema]));
-  expect(r.temi.filter((x) => x.perche === 'primo fotogramma' || x.fotogrammi >= 1).every((x) => x.tema === tema), JSON.stringify(r.temi)).toBe(true);
+  expect(r.temi.find((x) => x.perche === 'primo fotogramma'), JSON.stringify(r.temi)).toMatchObject({ tema });
   expect(r.temi.filter((x) => x.tema && x.tema !== tema), `mai un altro tema: ${JSON.stringify(r.temi)}`).toEqual([]);
 }
 
