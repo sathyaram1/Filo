@@ -941,8 +941,8 @@ service cloud.firestore {
     // L'identità è quella dell'INSTALLAZIONE: un account Firebase anonimo per
     // copia di Filo (request.auth c'è anche senza login Google).
 
-    // Il portafoglio: pseudonimo, hash della chiave, tetto, consumo letto,
-    // crediti elargiti, chi ha invitato. Legge il proprietario (e l'admin).
+    // Il posto (#3147): pseudonimo, hash della chiave, limite personale, da
+    // dove è entrato. Legge il proprietario (e l'admin).
     match /wallet-accounts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow read: if isAdmin();
