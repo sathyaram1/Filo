@@ -1433,23 +1433,6 @@
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
   }
 
-  // Sfratta subito (senza attendere il timeout) gli avvisi più vecchi oltre il
-  // tetto. Gli elementi marcati `sticky` sono esenti: portano un comando che
-  // esiste solo lì (la pill che ferma la dettatura, la conferma che apre la
-  // lista), buttarli via toglierebbe all'utente l'unico modo di usarlo.
-  function enforceToastCap() {
-    const host = toastHost();
-    const live = Array.from(host.children).filter(
-      (c) => c.dataset.snClosing !== '1' && c.dataset.snSticky !== '1',
-    );
-    const over = live.length - MAX_TOAST_STACK;
-    for (let i = 0; i < over; i++) {
-      const c = live[i]; // i più vecchi stanno in cima: si appende in coda
-      if (typeof c._snDispose === 'function') { try { c._snDispose(); } catch (_) {} continue; }
-      unmountToast(c);
-    }
-  }
-
   // L'animazione d'ingresso alza l'avviso di 8px: senza tolleranza uno stack che ci sta
   // comodo sembrerebbe in overflow, e lo scroll emette un evento che chiude il tasto destro.
   const TOAST_ENTER_SHIFT_PX = 8;
