@@ -436,6 +436,42 @@ html, body {
   white-space: pre-wrap;
 }
 
+/* Una voce si apre col clic sul dettaglio (#847): il bordo risponde al passaggio. */
+.sn-history-item { cursor: pointer; transition: border-color calc(0.12s * var(--sn-motion, 1)) ease; }
+.sn-history-item:hover { border-color: var(--sn-muted); }
+
+/* Il dettaglio prende il posto dell'elenco, senza riquadro: la pagina intera è la voce. */
+.sn-history-dettaglio { margin-top: 16px; }
+.sn-history-dettaglio .sn-history-meta { font-size: 12px; margin-bottom: 14px; }
+.sn-history-back {
+  border: none;
+  background: none;
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 8px;
+  margin-right: 6px;
+  border-radius: var(--sn-radius);
+  cursor: pointer;
+}
+.sn-history-back:hover { background: var(--sn-hover); }
+.sn-history-dettaglio-titolo { display: flex; align-items: center; cursor: grab; }
+
+/* La frase da cui è partita la richiesta, con la parte selezionata segnata dentro. */
+.sn-history-frase {
+  margin: 0 0 16px;
+  padding-left: 12px;
+  border-left: 3px solid var(--sn-border);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.sn-history-frase mark { background: rgba(var(--sn-accent-rgb), 0.22); color: inherit; border-radius: 2px; }
+.sn-history-turno { margin-bottom: 18px; }
+/* Una domanda fatta dopo, nel riquadro: si distingue dalla risposta come nella chat. */
+.sn-history-domanda { font-size: 13px; font-weight: 600; white-space: pre-wrap; margin-bottom: 6px; }
+.sn-history-dettaglio .sn-history-output { font-size: 14px; line-height: 1.5; }
+
 .sn-toolbar {
   display: flex;
   gap: 12px;
