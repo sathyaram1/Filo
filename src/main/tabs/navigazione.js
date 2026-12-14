@@ -44,7 +44,8 @@ class NavigazioneSchede {
   navigate(id, url, { origine = null } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
-    tab._gestoFiloAt = Date.now();
+    const t0 = Date.now();
+    tab._gestoFiloAt = t0;
     // Un indirizzo nuovo chiesto mentre «Riprova» era in volo: il suo esito non è più quello della pagina d'errore.
     tab._riprova = null;
     const target = normalizeUrl(url);
