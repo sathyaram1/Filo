@@ -1545,12 +1545,12 @@ function crea(dip = {}) {
       const ultimo = righe[righe.length - 1].document;
       dopo = { nome: ultimo.name, giorno: String(Somme.daFs(ultimo.fields && ultimo.fields.giorno) || '') };
     }
-    log(`somme: ${letti} documenti letti dal ${dal} al ${al}, tetto raggiunto: lettura parziale`);
+    log(`${fonte.nome}: ${letti} documenti letti dal ${dal} al ${al}, tetto raggiunto: lettura parziale`);
     return { docs, completo: false };
   }
 
-  function lettura(idToken, dal, al, forza) {
-    const chiave = `${dal}|${al}`;
+  function lettura(idToken, dal, al, forza, fonte = FONTE_ORE) {
+    const chiave = `${fonte.nome}|${dal}|${al}`;
     const tenuta = letture.get(chiave);
     if (tenuta && !forza && (tenuta.promessa || adesso() - tenuta.at < LETTURA_VALE_MS)) return tenuta.promessa || Promise.resolve(tenuta);
     const voce = { at: 0, docs: [], completo: true };
