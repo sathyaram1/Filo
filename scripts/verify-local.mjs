@@ -98,6 +98,7 @@ import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
+import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
 export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus };
 
