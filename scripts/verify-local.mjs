@@ -119,7 +119,7 @@ const ROUND = globalThis.SN_VERIFIER_ROUND;
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 
 // I bilanci del giro si leggono dal server, senza default: lib/bilanci-del-giro.mjs.
-export { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
+export { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG };
 
 export function stateFile(root = ROOT) {
   return resolve(root, '.claude', 'verify-local.json');
