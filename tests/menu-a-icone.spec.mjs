@@ -253,7 +253,6 @@ test('grandezza delle icone e icone per riga si cambiano dalle Preferenze, e il 
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('griglia, riga del nome, contorno sulla pagina e menu dell\'icona come nella pagina', async ({ app, openTab, testServer }) => {
     const img = testServer.asset(PNG, 'image/png');
