@@ -77,7 +77,12 @@ function installa(electron) {
   // Gli `on` si contano sull'emit e non avvolgendo l'ascoltatore, che poi non si toglierebbe più con removeListener.
   const handle = ipc.handle.bind(ipc);
   const emit = ipc.emit.bind(ipc);
-  ipc.handle = (canale, fn) => handle(canale, (event, ...args) => { messaggio(canale); return fn(event, ...args); });
+  // Il canale unico dei messaggi delle pagine si conta anche per tipo: dice quale messaggio è cambiato fra due corse.
+  ipc.handle = (canale, fn) => handle(canale, (event, ...args) => {
+    const tipo = args[0] && typeof args[0] === 'object' && typeof args[0].type === 'string' ? args[0].type : '';
+    messaggio(tipo ? `${canale}/${tipo}` : canale);
+    return fn(event, ...args);
+  });
   ipc.emit = (canale, event, ...args) => {
     if (event && typeof event === 'object' && 'sender' in event && ipc.listenerCount(canale) > 0) messaggio(canale);
     return emit(canale, event, ...args);
