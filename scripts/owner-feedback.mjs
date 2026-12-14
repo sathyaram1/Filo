@@ -952,7 +952,7 @@ export async function ritira(id, opts = {}) {
   base.from = prova.from;
   const conSostituto = sostituto && dipendenti.length;
   const provaAttese = conSostituto ? await spostaAttese(dipendenti, { id, num }, sostituto, { bearer, dryRun: true }) : null;
-  if (provaAttese && !provaAttese.ok) return { ok: false, motivo: `le attese di #${provaAttese.fallito.num || provaAttese.fallito.id} non passerebbero a #${sostituto.num}: ${provaAttese.fallito.motivo}. Non ho toccato niente` };
+  if (provaAttese && !provaAttese.ok) return { ok: false, motivo: `le attese di #${provaAttese.fallito.num || provaAttese.fallito.id} non passerebbero a #${sostituto.num}: ${provaAttese.fallito.motivo}` };
   if (opts.dryRun) return { ok: true, dryRun: true, ...base, campi: prova.campi, spostati: provaAttese ? provaAttese.spostati : [] };
   const spostate = conSostituto ? await spostaAttese(dipendenti, { id, num }, sostituto, { bearer }) : { ok: true, spostati: [] };
   if (!spostate.ok) {
