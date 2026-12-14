@@ -144,6 +144,10 @@ function nota(st, testo) {
 }
 // Quello che il modello legge di una frase che l'utente vede già: non la ripete.
 const giaDetta = (frasi) => (frasi.length ? `\nFilo mostra già all'utente: «${frasi.join(' ')}». Non ripeterlo.` : '');
+// Un nome di carta, un titolo o un tag nella riga del filo non sono parole di Filo: stanno nel loro riquadro (#2648).
+const suo = (t) => ({ citazione: String(t || '').replace(/\s+/g, ' ').trim(), nuda: true });
+// La riga piatta, per chi non disegna i pezzi.
+const piatta = (riga) => (Array.isArray(riga) ? riga.map((p) => (typeof p === 'string' ? p : p.citazione)).join('') : String(riga || ''));
 
 // Una lista nuova diventa quella della bolla, e fuori dai colori del commander non ci va niente (invariante dura: il
 // filtro sulla query copre il caso normale, qui si filtra sui dati della carta, che nessuna sintassi aggira).
