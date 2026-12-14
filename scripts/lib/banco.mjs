@@ -272,7 +272,7 @@ export function testoEsito(esito) {
   const instabili = Object.entries(esito.scenari || {}).filter(([, s]) => s.instabili?.length);
   if (instabili.length) out.push('', `Scenari non deterministici, da correggere: ${instabili.map(([n, s]) => `${n} (${s.instabili.join(', ')})`).join('; ')}.`);
   const agitati = Object.entries(esito.scenari || {}).filter(([, s]) => s.senzaQuiete > 0);
-  if (agitati.length) out.push('', `Filo non si è mai fermato per 1,5 s prima o dopo il gesto, e i conteggi dipendono dall'attimo: ${agitati.map(([n, s]) => `${n} (${s.senzaQuiete} ripetizioni)`).join('; ')}.`);
+  if (agitati.length) out.push('', `Filo non si è mai fermato per ${String(QUIETE.ms / 1000).replace('.', ',')} s prima o dopo il gesto, e i conteggi dipendono dall'attimo: ${agitati.map(([n, s]) => `${n} (${s.senzaQuiete} ripetizioni)`).join('; ')}.`);
   return out.join('\n');
 }
 
