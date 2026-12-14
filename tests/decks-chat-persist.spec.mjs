@@ -162,11 +162,12 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
   // La conversazione prosegue: il modello riceve lo storico di prima della ricarica.
   await ask(page, 'e adesso?');
   const last = await app.evaluate(() => globalThis.__chatCalls.at(-1).map((m) => `${m.role}:${m.content}`));
+  // Ogni risposta porta la sua lista, nell'ordine in cui la vede l'utente (#976); la più recente è la lista 1.
   expect(last.slice(1)).toEqual([
     'user:modi per dare haste',
-    'assistant:Per la fretta guarda [[Lightning Bolt]].',
+    'assistant:Per la fretta guarda [[Lightning Bolt]].\n\n[Lista 2 mostrata con questa risposta, «2 risultati», nell\'ordine in cui la vede l\'utente:\n1. Lightning Bolt [id: bolt-1]\n2. Embercleave Crasher [id: crasher-1]]',
     'user:altre carte con haste',
-    'assistant:Per la fretta guarda [[Lightning Bolt]].',
+    'assistant:Per la fretta guarda [[Lightning Bolt]].\n\n[Lista 1 mostrata con questa risposta, «2 risultati», nell\'ordine in cui la vede l\'utente:\n1. Lightning Bolt [id: bolt-1]\n2. Embercleave Crasher [id: crasher-1]]',
     'user:e adesso?',
   ]);
 });
