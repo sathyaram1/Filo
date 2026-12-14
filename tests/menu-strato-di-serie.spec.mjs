@@ -154,7 +154,7 @@ test.describe('lo strato che non risponde', () => {
     expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
   });
 
-  test('non finisce di caricare: niente menu nella pagina e l\'avviso arriva', async ({ app, shell, openTab, testServer }) => {
+  test('non finisce di caricare: niente menu nella pagina e l\'avviso arriva', async ({ app, avvisi, openTab, testServer }) => {
     const { page } = await sitoColRiquadro(openTab, testServer);
     await strato(app);
     await seguiErrori(app);
