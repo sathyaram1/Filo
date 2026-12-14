@@ -95,8 +95,18 @@ function scritturaAmmessa(sender, origin, voce) {
   return mittenteInVista(sender) || Boolean(voce && voce.type === 'image');
 }
 
-// «Incolla» di Filo: gli appunti di sistema li legge il main solo per lo strato del menu, dopo il clic che ha visto lui
-// (stratoDelMenu.js). Nessun messaggio li porta a una pagina (#1056).
+// «Incolla» di Filo: gli appunti di sistema (password comprese) alle pagine di Filo; fuori, allo strato dei riquadri col
+// menu aperto lì, una volta per apertura (#1527). Mai alla pagina del sito: per il suo menu li legge il main dopo il
+// clic su Incolla nello strato del menu (stratoDelMenu.js, #1056).
+function appuntiDiSistemaLeggibili(sender, origin) {
+  if (daFilo(origin, sender)) return true;
+  if (!dalloStratoDeiRiquadri(sender) || !menuApertoQui(sender, SCELTA_DAL_MENU_MS) || !mittenteInVista(sender)) return false;
+  const m = sender.wc._filoMenuAperto;
+  if (m.incollato) return false;
+  m.incollato = true;
+  return true;
+}
+
 async function leggiAppuntiDiSistema() {
   const { clipboard } = require('electron');
   let immagine = '';
