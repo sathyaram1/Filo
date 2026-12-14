@@ -252,7 +252,16 @@
     .dk-msg-bot .dash-activity { width: 100%; max-width: 100%; font-size: 12px; margin-bottom: 2px; }
     .dk-attesa:empty { display: none; }
     .dk-msg-bot .dash-action-step { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; line-height: 1.35; }
-    .dk-msg-bot .dash-altrui { font-style: italic; }
+    /* Un nome che non è parola di Filo sta nel suo riquadro, della stessa forma che ha nella home (#2648). */
+    .dash-altrui {
+      display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0 6px; overflow-wrap: anywhere;
+      background: color-mix(in srgb, currentColor 5%, transparent);
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      border-left: 3px solid color-mix(in srgb, var(--sn-accent) 50%, currentColor);
+      border-radius: 6px;
+    }
+    .dash-activity-seg-label:has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
+    .dash-activity-seg-label > .dash-altrui { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Una bolla riaperta ridisegna il suo lavoro già avvolto: niente animazioni finché dura. */
     .dk-attesa-ripresa { --dash-filo-nodo: 0ms; --dash-filo-gomitolo: 0ms; }
     .dk-attesa-ripresa .dash-activity-seg { animation: none; }
