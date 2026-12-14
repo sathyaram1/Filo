@@ -369,6 +369,10 @@
     } else if (server && server.invitesOpen === false) {
       note.textContent = 'Per ora i posti sono finiti: il tuo codice resta valido, riprova fra qualche giorno.';
       note.hidden = false;
+    } else if (w.error) {
+      // Una lettura andata storta per un motivo che la pagina non conosce non resta muta.
+      note.textContent = 'Il server dei crediti non ha risposto come doveva: riprova.';
+      note.hidden = false;
     }
   }
 
