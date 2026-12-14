@@ -163,6 +163,17 @@
     }, 0));
   }
 
-  global.SN_TEMPI_RISPOSTA = { pagina, attesa, svuota: () => { risolvi(true); svuota(); } };
+  // Toglie ascoltatori e osservatore: la prova del peso confronta lo stesso giro di clic con e senza.
+  function spegni() {
+    for (const t of Object.keys(TIPI)) global.removeEventListener(t, gesto, OPZ);
+    global.removeEventListener('pointerdown', giu, OPZ);
+    global.removeEventListener('pointerup', su, OPZ);
+    global.removeEventListener('pagehide', allUscita);
+    try { if (osservatore) osservatore.disconnect(); } catch (_) {}
+    osservatore = null;
+    allUscita();
+  }
+
+  global.SN_TEMPI_RISPOSTA = { pagina, attesa, spegni, svuota: allUscita };
   if (misurabile) avvia();
 })(typeof globalThis !== 'undefined' ? globalThis : self);
