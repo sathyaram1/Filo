@@ -71,17 +71,19 @@
   function righeTaccuino(t) {
     if (!t) return [];
     const out = [];
-    if (t.attuale) out.push({ chiave: 'attuale', cosa: `Taccuino non fidato dal ${il(t.attuale.at)}: il manutentore lo riceve vuoto`, quando: t.attuale.at, corpo: t.attuale.testo, rimetti: 'attuale' });
+    // `rimetti` porta quello che la riga mostra (versione, segno, id): il server rende fidato solo quello.
+    if (t.attuale) out.push({ chiave: 'attuale', cosa: `Taccuino non fidato dal ${il(t.attuale.at)}: il manutentore lo riceve vuoto`, quando: t.attuale.at, corpo: t.attuale.testo, rimetti: { quale: 'attuale', versione: t.attuale.versione } });
     // Quello messo da parte resta in vista se è da recuperare (non fidato), o per un giorno dopo una rimessa, per annullarla.
     const m = t.messoDaParte;
     if (m && (m.fiducia !== 'fidato' || Date.now() - Date.parse(m.il || '') < GIORNO_MS)) {
-      out.push({ chiave: 'messoDaParte', cosa: `Taccuino messo da parte il ${il(m.il)}`, quando: m.il, corpo: m.testo, rimetti: 'messoDaParte' });
+      out.push({ chiave: 'messoDaParte', cosa: `Taccuino messo da parte il ${il(m.il)}`, quando: m.il, corpo: m.testo, rimetti: { quale: 'messoDaParte', segno: m.segno } });
     }
     const nf = Array.isArray(t.indicazioniNonFidate) ? t.indicazioniNonFidate : [];
     if (nf.length) {
+      const ids = nf.map((x) => x.id);
       out.push({
         chiave: 'indicazioni', cosa: nf.length === 1 ? 'Un’indicazione non fidata: il manutentore non la vede' : `${nf.length} indicazioni non fidate: il manutentore non le vede`,
-        corpo: nf.map((x) => `${x.id} (${x.giorno || '–'}): ${x.testo}`).join('\n'), rimetti: 'indicazioni', scarta: nf.map((x) => x.id),
+        corpo: nf.map((x) => `${x.id} (${x.giorno || '–'}): ${x.testo}`).join('\n'), rimetti: { quale: 'indicazioni', ids }, scarta: ids,
       });
     }
     return out;
