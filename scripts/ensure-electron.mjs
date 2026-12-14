@@ -26,9 +26,8 @@
 //      npmmirror invece è raggiungibile con accesso di rete pieno.
 //   6. URL ufficiale su github.com (curl). Funziona SOLO se scope/policy lo consentono.
 //
-//   Il criterio di "già installato" replica isInstalled() di
-//   node_modules/electron/install.js: dist/version == versione del package,
-//   path.txt == 'electron' (ESATTO, senza newline), binario presente.
+//   Il criterio di "già installato" (dist/version == versione del package,
+//   path.txt ESATTO, binario presente) sta in scripts/lib/motore-electron.mjs.
 //
 // AMBITO: solo Linux x64 (l'ambiente delle routine). Su altri OS non fa nulla:
 // in locale (Windows/macOS) il download normale dell'installer funziona.
