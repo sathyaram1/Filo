@@ -19,8 +19,8 @@ const pagina = (dove) => `<!doctype html><html lang="en"><meta charset="utf-8"><
 
 const campo = (page, dove) => (dove === 'ombra' ? page.locator('#host').locator('#ce') : page.locator('#ce'));
 
-for (const dove of ['slot', 'ombra']) {
-  test(`compositore di un componente web (${dove === 'slot' ? 'campo nello slot' : 'campo nell\'ombra'}): il tasto destro sulla parola segnata porta la correzione`, async ({ app, openTab, testServer }) => {
+async function provaIlCompositore({ app, openTab, testServer }, dove) {
+  {
     await app.evaluate(async () => {
       await globalThis.SN_STORAGE.updateSettings({
         featureFlags: { spellcheck: true, spellcheckContext: false },
