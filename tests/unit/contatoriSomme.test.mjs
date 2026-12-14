@@ -292,8 +292,7 @@ test('la lettura negata o una richiesta storta dicono perché, e non restano in 
 
 // #1462.2: il rifiuto diceva sempre 1101, qualunque fosse la lunghezza scelta.
 test('un intervallo troppo lungo si rifiuta coi giorni veri; 1100 passa, 1101 no', () => {
-  const giorni = (dal, al) => Math.round((Date.UTC(...al.split('-').map((x, i) => Number(x) - (i === 1 ? 1 : 0)))
-    - Date.UTC(...dal.split('-').map((x, i) => Number(x) - (i === 1 ? 1 : 0)))) / 86400000) + 1;
+  const giorni = (dal, al) => (Date.parse(`${al}T00:00:00Z`) - Date.parse(`${dal}T00:00:00Z`)) / 86400000 + 1;
   const veri = giorni('2021-01-01', '2026-10-30');
   assert.ok(veri > 2000);
   assert.equal(S.richiestaStorta({ dal: '2021-01-01', al: '2026-10-30' }, C), `Intervallo troppo lungo: ${veri} giorni, al massimo 1100.`);
