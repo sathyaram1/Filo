@@ -5,6 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
