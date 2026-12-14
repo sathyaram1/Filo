@@ -150,18 +150,13 @@ export const PASSI = {
   /** Tasto destro vero su `selettore` della scheda, finché il menu di Filo si vede nel suo strato. */
   async menuPagina(ctx, { selettore = 'body', x = 200, y = 200 } = {}) {
     await ctx.pagina.locator(selettore).first().click({ button: 'right', position: { x, y }, timeout: TETTO });
-    ctx.strato = await finche(async () => {
-      for (const p of ctx.app.windows().filter((w) => w.url().startsWith('filo://menu/'))) {
-        if (await p.locator('.sn-menu').first().isVisible().catch(() => false)) return p;
-      }
-      return null;
-    }, 'il menu del tasto destro non si è aperto');
+    ctx.strato = await finche(() => stratoAperto(ctx.app), 'il menu del tasto destro non si è aperto');
   },
 
   /** Esc nel menu aperto, finché sparisce. */
   async chiudiMenuPagina(ctx) {
     await ctx.strato.keyboard.press('Escape');
-    await finche(async () => !(await ctx.strato.locator('.sn-menu').first().isVisible().catch(() => false)), 'il menu del tasto destro non si è chiuso');
+    await finche(async () => !(await menuAperto(ctx.strato).catch(() => false)), 'il menu del tasto destro non si è chiuso');
   },
 
   /** Tasto destro vero sulla linguetta `indice`, finché il menu delle schede si vede. */
