@@ -72,7 +72,8 @@
       aspettaFine(ms = 1500) { return Promise.race([fine, new Promise((ok) => setTimeout(ok, ms))]); },
       taglia() { act.taglia(); },
       chiudi({ failed = false } = {}) {
-        if (!failed && !act.fermato) act.answerStarted();
+        if (act.fermato) return;
+        if (!failed) risponde();
         act.finish({ failed });
       },
     };
