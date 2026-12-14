@@ -1294,7 +1294,14 @@
     let inFondo = true;
     // Il campo che mostra l'attesa si è appena aperto e ha stretto la colonna: si riparte dal fondo vero.
     log.scrollTop = log.scrollHeight;
-    const segnaFondo = () => { inFondo = log.scrollHeight - log.scrollTop - log.clientHeight < 48; };
+    // Smette di seguire solo chi sale: anche il browser sposta la vista quando le bolle sopra cambiano misura.
+    let altezzaVista = log.scrollTop;
+    const segnaFondo = () => {
+      const d = log.scrollHeight - log.scrollTop - log.clientHeight;
+      if (d < 48) inFondo = true;
+      else if (log.scrollTop < altezzaVista) inFondo = false;
+      altezzaVista = log.scrollTop;
+    };
     log.addEventListener('scroll', segnaFondo, { passive: true });
     const seguiFondo = new ResizeObserver(() => { if (inFondo && attesa.box.isConnected) log.scrollTop = log.scrollHeight; });
     seguiFondo.observe(attesa.box);
