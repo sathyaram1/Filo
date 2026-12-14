@@ -268,6 +268,8 @@
   let sezioneAttiva = 'feedback';
   const schedaPerSezione = {};
   for (const s of MR.SEZIONI) schedaPerSezione[s.id] = s.schede[0];
+  // La scheda dove stanno le cose contate dal numero di ogni sezione (#1237): la scrive updateSezioniCounts.
+  let schedaDelNumero = {};
   // Dopo un gesto vero dell'owner la sezione d'apertura non scatta più: una pratica aperta, un filtro o una ricerca
   // cominciati mentre le domande arrivano non si portano via. Vale ogni gesto, non le sole schede.
   let utenteHaScelto = false;
