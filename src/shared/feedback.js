@@ -389,6 +389,32 @@
       : { reason: 'caricamento non riuscito', permanente: false };
   }
 
+  // `opts.tuttiGliAllegati` (lo script delle sessioni, #3137): un allegato che non sale ferma il feedback prima che nasca.
+  class ErroreAllegati extends Error {
+    constructor(failed) {
+      super(`Il feedback non è partito: ${fraseAllegatiSaltati(failed)}.`);
+      this.name = 'ErroreAllegati';
+      this.allegatiFalliti = Array.isArray(failed) ? failed : [];
+      this.permanente = this.allegatiFalliti.every((f) => f && f.permanente);
+    }
+  }
+
+  // `opts.tentativi` (al più 5) riprova solo un guasto che riprovando può passare; `opts.pausa(i)` attende fra un tentativo e l'altro.
+  async function caricaConTentativi(blob, opts) {
+    const n = Math.max(1, Math.min(5, Math.floor(Number(opts && opts.tentativi)) || 1));
+    const pausa = opts && typeof opts.pausa === 'function' ? opts.pausa : () => Promise.resolve();
+    for (let i = 1; ; i++) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        return await uploadImage(blob);
+      } catch (e) {
+        if (i >= n || motivoCaricamento(e).permanente) throw Object.assign(e, { tentativi: i });
+        // eslint-disable-next-line no-await-in-loop
+        await pausa(i);
+      }
+    }
+  }
+
   // Cifra i byte di un allegato prima dell'upload su Storage. Ritorna un Blob
   // con contentType application/octet-stream (il contenuto è opaco: ciphertext
   // Uint8Array). Se non si può cifrare LANCIA un ErroreCifratura: il blob
@@ -736,7 +762,7 @@
         // S1.2: cifra i byte prima dell'upload. Da #602 `sealForUpload` lancia
         // invece di ripiegare sul blob in chiaro.
         const blobToUpload = await sealForUpload(dataUrlToBlob(img.dataUrl));
-        const u = await uploadImage(blobToUpload);
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploaded.push(u.url);
       } catch (e) {
         // Una cifratura mancata NON è un caricamento andato storto: quella
@@ -756,7 +782,7 @@
         // S1.2: cifra anche gli allegati non-immagine.
         const rawBlob = dataUrlToBlob(f.dataUrl);
         const blobToUpload = await sealForUpload(rawBlob);
-        const u = await uploadImage(blobToUpload); // upload generico (usa blob.type)
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploadedFiles.push(voceDocumento(u.url, fname, tipoAllegato(fname, f.type || rawBlob.type || '')));
       } catch (e) {
         if (isEncryptionError(e)) throw e; // come sopra: si ferma tutto
@@ -764,6 +790,8 @@
         failed.push({ name: fname, ...motivoCaricamento(e) });
       }
     }
+    // I file già saliti di un feedback mai nato non li cita nessuno: il server li toglie dal deposito (pulizia oraria, #601).
+    if (opts && opts.tuttiGliAllegati && failed.length) throw new ErroreAllegati(failed);
     if (!String(text || '').trim() && !uploaded.length && !uploadedFiles.length) throw new ErroreVuoto(failed);
 
     // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.

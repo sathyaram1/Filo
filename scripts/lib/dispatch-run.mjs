@@ -5,7 +5,9 @@
 import { resolve } from 'node:path';
 import { allineaAMain, clearExpectation, currentBranch, headSha, lastCheckpoint, lavoroVivo, newWorkBranch, prepareBranch, ramoLegatoDaRiprendere, tentativiPrecedenti, testoLavoroVivo, USCITA_LAVORO_VIVO, withCheckpoint, writeExpectation } from './branch-integrity.mjs';
 import { clearRole, isRoutineInstance, writeRole } from './routine-role.mjs';
-import { proveAltruiDelRamo, proveRiparateNelGiro, testoProveAltrui, testoRiparatePerChiVerifica } from './prove-tolte.mjs';
+import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoProveAltrui, testoRiparatePerChiVerifica } from './prove-tolte.mjs';
+import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
+import { numeroFeedback } from './su-main.mjs';
 import { preparaIntestazione } from './worker-nel-clone.mjs';
 import { unaRiga, verifierScope } from './verifier-scope.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
@@ -514,6 +516,8 @@ function positionOnBranch(bucket) {
     ? defaultState(bucket.id, branch)
     : { ...defaultState(bucket.id, branch), ...prev, id: bucket.id, branch };
   base.avvio = { sha: res.head, ruolo: bucket.role, at: new Date().toISOString() };
+  // La cartella del giro di questo feedback: --contesta vale solo per le sue prove (#1553).
+  base.num = numeroFeedback(bucket.num) || base.num || '';
   delete base.criticaNelGiro;
   const state = withCheckpoint(base, res.head, `${bucket.role}:checkout`);
   writeState(state);
@@ -860,8 +864,10 @@ export function emit(bucket, ctx) {
   const riparate = bucket.role === 'verifier' ? testoRiparatePerChiVerifica(proveRiparateNelGiro(numGiro, ROOT)) : '';
   // La consegna non le rilancia più (#2931): il loro cambio lo giudica chi verifica, dal diff.
   const altrui = bucket.role === 'verifier' ? testoProveAltrui(proveAltruiDelRamo(numGiro, ROOT), { chi: 'verifica' }) : '';
-  const corpo = server || serial || compito || riparate || altrui
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui].filter(Boolean).join('\n\n') : base;
+  // Il report di chi ha corretto non arriva a chi verifica: le contestazioni sì, dal commit che le porta (#1553).
+  const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({

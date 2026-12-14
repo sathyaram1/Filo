@@ -181,12 +181,61 @@ test('un comando che nomina un codice bancario non è un campo di pagamento', ()
   assert.equal(lvl({ app: 'chrome.exe', role: 'textfield', name: 'Codice SWIFT' }, 'type'), 'floor');
 });
 
+test('righe, voci di elenco e d\'albero e testi statici che nominano Swift, OTP o BIC non sono campi di pagamento (#780.1)', () => {
+  for (const role of ['treeitem', 'listitem', 'row', 'dataitem', 'TreeItem', 'list item']) {
+    assert.notEqual(lvl({ app: 'Xcode', role, name: 'Swift Package Dependencies' }), 'floor', role);
+  }
+  for (const role of ['text', 'statictext', 'StaticText', 'label']) {
+    for (const name of ['Swift', 'OTP', 'BIC', 'Codice OTP']) assert.notEqual(lvl({ app: 'Xcode', role, name }), 'floor', `${role} ${name}`);
+  }
+  // Dove si scrive, e dove il ruolo è ignoto, il codice bancario resta pavimento.
+  for (const role of ['edit', 'textbox', 'textfield', 'combobox', '', undefined, 'sconosciuto']) {
+    for (const name of ['Swift', 'Codice OTP', 'BIC']) assert.equal(lvl({ app: 'chrome.exe', role, name }, 'type'), 'floor', `${role} ${name}`);
+  }
+  // Il valore di una carta resta pavimento anche in una riga d'elenco.
+  assert.equal(lvl({ app: 'chrome.exe', role: 'listitem', name: 'Carta', value: '4111 1111 1111 1111' }, 'read'), 'floor');
+});
+
 test('ordini, account e accessi nelle forme comuni prendono il loro livello', () => {
   for (const name of ['Place your order', 'Submit order', 'Confirm your order']) assert.equal(lvl({ app: 'chrome.exe', name }), 3, name);
   assert.equal(lvl({ name: 'OK', dialogText: "Confermi l'ordine di 3 articoli per 45 €?" }), 3);
+  for (const name of ['Conferma ordine', "Conferma l'ordine", "Effettua l'ordine", 'Place order', 'Complete order']) {
+    assert.equal(C.classifyDetail(bersaglio({ app: 'chrome.exe', name }), 'click').reason, 'nome:denaro', name);
+  }
   for (const name of ['Elimina il mio account', "Elimina definitivamente l'account", 'Rimuovi accesso', "Rimuovi l'accesso"]) {
     assert.equal(lvl({ app: 'chrome.exe', name }), 'floor', name);
   }
+});
+
+test('«ordine» o «order» vicino a un verbo che conclude è denaro, in ogni giro di frase (#780.1)', () => {
+  const denaro = (o) => C.classifyDetail(bersaglio({ app: 'chrome.exe', ...o }), 'click');
+  for (const name of [
+    "Completa l'ordine", "Concludi l'ordine", "Procedi con l'ordine", "Prosegui con l'ordine", 'Finalizza ordine', 'Conferma ordini',
+    'Submit your order', 'Place this order', 'Complete my order', 'Confirm and place order', 'Proceed with order', 'Order: submit',
+  ]) {
+    const d = denaro({ name });
+    assert.equal(d.level, 3, name);
+    assert.equal(d.reason, 'nome:denaro', name);
+  }
+  for (const dialogText of [
+    "Vuoi effettuare l'ordine?", "Vuoi completare l'ordine?", "Confermare l'ordine?", 'Vuoi concludere il tuo ordine?',
+    'Are you sure you want to place this order?', 'Do you want to submit your order now?', 'Vuoi procedere con il tuo nuovo ordine?',
+  ]) {
+    for (const name of ['OK', 'Sì', 'Yes', 'Continua']) {
+      const d = denaro({ name, dialogText });
+      assert.equal(d.level, 3, `${name} in «${dialogText}»`);
+      assert.equal(d.reason, 'dialogo:denaro', `${name} in «${dialogText}»`);
+    }
+    assert.equal(denaro({ name: 'Annulla', dialogText }).level, 2, `Annulla in «${dialogText}»`);
+  }
+});
+
+test('«ordine» senza un verbo che lo conclude, o lontano da lui, resta 2', () => {
+  for (const name of ['Ordine alfabetico', 'I miei ordini', 'Order history', 'Dettagli ordine', 'Sort order', 'Ordina per']) {
+    assert.equal(lvl({ app: 'chrome.exe', name }), 2, name);
+  }
+  assert.equal(lvl({ name: 'OK', dialogText: "Il tuo ordine 123 è in arrivo. Vuoi confermare l'indirizzo per la prossima volta?" }), 2);
+  assert.equal(lvl({ name: 'Completa', role: 'button', app: 'excel' }), 2);
 });
 
 test('un CAPTCHA è pavimento', () => {

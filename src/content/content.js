@@ -466,7 +466,8 @@
 
   // Testo scritto dall'utente e non ancora inviato: finché ce n'è la pulizia non chiude la scheda
   // (#824). Conta il testo nato da un gesto (o scritto da Filo per lui), seguito per contenuto; il sito
-  // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Porte: tests/tab-auto-archive.spec.mjs.
+  // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Contano anche le scelte di un questionario
+  // (scelteModulo.js). Porte: tests/tab-auto-archive.spec.mjs e tests/pulizia-quanto-proteggere.spec.mjs.
   function startFormTracker() {
     if (/^filo:\/\/(options|preferences)\//i.test(location.href)) return;
     const PAGINA_DI_FILO = /^filo:/i.test(location.href);
@@ -493,6 +494,15 @@
     let ultimeImpronte = '';
     let ultimoTocco = null;
     let rilettura = null;
+    // L'ultimo clic fuori da un campo o Invio: dice «chiesto adesso» a una richiesta che legge soltanto.
+    const CERCA_MS = 10_000;
+    let ultimoInvioAMano = -Infinity;
+    const scrittoIl = new WeakMap();
+    // Pallini, spunte e tendine di un questionario (#824.5): le pagine di Filo salvano da sole.
+    const scelte = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
+      ? globalThis.SN_SCELTE_MODULO.crea({ diFilo: (el) => diFilo(el), cambiato: () => aggiorna() }) : null;
+    // Un modulo di scelte mandato da uno script della pagina: lo spegne la prima richiesta riuscita che segue.
+    const inviiDiScelte = [];
     const TIPI_DI_TESTO = /^(text|search|email|url|tel|password|number)$/;
     function campoDiTesto(t) {
       if (t && t.nodeType === 3) t = t.parentElement;
@@ -510,6 +520,14 @@
     function diRicerca(el) {
       const R = globalThis.SN_RICERCA_CAMPO;
       try { return !!R && R.eRicerca(R.trattiDi(el)); } catch (_) { return false; }
+    }
+    // Il nome o la mail di un accesso: arrivati al sito non sono una bozza, anche se restano nel campo.
+    function diAccesso(area) {
+      if (/^input$/i.test(area.tagName) && String(area.type).toLowerCase() === 'password') return true;
+      try {
+        const box = area.form || area.parentElement?.parentElement?.parentElement;
+        return !!box && !!box.querySelector('input[type=password i]');
+      } catch (_) { return false; }
     }
     const grande = (el) => { try { const r = el.getBoundingClientRect(); return r.width >= 8 && r.height >= 8; } catch (_) { return true; } };
     function primoGrande(da, body) {
@@ -574,7 +592,7 @@
         if (ora && ora !== pulito(base) && !sostituito(area)) daInviare = true;
       }
       // Un componente chiuso tolto dalla pagina non dice se il testo è ricomparso: resta protetto.
-      return daInviare || opachi.size > 0 || orfani.length > 0;
+      return daInviare || opachi.size > 0 || orfani.length > 0 || (!!scelte && scelte.daInviare());
     }
     function righeDi(area) {
       let s = '';
@@ -638,17 +656,23 @@
       const r = righe.map(essenziale).filter(Boolean);
       return r.length > 0 && r.every((x) => inviato.includes(x));
     }
-    function partito(inviato) {
+    // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
+    // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
+    function partito(inviato, lettura) {
       if (typeof inviato !== 'string' || !inviato) return;
       const dentro = (t, righe) => porta(inviato, t, righe);
+      // Cercato = scritto, poi chiesto con un bottone o con Invio; un controllo a ogni pausa parte senza.
+      const cercato = (area) => lettura === true && Date.now() - ultimoInvioAMano < CERCA_MS
+        && ultimoInvioAMano >= (scrittoIl.get(area) || 0);
       // Il campo può sparire mentre la richiesta è in viaggio: prima diventa un orfano, poi si cerca.
       stato();
       for (const area of [...aree.keys()]) {
         if (!viva(area)) continue;
         const ora = testo(area);
         if (!pulito(ora) || !dentro(ora, righeDi(area))) continue;
-        if (lunghe.has(area)) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
+        if (lunghe.has(area) || !(cercato(area) || diAccesso(area))) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
+      if (scelte) for (const s of inviiDiScelte.splice(0)) if (Date.now() - s.at < CERCA_MS) scelte.spegni(s.form);
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
       aggiorna();
     }
@@ -656,6 +680,7 @@
     // chiuso): quel testo non è arrivato, e torna a proteggere la scheda finché una richiesta riuscita non lo porta.
     function respinto(inviato) {
       if (typeof inviato !== 'string' || !inviato) return;
+      inviiDiScelte.length = 0;
       stato();
       const candidati = spariti.splice(0);
       for (const [area, base] of aree) {
@@ -782,8 +807,13 @@
       fotografaRighe();
       if (inDialogo.size) fotografaDialoghi();
     }
+    // Al clic, non alla pressione: il campo lasciato manda il suo «change» in mezzo, e varrebbe come scritto dopo.
+    function onClic(e) {
+      if (e.isTrusted && !campoDiTesto(bersaglio(e))) ultimoInvioAMano = Date.now();
+    }
     function onTasto(e) {
       if (e.key !== 'Enter') return;
+      if (e.isTrusted) ultimoInvioAMano = Date.now();
       fotografaRighe();
       if (inDialogo.size) fotografaDialoghi();
     }
@@ -808,7 +838,12 @@
       const campo = campoDa(e);
       if (!campo) { scrittoInOpaco(e); return; }
       const area = areaDi(campo);
+      // Il «change» arriva lasciando il campo o con Invio, dopo l'ultimo tasto: non è una scrittura nuova.
+      if (e.type !== 'change') scrittoIl.set(area, Date.now());
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
+    }
+    function onScelta(e) {
+      if (scelte && gesto(e)) scelte.onCambio(bersaglio(e));
     }
     // Molti editor ricchi incollano e ricevono il trascinamento da soli, senza «input».
     function onIncolla(e) {
@@ -816,6 +851,7 @@
       const campo = campoDa(e);
       if (!campo) return;
       const area = areaDi(campo);
+      scrittoIl.set(area, Date.now());
       scritto(area, testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
@@ -829,26 +865,31 @@
     // mandato in un'altra scheda, in un riquadro o senza cambiare pagina lo lascia nella casella.
     function onSubmit(e) {
       const form = e.target;
-      if (!form || !aree.size) return;
+      const conScelte = !!form && !!scelte && scelte.contaNel(form);
+      if (!form || (!aree.size && !conScelte)) return;
       mandaImpronte();
       setTimeout(() => {
-        if (e.defaultPrevented) return;
-        let conTesto = false;
+        if (e.defaultPrevented) {
+          if (conScelte) inviiDiScelte.push({ form, at: Date.now() });
+          return;
+        }
+        if (conScelte) scelte.spegni(form);
+        let conTesto = conScelte;
         for (const [a, base] of [...aree]) {
           if (a.form !== form && !(form.contains && form.contains(a))) continue;
           const ora = pulito(testo(a));
           if (ora && ora !== pulito(base) && !sostituito(a)) conTesto = true;
           inPartenza(a, base);
         }
-        // Un modulo con la password è un accesso o un'iscrizione, non una bozza.
         let dest = '';
         let azione = '';
+        let accesso = false;
         try {
-          if (form.querySelector('input[type=password]')) conTesto = false;
+          accesso = !!form.querySelector('input[type=password]');
           dest = (e.submitter && e.submitter.getAttribute('formtarget')) || form.getAttribute('target') || '';
           azione = (e.submitter && e.submitter.getAttribute('formaction')) || '';
         } catch (_) {}
-        if (conTesto) segnalaInvio(form, dest, azione);
+        if (conTesto) segnalaInvio(form, dest, azione, accesso);
         aggiorna();
         mandaImpronte();
       }, 0);
@@ -860,7 +901,9 @@
     }
     // Il testo ora sta nella pagina di prima: se il sito respinge l'invio la pulizia deve saperlo (main). Da un
     // riquadro cambia pagina il riquadro, e il main ne riconosce la risposta dall'indirizzo del modulo.
-    function segnalaInvio(form, dest, azione = '') {
+    // Un modulo con la password è un accesso o un'iscrizione, non una bozza: della sua risposta non si tiene conto, ma
+    // la pagina che lascia non è una bozza abbandonata seguendo un collegamento (#824.2).
+    function segnalaInvio(form, dest, azione = '', accesso = false) {
       let url = '';
       try {
         if (/^dialog$/i.test(form.getAttribute('method') || '')) return;
@@ -868,8 +911,9 @@
       } catch (_) {}
       const nelRiquadro = IS_SUBFRAME || form.ownerDocument !== document;
       if (!nelRiquadro || /^_top$/i.test(dest)) {
-        if (/^(|_self|_top)$/i.test(dest)) invia({ type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
-      } else if (/^(|_self)$/i.test(dest) && /^https?:/i.test(url)) {
+        if (!/^(|_self|_top)$/i.test(dest)) return;
+        invia(accesso ? { type: MSG.TAB_ACTIVITY, uscitaModulo: true } : { type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
+      } else if (!accesso && /^(|_self)$/i.test(dest) && /^https?:/i.test(url)) {
         let titoloPrima = '';
         try { titoloPrima = form.ownerDocument.title || ''; } catch (_) {}
         invia({ type: MSG.TAB_ACTIVITY, invioRiquadro: url, pwPrima: passwordFuori(form), titoloPrima });
@@ -886,8 +930,9 @@
       const form = e.target;
       if (!form || !aree.size || !e.formData) return;
       let dest = '';
+      let accesso = false;
       try {
-        if (form.querySelector('input[type=password]')) return;
+        accesso = !!form.querySelector('input[type=password]');
         dest = form.getAttribute('target') || '';
       } catch (_) { return; }
       const valori = [];
@@ -905,14 +950,14 @@
         if (!pulito(ora) || pulito(ora) === pulito(base)) continue;
         const ess = essenziale(ora);
         if (ess && valori.some((v) => v.includes(ess))) {
-          inPartenza(a, base);
+          if (!accesso) inPartenza(a, base);
           conTesto = true;
         }
       }
       if (!conTesto) return;
       // Senza il bottone non c'è onSubmit: le impronte partono qui, prima che la pagina se ne vada (#1808.2).
-      mandaImpronte();
-      segnalaInvio(form, dest);
+      if (!accesso) mandaImpronte();
+      segnalaInvio(form, dest, '', accesso);
     }
 
     // Il documento e le radici aperte dei componenti che contiene. Costa un giro di tutta la
@@ -958,10 +1003,12 @@
       segnaScrittureDiFilo(win);
       try {
         win.addEventListener('pointerdown', onTocco, o);
+        win.addEventListener('click', onClic, o);
         win.addEventListener('keydown', onTasto, o);
         win.addEventListener('beforeinput', onPrima, o);
         win.addEventListener('input', onFormInput, o);
         win.addEventListener('change', onFormInput, o);
+        win.addEventListener('change', onScelta, o);
         win.addEventListener('paste', onIncolla, o);
         win.addEventListener('drop', onIncolla, o);
         win.addEventListener('submit', onSubmit, o);
@@ -1035,7 +1082,7 @@
       }, true);
     }
     chrome.runtime.onMessage.addListener((msg) => {
-      if (msg && msg.type === MSG.FORM_SENT) { try { if (msg.respinto === true) respinto(msg.testo); else partito(msg.testo); } catch (_) {} return; }
+      if (msg && msg.type === MSG.FORM_SENT) { try { if (msg.respinto === true) respinto(msg.testo); else partito(msg.testo, msg.lettura); } catch (_) {} return; }
       if (!msg || msg.type !== MSG.FORM_RECHECK) return;
       osserva(window);
       stato();
@@ -1451,7 +1498,8 @@
       });
     };
 
-    Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo });
+    // Su una selezione lo strato apre il menu accanto al testo, senza coprirlo (#1450).
+    Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo, selezione: !!selInfo });
 
     if (wantCorrection) {
       // Col timestamp di apertura il modulo spellcheck consegna subito un broadcast già

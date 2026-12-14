@@ -93,7 +93,7 @@ test('conta solo il testo ancora da inviare: spunte, invio e cambio pagina non p
     <label><input type="checkbox" id="spunta"> ricordami</label>
     <select id="scelta"><option>uno</option><option>due</option></select>
     <textarea id="nota"></textarea>
-    <form id="attivita" onsubmit="event.preventDefault(); fetch(location.pathname + '?api=1', { method: 'POST', body: q.value })"><input id="q" type="text"><button>Aggiungi</button></form>
+    <form id="attivita" onsubmit="event.preventDefault(); const v = q.value; q.value = ''; fetch(location.pathname + '?api=1', { method: 'POST', body: v })"><input id="q" type="text"><button>Aggiungi</button></form>
     <a id="via" href="${dopo}">avanti</a>
   </body></html>`));
   const attesa = () => page.waitForTimeout(800);

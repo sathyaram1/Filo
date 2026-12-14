@@ -574,6 +574,9 @@
     giornoDellaSettimana: (n, mese, anno) => (n <= new Date(anno, mese + 1, 0).getDate() ? GIORNI_IT[new Date(anno, mese, n).getDay()] : ''),
   });
 
+  // Un feedback lo leggono giudici, routine e chi lavora sul codice (#1669): una frase sola per chat, Aiuto e strumento.
+  const SEGNALAZIONE_SENZA_PERSONA = 'Scrivi la segnalazione in terza persona, parlando dell\'«utente»: niente nome, email o città dell\'utente, niente nomi di altre persone né di dispositivi, niente percorsi o nomi di file che contengano un nome, niente contenuti di note o appunti. Descrivi il problema, non la persona.';
+
   // I tempi dei due controlli del correttore (#1446), coi loro limiti: Preferenze → Avanzate e IMPOSTA_PREFERENZA.
   const CORRETTORE_TEMPI = Object.freeze({
     pausaRapidoMs: Object.freeze({ min: 200, max: 5000, predefinito: 500 }),
@@ -818,6 +821,9 @@
     // #1097.3 — il tetto in token di una risposta, per famiglia di funzioni. Vuoto vale come nei Modelli predefiniti;
     // famiglie, valori del codice e limiti in src/shared/lunghezzaRisposte.js.
     lunghezzaRisposte: { conversazioni: null, testi: null, brevi: null },
+    // #3178 — la confidenza sopra cui la corsia veloce della chat agisce. Vuoto vale come nei Modelli predefiniti, o
+    // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js.
+    corsiaVeloce: { soglia: null },
     // Notifiche/toast in basso a destra della shell (spec #170.1). È la base
     // riusata dai blocchi (#170.2/#170.3) per segnalare gli eventi.
     // - durationSec: secondi prima dell'auto-dismiss. 0 = infinita: la notifica
@@ -1047,7 +1053,9 @@
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
     editorCodice: { predefinito: false },
     // #1055 — il menu del tasto destro nello strato di Filo sopra la scheda; spento, torna quello nella pagina.
-    menuNelloStrato: { enabled: true },
+    // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
+    // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
+    menuNelloStrato: { enabled: true, righeSelezione: 2 },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
@@ -1175,6 +1183,14 @@
       return Number.isFinite(x) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, x)) : d[k];
     };
     return { icona: n('icona'), colonne: n('colonne'), nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome };
+  }
+
+  // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
+  const RIGHE_SELEZIONE_LIMITI = Object.freeze([0, 20]);
+  function righeSelezione(v) {
+    const x = Math.round(Number(v));
+    const [min, max] = RIGHE_SELEZIONE_LIMITI;
+    return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
   }
 
   // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
@@ -1362,9 +1378,9 @@
   const MS_DI = { ms: 1, s: 1000, min: 60000, h: 3600000, g: 86400000, sett: 604800000, mese: 2592000000 };
   const UNITA_DETTE = {
     ms: 'ms', msec: 'ms', millisecondo: 'ms', millisecondi: 'ms', milliseconds: 'ms',
-    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', seconds: 's',
-    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minutes: 'min',
-    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hours: 'h',
+    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', second: 's', seconds: 's',
+    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minute: 'min', minutes: 'min',
+    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hour: 'h', hours: 'h',
     g: 'g', gg: 'g', giorno: 'g', giorni: 'g', giornata: 'g', giornate: 'g', days: 'g',
     sett: 'sett', settimana: 'sett', settimane: 'sett', weeks: 'sett',
     mese: 'mese', mesi: 'mese', months: 'mese',
@@ -1656,6 +1672,8 @@
   // I prompt si costruiscono alla prima lettura: chi apre una pagina o legge una chiave non li paga. In Node prompts.js
   // si carica da solo; una pagina che li usa lo include (sentinella: constantsDiviso.test).
   let prompts = null;
+  // Il codice pubblico di Filo (#1658): l'assistente lo dà a chi lo chiede e lo legge per rispondere su com'è fatto.
+  const CODICE_DI_FILO = 'https://github.com/sathyaram1/Filo';
   function promptsDiSistema() {
     if (prompts) return prompts;
     if (!global.SN_PROMPTS && typeof require === 'function') require('./prompts.js');
@@ -1663,7 +1681,7 @@
     prompts = global.SN_PROMPTS.crea({
       descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
       INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
-      memoriaImbustata, injectAgentStyle,
+      memoriaImbustata, injectAgentStyle, CODICE_DI_FILO, SEGNALAZIONE_SENZA_PERSONA,
     });
     return prompts;
   }
@@ -1678,6 +1696,7 @@
 
   global.SN_CONST = {
     altreAppOfferta,
+    CODICE_DI_FILO,
     // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriDellaConversazione).
     NUMERI_NEL_MARKER,
     DATE_DA_GIUDICARE,
@@ -1726,6 +1745,8 @@
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
     opzioniMenuIcone,
+    RIGHE_SELEZIONE_LIMITI,
+    righeSelezione,
     AVVISO_SCHERMO_PIENO_LIMITI,
     opzioniAvvisoSchermoPieno,
     ZOOM_PAGINA_LIMITI,
@@ -1773,6 +1794,7 @@
     descriviSistema,
     unaRigaDiDati,
     get PROMPTS() { return promptsDiSistema(); },
+    SEGNALAZIONE_SENZA_PERSONA,
     FILO_CHAT_TRIAGE_CHARS,
     SAVED_PAGES_LIMIT,
     SAVED_PAGES_TOLTE_LIMIT,

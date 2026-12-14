@@ -3108,6 +3108,22 @@
       'lunghezza dei riassunti', 'tetto delle traduzioni', 'lunghezzarisposte.testi']),
     setterLunghezza('brevi', 'le risposte brevi (spiegazioni, titoli, correttore)', ['lunghezza_risposte_brevi', 'lunghezza delle spiegazioni',
       'tetto delle risposte brevi', 'lunghezzarisposte.brevi']),
+    // ── #3178: quanto deve essere sicura la corsia veloce della chat per agire da sola ──
+    {
+      scrive: ['corsiaVeloce.soglia'],
+      aiuto: 'fra 50% e 100%, o "predefinito" (sopra questa sicurezza la corsia veloce esegue il comando senza aspettare il modello della chat)',
+      keys: ['soglia_corsia_veloce', 'soglia della corsia veloce', 'sicurezza della corsia veloce', 'corsia veloce', 'corsiaveloce.soglia'],
+      costo: 2,
+      risk: 'Una soglia più alta fa agire la corsia meno spesso ma quasi mai a torto; una più bassa la fa agire più spesso, anche su comandi capiti male. Il costo e i tempi non cambiano.',
+      build(v) {
+        const nome = 'Sicurezza che serve alla corsia veloce della chat';
+        if (predefinito(v)) return { partial: { corsiaVeloce: { soglia: null } }, label: `${nome} → come i predefiniti` };
+        if (!global.SN_CORSIA_VELOCE && typeof require === 'function') require('./corsiaVeloce.js');
+        const soglia = global.SN_CORSIA_VELOCE.sogliaIn(v);
+        if (soglia == null) return null;
+        return { partial: { corsiaVeloce: { soglia } }, label: `${nome} → ${Math.round(soglia * 100)}%` };
+      },
+    },
     // ── #1004: cosa delle pagine va ai modelli senza che l'utente lo chieda ──
     {
       scrive: ['riassuntoSchede.enabled'],
@@ -3188,6 +3204,20 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { menuNelloStrato: { enabled: b } }, label: `Menu del tasto destro → ${b ? 'sopra la pagina' : 'dentro la pagina, come prima'}` };
+      },
+    },
+    {
+      scrive: ['menuNelloStrato.righeSelezione'],
+      aiuto: `righe ${(global.SN_CONST && global.SN_CONST.RIGHE_SELEZIONE_LIMITI || [0, 20]).join('-')} (col tasto destro su un testo selezionato il menu si apre sotto o sopra la selezione, senza coprirla, se il suo bordo sta entro queste righe dal puntatore; più lontano si apre al puntatore; 0 lo apre sempre al puntatore)`,
+      costo: 1,
+      keys: ['menu_righe_selezione', 'distanza del menu dalla selezione', 'distanza del tasto destro dalla selezione',
+        'menu accanto alla selezione', 'righe dalla selezione', 'menunellostrato.righeselezione'],
+      build(v) {
+        const n = Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+        if (!Number.isFinite(n)) return null;
+        const [min, max] = global.SN_CONST.RIGHE_SELEZIONE_LIMITI;
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} righe è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+        return { partial: { menuNelloStrato: { righeSelezione: n } }, label: `Tasto destro su una selezione → entro ${cifre(n)} ${n === 1 ? 'riga' : 'righe'} dal puntatore` };
       },
     },
     {

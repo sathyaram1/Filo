@@ -51,12 +51,20 @@ const appunti = (app, testo) => app.evaluate(({ clipboard }, t) => clipboard.wri
 async function apertoNelloStrato(app, page) {
   await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
   await expect(menuDi(page).principale).toBeVisible();
-  // Nel punto del tasto destro, come il menu di oggi (o ribaltato sul punto quando sotto non ci sta).
+  // Nel punto del tasto destro, come il menu di oggi (o ribaltato sul punto quando sotto non ci sta); su un testo
+  // selezionato sul bordo della selezione, sotto o sopra (#1450: tests/menu-strato-selezione.spec.mjs).
   const { punto } = await statoDelloStrato(app);
   const b = await menuDi(page).principale.boundingBox();
+  const sel = await page.evaluate(() => {
+    const g = getSelection();
+    if (!g.rangeCount || g.isCollapsed) return null;
+    const r = g.getRangeAt(0).getBoundingClientRect();
+    return { su: r.top - 4, giu: r.bottom + 4 };
+  });
   const vicino = (v, a, c) => Math.abs(v - a) <= 2 || Math.abs(v - c) <= 2;
   expect(vicino(punto.x, b.x, b.x + b.width) || b.x + b.width >= punto.x, `menu a ${b.x},${b.y}, punto ${punto.x},${punto.y}`).toBe(true);
-  expect(vicino(punto.y, b.y, b.y + b.height), `menu a ${b.x},${b.y}, punto ${punto.x},${punto.y}`).toBe(true);
+  const accanto = !!sel && (vicino(sel.giu, b.y, b.y) || vicino(sel.su, b.y + b.height, b.y + b.height));
+  expect(accanto || vicino(punto.y, b.y, b.y + b.height), `menu a ${b.x},${b.y}, punto ${punto.x},${punto.y}`).toBe(true);
   // menu-dal-sito: la prova cerca il menu nel documento del sito, dove non deve esserci.
   expect(await page.evaluate(() => document.querySelectorAll('.sn-menu').length)).toBe(0);
 }

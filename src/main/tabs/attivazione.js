@@ -85,6 +85,8 @@ class AttivazioneSchede {
       try { dove = new URL(tab.url).pathname; } catch (_) {}
       tab._invioDa = { dove, titolo: String(tab.title || '') };
     }
+    // Un accesso mandato cambiando pagina: non è una bozza lasciata seguendo un collegamento (#824.2).
+    if (activity.uscitaModulo === true) tab._uscitaModulo = Date.now();
     if (typeof activity.invioRiquadro === 'string' && activity.invioRiquadro && frame) {
       this._invioDaRiquadro(tab, activity.invioRiquadro, frame, { pwPrima: activity.pwPrima === true, titolo: activity.titoloPrima });
     }

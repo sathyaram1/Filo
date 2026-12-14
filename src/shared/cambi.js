@@ -173,6 +173,11 @@
       valore: tokenOPredefiniti,
       livello: 2,
     }])),
+    'corsiaVeloce.soglia': {
+      nome: 'sicurezza che serve alla corsia veloce della chat per agire da sola',
+      valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v) * 100)}%`),
+      livello: 2,
+    },
     'autoArchive.enabled': { nome: 'riordino automatico delle schede', valore: ATTIVO, livello: 1 },
     'autoArchive.onIdle': { nome: 'archiviazione quando Filo è inattivo', valore: ATTIVA, livello: 1 },
     'autoArchive.idleHours': { nome: 'ore di inattività prima di archiviare', valore: numero, livello: 1 },
@@ -209,6 +214,11 @@
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.enabled': { nome: 'menu del tasto destro sopra la pagina', valore: ATTIVO, livello: 1 },
+    'menuNelloStrato.righeSelezione': {
+      nome: 'distanza del tasto destro da un testo selezionato',
+      valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
+      livello: 1,
+    },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',

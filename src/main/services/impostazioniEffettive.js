@@ -500,6 +500,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     const t = merged.theme;
     nativeTheme.themeSource = t === 'dark' ? 'dark' : t === 'light' ? 'light' : 'system';
   } catch (_) {}
+  // Dopo il tema nativo: con «come il sistema» il colore si legge da lì.
+  try { require('../sfondoDelTema').segui(merged); } catch (_) {}
   try {
     for (const w of BrowserWindow.getAllWindows()) {
       if (w._filoTabs && typeof w._filoTabs.setSecurity === 'function') {
@@ -555,11 +557,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
 // I default di alcuni token cambiano fra chiaro e scuro: la verifica di leggibilità
 // (#146.4) deve confrontare i valori del tema giusto.
 function resolveTheme(settings) {
-  const t = settings && settings.theme;
-  if (t === 'dark') return 'dark';
-  if (t === 'light') return 'light';
-  try { return require('electron').nativeTheme.shouldUseDarkColors ? 'dark' : 'light'; }
-  catch (_) { return 'light'; }
+  return require('../sfondoDelTema').temaRisolto(settings || null);
 }
 
 module.exports = {

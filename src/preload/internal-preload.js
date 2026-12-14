@@ -37,6 +37,11 @@ if (IS_FILO_ORIGIN) {
   } catch (e) { console.error('[Filo internal] rilascio', e); }
 }
 
+// Il tema scelto, per pageBootstrap.js: la lettura asincrona delle impostazioni arriva dopo il primo disegno (#3179).
+if (IS_FILO_ORIGIN) {
+  try { window.SN_TEMA_INIZIALE = ipcRenderer.sendSync('filo:tema-pagina') || null; } catch (_) {}
+}
+
 const filoApi = require('./filo-api.js')(ipcRenderer, webUtils);
 
 if (IS_FILO_ORIGIN) window.filo = filoApi;
@@ -137,6 +142,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'testoDiAltri.js'), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
   safe(path.join(SHARED, 'ricercaCampo.js'), 'SN_RICERCA_CAMPO'); // #824 — "è una ricerca?": PRIMA di content.js
   safe(path.join(SHARED, 'accessoFisso.js'), 'SN_ACCESSO_FISSO'); // #1808 — la password dell'accesso fisso: PRIMA di content.js
+  safe(path.join(CONTENT, 'scelteModulo.js'), 'SN_SCELTE_MODULO'); // #824.5 — le scelte di un questionario: PRIMA di content.js
   safe(path.join(SHARED, 'urlNav.js'), 'SN_URL_NAV'); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
   safe(path.join(SHARED, 'nomiSito.js'), 'SN_NOMI_SITO'); // #843 — il sito di «Spegni Filo su questo sito»
   safe(path.join(SHARED, 'wallet.js'), 'SN_WALLET'); // #664 — «è un link d'invito?» per il tasto destro

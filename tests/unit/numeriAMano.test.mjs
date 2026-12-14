@@ -48,17 +48,45 @@ function parentesiAperta(riga, fino) {
   return -1;
 }
 
-// parseFloat(x.toFixed(n)) torna numero: è un arrotondamento finché il numero non diventa testo lì stesso.
+// La parentesi che chiude quella aperta in `aperta`, o -1.
+function parentesiChiusa(riga, aperta) {
+  let profondita = 0;
+  for (let j = aperta; j < riga.length; j++) {
+    if (riga[j] === '(') profondita++;
+    else if (riga[j] === ')' && --profondita === 0) return j;
+  }
+  return -1;
+}
+
+// Il testo dopo l'arrotondamento, saltando le parentesi che lo lasciano numero: raggruppamenti e Math.*.
+// Una funzione qualunque (SN_NUMERI.cifra) può già renderlo testo: lì ci si ferma.
+function dopoIlNumero(riga, chiusa) {
+  let k = chiusa;
+  for (;;) {
+    const m = /^\s*\)/.exec(riga.slice(k + 1));
+    if (!m) return riga.slice(k + 1);
+    const fine = k + m[0].length;
+    const apre = parentesiAperta(riga, fine);
+    if (apre < 0 || !/(?:\bMath\.\w+|^|[^\w$.\])])\s*$/.test(riga.slice(0, apre))) return riga.slice(k + 1);
+    k = fine;
+  }
+}
+
+// parseFloat(x.toFixed(n)) torna numero: è un arrotondamento finché il numero non diventa testo lì stesso,
+// prima della chiamata o dopo la sua parentesi di chiusura (#1261.2: «parseFloat(…) + ' MB'»).
 function arrotondamento(riga, i) {
   const aperta = parentesiAperta(riga, i);
   if (aperta < 0) return false;
   const chi = /(?:\bparseFloat|\bNumber)\s*$/.exec(riga.slice(0, aperta));
   if (!chi) return false;
   const prima = riga.slice(0, chi.index);
+  const chiusa = parentesiChiusa(riga, aperta);
+  const dopo = chiusa < 0 ? '' : dopoIlNumero(riga, chiusa);
   const diventaTesto = /\$\{[^}]*$/.test(prima)
     || /\bString\(\s*$/.test(prima)
     || /(?:['"`]\s*\+|\+=)\s*$/.test(prima)
-    || /\.(?:textContent|innerText|innerHTML|title|value|placeholder)\s*=\s*$/.test(prima);
+    || /\.(?:textContent|innerText|innerHTML|title|value|placeholder)\s*=\s*$/.test(prima)
+    || /^\s*(?:\+\s*['"`]|\.(?:toString|concat)\s*\()/.test(dopo);
   return !diventaTesto;
 }
 
@@ -131,4 +159,23 @@ test('un toFixed mostrato si vede anche accanto a un arrotondamento, a un attrib
   assert.equal(quanti("el.setAttribute('cx', x.toFixed(2)); el.setAttribute('title', `${c.toFixed(4)} €`);"), 1);
   assert.equal(quanti('box.innerHTML = `<i style="width:${p.toFixed(1)}%"></i> ${eur.toFixed(2)} €`;'), 1);
   assert.equal(quanti('bar.style.width = `${p}%`; lbl.textContent = `${p.toFixed(1)}%`;'), 1);
+});
+
+// #1261.2: l'arrotondamento che diventa testo dopo la sua parentesi di chiusura.
+test('un arrotondamento seguito da un più con un testo è un numero mostrato', () => {
+  const quanti = (s) => scrittiAMano(s).length;
+  assert.equal(quanti("return parseFloat((b / 1048576).toFixed(1)) + ' MB';"), 1);
+  assert.equal(quanti("const s = parseFloat((b / 1048576).toFixed(1)) + ' MB';"), 1);
+  assert.equal(quanti("toast(parseFloat(mb.toFixed(1)) + ' MB');"), 1);
+  assert.equal(quanti("const s = Number(c.toFixed(4)) + ' €';"), 1);
+  assert.equal(quanti('const s = Number(c.toFixed(4)) + ` €`;'), 1);
+  assert.equal(quanti('const s = Number(c.toFixed(4))+"€";'), 1);
+  assert.equal(quanti("const s = Math.max(0, parseFloat(v.toFixed(2))) + ' MB';"), 1);
+  assert.equal(quanti("const s = (parseFloat(v.toFixed(2))) + ' MB';"), 1);
+  assert.equal(quanti('const s = parseFloat(v.toFixed(2)).toString();'), 1);
+  // Resta numero: un conto, un confronto, o una funzione che lo formatta prima del testo.
+  assert.equal(quanti('const tot = parseFloat(v.toFixed(2)) + extra;'), 0);
+  assert.equal(quanti('const tot = parseFloat(v.toFixed(2)) + 1;'), 0);
+  assert.equal(quanti("if (parseFloat(v.toFixed(2)) > 0) log('ok');"), 0);
+  assert.equal(quanti("const s = SN_NUMERI.cifra(parseFloat(v.toFixed(2))) + ' MB';"), 0);
 });

@@ -5,7 +5,8 @@
 import { clearExpectation, clearRejects, escalationNote, guardTransition, headSha, withCheckpoint } from './branch-integrity.mjs';
 import { readMarker, readRole } from './routine-role.mjs';
 import { fileRiscritti } from './su-main.mjs';
-import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveScritteDa, puliziaDelPass, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
+import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveDeiGiriPassatiCambiate, proveScritteDa, puliziaDelPass, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
+import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
@@ -231,9 +232,13 @@ function sealTransition(state, by) {
  * per quel commit. L'ESITO lo calcola il server e torna nella risposta, che
  * si stampa intera e resta in un file della consegna (lib/risposta-critica.mjs).
  */
-export async function recordVerifier(id, critiqueText, domande = []) {
+export async function recordVerifier(id, testoScritto, domande = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
+  const avvio = avvioDellaCritica(guard.state);
+  // Chi verifica e cambia prove dei giri passati lo dichiara in una riga sua: la consegna non lo controlla (#1553).
+  const giriPassati = rigaGiriPassati(proveDeiGiriPassatiCambiate(avvio, ROOT));
+  const critiqueText = giriPassati ? `${giriPassati}\n${testoScritto}` : testoScritto;
   // Un livello fra parentesi quadre che non apre una riga («Rilievo [2]: …»)
   // non è un rilievo, e mandarlo così faceva passare un [2] in silenzio: si
   // ferma qui, prima del server, con la riga da sistemare.
@@ -263,7 +268,6 @@ export async function recordVerifier(id, critiqueText, domande = []) {
   }
   const senzaLettura = letturaMancante(ROOT, headSha(ROOT));
   if (senzaLettura) return { rejected: true, nonSpedito: true, message: senzaLettura };
-  const avvio = avvioDellaCritica(guard.state);
   if (avvio) {
     const fermo = codiceCambiatoDallAvvio(avvio, ROOT);
     if (fermo.cambiati.length) return { rejected: true, formatRejected: true, message: testoCodiceCambiato(fermo.cambiati, avvio) };
@@ -355,6 +359,13 @@ export const FERMA_NOTE = [
   '  node scripts/dispatch.mjs --record-fixed <id> "<report>" --domanda <file.json>',
   'Una domanda che blocca FERMA il lavoro: non torna in verifica, aspetta l\'owner, e riprende da lì quando ha',
   'risposto. Senza domanda torna in coda per un\'altra verifica. Un difetto non è una domanda.',
+].join('\n');
+
+// Il testo della fase 2 sta sul server e può non nominarla: senza, chi trova una prova sbagliata resta fermo (#1553).
+export const CONTESTA_NOTE = [
+  'Se una prova del giro controlla la cosa sbagliata e non la porta del rilievo, non toglierla e non cambiarla: lasciala',
+  `com'era e contestala alla consegna con ${USO_CONTESTA} (ripetibile, solo per le prove della cartella del giro`,
+  'di questo feedback). Non ferma la consegna, e la giudica chi verifica dopo: se la porta era ancora aperta, torna rilievo.',
 ].join('\n');
 
 // Un 2 col «?» da correggere: la regola la dice lo strumento, perché il testo della fase 2 può essere dell'owner.
@@ -482,6 +493,7 @@ export function verifierReplyText(reply, id = '<id>') {
       daTogliere || null,
       daTogliere ? `  Se ne hai tolte, poi \`git add -A && git commit -m "pulizia del giro"\` e \`node scripts/dispatch.mjs --record-pulizia ${id}\`: da quel commit parte il confronto della consegna.` : null,
       'Una prova del giro ancora rossa non si toglie e non si cambia mai: la consegna la rilancia com\'era e si ferma. Si toglie solo verde, insieme alla prova durevole che la sostituisce.',
+      CONTESTA_NOTE,
       ROSSO_ATTESO_CHIUSO,
       dueRiga,
       budgets ? `Bilanci: ${budgets}` : null,
@@ -569,7 +581,8 @@ export function fixedReplyText(id, reply, conDomanda = false) {
   if (reply && reply.giro === 'pieno') return `stato ${id}: consegnato; il server chiede la verifica del riallineamento, torna in coda per la verifica`;
   return `stato ${id}: consegnato, torna in coda per la verifica`;
 }
-export async function recordFixed(id, report = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '', consegna = null) {
+export async function recordFixed(id, scritto = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '', consegna = null, contestate = []) {
+  let report = scritto;
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // La consegna vale per un commit, come la critica (stessa regola, stessa
@@ -595,10 +608,17 @@ export async function recordFixed(id, report = '', frase = '', ferma = false, do
   if (puliziaPass && baseTolte === puliziaPass) {
     process.stderr.write(`Dopo la verifica superata le prove del giro tolte in ${puliziaPass.slice(0, 8)} sono la pulizia: il confronto parte da lì.\n`);
   }
-  if (baseTolte && baseTolte !== headSha(ROOT)) {
+  const contese = Array.isArray(contestate) ? contestate : [];
+  if (contese.length && !baseTolte) {
+    return { rejected: true, formatRejected: true, message: `consegna non registrata: ${USO_CONTESTA} vale per chi corregge dopo una critica, e qui nessuna critica è registrata.` };
+  }
+  const num = String(guard.state?.num || '');
+  if (baseTolte && (baseTolte !== headSha(ROOT) || contese.length)) {
     const md = guard.state?.messiDaParteGiro && guard.state.messiDaParteGiro.sha === shaCritica ? guard.state.messiDaParteGiro : null;
     const tolte = controllaProveTolte({
       shaPrima: baseTolte, root: ROOT,
+      cartella: num ? `tests/verifica/${num}` : '',
+      contestate: contese,
       conPulizia: baseTolte !== shaCritica,
       messi: md ? Number(md.n) || 0 : 0,
       shaCritica,
@@ -611,6 +631,12 @@ export async function recordFixed(id, report = '', frase = '', ferma = false, do
     });
     if (tolte.ferma) return { rejected: true, formatRejected: true, message: tolte.testo };
     if (tolte.testo) process.stderr.write(`${tolte.testo}\n`);
+    // Il report va all'owner; a chi verifica dopo il report non arriva, e le contestazioni le porta un commit vuoto (#1553).
+    if (tolte.contestate?.length) {
+      report = `${report}\n\n${testoContestate(tolte.contestate)}`;
+      const scritte = registraContestazioni(tolte.contestate, ROOT);
+      if (!scritte.sha) return { rejected: true, formatRejected: true, message: `consegna non registrata: il commit che porta le contestazioni a chi verifica dopo non si è scritto (${scritte.motivo}).` };
+    }
   }
   const next = applyFixed({ ...(guard.state || defaultState(id, '')), id });
   next.id = id;

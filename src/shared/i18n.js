@@ -637,6 +637,10 @@
     admin_defaults_lunghezza_conversazioni: 'Chat e conversazioni',
     admin_defaults_lunghezza_testi: 'Traduzioni, riscritture, riassunti',
     admin_defaults_lunghezza_brevi: 'Risposte brevi',
+    admin_defaults_corsia: 'Corsia veloce della chat',
+    admin_defaults_corsia_soglia: 'Sicurezza per agire da sola (%)',
+    admin_defaults_corsia_soglia_hint:
+      'La sicurezza sopra cui la corsia veloce esegue un comando senza aspettare il modello della chat. Ogni modello ha la sua taratura: con il campo vuoto vale quella provata per il modello scelto qui sopra (il numero in grigio). Più alta: agisce meno spesso e quasi mai a torto; più bassa: più spesso, anche su comandi capiti male. Costo e tempi non cambiano. Vale per chi non l\'ha cambiata in Preferenze; dal turno dopo il salvataggio.',
     admin_defaults_excluded_unknown: 'Nessun fornitore di OpenRouter si chiama così: questa voce non esclude nessuno.',
     admin_defaults_excluded_guess: 'Forse «%s»?',
     admin_defaults_excluded_drift_title: 'Esclusioni del codice che questa lista non copre',

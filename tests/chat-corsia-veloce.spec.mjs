@@ -4,12 +4,13 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 
 const DAL_MODELLO = 'Questa frase arriva solo dal modello della chat.';
 
 // Il classificatore finto: `sicuro` è l'intenzione di cui è certo (null: di niente). Le richieste restano in __corsia.
-async function classificatoreFinto(app, { sicuro, openWeightsOnly = false }) {
-  await app.evaluate(async (_e, { sicuro, openWeightsOnly }) => {
+async function classificatoreFinto(app, { sicuro, openWeightsOnly = false, quanto = 0.97 }) {
+  await app.evaluate(async (_e, { sicuro, openWeightsOnly, quanto }) => {
     const C = globalThis.SN_CONST;
     const s = await globalThis.SN_STORAGE.getSettings();
     await globalThis.SN_STORAGE.updateSettings({
@@ -24,12 +25,12 @@ async function classificatoreFinto(app, { sicuro, openWeightsOnly = false }) {
       globalThis.__corsia.richieste.push({ model, domande: Object.keys(questions || {}) });
       const answers = {};
       for (const nome of Object.keys(questions || {})) {
-        const p = nome === 'i_nessuna' ? (sicuro ? 0.02 : 0.93) : nome === `i_${sicuro}` ? 0.97 : 0.04;
+        const p = nome === 'i_nessuna' ? (sicuro ? 0.02 : 0.93) : nome === `i_${sicuro}` ? quanto : 0.04;
         answers[nome] = { type: 'noul', noul: p };
       }
       return { answers, model, servedBy: 'TypeSafe', usage: { promptTokens: 300, completionTokens: 0, costUsd: 0.00001 } };
     };
-  }, { sicuro, openWeightsOnly });
+  }, { sicuro, openWeightsOnly, quanto });
 }
 const richiesteAlClassificatore = (app) => app.evaluate(() => (globalThis.__corsia ? globalThis.__corsia.richieste : []));
 const tema = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme);
@@ -147,4 +148,70 @@ test('«ciao Filo» riconosciuto come risposta breve: la richiesta al modello pa
     await app.evaluate(() => { try { globalThis.__fornitore?.ripristina(); } catch (_) {} });
     await rimetti(app);
   }
+});
+
+// #3178 — la soglia è un dato: si cambia in Preferenze (avanzate) e vale dal turno dopo, senza riavviare.
+test('la sicurezza della corsia si cambia nelle Preferenze e vale dal turno dopo', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  // Il secondo giro del modello è lento: se la corsia agisce, il tema cambia prima che lui scriva.
+  await modelloFinto(app, [{ text: DAL_MODELLO }, { text: DAL_MODELLO, ritardoMs: 20_000 }]);
+  await classificatoreFinto(app, { sicuro: 'tema_scuro', quanto: 0.93 });
+  try {
+    const prefs = await openTab('filo://preferences/preferences.html');
+    const campo = prefs.locator('#corsiaSoglia');
+    await expect(campo, 'il segnaposto dice la soglia che vale col campo vuoto').toHaveAttribute('placeholder', '90', { timeout: 10_000 });
+    await campo.fill('95');
+    await campo.blur();
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).corsiaVeloce.soglia), { timeout: 10_000 }).toBe(0.95);
+    await prefs.locator('#sec-corsia').screenshot({ path: 'tests/.shots/corsia-soglia-preferenze.png' });
+
+    // A 95% una risposta a 93% non basta: risponde il modello, il tema resta.
+    let page = await home(app);
+    await chiedi(page, 'metti il tema scuro');
+    await expect(page.locator('.dash-bubble-filo', { hasText: DAL_MODELLO })).toBeVisible({ timeout: 10_000 });
+    expect(await tema(app)).toBe('light');
+
+    // Campo vuoto: torna quella di partenza (90%), e lo stesso comando parte da solo.
+    await campo.fill('');
+    await campo.blur();
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).corsiaVeloce.soglia), { timeout: 10_000 }).toBe(null);
+    page = await home(app);
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 8000 });
+    await chiedi(page, 'metti il tema scuro');
+    await expect.poll(() => tema(app), { timeout: 8000, intervals: [50] }).toBe('dark');
+    expect((await richiesteAlClassificatore(app)).length).toBe(2);
+  } finally {
+    await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ corsiaVeloce: { soglia: null } }); });
+    await rimetti(app);
+  }
+});
+
+// La pagina dell'owner vuole un admin loggato: la configurazione condivisa è finta, il salvataggio si guarda mandato.
+test('nei Modelli predefiniti l\'owner cambia la sicurezza della corsia, e il salvataggio la porta', async ({ openTab }) => {
+  const page = await openTab(GESTIONE);
+  await page.addInitScript(() => {
+    const config = () => ({
+      apiKeysPresent: { openrouter: true, tavily: false }, safeBrowsingKeyPresent: false, models: {}, modelRegistry: {},
+      excludedProviders: [], corsiaVeloce: { soglia: 0.93 }, corsiaVeloceDiSerie: { soglia: 0.95 },
+    });
+    window.__mandati = [];
+    const vero = window.chrome.runtime.sendMessage.bind(window.chrome.runtime);
+    window.chrome.runtime.sendMessage = async (msg) => {
+      if (msg.type === 'defaults_get') return { ok: true, config: config() };
+      if (msg.type === 'defaults_update') { window.__mandati.push(msg.config); return { ok: true, config: config() }; }
+      return vero(msg);
+    };
+  });
+  await ricaricaSu(page, 'predefiniti');
+  const campo = page.locator('#corsiaSoglia');
+  await expect(campo).toHaveValue('93', { timeout: 10_000 });
+  await expect(campo, 'col campo vuoto vale quella di partenza del modello').toHaveAttribute('placeholder', '95');
+  await page.locator('#sec-corsia').screenshot({ path: 'tests/.shots/corsia-soglia-predefiniti.png' });
+  await campo.fill('97');
+  await page.click('#saveBtn');
+  await expect.poll(() => page.evaluate(() => (window.__mandati.at(-1) || {}).corsiaVeloce || null), { timeout: 10_000 }).toEqual({ soglia: 0.97 });
+  await campo.fill('');
+  await page.click('#saveBtn');
+  await expect.poll(() => page.evaluate(() => window.__mandati.length), { timeout: 10_000 }).toBe(2);
+  expect(await page.evaluate(() => window.__mandati.at(-1).corsiaVeloce)).toEqual({});
 });

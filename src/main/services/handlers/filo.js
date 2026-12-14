@@ -140,9 +140,9 @@ module.exports = function register(on, ctx) {
   // L'utente ha detto no a una conferma: l'azione non parte e non lo sa nessuno, se non i contatori (#1461).
   on(MSG.FILO_CONFIRM_RIFIUTATA, async (msg, sender) => {
     const action = msg && msg.action;
-    if (action && typeof action === 'object') require('../consiglioAutonomia').risposta(chiaveConferma(sender, action), 'rifiutata').catch(() => {});
+    if (action && typeof action === 'object') require('../consiglioAutonomia').risposta(await chiaveConferma(sender, action), 'rifiutata').catch(() => {});
     if (!action || typeof action !== 'object' || !contatori()) return { ok: true, contata: false };
-    return { ok: true, contata: Boolean(contatori().confermaRisposta(chiaveConferma(sender, action), 'rifiutata')) };
+    return { ok: true, contata: Boolean(contatori().confermaRisposta(await chiaveConferma(sender, action), 'rifiutata')) };
   });
 
   // #867 — il segno sulla bolla chiede come stanno i suoi cambi, e il suo «annulla» li rimette com'erano.

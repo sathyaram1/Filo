@@ -7,12 +7,12 @@ const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
-const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
+const { cancelliDelModello, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
-const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
+const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount } = require('../autonomiaFonti');
 const {
   saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
@@ -319,7 +319,7 @@ async function azioneCapacitaDettaglio(action) {
   const ids = Array.isArray(action.ids) ? action.ids
     : (action.id ? [action.id]
       : (action.capacita != null ? [].concat(action.capacita) : []));
-  const detail = Caps ? Caps.renderDetailForPrompt(ids, cancelliAperti()) : '';
+  const detail = Caps ? Caps.renderDetailForPrompt(ids, await cancelliDelModello()) : '';
   return { executed: true, kept: true, output: { capabilities: ids, detail } };
 }
 
@@ -653,6 +653,8 @@ async function preparaPulsantePreferenze(action) {
 }
 
 const PRIMA_DELL_USCITA = {
+  // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
+  INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
   IMPOSTA_ESTETICA: preparaImpostaEstetica,
   IMPOSTA_PREFERENZA: preparaImpostaPreferenza,
 };

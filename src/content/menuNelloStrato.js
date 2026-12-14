@@ -133,6 +133,33 @@
     return el;
   }
 
+  // Il contorno del testo selezionato e l'altezza di una sua riga, in px di questo documento: lo strato apre il menu
+  // accanto, senza coprirlo (#1450). In un'area di testo i pezzi della selezione non si misurano: niente contorno.
+  function contornoDellaSelezione() {
+    try {
+      const campo = document.activeElement;
+      if (campo && campo.matches && campo.matches('input, textarea') && campo.selectionStart !== campo.selectionEnd) {
+        if (campo.localName !== 'input') return null;
+        const r = campo.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, riga: r.height } : null;
+      }
+      const g = window.getSelection();
+      if (!g || g.isCollapsed || !g.rangeCount) return null;
+      let su = Infinity, giu = -Infinity, sx = Infinity, dx = -Infinity;
+      const altezze = [];
+      for (let i = 0; i < g.rangeCount; i++) {
+        for (const r of g.getRangeAt(i).getClientRects()) {
+          if (!(r.width > 0 && r.height > 0)) continue;
+          su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); sx = Math.min(sx, r.left); dx = Math.max(dx, r.right);
+          altezze.push(r.height);
+        }
+      }
+      if (!altezze.length) return null;
+      altezze.sort((a, b) => a - b);
+      return { x: sx, y: su, w: dx - sx, h: giu - su, riga: altezze[Math.floor(altezze.length / 2)] };
+    } catch (_) { return null; }
+  }
+
   function apri(opzioni) {
     const items = Array.isArray(opzioni && opzioni.items) ? opzioni.items : [];
     if (corrente) chiudi();
@@ -198,7 +225,8 @@
     // Aperto da Maiusc+F10 o dal tasto Menu: nello strato il fuoco parte dalla prima voce, come nella pagina (#1295).
     let tastiera = false;
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera } })
+    const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
       .then((r) => {
         risposto = true;
         clearTimeout(attesa);

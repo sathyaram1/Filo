@@ -3132,6 +3132,7 @@
         ${manutentore ? manutentoreBadgeHtml(fb, manutentore) : fusione ? `<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}
+        ${leggibile ? ritiratoBadgeHtml(fb) : ''}
         ${attesaBadgeHtml(fb)}
         ${leggibile ? domandaBadgeHtml(fb) : ''}
         ${priorityDotsHtml(fb)}
@@ -3216,6 +3217,11 @@
   function localBadgeHtml(fb) {
     if (!MR.isLocalOnly(fb)) return '';
     return `<span class="mg-local-badge" title="${esc(localSignText(fb))}">server</span>`;
+  }
+  // Fra gli archiviati, quello che ha tolto la sessione che l'ha aperto non sembra una tua scelta (#3137).
+  function ritiratoBadgeHtml(fb) {
+    if (!MR.isRitirato(fb)) return '';
+    return `<span class="mg-local-badge mg-ritirato-badge" title="${esc(`${MR.reasonText('ritirato').replace(/^./, (c) => c.toUpperCase())}, non da te`)}">ritirato</span>`;
   }
   // Lo scudo della fiducia (#1575): pieno se fidata, vuoto e tratteggiato se no; il colore lo ripete il bordo destro.
   function fiduciaSegnoHtml(x, segno) {

@@ -293,6 +293,27 @@ test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fa
   assert.match(agente, /^tools: Bash, Read, Grep, Glob$/m, 'il lettore non ha strumenti per scrivere');
 });
 
+test('la lettura dice in prima riga se il lavoro allarga il manutentore, e il manutentore parte da lì (#3175)', async () => {
+  const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
+  const dir = join(REPO, 'routines', 'roles');
+  const ruolo = (n) => espandiInclusioni(readFileSync(join(dir, n), 'utf8'), dir).replace(/\s+/g, ' ');
+  const lettore = ruolo('lettura-diff.md');
+  const terza = /## La terza domanda: cosa si allarga per il manutentore(.*?)(?=## |$)/.exec(lettore);
+  assert.ok(terza, 'il ruolo della lettura ha la terza domanda');
+  assert.match(terza[1], /\*\*è chiesto dalla richiesta\?\*\*/);
+  assert.match(terza[1], /\*\*arriva in forma chiusa\?\*\*/);
+  assert.match(terza[1], /rilievo interno di livello 3/, 'un allargamento non chiesto si corregge in questo giro');
+  const forme = [...terza[1].matchAll(/`Allarga il manutentore: ([^`.]+)\.`/g)].map((m) => m[1]);
+  assert.deepEqual(forme, ['no', 'sì, chiesto', 'sì, oltre la richiesta'], 'le tre forme chiuse della prima riga');
+  assert.match(lettore, /Lettura del diff: <[^>]+>\. Allarga il manutentore: <no \| sì, chiesto \| sì, oltre la richiesta>\./, 'la forma sta nella prima riga che si restituisce');
+  const manutentore = ruolo('manutentore.md');
+  assert.match(manutentore, /parti dalla riga «Allarga il manutentore» della lettura del diff/);
+  for (const f of forme.slice(1)) assert.ok(manutentore.includes(`«${f}»`), `il manutentore sa cosa fare con «${f}»`);
+  assert.match(manutentore, /«sì, chiesto»[^.]*`l4 salta`/);
+  assert.match(manutentore, /«sì, oltre la richiesta» `l4 rimanda`/);
+  assert.match(ruolo('verifier.md'), /La sua prima riga va nel tuo riassunto così com'è/, 'la riga arriva al manutentore intera');
+});
+
 test('in locale come in cloud: start lascia la richiesta, la critica aspetta la lettura', async (t) => {
   const { avviaConfigRoutinesFinto } = await import('../helpers/server-finto.mjs');
   const finto = await avviaConfigRoutinesFinto({ FINTO_CAPS: JSON.stringify({ cap3: 5, cap2: 5, cap1: 2 }) });

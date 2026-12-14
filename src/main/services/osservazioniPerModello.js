@@ -1961,7 +1961,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
 //
 // Deterministico di proposito: il prompt chiede al modello di farlo da sé, ma un
 // invariante come questo non può dipendere dall'umore di un LLM.
-function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
+async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     if (!AF || typeof AF.composeProposal !== 'function') return null;
@@ -1978,7 +1978,8 @@ function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, thread
     const Caps = globalThis.SN_CAPABILITIES;
     const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : []);
     if (!analysis || !analysis.kind) return null;
-    const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '' });
+    const identita = await require('./autonomiaFonti').identitaDellUtente();
+    const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '', identita });
     // Il segno torna con la conferma: i contatori del servizio (#1472) la distinguono da una che il modello ha scritto.
     // `_unaVolta`: la funzione per nome si segnala una volta per versione (#2371), col conto dell'invio anonimo: proposta
     // (confermata o no) e invio sono la stessa segnalazione. Senza nome ogni richiesta è diversa.

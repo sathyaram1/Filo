@@ -399,22 +399,25 @@
     const keep = !!(opts && opts.keep);
     const { scale } = Place.applyCap(root);
     const vw = window.innerWidth, vh = window.innerHeight;
-
-    let from = null;
-    if (keep) {
-      const l = parseFloat(root.style.left);
-      const t = parseFloat(root.style.top);
-      if (Number.isFinite(l) && Number.isFinite(t)) from = { left: l, top: t };
-    }
-    const p = Place.computeOffset({
-      x, y,
-      visW: root.offsetWidth * scale,
-      visH: root.offsetHeight * scale,
-      vw, vh, from,
-    });
     // Con la riga del nome al passaggio, sopra il menu deve restare il posto per lei: se manca, nasce più in basso.
     const perIlNome = altezzaDelNome(root);
-    if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
+
+    let p = opts && opts.accanto ? posaAccanto(root, x, y, opts.accanto, { scale, vw, vh, perIlNome }) : null;
+    if (!p) {
+      let from = null;
+      if (keep) {
+        const l = parseFloat(root.style.left);
+        const t = parseFloat(root.style.top);
+        if (Number.isFinite(l) && Number.isFinite(t)) from = { left: l, top: t };
+      }
+      p = Place.computeOffset({
+        x, y,
+        visW: root.offsetWidth * scale,
+        visH: root.offsetHeight * scale,
+        vw, vh, from,
+      });
+      if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
+    }
     const primaLeft = parseFloat(root.style.left);
     const primaTop = parseFloat(root.style.top);
     root.style.left = `${p.left}px`;
@@ -425,6 +428,24 @@
       || (Number.isFinite(primaLeft) && Math.abs(p.left - primaLeft) > 0.5);
     if (mosso) dismissTooltip();
     repositionSub();
+  }
+
+  // Il menu su un testo selezionato, accanto e non sopra (#1450): il lato si sceglie alla prima posa e si tiene, e un
+  // menu che cresce oltre il lato libero scorre dentro. `lato: 'punto'`: alla prima posa stava al punto, e lì resta.
+  function posaAccanto(root, x, y, a, { scale, vw, vh, perIlNome }) {
+    if (a.lato === 'punto') return null;
+    const misura = () => Place.accantoAllaSelezione({
+      x, y, visW: root.offsetWidth * scale, visH: root.offsetHeight * scale, vw, vh,
+      sel: a.sel, distanza: a.distanza, lato: a.lato, sopraIlMenu: perIlNome,
+    });
+    let p = misura();
+    if (!p) { a.lato = 'punto'; return null; }
+    a.lato = p.lato;
+    if (root.offsetHeight * scale > p.limite) {
+      Place.applyCap(root, { limit: p.limite / scale });
+      p = misura() || p;
+    }
+    return p;
   }
 
   // 'anchor': a fianco della voce che l'ha aperto, a sinistra se a destra non ci sta.
@@ -498,8 +519,10 @@
   // cronologia.
   // `alChiudere`: chi ha aperto il menu vuole sapere quando si chiude, da sé o con una voce.
   // `tastiera`: aperto da Maiusc+F10 in un altro documento (la scheda sotto lo strato, #1055.1).
-  function open({ x, y, items, keepOnScroll, alChiudere, tastiera: daUnTasto }) {
+  // `accanto`: { sel, distanza } del testo selezionato, dallo strato (#1450).
+  function open({ x, y, items, keepOnScroll, alChiudere, tastiera: daUnTasto, accanto }) {
     misuraLeAzioni(items);
+    const vicino = accanto && accanto.sel && accanto.distanza > 0 ? { sel: accanto.sel, distanza: accanto.distanza, lato: null } : null;
     close();
     const tastiera = daTastiera() || daUnTasto === true;
     tastoMenuAlle = 0;
@@ -711,12 +734,12 @@
     // Compensazione zoom (così il menu non scala con Ctrl+/-)
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(root);
 
-    place(root, x, y);
+    place(root, x, y, { accanto: vicino });
     sorveglia(root);
 
     // Posato, il menu non ha l'altezza definitiva: le sezioni dinamiche crescono quando
     // arriva la spiegazione, e misurando una volta sola l'ultima voce finiva tagliata (#500).
-    const riposa = () => place(root, x, y, { keep: true });
+    const riposa = () => place(root, x, y, { keep: true, accanto: vicino });
     cleanups.push(Place.observeGrowth(root, riposa));
     // Le sezioni che si riempiono dopo si guardano da vicino: la mutazione arriva subito,
     // senza il ciclo di disegno; più richieste nello stesso fotogramma fanno una misura sola.

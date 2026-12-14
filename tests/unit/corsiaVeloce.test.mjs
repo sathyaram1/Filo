@@ -62,6 +62,104 @@ test('«metti il tema scuro», confidenza alta: la chiamata è quella che farebb
   assert.ok(!a._argsError);
 });
 
+// #3178 — un classificatore che risponde a ogni domanda per conto suo leggeva «diverso da tutte queste cose» al contrario.
+test('la domanda «nessuna» sta in piedi da sola e nomina ogni famiglia del catalogo', () => {
+  const famiglie = new Set(C.INTENZIONI.map((it) => it.famiglia));
+  assert.ok(!famiglie.has(undefined), 'ogni voce dice la sua famiglia');
+  for (const f of ['tema', 'zoom', 'volume', 'timer', 'sveglia', 'sito', 'risposta breve']) assert.ok(famiglie.has(f), f);
+  for (const f of famiglie) assert.ok(C.NESSUNA.domanda.toLowerCase().includes(f), `«nessuna» non nomina ${f}`);
+  assert.doesNotMatch(C.NESSUNA.domanda, /queste cose/i, 'nessun rimando a un elenco che il classificatore non vede');
+  assert.match(C.NESSUNA.criteri.true, /meteo/, 'gli esempi di «altro» stanno nei criteri');
+  const req = C.richiesta('che tempo fa a Milano domani');
+  assert.deepEqual(req.questions.i_nessuna.criteria, { ...C.NESSUNA.criteri });
+});
+
+test('i criteri dicono cosa non è «proprio questo»: negazione, altra scheda, promemoria, altro giorno, togliere', () => {
+  const req = C.richiesta('metti il tema scuro');
+  const no = req.questions.i_tema_scuro.criteria.false;
+  for (const parola of ['nega', 'altra scheda', 'promemoria', 'oggi o domani', 'togliere o fermare']) assert.ok(no.includes(parola), parola);
+});
+
+test('domande vicine che si escludono, e la coppia che porta allo stesso risultato', () => {
+  const q = Object.fromEntries(C.INTENZIONI.map((it) => [it.id, it.domanda]));
+  assert.match(q.volume_giu, /senza toglierlo del tutto/);
+  assert.match(q.zoom_meno, /senza chiedere di tornare alla grandezza normale/);
+  assert.match(q.zoom_percentuale, /non il volume/);
+  // «riporta la pagina al 100%»: zoom normale e zoom al 100% insieme non sono un dubbio.
+  const cento = C.richiesta('riporta la pagina al 100%');
+  const a = sicuro(cento, 'zoom_normale');
+  a.i_zoom_percentuale = { type: 'noul', noul: 0.96 };
+  const esito = C.leggi(cento, a);
+  assert.equal(esito.intenzione, 'zoom_normale');
+  assert.equal(azioneDi(esito).verso, 'reset');
+  // Una coppia che non porta allo stesso risultato resta un dubbio: zoom al 150 contro zoom normale.
+  const cento50 = C.richiesta('zoom al 150%');
+  const b = sicuro(cento50, 'zoom_normale');
+  b.i_zoom_percentuale = { type: 'noul', noul: 0.96 };
+  assert.equal(C.leggi(cento50, b).intenzione, 'nessuna');
+  // Muto e abbassa insieme: non si agisce.
+  const muto = C.richiesta('muto');
+  const c = sicuro(muto, 'volume_muto');
+  c.i_volume_giu = { type: 'noul', noul: 0.7 };
+  assert.equal(C.leggi(muto, c).intenzione, 'nessuna');
+});
+
+test('la soglia è un dato: con 0,95 una risposta a 0,93 non agisce, con 0,9 sì', () => {
+  const req = C.richiesta('metti il tema scuro');
+  const a = sicuro(req, 'tema_scuro', { p: 0.93 });
+  assert.equal(C.leggi(req, a, { soglia: 0.95 }).intenzione, 'nessuna');
+  assert.equal(C.leggi(req, a, { soglia: 0.9 }).intenzione, 'tema_scuro');
+  assert.equal(C.leggi(req, a).intenzione, 'tema_scuro', 'senza soglia vale quella di partenza');
+  // Anche il pezzo si sceglie con la stessa soglia.
+  const due = C.richiesta('zoom al 150, non al 200');
+  const b = sicuro(due, 'zoom_percentuale', { pezzo: 1, p: 0.99 });
+  assert.equal(C.leggi(due, b, { soglia: 0.96 }).intenzione, 'nessuna', 'il pezzo a 0,95 non basta sopra 0,96');
+  assert.equal(azioneDi(C.leggi(due, b, { soglia: 0.9 })).percentuale, 150);
+});
+
+test('chi decide la soglia: utente, poi owner, poi il valore di partenza del modello', () => {
+  assert.equal(C.sogliaPer({}), C.SOGLIA);
+  assert.equal(C.sogliaPer({ modello: 'perplexity/pplx-decider-v1.2' }), 0.95);
+  assert.equal(C.sogliaPer({ modello: 'perplexity/pplx-decider-v1.2', owner: 0.92 }), 0.92);
+  assert.equal(C.sogliaPer({ modello: 'perplexity/pplx-decider-v1.2', owner: 0.92, utente: 0.97 }), 0.97);
+  assert.equal(C.sogliaPer({ utente: '', owner: null, modello: 'typesafe/jev-1.14' }), C.SOGLIA);
+  // Detta come capita: in percento, con la virgola; fuori dai limiti non conta.
+  assert.equal(C.sogliaIn('95'), 0.95);
+  assert.equal(C.sogliaIn('0,93'), 0.93);
+  assert.equal(C.sogliaIn('95%'), 0.95);
+  for (const v of ['0,3', '-1', 'tanta', '', null, true, '150']) assert.equal(C.sogliaIn(v), null, String(v));
+  assert.equal(C.sogliaDiPartenzaDelRef('pplx', { pplx: { provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2' } }), 0.95);
+});
+
+test('la soglia si chiede anche a Filo, e il registro dei cambi la nomina', () => {
+  require('../../src/shared/preferences.js');
+  require('../../src/shared/cambi.js');
+  const P = globalThis.SN_PREF;
+  assert.deepEqual(P.buildPreferencePartial('soglia della corsia veloce', '95').partial, { corsiaVeloce: { soglia: 0.95 } });
+  assert.deepEqual(P.buildPreferencePartial('corsiaveloce.soglia', 'predefinito').partial, { corsiaVeloce: { soglia: null } });
+  assert.equal(P.buildPreferencePartial('soglia della corsia veloce', '20'), null, 'fuori dai limiti: rifiutato, non stretto di nascosto');
+  assert.match(globalThis.SN_CAMBI.fraseCambio({ chiave: 'corsiaVeloce.soglia', prima: null, dopo: 0.95 }), /95%/);
+  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null });
+});
+
+test('durate e orari in inglese (#3178)', () => {
+  const v = (l) => l.map((c) => c.valore);
+  assert.deepEqual(v(C.candidati.durate('set a timer for 15 minutes')), [900]);
+  assert.deepEqual(v(C.candidati.durate('timer 1 hour and 30 minutes')), [5400]);
+  assert.deepEqual(v(C.candidati.durate('timer 45 seconds')), [45]);
+  assert.deepEqual(v(C.candidati.durate('timer 2 hours')), [7200]);
+  assert.deepEqual(v(C.candidati.durate('timer 1 minute')), [60]);
+  assert.ok(C.richiesta('set a timer for 15 minutes').questions.i_timer, 'la domanda sul timer parte');
+  const orari = {
+    'wake me up at 7 am': ['07:00'], 'alarm at 7:30 pm': ['19:30'], 'alarm 7pm': ['19:00'], 'alarm at 12 am': ['00:00'],
+    'alarm at 12 pm': ['12:00'], 'set an alarm at 6': ['06:00'], 'alarm at 6:45 a.m.': ['06:45'],
+  };
+  for (const [frase, atteso] of Object.entries(orari)) assert.deepEqual(v(C.candidati.orari(frase)), atteso, frase);
+  // Le italiane restano com'erano.
+  assert.deepEqual(v(C.candidati.orari('svegliami alle 7:30')), ['07:30']);
+  assert.deepEqual(v(C.candidati.orari('sveglia alle 7 di sera')), ['19:00']);
+});
+
 test('i pezzi: un candidato solo si prende, più candidati li sceglie il classificatore', () => {
   const uno = C.richiesta('timer 1 ora e 30 minuti');
   assert.ok(!Object.keys(uno.questions).some((k) => k.startsWith('p_timer_')), 'un frammento solo: niente domanda sul pezzo');
@@ -267,6 +365,24 @@ test('«solo pesi aperti»: il classificatore non viene chiamato e il turno è q
   const esito = await corsiaCon(gate, { models: { [AZIONE]: 'jev' }, openWeightsOnly: true }).avvia('metti il tema scuro');
   assert.equal(esito, null);
   assert.equal(gate.viste.length, 0);
+});
+
+test('la soglia cambiata in Modelli predefiniti vale dal turno dopo, e quella delle Preferenze vince', async () => {
+  let owner = 0.95;
+  const gate = cancelloFinto((r) => sicuro({ questions: r.questions }, 'tema_scuro', { p: 0.93 }));
+  const fatta = (impostazioni) => Corsia.crea({
+    gate, impostazioni: async () => impostazioni, modelloPer: (s, a) => s.models[a],
+    catena: () => CATENA_JEV.map((x) => ({ ...x })), sogliaOwner: () => owner,
+  });
+  const corsia = fatta({ models: { [AZIONE]: 'jev' } });
+  const primo = await corsia.avvia('metti il tema scuro');
+  assert.equal(primo.chiamata, null, 'a 0,95 una risposta a 0,93 non agisce');
+  assert.equal(primo.soglia, 0.95);
+  owner = 0.9;
+  const dopo = await corsia.avvia('metti il tema scuro');
+  assert.equal(dopo.intenzione, 'tema_scuro', 'la soglia nuova vale dal turno dopo, senza riavviare');
+  const utente = await fatta({ models: { [AZIONE]: 'jev' }, corsiaVeloce: { soglia: 0.97 } }).avvia('metti il tema scuro');
+  assert.equal(utente.chiamata, null, 'la soglia scelta in Preferenze vince su quella dei predefiniti');
 });
 
 test('slot vuoto: la corsia è spenta e non chiama nessuno', async () => {

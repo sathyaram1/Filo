@@ -653,6 +653,7 @@ class EventiSchede {
       const cachedIdentity = this._identityColorCache.get(hostOf(url)) || null;
       tab._identitaNota = !!cachedIdentity;
       tab._moduli = null;
+      this._bozzaDopoNavigazione(tab, urlPrima, url);
       this._dopoInvio(tab, url, httpResponseCode);
       tab._improntePrima = [...(tab._impronte ? tab._impronte.values() : [])].flat().slice(-50);
       tab._impronte = null;

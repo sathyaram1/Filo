@@ -378,7 +378,8 @@ test('la pulizia che toglie da un aiuto condiviso la riga di un rilievo da corre
     const sha = giusta.commit('pulizia: la prova di b e la sua riga nell\'aiuto');
     assert.deepEqual(controllaCasiDellaPulizia({ shaCritica: giusta.critica, sha, root: giusta.dir, lancia: giusta.lancia, prepara: preparaFinto, log: () => {} }),
       { ferma: false, testo: '' });
-    assert.deepEqual(nomi(giusta.visti), ['giro1-r1-a.spec.mjs'], 'rossa dopo la pulizia: com\'era non serve rilanciarla');
+    // Anche rossa dopo la pulizia si rilancia com'era: un caso rosso tolto non spegne la prova (#746.1).
+    assert.deepEqual(nomi(giusta.visti), ['giro1-r1-a.spec.mjs', 'giro1-r1-a.spec.mjs']);
   } finally {
     togliCartella(giusta.dir);
   }

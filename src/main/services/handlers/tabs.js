@@ -191,6 +191,7 @@ module.exports = function register(on, ctx) {
         formDirty: msg.formDirty,
         impronte: msg.impronte,
         invioPagina: msg.invioPagina === true,
+        uscitaModulo: msg.uscitaModulo === true,
         pwPrima: msg.pwPrima === true,
         invioRiquadro: typeof msg.invioRiquadro === 'string' ? msg.invioRiquadro.slice(0, 4096) : '',
         titoloPrima: typeof msg.titoloPrima === 'string' ? msg.titoloPrima.slice(0, 512) : '',

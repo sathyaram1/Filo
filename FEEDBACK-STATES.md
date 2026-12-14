@@ -50,6 +50,7 @@ DB3 esistente), poi "Risolti".
 `branch` (il ramo di lavoro è sparito da GitHub dopo delle spinte: la fermata lo slega, e «riprendi» rifà da capo;
 un ramo mai spinto non si ferma, si slega e riparte come primo lavoro, #2960),
 `fidato` (§5, §4b), `worker` (attacco o spam giudicato da chi lavorava, §3),
+`ritirato` (su `archived`: l'ha ritirato la sessione locale che l'aveva aperto, `npm run feedback -- N --ritira`, #3137),
 `attesa_origine`, `origine_bloccata`, `origine_chiusa`, `origine_mancante` (§4c),
 `legacy-ignored` (§8);
 il giudizio dei giudici non ne scrive: `judges` lo ricava solo la normalizzazione dello
