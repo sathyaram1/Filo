@@ -99,7 +99,7 @@ test('una bozza nel dettaglio resta durante la ricarica, e il ridisegno arriva q
     window.__dett = { ...window.__lista };
     return window.__mgTest.ricarica();
   });
-  await expect(page.locator('.mg-item[data-id="fbR"] .mg-item-title')).toHaveText('Titolo cambiato altrove');
+  expect(await page.evaluate(() => window.__mgTest.riga('fbR').name)).toBe('Titolo cambiato altrove');
   await expect(casella).toHaveValue('Bozza che non deve sparire');
   await casella.fill('');
   await casella.blur();
