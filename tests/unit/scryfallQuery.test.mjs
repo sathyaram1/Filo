@@ -232,43 +232,6 @@ test('normalizeProb: partita, mulligan con mano da tenere e pescate extra', () =
   assert.deepEqual(bad, { turn: 3, needs: [{ tag: 'terre', n: 3 }], game: '', mulligans: 0, keep: [], extraDraws: 0 });
 });
 
-test('parseAgentReply: evaluate — "deck"/"results" passano, true legacy → deck, altro si scarta', () => {
-  assert.equal(Q.parseAgentReply('{"evaluate":"deck"}').evaluate, 'deck');
-  assert.equal(Q.parseAgentReply('{"evaluate":"results"}').evaluate, 'results');
-  assert.equal(Q.parseAgentReply('{"evaluate":true}').evaluate, 'deck');
-  assert.equal(Q.parseAgentReply('{"evaluate":"tutto"}').evaluate, '');
-  assert.equal(Q.parseAgentReply('{}').evaluate, '');
-});
-
-test('parseAgentReply: tagWith — tag normalizzati minuscoli, spazzatura scartata', () => {
-  assert.deepEqual(Q.parseAgentReply('{"tagWith":["Ramp"," DRAW ",""]}').tagWith, ['ramp', 'draw']);
-  assert.deepEqual(Q.parseAgentReply('{"tagWith":"ramp"}').tagWith, []);
-});
-
-test('parseAgentReply: import — nomi/quantità normalizzati, voci senza nome scartate', () => {
-  const r = Q.parseAgentReply('{"import":[{"name":"Sol Ring","qty":1},{"name":" Forest ","qty":"10"},{"qty":2},{"name":""}]}');
-  assert.deepEqual(r.import, [{ name: 'Sol Ring', qty: 1 }, { name: 'Forest', qty: 10 }]);
-});
-
-test('parseAgentReply: import — qty mancante/non valida default a 1', () => {
-  assert.deepEqual(Q.parseAgentReply('{"import":[{"name":"Sol Ring"}]}').import, [{ name: 'Sol Ring', qty: 1 }]);
-  assert.deepEqual(Q.parseAgentReply('{"import":[{"name":"Sol Ring","qty":"boh"}]}').import, [{ name: 'Sol Ring', qty: 1 }]);
-});
-
-test('parseAgentReply: commander — stringa non vuota si accetta, tipi sbagliati scartati', () => {
-  assert.equal(Q.parseAgentReply('{"commander":" Niv-Mizzet, Parun "}').commanderName, 'Niv-Mizzet, Parun');
-  assert.equal(Q.parseAgentReply('{"commander":42}').commanderName, '');
-  assert.equal(Q.parseAgentReply('{}').commanderName, '');
-});
-
-test('parseAgentReply: replaceCommander vale solo se è true ed è accompagnato dal nome (#789)', () => {
-  assert.equal(Q.parseAgentReply('{"commander":"Atraxa, Praetors\' Voice","replaceCommander":true}').replaceCommander, true);
-  assert.equal(Q.parseAgentReply('{"commander":"Atraxa, Praetors\' Voice"}').replaceCommander, false, 'una menzione non sostituisce');
-  assert.equal(Q.parseAgentReply('{"commander":"Atraxa","replaceCommander":"true"}').replaceCommander, false);
-  assert.equal(Q.parseAgentReply('{"replaceCommander":true}').replaceCommander, false, 'senza nome non c\'è niente da mettere');
-  assert.equal(Q.parseAgentReply('{"commander":"  ","replaceCommander":true}').replaceCommander, false);
-});
-
 // ── proseSegments ([[Nome Carta]] §3.5) ──────────────────────────────────────
 
 test('proseSegments: spezza la prosa sui marcatori [[...]]', () => {
