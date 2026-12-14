@@ -192,10 +192,6 @@
     let zoom = 1;
     try { zoom = (Number(global.SN_ZOOM_PAGINA?.percentuale?.()) || 100) / 100; } catch (_) {}
     const origine = { x: Number(opzioni && opzioni.x) || 0, y: Number(opzioni && opzioni.y) || 0, zoom };
-    // Lo strato non ha disegnato (muto, il tasto destro non visto dal main): il menu si apre nella pagina. Chiuso
-    // dall'utente prima di comparire: niente.
-    let risposto = false;
-    const attesa = setTimeout(() => { if (!risposto) riserva(m, opzioni); }, RISERVA_MS);
     // Aperto da Maiusc+F10 o dal tasto Menu: nello strato il fuoco parte dalla prima voce, come nella pagina (#1295).
     let tastiera = false;
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
