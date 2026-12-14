@@ -170,8 +170,12 @@ export function righeInterventi(r) {
     }
   }
   if (risposte.length) {
-    righe.push('Risposte a domande e «da fare» (per ognuna: potevo farlo io? cosa mi mancava?):');
-    for (const d of risposte) righe.push(`- ${pulito(d.id)} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${pulito(d.numero)}` : TRATTINO}, azione ${pulito(d.azione) || TRATTINO}, da ${pulito(d.da)}, il ${giorno(d.il)}`);
+    righe.push('Risposte a domande e «da fare» (per ognuna: potevo farlo io? cosa mi mancava?):', contoRisposte(risposte));
+    const si = (v) => (v === null ? TRATTINO : v ? 'sì' : 'no');
+    for (const d of risposte) {
+      righe.push(`- ${d.id || TRATTINO} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${d.numero}` : TRATTINO}, azione ${d.azione || TRATTINO}, da ${d.da || TRATTINO}, il ${giorno(d.il)}`
+        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`);
+    }
   }
   if (appr.length) righe.push(`Approvazioni di fusione date da lui: ${appr.map((a) => `#${pulito(a.numero)} (${giorno(a.il)})`).join(', ')}`);
   if (fb.length) righe.push(`Feedback scritti da lui: ${fb.map((n) => `#${pulito(n)}`).join(', ')} (leggi <N> per il testo)`);
