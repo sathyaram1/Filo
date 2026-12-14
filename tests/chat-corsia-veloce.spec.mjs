@@ -29,7 +29,7 @@ async function classificatoreFinto(app, { sicuro, openWeightsOnly = false, quant
       }
       return { answers, model, servedBy: 'TypeSafe', usage: { promptTokens: 300, completionTokens: 0, costUsd: 0.00001 } };
     };
-  }, { sicuro, openWeightsOnly });
+  }, { sicuro, openWeightsOnly, quanto });
 }
 const richiesteAlClassificatore = (app) => app.evaluate(() => (globalThis.__corsia ? globalThis.__corsia.richieste : []));
 const tema = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme);
