@@ -813,7 +813,7 @@ test('#382: se il controllo non riesce la bolla ha il tasto Riprova, anche riapr
   await riaperta.locator('[data-retry]').click();
   await expect(page.locator('.dk-msg-user')).toHaveCount(1);
   const rifatta = page.locator('.dk-msg-bot').last();
-  await expect(rifatta.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 15_000 });
+  await expect(rifatta).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
   await expect(rifatta.locator('.dk-row-name')).toHaveText(['Giusta 7']);
   await expect(rifatta.locator('[data-retry]')).toHaveCount(0);
 });
