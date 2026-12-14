@@ -84,6 +84,41 @@ test('il deposito cade sempre: nessun feedback creato, uscita diversa da 0, il n
   });
 });
 
+test('--sostituisce: controllato prima di aprire, ritirato solo dopo la nascita intera del nuovo', async () => {
+  const vero = { ...S.sostituzione };
+  const chiamate = [];
+  S.sostituzione.prova = async (n) => { chiamate.push(`prova:${n}`); return { ok: true, id: 'idN', from: 'todo', dipendenti: [{ id: 'D', num: '12' }] }; };
+  S.sostituzione.ritira = async (id, _t, nuovo) => { chiamate.push(`ritira:${id}:${nuovo.id}`); return { ok: true, nota: 'Ritirato dalla sessione che l\'ha aperto.', dipendenti: [{ id: 'D', num: '12' }] }; };
+  try {
+    await conRete(0, async ({ create, righe }) => {
+      assert.equal(await S.main(['T', 'X', '--non-locale', '--sostituisce', '3070', '--allega', join(dir, 'spec.md')]), S.EXIT.FATTO, righe.err.join('\n'));
+      assert.equal(create.length, 1);
+      assert.match(righe.out.join('\n'), /#3070 ritirato/);
+      assert.match(righe.out.join('\n'), /Passate al nuovo .* le attese di #12/);
+    });
+    assert.deepEqual(chiamate.map((c) => c.split(':')[0]), ['prova', 'ritira'], 'prima la prova, poi il ritiro');
+    chiamate.length = 0;
+    await conRete(Infinity, async ({ create }) => {
+      assert.notEqual(await S.main(['T', 'X', '--non-locale', '--sostituisce', '3070', '--allega', join(dir, 'spec.md')]), S.EXIT.FATTO);
+      assert.equal(create.length, 0);
+    });
+    assert.deepEqual(chiamate, ['prova:3070'], 'un nuovo nato a metà non ritira il vecchio');
+    chiamate.length = 0;
+    await conRete(0, async ({ create, righe }) => {
+      assert.equal(await S.main(['T', 'X', '--non-locale', '--sostituisce', '3070', '--dry-run']), S.EXIT.FATTO);
+      assert.equal(create.length, 0);
+      assert.match(righe.out.join('\n'), /poi ritirerei #3070: todo → archived/);
+      assert.match(righe.out.join('\n'), /Passerebbero al nuovo le attese di #12/);
+    });
+    S.sostituzione.prova = async () => ({ ok: false, motivo: 'l’ha aperto un’altra sessione: lo ritira solo quella' });
+    await conRete(0, async ({ create, righe }) => {
+      assert.equal(await S.main(['T', 'X', '--non-locale', '--sostituisce', '3070']), S.EXIT.RIFIUTATO);
+      assert.equal(create.length, 0, 'un ritiro che non si può fare non apre il nuovo');
+      assert.match(righe.err.join('\n'), /Non ho aperto niente/);
+    });
+  } finally { Object.assign(S.sostituzione, vero); }
+});
+
 test('un rifiuto del deposito non si riprova: un tentativo solo, e il feedback non nasce', async () => {
   const vero = globalThis.fetch;
   let caricamenti = 0;
