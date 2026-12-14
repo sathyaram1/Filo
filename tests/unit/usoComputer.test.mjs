@@ -189,10 +189,10 @@ test('il riquadro: preposizioni articolate, la direzione che il driver eseguirà
   const x = { idFinestra: '1', applicazione: 'Blocco note', finestra: 'Appunti', livello: 2, motivo: 'default' };
   const d = (a) => AL.describe({ type: 'USA_COMPUTER', ...a }).split('\n')[0];
   assert.equal(d({ testo: 'ciao', _altraApp: { ...x, gesto: 'scrivi', controllo: 't', ruolo: 'campo', nome: 'Testo' } }), 'Scrivere nel campo «Testo» questo testo:');
-  assert.equal(d({ tasto: 'ctrl+s', _altraApp: { ...x, gesto: 'tasto' } }), 'Premere «ctrl+s» nella finestra');
+  assert.equal(d({ tasto: 'ctrl+s', _altraApp: { ...x, gesto: 'tasto' } }), 'Premere ctrl+s nella finestra');
   assert.equal(d({ _altraApp: { ...x, gesto: 'doppio_clic', controllo: 'b', ruolo: 'pulsante', nome: 'Grassetto' } }), 'Fare doppio clic sul pulsante «Grassetto»');
   assert.equal(d({ _altraApp: { ...x, gesto: 'clic_destro', controllo: 'b', ruolo: 'pulsante', nome: 'Grassetto' } }), 'Aprire il menu del tasto destro sul pulsante «Grassetto»');
-  assert.equal(d({ tasto: 'Invio', _altraApp: { ...x, gesto: 'tasto', fuoco: 'ok', ruolo: 'pulsante', nome: 'OK' } }), 'Premere «Invio» sul pulsante «OK»');
+  assert.equal(d({ tasto: 'Invio', _altraApp: { ...x, gesto: 'tasto', fuoco: 'ok', ruolo: 'pulsante', nome: 'OK' } }), 'Premere Invio sul pulsante «OK»');
   const alto = U.gestoDi({ gesto: 'scorri', direzione: 'alto' }).driver.direzione;
   assert.equal(d({ direzione: 'alto', _altraApp: { ...x, gesto: 'scorri', direzione: alto } }), 'Scorrere la finestra verso l\'alto');
 });
