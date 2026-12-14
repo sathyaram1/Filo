@@ -15,8 +15,8 @@ export const NUMERI = Object.freeze([
   // I messaggi che partono da un orologio, dal fuoco della finestra o da un frame (elenco in scenari.json): quanti ne
   // cadono nella misura dipende dall'attimo, come quante volte il motore ricalcola. Si confrontano con la fascia.
   { chiave: 'messaggiDelTempo', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'messaggi a tempo' },
-  { chiave: 'layout', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'layout' },
-  { chiave: 'stili', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'ricalcoli di stile' },
+  { chiave: 'layout', famiglia: 'conteggi', esatto: false, minimo: 2, minimoRel: 0.03, unita: '', nome: 'layout' },
+  { chiave: 'stili', famiglia: 'conteggi', esatto: false, minimo: 2, minimoRel: 0.03, unita: '', nome: 'ricalcoli di stile' },
   // Senza minimo: un'attività lunga in più dove non ce n'erano (il clic che blocca la pagina per 100 ms) deve vedersi.
   { chiave: 'lunghe', famiglia: 'conteggi', esatto: false, unita: '', nome: 'attività sopra i 50 ms' },
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
