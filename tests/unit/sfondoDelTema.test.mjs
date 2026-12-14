@@ -51,15 +51,18 @@ test('alla pagina va la scelta del tema, la dimensione del testo e i soli token 
   assert.deepEqual(S.perLaPagina(null), { theme: 'system', textScale: 1, themeTokens: {} });
 });
 
-test('il tema sincrono si dà solo a un documento di Filo', () => {
+test('il tema sincrono risponde con le impostazioni seguite, e passa dal cancello di ipc.js', () => {
   let gestore = null;
   S.ascolta({ on: (canale, fn) => { if (canale === 'filo:tema-pagina') gestore = fn; } });
   assert.ok(gestore, 'il canale è registrato');
-  const chiedi = (url) => { const e = { senderFrame: { url } }; gestore(e); return e.returnValue; };
   S.segui({ theme: 'dark', themeTokens: { background: '#123456' } });
-  assert.deepEqual(chiedi('filo://downloads/downloads.html'), { theme: 'dark', textScale: 1, themeTokens: { background: '#123456' } });
-  assert.equal(chiedi('https://esempio.it/'), null);
-  assert.equal(chiedi(undefined), null);
+  const e = {};
+  gestore(e);
+  assert.deepEqual(e.returnValue, { theme: 'dark', textScale: 1, themeTokens: { background: '#123456' } });
+  // Il cancello (passaDa in ipc.js) lascia passare solo le pagine di Filo: il canale si registra lì, non con Electron.
+  const ipc = readFileSync(join(ROOT, 'src', 'main', 'ipc.js'), 'utf8');
+  assert.match(ipc, /require\('\.\/sfondoDelTema'\)\.ascolta\(ipcMain\)/);
+  assert.doesNotMatch(ipc, /'filo:tema-pagina'/, 'non è un canale dei siti (CANALI_WEB) né della barra');
 });
 
 // Una pagina finta quanto basta a pageBootstrap.js: niente chrome.*, quindi le impostazioni asincrone non arrivano mai.
