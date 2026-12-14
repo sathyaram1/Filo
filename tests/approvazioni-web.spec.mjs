@@ -245,6 +245,49 @@ test('scarta, segna sistemata una fusione mai avvenuta, e dice quando una richie
   }
 });
 
+// #2199.7: il sì preso dal server senza fondere consuma la richiesta; un secondo sì cancellava la frase con «già stata usata».
+for (const [esito, frase] of [['rimandato', /il lavoro torna alle routine/], ['all_owner', /la pratica torna a te/]]) {
+  test(`un sì che il server prende senza fondere («${esito}»): la frase resta e la card non chiede un altro sì`, async () => {
+    const finto = serverFinto({ pending: [richiesta('r1', 'claude/lavoro-server', { origin: 'routine', num: '#42', feedbackId: 'fb42' })] });
+    finto.rispostaSi = { ok: true, result: 'server', esito };
+    const { page, chiudi } = await apri(`${sito.origin}/`, finto);
+    try {
+      await page.locator('.ap-accedi').click();
+      const card = page.locator('.sn-mac-card[data-request-id="r1"]');
+      const approva = card.locator('.sn-mac-btn-go');
+      await approva.click();
+      await approva.click();
+      await expect(card.locator('.sn-mac-status')).toContainText(frase);
+      await expect(approva, 'la richiesta è consumata: niente secondo sì').toBeDisabled();
+      await expect(card.locator('.sn-mac-btn-quiet')).toBeDisabled();
+      await approva.click({ force: true });
+      await page.waitForTimeout(300);
+      await expect(card.locator('.sn-mac-status')).toContainText(frase);
+      expect(finto.chiamate.filter((c) => c.op === 'approve')).toHaveLength(1);
+      await card.screenshot({ path: `tests/.shots/approvazioni-web-consumata-${esito}.png` }).catch(() => {});
+    } finally {
+      await chiudi();
+    }
+  });
+}
+
+// #2199.10: il sì a un lavoro locale del server dice, anche da browser, il comando da rilanciare sul PC.
+test('il sì a un lavoro locale del server: la pagina da browser dice il comando del server', async () => {
+  const comando = 'Rilancia la fusione del server dal PC (npm run server:fondi -- claude/locale --feedback 42): porta su main questa punta col tuo sì.';
+  const finto = serverFinto({ pending: [richiesta('r1', 'claude/locale')] });
+  finto.rispostaSi = { ok: true, result: 'server', esito: 'al_pc', detail: comando };
+  const { page, chiudi } = await apri(`${sito.origin}/`, finto);
+  try {
+    await page.locator('.ap-accedi').click();
+    const approva = page.locator('.sn-mac-card[data-request-id="r1"] .sn-mac-btn-go');
+    await approva.click();
+    await approva.click();
+    await expect(page.locator('.ap-stato')).toHaveText(`claude/locale: Approvata. ${comando}`);
+  } finally {
+    await chiudi();
+  }
+});
+
 test('un account che non è del proprietario: lo dice, e si esce per cambiarlo', async () => {
   const finto = serverFinto({ pending: [richiesta('r1', 'claude/fix-avvio')] });
   const { page, chiudi } = await apri(`${sito.origin}/`, finto);
