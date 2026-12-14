@@ -210,6 +210,7 @@ const computerDriver = creaComputerDriver({
 
 module.exports = {
   computerDriver,
+  attiva,
   seguiImpostazioni,
   reinstalla,
   statoPerPagina,
