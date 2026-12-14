@@ -205,7 +205,12 @@ class StratoDelMenu {
     if (!acceso() || !wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
     const menu = d.menu;
     if (!menu || !Array.isArray(menu.items) || pesa(menu) > MENU_MAX_BYTE) return { ok: false, error: 'menu' };
-    const richiesta = { wc, frame, nodo, id: d.id, menu: { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true }, coda: [], alle: Date.now(), rispondi: null };
+    const voci = { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true };
+    const origine = numeri(menu.origine, ['x', 'y', 'zoom']);
+    const selezione = numeri(menu.selezione, ['x', 'y', 'w', 'h', 'riga']);
+    if (origine) voci.origine = origine;
+    if (origine && selezione) voci.selezione = selezione;
+    const richiesta = { wc, frame, nodo, id: d.id, menu: voci, coda: [], alle: Date.now(), rispondi: null };
     const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
     // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
     // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
