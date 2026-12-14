@@ -1358,6 +1358,8 @@
       return;
     }
     await attesa.aspettaFine();
+    // Chi seguiva il lavoro dal fondo vede anche la risposta: la decide la stessa regola del filo, non la misura di adesso.
+    const seguiva = inFondo;
     stopListening();
     bot.pending = false;
     bot.stopped = false;
