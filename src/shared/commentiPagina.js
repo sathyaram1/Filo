@@ -210,9 +210,11 @@
         risposta: f.risposta ? f.risposta(el) : !!genitore,
       });
     }
-    if (!nodi.length) generici(d, aggiungi);
+    const conForma = haLaSuaForma(d);
+    if (!nodi.length && !conForma) generici(d, aggiungi);
+    const pagina = !commenti.length && !altri && !conForma ? testoDellaPagina(d) : null;
     // Se è la pagina di un video di YouTube lo decide il main dall'indirizzo della scheda, non la pagina.
-    return { commenti, altri, totale: totaleDichiarato(d) };
+    return { commenti, altri, totale: totaleDichiarato(d), ...(pagina ? { pagina } : {}) };
   }
 
   // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
