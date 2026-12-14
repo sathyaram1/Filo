@@ -32,3 +32,5 @@ contextBridge.exposeInMainWorld('strato', {
   // Un'icona della fila del tasto destro trascinata verso la barra laterale (#1434).
   barra: (d) => ipcRenderer.invoke('strato:barra', d),
 });
+// I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
+contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));
