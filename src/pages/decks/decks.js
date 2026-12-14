@@ -1282,7 +1282,7 @@
     const reasoningReqId = `dk${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const turno = { bot, reqId: reasoningReqId, startedAt: Date.now(), stopped: false, stop: null };
     const attesa = window.SN_DK_ATTESA.vivo();
-    attese.set(bot, attesa.box);
+    attese.tieni(bot, attesa.box);
     busyChats.set(msgs, turno);
     msgs.push(user, bot);
     // Salvata subito: chi chiude la pagina adesso ritrova la domanda, con la risposta segnata come interrotta.
