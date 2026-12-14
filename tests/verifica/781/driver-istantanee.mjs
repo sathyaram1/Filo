@@ -21,6 +21,7 @@ const schemi = {
   scroll: { type: 'object', required: ['direction'], properties: { ...finestra, direction: { type: 'string' }, amount: { type: 'integer' }, by: { type: 'string' }, element_token: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' } } },
   press_key: { type: 'object', required: ['pid', 'key'], properties: { ...finestra, key: { type: 'string' }, modifiers: { type: 'array' }, element_token: { type: 'string' }, delivery_mode: { type: 'string' } } },
   hotkey: { type: 'object', required: ['pid', 'keys'], properties: { pid: { type: 'integer' }, keys: { type: 'array' } } },
+  drag: { type: 'object', required: ['from_x', 'from_y', 'to_x', 'to_y'], properties: { ...finestra, from_x: { type: 'number' }, from_y: { type: 'number' }, to_x: { type: 'number' }, to_y: { type: 'number' } } },
   click: {
     type: 'object', required: ['pid'],
     properties: { ...finestra, element_token: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, button: { type: 'string' }, count: { type: 'integer' }, delivery_mode: { type: 'string' } },
