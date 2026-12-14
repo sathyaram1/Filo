@@ -56,7 +56,8 @@ test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400
   await expect(page.locator('#list')).toBeVisible();
   await expect(page.locator('#search')).toHaveValue('a');
   await expect(page.locator('.sn-history-item')).toHaveCount(41);
-  await expect.poll(() => page.evaluate(() => document.scrollingElement.scrollTop)).toBe(scorrimento);
+  // La voce aperta torna dove stava sullo schermo.
+  await expect.poll(async () => Math.round((await voce.boundingBox()).y - doveEra)).toBe(0);
 
   // Indietro del browser e Esc fanno lo stesso del tasto.
   await voce.click();
