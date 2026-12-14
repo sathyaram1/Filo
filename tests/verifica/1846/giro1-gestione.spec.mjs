@@ -35,7 +35,7 @@ test('#1332 la routine riscrive la pratica aperta: il report resta in vista dura
   const righe = (v) => Array.from({ length: 120 }, (_, i) => `Riga ${i + 1} versione ${v}.`).join('\n');
   await page.evaluate((note) => {
     const riga = { ...{ clientId: 't', createdAt: '2026-10-20T10:00:00Z', images: [], subSeq: 0, text: 'x' },
-      _id: 'fbW', _proiezione: true, _updateTime: 'v1', seq: 4001, name: 'In lavorazione', status: 'todo',
+      _id: 'fbW', _proiezione: true, _updateTime: '2026-12-14T10:00:00.000000Z', seq: 4001, name: 'In lavorazione', status: 'todo',
       workerSession: { at: '2026-12-14T10:00:00Z' } };
     window.__lista = riga;
     window.__note = note.v1;
