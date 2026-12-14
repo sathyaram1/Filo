@@ -864,8 +864,10 @@ export function emit(bucket, ctx) {
   const riparate = bucket.role === 'verifier' ? testoRiparatePerChiVerifica(proveRiparateNelGiro(numGiro, ROOT)) : '';
   // La consegna non le rilancia più (#2931): il loro cambio lo giudica chi verifica, dal diff.
   const altrui = bucket.role === 'verifier' ? testoProveAltrui(proveAltruiDelRamo(numGiro, ROOT), { chi: 'verifica' }) : '';
-  const corpo = server || serial || compito || riparate || altrui
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui].filter(Boolean).join('\n\n') : base;
+  // Il report di chi ha corretto non arriva a chi verifica: le contestazioni sì, dal commit che le porta (#1553).
+  const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
