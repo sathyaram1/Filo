@@ -1350,11 +1350,11 @@ export function giornoDi(ms = Date.now()) {
 }
 
 /**
- * Da dove parte un'indicazione (#3016): col token dell'owner dal suo canale, anche con una chiave accanto, perché con
- * la chiave nasce non fidata e il manutentore fidato non la vede. '' se non c'è né l'uno né l'altra. PURA.
+ * Da dove parte un'indicazione: dal canale dell'owner solo se lui lo chiede (`--owner`, token a mano sullo standard
+ * input), se no con la chiave. Il token non si cerca mai sul disco: chi lo trova lì non si firma owner (#3016). PURA.
  */
-export function canaleIndicazione({ tokenAdmin = '', cred = null } = {}) {
-  if (String(tokenAdmin || '').trim()) return 'owner';
+export function canaleIndicazione({ owner = false, cred = null } = {}) {
+  if (owner) return 'owner';
   return cred ? 'manutentore' : '';
 }
 
