@@ -1495,6 +1495,7 @@
     try { el?.remove(); } catch (_) {}
     if (el) tempi().lascia(el);
     if (el && el.dataset.snModale && toastHostEl) sopraLoSchermoIntero(toastHostEl);
+    coda().disponi();
     syncToastOverflow();
   }
 
