@@ -1391,7 +1391,7 @@
     // nasconderebbe gli avvisi di Filo.
     if (inPaginaDiFilo) for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
     if (pilaSottoMenu) for (const el of global.SN_FILO_UI?.aperti?.() || []) if (el.classList && el.classList.contains('sn-menu')) aggiungi(el, 'copre');
-    if (menuDiSotto) aggiungi(document.documentElement, 'copre');
+    if (menuDiSotto) out.push({ x: 0, y: 0, w: innerWidth, h: innerHeight, modo: 'copre' });
     for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
     return out;
   }
