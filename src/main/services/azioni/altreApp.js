@@ -98,7 +98,7 @@ async function prepara(action, { sender, confirmed }) {
 
 const dovePer = (x) => ({ applicazione: x.applicazione, finestra: x.finestra, ruolo: x.ruolo, nome: x.nome });
 
-async function esegui(action) {
+async function azioneUsaComputer(action) {
   const a = action._altraApp;
   if (!a) return no({ error: 'gesto non preparato', perche: 'la richiesta non era completa' });
   const gesto = U.gestoDi(action);
