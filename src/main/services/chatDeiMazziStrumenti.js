@@ -314,7 +314,7 @@ async function impostaCommander(st, a) {
   if (!found) {
     return fine('fallita', 'Commander non trovato', `Non ho trovato su Scryfall il commander «${nome}», quindi non l'ho ${base.commander ? 'cambiato' : 'impostato'}.`);
   }
-  if (found.id === base.commander) return fine('ok', `Commander · ${found.name}`, `[[${found.name}]] è già il commander di questo mazzo.`);
+  if (found.id === base.commander) return fine('ok', ['Commander · ', suo(found.name)], `[[${found.name}]] è già il commander di questo mazzo.`);
   const meta = { name: found.name, colors: found.colorIdentity, artCrop: found.artCrop };
   const Decks = g().SN_DECKS;
   const swap = Decks.replaceCommander(base, found.id, meta);
