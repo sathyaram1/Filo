@@ -58,7 +58,7 @@ export const PASSI = {
       args: ['.'],
       cwd: ctx.radiceApp,
       env: {
-        ...process.env, FILO_USER_DATA: ctx.userData, FILO_DOWNLOAD_DIR: `${ctx.userData}/downloads`,
+        ...process.env, FILO_USER_DATA: ctx.userData, FILO_DOWNLOAD_DIR: join(ctx.userData, 'downloads'),
         NODE_ENV: 'test', FILO_BANCO: '1',
       },
     });
