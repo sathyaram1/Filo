@@ -556,7 +556,6 @@ class StratoDelMenu {
   stato() {
     const a = this.aperto;
     return {
-      acceso: acceso(),
       pronta: this.pronta,
       aperto: !!a,
       punto: a ? { ...a.punto } : null,
