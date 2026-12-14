@@ -53,3 +53,13 @@ export function comandoPerIlMotore({ versione, platform = process.platform, arch
   if (versione === null) return 'npm ci';
   return platform === 'linux' && arch === 'x64' ? 'node scripts/ensure-electron.mjs' : 'node node_modules/electron/install.js';
 }
+
+/** L'avviso in testa alla corsa e l'errore di una prova che apre il motore, col comando per rimetterlo. PURA. */
+export function testiDelMotore(stato, opzioni = {}) {
+  const comando = comandoPerIlMotore({ versione: stato.versione, ...opzioni });
+  return {
+    avviso: `Electron non è pronto: ${stato.motivo}. Le prove che lo aprono escono rosse con questo motivo, le altre girano;`
+      + ` nessuna prova lo scarica. Rimettilo con \`${comando}\` e rilancia.`,
+    perLaProva: `Questa prova apre Electron, che non è pronto: ${stato.motivo}. Rimettilo con \`${comando}\` e rilancia.`,
+  };
+}
