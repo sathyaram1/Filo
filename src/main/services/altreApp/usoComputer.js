@@ -1,0 +1,220 @@
+// Le regole di USA_COMPUTER (#781) senza driver: quale finestra e quale controllo ha indicato il modello (per ruolo e
+// nome, mai a coordinate), il bersaglio per targetClassify, l'albero in testo per il modello. Il livello non lo dice mai il
+// modello. Prove: tests/unit/usoComputer.test.mjs.
+'use strict';
+
+require('../../../shared/targetClassify.js');
+const { ruoloNormale, gestoValido } = require('./computerDriver');
+
+// I nomi dei gesti come li scrive il modello, e quelli che targetClassify conosce come inerti.
+const GESTI = {
+  leggi: { classe: 'read', controllo: 'no' },
+  clic: { classe: 'click', controllo: 'si', driver: { tipo: 'clic', tasto: 'sinistro', volte: 1 } },
+  doppio_clic: { classe: 'click', controllo: 'si', driver: { tipo: 'clic', tasto: 'sinistro', volte: 2 } },
+  clic_destro: { classe: 'click', controllo: 'si', driver: { tipo: 'clic', tasto: 'destro', volte: 1 } },
+  scrivi: { classe: 'type', controllo: 'si' },
+  scorri: { classe: 'scroll', controllo: 'forse' },
+  tasto: { classe: 'key', controllo: 'forse' },
+};
+const SINONIMI = {
+  leggi: 'leggi', guarda: 'leggi', read: 'leggi', albero: 'leggi',
+  clic: 'clic', click: 'clic', clicca: 'clic', premi_pulsante: 'clic',
+  doppio_clic: 'doppio_clic', doppioclic: 'doppio_clic', double_click: 'doppio_clic',
+  clic_destro: 'clic_destro', tasto_destro: 'clic_destro', right_click: 'clic_destro',
+  scrivi: 'scrivi', digita: 'scrivi', type: 'scrivi', write: 'scrivi',
+  scorri: 'scorri', scroll: 'scorri',
+  tasto: 'tasto', premi: 'tasto', key: 'tasto', hotkey: 'tasto',
+};
+const DIREZIONI = { su: 'su', alto: 'su', up: 'su', giu: 'giu', giù: 'giu', basso: 'giu', down: 'giu', sinistra: 'sinistra', left: 'sinistra', destra: 'destra', right: 'destra' };
+
+const minuscolo = (s) => String(s == null ? '' : s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const chiave = (s) => minuscolo(s).replace(/[\s ]+/g, ' ').replace(/[.:…]+$/u, '').trim();
+const stringa = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+
+/** Il gesto chiesto → { nome, classe, controllo, driver } o { errore }. Senza gesto: scrivere se c'è un testo, se no
+ *  cliccare se c'è un controllo, se no leggere. */
+function gestoDi(a) {
+  const x = a && typeof a === 'object' ? a : {};
+  const detto = minuscolo(x.gesto).trim().replace(/[\s-]+/g, '_');
+  let nome = detto ? SINONIMI[detto] : '';
+  if (detto && !nome) return { errore: `il gesto «${String(x.gesto).slice(0, 30)}» non c'è: i gesti sono ${Object.keys(GESTI).join(', ')}` };
+  if (!nome) nome = stringa(x.testo) ? 'scrivi' : (stringa(x.nome) || stringa(x.ruolo)) ? 'clic' : 'leggi';
+  const g = GESTI[nome];
+  let driver = g.driver || null;
+  if (nome === 'scrivi') driver = { tipo: 'scrivi', testo: stringa(x.testo) };
+  if (nome === 'scorri') driver = { tipo: 'scorri', direzione: DIREZIONI[minuscolo(x.direzione).trim()] || 'giu', quanto: Number.isInteger(x.quanto) ? x.quanto : 3 };
+  if (nome === 'tasto') driver = { tipo: 'tasto', tasto: stringa(x.tasto).trim(), modificatori: Array.isArray(x.modificatori) ? x.modificatori.map(stringa) : [] };
+  if (driver) {
+    const v = gestoValido(driver);
+    if (!v.ok) return { errore: v.motivo };
+  }
+  const haControllo = !!(stringa(x.nome).trim() || stringa(x.ruolo).trim());
+  if (g.controllo === 'si' && !haControllo) return { errore: `per ${nome} serve il controllo, con ruolo e nome come li dà leggi` };
+  return { nome, classe: g.classe, conControllo: g.controllo !== 'no' && haControllo, driver };
+}
+
+/** Le finestre di Filo non si toccano con le mani di Filo: le sue conferme le dà solo l'utente. */
+function diFilo(f, pidFilo) {
+  return (pidFilo != null && f.pid === pidFilo) || chiave(f.applicazione) === 'filo';
+}
+
+/** La finestra dal nome detto dal modello (titolo, applicazione o id) → { finestra } | { ambigue } | { nessuna } | { filo }. */
+function trovaFinestra(finestre, detto, { pidFilo = null } = {}) {
+  const tutte = Array.isArray(finestre) ? finestre : [];
+  const d = chiave(detto);
+  if (!d) return { nessuna: true };
+  const per = (fn) => tutte.filter(fn);
+  const gruppi = [
+    per((f) => f.id === String(detto).trim()),
+    per((f) => chiave(f.titolo) === d),
+    per((f) => chiave(f.applicazione) === d),
+    per((f) => chiave(`${f.applicazione} ${f.titolo}`).includes(d) || chiave(f.titolo).includes(d)),
+  ];
+  for (const g of gruppi) {
+    if (!g.length) continue;
+    if (g.some((f) => diFilo(f, pidFilo))) return { filo: true };
+    const visibili = g.filter((f) => f.visibile !== false && !f.ridotta);
+    const scelte = visibili.length ? visibili : g;
+    if (scelte.length === 1) return { finestra: scelte[0] };
+    return { ambigue: scelte };
+  }
+  return { nessuna: true };
+}
+
+function ruoloVoluto(r) {
+  const k = minuscolo(r).trim();
+  if (!k) return '';
+  const n = ruoloNormale(k);
+  return n !== 'altro' ? n : k.replace(/\s+/g, '-');
+}
+
+/** Il controllo per ruolo e nome (e `numero` fra gli uguali, da 1) → { nodo } | { assente } | { ambigui: n }. */
+function risolviControllo(nodi, { ruolo, nome, numero } = {}) {
+  const r = ruoloVoluto(ruolo);
+  const n = chiave(nome);
+  const candidati = (Array.isArray(nodi) ? nodi : []).filter((x) => x && x.id
+    && (!r || x.ruolo === r)
+    && (n ? chiave(x.nome) === n : !!r));
+  if (!candidati.length) return { assente: true };
+  if (Number.isInteger(numero) && numero >= 1) return numero <= candidati.length ? { nodo: candidati[numero - 1] } : { assente: true };
+  return candidati.length === 1 ? { nodo: candidati[0] } : { ambigui: candidati.length };
+}
+
+/** Il testo del dialogo che contiene il nodo: un «OK» dentro «Eliminare 340 messaggi?» eredita da lì (§ 4.3). */
+function testoDelDialogo(nodi, nodo) {
+  const perId = new Map((Array.isArray(nodi) ? nodi : []).filter((x) => x && x.id).map((x) => [x.id, x]));
+  let dialogo = null;
+  for (let p = nodo, giri = 0; p && giri < 100; p = perId.get(p.genitore), giri++) {
+    if (p !== nodo && p.ruolo === 'dialogo') { dialogo = p; break; }
+  }
+  if (!dialogo) return '';
+  const dentro = (x) => {
+    for (let p = perId.get(x.genitore), giri = 0; p && giri < 100; p = perId.get(p.genitore), giri++) if (p.id === dialogo.id) return true;
+    return false;
+  };
+  const testi = [dialogo.nome];
+  for (const x of perId.values()) if (x.ruolo === 'testo' && !x.isPassword && dentro(x)) testi.push(x.nome, x.valore);
+  return testi.filter((t) => typeof t === 'string' && t.trim()).join(' ').slice(0, 2000);
+}
+
+const ruoloPerClassificatore = (n) => String((n && n.ruoloOriginale) || '').replace(/^ax/i, '');
+
+/** Quello che targetClassify legge: la finestra, e il controllo se c'è. */
+function bersaglio(finestra, nodo, nodi) {
+  const base = { app: finestra.applicazione || '', window: finestra.titolo || '', resolvedBy: 'tree' };
+  if (!nodo) return { ...base, role: 'window', name: finestra.titolo || '', isPassword: false };
+  return {
+    ...base,
+    role: ruoloPerClassificatore(nodo),
+    name: nodo.nome || '',
+    value: nodo.valore || '',
+    isPassword: nodo.isPassword === true,
+    dialogText: testoDelDialogo(nodi, nodo),
+  };
+}
+
+const PESO = { 1: 1, 2: 2, 3: 3, floor: 4 };
+const piuAlto = (a, b) => (PESO[b.level] > PESO[a.level] ? b : a);
+
+/** Il livello del gesto sul bersaglio. Per una scrittura conta anche il testo: un numero di carta è pavimento ovunque. */
+function classifica(b, gesto) {
+  const C = globalThis.SN_TARGET_CLASSIFY;
+  let d = C.classifyDetail(b, gesto.classe);
+  if (gesto.nome === 'scrivi' && gesto.driver) d = piuAlto(d, C.classifyDetail({ ...b, value: gesto.driver.testo }, gesto.classe));
+  return { livello: d.level, motivo: d.reason };
+}
+
+// Cosa il pavimento ha incontrato, a parole per l'utente.
+const PAVIMENTI = {
+  password: 'un campo password o un gestore di password',
+  terminale: 'un terminale, dove ogni tasto è un comando',
+  accesso: 'la schermata di accesso del sistema',
+  elevazione: 'una richiesta di permessi da amministratore',
+  impostazioni: 'le impostazioni del sistema',
+  pagamento: 'dati di pagamento',
+  captcha: 'una verifica anti-robot',
+  account: 'l\'eliminazione di un account',
+  cestino: 'lo svuotamento definitivo di un cestino',
+  accessi: 'la revoca di un accesso',
+};
+function frasePavimento(motivo) {
+  const k = String(motivo || '').replace(/^pavimento:/, '');
+  return PAVIMENTI[k] || 'una cosa che Filo non fa mai al posto tuo';
+}
+
+// Perché si chiede, a parole: lo legge l'utente nel riquadro.
+function perche(livello, motivo) {
+  const m = String(motivo || '');
+  if (m === 'exfil') return 'scrive in un\'altra applicazione un testo che contiene cose lette in questo compito';
+  if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e non si disfa da Filo';
+  if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
+  if (/:denaro$/.test(m)) return 'il controllo spende soldi';
+  if (livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
+  return 'un gesto in un\'altra applicazione cambia qualcosa che Filo non sa disfare';
+}
+
+/** Quello che il popup ha mostrato vale all'atto solo se è ancora lì, uguale e non più rischioso (§ 4.5). */
+function stessoBersaglio(mostrato, attuale) {
+  if (!mostrato || !attuale) return { ok: false, perche: 'cambiato' };
+  if (mostrato.idFinestra !== attuale.idFinestra || (mostrato.controllo || null) !== (attuale.controllo || null)
+    || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)) {
+    return { ok: false, perche: 'cambiato' };
+  }
+  if ((PESO[attuale.livello] || 4) > (PESO[mostrato.livello] || 4)) return { ok: false, perche: 'salito' };
+  return { ok: true };
+}
+
+// L'albero per il modello: una riga per controllo, rientrata come nella finestra. I gruppi senza nome non dicono niente.
+const MUTI = new Set(['gruppo', 'altro', 'barra-scorrimento']);
+const TETTO_ALBERO = 40000;
+function alberoInTesto(nodi, { tetto = TETTO_ALBERO } = {}) {
+  const tutti = (Array.isArray(nodi) ? nodi : []).filter((x) => x && x.id);
+  const conti = new Map();
+  for (const x of tutti) { const k = `${x.ruolo}|${chiave(x.nome)}`; conti.set(k, (conti.get(k) || 0) + 1); }
+  const visti = new Map();
+  const righe = [];
+  let usati = 0;
+  let mostrati = 0;
+  const utili = tutti.filter((x) => !(MUTI.has(x.ruolo) && !String(x.nome || '').trim()));
+  for (const x of utili) {
+    const k = `${x.ruolo}|${chiave(x.nome)}`;
+    const n = (visti.get(k) || 0) + 1;
+    visti.set(k, n);
+    const nome = String(x.nome || '').replace(/\s+/g, ' ').trim();
+    const valore = String(x.valore || '').replace(/\s+/g, ' ').trim();
+    let riga = `${'  '.repeat(Math.min(12, Math.max(0, x.profondita || 0)))}- ${x.ruolo}${nome ? ` «${nome.slice(0, 200)}»` : ''}`;
+    if (valore && valore !== nome) riga += ` = «${valore.length > 300 ? `${valore.slice(0, 299)}…` : valore}»`;
+    if (x.stato && x.stato.abilitato === false) riga += ' (disattivato)';
+    if (conti.get(k) > 1) riga += ` [numero ${n}]`;
+    if (usati + riga.length + 1 > tetto) break;
+    righe.push(riga);
+    usati += riga.length + 1;
+    mostrati += 1;
+  }
+  return { testo: righe.join('\n'), mostrati, totali: utili.length };
+}
+
+module.exports = {
+  GESTI, gestoDi, trovaFinestra, risolviControllo, testoDelDialogo, bersaglio, classifica, frasePavimento, perche,
+  stessoBersaglio, alberoInTesto, diFilo, chiave, TETTO_ALBERO,
+};
