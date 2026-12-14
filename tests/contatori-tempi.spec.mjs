@@ -153,6 +153,6 @@ test('la misura non pesa: lo stesso giro di clic a misura accesa e spenta', asyn
   const accesa = await giro();
   await page.evaluate(() => window.SN_TEMPI_RISPOSTA.spegni());
   const spenta = await giro();
-  console.log(`lavoro mediano di un clic: misura accesa ${accesa.toFixed(2)} ms, spenta ${spenta.toFixed(2)} ms`);
-  expect(accesa - spenta, 'la misura aggiunge meno di 2 ms al clic').toBeLessThan(2);
+  console.log(`dal gesto al gestore, mediana: misura accesa ${accesa.toFixed(3)} ms, spenta ${spenta.toFixed(3)} ms`);
+  expect(accesa - spenta, 'la misura aggiunge meno di un millisecondo a un gesto').toBeLessThan(1);
 });
