@@ -132,6 +132,7 @@ test('richiede lavoro locale: con una segnalazione salvata le mostra tutte e due
   const con = MR.livelloL3({ ...LOCALE, livelli: { l3: { esito: 'segnalato', testo: 'Due strade possibili.' } } });
   assert.match(con.pannello.testo, /lanciato lo script/);
   assert.match(con.pannello.testo, /## Segnalazione\nDue strade possibili/);
+  assert.doesNotMatch(con.pannello.testo, /lavoro locale/i, 'il titolo del rombo non si ripete nel testo (#1060.1)');
   const cifrato = MR.livelloL3({ ...LOCALE, notes: 'FENC:xxxx' });
   assert.equal(cifrato.classe, 'locale');
   assert.equal(cifrato.pannello.illeggibile, true);
