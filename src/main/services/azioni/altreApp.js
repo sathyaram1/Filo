@@ -7,7 +7,7 @@ const { bersagliMostrati } = require('../porteUscita');
 const Storage = globalThis.SN_STORAGE;
 
 const driver = () => require('../altreApp').computerDriver;
-const accesa = (s) => !!(s && s.altreApp && s.altreApp.enabled === true);
+const accesa = (s) => require('../altreApp').attiva(s);
 const pidFilo = () => process.pid;
 
 // Un no che il modello e il diario raccontano: `perche` è una frase di Filo, i nomi dell'altra app stanno a parte.
