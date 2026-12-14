@@ -18,8 +18,8 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 test('diagnosi', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   await openTab(testServer.html('<title>B</title><p>testo</p>'));
-  await shell.locator('#tab-new').click();
   await premiNellaBarra(app, 'saveForLater');
+  await shell.locator('#tab-new').click();
   await pausa(4000);
   console.log('gesti', JSON.stringify(await gesti(app)));
   const modulo = path.resolve('src/main/services/contatoriTempi.js');
