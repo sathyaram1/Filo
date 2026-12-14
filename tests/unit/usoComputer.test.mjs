@@ -154,6 +154,58 @@ test('l\'albero letto è testo di altri: sporca il compito e fa salire un link o
   assert.equal(scrivi.exfil, true, 'scrivere altrove ciò che si è letto è un\'uscita');
 });
 
+test('un tasto vale quanto il controllo col fuoco; inviare, cancellare e incollare vogliono «conferma»; fuoco ignoto 3', () => {
+  const fin = { id: '1:1', applicazione: 'Posta', titolo: 'Posta in arrivo - Posta' };
+  const albero = (fuoco) => [
+    { id: 'w', ruolo: 'Window', nome: 'Posta' },
+    { id: 'd', genitore: 'w', ruolo: 'Dialog', nome: 'Vuoi eliminare definitivamente 340 messaggi?' },
+    { id: 'ok', genitore: 'd', ruolo: 'Button', nome: 'OK', fuoco: fuoco === 'ok' },
+    { id: 'p', genitore: 'w', ruolo: 'Edit', nome: 'Password', idAutomazione: 'PasswordBox', fuoco: fuoco === 'p' },
+    { id: 't', genitore: 'w', ruolo: 'Edit', nome: 'Testo', fuoco: fuoco === 't' },
+    { id: 'f', genitore: 'w', ruolo: 'ListItem', nome: 'documento.docx', fuoco: fuoco === 'f' },
+  ].map(nodoNormale);
+  const tasto = (t, fuoco) => {
+    const n = albero(fuoco);
+    return U.classificaTasto(fin, U.gestoDi({ gesto: 'tasto', tasto: t }), U.fuocoDi(n), n);
+  };
+  assert.deepEqual(tasto('Invio', 'ok'), { livello: 3, motivo: 'dialogo:distruttivi' }, 'Invio sull\'OK è il clic sull\'OK');
+  assert.equal(tasto('a', 'p').livello, 'floor');
+  assert.equal(tasto('ctrl+s', 'p').livello, 'floor', 'col fuoco in una password nessun tasto parte');
+  assert.equal(tasto('Invio', null).motivo, 'fuoco-ignoto');
+  assert.equal(tasto('a', null).livello, 3);
+  assert.equal(tasto('ctrl+s', null).livello, 2, 'una scorciatoia dell\'applicazione non dipende dal controllo');
+  assert.equal(tasto('a', 't').livello, 2);
+  assert.equal(tasto('ctrl+Invio', 't').motivo, 'tasto:uscita');
+  assert.equal(tasto('ctrl+v', 't').motivo, 'tasto:incolla');
+  assert.equal(tasto('shift+Delete', 'f').motivo, 'tasto:distruttivi');
+  assert.equal(tasto('Canc', 'f').motivo, 'tasto:distruttivi');
+  assert.equal(tasto('Canc', 't').livello, 2, 'in un campo Canc cancella una lettera');
+  // Fra il riquadro e il gesto il fuoco è passato a un altro controllo: non vale più.
+  const m = { idFinestra: '1:1', controllo: null, fuoco: 't', ruolo: 'campo', nome: 'Testo', livello: 2 };
+  assert.equal(U.stessoBersaglio(m, { ...m, fuoco: 'x' }).perche, 'cambiato');
+});
+
+test('il riquadro: preposizioni articolate, la direzione che il driver eseguirà, il controllo col fuoco', () => {
+  const x = { idFinestra: '1', applicazione: 'Blocco note', finestra: 'Appunti', livello: 2, motivo: 'default' };
+  const d = (a) => AL.describe({ type: 'USA_COMPUTER', ...a }).split('\n')[0];
+  assert.equal(d({ testo: 'ciao', _altraApp: { ...x, gesto: 'scrivi', controllo: 't', ruolo: 'campo', nome: 'Testo' } }), 'Scrivere nel campo «Testo» questo testo:');
+  assert.equal(d({ tasto: 'ctrl+s', _altraApp: { ...x, gesto: 'tasto' } }), 'Premere «ctrl+s» nella finestra');
+  assert.equal(d({ _altraApp: { ...x, gesto: 'doppio_clic', controllo: 'b', ruolo: 'pulsante', nome: 'Grassetto' } }), 'Fare doppio clic sul pulsante «Grassetto»');
+  assert.equal(d({ _altraApp: { ...x, gesto: 'clic_destro', controllo: 'b', ruolo: 'pulsante', nome: 'Grassetto' } }), 'Aprire il menu del tasto destro sul pulsante «Grassetto»');
+  assert.equal(d({ tasto: 'Invio', _altraApp: { ...x, gesto: 'tasto', fuoco: 'ok', ruolo: 'pulsante', nome: 'OK' } }), 'Premere «Invio» sul pulsante «OK»');
+  const alto = U.gestoDi({ gesto: 'scorri', direzione: 'alto' }).driver.direzione;
+  assert.equal(d({ direzione: 'alto', _altraApp: { ...x, gesto: 'scorri', direzione: alto } }), 'Scorrere la finestra verso l\'alto');
+});
+
+test('quello che Filo dice di non fare mai con le altre applicazioni è quello che il pavimento ferma', () => {
+  require(join(ROOT, 'src/shared/targetClassify.js'));
+  require(join(ROOT, 'src/shared/capabilities.js'));
+  const C = globalThis.SN_TARGET_CLASSIFY;
+  const cap = globalThis.SN_CAPABILITIES.get('use-other-apps');
+  const paga = C.classifyDetail({ app: 'Negozio', window: 'Carrello', role: 'Button', name: 'Acquista', resolvedBy: 'tree' }, 'click').level;
+  if (paga !== 'floor') assert.doesNotMatch(cap.doesNot, /acquist|pagament/i, 'un acquisto passa con «conferma»: la scheda non può dire che non lo fa mai');
+});
+
 test('il pavimento e le finestre che cambiano si dicono al modello senza farlo riprovare', () => {
   assert.match(PerModello.esito({ pavimento: true, cosa: U.frasePavimento('pavimento:password'), ruolo: 'campo', nome: 'Password', finestra: 'Accesso' }), /lo deve fare lui di persona/);
   assert.match(PerModello.esito({ cambiato: 'salito' }), /più rischioso/);
