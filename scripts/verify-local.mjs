@@ -83,7 +83,13 @@ import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifie
 import {
   PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus, diffDopoLaVerifica as diffTraCommit,
 } from './lib/solo-tolte.mjs';
-import { numeraRilievi, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testoPuliziaFuoriNumero } from './lib/prove-tolte.mjs';
+import {
+  numeraRilievi, proveDeiGiriPassatiCambiate, riferimentoPrincipale, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO,
+  testoPuliziaFuoriNumero,
+} from './lib/prove-tolte.mjs';
+import {
+  contestazioniNelGiro, estraiContestazioni, registraContestazioni, testoContestate, testoContestatePerChiVerifica, USO_CONTESTA,
+} from './lib/dichiarazioni-del-giro.mjs';
 import { installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import {
   cartellaDelServer, confrontaServer, statoRamoServer, testoServer, testoServerMossoDallAvvio, testoServerSporco,
