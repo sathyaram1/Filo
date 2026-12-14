@@ -134,7 +134,7 @@
       const box = nuovoContenitore();
       ph.replaceChildren(box);
       // Una risposta che un'altra scheda sta aspettando: qui il filo penzola, finché la chat salvata non la porta.
-      if (m.pending) { global.SN_DASH_ATTIVITA.create(box); blocchi.set(m, box); return; }
+      if (m.pending) { blocco(box); blocchi.set(m, box); return; }
       if (ridisegna(box, m)) blocchi.set(m, box);
       else box.remove();
     }
