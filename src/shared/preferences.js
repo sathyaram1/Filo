@@ -3207,6 +3207,20 @@
       },
     },
     {
+      scrive: ['menuNelloStrato.righeSelezione'],
+      aiuto: `righe ${(global.SN_CONST && global.SN_CONST.RIGHE_SELEZIONE_LIMITI || [0, 20]).join('-')} (col tasto destro su un testo selezionato il menu si apre sotto o sopra la selezione, senza coprirla, se il suo bordo sta entro queste righe dal puntatore; più lontano si apre al puntatore; 0 lo apre sempre al puntatore)`,
+      costo: 1,
+      keys: ['menu_righe_selezione', 'distanza del menu dalla selezione', 'distanza del tasto destro dalla selezione',
+        'menu accanto alla selezione', 'righe dalla selezione', 'menunellostrato.righeselezione'],
+      build(v) {
+        const n = Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+        if (!Number.isFinite(n)) return null;
+        const [min, max] = global.SN_CONST.RIGHE_SELEZIONE_LIMITI;
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} righe è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+        return { partial: { menuNelloStrato: { righeSelezione: n } }, label: `Tasto destro su una selezione → entro ${cifre(n)} ${n === 1 ? 'riga' : 'righe'} dal puntatore` };
+      },
+    },
+    {
       scrive: ['aiutoCommenti.enabled'],
       aiuto: 'true | false (su una pagina con dei commenti, come un video di YouTube, l\'Aiuto legge anche quelli già caricati, fuori schermo e risposte aperte comprese; spenta, vede solo la parte visibile e spende un po\' meno)',
       costo: 1,
