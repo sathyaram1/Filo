@@ -49,6 +49,7 @@ async function mock(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function mazzoConRisultati(page) {
