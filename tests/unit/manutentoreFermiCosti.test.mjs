@@ -119,6 +119,7 @@ test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa
     /#2617 approvazione di fusione \(fermo dal cancello senza richiesta viva\), da 200 h/);
   assert.match(r.out, /- D-50 da fare su #3066, azione riprendi, da owner, il 2026-12-09/);
   assert.match(r.out, /Approvazioni di fusione date da lui: #3000 \(2026-12-08\)/);
+  assert.match(r.out, /il 2026-12-09; origine –, aperta da –, consigliata –, principi già nel registro –/, 'un server vecchio senza i campi: trattini, mai zeri');
   for (const g of ['0', '40', 'sette']) {
     const s = lancia(['interventi', '--giorni', g]);
     assert.notEqual(s.status, 0, g);
