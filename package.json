@@ -6,7 +6,7 @@
   "author": {
     "name": "Filo"
   },
-  "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
+  "description": "Filo",
   "main": "src/main/main.js",
   "scripts": {
     "prestart": "node scripts/prestart.mjs",
