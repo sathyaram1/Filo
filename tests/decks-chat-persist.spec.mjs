@@ -344,7 +344,7 @@ test('chiusa la pagina mentre Filo risponde: alla riapertura la risposta è «in
   await expect(page.locator('.dk-msg-user')).toHaveText(['domanda lasciata a metà']);
   const bot = page.locator('.dk-msg-bot');
   await expect(bot).toContainText('Risposta interrotta');
-  await expect(page.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toHaveCount(0);
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
 
   // La risposta vecchia arriva a una pagina che non c'è più: non rientra da nessuna parte.
   await libera(app);
