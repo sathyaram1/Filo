@@ -1,4 +1,4 @@
-// #3016: il criterio dell'ordine nel ruolo, l'indicazione che parte dal canale dell'owner, il taccuino messo da parte
+// #3016: il criterio dell'ordine nel ruolo, il canale dell'indicazione, lo strumento che non legge il testo non fidato
 // e la priorità letta dal feedback quando manca la scheda. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
