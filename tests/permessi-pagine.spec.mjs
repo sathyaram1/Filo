@@ -430,11 +430,11 @@ test('appunti: la pagina non legge quello che hai copiato senza un sì; Incolla 
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['negato:NotAllowedError']);
 
-  // Incolla di Filo nel campo del sito: gli appunti li legge il main, la pagina non riceve il permesso (#586).
+  // Incolla di Filo nel campo del sito, dal menu nello strato: gli appunti li legge il main, la pagina non riceve il
+  // permesso (#586) e non li può chiedere (#1056).
   const pagina = paginaDi(origine);
   await pagina.locator('input').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  await nelMondoDiFilo(app, pagina, () => globalThis.SN_ACTIONS.pasteFromClipboard());
+  await menuDi(pagina).incolla.click();
   await expect.poll(() => pagina.evaluate(() => document.querySelector('input').value), { timeout: 10_000 }).toBe('parola-segreta');
   await pagina.evaluate(() => window.__prova());
   await expect.poll(() => esiti.length, { timeout: 10_000 }).toBe(2);
