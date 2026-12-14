@@ -87,7 +87,7 @@ test('su YouTube senza commenti caricati il modello sa perché; altrove non si d
 // #3018.1 — dove i commenti non si riconoscono arriva il testo già caricato della pagina, nella sua busta, a capo tenuti.
 test('senza commenti riconosciuti il modello riceve il testo della pagina, dicendogli cos\'è', () => {
   const c = C.perModello({ commenti: [], pagina: { testo: 'Post di @anna\n\n\n\nRisposta di @bruno:   non è vero', lunghezza: 40 } });
-  assert.deepEqual(c.pagina, { testo: 'Post di @anna\n\nRisposta di @bruno: non è vero', lunghezza: 46, tagliato: false });
+  assert.deepEqual(c.pagina, { testo: 'Post di @anna\n\nRisposta di @bruno: non è vero', lunghezza: 45, tagliato: false });
   const passo = P.helpPasso({ commenti: c });
   assert.match(passo, /Testo della pagina: Filo non vi ha riconosciuto commenti/);
   assert.match(passo, /anche quello fuori schermo/);
