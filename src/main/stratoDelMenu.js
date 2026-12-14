@@ -149,8 +149,7 @@ class StratoDelMenu {
     else setImmediate(() => this._vista());
   }
 
-  // La risposta ad APRI per il content script: mostrato solo quando lo strato dice di aver disegnato quel menu. Senza,
-  // il content script apre dopo poco il menu nella pagina (la riserva, #1055).
+  // La risposta ad APRI per il content script: mostrato solo quando lo strato dice di aver disegnato quel menu.
   _rispondi(r, esito) {
     const fn = r && r.rispondi;
     if (typeof fn !== 'function') return;
