@@ -192,6 +192,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--prova': { tipo: 'cartella', comandi: ['--record-fixed'] },
   // La consegna con la prova accanto (#2505) di chi riprende un primo lavoro fermo su una domanda.
   '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
+  // Una prova del giro che chi corregge dichiara sbagliata: resta com'era e la giudica chi verifica dopo (#1553).
+  '--contesta': { tipo: 'coppia', forma: ' <prova> "<perché>"', comandi: ['--record-fixed'], manca: 'la prova del giro e, fra virgolette, perché controlla la cosa sbagliata' },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
