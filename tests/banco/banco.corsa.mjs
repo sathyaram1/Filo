@@ -67,8 +67,8 @@ function deltaPagine(prima, dopo, chiave) {
 
 const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
 
-async function ripetizione(scenario, modello) {
-  const ctx = { modello, radiceApp: RADICE_APP };
+async function ripetizione(scenario, modello, radiceApp) {
+  const ctx = { modello, radiceApp };
   try {
     let s0 = null;
     for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
