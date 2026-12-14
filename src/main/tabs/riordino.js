@@ -26,7 +26,8 @@ const INVIO_PAGINA_MS = 120_000;
 const PAGINA_DI_ACCESSO = /(?:^|[^a-z])(?:log-?in|sign-?in|accedi|accesso|auth|anmelden|connexion|iniciar-sesion)(?:[^a-z]|$)/i;
 // Un invio col testo dell'utente che il sito non ha tenuto: errore, rete caduta, o la pagina d'accesso di una sessione
 // scaduta. Vale per la pagina e per i riquadri. `r`: { codice, fallito, accesso, pwPrima, prima: { dove, titolo } }.
-const invioRespinto = (r) => !!r && (r.fallito || !(r.codice >= 200 && r.codice < 400) || r.accesso === true);
+const sitoWeb = (u) => { try { return /^https?:/i.test(String(u || '')) ? Cookies.registrableOf(u) || '' : ''; } catch (_) { return ''; } };
+const invioRespinto = (r) =>!!r && (r.fallito || !(r.codice >= 200 && r.codice < 400) || r.accesso === true);
 // Conta solo quello che nella pagina dell'invio non c'era: l'accesso fisso è in ogni pagina del sito (#824.3).
 function accessoNuovo(r, p) {
   const prima = r.prima || {};
