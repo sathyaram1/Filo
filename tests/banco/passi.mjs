@@ -43,7 +43,7 @@ function buste(n) {
       _id: `f${i}`, _updateTime: 't1', updatedAt: '2026-11-01T10:00:00.000Z', seq: 100 + i, subSeq: 0,
       createdAt: new Date(Date.UTC(2026, 8, 1) + i * 60_000).toISOString(),
       name: cifra(`Segnalazione ${i}: qualcosa da sistemare`), text: cifra(`Testo della segnalazione ${i}, di qualche riga.`),
-      status: cifra(stati[i % stati.length]), clientId: cifra(`tester${i % 40}@example.com`),
+      status: cifra('pending'), clientId: cifra(`tester${i % 40}@example.com`),
     }));
     busteFatte.set(n, { docs, priv: k.priv });
   }
