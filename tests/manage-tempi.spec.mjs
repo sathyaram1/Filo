@@ -126,7 +126,7 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     await expect(riga(page, 'shell.schede.nuova', 'clic').locator('td').nth(3)).toHaveText('meno di 5');
     await page.locator('#mgCtTempiClasse').selectOption('');
 
-    // Il confronto: 0.3.13 contro 0.3.12; l'Editor in 0.3.12 non c'è, ed è un trattino, non uno zero.
+    // Il confronto: 0.3.13 contro 0.3.12. Dove un lato non si mostra la differenza non si conosce: un trattino.
     await page.locator('#mgCtVersione').selectOption('0.3.13');
     await expect(page.locator('#mgCtTempiConfronto option[value="0.3.12"]')).toHaveCount(1, { timeout: 10_000 });
     await page.locator('#mgCtTempiConfronto').selectOption('0.3.12');
