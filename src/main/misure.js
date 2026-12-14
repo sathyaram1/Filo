@@ -114,6 +114,7 @@ function installa(electron) {
         pagine,
         mainCpuMs: (cpu.user + cpu.system) / 1000,
         mainHeap: process.memoryUsage().heapUsed,
+        errori: errori.slice(-20),
       };
     },
     // La memoria a riposo si legge dopo la raccolta, nel main e in ogni pagina.
