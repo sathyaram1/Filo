@@ -218,7 +218,7 @@ test('provider giù → bolla d\'errore e la chat resta usabile; JSON malformato
   await page.fill('#chatInput', 'ciao');
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-error')).toHaveCount(1);
-  await expect(page.locator('.dk-msg-pending')).toHaveCount(0);
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
 
   // La chat NON è bloccata: il turno dopo funziona.
   await setReply(app, 'testo libero senza JSON, cita [[Lightning Bolt]]');
