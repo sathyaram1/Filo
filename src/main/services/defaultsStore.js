@@ -361,7 +361,15 @@ function getPublicForAdmin() {
     lunghezzaRisposte: eff.lunghezzaRisposte || {},
     lunghezzaRisposteDiSerie: risposteDiSerie(),
     corsiaVeloce: eff.corsiaVeloce || {},
+    corsiaVeloceDiSerie: corsiaDiSerie(eff),
   };
+}
+// La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
+function corsiaDiSerie(eff) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const C = globalThis.SN_CONST;
+  if (!CV || !C) return {};
+  return { soglia: CV.sogliaDiPartenzaDelRef((eff.models || {})[C.ACTIONS.FILO_CHAT_CORSIA], eff.modelRegistry) };
 }
 // Solo un numero dentro i limiti: un valore assente vuol dire «quello di partenza del modello».
 function sogliaCorsia(o) {
