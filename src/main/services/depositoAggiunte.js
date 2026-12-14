@@ -17,9 +17,13 @@ const meseCorrente = () => new Date().toISOString().slice(0, 7);
 
 // Una riga per record: { s: ordine, r: record } alla nascita, { u: id, p: modifica } dopo.
 // L'ordine `s` cresce a ogni aggiunta; chi arriva «in coda» (migrazione, importazione) scende sotto il più vecchio.
-function creaDeposito({ cartella, meseDi }) {
-  const record = new Map(); // id → { r, seq, mese }
+// Con `leggero(r)` in memoria resta solo quella forma (#1259) più gli ultimi `recenti` interi; l'intero si rilegge
+// dalla sua riga con `ricomponi(leggero, dalDisco)`, e le riscritture vanno dal disco a pezzi (`...APezzi`).
+// Le modifiche (`aggiorna`) non devono toccare i campi che `leggero` accorcia.
+function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, recenti = 0 }) {
+  const record = new Map(); // id → { r, seq, mese } (+ pos, len della riga intera col modo leggero)
   const mesi = new Map();   // mese → { righe, vivi }
+  const interi = new Map(); // id → record intero, i più recenti (modo leggero)
   let maxSeq = 0;
   let minSeq = 1;
   let elenco = null;
