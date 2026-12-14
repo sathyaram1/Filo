@@ -249,37 +249,69 @@
     return typeof risposta === 'number' && Number.isFinite(risposta) ? Math.min(1, Math.max(0, risposta)) : null;
   }
 
-  // Il più probabile fra `voci` ({ chiave, valore }), se sta sopra SOGLIA e nessun altro passa AMBIGUA.
-  function unoSolo(voci, answers) {
+  // Il più probabile fra `voci` ({ chiave, valore }), se sta sopra `soglia` e nessun altro passa AMBIGUA.
+  function unoSolo(voci, answers, soglia) {
     const lette = voci.map((v) => ({ ...v, p: probabilita(answers[v.chiave]) }));
     if (lette.some((v) => v.p == null)) return null;
     lette.sort((a, b) => b.p - a.p);
     const [primo, secondo] = lette;
-    if (!primo || primo.p < SOGLIA || (secondo && secondo.p >= AMBIGUA)) return { incerta: true, p: primo ? primo.p : 0 };
+    if (!primo || primo.p < soglia || (secondo && secondo.p >= AMBIGUA)) return { incerta: true, p: primo ? primo.p : 0 };
     return primo;
+  }
+
+  // Il valore del pezzo di una voce: il candidato solo, o quello scelto; INCERTO se il classificatore non lo sa.
+  const INCERTO = Symbol('incerto');
+  function valoreDi(voce, answers, soglia) {
+    if (!voce.candidati) return undefined;
+    if (voce.candidati.length === 1) return voce.candidati[0].valore;
+    const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${voce.id}_${k + 1}`, valore: c.valore })), answers, soglia);
+    return !pezzo || pezzo.incerta ? INCERTO : pezzo.valore;
+  }
+  const combacia = (e, id, valore) => e.id === id && (!('valore' in e) || e.valore === valore);
+  const equivalenti = (a, va, b, vb) => EQUIVALENTI.some(([x, y]) => (combacia(x, a, va) && combacia(y, b, vb)) || (combacia(x, b, vb) && combacia(y, a, va)));
+
+  // La soglia di chi la decide, in quest'ordine: l'utente (Preferenze), l'owner (Modelli predefiniti), il valore di
+  // partenza del modello che ha risposto, SOGLIA. Un valore fuori dai limiti non conta.
+  function sogliaIn(v) {
+    if (v == null || v === '' || typeof v === 'boolean') return null;
+    let n = typeof v === 'number' ? v : Number(String(v).trim().replace('%', '').replace(',', '.'));
+    if (!Number.isFinite(n)) return null;
+    if (n > 1 && n <= 100) n /= 100;
+    n = Math.round(n * 1000) / 1000;
+    return n >= LIMITI_SOGLIA[0] && n <= LIMITI_SOGLIA[1] ? n : null;
+  }
+  function sogliaDiPartenza(modello) {
+    const id = String(modello || '').trim().toLowerCase();
+    if (!id) return SOGLIA;
+    return SOGLIE_PROVATE[id] != null ? SOGLIE_PROVATE[id] : (SOGLIE_PROVATE[id.split(':')[0]] != null ? SOGLIE_PROVATE[id.split(':')[0]] : SOGLIA);
+  }
+  function sogliaPer({ utente = null, owner = null, modello = '' } = {}) {
+    const u = sogliaIn(utente);
+    if (u != null) return u;
+    const o = sogliaIn(owner);
+    return o != null ? o : sogliaDiPartenza(modello);
   }
 
   // Le risposte del classificatore → { intenzione, confidenza, chiamata | soloTesto }; `intenzione: 'nessuna'` vuol dire
   // il turno di sempre. `chiamata` ha la forma di una chiamata di strumento del modello, per il giro della chat.
-  function leggi(req, answers) {
+  function leggi(req, answers, { soglia = SOGLIA } = {}) {
     const nessuna = { intenzione: 'nessuna', confidenza: 0, chiamata: null, soloTesto: false };
     if (!req || !answers || typeof answers !== 'object') return nessuna;
+    soglia = sogliaIn(soglia) != null ? sogliaIn(soglia) : SOGLIA;
     const pNessuna = probabilita(answers.i_nessuna);
     if (pNessuna == null || pNessuna >= AMBIGUA) return { ...nessuna, confidenza: pNessuna || 0 };
-    const scelta = unoSolo(req.voci.map((v) => ({ chiave: `i_${v.id}`, valore: v })), answers);
-    if (!scelta || scelta.incerta) return { ...nessuna, confidenza: scelta ? scelta.p : 0 };
-    const voce = scelta.valore;
+    const lette = req.voci.map((voce) => ({ voce, p: probabilita(answers[`i_${voce.id}`]) }));
+    if (lette.some((v) => v.p == null)) return nessuna;
+    lette.sort((a, b) => b.p - a.p);
+    const [primo, ...altri] = lette;
+    if (!primo || primo.p < soglia) return { ...nessuna, confidenza: primo ? primo.p : 0 };
+    const voce = primo.voce;
     const it = INTENZIONI.find((x) => x.id === voce.id);
-    if (it.soloTesto) return { intenzione: it.id, confidenza: scelta.p, chiamata: null, soloTesto: true };
-    let valore;
-    if (voce.candidati) {
-      if (voce.candidati.length === 1) valore = voce.candidati[0].valore;
-      else {
-        const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${it.id}_${k + 1}`, valore: c.valore })), answers);
-        if (!pezzo || pezzo.incerta) return { ...nessuna, confidenza: scelta.p };
-        valore = pezzo.valore;
-      }
-    }
+    const valore = valoreDi(voce, answers, soglia);
+    if (valore === INCERTO) return { ...nessuna, confidenza: primo.p };
+    const rivali = altri.filter((v) => v.p >= AMBIGUA);
+    if (rivali.some((r) => !equivalenti(voce.id, valore, r.voce.id, valoreDi(r.voce, answers, soglia)))) return { ...nessuna, confidenza: primo.p };
+    if (it.soloTesto) return { intenzione: it.id, confidenza: primo.p, chiamata: null, soloTesto: true };
     const T = global.SN_ACTION_TOOLS;
     const def = T && T.TOOLS[it.tipo];
     if (!def) return nessuna;
