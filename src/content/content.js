@@ -876,15 +876,15 @@
           if (ora && ora !== pulito(base) && !sostituito(a)) conTesto = true;
           inPartenza(a, base);
         }
-        // Un modulo con la password è un accesso o un'iscrizione, non una bozza.
         let dest = '';
         let azione = '';
+        let accesso = false;
         try {
-          if (form.querySelector('input[type=password]')) conTesto = false;
+          accesso = !!form.querySelector('input[type=password]');
           dest = (e.submitter && e.submitter.getAttribute('formtarget')) || form.getAttribute('target') || '';
           azione = (e.submitter && e.submitter.getAttribute('formaction')) || '';
         } catch (_) {}
-        if (conTesto) segnalaInvio(form, dest, azione);
+        if (conTesto) segnalaInvio(form, dest, azione, accesso);
         aggiorna();
         mandaImpronte();
       }, 0);
