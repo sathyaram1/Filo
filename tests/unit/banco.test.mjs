@@ -183,6 +183,17 @@ test('il registro di GitHub porta una riga per scenario e se ne rilegge lo stess
   assert.equal(leggiRegistro('niente qui'), null);
 });
 
+test('il banco gira in GitHub a ogni fusione su main, su Windows, e lo storico legge proprio quel lavoro', () => {
+  const yml = readFileSync(fileURLToPath(new URL('../../.github/workflows/banco.yml', import.meta.url)), 'utf8');
+  assert.match(yml, /push:\s*\n\s*branches: \[main\]/);
+  assert.match(yml, /\n {2}banco:\n {4}runs-on: windows-latest/);
+  assert.match(yml, /node scripts\/banco\.mjs --registro/);
+  assert.doesNotMatch(yml, /contents: write|secrets\./, 'il banco non scrive nel repo e non usa segreti');
+  const storicoJs = readFileSync(fileURLToPath(new URL('../../scripts/banco-storico.mjs', import.meta.url)), 'utf8');
+  assert.match(storicoJs, /workflows\/banco\.yml\/runs/);
+  assert.match(storicoJs, /j\.name === 'banco'/);
+});
+
 test('lo storico dice l\'andamento per scenario e quale fusione ha peggiorato cosa', () => {
   const corse = [
     { commit: '1111111111aa', quando: '2026-12-01', esito: esitoDa() },
