@@ -1424,10 +1424,6 @@
     if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
-    if (vuole('menuNelloStrato.enabled')) {
-      $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
-      $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked;
-    }
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('letturaPagineAccessi')) $('letturaPagineAccessi').value = accessiLettura(settings.letturaPagineAccessi);
