@@ -128,7 +128,9 @@
   }
 
   function tasto(ev) {
-    const el = ev.target;
+    // Il campo vero anche dentro un componente con la sua radice nascosta: da fuori il bersaglio è il componente.
+    let el = ev.target;
+    try { if (typeof ev.composedPath === 'function') el = ev.composedPath()[0] || el; } catch (_) {}
     const c = campoDi(el);
     if (c === 'segreto') return;
     if (!c) { segna(ev, 'tasto'); return; }
