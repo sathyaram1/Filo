@@ -812,6 +812,20 @@ test('pentagono rosso: il problema trovato e il tasto «Salta il controllo»', a
   await expect(page.locator('#mgToast')).toContainText(/entrato in main/i);
 });
 
+test('pentagono rosso tornato da solo in correzione: lo dice, col perché, e non offre il salto', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apri(page, [FB_TORNATO]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), FB_TORNATO._id);
+  const pen = page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]');
+  await expect(pen).toHaveClass(/mg-forma--attack/);
+  await pen.click();
+  const side = page.locator('#mgSideBody');
+  await expect(side).toContainText('Bocciato, tornato in correzione da solo');
+  await expect(side).toContainText('va scritto come testo, non come HTML');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-tornato-da-solo.png' });
+});
+
 test('l’esito del salto non diventa mai un «fatto» generico', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO], { saltaReply: { ok: true, esito: 'conflitto' } });
