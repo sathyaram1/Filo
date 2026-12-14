@@ -2629,6 +2629,7 @@
     insertDictatedText,
     campoDellaDettatura,
     buildPasteItem,
+    getClipboardHistory,
     pushClipboardEntry,
     requestImageDescription,
     descriptionToFilename,
