@@ -52,6 +52,16 @@ test('un clic con identificatore si conta col suo nome e una fascia, uno senza c
   const storia = await openTab('filo://history/');
   await storia.locator('body').click({ position: { x: 4, y: 4 } });
   await expect.poll(async () => quante((await tempi(app)).gesti, 'history.altro:clic:'), { timeout: 10_000 }).toBe(1);
+  // Un clic che fa lavorare la pagina 300 ms finisce nella sua fascia, non fra quelli immediati.
+  await storia.evaluate(() => {
+    const b = document.createElement('button');
+    b.id = '__lento';
+    b.style.cssText = 'position:fixed;left:20px;top:20px;width:120px;height:40px;z-index:99999';
+    b.addEventListener('click', () => { const t = performance.now(); while (performance.now() - t < 300) { /* lavoro */ } });
+    document.body.appendChild(b);
+  });
+  await storia.locator('#__lento').click();
+  await expect.poll(async () => quante((await tempi(app)).gesti, 'history.altro:clic:ms500') + quante((await tempi(app)).gesti, 'history.altro:clic:s1'), { timeout: 10_000 }).toBe(1);
 
   // Dentro una pagina web non si misura niente: né il clic, né il tasto, né il nome del sito.
   const sito = await openTab(testServer.html('<title>BANCA</title><button id="b" style="width:200px;height:80px">premi</button><input id="c">'));
