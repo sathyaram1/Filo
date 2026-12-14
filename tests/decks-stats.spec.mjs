@@ -95,6 +95,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo seminato: Bolt (1,50 €), Dragon (0,90 €) e una Mountain (0,10 €).
