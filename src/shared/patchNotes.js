@@ -30,6 +30,7 @@
         { testo: 'Con poco credito rimasto, tuo o di Filo, ricevi ancora risposta finché il credito basta per una risposta normale, invece del messaggio che i crediti sono finiti. Se usi la tua chiave OpenRouter, risponde ancora lei invece di passare ai crediti di Filo.', segnalazione: 1302 },
         { testo: 'Nell\'Aiuto e nella chat dei mazzi una risposta con una frase sulla stessa riga, come «Certo!», si legge di nuovo: si vede il testo, l\'Aiuto indica il pulsante e la ricerca dei mazzi parte.', segnalazione: 1302 },
         { testo: 'L\'Aiuto legge le risposte e i commenti già caricati anche su X, Facebook, Instagram, i forum e il Reddit vecchio, pure quelli sotto lo schermo, così sa dirti cosa risponde la gente.', segnalazione: 3018 },
+        { testo: 'Se il server dei crediti non riconosce la tua installazione, la pagina Crediti te lo dice invece di chiederti un invito, e con Riprova gli chiedi di nuovo i tuoi crediti.', segnalazione: 1970 },
       ],
     },
     {

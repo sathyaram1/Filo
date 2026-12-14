@@ -261,6 +261,9 @@
     const resetConfirm = $('resetIdentityConfirm');
     // Un ridisegno che arriva mentre la domanda è aperta non la richiude sotto il dito.
     const domandaAperta = !resetConfirm.hidden;
+    const riprova = $('walletRetryBtn');
+    // Ogni lettura del server andata storta ha il suo Riprova, accanto alla frase che lo dice.
+    riprova.hidden = !(w && w.ok && w.error);
     reissue.hidden = true;
     resetBtn.hidden = true;
     resetConfirm.hidden = true;
@@ -308,6 +311,9 @@
       } else if (w.usingOwnKey) {
         note.textContent = 'Stai usando la tua chiave OpenRouter: i crediti di Filo servono solo se OpenRouter la rifiuta.';
         note.hidden = false;
+      } else if (server.cached && w.error === 'identita_rifiutata') {
+        note.textContent = 'Ultimo saldo letto: il server dei crediti non riconosce questa installazione, e finché non la riconosce il saldo non si aggiorna.';
+        note.hidden = false;
       } else if (server.cached) {
         note.textContent = w.identity && w.identity.unreadable
           ? 'Ultimo saldo letto: questo computer non riesce più a leggere l\'identità di Filo salvata qui.'
@@ -346,6 +352,11 @@
           ? 'Il servizio di accesso non risponde adesso. Riprova fra poco.'
           : `Non riesco a preparare l\'identità di questa installazione: ${w.identity.error || 'errore sconosciuto'}.`;
       note.hidden = false;
+    } else if (w.error === 'identita_rifiutata') {
+      // Il portafoglio può esserci: il server non sa di chi è questa installazione, e un invito lo rifiuterebbe uguale.
+      form.hidden = true;
+      note.textContent = 'Il server dei crediti non riconosce questa installazione, e finché non la riconosce non ti mostra i tuoi crediti.';
+      note.hidden = false;
     } else if (w.error === 'not_reachable') {
       // Con la chiave propria il numero qui sopra non è un saldo (#1353).
       note.textContent = noKey || w.keySource === 'own'
@@ -357,6 +368,10 @@
       note.hidden = false;
     } else if (server && server.invitesOpen === false) {
       note.textContent = 'Per ora i posti sono finiti: il tuo codice resta valido, riprova fra qualche giorno.';
+      note.hidden = false;
+    } else if (w.error) {
+      // Una lettura andata storta per un motivo che la pagina non conosce non resta muta.
+      note.textContent = 'Il server dei crediti non ha risposto come doveva: riprova.';
       note.hidden = false;
     }
   }
@@ -614,6 +629,25 @@
     note.hidden = false;
   }
 
+  // Il main ridà un tentativo anche a un'identità che il server aveva rifiutato: le letture da sole restano ferme.
+  async function riprovaLettura() {
+    const btn = $('walletRetryBtn');
+    if (btn.disabled) return;
+    const note = $('walletNote');
+    confirmation = null;
+    btn.disabled = true;
+    note.textContent = 'Chiedo al server…';
+    note.hidden = false;
+    let w = null;
+    try { w = await chrome.runtime.sendMessage({ type: MSG.WALLET_STATE, riprova: true }); } catch (_) { w = null; }
+    btn.disabled = false;
+    if (!w || !w.ok) {
+      note.textContent = 'Non ci sono riuscito: riprova.';
+      return;
+    }
+    render(await chrome.runtime.sendMessage({ type: MSG.GET_CREDITS }).catch(() => null) || {}, w);
+  }
+
   async function resetIdentity() {
     const yes = $('resetIdentityYes');
     yes.disabled = true;
@@ -829,6 +863,7 @@
     $('ownKeyRemoveBtn').hidden = false;
   });
   $('ownKeyRemoveYes').addEventListener('click', () => { removeOwnKey().catch(() => {}); });
+  $('walletRetryBtn').addEventListener('click', () => { riprovaLettura().catch(() => {}); });
   $('reissueBtn').addEventListener('click', () => { reissueKey().catch(() => {}); });
   $('pseudonym').addEventListener('click', () => { copiaPseudonimo().catch(() => {}); });
   $('pseudonymRow').addEventListener('contextmenu', (ev) => {

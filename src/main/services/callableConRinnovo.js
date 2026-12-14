@@ -70,7 +70,7 @@ function creaCallable({ base, fonti, versione = () => '', fetchFn = (...a) => fe
     return body && body.result;
   }
 
-  return async function callable(name, data = {}, { asOwner = false } = {}) {
+  async function callable(name, data = {}, { asOwner = false } = {}) {
     const k = asOwner ? 'owner' : 'identita';
     const st = stato(k);
     let tok = await fonti[k].getIdToken();
@@ -93,7 +93,17 @@ function creaCallable({ base, fonti, versione = () => '', fetchFn = (...a) => fe
       throw ferma(k);
     }
     return leggi(name, res);
+  }
+
+  // Il Riprova dell'utente, mai un automatismo: un altro rinnovo forzato e un tentativo solo, senza rimandare il
+  // token già rifiutato (#1970.1).
+  callable.sblocca = (k) => {
+    const st = stati.get(k);
+    if (!st) return;
+    st.forzati.clear();
+    st.rinnovo = null;
   };
+  return callable;
 }
 
 module.exports = { creaCallable, RICORDATI_MAX };

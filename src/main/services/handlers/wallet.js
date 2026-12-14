@@ -305,7 +305,8 @@ module.exports = function register(on, ctx) {
       }
       out.chiaveStaccata = chiaveStaccata(out);
     } catch (e) {
-      out.error = /callable \w+ 5\d\d|fetch failed|ENOTFOUND|ECONN/i.test(String(e?.message || e)) ? 'not_reachable' : String(e?.message || e);
+      out.error = e && e.code === 'identita_rifiutata' ? 'identita_rifiutata'
+        : /callable \w+ 5\d\d|fetch failed|ENOTFOUND|ECONN/i.test(String(e?.message || e)) ? 'not_reachable' : String(e?.message || e);
       // Server muto ma chiave personale qui: si mostra l'ultimo stato letto, dichiarato vecchio.
       const cached = out.hasPersonalKey ? walletStore.lastServer() : null;
       if (cached && cached.hasWallet) {
@@ -371,7 +372,11 @@ module.exports = function register(on, ctx) {
     return fn(msg, sender, origin);
   };
 
-  on(MSG.WALLET_STATE, filoOnly(async () => readState()));
+  // `riprova`: il clic su Riprova della pagina Crediti, che ridà un tentativo a un'identità che il server ha rifiutato.
+  on(MSG.WALLET_STATE, filoOnly(async (msg) => {
+    if (msg && msg.riprova === true) callable.sblocca('identita');
+    return readState();
+  }));
 
   // Chi scrive nella chat manderà presto un turno: il saldo si rilegge adesso, così all'invio è pronto (#1353).
   on(MSG.WALLET_SALDO_PREPARA, filoOnly(async () => { rileggiSaldo(); return { ok: true }; }));
@@ -389,7 +394,7 @@ module.exports = function register(on, ctx) {
     try {
       r = await callable('walletReissue', {});
     } catch (e) {
-      return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
+      return erroreChiamata(e);
     }
     const status = (r && r.status) || 'internal';
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status === 'no_wallet' ? 'internal' : status) };
@@ -421,6 +426,14 @@ module.exports = function register(on, ctx) {
 
   // L'identità dell'installazione che non si crea è un problema diverso da «il server non
   // risponde»: il messaggio deve dirlo, invece di mandare a guardare la rete.
+  // Un'identità che il server rifiuta non è un server che tace: «controlla la connessione» mandava a cercare altrove.
+  function erroreChiamata(e) {
+    if (e && e.code === 'identita_rifiutata') {
+      return { ok: false, status: 'no_identity', message: 'Il server dei crediti non riconosce questa installazione: riprova fra poco.' };
+    }
+    return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
+  }
+
   async function identityProblem() {
     try { await identity.getIdToken(); return null; } catch (e) {
       return `Non riesco a preparare l'identità di questa installazione: ${String(e?.message || e)}.`;
@@ -458,7 +471,7 @@ module.exports = function register(on, ctx) {
       try {
         r = await callable('walletRedeem', { code, localCredits });
       } catch (e) {
-        return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
+        return erroreChiamata(e);
       }
       if (!r || r.status !== 'invalid_code') break;
     }

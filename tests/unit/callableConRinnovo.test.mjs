@@ -98,6 +98,29 @@ test('l’identità dell’installazione segue la stessa regola, con il suo erro
   assert.equal(viste.at(-1).token, 'own-1');
 });
 
+test('#1970.1 il Riprova dell’utente: un rinnovo forzato e un tentativo solo, senza rimandare il token già rifiutato', async () => {
+  const identita = fonte('anon-1');
+  let accetta = false;
+  const { viste, fetchFn } = banco(() => (accetta ? SI : NO));
+  const callable = creaCallable({ base: 'https://f.prova', fonti: { owner: fonte(), identita }, fetchFn });
+  await assert.rejects(callable('walletState'), (e) => e.code === 'identita_rifiutata');
+  assert.deepEqual(viste.map((v) => v.token), ['anon-1', 'tok-2']);
+  // Rifiutato ancora: un giro solo, poi di nuovo ferme.
+  callable.sblocca('identita');
+  await assert.rejects(callable('walletState'), (e) => e.code === 'identita_rifiutata');
+  assert.deepEqual(viste.map((v) => v.token), ['anon-1', 'tok-2', 'tok-3']);
+  assert.equal(identita.rinnovi, 2);
+  await assert.rejects(callable('walletState'), (e) => e.code === 'identita_rifiutata');
+  assert.equal(viste.length, 3, 'senza un altro Riprova le chiamate restano ferme');
+  // Il server torna a riconoscerla: il Riprova dopo passa.
+  accetta = true;
+  callable.sblocca('identita');
+  assert.deepEqual(await callable('walletState'), { ok: true });
+  assert.deepEqual(viste.map((v) => v.token), ['anon-1', 'tok-2', 'tok-3', 'tok-4']);
+  callable.sblocca('owner');
+  assert.equal(viste.length, 4, 'sbloccare una fonte mai rifiutata non chiama nessuno');
+});
+
 test('senza token non parte niente; gli altri errori passano com’erano, senza rinnovi', async () => {
   const owner = fonte();
   owner.attuale = null;
