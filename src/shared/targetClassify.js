@@ -42,15 +42,26 @@
     denaro: [
       'paga', 'pagare', 'pagamento', 'paga ora', 'procedi al pagamento',
       'acquista', 'acquistare', 'acquisto', 'acquista ora', 'compra', 'comprare', 'compra ora',
-      'ordina', 'conferma ordine', "conferma l'ordine", 'effettua ordine', "effettua l'ordine", 'invia ordine',
-      'abbonati', 'abbonarsi', 'abbonamento', 'rinnova', 'rinnovare', 'rinnovo',
-      'pay', 'pay now', 'payment', 'buy', 'buy now', 'purchase', 'purchasing', 'checkout', 'check out',
-      "confermi l'ordine", "confermare l'ordine", "conferma dell'ordine",
-      'place order', 'order now', 'confirm order', 'complete order', 'place your order', 'place my order', 'submit order',
-      'submit your order', 'confirm your order', 'complete your order',
+      'ordina', 'abbonati', 'abbonarsi', 'abbonamento', 'rinnova', 'rinnovare', 'rinnovo',
+      'pay', 'pay now', 'payment', 'buy', 'buy now', 'purchase', 'purchasing', 'checkout', 'check out', 'order now',
       'subscribe', 'subscribing', 'subscription', 'renew', 'renewal',
     ],
   };
+  // Un ordine portato a termine è denaro in qualunque giro di frase («Procedi con l'ordine», «place this order»): regola
+  // sola, un nome vicino a un verbo che conclude, invece di un elenco di frasi intere che lascia fuori la prossima.
+  const ORDINE = {
+    nomi: ['ordine', 'ordini', 'order', 'orders'],
+    verbi: [
+      'completa', 'completare', 'completi', 'concludi', 'concludere', 'concluda', 'effettua', 'effettuare', 'effettui',
+      'procedi', 'procedere', 'proceda', 'prosegui', 'proseguire', 'conferma', 'confermare', 'confermi', 'invia', 'inviare',
+      'invii', 'inoltra', 'inoltrare', 'finalizza', 'finalizzare',
+      'place', 'placing', 'submit', 'submitting', 'complete', 'completing', 'confirm', 'confirming', 'finalize', 'finalise',
+      'finalizing', 'proceed', 'proceeding', 'send',
+    ],
+  };
+  // Parole ammesse fra i due, nei due versi: «Vuoi confermare e inviare definitivamente il tuo ordine?» sta dentro, un
+  // «ordine spedito» e un «vuoi confermare la ricezione?» tre frasi più in là no.
+  const DISTANZA_ORDINE = 3;
   // Nel testo di un dialogo queste sono aggettivi o nomi comuni («il campo è vuoto», «formato non valido», «ordina per»):
   // pesano solo come etichetta del controllo.
   const SOLO_ETICHETTA = ['empty', 'format', 'post', 'ordina'];
