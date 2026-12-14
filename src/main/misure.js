@@ -80,23 +80,34 @@ async function metricheDi(wc) {
   } catch (_) { return null; }
 }
 
+// Il canale unico dei messaggi delle pagine si conta anche per tipo: dice quale messaggio è cambiato fra due corse.
+function nomeDel(canale, args) {
+  const tipo = args[0] && typeof args[0] === 'object' && typeof args[0].type === 'string' ? args[0].type : '';
+  return tipo ? `${canale}/${tipo}` : canale;
+}
+
+// Le richieste con risposta hanno due porte, ipcMain e la `ipc` di ogni pagina: si contano entrambe.
+function contaLeRisposte(ipc) {
+  if (!ipc || typeof ipc.handle !== 'function') return;
+  const handle = ipc.handle.bind(ipc);
+  ipc.handle = (canale, fn) => handle(canale, (event, ...args) => {
+    messaggio(nomeDel(canale, args));
+    return fn(event, ...args);
+  });
+}
+
 function installa(electron) {
   if (!ACCESO || !electron?.ipcMain) return;
   const { ipcMain: ipc, app, webContents } = electron;
-  // Gli `on` si contano sull'emit e non avvolgendo l'ascoltatore, che poi non si toglierebbe più con removeListener.
-  const handle = ipc.handle.bind(ipc);
-  const emit = ipc.emit.bind(ipc);
-  // Il canale unico dei messaggi delle pagine si conta anche per tipo: dice quale messaggio è cambiato fra due corse.
-  ipc.handle = (canale, fn) => handle(canale, (event, ...args) => {
-    const tipo = args[0] && typeof args[0] === 'object' && typeof args[0].type === 'string' ? args[0].type : '';
-    messaggio(tipo ? `${canale}/${tipo}` : canale);
-    return fn(event, ...args);
+  contaLeRisposte(ipc);
+  app.on('web-contents-created', (_e, wc) => {
+    agganciaDebugger(wc);
+    contaLeRisposte(wc.ipc);
+    // Ogni messaggio senza risposta passa da qui prima di ipcMain, della `ipc` della pagina o di un ascoltatore suo
+    // (zoom, riquadri, menu): una porta sola li vede tutti, e nessun ascoltatore viene avvolto.
+    wc.on('ipc-message', (_ev, canale, ...args) => messaggio(nomeDel(canale, args)));
+    wc.on('ipc-message-sync', (_ev, canale, ...args) => messaggio(nomeDel(canale, args)));
   });
-  ipc.emit = (canale, event, ...args) => {
-    if (event && typeof event === 'object' && 'sender' in event && ipc.listenerCount(canale) > 0) messaggio(canale);
-    return emit(canale, event, ...args);
-  };
-  app.on('web-contents-created', (_e, wc) => agganciaDebugger(wc));
 
   globalThis.__filoMisure = {
     // Leggero, per capire quando Filo si è fermato: richieste e messaggi soltanto.
