@@ -1570,7 +1570,13 @@
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
-    tempo = tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    const avvia = () => tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    global.SN_AVVISI.attesa(t, {
+      ferma: () => { if (tempo) { tempo.annulla(); tempo = null; } },
+      riparti: () => { if (closed) return; if (tempo) tempo.annulla(); tempo = avvia(); },
+    });
     return { close, el: t };
   }
 
