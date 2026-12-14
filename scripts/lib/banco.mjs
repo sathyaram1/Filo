@@ -9,7 +9,8 @@ export const NUMERI = Object.freeze([
   { chiave: 'byteScript', famiglia: 'conteggi', esatto: true, unita: 'B', nome: 'byte di script' },
   { chiave: 'byteCss', famiglia: 'conteggi', esatto: true, unita: 'B', nome: 'byte di CSS' },
   { chiave: 'messaggi', famiglia: 'conteggi', esatto: true, unita: '', nome: 'messaggi pagina→main' },
-  { chiave: 'nodi', famiglia: 'conteggi', esatto: true, unita: '', nome: 'nodi del DOM a riposo' },
+  // Un avviso o un fumetto arrivati tardi aggiungono qualche elemento: nella stessa corsa si sono visti ±20 su 2000.
+  { chiave: 'nodi', famiglia: 'conteggi', esatto: false, minimo: 20, unita: '', nome: 'elementi del DOM a riposo' },
   // I messaggi che partono da un orologio, dal fuoco della finestra o da un frame (elenco in scenari.json): quanti ne
   // cadono nella misura dipende dall'attimo, come quante volte il motore ricalcola. Si confrontano con la fascia.
   { chiave: 'messaggiDelTempo', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'messaggi a tempo' },
