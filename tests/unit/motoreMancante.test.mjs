@@ -25,7 +25,7 @@ function pacchetto(casa, { percorso = null, inDist = null, binario = false } = {
   writeFileSync(join(el, 'install.js'), `require('fs').writeFileSync(${JSON.stringify(join(casa, 'install-partito'))}, ''); process.exit(1);\n`);
   if (percorso !== null) writeFileSync(join(el, 'path.txt'), percorso);
   if (inDist !== null) writeFileSync(join(el, 'dist', 'version'), inDist);
-  if (binario) writeFileSync(join(el, 'dist', binarioPer()), '');
+  if (binario) metti(join(el, 'dist', binarioPer()));
   return el;
 }
 
