@@ -383,7 +383,7 @@ class StratoDelMenu {
       // Alla pagina non si regala il gesto (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md): la voce
       // parte col fuoco rimesso alla scheda.
       if (!unClic) return;
-      this.nascondi({ dopo: () => this._alContent(m, esegui) });
+      this.nascondi({ dopo: () => this._alContent(m, esegui), gesto: this.clicAlle });
       return;
     }
     if (!unClic) return;
