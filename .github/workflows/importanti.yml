@@ -182,13 +182,13 @@ jobs:
         shell: bash
         run: node scripts/unit-con-riprova.mjs --registro unit.log
 
-      # Dalla cloud il registro non si scarica, le annotazioni sì.
+      # Dalla cloud il registro non si scarica, le annotazioni sì: ogni rosso col suo errore, atteso e arrivato (#1429.2).
       - name: Unit rossi come annotazioni
         if: always() && steps.unit.outcome == 'failure'
         continue-on-error: true
         shell: bash
         run: |
-          grep -E '^[[:space:]]*(not ok|location:)' unit.log > unit-rossi.txt 2>/dev/null || true
+          node scripts/rossi-unit.mjs unit.log > unit-rossi.txt 2>/dev/null || true
           if [ -s unit-rossi.txt ]; then node scripts/annotazioni-github.mjs unit-rossi.txt "Unit rossi su Windows"
           else
             # Nessun caso rosso: la corsa si è fermata prima (lanciatore caduto, tetto). Il perché sta in coda al registro.
