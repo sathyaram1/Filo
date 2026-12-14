@@ -59,8 +59,15 @@
 
   // Ogni pezzo entra nel documento del sito già chiuso ai gesti finti, nodo per nodo (#589.8), e sotto le sonde
   // che dicono se l'utente lo vede (#589.11).
+  // I gesti sul menu non risalgono al sito: per lui un clic su una voce era un clic fuori dal suo pannello, che si
+  // chiudeva mentre si incollava lì dentro (#586.2). Gli ascoltatori di Filo stanno in cattura e li vedono lo stesso.
+  const GESTI_DEL_MENU = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'touchstart', 'touchend'];
   function monta(el) {
     global.SN_FILO_UI?.soloGestiVeri(el);
+    if (!el.__snGestiChiusi) {
+      el.__snGestiChiusi = true;
+      for (const t of GESTI_DEL_MENU) el.addEventListener(t, (e) => e.stopPropagation());
+    }
     const host = menuHost();
     annullaZoom(el, host);
     return host.insertBefore(el, global.SN_VISTO?.prima(host, el) || null);
