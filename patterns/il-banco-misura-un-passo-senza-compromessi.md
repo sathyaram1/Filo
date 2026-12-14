@@ -1,6 +1,6 @@
-[← Tutti i pattern](../PATTERNS.md)
-
 # Il banco misura un passo senza compromessi
+
+[← Tutti i pattern](../PATTERNS.md)
 
 Un lavoro che vuole rendere Filo più veloce o più leggero si misura col banco delle prestazioni (#3182), prima e dopo:
 il passo vale se **nessun numero peggiora oltre il rumore e almeno uno migliora**. Più veloce ma con più memoria non è
