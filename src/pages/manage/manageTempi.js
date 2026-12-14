@@ -155,8 +155,8 @@
     if (!tempi) return;
     disegnaFiltri();
     const righe = Array.isArray(tempi.righe) ? tempi.righe : [];
-    const visibili = righe.filter((r) => !sotto(r.a));
-    const nascoste = righe.filter((r) => sotto(r.a));
+    const visibili = righe.filter((r) => conta(r.a) || conta(r.b));
+    const nascoste = righe.filter((r) => !conta(r.a) && !conta(r.b));
     if (!righe.length) {
       const p = document.createElement('p');
       p.className = 'mg-ct-vuoto';
