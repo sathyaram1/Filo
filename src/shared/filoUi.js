@@ -297,7 +297,7 @@
       return el;
     },
   };
-  // Dove Filo monta i suoi pezzi sulla pagina, una regola per menu e avvisi (#1283, #1719): il browser rende inerte tutto
+  // Dove Filo monta i suoi pezzi sulla pagina, una regola per gli avvisi (#1283, #1719): il browser rende inerte tutto
   // fuori dalla finestra modale del sito o, senza, fuori dall'elemento a schermo intero. `strato`: serve lo strato alto
   // (popover) per stare sopra; `inerte`: un <video> o un riquadro a tutto schermo non tengono figli, e lì si vede senza clic.
   const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
