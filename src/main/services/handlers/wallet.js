@@ -305,7 +305,8 @@ module.exports = function register(on, ctx) {
       }
       out.chiaveStaccata = chiaveStaccata(out);
     } catch (e) {
-      out.error = /callable \w+ 5\d\d|fetch failed|ENOTFOUND|ECONN/i.test(String(e?.message || e)) ? 'not_reachable' : String(e?.message || e);
+      out.error = e && e.code === 'identita_rifiutata' ? 'identita_rifiutata'
+        : /callable \w+ 5\d\d|fetch failed|ENOTFOUND|ECONN/i.test(String(e?.message || e)) ? 'not_reachable' : String(e?.message || e);
       // Server muto ma chiave personale qui: si mostra l'ultimo stato letto, dichiarato vecchio.
       const cached = out.hasPersonalKey ? walletStore.lastServer() : null;
       if (cached && cached.hasWallet) {
