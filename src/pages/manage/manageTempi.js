@@ -115,12 +115,13 @@
 
   // ── Disegno ─────────────────────────────────────────────────────────────────
   const intero = (n) => new Intl.NumberFormat('it-IT', { useGrouping: true }).format(Math.round(Number(n) || 0));
-  // Un lato senza conti è null e si scrive col trattino; uno contato su meno di cinque copie è «meno di 5».
+  // Sotto le cinque copie, zero compreso, «meno di 5»; la quota e il peso anche quando lo sono le sole volte lente.
   const sotto = (c) => !!c && c.sotto === true;
   const conta = (c) => !!c && !c.sotto;
   const quota = (c) => (conta(c) && c.quota != null ? c.quota : null);
   const pct = (q) => (q == null ? '—' : `${Math.round(q * 100)}%`);
   const cella = (c, fn) => (c == null ? '—' : sotto(c) ? SOTTO : fn(c));
+  const lenta = (c, fn) => cella(c, (x) => (x.lentiSotto ? SOTTO : fn(x)));
   const versioneA = () => {
     const app = window.__mgContatori ? window.__mgContatori.scelta().app : '';
     return app ? `Filo ${app}` : 'tutte le versioni';
