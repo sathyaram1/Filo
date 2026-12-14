@@ -215,7 +215,7 @@ jobs:
         shell: bash
         run: |
           echo "::error::Unit test rossi su Windows (o non partiti) su ${GITHUB_REF}. Su main il commit non verra pubblicato, e il feedback lo apre il lavoro avviso."
-          grep -E '^[[:space:]]*(not ok|location:)' unit.log 2>/dev/null | head -80 || echo "(nessuna riga not ok: gli unit non sono partiti, guarda i passi sopra)"
+          node scripts/rossi-unit.mjs unit.log 2>/dev/null | head -80 || echo "(nessuna riga not ok: gli unit non sono partiti, guarda i passi sopra)"
           exit 1
 
   # Gli unit rossi rifatti su Windows sulla punta di main: una fusione arrivata intanto può averli già corretti, e il
