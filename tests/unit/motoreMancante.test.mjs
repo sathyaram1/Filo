@@ -54,11 +54,16 @@ function corsa(casa, el, extra = {}, args = []) {
 
 const comando = comandoPerIlMotore({ versione: VERSIONE }).replace(/[.]/g, '\\.');
 
-for (const [caso, opzioni] of [
-  ['mancante', {}],
-  ['a metà scarico', { percorso: binarioPer(), inDist: VERSIONE }],
-]) {
-  test(`Electron ${caso}: nessun install.js parte, chi apre il motore esce col comando, la logica passa, l'avviso una volta`, () => {
+test('Electron mancante: nessun install.js parte, chi apre il motore esce col comando, la logica passa, l\'avviso una volta', () => {
+  senzaMotore({});
+});
+
+test('Electron a metà scarico: nessun install.js parte, chi apre il motore esce col comando, la logica passa, l\'avviso una volta', () => {
+  senzaMotore({ percorso: binarioPer(), inDist: VERSIONE });
+});
+
+function senzaMotore(opzioni) {
+  {
     const casa = cartellaTemporanea('filo-motore-mancante-');
     try {
       const el = pacchetto(casa, opzioni);
