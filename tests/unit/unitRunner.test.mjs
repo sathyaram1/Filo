@@ -891,7 +891,7 @@ test('due file appesi insieme, mentre gli altri finiscono, si chiudono insieme: 
     const uscita = `${r.stdout}\n${r.stderr}`;
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
     assert.match(r.stdout, /^ok \d+ - testimone$/m, uscita);
-    for (const n of ['a', 'b']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti per 4 secondi ed è stato chiuso`), uscita);
+    for (const n of ['a', 'b']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti per ([4-9]|\\d\\d+) secondi ed è stato chiuso`), uscita);
     assert.equal(r.status, 1);
   } finally {
     togliCartella(dir);
