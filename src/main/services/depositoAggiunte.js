@@ -343,9 +343,19 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
   // Riscrive un mese leggendolo a righe dal disco. `decidi(riga, pos)` → undefined resta, null via, testo la sostituisce.
   // Prima un giro che decide soltanto; se qualcosa cambia, un secondo che scrive accanto e rinomina. Le righe accodate
   // nel frattempo si copiano in fondo prima della rinomina. Ritorna quante righe sono cambiate.
+  // Un mese svuotato mentre lo si rileggeva non è un errore: non c'è più niente da riscrivere.
   async function riscriviDalDisco(mese, decidi) {
-    const file = fileDi(mese);
     const giro = svuotato;
+    try {
+      return await riscriviMeseDalDisco(mese, decidi, giro);
+    } catch (e) {
+      if (e && e.code === 'ENOENT' && giro !== svuotato) { try { fs.unlinkSync(fileDi(mese) + '.tmp'); } catch (_) {} return 0; }
+      throw e;
+    }
+  }
+
+  async function riscriviMeseDalDisco(mese, decidi, giro) {
+    const file = fileDi(mese);
     const nuove = new Map();
     let pos = 0;
     await perRiga(file, (riga, i) => {
