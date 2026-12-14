@@ -394,7 +394,7 @@ class StratoDelMenu {
       const incolla = letti && letti.ok
         ? { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String(letti.testo || ''), immagine: String(letti.immagine || '') }
         : { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: '', immagine: '' };
-      this.nascondi({ dopo: () => this._alContent(m, incolla) });
+      this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle });
       return;
     }
     const voce = this._voce(m, d.chiave);
