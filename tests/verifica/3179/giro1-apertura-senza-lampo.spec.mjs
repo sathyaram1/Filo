@@ -12,10 +12,11 @@ const impostazioni = (app, p) => app.evaluate((_e, x) => globalThis.__filoHandle
 const SPIA = `(() => {
   if (!/^filo:/.test(location.href)) return;
   const log = []; window.__temi = log; let fotogrammi = 0;
-  const segna = (perche) => log.push({ perche, fotogrammi, tema: document.documentElement.getAttribute('data-sn-theme') });
-  new MutationObserver(() => segna('cambio')).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sn-theme'] });
+  const segna = (perche) => log.push({ perche, fotogrammi, tema: document.documentElement ? document.documentElement.getAttribute('data-sn-theme') : null });
   const giro = () => { fotogrammi++; if (fotogrammi === 1) segna('primo fotogramma'); if (fotogrammi < 20) requestAnimationFrame(giro); };
   requestAnimationFrame(giro);
+  // A questo punto <html> non c'è ancora: si guarda tutto il documento.
+  new MutationObserver(() => segna('cambio')).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-sn-theme'] });
 })();`;
 
 const spia = (app) => app.evaluate(({ app: eapp, BrowserWindow }, sorgente) => {
