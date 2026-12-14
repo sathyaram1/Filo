@@ -23,7 +23,7 @@ test('r3 il riquadro del gesto contrae preposizione e articolo', () => {
   const sbagliati = [];
   for (const a of casi) {
     const t = piatto(L.describe({ type: 'USA_COMPUTER', ...a }));
-    if (/\b(in|su) (il|lo|la|l'|i|gli|le) /i.test(t)) sbagliati.push(t.split('\n')[0]);
+    if (/\b(in|su) (il |lo |la |l'|i |gli |le )/i.test(t)) sbagliati.push(t.split('\n')[0]);
   }
   expect(sbagliati).toEqual([]);
 });
