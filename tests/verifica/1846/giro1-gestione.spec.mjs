@@ -88,8 +88,8 @@ test('#1330 il numero di Feedback che conta solo pratiche in Aspettano apre Aspe
   await apri(page);
   const fb = (id, seq, extra) => ({ ...base, _id: id, seq, name: `Pratica ${seq}`, pipeline: giudici, ...extra });
   await page.evaluate((items) => window.__mgTest.setData(items), [
-    fb('a1', 11, { status: 'design', statusReason: 'clarify' }),
-    fb('a2', 12, { status: 'design', statusReason: 'clarify' }),
+    fb('a1', 11, { status: 'design', statusReason: 'secaudit' }),
+    fb('a2', 12, { status: 'design', statusReason: 'secaudit' }),
     fb('r1', 13, { status: 'done' }),
   ]);
   const titolo = await sezione(page, 'feedback').getAttribute('title');
