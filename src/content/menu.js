@@ -1297,7 +1297,6 @@
     activeMenu.subMode = 'edge';
     activeMenu.subLocked = true;
     placeSub(sub, anchorEl, 'edge');
-    sorveglia(sub);
     attachSubmenuHover(sub);
     try { campo.focus({ preventScroll: true }); campo.select(); } catch (_) {}
   }
