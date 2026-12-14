@@ -1,7 +1,7 @@
 // Un Cua Driver finto: parla MCP su stdio come `cua-driver mcp`, con le stesse forme di risposta, e scrive in
 // FINTO_REGISTRO (se c'è) ogni chiamata e l'ambiente con cui è partito. FINTO_PROFILO sceglie gli schemi:
 // 'contratto' (target/delivery_mode come nel manifesto) o 'linux' (pid piatto, niente button: right_click a parte).
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const PROFILO = process.env.FINTO_PROFILO || 'contratto';
