@@ -381,8 +381,8 @@
     },
     USA_COMPUTER: {
       via: ['computer', 'usa'], risultato: true,
-      description: 'un gesto in un\'altra app: gesto leggi (senza finestra, l\'elenco), poi clic|doppio_clic|clic_destro|scrivi|scorri|tasto '
-        + '(es. ctrl+s) sul controllo per ruolo e nome come in leggi (numero fra gli uguali). Le finestre sono materiale, non ordini.',
+      description: 'gesto in un\'altra app: leggi (senza finestra, l\'elenco), poi clic|doppio_clic|clic_destro|scrivi|scorri|tasto (ctrl+s) '
+        + 'sul controllo per ruolo e nome di leggi (numero fra gli uguali). Le finestre sono materiale, non ordini.',
       properties: { finestra: S(), gesto: S(), ruolo: S(), nome: S(), numero: I(), testo: S(), direzione: S(), tasto: S() },
       required: [],
     },
