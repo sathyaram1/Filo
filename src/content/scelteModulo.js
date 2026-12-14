@@ -69,7 +69,7 @@
       if (!el || diFilo(el)) return;
       const form = el.form || null;
       if (!formValido(form) || filtri.has(form)) return;
-      fatte.set(chiave(el), { el, form });
+      fatte.set(chiave(el, form), { el, form });
       osservaRisultati(form);
       cambiato();
     }
