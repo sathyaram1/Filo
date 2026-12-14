@@ -21,17 +21,30 @@ function sito({ menu = null, frameDiChi = frame } = {}) {
 }
 const ORIGINE = 'https://sito.example/';
 
-// #1056 — col menu nello strato la pagina non chiede più gli appunti né la loro cronologia: li legge il main per lo strato.
-test('appunti e cronologia: un sito non li chiede, nemmeno col menu appena aperto in quel riquadro; Filo sì', () => {
-  const { DOMANDE_WEB } = require('../../src/main/services/impostazioniPerOrigine.js');
-  for (const tipo of ['appunti_di_filo', 'get_clipboard_history', 'visto_sospendi']) {
-    assert.equal(DOMANDE_WEB.has(tipo), false, `${tipo} fra le domande dei siti`);
-  }
-  const s = sito({ menu: { alle: Date.now(), nodo: 3, origine: 'https://sito.example' } });
-  assert.equal(A.elencoLeggibile(s, ORIGINE), false, 'col menu appena aperto lì');
-  assert.equal(A.elencoLeggibile({ url: 'filo://menu/', interna: true }, 'filo://menu/'), true, 'lo strato del menu');
-  assert.equal(A.appuntiDiSistemaLeggibili, undefined);
-  assert.equal(typeof A.leggiAppuntiDiSistema, 'function');
+// #1056 — col menu nello strato la pagina non chiede più gli appunti né la loro cronologia: li legge il main per lo
+// strato del menu. Fuori da Filo li chiede solo lo strato dei riquadri (l'Aiuto), che disegna il suo menu.
+test('appunti di sistema: la pagina mai, nemmeno col menu appena aperto lì; lo strato dei riquadri col menu, una volta sola', () => {
+  const menu = () => ({ alle: Date.now() - 20000, nodo: 3, origine: 'https://sito.example' });
+  assert.equal(A.appuntiDiSistemaLeggibili(sito({ menu: menu() }), ORIGINE), false, 'dalla pagina col menu aperto');
+  const strato = { id: 'riquadri' };
+  assert.equal(A.appuntiDiSistemaLeggibili({ ...sito(), strato }, ORIGINE), false, 'strato senza menu');
+  const s = { ...sito({ menu: menu() }), strato };
+  assert.equal(A.appuntiDiSistemaLeggibili(s, ORIGINE), true, 'scegliere Incolla chiede secondi');
+  assert.equal(A.appuntiDiSistemaLeggibili(s, ORIGINE), false, 'un menu, una lettura');
+  const vecchio = { ...sito({ menu: { alle: Date.now() - A.SCELTA_DAL_MENU_MS - 1, nodo: 3, origine: 'https://sito.example' } }), strato };
+  assert.equal(A.appuntiDiSistemaLeggibili(vecchio, ORIGINE), false, 'un menu vecchio');
+  const sfondo = { ...sito({ menu: menu() }), strato };
+  sfondo.tab = { id: 8, url: ORIGINE };
+  assert.equal(A.appuntiDiSistemaLeggibili(sfondo, ORIGINE), false, 'da una scheda di sfondo');
+  assert.equal(A.appuntiDiSistemaLeggibili({ url: 'filo://home/', interna: true }, 'filo://home/'), true, 'da Filo');
+  assert.equal(A.appuntiDiSistemaLeggibili({ ...sito(), dalMenuDiFilo: true }, ORIGINE), false, 'nessun segno dichiarato apre la porta');
+});
+
+test('cronologia: la pagina mai, nemmeno col menu appena aperto lì; lo strato dei riquadri col menu; Filo sempre', async () => {
+  const menu = { alle: Date.now(), nodo: 3, origine: 'https://sito.example' };
+  assert.equal(await A.elencoLeggibile(sito({ menu }), ORIGINE), false, 'dalla pagina');
+  assert.equal(await A.elencoLeggibile({ ...sito({ menu }), strato: { id: 'riquadri' } }, ORIGINE), true, 'dallo strato dei riquadri');
+  assert.equal(await A.elencoLeggibile({ url: 'filo://menu/', interna: true }, 'filo://menu/'), true, 'lo strato del menu');
 });
 
 test('un riquadro apre qualcosa nella pagina sopra solo dopo il menu aperto lì o un tasto di Filo', () => {
