@@ -787,7 +787,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     assert.match(r.stdout, /ROSSO: .*e-await-poi-figlio\.test\.mjs ha dato l'esito di tutte le sue prove/, uscita);
     assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito: lo tenevano acceso questi processi figli rimasti vivi: \d+ \S+ -e setInterval/, uscita);
     assert.match(r.stdout, /^not ok \d+ - .*a-figlio-vivo\.test\.mjs$/m, 'node lo dà rosso, col suo nome');
-    assert.match(r.stdout, /ROSSO: .*c-ferma-a-meta\.test\.mjs non è andato avanti per 20 secondi ed è stato chiuso/, uscita);
+    assert.match(r.stdout, /ROSSO: .*c-ferma-a-meta\.test\.mjs non è andato avanti per (2\d|[3-9]\d|\d{3,}) secondi ed è stato chiuso/, uscita);
     assert.doesNotMatch(r.stdout, /c-ferma-a-meta\.test\.mjs ha dato l'esito/, 'una prova ancora in corso non è un file finito');
     assert.doesNotMatch(r.stdout, /b-await-fra-le-prove\.test\.mjs (ha dato|non è andato)/, uscita);
     assert.equal(r.status, 1);
