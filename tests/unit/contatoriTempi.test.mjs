@@ -131,10 +131,10 @@ test('ogni chiave di un documento sta nell’elenco chiuso intero (confronto a m
   assert.equal(doc.attese['menu:apri:ms100'], '1');
 });
 
-test('apertura di una pagina interna: la prima dall’avvio e le altre sono due misure distinte, la riserva a parte', () => {
+test('apertura di una pagina interna: la prima dall’avvio e le altre sono due misure distinte, la riserva a parte', async () => {
   const f = finto();
   let t = 10000;
-  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => t, log: () => {} });
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => t, fotogramma: async () => t + 20, log: () => {} });
   const wc1 = {};
   assert.equal(s.apertura(wc1, 'filo://options/', { schedaNuova: true }), true);
   assert.equal(s.paginaPronta(wc1, 'filo://options/', { disegno: 10080, usabile: 10350 }), true);
