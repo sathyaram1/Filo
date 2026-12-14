@@ -464,7 +464,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
           if (!v || v.mese !== mese) continue;
           const pieno = interi.get(id);
           if (pieno) interi.set(id, togliVuoti({ ...pieno, ...campi }));
-          v.r = leggero(togliVuoti({ ...v.r, ...campi }));
+          v.r = corto(togliVuoti({ ...v.r, ...campi }));
           cambiati.add(id);
         }
         if (nuovi.size) elenco = null;
