@@ -2,6 +2,7 @@
 // dove l'owner risponde) apre quel feedback, dal rombo e dalla nota. #1060.1: «Richiede lavoro locale» sta nel
 // titolo del rombo e non si ripete in «In breve» né in testa al perché.
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const base = { clientId: 'tester@example.com', createdAt: '2026-10-11T08:00:00Z', images: [], subSeq: 0 };
