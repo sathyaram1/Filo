@@ -426,6 +426,12 @@ module.exports = function register(on, ctx) {
 
   // L'identità dell'installazione che non si crea è un problema diverso da «il server non
   // risponde»: il messaggio deve dirlo, invece di mandare a guardare la rete.
+  // Un'identità che il server rifiuta non è un server che tace: «controlla la connessione» mandava a cercare altrove.
+  function erroreChiamata(e) {
+    if (e && e.code === 'identita_rifiutata') return { ok: false, status: 'no_identity', message: W.redeemMessage('identita_rifiutata') };
+    return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
+  }
+
   async function identityProblem() {
     try { await identity.getIdToken(); return null; } catch (e) {
       return `Non riesco a preparare l'identità di questa installazione: ${String(e?.message || e)}.`;
