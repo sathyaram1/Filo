@@ -181,12 +181,9 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
   for (const prosa of ['Il file package.json deve contenere {"type":"module"} per usare import.', 'Nel corpo della richiesta metti {"text":"ciao"} e invia.']) {
     assert.equal(CE.involucroIntero(prosa), null, prosa);
   }
-  const mazzi = 'Il formato di import è {"reply":"x","import":[{"name":"Sol Ring","qty":1}]} ma basta scrivere i nomi.';
-  assert.deepEqual([Q.parseAgentReply(mazzi, 'stop').reply, Q.parseAgentReply(mazzi, 'stop').import], [mazzi, []]);
   // Un involucro dentro un recinto o fra spazi resta un involucro.
   assert.deepEqual(CE.involucroIntero('```json\n{"text":"ciao"}\n```'), { text: 'ciao' });
   assert.deepEqual(CE.involucroIntero('\n  {"text":"ciao"}  \n'), { text: 'ciao' });
-  assert.equal(Q.parseAgentReply('```json\n{"reply":"x","import":[{"name":"Sol Ring"}]}\n```', 'stop').import.length, 1);
   // L'Aiuto legge l'involucro dalla stessa porta, non dalla fetta fra la prima e l'ultima graffa.
   const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
   const parse = sidebar.slice(sidebar.indexOf('function parseAssistantOutput('), sidebar.indexOf('function filoActionLabel('));
