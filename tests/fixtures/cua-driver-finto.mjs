@@ -62,8 +62,20 @@ function risposta(id, result) { process.stdout.write(`${JSON.stringify({ jsonrpc
 function errore(id, code, message) { process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } })}\n`); }
 const testo = (t, structuredContent, isError = false) => ({ content: [{ type: 'text', text: t }], structuredContent, ...(isError ? { isError: true } : {}) });
 
+// FINTO_SCENA (se c'è) è un file JSON { windows, app_name, window_title, elements }, riletto a ogni chiamata: una prova
+// lo riscrive per cambiare la finestra fra la proposta e il gesto.
+function scena() {
+  if (!process.env.FINTO_SCENA) return null;
+  try { return JSON.parse(readFileSync(process.env.FINTO_SCENA, 'utf8')); } catch (_) { return null; }
+}
+
 function chiama(nome, a) {
   registra({ chiamata: nome, argomenti: a });
+  const sc = scena();
+  if (sc && nome === 'list_windows') return testo('finestre', { windows: sc.windows });
+  if (sc && nome === 'get_window_state' && a.tree_format === 'elements') {
+    return testo('(tree is in structuredContent.elements)', { pid: a.pid, window_id: a.window_id, app_name: sc.app_name, window_title: sc.window_title, elements: sc.elements, total_element_count: sc.elements.length, truncated: false });
+  }
   switch (nome) {
     case 'list_windows':
       return testo('2 finestre', {
