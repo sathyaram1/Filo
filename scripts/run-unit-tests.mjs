@@ -873,7 +873,8 @@ async function main() {
   const copia = (i) => (k) => join(cartella, `rapporto-${k + 1}-gruppo-${String(i + 1).padStart(4, '0')}`);
   const avanzamento = (i) => join(cartella, `avanzamento-${String(i + 1).padStart(4, '0')}.jsonl`);
   const { opzioni: dateDaChiLancia, posizionali } = separaArgomenti(flags);
-  const date = conConcorrenza(dateDaChiLancia, await concorrenzaDelWorker());
+  const motore = await motoreNonPronto();
+  const date = [...(motore ? [motore.flag] : []), ...conConcorrenza(dateDaChiLancia, await concorrenzaDelWorker())];
   const tty = !!process.stdout.isTTY;
   const extra = argomentiInPiu(posizionali, files);
   const utente = (i) => rapportiDaRiunire(date, copia(i));
