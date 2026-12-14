@@ -319,7 +319,7 @@ async function azioneCapacitaDettaglio(action) {
   const ids = Array.isArray(action.ids) ? action.ids
     : (action.id ? [action.id]
       : (action.capacita != null ? [].concat(action.capacita) : []));
-  const detail = Caps ? Caps.renderDetailForPrompt(ids, cancelliAperti()) : '';
+  const detail = Caps ? Caps.renderDetailForPrompt(ids, await cancelliDelModello()) : '';
   return { executed: true, kept: true, output: { capabilities: ids, detail } };
 }
 
