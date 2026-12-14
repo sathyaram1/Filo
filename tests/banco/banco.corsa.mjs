@@ -1,5 +1,5 @@
-// La corsa del banco delle prestazioni (#3182): ogni scenario di scenari.json, due passate sullo stesso commit, ogni
-// ripetizione su un Filo nuovo col profilo finto. Si lancia da scripts/banco.mjs, che le passa l'ambiente BANCO_*;
+// La corsa del banco delle prestazioni (#3182): ogni scenario di scenari.json su un albero (due passate) o su due
+// alternati, ogni ripetizione su un Filo nuovo col profilo finto. La lancia scripts/banco.mjs con l'ambiente BANCO_*;
 // i numeri e le regole stanno in scripts/lib/banco.mjs.
 import { test } from '@playwright/test';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
