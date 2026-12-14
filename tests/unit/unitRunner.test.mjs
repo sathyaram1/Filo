@@ -569,8 +569,9 @@ test('un file appeso si chiude da solo, col suo nome e il tetto nel rosso, e gli
     assert.match(r.stdout, /^ok \d+ - prima di appendersi$/m, uscita);
     assert.match(r.stdout, /^ok \d+ - sano dopo il primo appeso$/m, uscita);
     assert.match(r.stdout, /^ok \d+ - sano in fondo$/m, uscita);
-    assert.match(r.stdout, /ROSSO: .*a-appeso-dopo\.test\.mjs non è andato avanti per 6 secondi ed è stato chiuso; gli altri file sono andati avanti/, uscita);
-    assert.match(r.stdout, /ROSSO: .*c-appeso-subito\.test\.mjs non è andato avanti per 6 secondi ed è stato chiuso/, uscita);
+    // Il tempo detto è quello vero (#1322): il tetto o, a macchina carica, di più.
+    assert.match(r.stdout, /ROSSO: .*a-appeso-dopo\.test\.mjs non è andato avanti per ([6-9]|\d\d+) secondi ed è stato chiuso; gli altri file sono andati avanti/, uscita);
+    assert.match(r.stdout, /ROSSO: .*c-appeso-subito\.test\.mjs non è andato avanti per ([6-9]|\d\d+) secondi ed è stato chiuso/, uscita);
     assert.match(r.stdout, /^not ok \d+ - .*c-appeso-subito\.test\.mjs$/m, 'node lo dà rosso');
     assert.doesNotMatch(r.stdout, /la corsa è stata chiusa/, uscita);
     assert.doesNotMatch(r.stdout, /sano.*non è andato avanti/, uscita);
