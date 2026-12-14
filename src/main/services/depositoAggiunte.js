@@ -86,6 +86,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
   function compattaSeServe(mese) {
     const s = mesi.get(mese);
     if (!s || s.righe <= 2 * s.vivi + 64) return;
+    if (leggero) { compattaAPezzi(mese); return; }
     try { riscriviMese(mese, (id, v) => v.r); } catch (e) {
       console.warn('[Filo deposito] compattazione fallita:', e.message || e);
     }
