@@ -1742,6 +1742,8 @@
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
     opzioniMenuIcone,
+    RIGHE_SELEZIONE_LIMITI,
+    righeSelezione,
     AVVISO_SCHERMO_PIENO_LIMITI,
     opzioniAvvisoSchermoPieno,
     ZOOM_PAGINA_LIMITI,
