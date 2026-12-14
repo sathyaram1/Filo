@@ -103,7 +103,7 @@ test('al tetto dei giri il modello non può più chiamare strumenti e risponde c
   assert.equal(r.reply.split('\n')[0], 'Mi fermo qui.');
 });
 
-test('uno strumento che non c\'è o argomenti illeggibili tornano al modello come esito, e lui si corregge', async () => {
+test('uno strumento che non c\'è o argomenti illeggibili tornano al modello come esito, e il giro dopo li rifà giusti', async () => {
   const d = mazzo();
   giri = [
     { text: '', toolCalls: [{ id: 'a', name: 'cancella_tutto', arguments: '{}' }, { id: 'b', name: 'imposta_budget', arguments: '{rotto' }] },
