@@ -138,6 +138,10 @@ test('la risposta del server arriva alle card nella forma dell\'app, con la funz
   assert.equal(UI.rispostaPerCard(null).ok, false);
   const rimandato = UI.rispostaPerCard({ ok: true, result: 'server', esito: 'rimandato' });
   assert.match(UI.outcomeMessage(rimandato, {}).text, /torna alle routine/);
+  // #2199.10: il sì a un lavoro locale del server dice anche da browser il comando da rilanciare sul PC.
+  const comando = 'Rilancia la fusione del server dal PC (npm run server:fondi -- claude/x --feedback 42).';
+  const alPc = UI.rispostaPerCard({ ok: true, result: 'server', esito: 'al_pc', detail: comando });
+  assert.equal(UI.outcomeMessage(alPc, { origin: 'locale' }).text, 'Approvata. ' + comando);
 });
 
 test('pagina e Gestione chiedono le parti dell\'elenco che mostrano: il server dà solo attese e fallite senza richiesta (#2468)', () => {
