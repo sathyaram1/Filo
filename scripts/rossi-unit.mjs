@@ -83,11 +83,12 @@ export function rossiDelRegistro(testo) {
 /** Un rosso in una riga: dove, nome, errore e, se ci sono, atteso e arrivato; i campi lunghi accorciati dicendolo. PURA. */
 export function rigaDelRosso(r) {
   if (r.lanciatore) return r.lanciatore;
-  const errore = r.errore.split('\n').map((x) => x.trim()).filter(Boolean).join(' ⏎ ');
+  const inUnaRiga = (s) => String(s ?? '').split('\n').map((x) => x.trim()).filter(Boolean).join(' ⏎ ');
   const parti = [`✖ ${r.dove || '?'}  ${r.nome}`];
-  if (errore) parti.push(`errore: ${accorcia(errore, MAX_ERRORE)}`);
-  if (r.atteso !== null && r.atteso !== undefined) parti.push(`atteso: ${accorcia(r.atteso, MAX_VALORE)}`);
-  if (r.arrivato !== null && r.arrivato !== undefined) parti.push(`arrivato: ${accorcia(r.arrivato, MAX_VALORE)}`);
+  for (const [nome, valore, max] of [['errore', r.errore, MAX_ERRORE], ['atteso', r.atteso, MAX_VALORE], ['arrivato', r.arrivato, MAX_VALORE]]) {
+    const v = inUnaRiga(valore);
+    if (v) parti.push(`${nome}: ${accorcia(v, max)}`);
+  }
   return parti.join(' — ');
 }
 
