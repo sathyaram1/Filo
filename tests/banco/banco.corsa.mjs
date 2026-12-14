@@ -1,0 +1,136 @@
+// La corsa del banco delle prestazioni (#3182): ogni scenario di scenari.json, due passate sullo stesso commit, ogni
+// ripetizione su un Filo nuovo col profilo finto. Si lancia da scripts/banco.mjs, che le passa l'ambiente BANCO_*;
+// i numeri e le regole stanno in scripts/lib/banco.mjs.
+import { test } from '@playwright/test';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chiudiApp } from '../fixtures/electron.mjs';
+import { electron } from '../helpers/electronAlTurno.mjs';
+import { primaFinestra } from '../helpers/primaFinestra.mjs';
+import { erroriScenari, scegliScenari, bastano, riassumiScenario, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
+import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
+import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
+
+const RADICE_APP = process.env.BANCO_APP || fileURLToPath(new URL('../..', import.meta.url));
+const FILE_SCENARI = fileURLToPath(new URL('./scenari.json', import.meta.url));
+// Prima e dopo il gesto: le richieste nate dal gesto arrivano, i timer dell'avvio si calmano.
+const RIPOSO_MS = 1000;
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function ripetizioni() {
+  const [min, max] = String(process.env.BANCO_RIPETIZIONI || '').split(',').map(Number);
+  return { ...RIPETIZIONI, ...(min > 0 ? { min } : {}), ...(max >= (min || 1) ? { max } : min > 0 ? { max: Math.max(min, RIPETIZIONI.max) } : {}) };
+}
+
+const leggi = (app) => app.evaluate(() => globalThis.__filoMisure.leggi());
+
+// I contatori di una pagina ripartono quando lei cambia documento: un valore sceso è tutto del gesto.
+function deltaPagine(prima, dopo, chiave) {
+  const vecchie = new Map((prima?.pagine || []).map((p) => [p.id, p]));
+  let somma = 0;
+  for (const p of dopo.pagine) {
+    const v = vecchie.get(p.id);
+    const d = v && p[chiave] >= v[chiave] ? p[chiave] - v[chiave] : p[chiave];
+    somma += d;
+  }
+  return somma;
+}
+
+const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
+
+async function ripetizione(scenario, modello) {
+  const ctx = { modello, radiceApp: RADICE_APP };
+  try {
+    let s0 = null;
+    for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
+    if (ctx.app) { await pausa(RIPOSO_MS); s0 = await leggi(ctx.app); }
+    const t0 = performance.now();
+    for (const p of scenario.gesto) await PASSI[p.passo](ctx, p);
+    // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
+    await ctx.pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
+    const tempoMs = performance.now() - t0;
+    await pausa(RIPOSO_MS);
+    const s1 = await leggi(ctx.app);
+    await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
+    await pausa(300);
+    const s2 = await leggi(ctx.app);
+    const processi = await ctx.app.evaluate(({ app }) => app.getAppMetrics().map((m) => m.memory.workingSetSize));
+    const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, messaggi: 0, mainCpuMs: 0 };
+    return {
+      richieste: s1.richieste - z.richieste,
+      byteScript: s1.byteScript - z.byteScript,
+      byteCss: s1.byteCss - z.byteCss,
+      messaggi: s1.messaggi - z.messaggi,
+      nodi: somma(s2, 'nodi'),
+      layout: deltaPagine(s0, s1, 'layout'),
+      stili: deltaPagine(s0, s1, 'stili'),
+      lunghe: deltaPagine(s0, s1, 'lunghe'),
+      tempoMs: Math.round(tempoMs * 10) / 10,
+      scriptMs: Math.round(deltaPagine(s0, s1, 'scriptMs') * 10) / 10,
+      mainCpuMs: Math.round(s1.mainCpuMs - z.mainCpuMs),
+      heapPagineKB: Math.round(somma(s2, 'heap') / 1024),
+      heapMainKB: Math.round(s2.mainHeap / 1024),
+      memoriaKB: processi.reduce((a, b) => a + b, 0),
+      processi: processi.length,
+      canali: Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - ((s0?.canali || {})[k] || 0)]).filter(([, v]) => v)),
+    };
+  } finally {
+    if (ctx.app) await chiudiApp(ctx.app);
+    if (ctx.userData) try { rmSync(ctx.userData, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
+async function apriEChiudi(cartella) {
+  const app = await electron.launch({ args: ['.'], cwd: RADICE_APP, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
+  try {
+    const shell = await primaFinestra(app);
+    await shell.waitForLoadState('domcontentloaded');
+    const fine = Date.now() + 60_000;
+    // La migrazione della cronologia toglie la chiave da storage.json quando ha finito.
+    while (Date.now() < fine) {
+      let migrata = false;
+      try { migrata = !('aiHistory' in JSON.parse(readFileSync(`${cartella}/storage.json`, 'utf8'))); } catch (_) {}
+      if (migrata) break;
+      await pausa(200);
+    }
+    await pausa(2000);
+  } finally {
+    await chiudiApp(app, { tetto: 15_000 });
+  }
+}
+
+test('banco delle prestazioni', async () => {
+  const inizio = Date.now();
+  const dati = JSON.parse(readFileSync(FILE_SCENARI, 'utf8'));
+  const errori = erroriScenari(dati, NOMI_DEI_PASSI);
+  if (errori.length) throw new Error(`scenari.json non valido:\n${errori.join('\n')}`);
+  const scelti = scegliScenari(dati, String(process.env.BANCO_SCENARI || '').split(','));
+  if (scelti.errore) throw new Error(scelti.errore);
+  const quante = ripetizioni();
+  const tetto = Number(process.env.BANCO_TETTO_MS) || 0;
+  const server = await serverDellePagine();
+  const grezzi = {};
+  try {
+    const modello = await preparaModello(server.origine, apriEChiudi);
+    for (const passata of ['A', 'B']) {
+      for (const s of scelti.scenari) {
+        const g = grezzi[s.nome] || (grezzi[s.nome] = { A: [], B: [] });
+        const fatte = g[passata];
+        const quanteA = g.A.length;
+        for (;;) {
+          if (passata === 'B' ? fatte.length >= quanteA : bastano(fatte.map((x) => x.tempoMs), quante)) break;
+          // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
+          if (passata === 'A' && tetto && Date.now() - inizio > tetto && fatte.length >= quante.min) break;
+          const r = await ripetizione(s, modello);
+          fatte.push(r);
+          console.log(`[banco] ${passata} ${s.nome} #${fatte.length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
+        }
+      }
+    }
+  } finally {
+    await server.chiudi();
+  }
+  const scenari = Object.fromEntries(Object.entries(grezzi).map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), grezzi: g }]));
+  const esito = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio, scenari };
+  writeFileSync(process.env.BANCO_USCITA || 'banco-esito.json', JSON.stringify(esito, null, 2));
+});
