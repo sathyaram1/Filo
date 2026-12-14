@@ -186,6 +186,59 @@ test('incognito: passa al servizio, che non conta; un lotto enorme si taglia col
   assert.ok(log.some((l) => l.includes(String(Tempi.LOTTO_MAX + 5))), 'il taglio si dice');
 });
 
+// Il servizio vero dei contatori, col server al posto di fetch: cosa parte, e verso quale collezione.
+function servizioVero({ accesi = true, incognito = false } = {}) {
+  const Servizio = require(join(ROOT, 'src', 'main', 'services', 'contatori.js'));
+  const disco = new Map();
+  const inviati = [];
+  let t = new Date(2026, 11, 13, 10, 0, 0).getTime();
+  let n = 0;
+  const s = Servizio.crea({
+    storage: { getRaw: async (k, d) => (disco.has(k) ? disco.get(k) : d), setRaw: async (k, v) => { disco.set(k, JSON.parse(JSON.stringify(v))); } },
+    impostazioni: async () => ({ contatori: { attivi: accesi } }),
+    inIncognito: () => incognito,
+    runNormale: (fn) => fn(),
+    adesso: () => t,
+    versione: () => '0.3.13',
+    piattaforma: 'win32',
+    casuale: () => `${'de'.repeat(9)}${String(++n).padStart(2, '0')}`,
+    rest: () => ({ FIRESTORE_BASE: 'http://127.0.0.1:9/v1/projects/p/databases/(default)/documents', API_KEY: 'k' }),
+    idToken: async () => 'token',
+    fetch: async (url, opz) => { inviati.push({ url: String(url), corpo: JSON.parse(opz.body) }); return { ok: true, status: 200 }; },
+    finestraNormale: () => true,
+    log: () => {},
+  });
+  return { s, inviati, avanti: (ms) => { t += ms; } };
+}
+const collezioneDi = (url) => /documents\/([a-z-]+)\?/.exec(url)[1];
+
+test('il documento dei tempi parte nella sua collezione con le sole chiavi dell’elenco; spenti o in incognito non parte niente', async () => {
+  const acceso = servizioVero();
+  const m = Tempi.crea({ contatori: acceso.s, pc: PC, log: () => {} });
+  m.gesti('barra', [{ e: 'icone.help', g: 'clic', ms: 30 }, { e: 'https://banca.example/', g: 'clic', ms: 130 }]);
+  await new Promise((r) => setTimeout(r, 30));
+  acceso.avanti(60 * 60 * 1000);
+  await acceso.s.controlla();
+  const tempi = acceso.inviati.filter((x) => collezioneDi(x.url) === T.COLLEZIONE);
+  assert.equal(tempi.length, 1, 'un documento dei tempi per l’ora');
+  const gesti = Object.keys(tempi[0].corpo.fields.gesti.mapValue.fields);
+  assert.deepEqual(gesti.sort(), ['barra.altro:clic:ms200', 'barra.icone.help:clic:ms50']);
+  assert.ok(!JSON.stringify(tempi[0].corpo).includes('banca'));
+  assert.equal(tempi[0].corpo.fields.ram.stringValue, 'g8');
+
+  for (const [come, opz] of [['spenti', { accesi: false }], ['in incognito', { incognito: true }]]) {
+    const x = servizioVero(opz);
+    const mx = Tempi.crea({ contatori: x.s, pc: PC, log: () => {} });
+    mx.gesti('barra', [{ e: 'icone.help', g: 'clic', ms: 30 }]);
+    await new Promise((r) => setTimeout(r, 30));
+    x.avanti(60 * 60 * 1000);
+    await x.s.controlla();
+    assert.equal(x.inviati.filter((i) => collezioneDi(i.url) === T.COLLEZIONE).length, 0, `${come}: niente tempi spediti`);
+    const stato = await x.s.letto();
+    assert.ok(Object.values(stato.ore || {}).every((o) => !o.tempi), `${come}: niente tempi nell’ora`);
+  }
+});
+
 test('le somme dell’owner: peso, soglia di cinque copie, filtro della classe e confronto fra versioni', () => {
   const doc = (p, app, ram, gesti) => ({ v: 1, pseudonimo: p.padEnd(20, '0'), giorno: '2026-12-10', app, os: 'win', ram, core: 'c4', gesti, attese: {} });
   const docs = [];
