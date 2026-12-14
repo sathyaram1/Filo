@@ -1067,9 +1067,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
   const stringiDopoRifiuto = async (e) => {
     const FC = globalThis.SN_FILO_CONTESTO;
-    // Un rifiuto dato dal tetto della risposta non si cura stringendo la conversazione, salvo `stringibile`: lì
-    // accorciare il tratto basta e non chiede niente all'utente.
-    const rifiuto = e?.code !== 'TETTO_RISPOSTA' || e?.stringibile ? FC.troppoLungo(e) : null;
+    const rifiuto = FC.rifiutoDaStringere(e);
     if (!rifiuto) return false;
     if (rifiuto.max) finestreNote.set(modelloChat, rifiuto.max);
     let inviati = [];

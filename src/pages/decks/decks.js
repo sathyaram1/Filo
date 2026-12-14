@@ -1781,16 +1781,11 @@
   // carta non si richiede da sola. Senza, il riquadro la richiedeva a ogni ridisegno, centinaia di volte al secondo (#1344.1).
   const opinionErrors = new Map();
   const SENZA_RISPOSTA = 'non ho avuto risposta. Riprova.';
+  // I dettagli sono quelli che il main ha messo nella risposta (SN_CHAT_ERRORS.rimedioDellErrore): qui non si sceglie.
   function erroreDelParere(r) {
     const frase = r && r.error && r.error !== 'not_found' ? String(r.error) : SENZA_RISPOSTA;
-    return {
-      frase,
-      ...(r && r.code ? { code: r.code } : {}),
-      ...(r && r.keyRefused ? { keyRefused: true } : {}),
-      ...(r && r.reason ? { reason: r.reason } : {}),
-      ...(r && Number(r.maxTokens) > 0 ? { maxTokens: Number(r.maxTokens) } : {}),
-      ...(r && r.finishReason ? { finishReason: r.finishReason } : {}),
-    };
+    const { ok: _ok, error: _e, opinions: _o, mancanti: _m, ...dettagli } = r && typeof r === 'object' ? r : {};
+    return { frase, ...dettagli };
   }
 
   // La carta mostrata ADESSO nel pannello destro (preview o carosello).

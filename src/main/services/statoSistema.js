@@ -1200,6 +1200,12 @@ function richiedi({ davanti = true, chi = null, segue = true, unaVolta = false, 
   leggiAdesso();
 }
 
+// Il messaggio `perChat` della home (SISTEMA_STATO): chi scrive sveglia il lettore una volta, e un riscaldamento a tempo
+// lo resta anche qui, così con l'utente via non legge (#1302.2).
+function perLaChat(msg, davanti = true) {
+  if (davanti) richiedi({ unaVolta: true, riscalda: !!(msg && msg.riscalda === true) });
+}
+
 // La finestra porta davanti una scheda: se è una pagina che segue il sistema, il lettore si sveglia subito.
 function schedaDavanti(wc) {
   if (wc && osservatori.has(wc.id)) richiedi();
@@ -1296,6 +1302,7 @@ const _perProve = {
 const api = {
   dopoComando,
   richiedi,
+  perLaChat,
   sorveglia,
   schedaDavanti,
   stato: statoDaDare,

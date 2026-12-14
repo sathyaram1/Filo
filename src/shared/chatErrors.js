@@ -615,7 +615,9 @@
 
   // L'involucro JSON di una risposta (Aiuto, mazzi): da solo, su righe sue o in un recinto ```json, anche con una frase
   // attorno («Certo!\n```json\n{…}\n```»). Un oggetto in mezzo a una frase è un esempio, e la risposta è prosa (#1302).
-  function involucroIntero(raw) {
+  // Con una frase sulla stessa riga da un lato solo («Certo! {…}», «{…} Spero ti sia utile!») è l'involucro se porta
+  // uno dei `campi` della superficie: un esempio qualunque in coda a una frase resta prosa (#1302.2).
+  function involucroIntero(raw, campi = []) {
     let s = String(raw || '').trim();
     const recinto = /```(?:json)?[ \t]*\n([\s\S]*?)\n?[ \t]*```/i.exec(s);
     if (recinto) s = recinto[1].trim();
@@ -624,12 +626,15 @@
     if (a < 0 || b < a) return null;
     const prima = s.slice(0, a);
     const dopo = s.slice(b + 1);
-    if ((prima.trim() && !/\n[ \t]*$/.test(prima)) || (dopo.trim() && !/^[ \t]*\n/.test(dopo))) return null;
+    const primaInRiga = !!prima.trim() && !/\n[ \t]*$/.test(prima);
+    const dopoInRiga = !!dopo.trim() && !/^[ \t]*\n/.test(dopo);
+    if (primaInRiga && dopoInRiga) return null;
     s = s.slice(a, b + 1);
-    try {
-      const o = JSON.parse(s);
-      return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
-    } catch (_) { return null; }
+    let o = null;
+    try { o = JSON.parse(s); } catch (_) { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    if ((primaInRiga || dopoInRiga) && !(Array.isArray(campi) && campi.some((k) => Object.prototype.hasOwnProperty.call(o, k)))) return null;
+    return o;
   }
 
   // Il testo da mostrare di una risposta che doveva essere un involucro JSON e non si legge (#1302). Solo se il tetto
@@ -657,6 +662,12 @@
     const rifiutata = Boolean(e && (e.keyRefused || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(e))));
     return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}) };
   }
+  // Tutto quello che di un errore del main viaggia in una risposta `{ ok: false }` verso una pagina: il rimedio e i
+  // dettagli del tetto, senza i campi vuoti. Chi ne tiene una copia resta indietro alla prossima aggiunta (#1302.2).
+  function rimedioDellErrore(e) {
+    const r = perIlRimedio(e);
+    return { ...(r.code ? { code: r.code } : {}), ...(r.keyRefused ? { keyRefused: true } : {}), ...dettagliDelTetto(e) };
+  }
 
   // La voce naturale che non risponde (#1344.1, #1344.2): la frase già scritta per l'utente o quella della chiave
   // rifiutata; '' per un guasto qualunque, che ogni superficie dice a modo suo. `rimedio` dà il tasto della pagina.
@@ -673,7 +684,7 @@
   }
 
   global.SN_CHAT_ERRORS = {
-    perIlRimedio, sintesiNonRiuscita,
+    perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
     friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
     MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato,

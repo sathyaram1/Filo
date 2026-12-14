@@ -60,10 +60,22 @@
   // dettatura) la si controlla qui, e se non la ammettono il rifiuto della chiave propria risale com'è.
   // `model` e `providerRouting` servono alla regola dei crediti (#830): coi crediti la richiesta di un modello fuori
   // politica non parte, e la chiave propria rifiutata non ripiega su di loro.
-  async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null } = {}) {
+  // `tettoPagabile`: la chiamata ha un tetto della risposta (`makeInit` riceve anche `tetto`), e un 402 «can only afford N»
+  // la rifà con la stessa chiave a N prima di qualunque ripiego: il credito regge una risposta normale (#1302.2).
+  async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null, tettoPagabile = false, tettoChiesto = null } = {}) {
     const startSource = await keySourceOf(apiKey);
     if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
-    let res = await fetch(url, makeInit(apiKey, { own: startSource === 'own' }));
+    let tettoSceso = null;
+    const invia = async (key, own) => {
+      const r = await fetch(url, makeInit(key, { own }));
+      if (r.ok || r.status !== 402 || !tettoPagabile) return r;
+      const n = tettoDelCredito(await r.clone().text().catch(() => ''), tettoChiesto);
+      if (n == null) return r;
+      const r2 = await fetch(url, makeInit(key, { own, tetto: n }));
+      if (r2.ok) tettoSceso = { chiesto: tettoChiesto || null, usato: n };
+      return r2;
+    };
+    let res = await invia(apiKey, startSource === 'own');
     let keyUsed = apiKey;
     let keyFallback = null;
     const W = global.SN_WALLET;
@@ -97,7 +109,7 @@
         // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
         // usato i crediti solo se la personale ha risposto davvero.
         try {
-          res = await fetch(url, makeInit(alt.key, { own: false }));
+          res = await invia(alt.key, false);
         } catch (e) {
           try { await K.noteOwnKeyRefusal({ ...refused, served: false }); } catch (_) {}
           contaRipiego(refused.status, 'fallito');
@@ -120,7 +132,16 @@
     // rifiuto sa con quale chiave si era partiti e se il ripiego c'è stato
     // (e ha fallito), e chi lo racconta all'utente può dirlo per esteso.
     try { res.keySource = keySource; res.keyFallback = keyFallback; } catch (_) {}
-    return { res, keyUsed, keySource, keyFallback };
+    return { res, keyUsed, keySource, keyFallback, ...(tettoSceso && res.ok ? { tettoSceso } : {}) };
+  }
+
+  // Il tetto che il credito rimasto paga, dal 402 del router («can only afford 20000»); null se non lo dice, se non è
+  // sotto il tetto chiesto o se è sotto il minimo utile: lì i crediti sono finiti davvero.
+  const PUO_PAGARE = /can only afford\s+([\d.,]+)/i;
+  function tettoDelCredito(errText, chiesto) {
+    const n = numeroIn(String(errText || ''), PUO_PAGARE);
+    if (!n || n < TETTO_MINIMO) return null;
+    return Number(chiesto) > 0 && n >= Number(chiesto) ? null : Math.floor(n);
   }
 
   // Il ripiego dalla chiave propria ai crediti, per status ed esito: lo contano i contatori del servizio (#1472).
@@ -282,9 +303,9 @@
   // `body` arriva senza `provider`: il blocco dipende dalla chiave con cui ogni invio parte (#962).
   async function postChat(body, apiKey, signal, routing) {
     const tools = !!body.tools;
-    const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own } = {}) => ({
-      method: 'POST', headers: buildHeaders(k), body: payloadFor(b, routing, b.model, own, { tools }), signal,
-    }), { model: b.model, providerRouting: routing });
+    const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own, tetto } = {}) => ({
+      method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
+    }), { model: b.model, providerRouting: routing, tettoPagabile: true, tettoChiesto: b.max_tokens || null });
     const { reasoning: _omesso, ...senzaRagionamento } = body;
     const refusalKey = tools && body.reasoning
       ? JSON.stringify([body.model, providerBlock(routing, body.model, { tools }), providerBlock(routing, body.model, { tools, ownKey: true })])
@@ -556,7 +577,8 @@
     const b2 = err.tettoRetto ? { ...senza, max_tokens: err.tettoRetto } : senza;
     const second = await postChat(b2, first.keyUsed || apiKey, signal, providerRouting);
     if (second.res.ok && (!stream || second.res.body)) {
-      return { ...second, tettoSceso: { chiesto: tettoChiesto, usato: err.tettoRetto || null } };
+      const usato = second.tettoSceso ? second.tettoSceso.usato : (err.tettoRetto || null);
+      return { ...second, tettoSceso: { chiesto: tettoChiesto, usato } };
     }
     throw await httpError(second.res, { ...opts, maxTokens: b2.max_tokens, tettoProvato: tettoChiesto });
   }
