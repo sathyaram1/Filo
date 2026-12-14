@@ -410,6 +410,52 @@ export function testiDelleProve(prove, root, rev = 'HEAD') {
   return testi;
 }
 
+/**
+ * Per chi verifica: le prove dei giri passati del ramo che ha cambiato, rinominato o tolto da `avvio` (la punta che gli
+ * è stata consegnata) a HEAD, anche solo cambiando un aiuto che usano: `[{ prova, come, aiuti }]`. La consegna le
+ * controlla solo per chi corregge, e la critica nuova azzera la base (#1553). [] senza avvio o se git non risponde.
+ */
+export function proveDeiGiriPassatiCambiate(avvio, root, principale = riferimentoPrincipale(root)) {
+  if (!SHA.test(String(avvio || ''))) return [];
+  try {
+    const altrui = giroAltrui(root, principale);
+    const campi = gitOut(['diff', '--name-status', '-z', '-M', String(avvio), 'HEAD', '--', PROVE_GIRO], root).split('\0');
+    const cambiate = [];
+    const supporto = [];
+    for (let i = 0; i < campi.length; i += 1) {
+      const stato = campi[i].trim();
+      if (!stato) continue;
+      const doppio = /^[RC]/.test(stato);
+      const [da, a] = [campi[i + 1] || '', doppio ? campi[i + 2] || '' : ''];
+      i += doppio ? 2 : 1;
+      if (!/^[DMR]/.test(stato) || altrui(da)) continue;
+      const come = stato[0] === 'D' ? 'tolta' : stato[0] === 'M' ? 'cambiata' : `rinominata in ${a}${stato === 'R100' ? '' : ' e cambiata'}`;
+      if (proveTolte([da]).length) cambiate.push({ prova: da, come, aiuti: [] });
+      else if (stato[0] !== 'R' || stato !== 'R100') supporto.push(da);
+    }
+    const fuori = aiutiFuoriDalGiro(gitOut(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=DM', String(avvio), 'HEAD', '--', 'tests/'], root).split('\0').filter(Boolean));
+    const passate = proveTolte(gitOut(['ls-tree', '-r', '-z', '--name-only', String(avvio), '--', PROVE_GIRO], root).split('\0').filter((f) => f && !altrui(f)));
+    const via = { ...proveDelleCartelle(String(avvio), supportoDelGiro(supporto), root).via };
+    if (fuori.length) {
+      for (const [p, l] of Object.entries(proveCheDipendono([...testiAl(String(avvio), passate.map(cartellaDi), root), ...testiAiuti(String(avvio), root)], fuori).via)) via[p] = [...(via[p] || []), ...l];
+    }
+    for (const [p, l] of Object.entries(via)) {
+      if (!passate.includes(p) || !l.length) continue;
+      const gia = cambiate.find((x) => x.prova === p);
+      if (gia) gia.aiuti = l; else cambiate.push({ prova: p, come: 'com\'era', aiuti: l });
+    }
+    return cambiate;
+  } catch (_) { return []; }
+}
+
+/** La riga della critica con le prove dei giri passati cambiate da chi verifica, '' senza. PURA. */
+export function rigaGiriPassati(lista) {
+  const l = (Array.isArray(lista) ? lista : []).filter((x) => x && x.prova);
+  if (!l.length) return '';
+  const voce = (x) => `${x.prova} (${[x.come, x.aiuti && x.aiuti.length ? `usa ${x.aiuti.map(nomeAiuto).join(', ')}, cambiat${x.aiuti.length === 1 ? 'o' : 'i'}` : ''].filter(Boolean).join('; ')})`;
+  return `Prove dei giri passati cambiate o tolte da questa verifica: ${l.map(voce).join('; ')}.`;
+}
+
 /** Le prove del giro aggiunte o rinominate da `avvio` a HEAD: quelle scritte in questa verifica. [] se git non risponde. */
 export function proveScritteDa(avvio, root) {
   if (!SHA.test(String(avvio || ''))) return [];
