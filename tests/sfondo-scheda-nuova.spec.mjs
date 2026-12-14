@@ -95,7 +95,7 @@ test('tema chiaro: la scheda che tarda è del chiaro di Filo, non del bianco pur
     await impostazioni(app, { theme: 'light' });
     const { id, sfondo } = await apri(app, `${sito.url}/lento`);
     expect(sfondo).toBe(CHIARO);
-    await expect.poll(() => pixel(app, id), { timeout: 4000 }).toBe(CHIARO);
+    expect(await attesaSenzaPagina(app, id)).toEqual({ sfondo: CHIARO, inCarica: true });
   } finally { await sito.chiudi(); }
 });
 
