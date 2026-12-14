@@ -28,7 +28,7 @@ test('l\'interruttore del menu nella pagina non c\'è più: né l\'impostazione 
   assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.menuNelloStrato, { righeSelezione: 2 });
   for (const chiave of ['menu sopra la pagina', 'menu_nello_strato']) {
     const r = globalThis.SN_PREF.buildPreferencePartial(chiave, 'no');
-    assert.equal(r && r.partial && r.partial.menuNelloStrato, undefined, chiave);
+    assert.equal(r ? (r.partial || {}).menuNelloStrato : undefined, undefined, chiave);
   }
 });
 
