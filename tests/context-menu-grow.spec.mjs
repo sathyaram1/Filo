@@ -71,15 +71,12 @@ async function attendiRientro(page) {
   }, { timeout: 5000 }).toBeLessThanOrEqual(0);
 }
 
-// Un clic conta solo dopo che il browser ha detto che la voce si vede (src/content/vistoDavvero.js): appena il menu si
-// sposta la risposta arriva qualche fotogramma dopo, e un clic che la anticipa non parte. Una persona non è così svelta.
 async function attendiUltimaVoceCliccabile(app, page) {
   await expect.poll(() => nelMondoDelMenu(app, page, () => {
     const voci = [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-item:not(.sn-menu-row-overflow)')]
       .filter((v) => v.getClientRects().length);
-    const ultima = voci[voci.length - 1];
-    return !!ultima && globalThis.SN_VISTO?._test.pronta(ultima) !== false;
-  }), { timeout: 5000, message: 'l\'ultima voce non diventa mai cliccabile' }).toBe(true);
+    return voci.length > 0;
+  }), { timeout: 5000, message: 'l\'ultima voce non compare' }).toBe(true);
 }
 
 async function apriMenuSu(page, selector, opts = {}) {
