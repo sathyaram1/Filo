@@ -1,0 +1,58 @@
+# Il banco misura un passo senza compromessi
+
+Un lavoro che vuole rendere Filo più veloce o più leggero si misura col banco delle prestazioni (#3182), prima e dopo:
+il passo vale se **nessun numero peggiora oltre il rumore e almeno uno migliora**. Più veloce ma con più memoria non è
+un passo senza compromessi: diventa un'impostazione con la stima accanto (`filo_design.txt` § GESTIONE DEI MODELLI,
+stesso metodo) o una domanda all'owner.
+
+## Comandi
+
+- `npm run banco -- [scenario …]`: corre gli scenari (tutti senza nomi) su un Filo vero e scrive l'esito in
+  `tests/.banco/<commit>.json` (`-modificato` se l'albero ha modifiche non salvate). In cloud e in locale, in
+  sottofondo: la corsa intera dura decine di minuti (tetto 60, `--tetto-minuti`).
+- `npm run banco -- --commit origin/main [scenario …]`: lo stesso su un altro commit, in un worktree temporaneo con
+  le librerie e gli scenari di adesso. Serve un commit che abbia `src/main/misure.js`.
+- `npm run banco:confronta -- <prima> <dopo>`: ogni lato è un file d'esito o un commit (esito locale, poi lo storico
+  di GitHub). Stampa meglio, uguale o peggio per ogni numero; l'uscita è la regola del passo: 0 senza compromessi,
+  1 peggiora, 3 compromesso, 4 niente cambia, 2 errore. `--tutte` mostra anche gli uguali.
+- `npm run banco:storico -- [--giorni N]`: l'andamento per scenario su main e quale fusione ha peggiorato cosa, dalle
+  righe `[registro-banco]` di `.github/workflows/banco.yml` (Windows, a ogni fusione, non blocca e non apre feedback).
+
+## Scenari
+
+Stanno in `tests/banco/scenari.json`: uno scenario è `prima` (non misurato) e `gesto` (misurato), fatti dei passi di
+`tests/banco/passi.mjs`. Uno scenario nuovo è solo dati; un passo nuovo si scrive in `passi.mjs` e finisce quando
+l'utente vedrebbe il suo effetto. Ogni ripetizione parte da un Filo nuovo col profilo finto di `tests/banco/profilo.mjs`
+(venti schede, trecento scaricamenti, mille voci di cronologia, sessanta conversazioni; tremila feedback finti
+cifrati davvero per la Gestione). Gli scenari non entrano nelle prove importanti né nella suite.
+
+## I numeri
+
+Le famiglie e le soglie stanno in `NUMERI` di `scripts/lib/banco.mjs`, l'unico posto.
+
+- **Conteggi esatti**: richieste filo://, byte di script e di CSS serviti, messaggi pagina→main, elementi del DOM a
+  riposo. Due corse dello stesso commit li danno identici; se no lo scenario non è deterministico e si corregge lo
+  scenario (il banco lo dice e la corsa esce rossa).
+- **Conteggi del motore** (layout, ricalcoli di stile, attività sopra i 50 ms): dipendono da come gli aggiornamenti
+  cadono nei frame, quindi hanno una fascia come i tempi.
+- **Tempi**: dal gesto al frame (due `requestAnimationFrame` dopo l'ultima condizione), CPU degli script delle pagine
+  e del main. Mediana di N ripetizioni, con N che cresce finché la fascia sta sotto il 5% (fra 3 e 8).
+- **Memoria a riposo** dopo la raccolta: heap JS delle pagine e del main, memoria e numero dei processi.
+
+Il rumore lo misura il banco stesso: due passate sullo stesso commit, e la fascia di un numero è la più larga fra due
+volte l'errore della mediana e la distanza fra le due passate. Una differenza conta solo fuori dalla fascia (e oltre un
+minimo assoluto per numero).
+
+## Perché è fatto così
+
+- I contatori stanno nel main (`src/main/misure.js`), accesi solo da `FILO_BANCO=1`: il debugger si aggancia a ogni
+  pagina alla nascita, perché `Performance.enable` conta solo da quando si accende e una pagina aperta dal gesto
+  partiva da zero a metà strada. Gli `on` di ipcMain si contano sull'emit, non avvolgendo l'ascoltatore, che poi non
+  si toglierebbe più.
+- Prima e dopo il gesto si aspetta la **quiete** (nessuna richiesta né messaggio per 1,5 s): con una finestra fissa di
+  un secondo i messaggi dei timer dell'avvio cadevano dentro o fuori a caso, da 35 a 57 nello stesso scenario.
+- Gli elementi del DOM si contano dal documento, non dai nodi del motore: quelli comprendono gli staccati che la
+  raccolta non ha ancora preso, e cambiavano di qualche unità a ogni corsa.
+- Le finestre del banco si vedono (niente `FILO_HIDE_WINDOW`): una finestra coperta o trasparente disegna a scatti.
+- Su Linux senza scheda grafica i tempi di disegno non dicono quelli dei tester: lo storico vero è quello di Windows.
+  I confronti si fanno sempre fra corse della stessa macchina (il comando rifiuta piattaforme diverse).
