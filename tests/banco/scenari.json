@@ -2,7 +2,9 @@
   "messaggiDelTempo": [
     "shell:rettangoli-schede",
     "filo:message/sistema_stato",
-    "filo:message/wallet_saldo_prepara"
+    "filo:message/wallet_saldo_prepara",
+    "filo:message/tab_dominant_color",
+    "avvisi:stato"
   ],
   "scenari": [
     {
