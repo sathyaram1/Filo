@@ -1,4 +1,4 @@
-// Esplorazione del giro 1 di #3181: la riserva e la scheda nuova.
+// Esplorazione del giro 1 di #3181: link interni e battute lente.
 
 import { test } from '../../fixtures/electron.mjs';
 
@@ -12,14 +12,38 @@ const tempi = (app) => app.evaluate(async () => {
   return out;
 });
 
-test('scheda nuova tre volte', async ({ app, shell }) => {
+test('link interno da una pagina di Filo', async ({ app, openTab }) => {
   test.setTimeout(60_000);
-  for (let i = 0; i < 3; i++) {
-    await shell.locator('#tab-new').click();
-    await new Promise((r) => setTimeout(r, 3000));
-    console.log('GIRO', i, JSON.stringify((await tempi(app)).attese));
-  }
-  await shell.keyboard.press('Control+t');
+  const pref = await openTab('filo://preferences/preferences.html');
+  await new Promise((r) => setTimeout(r, 2000));
+  await pref.evaluate(() => { document.getElementById('contatoriPrivacy').scrollIntoView(); });
+  await pref.locator('#contatoriPrivacy').click({ force: true });
+  await new Promise((r) => setTimeout(r, 5000));
+  const urls = app.windows().map((w) => { try { return w.url(); } catch (_) { return ''; } }).filter((u) => u.startsWith('filo://') && !u.startsWith('filo://shell'));
+  console.log('LINK URLS', JSON.stringify(urls));
+  console.log('LINK TEMPI', JSON.stringify(await tempi(app)));
+});
+
+test('battute lente nella home, col fotogramma misurato a mano', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const home = await openTab('filo://newtab/');
+  await home.locator('#input').click();
   await new Promise((r) => setTimeout(r, 3000));
-  console.log('CTRL+T', JSON.stringify(await tempi(app)));
+  await home.evaluate(() => {
+    window.__miei = [];
+    document.addEventListener('keydown', (ev) => {
+      const t = ev.timeStamp;
+      requestAnimationFrame(() => setTimeout(() => window.__miei.push(Math.round(performance.now() - t)), 0));
+    }, true);
+    window.__et = [];
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'keydown') window.__et.push(Math.round(e.duration)); }).observe({ type: 'event', durationThreshold: 16 });
+  });
+  const prima = await tempi(app);
+  for (const c of 'ciaociaocia') { await home.keyboard.press(c); await new Promise((r) => setTimeout(r, 300)); }
+  await new Promise((r) => setTimeout(r, 3500));
+  const dopo = await tempi(app);
+  const diff = {};
+  for (const [k, n] of Object.entries(dopo.gesti)) if (n !== (prima.gesti[k] || 0)) diff[k] = n - (prima.gesti[k] || 0);
+  console.log('LENTE registrate', JSON.stringify(diff));
+  console.log('LENTE mie', JSON.stringify(await home.evaluate(() => window.__miei)), 'event timing', JSON.stringify(await home.evaluate(() => window.__et)));
 });
