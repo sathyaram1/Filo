@@ -1,25 +1,25 @@
-// banco.mjs: il banco delle prestazioni (#3182). Corre gli scenari di tests/banco/scenari.json su un Filo vero, due
-// passate sullo stesso commit, e scrive i numeri con la loro fascia di rumore in tests/.banco/<commit>.json.
+// banco.mjs: il banco delle prestazioni (#3182). Corre gli scenari di tests/banco/scenari.json su un Filo vero e scrive i
+// numeri con la loro fascia di rumore in tests/.banco/<commit>.json; con --contro alterna due alberi e dice il passo.
 // Uso e regole: patterns/il-banco-misura-un-passo-senza-compromessi.md; logica: scripts/lib/banco.mjs.
 
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync, mkdtempSync, statSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { testoEsito, righeRegistro } from './lib/banco.mjs';
+import { testoEsito, righeRegistro, confronta, regolaDelPasso, scenariSpaiati, testoConfronto } from './lib/banco.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CARTELLA_ESITI = join(ROOT, 'tests', '.banco');
 /** Il tetto della corsa intera, in minuti: oltre, ogni scenario tiene il minimo di ripetizioni. */
 export const TETTO_MINUTI = 60;
 
-const USO = `Uso: npm run banco -- [scenario …] [--ripetizioni min,max] [--commit <rev> | --app <cartella>]
-       [--uscita <file.json>] [--tetto-minuti N] [--registro]`;
+const USO = `Uso: npm run banco -- [scenario …] [--commit <rev> | --app <cartella>] [--contro <rev | cartella>]
+       [--ripetizioni min,max] [--uscita <file.json>] [--tetto-minuti N] [--registro]`;
 
 /** Le opzioni. PURA. */
 export function leggiArgomenti(argv) {
-  const out = { scenari: [], ripetizioni: '', commit: '', app: '', uscita: '', tettoMinuti: TETTO_MINUTI, registro: false };
+  const out = { scenari: [], ripetizioni: '', commit: '', app: '', contro: '', uscita: '', tettoMinuti: TETTO_MINUTI, registro: false };
   const a = Array.isArray(argv) ? argv.map(String) : [];
   const valore = (i, nome) => {
     if (a[i + 1] === undefined || a[i + 1].startsWith('--')) throw new Error(`${nome} vuole un valore`);
@@ -34,6 +34,7 @@ export function leggiArgomenti(argv) {
         if (!/^\d+(,\d+)?$/.test(out.ripetizioni)) throw new Error('--ripetizioni vuole «min» o «min,max», numeri interi');
       } else if (x === '--commit') { out.commit = valore(i, x); i += 1; }
       else if (x === '--app') { out.app = resolve(valore(i, x)); i += 1; }
+      else if (x === '--contro') { out.contro = valore(i, x); i += 1; }
       else if (x === '--uscita') { out.uscita = resolve(valore(i, x)); i += 1; }
       else if (x === '--tetto-minuti') {
         const n = Number(valore(i, x)); i += 1;
@@ -44,6 +45,7 @@ export function leggiArgomenti(argv) {
     }
   } catch (e) { return { errore: `${e.message}\n${USO}` }; }
   if (out.commit && out.app) return { errore: `--commit e --app insieme: o l'uno o l'altro.\n${USO}` };
+  if (out.contro && out.registro) return { errore: `--registro scrive lo storico di un commit solo: non va con --contro.\n${USO}` };
   return out;
 }
 
@@ -76,11 +78,14 @@ function alberoDel(rev) {
   };
 }
 
-function corri(opt, app, uscitaGrezza) {
+const eCartella = (p) => { try { return statSync(p).isDirectory(); } catch (_) { return false; } };
+
+function corri(opt, app, contro, uscitaGrezza) {
   const cli = join(ROOT, 'node_modules', '@playwright', 'test', 'cli.js');
   const env = {
     ...process.env,
     BANCO_APP: app,
+    BANCO_CONTRO: contro || '',
     BANCO_USCITA: uscitaGrezza,
     BANCO_SCENARI: opt.scenari.join(','),
     BANCO_RIPETIZIONI: opt.ripetizioni,
@@ -92,51 +97,72 @@ function corri(opt, app, uscitaGrezza) {
   });
 }
 
+function avvisaInstabili(esito) {
+  // Un conteggio che cambia fra due ripetizioni è un difetto dello scenario (o di Filo) da correggere, ma i numeri ci
+  // sono: la corsa resta verde e lo dice, in GitHub come avviso sulla corsa.
+  const instabili = Object.entries(esito.scenari).filter(([, s]) => s.instabili?.length);
+  if (instabili.length && process.env.GITHUB_ACTIONS === 'true') {
+    console.log(`::warning::Banco: scenari non deterministici ${instabili.map(([n, s]) => `${n} (${s.instabili.join(', ')})`).join('; ')}`);
+  }
+}
+
 async function main() {
   const opt = leggiArgomenti(process.argv.slice(2));
-  if (opt.errore) { console.error(opt.errore); process.exit(2); }
-  let albero = null;
-  if (opt.commit) {
-    try { albero = alberoDel(opt.commit); } catch (e) {
-      console.error(`Il commit ${opt.commit} non si apre in un worktree: ${String(e.stderr || e.message).trim().split('\n')[0]}`);
-      process.exit(2);
-    }
-  }
-  const app = albero ? albero.cartella : (opt.app || ROOT);
+  if (opt.errore) { console.error(opt.errore); return 2; }
+  const temporanei = [];
   try {
-    if (!existsSync(join(app, 'src', 'main', 'misure.js'))) {
-      console.error(`${app} non ha i contatori del banco (src/main/misure.js, arrivati con #3182): quel commit non si misura.`);
+    let app = opt.app || ROOT;
+    let contro = '';
+    try {
+      if (opt.commit) { const a = alberoDel(opt.commit); temporanei.push(a); app = a.cartella; }
+      if (opt.contro) {
+        if (eCartella(opt.contro)) contro = resolve(opt.contro);
+        else { const a = alberoDel(opt.contro); temporanei.push(a); contro = a.cartella; }
+      }
+    } catch (e) {
+      console.error(`Un commit chiesto non si apre in un worktree: ${String(e.stderr || e.message).trim().split('\n')[0]}`);
       return 2;
     }
-    const { sha, modificato } = commitDi(app);
+    for (const c of [app, contro].filter(Boolean)) {
+      if (!existsSync(join(c, 'src', 'main', 'misure.js'))) {
+        console.error(`${c} non ha i contatori del banco (src/main/misure.js, arrivati con #3182): quel commit non si misura.`);
+        return 2;
+      }
+    }
     mkdirSync(CARTELLA_ESITI, { recursive: true });
     const grezzo = join(CARTELLA_ESITI, `.corsa-${process.pid}.json`);
     const inizio = Date.now();
-    const codice = await corri(opt, app, grezzo);
+    const codice = await corri(opt, app, contro, grezzo);
     if (!existsSync(grezzo)) {
       console.error(`La corsa del banco non ha scritto niente (uscita ${codice}): l'errore è qui sopra.`);
       return 1;
     }
-    const esito = { ...JSON.parse(readFileSync(grezzo, 'utf8')), commit: sha || null, modificato, durataMs: Date.now() - inizio };
+    const corsa = JSON.parse(readFileSync(grezzo, 'utf8'));
     rmSync(grezzo, { force: true });
-    const file = opt.uscita || join(CARTELLA_ESITI, `${nomeDellEsito(sha, modificato)}.json`);
-    writeFileSync(file, JSON.stringify(esito, null, 2));
-    console.log(`\n${testoEsito(esito)}\n\nEsito in ${file}`);
-    if (opt.registro) for (const r of righeRegistro(esito)) console.log(r);
-    const guasti = Object.entries(esito.guasti || {});
-    if (guasti.length) {
-      console.error(`\nScenari rotti, senza numeri: ${guasti.map(([n, e]) => `${n} (${e})`).join('; ')}`);
-      return 1;
-    }
-    // Un conteggio che cambia fra due ripetizioni è un difetto dello scenario (o di Filo) da correggere, ma i numeri ci
-    // sono: la corsa resta verde e lo dice, in GitHub come avviso sulla corsa.
-    const instabili = Object.entries(esito.scenari).filter(([, s]) => s.instabili?.length);
-    if (instabili.length && process.env.GITHUB_ACTIONS === 'true') {
-      console.log(`::warning::Banco: scenari non deterministici ${instabili.map(([n, s]) => `${n} (${s.instabili.join(', ')})`).join('; ')}`);
-    }
-    return codice;
+    const comune = { v: corsa.v, piattaforma: corsa.piattaforma, profilo: corsa.profilo, durataMs: Date.now() - inizio };
+    const esitoDi = (nome, cartella) => ({ ...comune, ...commitDi(cartella), commit: commitDi(cartella).sha || null, ...corsa.esiti[nome] });
+    const base = esitoDi('base', app);
+    const file = opt.uscita || join(CARTELLA_ESITI, `${nomeDellEsito(base.commit, base.modificato)}.json`);
+    writeFileSync(file, JSON.stringify(base, null, 2));
+    console.log(`\n${testoEsito(base)}\n\nEsito in ${file}`);
+    if (opt.registro) for (const r of righeRegistro(base)) console.log(r);
+    avvisaInstabili(base);
+    const guasti = Object.entries(base.guasti || {});
+    if (guasti.length) console.error(`\nScenari rotti, senza numeri: ${guasti.map(([n, e]) => `${n} (${e})`).join('; ')}`);
+    if (!contro) return guasti.length ? 1 : codice;
+
+    const altro = esitoDi('contro', contro);
+    const fileContro = file.replace(/\.json$/, '.contro.json');
+    writeFileSync(fileContro, JSON.stringify(altro, null, 2));
+    const righe = confronta(altro, base);
+    const etichetta = (e, chiesto) => `${chiesto} (${String(e.commit || '').slice(0, 10)}${e.modificato ? ', modificato' : ''})`;
+    console.log(`\nEsito di ${opt.contro} in ${fileContro}\n\n${testoConfronto(righe, {
+      etichettaA: etichetta(altro, opt.contro), etichettaB: etichetta(base, opt.commit || opt.app || 'questo albero'),
+      spaiati: scenariSpaiati(altro, base),
+    })}`);
+    return guasti.length ? 2 : regolaDelPasso(righe).uscita;
   } finally {
-    albero?.togli();
+    for (const t of temporanei) t.togli();
   }
 }
 
