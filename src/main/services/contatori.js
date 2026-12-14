@@ -1501,8 +1501,11 @@ function crea(dip = {}) {
   // Le somme della scheda Contatori (#1462): i documenti di un intervallo, a pagine e coi soli campi che si sommano,
   // tenuti qualche minuto per la stessa richiesta. Alla pagina escono solo le somme di src/main/services/contatoriSomme.js.
   const letture = new Map();
+  // Da quale collezione e con quali campi: le ore (#1462) o i loro tempi di risposta (#3181).
+  const FONTE_ORE = { nome: 'somme', collezione: () => C.COLLEZIONE, campi: () => Somme.CAMPI_LETTI, da: (f) => Somme.documentoDa(f, C) };
+  const FONTE_TEMPI = { nome: 'tempi', collezione: () => M.COLLEZIONE, campi: () => TempiSomme.CAMPI_LETTI, da: (f) => TempiSomme.documentoDa(f, M) };
 
-  async function documentiFra(idToken, dal, al) {
+  async function documentiFra(idToken, dal, al, fonte = FONTE_ORE) {
     const { FIRESTORE_BASE, API_KEY } = rest();
     if (!FIRESTORE_BASE || !API_KEY) throw new Error('server non configurato');
     const docs = [];
