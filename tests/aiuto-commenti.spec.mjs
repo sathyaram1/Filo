@@ -53,6 +53,40 @@ const LETTORE_APP = { playabilityStatus: { status: 'OK' }, captions: { playerCap
   { baseUrl: `https://www.youtube.com/api/timedtext?v=${SHORT}&lang=it&kind=asr&app=1&fmt=srv3`, languageCode: 'it', kind: 'asr' },
 ] } } };
 
+// #3018.1 — le pagine di Reddit, servite dallo stesso server https sotto old.reddit.com e www.reddit.com.
+const PAGINE_HTTPS = {
+  // Il Reddit vecchio: niente shreddit, i commenti sono «thing comment» annidati, il testo dentro un form.
+  '/r/pane/comments/vecchio/': `<!doctype html><html><head><meta charset="utf-8"><title>Il pane in casa : pane</title></head>
+<body class="listing-page comments-page" style="font:14px sans-serif">
+<div id="header"><a href="/">reddit</a></div>
+<div class="content" role="main">
+  <div id="siteTable" class="sitetable linklisting"><div class="thing id-t3_abc link self"><p class="title"><a class="title" href="#">Il pane in casa</a></p>
+    <ul class="flat-list buttons"><li class="first"><a class="bylink comments" href="#">3 comments</a></li></ul></div></div>
+  <div class="commentarea">
+    <div class="panestack-title"><span class="title">all 3 comments</span></div>
+    <form class="usertext cloneable"><textarea name="text"></textarea><button type="submit">save</button></form>
+    <div style="height:3000px"></div>
+    <div id="siteTable_t3_abc" class="sitetable nestedlisting">
+      <div class="thing id-t1_c1 noncollapsed comment"><div class="entry unvoted">
+        <p class="tagline"><a class="author" href="#">mario</a> <span class="score unvoted">12 points</span> <time>3 hours ago</time></p>
+        <form class="usertext"><div class="usertext-body md-container"><div class="md"><p>Troppo sale nella ricetta</p></div></div></form>
+        <ul class="flat-list buttons"><li class="first"><a class="bylink" href="#">permalink</a></li></ul></div>
+        <div class="child"><div class="sitetable listing"><div class="thing id-t1_c2 noncollapsed comment"><div class="entry unvoted">
+          <p class="tagline"><a class="author" href="#">lia</a></p>
+          <form class="usertext"><div class="usertext-body md-container"><div class="md"><p>Per me va bene così</p></div></div></form></div></div></div></div>
+      </div>
+      <div class="thing id-t1_c3 noncollapsed comment"><div class="entry unvoted"><p class="tagline"><a class="author" href="#">ugo</a></p>
+        <form class="usertext"><div class="usertext-body md-container"><div class="md"><p>Ottima con la biga</p></div></div></form></div></div>
+    </div>
+  </div>
+</div></body></html>`,
+  // Il Reddit nuovo coi commenti non ancora caricati: niente lettura generica né testo della pagina al posto della forma.
+  '/r/pane/comments/nuovo/': `<!doctype html><html><head><meta charset="utf-8"><title>Il pane in casa : r/pane</title></head><body>
+<shreddit-app><shreddit-post><h1>Il pane in casa</h1><div class="comments-toggle">Vedi i commenti</div></shreddit-post>
+<faceplate-partial id="comment-tree-loader"><div class="comment-tree-placeholder">Caricamento dei commenti nel riquadro</div></faceplate-partial>
+</shreddit-app></body></html>`,
+};
+
 const test = base.extend({
   youtube: async ({}, use) => {
     const { der, privateKey } = certificato({ organizzazione: 'Filo test', nomeComune: 'www.youtube.com', usi: [] });
