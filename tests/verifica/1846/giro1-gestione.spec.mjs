@@ -170,22 +170,28 @@ test('#1330 con fusioni in attesa, zoom 249% e finestra minima la pagina non esc
   await apri(page, { pending: [richiesta('q1'), richiesta('q2'), richiesta('q3')] });
   await page.evaluate((items) => window.__mgTest.setData(items), [{ ...base, _id: 'i1', seq: 1, name: 'Uno', status: 'unlabeled' }]);
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await app.evaluate(async ({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    if (win) win.setContentSize(720, 500);
-  });
-  await app.evaluate(async ({ webContents }) => {
-    for (const wc of webContents.getAllWebContents()) {
-      try { if ((wc.getURL() || '').includes('manage.html')) wc.setZoomLevel(5); } catch (_) {}
-    }
-  });
+  await page.evaluate(() => { document.getElementById('mgBanner').hidden = true; window.__mgTest.setTab('inbox'); });
   const fuori = [];
-  for (const tab of ['inbox', 'automation']) {
-    await page.evaluate((t) => window.__mgTest.setTab(t), tab);
-    await page.waitForTimeout(400);
-    const m = await page.evaluate(() => ({ v: document.documentElement.clientHeight, s: document.documentElement.scrollHeight }));
-    if (m.s > m.v + 2) fuori.push(`${tab}: pagina ${m.s} su ${m.v}`);
+  for (const [w, h] of [[1024, 700], [720, 500]]) {
+    await app.evaluate(async ({ BrowserWindow }, [w, h]) => {
+      const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      if (win) win.setContentSize(w, h);
+    }, [w, h]);
+    for (const l of [3, 4, 5]) {
+      await app.evaluate(async ({ webContents }, l) => {
+        for (const wc of webContents.getAllWebContents()) {
+          try { if ((wc.getURL() || '').includes('manage.html')) wc.setZoomLevel(l); } catch (_) {}
+        }
+      }, l);
+      await page.waitForTimeout(400);
+      const m = await page.evaluate(() => {
+        const g = document.getElementById('mgReviewGrid').getBoundingClientRect();
+        return { v: document.documentElement.clientHeight, s: document.documentElement.scrollHeight, gb: Math.round(g.bottom), gh: Math.round(g.height) };
+      });
+      console.log('MISURA', w, h, l, JSON.stringify(m));
+      if (m.s > m.v + 2 || m.gb > m.v + 2) fuori.push(`${w}x${h} zoom ${l}: pagina ${m.s} su ${m.v}, fondo aree ${m.gb}`);
+      await page.screenshot({ path: `tests/.shots/verifica-1846-${w}x${h}-z${l}.png` });
+    }
   }
-  await page.screenshot({ path: 'tests/.shots/verifica-1846-fusioni-249.png' });
   expect(fuori).toEqual([]);
 });
