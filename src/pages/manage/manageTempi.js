@@ -131,14 +131,14 @@
     return [
       { titolo: 'Elemento o attesa', di: (r) => nomi(r).elemento, classe: 'mg-ct-nome' },
       { titolo: 'Gesto', di: (r) => nomi(r).cosa, testo: true },
-      { titolo: 'Volte', di: (r) => (sotto(r.a) ? SOTTO : intero(r.a.n)) },
-      { titolo: 'Sopra 100 ms', piccolo: conf ? versioneA() : 'quota delle volte', di: (r) => (sotto(r.a) ? SOTTO : pct(quota(r.a))) },
+      { titolo: 'Volte', piccolo: conf ? versioneA() : '', di: (r) => cella(r.a, (c) => intero(c.n)) },
+      { titolo: 'Sopra 100 ms', piccolo: conf ? versioneA() : 'quota delle volte', di: (r) => cella(r.a, (c) => pct(quota(c))) },
       ...(conf ? [
-        { titolo: 'Sopra 100 ms', piccolo: `Filo ${conf}`, di: (r) => (sotto(r.b) ? (r.b && r.b.sotto ? SOTTO : '—') : pct(quota(r.b))) },
-        { titolo: 'Differenza', di: (r) => differenza(r), delta: true },
+        { titolo: 'Sopra 100 ms', piccolo: `Filo ${conf}`, di: (r) => cella(r.b, (c) => pct(quota(c))) },
+        { titolo: 'Differenza', piccolo: 'in punti', di: (r) => differenza(r), delta: true },
       ] : [
         { titolo: 'Fasce', piccolo: '50 ms → oltre 2 s', fasce: true },
-        { titolo: 'Peso', piccolo: 'volte sopra 100 ms', di: (r) => (sotto(r.a) ? SOTTO : intero(r.a.peso)) },
+        { titolo: 'Peso', piccolo: 'volte sopra 100 ms', di: (r) => cella(r.a, (c) => intero(c.peso)) },
       ]),
     ];
   }
