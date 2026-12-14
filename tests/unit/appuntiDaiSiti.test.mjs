@@ -33,7 +33,7 @@ const sito = (over = {}) => {
   return { tab: { id: 1, url: 'https://sito.example/' }, url: 'https://sito.example/', win: finestra(), wc, frame: PRINCIPALE, ...over };
 };
 const apriMenu = (s, frame) => s.wc.emetti('context-menu', {}, { frame });
-const leggi = (s) => Appunti.elencoLeggibile(s, 'https://sito.example/');
+const leggi = (s) => Appunti.menuEntro(s, Appunti.ATTESA_DEL_MENU_MS);
 
 // Le attese del menu sull'orologio finto: «subito» e «dopo l'attesa» si contano in tick, non in millisecondi di una
 // macchina che può essere carica (#1063). Si parte dall'ora vera: un gesto all'istante zero sembrerebbe assente.
