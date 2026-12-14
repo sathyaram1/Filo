@@ -1090,6 +1090,8 @@ function testoFermo(f) {
 
 // Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
 const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
+// Su un fidato dall'owner decide il manutentore anche sulle sue guardie, e in Gestione l'owner non lo vede (#3139, #3219).
+const FIDATO_DALL_OWNER = "fidato dall'owner: decidi tu, l'owner non lo vede";
 
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
