@@ -140,7 +140,10 @@ async function main() {
     const corsa = JSON.parse(readFileSync(grezzo, 'utf8'));
     rmSync(grezzo, { force: true });
     const comune = { v: corsa.v, piattaforma: corsa.piattaforma, profilo: corsa.profilo, durataMs: Date.now() - inizio };
-    const esitoDi = (nome, cartella) => ({ ...comune, ...commitDi(cartella), commit: commitDi(cartella).sha || null, ...corsa.esiti[nome] });
+    const esitoDi = (nome, cartella) => {
+      const { sha, modificato } = commitDi(cartella);
+      return { ...comune, commit: sha || null, modificato, ...corsa.esiti[nome] };
+    };
     const base = esitoDi('base', app);
     const file = opt.uscita || join(CARTELLA_ESITI, `${nomeDellEsito(base.commit, base.modificato)}.json`);
     writeFileSync(file, JSON.stringify(base, null, 2));
