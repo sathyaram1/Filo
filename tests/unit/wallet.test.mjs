@@ -62,17 +62,16 @@ test('la riga del registro ha SOLO i campi del contratto, nell\'ordine, con tipi
   assert.equal(W.usageRow({ pseudonym: 'p', costUsd: 'boh' }).costUsd, 0);
 });
 
-test('la riga del registro sta nei tetti di lunghezza della regola, e i tetti sono quelli di firestore.rules', () => {
-  const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
-  const blocco = regole.slice(regole.indexOf('match /wallet-usage/{id}'));
-  for (const [campo, tetto] of Object.entries(W.USAGE_LIMITS)) {
-    const m = blocco.match(new RegExp(`request\\.resource\\.data\\.${campo}\\.size\\(\\) <= (\\d+)`));
-    assert.ok(m, `la regola non ha più il tetto su ${campo}`);
-    assert.equal(Number(m[1]), tetto, `tetto di ${campo}`);
-  }
-  const row = W.usageRow({ pseudonym: 'abcdef0123456789', action: 'A'.repeat(300), model: 'm'.repeat(500), servedBy: 's'.repeat(300) });
-  for (const [campo, tetto] of Object.entries(W.USAGE_LIMITS)) assert.ok(row[campo].length <= tetto, `${campo} lungo ${row[campo].length}`);
-  assert.equal(row.model, 'm'.repeat(200));
+// #3147: col limite settimanale il registro d'uso non si scrive più. Un'app di prima riceve il rifiuto delle regole e
+// scarta la riga, senza ritentarla per sempre.
+test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura, e l\'app tratta il rifiuto come una riga scartata', () => {
+  const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
+  const inizio = regole.indexOf('match /wallet-usage/{id}');
+  const blocco = regole.slice(inizio, regole.indexOf('}', inizio));
+  assert.match(blocco, /allow write: if false;/);
+  assert.doesNotMatch(blocco, /allow (create|update)/);
+  assert.equal(W.rifiutoDellaRigaUso(403, '{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}'), true);
+  assert.match(regole, /match \/wallet-attesa\/\{uid\} \{\s*allow read, write: if false;/, 'la lista d\'attesa la tocca solo il server');
 });
 
 test('una riga che il server rifiuta non ferma le altre: il lotto si divide finché resta sola (#1601)', async () => {
