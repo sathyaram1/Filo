@@ -128,6 +128,9 @@ const FONTE_SAFE_BROWSING = {
   server: 'config/secrets.safeBrowsingKey',
 };
 
+// Una parola d'ordine persa non si recupera: se ne crea un'altra e si revoca la vecchia.
+export const COME_SI_RIFA_LA_PAROLA = 'Se è persa, se ne crea una nuova con `npm run routine:chiavi -- crea <nome> build` e si revoca la vecchia con `npm run routine:chiavi -- revoca <nome>`.';
+
 /** Perché il server non ha dato la chiave, in una frase. PURA. */
 export function descriviEsitoServer(esito) {
   const e = esito || {};
