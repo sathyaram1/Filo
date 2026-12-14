@@ -74,6 +74,12 @@ function dataDi(g) { const [y, m, d] = String(g).split('-').map(Number); return 
 function giornoDopo(g) { const d = dataDi(g); d.setDate(d.getDate() + 1); return giornoDa(d); }
 function giornoValido(g, C) { return C.GIORNO_RE.test(String(g || '')) && giornoDa(dataDi(g)) === g; }
 
+// Estremi inclusi, senza costruire l'elenco: `giorniFra` si ferma a tetto+1 e non dice quanto è lungo davvero (#1462.2).
+function quantiGiorni(dal, al) {
+  const utc = (g) => { const [y, m, d] = String(g).split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((utc(al) - utc(dal)) / 86400000) + 1;
+}
+
 function giorniFra(dal, al) {
   const out = [];
   for (let g = dal; g <= al && out.length <= TETTO_GIORNI; g = giornoDopo(g)) out.push(g);
