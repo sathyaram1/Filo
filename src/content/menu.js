@@ -689,7 +689,6 @@
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(root);
 
     place(root, x, y, { accanto: vicino });
-    sorveglia(root);
 
     // Posato, il menu non ha l'altezza definitiva: le sezioni dinamiche crescono quando
     // arriva la spiegazione, e misurando una volta sola l'ultima voce finiva tagliata (#500).
