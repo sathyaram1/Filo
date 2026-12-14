@@ -1757,7 +1757,9 @@
         azioni,
       });
     }
-    const righe = [riga('Esito', info.etichetta)];
+    // Un difetto da correggere su un lavoro fidato torna da solo in correzione (#2628): niente da decidere, niente salto.
+    const daSolo = esito === 'fail' && l.rimandoDaSolo === true;
+    const righe = [riga('Esito', daSolo ? 'Bocciato, tornato in correzione da solo' : info.etichetta)];
     // Il commit che l'audit ha letto: il salto lo rimanda al server, che salta solo quello (#1502).
     const sha = /^[0-9a-f]{40}$/.test(String(l.sha || '')) ? String(l.sha) : '';
     if (sha) righe.push(riga('Commit esaminato', sha.slice(0, 8)));
