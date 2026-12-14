@@ -78,8 +78,11 @@ test('tema chiaro col sistema scuro: la pagina interna nuova non ha mai un fotog
 });
 
 test('tema «come il sistema»: col sistema scuro nasce scura, e la vista segue il sistema quando cambia', async ({ app }) => {
-  expect(await temaDiSistema(app, 'dark')).toBe(true);
+  // «Come il sistema» rimette la fonte del tema nativo a «system»: il sistema scuro si simula dopo.
   await impostazioni(app, { theme: 'system' });
+  expect(await temaDiSistema(app, 'dark')).toBe(true);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).getBackgroundColor().toLowerCase().slice(0, 7))).toBe('#1e1d1b');
   await registra(app);
   const id = await apri(app, 'filo://downloads/downloads.html');
   await new Promise((r) => setTimeout(r, 4500));
