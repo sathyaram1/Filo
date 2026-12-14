@@ -114,6 +114,7 @@
     const q = ($('search').value || '').trim();
     const empty = $('empty');
     if (fondo) fondo.hidden = true;
+    if (aperta) return;
     if (items.length && q) empty.textContent = I18n.t('history_no_results');
     else if (items.length && $('filter').value) empty.textContent = I18n.t('history_no_results_filter');
     else empty.textContent = I18n.t('history_empty');
