@@ -1,0 +1,166 @@
+// Nelle superfici di Filo (#3181): per ogni gesto (clic, tasto destro, tasto, trascinamento rilasciato) il tempo fino al
+// fotogramma dopo, con Event Timing, e il nome che il codice dà all'elemento. Mai in una pagina web: parte solo su filo://.
+// Manda nomi e millisecondi a `filoTempi` del preload; elenchi, fasce e filtro stanno nel main (src/shared/contatoriTempi.js).
+
+(function (global) {
+  'use strict';
+
+  if (global.SN_TEMPI_RISPOSTA) return;
+  const T = global.SN_CONTATORI_TEMPI;
+  let pagina = '';
+  try { pagina = T ? T.paginaDi(global.location.href) : ''; } catch (_) { pagina = ''; }
+  const misurabile = !!pagina && typeof global.PerformanceObserver === 'function' && typeof global.addEventListener === 'function';
+
+  // Event Timing riporta solo i gesti oltre la soglia minima (16 ms): uno che non arriva entro questo tempo era più veloce.
+  const ASPETTA_MS = 1000;
+  const MANDA_OGNI_MS = 2000;
+  // Oltre questo spostamento fra pressione e rilascio, il puntatore ha trascinato.
+  const TRASCINA_PX = 8;
+  const TIPI = { click: 'clic', contextmenu: 'destro', keydown: 'tasto', drop: 'rilascio' };
+  const MODIFICATORI = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
+
+  const inAttesa = [];
+  const durate = new Map();
+  let pronti = [];
+  let timerRisolvi = null;
+  let timerManda = null;
+  let osservatore = null;
+  let premuto = null;
+  let trascinatoAl = -1;
+
+  const manda = (lista) => {
+    const fn = global.filoTempi;
+    if (typeof fn !== 'function' || !lista.length) return;
+    try { fn(lista); } catch (_) {}
+  };
+
+  function svuota() {
+    clearTimeout(timerManda);
+    timerManda = null;
+    const l = pronti;
+    pronti = [];
+    manda(l);
+  }
+  function inCoda(voce) {
+    pronti.push(voce);
+    if (pronti.length >= 50) svuota();
+    else if (!timerManda) timerManda = setTimeout(svuota, MANDA_OGNI_MS);
+  }
+
+  const chiave = (nome, t) => `${nome}|${Math.round(t * 10)}`;
+  function leggi(entries) {
+    for (const e of entries) {
+      const k = chiave(e.name, e.startTime);
+      durate.set(k, Math.max(durate.get(k) || 0, e.duration));
+    }
+    if (durate.size > 500) for (const k of [...durate.keys()].slice(0, 250)) durate.delete(k);
+  }
+
+  function risolvi(tutti = false) {
+    clearTimeout(timerRisolvi);
+    timerRisolvi = null;
+    if (osservatore) { try { leggi(osservatore.takeRecords()); } catch (_) {} }
+    const ora = global.performance.now();
+    while (inAttesa.length && (tutti || ora - inAttesa[0].ts >= ASPETTA_MS)) {
+      const g = inAttesa.shift();
+      const k = chiave(g.nome, g.ts);
+      const ms = durate.has(k) ? durate.get(k) : 0;
+      durate.delete(k);
+      inCoda({ e: g.e, g: g.g, ms: Math.round(ms) });
+    }
+    if (inAttesa.length) timerRisolvi = setTimeout(risolvi, ASPETTA_MS);
+  }
+
+  function segna(ev, g) {
+    let e = '';
+    try { e = T.candidatoDi(pagina, ev.target); } catch (_) { e = ''; }
+    inAttesa.push({ nome: ev.type, ts: ev.timeStamp, g, e: typeof e === 'string' ? e.slice(0, 80) : '' });
+    if (inAttesa.length > 200) inAttesa.shift();
+    if (!timerRisolvi) timerRisolvi = setTimeout(risolvi, ASPETTA_MS);
+  }
+
+  function gesto(ev) {
+    if (!ev || !ev.isTrusted) return;
+    const g = TIPI[ev.type];
+    if (ev.type === 'keydown' && (ev.repeat || MODIFICATORI.has(ev.key))) return;
+    // Il clic che chiude un trascinamento è lo stesso gesto, già contato come rilascio.
+    if (ev.type === 'click' && trascinatoAl >= 0 && Math.abs(ev.timeStamp - trascinatoAl) < 300) { trascinatoAl = -1; return; }
+    segna(ev, g);
+  }
+  function giu(ev) {
+    if (ev && ev.isTrusted && ev.isPrimary !== false) premuto = { x: ev.clientX, y: ev.clientY };
+  }
+  function su(ev) {
+    const p = premuto;
+    premuto = null;
+    if (!p || !ev || !ev.isTrusted || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < TRASCINA_PX) return;
+    trascinatoAl = ev.timeStamp;
+    segna(ev, 'rilascio');
+  }
+
+  // La pagina interna che si apre: il primo disegno e quando si usa, come ore del sistema; nascosta (la riserva) vale
+  // il primo fotogramma in vista.
+  function aperturaPagina() {
+    const invia = global.filoTempiPagina;
+    if (typeof invia !== 'function' || !T.PAGINE_INTERNE.includes(pagina)) return;
+    const assoluto = (t) => global.performance.timeOrigin + t;
+    const fotogramma = (fn) => global.requestAnimationFrame(() => setTimeout(fn, 0));
+    let pitture = null;
+    try {
+      pitture = new global.PerformanceObserver(() => {});
+      pitture.observe({ type: 'paint', buffered: true });
+    } catch (_) { pitture = null; }
+    const dopoIlCarico = () => fotogramma(() => {
+      const usabile = assoluto(global.performance.now());
+      let disegno = 0;
+      try {
+        const l = [...global.performance.getEntriesByType('paint'), ...(pitture ? pitture.takeRecords() : [])];
+        const p = l.find((x) => x.name === 'first-contentful-paint') || l.find((x) => x.name === 'first-paint');
+        if (p) disegno = assoluto(p.startTime);
+      } catch (_) {}
+      try { if (pitture) pitture.disconnect(); } catch (_) {}
+      try { invia({ disegno: disegno || usabile, usabile }); } catch (_) {}
+    });
+    const inVista = () => {
+      global.document.removeEventListener('visibilitychange', inVista);
+      if (global.document.visibilityState !== 'visible') { global.document.addEventListener('visibilitychange', inVista); return; }
+      fotogramma(() => {
+        const t = assoluto(global.performance.now());
+        try { invia({ disegno: t, usabile: t }); } catch (_) {}
+      });
+    };
+    const parti = () => {
+      if (global.document.visibilityState === 'visible') {
+        if (global.document.readyState === 'complete') dopoIlCarico();
+        else global.addEventListener('load', dopoIlCarico, { once: true });
+      } else inVista();
+    };
+    if (global.document) parti();
+    else global.addEventListener('DOMContentLoaded', parti, { once: true });
+  }
+
+  function avvia() {
+    for (const t of Object.keys(TIPI)) global.addEventListener(t, gesto, { capture: true, passive: true });
+    global.addEventListener('pointerdown', giu, { capture: true, passive: true });
+    global.addEventListener('pointerup', su, { capture: true, passive: true });
+    global.addEventListener('pagehide', () => { risolvi(true); svuota(); });
+    try {
+      osservatore = new global.PerformanceObserver((l) => leggi(l.getEntries()));
+      osservatore.observe({ type: 'event', durationThreshold: 16, buffered: true });
+      osservatore.observe({ type: 'first-input', buffered: true });
+    } catch (_) { osservatore = null; }
+    try { aperturaPagina(); } catch (_) {}
+  }
+
+  // Un'attesa che solo la pagina vede (la barra della home: dal tasto ai risultati a schermo), misurata da chi la conosce.
+  // `t0`: il timeStamp del gesto; la fine è il fotogramma dopo questa chiamata.
+  function attesa(nome, t0) {
+    if (!misurabile || typeof t0 !== 'number' || !(t0 >= 0)) return;
+    global.requestAnimationFrame(() => setTimeout(() => {
+      inCoda({ a: String(nome || ''), ms: Math.round(global.performance.now() - t0) });
+    }, 0));
+  }
+
+  global.SN_TEMPI_RISPOSTA = { pagina, attesa, svuota: () => { risolvi(true); svuota(); } };
+  if (misurabile) avvia();
+})(typeof globalThis !== 'undefined' ? globalThis : self);
