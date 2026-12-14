@@ -4086,14 +4086,21 @@
     // Un avviso nuovo prende il posto in fondo alla pila — proprio dove poteva
     // esserci il bottone appena premuto.
     staleClick.arm();
-    enforceEdToastCap();
+    edCoda.disponi();
     // Forza un reflow così la transizione d'ingresso parte.
     void el.offsetWidth;
     el.classList.add('show');
     syncEdToastOverflow();
     // Col tasto per un'altra pagina più tempo, come sulle pagine web; il minimo di un avviso con un pulsante lo mette SN_AVVISI.
     const base = hasAction ? Number(action.durata) || undefined : 3400;
-    el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null }), () => removeEdToast(el));
+    const durata = window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null });
+    const avvia = () => edToastTempi.avvia(durata, () => removeEdToast(el));
+    el._tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    window.SN_AVVISI.attesa(el, {
+      ferma: () => { if (el._tempo) el._tempo.annulla(); el._tempo = null; },
+      riparti: () => { if (el.dataset.closing === '1') return; if (el._tempo) el._tempo.annulla(); el._tempo = avvia(); },
+    });
     return el;
   }
 
