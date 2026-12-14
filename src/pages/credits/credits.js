@@ -629,6 +629,25 @@
     note.hidden = false;
   }
 
+  // Il main ridà un tentativo anche a un'identità che il server aveva rifiutato: le letture da sole restano ferme.
+  async function riprovaLettura() {
+    const btn = $('walletRetryBtn');
+    if (btn.disabled) return;
+    const note = $('walletNote');
+    confirmation = null;
+    btn.disabled = true;
+    note.textContent = 'Chiedo al server…';
+    note.hidden = false;
+    let w = null;
+    try { w = await chrome.runtime.sendMessage({ type: MSG.WALLET_STATE, riprova: true }); } catch (_) { w = null; }
+    btn.disabled = false;
+    if (!w || !w.ok) {
+      note.textContent = 'Non ci sono riuscito: riprova.';
+      return;
+    }
+    render(await chrome.runtime.sendMessage({ type: MSG.GET_CREDITS }).catch(() => null) || {}, w);
+  }
+
   async function resetIdentity() {
     const yes = $('resetIdentityYes');
     yes.disabled = true;
