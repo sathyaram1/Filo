@@ -113,12 +113,13 @@ test('Rimetti porta le indicazioni lette; se intanto ne è arrivata un\'altra il
 });
 
 test('il taccuino di adesso non fidato si dice, e una rimessa fallita lo dice senza togliere la riga', async ({ openTab }) => {
-  const page = await apri(openTab, { taccuino: { ok: true, attuale: { testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', vuotoArrivatoAt: '2026-12-06T06:00:00Z' }, messoDaParte: null, indicazioniNonFidate: [] } });
+  const page = await apri(openTab, { taccuino: { ok: true, attuale: { testo: 'scritto con la chiave', at: '2026-12-05T09:00:00Z', vuotoArrivatoAt: '2026-12-06T06:00:00Z', versione: 8 }, messoDaParte: null, indicazioniNonFidate: [] } });
   const r = riga(page, 'attuale');
   await expect(r.locator('.mg-taccuino-cosa')).toHaveText('Taccuino non fidato dal 5 dicembre: il manutentore lo riceve vuoto');
   await r.getByRole('button', { name: 'Rimetti' }).click();
   await r.getByRole('button', { name: 'Conferma' }).click();
   await expect(page.locator('#mgTaccuinoMsg')).toHaveText('Non riuscito: Il server non risponde.');
+  expect(await page.evaluate(() => window.__tc.inviati)).toEqual([['manutentore_taccuino_rimetti', { quale: 'attuale', versione: 8 }]]);
   await expect(page.locator('#mgTaccuinoMsg')).toHaveClass(/is-error/);
   await expect(riga(page, 'attuale')).toHaveCount(1);
   // Dal tasto destro: leggere e copiare.
