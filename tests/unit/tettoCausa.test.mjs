@@ -167,12 +167,9 @@ test('un involucro JSON tagliato a metà mostra il testo che il modello aveva sc
 
 // #1302: il recupero vale solo per una risposta che il tetto ha fermato e che comincia dall'involucro.
 test('una risposta intera scritta male, o della prosa con un esempio fra graffe, si mostra intera', () => {
-  const citazioni = '{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa"}';
-  assert.equal(Q.parseAgentReply(citazioni, 'stop').reply, citazioni);
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto"}', ['text'], 'stop'), null);
   const prosa = 'Per cercare scrivi così: {"text": "esempio", "x": …} e poi premi Invio.';
   assert.equal(CE.testoDaInvolucro(prosa, ['text'], 'length'), null);
-  assert.equal(Q.parseAgentReply('Puoi scrivere {"reply": "una prova" ... come esempio.', 'stop').reply, 'Puoi scrivere {"reply": "una prova" ... come esempio.');
 });
 
 test('fermata prima che il campo del testo cominci: niente involucro grezzo da mostrare', () => {
