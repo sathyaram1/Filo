@@ -150,11 +150,11 @@ async function main() {
     rmSync(grezzo, { force: true });
     const comune = { v: corsa.v, piattaforma: corsa.piattaforma, profilo: corsa.profilo, durataMs: Date.now() - inizio };
     const esitoDi = (nome, cartella) => {
-      const { sha, modificato } = commitDi(cartella);
-      return { ...comune, commit: sha || null, modificato, ...corsa.esiti[nome] };
+      const { sha, modificato, impronta } = alberi.get(cartella);
+      return { ...comune, commit: sha || null, modificato, ...(impronta ? { impronta } : {}), ...corsa.esiti[nome] };
     };
     const base = esitoDi('base', app);
-    const file = opt.uscita || join(CARTELLA_ESITI, `${nomeDellEsito(base.commit, base.modificato)}.json`);
+    const file = opt.uscita || join(CARTELLA_ESITI, `${nomeDellEsito(base.commit, base.modificato, base.impronta)}.json`);
     writeFileSync(file, JSON.stringify(base, null, 2));
     console.log(`\n${testoEsito(base)}\n\nEsito in ${file}`);
     if (opt.registro) for (const r of righeRegistro(base)) console.log(r);
