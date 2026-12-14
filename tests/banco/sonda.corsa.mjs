@@ -19,6 +19,11 @@ test('sonda lunghe', async () => {
     await dl.evaluate(() => { const f = performance.now() + 120; while (performance.now() < f) {} });
     await new Promise((r) => setTimeout(r, 500));
     console.log('dopo', await dl.evaluate(() => window.__filoBancoLunghe));
+    console.log('bufferizzate', await dl.evaluate(() => new Promise((r) => {
+      let n = 0;
+      new PerformanceObserver((l) => { n += l.getEntries().length; }).observe({ type: 'longtask', buffered: true });
+      setTimeout(() => r([n, performance.getEntriesByType('longtask').length]), 300);
+    })));
     const l = await app.evaluate(() => globalThis.__filoMisure.leggi());
     console.log('dal main', JSON.stringify(l.pagine.map((p) => [p.url.slice(0, 30), p.lunghe, p.layout])), JSON.stringify(l.errori));
   } finally { await chiudiApp(app); }
