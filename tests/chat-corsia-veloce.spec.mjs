@@ -153,7 +153,8 @@ test('«ciao Filo» riconosciuto come risposta breve: la richiesta al modello pa
 // #3178 — la soglia è un dato: si cambia in Preferenze (avanzate) e vale dal turno dopo, senza riavviare.
 test('la sicurezza della corsia si cambia nelle Preferenze e vale dal turno dopo', async ({ app, openTab }) => {
   test.setTimeout(90_000);
-  await modelloFinto(app, [{ text: DAL_MODELLO }, { text: DAL_MODELLO }]);
+  // Il secondo giro del modello è lento: se la corsia agisce, il tema cambia prima che lui scriva.
+  await modelloFinto(app, [{ text: DAL_MODELLO }, { text: DAL_MODELLO, ritardoMs: 20_000 }]);
   await classificatoreFinto(app, { sicuro: 'tema_scuro', quanto: 0.93 });
   try {
     const prefs = await openTab('filo://preferences/preferences.html');
