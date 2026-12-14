@@ -87,6 +87,17 @@ test('il content script non ottiene dal main appunti, cronologia o microfono sen
   const cronologia = await dalContent(app, 'chrome.runtime.sendMessage({ type: "get_clipboard_history" })');
   expect(cronologia).toMatchObject({ ok: false, code: 'forbidden' });
   expect(JSON.stringify([appunti, cronologia])).not.toContain(SEGRETO);
+  // Il microfono: la cornice non riceve l'ordine di aprirlo.
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__aperture1056 = [];
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const send = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (canale, msg, ...resto) => {
+      if (canale === 'shell:microfono' && msg && msg.azione === 'apri') globalThis.__aperture1056.push(msg.id);
+      return send(canale, msg, ...resto);
+    };
+  });
   const microfono = await dalContent(app, 'globalThis.SN_MICROFONO_CORNICE.apri({}).then(() => "aperto", (e) => e.name)');
   expect(microfono).toBe('NotAllowedError');
+  expect(await app.evaluate(() => globalThis.__aperture1056)).toEqual([]);
 });
