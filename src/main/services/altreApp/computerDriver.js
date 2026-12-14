@@ -80,6 +80,7 @@ function nodoNormale(n) {
   if (typeof n.abilitato === 'boolean') stato.abilitato = n.abilitato;
   if (typeof n.selezionato === 'boolean') stato.selezionato = n.selezionato;
   if (typeof n.attivo === 'boolean') stato.attivo = n.attivo;
+  if (typeof n.fuoco === 'boolean') stato.fuoco = n.fuoco;
   return {
     id: stringa(n.id, 200),
     genitore: stringa(n.genitore, 200),
