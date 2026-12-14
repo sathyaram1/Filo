@@ -313,4 +313,20 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: String((e && e.message) || e) };
     }
   }));
+
+  on(MSG.CONTATORI_TEMPI, soloFilo(async (msg) => {
+    if (!ctx.isAdmin()) return { ok: false, error: 'not_admin' };
+    const m = msg && typeof msg === 'object' ? msg : {};
+    try {
+      return {
+        ok: true,
+        tempi: await contatori.sommeTempi({
+          idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os),
+          classe: testo(m.classe), confronto: testo(m.confronto), forza: m.forza === true,
+        }),
+      };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e) };
+    }
+  }));
 };
