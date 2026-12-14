@@ -72,5 +72,13 @@ async function siConsumato(app, openTab, esito, frase) {
     await expect(stato).toContainText(frase);
     await expect(btn).toBeDisabled();
     expect(await app.evaluate(() => globalThis.__siMandati)).toBe(1);
-  });
 }
+
+// Titoli scritti per intero: la prova dei test nuovi riconosce i casi dal titolo.
+test('dopo il sì «torna alle routine» la card non chiede un altro sì, anche ridisegnata, e la frase resta', async ({ app, openTab }) => {
+  await siConsumato(app, openTab, 'rimandato', /torna alle routine/);
+});
+
+test('dopo il sì «torna a te» la card non chiede un altro sì, anche ridisegnata, e la frase resta', async ({ app, openTab }) => {
+  await siConsumato(app, openTab, 'all_owner', /torna a te/);
+});
