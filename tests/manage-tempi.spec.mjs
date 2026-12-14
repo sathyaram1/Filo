@@ -154,8 +154,15 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     await expect.poll(() => page.evaluate(() => window.__aperta && window.__aperta.testo)).toMatch(
       /^Tempo di risposta lento: shell\.schede\.nuova \(clic\)\.\nDal \d{4}-\d\d-\d\d al \d{4}-\d\d-\d\d, Filo 0\.3\.13, tutti i computer: 24 volte, 100% sopra i 100 ms .*con Filo 0\.3\.12: 0% sopra i 100 ms\.$/s);
 
-    // Il tema scuro.
-    await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
+    await page.locator('#mgCtTempi').screenshot({ path: `${SHOTS}/tempi-gestione-segnalazione.png` });
+    await page.evaluate(() => window.SN_FEEDBACK_UI.close());
+
+    // Il tema scuro, ricaricando la pagina: la scelta della classe e del confronto torna com'era.
+    await page.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { theme: 'dark' } }));
+    await ricaricaSu(page, 'contatori');
+    await expect(page.locator('#mgCtTempiConfronto')).toHaveValue('0.3.12', { timeout: 15_000 });
+    await expect(page.locator('#mgCtTempi th', { hasText: 'Differenza' })).toBeVisible({ timeout: 15_000 });
+    await page.locator('#mgCtTempi').scrollIntoViewIfNeeded();
     await page.locator('#mgCtTempi').screenshot({ path: `${SHOTS}/tempi-gestione-scuro.png` });
   } finally {
     await rimetti(app);
