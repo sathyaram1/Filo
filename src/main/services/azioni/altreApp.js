@@ -85,7 +85,6 @@ async function prepara(action, { sender, confirmed }) {
   if (c.livello === 'floor') return pavimento(fresco);
   if (confirmed) {
     // All'OK vale quello che il popup ha mostrato, se è ancora lì uguale e non più rischioso.
-    const mostrato = (bersagliMostrati(sender, action) || {}).altraApp;
     const v = U.stessoBersaglio(mostrato, fresco);
     if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata dopo la tua conferma', ...dovePer(fresco) });
     action._altraApp = mostrato;
