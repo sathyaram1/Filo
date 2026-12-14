@@ -555,11 +555,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
 // I default di alcuni token cambiano fra chiaro e scuro: la verifica di leggibilità
 // (#146.4) deve confrontare i valori del tema giusto.
 function resolveTheme(settings) {
-  const t = settings && settings.theme;
-  if (t === 'dark') return 'dark';
-  if (t === 'light') return 'light';
-  try { return require('electron').nativeTheme.shouldUseDarkColors ? 'dark' : 'light'; }
-  catch (_) { return 'light'; }
+  return require('../sfondoDelTema').temaRisolto(settings || null);
 }
 
 module.exports = {
