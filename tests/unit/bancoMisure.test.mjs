@@ -43,23 +43,33 @@ test('spento (senza FILO_BANCO) non tocca ipcMain e non conta niente', () => {
   assert.equal(globalThis.__filoMisure, undefined);
 });
 
-test('acceso conta messaggi per canale e per tipo, richieste e byte di script e CSS; removeListener funziona ancora', async () => {
+function paginaFinta() {
+  const wc = new EventEmitter();
+  const gestori = new Map();
+  wc.ipc = new EventEmitter();
+  wc.ipc.handle = (canale, fn) => gestori.set(canale, fn);
+  wc.debugger = { isAttached: () => true };
+  return { wc, gestori };
+}
+
+test('acceso conta messaggi per canale e per tipo da tutte le porte, richieste e byte di script e CSS', async () => {
   const m = carica(true);
   const e = electronFinto();
   m.installa(e);
   try {
     e.ipcMain.handle('filo:message', (_ev, msg) => `ok ${msg.type}`);
     assert.equal(await e.gestori.get('filo:message')({ sender: {} }, { type: 'get_history' }), 'ok get_history');
-    let arrivati = 0;
-    const ascolta = () => { arrivati += 1; };
-    e.ipcMain.on('shell:puntatore', ascolta);
-    e.ipcMain.emit('shell:puntatore', { sender: {} }, 1);
-    e.ipcMain.removeListener('shell:puntatore', ascolta);
-    e.ipcMain.emit('shell:puntatore', { sender: {} }, 2);
-    // Un emit senza ascoltatori, o senza un evento di una pagina, non è un messaggio arrivato.
-    e.ipcMain.emit('nessuno', { sender: {} });
+    // Le porte di una pagina: i messaggi senza risposta (anche quelli che ascolta solo lei, come lo zoom) e le
+    // richieste con risposta registrate sulla sua `ipc`.
+    const { wc, gestori } = paginaFinta();
+    e.app.emit('web-contents-created', {}, wc);
+    wc.ipc.handle('strato:barra', () => 'ok');
+    assert.equal(await gestori.get('strato:barra')({ sender: wc }, {}), 'ok');
+    wc.emit('ipc-message', { sender: wc }, 'filo:zoom-ciao');
+    wc.emit('ipc-message', { sender: wc }, 'shell:puntatore', 1);
+    wc.emit('ipc-message-sync', { sender: wc }, 'shell:puntatore', 2);
+    // Un emit di ipcMain che non viene da una pagina non è un messaggio arrivato.
     e.ipcMain.emit('newListener', 'x', () => {});
-    assert.equal(arrivati, 1);
 
     const cartella = cartellaTemporanea('filo-misure-');
     writeFileSync(join(cartella, 'a.js'), 'x'.repeat(1000));
