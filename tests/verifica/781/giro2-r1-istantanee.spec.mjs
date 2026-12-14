@@ -78,15 +78,10 @@ test('r1 con gettoni che cambiano a ogni lettura, dopo l\'OK il clic su «Grasse
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
-  // Quello che il modello ha letto come esito del gesto: dice perché il clic non è partito.
-  let esito = '';
-  await expect.poll(async () => {
-    for (const giro of await chiamateAlModello(app)) {
-      const m = giro.find((x) => x.role === 'tool' && x.tool_call_id === 'c1');
-      if (m) { esito = String(m.content); return true; }
-    }
-    return false;
-  }, { timeout: 20_000 }).toBe(true);
-  expect(voci().filter((v) => v.chiamata === 'click').length, `esito per il modello: ${esito}\nregistro: ${JSON.stringify(voci())}`).toBe(1);
+  const clic = () => voci().filter((v) => v.chiamata === 'click').length;
+  await expect.poll(clic, { timeout: 15_000 }).toBe(1).catch(() => {});
+  // Se il clic non è arrivato, la chat dice perché.
+  const chat = clic() === 1 ? '' : await page.locator('.dash-bubble-filo, .dash-bubble-actions').allInnerTexts();
+  expect(clic(), `chat: ${JSON.stringify(chat)}\nregistro: ${JSON.stringify(voci())}`).toBe(1);
   expect(voci().filter((v) => v.rifiutato)).toEqual([]);
 });
