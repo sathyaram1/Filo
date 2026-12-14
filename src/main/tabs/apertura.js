@@ -25,6 +25,7 @@ const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuo
 const VociMenuUsate = require('../services/vociMenuUsate');
 const Arrivo = require('./arrivoPagina');
 const FingerprintWorker = require('../services/fingerprintWorker');
+const SfondoDelTema = require('../sfondoDelTema');
 
 // Le pagine web girano nella sandbox di Chromium: il loro preload è page-preload.js impacchettato in un file (#834).
 const { percorsoDelPreload } = require('../preloadPacchetto');
