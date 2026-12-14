@@ -1139,7 +1139,7 @@
   const STRUMENTO = Object.freeze({
     'new-tab': 'scheda(apri)', 'close-tab': 'scheda(chiudi)', 'reopen-closed-tab': 'scheda(riapri)', 'lock-tab': 'scheda(blocca)', 'observe-tab': 'scheda(osserva)',
     'open-from-country': 'scheda(paese)',
-    'agisci-nella-pagina': 'scheda(clicca)',
+    'agisci-nella-pagina': 'scheda(clicca)', 'use-other-apps': 'computer(usa)',
     'navigate-back-forward': SOLO_A_MANO, 'switch-tab-by-number': 'scheda(mostra)', 'switch-tab-next-prev': 'scheda(mostra)',
     reload: SOLO_A_MANO, home: 'scheda(finestra)', 'address-bar': 'scheda(apri)', 'open-local-file': 'scheda(apri)', 'editor-codice': 'scheda(apri)', incognito: SOLO_A_MANO,
     fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'on-screen-keyboard': 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
