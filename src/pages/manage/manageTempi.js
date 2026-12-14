@@ -148,7 +148,7 @@
     const b = quota(r.b);
     if (a == null || b == null) return '—';
     const d = Math.round((a - b) * 100);
-    return d === 0 ? '0' : `${d > 0 ? '+' : '−'}${Math.abs(d)} punti`;
+    return d === 0 ? '0' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
   }
 
   function disegna() {
