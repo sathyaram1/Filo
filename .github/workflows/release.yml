@@ -418,6 +418,24 @@ jobs:
             console.log('preload delle pagine web nel pacchetto:', dentro.length, 'byte');
           " "$ARCHIVIO"
 
+      # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
+      # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
+      - name: Gli eseguibili per Windows si chiamano col nome dell'app?
+        if: steps.check.outputs.should_release == 'true'
+        shell: pwsh
+        run: |
+          $atteso = (Get-Content package.json -Raw | ConvertFrom-Json).build.productName
+          $app = Get-ChildItem dist -Recurse -Filter "$atteso.exe" | Where-Object { $_.DirectoryName -like '*win-unpacked' } | Select-Object -First 1
+          $setup = Get-Item dist/Filo-Setup.exe -ErrorAction SilentlyContinue
+          if (-not $app -or -not $setup) { Write-Output "::error::non trovo $atteso.exe o Filo-Setup.exe in dist: non pubblico la bozza"; exit 1 }
+          $sbagliati = 0
+          foreach ($f in @($app, $setup)) {
+            $d = $f.VersionInfo.FileDescription
+            Write-Output "$($f.Name): descrizione del file «$d»"
+            if ($d -cne $atteso) { Write-Output "::error::$($f.Name) ha descrizione «$d» invece di «$atteso»: in Gestione attività comparirebbe così"; $sbagliati++ }
+          }
+          if ($sbagliati) { exit 1 }
+
       # Il passo sopra puo' finire verde senza aver caricato niente (lo
       # strumento, quando decide di non pubblicare, si limita a un avviso).
       # Si guarda la bozza VERA prima di renderla pubblica: senza l'installer
