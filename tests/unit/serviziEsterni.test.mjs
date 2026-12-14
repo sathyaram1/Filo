@@ -38,6 +38,7 @@ const NON_DI_RETE = [
 // Esempi e identificatori: indirizzi scritti nel codice che nessuno contatta.
 const ESEMPI = [
   { file: 'src/main/services/porteUscita.js', url: 'https://…', perche: 'esempio nel testo per il modello' },
+  { file: 'src/shared/constants.js', url: 'https://github.com/sathyaram1/Filo', perche: 'il link del codice che la chat dà o legge (#1658): lo contatta solo la lettura di una pagina (voce «pagine-lette»)' },
   { file: 'src/main/services/providers/openrouter.js', url: 'https://filo.local', perche: 'intestazione HTTP-Referer' },
   { file: 'src/main/services/scryfall.js', url: 'https://singolarita.com', perche: 'recapito nello User-Agent' },
   { file: 'src/main/services/accessoGoogle.js', url: 'https://accounts.google.com/', perche: 'sceglie la sessione delle schede in cui vivono i cookie di Google' },
