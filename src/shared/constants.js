@@ -1050,7 +1050,9 @@
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
     editorCodice: { predefinito: false },
     // #1055 — il menu del tasto destro nello strato di Filo sopra la scheda; spento, torna quello nella pagina.
-    menuNelloStrato: { enabled: true },
+    // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
+    // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
+    menuNelloStrato: { enabled: true, righeSelezione: 2 },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
