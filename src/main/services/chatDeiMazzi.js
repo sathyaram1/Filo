@@ -227,8 +227,10 @@ module.exports = function creaChatDeiMazzi(ctx) {
           }
           if (signal.aborted) return fermata();
           const tipo = S.TIPI[c.name] || 'AZIONE_MAZZO';
-          giro.voci.push({ tipo, testo: e.riga, esito: e.esito });
-          push('filo:action', { kind: 'done', type: tipo, callId: String(c.id || ''), testo: e.riga, esito: e.esito });
+          const parti = Array.isArray(e.riga) ? e.riga : null;
+          const voce = { tipo, testo: S.piatta(e.riga), esito: e.esito, ...(parti ? { parti } : {}) };
+          giro.voci.push(voce);
+          push('filo:action', { kind: 'done', type: tipo, callId: String(c.id || ''), ...voce });
           messages.push(Tools.toolMessage(c.id, e.perModello));
         }
         push('filo:action', { kind: 'round', text: giro.nota });
