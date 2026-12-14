@@ -694,6 +694,6 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra().catch(() => {}); });
   }
 
-  window.__mgContatori = { aMostra, carica, scelta: () => ({ ...scelta }) };
+  window.__mgContatori = { aMostra, carica, scelta: () => ({ ...scelta }), intervallo: () => intervalloDi(scelta.preset) };
   if (mostrata()) aMostra().catch(() => {});
 })();
