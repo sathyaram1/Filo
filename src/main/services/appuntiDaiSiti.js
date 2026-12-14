@@ -71,9 +71,18 @@ function menuEntro(sender, attesaMs) {
   return attesa;
 }
 
-// La cronologia la mostra lo strato del menu, che la chiede come pagina di Filo: alla pagina del sito non serve più.
-function elencoLeggibile(sender, origin) {
-  return daFilo(origin, sender);
+// Fuori da Filo legge solo lo strato dei riquadri (l'Aiuto, che disegna il suo menu e dove il sito non arriva), dal menu
+// appena aperto lì; la pagina del sito mai: il suo menu la riceve nello strato del menu (#1056).
+async function elencoLeggibile(sender, origin) {
+  if (daFilo(origin, sender)) return true;
+  if (!dalloStratoDeiRiquadri(sender) || !mittenteInVista(sender)) return false;
+  if (!(await menuEntro(sender, ATTESA_DEL_MENU_MS))) return false;
+  return mittenteInVista(sender);
+}
+
+// `strato` lo mette senderInfo solo per la vista dei riquadri sopra la scheda: un sito non lo può dichiarare.
+function dalloStratoDeiRiquadri(sender) {
+  return Boolean(sender && sender.strato);
 }
 
 /** Aggiungere, togliere, svuotare: da un sito solo dopo un gesto dell'utente su quella scheda (copia, voce del menu). */
