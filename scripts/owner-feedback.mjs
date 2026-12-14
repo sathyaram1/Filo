@@ -1131,6 +1131,13 @@ if (isMain) {
     id = r.id;
   }
 
+  if (ritiro) {
+    const r = await ritira(id, { bearer, dryRun, sostitutoDa: flag('sostituito-da') });
+    if (!r.ok) { console.error(`RIFIUTATO: ${r.motivo}${r.passo ? '' : ' — non ho toccato niente'}.`); process.exit(3); }
+    for (const riga of righeRitiro(riferimento, r)) (riga.startsWith('ATTENZIONE') ? console.error : console.log)(riga);
+    process.exit(0);
+  }
+
   // Le attese (#903): da sole, senza stato. Il valore è uno solo: «676,663.2» (o fra virgolette, con gli spazi).
   const attese = ['--aspetta', '--aspetta-anche', '--aspetta-niente'].filter((o) => argv.includes(o));
   if (attese.length) {
