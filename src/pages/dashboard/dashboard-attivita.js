@@ -95,7 +95,8 @@
   // di stato, solo la trama del ragionamento e un nodo per ogni pensiero che ha fatto nascere delle azioni. Quando
   // comincia la risposta il filo si avvolge in un gomitolo col riassunto e la durata; un clic lo srotola.
   // Regole: patterns/il-filo-dell-attesa.md. Senza niente da raccontare il blocco si toglie da solo.
-  function createActivity(container) {
+  // `verbi`: i verbi del riassunto per le azioni di un'altra chat (summarizeActivity).
+  function createActivity(container, { verbi = null } = {}) {
     const Filo = global.SN_FILO_ATTESA;
     const wrap = document.createElement('div');
     wrap.className = 'dash-activity';
