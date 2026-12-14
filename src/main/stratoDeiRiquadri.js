@@ -7,6 +7,7 @@ const { collegaScorciatoie } = require('./shortcuts');
 const { VuotoDellaVista } = require('./vuotoDellaVista');
 const { percorsoDelPreload } = require('./preloadPacchetto');
 const { zoomDaTasto, rotellaZoom } = require('./tabs/tabZoom');
+const TempiRisposta = require('./services/contatoriTempi');
 
 const INDIRIZZO = 'filo://riquadri/riquadri.html';
 const PRELOAD = 'src/preload/riquadri-preload.js';
