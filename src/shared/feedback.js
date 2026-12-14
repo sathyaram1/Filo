@@ -782,7 +782,7 @@
         // S1.2: cifra anche gli allegati non-immagine.
         const rawBlob = dataUrlToBlob(f.dataUrl);
         const blobToUpload = await sealForUpload(rawBlob);
-        const u = await uploadImage(blobToUpload); // upload generico (usa blob.type)
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploadedFiles.push(voceDocumento(u.url, fname, tipoAllegato(fname, f.type || rawBlob.type || '')));
       } catch (e) {
         if (isEncryptionError(e)) throw e; // come sopra: si ferma tutto
@@ -790,6 +790,8 @@
         failed.push({ name: fname, ...motivoCaricamento(e) });
       }
     }
+    // I file già saliti di un feedback mai nato non li cita nessuno: il server li toglie dal deposito (pulizia oraria, #601).
+    if (opts && opts.tuttiGliAllegati && failed.length) throw new ErroreAllegati(failed);
     if (!String(text || '').trim() && !uploaded.length && !uploadedFiles.length) throw new ErroreVuoto(failed);
 
     // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
