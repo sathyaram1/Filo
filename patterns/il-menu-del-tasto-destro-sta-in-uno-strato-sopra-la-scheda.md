@@ -56,7 +56,7 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   chiude il menu normale e lascia quello di una selezione: lo strato non scorre con lei.
 - **Anche la finestrella di accesso aperta da un sito ha il suo strato**, grande quanto la finestra: è lì che si
   incollano le password.
-- **Il menu ci entra come dati (#1054).** Il content script capisce il contesto come sempre e, a strato acceso,
+- **Il menu ci entra come dati (#1054).** Il content script capisce il contesto come sempre e
   `src/content/menuNelloStrato.js` manda al main una descrizione delle voci (`src/shared/menuDescritto.js`): le
   funzioni restano lì, tenute per numero, e il clic torna come numero. Lo strato disegna con `src/content/menu.js`,
   `src/styles/menu.css` e `src/styles/popup.css` per la spiegazione (le guardie contro i siti lì non servono e si spengono da sole). Le sezioni che crescono dopo
