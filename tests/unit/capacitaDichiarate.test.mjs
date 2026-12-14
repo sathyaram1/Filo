@@ -24,11 +24,13 @@ const C = globalThis.SN_CONST;
 const CAP = globalThis.SN_CAPABILITIES;
 const leggi = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-test('#1658 — il testo fisso della chat porta il link del codice, dalla costante unica', () => {
+test('#1658 — il contesto della chat porta il link del codice, dalla costante unica', () => {
   assert.equal(C.CODICE_DI_FILO, 'https://github.com/sathyaram1/Filo');
-  const fisso = C.PROMPTS.filoChatStatic();
-  assert.ok(fisso.includes(C.CODICE_DI_FILO), 'il link sta nel testo fisso');
-  assert.match(fisso, /codice[^.]*github\.com\/sathyaram1\/Filo[^.]*chi lo chiede/);
+  require(join(ROOT, 'src', 'shared', 'filoTrattoVivo.js'));
+  // Come lo compone turnoChat: la sezione delle capacità, sempre presente, porta il link.
+  const sezioni = globalThis.SN_TRATTO_VIVO.sezioniUtente({ sistema: 'win32', capacita: CAP.renderIndexForPrompt({}) });
+  const capacita = sezioni.find((s) => s.chiave === 'CAPACITA').testo;
+  assert.match(capacita, /codice di Filo[^.]*github\.com\/sathyaram1\/Filo[^.]*chi lo chiede[^.]*leggendolo/);
   // Scritto una volta: prompts.js lo riceve, non lo ripete.
   assert.doesNotMatch(leggi('src/shared/prompts.js'), /sathyaram1/);
   assert.equal((leggi('src/shared/constants.js').match(/github\.com\/sathyaram1\/Filo/g) || []).length, 1);
