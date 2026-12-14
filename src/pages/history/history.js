@@ -349,7 +349,9 @@
       const nodo = vista && nodi.get(vista);
       aperta = { id, scorrimento: scorre.scrollTop, spinto, nodo, alto: nodo && nodo.isConnected ? nodo.getBoundingClientRect().top : null };
       document.querySelector('.sn-toolbar').hidden = true;
-      $('list').hidden = true;
+      // L'elenco resta impaginato (alto zero): nascosto del tutto perderebbe l'altezza delle voci già viste.
+      $('list').classList.add('sn-history-dietro');
+      $('list').inert = true;
       $('empty').hidden = true;
       if (fondo) fondo.hidden = true;
     } else {
