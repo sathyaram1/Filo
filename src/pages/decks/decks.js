@@ -2551,13 +2551,6 @@
       const span = e.target.closest('.dk-prose-card');
       if (span) openCarouselFromProse(span);
     });
-    log.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      if (e.target && e.target.matches && e.target.matches('[data-toggle-cot]')) {
-        e.preventDefault();
-        toggleCot(e.target);
-      }
-    });
     log.addEventListener('mouseover', (e) => {
       const span = e.target.closest('.dk-prose-card');
       if (span) resolveProseCard(span);
