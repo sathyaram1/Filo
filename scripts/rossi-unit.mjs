@@ -23,11 +23,15 @@ export function dovePerLaRiga(location) {
 // Le righe del lanciatore che nominano un file fermo o chiuso: il rosso di node per quel file dice solo che è caduto.
 const RIGA_DEL_LANCIATORE = /^\[test:unit\] (?:ROSSO: .*(?:non è andato avanti|non è uscito|era appeso lui)|chiusi insieme, senza esito)/;
 
-/** Il valore di una chiave YAML in un blocco di node, scalare o `|-` sulle righe sotto. PURA. */
+/**
+ * Il valore di una chiave YAML in un blocco di node, scalare o `|-` sulle righe sotto. Solo le chiavi al rientro del
+ * blocco: una riga dell'errore che somiglia a una chiave non lo è. PURA.
+ */
 function valoreYaml(righe, chiave) {
+  const base = righe.length ? righe[0].search(/\S/) : 0;
   for (let i = 0; i < righe.length; i++) {
     const m = righe[i].match(/^(\s*)([A-Za-z_]+):\s?(.*)$/);
-    if (!m || m[2] !== chiave) continue;
+    if (!m || m[2] !== chiave || m[1].length !== base) continue;
     if (!/^\|[-+]?$/.test(m[3])) return m[3].trim();
     const sotto = [];
     for (let j = i + 1; j < righe.length; j++) {
