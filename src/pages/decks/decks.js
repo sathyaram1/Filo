@@ -1292,6 +1292,8 @@
     // Il filo cresce fuori dai ridisegni della chat: chi era in fondo ci resta, chi è salito a leggere no (#336).
     const log = $('chatLog');
     let inFondo = true;
+    // Il campo che mostra l'attesa si è appena aperto e ha stretto la colonna: si riparte dal fondo vero.
+    log.scrollTop = log.scrollHeight;
     const segnaFondo = () => { inFondo = log.scrollHeight - log.scrollTop - log.clientHeight < 48; };
     log.addEventListener('scroll', segnaFondo, { passive: true });
     const seguiFondo = new ResizeObserver(() => { if (inFondo && attesa.box.isConnected) log.scrollTop = log.scrollHeight; });
