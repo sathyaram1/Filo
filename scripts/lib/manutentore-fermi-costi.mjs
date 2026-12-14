@@ -156,7 +156,7 @@ function contoRisposte(rs) {
 /** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
 export function righeInterventi(r) {
   const x = r || {};
-  const risposte = Array.isArray(x.risposte) ? x.risposte : [];
+  const risposte = (Array.isArray(x.risposte) ? x.risposte : []).map(formaRisposta);
   const appr = Array.isArray(x.approvazioni) ? x.approvazioni : [];
   const fb = Array.isArray(x.feedback) ? x.feedback : [];
   const gesti = Array.isArray(x.gesti) ? x.gesti : [];
