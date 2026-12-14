@@ -234,7 +234,6 @@ test('un\'icona della finestra portata nella fila a menu aperto ci compare subit
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('un\'icona va dalla fila alla barra e dalla barra alla fila', async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);
