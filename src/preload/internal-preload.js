@@ -24,6 +24,15 @@ try { require('./wheel-zoom.js')(webFrame, { pageZoom: true, ipcRenderer, intern
 try { require('./cmd-freccia.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] cmd-freccia', e); }
 try { require('./trascina-bordo.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] trascina-bordo', e); }
 if (IS_FILO_ORIGIN) { try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo internal] presenza', e); } }
+// I tempi di risposta dei gesti e dell'apertura della pagina (#3181): solo su filo://, mai su un documento d'altri.
+if (IS_FILO_ORIGIN) {
+  try {
+    window.filoTempi = (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []);
+    window.filoTempiPagina = (d) => ipcRenderer.send('filo:tempi-pagina', d && typeof d === 'object' ? { disegno: Number(d.disegno), usabile: Number(d.usabile) } : {});
+    require('../shared/contatoriTempi.js');
+    require('../shared/tempiRisposta.js');
+  } catch (e) { console.error('[Filo internal] tempi di risposta', e); }
+}
 // Un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623); la home la prende da sé, nel suo campo.
 if (IS_FILO_ORIGIN) {
   try {

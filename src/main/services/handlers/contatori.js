@@ -10,6 +10,7 @@ const Sicurezza = require('../contatoriSicurezza');
 const HomePagina = require('../contatoriHomePagina');
 const MisureServizio = require('../contatoriServizio');
 const Strade = require('../contatoriStrade');
+const Tempi = require('../contatoriTempi');
 const Somme = require('../contatoriSomme');
 const Disco = require('../../shim/storage');
 const Registro = require('../registroCambi');
@@ -109,6 +110,9 @@ module.exports = function register(on, ctx) {
   // Le strade (#1468): da dove parte ogni azione, i tasti dei browser, il tasto destro, la cronologia, le pagine e l'Aiuto.
   const strade = Strade.crea({ contatori });
   globalThis.SN_CONTATORI_STRADE_MAIN = strade;
+  // I tempi di risposta (#3181): i gesti che misurano le superfici di Filo e le attese fra più viste.
+  const tempi = Tempi.crea({ contatori });
+  globalThis.SN_CONTATORI_TEMPI_MAIN = tempi;
   // Il servizio (#1472): politica dei modelli, chiavi, crediti, identità, accesso e segnalazioni; quello che è arrivato
   // prima, all'avvio, entra adesso.
   MisureServizio.avvia(MisureServizio.crea({ contatori }));
@@ -302,6 +306,22 @@ module.exports = function register(on, ctx) {
         ok: true,
         somme: await contatori.somme({
           idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os), forza: m.forza === true,
+        }),
+      };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e) };
+    }
+  }));
+
+  on(MSG.CONTATORI_TEMPI, soloFilo(async (msg) => {
+    if (!ctx.isAdmin()) return { ok: false, error: 'not_admin' };
+    const m = msg && typeof msg === 'object' ? msg : {};
+    try {
+      return {
+        ok: true,
+        tempi: await contatori.sommeTempi({
+          idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os),
+          classe: testo(m.classe), confronto: testo(m.confronto), forza: m.forza === true,
         }),
       };
     } catch (e) {

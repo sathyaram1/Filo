@@ -5,6 +5,7 @@
 const path = require('node:path');
 const { webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
+const TempiRisposta = require('./services/contatoriTempi');
 
 // Acceso di serie (#1055); l'utente torna al menu nella pagina da Preferenze → Avanzate (`menuNelloStrato.enabled`).
 // FILO_STRATO_MENU=1 o 0 lo forza, per le prove.
@@ -167,7 +168,7 @@ class StratoDelMenu {
     win.on('blur', () => this.nascondi());
     const shell = win.webContents;
     if (shell && typeof shell.on === 'function') {
-      shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown') this.nascondi(); });
+      shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown' && (this.menu || this.aperto)) this.nascondi({ gesto: Date.now() }); });
       shell.on('before-input-event', (e, input) => { if (this.tasto(input)) e.preventDefault(); });
     }
     // Dopo la shell: all'avvio non le contende il caricamento.
@@ -192,7 +193,10 @@ class StratoDelMenu {
 
   disegnato(dati) {
     const m = this.menu;
-    if (m && m.pronto && this.aperto && Number(dati && dati.seq) === this.aperto.seq) this._rispondi(m, { ok: true, mostrato: true });
+    if (!m || !m.pronto || !this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
+    // Dal tasto destro al menu disegnato (#3181): una volta per menu.
+    if (m.rispondi) TempiRisposta.misura('strato', 'menu', 'apri', m.dalClic, { incognito: !!(this.win && this.win._filoIncognito) });
+    this._rispondi(m, { ok: true, mostrato: true });
   }
 
   get acceso() { return acceso(); }
@@ -277,7 +281,8 @@ class StratoDelMenu {
     }
     const m = this.menu;
     if (!m || !d || m.id !== d.id || m.wc !== (sender && sender.wc) || m.nodo !== nodoDi(sender && sender.frame)) return { ok: false };
-    this.nascondi();
+    // La pagina chiude il suo menu per un gesto che ha visto lei (Esc, un clic sulla pagina): l'attesa parte da qui.
+    this.nascondi({ gesto: Date.now() });
     return { ok: true };
   }
 
@@ -286,7 +291,7 @@ class StratoDelMenu {
     if (!c || c.wc !== r.wc) { this._rifiuta(r); return; }
     this.clic = null;
     if (this.menu) this.nascondi();
-    const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi };
+    const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi, dalClic: c.alle };
     this.menu = m;
     // L'icona Incolla sta nella griglia a icone (#2555), fra le icone in vista o dietro il «+».
     const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).some((it) => it && it.$incolla === true);
@@ -379,7 +384,7 @@ class StratoDelMenu {
       // Alla pagina non si regala il gesto (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md): la voce
       // parte col fuoco rimesso alla scheda.
       if (!unClic) return;
-      this.nascondi({ dopo: () => this._alContent(m, esegui) });
+      this.nascondi({ dopo: () => this._alContent(m, esegui), gesto: this.clicAlle });
       return;
     }
     if (!unClic) return;
@@ -390,14 +395,14 @@ class StratoDelMenu {
       const incolla = letti && letti.ok
         ? { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String(letti.testo || ''), immagine: String(letti.immagine || '') }
         : { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: '', immagine: '' };
-      this.nascondi({ dopo: () => this._alContent(m, incolla) });
+      this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle });
       return;
     }
     const voce = this._voce(m, d.chiave);
     const vista = this.vista && this.vista.webContents;
     if (canale === 'strato:scegli' && voce) {
       await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
-      if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }) });
+      if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
       return;
     }
     if (canale === 'strato:togli' && voce) {
@@ -418,7 +423,7 @@ class StratoDelMenu {
     if (!this.aperto || !dati || Number(dati.seq) !== this.aperto.seq) return;
     const { wc: sotto, area } = this.aperto;
     if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
-    this.nascondi();
+    this.nascondi({ gesto: this.clicAlle || Date.now() });
     if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
   }
 
@@ -482,17 +487,21 @@ class StratoDelMenu {
   }
 
   // `dopo`: l'azione scelta, consegnata quando la tastiera è già tornata alla scheda e prima che il menu si dica chiuso.
-  nascondi({ dopo = null } = {}) {
+  // `gesto`: quando l'utente ha chiesto la chiusura (Esc, un clic fuori o su una voce); senza, la chiusura non l'ha
+  // chiesta lui (fuoco perso, schermo intero, un'altra scheda) e non è un'attesa da misurare (#3181).
+  nascondi({ dopo = null, gesto = 0 } = {}) {
     const m = this.menu;
     this.menu = null;
     // Chiuso dall'utente (Esc, un'altra scheda) prima di disegnarsi: niente riserva nella pagina.
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
+      const sotto = this.aperto.wc;
       this.aperto = null;
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
         const aveva = this._haTastiera();
         vista.setVisible(false);
+        if (gesto) TempiRisposta.misura('strato', 'menu', 'chiudi', gesto, { incognito: !!(this.win && this.win._filoIncognito), sotto });
         vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
         try { vista.webContents.send('strato:via'); } catch (_) {}
         if (aveva) this._restituisci();
@@ -548,7 +557,7 @@ class StratoDelMenu {
   // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
-    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi(); return true; }
+    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi({ gesto: Date.now() }); return true; }
     if (input.control || input.meta || input.alt) return false;
     const k = String(input.key || '');
     if (!TASTI_DEL_MENU.has(k) && !/^[a-z0-9]$/i.test(k)) return false;

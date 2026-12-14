@@ -2804,10 +2804,13 @@
       stati: ['accesi', 'spenti'],
       aiuto: 'true | false (ogni ora manda a chi sviluppa Filo solo numeri e nomi da elenchi fissi: usi e attese di funzioni '
         + 'e azioni, impostazioni cambiate, ricerche nei pannelli, proposte del correttore, conferme, annulli, errori visti, '
-        + 'scelte dell\'intervista; spenti, non si conta niente e non parte niente, nemmeno lo spegnimento)',
+        + 'scelte dell\'intervista, tempi di risposta di ogni clic e di ogni apertura nelle parti di Filo col nome del pezzo '
+        + 'dato dal codice, memoria e processori del computer in fasce; spenti, non si conta niente e non parte niente, '
+        + 'nemmeno lo spegnimento)',
       risk: 'Decide se Filo manda ogni ora a chi lo sviluppa dei numeri senza contenuto (usi e attese di funzioni e azioni, '
-        + 'impostazioni cambiate, ricerche nei pannelli, correttore, conferme, annulli, errori visti, intervista, versione e '
-        + 'sistema), con uno pseudonimo che cambia ogni mese: mai testi, indirizzi, titoli, nomi di file o parole.',
+        + 'impostazioni cambiate, ricerche nei pannelli, correttore, conferme, annulli, errori visti, intervista, tempi di '
+        + 'risposta per pezzo di Filo con memoria e processori del computer in fasce, versione e sistema), con uno pseudonimo '
+        + 'che cambia ogni mese: mai testi, indirizzi, titoli, nomi di file o parole, e niente di quello che c\'è dentro una pagina web.',
     }),
     elenco({
       keys: ['siti_bloccati', 'siti bloccati', 'blacklist', 'domini in blacklist', 'elenco dei siti bloccati', 'lista dei siti bloccati'],

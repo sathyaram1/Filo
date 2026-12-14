@@ -133,6 +133,8 @@
     el.guasto.hidden = true;
     el.dati.hidden = false;
     disegna();
+    // I tempi di risposta (manageTempi.js) leggono con la stessa scelta.
+    document.dispatchEvent(new CustomEvent('mg-contatori-letti', { detail: { forza } }));
   }
 
   // ── Filtri ──────────────────────────────────────────────────────────────────
@@ -692,6 +694,6 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra().catch(() => {}); });
   }
 
-  window.__mgContatori = { aMostra, carica, scelta: () => ({ ...scelta }) };
+  window.__mgContatori = { aMostra, carica, scelta: () => ({ ...scelta }), intervallo: () => intervalloDi(scelta.preset) };
   if (mostrata()) aMostra().catch(() => {});
 })();

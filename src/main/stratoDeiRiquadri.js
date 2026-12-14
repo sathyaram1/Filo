@@ -7,6 +7,7 @@ const { collegaScorciatoie } = require('./shortcuts');
 const { VuotoDellaVista } = require('./vuotoDellaVista');
 const { percorsoDelPreload } = require('./preloadPacchetto');
 const { zoomDaTasto, rotellaZoom } = require('./tabs/tabZoom');
+const TempiRisposta = require('./services/contatoriTempi');
 
 const INDIRIZZO = 'filo://riquadri/riquadri.html';
 const PRELOAD = 'src/preload/riquadri-preload.js';
@@ -27,6 +28,8 @@ const ID_MAX = 80;
 // Uno strato rimasto vuoto resta pronto per il riquadro dopo, poi se ne va: ogni strato è un processo.
 const VUOTO_MS = 60000;
 const RITORNO_MS = 50;
+// Un riquadro che si chiude entro questo tempo da un gesto sullo strato l'ha chiuso quel gesto.
+const GESTO_CHIUSURA_MS = 2000;
 // Chi apre un riquadro e scrive subito scrive per lui, ma lo strato freddo prende la tastiera qualche decimo dopo: le
 // lettere battute sulla pagina in quell'attesa si trattengono e gli arrivano dopo, o tornano alla pagina se resta lei.
 const TRATTIENI_MS = 5000;
@@ -160,6 +163,8 @@ class StratoDeiRiquadri {
     const s = this._strato(wc);
     if (!s) return { ok: false };
     clearTimeout(s.timerVuoto);
+    // Dalla richiesta allo strato in vista (#3181): vale per il primo riquadro che lo fa comparire.
+    if (!s.visibile && !s.apertoAlle) s.apertoAlle = Date.now();
     const id = `r${++this.seq}`;
     const richiesta = { id, tipo, dati: this._datiPuliti(tipo, dati, sender, wc), pagina: this._pagina(wc) };
     if (tipo === 'modifica') s.inPagina.set(id, sender.frame || null);
@@ -250,6 +255,8 @@ class StratoDeiRiquadri {
       s.zona = zonaValida(d && d.zona);
       s.scatole = scatoleValide(d && d.scatole);
       if (!s.aperti && prima) this._restituisci(s);
+      // L'ultimo riquadro chiuso da un gesto sullo strato (la x, Esc): la chiusura si misura da lì (#3181).
+      s.chiusoDal = !s.aperti && prima && s.gestoAlle && Date.now() - s.gestoAlle <= GESTO_CHIUSURA_MS ? s.gestoAlle : 0;
       clearTimeout(s.timerVuoto);
       const vuoto = () => !s.aperti && !s.aiuto;
       if (vuoto()) s.timerVuoto = setTimeout(() => { if (vuoto() && this.strati.get(s.wc) === s) this._butta(s); }, VUOTO_MS);
@@ -378,6 +385,8 @@ class StratoDeiRiquadri {
         s.visibile = true;
         s.cornice.setVisible(true);
         s.vista.setVisible(true);
+        if (s.apertoAlle) TempiRisposta.misura('strato', 'riquadro', 'apri', s.apertoAlle, { incognito: !!this.win._filoIncognito });
+        s.apertoAlle = 0;
         // Un riquadro che copre la pagina, tornato a vedersi, riprende la tastiera: dietro di lui non si scrive. Così chi
         // scriveva nello strato prima di cambiare scheda: i tasti dopo il ritorno sono suoi, non del sito.
         if (s.modale || s.scriveQui) s.vuoleTastiera = true;
@@ -484,6 +493,12 @@ class StratoDeiRiquadri {
     const aveva = this._haTastiera(s);
     try { s.cornice.setVisible(false); } catch (_) {}
     try { s.vista.setVisible(false); } catch (_) {}
+    // Dal gesto che ha chiuso l'ultimo riquadro al fotogramma della pagina tornata in vista (#3181); nascosto dietro
+    // un'altra scheda o tolto per un trascinamento non è una chiusura.
+    if (!s.aperti && s.chiusoDal) {
+      TempiRisposta.misura('strato', 'riquadro', 'chiudi', s.chiusoDal, { incognito: !!(this.win && this.win._filoIncognito), sotto: s.wc });
+    }
+    s.chiusoDal = 0;
     if (aveva) this._restituisci(s, { forza: true });
   }
 
@@ -648,6 +663,8 @@ class StratoDeiRiquadri {
     });
     // Un gesto sui riquadri è dell'interfaccia di Filo: vale per ciò che Filo fa (appunti, il suo menu), mai per il sito.
     v.on('input-event', (_e, input) => {
+      const t = input && input.type;
+      if (t === 'mouseDown' || t === 'keyDown' || t === 'rawKeyDown') s.gestoAlle = Date.now();
       try { require('./services/permessiPagine').gestoNelloStrato(s.wc, input); } catch (_) {}
       try { if (vivo(s.wc)) this.suInput(s.wc, input); } catch (_) {}
     });

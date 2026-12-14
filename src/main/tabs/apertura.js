@@ -19,6 +19,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const { paginaNonDiFilo } = require('../services/handlers/origine');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
+const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/urlNav');
 const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN_URL_NAV;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
@@ -229,6 +230,9 @@ class AperturaSchede {
       : null;
     const id = pronta ? pronta.id : (idRimessa && !idInUso(idRimessa) ? idRimessa : randomUUID());
     const view = pronta ? pronta.vista : this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
+    if (isInternal && activate && !adotta && !bloccata) {
+      TempiRisposta.misura('apertura', view.webContents, url, { riserva: !!pronta, schedaNuova: true, incognito: this.incognito });
+    }
 
     const tab = {
       id,

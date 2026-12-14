@@ -298,6 +298,10 @@
     //   cinque copie esce come { sotto: true }. `forza`: rilegge invece di usare la lettura di pochi minuti fa.
     //   { dal, al, app, os, forza } → { ok, somme } (forma: src/main/services/contatoriSomme.js)
     CONTATORI_SOMME: 'contatori_somme',
+    // CONTATORI_TEMPI (#3181): i tempi di risposta per elemento della stessa scheda, con la classe del PC ('ram:g8',
+    //   'core:c4' o '') e una versione di confronto. Stesse porte e stessa soglia di CONTATORI_SOMME.
+    //   { dal, al, app, os, classe, confronto, forza } → { ok, tempi } (forma: src/main/services/contatoriTempiSomme.js)
+    CONTATORI_TEMPI: 'contatori_tempi',
     // STATISTICHE_GIORNI_GET (#3115): le fotografie del giorno del server fra due giorni, per le Statistiche feedback.
     //   Solo pagine di Filo e solo owner. { dal, al } → { ok, giorni: [fotografia], letti } (forma: shared/feedbackAndamento.js)
     STATISTICHE_GIORNI_GET: 'statistiche_giorni_get',

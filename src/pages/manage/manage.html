@@ -2176,6 +2176,10 @@
       white-space: nowrap; color: var(--sn-fg);
     }
     .mg-ct-chip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    /* Tempi di risposta (#3181): il nome dal codice in monospazio, la differenza fra versioni col segno del suo colore. */
+    .mg-ct-nome { font-family: ui-monospace, monospace; font-size: 12px; }
+    .mg-ct-meglio { color: var(--sn-success); }
+    .mg-ct-peggio { color: var(--sn-error); }
   </style>
 </head>
 <body>
@@ -3451,6 +3455,16 @@
               <div class="mg-ct-asse" id="mgCtOreAsse"></div>
             </section>
             <div id="mgCtBlocchi"></div>
+            <!-- I tempi di risposta per elemento (#3181). Script: manageTempi.js. -->
+            <section class="mg-ct-sez" id="mgCtTempi" data-blocco="tempi">
+              <h3>Tempi di risposta, dal più pesante</h3>
+              <div class="mg-ct-filtri">
+                <select id="mgCtTempiClasse" aria-label="Classe del computer" title="Classe del computer" data-misura="contatori.tempi_classe"></select>
+                <select id="mgCtTempiConfronto" aria-label="Confronta con un’altra versione" title="Confronta con un’altra versione" data-misura="contatori.tempi_confronto"></select>
+              </div>
+              <p class="mg-ct-guasto" id="mgCtTempiGuasto" role="alert" hidden></p>
+              <div id="mgCtTempiTabella"></div>
+            </section>
           </div>
         </div>
       </div>
@@ -3605,6 +3619,8 @@
   <script src="manageFilaAuto.js"></script>
   <script src="manageUtenti.js"></script>
   <script src="manageContatori.js"></script>
+  <script src="filo://shared/contatoriTempi.js"></script>
+  <script src="manageTempi.js"></script>
   <script src="manageAndamento.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
   <script src="filo://shared/prompts.js"></script>
