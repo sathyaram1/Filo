@@ -33,6 +33,8 @@ async function mainFinto(app) {
         C.registraAzione(o, 'new-tab', { visto: 300, fine: 1500 });
         C.registraAzione(o, 'new-tab', { visto: 300, fine: 1500 });
         C.registraImpostazione(o, 'theme', 'dark', 'mano');
+        C.registraImpostazione(o, 'autonomia.livello', 'default', 'mano');
+        C.registraIntervista(o, 'autonomia', 'default');
       }));
     }
     for (let i = 0; i < 3; i++) {
