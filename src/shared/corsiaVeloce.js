@@ -168,39 +168,56 @@
   // ── Il catalogo ──────────────────────────────────────────────────────────────
   // `tipo` è l'azione della chat che la intenzione esegue (la stessa che chiamerebbe il modello, e un comando secco che
   // parla da sé); `pezzo` il valore che serve, coi candidati presi dal messaggio; `soloTesto` niente azione: il modello
-  // risponde senza ragionamento. Una voce nuova: domanda chiara, un'azione sola, e la sentinella la controlla.
+  // risponde senza ragionamento; `famiglia` la parola con cui la nomina la domanda «nessuna». Una voce nuova: domanda
+  // chiara che escluda le vicine (due sì sopra AMBIGUA e la corsia non agisce), un'azione sola; la sentinella controlla.
   const INTENZIONI = Object.freeze([
-    { id: 'tema_scuro', domanda: 'Chiede di passare Filo al tema scuro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'scuro' }) },
-    { id: 'tema_chiaro', domanda: 'Chiede di passare Filo al tema chiaro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'chiaro' }) },
-    { id: 'zoom_piu', domanda: 'Chiede di ingrandire la pagina che ha davanti (zoom avanti), senza dire di quanto?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'in' }) },
-    { id: 'zoom_meno', domanda: 'Chiede di rimpicciolire la pagina che ha davanti (zoom indietro), senza dire di quanto?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'out' }) },
-    { id: 'zoom_normale', domanda: 'Chiede di riportare la pagina che ha davanti alla grandezza normale (zoom al 100%)?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'reset' }) },
+    { id: 'tema_scuro', famiglia: 'tema', domanda: 'Chiede di passare Filo al tema scuro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'scuro' }) },
+    { id: 'tema_chiaro', famiglia: 'tema', domanda: 'Chiede di passare Filo al tema chiaro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'chiaro' }) },
+    { id: 'zoom_piu', famiglia: 'zoom', domanda: 'Chiede di ingrandire di un passo la pagina che ha davanti (zoom avanti), senza dire una percentuale?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'in' }) },
+    { id: 'zoom_meno', famiglia: 'zoom', domanda: 'Chiede di rimpicciolire di un passo la pagina che ha davanti (zoom indietro), senza dire una percentuale e senza chiedere di tornare alla grandezza normale?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'out' }) },
+    { id: 'zoom_normale', famiglia: 'zoom', domanda: 'Chiede di riportare la pagina che ha davanti alla grandezza normale, quella di partenza (zoom al 100%)?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'reset' }) },
     {
-      id: 'zoom_percentuale', domanda: 'Chiede di mettere lo zoom della pagina che ha davanti a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
+      id: 'zoom_percentuale', famiglia: 'zoom', domanda: 'Chiede di mettere lo zoom (la grandezza) della pagina che ha davanti a una percentuale precisa? Il volume, anche scritto «vol», non è lo zoom.', tipo: 'ZOOM_PAGINA',
       pezzo: { ruolo: 'la percentuale di zoom chiesta', candidati: (m) => fra(25, 500)(numeri(m)) }, argomenti: (v) => ({ percentuale: v }),
     },
-    { id: 'volume_su', domanda: 'Chiede di alzare il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
-    { id: 'volume_giu', domanda: 'Chiede di abbassare il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
-    { id: 'volume_muto', domanda: 'Chiede di togliere l\'audio del computer (muto)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
+    { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
+    { id: 'volume_giu', famiglia: 'volume', domanda: 'Chiede di abbassare un po\' il volume del computer, senza toglierlo del tutto e senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
+    { id: 'volume_muto', famiglia: 'volume', domanda: 'Chiede di togliere del tutto l\'audio del computer (muto, silenzio)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
     {
-      id: 'volume_livello', domanda: 'Chiede di mettere il volume del computer a un livello preciso?', tipo: 'VOLUME',
+      id: 'volume_livello', famiglia: 'volume', domanda: 'Chiede di mettere il volume del computer (l\'audio, non lo zoom) a un livello preciso?', tipo: 'VOLUME',
       pezzo: { ruolo: 'il livello di volume chiesto', candidati: (m) => fra(0, 100)(numeri(m)) }, argomenti: (v) => ({ livello: v }),
     },
     {
-      id: 'timer', domanda: 'Chiede di far partire un timer (un conto alla rovescia) di una durata precisa?', tipo: 'TIMER',
+      id: 'timer', famiglia: 'timer', domanda: 'Chiede di far partire adesso un timer (un conto alla rovescia) di una durata precisa?', tipo: 'TIMER',
       pezzo: { ruolo: 'la durata del timer', candidati: durate }, argomenti: (v) => ({ secondi: v }),
     },
     {
-      id: 'sveglia', domanda: 'Chiede di mettere una sveglia per oggi o domani a un orario preciso, senza ripeterla?', tipo: 'SVEGLIA',
+      id: 'sveglia', famiglia: 'sveglia', domanda: 'Chiede di mettere una sveglia sola, per oggi o domani, a un orario preciso, senza ripeterla e senza una cosa da ricordare?', tipo: 'SVEGLIA',
       pezzo: { ruolo: 'l\'orario della sveglia', candidati: orari }, argomenti: (v) => ({ orario: v }),
     },
     {
-      id: 'apri_sito', domanda: 'Chiede di aprire un sito di cui scrive l\'indirizzo, e solo di aprirlo?', tipo: 'NAVIGA',
+      id: 'apri_sito', famiglia: 'sito', domanda: 'Chiede di aprire un sito di cui scrive l\'indirizzo, e solo di aprirlo?', tipo: 'NAVIGA',
       pezzo: { ruolo: 'l\'indirizzo del sito da aprire', candidati: domini }, argomenti: (v) => ({ url: v }),
     },
-    { id: 'risposta_breve', domanda: 'È un saluto, un ringraziamento, o una domanda a cui si risponde a memoria in una o due frasi, senza cercare niente e senza fare niente?', soloTesto: true },
+    { id: 'risposta_breve', famiglia: 'risposta breve', domanda: 'È un saluto, un ringraziamento, o una domanda di cultura generale a cui si risponde a memoria in una o due frasi, senza cercare niente, senza fare niente e senza sapere com\'è adesso il computer, Filo, una sveglia o un timer?', soloTesto: true },
   ]);
-  const NESSUNA = Object.freeze({ id: 'nessuna', domanda: 'Chiede qualcosa di diverso da tutte queste cose, o più cose insieme: aprire un sito cercandolo per nome, cercare sul web, leggere una pagina, il meteo, un lavoro in più passi?' });
+  // Sta in piedi da sola (#3178): un classificatore che risponde a ogni domanda per conto suo non sa cosa siano «queste
+  // cose», e leggeva la domanda al contrario. Nomina ogni famiglia del catalogo; gli esempi di «altro» stanno nei criteri.
+  const NESSUNA = Object.freeze({
+    id: 'nessuna',
+    domanda: 'Il messaggio chiede più cose insieme, oppure una cosa che non sta in questo elenco: cambiare il tema chiaro o scuro, '
+      + 'lo zoom della pagina, il volume del computer, far partire un timer, mettere una sveglia, aprire un sito di cui scrive '
+      + 'l\'indirizzo, un saluto o una domanda con risposta breve a memoria?',
+    criteri: Object.freeze({
+      true: 'Sì: più cose insieme, o una cosa fuori dall\'elenco: cercare sul web, il meteo, le notizie, leggere o riassumere '
+        + 'una pagina, aprire un sito per nome senza l\'indirizzo, togliere o fermare una sveglia o un timer, sapere a che ora '
+        + 'suona una sveglia, un promemoria, una sveglia che si ripete o per un altro giorno, una cosa da fare su un\'altra scheda, '
+        + 'una richiesta detta al negativo, un lavoro in più passi.',
+      false: 'No: chiede una cosa sola, e sta nell\'elenco.',
+    }),
+  });
+  // Due intenzioni che portano allo stesso risultato: due sì insieme non sono un dubbio.
+  const EQUIVALENTI = Object.freeze([[{ id: 'zoom_normale' }, { id: 'zoom_percentuale', valore: 100 }]]);
 
   // Le domande che contano per questo messaggio: un'intenzione col pezzo e nessun candidato nel messaggio non si chiede.
   function richiesta(messaggio) {
