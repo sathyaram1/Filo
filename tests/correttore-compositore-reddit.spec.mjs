@@ -45,5 +45,13 @@ async function provaIlCompositore({ app, openTab, testServer }, dove) {
     await expect(menu.primaCorrezione).toContainText('correttore', { timeout: 4000 });
     await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
     await expect.poll(() => campo(page, dove).innerText()).toContain('il correttore,');
-  });
+  }
 }
+
+test('compositore di un componente web col campo nello slot: il tasto destro sulla parola segnata porta la correzione', async (a) => {
+  await provaIlCompositore(a, 'slot');
+});
+
+test('compositore di un componente web col campo nell\'ombra: niente zigzag del browser, e il tasto destro sulla parola segnata porta la correzione', async (a) => {
+  await provaIlCompositore(a, 'ombra');
+});
