@@ -68,7 +68,7 @@ async function metricheDi(wc) {
     } catch (_) {}
     return {
       id: wc.id, url: wc.getURL(), tipo: wc.getType(),
-      nodi: m.Nodes || 0, layout: m.LayoutCount || 0, stili: m.RecalcStyleCount || 0,
+      nodi: elementi, layout: m.LayoutCount || 0, stili: m.RecalcStyleCount || 0,
       scriptMs: (m.ScriptDuration || 0) * 1000, compitiMs: (m.TaskDuration || 0) * 1000,
       heap: m.JSHeapUsedSize || 0, lunghe,
     };
