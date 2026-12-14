@@ -915,6 +915,22 @@
     return JSON.stringify(ora) === JSON.stringify(lunghezzaCaricata) ? null : ora;
   }
 
+  // ── La soglia della corsia veloce (#3178): salvata fra 0,5 e 1, nel campo in percento ──
+  let corsiaCaricata = {};
+  const percento = (v) => (v != null && Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 100)) : '');
+  function renderCorsia(salvato, diSerie) {
+    corsiaCaricata = salvato || {};
+    $('corsiaSoglia').value = percento(corsiaCaricata.soglia);
+    $('corsiaSoglia').placeholder = percento(diSerie && diSerie.soglia);
+  }
+  // Vuoto: vale quella di partenza del modello. Un numero fuori dai limiti non si salva. null = niente di cambiato.
+  function collectCorsia() {
+    const CV = window.SN_CORSIA_VELOCE;
+    const soglia = CV ? CV.sogliaIn($('corsiaSoglia').value) : null;
+    const ora = soglia != null ? { soglia } : {};
+    return JSON.stringify(ora) === JSON.stringify(corsiaCaricata) ? null : ora;
+  }
+
   // ── Load / Save ─────────────────────────────────────────────────────────────
   // Le voci della scelta generale sono le stesse delle righe, meno «Automatico»:
   // a livello generale «automatico» vuol dire lasciar scegliere il router.
