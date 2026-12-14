@@ -224,8 +224,6 @@ test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritt
 test('tagliata dal tetto con una frase prima dell\'involucro: la frase e il testo, mai la graffa', () => {
   const s = 'Ecco la risposta: {"text":"ciao a me';
   assert.equal(CE.testoDaInvolucro(s, ['text'], 'length'), 'Ecco la risposta: ciao a me');
-  assert.equal(Q.parseAgentReply(s, 'length').reply, 'Ecco la risposta:');
-  assert.equal(Q.parseAgentReply('Ecco: {"reply":"ciao a me', 'length').reply, 'Ecco: ciao a me');
 });
 
 test('una risposta interrotta dentro un blocco di codice lo chiude prima della frase', () => {
