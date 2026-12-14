@@ -203,6 +203,10 @@ const PANNELLI = Object.freeze({
   'cerca-filo': 'Cerca nella home', incolla: 'Incolla dalla cronologia', font: 'Scelta del font', modello: 'Scelta del modello',
   'barra-laterale': 'Barra laterale', 'tasto-destro': 'Tasto destro', menu: 'Menu a comparsa',
 });
+const SCELTE = Object.freeze({
+  si: 'sì', no: 'no', completa: 'completa', anticipata: 'chiusa prima della fine', saltata: 'con «Salta»',
+  uscita: 'uscendo da Filo', tetto: 'al tetto dei turni',
+});
 const TIPI_PROPOSTA = Object.freeze({ ortografia: 'Parola', frase: 'Frase', coerenza: 'Coerenza', suggerimento: 'Suggerimento' });
 const DOVE = Object.freeze({ scheda: 'Scheda', finestra: 'Finestra', vista: 'Pannello di Filo', processo: 'Processo di Filo' });
 const MOTIVI = Object.freeze({
