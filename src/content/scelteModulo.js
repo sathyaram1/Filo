@@ -9,21 +9,16 @@
   const NON_CONTENUTO = /^(script|style|link|meta|noscript|template|iframe)$/i;
 
   function crea({ diFilo = () => false, cambiato = () => {} } = {}) {
-    // Controllo (o nome del gruppo di pallini) → { el, form }.
+    // Controllo (per i pallini col nome, il primo del gruppo) → { el, form }.
     const fatte = new Map();
     const filtri = new WeakSet();
 
-    function chiave(el) {
-      if (String(el.type).toLowerCase() === 'radio' && el.name) return `${el.name}\u0000`;
-      return el;
-    }
+    const gruppo = (el, form) => [...form.elements].filter((x) => String(x.type).toLowerCase() === 'radio' && x.name === el.name);
+    const pallinoConNome = (el) => String(el.type || '').toLowerCase() === 'radio' && !!el.name;
+    const chiave = (el, form) => (pallinoConNome(el) ? gruppo(el, form)[0] || el : el);
     function diversa(el, form) {
-      const tipo = String(el.type || '').toLowerCase();
       if (el.tagName.toUpperCase() === 'SELECT') return [...el.options].some((o) => o.selected !== o.defaultSelected);
-      if (tipo === 'radio' && el.name) {
-        const gruppo = [...form.elements].filter((x) => String(x.type).toLowerCase() === 'radio' && x.name === el.name);
-        return gruppo.some((r) => r.checked !== r.defaultChecked);
-      }
+      if (pallinoConNome(el)) return gruppo(el, form).some((r) => r.checked !== r.defaultChecked);
       return el.checked !== el.defaultChecked;
     }
     function sceltaDa(t) {
