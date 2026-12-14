@@ -63,9 +63,10 @@
 
   // Una durata è un tratto di parole di tempo di fila («un'ora e mezza», «2 minuti e 30», «1,5 ore»), letto intero dalla
   // lettura unica delle durate: mai il primo pezzo da solo (#1376, giro 1). Un tratto che non si legge non è candidato.
-  const UNITA_DI_TEMPO = /^(?:s|sec|secondo|secondi|m|min|minuto|minuti|h|ora|ore)$/;
+  // Anche le unità inglesi (#3178: «set a timer for 15 minutes» non faceva partire la domanda sul timer).
+  const UNITA_DI_TEMPO = /^(?:s|sec|secs|secondo|secondi|second|seconds|m|min|mins|minuto|minuti|minute|minutes|h|hr|hrs|ora|ore|hour|hours)$/;
   const FRAZIONI = /^(?:mezz[oa]?|quarto|quarti)$/;
-  const LEGANTI = /^(?:e|d)$/;
+  const LEGANTI = /^(?:e|d|and)$/;
   const parolaDiTempo = (t) => /^\d/.test(t) || UNITA_DI_TEMPO.test(t) || FRAZIONI.test(t) || LEGANTI.test(t) || !Number.isNaN(numeroDetto(t));
   function durate(m) {
     const C = global.SN_CONST;
