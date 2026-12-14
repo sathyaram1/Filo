@@ -1117,7 +1117,8 @@
       }
       let b = `• ${c.title} [${c.id}]\n  Cosa fa: ${c.desc}\n  Come si attiva: ${c.invoke}`;
       if (c.doesNot) b += `\n  Limiti: ${c.doesNot}`;
-      const s = STRUMENTO[c.id];
+      // `strumentoCon`: lo strumento c'è sempre, ma senza quel cancello risponde di no e non si indica.
+      const s = c.strumentoCon && !aperto(aperti, c.strumentoCon) ? '' : STRUMENTO[c.id];
       if (s) b += s === SOLO_A_MANO ? '\n  Dalla chat: nessuno strumento la comanda, si spiega all\'utente.' : `\n  Dalla chat: ${s}.`;
       blocks.push(b);
     }
