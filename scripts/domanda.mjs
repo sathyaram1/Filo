@@ -571,10 +571,14 @@ export function formattaElenco(domande) {
   return out.join('\n');
 }
 
-/** Il token è quello del processo, lo stesso delle chiamate del biglietto (#2983.1): una lettura ne conia uno solo. */
-export async function chiamaOwner(data, { funzione = '', fetchImpl = fetch } = {}) {
-  const { tokenOwner } = await import('./lib/biglietto-locale.mjs');
-  const idToken = await tokenOwner();
+/**
+ * Il token è quello del processo, lo stesso delle chiamate del biglietto (#2983.1): una lettura ne conia uno solo.
+ * `refreshToken`: quello passato a mano dall'owner, che vale da solo e non va a cercare quello del PC (#3016).
+ */
+export async function chiamaOwner(data, { funzione = '', fetchImpl = fetch, refreshToken = '' } = {}) {
+  const idToken = refreshToken
+    ? await (await import('./lib/firestore-auth.mjs')).mintIdToken(refreshToken)
+    : await (await import('./lib/biglietto-locale.mjs')).tokenOwner();
   if (!idToken) throw new Error('Non trovo le credenziali del proprietario (FILO_ADMIN_REFRESH_TOKEN): mostra, elenco, rispondi e consiglio le vogliono.');
   const res = await fetchImpl(funzione ? INDIRIZZO.replace(/ownerDomande$/, funzione) : INDIRIZZO, {
     method: 'POST',
