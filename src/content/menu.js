@@ -840,7 +840,6 @@
     const sub = document.createElement('div');
     sub.className = 'sn-menu sn-menu-sub';
     global.SN_FILO_UI?.mark(sub);
-    global.SN_FILO_UI?.soloGestiVeri(sub);
     sub.dataset.snTheme = document.documentElement.dataset.snTheme || '';
 
     if (!items || items.length === 0) {
