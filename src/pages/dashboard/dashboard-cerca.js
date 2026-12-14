@@ -458,7 +458,8 @@
     pannello.setAttribute('role', 'listbox');
     pannello.hidden = true;
     host.append(riga, pannello);
-    campo.addEventListener('input', () => {
+    campo.addEventListener('input', (ev) => {
+      ultimaBattuta = ev.timeStamp || 0;
       battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);
