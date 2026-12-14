@@ -248,7 +248,6 @@
     let cambiate = 0;
     dellIncognito = dellIncognito.map((it) => { const n = ripulisci(it); if (n && n !== it) { cambiate++; return n; } return it; });
     if (Disco.inIncognito()) return cambiate;
-    const grezza = Array.isArray(chiavi) ? (riga) => chiavi.some((k) => riga.includes(k)) : null;
     const dalMese = daIlInizio == null ? null : new Date(daIlInizio).toISOString().slice(0, 7);
     return cambiate + await (await apri()).riscriviAPezzi(ripulisci, { grezza, dalMese });
   }
