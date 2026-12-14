@@ -106,8 +106,8 @@ function somma(docs, { app = '', confronto = '', os = '', classe = '', completo 
       }
     }
   }
-  // Ogni riga dell'elenco chiuso c'è; una fuori elenco (da una versione più nuova) solo se si mostra. Nel confronto, un
-  // lato che quella versione non ha mai contato è null (un trattino), diverso da uno contato su meno di cinque copie.
+  // Ogni riga dell'elenco chiuso c'è; una fuori elenco (da una versione più nuova) solo se si mostra. Un lato mai contato
+  // è sotto soglia come gli altri: lo zero non si distingue.
   const conta = (c) => !!c && !c.sotto;
   const chiuse = righeChiuse(T);
   const ids = new Set([...chiuse, ...lati.a.keys(), ...(confronto ? lati.b.keys() : [])]);
