@@ -186,6 +186,7 @@ function catalogo(g = globalThis) {
       if (id === 'chiusura') return 'Fine dell’intervista';
       return (passi.find((p) => p.id === id) || {}).label || id;
     },
+    scelta: (s) => di(SCELTE, s) || livello(s) || s,
     tipoAzione(tipo) {
       if (tipo === C.AZIONE_PAGINA) return 'Azioni dell’Aiuto nella pagina';
       const pagina = { correzione: 'Correzione del correttore', 'correzione-automatica': 'Correzione automatica', 'modifica-testo': 'Modifica del testo' };
