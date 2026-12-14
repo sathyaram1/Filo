@@ -1,5 +1,5 @@
 // I contatori del main per il banco (#3182, src/main/misure.js): spenti senza FILO_BANCO non toccano ipcMain; accesi
-// contano ogni messaggio (anche per tipo) e i byte di script e CSS serviti, e un ascoltatore si toglie ancora.
+// contano ogni messaggio da tutte le porte (anche per tipo) e i byte di script e CSS serviti.
 // Più gli argomenti dei comandi del banco.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
