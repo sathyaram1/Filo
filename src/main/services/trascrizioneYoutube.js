@@ -409,6 +409,6 @@ async function perLAiuto(wc) {
 
 module.exports = {
   idVideo, estraiJson, scegliTraccia, segmentiDaTraccia, segmentiDaPannello, righeDa, componi, tempo, prendi,
-  perScheda, dallaRete, precarica, notaPerModello, unisciAllaPagina, perLAiuto, comeTrascrizione,
+  perScheda, dallaRete, scaricatoreRete, precarica, notaPerModello, unisciAllaPagina, perLAiuto, comeTrascrizione,
   TETTO_CARATTERI, _cache: cache,
 };
