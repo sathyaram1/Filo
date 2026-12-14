@@ -33,6 +33,13 @@ test('diagnosi', async ({ app, shell, openTab, testServer }) => {
   await barra.evaluate(() => window.SN_TEMPI_RISPOSTA.svuota());
   await pausa(1000);
   console.log('dopo svuota', JSON.stringify(await gesti(app)));
+  await barra.evaluate(() => window.filoTempi([{ e: 'icone.help', g: 'clic', ms: 20 }]));
+  await pausa(1000);
+  console.log('dopo ipc diretto dalla barra', JSON.stringify(await gesti(app)));
+  console.log('trusted', await barra.evaluate(() => new Promise((r) => {
+    window.addEventListener('click', (e) => r(`click visto, trusted=${e.isTrusted}`), { capture: true, once: true });
+    setTimeout(() => r('nessun click'), 3000);
+  })).catch((e) => String(e)), 'fine');
   await shell.locator('#tab-new').click();
   await pausa(4000);
   console.log('gesti', JSON.stringify(await gesti(app)));
