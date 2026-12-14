@@ -9,16 +9,12 @@ import { chiudiApp } from '../fixtures/electron.mjs';
 import { electron } from '../helpers/electronAlTurno.mjs';
 import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
-import { erroriScenari, scegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
+import { erroriScenari, scegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI, QUIETE } from '../../scripts/lib/banco.mjs';
 import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
 import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
 
 const RADICE_APP = process.env.BANCO_APP || fileURLToPath(new URL('../..', import.meta.url));
 const FILE_SCENARI = fileURLToPath(new URL('./scenari.json', import.meta.url));
-// Prima e dopo il gesto Filo deve essere fermo: nessuna richiesta né messaggio per QUIETE_MS, entro QUIETE_TETTO_MS.
-// Con una finestra fissa i messaggi dei timer dell'avvio cadevano dentro o fuori a caso (da 35 a 57 nello stesso scenario).
-const QUIETE_MS = 1500;
-const QUIETE_TETTO_MS = 15_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 let delTempo = [];
 
