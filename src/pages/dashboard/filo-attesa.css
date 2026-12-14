@@ -14,6 +14,8 @@
   flex-direction: column;
 }
 .dash-activity.dash-activity-vuoto { display: none; }
+/* Sezioni chiuse e gomitolo avvolto si nascondono con `hidden`: vale anche nelle pagine senza la regola della home. */
+.dash-activity [hidden] { display: none !important; }
 
 .dash-activity-filo { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .dash-activity-filo-tratto {
