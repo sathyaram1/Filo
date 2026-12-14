@@ -366,6 +366,8 @@ app.whenReady().then(async () => {
     try { require('./services/editorFiles').migrateNotesToEditor().catch(() => {}); } catch (_) {}
     // #2373 — una registrazione rimasta a metà da una chiusura brusca va nei Download.
     setTimeout(() => { require('./registrazione').recupera().catch(() => {}); }, 4000).unref?.();
+    // #1072.3 — i dischi di rete già collegati all'avvio sono dell'utente, salvo quelli che Filo ricorda come suoi.
+    setTimeout(() => { require('./services/unitaDiRete').avvia().catch(() => {}); }, 3000).unref?.();
     // #1982 — la tastiera su schermo lasciata aperta si riapre dov'era.
     require('./tastieraSchermo').ripristina(mainWindow).catch(() => {});
   });
