@@ -84,6 +84,15 @@ async function comeFilo(win, wc, richiesta, scheda = null) {
   } catch (_) { return null; }
 }
 
+// Un clic fuori dal menu che apre lì il menu nuovo: il tasto destro ovunque; sul Mac anche Ctrl+clic (#1054.3), che
+// Chromium consegna come clic sinistro con Ctrl. Cmd+clic resta un clic, e altrove Ctrl+clic non è un tasto destro.
+function riapreIlMenu(clic, piattaforma = process.platform) {
+  if (!clic) return false;
+  if (clic.button === 2) return true;
+  if (piattaforma === 'darwin') return clic.button === 0 && clic.ctrl === true && clic.meta !== true;
+  return false;
+}
+
 function stessaArea(a, b) {
   return !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
