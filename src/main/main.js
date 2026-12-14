@@ -7,7 +7,7 @@
 
 // Il passo «moduli_caricati» dei contatori d'avvio: da qui alla fine del codice in cima al file, prima di whenReady.
 const inizioModuli = Date.now();
-const { app, BrowserWindow, nativeTheme, session } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, session } = require('electron');
 const path = require('node:path');
 
 // Anche userData (cookie, cache) va nella temp, o l'isolamento non è completo.
