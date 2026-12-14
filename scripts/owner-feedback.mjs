@@ -707,7 +707,8 @@ export async function scrivi(id, to, nota, opts = {}) {
   const bearer = opts.bearer || await acquireBearer();
   // La pratica coi campi di ogni altro passaggio (CAMPI_PRATICA: senza il sì dell'owner un approvato
   // sembra un utente, #913) più le note da fondere. La lettura va nel conto di chi ci ha mandato qui (#680).
-  const doc = await getDoc(id, bearer, [...CAMPI_PRATICA, 'notes', 'seq', 'subSeq', 'resolvedInVersion']);
+  // Anche ogni campo che il passaggio può scrivere: una riapertura che non arriva in fondo si rimette com'era.
+  const doc = await getDoc(id, bearer, [...CAMPI_PRATICA, ...CAMPI_SCRITTI, 'notes', 'seq', 'subSeq', 'bigliettoLocale', 'bigliettoDelSegno']);
   if (opts.letture) opts.letture.aggiungi(1, 'segnalazioni riscritte');
   if (!doc) return { ok: false, motivo: `feedback ${id} inesistente` };
   const cambiataDaAllora = 'la pratica è cambiata da quando è stata letta per decidere: non la riscrivo';
