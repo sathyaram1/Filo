@@ -157,6 +157,11 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await expect(tema.locator('td').nth(3)).toHaveText('6');
     await expect(tema.locator('td').nth(4)).toHaveText('meno di 5');
     expect(await page.locator('#panel-contatori').innerHTML()).not.toMatch(/c0ffee/);
+    // Il livello d'autonomia col nome delle Preferenze, mai con l'id salvato (#1462.2).
+    await expect(riga(page, 'impostazioni', 'Quanto Filo fa da solo').locator('.mg-ct-chip')).toHaveText(['Normale 6']);
+    await expect(riga(page, 'intervista', 'Quanto vuole che Filo faccia da solo').locator('.mg-ct-chip')).toHaveText(['Normale 6']);
+    await expect(blocco(page, 'impostazioni')).not.toContainText('default');
+    await expect(blocco(page, 'intervista')).not.toContainText('default');
 
     // Una riga si apre sul suo andamento (clic, Invio, tasto destro) ed Esc la chiude.
     await nuova.click();
