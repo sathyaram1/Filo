@@ -24,3 +24,5 @@ contextBridge.exposeInMainWorld('avvisi', {
     ipcRenderer.on('avvisi:cursore', (_event, forma) => { try { fn(forma); } catch (_) {} });
   },
 });
+// I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
+contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));
