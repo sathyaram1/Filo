@@ -156,17 +156,20 @@ export function riassumiScenario(ripetizioniA, ripetizioniB) {
 
 // ── Confronto e regola del passo ────────────────────────────────────────────────────────────────────────────────────
 
-/** meglio, uguale o peggio per un numero (meno è meglio per tutti). PURA. */
-export function verdettoNumero(chiave, a, b) {
+/**
+ * meglio, uguale o peggio per un numero (meno è meglio per tutti). `deriva`: quanto cambia di suo fra due corse
+ * lontane nel tempo (lo storico la misura), relativa; si aggiunge alle fasce. PURA.
+ */
+export function verdettoNumero(chiave, a, b, deriva = 0) {
   if (!a || !b || !Number.isFinite(a.valore) || !Number.isFinite(b.valore)) return 'non confrontabile';
   const delta = b.valore - a.valore;
   if (delta === 0) return 'uguale';
   const def = numero(chiave) || {};
   if (a.esatto && b.esatto) return delta < 0 ? 'meglio' : 'peggio';
-  // Le due fasce si sommano: fra due corse di ore diverse la macchina cambia più che dentro una corsa, e con la sola
-  // più larga la CPU di Download usciva «meglio» del 10% senza che il codice fosse cambiato.
+  // Le due fasce si sommano: con la sola più larga la CPU di Download usciva «meglio» del 10% fra due corse dello
+  // stesso commit.
   const base = Math.max(Math.abs(a.valore), Math.abs(b.valore));
-  const soglia = Math.max(def.minimo || 0, ((a.fascia || 0) + (b.fascia || 0)) * base);
+  const soglia = Math.max(def.minimo || 0, ((a.fascia || 0) + (b.fascia || 0) + (deriva || 0)) * base);
   if (Math.abs(delta) <= soglia) return 'uguale';
   return delta < 0 ? 'meglio' : 'peggio';
 }
