@@ -2933,7 +2933,29 @@
     // la sezione non è vuota, contiene le automazioni.
     const orfane = fusioniOk && dataLoaded ? fusioniOrfane().filter((r) => !r.used).length : 0;
     scrivi('routine', orfane ? `(${orfane})` : '', orfane ? `${orfane} fusioni aspettano il tuo via libera in Automazioni` : '');
+    const tabAuto = mgTabs.querySelector('.mg-tab[data-tab="automation"]');
+    if (tabAuto) {
+      tabAuto.textContent = orfane ? `${TAB_LABELS.automation || 'Automazioni'} ` : (TAB_LABELS.automation || 'Automazioni');
+      if (orfane) {
+        const badge = document.createElement('span');
+        badge.className = 'mg-tab-count';
+        badge.textContent = `(${orfane})`;
+        tabAuto.appendChild(badge);
+        tabAuto.title = `${orfane} fusioni aspettano il tuo via libera`;
+      } else tabAuto.removeAttribute('title');
+    }
+
+    // Dove porta il numero di ogni sezione (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md):
+    // dove stanno le cose contate; la scheda ricordata se è già una di quelle, o se il numero è zero.
+    const ricordata = (sez, tra) => (tra.includes(schedaPerSezione[sez]) ? schedaPerSezione[sez] : tra[0]);
+    const contate = [ricevuti ? 'inbox' : '', aspettano ? 'waiting' : ''].filter(Boolean);
+    schedaDelNumero = {
+      domande: rd && rd.testo !== '0' ? 'domande' : '',
+      feedback: contate.length ? ricordata('feedback', contate) : '',
+      routine: orfane ? 'automation' : '',
+    };
   }
+  let schedaDelNumero = {};
 
   // ── Rendering colonna sinistra ────────────────────────────────────────────
   function renderList() {
