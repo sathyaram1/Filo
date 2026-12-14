@@ -157,7 +157,7 @@ class StratoDelMenu {
     fn(esito);
   }
 
-  // Lo strato non può mostrare quel menu: chi aspetta la risposta apre la riserva; senza risposta in sospeso, si chiude.
+  // Lo strato non mostra quel menu: chi aspetta ha il no, e senza risposta in sospeso il content script lo sa chiuso.
   _rifiuta(r) {
     if (r && typeof r.rispondi === 'function') this._rispondi(r, { ok: false });
     else this._alContent(r, { type: msg().STRATO_MENU_CHIUSO, id: r && r.id });
