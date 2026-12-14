@@ -96,7 +96,7 @@ async function ripetizione(scenario, modello, radiceApp) {
     const s1 = await leggi(ctx.app);
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
     const s2 = await domFermo(ctx.app);
-    const processi = await ctx.app.evaluate(({ app }) => app.getAppMetrics().map((m) => m.memory.workingSetSize));
+    const processi = await processiFermi(ctx.app);
     const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, mainCpuMs: 0, canali: {} };
     const canali = Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - (z.canali[k] || 0)]).filter(([, v]) => v));
     return {
