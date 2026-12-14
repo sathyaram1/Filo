@@ -401,7 +401,7 @@ class StratoDelMenu {
     const vista = this.vista && this.vista.webContents;
     if (canale === 'strato:scegli' && voce) {
       await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
-      if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }) });
+      if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
       return;
     }
     if (canale === 'strato:togli' && voce) {
