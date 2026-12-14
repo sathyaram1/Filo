@@ -421,6 +421,28 @@
     return 'scaduta senza risposta';
   }
 
+  /**
+   * La risposta del server a un sì o a uno scarto, nella forma che legge outcomeMessage. PURA.
+   * Un posto solo per Filo e per la pagina da browser: il main che ne copiava metà perdeva `esito` (#2199.6).
+   */
+  function rispostaPerCard(r, ripiego) {
+    if (!r) return { ok: false, error: 'Il server non ha risposto.' };
+    if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
+    var out = { ok: true };
+    ['result', 'esito', 'sha', 'headSha', 'newRequest', 'realignReason', 'reason'].forEach(function (k) {
+      if (r[k] != null && r[k] !== '') out[k] = String(r[k]);
+    });
+    if (r.realigned && typeof r.realigned === 'object') {
+      out.realigned = {
+        from: String(r.realigned.from || ''),
+        to: String(r.realigned.to || ''),
+        mainSha: String(r.realigned.mainSha || ''),
+      };
+    }
+    if (Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
+    return out;
+  }
+
   // L'esito di un'approvazione, detto all'owner: mai il motivo tecnico lasciato lì da
   // interpretare, sempre cosa è successo e cosa fare adesso. PURA.
   function outcomeMessage(reply, req) {
@@ -1635,6 +1657,7 @@
     linkGitHub: linkGitHub,
     gruppiDiBlocchi: gruppiDiBlocchi,
     outcomeMessage: outcomeMessage,
+    rispostaPerCard: rispostaPerCard,
     skipOutcomeMessage: skipOutcomeMessage,
     skipsHeadline: skipsHeadline,
     skipReasonNote: skipReasonNote,
