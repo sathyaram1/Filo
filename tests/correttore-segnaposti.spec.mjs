@@ -175,8 +175,16 @@ async function valoreSullaSecondaRiga({ app, openTab, testServer }, tema) {
     const [x, b] = [await riquadroDelSegno(ocra(page, '14xx')), await v.boundingBox()];
     expect(b.y + b.height, 'sopra le x').toBeLessThanOrEqual(x.y + 2);
     await page.screenshot({ path: `tests/.shots/1448-11-valore-seconda-riga-${tema}.png`, clip: { x: 0, y: 40, width: 820, height: 200 } }).catch(() => {});
-  });
+  }
 }
+
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema chiaro)', async (a) => {
+  await valoreSullaSecondaRiga(a, 'light');
+});
+
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema scuro)', async (a) => {
+  await valoreSullaSecondaRiga(a, 'dark');
+});
 
 test('sopra le parole della riga prima il valore lascia il clic al testo; col puntatore sulle x si sveglia e si mette', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] } });
