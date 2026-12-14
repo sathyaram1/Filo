@@ -336,7 +336,7 @@ async function importaLista(st, a) {
   const frasiCmd = [];
   if (cmdNome && a.sostituisci_commander === true) {
     const r = await impostaCommander(st, { nome: cmdNome, sostituisci: true });
-    frasiCmd.push(r.riga);
+    frasiCmd.push(piatta(r.riga));
   }
   const candidato = cmdNome && a.sostituisci_commander !== true ? cmdNome : '';
   const cardIds = [];
