@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chiudiApp } from '../fixtures/electron.mjs';
 import { electron } from '../helpers/electronAlTurno.mjs';
+import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { erroriScenari, scegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
 import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
