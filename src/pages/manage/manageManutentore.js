@@ -123,7 +123,10 @@
     for (const b of tacBox.querySelectorAll('button')) b.disabled = true;
     let r = null;
     try { r = await send(richiesta); } catch (e) { r = { ok: false, error: (e && e.message) || 'canale giù' }; }
-    if (r && r.ok) { taccuino = r; messaggioTaccuino(fatto); } else messaggioTaccuino(`Non riuscito: ${String((r && r.error) || 'nessuna risposta')}`, true);
+    if (r && r.ok) { taccuino = r; messaggioTaccuino(fatto); } else {
+      if (r && r.taccuino && r.taccuino.ok) taccuino = r.taccuino;
+      messaggioTaccuino(`Non riuscito: ${String((r && r.error) || 'nessuna risposta')}`, true);
+    }
     disegnaTaccuino();
   }
 
