@@ -75,7 +75,7 @@
       quando: 'funzione',
       occasione: 'dopo le chiamate ai modelli fatte con i crediti di Filo, a gruppi',
       riceve: 'per ogni chiamata pseudonimo, ora, funzione, modello, chi l’ha servita, token e costo; mai il testo',
-      frase: "Filo scrive anche un registro d'uso",
+      frase: "Il vecchio registro d'uso",
       dove: ['src/main/services/handlers/wallet.js'], prova: '/wallet-usage/',
     },
     {
