@@ -55,7 +55,7 @@ test('dopo un tasto destro lo script del sito non trova niente del menu nel suo 
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
   expect(delMenu(await page.evaluate(() => window.entrati))).toEqual([]);
-  expect(await page.evaluate(() => document.querySelectorAll('.sn-menu, [class*="sn-menu"]').length)).toBe(0);
+  expect(await page.evaluate(() => document.querySelectorAll('.sn-menu, [class*="sn-menu"]').length)).toBe(0); // menu-dal-sito
 });
 
 test('lo strato che non risponde non lascia il menu nella pagina: niente entra nel documento, e l\'utente lo sa', async ({ app, avvisi, openTab, testServer }) => {
