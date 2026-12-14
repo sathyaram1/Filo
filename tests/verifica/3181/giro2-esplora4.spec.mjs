@@ -36,10 +36,13 @@ test('diagnosi', async ({ app, shell, openTab, testServer }) => {
   await barra.evaluate(() => window.filoTempi([{ e: 'icone.help', g: 'clic', ms: 20 }]));
   await pausa(1000);
   console.log('dopo ipc diretto dalla barra', JSON.stringify(await gesti(app)));
-  console.log('trusted', await barra.evaluate(() => new Promise((r) => {
-    window.addEventListener('click', (e) => r(`click visto, trusted=${e.isTrusted}`), { capture: true, once: true });
-    setTimeout(() => r('nessun click'), 3000);
-  })).catch((e) => String(e)), 'fine');
+  await barra.evaluate(() => {
+    window.__visti = [];
+    for (const t of ['pointerdown', 'pointerup', 'click']) window.addEventListener(t, (e) => window.__visti.push(`${t}:${e.isTrusted}`), { capture: true });
+  });
+  await barra.locator('#nav .ico[data-id="reload"]').click();
+  await pausa(3000);
+  console.log('visti', await barra.evaluate(() => window.__visti.join(',')), JSON.stringify(await gesti(app)));
   await shell.locator('#tab-new').click();
   await pausa(4000);
   console.log('gesti', JSON.stringify(await gesti(app)));
