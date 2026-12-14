@@ -1303,7 +1303,11 @@
       // Il segno di fine arriva anche dopo uno stop: la diretta si chiude comunque.
       window.filo.onAction?.((d) => { if (d && d.reqId === reasoningReqId && (d.kind === 'fine' || !turno.stopped)) attesa.evento(d); }),
     ].filter(Boolean) : [];
-    const stopListening = () => { for (const off of ascolti.splice(0)) off(); };
+    const stopListening = () => {
+      for (const off of ascolti.splice(0)) off();
+      seguiFondo.disconnect();
+      log.removeEventListener('scroll', segnaFondo);
+    };
     const onScreen = () => current && !$('screenBuilder').hidden;
     // La risposta entra al posto del SUO turno nella chat salvata: svuotata nel frattempo (qui o altrove), non
     // rientra. Solo dopo il turno lascia la conversazione, così un avviso arrivato intanto la fa rileggere dal salvato.
