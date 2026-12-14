@@ -1621,7 +1621,7 @@
       if (valore && typeof valore.passo === 'function') {
         // La rotella sopra l'icona cambia il valore senza aprire niente.
         b.addEventListener('wheel', (e) => {
-          if (!e.isTrusted || !e.deltaY) return;
+          if (!e.deltaY) return;
           e.preventDefault();
           e.stopPropagation();
           try { valore.passo(e.deltaY < 0 ? 1 : -1); } catch (er) { console.error(er); }
