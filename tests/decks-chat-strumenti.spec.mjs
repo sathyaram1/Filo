@@ -64,9 +64,9 @@ async function scrivi(page, testo) {
 }
 
 // La colonna della chat nei due temi, da guardare (tests/.shots/, non tracciata).
-async function fotografa(page, nome) {
+async function fotografa(page, nome, { fermo = true } = {}) {
   // Il gomitolo che si avvolge o si srotola dura meno di un secondo: si fotografa il filo fermo.
-  await page.waitForTimeout(1200);
+  if (fermo) await page.waitForTimeout(1200);
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => window.SN_PAGE_BOOTSTRAP.applyTheme(t), tema);
     await page.locator('#colChat').screenshot({ path: `tests/.shots/decks-chat-strumenti-${nome}-${tema}.png` });
