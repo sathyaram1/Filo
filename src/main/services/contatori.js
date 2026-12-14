@@ -1369,28 +1369,6 @@ function crea(dip = {}) {
     return null;
   }
 
-  // La home e gli automatismi di un'ora (#1473), se ne ha: come la finestra.
-  function documentoHomePagina(k, base) {
-    if (!H) return null;
-    const d = H.documento(base);
-    if (H.senzaDati(d)) return null;
-    const v = H.valida(d);
-    if (v.ok) return d;
-    log(`la home e gli automatismi di ${k} non partono: ${v.motivo}`);
-    return null;
-  }
-
-  // Le strade di un'ora (#1468), se ne ha: come la home.
-  function documentoStrade(k, base) {
-    if (!T) return null;
-    const d = T.documento(base);
-    if (T.senzaDati(d)) return null;
-    const v = T.valida(d);
-    if (v.ok) return d;
-    log(`le strade di ${k} non partono: ${v.motivo}`);
-    return null;
-  }
-
   // I gesti di un'ora (#1471), se ne ha: come le chiamate, un documento storto non ferma l'ora.
   function documentoGesti(k, base) {
     const d = C.documentoGesti(base);
