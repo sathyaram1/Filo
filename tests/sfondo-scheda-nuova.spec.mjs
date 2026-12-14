@@ -125,3 +125,21 @@ test('cambio di tema con schede aperte: le viste delle pagine di Filo e la fines
     expect(await coloreFinestra(app)).toBe('#334455');
   } finally { await sito.chiudi(); }
 });
+
+test.describe('la home già pronta', () => {
+  test.use({ riservaNuovaScheda: true });
+
+  test('nasce del colore del tema, lo cambia col tema e la scheda che diventa lo tiene', async ({ app }) => {
+    await impostazioni(app, { theme: 'dark' });
+    const riserva = () => app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+      return tm.riserva.vista ? tm.riserva.vista._filoSfondo : null;
+    });
+    await expect.poll(riserva, { timeout: 15000 }).toBe(SCURO);
+    await impostazioni(app, { theme: 'light' });
+    expect(await riserva()).toBe(CHIARO);
+    const { id, sfondo } = await apri(app, 'filo://newtab/');
+    expect(sfondo).toBe(CHIARO);
+    expect(await coloreVista(app, id)).toBe(CHIARO);
+  });
+});
