@@ -165,7 +165,10 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   con quello che ha fermato, anche gli altri rilievi interni della stessa critica
   (`sospesi`): chi riprende li chiude, il giro dopo non li riscopre.
 - `revision_security` —routine PASS secaudit+merge→ `done`; —FAIL fixer-loop→ `design`
-  (`statusReason: loop`); —conflitto di fusione, o unit rossi sul risultato
+  (`statusReason: loop`); —pipeline, FAIL del controllo di sicurezza dichiarato «difetto da correggere» su un lavoro
+  fidato a catena pulita, da un controllo col biglietto pulito, non secondo di fila→ `todo` (`statusReason: secaudit`,
+  col segno della ripresa: torna da solo in correzione senza passare dai Ricevuti, #2628; ogni altro FAIL va in
+  `design`); —conflitto di fusione, o unit rossi sul risultato
   della fusione→ `revision_capability` (riallineamento: main è avanzato e il
   merge non passa più da solo — non è una bocciatura di qualità, il contatore M
   non si muove; il ramo viene ribasato e ripassa verifica e sicurezza sul
