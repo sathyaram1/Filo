@@ -23,7 +23,8 @@ async function serverFinto(app, approva, { usataEsce = false } = {}) {
       const data = (JSON.parse(String(init && init.body || '{}')).data) || {};
       let result = { ok: true };
       // L'elenco tiene la richiesta anche dopo il sì: è la finestra prima che la Gestione lo rilegga.
-      if (data.op === 'list') result = { ok: true, pending: [cfg.req], failed: [], recent: [], ttlMs: 7 * 86400000 };
+      // Con `usataEsce`, come il server vero, una richiesta usata non è più fra quelle in attesa.
+      if (data.op === 'list') result = { ok: true, pending: cfg.usataEsce && usata ? [] : [cfg.req], failed: [], recent: [], ttlMs: 7 * 86400000 };
       else if (data.op === 'approve') {
         globalThis.__siMandati += 1;
         result = usata ? { ok: false, rejected: true, reason: 'already_used', detail: 'richiesta già stata usata' } : cfg.approva;
