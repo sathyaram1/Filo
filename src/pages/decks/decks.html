@@ -237,21 +237,25 @@
     .dk-retry.dk-rimedio { margin-right: 6px; background: var(--sn-accent); border-color: var(--sn-accent); color: var(--sn-on-accent, #fff); }
     .dk-retry.dk-rimedio:hover, .dk-retry.dk-rimedio:focus-visible { filter: brightness(1.05); background: var(--sn-accent); }
     .dk-chat-cap { color: var(--sn-muted); font-size: 12px; margin: 0; }
-    /* Il ragionamento del modello è aperto mentre Filo pensa, perché scorre in diretta, e poi si collassa a una
-       riga discreta riespandibile. */
-    .dk-cot {
-      display: block; font-size: 12px; color: var(--sn-muted);
-      border-left: 2px solid var(--sn-border);
-      padding: 2px 8px; margin: 0 0 4px; border-radius: 4px;
-      cursor: pointer; user-select: none;
+    /* Il filo dell'attesa della home (filo-attesa.css), coi colori del tema di questa pagina (#1372). */
+    :root {
+      --dash-accent: var(--sn-accent);
+      --dash-ink: var(--sn-fg);
+      --dash-ink-soft: color-mix(in srgb, var(--sn-fg) 75%, var(--sn-muted));
+      --dash-ink-mute: var(--sn-muted);
+      --dash-line: var(--sn-border);
+      --dash-paper: var(--sn-bg);
+      --dash-filo-nodo: 450ms;
+      --dash-filo-gomitolo: 850ms;
+      --dash-trama-opacity: 0.5;
     }
-    .dk-cot:hover { background: var(--sn-hover); }
-    .dk-cot-head { display: inline-flex; align-items: center; gap: 5px; }
-    .dk-cot-body {
-      margin-top: 3px; max-height: 180px; overflow: auto;
-      white-space: pre-wrap; overflow-wrap: break-word;
-      user-select: text;
-    }
+    .dk-msg-bot .dash-activity { width: 100%; max-width: 100%; font-size: 12px; margin-bottom: 2px; }
+    .dk-attesa:empty { display: none; }
+    .dk-msg-bot .dash-action-step { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; line-height: 1.35; }
+    .dk-msg-bot .dash-altrui { font-style: italic; }
+    /* Una bolla riaperta ridisegna il suo lavoro già avvolto: niente animazioni finché dura. */
+    .dk-attesa-ripresa { --dash-filo-nodo: 0ms; --dash-filo-gomitolo: 0ms; }
+    .dk-attesa-ripresa .dash-activity-seg { animation: none; }
     /* Nomi carta fuori dalle righe (prosa [[...]] §3.5, commander nell'intestazione): span hoverable. */
     .dk-prose-card {
       color: var(--sn-accent); cursor: default;
