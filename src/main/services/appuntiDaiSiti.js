@@ -71,11 +71,9 @@ function menuEntro(sender, attesaMs) {
   return attesa;
 }
 
-async function elencoLeggibile(sender, origin) {
-  if (daFilo(origin, sender)) return true;
-  if (!mittenteInVista(sender)) return false;
-  if (!(await menuEntro(sender, ATTESA_DEL_MENU_MS))) return false;
-  return mittenteInVista(sender);
+// La cronologia la mostra lo strato del menu, che la chiede come pagina di Filo: alla pagina del sito non serve più.
+function elencoLeggibile(sender, origin) {
+  return daFilo(origin, sender);
 }
 
 /** Aggiungere, togliere, svuotare: da un sito solo dopo un gesto dell'utente su quella scheda (copia, voce del menu). */
