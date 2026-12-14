@@ -128,13 +128,15 @@ Filo stesso, quando si accorge che non sa fare una cosa che gli chiedi o che qua
 
 Il feedback resta sul server senza scadenza: è la storia di come Filo è cambiato, e serve a chi arriva dopo. Se vuoi che un tuo feedback sparisca, scrivimelo e lo cancello a mano. Un feedback che i giudici classificano come attacco finisce anche in un archivio separato, che serve ad allenare i giudici del futuro: con il testo ci sono il codice dell'installazione, browser e sistema.
 
-## I crediti
+## Il limite settimanale
 
-Per usare i modelli con i crediti di Filo serve un invito. Quando lo usi, il server crea per la tua installazione una chiave OpenRouter con un tetto di spesa in dollari pari ai tuoi crediti, e tiene un documento con il tuo pseudonimo, l'impronta della chiave (non la chiave), il tetto, quanto hai consumato, i crediti che ti ho dato e quando, e il codice d'invito che hai usato, cioè chi ti ha invitato. Il consumo il server lo legge da OpenRouter: non lo scrive il tuo computer. Nel documento non ci sono il tuo nome né la tua email.
+Per usare i modelli che ti offro, Filo chiede al server un posto per la tua installazione, senza invito finché ci sono posti. Quando c'è, il server crea una chiave OpenRouter solo tua, con un limite di spesa in dollari che OpenRouter azzera da solo ogni lunedì, e tiene un documento con il tuo pseudonimo, l'impronta della chiave (non la chiave), da dove sei entrato (da solo, dalla lista d'attesa o con un link d'invito, e quale) e l'eventuale limite diverso che ti ho dato. Quanto hai usato nella settimana lo tiene OpenRouter: il tuo computer lo legge da lì con la tua chiave, e il server lo legge una volta l'ora con la chiave di gestione per sapere quanti posti sono in uso e quanto del mio credito resta. Nel documento non ci sono il tuo nome né la tua email.
 
-Filo scrive anche un registro d'uso: una riga per ogni chiamata ai modelli fatta con quella chiave, con pseudonimo, data e ora, quale funzione l'ha fatta (chat, traduzione, correttore...), il modello, chi l'ha servito, i token e il costo. Il testo della richiesta e della risposta non c'è. Il server ne tiene le somme per giorno e per funzione nel documento dei crediti, e legge quelle invece di rileggere ogni riga. Il registro serve a due cose: sapere dove vanno i crediti, e confrontare ogni ora la somma delle righe col consumo che OpenRouter dichiara, così chi manomette il registro si vede. Se usi una tua chiave OpenRouter, il registro non si scrive: quel consumo è tuo.
+**La lista d'attesa.** Se i posti sono finiti, la tua installazione entra in lista: il server tiene il tuo pseudonimo, l'ora in cui sei arrivato e, se sei in attesa per la tua connessione, l'impronta della connessione descritta più sotto. Nessuna email. Quando arriva il tuo turno la voce si cancella e diventa il documento del posto.
 
-Lo pseudonimo è stabile, lo stesso per sempre per la stessa installazione. Lo trovi nella pagina Crediti, e basta quello per ricevere un regalo di crediti. Non contiene il tuo nome, la tua email o il tuo account Google, e da lì non si risale a loro.
+Il vecchio registro d'uso, una riga per ogni chiamata ai modelli con pseudonimo, funzione, modello, token e costo, non si scrive più: le righe di prima restano sul server, e le cancello se me lo chiedi.
+
+Lo pseudonimo è stabile, lo stesso per sempre per la stessa installazione. Non contiene il tuo nome, la tua email o il tuo account Google, e da lì non si risale a loro.
 
 Per i crediti non serve il login: l'identità è quella dell'installazione, un account anonimo che Filo crea da solo. Se poi fai il login con Google, Filo collega l'account a quella stessa identità, così crediti e chiave restano tuoi; se il tuo account Google è già legato a un altro computer, le due identità restano separate.
 
