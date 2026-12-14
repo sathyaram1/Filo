@@ -157,6 +157,9 @@ function catalogo(g = globalThis) {
   const grande = (s) => { const x = String(s || ''); return x ? x[0].toUpperCase() + x.slice(1) : x; };
   const titoloAzione = (id) => (id === C.AVVIO ? 'Avvio di Filo' : ((caps.find((c) => c.id === id) || {}).title || ''));
   const titoloFunzione = (id) => (usi.find((e) => e.id === id) || {}).label || '';
+  // Il livello d'autonomia si legge col nome delle Preferenze («Normale»), mai con l'id salvato (#1462.2).
+  const livelli = (g.SN_AUTONOMIA && Array.isArray(g.SN_AUTONOMIA.LIVELLI)) ? g.SN_AUTONOMIA.LIVELLI : [];
+  const livello = (id) => (livelli.find((l) => l.id === id) || {}).nome || '';
   return {
     azioni: () => C.azioni(),
     funzioni: () => C.funzioni(),
