@@ -106,6 +106,16 @@ const FB_BOCCIATO = {
   },
 };
 
+// #2628: un difetto da correggere su un lavoro fidato, tornato da solo in correzione: in coda, non nei Ricevuti.
+const FB_TORNATO = Object.assign({}, FB_BOCCIATO, {
+  _id: 'fb-livelli-tornato',
+  seq: 703,
+  status: 'todo',
+  livelli: {
+    l4: { esito: 'fail', at: '2026-09-12T12:00:00Z', sha: 'beef'.repeat(10), testo: 'Il titolo della scheda va scritto come testo, non come HTML.', rimandoDaSolo: true },
+  },
+});
+
 // Una pratica che il filtro d'ingresso ha fermato: triangolo rosso.
 const FB_ATTACCO = {
   _id: 'fb-livelli-attacco',
