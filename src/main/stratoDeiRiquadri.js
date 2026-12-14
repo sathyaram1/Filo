@@ -160,6 +160,8 @@ class StratoDeiRiquadri {
     const s = this._strato(wc);
     if (!s) return { ok: false };
     clearTimeout(s.timerVuoto);
+    // Dalla richiesta allo strato in vista (#3181): vale per il primo riquadro che lo fa comparire.
+    if (!s.visibile && !s.apertoAlle) s.apertoAlle = Date.now();
     const id = `r${++this.seq}`;
     const richiesta = { id, tipo, dati: this._datiPuliti(tipo, dati, sender, wc), pagina: this._pagina(wc) };
     if (tipo === 'modifica') s.inPagina.set(id, sender.frame || null);
