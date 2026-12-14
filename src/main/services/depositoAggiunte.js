@@ -382,7 +382,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     await perRiga(file, async (riga, i) => {
       const qui = pos;
       pos += Buffer.byteLength(riga) + 1;
-      let t = i === 0 ? riga.replace(/^﻿/, '') : riga;
+      let t = i === 0 ? senzaBom(riga) : riga;
       const vecchia = qui + (t.length < riga.length ? 3 : 0);
       if (nuove.has(i)) t = nuove.get(i);
       if (t === null || !t.trim()) return cedi();
