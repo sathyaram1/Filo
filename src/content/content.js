@@ -1526,14 +1526,13 @@
     chrome.runtime.sendMessage({ type: MSG.REPLACE_MISSPELLING, suggestion });
   }
 
-  // Quello che il menu chiede al main prima di aprirsi, insieme: la cronologia degli appunti e lo stato delle icone della
-  // finestra portate nella fila (Indietro spento senza dove tornare).
+  // Quello che il menu chiede al main prima di aprirsi, insieme: lo stato delle icone della finestra portate nella fila
+  // (Indietro spento senza dove tornare). La cronologia degli appunti alla pagina non arriva: la riceve lo strato (#1056).
   async function primaDelMenu(sito = null) {
-    const [cronologia] = await Promise.all([
-      Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
-      chiediEccezioniDelSito(),
+    await Promise.all([
+      Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito), chiediEccezioniDelSito(),
     ]);
-    return cronologia;
+    return [];
   }
 
   // #1276.1 — se su questo sito la pubblicità passa: la voce del tasto destro dice cosa farà il clic.
