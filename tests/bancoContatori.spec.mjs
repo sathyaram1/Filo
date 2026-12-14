@@ -32,11 +32,13 @@ test('aprire Download con i contatori accesi conta richieste, byte, messaggi del
     await PASSI.apri(ctx, { indirizzo: 'filo://downloads/downloads.html', pronta: 'body' });
     let dopo;
     const nuovi = () => Object.fromEntries(Object.entries(dopo.canali).filter(([k, v]) => v !== (prima.canali[k] || 0)));
+    // La durata dello zoom la ascolta solo la `ipc` della pagina, non ipcMain: è la porta che si perdeva.
+    const PORTA = 'filo:zoom-chiedi-durata';
     await expect.poll(async () => {
       dopo = await leggi();
-      return (dopo.canali['filo:zoom-ciao'] || 0) > (prima.canali['filo:zoom-ciao'] || 0);
+      return (dopo.canali[PORTA] || 0) > (prima.canali[PORTA] || 0);
     }, { timeout: 15_000 }).toBe(true).catch(() => {
-      throw new Error(`il saluto dello zoom della pagina nuova, che arriva da una porta della pagina, non è contato: ${JSON.stringify(nuovi())}`);
+      throw new Error(`un messaggio della pagina nuova ascoltato solo dalla sua porta non è contato: ${JSON.stringify(nuovi())}`);
     });
     expect(dopo.richieste - prima.richieste).toBeGreaterThan(5);
     expect(dopo.byteScript - prima.byteScript).toBeGreaterThan(10_000);
