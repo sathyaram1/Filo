@@ -148,7 +148,7 @@ function ascolta(servizio, cancello) {
     const pagina = T.paginaDi(url);
     return pagina ? { wc, url, pagina } : null;
   };
-  ipcMain.on('filo:tempi', (e, lista) => {
+  cancello.on('filo:tempi', (e, lista) => {
     const m = mittente(e);
     const tempi = servizio();
     if (m && tempi) tempi.gesti(m.pagina, lista, { incognito: incognitoDelMittente(m.wc) });
