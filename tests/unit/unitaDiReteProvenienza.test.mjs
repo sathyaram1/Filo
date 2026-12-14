@@ -159,3 +159,9 @@ test('#1072.3 — il comando dell\'assistente passa da chi ricorda le lettere co
   const esegui = src.slice(src.indexOf('async function azioneEseguiComando(')).slice(0, 1500);
   assert.match(esegui, /require\('\.\.\/unitaDiRete'\)\.comando\(\(\) => runCommand\(cmd, \{ shell, cwd, trackCwd: true \}\)\)/);
 });
+
+// La ricerca dei documenti ha la sua regola (#1499): un disco di rete, anche dell'utente, solo dalle sue cartelle.
+test('#1072.3 — i documenti continuano a vedere come rete anche i dischi collegati dall\'utente', () => {
+  const src = readFileSync(join(servizi, 'documentRead.js'), 'utf8');
+  assert.match(src, /unitaDiRete\(p, \{ win, diUtente: \(\) => false \}\)/);
+});
