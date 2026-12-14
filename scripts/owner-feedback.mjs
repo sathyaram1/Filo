@@ -933,8 +933,9 @@ export async function ritira(id, opts = {}) {
   const regola = await ritiroDelDoc(doc, await bigliettoDiChiScrive());
   if (!regola.ok) return { ok: false, motivo: regola.motivo };
   const num = numeroDelDoc(doc).slice(1);
-  let sostituto = null;
-  if (opts.sostitutoDa) {
+  // `sostitutoNato`: il feedback che feedback:apri --sostituisce ha appena aperto, che il server non ha ancora giudicato.
+  let sostituto = opts.sostitutoNato ? { id: String(opts.sostitutoNato.id), num: String(opts.sostitutoNato.num || '') } : null;
+  if (!sostituto && opts.sostitutoDa) {
     const r = await idDelFeedback(String(opts.sostitutoDa), { bearer });
     if (!r.ok) return { ok: false, motivo: `sostituto: ${r.motivo}` };
     const dm = await getDoc(r.id, bearer, CAMPI_PRATICA.concat(['seq', 'subSeq']));
