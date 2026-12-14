@@ -1414,7 +1414,8 @@
     turno.stopped = false;
     if (onScreen()) {
       if (deckChanged) await renderBuilder();
-      else renderChat();
+      else renderChat(seguiva);
+      if (seguiva && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
     }
     await saveAndRelease();
     syncWait();
