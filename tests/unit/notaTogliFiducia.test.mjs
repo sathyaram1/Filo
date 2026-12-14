@@ -175,11 +175,13 @@ test('prova a vuoto: sa che la toglierebbe, non la toglie e non lo stampa (serve
 
 test('la nota di un giro (verify-local, orchestratore, server:fondi) passa dalla stessa regola', async () => {
   biglietto = SPORCO;
-  await conRete(pratica('f1'), async (scritture) => {
+  // Un lavoro locale senza fiducia il server lo porta nei Ricevuti (#3137): la nota non arriverebbe, e non si toglie niente.
+  await conRete(pratica('f1', { locale: true, status: 'working' }), async (scritture) => {
     const r = await of.annotaPratica('f1', 'Giro 2: verdetto rosso', { ...OPTS, avviso: () => {} });
-    assert.equal(r.ok, true, r.motivo);
-    assert.deepEqual(ordine, ['togli:f1', 'scrittura']);
-    assert.match(scritture[0].campi.notes.stringValue, /Giro 2/);
+    assert.equal(r.ok, false);
+    assert.match(r.motivo, /nei Ricevuti/);
+    assert.deepEqual(ordine, []);
+    assert.equal(scritture.length, 0);
   });
 });
 
