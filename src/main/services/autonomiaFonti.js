@@ -468,6 +468,8 @@ module.exports = {
   compitoSenzaTestoDiAltri,
   ricordaSegnalazione,
   segnalazioneConfermataPulita,
+  identitaDellUtente,
+  segnalazioneSenzaPersona,
   fontiDellaChat,
   segnaFonteLetta,
   segnaFonte,
