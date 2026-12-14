@@ -208,9 +208,13 @@ export function flagsConAvanzamento(flags, destinazione, opzioni) {
   return flagsConReporter(flags, REPORTER_AVANZAMENTO, destinazione, opzioni);
 }
 
+// Node conta come annullati i test fermati dal tempo massimo o rimasti a metà quando il file ha smesso di girare (#1322).
+const ANNULLATI = new Set(['cancelledByParent', 'testTimeoutFailure']);
+
 /**
  * Somma le righe del reporter del riepilogo di tutti i gruppi, contando come il riepilogo di `node --test`. PURA.
- * Fra i rossi elencati: i test falliti e le suite cadute da sé (hook, corpo); non chi è rosso solo per un figlio.
+ * Fra i rossi elencati: i test falliti, gli annullati (un appeso è uno di loro) e le suite cadute da sé (hook, corpo);
+ * non chi è rosso solo per un figlio.
  */
 export function sommaRiepiloghi(gruppi) {
   const t = { test: 0, pass: 0, fail: 0, annullati: 0, saltati: 0, todo: 0, rossi: [] };
@@ -224,7 +228,7 @@ export function sommaRiepiloghi(gruppi) {
       t.test++;
       if (r.todo) t.todo++;
       else if (r.esito === 'pass') { if (r.skip) t.saltati++; else t.pass++; }
-      else if (r.causa === 'cancelledByParent') t.annullati++;
+      else if (ANNULLATI.has(r.causa)) { t.annullati++; t.rossi.push({ ...rosso, annullato: true }); }
       else { t.fail++; if (r.causa !== 'subtestsFailed') t.rossi.push(rosso); }
     }
   });
