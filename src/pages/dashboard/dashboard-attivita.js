@@ -729,7 +729,8 @@
   // vantare — conferma mai data, tentativo fallito — non entra nel riassunto.
   // `hasReasoning`: il modello ha davvero ragionato. Senza, un blocco che
   // contiene solo una frase intermedia non può intitolarsi «Ragionamento».
-  function summarizeActivity(voci, hasReasoning = true) {
+  // `verbi`: quelli delle azioni di un'altra chat che usa questo blocco (i Mazzi, #1372), accanto a quelli di Filo.
+  function summarizeActivity(voci, hasReasoning = true, verbi = null) {
     const E = global.SN_ESITO;
     const counts = new Map();
     for (const v of E.voci(voci)) {
