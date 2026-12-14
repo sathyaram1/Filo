@@ -261,6 +261,9 @@
     const resetConfirm = $('resetIdentityConfirm');
     // Un ridisegno che arriva mentre la domanda è aperta non la richiude sotto il dito.
     const domandaAperta = !resetConfirm.hidden;
+    const riprova = $('walletRetryBtn');
+    // Ogni lettura del server andata storta ha il suo Riprova, accanto alla frase che lo dice.
+    riprova.hidden = !(w && w.ok && w.error);
     reissue.hidden = true;
     resetBtn.hidden = true;
     resetConfirm.hidden = true;
