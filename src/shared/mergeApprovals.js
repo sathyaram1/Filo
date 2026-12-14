@@ -983,8 +983,12 @@
           var msg = outcomeMessage(reply, req);
           fermaTic();
           say(msg);
-          if ((msg.kind === 'ok' || msg.reload) && o.onDone) { finita(); o.onDone(); }
-          else setBusy(false);
+          if (!richiestaChiusa(msg)) setBusy(false);
+          else {
+            finita();
+            // La rilettura toglie la card: solo quando l'esito resta detto altrove, o la frase sparirebbe con lei.
+            if ((msg.kind === 'ok' || msg.reload) && o.onDone) o.onDone();
+          }
         })
         .catch(function (e) {
           fermaTic();
