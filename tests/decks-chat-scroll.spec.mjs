@@ -184,8 +184,8 @@ test('restando in fondo, la vista SEGUE i nuovi contenuti mentre genera', async 
   await page.fill('#chatInput', 'modi per dare haste alle creature');
   await page.press('#chatInput', 'Enter');
 
-  const cotBody = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
-  await expect(cotBody).toBeVisible();
+  const trama = page.locator('.dk-msg-bot').last().locator('.dash-activity-trama');
+  await expect(trama).toContainText('Passo 59');
   // NON scrollo: l'utente resta in fondo. Rilascio e lascio finire.
   await app.evaluate(() => globalThis.__releaseGate());
   const list = page.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row');
