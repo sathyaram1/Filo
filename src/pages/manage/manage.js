@@ -6728,9 +6728,18 @@
     // Le righe arrivano già in chiaro dal main (#3129): niente secondo viaggio della lista.
     reindexByClient();
     domandeRileggonoLista();
-    renderList();
+    if (ricarica) ridisegnaListaAlSuoPosto();
+    else renderList();
+    ridisegnaDettaglioAperto();
     aggiornaSeguiti();
     live.segnaRiuscito();
+  }
+
+  // Il dettaglio aperto segue i dati nuovi al suo posto (#1332), come al giro dal vivo: una bozza lo trattiene finché
+  // c'è, e il documento si rilegge solo se è cambiato (dettaglioDaRileggere).
+  function ridisegnaDettaglioAperto() {
+    if (!selectedId || closeDetailIfGone()) return;
+    ridisegnaRispettandoLaBozza(selectedId);
   }
 
   // Indice per mittente (il pannello laterale lo usa). Si rifà a ogni
