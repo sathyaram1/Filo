@@ -159,7 +159,8 @@ test('un clic su «Elimina» vuole «conferma» digitata; con Annulla il driver 
   await modelloFinto(app, [usa('e1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
   await contaPopup(page);
   await chiedi(page, 'premi elimina nel blocco note');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  // Il livello 3 resta a clic esplicito, come i comandi: il bottone nella chat apre il riquadro da digitare.
+  await apriDalBottone(page);
   const s = await confirmState(page);
   expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
   expect(s.text).toContain('Perché te lo chiedo: il controllo cancella');
