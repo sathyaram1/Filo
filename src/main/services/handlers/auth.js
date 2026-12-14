@@ -792,6 +792,7 @@ module.exports = function register(on, ctx) {
   const SEGNO = /^[0-9a-f]{8,64}$/;
   async function taccuinoDaParte() {
     const r = await callSecurityFunction('ownerManutentore', { op: OP_TACCUINO.leggi });
+    if (r && r.ok === false) throw new Error(String(r.detail || r.reason || 'Lettura non riuscita.'));
     const a = r && r.attuale;
     const m = r && r.messoDaParte;
     return {
