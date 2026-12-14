@@ -1635,7 +1635,7 @@ if (isMain) {
       process.exit(0);
     }
     if (r.outcome === 'pass') {
-      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${sha.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
+      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${shaConsegna.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
       console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(r.derived)}`);
       // Stessa uscita, stesso consiglio: di qui esce un pass con rilievi
       // aperti esattamente come da «critica», e le loro prove del giro vanno
