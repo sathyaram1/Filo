@@ -56,8 +56,8 @@ export async function stratoConMenu(scheda, { timeout = 5000 } = {}) {
 /**
  * Il menu del tasto destro di una scheda (Page, Frame o FrameLocator), dovunque sia disegnato.
  * `locator(sel)` cerca nella superficie del menu con i selettori di oggi (`.sn-menu-item`…); `valuta(fn, arg)` esegue
- * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti sta in un'ombra chiusa:
- * si legge con `statoCronologia`.
+ * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti si legge con
+ * `statoCronologia`.
  */
 export function menuDi(scheda) {
   const superficie = superficieDelMenu(scheda);
