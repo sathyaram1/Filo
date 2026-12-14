@@ -1,4 +1,5 @@
-// I commenti già caricati nella pagina per l'Aiuto (#3018), su ogni sito, anche fuori schermo e con le risposte aperte:
+// I commenti già caricati nella pagina per l'Aiuto (#3018), su ogni sito, anche fuori schermo e con le risposte aperte
+// (dove non si riconoscono, il testo già caricato della pagina):
 // `leggi` gira nella pagina, `perModello` nel main, che non si fida di quello che arriva. Non scorre e non scarica.
 // Prove: tests/unit/commentiPagina.test.mjs e tests/aiuto-commenti.spec.mjs.
 
