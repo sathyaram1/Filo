@@ -151,6 +151,19 @@
     return Array.from(byId.values()).sort((a, b) => createdMs(b) - createdMs(a));
   }
 
+  // Una ricarica intera della lista (#1332): chi c'è e in che ordine lo dice la lista nuova, ma il documento intero
+  // già in mano resta, fuso come al giro: il pannello aperto non torna a «Caricamento».
+  function ricarica(vecchia, nuova) {
+    const mie = new Map();
+    for (const fb of Array.isArray(vecchia) ? vecchia : []) if (fb && fb._id) mie.set(String(fb._id), fb);
+    return (Array.isArray(nuova) ? nuova : []).map((fb) => {
+      const mia = fb && fb._id ? mie.get(String(fb._id)) : null;
+      if (!mia) return fb;
+      if (mia._updateTime && fb._updateTime && fb._updateTime < mia._updateTime) return mia;
+      return fondi(mia, fb);
+    });
+  }
+
   // Cosa fare a un battito dell'orologio. `motivo`: 'battito' | 'rientro'.
   //   'fermo'   — nessuno guarda: non si legge niente;
   //   'attendi' — l'ultimo giro è troppo recente;
