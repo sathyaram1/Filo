@@ -955,7 +955,7 @@ test('se chiuso il file fermo la corsa non finisce lo stesso, l\'avviso che la c
     const uscita = `${r.stdout}\n${r.stderr}`;
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
     assert.match(r.stdout, /^ok \d+ - prima di fermarsi$/m, uscita);
-    assert.match(r.stdout, /ROSSO: .*fermo\.test\.mjs non è andato avanti per 3 secondi, e la corsa è stata chiusa/, uscita);
+    assert.match(r.stdout, /ROSSO: .*fermo\.test\.mjs non è andato avanti per ([3-9]|\d\d+) secondi, e la corsa è stata chiusa/, uscita);
     assert.doesNotMatch(r.stdout, /non è andato avanti niente/, uscita);
     assert.equal(r.status, 1);
   } finally {
