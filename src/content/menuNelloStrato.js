@@ -197,11 +197,11 @@
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
     const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
     invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
+      // Un no (chiuso prima di comparire, tasto destro non visto dal main, strato guasto che il main ricrea e dice
+      // all'utente): il menu finisce qui.
       .then((r) => {
-        risposto = true;
-        clearTimeout(attesa);
         if (corrente !== m || (r && r.ok && r.mostrato)) return;
-        if (r && r.chiuso) pulisci(m); else riserva(m, opzioni);
+        pulisci(m);
       });
     for (const fn of m.montaggi.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
   }
