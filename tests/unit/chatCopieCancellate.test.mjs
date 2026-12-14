@@ -64,8 +64,8 @@ test('la trascrizione di una chat lunga, tagliata in mezzo, perde il testo anche
 
 // Il filtro grezzo della Cronologia AI (#1259) scarta una riga senza leggerla: se scartasse una copia che il confronto
 // fine riconosce, quel testo resterebbe su disco. Ogni copia riconosciuta, scritta come riga JSON (anche annidata),
-// contiene almeno una chiave.
-test('ogni copia che il confronto fine riconosce contiene, scritta come JSON, una chiave grezza', () => {
+// passa il filtro.
+test('ogni copia che il confronto fine riconosce passa il filtro grezzo, scritta come JSON anche annidato', () => {
   const messaggi = [
     'La mia diagnosi è "seria"\nche faccio?',
     'Ho ricevuto i risultati delle analisi e vorrei capire cosa significano. '.repeat(5),
