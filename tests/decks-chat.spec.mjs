@@ -116,6 +116,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo nuovo con commander Izzet (U/R) impostato via IPC, builder aperto.
