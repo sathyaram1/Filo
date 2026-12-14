@@ -134,7 +134,6 @@ test('su un filmato o un audio icona e voce si chiamano allo stesso modo, e fann
   await expect(menu.voce('Non ripetere')).toHaveCount(1);
   const ripeti = menu.locator('.sn-menu-altro [data-sn-icon-id="media:loop"]');
   await expect(ripeti).toHaveAttribute('aria-label', 'Non ripetere');
-  // Dal «+» come l'utente: scegli aspetta che l'icona appena scoperta conti il clic (vistoDavvero.js).
   await menu.scegli(ripeti);
   await expect.poll(() => page.evaluate(() => document.getElementById('aud').loop)).toBe(false);
 });
