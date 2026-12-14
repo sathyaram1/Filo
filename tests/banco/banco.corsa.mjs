@@ -141,7 +141,7 @@ async function apriEChiudi(cartella) {
     // La migrazione della cronologia toglie la chiave da storage.json quando ha finito.
     while (Date.now() < fine) {
       let migrata = false;
-      try { migrata = !('aiHistory' in JSON.parse(readFileSync(`${cartella}/storage.json`, 'utf8'))); } catch (_) {}
+      try { migrata = !('aiHistory' in JSON.parse(readFileSync(join(cartella, 'storage.json'), 'utf8'))); } catch (_) {}
       if (migrata) break;
       await pausa(200);
     }
