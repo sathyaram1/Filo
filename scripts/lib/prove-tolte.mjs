@@ -877,32 +877,6 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   return { ferma: !!testo, testo };
 }
 
-// La riga con cui chi corregge dichiara una prova del giro riparata invece che tolta (#2838): la legge chi verifica dopo.
-export const SEGNO_RIPARATA = '// prova riparata:';
-const RIGA_RIPARATA = /^[ \t]*\/\/[ \t]*prova riparata:[ \t]*(\S[^\r\n]*?)[ \t]*$/m;
-
-/** Il perché scritto nella riga della prova riparata, '' senza. PURA. */
-export function motivoRiparata(testo) {
-  const m = RIGA_RIPARATA.exec(String(testo || ''));
-  return m ? m[1] : '';
-}
-
-/**
- * '' se la prova cambiata è riparata, altrimenti il perché: porta la riga, com'è adesso è verde sul codice nuovo e, sul
- * codice della critica, è rossa su ogni caso che lì era rosso com'era (riproduce ancora il rilievo). Gli esiti sono
- * quelli di corriCome: `nuovaDopo` com'è sul codice nuovo, `vecchiaPrima` e `nuovaPrima` com'era e com'è su quello della critica. PURA.
- */
-export function esitoRiparazione({ motivo = '', nuovaDopo, vecchiaPrima, nuovaPrima } = {}) {
-  if (!motivo) return `non porta la riga «${SEGNO_RIPARATA} <cosa aveva di sbagliato>»`;
-  if (nuovaDopo && nuovaDopo.rossa) return 'com\'è adesso è rossa anche sul codice nuovo';
-  if (!nuovaDopo?.casi || !vecchiaPrima?.casi || !nuovaPrima?.casi) return 'Playwright non ha scritto l\'esito di ogni caso, e senza non so confrontarli';
-  const rossi = Object.keys(vecchiaPrima.casi).filter((t) => vecchiaPrima.casi[t] === false);
-  if (!rossi.length) return 'com\'era non era rossa nemmeno sul codice della critica: non riproduceva un rilievo';
-  const persi = rossiPersi(vecchiaPrima.casi, nuovaPrima.casi);
-  if (persi.length) return `sul codice della critica non è più rossa su ${persi.map((t) => `«${t}»`).join(', ')}: non riproduce più il rilievo (i titoli dei casi restano com'erano)`;
-  return '';
-}
-
 // Fra le rosse cambiate al loro posto, quelle riparate: `{ riparate: { prova: motivo }, perche: { prova: rifiuto } }`.
 // Si provano sul codice della critica solo quelle che portano la riga e sono verdi sul codice nuovo, dove gli aiuti
 // comuni cambiati (`opz.fuori`) tornano com'erano: il verde deve venire dal codice, non da un aiuto indebolito.
