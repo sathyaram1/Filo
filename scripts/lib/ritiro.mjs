@@ -28,11 +28,11 @@ export function ritiroVietato(fb, { fpSessione = '' } = {}) {
   if (!globalThis.SN_FB_STATUS.isCanonical(status)) return { ok: false, motivo: 'lo stato non si legge: non so dove sta' };
   const classe = fb.senderProof === 'admin' ? MT().classifica(fb).classe : '';
   if (classe !== 'sessione_locale') {
-    const chi = classe === 'owner' ? 'l’ha aperto l’owner: lo archivia lui, in Gestione'
+    const chi = classe === 'owner' ? 'l’ha aperto l’owner'
       : MT().diProcesso(fb) ? 'l’ha aperto una routine'
         : MT().nomeRiservato(fb.clientId) ? 'il mittente non porta la prova di una sessione locale'
           : 'è il feedback di un utente';
-    return { ok: false, motivo: `${chi}: si ritira solo un feedback aperto da una sessione locale` };
+    return { ok: false, motivo: `${chi}, e si ritira solo un feedback aperto da una sessione locale: lo archivia l’owner, in Gestione` };
   }
   if (/^(attack|spam|suspicious_file)/.test(status)) return { ok: false, motivo: `è segnalato («${status}»): decide l’owner, in Gestione` };
   const segnalato = MR().segnalatoComeAttacco({ status, pipeline: fb.pipeline });
