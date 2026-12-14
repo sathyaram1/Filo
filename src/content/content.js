@@ -925,8 +925,9 @@
       const form = e.target;
       if (!form || !aree.size || !e.formData) return;
       let dest = '';
+      let accesso = false;
       try {
-        if (form.querySelector('input[type=password]')) return;
+        accesso = !!form.querySelector('input[type=password]');
         dest = form.getAttribute('target') || '';
       } catch (_) { return; }
       const valori = [];
