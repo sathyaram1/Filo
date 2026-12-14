@@ -122,6 +122,8 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     await page.locator('#mgCtTempiClasse').selectOption('ram:g16');
     await expect(righe(page).locator('td:first-child')).toHaveText(['barra.icone.help', 'shell.schede.nuova']);
     await expect(riga(page, 'barra.icone.help', 'clic').locator('td').nth(3)).toHaveText('50%');
+    // Nessuna volta lenta: la quota non dice lo zero.
+    await expect(riga(page, 'shell.schede.nuova', 'clic').locator('td').nth(3)).toHaveText('meno di 5');
     await page.locator('#mgCtTempiClasse').selectOption('');
 
     // Il confronto: 0.3.13 contro 0.3.12; l'Editor in 0.3.12 non c'è, ed è un trattino, non uno zero.
