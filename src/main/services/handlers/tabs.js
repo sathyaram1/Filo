@@ -34,6 +34,14 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
+  // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
+  on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
+    if (!sender || !sender.tab || !sender.wc) return { ok: false };
+    const A = require('../appuntiDaiSiti');
+    if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return { ok: true, ...(await A.leggiAppuntiDiSistema()) };
+  });
+
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
   on(MSG.PERMESSI_SITI_GET, soloFilo(async () => ({ ok: true, scelte: require('../permessiPagine').scelteRicordate() })));
   on(MSG.PERMESSI_SITI_TOGLI, soloFilo(async (msg) => ({
