@@ -120,21 +120,6 @@ export const ALLOWED = Object.freeze([
   'done', 'design', 'archived', 'attack_confirmed', 'spam_confirmed', 'aligned', 'unlabeled',
 ]);
 
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (Number.isInteger(v)) return { integerValue: String(v) };
-  if (typeof v === 'number') return { doubleValue: v };
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  throw new Error('tipo non supportato per Firestore value');
-}
-
 /**
  * Chi sta scrivendo, per il segno «fondi senza chiedermelo»: l'email dentro
  * il token dell'owner, o l'account di servizio. Un bearer che non è un JWT
