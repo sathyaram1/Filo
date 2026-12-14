@@ -1157,7 +1157,7 @@
     port.postMessage({
       type: 'start',
       action: popup.action,
-      payload: (opts && opts.payload) || payloadDelSeguito(popup, messages),
+      payload: { ...((opts && opts.payload) || payloadDelSeguito(popup, messages)), conversazione: popup.conversazione },
       origin: location.href,
     });
   }
