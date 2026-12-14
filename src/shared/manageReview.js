@@ -567,10 +567,17 @@
     // #1515: i due motivi con cui il server lascia un non fidato all'owner senza giudici.
     budget_giudici: 'tetto di spesa dei giudici raggiunto',
     lunghezza_giudici: 'troppo lungo per i giudici',
+    // #3137: lo archivia la sessione che l'ha aperto (owner-feedback.mjs --ritira), non l'owner.
+    ritirato: 'ritirato dalla sessione che l’ha aperto',
   };
   function reasonText(statusReason) {
     const k = String(statusReason || '');
     return REASON_TEXTS[k] || k;
+  }
+  /** Archiviato dalla sessione che l'ha aperto, non dall'owner (#3137). PURA. */
+  function isRitirato(fb) {
+    const { status, statusReason } = normalizeStatus(fb || {});
+    return status === 'archived' && statusReason === 'ritirato';
   }
 
   // «Allineato» = status `aligned` (badge blu, aspetta approvazione). Ma se anche un solo
@@ -2465,7 +2472,7 @@
     isLocalOnly, inAttesaFusioneServer, attesaServer, restaLocale, sbloccoFermo, isLocalApproved, isPrivateLocalWork, fraseAttesa, isProvenLocalSender, judgesSkippedText, immaginiNonViste,
     isRicevutiStatus, chiedeFiduciaPerLaCoda, localApprovalCheck, localSignCheck, localSenderCheck, praticaChiusa,
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
-    panelComplete, judgesNote, reasonText,
+    panelComplete, judgesNote, reasonText, isRitirato,
     statusUnreadable, valueUnreadable, sectionsReliable, publicStateLabel, PUBLIC_STATE_HINT,
     ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,

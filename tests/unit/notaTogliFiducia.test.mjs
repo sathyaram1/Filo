@@ -17,11 +17,14 @@ const { togliFiducia, URL_FIDUCIA } = await import(pathToFileURL(join(ROOT, 'scr
 const OPTS = { bearer: 'tok-finto' };
 const SEGNO = { mapValue: { fields: { by: { stringValue: 'local:claude' }, at: { integerValue: '1' } } } };
 
-function pratica(id, { fiducia = 'fidato', status = 'todo', notes = '' } = {}) {
+// Senza il segno locale: un lavoro server senza fiducia il server lo porta nei Ricevuti, e lì la nota non arriva
+// (#3137, le sue prove in ritiroFeedback.test.mjs).
+function pratica(id, { fiducia = 'fidato', status = 'todo', notes = '', locale = false } = {}) {
   const fields = {
     seq: { integerValue: '553' }, clientId: { stringValue: 'local:claude' }, senderProof: { stringValue: 'admin' },
-    status: { stringValue: status }, statusPublic: { stringValue: 'open' }, notes: { stringValue: notes }, localOnly: SEGNO,
+    status: { stringValue: status }, statusPublic: { stringValue: 'open' }, notes: { stringValue: notes },
   };
+  if (locale) fields.localOnly = SEGNO;
   if (fiducia !== null) fields.fiducia = { stringValue: fiducia };
   return { name: `projects/p/databases/(default)/documents/feedback/${id}`, fields, updateTime: '2026-10-01T00:00:00.000001Z' };
 }
@@ -172,11 +175,13 @@ test('prova a vuoto: sa che la toglierebbe, non la toglie e non lo stampa (serve
 
 test('la nota di un giro (verify-local, orchestratore, server:fondi) passa dalla stessa regola', async () => {
   biglietto = SPORCO;
-  await conRete(pratica('f1'), async (scritture) => {
+  // Un lavoro locale senza fiducia il server lo porta nei Ricevuti (#3137): la nota non arriverebbe, e non si toglie niente.
+  await conRete(pratica('f1', { locale: true, status: 'working' }), async (scritture) => {
     const r = await of.annotaPratica('f1', 'Giro 2: verdetto rosso', { ...OPTS, avviso: () => {} });
-    assert.equal(r.ok, true, r.motivo);
-    assert.deepEqual(ordine, ['togli:f1', 'scrittura']);
-    assert.match(scritture[0].campi.notes.stringValue, /Giro 2/);
+    assert.equal(r.ok, false);
+    assert.match(r.motivo, /nei Ricevuti/);
+    assert.deepEqual(ordine, []);
+    assert.equal(scritture.length, 0);
   });
 });
 
@@ -224,17 +229,20 @@ test('riaprire con la nota una pratica chiusa e fidata, da una sessione sporca: 
   assert.match(detti[0], /^Ho tolto la fiducia a #553 /, 'senza rif nomina la pratica col numero, non col codice interno');
 });
 
-test('riaperta ma la fiducia non cade: la nota non parte, e il motivo dice che la pratica è già riaperta', async () => {
+test('riaperta ma la fiducia non cade: la nota non parte, e la riapertura si rimette com’era (#3137)', async () => {
   biglietto = SPORCO;
   esitoTogli = { ok: false, motivo: 'il server non risponde' };
   const doc = chiusa('f1');
   await conReteViva(doc, async (scritture) => {
     const r = await of.scrivi('f1', 'todo', 'Riaperta: istruzioni', { ...OPTS, avviso: () => assert.fail('non è stata tolta') });
     assert.equal(r.ok, false);
-    assert.match(r.motivo, /Ho già riaperto la pratica \(«done» → «todo»\): rilancia lo stesso comando/);
-    assert.equal(scritture.length, 1);
+    assert.match(r.motivo, /Avevo riaperto la pratica e l’ho rimessa com’era/);
+    assert.equal(scritture.length, 2);
     assert.ok(!scritture[0].maschera.includes('notes'));
+    assert.ok(!scritture[1].maschera.includes('notes'));
   });
+  assert.equal(doc.fields.status.stringValue, 'done');
+  assert.equal(doc.fields.statusPublic.stringValue, 'closed');
   assert.equal(doc.fields.notes.stringValue, '');
   assert.equal(doc.fields.fiducia.stringValue, 'fidato');
 });

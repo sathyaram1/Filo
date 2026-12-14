@@ -62,4 +62,10 @@ export const NOTE_FISSE = Object.freeze({
     : intanto
       ? `${testoFine(r, s, !!daGitHub)} La parte ${NOME_PARTE.app} è arrivata su main mentre questa si fondeva: era l'ultima.`
       : testoFine(r, s, !!daGitHub)),
+  // #3137: il ritiro di una sessione; il sostituto è un numero di feedback, mai un testo.
+  ritirato: ({ sostituitoDa } = {}) => nota(`Ritirato dalla sessione che l'ha aperto${sostituitoDa ? `, sostituito da #${numeroFeedback(sostituitoDa)}` : ''}.`),
 });
+
+function numeroFeedback(v) {
+  return /^\d{1,7}(\.\d{1,6})?$/.test(String(v)) ? String(v) : no('numero di feedback', v);
+}
