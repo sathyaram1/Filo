@@ -163,7 +163,7 @@ function mostraLista(st, { cardIds, cards, query = '', title = '', sort = '', un
   st.lista = {
     cardIds: tenute,
     cards: Object.fromEntries(tenute.filter((id) => cards[id]).map((id) => [id, cards[id]])),
-    query, title: tenute.length ? title : '', sort: sort || st.lista?.sort || '',
+    query, title: tenute.length ? title : '', sort: sort || '',
     uncheckedIds: uncheckedIds.filter((id) => tenute.includes(id)), importPending,
   };
   return frasi;
