@@ -1759,8 +1759,10 @@
       nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
       allenta: (r) => r.partial.altreApp.enabled === true,
       risk: 'Da accesa, Filo scarica da GitHub un componente esterno (Cua Driver, di trycua, circa 35-50 MB), ne controlla '
-        + 'l\'impronta e lo installa nella sua cartella dei dati. Il componente sa leggere le finestre aperte sul computer e, '
-        + 'quando Filo ne avrà le azioni, cliccarci e scriverci. Da spenta il componente si toglie e Filo non tocca le altre applicazioni.',
+        + 'l\'impronta e lo installa nella sua cartella dei dati. Con il componente, quando glielo chiedi in chat, Filo legge le '
+        + 'finestre delle altre applicazioni e ci clicca e ci scrive, un gesto alla volta: ogni gesto che cambia qualcosa ti chiede '
+        + 'prima l\'OK, e password, pagamenti, terminali e impostazioni del sistema li lascia a te. '
+        + 'Da spenta il componente si toglie e Filo non tocca le altre applicazioni.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
