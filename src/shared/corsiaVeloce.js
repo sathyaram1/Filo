@@ -19,9 +19,12 @@
 
   const CONTESTO = 'Una persona ha scritto a Filo, l\'assistente del suo computer, il messaggio in «messaggio». '
     + 'Filo è un browser con una chat: ha schede, un tema chiaro o scuro, un timer, le sveglie, e regola il volume del computer.';
+  // Le azioni a torto viste sul banco (#3178): negazione, altra scheda, promemoria, altro giorno, togliere o fermare.
   const CRITERI = Object.freeze({
-    true: 'Il messaggio chiede proprio questo, e nient\'altro insieme.',
-    false: 'Chiede altro, più cose insieme, o è solo un argomento di cui parla.',
+    true: 'Il messaggio chiede proprio questo, adesso, e nient\'altro insieme.',
+    false: 'Chiede altro, più cose insieme, o ne parla soltanto. Non è «proprio questo» se lo nega («non mettere…»), '
+      + 'se riguarda un\'altra scheda o un video invece del computer, se è un promemoria con una cosa da fare, '
+      + 'se è per un giorno che non è oggi o domani, se chiede di togliere o fermare qualcosa, o di sapere com\'è.',
   });
   const CRITERI_PEZZO = Object.freeze({
     true: 'Nel messaggio questo valore è proprio quello che la richiesta usa.',
