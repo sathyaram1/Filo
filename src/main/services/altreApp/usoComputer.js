@@ -231,8 +231,8 @@ function frasePavimento(motivo) {
 /** Quello che il popup ha mostrato vale all'atto solo se è ancora lì, uguale e non più rischioso (§ 4.5). */
 function stessoBersaglio(mostrato, attuale) {
   if (!mostrato || !attuale) return { ok: false, perche: 'cambiato' };
-  if (mostrato.idFinestra !== attuale.idFinestra || (mostrato.controllo || null) !== (attuale.controllo || null)
-    || (mostrato.fuoco || null) !== (attuale.fuoco || null)
+  if (mostrato.idFinestra !== attuale.idFinestra || (mostrato.chi || null) !== (attuale.chi || null)
+    || (mostrato.chiFuoco || null) !== (attuale.chiFuoco || null)
     || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)) {
     return { ok: false, perche: 'cambiato' };
   }
