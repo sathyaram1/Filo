@@ -364,6 +364,7 @@ function getPublicForAdmin() {
     corsiaVeloceDiSerie: corsiaDiSerie(eff),
   };
 }
+module.exports.__corsiaDiSerie = null;
 // La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
 function corsiaDiSerie(eff) {
   const CV = globalThis.SN_CORSIA_VELOCE;
