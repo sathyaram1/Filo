@@ -252,9 +252,13 @@
     const cronologia = Array.isArray(d.cronologia) ? d.cronologia.filter((e) => e && typeof e === 'object') : [];
     m.cronologia = cronologia;
     const questo = m;
+    // Su un testo selezionato il menu si apre accanto, entro le righe dal punto scelte nelle Preferenze (#1450).
+    const sel = porta(d.menu.selezione);
+    const riga = sel && m.origine ? Number(d.menu.selezione.riga) * m.origine.zoom : 0;
+    const accanto = sel && riga > 0 && d.righeSelezione > 0 ? { sel, distanza: d.righeSelezione * riga } : null;
     const disegna = () => {
       if (m !== questo) return;
-      Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true });
+      Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true, accanto });
       // Senza questa risposta il content script, dopo poco, apre il menu nella pagina (#1055).
       if (Menu.isOpen()) api.disegnato(seq);
     };
