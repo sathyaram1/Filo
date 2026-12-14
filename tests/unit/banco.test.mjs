@@ -86,6 +86,7 @@ test('le ripetizioni bastano quando il rumore del tempo sta sotto il 5%, mai sot
 
 test('un conteggio identico nelle due passate è esatto; uno che cambia segna lo scenario non deterministico', () => {
   assert.deepEqual(riassumiNumero('richieste', [40, 40], [40, 40]), { valore: 40, fascia: 0, esatto: true });
+  assert.equal(riassumiNumero('nodi', [1500, 1500], [1500, 1520]).esatto, undefined, 'gli elementi del DOM hanno una fascia, non un valore esatto');
   const storto = riassumiNumero('messaggi', [30, 30], [30, 31]);
   assert.equal(storto.esatto, false);
   assert.deepEqual(storto.instabile, [30, 31]);
