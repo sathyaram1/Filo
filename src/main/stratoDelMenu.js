@@ -340,10 +340,7 @@ class StratoDelMenu {
     }
     // La rotella fuori da un menu che resta aperto scorre la pagina sotto, come se lo strato non ci fosse.
     if (canale === 'strato:rotella') {
-      const q = puntoNellArea({ x: d.x, y: d.y }, a.area);
-      const delta = (v) => (Number.isFinite(Number(v)) ? Math.max(-10000, Math.min(10000, Number(v))) : 0);
-      if (!q || m.wc.isDestroyed()) return;
-      try { m.wc.sendInputEvent({ type: 'mouseWheel', x: q.x, y: q.y, deltaX: -delta(d.dx), deltaY: -delta(d.dy), canScroll: true }); } catch (_) {}
+      this._rigiocaRotella(m.wc, a.area, d);
       return;
     }
     if (canale === 'strato:esegui') {
