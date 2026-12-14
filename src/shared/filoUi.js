@@ -376,15 +376,17 @@
           dialogoDelSito = o.dentro;
           dialogoDelSito.addEventListener('close', monta);
         }
-        const mia = cornice;
-        osservatore = new MutationObserver(() => { if (!mia.contains(el)) fine(); });
-        osservatore.observe(mia, { childList: true });
+        segui(cornice);
       } catch (_) {
         if (!el.isConnected || (cornice && !cornice.isConnected)) document.documentElement.appendChild(el);
       }
     }
     monta();
-    document.addEventListener('fullscreenchange', monta);
+    inPrimoPianoOra.add(monta);
+    if (!seguePieno) {
+      seguePieno = true;
+      document.addEventListener('fullscreenchange', () => { for (const m of [...inPrimoPianoOra]) m(); });
+    }
     return () => { fine(); el.remove(); };
   }
 
