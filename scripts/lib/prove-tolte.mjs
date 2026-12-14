@@ -887,9 +887,6 @@ export function motivoRiparata(testo) {
   return m ? m[1] : '';
 }
 
-const rossoIn = (casi, t) => (t in casi ? casi[t] === false
-  : Object.keys(casi).some((k) => ultimo(k) === ultimo(t) && casi[k] === false));
-
 /**
  * '' se la prova cambiata è riparata, altrimenti il perché: porta la riga, com'è adesso è verde sul codice nuovo e, sul
  * codice della critica, è rossa su ogni caso che lì era rosso com'era (riproduce ancora il rilievo). Gli esiti sono
