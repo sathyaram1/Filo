@@ -95,6 +95,7 @@
         lunghezzaConversazioni: 'lunghezzaRisposte.conversazioni',
         lunghezzaTesti: 'lunghezzaRisposte.testi',
         lunghezzaBrevi: 'lunghezzaRisposte.brevi',
+        corsiaSoglia: 'corsiaVeloce.soglia',
         avvisoCreditiAttivo: 'avvisoCrediti.attivo',
         avvisoCreditiGiorni: 'avvisoCrediti.giorni',
         avvisoCreditiPercento: 'avvisoCrediti.percento',
