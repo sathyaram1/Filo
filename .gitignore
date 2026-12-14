@@ -9,6 +9,8 @@ src/main/config/default-keys.generated.json
 tests/.report/
 tests/.shots/
 tests/.smoke/
+# Gli esiti del banco delle prestazioni (#3182): numeri di una macchina, lo storico vero sta nei registri di GitHub.
+tests/.banco/
 # Spec di audit usate dalle routine cloud per RIPRODURRE un ritrovamento prima
 # di accodarlo come feedback: sono usa-e-getta (asseriscono che il bug ESISTE,
 # quindi diventano rosse appena il bug viene fixato). Non vanno mai committate —

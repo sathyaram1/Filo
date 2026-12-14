@@ -1,0 +1,137 @@
+{
+  "messaggiDelTempo": [
+    "shell:rettangoli-schede",
+    "filo:message/sistema_stato",
+    "filo:message/wallet_saldo_prepara",
+    "filo:message/tab_dominant_color",
+    "avvisi:stato",
+    "avvisi:misura",
+    "barra:misure"
+  ],
+  "scenari": [
+    {
+      "nome": "avvio",
+      "descrizione": "Dall'avvio alla home visibile, col profilo pieno",
+      "gesto": [{ "passo": "avvio" }]
+    },
+    {
+      "nome": "download-prima-volta",
+      "descrizione": "Dalla home, Download aperto per la prima volta dall'avvio",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "apri", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" }]
+    },
+    {
+      "nome": "download-seconda-volta",
+      "descrizione": "Dalla home, Download aperto di nuovo dopo averlo chiuso",
+      "prima": [
+        { "passo": "avvio" },
+        { "passo": "apri", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" },
+        { "passo": "chiudiScheda" }
+      ],
+      "gesto": [{ "passo": "apri", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" }]
+    },
+    {
+      "nome": "impostazioni",
+      "descrizione": "Apertura delle Preferenze",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "apri", "indirizzo": "filo://preferences/preferences.html", "pronta": "#sec-lettura" }]
+    },
+    {
+      "nome": "cronologia",
+      "descrizione": "Apertura della Cronologia piena",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "apri", "indirizzo": "filo://history/history.html", "pronta": ".sn-history-item" }]
+    },
+    {
+      "nome": "gestione",
+      "descrizione": "Apertura della Gestione con tremila feedback, fino alla lista intera",
+      "prima": [{ "passo": "avvio" }, { "passo": "gestioneFinta", "feedback": 3000 }],
+      "gesto": [
+        { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
+        { "passo": "listaGestione" }
+      ]
+    },
+    {
+      "nome": "gestione-ordinamento",
+      "descrizione": "In Gestione, il menu dell'ordinamento aperto e chiuso con un clic fuori, a lista ferma",
+      "prima": [
+        { "passo": "avvio" },
+        { "passo": "gestioneFinta", "feedback": 3000 },
+        { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
+        { "passo": "listaGestione" }
+      ],
+      "gesto": [
+        { "passo": "clic", "selettore": "#mgSortBtn" },
+        { "passo": "aspetta", "selettore": ".mg-ctxmenu" },
+        { "passo": "clicFuori", "x": 600, "y": 12 },
+        { "passo": "aspetta", "selettore": ".mg-ctxmenu", "stato": "detached" }
+      ]
+    },
+    {
+      "nome": "gestione-ordinamento-aggiornamenti",
+      "descrizione": "Lo stesso menu dell'ordinamento mentre arriva un aggiornamento di cinquanta feedback",
+      "prima": [
+        { "passo": "avvio" },
+        { "passo": "gestioneFinta", "feedback": 3000 },
+        { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
+        { "passo": "listaGestione" }
+      ],
+      "gesto": [
+        { "passo": "aggiornaGestione", "quanti": 50 },
+        { "passo": "clic", "selettore": "#mgSortBtn" },
+        { "passo": "aspetta", "selettore": ".mg-ctxmenu" },
+        { "passo": "clicFuori", "x": 600, "y": 12 },
+        { "passo": "aspetta", "selettore": ".mg-ctxmenu", "stato": "detached" },
+        { "passo": "fineAggiornamento" }
+      ]
+    },
+    {
+      "nome": "tasto-destro-pagina",
+      "descrizione": "Tasto destro su una pagina web, menu aperto e chiuso",
+      "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 1 }],
+      "gesto": [{ "passo": "menuPagina" }, { "passo": "chiudiMenuPagina" }]
+    },
+    {
+      "nome": "tasto-destro-scheda",
+      "descrizione": "Tasto destro su una linguetta, menu aperto e chiuso",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "menuScheda", "indice": 2 }, { "passo": "chiudiMenuScheda" }]
+    },
+    {
+      "nome": "scheda-nuova",
+      "descrizione": "Il più delle schede, fino alla home nuova pronta",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "schedaNuova" }]
+    },
+    {
+      "nome": "cambio-scheda",
+      "descrizione": "Clic su un'altra linguetta, fino alla sua pagina caricata",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
+    },
+    {
+      "nome": "chiusura-scheda",
+      "descrizione": "La croce di una scheda aperta, fino alla scheda accanto",
+      "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 4 }],
+      "gesto": [{ "passo": "chiudiScheda" }]
+    },
+    {
+      "nome": "ricerca-suggerimenti",
+      "descrizione": "Scrittura nella ricerca della home fino ai primi risultati: è il campo che suggerisce mentre si scrive",
+      "prima": [{ "passo": "avvio" }, { "passo": "clic", "selettore": "#altro .dash-altro-app[data-tasto=\"1\"][data-id=\"cerca\"]" }],
+      "gesto": [{ "passo": "scrivi", "selettore": "#cercaInput", "testo": "pagina", "attendi": "#cercaRisultati .dash-cerca-voce" }]
+    },
+    {
+      "nome": "barra-laterale",
+      "descrizione": "Apertura della barra laterale",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "barraLaterale" }]
+    },
+    {
+      "nome": "chat",
+      "descrizione": "Invio in chat dalla home fino all'interfaccia pronta, con un modello finto",
+      "prima": [{ "passo": "avvio" }, { "passo": "modelloFinto" }],
+      "gesto": [{ "passo": "chat", "testo": "Come sta andando?" }]
+    }
+  ]
+}

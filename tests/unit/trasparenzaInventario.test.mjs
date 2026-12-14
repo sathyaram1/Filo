@@ -94,6 +94,7 @@ const COLLEZIONI = {
   '/contatori-home-pagina/{docId}': { frase: 'La home e quello che Filo fa da solo sulle pagine' },
   '/contatori-servizio/{docId}': { frase: 'Come vanno i modelli, i crediti, l\'accesso e le segnalazioni automatiche' },
   '/contatori-strade/{docId}': { frase: 'Da quale strada parti per fare le cose' },
+  '/contatori-tempi/{docId}': { frase: 'Quanto ci mette Filo a rispondere' },
   '/wallet-accounts/{uid}': { frase: 'tiene un documento con il tuo pseudonimo' },
   '/wallet-invites/{code}': { frase: 'con un link d\'invito, e quale' },
   '/wallet-state/{doc}': { perche: 'l\'esito del giro dei posti: conteggi, uso della settimana per pseudonimo, stima del credito del server' },

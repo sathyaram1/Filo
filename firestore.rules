@@ -1550,6 +1550,40 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // I tempi di risposta di un'ora dei contatori (#3181): per ogni gesto in una superficie di Filo (clic, tasto destro,
+    // tasto, trascinamento rilasciato) il tempo fino al fotogramma dopo, per elemento (pagina.zona.elemento dal codice, o
+    // pagina.altro), e le attese fra più viste (pagina interna aperta, menu e riquadri, scheda nuova, cambio di scheda con
+    // la sua età, barra della home), tutto in fasce; la classe del PC (memoria e processori) in fasce. Mai un indirizzo,
+    // un titolo o un testo: gli elementi crescono, e qui sta la loro forma (pagina dell'elenco, poi zona ed elemento senza
+    // spazi, barre né due punti); l'elenco chiuso lo tiene l'app. Stesso id dell'ora, stesse regole delle strade. Nessuna
+    // funzione del server ascolta questa collezione. Sentinella: tests/unit/firestoreRulesContatoriTempi.test.mjs.
+    match /contatori-tempi/{docId} {
+      function conti(m, chiavi, tettoChiavi, tetto) {
+        return m is map && m.keys().join('#').size() <= tettoChiavi && m.keys().join('#').matches(chiavi)
+          && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
+      }
+      function contatoriTempi(d) {
+        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'ram', 'core', 'gesti', 'attese'])
+          && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'ram', 'core', 'gesti', 'attese'])
+          && d.v == 1
+          && d.pseudonimo is string && d.pseudonimo.matches('^[0-9a-f]{20}$')
+          && d.giorno is string && d.giorno.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+          && d.mese is string && d.mese.matches('^20[0-9]{2}-[01][0-9]$')
+          && d.giorno.matches(d.mese + '-[0-3][0-9]')
+          && d.ora is string && d.ora.matches('^([01][0-9]|2[0-3])$')
+          && docId == d.pseudonimo + '_' + d.giorno + '_' + d.ora
+          && d.app is string && d.app.matches('^[0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,6}$')
+          && d.os in ['win', 'mac', 'linux', 'altro']
+          && d.ram is string && d.ram.matches('^(g4|g8|g16|g32|oltre|ignota)$')
+          && d.core is string && d.core.matches('^(c2|c4|c8|c16|oltre|ignota)$')
+          && conti(d.gesti, '^((shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 400000, 140000)
+          && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 120000, 40000);
+      }
+      allow get, list: if isAdmin();
+      allow create: if request.auth != null && contatoriTempi(request.resource.data);
+      allow update, delete: if false;
+    }
+
     // Le manopole dei crediti (euro per credito, ingresso, quota, inviti
     // rimasti, tetto globale) più cambio e somma dei tetti scritti dal server.
     // Campi non enumerati, come gli altri config/*: aggiungerne uno non
