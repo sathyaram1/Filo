@@ -1629,6 +1629,7 @@
     mountToast,
     unmountToast,
     sottoIlMenu,
+    menuInUnRiquadro,
     accantoAllAiuto,
     tempoAvviso,
     attachZoomCompensation,
