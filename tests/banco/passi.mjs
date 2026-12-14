@@ -38,7 +38,7 @@ function buste(n) {
   if (!busteFatte.has(n)) {
     const k = chiavi();
     const cifra = sigillatore(k.pub);
-    const stati = ['pending', 'todo', 'design', 'revision_capability', 'done'];
+    // Tutti nei Ricevuti, la sezione che la Gestione apre: la lista intera si vede e si conta.
     const docs = Array.from({ length: n }, (_, i) => ({
       _id: `f${i}`, _updateTime: 't1', updatedAt: '2026-11-01T10:00:00.000Z', seq: 100 + i, subSeq: 0,
       createdAt: new Date(Date.UTC(2026, 8, 1) + i * 60_000).toISOString(),
