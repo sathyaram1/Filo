@@ -210,9 +210,6 @@ match su parola intera, case-insensitive:
   a poche parole da un verbo che conclude (completa, concludi, effettua,
   procedi, conferma, invia, *place, submit, complete, confirm*), in qualunque
   giro di frase
-- i codici bancari (§ 5.2) si cercano nel nome dei soli campi in cui si
-  scrive, o di ruolo ignoto: righe, voci di elenco e d'albero, testi statici,
-  bottoni e menu non sono campi
 
 **Regola del dialogo (importante):** un click su «OK», «Sì», «Continua»,
 «Conferma» eredita il livello **dal testo del dialogo**, non dall'etichetta del
