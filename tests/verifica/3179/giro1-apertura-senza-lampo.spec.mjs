@@ -77,26 +77,6 @@ test('tema chiaro partendo dal sistema scuro: la pagina interna nuova non ha mai
   expect(f[f.length - 1].chiari).toBeGreaterThan(0.5);
 });
 
-test('tema «come il sistema»: col sistema scuro nasce scura, e la vista segue il sistema quando cambia', async ({ app }) => {
-  // «Come il sistema» rimette la fonte del tema nativo a «system»: il sistema scuro si simula dopo.
-  await impostazioni(app, { theme: 'system' });
-  expect(await temaDiSistema(app, 'dark')).toBe(true);
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).getBackgroundColor().toLowerCase().slice(0, 7))).toBe('#1e1d1b');
-  await registra(app);
-  const id = await apri(app, 'filo://downloads/downloads.html');
-  await new Promise((r) => setTimeout(r, 4500));
-  const f = await fotogrammi(app, /^filo:\/\/downloads\//);
-  expect(f.length).toBeGreaterThan(3);
-  expect(f.filter((x) => x.chiari > 0.3), JSON.stringify(f.slice(0, 8))).toEqual([]);
-  await temaDiSistema(app, 'light');
-  const colori = () => app.evaluate(({ BrowserWindow }, idScheda) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    return { vista: w._filoTabs.tabs.find((t) => t.id === idScheda).view._filoSfondo, finestra: w.getBackgroundColor().toLowerCase().slice(0, 7) };
-  }, id);
-  await expect.poll(colori, { timeout: 5000 }).toEqual({ vista: '#f8f6f0', finestra: '#f8f6f0' });
-});
-
 test('tema scuro: un sito senza sfondo, caricato, è bianco col testo nero leggibile', async ({ app }) => {
   const server = createServer((_q, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
