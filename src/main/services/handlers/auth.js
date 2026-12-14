@@ -592,6 +592,11 @@ module.exports = function register(on, ctx) {
         contestoFilo: d.contestoFilo || {}, contestoFiloDiSerie: FC ? { ...FC.TETTI_DI_SERIE } : {},
         lunghezzaRisposte: d.lunghezzaRisposte || {},
         lunghezzaRisposteDiSerie: globalThis.SN_LUNGHEZZA_RISPOSTE ? { ...globalThis.SN_LUNGHEZZA_RISPOSTE.DI_SERIE } : {},
+        // La soglia della corsia veloce che vale col campo vuoto: dell'owner, o quella di partenza del suo modello.
+        corsiaSogliaPredefinita: globalThis.SN_CORSIA_VELOCE ? globalThis.SN_CORSIA_VELOCE.sogliaPer({
+          owner: (d.corsiaVeloce || {}).soglia,
+          modello: '',
+        }) : null,
       };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
