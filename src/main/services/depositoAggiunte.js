@@ -296,7 +296,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     if (!r) {
       await perRiga(fileDi(mese), (riga) => {
         if (!riga.includes(JSON.stringify(id))) return;
-        const o = leggiJson(riga.replace(/^﻿/, ''));
+        const o = leggiJson(senzaBom(riga));
         if (o && o.r && o.r.id === id) r = o.r;
       }).catch((e) => { if (e.code !== 'ENOENT') throw e; });
     }
@@ -310,7 +310,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     const trovati = new Map();
     for (const mese of [...mesi.keys()].sort()) {
       await perRiga(fileDi(mese), (riga) => {
-        const o = leggiJson(riga.replace(/^﻿/, ''));
+        const o = leggiJson(senzaBom(riga));
         if (!o) return;
         if (o.r && typeof o.r.id === 'string') {
           const v = record.get(o.r.id);
