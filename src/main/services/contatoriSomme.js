@@ -547,7 +547,7 @@ function confrontaVersioni(a, b) {
 function richiestaStorta({ dal, al, app = '', os = '' } = {}, C = globalThis.SN_CONTATORI) {
   if (!giornoValido(dal, C) || !giornoValido(al, C)) return 'Intervallo non valido: servono due date.';
   if (dal > al) return 'Intervallo non valido: la prima data viene dopo la seconda.';
-  const lungo = giorniFra(dal, al).length;
+  const lungo = quantiGiorni(dal, al);
   if (lungo > TETTO_GIORNI) return `Intervallo troppo lungo: ${lungo} giorni, al massimo ${TETTO_GIORNI}.`;
   if (app && !C.APP_RE.test(String(app))) return 'Versione non valida.';
   if (os && !C.OS.includes(os)) return 'Sistema non valido.';
