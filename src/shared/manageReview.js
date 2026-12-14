@@ -1576,7 +1576,7 @@
     const domanda = ultimaDomanda(fb);
     if (domanda && domanda.ts) righe.push(riga('Quando', istanteDelTurno(domanda.ts)));
     const conversazioneCifrata = valueUnreadable(fb && fb.notes);
-    const perche = conversazioneCifrata ? TESTO_CIFRATO : ((domanda && domanda.body) || '');
+    const perche = conversazioneCifrata ? TESTO_CIFRATO : senzaIlTitolo((domanda && domanda.body) || '', L3_LOCALE);
     const testoL = l ? String(l.testo || '').trim() : '';
     const segnalazione = !testoL || perche.includes(testoL) ? ''
       : (valueUnreadable(l.testo) ? TESTO_CIFRATO : testoL);
