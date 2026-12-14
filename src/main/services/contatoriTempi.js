@@ -164,7 +164,11 @@ function ascolta(servizio, cancello) {
   const mittente = (e) => {
     const f = e && e.senderFrame;
     const wc = e && e.sender;
-    if (!f || !wc || f !== wc.mainFrame) return null;
+    // Anche il frame principale che sta lasciando il posto a un'altra pagina di Filo: i gesti che l'hanno portata via
+    // partono mentre se ne va, e il suo indirizzo è ancora quello della pagina dove sono nati.
+    let principale = false;
+    try { principale = !!f && !!wc && (f === wc.mainFrame || f.parent == null); } catch (_) { principale = false; }
+    if (!principale) return null;
     const url = String(f.url || '');
     const pagina = T.paginaDi(url);
     return pagina ? { wc, url, pagina } : null;
