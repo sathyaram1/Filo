@@ -547,6 +547,16 @@
     chrome.runtime.sendMessage({ type: MSG.CLEAR_CLIPBOARD_HISTORY }).catch(() => {});
   }
 
+  // La cronologia la chiede solo il menu dello strato dei riquadri, che si disegna da sé: quello di una pagina la riceve
+  // nello strato del menu dal main, e alla pagina non arriva (#1056).
+  async function getClipboardHistory() {
+    if (global.SN_FILO_UI?.nelloStrato !== true) return [];
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.GET_CLIPBOARD_HISTORY });
+      return r?.items || [];
+    } catch (_) { return []; }
+  }
+
   // `via: 'paste'` dice a chi tiene la cronologia che la voce viene da un
   // incolla, non da una copia scelta: una voce appena tolta non rientra così.
   function pushClipboardEntry(entry, via) {
