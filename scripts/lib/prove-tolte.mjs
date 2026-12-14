@@ -861,13 +861,9 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
     titolo: `Rilancio ${n === 1 ? 'la prova toccata' : `le ${n} prove toccate`} dalla pulizia, sul codice ${dopoLeCorrezioni ? 'di adesso' : 'della critica'}: ogni caso rosso deve restare rosso.`,
   });
   if (dopo.motivo) return { ferma: true, testo: `pulizia non registrata: ${dopo.motivo}` };
-  const conUnVerde = toccate.prove.filter((p) => {
-    const e = dopo.esiti.get(p) || {};
-    return e.casi ? Object.values(e.casi).some(Boolean) || !Object.values(e.casi).includes(false) : !e.rossa;
-  });
-  // Con i numeri dei messi da parte si guarda anche quali casi rossi la pulizia ha tolto per intero.
-  const confronta = [...new Set([...conUnVerde, ...(Array.isArray(messi) ? toccate.dirette : [])])];
-  if (!confronta.length) return { ferma: false, testo: '' };
+  // Anche una prova tutta rossa prima e dopo si confronta caso per caso: una voce tolta da un elenco di supporto le
+  // toglie un caso rosso senza spegnerne nessuno (#746.1).
+  const confronta = toccate.prove;
   const prima = corriCome(confronta, shaCritica, root, {
     ...opz,
     titolo: `E com'erano ${dopoLeCorrezioni ? 'prima della pulizia' : 'alla critica'}, per vedere quali casi erano rossi:`,
