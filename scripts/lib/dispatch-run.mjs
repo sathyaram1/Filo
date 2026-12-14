@@ -516,6 +516,8 @@ function positionOnBranch(bucket) {
     ? defaultState(bucket.id, branch)
     : { ...defaultState(bucket.id, branch), ...prev, id: bucket.id, branch };
   base.avvio = { sha: res.head, ruolo: bucket.role, at: new Date().toISOString() };
+  // La cartella del giro di questo feedback: --contesta vale solo per le sue prove (#1553).
+  base.num = numeroFeedback(bucket.num) || base.num || '';
   delete base.criticaNelGiro;
   const state = withCheckpoint(base, res.head, `${bucket.role}:checkout`);
   writeState(state);
