@@ -1305,36 +1305,26 @@
     const lastResults = lastList ? [...lastList.cardIds] : [];
     const user = { who: 'user', text };
     const bot = { who: 'bot', pending: true, turn: newTurnId() };
-    // Ragionamento in diretta (#331): mentre il modello pensa, i chunk di CoT
-    // arrivano sul canale filo:reasoning e riempiono la bolla "sta pensando"
-    // (render con throttle: i chunk possono essere fitti). Lo stesso id ferma il turno nel main (#792).
+    // Il lavoro in diretta (#1372): ragionamento, azioni ed esiti arrivano col reqId del turno e li disegna il filo
+    // dell'attesa della home, nella bolla che aspetta. Lo stesso id ferma il turno nel main (#792).
     const reasoningReqId = `dk${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const turno = { bot, reqId: reasoningReqId, startedAt: Date.now(), stopped: false, stop: null };
+    const attesa = window.SN_DK_ATTESA.vivo();
+    attese.set(bot, attesa.box);
     busyChats.set(msgs, turno);
     msgs.push(user, bot);
     // Salvata subito: chi chiude la pagina adesso ritrova la domanda, con la risposta segnata come interrotta.
     // Oltre il tetto il main la rifiuta: la pagina lo dice (renderChat), la conversazione continua qui.
     editChat(deckId, { op: 'append', messages: [user, bot] });
     renderChat(true); // nuovo turno: porta la vista in fondo per mostrarlo
-    let cotRenderTimer = 0;
-    const offReasoning = (window.filo && window.filo.onReasoning)
-      ? window.filo.onReasoning((data) => {
-          if (!data || data.reqId !== reasoningReqId || !bot.pending) return;
-          if (data.progress) bot.progress = data.progress;
-          else if (data.text) bot.reasoning = (bot.reasoning || '') + data.text;
-          else return;
-          if (!cotRenderTimer) {
-            cotRenderTimer = setTimeout(() => {
-              cotRenderTimer = 0;
-              if (bot.pending) renderBubble(bot);
-            }, 250);
-          }
-        })
-      : null;
-    const stopListening = () => {
-      if (offReasoning) offReasoning();
-      if (cotRenderTimer) { clearTimeout(cotRenderTimer); cotRenderTimer = 0; }
-    };
+    const mio = (data) => !!data && data.reqId === reasoningReqId && !turno.stopped;
+    const ascolti = window.filo ? [
+      window.filo.onReasoning?.((d) => { if (mio(d) && d.text) attesa.ragiona(d.text); }),
+      window.filo.onAnswer?.((d) => { if (mio(d) && d.delta) attesa.risponde(); }),
+      // Il segno di fine arriva anche dopo uno stop: la diretta si chiude comunque.
+      window.filo.onAction?.((d) => { if (d && d.reqId === reasoningReqId && (d.kind === 'fine' || !turno.stopped)) attesa.evento(d); }),
+    ].filter(Boolean) : [];
+    const stopListening = () => { for (const off of ascolti.splice(0)) off(); };
     const onScreen = () => current && !$('screenBuilder').hidden;
     // La risposta entra al posto del SUO turno nella chat salvata: svuotata nel frattempo (qui o altrove), non
     // rientra. Solo dopo il turno lascia la conversazione, così un avviso arrivato intanto la fa rileggere dal salvato.
