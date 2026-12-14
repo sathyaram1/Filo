@@ -100,6 +100,12 @@ test('un errore lungo si accorcia dicendolo, e col tetto del feedback il taglio 
   const riga = righeDeiRossi(lungo)[1];
   assert.match(riga, /x … \(accorciato: intero nel registro\)$/);
   assert.ok(riga.length < MAX_ERRORE + 200);
+  const oggetto = righeDeiRossi([
+    'not ok 1 - un oggetto', '  ---', "  location: '/w/tests/unit/o.test.mjs:5:1'", "  error: 'diversi'", '  expected:', '  actual:',
+    "    0: 'uno'", "    1: 'due'", '  stack: |-', '    x', '  ...',
+  ].join('\n'));
+  assert.deepEqual(oggetto, ["✖ tests/unit/o.test.mjs:5:1  un oggetto — errore: diversi — arrivato: 0: 'uno' ⏎ 1: 'due'"],
+    'un valore su più righe resta nella riga del suo rosso; uno vuoto non si scrive');
   const corte = righeDeiRossi(REGISTRO, { maxCaratteri: 50 });
   assert.equal(corte.length, 2, 'il primo c\'è sempre, poi il taglio');
   assert.equal(corte[1], '… elenco tagliato: altri 2 rossi stanno nel registro degli unit');
