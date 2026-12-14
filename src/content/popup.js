@@ -1256,9 +1256,25 @@
   // UN contenitore che li impila, o due avvisi ravvicinati finiscono uno sopra l'altro.
   let toastHostEl = null;
 
-  // Tetto al numero di avvisi vivi insieme: senza, una raffica riempie lo schermo e spinge i
-  // più vecchi fuori dal viewport. Teniamo i più recenti.
+  // Tetto agli avvisi a schermo insieme: senza, una raffica spinge i più vecchi fuori dal viewport. Quelli oltre il tetto
+  // aspettano dietro un «+N» (#1477.1, regola in avvisiTempo.js); gli `sticky` non contano e non aspettano.
   const MAX_TOAST_STACK = 4;
+  let codaPila = null;
+  function coda() {
+    if (!codaPila) {
+      codaPila = global.SN_AVVISI.pila({
+        max: MAX_TOAST_STACK,
+        host: () => toastHostEl,
+        vive: () => (toastHostEl ? Array.from(toastHostEl.children).filter((c) => c.dataset.snClosing !== '1'
+          && c.dataset.snSticky !== '1' && !c.classList.contains('sn-toasts-testa')) : []),
+        chiudi: (el) => { const reg = global.SN_AVVISI.avvisoSotto(el); if (reg) reg.chiudi(); else unmountToast(el); },
+        classe: 'sn-toasts',
+        vero: (e) => (global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted),
+        segna: (el) => global.SN_FILO_UI?.mark(el),
+      });
+    }
+    return codaPila;
+  }
 
   // Col puntatore su un avviso della pila i tempi di tutti aspettano (regola in avvisiTempo.js).
   let tempiPila = null;
