@@ -389,6 +389,32 @@
       : { reason: 'caricamento non riuscito', permanente: false };
   }
 
+  // `opts.tuttiGliAllegati` (lo script delle sessioni, #3137): un allegato che non sale ferma il feedback prima che nasca.
+  class ErroreAllegati extends Error {
+    constructor(failed) {
+      super(`Il feedback non è partito: ${fraseAllegatiSaltati(failed)}.`);
+      this.name = 'ErroreAllegati';
+      this.allegatiFalliti = Array.isArray(failed) ? failed : [];
+      this.permanente = this.allegatiFalliti.every((f) => f && f.permanente);
+    }
+  }
+
+  // `opts.tentativi` (al più 5) riprova solo un guasto che riprovando può passare; `opts.pausa(i)` attende fra un tentativo e l'altro.
+  async function caricaConTentativi(blob, opts) {
+    const n = Math.max(1, Math.min(5, Math.floor(Number(opts && opts.tentativi)) || 1));
+    const pausa = opts && typeof opts.pausa === 'function' ? opts.pausa : () => Promise.resolve();
+    for (let i = 1; ; i++) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        return await uploadImage(blob);
+      } catch (e) {
+        if (i >= n || motivoCaricamento(e).permanente) throw Object.assign(e, { tentativi: i });
+        // eslint-disable-next-line no-await-in-loop
+        await pausa(i);
+      }
+    }
+  }
+
   // Cifra i byte di un allegato prima dell'upload su Storage. Ritorna un Blob
   // con contentType application/octet-stream (il contenuto è opaco: ciphertext
   // Uint8Array). Se non si può cifrare LANCIA un ErroreCifratura: il blob
