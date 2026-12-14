@@ -15,13 +15,18 @@
   const SCELTA_KEY = 'filo_manage_tempi_scelta';
   const SOTTO = 'meno di 5';
   const SPIEGA_SOTTO = 'Contato su meno di cinque copie di Filo: il numero non si mostra, per non leggere il comportamento di un tester.';
-  const FASCE = ['fino a 50 ms', 'fino a 100 ms', 'fino a 200 ms', 'fino a 0,5 s', 'fino a 1 s', 'fino a 2 s', 'oltre 2 s'];
+  // Fasce e classi vengono dagli elenchi dei contatori: qui solo come si leggono.
+  const T = window.SN_CONTATORI_TEMPI;
+  const durata = (ms) => (ms < 1000 ? `${ms} ms` : `${String(ms / 1000).replace('.', ',')} s`);
+  const FASCE = T.FASCE.map(([, fino], i) => (Number.isFinite(fino) ? `fino a ${durata(fino)}` : `oltre ${durata(T.FASCE[i - 1][1])}`));
+  const classi = (campo, fasce, nome, oltre, ignota) => [
+    ...fasce.map(([k, fino]) => [`${campo}:${k}`, Number.isFinite(fino) ? nome(fino) : oltre(fasce[fasce.length - 2][1])]),
+    [`${campo}:${T.IGNOTA}`, ignota],
+  ];
   const CLASSI = [
     ['', 'Tutti i computer'],
-    ['ram:g4', 'Memoria fino a 4 GB'], ['ram:g8', 'Memoria fino a 8 GB'], ['ram:g16', 'Memoria fino a 16 GB'],
-    ['ram:g32', 'Memoria fino a 32 GB'], ['ram:oltre', 'Memoria oltre 32 GB'], ['ram:ignota', 'Memoria non nota'],
-    ['core:c2', 'Fino a 2 processori'], ['core:c4', 'Fino a 4 processori'], ['core:c8', 'Fino a 8 processori'],
-    ['core:c16', 'Fino a 16 processori'], ['core:oltre', 'Oltre 16 processori'], ['core:ignota', 'Processori non noti'],
+    ...classi('ram', T.RAM, (n) => `Memoria fino a ${n} GB`, (n) => `Memoria oltre ${n} GB`, 'Memoria non nota'),
+    ...classi('core', T.CORE, (n) => `Fino a ${n} processori`, (n) => `Oltre ${n} processori`, 'Processori non noti'),
   ];
   const GESTI = { clic: 'clic', destro: 'tasto destro', tasto: 'tasto', rilascio: 'trascinamento rilasciato' };
   const ETA = { m1: 'ferma da meno di un minuto', m10: 'ferma fino a 10 minuti', h1: 'ferma fino a un’ora', h6: 'ferma fino a 6 ore', g1: 'ferma fino a un giorno', oltre: 'ferma da più di un giorno' };
