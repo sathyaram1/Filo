@@ -191,10 +191,9 @@
     }
     contaBox({ esito: 'scelta', attesaMs: Date.now() - r.t0, posizione: i >= 0 ? i + 1 : null });
   }
-  // In cattura, prima che la voce chiuda il menu. La cronologia degli appunti sta in un'ombra chiusa: lì la scelta la
-  // segna la riga stessa.
+  // In cattura, prima che la voce chiuda il menu. Nella cronologia degli appunti la scelta la segna la riga stessa.
   function sceltaDalClic(e) {
-    if (!e.isTrusted || !activeMenu) return;
+    if (!activeMenu) return;
     const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
     const voce = percorso.find((n) => n && n.nodeType === 1 && typeof n.matches === 'function' && n.matches(VOCI));
     if (!voce || voce.matches('.sn-menu-history-item')) return;
