@@ -183,7 +183,7 @@ export async function menuAperto(scheda) {
 }
 
 // Esegue `codice` (un'espressione come testo, o una funzione senza argomenti) nel mondo dove vive il menu: lo strato se
-// ci ha un menu aperto (lì stanno SN_MENU, SN_VISTO e la cronologia degli appunti), sennò quello dei content script della
+// ci ha un menu aperto (lì stanno SN_MENU e la cronologia degli appunti), sennò quello dei content script della
 // scheda, isolato sui siti e la pagina stessa su filo:// (SN_DIZIONARIO, SN_SPELL…).
 export async function nelMondoDelMenu(app, scheda, codice) {
   if (typeof codice === 'function') codice = `(${codice})()`;
