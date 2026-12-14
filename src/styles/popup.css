@@ -403,6 +403,9 @@
 .sn-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
 /* Col menu del tasto destro aperto la pila scende sotto il suo piano (2147483646). */
 .sn-toasts.sn-toasts-sotto-menu { z-index: 2147483645; }
+/* La cornice di un riquadro di Filo nella finestra modale del sito o sopra un video a tutto schermo (il QR): il
+   riquadro ha il suo sfondo, quello del browser no. */
+.sn-cornice::backdrop { background: transparent; }
 /* Col menu aperto in un riquadro incorporato nessun piano basta: la pila si toglie finché il menu c'è (#1453.1). */
 .sn-toasts.sn-toasts-via { visibility: hidden !important; }
 .sn-toasts.sn-toasts-via * { visibility: hidden !important; }
