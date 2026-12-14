@@ -218,6 +218,14 @@ export function leggiOpzioniRegistrazione(list) {
       valori[nome] = true;
       continue;
     }
+    // Due valori, e ripetibile: una contestazione per prova (#1553).
+    if (tipo === 'coppia') {
+      const prova = String((a === nome ? lista[++i] : a.slice(nome.length + 1)) ?? '').trim();
+      const perche = lista[++i];
+      if (!prova || SEMBRA_OPZIONE(prova) || perche === undefined || sembraOpzioneNelReport(perche)) return no(`${nome} vuole ${manca} dopo di sé — non ho consegnato niente.`);
+      valori[nome] = [...(valori[nome] || []), { prova, perche }];
+      continue;
+    }
     if (nome in valori) return no(`${nome} va passato una volta sola: non ho consegnato niente.`);
     const v = a === nome ? lista[++i] : a.slice(nome.length + 1);
     if (tipo === 'file') {
