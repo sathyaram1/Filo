@@ -300,64 +300,6 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
   }
 });
 
-// Col menu dentro la pagina (l'interruttore, o la riserva): lo stesso nello strato sta in fila-campi-e-finestra.spec.mjs.
-test.describe('col menu dentro la pagina', () => {
-test.use({ stratoDelMenu: false });
-test('un\'icona della barra portata nella fila del tasto destro lascia la barra, e trascinata indietro ci torna', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const page = await testServer.openReady(openTab, SITO(testServer.asset(PNG, 'image/png')));
-  const barra = await barraPage(app);
-  // Niente sotto il mouse: la fila della pagina ha solo l'Aiuto di ogni menu (#2555), e accoglie l'icona.
-  await page.locator('#vuoto').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toBeVisible();
-  expect(await iconeDellaFila(menu)).toEqual(['pagina:help']);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const src = await barra.locator('#nav .ico[data-id="saveForLater"]').boundingBox();
-  const m = await fermo(menu.principale);
-  const s = await statoBarra(app);
-  const alto = s.bounds.y - s.alto;
-  await barra.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
-  await barra.mouse.down();
-  await barra.mouse.move(src.x + 30, src.y + 10, { steps: 3 });
-  await barra.mouse.move(m.x + 40, m.y + 12 - alto, { steps: 10 });
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-  const fila = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro)'));
-  await barra.mouse.move(fila.x + 20, fila.y + fila.height / 2 - alto, { steps: 4 });
-  await barra.mouse.up();
-  await expect.poll(async () => (await salvata(app))['fila:pagina']).toContain('saveForLater');
-  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('saveForLater');
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toBeVisible();
-  await comandaBarra(app, 'chiudi');
-
-  // Il menu dopo, sulla pagina: l'icona c'è, e premuta fa la sua azione sulla pagina.
-  await page.keyboard.press('Escape');
-  await page.locator('#vuoto').click({ button: 'right' });
-  await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]').click();
-  await expect.poll(() => app.evaluate(async () => ((await globalThis.chrome.storage.local.get('savedPages')).savedPages || []).map((x) => x.url)),
-    { timeout: 10_000 }).toContain(page.url());
-  await page.locator('#vuoto').click({ button: 'right' });
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toBeVisible();
-
-  // Dalla fila alla barra: il trascinamento la apre, e la barra la riprende.
-  const icona = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]'));
-  await page.mouse.move(icona.x + icona.width / 2, icona.y + icona.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(icona.x + 12, icona.y + 12, { steps: 3 });
-  await page.mouse.move(20, icona.y + 12, { steps: 8 });
-  await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
-  await pannelloFermo(barra);
-  const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
-  await page.mouse.move(30, home.y + 4, { steps: 6 });
-  await expect(barra.locator('#nav')).toHaveClass(/mira/);
-  await page.mouse.up();
-  await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 6)).toEqual(['help', 'back', 'forward', 'reload', 'saveForLater', 'home']);
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toHaveCount(0);
-  expect((await salvata(app))['fila:pagina']).not.toContain('saveForLater');
-});
-});
-
 test.describe('col menu nello strato sopra la scheda', () => {
 
   test('la fila c\'è anche lì: un\'icona fa la sua azione, e una portata dal «+» alla fila resta', async ({ app, openTab, testServer }) => {
