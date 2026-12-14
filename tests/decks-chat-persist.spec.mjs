@@ -133,7 +133,7 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
   const bots = page.locator('.dk-msg-bot');
   await expect(page.locator('.dk-msg-user')).toHaveText(['modi per dare haste', 'altre carte con haste']);
   await expect(bots).toHaveCount(2);
-  await expect(page.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toHaveCount(0);
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
   // La vecchia chiusa sulla riga di sintesi, l'ultima aperta.
   await expect(bots.first().locator('.dk-list-summary')).toHaveAttribute('aria-expanded', 'false');
   await expect(bots.first().locator('.dk-cardlist')).toBeHidden();
