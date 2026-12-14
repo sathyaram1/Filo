@@ -121,6 +121,10 @@
     $('h-lunghezza').textContent = I18n.t('admin_defaults_lunghezza');
     $('lunghezza-desc').textContent = I18n.t('admin_defaults_lunghezza_desc');
     for (const [f] of CAMPI_LUNGHEZZA) $(`l-lunghezza-${f}`).textContent = I18n.t(`admin_defaults_lunghezza_${f}`);
+    $('h-corsia').textContent = I18n.t('admin_defaults_corsia');
+    $('l-corsia-soglia').textContent = I18n.t('admin_defaults_corsia_soglia');
+    $('l-corsia-soglia').title = I18n.t('admin_defaults_corsia_soglia_hint');
+    $('corsiaSoglia').title = I18n.t('admin_defaults_corsia_soglia_hint');
   }
 
   function keyStateText(present) {
@@ -911,6 +915,22 @@
     return JSON.stringify(ora) === JSON.stringify(lunghezzaCaricata) ? null : ora;
   }
 
+  // ── La soglia della corsia veloce (#3178): salvata fra 0,5 e 1, nel campo in percento ──
+  let corsiaCaricata = {};
+  const percento = (v) => (v != null && Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 100)) : '');
+  function renderCorsia(salvato, diSerie) {
+    corsiaCaricata = salvato || {};
+    $('corsiaSoglia').value = percento(corsiaCaricata.soglia);
+    $('corsiaSoglia').placeholder = percento(diSerie && diSerie.soglia);
+  }
+  // Vuoto: vale quella di partenza del modello. Un numero fuori dai limiti non si salva. null = niente di cambiato.
+  function collectCorsia() {
+    const CV = window.SN_CORSIA_VELOCE;
+    const soglia = CV ? CV.sogliaIn($('corsiaSoglia').value) : null;
+    const ora = soglia != null ? { soglia } : {};
+    return JSON.stringify(ora) === JSON.stringify(corsiaCaricata) ? null : ora;
+  }
+
   // ── Load / Save ─────────────────────────────────────────────────────────────
   // Le voci della scelta generale sono le stesse delle righe, meno «Automatico»:
   // a livello generale «automatico» vuol dire lasciar scegliere il router.
@@ -945,6 +965,7 @@
     renderDelicate(cfg.sitiDelicati, cfg.sitiDelicatiDiSerie);
     renderContesto(cfg.contestoFilo, cfg.contestoFiloDiSerie);
     renderLunghezza(cfg.lunghezzaRisposte, cfg.lunghezzaRisposteDiSerie);
+    renderCorsia(cfg.corsiaVeloce, cfg.corsiaVeloceDiSerie);
     ensureProviderCatalog();
     $('providerSort').value = normSort(cfg.providerSort) || 'auto';
     // Combobox modelli: semina con gli id già nel registry (compaiono subito),
@@ -1033,6 +1054,8 @@
     if (contesto) config.contestoFilo = contesto;
     const lunghezza = collectLunghezza();
     if (lunghezza) config.lunghezzaRisposte = lunghezza;
+    const corsia = collectCorsia();
+    if (corsia) config.corsiaVeloce = corsia;
     if (Object.keys(apiKeys).length) config.apiKeys = apiKeys;
     const gsb = $('apiKeySafebrowse').value.trim();
     if (gsb) config.safeBrowsingKey = gsb;

@@ -8,7 +8,7 @@ const ACTION = () => globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA;
 const NIENTE = Object.freeze({ intenzione: 'nessuna', chiamata: null, soloTesto: false });
 
 // Le dipendenze si iniettano per le prove (tests/unit/corsiaVeloce.test.mjs); nell'app le danno quelle di sempre.
-function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Date.now } = {}) {
+function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Date.now, sogliaOwner = () => null } = {}) {
   // Il turno non aspetta mai la corsia per sapere se c'è: torna una promessa che non fallisce, null se non parte.
   function avvia(messaggio, { signal } = {}) {
     return classifica(messaggio, { signal }).catch(() => null);
@@ -38,7 +38,12 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
         onAnswer: (_i, a) => { answers = a; },
       });
     } catch (e) { errore = e; }
-    const esito = answers ? { ...C.leggi(req, answers), modello: (r && r.model) || attempts[0].model, provider: (r && r.provider) || attempts[0].provider } : null;
+    const modello = (r && r.model) || attempts[0].model;
+    // Letta a ogni turno: una soglia cambiata in Preferenze o in Modelli predefiniti vale dal turno dopo (#3178).
+    let owner = null;
+    try { owner = sogliaOwner(); } catch (_) {}
+    const soglia = C.sogliaPer({ utente: s.corsiaVeloce && s.corsiaVeloce.soglia, owner, modello });
+    const esito = answers ? { ...C.leggi(req, answers, { soglia }), soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
     // La Cronologia AI la mostra accanto al turno della chat, coi suoi tempi: è lì che si misura il guadagno.
     if (storia) {
       Promise.resolve(storia.append({
@@ -134,6 +139,7 @@ function app() {
   istanza = crea({
     gate: Eff.Gate, impostazioni: Eff.getEffectiveSettings, modelloPer: Eff.modelForAction, catena: Eff.buildAttemptChain,
     storia: globalThis.SN_HISTORY || null,
+    sogliaOwner: () => (require('./defaultsStore').get().corsiaVeloce || {}).soglia,
   });
   return istanza;
 }

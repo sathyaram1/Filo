@@ -5,9 +5,13 @@
 (function (global) {
   'use strict';
 
-  // Filo agisce solo sopra SOGLIA, e solo se nessun'altra risposta passa AMBIGUA: in dubbio il turno è quello di sempre.
+  // Filo agisce solo sopra la soglia, e solo se nessun'altra risposta passa AMBIGUA: in dubbio il turno è quello di
+  // sempre. La soglia è del modello (#3178): ognuno ha la sua taratura, misurata col banco (scripts/banco-corsia.mjs).
   const SOGLIA = 0.9;
   const AMBIGUA = 0.5;
+  const LIMITI_SOGLIA = Object.freeze([0.5, 1]);
+  // Il valore di partenza per i modelli provati sul banco; gli altri partono da SOGLIA.
+  const SOGLIE_PROVATE = Object.freeze({ 'perplexity/pplx-decider-v1.2': 0.95 });
   // Un comando semplice sta in una riga: un messaggio più lungo va al modello e basta, e al classificatore non parte.
   const MAX_MESSAGGIO = 500;
   // Le domande sui pezzi partono solo con più candidati; oltre questo numero il messaggio non è un comando secco.
@@ -15,9 +19,12 @@
 
   const CONTESTO = 'Una persona ha scritto a Filo, l\'assistente del suo computer, il messaggio in «messaggio». '
     + 'Filo è un browser con una chat: ha schede, un tema chiaro o scuro, un timer, le sveglie, e regola il volume del computer.';
+  // Le azioni a torto viste sul banco (#3178): negazione, altra scheda, promemoria, altro giorno, togliere o fermare.
   const CRITERI = Object.freeze({
-    true: 'Il messaggio chiede proprio questo, e nient\'altro insieme.',
-    false: 'Chiede altro, più cose insieme, o è solo un argomento di cui parla.',
+    true: 'Il messaggio chiede proprio questo, adesso, e nient\'altro insieme.',
+    false: 'Chiede altro, più cose insieme, o ne parla soltanto. Non è «proprio questo» se lo nega («non mettere…»), '
+      + 'se riguarda un\'altra scheda o un video invece del computer, se è un promemoria con una cosa da fare, '
+      + 'se è per un giorno che non è oggi o domani, se chiede di togliere o fermare qualcosa, o di sapere com\'è.',
   });
   const CRITERI_PEZZO = Object.freeze({
     true: 'Nel messaggio questo valore è proprio quello che la richiesta usa.',
@@ -56,9 +63,10 @@
 
   // Una durata è un tratto di parole di tempo di fila («un'ora e mezza», «2 minuti e 30», «1,5 ore»), letto intero dalla
   // lettura unica delle durate: mai il primo pezzo da solo (#1376, giro 1). Un tratto che non si legge non è candidato.
-  const UNITA_DI_TEMPO = /^(?:s|sec|secondo|secondi|m|min|minuto|minuti|h|ora|ore)$/;
+  // Anche le unità inglesi (#3178: «set a timer for 15 minutes» non faceva partire la domanda sul timer).
+  const UNITA_DI_TEMPO = /^(?:s|sec|secs|secondo|secondi|second|seconds|m|min|mins|minuto|minuti|minute|minutes|h|hr|hrs|ora|ore|hour|hours)$/;
   const FRAZIONI = /^(?:mezz[oa]?|quarto|quarti)$/;
-  const LEGANTI = /^(?:e|d)$/;
+  const LEGANTI = /^(?:e|d|and)$/;
   const parolaDiTempo = (t) => /^\d/.test(t) || UNITA_DI_TEMPO.test(t) || FRAZIONI.test(t) || LEGANTI.test(t) || !Number.isNaN(numeroDetto(t));
   function durate(m) {
     const C = global.SN_CONST;
@@ -89,9 +97,13 @@
 
   // L'orario intero com'è detto: «alle 7 e mezza», «alle 8 meno un quarto», «all'una», «alle 7:30», e la parte del giorno
   // («di sera», «stasera», «del pomeriggio»). Sera e mattina insieme non si leggono: niente candidati.
+  // In inglese «at 7», e am o pm (#3178): un orario con am o pm lo legge solo ORA_AMPM, che sa la parte del giorno.
   const NUMERO = '(\\d{1,2}|\\p{L}+)';
-  const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
-    + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)`, 'giu');
+  const NON_AMPM = '(?!\\s*[ap]\\.?\\s?m\\.?(?!\\p{L}))';
+  const ORA_DETTA = new RegExp(`(?<![\\p{L}\\d])(?:all['’]\\s*|alle\\s+|per\\s+le\\s+|verso\\s+le\\s+|ore\\s+|at\\s+)${NUMERO}(?:[:.]([0-5]\\d))?`
+    + `(?:\\s+(e|meno)\\s+(mezz[oa]|un\\s+quarto|tre\\s+quarti|\\d{1,2}|\\p{L}+))?(?![:.]?\\d)${NON_AMPM}`, 'giu');
+  const ORA_AMPM = /(?<![\p{L}\d.:])(\d{1,2})(?:[:.]([0-5]\d))?\s*([ap])\.?\s?m\.?(?!\p{L})/giu;
+  const ORA_CIFRE = new RegExp(`(?<![\\d.:])([01]?\\d|2[0-3])[:.]([0-5]\\d)(?![\\d.:])${NON_AMPM}`, 'gu');
   const SERA = /(?<!\p{L})(?:sera|stasera|pomeriggio|notte|stanotte)(?!\p{L})/iu;
   const MATTINA = /(?<!\p{L})(?:mattin[ao]|mattinata|stamattina|stamani|domattina)(?!\p{L})/iu;
   const NOTTE = /(?<!\p{L})(?:notte|stanotte)(?!\p{L})/iu;
@@ -124,7 +136,12 @@
       }
       out.push({ testo: testo.trim(), valore: hhmm(allaParte(h), min) });
     }
-    for (const x of s.matchAll(/(?<![\d.:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.:])/g)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
+    for (const x of s.matchAll(ORA_CIFRE)) out.push({ testo: x[0], valore: hhmm(allaParte(Number(x[1])), Number(x[2])) });
+    for (const x of s.matchAll(ORA_AMPM)) {
+      const h = Number(x[1]);
+      if (h < 1 || h > 12) continue;
+      out.push({ testo: x[0].trim(), valore: hhmm((h % 12) + (x[3].toLowerCase() === 'p' ? 12 : 0), x[2] ? Number(x[2]) : 0) });
+    }
     for (const x of s.matchAll(/(?<!\p{L})mezzogiorno(?!\p{L})/giu)) out.push({ testo: x[0], valore: '12:00' });
     for (const x of s.matchAll(/(?<!\p{L})mezzanotte(?!\p{L})/giu)) out.push({ testo: x[0], valore: '00:00' });
     return unici(out);
@@ -151,39 +168,56 @@
   // ── Il catalogo ──────────────────────────────────────────────────────────────
   // `tipo` è l'azione della chat che la intenzione esegue (la stessa che chiamerebbe il modello, e un comando secco che
   // parla da sé); `pezzo` il valore che serve, coi candidati presi dal messaggio; `soloTesto` niente azione: il modello
-  // risponde senza ragionamento. Una voce nuova: domanda chiara, un'azione sola, e la sentinella la controlla.
+  // risponde senza ragionamento; `famiglia` la parola con cui la nomina la domanda «nessuna». Una voce nuova: domanda
+  // chiara che escluda le vicine (due sì sopra AMBIGUA e la corsia non agisce), un'azione sola; la sentinella controlla.
   const INTENZIONI = Object.freeze([
-    { id: 'tema_scuro', domanda: 'Chiede di passare Filo al tema scuro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'scuro' }) },
-    { id: 'tema_chiaro', domanda: 'Chiede di passare Filo al tema chiaro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'chiaro' }) },
-    { id: 'zoom_piu', domanda: 'Chiede di ingrandire la pagina che ha davanti (zoom avanti), senza dire di quanto?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'in' }) },
-    { id: 'zoom_meno', domanda: 'Chiede di rimpicciolire la pagina che ha davanti (zoom indietro), senza dire di quanto?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'out' }) },
-    { id: 'zoom_normale', domanda: 'Chiede di riportare la pagina che ha davanti alla grandezza normale (zoom al 100%)?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'reset' }) },
+    { id: 'tema_scuro', famiglia: 'tema', domanda: 'Chiede di passare Filo al tema scuro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'scuro' }) },
+    { id: 'tema_chiaro', famiglia: 'tema', domanda: 'Chiede di passare Filo al tema chiaro?', tipo: 'IMPOSTA_PREFERENZA', argomenti: () => ({ chiave: 'tema', valore: 'chiaro' }) },
+    { id: 'zoom_piu', famiglia: 'zoom', domanda: 'Chiede di ingrandire di un passo la pagina che ha davanti (zoom avanti), senza dire una percentuale?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'in' }) },
+    { id: 'zoom_meno', famiglia: 'zoom', domanda: 'Chiede di rimpicciolire di un passo la pagina che ha davanti (zoom indietro), senza dire una percentuale e senza chiedere di tornare alla grandezza normale?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'out' }) },
+    { id: 'zoom_normale', famiglia: 'zoom', domanda: 'Chiede di riportare la pagina che ha davanti alla grandezza normale, quella di partenza (zoom al 100%)?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'reset' }) },
     {
-      id: 'zoom_percentuale', domanda: 'Chiede di mettere lo zoom della pagina che ha davanti a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
+      id: 'zoom_percentuale', famiglia: 'zoom', domanda: 'Chiede di mettere lo zoom (la grandezza) della pagina che ha davanti, non il volume (anche scritto «vol»), a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
       pezzo: { ruolo: 'la percentuale di zoom chiesta', candidati: (m) => fra(25, 500)(numeri(m)) }, argomenti: (v) => ({ percentuale: v }),
     },
-    { id: 'volume_su', domanda: 'Chiede di alzare il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
-    { id: 'volume_giu', domanda: 'Chiede di abbassare il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
-    { id: 'volume_muto', domanda: 'Chiede di togliere l\'audio del computer (muto)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
+    { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
+    { id: 'volume_giu', famiglia: 'volume', domanda: 'Chiede di abbassare un po\' il volume del computer, senza toglierlo del tutto e senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
+    { id: 'volume_muto', famiglia: 'volume', domanda: 'Chiede di togliere del tutto l\'audio del computer (muto, silenzio)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
     {
-      id: 'volume_livello', domanda: 'Chiede di mettere il volume del computer a un livello preciso?', tipo: 'VOLUME',
+      id: 'volume_livello', famiglia: 'volume', domanda: 'Chiede di mettere il volume del computer (l\'audio, non lo zoom) a un livello preciso?', tipo: 'VOLUME',
       pezzo: { ruolo: 'il livello di volume chiesto', candidati: (m) => fra(0, 100)(numeri(m)) }, argomenti: (v) => ({ livello: v }),
     },
     {
-      id: 'timer', domanda: 'Chiede di far partire un timer (un conto alla rovescia) di una durata precisa?', tipo: 'TIMER',
+      id: 'timer', famiglia: 'timer', domanda: 'Chiede di far partire adesso un timer (un conto alla rovescia) di una durata precisa?', tipo: 'TIMER',
       pezzo: { ruolo: 'la durata del timer', candidati: durate }, argomenti: (v) => ({ secondi: v }),
     },
     {
-      id: 'sveglia', domanda: 'Chiede di mettere una sveglia per oggi o domani a un orario preciso, senza ripeterla?', tipo: 'SVEGLIA',
+      id: 'sveglia', famiglia: 'sveglia', domanda: 'Chiede di mettere una sveglia sola, per oggi o domani, a un orario preciso, senza ripeterla e senza una cosa da ricordare?', tipo: 'SVEGLIA',
       pezzo: { ruolo: 'l\'orario della sveglia', candidati: orari }, argomenti: (v) => ({ orario: v }),
     },
     {
-      id: 'apri_sito', domanda: 'Chiede di aprire un sito di cui scrive l\'indirizzo, e solo di aprirlo?', tipo: 'NAVIGA',
+      id: 'apri_sito', famiglia: 'sito', domanda: 'Chiede di aprire un sito di cui scrive l\'indirizzo, e solo di aprirlo?', tipo: 'NAVIGA',
       pezzo: { ruolo: 'l\'indirizzo del sito da aprire', candidati: domini }, argomenti: (v) => ({ url: v }),
     },
-    { id: 'risposta_breve', domanda: 'È un saluto, un ringraziamento, o una domanda a cui si risponde a memoria in una o due frasi, senza cercare niente e senza fare niente?', soloTesto: true },
+    { id: 'risposta_breve', famiglia: 'risposta breve', domanda: 'È un saluto, un ringraziamento, o una domanda di cultura generale a cui si risponde a memoria in una o due frasi, senza cercare niente, senza fare niente e senza sapere com\'è adesso il computer, Filo, una sveglia o un timer?', soloTesto: true },
   ]);
-  const NESSUNA = Object.freeze({ id: 'nessuna', domanda: 'Chiede qualcosa di diverso da tutte queste cose, o più cose insieme: aprire un sito cercandolo per nome, cercare sul web, leggere una pagina, il meteo, un lavoro in più passi?' });
+  // Sta in piedi da sola (#3178): un classificatore che risponde a ogni domanda per conto suo non sa cosa siano «queste
+  // cose», e leggeva la domanda al contrario. Nomina ogni famiglia del catalogo; gli esempi di «altro» stanno nei criteri.
+  const NESSUNA = Object.freeze({
+    id: 'nessuna',
+    domanda: 'Il messaggio chiede più cose insieme, oppure una cosa che non sta in questo elenco: cambiare il tema chiaro o scuro, '
+      + 'lo zoom della pagina, il volume del computer, far partire un timer, mettere una sveglia, aprire un sito di cui scrive '
+      + 'l\'indirizzo, un saluto o una domanda con risposta breve a memoria?',
+    criteri: Object.freeze({
+      true: 'Sì: più cose insieme, o una cosa fuori dall\'elenco: cercare sul web, il meteo, le notizie, leggere o riassumere '
+        + 'una pagina, aprire un sito per nome senza l\'indirizzo, togliere o fermare una sveglia o un timer, sapere a che ora '
+        + 'suona una sveglia, un promemoria, una sveglia che si ripete o per un altro giorno, una cosa da fare su un\'altra scheda, '
+        + 'una richiesta detta al negativo, un lavoro in più passi.',
+      false: 'No: chiede una cosa sola, e sta nell\'elenco.',
+    }),
+  });
+  // Due intenzioni che portano allo stesso risultato: due sì insieme non sono un dubbio.
+  const EQUIVALENTI = Object.freeze([[{ id: 'zoom_normale' }, { id: 'zoom_percentuale', valore: 100 }]]);
 
   // Le domande che contano per questo messaggio: un'intenzione col pezzo e nessun candidato nel messaggio non si chiede.
   function richiesta(messaggio) {
@@ -204,7 +238,7 @@
       }
       voci.push(voce);
     }
-    questions.i_nessuna = domandaDi(NESSUNA.domanda, { true: 'Sì, chiede altro o più cose.', false: 'No, chiede una sola delle cose elencate.' });
+    questions.i_nessuna = domandaDi(NESSUNA.domanda, NESSUNA.criteri);
     return { state: { contesto: CONTESTO, messaggio: m }, questions, voci };
   }
 
@@ -215,49 +249,91 @@
     return typeof risposta === 'number' && Number.isFinite(risposta) ? Math.min(1, Math.max(0, risposta)) : null;
   }
 
-  // Il più probabile fra `voci` ({ chiave, valore }), se sta sopra SOGLIA e nessun altro passa AMBIGUA.
-  function unoSolo(voci, answers) {
+  // Il più probabile fra `voci` ({ chiave, valore }), se sta sopra `soglia` e nessun altro passa AMBIGUA.
+  function unoSolo(voci, answers, soglia) {
     const lette = voci.map((v) => ({ ...v, p: probabilita(answers[v.chiave]) }));
     if (lette.some((v) => v.p == null)) return null;
     lette.sort((a, b) => b.p - a.p);
     const [primo, secondo] = lette;
-    if (!primo || primo.p < SOGLIA || (secondo && secondo.p >= AMBIGUA)) return { incerta: true, p: primo ? primo.p : 0 };
+    if (!primo || primo.p < soglia || (secondo && secondo.p >= AMBIGUA)) return { incerta: true, p: primo ? primo.p : 0 };
     return primo;
+  }
+
+  // Il valore del pezzo di una voce: il candidato solo, o quello scelto; INCERTO se il classificatore non lo sa.
+  const INCERTO = Symbol('incerto');
+  function valoreDi(voce, answers, soglia) {
+    if (!voce.candidati) return undefined;
+    if (voce.candidati.length === 1) return voce.candidati[0].valore;
+    const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${voce.id}_${k + 1}`, valore: c.valore })), answers, soglia);
+    return !pezzo || pezzo.incerta ? INCERTO : pezzo.valore;
+  }
+  const combacia = (e, id, valore) => e.id === id && (!('valore' in e) || e.valore === valore);
+  const equivalenti = (a, va, b, vb) => EQUIVALENTI.some(([x, y]) => (combacia(x, a, va) && combacia(y, b, vb)) || (combacia(x, b, vb) && combacia(y, a, va)));
+
+  // La soglia di chi la decide, in quest'ordine: l'utente (Preferenze), l'owner (Modelli predefiniti), il valore di
+  // partenza del modello che ha risposto, SOGLIA. Un valore fuori dai limiti non conta.
+  function sogliaIn(v) {
+    if (v == null || v === '' || typeof v === 'boolean') return null;
+    let n = typeof v === 'number' ? v : Number(String(v).trim().replace('%', '').replace(',', '.'));
+    if (!Number.isFinite(n)) return null;
+    if (n > 1 && n <= 100) n /= 100;
+    n = Math.round(n * 1000) / 1000;
+    return n >= LIMITI_SOGLIA[0] && n <= LIMITI_SOGLIA[1] ? n : null;
+  }
+  function sogliaDiPartenza(modello) {
+    const id = String(modello || '').trim().toLowerCase();
+    if (!id) return SOGLIA;
+    return SOGLIE_PROVATE[id] != null ? SOGLIE_PROVATE[id] : (SOGLIE_PROVATE[id.split(':')[0]] != null ? SOGLIE_PROVATE[id.split(':')[0]] : SOGLIA);
+  }
+  // La stessa, a partire da come la funzione nomina il modello (un nome del registro o un id), per le pagine.
+  function sogliaDiPartenzaDelRef(ref, registry) {
+    const K = global.SN_CONST;
+    const S = global.SN_STIMA_COSTO;
+    const primo = K && typeof K.parseModelRefs === 'function' ? K.parseModelRefs(ref || '')[0] : String(ref || '').split(',')[0].trim();
+    const voce = primo && S && typeof S.voceDi === 'function' ? S.voceDi(primo, registry || {}) : null;
+    const nelRegistro = !S && primo && registry && registry[primo] ? registry[primo].model || registry[primo].openrouter : '';
+    return sogliaDiPartenza(voce ? voce.model : (nelRegistro || primo));
+  }
+  function sogliaPer({ utente = null, owner = null, modello = '' } = {}) {
+    const u = sogliaIn(utente);
+    if (u != null) return u;
+    const o = sogliaIn(owner);
+    return o != null ? o : sogliaDiPartenza(modello);
   }
 
   // Le risposte del classificatore → { intenzione, confidenza, chiamata | soloTesto }; `intenzione: 'nessuna'` vuol dire
   // il turno di sempre. `chiamata` ha la forma di una chiamata di strumento del modello, per il giro della chat.
-  function leggi(req, answers) {
+  function leggi(req, answers, { soglia = SOGLIA } = {}) {
     const nessuna = { intenzione: 'nessuna', confidenza: 0, chiamata: null, soloTesto: false };
     if (!req || !answers || typeof answers !== 'object') return nessuna;
+    soglia = sogliaIn(soglia) != null ? sogliaIn(soglia) : SOGLIA;
     const pNessuna = probabilita(answers.i_nessuna);
     if (pNessuna == null || pNessuna >= AMBIGUA) return { ...nessuna, confidenza: pNessuna || 0 };
-    const scelta = unoSolo(req.voci.map((v) => ({ chiave: `i_${v.id}`, valore: v })), answers);
-    if (!scelta || scelta.incerta) return { ...nessuna, confidenza: scelta ? scelta.p : 0 };
-    const voce = scelta.valore;
+    const lette = req.voci.map((voce) => ({ voce, p: probabilita(answers[`i_${voce.id}`]) }));
+    if (lette.some((v) => v.p == null)) return nessuna;
+    lette.sort((a, b) => b.p - a.p);
+    const [primo, ...altri] = lette;
+    if (!primo || primo.p < soglia) return { ...nessuna, confidenza: primo ? primo.p : 0 };
+    const voce = primo.voce;
     const it = INTENZIONI.find((x) => x.id === voce.id);
-    if (it.soloTesto) return { intenzione: it.id, confidenza: scelta.p, chiamata: null, soloTesto: true };
-    let valore;
-    if (voce.candidati) {
-      if (voce.candidati.length === 1) valore = voce.candidati[0].valore;
-      else {
-        const pezzo = unoSolo(voce.candidati.map((c, k) => ({ chiave: `p_${it.id}_${k + 1}`, valore: c.valore })), answers);
-        if (!pezzo || pezzo.incerta) return { ...nessuna, confidenza: scelta.p };
-        valore = pezzo.valore;
-      }
-    }
+    const valore = valoreDi(voce, answers, soglia);
+    if (valore === INCERTO) return { ...nessuna, confidenza: primo.p };
+    const rivali = altri.filter((v) => v.p >= AMBIGUA);
+    if (rivali.some((r) => !equivalenti(voce.id, valore, r.voce.id, valoreDi(r.voce, answers, soglia)))) return { ...nessuna, confidenza: primo.p };
+    if (it.soloTesto) return { intenzione: it.id, confidenza: primo.p, chiamata: null, soloTesto: true };
     const T = global.SN_ACTION_TOOLS;
     const def = T && T.TOOLS[it.tipo];
     if (!def) return nessuna;
     const [strumento, azione] = def.via;
     return {
-      intenzione: it.id, confidenza: scelta.p, soloTesto: false,
+      intenzione: it.id, confidenza: primo.p, soloTesto: false,
       chiamata: { id: `corsia_${it.id}`, name: strumento, arguments: JSON.stringify({ azione, ...it.argomenti(valore) }) },
     };
   }
 
   global.SN_CORSIA_VELOCE = {
-    SOGLIA, AMBIGUA, MAX_MESSAGGIO, INTENZIONI, NESSUNA, richiesta, leggi,
+    SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
+    sogliaIn, sogliaDiPartenza, sogliaDiPartenzaDelRef, sogliaPer,
     candidati: { numeri, durate, orari, domini },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -980,6 +980,7 @@
       case 'lunghezzaRisposte.conversazioni': return tettoRisposte($('lunghezzaConversazioni').value);
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
       case 'lunghezzaRisposte.brevi': return tettoRisposte($('lunghezzaBrevi').value);
+      case 'corsiaVeloce.soglia': return sogliaCorsia($('corsiaSoglia').value);
       case 'avvisoCrediti.attivo': return $('avvisoCreditiAttivo').checked;
       case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', $('avvisoCreditiGiorni').value);
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
@@ -1121,6 +1122,7 @@
       case 'lunghezzaRisposte.conversazioni':
       case 'lunghezzaRisposte.testi':
       case 'lunghezzaRisposte.brevi': return tettoRisposte(s.lunghezzaRisposte && s.lunghezzaRisposte[k.split('.')[1]]);
+      case 'corsiaVeloce.soglia': return sogliaCorsia(s.corsiaVeloce && s.corsiaVeloce.soglia);
       case 'avvisoCrediti.attivo': return !(s.avvisoCrediti && s.avvisoCrediti.attivo === false);
       case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', s.avvisoCrediti && s.avvisoCrediti.giorni);
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
@@ -1187,6 +1189,11 @@
     }
   }
 
+  // La sicurezza della corsia veloce (#3178): salvata fra 0,5 e 1, nel campo in percento; vuoto = come i predefiniti.
+  const sogliaCorsia = (v) => window.SN_CORSIA_VELOCE.sogliaIn(v);
+  const percentoCorsia = (v) => { const n = sogliaCorsia(v); return n == null ? '' : String(Math.round(n * 100)); };
+  const canonCorsia = () => { $('corsiaSoglia').value = percentoCorsia($('corsiaSoglia').value); };
+
   // Accanto alla soglia di compattazione, la sua stima: costo al mese e attesa, coi prezzi di adesso (filo_design.txt).
   const stimaSoglia = window.SN_FILO_CONTESTO.stimatoreSoglia({
     campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
@@ -1213,6 +1220,7 @@
       if (d.cache) $('contestoCachePredefinita').textContent = `Come i predefiniti (${d.cache === '1h' ? 'un\'ora' : '5 minuti'})`;
       const l = { ...((r && r.lunghezzaRisposteDiSerie) || {}), ...((r && r.lunghezzaRisposte) || {}) };
       for (const [f, id] of CAMPI_LUNGHEZZA) if (l[f] != null) $(id).placeholder = String(l[f]);
+      if (r && r.corsiaSogliaPredefinita != null) $('corsiaSoglia').placeholder = percentoCorsia(r.corsiaSogliaPredefinita);
     } catch (_) {}
   }
 
@@ -1405,6 +1413,7 @@
     for (const [f, id] of CAMPI_LUNGHEZZA) {
       if (vuole(`lunghezzaRisposte.${f}`)) $(id).value = lr[f] == null ? '' : String(lr[f]);
     }
+    if (vuole('corsiaVeloce.soglia')) $('corsiaSoglia').value = percentoCorsia(settings.corsiaVeloce && settings.corsiaVeloce.soglia);
     const ac = settings.avvisoCrediti || {};
     if (vuole('avvisoCrediti.attivo')) $('avvisoCreditiAttivo').checked = ac.attivo !== false;
     for (const [k, id] of CAMPI_CREDITI) {
@@ -2312,6 +2321,9 @@
       $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
       $(id).addEventListener('blur', canonLunghezza);
     }
+    $('corsiaSoglia').addEventListener('change', persist);
+    $('corsiaSoglia').addEventListener('input', (e) => caselle.cambiato('pref', e));
+    $('corsiaSoglia').addEventListener('blur', canonCorsia);
     $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);

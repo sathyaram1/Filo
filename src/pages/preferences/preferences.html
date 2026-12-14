@@ -42,6 +42,7 @@
   <script src="filo://shared/menuImpostazioni.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
   <script src="filo://shared/lunghezzaRisposte.js"></script>
+  <script src="filo://shared/corsiaVeloce.js"></script>
   <script src="filo://shared/creditiAvviso.js"></script>
   <style>
     /* Le scorciatoie di Filo (#842): i tasti hanno la forma di tasti veri, e la riga in ascolto si accende. */
@@ -912,6 +913,14 @@
             <input type="number" id="lunghezzaBrevi" min="1024" max="262144" step="1024" style="width:140px;" />
           </label>
         </div>
+      </section>
+
+      <section id="sec-corsia">
+        <h2>Corsia veloce della chat</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto deve essere sicura la corsia veloce per eseguire da sola un comando semplice (tema, zoom, volume, timer, sveglia, un sito), senza aspettare il modello della chat. Più alta: agisce meno spesso e quasi mai a torto. Più bassa: agisce più spesso, anche su comandi capiti male. Costo e tempi di risposta non cambiano. Vuoto: quella dei predefiniti, tarata sul modello.">
+          <span>Sicurezza per agire da sola (%)</span>
+          <input type="number" id="corsiaSoglia" min="50" max="100" step="1" style="width:140px;" />
+        </label>
       </section>
 
       <!-- D61 (#1290) — sezioni chiuse: subito in sottofondo, o quando si aprono. Stime a 3 pagine al giorno, modello da

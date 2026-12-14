@@ -295,6 +295,10 @@ function get() {
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
+    // #3178 — la soglia della corsia veloce della chat: vale per chi non l'ha cambiata in Preferenze.
+    if (remoteModels.corsiaVeloce && typeof remoteModels.corsiaVeloce === 'object') {
+      out.corsiaVeloce = sogliaCorsia(remoteModels.corsiaVeloce);
+    }
     // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
     if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
       out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
@@ -356,7 +360,22 @@ function getPublicForAdmin() {
     contestoFiloDiSerie: contestoDiSerie(),
     lunghezzaRisposte: eff.lunghezzaRisposte || {},
     lunghezzaRisposteDiSerie: risposteDiSerie(),
+    corsiaVeloce: eff.corsiaVeloce || {},
+    corsiaVeloceDiSerie: corsiaDiSerie(eff),
   };
+}
+// La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
+function corsiaDiSerie(eff) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const C = globalThis.SN_CONST;
+  if (!CV || !C) return {};
+  return { soglia: CV.sogliaDiPartenzaDelRef((eff.models || {})[C.ACTIONS.FILO_CHAT_CORSIA], eff.modelRegistry) };
+}
+// Solo un numero dentro i limiti: un valore assente vuol dire «quello di partenza del modello».
+function sogliaCorsia(o) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const soglia = CV ? CV.sogliaIn(o && o.soglia) : null;
+  return soglia != null ? { soglia } : {};
 }
 const PD = () => globalThis.SN_PAGINE_DELICATE || null;
 
@@ -477,6 +496,10 @@ async function update(partial, idToken) {
   if (partial.lunghezzaRisposte && typeof partial.lunghezzaRisposte === 'object' && !Array.isArray(partial.lunghezzaRisposte)) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
+  }
+  if (partial.corsiaVeloce && typeof partial.corsiaVeloce === 'object' && !Array.isArray(partial.corsiaVeloce)) {
+    modelFields.corsiaVeloce = toFsValue(sogliaCorsia(partial.corsiaVeloce));
+    modelMask.push('corsiaVeloce');
   }
   if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
     modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
