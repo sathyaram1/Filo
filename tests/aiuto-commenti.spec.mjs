@@ -377,3 +377,88 @@ test('una pagina con più commenti di quanti ne stanno: il modello sa quanti ne 
   expect(primo).toContain(`c${presi - 1} parola`);
   expect(primo).not.toContain(`c${presi} parola`);
 });
+
+// #3018.1 — X, Facebook, Instagram, Discourse: classi generate a caso e parole loro, nessun «comment» nel codice.
+const POST_X = `<!doctype html><html><head><meta charset="utf-8"><title>Anna su X: "La biga va fatta il giorno prima"</title></head>
+<body style="font:14px sans-serif;margin:0">
+<div id="react-root"><div class="css-175oi2r r-13awgt0">
+  <nav role="navigation" class="css-175oi2r r-1habvwh"><a href="#">Home</a> <a href="#">Esplora</a></nav>
+  <main role="main" class="css-175oi2r r-1oszu61"><section aria-labelledby="titolo" class="css-175oi2r">
+    <article data-testid="tweet" class="css-175oi2r r-18u37iz"><div data-testid="User-Name"><span>Anna</span> <span>@anna</span></div>
+      <div data-testid="tweetText" lang="it"><span>La biga va fatta il giorno prima</span></div></article>
+    <div style="height:3000px"></div>
+    <div data-testid="cellInnerDiv"><article data-testid="tweet" class="css-175oi2r r-18u37iz">
+      <div data-testid="User-Name"><span>Carla</span> <span>@carla</span></div>
+      <div data-testid="tweetText" lang="it"><span>In risposta a @anna: Troppo sale nella ricetta</span></div></article></div>
+    <div data-testid="cellInnerDiv"><article data-testid="tweet" class="css-175oi2r r-18u37iz">
+      <div data-testid="User-Name"><span>Dario</span> <span>@dario</span></div>
+      <div data-testid="tweetText" lang="it"><span>Io la lascio due giorni</span></div></article></div>
+  </section></main>
+</div></div>
+<div style="display:none">testo nascosto della pagina</div>
+</body></html>`;
+
+test('su X l\'Aiuto legge le risposte già caricate fuori schermo, dal testo della pagina', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const inizio = Date.now();
+  const { aiuto, primo } = await chiediSu(app, shell, openTab, testServer.html(POST_X), { domanda: 'cosa rispondono?' });
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('I critici dicono: Troppo sale nella ricetta.', { timeout: 20_000 });
+  console.log(`[misura] risposta dell'Aiuto col testo della pagina: ${Date.now() - inizio} ms`);
+  expect(primo).toContain('Testo della pagina: Filo non vi ha riconosciuto commenti');
+  const testo = busta(primo, 'TESTO_IN_PAGINA');
+  expect(testo, 'la risposta fuori schermo c\'è').toContain('In risposta a @anna: Troppo sale nella ricetta');
+  expect(testo).toContain('Io la lascio due giorni');
+  expect(testo).toContain('La biga va fatta il giorno prima');
+  expect(testo, 'quello che la pagina nasconde no').not.toContain('testo nascosto della pagina');
+  expect(primo).not.toContain('Commenti della pagina');
+});
+
+test('con «L\'Aiuto legge i commenti» spento nemmeno il testo della pagina parte', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const { primo } = await chiediSu(app, shell, openTab, testServer.html(POST_X), { impostazioni: { aiutoCommenti: { enabled: false } } });
+  expect(primo).not.toContain('Testo della pagina');
+  expect(primo).not.toContain('Io la lascio due giorni');
+});
+
+test('su Facebook coi commenti aperti in un dialogo, l\'Aiuto legge il dialogo e non il feed dietro', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const url = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><title>Facebook</title></head><body style="margin:0">
+    <div class="x9f619 x1n2onr6"><div role="main" class="x78zum5"><div role="article" class="x1yztbdb">Post del feed dietro al dialogo</div></div></div>
+    <div class="x1uvtmcs x4k7w5x"><div role="dialog" aria-modal="true" class="x1n2onr6 x1ja2u2z" style="position:fixed;inset:20px;overflow:auto;background:#fff">
+      <div class="xdj266r"><span>Giulia</span><div dir="auto">Ho sfornato il primo pane!</div></div>
+      <div style="height:3000px"></div>
+      <div role="article" aria-label="Commento di Marco" class="x1n2onr6 x1iorvi4"><span>Marco</span><div dir="auto">Troppo sale nella ricetta</div></div>
+    </div></div></body></html>`);
+  const { primo } = await chiediSu(app, shell, openTab, url);
+  const testo = busta(primo, 'TESTO_IN_PAGINA');
+  expect(testo).toContain('Ho sfornato il primo pane!');
+  expect(testo, 'il commento sotto nel dialogo c\'è').toContain('Troppo sale nella ricetta');
+  expect(testo, 'il feed dietro al dialogo no').not.toContain('Post del feed dietro al dialogo');
+});
+
+test('una pagina coi commenti riconosciuti non manda anche il testo della pagina', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const primo = await primoPassoSu(app, shell, openTab, testServer, '<div role="comment">Elena: concordo</div>');
+  expect(primo).toContain('Commenti della pagina: 1 (');
+  expect(primo).not.toContain('Testo della pagina');
+});
+
+test('su old.reddit.com l\'Aiuto legge i commenti, anche quelli sotto lo schermo e le risposte', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(90_000);
+  const url = youtube.url('/r/pane/comments/vecchio/').replace('www.youtube.com', 'old.reddit.com');
+  const { primo } = await chiediSu(app, shell, openTab, url);
+  expect(primo).toContain('Commenti della pagina: 3 (');
+  const commenti = busta(primo, 'COMMENTI_PAGINA');
+  expect(commenti).toContain('Troppo sale nella ricetta');
+  expect(commenti).toMatch(/↳ lia[^\n]*Per me va bene così/);
+  expect(commenti).toContain('Ottima con la biga');
+  expect(commenti, 'il testo della risposta non finisce in quello del commento').not.toMatch(/Troppo sale[^\n]*Per me va bene/);
+});
+
+test('sul Reddit nuovo senza commenti caricati non si legge rumore al posto dei commenti', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(90_000);
+  const url = youtube.url('/r/pane/comments/nuovo/').replace('www.youtube.com', 'www.reddit.com');
+  const { primo } = await chiediSu(app, shell, openTab, url);
+  expect(primo).not.toContain('Commenti della pagina');
+  expect(primo).not.toContain('Testo della pagina');
+});
