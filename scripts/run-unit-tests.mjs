@@ -361,6 +361,27 @@ async function concorrenzaDelWorker() {
   return w ? concorrenzaUnit(w.paralleli) : 0;
 }
 
+const MOTORE_NELLE_PROVE = './scripts/lib/motore-nelle-prove.mjs';
+
+/**
+ * Electron mancante o a metà (#1420): nessuna prova lo scarica. Con ELECTRON_OVERRIDE_DIST_PATH `require('electron')`
+ * non lancia install.js; il precaricato fa uscire col comando chi apre il binario. `{ avviso, env, flag }`, o null se è
+ * pronto o in una copia del lanciatore senza i moduli. `FILO_UNIT_ELECTRON` (la cartella del pacchetto) solo per le
+ * prove di questo lanciatore.
+ */
+async function motoreNonPronto() {
+  const modulo = join(__dirname, 'lib', 'motore-electron.mjs');
+  if (!existsSync(modulo) || !existsSync(join(REPO_ROOT, MOTORE_NELLE_PROVE))) return null;
+  const { statoDelMotore, cartellaDiElectron, testiDelMotore } = await import(pathToFileURL(modulo).href);
+  const cartella = process.env.FILO_UNIT_ELECTRON ? resolve(process.env.FILO_UNIT_ELECTRON) : cartellaDiElectron(REPO_ROOT);
+  const stato = statoDelMotore({ cartella });
+  if (stato.pronto) return null;
+  const { avviso, perLaProva } = testiDelMotore(stato);
+  const env = { FILO_MOTORE_NON_PRONTO: perLaProva };
+  if (stato.dist && !String(process.env.ELECTRON_OVERRIDE_DIST_PATH || '').trim()) env.ELECTRON_OVERRIDE_DIST_PATH = stato.dist;
+  return { avviso: `[test:unit] ${avviso}`, env, flag: `--import=${MOTORE_NELLE_PROVE}` };
+}
+
 /**
  * I file partiti e non finiti, nell'ordine di partenza. Node scrive l'esito dei file in quell'ordine: il primo è quello
  * che tiene ferma l'uscita, gli altri aspettano lui. PURA.
