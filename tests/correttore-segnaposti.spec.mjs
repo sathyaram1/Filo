@@ -238,7 +238,7 @@ test('sulla prima riga di un campo senza margine il valore sta dentro il campo, 
   await expect(page.locator('#ta')).toHaveValue(SCRITTO_1.replace('14xx', '1492'));
 });
 
-test('sulla prima riga con parole sotto il valore sta sotto velato; in un campo alto una riga accanto alle x: il clic resta al testo e alla pagina', async ({ app, openTab, testServer }) => {
+test('sulla prima riga con parole sotto il valore sta sotto e lascia il clic al testo; in un campo alto una riga accanto alle x: il clic resta al testo e alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] }, html: SENZA_MARGINE });
   const scritto = "Scoperta nel 14xx dagli spagnoli.\nSotto ci sono altre parole lunghe abbastanza da stare sotto le x del segnaposto. ";
   await page.locator('#ta').click();
