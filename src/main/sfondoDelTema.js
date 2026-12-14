@@ -31,7 +31,7 @@ function colore(s = impostazioni, scuro = scuroDiSistema()) {
   const tema = temaRisolto(s, scuro);
   const tokens = s && s.themeTokens && typeof s.themeTokens === 'object' ? s.themeTokens : {};
   const terna = T && T.toRgbTriplet(T.effectiveValue('background', tokens, tema));
-  if (!terna) return tema === 'dark' ? '#1e1d1b' : '#f8f6f0';
+  if (!terna) return SFONDO_SITI;
   return '#' + terna.split(',').map((n) => Number(n).toString(16).padStart(2, '0')).join('');
 }
 
