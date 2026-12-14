@@ -92,7 +92,8 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     }
   }
 
-  function leggiRiga(mese, s, riga) {
+  // `pos`: dove comincia la riga nel file, in byte (BOM compreso), per rileggerla senza scorrere il mese.
+  function leggiRiga(mese, s, riga, pos) {
     if (!riga.trim()) return;
     s.righe++;
     let o;
@@ -102,7 +103,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
       const seq = Number.isFinite(o.s) ? o.s : maxSeq + 1;
       const prima = record.get(o.r.id);
       if (prima) statoDi(prima.mese).vivi--;
-      record.set(o.r.id, { r: o.r, seq, mese });
+      record.set(o.r.id, leggero ? { r: leggero(o.r), seq, mese, pos, len: Buffer.byteLength(riga) } : { r: o.r, seq, mese });
       s.vivi++;
       if (seq > maxSeq) maxSeq = seq;
       if (seq < minSeq) minSeq = seq;
@@ -115,7 +116,13 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
   // Un mese si legge a righe: intero in una stringa, oltre una certa misura non si leggerebbe pi\u00F9 (#1525).
   async function leggiMese(mese) {
     const s = statoDi(mese);
-    return perRiga(fileDi(mese), (riga, i) => leggiRiga(mese, s, i === 0 ? riga.replace(/^\uFEFF/, '') : riga));
+    let pos = 0;
+    return perRiga(fileDi(mese), (riga, i) => {
+      const qui = pos;
+      if (leggero) pos += Buffer.byteLength(riga) + 1;
+      const t = i === 0 ? riga.replace(/^\uFEFF/, '') : riga;
+      leggiRiga(mese, s, t, qui + (t.length < riga.length ? 3 : 0));
+    });
   }
 
   async function carica() {
