@@ -94,7 +94,7 @@ function bocciatura(feedbackId, extra = {}) {
 // Il server finto delle approvazioni: risponde come ownerMergeApprovals e ownerSkipSecaudit, solo all'account del proprietario.
 function serverFinto({ pending = [], failed = [], recent = [], bocciature = [] } = {}) {
   const s = {
-    pending, failed, recent, bocciature, chiamate: [], salti: [], giu: false, saltiGiu: false, scadute: new Set(), proprietario: 'owner@example.com',
+    pending, failed, recent, bocciature, chiamate: [], salti: [], giu: false, saltiGiu: false, scadute: new Set(), usate: new Set(), rispostaSi: null, proprietario: 'owner@example.com',
     // Cosa risponde il salto: di default, come il server vero quando il cancello ferma il ramo e apre la richiesta.
     rispostaSalto: null,
   };
