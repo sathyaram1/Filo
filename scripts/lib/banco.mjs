@@ -226,7 +226,7 @@ export function formatta(valore, unita) {
 const percento = (x) => `${arrotonda(x * 100, 1)}%`;
 
 /** Il testo del confronto: per scenario i numeri con meglio, uguale o peggio, poi la regola del passo. PURA. */
-export function testoConfronto(righe, { etichettaA = 'A', etichettaB = 'B', tutte = false } = {}) {
+export function testoConfronto(righe, { etichettaA = 'A', etichettaB = 'B', tutte = false, spaiati = [] } = {}) {
   const out = [];
   let scenario = null;
   for (const r of righe) {
