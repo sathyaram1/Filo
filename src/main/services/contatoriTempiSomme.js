@@ -46,7 +46,7 @@ const copie = (mesi) => Math.max(0, ...[...mesi.values()].map((s) => s.size));
 function chiusa(c, T) {
   if (!c || copie(c.mesi) < Somme.SOGLIA_COPIE) return { sotto: true };
   const nomi = T.FASCE.map(([k]) => k);
-  const lente = nomi.slice(nomi.indexOf('ms100') + 1);
+  const lente = fasceLente(T);
   const mesiLenti = new Map();
   let n = 0;
   let lenti = 0;
