@@ -89,11 +89,12 @@
     // Imposta il commander di un mazzo (§8.4): il main risolve la carta via
     // Scryfall e scrive commander + commanderMeta (nome, identity, art crop).
     DECKS_SET_COMMANDER: 'decks_set_commander', // { id, scryfallId }
-    // Chat unificata del Builder (§3-§4): NL → query Scryfall / carte
-    // cross-mazzo via LLM. { deckId, text, history?, lastResults?, reasoningReqId? } →
-    // { ok, reply, cardIds, cards, query, deck?, clearChat? } | { ok:false, stopped:true }. `lastResults` sono gli id
-    // dell'ultima CardList mostrata (per "valuta questi risultati", §6.1); `clearChat`: l'utente ha
-    // chiesto a parole di svuotare la chat, la pagina chiede conferma.
+    // Chat unificata del Builder (§3-§4) sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
+    // pagine filo://. { deckId, text, history?, lastResults?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
+    // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. `history` porta con ogni risposta la lista
+    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList (§6.1); `clearChat`: l'utente
+    // ha chiesto a parole di svuotare la chat, la pagina chiede conferma. Il lavoro arriva in diretta col reqId sui canali
+    // della chat principale (filo:reasoning, filo:answer, filo:action), e `attivita` lo riassume giro per giro.
     DECKS_CHAT: 'decks_chat',
     // «Ferma» sulla chat dei mazzi (#792): { reqId } (il reasoningReqId del turno) → { ok, fermato }. Solo dalle
     // superfici di Filo e solo dalla scheda che ha avviato il turno.
