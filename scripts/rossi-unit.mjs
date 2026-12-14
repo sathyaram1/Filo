@@ -32,7 +32,8 @@ function valoreYaml(righe, chiave) {
   for (let i = 0; i < righe.length; i++) {
     const m = righe[i].match(/^(\s*)([A-Za-z_]+):\s?(.*)$/);
     if (!m || m[2] !== chiave || m[1].length !== base) continue;
-    if (!/^\|[-+]?$/.test(m[3])) return m[3].trim();
+    // Uno scalare sulla riga; un blocco `|-` o un oggetto (chiave vuota) sulle righe più rientrate sotto.
+    if (m[3].trim() && !/^\|[-+]?$/.test(m[3].trim())) return m[3].trim();
     const sotto = [];
     for (let j = i + 1; j < righe.length; j++) {
       const r = righe[j];
