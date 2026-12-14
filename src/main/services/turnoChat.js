@@ -1518,7 +1518,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // scritta nella stessa bolla invece di doverla chiedere.
   let proposal = internal || sitoOsservato
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
-    : maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
+    : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
     let versione = '';
     try { versione = require('electron').app.getVersion(); } catch (_) {}
