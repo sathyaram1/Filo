@@ -367,6 +367,24 @@ test('«solo pesi aperti»: il classificatore non viene chiamato e il turno è q
   assert.equal(gate.viste.length, 0);
 });
 
+test('la soglia cambiata in Modelli predefiniti vale dal turno dopo, e quella delle Preferenze vince', async () => {
+  let owner = 0.95;
+  const gate = cancelloFinto((r) => sicuro({ questions: r.questions }, 'tema_scuro', { p: 0.93 }));
+  const fatta = (impostazioni) => Corsia.crea({
+    gate, impostazioni: async () => impostazioni, modelloPer: (s, a) => s.models[a],
+    catena: () => CATENA_JEV.map((x) => ({ ...x })), sogliaOwner: () => owner,
+  });
+  const corsia = fatta({ models: { [AZIONE]: 'jev' } });
+  const primo = await corsia.avvia('metti il tema scuro');
+  assert.equal(primo.chiamata, null, 'a 0,95 una risposta a 0,93 non agisce');
+  assert.equal(primo.soglia, 0.95);
+  owner = 0.9;
+  const dopo = await corsia.avvia('metti il tema scuro');
+  assert.equal(dopo.intenzione, 'tema_scuro', 'la soglia nuova vale dal turno dopo, senza riavviare');
+  const utente = await fatta({ models: { [AZIONE]: 'jev' }, corsiaVeloce: { soglia: 0.97 } }).avvia('metti il tema scuro');
+  assert.equal(utente.chiamata, null, 'la soglia scelta in Preferenze vince su quella dei predefiniti');
+});
+
 test('slot vuoto: la corsia è spenta e non chiama nessuno', async () => {
   const gate = cancelloFinto(conSicuro('tema_scuro'));
   assert.equal(await corsiaCon(gate, { models: {} }).avvia('metti il tema scuro'), null);
