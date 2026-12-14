@@ -33,7 +33,11 @@
 //                                                         [--url <indirizzo>]
 //                                                         [--allega <file>]…
 //                                                         [--aspetta 676,663.2]
+//                                                         [--sostituisce 3070]
 //                                                         [--dry-run]
+//
+//   Gli allegati salgono tutti prima che il feedback nasca: uno che manca dopo tre tentativi non lo fa nascere (#3137).
+//   `--sostituisce N`: nato il nuovo, ritira N (owner-feedback.mjs --ritira) e gli passa chi aspettava N.
 //
 //   `--allega` (ripetibile, al più 5): un documento che viaggia CON il feedback,
 //   cifrato per l'owner come il testo. È la strada per una spec o un log che
