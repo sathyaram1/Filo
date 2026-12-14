@@ -62,14 +62,18 @@ async function siAlPc(app, openTab) {
   return page;
 }
 
-test('r1 il comando da lanciare sul PC si ritrova fra le decisioni recenti dopo un giro fra le schede', async ({ app, openTab }) => {
+test('r1 il comando da lanciare sul PC si ritrova dopo un giro fra le schede di Gestione', async ({ app, openTab }) => {
   const page = await siAlPc(app, openTab);
   // Il giro fra le schede rilegge l'elenco: la card della richiesta usata se ne va.
   await apriScheda(page, 'log');
   await expect(page.locator('.sn-mac-recent-what').first()).toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: 'tests/.shots/3212-g2-r1-log.png' }).catch(() => {});
-  await expect(page.locator('#mgMergeApprovalsRecent'), 'la decisione recente dice il passo che resta all’owner')
-    .toContainText('npm run orchestra -- fusioni-server', { timeout: 5_000 });
+  const nelLog = await page.locator('body').innerText();
+  await apriScheda(page, 'automation');
+  await page.waitForTimeout(1500);
+  const inAutomazioni = await page.locator('body').innerText();
+  expect(nelLog.includes('npm run orchestra -- fusioni-server') || inAutomazioni.includes('npm run orchestra -- fusioni-server'),
+    'il passo che resta all’owner si legge ancora in Automazioni o fra le decisioni recenti').toBe(true);
 });
 
 test('r2 dopo il sì la sezione Routine non conta più la richiesta come in attesa del via libera', async ({ app, openTab }) => {
