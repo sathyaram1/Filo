@@ -128,8 +128,9 @@ test('due appesi, un sano che finisce dopo il primo e uno in fondo: l\'esito del
   }
 });
 
-const PROMESSA_E_TEMPO = "import { test } from 'node:test';\n"
-  + "test('oltre il tempo', { timeout: 100 }, () => new Promise((ok) => setTimeout(ok, 3000)));\n"
+// La prova lenta non è un'attesa di questo file: dura apposta più del suo tempo massimo.
+const PROMESSA_E_TEMPO = "import { test } from 'node:test';\nconst LENTA = 3000;\n"
+  + "test('oltre il tempo', { timeout: 100 }, () => new Promise((ok) => setTimeout(ok, LENTA)));\n"
   + "test('promessa mai risolta', () => new Promise(() => {}));\n";
 
 test('a gruppi una promessa mai risolta e un test oltre il tempo si contano come node, e l\'appeso è fra i rossi', async () => {
