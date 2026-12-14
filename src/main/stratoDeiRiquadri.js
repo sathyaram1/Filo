@@ -253,6 +253,8 @@ class StratoDeiRiquadri {
       s.zona = zonaValida(d && d.zona);
       s.scatole = scatoleValide(d && d.scatole);
       if (!s.aperti && prima) this._restituisci(s);
+      // L'ultimo riquadro chiuso da un gesto sullo strato (la x, Esc): la chiusura si misura da lì (#3181).
+      s.chiusoDal = !s.aperti && prima && s.gestoAlle && Date.now() - s.gestoAlle <= GESTO_CHIUSURA_MS ? s.gestoAlle : 0;
       clearTimeout(s.timerVuoto);
       const vuoto = () => !s.aperti && !s.aiuto;
       if (vuoto()) s.timerVuoto = setTimeout(() => { if (vuoto() && this.strati.get(s.wc) === s) this._butta(s); }, VUOTO_MS);
