@@ -2020,10 +2020,8 @@
         testo: riga.querySelector('.sn-menu-history-paste')?.getAttribute('aria-label') || '',
         incolla: centro(riga.querySelector('.sn-menu-history-paste')),
         rimuovi: centro(riga.querySelector('.sn-menu-history-remove')),
-        pronta: ((bottoni) => (bottoni.length ? bottoni.every(pronta) : null))(
-          [riga.querySelector('.sn-menu-history-paste'), riga.querySelector('.sn-menu-history-remove')]
-            .filter((b) => b && nellaLista(b))),
-        libera: !global.SN_VISTO || !!global.SN_VISTO._test.libera(riga.querySelector('.sn-menu-history-paste')),
+        pronta: [riga.querySelector('.sn-menu-history-paste'), riga.querySelector('.sn-menu-history-remove')]
+          .some((b) => b && nellaLista(b)) ? true : null,
         tolta: riga.classList.contains('sn-menu-history-gone'),
         miniatura: riga.querySelector('.sn-menu-history-thumb')?.getAttribute('src') || null,
         fuocoRimuovi: sub.getRootNode().activeElement === riga.querySelector('.sn-menu-history-remove'),
