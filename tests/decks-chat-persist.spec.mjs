@@ -498,7 +498,10 @@ test('due schede sullo stesso mazzo mentre Filo risponde in una: pensa, svuotata
   await page.fill('#chatInput', 'creature con haste');
   await page.press('#chatInput', 'Enter');
   await expect(other.locator('.dk-msg-user')).toHaveText(['prima domanda', 'creature con haste']);
-  await expect(other.locator('.dk-msg-bot').last()).toContainText('sta pensando');
+  // Anche qui Filo lavora: la bolla è occupata e il filo dell'attesa penzola.
+  const pensa = () => expect(other.locator('.dk-msg-bot').last().locator('.dash-activity[data-phase="wait"]')).toBeVisible();
+  await pensa();
+  await expect(other.locator('.dk-msg-bot').last()).toHaveAttribute('aria-busy', 'true');
   await expect(other.locator('.dk-retry')).toHaveCount(0);
   await libera(app);
   await expect(other.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row')).toHaveCount(2);
