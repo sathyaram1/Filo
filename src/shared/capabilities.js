@@ -316,7 +316,7 @@
       id: 'copy-download-image', title: 'Copia o scarica un’immagine', category: 'media',
       desc: 'Copia l’immagine negli appunti, ne copia l’indirizzo, oppure la scarica sul computer scegliendo dove. Le immagini pesanti compaiono fra i download con il loro avanzamento, come un file qualsiasi.',
       invoke: 'Clic destro su un’immagine → "Copia immagine" / "Salva immagine come…"; l’indirizzo dell’immagine col tasto destro sull’aeroplanino (Condividi).',
-      doesNot: 'Quando l’immagine non ha un vero indirizzo (il sito la scrive dentro la pagina o ci mette un frammento di codice) Filo te lo dice invece di riempirti gli appunti con una stringa che non apre niente: l’immagine puoi comunque copiarla o salvarla.',
+      doesNot: 'Un’immagine scritta dentro la pagina non ha un indirizzo: Filo ne copia la stringa intera e l’avviso dice cos’è e quanto è lunga. Quando al posto dell’indirizzo c’è un frammento di codice o un rimando che vale solo nella scheda, Filo te lo dice invece di riempirti gli appunti con una stringa che non apre niente: l’immagine puoi comunque copiarla o salvarla.',
     },
     {
       id: 'search-image', title: 'Cerca un’immagine sul web', category: 'media',
