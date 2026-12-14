@@ -1249,11 +1249,12 @@ function crea(dip = {}) {
         continue;
       }
       const accanto = giorno ? [] : documentiAccanto(k, { ...base, chiave: k });
-      const diFinestra = giorno ? null : documentoFinestra(k, { ...base, chiave: k });
-      const diSicurezza = giorno ? null : documentoSicurezza(k, { ...base, chiave: k });
-      const diServizio = giorno ? null : documentoServizio(k, { ...base, chiave: k });
-      const diHomePagina = giorno ? null : documentoHomePagina(k, { ...base, chiave: k });
-      const diStrade = giorno ? null : documentoStrade(k, { ...base, chiave: k });
+      const diFinestra = giorno ? null : documentoDi(F, k, { ...base, chiave: k }, 'la finestra');
+      const diSicurezza = giorno ? null : documentoDi(S, k, { ...base, chiave: k }, 'la sicurezza');
+      const diServizio = giorno ? null : documentoDi(R, k, { ...base, chiave: k }, 'il servizio');
+      const diHomePagina = giorno ? null : documentoDi(H, k, { ...base, chiave: k }, 'la home e gli automatismi');
+      const diStrade = giorno ? null : documentoDi(T, k, { ...base, chiave: k }, 'le strade');
+      const diTempi = giorno ? null : documentoDi(M, k, { ...base, chiave: k }, 'i tempi di risposta');
       const gesti = giorno ? null : documentoGesti(k, { ...base, chiave: k });
       const riquadri = giorno ? null : documentoRiquadri(k, { ...base, chiave: k });
       // La chat della stessa ora parte nel suo documento, dopo l'ora (#1463). Rifiutata, l'ora resta: rispedita, quella
