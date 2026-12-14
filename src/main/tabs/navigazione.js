@@ -69,6 +69,7 @@ class NavigazioneSchede {
       tab.view.webContents.loadURL(target);
     }
     AzioniContate.scheda(tab.view.webContents);
+    TempiRisposta.misura('apertura', tab.view.webContents, target, { incognito: this.incognito, t0 });
     // #152 — DOPO il caricamento normale, mai prima: senza fornitore resta la
     // connessione diretta già caricata, invece di una scheda appesa.
     this._maybeApplyDomainRule(tab, target);
