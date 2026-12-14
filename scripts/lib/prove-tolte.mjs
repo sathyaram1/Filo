@@ -15,8 +15,8 @@ import {
 } from './casi-delle-prove.mjs';
 
 import {
-  contestazioniPulite, contestazioniStorte, esitoRiparazione, motivoRiparata, testoContestate, testoContestazioniStorte, testoRiparate,
-  USO_CONTESTA,
+  contestazioniPulite, contestazioniStorte, esitoRiparazione, motivoRiparata, SEGNO_RIPARATA, testoContestate, testoContestazioniStorte,
+  testoRiparate, USO_CONTESTA,
 } from './dichiarazioni-del-giro.mjs';
 
 export { casiDalReport, casiSpenti, casiToltiNonMessi, esitoDelRilancio, numeriDelNome, numeriDelTitolo, rossiPersi, stessoCasoDopo };
