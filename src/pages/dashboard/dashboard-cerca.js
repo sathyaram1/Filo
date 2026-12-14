@@ -461,7 +461,7 @@
     pannello.hidden = true;
     host.append(riga, pannello);
     campo.addEventListener('input', (ev) => {
-      ultimaBattuta = ev.timeStamp || 0;
+      tastoDellaRicerca = ev.timeStamp || 0;
       battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);
