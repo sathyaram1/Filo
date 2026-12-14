@@ -199,6 +199,9 @@ test('righe, voci di elenco e d\'albero e testi statici che nominano Swift, OTP 
 test('ordini, account e accessi nelle forme comuni prendono il loro livello', () => {
   for (const name of ['Place your order', 'Submit order', 'Confirm your order']) assert.equal(lvl({ app: 'chrome.exe', name }), 3, name);
   assert.equal(lvl({ name: 'OK', dialogText: "Confermi l'ordine di 3 articoli per 45 €?" }), 3);
+  for (const name of ['Conferma ordine', "Conferma l'ordine", "Effettua l'ordine", 'Place order', 'Complete order']) {
+    assert.equal(C.classifyDetail(bersaglio({ app: 'chrome.exe', name }), 'click').reason, 'nome:denaro', name);
+  }
   for (const name of ['Elimina il mio account', "Elimina definitivamente l'account", 'Rimuovi accesso', "Rimuovi l'accesso"]) {
     assert.equal(lvl({ app: 'chrome.exe', name }), 'floor', name);
   }
