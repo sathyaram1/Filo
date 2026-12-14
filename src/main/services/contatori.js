@@ -1597,7 +1597,7 @@ function crea(dip = {}) {
     navigazione, riquadro, allUscita,
     azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, sicurezza, servizio, homePagina, strade, tempi, impostazioniViste, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
     turnoChat, reazione, copia: copiaDaBolla, chatChiusa, chatClassificata, chatInUscita, uscitaFinita, usciteInSospeso,
-    controlla, avvia, seguiImpostazioni, installazioni, somme, accesi, letto, salva, alChiudere,
+    controlla, avvia, seguiImpostazioni, installazioni, somme, sommeTempi, accesi, letto, salva, alChiudere,
     passoAvvio, passoAvvioFino, processoMorto, eccezione, ipcSincrono, aggiornamento, seguiFinestra, sessione,
     avvioProcesso, secondaIstanza, inizioChiusura, tettoChiusura, fineChiusura, perLaChiusura, salvaSubito,
     leggiFermo, sonno, avviaFermo, fermaFermo,
