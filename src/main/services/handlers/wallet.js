@@ -429,7 +429,7 @@ module.exports = function register(on, ctx) {
   // Un'identità che il server rifiuta non è un server che tace: «controlla la connessione» mandava a cercare altrove.
   function erroreChiamata(e) {
     if (e && e.code === 'identita_rifiutata') {
-      return { ok: false, status: 'no_identity', message: 'Il server dei crediti non riconosce questa installazione: riprova fra poco dalla pagina Crediti.' };
+      return { ok: false, status: 'no_identity', message: 'Il server dei crediti non riconosce questa installazione: riprova fra poco.' };
     }
     return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
   }
