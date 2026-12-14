@@ -286,7 +286,7 @@ class StratoDelMenu {
     if (!c || c.wc !== r.wc) { this._rifiuta(r); return; }
     this.clic = null;
     if (this.menu) this.nascondi();
-    const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi };
+    const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi, dalClic: c.alle };
     this.menu = m;
     // L'icona Incolla sta nella griglia a icone (#2555), fra le icone in vista o dietro il «+».
     const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).some((it) => it && it.$incolla === true);
