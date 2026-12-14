@@ -510,32 +510,8 @@ app.whenReady().then(async () => {
             " linkCount: document.querySelectorAll('link[rel=stylesheet]').length })"
           ), 10_000, 'diagnostica content-script');
           console.log('[smoke] content-script diag:', JSON.stringify(csDiag, null, 2));
-
-          // Seleziona e fa un tasto destro come l'utente: uno fabbricato dallo script il menu lo ignora (#589.8).
-          const punto = await entro(csWin.webContents.executeJavaScript(`(() => {
-            const span = document.querySelector('.selectable');
-            if (!span) return null;
-            const range = document.createRange();
-            range.selectNodeContents(span);
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-            const rect = span.getBoundingClientRect();
-            return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
-          })()`), 10_000, 'tasto destro simulato');
-          if (punto) {
-            for (const type of ['mouseDown', 'mouseUp']) {
-              csWin.webContents.sendInputEvent({ type, x: punto.x, y: punto.y, button: 'right', clickCount: 1 });
-            }
-          }
-          await new Promise((r) => setTimeout(r, 500));
-          const menuDiag = await entro(csWin.webContents.executeJavaScript(
-            "({ menu: !!document.querySelector('.sn-menu')," +
-            " menuItems: document.querySelectorAll('.sn-menu .sn-menu-item, .sn-menu button').length," +
-            " menuHtml: (document.querySelector('.sn-menu')?.outerHTML || '').slice(0,300) })"
-          ), 10_000, 'diagnostica menu');
-          console.log('[smoke] right-click menu diag:', JSON.stringify(menuDiag, null, 2));
-          await dump('menu', csWin.webContents);
+          // Il menu del tasto destro non sta nel documento della pagina ma nello strato di una finestra di Filo (#1056):
+          // questa finestra di cattura non ce l'ha, e lo prova tests/menu-fuori-dalla-pagina.spec.mjs.
         } catch (e) { console.log('[smoke] content-script diag failed', e.message); }
         csWin.close();
       }
