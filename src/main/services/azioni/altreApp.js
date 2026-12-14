@@ -68,7 +68,7 @@ async function prepara(action, { sender, confirmed }) {
   const finestre = w.finestre.filter((f) => !U.diFilo(f, pidFilo()));
   if (!detta) {
     if (gesto.nome !== 'leggi') return no({ error: 'manca la finestra', perche: 'non si sapeva in quale finestra', elenco: finestre });
-    action._altraApp = { elenco: true, gesto: 'leggi', livello: 1, motivo: 'elenco' };
+    action._altraApp = { elenco: true, gesto: gesto.nome, livello: 1, motivo: 'elenco' };
     return null;
   }
   const trovata = U.trovaFinestra(w.finestre, detta, { pidFilo: pidFilo() });
