@@ -114,10 +114,38 @@
     if (!timerRisolvi) timerRisolvi = setTimeout(risolvi, ASPETTA_MS);
   }
 
+  // Il campo dove finisce un tasto: un segreto (il campo a pallini) non conta mai, gli altri contano a raffiche.
+  function campoDi(el) {
+    if (!el || el.nodeType !== 1) return '';
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag === 'INPUT') {
+      const tipo = String(el.type || 'text').toLowerCase();
+      if (tipo === 'password') return 'segreto';
+      return NON_SCRITTURA.has(tipo) ? '' : 'campo';
+    }
+    if (tag === 'TEXTAREA' || el.isContentEditable) return 'campo';
+    return '';
+  }
+
+  function tasto(ev) {
+    const el = ev.target;
+    const c = campoDi(el);
+    if (c === 'segreto') return;
+    if (!c) { segna(ev, 'tasto'); return; }
+    if (!raffica || raffica.chiusa || raffica.el !== el || ev.timeStamp - raffica.ultimo > RAFFICA_MS) {
+      chiudiRaffica();
+      raffica = { el, ultimo: ev.timeStamp, pendenti: 0, max: -1, e: '', chiusa: false, emessa: false };
+    }
+    raffica.ultimo = ev.timeStamp;
+    raffica.pendenti += 1;
+    segna(ev, 'tasto', raffica);
+  }
+
   function gesto(ev) {
     if (!ev || !ev.isTrusted) return;
     const g = TIPI[ev.type];
     if (ev.type === 'keydown' && (ev.repeat || MODIFICATORI.has(ev.key))) return;
+    if (ev.type === 'keydown') { tasto(ev); return; }
     // Il clic che chiude un trascinamento è lo stesso gesto, già contato come rilascio.
     if (ev.type === 'click' && trascinatoAl >= 0 && Math.abs(ev.timeStamp - trascinatoAl) < 300) { trascinatoAl = -1; return; }
     segna(ev, g);
