@@ -489,20 +489,22 @@ function durataDetta(ms) {
   return minuti >= 1 ? `${minuti} minut${minuti === 1 ? 'o' : 'i'}` : `${Math.round(ms / 1000)} secondi`;
 }
 
-/** PURA. */
-export function testoFermo(inCorso, fermoMs, root = REPO_ROOT) {
-  const tempo = durataDetta(fermoMs);
-  if (!inCorso.length) return `[test:unit] ROSSO: per ${tempo} non è andato avanti niente, e la corsa è stata chiusa.`;
-  const [fermo, ...altri] = inCorso.map((f) => perLaRiga(f, root));
-  const righe = [`[test:unit] ROSSO: ${fermo} non è andato avanti per ${tempo}, e la corsa è stata chiusa.`];
-  if (altri.length) righe.push(`[test:unit] chiusi insieme, senza esito: ${altri.join(', ')}.`);
+/**
+ * `fermoMs`: da quanto è ferma la corsa; `fermi`: da quanto è fermo ciascun file, in tempo vero (#1322). Gli altri
+ * chiusi insieme dicono il loro. PURA.
+ */
+export function testoFermo(inCorso, fermoMs, root = REPO_ROOT, { fermi = {} } = {}) {
+  if (!inCorso.length) return `[test:unit] ROSSO: per ${durataDetta(fermoMs)} non è andato avanti niente, e la corsa è stata chiusa.`;
+  const tempo = (f) => durataDetta(fermi[f] ?? fermoMs);
+  const [fermo, ...altri] = inCorso;
+  const righe = [`[test:unit] ROSSO: ${perLaRiga(fermo, root)} non è andato avanti per ${tempo(fermo)}, e la corsa è stata chiusa.`];
+  if (altri.length) righe.push(`[test:unit] chiusi insieme, senza esito: ${altri.map((f) => `${perLaRiga(f, root)} (fermo da ${tempo(f)})`).join(', ')}.`);
   return righe.join('\n');
 }
 
-/** I file chiusi dal tetto per file, uno per riga; la corsa intanto è andata avanti. PURA. */
-export function testoFileChiusi(chiusi, fermoMs, root = REPO_ROOT) {
-  const tempo = durataDetta(fermoMs);
-  return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} non è andato avanti per ${tempo} ed è stato chiuso; gli altri file sono andati avanti.`).join('\n');
+/** I file chiusi dal tetto per file, uno per riga, ciascuno col suo tempo fermo; la corsa intanto è andata avanti. PURA. */
+export function testoFileChiusi(chiusi, fermoMs, root = REPO_ROOT, { fermi = {} } = {}) {
+  return chiusi.map((f) => `[test:unit] ROSSO: ${perLaRiga(f, root)} non è andato avanti per ${durataDetta(fermi[f] ?? fermoMs)} ed è stato chiuso; gli altri file sono andati avanti.`).join('\n');
 }
 
 /**
