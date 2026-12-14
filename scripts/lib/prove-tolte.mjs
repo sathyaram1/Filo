@@ -442,7 +442,7 @@ export function proveDeiGiriPassatiCambiate(avvio, root, principale = riferiment
     for (const [p, l] of Object.entries(via)) {
       if (!passate.includes(p) || !l.length) continue;
       const gia = cambiate.find((x) => x.prova === p);
-      if (gia) gia.aiuti = l; else cambiate.push({ prova: p, come: 'com\'era', aiuti: l });
+      if (gia) gia.aiuti = l; else cambiate.push({ prova: p, come: 'invariata', aiuti: l });
     }
     return cambiate;
   } catch (_) { return []; }
