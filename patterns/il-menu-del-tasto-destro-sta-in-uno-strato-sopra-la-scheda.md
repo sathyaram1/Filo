@@ -59,7 +59,7 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
 - **Il menu ci entra come dati (#1054).** Il content script capisce il contesto come sempre e
   `src/content/menuNelloStrato.js` manda al main una descrizione delle voci (`src/shared/menuDescritto.js`): le
   funzioni restano lì, tenute per numero, e il clic torna come numero. Lo strato disegna con `src/content/menu.js`,
-  `src/styles/menu.css` e `src/styles/popup.css` per la spiegazione (le guardie contro i siti lì non servono e si spengono da sole). Le sezioni che crescono dopo
+  `src/styles/menu.css` e `src/styles/popup.css` per la spiegazione: lì non c'è un sito, e `menu.js` non ha più difese contro la pagina. Le sezioni che crescono dopo
   (spiegazioni) nascono in un documento senza finestra e arrivano allo strato come HTML ripulito, e un suo collegamento lo apre il content script dalla porta delle uscite; le righe che cambiano
   (correttore, spiegazioni) come aggiornamenti dello stesso menu.
 - **Il menu si apre solo dal riquadro del tasto destro appena visto dal main**, entro pochi secondi: un sito non apre lo
