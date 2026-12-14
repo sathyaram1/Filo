@@ -173,12 +173,24 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     }
     const aggiunti = [];
     for (const [mese, voci] of perMese) {
-      accoda(mese, voci.map((x) => JSON.stringify({ s: x.seq, r: x.r })).join('\n') + '\n');
-      for (const x of voci) { record.set(x.r.id, { r: x.r, seq: x.seq, mese }); aggiunti.push(x.r); }
+      const righe = voci.map((x) => JSON.stringify({ s: x.seq, r: x.r }));
+      let pos = leggero ? misura(fileDi(mese)) : 0;
+      accoda(mese, righe.join('\n') + '\n');
+      voci.forEach((x, i) => {
+        if (leggero) {
+          const len = Buffer.byteLength(righe[i]);
+          record.set(x.r.id, { r: leggero(x.r), seq: x.seq, mese, pos, len });
+          pos += len + 1;
+          if (!inCodaOpzione(x)) ricorda(x.r.id, x.r);
+        } else record.set(x.r.id, { r: x.r, seq: x.seq, mese });
+        aggiunti.push(x.r);
+      });
       statoDi(mese).vivi += voci.length;
       elenco = null;
     }
     return aggiunti;
+
+    function inCodaOpzione() { return inCoda; }
   }
 
   function aggiungi(r, opzioni) {
