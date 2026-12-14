@@ -1011,7 +1011,8 @@
           var msg = outcomeMessage(reply, req);
           if (msg.kind === 'ok' && o.onDone) { finita(); o.onDone(); return; }
           say(msg);
-          setBusy(false);
+          if (richiestaChiusa(msg)) finita();
+          else setBusy(false);
         })
         .catch(function (e) {
           say(outcomeMessage({ ok: false, error: (e && e.message) || String(e) }, req));
