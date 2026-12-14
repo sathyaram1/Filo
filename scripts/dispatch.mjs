@@ -53,7 +53,7 @@
 //   node scripts/dispatch.mjs --record-lettura <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-pulizia <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--contesta <prova> "<perché>"]… [--ticket <b>]
-//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]
+//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json> --tipo <difetto|decisione>] [--ticket <b>]
 //   node scripts/dispatch.mjs --clear-state <id>
 //
 //   Nei --record-* le opzioni valgono in ogni posizione (leggiOpzioniRegistrazione). Il biglietto
