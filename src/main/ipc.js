@@ -232,6 +232,13 @@ function registerIpcHandlers() {
     ipcMain.on(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
   }
 
+  // #3179 — il tema della pagina interna prima del suo primo disegno: SINCRONO, o la pagina nasce col tema di sistema.
+  ipcMain.on('filo:tema-pagina', (event) => {
+    let filo = false;
+    try { filo = /^filo:/i.test(String(event.senderFrame && event.senderFrame.url)); } catch (_) {}
+    try { event.returnValue = filo ? require('./sfondoDelTema').perLaPagina() : null; } catch (_) { event.returnValue = null; }
+  });
+
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
     try {
