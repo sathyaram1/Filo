@@ -65,7 +65,7 @@ test('lo strato che non risponde non lascia il menu nella pagina: niente entra n
     BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato.disegnato = () => {};
   });
   await page.locator('#testo').click({ button: 'right' });
-  await expect(shell.getByText('Il menu del tasto destro non si è aperto')).toBeVisible({ timeout: 8000 });
+  await expect((await avvisi()).locator('.shell-notif', { hasText: 'Il menu del tasto destro non si è aperto' })).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(500);
   expect(delMenu(await page.evaluate(() => window.entrati))).toEqual([]);
   expect(await dalContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
