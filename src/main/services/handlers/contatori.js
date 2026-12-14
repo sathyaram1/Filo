@@ -113,7 +113,6 @@ module.exports = function register(on, ctx) {
   // I tempi di risposta (#3181): i gesti che misurano le superfici di Filo e le attese fra più viste.
   const tempi = Tempi.crea({ contatori });
   globalThis.SN_CONTATORI_TEMPI_MAIN = tempi;
-  try { Tempi.ascolta(tempi); } catch (_) {}
   // Il servizio (#1472): politica dei modelli, chiavi, crediti, identità, accesso e segnalazioni; quello che è arrivato
   // prima, all'avvio, entra adesso.
   MisureServizio.avvia(MisureServizio.crea({ contatori }));
