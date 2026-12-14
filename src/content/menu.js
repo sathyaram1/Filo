@@ -238,7 +238,7 @@
   // Lo strato sopra la scheda (#1054) sa così che il menu si è chiuso da sé: una voce, un clic fuori, Esc.
   let allaChiusura = null;
 
-  // La cronologia degli appunti non sta nel documento ma dentro un host suo (`subHost`): si stacca quello.
+  // La cronologia degli appunti si segna anche come `subHost`: è il pannello che ha il campo di ricerca e le sue frecce.
   function staccaSub() {
     if (!activeMenu) return;
     const allaChiusuraSub = activeMenu.subAllaChiusura;
