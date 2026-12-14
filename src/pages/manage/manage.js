@@ -1956,8 +1956,8 @@
   function statoRichiesta(req) {
     if (!req) return null;
     if (approvazioniInVolo.has(req.id)) return 'volo';
-    const esito = esitiTentati.get(req.id);
-    return esito && (esito.kind === 'ok' || esito.reload) ? 'decisa' : null;
+    const UI = window.SN_MERGE_APPROVALS;
+    return UI && UI.richiestaChiusa(esitiTentati.get(req.id)) ? 'decisa' : null;
   }
   function opzioniLivelli(fb) {
     return { fusioni, fusioniLette: fusioniOk, dettaglioLetto: !FB.soloLista(fb), statoRichiesta };
