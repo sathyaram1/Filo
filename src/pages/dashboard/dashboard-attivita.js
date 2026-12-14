@@ -717,6 +717,19 @@
     PULISCI_TAB: () => 'riordinato le schede',
     CHIUDI_SCHEDE: (n) => (n > 1 ? `chiuso schede ${n} volte` : 'chiuso delle schede'),
     CANCELLA_ARCHIVIO: () => 'eliminato schede dall\'archivio',
+    // Gli strumenti della chat dei Mazzi (#1372), che usa questo stesso blocco.
+    CERCA_CARTE: (n) => (n > 1 ? `cercato carte ${n} volte` : 'cercato carte'),
+    CARTE_DEI_MAZZI: () => 'scelto carte dagli altri mazzi',
+    IMPOSTA_COMMANDER: () => 'impostato il commander',
+    IMPORTA_LISTA: (n) => (n > 1 ? `riconosciuto ${n} liste` : 'riconosciuto una lista'),
+    AGGIUNGI_CARTE: () => 'aggiunto carte al mazzo',
+    IMPOSTA_BUDGET: () => 'cambiato il budget',
+    CALCOLA_PROBABILITA: (n) => (n > 1 ? `calcolato ${n} probabilità` : 'calcolato una probabilità'),
+    TAGGA_CARTE: () => 'taggato le carte',
+    VALUTA_CARTE: () => 'valutato le carte',
+    ORDINA_LISTA: () => 'riordinato la lista',
+    SVUOTA_CHAT: () => 'chiesto di svuotare la chat',
+    CARTE_MOSTRATE: () => 'riletto una lista',
   };
   // Le azioni che Filo propone e l'utente finisce col bottone: finché il click non arriva il riassunto dice la
   // proposta; dopo (e nell'archivio, che le tiene solo fatte) vale il verbo di sempre.
