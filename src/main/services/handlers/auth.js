@@ -593,10 +593,8 @@ module.exports = function register(on, ctx) {
         lunghezzaRisposte: d.lunghezzaRisposte || {},
         lunghezzaRisposteDiSerie: globalThis.SN_LUNGHEZZA_RISPOSTE ? { ...globalThis.SN_LUNGHEZZA_RISPOSTE.DI_SERIE } : {},
         // La soglia della corsia veloce che vale col campo vuoto: dell'owner, o quella di partenza del suo modello.
-        corsiaSogliaPredefinita: globalThis.SN_CORSIA_VELOCE ? globalThis.SN_CORSIA_VELOCE.sogliaPer({
-          owner: (d.corsiaVeloce || {}).soglia,
-          modello: '',
-        }) : null,
+        corsiaSogliaPredefinita: CV ? (CV.sogliaIn((d.corsiaVeloce || {}).soglia)
+          ?? CV.sogliaDiPartenzaDelRef((d.models || {})[globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA], d.modelRegistry)) : null,
       };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
