@@ -105,7 +105,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
       const seq = Number.isFinite(o.s) ? o.s : maxSeq + 1;
       const prima = record.get(o.r.id);
       if (prima) statoDi(prima.mese).vivi--;
-      record.set(o.r.id, leggero ? { r: leggero(o.r), seq, mese, pos, len: Buffer.byteLength(riga) } : { r: o.r, seq, mese });
+      record.set(o.r.id, leggero ? { r: corto(o.r), seq, mese, pos, len: Buffer.byteLength(riga) } : { r: o.r, seq, mese });
       s.vivi++;
       if (seq > maxSeq) maxSeq = seq;
       if (seq < minSeq) minSeq = seq;
