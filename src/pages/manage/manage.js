@@ -6004,6 +6004,7 @@
       const who = seg.role === 'user' ? `Tu${when}` : `Filo (lavorazione${when})`;
       const corpo = seg.role === 'user' ? esc(seg.body) : markdownHtml(seg.body);
       const b = appendBubble(seg.role === 'user' ? 'user' : 'model', who, corpo, seg.attachments);
+      if (seg.role !== 'user') collegaNumeri(b.querySelector('.mg-bubble-body') || b, fb._id);
       bolle.push(b);
       const chiave = `${i}:${seg.body.length}`;
       // L'ultima nota è quella che si legge: resta aperta, e resta aperta anche quando un turno nuovo
