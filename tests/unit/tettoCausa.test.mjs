@@ -16,7 +16,6 @@ require('../../src/main/services/providers/index.js');
 require('../../src/main/services/providers/openrouter.js');
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
 const CE = globalThis.SN_CHAT_ERRORS;
-const Q = globalThis.SN_SCRYFALL_Q;
 beforeEach(() => OR.forgetModelHosts());
 
 const risposta = (status, message) => ({ status, ok: false, text: async () => JSON.stringify({ error: { message } }), headers: { get: () => null } });
