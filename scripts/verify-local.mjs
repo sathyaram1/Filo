@@ -1643,7 +1643,7 @@ if (isMain) {
       console.log(testoProveDaCancellare(branch, r.derived));
       process.exit(0);
     }
-    console.log(`Correzione consegnata su '${branch}' (${sha.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
+    console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
     process.exit(0);
   }
