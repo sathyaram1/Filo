@@ -6192,7 +6192,58 @@
       return;
     }
     t.innerHTML = markdownHtml(p.testo);
+    collegaNumeri(t, selectedId);
   }
+
+  // Un «#N» o «#N.M» scritto da chi lavora (il derivato dove l'owner risponde, #1202.1) apre quel feedback, se la
+  // lista lo conosce; gli altri restano testo. Solo nodi di testo: il markdown resta com'è.
+  const NUMERO_FB = /#(\d+(?:\.\d+)?)(?![\d.]*\d)/g;
+  function collegaNumeri(radice, tranneId) {
+    if (!radice || !FB) return;
+    const walker = document.createTreeWalker(radice, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest('a, button, code, pre') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const nodi = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue.includes('#')) nodi.push(n);
+    for (const nodo of nodi) {
+      const testo = nodo.nodeValue;
+      const parti = [];
+      let ultimo = 0;
+      for (const m of testo.matchAll(NUMERO_FB)) {
+        const trovati = feedbacksColNumero(m[1]);
+        if (!trovati.length || (tranneId && trovati.every((f) => f._id === tranneId))) continue;
+        parti.push(document.createTextNode(testo.slice(ultimo, m.index)));
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mg-dq-legame mg-num-link';
+        b.dataset.num = m[1];
+        b.title = `Apri #${m[1]} nei Feedback`;
+        b.textContent = m[0];
+        parti.push(b);
+        ultimo = m.index + m[0].length;
+      }
+      if (!parti.length) continue;
+      parti.push(document.createTextNode(testo.slice(ultimo)));
+      nodo.replaceWith(...parti);
+    }
+  }
+  // Clic e tasto destro dei numeri collegati, ovunque stiano (rombo, conversazione): come il numero di una riga.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.mg-num-link[data-num]');
+    if (!b) return;
+    e.preventDefault();
+    apriFeedbackDi(null, b.dataset.num);
+  });
+  document.addEventListener('contextmenu', (e) => {
+    const b = e.target.closest && e.target.closest('.mg-num-link[data-num]');
+    if (!b) return;
+    e.preventDefault();
+    const num = b.dataset.num;
+    apriMenu(e.clientX, e.clientY, [
+      { testo: `Apri #${num}`, azione: () => apriFeedbackDi(null, num) },
+      { testo: `Copia #${num}`, titolo: 'Il numero con cui parlarne', azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); } },
+    ]);
+  });
 
   // La frase del quadrato aperto segue le fusioni in volo e decise anche quando il pannello
   // non si può ridisegnare (conferma a metà, richiesta in volo): è un testo, non tocca le card.
