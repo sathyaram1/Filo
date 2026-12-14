@@ -64,6 +64,7 @@ test('dopo una ricarica il dettaglio aperto mostra stato e pulsanti nuovi, e tie
   await page.locator('.mg-item[data-id="fbR"]').click();
   await expect(page.locator('#mgThread')).toContainText('Riga 120 del report', { timeout: 15_000 });
   const azioniPrima = await page.locator('#mgActions').innerText();
+  await page.evaluate(() => { window.__caricamentoVisto = 0; });
 
   expect(await scorrevole(page)).toBe(true);
   await page.evaluate(() => { document.querySelector('[data-prova-scorre]').scrollTop = 400; });
