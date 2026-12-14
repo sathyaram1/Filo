@@ -661,6 +661,18 @@
     return tab === 'inbox' && inAttesaOrigine(fb) ? 'queue' : tab;
   }
 
+  /**
+   * Dove sta un feedback aspettato, per la riga «Aspetta #…»: la scheda la dice manageTabFor, non lo stato (un lavoro
+   * fermo sull'owner ha uno stato da Ricevuti ma si elenca in Aspettano). Fuori dalle due schede dell'owner, lo stato. PURA.
+   */
+  function doveStaAtteso(fb, opts) {
+    const tab = manageTabFor(fb, opts);
+    if (tab === 'inbox') return `nei ${NOMI_SCHEDE.inbox}`;
+    if (tab === 'waiting') return `in ${NOMI_SCHEDE.waiting}`;
+    const info = FS().STATUSES[normalizeStatus(fb).status];
+    return info ? info.label.toLowerCase() : '';
+  }
+
   // «Aspetta una domanda» è SN_DOMANDE.domandaCheAspetta (src/shared/domande.js): lo stesso conto del server (#2193.1).
   function DOM() {
     if (!global.SN_DOMANDE && typeof require === 'function') require('./domande.js');
