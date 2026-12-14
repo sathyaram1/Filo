@@ -94,6 +94,8 @@ function installa(electron) {
   app.on('web-contents-created', (_e, wc) => agganciaDebugger(wc));
 
   globalThis.__filoMisure = {
+    // Leggero, per capire quando Filo si è fermato: richieste e messaggi soltanto.
+    battito: () => conti.richieste + conti.messaggi,
     async leggi() {
       await Promise.all([...inAttesa]);
       const pagine = (await Promise.all(webContents.getAllWebContents().map(metricheDi))).filter(Boolean);
