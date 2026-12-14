@@ -1513,12 +1513,12 @@ function crea(dip = {}) {
     let letti = 0;
     for (let pagina = 0; pagina < TETTO_PAGINE; pagina++) {
       const structuredQuery = {
-        from: [{ collectionId: C.COLLEZIONE }],
+        from: [{ collectionId: fonte.collezione() }],
         where: { compositeFilter: { op: 'AND', filters: [
           { fieldFilter: { field: { fieldPath: 'giorno' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: dal } } },
           { fieldFilter: { field: { fieldPath: 'giorno' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: al } } },
         ] } },
-        select: { fields: Somme.CAMPI_LETTI.map((f) => ({ fieldPath: f })) },
+        select: { fields: fonte.campi().map((f) => ({ fieldPath: f })) },
         orderBy: [{ field: { fieldPath: 'giorno' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
         limit: PAGINA_LETTURA,
         ...(dopo ? { startAt: { values: [{ stringValue: dopo.giorno }, { referenceValue: dopo.nome }], before: false } } : {}),
