@@ -36,7 +36,9 @@ test('#1072.2 — la cartella col fornitore di PowerShell davanti è quella del 
 test('#1072.2 — il comando dopo riparte dalla cartella riportata col fornitore davanti', async () => {
   const dir = cartellaTemporanea('filo-fornitore-');
   try {
-    const out = await T.runCommand('pwd', { shell: 'sh', cwd: `${FORNITORE}${dir}`, trackCwd: true, timeoutMs: TETTO_ATTESA_MS });
+    // Su Windows «sh» gira come PowerShell, dove `pwd` stampa una tabella: la posizione si chiede nella shell vera.
+    const qui = T.resolveShell('sh') === 'powershell' ? '(Get-Location).Path' : 'pwd';
+    const out = await T.runCommand(qui, { shell: 'sh', cwd: `${FORNITORE}${dir}`, trackCwd: true, timeoutMs: TETTO_ATTESA_MS });
     assert.equal(out.code, 0, out.stderr);
     assert.ok(!out.cwdPersa, 'la cartella non è persa');
     assert.equal(realpathSync(out.stdout.trim()), realpathSync(dir));
