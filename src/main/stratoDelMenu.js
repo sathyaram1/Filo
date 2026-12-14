@@ -168,12 +168,10 @@ class StratoDelMenu {
     if (m && m.pronto && this.aperto && Number(dati && dati.seq) === this.aperto.seq) this._rispondi(m, { ok: true, mostrato: true });
   }
 
-  get acceso() { return acceso(); }
-
   // Il `context-menu` della scheda: il punto e il riquadro del tasto destro. Il menu si apre quando arriva la sua
   // descrizione dal content script di quel riquadro.
   segnaClic(wc, params) {
-    if (!acceso() || !wc || !params) return;
+    if (!wc || !params) return;
     this.clic = { wc, punto: { x: params.x, y: params.y }, nodo: nodoDi(params.frame), alle: Date.now() };
     const a = this.inArrivo;
     if (a && a.wc === wc && a.nodo === this.clic.nodo && Date.now() - a.alle < PRIMA_DEL_CLIC_MS) {
