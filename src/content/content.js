@@ -3129,6 +3129,10 @@
       if (f) nascondiRiquadro(R.scegli(f) || f);
       return;
     }
+    if (msg?.type && msg.type === MSG.MENU_IN_UN_RIQUADRO) {
+      Popup.menuInUnRiquadro?.(msg.aperto === true);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
       try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
