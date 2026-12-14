@@ -929,7 +929,7 @@ async function main() {
     for (const [i, gruppo] of gruppi.entries()) {
       await scrivi(`\n[test:unit] gruppo ${i + 1} di ${gruppi.length} (${gruppo.length} file)`);
       const l = flagsDi(i);
-      const r = await lancia(['--test', ...l.flags, ...gruppo], temp, l);
+      const r = await lancia(['--test', ...l.flags, ...gruppo], temp, l, envMotore);
       if (testoChiusi(r)) await scrivi(`\n${testoChiusi(r)}`);
       // Un file fermo è un rosso del suo gruppo, non un'interruzione: i gruppi dopo partono.
       if (r.fermo) { await scrivi(testoDelFermo(r)); esiti.push(1); continue; }
