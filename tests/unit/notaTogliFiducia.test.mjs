@@ -17,11 +17,14 @@ const { togliFiducia, URL_FIDUCIA } = await import(pathToFileURL(join(ROOT, 'scr
 const OPTS = { bearer: 'tok-finto' };
 const SEGNO = { mapValue: { fields: { by: { stringValue: 'local:claude' }, at: { integerValue: '1' } } } };
 
-function pratica(id, { fiducia = 'fidato', status = 'todo', notes = '' } = {}) {
+// Senza il segno locale: un lavoro server senza fiducia il server lo porta nei Ricevuti, e lì la nota non arriva
+// (#3137, le sue prove in ritiroFeedback.test.mjs).
+function pratica(id, { fiducia = 'fidato', status = 'todo', notes = '', locale = false } = {}) {
   const fields = {
     seq: { integerValue: '553' }, clientId: { stringValue: 'local:claude' }, senderProof: { stringValue: 'admin' },
-    status: { stringValue: status }, statusPublic: { stringValue: 'open' }, notes: { stringValue: notes }, localOnly: SEGNO,
+    status: { stringValue: status }, statusPublic: { stringValue: 'open' }, notes: { stringValue: notes },
   };
+  if (locale) fields.localOnly = SEGNO;
   if (fiducia !== null) fields.fiducia = { stringValue: fiducia };
   return { name: `projects/p/databases/(default)/documents/feedback/${id}`, fields, updateTime: '2026-10-01T00:00:00.000001Z' };
 }
