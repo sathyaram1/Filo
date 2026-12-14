@@ -1,7 +1,7 @@
 # Contratto dei posti fra server e app (#3147)
 
 La parte server del limite settimanale è fusa con questo contratto. È la proposta di § 9 della spec allegata a #3147,
-con le aggiunte segnate «in più». Il pacchetto dell'app lo legge da qui.
+con le aggiunte segnate «in più». Il pacchetto dell'app lo legge da qui; le regole stanno nel server.
 
 ## `walletState` (callable, nessun argomento)
 
