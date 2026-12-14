@@ -238,7 +238,7 @@
       }
       voci.push(voce);
     }
-    questions.i_nessuna = domandaDi(NESSUNA.domanda, { true: 'Sì, chiede altro o più cose.', false: 'No, chiede una sola delle cose elencate.' });
+    questions.i_nessuna = domandaDi(NESSUNA.domanda, NESSUNA.criteri);
     return { state: { contesto: CONTESTO, messaggio: m }, questions, voci };
   }
 
