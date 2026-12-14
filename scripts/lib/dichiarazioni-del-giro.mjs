@@ -118,6 +118,27 @@ export function contestazioniStorte(lista, cartella) {
   return errori;
 }
 
+/**
+ * Dalla riga di `verify-local.mjs corretto`, le coppie `--contesta <prova> "<perché>"` (anche `--contesta=<prova>`):
+ * `{ resto, contestate, errore }`. PURA.
+ */
+export function estraiContestazioni(args) {
+  const lista = (Array.isArray(args) ? args : []).map((a) => String(a ?? ''));
+  const resto = [];
+  const contestate = [];
+  for (let i = 0; i < lista.length; i += 1) {
+    const a = lista[i];
+    if (a !== OPZIONE_CONTESTA && !a.startsWith(`${OPZIONE_CONTESTA}=`)) { resto.push(a); continue; }
+    const prova = (a === OPZIONE_CONTESTA ? lista[++i] : a.slice(OPZIONE_CONTESTA.length + 1)) ?? '';
+    const perche = lista[++i];
+    if (!String(prova).trim() || String(prova).startsWith('-') || perche === undefined || String(perche).startsWith('--')) {
+      return { resto: lista, contestate: [], errore: `${OPZIONE_CONTESTA} vuole la prova del giro e, fra virgolette, perché controlla la cosa sbagliata: ${USO_CONTESTA}` };
+    }
+    contestate.push({ prova: String(prova).trim(), perche });
+  }
+  return { resto, contestate, errore: '' };
+}
+
 /** Le contestazioni lette dalla riga di comando, coi percorsi in forma normale. PURA. */
 export function contestazioniPulite(lista) {
   return (Array.isArray(lista) ? lista : []).map((x) => ({ prova: pulito(x && x.prova), perche: String((x && x.perche) || '').trim() }));
