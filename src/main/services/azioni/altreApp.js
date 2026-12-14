@@ -140,11 +140,11 @@ async function azioneUsaComputer(action) {
   const r = await risolvi(action, gesto, finestra);
   if (r.esito) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata prima del gesto' });
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const ora = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco);
+  const ora = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi);
   if (c.livello === 'floor') return pavimento(ora);
   const v = U.stessoBersaglio(a, ora);
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
-  const res = await driver().act({ finestra: a.idFinestra, elemento: a.controllo || undefined }, gesto.driver);
+  const res = await driver().act({ finestra: a.idFinestra, elemento: ora.controllo || undefined }, gesto.driver);
   if (!res.ok) return no({ fallito: res.codice, perche: 'il gesto non è riuscito', motivoDriver: res.motivo, ...dovePer(a) });
   return { executed: true, kept: false, output: { fatto: true, gesto: gesto.nome, effetto: res.effetto, ...dovePer(a) } };
 }
