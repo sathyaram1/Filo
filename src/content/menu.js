@@ -1,5 +1,5 @@
-// Menu contestuale custom. Disegnato come elemento HTML nel DOM.
-// Posizionamento smart con flip vicino ai bordi.
+// Menu contestuale custom, disegnato come HTML nello strato del menu (src/pages/menu/) o in un documento di Filo: mai
+// nel documento di un sito (#1056), quindi qui niente difese contro la pagina. Posizionamento con flip vicino ai bordi.
 
 (function (global) {
   'use strict';
