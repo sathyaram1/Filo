@@ -868,7 +868,7 @@
       id: 'forget-site', title: 'Dimenticare un sito, subito o dopo il margine che scegli', category: 'settings',
       desc: 'Con i cookie su «Privacy massima» Filo butta cookie e dati di un sito dopo che ne chiudi l\'ultima scheda. Quanto aspetta lo scegli tu: subito, dopo qualche minuto (5, di serie: una scheda chiusa per sbaglio e riaperta non ti fa uscire) o dopo un\'ora. «Dimentica questo sito adesso» lo butta subito, senza aspettare: le schede del sito, in ogni finestra, si ricaricano senza i suoi cookie. Vale anche in una finestra in incognito con la privacy massima, dove ogni sito ha il suo spazio.',
       invoke: 'Tasto destro sulla scheda → «Dimentica questo sito adesso». In chat: «dimentica questo sito», «dimentica i siti subito», «aspetta un\'ora prima di dimenticare i siti». Preferenze → Avanzate → «Privacy massima».',
-      doesNot: 'La voce non c\'è per i siti dove l\'accesso resta (per loro c\'è «Non tenere l\'accesso»), nelle schede aperte da un altro paese, in Automatico e in Manuale, dove Filo non butta i siti. Non si annulla: quello che il sito aveva salvato non torna.',
+      doesNot: 'La voce non c\'è per i siti dove l\'accesso resta (per loro c\'è «Non tenere l\'accesso»), {se:paese}nelle schede aperte da un altro paese, {/se}in Automatico e in Manuale, dove Filo non butta i siti. Non si annulla: quello che il sito aveva salvato non torna.',
     },
     {
       id: 'cookie-embed', title: 'I contenuti incorporati non ti seguono oltre la visita', category: 'settings',
