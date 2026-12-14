@@ -97,7 +97,8 @@ test('il blocco di attività si crea con un contenitore esplicito', () => {
   // Il contratto con la home (#635): chi disegna un blocco dice DOVE va,
   // invece di scoprire a posteriori che finisce sempre nelle bolle.
   const att = readFileSync(join(DIR, 'dashboard-attivita.js'), 'utf8');
-  assert.match(att, /function createActivity\(container\)/,
+  // Il secondo argomento sono solo le opzioni di chi usa il blocco fuori dalla home (i verbi dei Mazzi, #1372).
+  assert.match(att, /function createActivity\(container(?:, \{ verbi = null \} = \{\})?\)/,
     'createActivity deve ricevere il contenitore, non pescarlo da una variabile di pagina');
   assert.match(att, /create: createActivity/, 'SN_DASH_ATTIVITA.create è il nome del contratto');
   assert.ok(!/\bbubblesEl\b/.test(att),
