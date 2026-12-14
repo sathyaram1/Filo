@@ -627,16 +627,7 @@ class StratoDelMenu {
     wc.on('ipc-message', (_e, canale, dati) => {
       // Un clic fuori dal menu chiude e basta: lo strato copre la scheda, e alla pagina sotto non arriva.
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
-      if (canale === 'strato:fuori') {
-        if (!this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
-        const { wc: sotto, area } = this.aperto;
-        // Il giro di rotella che chiude passa anche alla pagina, prima di chiudere: non se ne perde uno (#1054.2).
-        if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
-        this.nascondi();
-        // Un tasto destro altrove apre lì il menu nuovo, come nella pagina: lo strato lo rigioca sulla scheda.
-        if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
-        return;
-      }
+      if (canale === 'strato:fuori') { this._fuori(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
