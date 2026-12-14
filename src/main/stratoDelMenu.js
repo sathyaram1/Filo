@@ -494,8 +494,10 @@ class StratoDelMenu {
       this.aperto = null;
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
+        const t0 = Date.now();
         const aveva = this._haTastiera();
         vista.setVisible(false);
+        TempiRisposta.misura('strato', 'menu', 'chiudi', t0, { incognito: !!(this.win && this.win._filoIncognito) });
         vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
         try { vista.webContents.send('strato:via'); } catch (_) {}
         if (aveva) this._restituisci();
