@@ -583,6 +583,7 @@ module.exports = function register(on, ctx) {
       await Defaults.getSubito().catch(() => {});
       const d = Defaults.get();
       const FC = globalThis.SN_FILO_CONTESTO;
+      const CV = globalThis.SN_CORSIA_VELOCE;
       // Anche la scelta generale degli host: senza, una pagina non sa a cosa rimanda «Automatico».
       return {
         ok: true, modelRegistry: d.modelRegistry || {}, models: d.models || {},
