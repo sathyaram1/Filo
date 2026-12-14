@@ -134,9 +134,9 @@ export function descriviEsitoServer(esito) {
   const aTutti = e.tentativi > 1 ? `, a tutti i ${e.tentativi} tentativi` : '';
   switch (e.stato) {
     case 'passphrase-assente':
-      return 'La costruzione non ha nemmeno interrogato il server: FILO_BUILD_PASSPHRASE è assente dal job.';
+      return `La costruzione non ha nemmeno interrogato il server: FILO_BUILD_PASSPHRASE è assente dal job. ${COME_SI_RIFA_LA_PAROLA}`;
     case 'rifiutato':
-      return `Il server ha rifiutato la richiesta (ok:false${e.reason ? `, reason: ${e.reason}` : ''}): la parola d'ordine FILO_BUILD_PASSPHRASE è sbagliata, scaduta o revocata. Va ricopiata ${DOVE_VA_LA_PAROLA}.`;
+      return `Il server ha rifiutato la richiesta (ok:false${e.reason ? `, reason: ${e.reason}` : ''}): la parola d'ordine FILO_BUILD_PASSPHRASE è sbagliata, scaduta o revocata. Va ricopiata ${DOVE_VA_LA_PAROLA}. ${COME_SI_RIFA_LA_PAROLA}`;
     case 'http':
       return `Il server ha risposto HTTP ${e.status}${aTutti}.`;
     case 'rete':
