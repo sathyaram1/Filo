@@ -1,6 +1,6 @@
-// Chi tocca la cronologia appunti (dentro ci sono anche le password copiate). Filo sempre; un sito legge l'elenco solo
-// dal riquadro dove l'utente ha appena aperto il menu, nella scheda che guarda, e lì scrive solo dopo un suo gesto (#589.4).
-// Le scritture non rispondono mai con l'elenco. Prove: tests/appunti-dai-siti.spec.mjs, tests/unit/appuntiDaiSiti.test.mjs.
+// Chi tocca gli appunti e la loro cronologia (dentro ci sono anche le password copiate). Li legge solo Filo, menu del tasto
+// destro compreso (#1056); un sito scrive solo dopo un gesto dell'utente (#589.4), e le scritture non rispondono con l'elenco.
+// Prove: tests/appunti-dai-siti.spec.mjs, tests/unit/appuntiDaiSiti.test.mjs.
 'use strict';
 
 const { daFilo } = require('./handlers/origine');
