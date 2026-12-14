@@ -11,7 +11,8 @@
   try { pagina = T ? T.paginaDi(global.location.href) : ''; } catch (_) { pagina = ''; }
   const misurabile = !!pagina && typeof global.PerformanceObserver === 'function' && typeof global.addEventListener === 'function';
 
-  // Event Timing riporta solo i gesti oltre la soglia minima (16 ms): uno che non arriva entro questo tempo era più veloce.
+  // Event Timing riporta solo i gesti oltre la soglia minima (16 ms): quello che non arriva entro questo tempo prende il
+  // fotogramma misurato qui.
   const ASPETTA_MS = 1000;
   const MANDA_OGNI_MS = 2000;
   // Oltre questo spostamento fra pressione e rilascio, il puntatore ha trascinato.
