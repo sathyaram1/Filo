@@ -945,14 +945,14 @@
         if (!pulito(ora) || pulito(ora) === pulito(base)) continue;
         const ess = essenziale(ora);
         if (ess && valori.some((v) => v.includes(ess))) {
-          inPartenza(a, base);
+          if (!accesso) inPartenza(a, base);
           conTesto = true;
         }
       }
       if (!conTesto) return;
       // Senza il bottone non c'è onSubmit: le impronte partono qui, prima che la pagina se ne vada (#1808.2).
-      mandaImpronte();
-      segnalaInvio(form, dest);
+      if (!accesso) mandaImpronte();
+      segnalaInvio(form, dest, '', accesso);
     }
 
     // Il documento e le radici aperte dei componenti che contiene. Costa un giro di tutta la
