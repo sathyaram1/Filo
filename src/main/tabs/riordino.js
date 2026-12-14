@@ -109,7 +109,23 @@ class RiordinoSchede {
   }
 
   _testoNonInviato(tab) {
-    return !!tab.formDirty || this._invioNonTenuto(tab);
+    return !!tab.formDirty || this._invioNonTenuto(tab) || this._bozzaLasciata(tab);
+  }
+
+  // Una bozza lasciata seguendo un collegamento vive nella pagina di prima, che Indietro rimette: protegge finché la scheda
+  // resta sullo stesso sito (#824.2, scelta B dell'owner). L'invio lo segue _dopoInvio; ricarica e ritorno lì la chiudono.
+  _bozzaDopoNavigazione(tab, prima, dopo) {
+    const invio = tab._invioPagina && Date.now() - tab._invioPagina < INVIO_PAGINA_MS;
+    const da = sitoWeb(prima);
+    if (tab.formDirty && !invio && da && senzaAncora(prima) !== senzaAncora(dopo)) {
+      tab._bozza = { sito: da, url: senzaAncora(prima) };
+    } else if (tab._bozza && (sitoWeb(dopo) !== tab._bozza.sito || senzaAncora(dopo) === tab._bozza.url)) {
+      tab._bozza = null;
+    }
+  }
+
+  _bozzaLasciata(tab) {
+    return !!tab._bozza && sitoWeb(tab.url) === tab._bozza.sito;
   }
 
   // Una ricarica decisa da Filo, non chiesta, non tocca una scheda così: il passaggio di «Resta connesso» e la
