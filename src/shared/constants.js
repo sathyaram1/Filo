@@ -1362,9 +1362,9 @@
   const MS_DI = { ms: 1, s: 1000, min: 60000, h: 3600000, g: 86400000, sett: 604800000, mese: 2592000000 };
   const UNITA_DETTE = {
     ms: 'ms', msec: 'ms', millisecondo: 'ms', millisecondi: 'ms', milliseconds: 'ms',
-    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', seconds: 's',
-    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minutes: 'min',
-    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hours: 'h',
+    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', second: 's', seconds: 's',
+    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minute: 'min', minutes: 'min',
+    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hour: 'h', hours: 'h',
     g: 'g', gg: 'g', giorno: 'g', giorni: 'g', giornata: 'g', giornate: 'g', days: 'g',
     sett: 'sett', settimana: 'sett', settimane: 'sett', weeks: 'sett',
     mese: 'mese', mesi: 'mese', months: 'mese',
