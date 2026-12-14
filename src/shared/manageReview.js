@@ -669,6 +669,8 @@
     const tab = manageTabFor(fb, opts);
     if (tab === 'inbox') return `nei ${NOMI_SCHEDE.inbox}`;
     if (tab === 'waiting') return `in ${NOMI_SCHEDE.waiting}`;
+    // In attesa della sua origine lo stato è «non filtrato», che fa pensare ai Ricevuti: si dice la scheda.
+    if (tab === 'queue' && inAttesaOrigine(fb)) return `nella ${NOMI_SCHEDE.queue}`;
     const info = FS().STATUSES[normalizeStatus(fb).status];
     return info ? info.label.toLowerCase() : '';
   }
