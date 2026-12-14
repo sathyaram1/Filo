@@ -132,7 +132,9 @@ test.describe('editor', () => {
     const primo = visibili.first();
     await expect(primo).toContainText('eliminato');
     await primo.locator('.ed-toast-action').click();
-    await expect(visibili).toHaveCount(5);
+    // Al suo posto l'avviso del ripristino: la pila resta aperta, tutti in vista.
+    await expect(visibili.filter({ hasText: 'ripristinato' })).toHaveCount(1);
+    await expect(visibili).toHaveCount(6);
     await page.click('#docSwitch');
     await expect(page.locator('.ed-doc-item')).toHaveCount(2);
     await page.keyboard.press('Escape');
