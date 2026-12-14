@@ -29,7 +29,7 @@ const apri = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
   return { id, sfondo: t.view._filoSfondo, caricata: !t.view.webContents.isLoading() };
 }, url);
 
-// Il colore al centro della scheda, come lo disegna Chromium (null finché non c'è un'immagine).
+// Il colore di un punto vuoto della scheda, come lo disegna Chromium (null finché non c'è un'immagine).
 const pixel = (app, id) => app.evaluate(async ({ BrowserWindow }, idScheda) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
   const t = tm.tabs.find((x) => x.id === idScheda);
