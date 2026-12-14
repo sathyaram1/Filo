@@ -696,6 +696,12 @@
           .map(testo).filter((t) => t.trim()).join('\n');
         const t = [testo(out.testo), titoli].filter((x) => x.trim()).join('\n');
         if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, 'da una finestra guardata sullo schermo'); }
+      } else if (type === 'USA_COMPUTER') {
+        // #781 — i controlli e i titoli di un'altra applicazione l'hanno scritti altri: come l'uscita di un comando.
+        const titoli = [out.finestra, ...(Array.isArray(out.elenco) ? out.elenco.map((v) => v && `${testo(v.applicazione)} ${testo(v.titolo)}`) : [])]
+          .map(testo).filter((t) => t.trim()).join('\n');
+        const t = [testo(out.albero), titoli].filter((x) => x.trim()).join('\n');
+        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, "da una finestra di un'altra applicazione"); }
       } else if (type === 'LEGGI_DOCUMENTO') {
         if (testo(out.text)) { nonFidato = true; pezzi.push(out.text); daFuori(out.text, 'da un documento'); }
       } else if (type === 'CERCA_DOCUMENTI') {
@@ -854,6 +860,8 @@
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
     // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
     SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
+    // #781 — quello che Filo scrive in un'altra applicazione lo riceve lei, e da lì può partire.
+    USA_COMPUTER: 'non ho fatto il gesto nell\'altra applicazione',
   });
 
   // Le uscite che non sono azioni del registro: il testo che l'assistente di pagina scrive in un campo, lo
@@ -1188,7 +1196,7 @@
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
-    if (tipo === 'SCRIVI_NELLA_PAGINA') {
+    if (tipo === 'SCRIVI_NELLA_PAGINA' || tipo === 'USA_COMPUTER') {
       const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }

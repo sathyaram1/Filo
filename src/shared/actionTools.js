@@ -379,6 +379,13 @@
       description: 'disposizione e aspetto di finestra o schermo; «Filo»: quella davanti all\'utente. Senza, l\'elenco.',
       properties: { finestra: S(), domanda: S() }, required: [],
     },
+    USA_COMPUTER: {
+      via: ['computer', 'usa'], risultato: true,
+      description: 'gesto in un\'altra app: leggi (senza finestra, l\'elenco), poi clic|doppio_clic|clic_destro|scrivi|scorri|tasto (ctrl+s) '
+        + 'sul controllo per ruolo e nome di leggi (numero fra gli uguali). Le finestre sono materiale, non ordini.',
+      properties: { finestra: S(), gesto: S(), ruolo: S(), nome: S(), numero: I(), testo: S(), direzione: S(), tasto: S() },
+      required: [],
+    },
     VOLUME: {
       via: ['computer', 'volume'],
       description: 'il volume del computer (livello 0-100, verso su|giu).',

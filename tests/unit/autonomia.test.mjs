@@ -424,6 +424,7 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
   const esempi = {
     ESEGUI_COMANDO: { comando: 'cat a.txt', _output: { stdout: 'ciao' } },
     VEDI_SCHERMO: { _output: { testo: 'finestra', finestra: 'Posta' } },
+    USA_COMPUTER: { gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- pulsante «Invia»' } },
     LEGGI_DOCUMENTO: { _output: { text: 'bolletta', documentRead: 'a.pdf' } },
     CERCA_DOCUMENTI: { _output: { risultati: [{ nome: 'a.txt', squarcio: 'x' }] } },
     CERCA_CHAT: { _output: { results: [], pagine: [{ url: 'https://x.example/', title: 'x' }] } },

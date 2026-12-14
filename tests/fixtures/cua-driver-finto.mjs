@@ -1,7 +1,7 @@
 // Un Cua Driver finto: parla MCP su stdio come `cua-driver mcp`, con le stesse forme di risposta, e scrive in
 // FINTO_REGISTRO (se c'è) ogni chiamata e l'ambiente con cui è partito. FINTO_PROFILO sceglie gli schemi:
 // 'contratto' (target/delivery_mode come nel manifesto) o 'linux' (pid piatto, niente button: right_click a parte).
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const PROFILO = process.env.FINTO_PROFILO || 'contratto';
@@ -62,8 +62,34 @@ function risposta(id, result) { process.stdout.write(`${JSON.stringify({ jsonrpc
 function errore(id, code, message) { process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } })}\n`); }
 const testo = (t, structuredContent, isError = false) => ({ content: [{ type: 'text', text: t }], structuredContent, ...(isError ? { isError: true } : {}) });
 
+// FINTO_SCENA (se c'è) è un file JSON { windows, app_name, window_title, elements }, riletto a ogni chiamata: una prova
+// lo riscrive per cambiare la finestra fra la proposta e il gesto.
+function scena() {
+  if (!process.env.FINTO_SCENA) return null;
+  try { return JSON.parse(readFileSync(process.env.FINTO_SCENA, 'utf8')); } catch (_) { return null; }
+}
+
+// Con una scena, come il driver vero: ogni lettura è un'istantanea nuova (`s<n>:<indice>`) e un gettone vecchio si rifiuta.
+let istantanea = 0;
+const sigla = (n) => `s${String(n).padStart(8, '0')}`;
+
 function chiama(nome, a) {
+  const sc = scena();
+  if (sc && a.element_token && nome !== 'get_window_state' && !String(a.element_token).startsWith(`${sigla(istantanea)}:`)) {
+    registra({ rifiutato: nome, argomenti: a });
+    return testo(`stale_element_token: current snapshot is ${sigla(istantanea)}`, { code: 'stale_element_token', current_snapshot_ids: [sigla(istantanea)] }, true);
+  }
   registra({ chiamata: nome, argomenti: a });
+  if (sc && nome === 'list_windows') return testo('finestre', { windows: sc.windows });
+  if (sc && nome === 'get_window_state' && a.tree_format === 'elements') {
+    const prima = istantanea ? [sigla(istantanea)] : [];
+    istantanea += 1;
+    const elements = sc.elements.map((e) => ({ ...e, element_token: `${sigla(istantanea)}:${e.element_index}` }));
+    return testo('(tree is in structuredContent.elements)', {
+      pid: a.pid, window_id: a.window_id, app_name: sc.app_name, window_title: sc.window_title, snapshot_id: sigla(istantanea),
+      invalidated_snapshot_ids: prima, elements, total_element_count: elements.length, truncated: false,
+    });
+  }
   switch (nome) {
     case 'list_windows':
       return testo('2 finestre', {

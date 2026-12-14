@@ -97,6 +97,7 @@
     DIMENTICA_SITO: 'trash',
     ANNULLA_CAMBIO: 'undo',
     VEDI_SCHERMO: 'screenshot',
+    USA_COMPUTER: 'click',
   };
 
   const PREVISTE = {
