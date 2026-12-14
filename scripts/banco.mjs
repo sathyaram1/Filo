@@ -159,10 +159,10 @@ async function main() {
     writeFileSync(file, JSON.stringify(base, null, 2));
     console.log(`\n${testoEsito(base)}\n\nEsito in ${file}`);
     if (opt.registro) for (const r of righeRegistro(base)) console.log(r);
-    avvisaInstabili(base);
+    const instabili = avvisaInstabili(base);
     const guasti = Object.entries(base.guasti || {});
     if (guasti.length) console.error(`\nScenari rotti, senza numeri: ${guasti.map(([n, e]) => `${n} (${e})`).join('; ')}`);
-    if (!contro) return guasti.length ? 1 : codice;
+    if (!contro) return guasti.length || instabili ? 1 : codice;
 
     const altro = esitoDi('contro', contro);
     const fileContro = file.replace(/\.json$/, '.contro.json');
