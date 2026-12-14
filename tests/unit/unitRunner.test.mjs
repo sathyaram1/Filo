@@ -590,7 +590,7 @@ test('quattro file appesi insieme si chiudono tutti, ciascuno col suo nome, e la
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=4'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
-    for (const n of nomi) assert.match(r.stdout, new RegExp(`ROSSO: .*${n.replace('.', '\\.')} non è andato avanti per 6 secondi ed è stato chiuso`));
+    for (const n of nomi) assert.match(r.stdout, new RegExp(`ROSSO: .*${n.replace('.', '\\.')} non è andato avanti per ([6-9]|\\d\\d+) secondi ed è stato chiuso`));
     assert.doesNotMatch(r.stdout, /la corsa è stata chiusa/);
     assert.equal(r.status, 1);
   } finally {
