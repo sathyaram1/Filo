@@ -102,6 +102,10 @@ test('gli argomenti del banco: scenari, ripetizioni, un commit o una cartella, i
   assert.match(leggiArgomenti(['--contro', '.', '--registro']).errore, /non va con --contro/);
   assert.equal(nomeDellEsito('abc', false), 'abc');
   assert.equal(nomeDellEsito('abc', true), 'abc-modificato');
+  // Due prove diverse sullo stesso commit non si cancellano a vicenda.
+  assert.equal(nomeDellEsito('abc', true, 'f00d'), 'abc-modificato-f00d');
+  assert.notEqual(nomeDellEsito('abc', true, 'f00d'), nomeDellEsito('abc', true, 'beef'));
+  assert.equal(nomeDellEsito('abc', false, 'f00d'), 'abc');
 });
 
 test('gli argomenti del confronto e dello storico', () => {
