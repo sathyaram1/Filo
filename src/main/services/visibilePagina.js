@@ -78,10 +78,26 @@ function serializzaVisibile(opz, regole) {
   const partenza = geo ? { left: scrollX, top: scrollY } : null;
   const rtl = geo && getComputedStyle(document.documentElement).direction === 'rtl';
   const TUTTO = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
-  const taglia = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+  // Un ritaglio `fisso` è in coordinate della finestra: sotto uno strato fisso scorrere non sposta niente, quindi conta
+  // solo se il testo sta dentro la finestra (#757.1: un menu laterale chiuso con una traslazione, uno strato sopra il bordo).
+  const vista = () => ({ l: 0, t: 0, r: innerWidth, b: innerHeight, fisso: true });
+  const taglia = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b), fisso: a.fisso });
   const pieno = (r) => r.r - r.l > 0.5 && r.b - r.t > 0.5;
   const nelDoc = (r) => ({ l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY });
+  const inVista = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
   const irraggiungibile = (r) => r.b <= 0 || (rtl ? r.l >= innerWidth : r.r <= 0);
+  // Un antenato trasformato, filtrato o contenuto fa da riferimento a chi è fisso: lì lo strato scorre con la pagina.
+  const tieneFissi = (cs) => ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter']
+    .some((k) => cs[k] && cs[k] !== 'none')
+    || /paint|layout|strict|content/.test(cs.contain || '') || /transform|perspective|filter/.test(cs.willChange || '')
+    || /size/.test(cs.containerType || '') || cs.contentVisibility === 'auto';
+  const sopra = (x) => x.parentElement || (x.parentNode && x.parentNode.host) || null;
+  const ancorato = (el) => {
+    for (let x = sopra(el); x && x.nodeType === 1; x = sopra(x)) {
+      try { if (tieneFissi(stileDi(x))) return true; } catch (_) { return false; }
+    }
+    return false;
+  };
   const scorreVia = (el) => {
     for (let x = el; x && x.nodeType === 1; x = x.parentElement) if (/fixed|sticky/.test(stileDi(x).position)) return true;
     return false;
