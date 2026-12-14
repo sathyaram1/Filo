@@ -227,22 +227,28 @@
     remove.className = 'sn-history-remove';
     remove.textContent = I18n.t('history_remove');
     remove.title = I18n.t('history_remove_title');
-    remove.addEventListener('click', async (e) => {
+    remove.addEventListener('click', (e) => {
       e.stopPropagation();
-      const r = await chrome.runtime.sendMessage({ type: MSG.REMOVE_HISTORY_ENTRY, id: it.id });
-      items = r?.items || items.filter((x) => x.id !== it.id);
-      preparaRicerca();
-      // Un tipo d'azione può essere scomparso del tutto: riallinea il filtro.
-      const prima = $('filter').value;
-      buildFilterOptions();
-      if ($('filter').value !== prima) { render(); return; }
-      // Ridisegnare da capo riporterebbe in cima chi ha scorso fino a questa voce: si toglie solo lei.
-      const i = shown.indexOf(it);
-      if (i >= 0) { shown = shown.filter((x) => x !== it); if (i < drawn) drawn--; }
-      wrap.remove();
-      if (!shown.length) showEmpty();
+      rimuovi(it);
     });
     right.appendChild(remove);
+    nodi.set(it, wrap);
+
+    // Clic: il dettaglio con la conversazione intera (#847). Passandoci sopra lo si chiede già: è una lettura del disco.
+    wrap.tabIndex = 0;
+    wrap.draggable = true;
+    wrap.addEventListener('click', () => apriDettaglio(it.id));
+    wrap.addEventListener('mouseenter', () => { chiediDettaglio(it.id); });
+    wrap.addEventListener('contextmenu', (e) => menuVoce(e, it, e.clientX, e.clientY, wrap));
+    wrap.addEventListener('keydown', (e) => {
+      if (e.target !== wrap) return;
+      if (e.key === 'Enter') { e.preventDefault(); apriDettaglio(it.id); }
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+        const r = wrap.getBoundingClientRect();
+        menuVoce(e, it, r.left, r.bottom, wrap);
+      }
+    });
+    wrap.addEventListener('dragstart', (e) => trascina(e, it));
 
     meta.appendChild(right);
     wrap.appendChild(meta);
