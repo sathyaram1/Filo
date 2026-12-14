@@ -107,7 +107,8 @@
 }
 
 /* Il dettaglio prende il posto dell'elenco, senza riquadro: la pagina intera è la voce. */
-.sn-history-list[hidden], .sn-toolbar[hidden] { display: none; }
+.sn-toolbar[hidden] { display: none; }
+.sn-history-list.sn-history-dietro { height: 0; margin: 0; overflow: hidden; }
 .sn-history-dettaglio { margin-top: 16px; }
 .sn-history-dettaglio .sn-history-meta { font-size: 12px; margin-bottom: 14px; }
 .sn-history-dettaglio-titolo { display: flex; align-items: center; cursor: grab; }
