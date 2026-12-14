@@ -270,8 +270,6 @@ app.whenReady().then(async () => {
   try { s = (await globalThis.SN_STORAGE.getSettings()) || impostazioniAvvio; } catch (_) {}
   try {
     syncNativeTheme(s.theme);
-    // Prima di ogni finestra: il preload delle pagine interne chiede il tema sincrono, e senza risposta si fermerebbe.
-    try { require('./sfondoDelTema').ascolta(require('electron').ipcMain); } catch (e) { console.warn('[Filo] tema delle pagine:', e?.message || e); }
     try { require('./sfondoDelTema').segui(s); } catch (_) {}
     try { require('./movimento').segui(s); } catch (_) {}
     try { require('./popup-menu').segui(s); } catch (_) {}
