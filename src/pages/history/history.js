@@ -368,7 +368,7 @@
 
   function chiudiDettaglio() {
     if (!aperta) return;
-    const { id, scorrimento } = aperta;
+    const { scorrimento, nodo, alto } = aperta;
     aperta = null;
     $('dettaglio').hidden = true;
     $('dettaglio').innerHTML = '';
@@ -376,10 +376,14 @@
     $('list').hidden = false;
     if (!shown.length) showEmpty();
     else if (fondo) fondo.hidden = drawn >= shown.length;
-    (document.scrollingElement || document.documentElement).scrollTop = scorrimento;
-    const it = items.find((x) => x.id === id);
-    const nodo = it && nodi.get(it);
-    if (nodo && nodo.isConnected) nodo.focus({ preventScroll: true });
+    const scorre = document.scrollingElement || document.documentElement;
+    scorre.scrollTop = scorrimento;
+    if (nodo && nodo.isConnected && alto != null) {
+      const allinea = () => { scorre.scrollTop += nodo.getBoundingClientRect().top - alto; };
+      allinea();
+      requestAnimationFrame(allinea);
+      nodo.focus({ preventScroll: true });
+    }
   }
 
   document.addEventListener('keydown', (e) => {
