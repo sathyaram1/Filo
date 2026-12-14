@@ -65,6 +65,18 @@ function idValido(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= ID_MAX;
 }
 
+// Solo i campi chiesti, tutti numeri finiti: quello che la pagina scrive in più non arriva allo strato.
+function numeri(o, campi) {
+  if (!o || typeof o !== 'object') return null;
+  const out = {};
+  for (const k of campi) {
+    const v = Number(o[k]);
+    if (!Number.isFinite(v)) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
 function interi(a) {
   return Array.isArray(a) && a.length <= 64 && a.every((i) => Number.isInteger(i) && i >= 0) ? a : null;
 }
