@@ -98,6 +98,7 @@ function annunciaIconaScheda(win, sito, dato) {
 
 module.exports = {
   cancelliAperti,
+  cancelliDelModello,
   broadcastLiveUpdate,
   broadcastToTabs,
   broadcastToFiloPages,
