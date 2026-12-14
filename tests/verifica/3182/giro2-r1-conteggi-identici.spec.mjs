@@ -10,7 +10,9 @@ import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 
 const RADICE = fileURLToPath(new URL('../../..', import.meta.url));
 
-test('r2 lo stesso commit corso due volte dà conteggi identici in scheda nuova, chat e cronologia', async () => {
+test.describe.configure({ retries: 0 });
+
+test('r1 lo stesso commit corso due volte dà conteggi identici in scheda nuova, chat e cronologia', async () => {
   test.setTimeout(40 * 60_000);
   const cartella = cartellaTemporanea('filo-verifica-3182-esito-');
   const uscita = join(cartella, 'esito.json');
