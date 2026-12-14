@@ -15,6 +15,9 @@ import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
 const LANCIATORE = join(REPO_ROOT, 'scripts', 'run-unit-tests.mjs');
 const VERSIONE = '44.10.2';
+// Il vero index.js di Electron, dove lo trova chi gira qui (una copia del repo può avere node_modules più su). Solo
+// risolto, mai eseguito: eseguito, scaricherebbe il motore.
+const INDEX_VERO = join(cartellaDiElectron(REPO_ROOT), 'index.js');
 
 // Su Mac il binario sta in fondo a Electron.app.
 const metti = (f) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, ''); };
