@@ -4,6 +4,7 @@
 // decks-chat.spec.mjs; il cammino IPC della pagina è reale.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app, { emptySearch = false } = {}) {
   // NB: in ElectronApplication.evaluate il PRIMO parametro è il modulo
