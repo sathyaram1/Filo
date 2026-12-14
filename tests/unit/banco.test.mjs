@@ -53,6 +53,14 @@ test('uno scenario nuovo è solo dati: passi noti passano, uno sconosciuto o sen
   assert.deepEqual(erroriScenari(null, []), ['manca l\'elenco «scenari»']);
 });
 
+test('i messaggi a tempo (orologio, fuoco, frame) si contano a parte: per canale intero o per canale e tipo', () => {
+  const canali = { 'filo:message/get_history': 5, 'filo:message/sistema_stato': 3, 'shell:rettangoli-schede': 7, 'tabs:open': 1 };
+  assert.deepEqual(dividiMessaggi(canali, SCENARI.messaggiDelTempo), { messaggi: 6, messaggiDelTempo: 10 });
+  assert.deepEqual(dividiMessaggi(canali, ['filo:message']), { messaggi: 8, messaggiDelTempo: 8 });
+  assert.deepEqual(dividiMessaggi(canali, []), { messaggi: 16, messaggiDelTempo: 0 });
+  assert.match(erroriScenari({ messaggiDelTempo: 'x', scenari: [] }, []).join('\n'), /messaggiDelTempo/);
+});
+
 test('scegliere gli scenari per nome: tutti senza nomi, errore con l\'elenco per un nome che non c\'è', () => {
   assert.equal(scegliScenari(SCENARI, []).scenari.length, SCENARI.scenari.length);
   assert.deepEqual(scegliScenari(SCENARI, ['avvio', '']).scenari.map((s) => s.nome), ['avvio']);
