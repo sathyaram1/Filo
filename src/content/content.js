@@ -466,7 +466,8 @@
 
   // Testo scritto dall'utente e non ancora inviato: finché ce n'è la pulizia non chiude la scheda
   // (#824). Conta il testo nato da un gesto (o scritto da Filo per lui), seguito per contenuto; il sito
-  // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Porte: tests/tab-auto-archive.spec.mjs.
+  // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Contano anche le scelte di un questionario
+  // (scelteModulo.js). Porte: tests/tab-auto-archive.spec.mjs e tests/pulizia-quanto-proteggere.spec.mjs.
   function startFormTracker() {
     if (/^filo:\/\/(options|preferences)\//i.test(location.href)) return;
     const PAGINA_DI_FILO = /^filo:/i.test(location.href);
