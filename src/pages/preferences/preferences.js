@@ -1220,6 +1220,7 @@
       if (d.cache) $('contestoCachePredefinita').textContent = `Come i predefiniti (${d.cache === '1h' ? 'un\'ora' : '5 minuti'})`;
       const l = { ...((r && r.lunghezzaRisposteDiSerie) || {}), ...((r && r.lunghezzaRisposte) || {}) };
       for (const [f, id] of CAMPI_LUNGHEZZA) if (l[f] != null) $(id).placeholder = String(l[f]);
+      if (r && r.corsiaSogliaPredefinita != null) $('corsiaSoglia').placeholder = percentoCorsia(r.corsiaSogliaPredefinita);
     } catch (_) {}
   }
 
