@@ -375,7 +375,8 @@
     $('dettaglio').hidden = true;
     $('dettaglio').innerHTML = '';
     document.querySelector('.sn-toolbar').hidden = false;
-    $('list').hidden = false;
+    $('list').classList.remove('sn-history-dietro');
+    $('list').inert = false;
     if (!shown.length) showEmpty();
     else if (fondo) fondo.hidden = drawn >= shown.length;
     const scorre = document.scrollingElement || document.documentElement;
