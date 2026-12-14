@@ -51,6 +51,17 @@ test('alla pagina va la scelta del tema, la dimensione del testo e i soli token 
   assert.deepEqual(S.perLaPagina(null), { theme: 'system', textScale: 1, themeTokens: {} });
 });
 
+test('il tema sincrono si dà solo a un documento di Filo', () => {
+  let gestore = null;
+  S.ascolta({ on: (canale, fn) => { if (canale === 'filo:tema-pagina') gestore = fn; } });
+  assert.ok(gestore, 'il canale è registrato');
+  const chiedi = (url) => { const e = { senderFrame: { url } }; gestore(e); return e.returnValue; };
+  S.segui({ theme: 'dark', themeTokens: { background: '#123456' } });
+  assert.deepEqual(chiedi('filo://downloads/downloads.html'), { theme: 'dark', textScale: 1, themeTokens: { background: '#123456' } });
+  assert.equal(chiedi('https://esempio.it/'), null);
+  assert.equal(chiedi(undefined), null);
+});
+
 // Una pagina finta quanto basta a pageBootstrap.js: niente chrome.*, quindi le impostazioni asincrone non arrivano mai.
 function paginaFinta({ sistemaScuro, iniziale }) {
   const stili = [];
