@@ -83,6 +83,8 @@ function atti() {
   if (!existsSync(REGISTRO)) return [];
   return readFileSync(REGISTRO, 'utf8').split('\n').filter(Boolean).map((r) => JSON.parse(r)).filter((v) => GESTI.has(v.chiamata));
 }
+// Il gettone cambia a ogni lettura, come col driver vero: del controllo che ha ricevuto il gesto conta l'indice.
+const ricevuti = () => atti().map((a) => `${a.chiamata}:${String(a.argomenti.element_token).split(':').pop()}`);
 
 async function accendi(page) {
   await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true } } }));
