@@ -988,7 +988,7 @@
           else {
             finita();
             // La rilettura toglie la card: solo quando l'esito resta detto altrove, o la frase sparirebbe con lei.
-            if ((msg.kind === 'ok' || msg.reload) && o.onDone) o.onDone();
+            if ((msg.kind === 'ok' || msg.reload) && !msg.resta && o.onDone) o.onDone();
           }
         })
         .catch(function (e) {
