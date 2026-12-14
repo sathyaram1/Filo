@@ -1,5 +1,6 @@
 // I passi con cui si scrivono gli scenari del banco (tests/banco/scenari.json): uno scenario nuovo li combina senza
 // codice, un passo nuovo si aggiunge qui. Ogni passo finisce quando l'utente vedrebbe il suo effetto.
+import { join } from 'node:path';
 import { electron } from '../helpers/electronAlTurno.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { paginaDellaScheda } from '../helpers/schede.mjs';
