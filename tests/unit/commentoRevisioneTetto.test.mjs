@@ -60,7 +60,7 @@ test('3.500 caratteri: niente parte, e l’errore dice quanti sono e quanti ne e
   assert.ok(errore && errore.tettoSuperato);
   const entrano = FB.commentoRevisioneTroppoLungo('a'.repeat(3500)).entrano;
   assert.match(errore.message, /3\.500 caratteri/);
-  assert.ok(errore.message.includes(`ne entrano ${entrano.toLocaleString('it-IT')}`), errore.message);
+  assert.ok(errore.message.includes(`ne entrano ${entrano.toLocaleString('it-IT', { useGrouping: true })}`), errore.message);
   assert.match(errore.message, /Accorcialo/);
 });
 
