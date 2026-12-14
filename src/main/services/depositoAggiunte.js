@@ -343,6 +343,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
   // nel frattempo si copiano in fondo prima della rinomina. Ritorna quante righe sono cambiate.
   async function riscriviDalDisco(mese, decidi) {
     const file = fileDi(mese);
+    const giro = svuotato;
     const nuove = new Map();
     let pos = 0;
     await perRiga(file, (riga, i) => {
