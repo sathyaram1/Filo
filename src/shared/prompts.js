@@ -8,7 +8,7 @@
   function crea({
     descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
     INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
-    memoriaImbustata, injectAgentStyle,
+    memoriaImbustata, injectAgentStyle, CODICE_DI_FILO,
   }) {
   // Le colonne della home nella mappa dell'assistente le scrive il catalogo delle carte (#2363), letto alla chiamata.
   function mappaDelleColonne() {
