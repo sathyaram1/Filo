@@ -231,9 +231,13 @@ function sealTransition(state, by) {
  * per quel commit. L'ESITO lo calcola il server e torna nella risposta, che
  * si stampa intera e resta in un file della consegna (lib/risposta-critica.mjs).
  */
-export async function recordVerifier(id, critiqueText, domande = []) {
+export async function recordVerifier(id, testoScritto, domande = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
+  const avvio = avvioDellaCritica(guard.state);
+  // Chi verifica e cambia prove dei giri passati lo dichiara in una riga sua: la consegna non lo controlla (#1553).
+  const giriPassati = rigaGiriPassati(proveDeiGiriPassatiCambiate(avvio, ROOT));
+  const critiqueText = giriPassati ? `${giriPassati}\n${testoScritto}` : testoScritto;
   // Un livello fra parentesi quadre che non apre una riga («Rilievo [2]: …»)
   // non è un rilievo, e mandarlo così faceva passare un [2] in silenzio: si
   // ferma qui, prima del server, con la riga da sistemare.
