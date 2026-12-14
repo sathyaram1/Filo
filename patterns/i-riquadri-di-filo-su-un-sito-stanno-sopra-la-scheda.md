@@ -15,7 +15,10 @@ lì non c'è codice di altri.
 - **Chi apre:** i moduli dei riquadri (`SN_FEEDBACK_UI.open`, `SN_EDITBOX.openEditBox`, `SN_REDTEAM_ATTACK_UI.open`,
   `SN_POPUP.openStreaming`) su un sito chiedono `RIQUADRO_APRI` (`src/content/riquadriSopraLaScheda.js`); il main
   (`src/main/stratoDeiRiquadri.js`) crea o riusa lo strato della pagina e gli consegna la richiesta. Se lo strato non si
-  può fare, il riquadro si apre nel documento come prima, non sparisce.
+  può fare, il riquadro si apre nel documento come prima, non sparisce. Nel documento (anche sulle pagine `filo://`)
+  feedback e QR della pagina si montano con `SN_FILO_UI.inPrimoPiano` (`src/shared/filoUi.js`), sulla regola
+  `ospite()` di menu e avvisi: dentro la finestra modale aperta o l'elemento a schermo intero, e tornano alla radice
+  col loro contenuto quando quel primo piano se ne va (#586.2, `tests/riquadri-strato-in-primo-piano.spec.mjs`).
 - **L'Aiuto lavora sulla pagina sotto** (#1509.3): conversazione e pannello stanno nello strato; quello che tocca la
   pagina (la foto, lo schema, le immagini a vista, l'attesa dopo un passo, le azioni del menu, la cornice sul passo
   indicato) lo fa il suo frame principale, `src/content/aiutoPagina.js`. Lo strato chiede `AIUTO_ALLA_PAGINA`, il main
