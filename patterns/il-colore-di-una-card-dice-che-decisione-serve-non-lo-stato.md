@@ -17,7 +17,7 @@ poi bocciato). Due regole (#462, #238):
   l'owner cerca un bug della dashboard. I codici interni (`secaudit`, `clarify`)
   non si mostrano mai grezzi: `reasonText` li traduce.
 - **Dove:** `classifyBlock`/`judgesNote`/`reasonText` in `src/shared/manageReview.js`,
-  resa in `renderJudgesRow` (`manage.js`). Test: `tests/unit/manageReview.test.mjs`,
+  resa in `renderListBody` e `openSidebarJudge` (`manage.js`). Test: `tests/unit/manageReview.test.mjs`,
   `tests/manage-page.spec.mjs` (secaudit rosso + frase; fidato segnalato fuori dal
   «Ri-valuta»).
 - **Il colore non è l'unico segnale** (D93, #603): «bloccato dalla sicurezza» e
