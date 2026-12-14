@@ -275,45 +275,30 @@
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === MSG.STRATO_MENU_ESEGUI) { esegui(msg); return; }
     if (msg.type === MSG.STRATO_MENU_INCOLLA) { incolla(msg); return; }
-    if (msg.type === MSG.STRATO_MENU_CHIUSO && corrente && msg.id === corrente.id) { pulisci(corrente); return; }
-    // L'interruttore in Preferenze (#1055): la risposta del main si richiede, e il menu aperto dall'altra parte si chiude.
-    if (msg.type === MSG.SETTINGS_UPDATED) {
-      const prima = acceso();
-      try { global.SN_STRATO_MENU_ACCESO?.dimentica?.(); } catch (_) {}
-      if (acceso() === prima) return;
-      if (corrente) chiudi();
-      if (locale.isOpen()) locale.close();
-    }
+    if (msg.type === MSG.STRATO_MENU_CHIUSO && corrente && msg.id === corrente.id) pulisci(corrente);
   });
 
-  // Il menu nella pagina vale finché è aperto anche a strato acceso: è la riserva, o era aperto prima dell'interruttore.
-  const nellaPagina = () => !acceso() || (!corrente && locale.isOpen());
-
-  Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items);
-    if (!acceso()) return locale.open(o);
-    if (locale.isOpen()) locale.close();
+  // Ogni strada del menu passa da qui: nessuna disegna nel documento del sito (#1056).
+  Menu.open = (o) => {
+    if (o) Menu.misuraLeAzioni(o.items);
     return apri(o);
   };
-  Menu.close = () => {
-    if (corrente) chiudi();
-    if (locale.isOpen()) locale.close();
-  };
+  Menu.close = () => { if (corrente) chiudi(); };
   // La griglia in cima e il campo del collegamento (#1434, #2555): le voci restano qui, lo strato li disegna.
   Menu.openLinkSubmenu = (ancora, opts) => {
-    if (!(ancora instanceof Ancora)) return locale.openLinkSubmenu(ancora, opts);
     const m = corrente;
-    if (!m) return;
+    if (!m || !(ancora instanceof Ancora)) return;
     aggiorna(m, 'collegamento-apri', { ancora: ancora.segno, opts: D.descrivi(opts || {}, opDi(m)) });
   };
   Menu.refreshIconRow = (items, o) => {
-    if (!corrente) return locale.refreshIconRow(items, o);
+    if (!corrente) return;
     aggiorna(corrente, 'riga', {
       items: D.descrivi(perLoStrato(items), opDi(corrente)), vuota: !!(o && o.vuota),
       altro: D.descrivi(perLoStrato(o && o.altro), opDi(corrente)),
     });
   };
-  Menu.isSubMenuOpen = () => (corrente ? false : locale.isSubMenuOpen());
-  Menu.isOpen = () => !!corrente || locale.isOpen();
+  Menu.isSubMenuOpen = () => false;
+  Menu.isOpen = () => !!corrente;
   // Il testo di un'immagine descritta nello strato è testo e basta: lì non c'è un sito che lo cerchi.
   Menu.testoNascosto = (labelEl, btnEl, s) => {
     if (labelEl && inerte && labelEl.ownerDocument === inerte) {
@@ -321,11 +306,10 @@
       if (btnEl) btnEl.setAttribute('aria-label', String(s == null ? '' : s));
       return;
     }
-    locale.testoNascosto(labelEl, btnEl, s);
+    testoNascostoNellaPagina(labelEl, btnEl, s);
   };
   // Un'icona portata dalla barra laterale sopra il menu aperto (#871, #1434): il gesto è della barra, lo strato la posa.
   Menu.trascinaDaFuori = (d) => {
-    if (nellaPagina()) return locale.trascinaDaFuori(d);
     if (!d) return false;
     // Nessun menu aperto: l'icona lasciata qui dalla barra non va da nessuna parte (#1471), come nella pagina.
     if (!corrente) {
