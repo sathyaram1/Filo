@@ -92,4 +92,8 @@ irraggiungibili.
   `src/pages/editor/editor.{js,css}`, test `tests/editor-trash.spec.mjs`.
   Lato **pagina visitata** (content script): `mountToast`/`unmountToast` +
   `.sn-toasts` in `src/content/popup.js` e `src/styles/popup.css` — ci passano
-  toast, `.sn-dictate-pill` e `.sn-save-confirm`. Test `tests/toast-stack.spec.mjs`.
+  toast, `.sn-dictate-pill` e `.sn-save-confirm`. Test `tests/toast-stack.spec.mjs`;
+  il «+N» delle due pile in `tests/avvisi-in-attesa.spec.mjs`. Un menu aperto in
+  un riquadro incorporato nasconde la pila dei documenti che lo contengono finché
+  resta aperto (#1453.1, `menuInUnRiquadro`): nessun piano del documento di sopra
+  lo porterebbe sotto.
