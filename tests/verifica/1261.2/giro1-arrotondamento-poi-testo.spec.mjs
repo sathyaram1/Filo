@@ -32,7 +32,15 @@ test('il toFixed arrotondato che diventa testo dopo la parentesi si vede', () =>
     'const mb = parseFloat((b / 1048576).toFixed(1));',
     'const x = Math.max(0, parseFloat(v.toFixed(2)));',
     'return parseFloat(v.toFixed(2)) + base;',
-    'totale += parseFloat(v.toFixed(2)) * 2;',
+    'const t = Math.min(parseFloat(v.toFixed(2)), 100) * 2;',
   ];
   expect(visti(numeri)).toEqual(numeri.map(() => 0));
+});
+
+test('r1 il testo dopo un Math o un raggruppamento si vede anche se l\'arrotondamento non ne è l\'ultimo pezzo', () => {
+  const righe = [
+    "const p = Math.min(parseFloat(x.toFixed(1)), 100) + '%';",
+    "const s = (parseFloat(x.toFixed(1)) || 0) + ' MB';",
+  ];
+  expect(visti(righe)).toEqual([1, 1]);
 });
