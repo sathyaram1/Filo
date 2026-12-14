@@ -615,6 +615,21 @@ test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manute
   assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
+test('richiesta L5 e bocciatura L4 di un fidato dall\'owner lo dicono, con le tue guardie elencate (#3219)', () => {
+  const r = { id: 'l5-1', numero: '#2491', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+  const guardie = ['functions/src/routine/manutentoreApprova.js (le regole delle approvazioni del manutentore)', 'scripts/y.mjs (il canale)'];
+  const l5 = M.righeL5({ richieste: [{ ...r, fidatoDallOwner: true, tueGuardie: guardie }] });
+  assert.ok(l5.includes("    fidato dall'owner: decidi tu, l'owner non lo vede"), l5.join('\n'));
+  assert.ok(l5.includes(`    tue guardie: ${guardie.join('; ')}`), l5.join('\n'));
+  for (const senza of [{}, { fidatoDallOwner: false, tueGuardie: [] }, { fidatoDallOwner: 'true' }]) {
+    const righe = M.righeL5({ richieste: [{ ...r, ...senza }] });
+    assert.equal(righe.some((x) => /fidato dall'owner|tue guardie/.test(x)), false, JSON.stringify(senza));
+  }
+  const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
+  assert.ok(M.righeL4({ bocciature: [{ ...b, fidatoDallOwner: true }] }).includes("    fidato dall'owner: decidi tu, l'owner non lo vede"));
+  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /fidato dall'owner/.test(x)), false);
+});
+
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
   const s = { num: '1800', stato: 'todo', priorita: 3, titolo: 'T', aspetta: [], aspettava: [], nonFermano: ['1563', ''], unisce: [] };
   const riga = M.rigaSchedaServer(s);
