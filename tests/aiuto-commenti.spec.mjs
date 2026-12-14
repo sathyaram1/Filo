@@ -388,8 +388,7 @@ const POST_X = `<!doctype html><html><head><meta charset="utf-8"><title>Anna su 
       <div data-testid="tweetText" lang="it"><span>La biga va fatta il giorno prima</span></div></article>
     <div style="height:3000px"></div>
     <div data-testid="cellInnerDiv"><article data-testid="tweet" class="css-175oi2r r-18u37iz">
-      <div data-testid="User-Name"><span>Carla</span> <span>@carla</span></div>
-      <div data-testid="tweetText" lang="it"><span>In risposta a @anna: Troppo sale nella ricetta</span></div></article></div>
+      <div><span data-testid="User-Name">Carla @carla</span> <span data-testid="tweetText" lang="it">In risposta a @anna: Troppo sale nella ricetta</span></div></article></div>
     <div data-testid="cellInnerDiv"><article data-testid="tweet" class="css-175oi2r r-18u37iz">
       <div data-testid="User-Name"><span>Dario</span> <span>@dario</span></div>
       <div data-testid="tweetText" lang="it"><span>Io la lascio due giorni</span></div></article></div>
