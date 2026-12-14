@@ -64,7 +64,7 @@
     while (inAttesa.length && (tutti || ora - inAttesa[0].ts >= ASPETTA_MS)) {
       const g = inAttesa.shift();
       const k = chiave(g.nome, g.ts);
-      const ms = durate.has(k) ? durate.get(k) : 0;
+      const ms = durate.has(k) ? durate.get(k) : (g.fotogramma != null ? g.fotogramma : 0);
       durate.delete(k);
       inCoda({ e: g.e, g: g.g, ms: Math.round(ms) });
     }
