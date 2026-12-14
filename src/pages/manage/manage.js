@@ -2255,7 +2255,7 @@
     mgSezioni.addEventListener('click', (e) => {
       const btn = e.target.closest('.mg-sezione');
       if (!btn) return;
-      selectTab(schedaPerSezione[btn.dataset.sezione]);
+      selectTab(schedaDelNumero[btn.dataset.sezione] || schedaPerSezione[btn.dataset.sezione]);
     });
   }
 
