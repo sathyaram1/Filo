@@ -252,11 +252,248 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     }
     record.clear();
     mesi.clear();
+    interi.clear();
     elenco = null;
+  }
+
+  // ── Modo leggero: l'intero sta sul disco ─────────────────────────────────
+
+  function misura(file) {
+    try { return fs.statSync(file).size; } catch (e) { if (e.code === 'ENOENT') return 0; throw e; }
+  }
+
+  function ricorda(id, r) {
+    if (!(recenti > 0)) return;
+    interi.delete(id);
+    interi.set(id, r);
+    while (interi.size > recenti) interi.delete(interi.keys().next().value);
+  }
+
+  const leggiJson = (t) => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch (_) { return null; } };
+
+  // Il record intero: dalla sua riga (posizione in memoria), o scorrendo il mese se il file è cambiato sotto.
+  async function intero(id) {
+    const v = record.get(id);
+    if (!v) return null;
+    if (!leggero) return v.r;
+    if (interi.has(id)) return interi.get(id);
+    const { mese, pos, len } = v;
+    let r = null;
+    try {
+      const fh = await fsp.open(fileDi(mese), 'r');
+      try {
+        const buf = Buffer.alloc(len);
+        const { bytesRead } = await fh.read(buf, 0, len, pos);
+        const o = bytesRead === len ? leggiJson(buf.toString('utf8')) : null;
+        if (o && o.r && o.r.id === id) r = o.r;
+      } finally { await fh.close(); }
+    } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    if (!r) {
+      await perRiga(fileDi(mese), (riga) => {
+        if (!riga.includes(JSON.stringify(id))) return;
+        const o = leggiJson(riga.replace(/^﻿/, ''));
+        if (o && o.r && o.r.id === id) r = o.r;
+      }).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+    }
+    const ora = record.get(id);
+    return r && ora ? ricomponi(ora.r, r) : null;
+  }
+
+  // Tutti i record interi, dal disco, nell'ordine di `tutti()`: per chi porta fuori l'archivio (esportazione).
+  async function tuttiInteri() {
+    if (!leggero) return tutti();
+    const trovati = new Map();
+    for (const mese of [...mesi.keys()].sort()) {
+      await perRiga(fileDi(mese), (riga) => {
+        const o = leggiJson(riga.replace(/^﻿/, ''));
+        if (!o) return;
+        if (o.r && typeof o.r.id === 'string') {
+          const v = record.get(o.r.id);
+          if (v && v.mese === mese) trovati.set(o.r.id, o.r);
+        } else if (typeof o.u === 'string' && o.p && typeof o.p === 'object' && trovati.has(o.u)) {
+          const v = record.get(o.u);
+          if (v && v.mese === mese) trovati.set(o.u, { ...trovati.get(o.u), ...o.p });
+        }
+      }).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+    }
+    return [...record.entries()].sort((a, b) => b[1].seq - a[1].seq)
+      .map(([id, v]) => (trovati.has(id) ? ricomponi(v.r, trovati.get(id)) : v.r));
+  }
+
+  // Una riscrittura alla volta: le posizioni in memoria valgono per il file che c'è.
+  let coda = Promise.resolve();
+  function inFila(fn) {
+    const p = coda.then(fn);
+    coda = p.catch(() => {});
+    return p;
+  }
+
+  // Cede il ciclo degli eventi ogni pochi millisecondi: schede, menu e chat rispondono mentre il mese si rilegge.
+  let dalCedere = Date.now();
+  function cedi() {
+    if (Date.now() - dalCedere < 8) return null;
+    return new Promise((ok) => setImmediate(() => { dalCedere = Date.now(); ok(); }));
+  }
+
+  // Riscrive un mese leggendolo a righe dal disco. `decidi(riga, pos)` → undefined resta, null via, testo la sostituisce.
+  // Prima un giro che decide soltanto; se qualcosa cambia, un secondo che scrive accanto e rinomina. Le righe accodate
+  // nel frattempo si copiano in fondo prima della rinomina. Ritorna quante righe sono cambiate.
+  async function riscriviDalDisco(mese, decidi) {
+    const file = fileDi(mese);
+    const nuove = new Map();
+    let pos = 0;
+    await perRiga(file, (riga, i) => {
+      const qui = pos;
+      pos += Buffer.byteLength(riga) + 1;
+      const t = i === 0 ? riga.replace(/^﻿/, '') : riga;
+      if (t.trim()) {
+        const d = decidi(t, qui + (t.length < riga.length ? 3 : 0));
+        if (d !== undefined) nuove.set(i, d);
+      }
+      return cedi();
+    }, { fino: misura(file) });
+    if (!nuove.size) return 0;
+
+    const fino = misura(file);
+    const tmp = file + '.tmp';
+    const ws = fs.createWriteStream(tmp, { encoding: 'utf8' });
+    const errore = new Promise((_, ko) => ws.on('error', ko));
+    errore.catch(() => {});
+    const dove = new Map(); // posizione vecchia → [nuova, lunghezza]
+    let scritti = 0;
+    let righe = 0;
+    pos = 0;
+    await perRiga(file, async (riga, i) => {
+      const qui = pos;
+      pos += Buffer.byteLength(riga) + 1;
+      let t = i === 0 ? riga.replace(/^﻿/, '') : riga;
+      const vecchia = qui + (t.length < riga.length ? 3 : 0);
+      if (nuove.has(i)) t = nuove.get(i);
+      if (t === null || !t.trim()) return cedi();
+      const len = Buffer.byteLength(t);
+      dove.set(vecchia, [scritti, len]);
+      scritti += len + 1;
+      righe++;
+      if (!ws.write(t + '\n')) await Promise.race([new Promise((ok) => ws.once('drain', ok)), errore]);
+      return cedi();
+    }, { fino });
+    await Promise.race([new Promise((ok) => ws.end(ok)), errore]);
+
+    // Da qui alla rinomina niente cede: un'aggiunta non può cadere fra la copia della coda e il file nuovo.
+    const ora = misura(file);
+    if (ora > fino) {
+      const coda = Buffer.alloc(ora - fino);
+      const fd = fs.openSync(file, 'r');
+      try { fs.readSync(fd, coda, 0, coda.length, fino); } finally { fs.closeSync(fd); }
+      fs.appendFileSync(tmp, coda);
+      righe += coda.toString('utf8').split('\n').length - 1;
+    }
+    if (!righe) {
+      fs.unlinkSync(tmp);
+      try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      mesi.delete(mese);
+    } else {
+      fs.renameSync(tmp, file);
+      statoDi(mese).righe = righe;
+    }
+    for (const v of record.values()) {
+      if (v.mese !== mese) continue;
+      if (v.pos >= fino) v.pos += scritti - fino;
+      else if (dove.has(v.pos)) [v.pos, v.len] = dove.get(v.pos);
+    }
+    return nuove.size;
+  }
+
+  // Toglie i record dalla memoria subito, e dal disco a pezzi: il loro testo non resta in nessuna riga.
+  function togliAPezzi(ids) {
+    const via = new Set((Array.isArray(ids) ? ids : []).filter((id) => record.has(id)));
+    if (!via.size) return Promise.resolve(0);
+    const toccati = new Set();
+    for (const id of via) {
+      const v = record.get(id);
+      toccati.add(v.mese);
+      statoDi(v.mese).vivi--;
+      record.delete(id);
+      interi.delete(id);
+    }
+    elenco = null;
+    const chiavi = [...via].map((id) => JSON.stringify(id));
+    return inFila(async () => {
+      for (const mese of toccati) {
+        await riscriviDalDisco(mese, (t) => {
+          if (!chiavi.some((k) => t.includes(k))) return undefined;
+          const o = leggiJson(t);
+          return o && ((o.r && via.has(o.r.id)) || via.has(o.u)) ? null : undefined;
+        });
+      }
+      return via.size;
+    });
+  }
+
+  // Come `riscrivi`, ma dal disco e a pezzi. `grezza(riga)` falso: la riga non può riguardare `ripulisci` e non si
+  // legge nemmeno; `dalMese`: i mesi prima si saltano. `ripulisci` riceve anche le modifiche (`{ ...p }`) come record.
+  function riscriviAPezzi(ripulisci, { grezza = null, dalMese = null } = {}) {
+    return inFila(async () => {
+      const cambiati = new Set();
+      for (const mese of [...mesi.keys()].sort()) {
+        if (dalMese && mese < dalMese) continue;
+        const nuovi = new Map(); // id → campi cambiati
+        await riscriviDalDisco(mese, (t) => {
+          if (grezza && !grezza(t)) return undefined;
+          const o = leggiJson(t);
+          if (!o) return undefined;
+          const id = o.r && typeof o.r.id === 'string' ? o.r.id : (typeof o.u === 'string' ? o.u : null);
+          const prima = o.r || o.p;
+          if (!id || !prima || typeof prima !== 'object') return undefined;
+          const dopo = ripulisci(prima);
+          if (!dopo || dopo === prima) return undefined;
+          const campi = nuovi.get(id) || {};
+          for (const k of new Set([...Object.keys(prima), ...Object.keys(dopo)])) if (k !== 'id' && dopo[k] !== prima[k]) campi[k] = dopo[k];
+          nuovi.set(id, campi);
+          return JSON.stringify(o.r ? { s: o.s, r: { ...dopo, id } } : { u: id, p: dopo });
+        });
+        for (const [id, campi] of nuovi) {
+          const v = record.get(id);
+          if (!v || v.mese !== mese) continue;
+          const pieno = interi.get(id);
+          if (pieno) interi.set(id, togliVuoti({ ...pieno, ...campi }));
+          v.r = leggero(togliVuoti({ ...v.r, ...campi }));
+          cambiati.add(id);
+        }
+        if (nuovi.size) elenco = null;
+      }
+      return cambiati.size;
+    });
+  }
+
+  // Un campo che la ripulitura toglie arriva come undefined: sparisce anche dalla memoria.
+  function togliVuoti(r) {
+    for (const k of Object.keys(r)) if (r[k] === undefined) delete r[k];
+    return r;
+  }
+
+  // Le righe di modifica si fondono nel loro record e quelle superate spariscono.
+  function compattaAPezzi(mese) {
+    const s = mesi.get(mese);
+    if (!s || s.compattando) return;
+    s.compattando = true;
+    inFila(() => riscriviDalDisco(mese, (t, pos) => {
+      const o = leggiJson(t);
+      if (!o) return null;
+      if (o.r && typeof o.r.id === 'string') {
+        const v = record.get(o.r.id);
+        if (!v || v.mese !== mese || v.pos !== pos) return null;
+        return JSON.stringify({ s: v.seq, r: ricomponi(v.r, o.r) });
+      }
+      return null;
+    })).catch((e) => console.warn('[Filo deposito] compattazione fallita:', e.message || e))
+      .finally(() => { const ora = mesi.get(mese); if (ora) ora.compattando = false; });
   }
 
   return {
     carica, tutti, prendi, aggiungi, aggiungiMolti, aggiorna, togli, riscrivi, svuota,
+    intero, tuttiInteri, togliAPezzi, riscriviAPezzi,
+    inAttesa: () => coda,
     numero: () => record.size,
     cartella: () => cartella,
   };
