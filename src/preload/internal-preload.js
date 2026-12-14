@@ -37,6 +37,11 @@ if (IS_FILO_ORIGIN) {
   } catch (e) { console.error('[Filo internal] rilascio', e); }
 }
 
+// Il tema scelto, per pageBootstrap.js: la lettura asincrona delle impostazioni arriva dopo il primo disegno (#3179).
+if (IS_FILO_ORIGIN) {
+  try { window.SN_TEMA_INIZIALE = ipcRenderer.sendSync('filo:tema-pagina') || null; } catch (_) {}
+}
+
 const filoApi = require('./filo-api.js')(ipcRenderer, webUtils);
 
 if (IS_FILO_ORIGIN) window.filo = filoApi;
