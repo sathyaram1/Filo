@@ -57,7 +57,6 @@ test('l’icona di Scacchissimi si vede sulla scheda attiva e su quella dietro, 
 
   for (const t of ['light', 'dark']) {
     await tema(app, shell, t);
-    await gioco.bringToFront();
     await expect.poll(() => tabAttiva(shell)).toContain('Scacchissimi');
     await expect.poll(() => staccoDelPedone(app, shell, `${t}-attiva`),
       { timeout: 10_000, message: `tema ${t}: sulla scheda attiva il pedone non si vede` }).toBeGreaterThan(0.4);
