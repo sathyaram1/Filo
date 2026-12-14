@@ -17,6 +17,8 @@ function nuovi() {
 }
 let conti = nuovi();
 const inAttesa = new Set();
+// Quello che il debugger ha rifiutato: il banco lo mostra invece di contare zero in silenzio.
+const errori = [];
 
 function tipoDi(percorso) {
   const p = String(percorso || '').toLowerCase();
