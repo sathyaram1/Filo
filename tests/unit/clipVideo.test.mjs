@@ -4,9 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { ffmpegDiProva, videoDiProva, comeE } from '../helpers/ffmpegDiProva.mjs';
 
@@ -14,6 +14,8 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'i18n.js'));
 require(join(ROOT, 'src', 'shared', 'eseguibili.js'));
+// Come nell'app: è lui a dire se un indirizzo è un file di questo computer.
+require(join(ROOT, 'src', 'shared', 'urlNav.js'));
 const DL = require(join(ROOT, 'src', 'main', 'services', 'downloads.js'));
 const C = require(join(ROOT, 'src', 'main', 'services', 'clipVideo.js'));
 
@@ -21,7 +23,9 @@ const URL_SEGNALATO = 'https://www.youtube.com/watch?v=Ytv8CmYK12c';
 const base = cartellaTemporanea('filo-clip-');
 const scaricati = join(base, 'Download');
 const caso = join(base, 'caso.json');
+const registro = join(base, 'registro.jsonl');
 mkdirSync(scaricati, { recursive: true });
+process.env.FILO_YTDLP_FINTO_REGISTRO = registro;
 process.env.FILO_DOWNLOAD_DIR = scaricati;
 process.env.FILO_YTDLP_COMANDO = JSON.stringify([process.execPath, join(ROOT, 'tests', 'helpers', 'ytdlpFinto.mjs')]);
 process.env.FILO_YTDLP_FINTO_CASO = caso;
@@ -47,6 +51,13 @@ test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato 
     { da: 80, a: 125, titolo: 'La battuta' }, { da: 180, a: 210, titolo: 'Il finale' }, { da: 45, a: 60, titolo: '' },
   ]);
   assert.equal(C.normalizza('0:10-0:20 uno; 0:30-0:40 due').pezzi.length, 2);
+  // #3076.1 — i due punti o la virgola subito dopo la fine stanno prima del titolo, non dentro il tempo.
+  assert.deepEqual(C.normalizza(['1:20-2:05: Il momento clou', '0:45 - 1:10: Battuta', '1:20-2:05, titolo', '[1:20]–[2:05]: 🎉 Festa', '80s-95s: In secondi']).pezzi, [
+    { da: 80, a: 125, titolo: 'Il momento clou' }, { da: 45, a: 70, titolo: 'Battuta' }, { da: 80, a: 125, titolo: 'titolo' },
+    { da: 80, a: 125, titolo: '🎉 Festa' }, { da: 80, a: 95, titolo: 'In secondi' },
+  ]);
+  assert.deepEqual(C.normalizza([{ da: '1:20,', a: '2:05:' }]).pezzi, [{ da: 80, a: 125, titolo: '' }]);
+  assert.match(C.normalizza(['1:20-2:75: troppi secondi']).frase, /non è un tempo/);
   assert.match(C.normalizza(['dall\'inizio alla fine']).frase, /non è un tempo/);
   assert.match(C.normalizza([]).frase, /Mancano i momenti/);
   assert.match(C.normalizza([{ da: '2:00', a: '1:00' }]).frase, /finisce prima di cominciare/);
@@ -54,6 +65,35 @@ test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato 
   assert.match(C.normalizza(Array.from({ length: 31 }, () => ({ da: 0, a: 1 }))).frase, /31 clip.*30/);
   assert.equal(C.formatoDi(undefined), 'verticale');
   assert.equal(C.formatoDi('originale'), 'originale');
+});
+
+// #3076.1 — la virgola dopo la fine separa il titolo; se dopo c'è un altro intervallo, quello è un momento in più.
+test('due momenti nella stessa riga con la virgola sono due clip, non una col secondo come titolo', () => {
+  assert.deepEqual(C.normalizza(['0:01-0:03, 0:05-0:08']).pezzi, [{ da: 1, a: 3, titolo: '' }, { da: 5, a: 8, titolo: '' }]);
+  assert.deepEqual(C.normalizza(['0:01-0:03, 0:05-0:08: Secondo']).pezzi.map((p) => p.titolo), ['', 'Secondo']);
+  assert.deepEqual(C.normalizza(['1:20-2:05 2:10-2:20']).pezzi.map((p) => p.da), [80, 130]);
+  // Un titolo coi numeri resta un titolo, e il tetto conta i momenti veri.
+  assert.deepEqual(C.normalizza(['1:20-2:05: 3-4 cose']).pezzi, [{ da: 80, a: 125, titolo: '3-4 cose' }]);
+  assert.deepEqual(C.normalizza(['1:20-2:05, 2:10 recap']).pezzi, [{ da: 80, a: 125, titolo: '2:10 recap' }]);
+  assert.match(C.normalizza([Array(40).fill('0:01-0:02').join(', ')]).frase, /Sono 40 clip/);
+});
+
+// #3076.1 — della voce scaricata la chat vede solo il nome: il nome porta al file, il più recente; il resto no.
+test('il solo nome di un video arrivato nei Download porta al suo file', () => {
+  const voci = [
+    { filename: 'Gita.mp4', savePath: '/d/Gita.mp4', state: 'completed', endedAt: '2026-01-02' },
+    { filename: 'Gita.mp4', savePath: '/d/Gita (1).mp4', state: 'completed', endedAt: '2026-01-03' },
+    { filename: 'Rotto.mp4', savePath: '/d/Rotto.mp4', state: 'interrupted' },
+    { filename: 'Sparito.mp4', savePath: '/d/Sparito.mp4', state: 'completed', missing: true },
+    { filename: 'Nota.pdf', savePath: '/d/Nota.pdf', state: 'completed' },
+  ];
+  const D = { list: (scope) => (scope === '' ? voci : []) };
+  assert.equal(C.videoScaricato('Gita.mp4', '', D), '/d/Gita (1).mp4');
+  assert.equal(C.videoScaricato('«gita»', '', D), '/d/Gita (1).mp4');
+  for (const no of ['Rotto.mp4', 'Sparito.mp4', 'Nota.pdf', 'Altro.mp4', '/d/Gita.mp4', 'https://x.test/Gita.mp4', '']) {
+    assert.equal(C.videoScaricato(no, '', D), '', no);
+  }
+  assert.equal(C.videoScaricato('Gita.mp4', 'incognito', D), '', 'un altro ambito non vede i Download di questo');
 });
 
 test('un tempo della trascrizione torna identico nell\'esito della clip, anche coi decimi', () => {
@@ -172,9 +212,88 @@ test('«Annulla» su tutte le clip mentre il video scende ferma lo scarico e non
   assert.deepEqual(lavoriRimasti(), []);
 });
 
-test('un indirizzo che non è web o dei momenti sbagliati non fanno partire niente', async () => {
+test('un indirizzo che non è un video o dei momenti sbagliati non fanno partire niente', async () => {
   const prima = DL.list().length;
-  assert.match((await C.perLaChat({ url: 'file:///etc/passwd', pezzi: [{ da: 0, a: 1 }] })).output.frase, /non è l'indirizzo di un video/);
+  writeFileSync(join(base, 'appunti.txt'), 'non un video');
+  mkdirSync(join(base, 'Cartella.mp4'), { recursive: true });
+  assert.match((await C.perLaChat({ url: 'ftp://esempio.test/v.mp4', pezzi: [{ da: 0, a: 1 }] })).output.frase, /non è l'indirizzo di un video/);
+  assert.match((await C.perLaChat({ url: join(base, 'appunti.txt'), pezzi: [{ da: 0, a: 1 }] })).output.frase, /«appunti\.txt» non è un video/);
+  assert.match((await C.perLaChat({ url: pathToFileURL(join(base, 'Manca.mp4')).href, pezzi: [{ da: 0, a: 1 }] })).output.frase, /non c'è «Manca\.mp4»/);
+  assert.match((await C.perLaChat({ url: join(base, 'Cartella.mp4'), pezzi: [{ da: 0, a: 1 }] })).output.frase, /è una cartella/);
   assert.match((await C.perLaChat({ url: URL_SEGNALATO, pezzi: [{ da: 'x', a: 1 }] })).output.frase, /non è un tempo/);
   assert.equal(DL.list().length, prima, 'nessuna riga nei Download');
+});
+
+// #3076.1 — un video del computer (salvato con «Salva video come…», o di chi l'ha girato) si taglia dov'è.
+const delComputer = () => DL.list().filter((r) => r.via === 'clip' && /^file:/.test(r.url));
+
+test('un video del computer si taglia senza scaricare niente, dal percorso o dal file://, e «Riprova» lo ritaglia', async () => {
+  ilCaso({ errore: 'Video unavailable' });
+  const video = join(base, 'Il mio video.mp4');
+  copyFileSync(sorgente, video);
+  for (const [url, titolo] of [[video, 'Dal percorso'], [pathToFileURL(video).href, 'Dal file']]) {
+    const r = await C.perLaChat({ url, pezzi: [`0:01-0:04: ${titolo}`] });
+    assert.equal(r.executed, true, JSON.stringify(r.output));
+    assert.equal(r.output.video, pathToFileURL(video).href);
+    assert.equal(r.output.durataVideo, '0:12');
+    const v = comeE(ffmpeg, join(scaricati, `${titolo}.mp4`));
+    assert.deepEqual([v.larghezza, v.altezza], [1080, 1920]);
+    assert.ok(Math.abs(v.secondi - 3) < 0.3, `dura ${v.secondi} s`);
+  }
+  assert.ok(existsSync(video), 'il video di partenza resta dov\'era');
+  assert.deepEqual(lavoriRimasti(), []);
+
+  // Una clip oltre la fine fallisce; «Riprova» passa dallo stesso video del computer, nella stessa riga.
+  await C.perLaChat({ url: video, pezzi: [{ da: '0:30', a: '0:40', titolo: 'Oltre' }] });
+  const fallita = delComputer().find((r) => r.filename === 'Oltre.mp4');
+  assert.equal(fallita.state, 'interrupted');
+  const chiamate = [];
+  DL.quandoRiprovaClip((x) => chiamate.push(x));
+  try {
+    assert.equal(DL.riprova(fallita.id).ok, true);
+    assert.equal(chiamate[0].url, pathToFileURL(video).href);
+    const r = await C.riprova({ ...chiamate[0], clip: { ...chiamate[0].clip, da: 2, a: 4 } });
+    assert.equal(r.executed, true, JSON.stringify(r.output));
+    assert.equal(DL.list().find((x) => x.id === fallita.id).state, 'completed');
+  } finally {
+    DL.quandoRiprovaClip(null);
+  }
+});
+
+// #3076.1 — la scheda passava da un proxy di un altro paese: «Riprova» su una clip esce dallo stesso, non dalla rete vera.
+const ProxyTab = require(join(ROOT, 'src', 'main', 'services', 'proxyTab.js'));
+const proxyDelProgramma = () => JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]).proxy;
+
+test('«Riprova» su una clip partita da una scheda con un proxy esce dallo stesso paese, anche a scheda chiusa', async () => {
+  const ses = {};
+  const wc = { session: ses, isDestroyed: () => false, getURL: () => URL_SEGNALATO };
+  const fornitore = { proxy: { datacenter: 'http://utente-{country}:segreto@p.test:8080' } };
+  await ProxyTab.registraRete('proxy:t-clip', ses, ProxyTab.resolve('fr', { settings: fornitore }));
+  const prima = globalThis.SN_STORAGE;
+  globalThis.SN_STORAGE = { getSettings: async () => fornitore };
+  const atteso = 'http://utente-fr:segreto@p.test:8080';
+  try {
+    ilCaso({ errore: 'Unable to download webpage: timed out' });
+    rmSync(registro, { force: true });
+    const r = await C.perLaChat({ url: URL_SEGNALATO, webContents: wc, pezzi: ['0:01-0:03 Dal proxy'] });
+    assert.equal(r.executed, false);
+    assert.equal(proxyDelProgramma().ALL_PROXY, atteso);
+    const [fallita] = voci(1);
+    assert.deepEqual(fallita.paese, { country: 'fr', tier: 'datacenter' });
+
+    ProxyTab.clearPartitionAuth('proxy:t-clip');
+    const chiamate = [];
+    DL.quandoRiprovaClip((x) => chiamate.push(x));
+    assert.equal(DL.riprova(fallita.id).ok, true);
+    ilCaso({ titolo: 'Video lungo', pausaMs: 5, contenuto: sorgente });
+    rmSync(registro, { force: true });
+    const ok = await C.riprova(chiamate[0]);
+    assert.equal(ok.executed, true, JSON.stringify(ok.output));
+    assert.equal(proxyDelProgramma().ALL_PROXY, atteso, 'la seconda volta il sito vede lo stesso paese');
+    assert.equal(DL.list().find((x) => x.id === fallita.id).state, 'completed');
+  } finally {
+    ProxyTab.clearPartitionAuth('proxy:t-clip');
+    DL.quandoRiprovaClip(null);
+    globalThis.SN_STORAGE = prima;
+  }
 });

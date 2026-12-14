@@ -1093,6 +1093,12 @@
         const n = Array.isArray(a && a.pezzi) ? a.pezzi.length : 0;
         const quante = n === 1 ? 'una clip' : n ? `${n} clip` : 'delle clip';
         if (!url && a && a.scheda) return [`Tagliare ${quante} dal video della scheda `, cit(a.scheda)];
+        // Un video del computer (#3076.1): `_fileDelComputer` e `_fileNonScritto` li scrive il main, mai l'LLM.
+        if (a && typeof a._fileDelComputer === 'string' && a._fileDelComputer) {
+          return a._fileNonScritto
+            ? [`Tagliare ${quante} dal video del computer `, cit(a._fileDelComputer, true), '\n\nIl percorso non l\'hai scritto tu: conferma solo se l\'hai chiesto tu.']
+            : [`Tagliare ${quante} dal video `, cit(a._fileDelComputer, true)];
+        }
         if (a && a._nonCompare) return ['Tagliare un video da un indirizzo scritto a memoria da Filo:\n', cit(url, true), `\n\n${RISCHIO_INVENTATO}`];
         if (a && a._exfil) {
           const why = a._exfilReason ? ` (${a._exfilReason})` : '';

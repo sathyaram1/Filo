@@ -276,7 +276,7 @@
     };
     if (r.state === 'interrupted') {
       // #1287 — «Riprova» rifà lo stesso indirizzo nella stessa carta.
-      const riprova = /^https?:/i.test(String(r.url || ''))
+      const riprova = window.SN_AZIONI_SCARICAMENTO.rifacibile(r)
         ? { etichetta: 'Riprova', forte: true, fai: () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
           if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
           caricaDownloads();
