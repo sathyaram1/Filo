@@ -1860,7 +1860,6 @@
         }
       };
       const onMove = (e) => {
-        if (!e.isTrusted) return;
         if (!dragging) {
           if (Math.hypot(e.clientX - startX, e.clientY - startY) < THRESHOLD) return;
           startDrag(e.clientX, e.clientY);
