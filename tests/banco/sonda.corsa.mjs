@@ -6,21 +6,8 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { fileURLToPath } from 'node:url';
 
 const RADICE = fileURLToPath(new URL('../..', import.meta.url));
-
-async function metriche(app) {
-  const out = [];
-  for (const p of app.windows()) {
-    try {
-      const s = await p.context().newCDPSession(p);
-      await s.send('Performance.enable');
-      const { metrics } = await s.send('Performance.getMetrics');
-      const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
-      out.push({ url: p.url().slice(0, 60), Nodes: m.Nodes, Layout: m.LayoutCount, Recalc: m.RecalcStyleCount, Script: Math.round(m.ScriptDuration * 1000), Heap: Math.round(m.JSHeapUsedSize / 1024), Docs: m.Documents });
-      await s.detach();
-    } catch (e) { out.push({ url: p.url(), err: String(e.message).slice(0, 80) }); }
-  }
-  return out;
-}
+const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
+const riass = (s) => ({ ric: s.richieste, js: s.byteScript, css: s.byteCss, msg: s.messaggi, nodi: somma(s, 'nodi'), layout: somma(s, 'layout'), stili: somma(s, 'stili'), lunghe: somma(s, 'lunghe'), scriptMs: Math.round(somma(s, 'scriptMs')), cpu: Math.round(s.mainCpuMs), pag: s.pagine.length });
 
 for (const giro of [1, 2, 3]) {
   test(`sonda ${giro}`, async () => {
@@ -35,13 +22,29 @@ for (const giro of [1, 2, 3]) {
         if (!home) await new Promise((r) => setTimeout(r, 50));
       }
       await home.locator('#input').waitFor({ state: 'visible' });
+      await home.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const t1 = performance.now();
-      await new Promise((r) => setTimeout(r, 2000));
-      console.log('tempo', Math.round(t1 - t0), shell.url());
-      console.log(JSON.stringify(await app.evaluate(() => globalThis.__filoMisure?.leggi())).slice(0, 300));
-      console.table(await metriche(app));
-      const am = await app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ type: m.type, ws: m.memory.workingSetSize, priv: m.memory.privateBytes })));
-      console.log(JSON.stringify(am));
+      const a = await app.evaluate(() => globalThis.__filoMisure.leggi());
+      console.log('avvio', Math.round(t1 - t0), JSON.stringify(riass(a)));
+      await new Promise((r) => setTimeout(r, 1500));
+      const b = await app.evaluate(() => globalThis.__filoMisure.leggi());
+      console.log('riposo', JSON.stringify(riass(b)));
+      const t2 = performance.now();
+      await shell.evaluate(() => window.filoShell.tabs.open('filo://downloads/downloads.html'));
+      let dl = null;
+      for (let i = 0; i < 400 && !dl; i++) {
+        dl = app.windows().find((w) => w.url().startsWith('filo://downloads'));
+        if (!dl) await new Promise((r) => setTimeout(r, 10));
+      }
+      await dl.waitForLoadState('domcontentloaded');
+      await dl.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const t3 = performance.now();
+      const c = await app.evaluate(() => globalThis.__filoMisure.leggi());
+      console.log('download', Math.round(t3 - t2), JSON.stringify(riass(c)));
+      await app.evaluate(() => globalThis.__filoMisure.raccogli());
+      await new Promise((r) => setTimeout(r, 500));
+      const d = await app.evaluate(() => globalThis.__filoMisure.leggi());
+      console.log('dopo gc', JSON.stringify(riass(d)), Math.round(somma(d, 'heap') / 1024), Math.round(d.mainHeap / 1024));
     } finally { await chiudiApp(app); }
   });
 }
