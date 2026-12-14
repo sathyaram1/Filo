@@ -124,9 +124,6 @@
   }
 
   function generici(d, aggiungi) {
-    let host = '';
-    try { host = String(d.location.hostname || ''); } catch (_) {}
-    if (SITI_CON_FORMA.test(host)) return;
     let nodi = [];
     try { nodi = Array.from(d.querySelectorAll(SEL_GENERICO)).filter((el) => nomeDiCommento(el) && !el.closest('.sn-sidebar')); } catch (_) { return; }
     const figli = new Map();
