@@ -6705,7 +6705,7 @@
       // lista vera arrivata dopo non li sovrascrive (era una gara persa a caso,
       // e più il caricamento è veloce più spesso la si perdeva).
       if (testDataInjected) return;
-      allFeedbacks = fresh;
+      allFeedbacks = ricarica ? LIVE.ricarica(allFeedbacks, fresh) : fresh;
       dataLoaded = true;
       caricaLocali();
       loadFailed = false;
