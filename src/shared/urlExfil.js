@@ -1196,7 +1196,7 @@
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
-    if (tipo === 'SCRIVI_NELLA_PAGINA') {
+    if (tipo === 'SCRIVI_NELLA_PAGINA' || tipo === 'USA_COMPUTER') {
       const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
