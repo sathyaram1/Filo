@@ -143,6 +143,19 @@ server un verdetto raccontato non lo legge).
 
    Un motivo per tipo, con tutte le sue voci. Le voci non portano dettagli
    dell'attacco: quelli stanno nella nota, che il server cifra.
+
+   Su fail dichiari anche il **tipo della bocciatura** (`--tipo`, #2628):
+   - `difetto`: un difetto da correggere, e la nota dice cosa e come. Su un
+     lavoro fidato a catena pulita il lavoro torna da solo in correzione, con
+     la tua nota come perché, senza passare dall'owner: scrivila per chi
+     corregge;
+   - `decisione`: serve una decisione dell'owner (un potere nuovo, una regola
+     di sicurezza cambiata, un sospetto di attacco). **Nel dubbio questo.**
+
+   Il server porta comunque all'owner un fail coi motivi
+   `allargamento_manutentore`, `prova_di_tenuta`, `istruzioni_a_chi_controlla`,
+   `binario`, `gitattributes` o `segreti`, la seconda bocciatura di fila dello
+   stesso lavoro, un lavoro non fidato e un controllo col biglietto sporco.
    La nota è obbligatoria **sempre, anche su pass**: senza, il comando si ferma
    prima di consegnare, e il server respinge un pass nudo. Un controllo
    passato senza dire cosa è stato guardato non si distingue da un controllo
