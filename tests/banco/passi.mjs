@@ -196,10 +196,10 @@ export const PASSI = {
 
   /** Clic sulla linguetta `indice`, finché la sua pagina è caricata. */
   async cambiaScheda(ctx, { indice = 1 } = {}) {
-    const s = await schedeNelMain(ctx.app);
+    const s = await schedePronte(ctx.app);
     const id = s.ids[indice];
     await ctx.shell.locator(`.tab[data-id="${id}"]`).click({ timeout: TETTO });
-    await finche(async () => (await schedeNelMain(ctx.app)).attiva === id, 'la scheda non è diventata attiva');
+    await finche(async () => (await schedeNelMain(ctx.app))?.attiva === id, 'la scheda non è diventata attiva');
     ctx.pagina = await paginaDi(ctx, id);
     await ctx.pagina.waitForLoadState('load', { timeout: TETTO });
   },
