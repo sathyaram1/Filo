@@ -50,11 +50,12 @@
     let finita = () => {};
     const fine = new Promise((ok) => { finita = ok; });
     let rispondendo = false;
+    // Il primo pezzo della risposta: il filo si avvolge. Se dopo arriva un'azione, quel testo era una nota.
+    const risponde = () => { if (!rispondendo) { rispondendo = true; act.answerStarted(); } };
     return {
       box,
       ragiona(t) { if (t) act.pushReasoning(t); },
-      // Il primo pezzo della risposta: il filo si avvolge. Se dopo arriva un'azione, quel testo era una nota.
-      risponde() { if (!rispondendo) { rispondendo = true; act.answerStarted(); } },
+      risponde,
       evento(d) {
         if (!d) return;
         if (d.kind === 'fine') finita();
