@@ -1378,7 +1378,8 @@
     bot.stopped = false;
     // Il lavoro del turno, giro per giro: la bolla riaperta ridisegna da qui il suo filo.
     if (r && r.attivita) bot.attivita = r.attivita;
-    attesa.chiudi({ failed: !!failure || !r || (!r.ok && !r.stopped) });
+    if (r && r.stopped) attesa.taglia();
+    else attesa.chiudi({ failed: !!failure || !r || !r.ok });
     if (failure) {
       bot.error = (failure && failure.message) || 'errore di rete';
     } else if (r && r.stopped) {
