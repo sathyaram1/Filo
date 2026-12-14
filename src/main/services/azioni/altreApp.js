@@ -46,8 +46,8 @@ async function risolvi(action, gesto, finestra) {
   return { nodo: r.nodo, nodi: t.nodi };
 }
 
-function livelloDi(action, gesto, finestra, nodo, nodi) {
-  const c = U.classifica(U.bersaglio(finestra, nodo, nodi), gesto);
+function livelloDi(action, gesto, finestra, nodo, nodi, fuoco = null) {
+  const c = gesto.nome === 'tasto' ? U.classificaTasto(finestra, gesto, nodo || fuoco, nodi) : U.classifica(U.bersaglio(finestra, nodo, nodi), gesto);
   // Il testo da scrivere che porta fuori cose lette nel compito (`_exfil`, dalla porta delle uscite) vuole «conferma» (§ 8).
   if (c.livello !== 'floor' && action._exfil && gesto.nome === 'scrivi') return { livello: 3, motivo: 'exfil' };
   return c;
