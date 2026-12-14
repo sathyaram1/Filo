@@ -7,6 +7,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
 const { cartellaDelGioco } = require('./giochi');
+const misure = require('./misure');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
