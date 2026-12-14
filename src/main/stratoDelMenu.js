@@ -289,6 +289,21 @@ class StratoDelMenu {
     for (const dati of m.coda.splice(0)) this._alloStrato('strato:aggiorna', dati);
   }
 
+  // Lo strato che non risponde non lascia il tasto destro muto per sempre: il menu nella pagina non c'è più (#1056), quindi
+  // la vista si butta e rinasce, l'errore va nel registro del main e l'utente sa che può riprovare.
+  _guasto(m, motivo) {
+    console.error(`[Filo] strato del menu: ${motivo}; lo ricreo`);
+    if (this.menu === m) this.nascondi();
+    this._rispondi(m, { ok: false });
+    this._butta();
+    if (this.win && !this.win.isDestroyed()) {
+      setImmediate(() => this._vista());
+      let testo = '';
+      try { testo = globalThis.SN_I18N.t('menu_strato_guasto'); } catch (_) { testo = ''; }
+      try { require('./services/avvisoFinestra').allaCornice(this.win.webContents, { text: testo || 'menu_strato_guasto', opts: { durationSec: 8, key: 'strato-menu-guasto' } }); } catch (_) {}
+    }
+  }
+
   _pronta(entroMs = PRONTA_MS) {
     const fine = Date.now() + entroMs;
     return new Promise((fatto) => {
