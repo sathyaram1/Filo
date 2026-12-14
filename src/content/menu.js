@@ -905,30 +905,6 @@
     }
   }
 
-  // La cronologia degli appunti arriva da altri siti e da altre app, password comprese: nel documento del sito
-  // entra solo un host vuoto, il pannello sta in uno shadow root chiuso che lo script della pagina non
-  // attraversa (#589.8). I fogli di stile del documento lì dentro non arrivano: si portano i nostri.
-  const HOST_CHIUSO = 'all:initial!important;display:block!important;position:fixed!important;'
-    + 'top:0!important;left:0!important;width:0!important;height:0!important;z-index:2147483646!important;';
-  // Lo strato chiuso e i suoi fogli, coi soli caratteri generici sui siti (#589.8), li fa SN_FILO_UI.stratoChiuso.
-  let fogli = null;
-  // Nello strato di Filo sopra la scheda (#1054) non c'è un sito da cui chiuderla: il pannello sta nel documento.
-  const NELLO_STRATO = (() => { try { return location.href.startsWith('filo://menu/'); } catch (_) { return false; } })();
-  function pannelloChiuso(contenuto) {
-    if (NELLO_STRATO) return contenuto;
-    const UI = global.SN_FILO_UI;
-    if (!UI?.stratoChiuso) {
-      const host = document.createElement('div');
-      host.style.cssText = HOST_CHIUSO;
-      host.attachShadow({ mode: 'closed' }).appendChild(contenuto);
-      return host;
-    }
-    fogli = fogli || UI.fogliChiusi(['theme.css', 'menu.css'], { ambito: '.sn-menu' });
-    const { host, radice } = UI.stratoChiuso(HOST_CHIUSO, fogli);
-    radice.appendChild(contenuto);
-    return host;
-  }
-
   // Il testo di una voce della cronologia (password e testi di altri siti) non diventa MAI un nodo di testo nel
   // documento del sito: la ricerca del browser (window.find) attraversa anche lo shadow chiuso e leggerebbe un
   // nodo lettera per lettera (#589.8). Lo rendiamo come contenuto generato da una proprietà posata sull'elemento
