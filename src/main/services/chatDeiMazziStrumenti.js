@@ -549,7 +549,7 @@ async function carteMostrate(st, a) {
   for (const [id, c] of Object.entries(cards)) st.carte[id] = c;
   return {
     esito: 'ok',
-    riga: `Riletta una lista · ${g().SN_DECK_CHAT.listLabel(l.cardIds.length, l.title)}`,
+    riga: ['Riletta una lista · ', suo(g().SN_DECK_CHAT.listLabel(l.cardIds.length, l.title))],
     perModello: righeLista(l.cardIds, cards, l.sort, { tutte: true }),
   };
 }
