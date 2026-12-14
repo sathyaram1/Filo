@@ -16,7 +16,8 @@ export const NUMERI = Object.freeze([
   { chiave: 'messaggiDelTempo', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'messaggi a tempo' },
   { chiave: 'layout', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'layout' },
   { chiave: 'stili', famiglia: 'conteggi', esatto: false, minimo: 2, unita: '', nome: 'ricalcoli di stile' },
-  { chiave: 'lunghe', famiglia: 'conteggi', esatto: false, minimo: 1, unita: '', nome: 'attività sopra i 50 ms' },
+  // Senza minimo: un'attività lunga in più dove non ce n'erano (il clic che blocca la pagina per 100 ms) deve vedersi.
+  { chiave: 'lunghe', famiglia: 'conteggi', esatto: false, unita: '', nome: 'attività sopra i 50 ms' },
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
   { chiave: 'scriptMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'CPU degli script nelle pagine' },
   { chiave: 'mainCpuMs', famiglia: 'tempi', esatto: false, minimo: 10, unita: 'ms', nome: 'CPU del main' },
