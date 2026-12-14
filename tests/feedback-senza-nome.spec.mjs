@@ -113,7 +113,7 @@ test('la segnalazione che Filo propone da sé toglie il nome che la memoria rico
   await app.evaluate(async () => {
     await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'L\'utente si chiama Luca Moretti e lavora come grafico.', PREFERENZE: '' });
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
-      const text = JSON.stringify({ text: 'Non ho accesso al saldo dei crediti, Luca: lo trovi in Opzioni, alla voce Crediti e consumi.', actions: [] });
+      const text = JSON.stringify({ text: 'Non posso fare ordinazioni di cibo per te, Luca: Filo non ha un servizio di consegne.', actions: [] });
       try { onDelta && onDelta(text); } catch (_) {}
       return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
