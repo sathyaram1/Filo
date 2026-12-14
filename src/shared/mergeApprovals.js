@@ -457,10 +457,11 @@
     var retry = howToRetry(req);
     if (r.ok === false || r.error) {
       var err = String(r.error || r.detail || r.reason || '');
-      if (/scadut/i.test(err)) return chiusa({ kind: 'warn', text: 'La richiesta è scaduta. ' + retry });
+      // Gli altri rifiuti si leggono da un testo che può parlare d'altro («sessione scaduta»): il tasto resta, si riprova.
+      if (/scadut/i.test(err)) return { kind: 'warn', text: 'La richiesta è scaduta. ' + retry };
       if (/già stata usata|already_used/i.test(err)) return chiusa({ kind: 'warn', text: 'Questa richiesta era già stata usata.' });
-      if (/scartat|discarded/i.test(err)) return chiusa({ kind: 'warn', text: 'Questa richiesta era stata scartata.' });
-      if (/non esiste|not_found/i.test(err)) return chiusa({ kind: 'warn', text: 'Questa richiesta non c’è più.' });
+      if (/scartat|discarded/i.test(err)) return { kind: 'warn', text: 'Questa richiesta era stata scartata.' };
+      if (/non esiste|not_found/i.test(err)) return { kind: 'warn', text: 'Questa richiesta non c’è più.' };
       if (/github_no_token/i.test(err)) return { kind: 'err', text: 'Il server non ha la credenziale con cui scrive: nessuna fusione è avvenuta.' };
       if (/unreachable|github_5/i.test(err)) return { kind: 'err', text: 'Server non raggiungibile: nessuna fusione è avvenuta, riprova.' };
       return { kind: 'err', text: err ? 'Non è riuscita: ' + err : 'Non è riuscita. Nessuna fusione è avvenuta.' };
