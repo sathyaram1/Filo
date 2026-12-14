@@ -1243,6 +1243,14 @@ if (isMain) {
   if (r.dryRun && r.fiduciaTolta) console.log(avvisoFiduciaTolta(riferimento, r.fiduciaTolta, { dryRun: true }));
   if (r.notaNonFidata) console.log(`La nota resta non fidata (${r.notaNonFidata}): chi legge il feedback si sporca per lei.`);
   for (const riga of righeFraseUnite(r.unite, String(frase || '').trim())) (riga.startsWith('FRASE NON') ? console.error : console.log)(riga);
+  if (r.to === 'archived' && r.from !== 'archived') {
+    try {
+      const b = bearer || await acquireBearer();
+      const d = await getDoc(id, b, ['seq', 'subSeq']);
+      const riga = rigaAttesiArchiviato(riferimento, await chiLoAspetta({ id, num: numeroDelDoc(d).slice(1) }, { bearer: b }));
+      if (riga) console.error(riga);
+    } catch (e) { console.error(`Non ho potuto controllare chi lo aspetta (${String((e && e.message) || e).slice(0, 160)}).`); }
+  }
   // Come la chiusura di finish e di server:fondi (#913): la chiusura a mano è quella di un lavoro senza fusione.
   if (!r.dryRun && r.to === 'done' && !(typeof frase === 'string' && frase.trim())) {
     const promemoria = await fraseDaScrivere(id, riferimento, { bearer });
