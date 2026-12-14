@@ -497,7 +497,7 @@ class StratoDelMenu {
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
     // Un menu ancora in arrivo (lo strato che carica) su una scheda che non è più davanti: chiuso dall'utente prima di
-    // comparire, e la pagina rinuncia alla riserva (#1055.1).
+    // comparire (#1055.1).
     if (!this.aperto) {
       if (this.menu && !this.menu.pronto && davanti !== this.menu.wc) this.nascondi();
       return;
