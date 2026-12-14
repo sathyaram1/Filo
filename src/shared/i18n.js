@@ -57,6 +57,8 @@
     // Menu — link / immagine
     menu_open_in_new_tab: 'Apri in nuova tab',
     menu_copy_link: 'Copia URL',
+    // Accanto a «Copia URL immagine» la voce del collegamento dice di chi è l'indirizzo (#434.1).
+    menu_copy_link_of_link: 'Copia URL link',
     menu_save_file: 'Salva file',
     menu_save_link_for_later: 'Salva link per dopo',
     menu_copy_image: 'Copia immagine',
