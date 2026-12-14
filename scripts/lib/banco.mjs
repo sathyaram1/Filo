@@ -239,7 +239,7 @@ export function testoConfronto(righe, { etichettaA = 'A', etichettaB = 'B', tutt
     const def = numero(r.chiave) || { nome: r.chiave, unita: '' };
     const delta = r.a && r.b && r.a.valore ? ` (${r.b.valore >= r.a.valore ? '+' : ''}${percento((r.b.valore - r.a.valore) / r.a.valore)})` : '';
     const fascia = Math.max(r.a?.fascia || 0, r.b?.fascia || 0);
-    out.push(`  ${r.verdetto.padEnd(17)} ${def.nome}: ${formatta(r.a?.valore, def.unita)} → ${formatta(r.b?.valore, def.unita)}${delta}${fascia ? `, rumore ${percento(fascia)}` : ', esatto'}`);
+    out.push(`  ${r.verdetto.padEnd(17)} ${def.nome}: ${formatta(r.a?.valore, def.unita)} → ${formatta(r.b?.valore, def.unita)}${delta}${r.a?.esatto && r.b?.esatto ? ', esatto' : `, rumore ${percento(fascia)}`}`);
   }
   const passo = regolaDelPasso(righe);
   const uguali = righe.filter((r) => r.verdetto === 'uguale').length;
