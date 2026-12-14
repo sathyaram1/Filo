@@ -4038,17 +4038,17 @@
       if (scrollable) host.scrollTop = host.scrollHeight;
     }, motionMs(260)); // > della transizione di entrata/uscita (0.18s / 0.22s)
   }
-  function removeEdToast(el, immediate) {
+  function removeEdToast(el) {
     if (!el || el.dataset.closing === '1') return;
     el.dataset.closing = '1';
     if (el._tempo) el._tempo.annulla();
+    el._tempo = null;
     // Via un avviso, quelli sopra scivolano giù al suo posto: la pila si è
     // ridisegnata sotto il cursore.
     staleClick.arm();
     el.classList.remove('show');
-    const via = () => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); syncEdToastOverflow(); };
-    if (immediate) { via(); return; }
-    setTimeout(via, motionMs(220));
+    edCoda.disponi();
+    setTimeout(() => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); edCoda.disponi(); syncEdToastOverflow(); }, motionMs(220));
   }
   // `action` opzionale = { label, onClick, title?, durata? }: aggiunge un bottone cliccabile nel
   // toast (es. "Annulla" dopo una modifica automatica di Filo).
