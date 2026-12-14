@@ -8,6 +8,8 @@ const MONDO = 3181;
 const FOTOGRAMMA_JS = 'new Promise((r) => requestAnimationFrame(() => setTimeout(() => r(performance.timeOrigin + performance.now()), 0)))';
 // Un lotto di gesti da una superficie: oltre, una pagina che ne manda di più sta sbagliando, e il resto si scarta col log.
 const LOTTO_MAX = 200;
+// Un'apertura chiesta dal main da meno di così è la stessa navigazione che parte: non se ne registra un'altra.
+const GIA_CHIESTA_MS = 5000;
 
 function crea(dip = {}) {
   const contatori = dip.contatori;
