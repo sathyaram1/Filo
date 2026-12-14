@@ -121,9 +121,11 @@
     for (const k of campiTolti(vecchio, nuovo)) delete fuso[k];
     if (!vecchio._proiezione) {
       // Il documento c'è, ma sul server è cambiato: si mostra questo e si
-      // rilegge quando serve, invece di svuotare il pannello adesso.
+      // rilegge quando serve, invece di svuotare il pannello adesso. Alla
+      // stessa versione non è cambiato niente, e non si rilegge (#1332).
       delete fuso._proiezione;
-      fuso._dettaglioVecchio = true;
+      const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
+      if (!stessa) fuso._dettaglioVecchio = true;
     }
     // Una lettura che non è tornata resta tale finché non è l'utente a
     // riprovare: un giro in sottofondo che la dimentica la fa ricomprare a
