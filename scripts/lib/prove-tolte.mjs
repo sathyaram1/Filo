@@ -105,6 +105,21 @@ export function soloDiMessiDaParte(prova, messi, rossi = null, vecchie = []) {
   return [...new Set(gruppi.flat())].sort((a, b) => a - b);
 }
 
+// Rimessa la prova, il rilancio la rifà rossa se usa un aiuto che la correzione ha cambiato (#1054, giro 3): il rifiuto
+// nomina l'aiuto, e la strada di chi pensa che la prova controlli la cosa sbagliata (#1553).
+function testoAiutiCambiati(prove, via, shaPrima) {
+  const aiuti = [...new Set(prove.flatMap((f) => (Array.isArray(via[f]) ? via[f] : [])))];
+  if (!aiuti.length) return [];
+  const uno = aiuti.length === 1;
+  return [
+    `${uno ? 'L\'aiuto' : 'Gli aiuti'} ${aiuti.map(nomeAiuto).join(', ')} ${uno ? 'è cambiato' : 'sono cambiati'} dopo la critica, e il rilancio ${uno ? 'lo rimette' : 'li rimette'} com'era: rimettere`,
+    `solo la prova non basta, va rimesso anche ${uno ? 'lui' : 'loro'} (git checkout ${String(shaPrima).slice(0, 12) || '<commit della critica>'} -- ${aiuti.join(' ')}), o la prova deve`,
+    `passare con ${uno ? 'l\'aiuto' : 'gli aiuti'} com'era. Indebolire un aiuto spegne le prove che lo usano.`,
+    `Se invece la prova controlla la cosa sbagliata e non la porta del rilievo, lasciala com'era e contestala alla consegna con`,
+    `${USO_CONTESTA} (ripetibile): non ferma più la consegna, e la giudica chi verifica dopo.`,
+  ];
+}
+
 /**
  * Cosa fare dopo il rilancio. PURA. Una rossa riproduce un rilievo da chiudere, salvo quella che porta solo numeri di
  * rilievi messi da parte: la pulizia l'ha lasciata indietro, e con lei esce. `via`: le prove rilanciate perché è
