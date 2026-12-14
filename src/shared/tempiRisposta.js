@@ -139,11 +139,13 @@
     else global.addEventListener('DOMContentLoaded', parti, { once: true });
   }
 
+  const OPZ = { capture: true, passive: true };
+  const allUscita = () => { risolvi(true); svuota(); };
   function avvia() {
-    for (const t of Object.keys(TIPI)) global.addEventListener(t, gesto, { capture: true, passive: true });
-    global.addEventListener('pointerdown', giu, { capture: true, passive: true });
-    global.addEventListener('pointerup', su, { capture: true, passive: true });
-    global.addEventListener('pagehide', () => { risolvi(true); svuota(); });
+    for (const t of Object.keys(TIPI)) global.addEventListener(t, gesto, OPZ);
+    global.addEventListener('pointerdown', giu, OPZ);
+    global.addEventListener('pointerup', su, OPZ);
+    global.addEventListener('pagehide', allUscita);
     try {
       osservatore = new global.PerformanceObserver((l) => leggi(l.getEntries()));
       osservatore.observe({ type: 'event', durationThreshold: 16, buffered: true });
