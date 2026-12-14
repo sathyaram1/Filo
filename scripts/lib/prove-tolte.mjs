@@ -910,45 +910,6 @@ function provaRiparazioni(candidate, shaPrima, root, { fuori = [], ...opz } = {}
   return { riparate, perche };
 }
 
-/** L'avviso a chi consegna per le prove riparate accettate (`{ prova: motivo }`), '' senza. PURA. */
-export function testoRiparate(riparate) {
-  const l = Object.entries(riparate && typeof riparate === 'object' ? riparate : {});
-  if (!l.length) return '';
-  return [
-    `${l.length === 1 ? 'Questa prova del giro, com\'era, è rossa' : 'Queste prove del giro, com\'erano, sono rosse'} sul codice nuovo, ma ${l.length === 1 ? 'è riparata' : 'sono riparate'}: come ${l.length === 1 ? 'è' : 'sono'} adesso`,
-    'passa sul codice nuovo e, su quello della critica, è rossa sugli stessi casi. La giudica chi verifica dopo, dalla sua',
-    'riga; scrivilo anche nel report.',
-    ...l.map(([f, m]) => `  · ${f}: ${m}`),
-  ].join('\n');
-}
-
-/** Le prove riparate nella cartella del giro del feedback `num`, a HEAD: `[{ prova, motivo }]`, [] se git non risponde. */
-export function proveRiparateNelGiro(num, root) {
-  const n = String(num || '').trim().replace(/^#/, '');
-  if (!/^[\w.-]+$/.test(n) || /^\.+$/.test(n)) return [];
-  try {
-    const files = gitOut(['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', `${PROVE_GIRO}${n}/`], root).split('\0').filter(Boolean);
-    return proveTolte(files).map((prova) => ({ prova, motivo: motivoRiparata(gitOut(['show', `HEAD:${prova}`], root)) })).filter((x) => x.motivo);
-  } catch (_) { return []; }
-}
-
-/** Per chi verifica: le prove del giro che chi ha corretto ha riparato, da giudicare. '' senza. PURA. */
-export function testoRiparatePerChiVerifica(lista) {
-  const l = (Array.isArray(lista) ? lista : []).filter((x) => x && x.prova && x.motivo);
-  if (!l.length) return '';
-  return [
-    '## Prove del giro riparate da chi ha corretto',
-    '',
-    'Chi ha corretto ha cambiato queste prove del giro invece di toglierle, dichiarando un difetto della prova. La consegna',
-    'ha controllato che, come sono adesso, passino sul codice nuovo e siano rosse sugli stessi casi su quello della critica:',
-    ...l.map((x) => `  · ${x.prova}: ${x.motivo}`),
-    '',
-    'Quando le rilanci in partenza guarda anche il loro cambio (`git log -p -- <file>`): su questi file è l\'occhiata al',
-    'diff che ti spetta. Se la prova nuova non riproduce più il rilievo per cui era nata, quella porta è aperta: rilievo di',
-    `livello 2, interno. Giudicata, togli la riga «${SEGNO_RIPARATA}» nel commit della critica, o chi viene dopo la rigiudica.`,
-  ].join('\n');
-}
-
 /**
  * Tutto il controllo, per chi consegna: `{ ferma, testo }`. `shaPrima` è la base (baseDelConfronto).
  * Senza non si sa cosa è stato tolto: lo si dice e non si ferma (la verifica dopo rilancia la cartella).
