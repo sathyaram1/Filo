@@ -949,8 +949,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Un codice d'invito. Legge chi lo possiede (per mostrarlo e sapere se è
-    // stato usato). Il riscatto passa dal server.
+    // Un codice salta-fila dell'owner. Legge chi lo possiede (per mostrarlo e
+    // sapere se è stato usato). Il riscatto passa dal server.
     match /wallet-invites/{code} {
       allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
       allow read: if isAdmin();
