@@ -185,7 +185,7 @@ class StratoDelMenu {
     const wc = sender && sender.wc;
     const frame = sender && sender.frame;
     const nodo = nodoDi(frame);
-    if (!acceso() || !wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
+    if (!wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
     const menu = d.menu;
     if (!menu || !Array.isArray(menu.items) || pesa(menu) > MENU_MAX_BYTE) return { ok: false, error: 'menu' };
     const voci = { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true };
