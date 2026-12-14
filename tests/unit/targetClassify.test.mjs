@@ -1,5 +1,5 @@
 // Unit test per src/shared/targetClassify.js: il livello di un gesto su un'altra applicazione, calcolato dal bersaglio.
-// Casi di docs/COMPUTER-USE-SPEC.md § 13 e della richiesta #780; mappa: 1 scorre, 2 recuperabile, 3 conferma, 'floor' mai.
+// Casi della richiesta #780 (#779); mappa: 1 scorre, 2 recuperabile, 3 conferma, 'floor' mai.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
