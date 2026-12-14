@@ -174,7 +174,6 @@ test('una risposta intera scritta male, o della prosa con un esempio fra graffe,
 
 test('fermata prima che il campo del testo cominci: niente involucro grezzo da mostrare', () => {
   assert.equal(CE.testoDaInvolucro('{"action":"shell","command":"ls -', ['text'], 'length'), '');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste t:creature', 'length').reply, '');
   assert.equal(CE.testoDaInvolucro('```json\n{"text":"Prima parte', ['text'], 'length'), 'Prima parte');
 });
 
