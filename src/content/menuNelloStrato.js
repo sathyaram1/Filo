@@ -198,7 +198,8 @@
     // Aperto da Maiusc+F10 o dal tasto Menu: nello strato il fuoco parte dalla prima voce, come nella pagina (#1295).
     let tastiera = false;
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera } })
+    const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
       .then((r) => {
         risposto = true;
         clearTimeout(attesa);
