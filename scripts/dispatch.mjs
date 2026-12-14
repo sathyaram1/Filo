@@ -84,7 +84,7 @@ import { startBeat, stopBeat } from './lib/routine-beat.mjs';
 import { absolutizeOutput, absolutizeRecipe, pinnedOrigin, pinTools } from './lib/tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile } from './lib/lockfile-del-commit.mjs';
 import { leggiTestoLivello } from './lib/livelli.mjs';
-import { leggiMotivi, motiviFuoriPosto } from './lib/motiviSecaudit.mjs';
+import { leggiMotivi, motiviFuoriPosto, tipoFuoriPosto } from './lib/motiviSecaudit.mjs';
 import { scriviRispostaVerifica } from './lib/consegna-file.mjs';
 import { sembraOpzioneNelReport } from './lib/argomenti.mjs';
 import { cartellaCloneServer } from './lib/git-server.mjs';
