@@ -317,13 +317,14 @@
     if (!def) return nessuna;
     const [strumento, azione] = def.via;
     return {
-      intenzione: it.id, confidenza: scelta.p, soloTesto: false,
+      intenzione: it.id, confidenza: primo.p, soloTesto: false,
       chiamata: { id: `corsia_${it.id}`, name: strumento, arguments: JSON.stringify({ azione, ...it.argomenti(valore) }) },
     };
   }
 
   global.SN_CORSIA_VELOCE = {
-    SOGLIA, AMBIGUA, MAX_MESSAGGIO, INTENZIONI, NESSUNA, richiesta, leggi,
+    SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
+    sogliaIn, sogliaDiPartenza, sogliaPer,
     candidati: { numeri, durate, orari, domini },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
