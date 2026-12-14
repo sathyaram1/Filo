@@ -325,11 +325,13 @@
   const CORNICE = 'all:initial!important;display:block!important;position:fixed!important;inset:0!important;'
     + 'width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;'
     + 'padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;';
+  // Uno solo per documento: aperto e chiuso cento volte, un riquadro non lascia ascoltatori sul documento.
+  const inPrimoPianoOra = new Set();
+  let seguePieno = false;
   function inPrimoPiano(el) {
     let cornice = null;
     let osservatore = null;
     let via = false;
-    let montato = false;
     let dialogoDelSito = null;
     const togliCornice = () => {
       if (osservatore) { osservatore.disconnect(); osservatore = null; }
@@ -341,21 +343,23 @@
     const fine = () => {
       if (via) return;
       via = true;
-      document.removeEventListener('fullscreenchange', monta);
+      inPrimoPianoOra.delete(monta);
       if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
       togliCornice();
     };
+    // Chiuso da chi l'ha aperto togliendolo dalla pagina: non torna, e la sua cornice non resta a prendere i clic.
+    const segui = (dove) => {
+      osservatore = new MutationObserver(() => { if (!dove.contains(el)) fine(); });
+      osservatore.observe(dove, { childList: true });
+    };
     function monta() {
       if (via) return;
-      // Chiuso da chi l'ha aperto togliendolo dalla pagina: non torna, e la sua cornice non resta a prendere i clic.
-      if (montato && !el.isConnected) { fine(); return; }
-      montato = true;
       togliCornice();
       if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
       dialogoDelSito = null;
       const o = ospite();
       try {
-        if (!o.strato) { o.dentro.appendChild(el); return; }
+        if (!o.strato) { o.dentro.appendChild(el); segui(o.dentro); return; }
         cornice = document.createElement(o.inerte ? 'dialog' : 'div');
         cornice.className = 'sn-cornice';
         mark(cornice);
