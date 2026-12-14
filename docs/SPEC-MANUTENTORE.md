@@ -260,8 +260,12 @@ canale (`owner`, `manutentore`, `chiave`) e fiducia, e il testo tiene la sua:
 - quelle mandate con una chiave non fidata non si mostrano al fidato: si
   contano (`indicazioniNonFidate`) e l'owner le vede in Gestione, dove le
   rimette dal suo canale o le toglie;
-- lo strumento, col token dell'owner, usa il suo canale anche quando c'è una
-  chiave, e dice quale canale ha usato e se il taccuino è rimasto fidato.
+- lo strumento manda l'indicazione con la chiave del manutentore quando c'è, e
+  dice quale canale ha usato e se il taccuino è rimasto fidato. Il token
+  dell'owner non lo cerca mai da sé (né nell'ambiente né nel file dei test):
+  dal canale dell'owner parte solo con `--owner` e il token passato a mano
+  sullo standard input. Una sessione del manutentore che trova il token sul
+  disco non può firmarsi owner (controllo di sicurezza del 14/12/2026).
 
 **Un taccuino arrivato vuoto si dice e si recupera.** Quando il manutentore
 fidato riceve il taccuino vuoto perché non fidato, il server lo registra e
