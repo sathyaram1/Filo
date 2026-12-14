@@ -253,8 +253,11 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     record.clear();
     mesi.clear();
     interi.clear();
+    svuotato++;
     elenco = null;
   }
+  // Una riscrittura a pezzi in corso quando si svuota non deve rimettere il mese con la sua rinomina.
+  let svuotato = 0;
 
   // ── Modo leggero: l'intero sta sul disco ─────────────────────────────────
 
