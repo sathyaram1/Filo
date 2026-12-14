@@ -854,9 +854,7 @@ async function main() {
   const { opzioni: dateDaChiLancia, posizionali } = separaArgomenti(flags);
   const date = conConcorrenza(dateDaChiLancia, await concorrenzaDelWorker());
   const tty = !!process.stdout.isTTY;
-  // Un file dato a mano che è già fra i trovati girerebbe due volte.
-  const trovati = new Set(files.map((f) => resolve(f)));
-  const extra = posizionali.filter((p) => !trovati.has(resolve(REPO_ROOT, p)));
+  const extra = argomentiInPiu(posizionali, files);
   const utente = (i) => rapportiDaRiunire(date, copia(i));
   const flagsGruppo = (i) => flagsConRiepilogo(utente(i).flags, destinazione(i), { tty });
   // Con --watch la corsa sta ferma apposta; coi reporter che non si sanno appaiare, o in una copia del lanciatore senza
