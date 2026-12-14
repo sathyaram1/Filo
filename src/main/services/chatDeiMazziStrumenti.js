@@ -297,7 +297,7 @@ async function impostaCommander(st, a) {
   };
   if (base.commander && !sostituisci) {
     if (nome.toLowerCase() === String(metaNome || '').toLowerCase()) {
-      return fine('ok', `Commander · ${metaNome}`, `[[${metaNome}]] è già il commander di questo mazzo.`);
+      return fine('ok', ['Commander · ', suo(metaNome)], `[[${metaNome}]] è già il commander di questo mazzo.`);
     }
     return fine('fallita', 'Commander non cambiato',
       `Il commander resta [[${metaNome || nome}]]. Per cambiarlo chiedimi di sostituirlo, o usa «Imposta come commander» col tasto destro su una carta.`,
