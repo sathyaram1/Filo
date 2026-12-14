@@ -331,7 +331,8 @@ const handlerCtx = {
   handleFiloGenerateDashboard,
   contaHomeVista,
   executeFiloAction,
-  chiaveConferma: pendingConfirmKey,
+  // Il no dell'Aiuto rimanda la segnalazione come l'ha scritta il modello: la chiave è quella del testo ripulito.
+  chiaveConferma: async (sender, action) => pendingConfirmKey(sender, await segnalazioneSenzaPersona(action)),
   segretiCustoditi,
   controllaUscita,
   apriDaFilo,
