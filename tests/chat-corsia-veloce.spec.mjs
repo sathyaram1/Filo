@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 
 const DAL_MODELLO = 'Questa frase arriva solo dal modello della chat.';
 
