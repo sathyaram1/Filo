@@ -144,9 +144,9 @@ export function appCondivisa(opzioni = {}) {
   const stato = { app: null, userData: null, uscite: null, pulita: false, initScript: [] };
 
   const test = base.extend({
-    app: async ({ accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu }, use) => {
-      const chiesto = JSON.stringify({ accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu });
-      const lanciato = JSON.stringify({ accoglienzaFatta: avvio.accoglienzaFatta, riservaNuovaScheda: avvio.riservaNuovaScheda, stratoDelMenu: avvio.stratoDelMenu, argomentiInPiu: avvio.argomentiInPiu, hostInPiu: avvio.hostInPiu });
+    app: async ({ accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu }, use) => {
+      const chiesto = JSON.stringify({ accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu });
+      const lanciato = JSON.stringify({ accoglienzaFatta: avvio.accoglienzaFatta, riservaNuovaScheda: avvio.riservaNuovaScheda, argomentiInPiu: avvio.argomentiInPiu, hostInPiu: avvio.hostInPiu });
       if (chiesto !== lanciato) {
         throw new Error(`appCondivisa: la prova chiede un avvio ${chiesto}, l'app del file è lanciata con ${lanciato}. Passa le opzioni ad appCondivisa() o lasciala in un file suo.`);
       }
