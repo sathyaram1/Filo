@@ -361,7 +361,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     await perRiga(file, (riga, i) => {
       const qui = pos;
       pos += Buffer.byteLength(riga) + 1;
-      const t = i === 0 ? riga.replace(/^﻿/, '') : riga;
+      const t = i === 0 ? senzaBom(riga) : riga;
       if (t.trim()) {
         const d = decidi(t, qui + (t.length < riga.length ? 3 : 0));
         if (d !== undefined) nuove.set(i, d);
