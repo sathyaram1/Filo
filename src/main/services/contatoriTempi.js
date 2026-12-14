@@ -101,7 +101,7 @@ function crea(dip = {}) {
     Promise.race([Promise.resolve().then(() => fotogramma(wc)), scade]).then((t) => {
       clearTimeout(timer);
       const d = t == null ? null : ms(Number(t) - t0);
-      if (d != null) conti('attese', [chiave(d)], incognito);
+      if (d != null) conti('attese', [].concat(chiave(d)), incognito);
     }, () => clearTimeout(timer));
     return true;
   }
