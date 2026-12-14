@@ -135,8 +135,9 @@ pagina arrivano solo i campioni, nel mondo del preload (`services/microfonoDiFil
 legge il main. Così funzionano proprio dove il sito ha avuto un no.
 
 **La pagina non li chiede** (#1056). Gli appunti di sistema e la loro cronologia li legge il main solo per lo strato
-del menu, dopo il clic su Incolla che ha visto lui (`leggiAppuntiDiSistema` in `services/appuntiDaiSiti.js`): nessun
-messaggio dal content script li porta a una pagina, nemmeno col menu appena aperto lì. Il microfono si apre per la
+del menu, dopo il clic su Incolla che ha visto lui (`leggiAppuntiDiSistema` in `services/appuntiDaiSiti.js`): al
+content script di una pagina il main dice no, nemmeno col menu appena aperto lì. Fuori da Filo li chiede solo lo strato
+dei riquadri, che disegna il suo menu e dove il sito non arriva (`strato` lo mette `senderInfo`, non chi chiede). Il microfono si apre per la
 scheda in vista solo dopo un gesto che il main ha visto su una superficie di Filo sopra di lei (Detta nello strato del
 menu, il microfono dell'Aiuto nello strato dei riquadri, la barra, una scorciatoia: `gestoSuFilo` in
 `services/permessiPagine.js`), mai dopo un clic dato alla pagina o il segno che il preload manda per l'interfaccia di
