@@ -3,7 +3,9 @@
 // all'elenco ricerca, filtro e posizione sono quelli di prima, e rimuovere continua a funzionare.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { conta, scrivi, clicca, testoDi } from './helpers/riquadri.mjs';
+import { conta, scrivi, clicca, statoDi } from './helpers/riquadri.mjs';
+
+const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
 
 const FRASE = `Nel capitolo terzo ${'il narratore descrive con molta pazienza la valle, '.repeat(14)}e qui compare la parola anacoluto, che non conosco affatto.`;
 const SELEZIONE = `anacoluto ${'(figura della sintassi spezzata) '.repeat(16)}`.trim();
