@@ -107,6 +107,10 @@ test('due strumenti in fila: l\'esito della ricerca decide cosa aggiungere, e il
   await expect(bolla.locator('.dash-activity')).toHaveAttribute('data-filo', 'srotolato');
   await expect(bolla.locator('.dash-activity-seg-label').first()).toContainText('Cercate carte');
   await expect(bolla.locator('.dash-activity-seg-label').nth(1)).toContainText('Aggiunte carte al mazzo · Shock');
+  await fotografa(page, 'srotolato');
+  await bolla.locator('.dash-activity-head').click();
+  await expect(bolla.locator('.dash-activity')).toHaveAttribute('data-filo', 'gomitolo');
+  await fotografa(page, 'gomitolo');
 
   // Ricaricata la pagina, la bolla ridisegna il suo lavoro già avvolto.
   await page.reload();
