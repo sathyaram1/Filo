@@ -1182,6 +1182,14 @@
     return { icona: n('icona'), colonne: n('colonne'), nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome };
   }
 
+  // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
+  const RIGHE_SELEZIONE_LIMITI = Object.freeze([0, 20]);
+  function righeSelezione(v) {
+    const x = Math.round(Number(v));
+    const [min, max] = RIGHE_SELEZIONE_LIMITI;
+    return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
+  }
+
   // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
   function opzioniPannelloDestro(v) {
     const o = v && typeof v === 'object' ? v : {};
