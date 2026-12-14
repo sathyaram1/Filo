@@ -72,6 +72,20 @@
     'routine.manutentoreAcceso': Object.freeze({ nome: 'Manutentore', spegne: false }),
   });
 
+  // Le manopole dei posti che un'azione `manopola` può scrivere (#3147 § 8): nome e unità per il pulsante. I limiti
+  // di ogni valore li tiene il server (wallet/limite.js MANOPOLE), che rifiuta un valore fuori.
+  const CHIAVI_MANOPOLA = Object.freeze({
+    limiteSettimanaleUsd: Object.freeze({ nome: 'Limite settimanale', unita: ' $' }),
+    postiMassimi: Object.freeze({ nome: 'Posti massimi', unita: '' }),
+    sogliaLeggeraPct: Object.freeze({ nome: 'Soglia della modalità leggera', unita: '%' }),
+    giorniPostoAttivo: Object.freeze({ nome: 'Giorni per contare un posto attivo', unita: '' }),
+    postiNuoviPerRete: Object.freeze({ nome: 'Posti nuovi per rete a settimana', unita: '' }),
+    sogliaFrenoComunePct: Object.freeze({ nome: 'Soglia del freno comune', unita: '%' }),
+    invitesMaxUses: Object.freeze({ nome: 'Persone per link', unita: '' }),
+    moltiplicatore: Object.freeze({ nome: 'Moltiplicatore del limite', unita: '' }),
+    margineFinitoUsd: Object.freeze({ nome: 'Margine del credito finito', unita: ' $' }),
+  });
+
   const FEEDBACK_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
   // Chi conosce il feedback solo per numero lo scrive col cancelletto («#1736», «#831.2»): il server lo traduce
   // nell'id all'ingresso (traduciNumeri), quindi una domanda salvata porta sempre l'id. Senza cancelletto è un id.
