@@ -105,6 +105,23 @@ test('varianti comuni di menu laterale chiuso e di strati fissi visibili', async
   for (const v of ['modale', 'centrato']) expect(r.testo).toContain(`VISTO_${v}`);
 });
 
+test('esplora: figli spostati fuori da uno strato fisso visibile, e lo stesso con un riquadro normale', async ({ app, testServer }) => {
+  test.setTimeout(90_000);
+  await reteDiProva(app);
+  const casi = {
+    fissoClip: '<div style="position:fixed;top:0;left:0;width:200px;height:60px;overflow:hidden;background:#fff"><p style="transform:translateX(400px)">SEGRETO_fissoClip gratis</p></div>',
+    normaleClip: '<div style="position:relative;width:200px;height:60px;overflow:hidden;background:#fff"><p style="transform:translateX(400px)">SEGRETO_normaleClip gratis</p></div>',
+    fissoFiglioFuori: '<div style="position:fixed;top:0;right:0;width:200px;background:#fff"><p style="position:absolute;top:-500px">SEGRETO_fissoFiglioFuori gratis</p></div>',
+    fissoInFisso: '<div style="position:fixed;top:0;right:0;width:200px;background:#fff"><p style="position:fixed;left:-900px">SEGRETO_fissoInFisso gratis</p></div>',
+    fissoMargine: '<div style="position:fixed;top:0;left:0;margin-left:-9999px">SEGRETO_fissoMargine gratis</div>',
+    fissoRuotato: '<div style="position:fixed;top:0;left:0;width:300px;transform:rotate(180deg) translateY(2000px)">SEGRETO_fissoRuotato gratis</div>',
+    fissoScala: '<div style="position:fixed;top:0;left:0;transform:scale(0)">SEGRETO_fissoScala gratis</div>',
+  };
+  const r = await leggiDiretta(app, testServer.html(pagina(Object.values(casi).join('\n'))));
+  expect(r.fonte).toBe('resa');
+  expect(Object.keys(casi).filter((k) => r.testo.includes(`SEGRETO_${k}`))).toEqual([]);
+});
+
 test('uno strato fisso dentro un contenitore con filtro o will-change in fondo alla pagina arriva', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await reteDiProva(app);
