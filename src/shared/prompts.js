@@ -392,7 +392,7 @@
         return c.youtube
           ? '\nCommenti: nella pagina non ce n\'è ancora nessuno caricato. YouTube li carica quando si scorre fino a loro, '
             + 'e negli Shorts quando si apre il pannello dei commenti: se l\'utente ne chiede, diglielo (o apri tu il pannello) invece di inventarli.\n'
-          : '';
+          : PROMPTS.testoPaginaAiuto(c.pagina);
       }
       // Il conto che scrive il sito («1.731 commenti») sta nella busta: è testo suo.
       const dichiarati = c.totale ? ' La prima riga della busta è il numero di commenti che dichiara il sito.' : '';
