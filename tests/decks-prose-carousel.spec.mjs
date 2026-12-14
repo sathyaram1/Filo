@@ -8,6 +8,7 @@
 // rerender), non l'assenza di errori.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const CARDS = {
   'c-bolt': {
