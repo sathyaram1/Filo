@@ -187,9 +187,9 @@ export const PASSI = {
 
   /** Il «+» delle schede, finché la home nuova è pronta. */
   async schedaNuova(ctx) {
-    const prima = (await schedeNelMain(ctx.app)).ids;
+    const prima = (await schedePronte(ctx.app)).ids;
     await ctx.shell.locator('#tab-new').click({ timeout: TETTO });
-    const id = await finche(async () => { const s = await schedeNelMain(ctx.app); return s.ids.find((x) => !prima.includes(x)) ?? null; }, 'nessuna scheda nuova');
+    const id = await finche(async () => { const s = await schedeNelMain(ctx.app); return s?.ids.find((x) => !prima.includes(x)) ?? null; }, 'nessuna scheda nuova');
     ctx.pagina = await paginaDi(ctx, id, 'filo://newtab');
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
   },
