@@ -24,10 +24,11 @@ function metti(id, campi) {
 }
 const copia = () => JSON.parse(JSON.stringify([...db]));
 
-async function conRete(fn) {
+// `cifraLaNascita`: la nascita vuole la cifratura accesa (senza non parte); dopo si spegne, per leggere le note in chiaro.
+async function conRete(fn, { cifraLaNascita = false } = {}) {
   const vero = globalThis.fetch;
   const cifra = globalThis.SN_FEEDBACK_ENC_ENABLED;
-  globalThis.SN_FEEDBACK_ENC_ENABLED = false;
+  globalThis.SN_FEEDBACK_ENC_ENABLED = cifraLaNascita;
   const scritture = [];
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(String(url));
