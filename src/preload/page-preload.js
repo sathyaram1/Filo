@@ -918,7 +918,6 @@ try {
   } catch (_) {}
   try { Object.defineProperty(window, PRELOAD_PROPRIO, { value: true }); } catch (_) {}
   segui(window);
-  globalThis.SN_STRATO_MENU_ACCESO = require('./strato-menu-acceso.js')(ipcRenderer);
   globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer);
 } catch (_) {}
 
