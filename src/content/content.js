@@ -838,6 +838,8 @@
       const campo = campoDa(e);
       if (!campo) { scrittoInOpaco(e); return; }
       const area = areaDi(campo);
+      // Il «change» arriva lasciando il campo o con Invio, dopo l'ultimo tasto: non è una scrittura nuova.
+      if (e.type !== 'change') scrittoIl.set(area, Date.now());
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
     }
     function onScelta(e) {
