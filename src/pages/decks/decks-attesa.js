@@ -114,9 +114,11 @@
     let osserva = null;
     function riprendi(ph) {
       const m = ph.isConnected ? bollaDi(ph) : null;
-      if (!m || blocchi.has(m) || m.pending) return;
+      if (!m || blocchi.has(m)) return;
       const box = nuovoContenitore();
       ph.replaceChildren(box);
+      // Una risposta che un'altra scheda sta aspettando: qui il filo penzola, finché la chat salvata non la porta.
+      if (m.pending) { global.SN_DASH_ATTIVITA.create(box); blocchi.set(m, box); return; }
       if (ridisegna(box, m)) blocchi.set(m, box);
       else box.remove();
     }
