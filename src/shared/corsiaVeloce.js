@@ -332,7 +332,7 @@
 
   global.SN_CORSIA_VELOCE = {
     SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
-    sogliaIn, sogliaDiPartenza, sogliaPer,
+    sogliaIn, sogliaDiPartenza, sogliaDiPartenzaDelRef, sogliaPer,
     candidati: { numeri, durate, orari, domini },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
