@@ -120,6 +120,7 @@
     // `aspetta` per numero: chi applica conosce il feedback atteso dalle parole dell'owner; esistenza e giri li controlla il server.
     attendi: tipo({ feedbackId: 'feedbackId', aspetta: 'numeroFeedback' }, { bulk: true, consenso: false, attivo: true }),
     automazione: tipo({ chiave: 'chiave', valore: 'valoreBooleano' }, { bulk: false, consenso: false, attivo: true }),
+    manopola: tipo({ chiave: 'chiaveManopola', valore: 'valoreManopola' }, { bulk: false, consenso: false, attivo: true }),
     ambito: tipo({ nome: 'nomeAmbito', operazioni: 'operazioniAmbito', nonPuo: 'testoAmbito' }, { bulk: false, consenso: true, attivo: true }),
     esperimento: tipo({}, { bulk: false, consenso: true, attivo: false }),
     compito: tipo({}, { bulk: true, consenso: false, attivo: true }),
