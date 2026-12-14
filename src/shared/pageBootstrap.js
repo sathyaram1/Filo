@@ -40,8 +40,17 @@
   // Il segno delle pagine di Filo: gli override dei token girano anche sui siti, e il font dei link vale solo qui.
   document.documentElement.dataset.snPagina = '';
 
-  // Tema/scala iniziali "best effort" prima che le impostazioni siano caricate.
-  applyTheme('system');
+  // Il tema scelto arriva sincrono dal preload (#3179): la lettura qui sotto finisce dopo il primo disegno, e una pagina
+  // partita da «system» passava dal tema del sistema a quello dell'utente sotto gli occhi.
+  const iniziale = window.SN_TEMA_INIZIALE;
+  if (iniziale && typeof iniziale === 'object') {
+    if (iniziale.theme) window.SN_PAGE_THEME = iniziale.theme;
+    applyTheme(iniziale.theme || 'system');
+    applyTextScale(iniziale.textScale);
+    applicaTokenSalvati(iniziale.themeTokens);
+  } else {
+    applyTheme('system');
+  }
 
   // Le impostazioni reali appena possibile (lo shim chrome.storage arriva dal preload).
   (async function loadAndApply() {
