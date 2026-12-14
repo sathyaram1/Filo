@@ -67,7 +67,8 @@ WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la 
   pagina dichiara.
 - **Incolla e la cronologia degli appunti non passano dalla scheda.** Lo strato riceve la cronologia dal main; Incolla
   e la voce scelta li legge il main dopo il clic nello strato, e alla scheda arriva solo il testo da scrivere nel campo
-  catturato al tasto destro, col fuoco rimesso lì. Il sito vede quello che si incolla, come in ogni browser.
+  catturato al tasto destro, col fuoco rimesso lì. Il sito vede quello che si incolla, come in ogni browser. Il
+  content script non può chiedere al main né gli appunti né la cronologia (#1056).
 - **Alla pagina non si regala il gesto** (`patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md`): la voce
   scelta parte col fuoco tornato alla scheda.
 - **Un tasto destro fuori dal menu** chiude e il main lo rigioca sulla scheda: il menu nuovo si apre lì, come oggi. Sul
