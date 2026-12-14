@@ -204,6 +204,7 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     if (!Object.keys(p).length) return v.r;
     accoda(v.mese, JSON.stringify({ u: id, p }) + '\n');
     v.r = { ...v.r, ...p };
+    if (interi.has(id)) interi.set(id, { ...interi.get(id), ...p });
     elenco = null;
     compattaSeServe(v.mese);
     return v.r;
