@@ -57,7 +57,8 @@ async function ripetizione(scenario, modello) {
   try {
     let s0 = null;
     for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
-    if (ctx.app) { await pausa(RIPOSO_MS); s0 = await leggi(ctx.app); }
+    let ferma = true;
+    if (ctx.app) { ferma = await quiete(ctx.app); s0 = await leggi(ctx.app); }
     const t0 = performance.now();
     for (const p of scenario.gesto) await PASSI[p.passo](ctx, p);
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
