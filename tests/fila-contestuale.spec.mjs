@@ -13,7 +13,7 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { neiRiquadri } from './helpers/riquadri.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { statoBarra } from './helpers/barra.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
