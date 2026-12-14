@@ -122,7 +122,9 @@ test('spenti e in incognito: nessuna misura nell’ora', async ({ app, shell, op
   test.setTimeout(90_000);
   await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ contatori: { attivi: false } }); });
   await expect.poll(() => app.evaluate(() => globalThis.SN_CONTATORI_MAIN.accesi())).toBe(false);
+  const n = (await schede(app)).urls.length;
   await shell.locator('#tab-new').click();
+  await expect.poll(() => schede(app).then((s) => s.urls.length)).toBe(n + 1);
   const storia = await openTab('filo://history/');
   await storia.locator('body').click({ position: { x: 4, y: 4 } });
   await new Promise((r) => setTimeout(r, 3500));
