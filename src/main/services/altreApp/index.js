@@ -33,7 +33,7 @@ function scarica(url, opz) {
 
 require('../../../shared/constants.js');
 const offerta = () => globalThis.SN_CONST.altreAppOfferta();
-// Non offerta (nessuna azione usa ancora il componente) vale spenta anche se l'impostazione salvata è accesa.
+// Non offerta su questo sistema vale spenta anche se l'impostazione salvata è accesa: la usa anche l'azione USA_COMPUTER.
 const attiva = (s) => !!(s && s.altreApp && s.altreApp.enabled === true) && offerta();
 
 let eseguibileInstallato = null;
