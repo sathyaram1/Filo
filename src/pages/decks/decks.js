@@ -1247,6 +1247,7 @@
     d.el.replaceWith(el);
     d.el = el;
     d.html = html;
+    montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
   }
 
