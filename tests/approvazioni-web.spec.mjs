@@ -134,6 +134,9 @@ function serverFinto({ pending = [], failed = [], recent = [], bocciature = [] }
     if (!r) return json(400, { error: { status: 'FAILED_PRECONDITION', message: 'questa richiesta non esiste (o è stata ripulita)' } });
     if (corpo.op === 'approve') {
       if (s.scadute.has(r.id)) return json(400, { error: { status: 'FAILED_PRECONDITION', message: 'questa richiesta è scaduta: rilancia i controlli e rifalla' } });
+      if (s.usate.has(r.id)) return json(400, { error: { status: 'FAILED_PRECONDITION', message: 'questa richiesta è già stata usata' } });
+      // Un sì che il server prende senza fondere: la richiesta è consumata, l'elenco la tiene finché non si rilegge.
+      if (s.rispostaSi) { s.usate.add(r.id); return json(200, { result: s.rispostaSi }); }
       s.pending = s.pending.filter((x) => x !== r);
       s.recent = [{ ...r, used: true, outcome: 'merged', decidedAtMs: Date.now() }, ...s.recent];
       return json(200, { result: { ok: true, result: 'merged', sha: 'fedcba9876543210' } });
