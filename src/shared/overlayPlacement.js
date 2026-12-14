@@ -117,6 +117,6 @@
   }
 
   global.SN_PLACE = {
-    GAP, computeCap, computeOffset, computePinnedLimit, readScale, applyCap, observeGrowth,
+    GAP, computeCap, computeOffset, accantoAllaSelezione, computePinnedLimit, readScale, applyCap, observeGrowth,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
