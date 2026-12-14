@@ -177,7 +177,7 @@
     { id: 'zoom_meno', famiglia: 'zoom', domanda: 'Chiede di rimpicciolire di un passo la pagina che ha davanti (zoom indietro), senza dire una percentuale e senza chiedere di tornare alla grandezza normale?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'out' }) },
     { id: 'zoom_normale', famiglia: 'zoom', domanda: 'Chiede di riportare la pagina che ha davanti alla grandezza normale, quella di partenza (zoom al 100%)?', tipo: 'ZOOM_PAGINA', argomenti: () => ({ verso: 'reset' }) },
     {
-      id: 'zoom_percentuale', famiglia: 'zoom', domanda: 'Chiede di mettere lo zoom (la grandezza) della pagina che ha davanti a una percentuale precisa? Il volume, anche scritto «vol», non è lo zoom.', tipo: 'ZOOM_PAGINA',
+      id: 'zoom_percentuale', famiglia: 'zoom', domanda: 'Chiede di mettere lo zoom (la grandezza) della pagina che ha davanti, non il volume (anche scritto «vol»), a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
       pezzo: { ruolo: 'la percentuale di zoom chiesta', candidati: (m) => fra(25, 500)(numeri(m)) }, argomenti: (v) => ({ percentuale: v }),
     },
     { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
