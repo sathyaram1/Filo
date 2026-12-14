@@ -24,7 +24,8 @@ test('r1 l\'avvio del banco arriva alla home anche se la prima lettura trova la 
   const vero = proto.evaluate;
   let finto = false;
   proto.evaluate = function (fn, arg) {
-    const src = String(fn);
+    // Le prove passano dal turno del main: il corpo vero viaggia come testo nel primo argomento.
+    const src = `${String(fn)} ${Array.isArray(arg) ? String(arg[0]) : ''}`;
     if (!finto && src.includes('_filoTabs') && src.includes('activeId')) {
       finto = true;
       return Promise.resolve({ ids: [], attiva: null });
