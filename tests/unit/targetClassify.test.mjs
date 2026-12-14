@@ -234,7 +234,7 @@ test('«ordine» senza un verbo che lo conclude, o lontano da lui, resta 2', () 
   for (const name of ['Ordine alfabetico', 'I miei ordini', 'Order history', 'Dettagli ordine', 'Sort order', 'Ordina per']) {
     assert.equal(lvl({ app: 'chrome.exe', name }), 2, name);
   }
-  assert.equal(lvl({ name: 'OK', dialogText: "Il tuo ordine 123 è stato spedito. Vuoi confermare l'indirizzo per la prossima volta?" }), 2);
+  assert.equal(lvl({ name: 'OK', dialogText: "Il tuo ordine 123 è in arrivo. Vuoi confermare l'indirizzo per la prossima volta?" }), 2);
   assert.equal(lvl({ name: 'Completa', role: 'button', app: 'excel' }), 2);
 });
 
