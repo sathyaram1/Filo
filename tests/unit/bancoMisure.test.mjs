@@ -81,9 +81,9 @@ test('acceso conta messaggi per canale e per tipo da tutte le porte, richieste e
     assert.equal(c.richieste, 3);
     assert.equal(c.byteScript, 1000);
     assert.equal(c.byteCss, 300);
-    assert.equal(c.messaggi, 2);
-    assert.deepEqual(c.canali, { 'filo:message/get_history': 1, 'shell:puntatore': 1 });
-    assert.equal(globalThis.__filoMisure.battito(), 5);
+    assert.equal(c.messaggi, 5);
+    assert.deepEqual(c.canali, { 'filo:message/get_history': 1, 'strato:barra': 1, 'filo:zoom-ciao': 1, 'shell:puntatore': 2 });
+    assert.equal(globalThis.__filoMisure.battito(), 8);
     assert.ok(e.app.listenerCount('web-contents-created') === 1, 'il debugger si aggancia alle pagine nuove');
   } finally {
     delete globalThis.__filoMisure;
