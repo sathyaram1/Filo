@@ -776,7 +776,7 @@ export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo 
   // Il server prima dello stato locale: vedi il commento in recordVerifier.
   // La nota (L4) va nel payload: il server la cifra in `livelli.l4`, anche su
   // pass, così il pentagono in dashboard ha qualcosa da mostrare.
-  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi }));
+  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi, tipo }));
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `verdetto non accettato (${motivoRifiuto(sent)})` };
   }
