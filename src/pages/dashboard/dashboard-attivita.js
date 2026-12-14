@@ -262,7 +262,7 @@
     // Il gomitolo e la riga col riassunto.
     function riassunto() {
       const ms = (fineLavoro || Date.now()) - startedAt;
-      const fatto = summarizeActivity(doneTypes, sawReasoning);
+      const fatto = summarizeActivity(doneTypes, sawReasoning, verbi);
       const qualcosa = doneTypes.some((v) => global.SN_ESITO.conta(v.esito));
       if (fermato) return `Fermato · ${qualcosa ? `${fatto.charAt(0).toLowerCase()}${fatto.slice(1)} · ` : ''}${fmtActivityDuration(ms)}`;
       return `${fatto} · ${fmtActivityDuration(ms)}`;
