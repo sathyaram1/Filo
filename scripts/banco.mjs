@@ -126,14 +126,14 @@ async function main() {
     const guasti = Object.entries(esito.guasti || {});
     if (guasti.length) {
       console.error(`\nScenari rotti, senza numeri: ${guasti.map(([n, e]) => `${n} (${e})`).join('; ')}`);
-      process.exit(1);
+      return 1;
     }
     const instabili = Object.entries(esito.scenari).filter(([, s]) => s.instabili?.length);
-    process.exit(codice === 0 && !instabili.length ? 0 : 1);
+    return codice === 0 && !instabili.length ? 0 : 1;
   } finally {
     albero?.togli();
   }
 }
 
 const eseguitoDirettamente = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (eseguitoDirettamente) await main();
+if (eseguitoDirettamente) process.exit(await main());
