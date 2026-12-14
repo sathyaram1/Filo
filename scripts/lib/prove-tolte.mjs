@@ -189,7 +189,7 @@ export function esitoProveTolte({
         : 'Consegna respinta: hai cancellato o cambiato prove del giro che, com\'erano, sul codice nuovo sono ancora rosse.',
       proprie.map(riga).join('\n'),
       ...perche,
-      ...(supporto ? ['Un file di supporto, della cartella del giro o un aiuto comune dei test, si rimette com\'era allo stesso modo: indebolirlo spegne le prove che lo usano.'] : []),
+      ...(supporto ? testoAiutiCambiati(proprie, dove, shaPrima) : []),
       'Una prova, o un suo caso, si toglie solo verde, insieme alla prova durevole che la sostituisce.',
       ...riparazione,
       ...casiRestati,
