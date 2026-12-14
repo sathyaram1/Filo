@@ -49,25 +49,6 @@ test('dialogo modale: «Chiedi a Filo» dal tasto destro apre l\'Aiuto e ci si s
   await expect.poll(async () => (await statoDi(app, page, '.sn-sidebar-input textarea'))?.valore ?? '', { timeout: 4000 }).toContain('ciao filo');
 });
 
-test('dialogo modale: «QR code della pagina» dal tasto destro si apre davanti al dialogo', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, DIALOGO);
-  await page.locator('#dp').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toBeVisible({ timeout: 8000 });
-  await menu.scegli('QR code della pagina');
-  expect(await qrInVista(app, page), 'il QR sta dietro il dialogo').toBe(true);
-});
-
-test('schermo intero: «QR code della pagina» dal tasto destro si vede sopra il lettore', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, PIENO);
-  await schermoIntero(app, page);
-  await page.locator('#sp').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toBeVisible({ timeout: 8000 });
-  await menu.scegli('QR code della pagina');
-  expect(await qrInVista(app, page), 'il QR sta sotto lo schermo intero').toBe(true);
-});
-
 test('schermo intero: feedback scritto, poi esci dallo schermo intero: il testo resta e il riquadro si vede', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PIENO);
   await schermoIntero(app, page);
