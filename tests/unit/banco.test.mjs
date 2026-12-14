@@ -209,3 +209,13 @@ test('lo storico dice l\'andamento per scenario e quale fusione ha peggiorato co
   assert.match(testo, /3333333333 merge-gate: #901 \(dopo 2222222222\)\n {4}download, byte di script/);
   assert.equal(testoStorico(storico([])), 'Nessuna corsa del banco nello storico.');
 });
+
+test('nello storico la deriva fra macchine di GitHub non diventa un peggioramento, un salto vero sì', () => {
+  // Tempi che ballano del 10% da una corsa all'altra, poi un salto del 40%: solo il salto è una fusione che peggiora.
+  const tempi = [500, 550, 500, 545, 505, 700];
+  const corse = tempi.map((t, i) => ({ commit: `c${i}`, esito: esitoDa((k) => ({ tempoMs: t * (1 + ((k % 5) - 2) * 0.005) })) }));
+  const s = storico(corse);
+  assert.ok(s.derive.download.tempoMs > 0.1, `deriva ${s.derive.download.tempoMs}`);
+  assert.deepEqual(s.peggioramenti.map((p) => [p.a, p.righe.map((r) => r.chiave)]), [['c5', ['tempoMs']]]);
+  assert.deepEqual(storico(corse.slice(0, 3)).derive, {}, 'con meno di quattro corse niente deriva');
+});
