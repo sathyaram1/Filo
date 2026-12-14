@@ -734,12 +734,12 @@
     // Compensazione zoom (così il menu non scala con Ctrl+/-)
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(root);
 
-    place(root, x, y);
+    place(root, x, y, { accanto: vicino });
     sorveglia(root);
 
     // Posato, il menu non ha l'altezza definitiva: le sezioni dinamiche crescono quando
     // arriva la spiegazione, e misurando una volta sola l'ultima voce finiva tagliata (#500).
-    const riposa = () => place(root, x, y, { keep: true });
+    const riposa = () => place(root, x, y, { keep: true, accanto: vicino });
     cleanups.push(Place.observeGrowth(root, riposa));
     // Le sezioni che si riempiono dopo si guardano da vicino: la mutazione arriva subito,
     // senza il ciclo di disegno; più richieste nello stesso fotogramma fanno una misura sola.
