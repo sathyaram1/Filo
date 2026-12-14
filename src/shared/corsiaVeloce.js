@@ -291,7 +291,8 @@
     const S = global.SN_STIMA_COSTO;
     const primo = K && typeof K.parseModelRefs === 'function' ? K.parseModelRefs(ref || '')[0] : String(ref || '').split(',')[0].trim();
     const voce = primo && S && typeof S.voceDi === 'function' ? S.voceDi(primo, registry || {}) : null;
-    return sogliaDiPartenza(voce ? voce.model : primo);
+    const nelRegistro = !S && primo && registry && registry[primo] ? registry[primo].model || registry[primo].openrouter : '';
+    return sogliaDiPartenza(voce ? voce.model : (nelRegistro || primo));
   }
   function sogliaPer({ utente = null, owner = null, modello = '' } = {}) {
     const u = sogliaIn(utente);
