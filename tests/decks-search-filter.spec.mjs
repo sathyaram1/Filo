@@ -736,7 +736,7 @@ test('#382: un fornitore che risponde «troppe richieste» ai controlli in paral
   await page.fill('#chatInput', 'carte che danno haste');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
-  await expect(bubble.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 60_000 });
+  await expect(bubble).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
   expect(await app.evaluate(() => globalThis.__rejected || 0)).toBeGreaterThan(0);
   await expect(bubble).not.toContainText('non le ho potute controllare');
   await expect(bubble.locator('.dk-row-unchecked')).toHaveCount(0);
