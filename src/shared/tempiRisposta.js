@@ -62,6 +62,23 @@
     if (durate.size > 500) for (const k of [...durate.keys()].slice(0, 250)) durate.delete(k);
   }
 
+  // Una raffica parte quando ha tutti i suoi tasti misurati e non può più crescere.
+  function finisci(r, ora, tutti) {
+    if (!r || r.emessa || r.pendenti > 0) return;
+    if (!tutti && !r.chiusa && ora - r.ultimo < RAFFICA_MS) return;
+    r.emessa = true;
+    r.chiusa = true;
+    if (r.max >= 0) inCoda({ e: r.e, g: 'tasto', ms: Math.round(r.max) });
+  }
+  function chiudiRaffica() {
+    if (!raffica) return;
+    raffica.chiusa = true;
+    finisci(raffica, global.performance.now(), false);
+    raffica = null;
+  }
+
+  // `tutti`: la pagina se ne va. Un gesto senza misura vale il tempo fino a quel momento (la risposta era lasciare la
+  // pagina); altrimenti senza misura non si conta, perché un numero che non si conosce non è uno zero.
   function risolvi(tutti = false) {
     clearTimeout(timerRisolvi);
     timerRisolvi = null;
@@ -70,19 +87,28 @@
     while (inAttesa.length && (tutti || ora - inAttesa[0].ts >= ASPETTA_MS)) {
       const g = inAttesa.shift();
       const k = chiave(g.nome, g.ts);
-      const ms = durate.has(k) ? durate.get(k) : (g.fotogramma != null ? g.fotogramma : 0);
+      const misurato = durate.has(k) ? durate.get(k) : g.fotogramma;
+      const ms = misurato != null ? misurato : (tutti ? ora - g.ts : null);
       durate.delete(k);
-      inCoda({ e: g.e, g: g.g, ms: Math.round(ms) });
+      if (g.raffica) {
+        g.raffica.pendenti -= 1;
+        if (ms != null) g.raffica.max = Math.max(g.raffica.max, ms);
+        finisci(g.raffica, ora, tutti);
+      } else if (ms != null) inCoda({ e: g.e, g: g.g, ms: Math.round(ms) });
     }
     if (inAttesa.length) timerRisolvi = setTimeout(risolvi, ASPETTA_MS);
   }
 
-  function segna(ev, g) {
+  function segna(ev, g, r = null) {
     let e = '';
     try { e = T.candidatoDi(pagina, ev.target); } catch (_) { e = ''; }
-    const voce = { nome: ev.type, ts: ev.timeStamp, g, e: typeof e === 'string' ? e.slice(0, 80) : '', fotogramma: null };
+    const voce = { nome: ev.type, ts: ev.timeStamp, g, e: typeof e === 'string' ? e.slice(0, 80) : '', fotogramma: null, raffica: r };
+    if (r) r.e = voce.e;
     inAttesa.push(voce);
-    if (inAttesa.length > 200) inAttesa.shift();
+    if (inAttesa.length > 200) {
+      const via = inAttesa.shift();
+      if (via.raffica) { via.raffica.pendenti -= 1; finisci(via.raffica, global.performance.now(), false); }
+    }
     // Dove Event Timing non riporta il gesto (sotto la sua soglia, o un disegno che non gli arriva) vale il fotogramma dopo.
     try { global.requestAnimationFrame(() => setTimeout(() => { voce.fotogramma = global.performance.now() - voce.ts; }, 0)); } catch (_) {}
     if (!timerRisolvi) timerRisolvi = setTimeout(risolvi, ASPETTA_MS);
