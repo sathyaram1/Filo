@@ -53,11 +53,10 @@ irraggiungibili.
   DOM), una cede il posto all'altra: le pile della pagina, e ogni riquadro di
   Filo in quell'angolo, salgono dell'altezza di quella della barra (#588.5,
   sentinella `tests/unit/angoloAvvisiBarra.test.mjs`).
-- **Dove il tetto sfratta ancora** (le pile dentro la pagina e nell'editor, che
-  buttano le più vecchie), un avviso che porta **l'unico comando** per una cosa in
-  corso (fermare una registrazione, raggiungere la lista dove è appena finita una
-  pagina) va marcato come non sfrattabile: perderlo non è "un messaggio in meno",
-  è una funzione che sparisce a metà.
+- **Un avviso che porta l'unico comando** per una cosa in corso (fermare una
+  registrazione, raggiungere la lista dove è appena finita una pagina) è marcato
+  `sticky` nella pila delle pagine: non conta nel tetto e non va mai dietro il
+  «+N», dove la funzione sparirebbe a metà.
 - **⚠️ `overflow` + animazione d'ingresso = falso overflow, e uno `scroll`
   parassita.** Se le card entrano con `transform: translateY(Npx)`, quello sposto
   allarga l'area scrollabile del contenitore: `scrollHeight > clientHeight`
