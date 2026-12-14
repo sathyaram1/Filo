@@ -183,7 +183,8 @@ server un verdetto raccontato non lo legge).
      identità. Un blocco di L5, un conflitto o unit rossi li porta lui dove
      devono andare (all'owner con la spiegazione, o al riallineamento).
    - Su **fail** il server, ricevuto il verdetto, porta già da solo il
-     feedback in `design` con la tua nota, e decide l'owner: una consegna di
+     feedback in `design` con la tua nota, e decide l'owner; o, per un
+     `difetto` che torna da solo, in correzione. Una consegna di
      `design` in più verrebbe respinta. Se la punta non si fonde più con main
      il lavoro va prima al riallineamento, e dopo un riallineamento un fail con
      soli motivi «regola» già coperti dal salto dell'owner prosegue da sé
