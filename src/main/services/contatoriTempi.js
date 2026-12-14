@@ -24,7 +24,8 @@ function crea(dip = {}) {
     if (!pc) { try { pc = misuraPc(); } catch (_) { pc = { ram: T.IGNOTA, core: T.IGNOTA }; } }
     return pc;
   };
-  const scrivi = (fn, incognito) => contatori.tempi(fn, { incognito: !!incognito });
+  // `incognito` vero salta; altrimenti decide anche il contesto della chiamata, come per ogni altro conto.
+  const scrivi = (fn, incognito) => contatori.tempi(fn, { incognito: incognito ? true : null });
   const conti = (campo, chiavi, incognito) => {
     const l = chiavi.filter(Boolean);
     if (!l.length) return false;
