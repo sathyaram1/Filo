@@ -1133,6 +1133,7 @@
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
+      case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
