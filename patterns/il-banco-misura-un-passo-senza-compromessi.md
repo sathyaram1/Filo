@@ -64,10 +64,17 @@ deriva di ogni numero (la mediana dei suoi salti fra corse vicine, da quattro co
 
 - I contatori stanno nel main (`src/main/misure.js`), accesi solo da `FILO_BANCO=1`: il debugger si aggancia a ogni
   pagina alla nascita, perché `Performance.enable` conta solo da quando si accende e una pagina aperta dal gesto
-  partiva da zero a metà strada. Gli `on` di ipcMain si contano sull'emit, non avvolgendo l'ascoltatore, che poi non
-  si toglierebbe più.
-- Prima e dopo il gesto si aspetta la **quiete** (nessuna richiesta né messaggio per 1,5 s): con una finestra fissa di
-  un secondo i messaggi dei timer dell'avvio cadevano dentro o fuori a caso, da 35 a 57 nello stesso scenario.
+  partiva da zero a metà strada. I messaggi senza risposta si contano sull'evento `ipc-message` di ogni pagina, che
+  passa prima di ipcMain e della `ipc` della pagina (zoom, riquadri, menu): contati solo su ipcMain ne mancava una
+  parte. Le richieste con risposta si contano su ipcMain e sulla `ipc` di ogni pagina. Nessun ascoltatore viene
+  avvolto, così si toglie ancora. La prova che i contatori non escono a zero in un Filo vero è
+  `tests/bancoContatori.spec.mjs`.
+- Prima e dopo il gesto si aspetta la **quiete** (nessuna richiesta né messaggio per un tratto): con una finestra fissa
+  di un secondo i messaggi dei timer dell'avvio cadevano dentro o fuori a caso, da 35 a 57 nello stesso scenario.
+- I processi si contano quando il loro numero è fermo: Chromium chiude il processo di una pagina lasciata, o ne
+  prepara uno di scorta, qualche istante dopo la quiete dei messaggi.
+- Il passo d'avvio aspetta la scheda attiva: alla nascita della finestra il gestore delle schede c'è ma la scheda
+  attiva no, e due scenari su sedici si rompevano a caso.
 - Gli elementi del DOM si contano dal documento, non dai nodi del motore: quelli comprendono gli staccati che la
   raccolta non ha ancora preso, e cambiavano di qualche unità a ogni corsa.
 - Le finestre del banco si vedono (niente `FILO_HIDE_WINDOW`): una finestra coperta o trasparente disegna a scatti.
