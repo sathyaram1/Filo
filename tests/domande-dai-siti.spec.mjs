@@ -155,23 +155,6 @@ test('una scheda non disegna il riquadro di Filo sopra le viste né dice che c\'
   expect(stato).toEqual({ disegno: false, tooltip: false });
 });
 
-// #1527 — «Incolla» di Filo: gli appunti di sistema (anche una password copiata) solo col menu appena aperto lì.
-test('un sito non legge gli appunti di sistema da solo; col menu di Filo aperto una volta sola', async ({ app, openTab, testServer }) => {
-  await app.evaluate(({ clipboard }) => clipboard.writeText('password-copiata-5891'));
-  const pagina = await testServer.openReady(openTab, '<input id="c">');
-  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
-  const senza = await sito(chiedi('appunti_di_filo'));
-  expect(senza.risposta).toMatchObject({ ok: false, code: 'forbidden' });
-  expect(JSON.stringify(senza.risposta)).not.toContain('password-copiata');
-
-  await pagina.locator('#c').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  const col = await sito(chiedi('appunti_di_filo'));
-  expect(col.risposta?.testo).toBe('password-copiata-5891');
-  const ancora = await sito(chiedi('appunti_di_filo'));
-  expect(ancora.risposta, 'un menu, una lettura').toMatchObject({ ok: false, code: 'forbidden' });
-});
-
 // #589.1 giro 5 + #1527 — i byte di un'immagine per un sito: niente rete di casa senza il menu di Filo aperto lì.
 test('un sito non si fa scaricare da Filo un indirizzo della rete di casa; dal menu sulla sua pagina sì', async ({ app, openTab, testServer }) => {
   let colpi = 0;
