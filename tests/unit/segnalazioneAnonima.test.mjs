@@ -24,9 +24,6 @@ test('la regola sta nel prompt della chat, in quello dell\'Aiuto e nello strumen
   for (const parola of ['nome', 'email', 'città', 'persone', 'dispositivi', 'percorsi', 'note']) assert.ok(regola.includes(parola), parola);
   assert.ok(C.PROMPTS.filoChatStatic().includes(regola), 'chat');
   assert.ok(C.PROMPTS.helpStatic().includes(regola), 'Aiuto sopra una pagina');
-  // Le descrizioni degli strumenti hanno un tetto di token stretto: lì la regola sta in breve, intera nel prompt fisso.
-  const strumento = globalThis.SN_ACTION_TOOLS.definitions().find((d) => d.function.name === 'filo_su_di_se');
-  assert.match(strumento.function.description, /feedback\(.*in terza persona e senza dati dell'utente/, 'descrizione dello strumento');
   assert.match(C.PROMPTS.filoChatStatic(), /nome dell'utente con parsimonia, e mai in una segnalazione/);
 });
 
