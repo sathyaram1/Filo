@@ -367,10 +367,10 @@ module.exports = function register(on, ctx) {
   on(MSG.CANCELLA_TUTTI_I_DATI_STATO, soloFilo(async () => ({ ok: true, ...require('../../cancellaTutto').stato() })));
 
   // ── Cronologia appunti ────────────────────────────────────────────────
-  // Il menu «Incolla» vive dentro le pagine di qualunque sito: chi legge e chi scrive lo decide services/appuntiDaiSiti.js
-  // (#589.4). Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
+  // Chi legge e chi scrive lo decide services/appuntiDaiSiti.js: leggono solo Filo e lo strato del menu (#1056).
+  // Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
-    if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
+    if (!AppuntiDaiSiti.elencoLeggibile(sender, origin)) return vietato;
     const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
     return { ok: true, items: Array.isArray(list) ? list : [] };
   });
