@@ -29,6 +29,13 @@ const schedeNelMain = (app) => app.evaluate(({ BrowserWindow }) => {
   return tm ? { ids: tm.tabs.map((t) => t.id), attiva: tm.activeId } : null;
 });
 
+// Alla nascita della finestra, e per un attimo mentre una scheda si chiude, il gestore c'è ma la scheda attiva no:
+// chi cerca la pagina della scheda attiva aspetta che ci sia, o cerca quella di «nessuna» per un minuto.
+const schedePronte = (app) => finche(async () => {
+  const s = await schedeNelMain(app);
+  return s && s.attiva != null ? s : null;
+}, 'la finestra non ha una scheda attiva');
+
 async function paginaDi(ctx, id, prefisso) {
   return finche(() => paginaDellaScheda(ctx.app, id, (p) => !prefisso || p.url().startsWith(prefisso)), `la scheda ${id} non ha una pagina${prefisso ? ` su ${prefisso}` : ''}`);
 }
