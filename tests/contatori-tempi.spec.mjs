@@ -145,6 +145,111 @@ test('spenti e in incognito: nessuna misura nell’ora', async ({ app, shell, op
   expect(tutte(await tempi(app)), 'una finestra in incognito non lascia misure').toBe(0);
 });
 
+const tasti = (mappa, pagina) => Object.entries(mappa).filter(([k]) => k.startsWith(`${pagina}.`) && k.includes(':tasto:')).reduce((a, [, n]) => a + n, 0);
+
+test('scrivendo in un campo non esce quanto è lungo il testo: il campo a pallini non conta, gli altri una volta per raffica', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const opz = await openTab('filo://options/options.html');
+  await opz.waitForSelector('#apiKey', { state: 'attached' });
+  await opz.evaluate(() => { const c = document.getElementById('apiKey'); c.scrollIntoView(); c.focus(); });
+  await new Promise((r) => setTimeout(r, 2500));
+  const primaChiave = tasti((await tempi(app)).gesti, 'options');
+  await opz.keyboard.type('sk-or-v1-abcdef123456');
+  await new Promise((r) => setTimeout(r, 4000));
+  expect(tasti((await tempi(app)).gesti, 'options') - primaChiave, 'una chiave non lascia tasti').toBe(0);
+
+  const casa = await openTab('filo://newtab/');
+  await casa.locator('#input').click();
+  await new Promise((r) => setTimeout(r, 2500));
+  const prima = tasti((await tempi(app)).gesti, 'newtab');
+  await casa.keyboard.type('trenta lettere scritte di fila');
+  await expect.poll(async () => tasti((await tempi(app)).gesti, 'newtab') - prima, { timeout: 10_000 }).toBe(1);
+  // Dopo una pausa la raffica dopo conta di nuovo, una volta.
+  await new Promise((r) => setTimeout(r, 1500));
+  await casa.keyboard.type(' ancora');
+  await expect.poll(async () => tasti((await tempi(app)).gesti, 'newtab') - prima, { timeout: 10_000 }).toBe(2);
+  const g = (await tempi(app)).gesti;
+  expect(Object.keys(g).filter((k) => k.startsWith('newtab.chat.campo:tasto:')).every((k) => FASCIA.test(k))).toBe(true);
+});
+
+test('un link fra due pagine di Filo lascia il suo clic e l’apertura della pagina d’arrivo', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const pref = await openTab('filo://preferences/preferences.html');
+  await pref.waitForSelector('#contatoriPrivacy', { state: 'attached' });
+  await new Promise((r) => setTimeout(r, 2000));
+  await pref.evaluate(() => document.getElementById('contatoriPrivacy').scrollIntoView());
+  const prima = await tempi(app);
+  await pref.locator('#contatoriPrivacy').click({ force: true });
+  await expect.poll(async () => quante((await tempi(app)).attese, 'pagina:transparency:prima:nuova:'), { timeout: 15_000 }).toBe(2);
+  await expect.poll(async () => quante((await tempi(app)).gesti, 'preferences.') - quante(prima.gesti, 'preferences.'), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+});
+
+test('tasto destro, tasto e trascinamento rilasciato in una pagina di Filo si contano col loro gesto', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const storia = await openTab('filo://history/');
+  await storia.waitForLoadState('load');
+  await new Promise((r) => setTimeout(r, 1500));
+  await storia.locator('body').click({ position: { x: 6, y: 6 }, button: 'right' });
+  await storia.keyboard.press('Escape');
+  await storia.mouse.move(40, 300);
+  await storia.mouse.down();
+  await storia.mouse.move(140, 320, { steps: 5 });
+  await storia.mouse.up();
+  await expect.poll(async () => quante((await tempi(app)).gesti, 'history.altro:destro:'), { timeout: 10_000 }).toBe(1);
+  await expect.poll(async () => quante((await tempi(app)).gesti, 'history.altro:rilascio:'), { timeout: 10_000 }).toBe(1);
+  await expect.poll(async () => quante((await tempi(app)).gesti, 'history.altro:tasto:'), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+  // Il clic che chiude un trascinamento è lo stesso gesto.
+  expect(quante((await tempi(app)).gesti, 'history.altro:clic:')).toBe(0);
+});
+
+test('Cerca nel filo: dal tasto ai risultati a schermo', async ({ app }) => {
+  test.setTimeout(60_000);
+  await homeIntera(app);
+  const page = await home(app);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await page.locator('#altro .dash-altro-app[data-tasto="1"][data-id="cerca"]').click();
+  await expect(page.locator('#cercaInput')).toBeFocused();
+  await page.keyboard.type('orche');
+  await expect.poll(async () => quante((await tempi(app)).attese, 'barra_home:'), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+});
+
+test('un riquadro aperto e chiuso con Esc sopra un sito: due attese, fino al ridisegno', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const sito = await openTab(testServer.html('<title>DUE</title><p style="height:300px">testo</p>'));
+  await sito.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
+  await nelMondoDiFilo(app, sito, () => { globalThis.SN_FEEDBACK_UI.open({ testo: 'prova' }); });
+  await expect.poll(async () => quante((await tempi(app)).attese, 'riquadro:apri:'), { timeout: 15_000 }).toBe(1);
+  const strato = await paginaDelloStrato(app, sito);
+  await new Promise((r) => setTimeout(r, 1000));
+  await strato.keyboard.press('Escape');
+  await expect.poll(async () => quante((await tempi(app)).attese, 'riquadro:chiudi:'), { timeout: 15_000 }).toBe(1);
+  expect(JSON.stringify(await tempi(app))).not.toMatch(/DUE|prova|127\.0\.0\.1/);
+});
+
+test('il menu chiuso senza un gesto (la finestra perde il fuoco) non è un’attesa', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const sito = await openTab(testServer.html('<p id="p" style="height:300px">testo</p>'));
+  await sito.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
+  await sito.locator('#p').click({ button: 'right' });
+  await expect.poll(async () => quante((await tempi(app)).attese, 'menu:apri:'), { timeout: 10_000 }).toBe(1);
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).emit('blur'); });
+  await new Promise((r) => setTimeout(r, 2500));
+  expect(quante((await tempi(app)).attese, 'menu:chiudi:')).toBe(0);
+});
+
+test.describe('con la home già pronta, come per chi usa Filo', () => {
+  test.use({ riservaNuovaScheda: true });
+  test('la scheda nuova data dalla riserva si misura come «già pronta»', async ({ app, shell }) => {
+    test.setTimeout(60_000);
+    await new Promise((r) => setTimeout(r, 4000));
+    await shell.locator('#tab-new').click();
+    await expect.poll(async () => quante((await tempi(app)).attese, 'scheda_nuova:riserva:'), { timeout: 15_000 }).toBe(1);
+    await expect.poll(async () => quante((await tempi(app)).attese, 'pagina:newtab:'), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+    expect(Object.keys((await tempi(app)).attese).some((k) => /^pagina:newtab:(prima|dopo):riserva:/.test(k))).toBe(true);
+  });
+});
+
 test('la misura non pesa: lo stesso giro di clic a misura accesa e spenta', async ({ openTab }) => {
   test.setTimeout(90_000);
   const page = await openTab('filo://history/');
