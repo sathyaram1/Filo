@@ -46,8 +46,10 @@ Le famiglie e le soglie (ripetizioni, rumore, quiete) stanno in `NUMERI`, `RIPET
 - **Conteggi del motore** (layout, ricalcoli di stile, attività sopra i 50 ms): dipendono da come gli aggiornamenti
   cadono nei frame, quindi hanno una fascia come i tempi.
 - **Tempi**: dal gesto al frame (due `requestAnimationFrame` dopo l'ultima condizione), CPU degli script delle pagine
-  e del main. Mediana di N ripetizioni, con N che cresce finché la fascia sta sotto il 5% (fra 3 e 8).
-- **Memoria a riposo** dopo la raccolta: heap JS delle pagine e del main, memoria e numero dei processi.
+  e del main. Mediana di N ripetizioni, con N che cresce finché la fascia sta sotto la soglia, fra un minimo e un
+  massimo. Su una macchina carica la fascia dei tempi arriva al 20-80% e un'attesa di 100 ms in un clic non si vede;
+  a macchina libera sì.
+- **Memoria a riposo** dopo la raccolta: heap JS delle pagine e del main, memoria dei processi.
 
 Il rumore lo misura il banco stesso: due passate sullo stesso commit (o, con `--contro`, le ripetizioni pari e
 dispari di ogni lato), e la fascia di un numero è la più larga fra due volte l'errore della mediana e la distanza fra
