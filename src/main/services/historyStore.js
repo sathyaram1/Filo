@@ -249,7 +249,7 @@
     dellIncognito = dellIncognito.map((it) => { const n = ripulisci(it); if (n && n !== it) { cambiate++; return n; } return it; });
     if (Disco.inIncognito()) return cambiate;
     const dalMese = daIlInizio == null ? null : new Date(daIlInizio).toISOString().slice(0, 7);
-    return cambiate + await (await apri()).riscriviAPezzi(ripulisci, { grezza, dalMese });
+    return cambiate + await (await apri()).riscriviAPezzi(ripulisci, { grezza: typeof grezza === 'function' ? grezza : null, dalMese });
   }
 
   // Il dettaglio di una voce (#847): l'ingresso intero letto dal disco e, se è nata in un riquadro, tutti i turni
