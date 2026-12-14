@@ -762,7 +762,7 @@
         // S1.2: cifra i byte prima dell'upload. Da #602 `sealForUpload` lancia
         // invece di ripiegare sul blob in chiaro.
         const blobToUpload = await sealForUpload(dataUrlToBlob(img.dataUrl));
-        const u = await uploadImage(blobToUpload);
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploaded.push(u.url);
       } catch (e) {
         // Una cifratura mancata NON è un caricamento andato storto: quella
