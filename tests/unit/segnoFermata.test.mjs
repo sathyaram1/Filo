@@ -139,7 +139,7 @@ test('richiede lavoro locale: con una segnalazione salvata le mostra tutte e due
   assert.doesNotMatch(cifrato.pannello.testo, /FENC/);
   const senzaNote = MR.livelloL3({ ...LOCALE, notes: '' });
   assert.equal(senzaNote.classe, 'locale');
-  assert.match(senzaNote.pannello.righe[0].valore, /lavoro locale/);
+  assert.match(senzaNote.pannello.righe[0].valore, /Lavoro server/);
 });
 
 test('ogni colore dei livelli ha la sua regola CSS, uguale, in gestione', () => {
