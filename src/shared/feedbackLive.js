@@ -151,6 +151,15 @@
     return Array.from(byId.values()).sort((a, b) => createdMs(b) - createdMs(a));
   }
 
+  // Gli id che una pagina chiede di seguire, puliti e TUTTI: il tetto lo guarda il giro sull'insieme delle pagine, che
+  // lo dice e si riallinea (#676.2). Tagliati qui, il giro vedeva la lista già corta e non avvisava mai. `oltre`: quanti
+  // stanno sopra il tetto, per l'avviso della pagina.
+  function seguitiDaRichiesta(watch, tetto = SEGUITI_TETTO) {
+    const ids = Array.from(new Set((Array.isArray(watch) ? watch : []).map((s) => String(s || ''))
+      .filter((s) => /^[A-Za-z0-9_-]{1,120}$/.test(s))));
+    return { ids, oltre: Math.max(0, ids.length - tetto) };
+  }
+
   // Una ricarica intera della lista (#1332): chi c'è e in che ordine lo dice la lista nuova, ma il documento intero
   // già in mano resta, fuso come al giro: il pannello aperto non torna a «Caricamento».
   function ricarica(vecchia, nuova) {
