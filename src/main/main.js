@@ -270,6 +270,7 @@ app.whenReady().then(async () => {
   try { s = (await globalThis.SN_STORAGE.getSettings()) || impostazioniAvvio; } catch (_) {}
   try {
     syncNativeTheme(s.theme);
+    try { require('./sfondoDelTema').segui(s); } catch (_) {}
     try { require('./movimento').segui(s); } catch (_) {}
     try { require('./popup-menu').segui(s); } catch (_) {}
     try { require('./stratoDelMenu').segui(s); } catch (_) {}
