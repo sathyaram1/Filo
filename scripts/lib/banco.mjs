@@ -76,6 +76,17 @@ export function scegliScenari(dati, nomi) {
   return { scenari: tutti.filter((s) => chiesti.includes(s.nome)) };
 }
 
+/** I messaggi divisi fra quelli del gesto e quelli a tempo (`delTempo`: canali o canale/tipo). PURA. */
+export function dividiMessaggi(canali, delTempo) {
+  const elenco = new Set(delTempo || []);
+  let gesto = 0;
+  let tempo = 0;
+  for (const [k, n] of Object.entries(canali || {})) {
+    if (elenco.has(k) || elenco.has(k.split('/')[0])) tempo += n; else gesto += n;
+  }
+  return { messaggi: gesto, messaggiDelTempo: tempo };
+}
+
 // ── Statistica ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export function mediana(valori) {
