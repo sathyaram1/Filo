@@ -47,6 +47,7 @@ class AttivazioneSchede {
       t.view.setVisible?.(this._visibile(t));
     }
     this.layout();
+    if (Number.isFinite(vista)) TempiRisposta.misura('cambio', tab.view.webContents, now - vista, { incognito: this.incognito });
     // Dopo layout(): la pagina si carica con le misure della scheda davanti.
     if (tab._rinviata && !this.codaRiapertura.subito(tab)) this._caricaRinviata(tab);
     this._tastieraAllaSchedaAttiva();
