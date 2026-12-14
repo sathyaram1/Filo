@@ -978,7 +978,7 @@ function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPuli
   const accorciate = pulite ? pulite.prove.filter((f) => !prove.includes(f) && !esenti.has(f)) : [];
   const nomiContese = contese.map((c) => c.prova);
   const soloContese = nomiContese.filter((f) => !prove.includes(f) && !accorciate.includes(f));
-  if (!prove.length && !accorciate.length && !soloContese.length) return { ferma: false, testo: '', contestate: [] };
+  if (!prove.length && !accorciate.length && !soloContese.length) return { ferma: false, testo: '' };
   if (dal.lavoro?.length) log(`Restano come sono adesso, perché il ramo li aveva già cambiati prima della critica e sono il suo lavoro: ${dal.lavoro.join(', ')}.`);
   const r = rilanciaProveTolte([...prove, ...accorciate, ...soloContese], shaPrima, root, {
     log, fuori: dal.fuori || [], versioni, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}),
