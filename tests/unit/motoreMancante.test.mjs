@@ -24,7 +24,7 @@ function pacchetto(casa, { percorso = null, inDist = null, binario = false } = {
   const el = join(casa, 'node_modules', 'electron');
   mkdirSync(join(el, 'dist'), { recursive: true });
   writeFileSync(join(el, 'package.json'), JSON.stringify({ name: 'electron', version: VERSIONE, main: 'index.js' }));
-  writeFileSync(join(el, 'index.js'), readFileSync(join(REPO_ROOT, 'node_modules', 'electron', 'index.js'), 'utf8'));
+  writeFileSync(join(el, 'index.js'), readFileSync(INDEX_VERO, 'utf8'));
   writeFileSync(join(el, 'install.js'), `require('fs').writeFileSync(${JSON.stringify(join(casa, 'install-partito'))}, ''); process.exit(1);\n`);
   if (percorso !== null) writeFileSync(join(el, 'path.txt'), percorso);
   if (inDist !== null) writeFileSync(join(el, 'dist', 'version'), inDist);
