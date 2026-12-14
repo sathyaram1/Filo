@@ -97,14 +97,7 @@ function crea(dip = {}) {
     const disegno = ms(Number(d.disegno) - a.t0);
     const usabile = ms(Number(d.usabile) - a.t0);
     if (disegno == null || usabile == null) return false;
-    const prima = !giaAperte.has(a.pagina);
-    giaAperte.add(a.pagina);
-    const quale = { prima, riserva: a.riserva };
-    return conti('attese', [
-      T.chiavePagina(a.pagina, { ...quale, fase: 'disegno', ms: disegno }),
-      T.chiavePagina(a.pagina, { ...quale, fase: 'usabile', ms: Math.max(usabile, disegno) }),
-      a.schedaNuova ? T.chiaveSchedaNuova(a.riserva, disegno) : '',
-    ], a.incognito);
+    return conti('attese', chiaviPagina(a, disegno, usabile), a.incognito);
   }
 
   // Il primo fotogramma di `wc` dopo adesso, come ora del sistema; null se non arriva (la finestra ridotta a icona non
