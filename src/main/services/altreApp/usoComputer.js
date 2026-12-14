@@ -162,17 +162,6 @@ function frasePavimento(motivo) {
   return PAVIMENTI[k] || 'una cosa che Filo non fa mai al posto tuo';
 }
 
-// Perché si chiede, a parole: lo legge l'utente nel riquadro.
-function perche(livello, motivo) {
-  const m = String(motivo || '');
-  if (m === 'exfil') return 'scrive in un\'altra applicazione un testo che contiene cose lette in questo compito';
-  if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e non si disfa da Filo';
-  if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
-  if (/:denaro$/.test(m)) return 'il controllo spende soldi';
-  if (livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
-  return 'un gesto in un\'altra applicazione cambia qualcosa che Filo non sa disfare';
-}
-
 /** Quello che il popup ha mostrato vale all'atto solo se è ancora lì, uguale e non più rischioso (§ 4.5). */
 function stessoBersaglio(mostrato, attuale) {
   if (!mostrato || !attuale) return { ok: false, perche: 'cambiato' };
