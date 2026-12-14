@@ -8,6 +8,7 @@
 // riespandibile e i [[Nomi Carta]] in prosa diventano span.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti, giriMazzi, giriVisti } from './helpers/mazziFinti.mjs';
 
 // Mini-API Scryfall finta nel main + registro delle richieste (per asserire il
 // vincolo id<= automatico sulla ricerca della chat).
