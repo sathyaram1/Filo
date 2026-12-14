@@ -13,7 +13,7 @@ export default defineConfig({
   testDir: qui('.'),
   testMatch: /\.corsa\.mjs$/,
   testIgnore: [],
-  globalSetup: qui('../fixtures/prima-della-corsa.mjs'),
+  globalSetup: qui('./prima-della-corsa.mjs'),
   retries: 0,
   workers: 1,
   // Il tetto vero lo tiene scripts/banco.mjs; questo ferma solo un Filo appeso.
