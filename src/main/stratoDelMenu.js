@@ -556,7 +556,7 @@ class StratoDelMenu {
   // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
-    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi(); return true; }
+    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi({ gesto: Date.now() }); return true; }
     if (input.control || input.meta || input.alt) return false;
     const k = String(input.key || '');
     if (!TASTI_DEL_MENU.has(k) && !/^[a-z0-9]$/i.test(k)) return false;
