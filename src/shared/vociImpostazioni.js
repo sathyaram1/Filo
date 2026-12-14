@@ -101,7 +101,6 @@
         avvisoCreditiPercento: 'avvisoCrediti.percento',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
         feedbackRilettura: 'feedbackRilettura.enabled',
-        menuNelloStrato: 'menuNelloStrato.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         letturaPagineAccessi: 'letturaPagineAccessi',
