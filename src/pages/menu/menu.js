@@ -137,11 +137,14 @@
 
   // I contorni degli oggetti (#2555) arrivano in px del documento della scheda: qui si portano nei px dello strato, dal
   // punto del tasto destro visto dai due lati.
-  function contorni(v) {
+  function porta(r) {
     const o = m && m.origine;
-    if (!o) return v;
-    const porta = (r) => (r && [r.x, r.y, r.w, r.h].every(Number.isFinite)
-      ? { x: m.punto.x + (r.x - o.x) * o.zoom, y: m.punto.y + (r.y - o.y) * o.zoom, w: r.w * o.zoom, h: r.h * o.zoom } : null);
+    return o && r && [r.x, r.y, r.w, r.h].every(Number.isFinite)
+      ? { x: m.punto.x + (r.x - o.x) * o.zoom, y: m.punto.y + (r.y - o.y) * o.zoom, w: r.w * o.zoom, h: r.h * o.zoom } : null;
+  }
+
+  function contorni(v) {
+    if (!m || !m.origine) return v;
     const giro = (x) => {
       if (Array.isArray(x)) { x.forEach(giro); return; }
       if (!x || typeof x !== 'object') return;
