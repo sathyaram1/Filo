@@ -12,6 +12,8 @@
       version: '0.3.13', date: '2026-12-14',
       fixes: [
         { testo: 'Riordinare le schede non chiude più un questionario a metà, una bozza lasciata per seguire un collegamento o un testo che il sito ha ricevuto ma non salvato, come un commento in anteprima.', segnalazione: 824 },
+        { testo: 'Il correttore corregge anche l\'ultima parola di un messaggio mandato con Invio, e il valore di un segnaposto come 14xx si legge subito anche nei messaggi su più righe.', segnalazione: 1831 },
+        { testo: 'Nelle caselle dei siti fatti a componenti, come i commenti di Reddit, restano sottolineate solo le parole che il correttore di Filo sa correggere col tasto destro.', segnalazione: 3123 },
       ],
     },
     {

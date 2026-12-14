@@ -569,6 +569,37 @@ test('in una chat che svuota la casella da sé, i messaggi tutti minuscoli già 
   await expect.poll(() => testoDi(altro, '#ta')).toBe('domani da Marco ');
 });
 
+// #1447.1: Invio chiude l'ultima parola anche nella casella semplice, prima che la pagina la legga.
+test('nella casella di una chat che manda con Invio l\'ultima parola parte corretta; Maiusc+Invio e la casella che va a capo correggono come prima', async ({ app, openTab, testServer }) => {
+  const semplice = await apri(app, openTab, testServer);
+  await semplice.locator('#ta').click();
+  await batti(semplice, 'ok perchè');
+  await semplice.keyboard.press('Enter');
+  await semplice.keyboard.type('poi');
+  await expect.poll(() => valore(semplice)).toBe('ok perché\npoi');
+  expect(await cursore(semplice)).toBe('ok perché\npoi'.length);
+
+  const page = await testServer.openReady(openTab, CHAT, { pubblico: true });
+  await apriChat(app, page);
+  const mandati = () => page.locator('#log p').allTextContents();
+  await page.locator('#ta').click();
+  await batti(page, 'Non so perchè');
+  await page.keyboard.press('Enter');
+  await expect.poll(mandati).toEqual(['Non so perché']);
+  expect(await testoDi(page, '#ta')).toBe('');
+  await batti(page, 'Ci vediamo domani');
+  await page.keyboard.press('Enter');
+  await expect.poll(mandati).toEqual(['Non so perché', 'Ci vediamo domani']);
+  await batti(page, 'ok perchè');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('poi');
+  await expect.poll(() => testoDi(page, '#ta')).toBe('ok perché\npoi');
+  // Invio su una riga vuota non ha parole da chiudere.
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Enter');
+  await expect.poll(mandati).toEqual(['Non so perché', 'Ci vediamo domani', 'ok perché\npoi\n']);
+});
+
 // #1808.2: nell'editor di un riquadro il campo è il corpo stesso; il lampo dentro il corpo partirebbe col modulo.
 test('nell\'editor col corpo modificabile di un riquadro il lampo della correzione sta fuori dal testo', async ({ app, openTab, testServer }) => {
   await apri(app, openTab, testServer);
