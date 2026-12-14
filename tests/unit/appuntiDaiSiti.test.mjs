@@ -114,8 +114,8 @@ test('un tasto premuto in un riquadro è un gesto, Esc no', async () => {
 });
 
 test('Filo legge e scrive sempre, la cornice compresa', async () => {
-  assert.equal(Appunti.elencoLeggibile({ url: 'filo://newtab/' }, 'filo://newtab/'), true);
-  assert.equal(Appunti.elencoLeggibile({ isShell: true, url: '' }, ''), true);
+  assert.equal(await Appunti.elencoLeggibile({ url: 'filo://newtab/' }, 'filo://newtab/'), true);
+  assert.equal(await Appunti.elencoLeggibile({ isShell: true, url: '' }, ''), true);
   assert.equal(Appunti.scritturaAmmessa({ url: 'filo://newtab/' }, 'filo://newtab/'), true);
   assert.equal(Appunti.scritturaAmmessa({ isShell: true, url: '' }, ''), true);
 });
