@@ -142,8 +142,9 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
   await expect(rows).toHaveCount(2);
   // Nomi dalla cache carte, non gli id; ordine per costo come prima.
   await expect(rows.locator('.dk-row-name')).toHaveText(['Lightning Bolt', 'Embercleave Crasher']);
-  // Il ragionamento c'è, chiuso.
-  await expect(bots.last().locator('.dk-cot')).toHaveAttribute('data-open', '0');
+  // Il lavoro c'è, avvolto nel gomitolo del filo dell'attesa, col ragionamento dentro.
+  await expect(bots.last().locator('.dash-activity')).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bots.last().locator('.dash-activity-reasoning')).toContainText('Penso ai colori del commander.');
 
   // Il nome citato nel testo si passa col mouse (anteprima) e si clicca (carosello).
   const prose = bots.last().locator('.dk-prose-card', { hasText: 'Lightning Bolt' });
