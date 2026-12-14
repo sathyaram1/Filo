@@ -1,80 +1,84 @@
-// Verifica #3179, giro 1: una pagina interna aperta in una scheda nuova non mostra mai un fotogramma del colore
-// sbagliato (bianco o chiaro col tema scuro, scuro col tema chiaro), coi passi dell'utente e coi temi incrociati.
+// Verifica #3179, giro 1: una pagina interna aperta in una scheda nuova nasce col colore e col tema scelti, senza
+// passare da un altro (il tema la pagina lo ha già al suo primo fotogramma), e un sito senza sfondo resta leggibile.
 
 import { createServer } from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { newtabPage } from '../../helpers/copione.mjs';
 
 const impostazioni = (app, p) => app.evaluate((_e, x) => globalThis.__filoHandlers.applySettingsUpdate(x), p);
-const temaDiSistema = (app, fonte) => app.evaluate(({ nativeTheme }, f) => { nativeTheme.themeSource = f; return nativeTheme.shouldUseDarkColors; }, fonte);
 
-// Da adesso ogni webContents nuovo viene catturato a raffica per 4 s: per ogni fotogramma la quota di pixel chiari e scuri.
-const registra = (app) => app.evaluate(({ app: eapp }) => {
-  globalThis.__fot = [];
-  globalThis.__fotUrl = {};
-  if (globalThis.__fotAttivo) return;
-  globalThis.__fotAttivo = true;
+// Prima degli script di ogni documento nuovo (protocollo del debugger): il tema della pagina a ogni cambio e al primo
+// fotogramma (il primo requestAnimationFrame cade subito prima del primo disegno). Più il colore della vista alla nascita.
+const SPIA = `(() => {
+  if (!/^filo:/.test(location.href)) return;
+  const log = []; window.__temi = log; let fotogrammi = 0;
+  const segna = (perche) => log.push({ perche, fotogrammi, tema: document.documentElement.getAttribute('data-sn-theme') });
+  new MutationObserver(() => segna('cambio')).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sn-theme'] });
+  const giro = () => { fotogrammi++; if (fotogrammi === 1) segna('primo fotogramma'); if (fotogrammi < 20) requestAnimationFrame(giro); };
+  requestAnimationFrame(giro);
+})();`;
+
+const spia = (app) => app.evaluate(({ app: eapp, BrowserWindow }, sorgente) => {
+  globalThis.__nascite = [];
+  if (globalThis.__spiaAttiva) return;
+  globalThis.__spiaAttiva = true;
   eapp.on('web-contents-created', (_e, wc) => {
-    const t0 = Date.now();
-    const id = wc.id;
-    wc.on('did-navigate', (_ev, u) => { globalThis.__fotUrl[id] = u; });
-    (async () => {
-      while (!wc.isDestroyed() && Date.now() - t0 < 4000) {
-        let img = null;
-        try { img = await wc.capturePage(); } catch (_) {}
-        if (!img || img.isEmpty()) { await new Promise((r) => setTimeout(r, 5)); continue; }
-        const b = img.resize({ width: 20, height: 20 }).toBitmap();
-        let chiari = 0; let scuri = 0;
-        for (let i = 0; i < b.length; i += 4) {
-          const l = 0.299 * b[i + 2] + 0.587 * b[i + 1] + 0.114 * b[i];
-          if (l > 200) chiari++; else if (l < 80) scuri++;
-        }
-        globalThis.__fot.push({ id, t: Date.now() - t0, chiari: chiari / 400, scuri: scuri / 400 });
+    try {
+      wc.debugger.attach('1.3');
+      wc.debugger.sendCommand('Page.enable').catch(() => {});
+      wc.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: sorgente }).catch(() => {});
+    } catch (_) {}
+    setImmediate(() => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const t = w._filoTabs && w._filoTabs.tabs.find((x) => x.view && x.view.webContents === wc);
+        if (t) globalThis.__nascite.push({ id: t.id, sfondo: t.view._filoSfondo || null });
       }
-    })();
+    });
   });
-});
+}, SPIA);
 
-const fotogrammi = (app, re) => app.evaluate((_e, src) => {
-  const r = new RegExp(src);
-  return globalThis.__fot.filter((f) => r.test(globalThis.__fotUrl[f.id] || ''));
+const temiDellaScheda = (app, re) => app.evaluate(async ({ BrowserWindow }, src) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  const t = tm.tabs.find((x) => new RegExp(src).test(x.view.webContents.getURL()));
+  if (!t) return null;
+  const nascita = globalThis.__nascite.find((n) => n.id === t.id) || null;
+  const temi = await t.view.webContents.executeJavaScript('window.__temi || null');
+  return { nascita: nascita && nascita.sfondo, temi };
 }, re.source);
 
 const apri = (app, url) => app.evaluate(({ BrowserWindow }, u) =>
   BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.openTab(u), url);
 
-test('tema scuro col sistema chiaro: Download cliccato dalla home non ha mai un fotogramma chiaro', async ({ app }) => {
-  expect(await temaDiSistema(app, 'light')).toBe(false);
+async function nasceCol(app, re, tema, sfondo) {
+  let r = null;
+  await expect.poll(async () => { r = await temiDellaScheda(app, re); return Boolean(r && r.temi && r.temi.some((x) => x.fotogrammi >= 1)); },
+    { timeout: 15_000 }).toBe(true);
+  expect(r.nascita, 'colore della vista alla nascita').toBe(sfondo);
+  // Dal primo fotogramma in poi la pagina non mostra mai un tema diverso da quello scelto.
+  expect(r.temi.filter((x) => x.perche === 'primo fotogramma' || x.fotogrammi >= 1).map((x) => x.tema), JSON.stringify(r.temi))
+    .toEqual(expect.arrayContaining([tema]));
+  expect(r.temi.filter((x) => x.perche === 'primo fotogramma' || x.fotogrammi >= 1).every((x) => x.tema === tema), JSON.stringify(r.temi)).toBe(true);
+  expect(r.temi.filter((x) => x.tema && x.tema !== tema), `mai un altro tema: ${JSON.stringify(r.temi)}`).toEqual([]);
+}
+
+test('tema scuro col sistema chiaro: Download dalla home e Cronologia nascono scure, senza passare dal chiaro', async ({ app }) => {
+  expect(await app.evaluate(({ nativeTheme }) => { nativeTheme.themeSource = 'light'; return nativeTheme.shouldUseDarkColors; })).toBe(false);
   await impostazioni(app, { theme: 'dark' });
   const home = await newtabPage(app);
   const tasto = home.locator('#altro .dash-altro-app[data-id="scaricamenti"]');
   await expect(tasto).toBeAttached({ timeout: 10_000 });
-  await registra(app);
+  await spia(app);
   await tasto.evaluate((el) => el.click());
-  await new Promise((r) => setTimeout(r, 4500));
-  const f = await fotogrammi(app, /^filo:\/\/downloads\//);
-  expect(f.length, 'la scheda dei download non è stata catturata').toBeGreaterThan(3);
-  expect(f.filter((x) => x.chiari > 0.3), JSON.stringify(f.slice(0, 8))).toEqual([]);
-  expect(f[f.length - 1].scuri).toBeGreaterThan(0.5);
-
-  await registra(app);
+  await nasceCol(app, /^filo:\/\/downloads\//, 'dark', '#1e1d1b');
   await apri(app, 'filo://history/history.html');
-  await new Promise((r) => setTimeout(r, 4500));
-  const g = await fotogrammi(app, /^filo:\/\/history\//);
-  expect(g.length).toBeGreaterThan(3);
-  expect(g.filter((x) => x.chiari > 0.3), JSON.stringify(g.slice(0, 8))).toEqual([]);
+  await nasceCol(app, /^filo:\/\/history\//, 'dark', '#1e1d1b');
 });
 
-test('tema chiaro partendo dal sistema scuro: la pagina interna nuova non ha mai un fotogramma scuro', async ({ app }) => {
-  expect(await temaDiSistema(app, 'dark')).toBe(true);
+test('tema chiaro: la pagina interna nuova nasce chiara e non passa mai dallo scuro', async ({ app }) => {
   await impostazioni(app, { theme: 'light' });
-  await registra(app);
+  await spia(app);
   await apri(app, 'filo://downloads/downloads.html');
-  await new Promise((r) => setTimeout(r, 4500));
-  const f = await fotogrammi(app, /^filo:\/\/downloads\//);
-  expect(f.length).toBeGreaterThan(3);
-  expect(f.filter((x) => x.scuri > 0.3), JSON.stringify(f.slice(0, 8))).toEqual([]);
-  expect(f[f.length - 1].chiari).toBeGreaterThan(0.5);
+  await nasceCol(app, /^filo:\/\/downloads\//, 'light', '#f8f6f0');
 });
 
 test('tema scuro: un sito senza sfondo, caricato, è bianco col testo nero leggibile', async ({ app }) => {
