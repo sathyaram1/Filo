@@ -218,6 +218,7 @@ function registerIpcHandlers() {
   require('./services/safebrowse/cifratura').segui(app, elettrone.webContents);
   // I tempi di risposta delle superfici di Filo (#3181): dal cancello, che lascia passare solo Filo.
   require('./services/contatoriTempi').ascolta(() => globalThis.SN_CONTATORI_TEMPI_MAIN, ipcMain);
+  require('./services/contatoriTempi').seguiNavigazioni(() => globalThis.SN_CONTATORI_TEMPI_MAIN, app);
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
