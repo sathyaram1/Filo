@@ -13,7 +13,7 @@ const Shell = require('../../../src/main/services/shell.js');
 function stampaDiPowerShell(righe, segno, vera) {
   const riga = righe.split('\n').find((r) => r.includes(segno)) || '';
   const dopo = riga.slice(riga.indexOf(segno) + segno.length + 1);
-  const cartella = dopo.slice(dopo.lastIndexOf('Get-Location') - 20);
+  const cartella = dopo.slice(dopo.lastIndexOf(':$('));
   const vale = /ProviderPath|Convert-Path/i.test(cartella) ? vera : 'Ufficio:\\';
   return `uscita\n${segno}:0:${vale}\n`;
 }
