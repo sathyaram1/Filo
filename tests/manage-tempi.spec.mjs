@@ -59,6 +59,7 @@ async function mainFinto(app) {
       const filtri = q.where && q.where.compositeFilter && q.where.compositeFilter.filters;
       if (!Array.isArray(filtri) || filtri[0].fieldFilter.op !== 'GREATER_THAN_OR_EQUAL') return new Response('[{"readTime":"adesso"}]', { status: 200 });
       globalThis.__tmLette.push(coll);
+      if (globalThis.__tmGuasto && coll === T.COLLEZIONE) return new Response(JSON.stringify([{ error: { status: 'PERMISSION_DENIED' } }]), { status: 403 });
       const [dal, al] = filtri.map((f) => f.fieldFilter.value.stringValue);
       const righe = (coll === T.COLLEZIONE ? tempi : ore).filter((x) => x.giorno >= dal && x.giorno <= al).map((x) => ({
         document: { name: `progetti/x/${coll}/${C.idDocumento(x)}`, fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, valoreFs(v)])) },
