@@ -638,17 +638,22 @@
       const r = righe.map(essenziale).filter(Boolean);
       return r.length > 0 && r.every((x) => inviato.includes(x));
     }
-    function partito(inviato) {
+    // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
+    // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
+    function partito(inviato, lettura) {
       if (typeof inviato !== 'string' || !inviato) return;
       const dentro = (t, righe) => porta(inviato, t, righe);
+      const cercato = lettura === true && Date.now() - ultimoInvioAMano < CERCA_MS;
       // Il campo può sparire mentre la richiesta è in viaggio: prima diventa un orfano, poi si cerca.
       stato();
       for (const area of [...aree.keys()]) {
         if (!viva(area)) continue;
         const ora = testo(area);
         if (!pulito(ora) || !dentro(ora, righeDi(area))) continue;
-        if (lunghe.has(area)) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
+        if (lunghe.has(area) || !(cercato || diAccesso(area))) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
+      for (const s of inAttesaDInvio) if (Date.now() - s.at < CERCA_MS) scelte.spegni(s.scope);
+      inAttesaDInvio.length = 0;
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
       aggiorna();
     }
