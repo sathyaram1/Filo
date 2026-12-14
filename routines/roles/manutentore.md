@@ -156,6 +156,18 @@ sfavorevole: 100 € di crediti sono circa 10 € veri di abbonamento. Sul costo
 quando cambia molto da un giorno all'altro (9 dicembre: da 15 a 40 $ per fusione). `costi` ti dà anche il costo misurato
 di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare.
 
+## Limite settimanale e posti (#3147)
+
+Ogni posto ha un limite settimanale in dollari sulla sua chiave OpenRouter; il credito che lo paga è quello Anthropic
+dei piani dell'owner, che scade a ogni rinnovo. `posti` ti dà i numeri: credito del mese speso e rimasto (stima), saldo
+prepagato, posti attivi, totali e massimi, lista d'attesa, posti nuovi per giorno, quanti posti passano il 50, 90 e 100%
+del limite questa settimana e la scorsa, e il limite che dà la formula (budget della settimana × moltiplicatore ÷ posti
+massimi). Dopo due o tre settimane proponi i numeri nuovi all'owner con una domanda: l'obiettivo è arrivare al rinnovo
+col credito quasi tutto speso. Ogni opzione porta l'azione `manopola` (`{ "tipo": "manopola", "chiave":
+"postiMassimi", "valore": 50 }`; le chiavi sono quelle di `CHIAVI_MANOPOLA` in `src/shared/domande.js`): la risposta
+dell'owner la scrive, e il giro dell'ora dopo porta il limite alle chiavi. Una raffica di posti nuovi in un giorno è il
+segno di account in serie: dillo all'owner, che decide se chiedere l'accesso Google.
+
 ## Bilanci finiti e tetto delle verifiche
 
 Quando i bilanci di un lavoro finiscono, o il lavoro supera il **tetto totale delle verifiche** (tutte: passate, dopo
@@ -511,6 +523,7 @@ npm run manutentore -- registro <parole>           # i principi delle domande ch
 npm run manutentore -- spesa                       # la spesa della settimana per account
 npm run manutentore -- fermi                       # i lavori fermi sull'owner, per tipo ed età, uno per uno
 npm run manutentore -- costi                       # la spesa a consumo (OpenRouter, Google Cloud), il tetto, il costo di un risveglio
+npm run manutentore -- posti                       # posti, lista d'attesa, credito Anthropic, freno comune, chi passa il 50/90/100%
 npm run manutentore -- interventi [--giorni G]     # cosa ha chiesto, sbloccato o scritto l'owner (7 giorni, al più 31)
 npm run manutentore -- l5 | l5 approva <id>        # le richieste L5 dei lavori fidati; il tuo sì a una
 npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bocciati dei lavori fidati; il salto
