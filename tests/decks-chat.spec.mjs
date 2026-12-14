@@ -230,23 +230,24 @@ test('il ragionamento del modello è visibile e collassabile al click', async ({
   const bubble = page.locator('.dk-msg-bot').last();
   await expect(bubble).toContainText('a buon punto');
 
-  // A risposta arrivata il blocco c'è, collassato: il testo NON è visibile.
-  const cot = bubble.locator('.dk-cot');
-  await expect(cot).toBeVisible();
-  await expect(cot).toContainText('Ragionamento');
-  await expect(bubble.locator('.dk-cot-body')).toHaveCount(0);
+  // A risposta arrivata il filo è un gomitolo chiuso: il testo NON è visibile.
+  const filo = bubble.locator('.dash-activity');
+  await expect(filo).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bubble.locator('.dash-activity-label')).toContainText('Ragionamento');
+  const body = bubble.locator('.dash-activity-reasoning');
+  await expect(body).toBeHidden();
 
-  // Click → si apre col testo completo del ragionamento (chunk concatenati).
-  await cot.click();
-  const body = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
+  // Click → si srotola col testo completo del ragionamento (chunk concatenati).
+  await bubble.locator('.dash-activity-head').click();
   await expect(body).toBeVisible();
   await expect(body).toHaveText('Sto valutando le carte con haste nel formato Commander.');
   // Traccia visiva ispezionabile (gitignorata).
   await page.screenshot({ path: 'tests/.shots/decks-chat-cot-aperto.png' });
 
-  // Click di nuovo (sul blocco aperto) → si richiude.
-  await page.locator('.dk-msg-bot').last().locator('.dk-cot').click();
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cot-body')).toHaveCount(0);
+  // Click di nuovo → si riavvolge.
+  await bubble.locator('.dash-activity-head').click();
+  await expect(filo).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(body).toBeHidden();
 });
 
 // #331.3 — una query Scryfall invalida (400) NON butta il turno: il sistema fa
