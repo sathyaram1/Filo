@@ -212,8 +212,8 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   expect(calls[1]).toBeGreaterThan(calls[0]);
 });
 
-// #331.1 — il ragionamento del modello (CoT) è visibile nella bolla come
-// blocco collassabile: un click lo apre (testo completo), un click lo chiude.
+// #331.1, #1372 — il ragionamento del modello si legge nel filo dell'attesa della home: a risposta arrivata è un
+// gomitolo chiuso, un click lo srotola (testo completo), un click lo riavvolge.
 test('il ragionamento del modello è visibile e collassabile al click', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
