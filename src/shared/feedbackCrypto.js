@@ -206,6 +206,7 @@
     isEncryptedBytes,
     hasPublicKey,
     isEnabled,
+    byteChiariMassimi,
     STR_PREFIX,
     VERSION,
   };
