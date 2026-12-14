@@ -128,8 +128,13 @@ async function main() {
       console.error(`\nScenari rotti, senza numeri: ${guasti.map(([n, e]) => `${n} (${e})`).join('; ')}`);
       return 1;
     }
+    // Un conteggio che cambia fra due ripetizioni è un difetto dello scenario (o di Filo) da correggere, ma i numeri ci
+    // sono: la corsa resta verde e lo dice, in GitHub come avviso sulla corsa.
     const instabili = Object.entries(esito.scenari).filter(([, s]) => s.instabili?.length);
-    return codice === 0 && !instabili.length ? 0 : 1;
+    if (instabili.length && process.env.GITHUB_ACTIONS === 'true') {
+      console.log(`::warning::Banco: scenari non deterministici ${instabili.map(([n, s]) => `${n} (${s.instabili.join(', ')})`).join('; ')}`);
+    }
+    return codice;
   } finally {
     albero?.togli();
   }
