@@ -785,7 +785,6 @@
     const aPiuRighe = (el) => !!el && (el.tagName.toUpperCase() === 'TEXTAREA' || el.isContentEditable);
     function scritto(area, base, campo) {
       if (!aree.has(area)) aree.set(area, base);
-      scrittoIl.set(area, Date.now());
       if (/^(input|textarea)$/i.test(area.tagName)) { const r = righeDi(area); if (r.length) ultimeRighe.set(area, r); }
       if (aPiuRighe(area) || aPiuRighe(campo)) lunghe.add(area);
       else {
