@@ -679,6 +679,7 @@
     // chiuso): quel testo non è arrivato, e torna a proteggere la scheda finché una richiesta riuscita non lo porta.
     function respinto(inviato) {
       if (typeof inviato !== 'string' || !inviato) return;
+      inviiDiScelte.length = 0;
       stato();
       const candidati = spariti.splice(0);
       for (const [area, base] of aree) {
