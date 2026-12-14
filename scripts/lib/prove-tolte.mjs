@@ -341,16 +341,6 @@ function proveVecchie(prove, avvio, critica, root) {
   } catch (_) { return null; }
 }
 
-// giro<k>-r<n>[-r<m>…]-<cosa>.spec.mjs: n è il posto del rilievo nella critica che lo riporta, il primo è 1.
-const NUMERI_NEL_NOME = /^giro\d+((?:-r[1-9]\d*)+)(?=[-.])/;
-const nomeDi = (percorso) => String(percorso || '').replace(/\\/g, '/').split('/').pop();
-
-/** I numeri dei rilievi che una prova del giro riproduce, letti dal nome; [] se non ne porta. PURA. */
-export function numeriDelNome(percorso) {
-  const m = NUMERI_NEL_NOME.exec(nomeDi(percorso));
-  return m ? [...new Set(m[1].split('-r').filter(Boolean).map(Number))] : [];
-}
-
 /**
  * I rilievi di `rilievi` davvero messi da parte: fuori quelli che il giro sta anche correggendo (un 2 col `?` esce in un
  * feedback con la domanda, ma il codice lo cambia questo giro, e la sua prova si toglie verde con quella durevole, #1202).
