@@ -154,7 +154,8 @@ test('apertura di una pagina interna: la prima dall’avvio e le altre sono due 
     'pagina:newtab:prima:riserva:disegno:ms50': 1, 'pagina:newtab:prima:riserva:usabile:ms50': 1,
     'scheda_nuova:riserva:ms50': 1,
   });
-  assert.equal(s.paginaPronta(wc3, 'filo://newtab/', { disegno: 30020, usabile: 30020 }), false, 'una volta sola per apertura');
+  assert.equal(s.paginaPronta(wc3, 'filo://newtab/', { disegno: 30020, usabile: 30020 }), false, 'la riserva non aspetta la pagina');
+  assert.equal(s.paginaPronta(wc1, 'filo://options/', { disegno: 10080, usabile: 10350 }), false, 'una volta sola per apertura');
   assert.equal(s.apertura({}, 'https://sito.example/'), false, 'una pagina web non si misura');
   const wc4 = {};
   s.apertura(wc4, 'filo://editor/');
