@@ -264,12 +264,13 @@ class StratoDelMenu {
     const conIncolla = incollaIn(r.menu.items)
       || r.menu.items.some((it) => it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items)));
     // Un tasto destro appena aperto Filo trova lo strato ancora in caricamento: lo aspetta, non perde il menu.
-    const [impostazioni, cronologia] = await Promise.all([
+    const [impostazioni, cronologia, pronta] = await Promise.all([
       require('./services/handlers').getEffectiveSettings().catch(() => null),
       conIncolla ? comeFilo(this.win, null, { type: msg().GET_CLIPBOARD_HISTORY }) : null,
       this._pronta(),
     ]);
     if (this.menu !== m) { this._rispondi(m, { ok: false, chiuso: true }); return; }
+    if (!pronta) { this._guasto(m, `non ha finito di caricare entro ${PRONTA_MS} ms`); return; }
     m.cronologia = cronologia && cronologia.ok && Array.isArray(cronologia.items) ? cronologia.items : [];
     const tema = { tema: (impostazioni && impostazioni.theme) || 'system', tokens: (impostazioni && impostazioni.themeTokens) || {} };
     const C = globalThis.SN_CONST;
