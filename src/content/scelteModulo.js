@@ -64,8 +64,8 @@
       try { mo.observe(doc.documentElement || doc, { childList: true, subtree: true }); } catch (_) {}
     }
 
-    function onCambio(e) {
-      const el = sceltaDa(e.target);
+    function onCambio(bersaglio) {
+      const el = sceltaDa(bersaglio);
       if (!el || diFilo(el)) return;
       const form = el.form || null;
       if (!formValido(form) || filtri.has(form)) return;
