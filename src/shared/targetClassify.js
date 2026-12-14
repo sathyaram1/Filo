@@ -61,7 +61,7 @@
   };
   // Parole ammesse fra i due, nei due versi: «Vuoi confermare e inviare definitivamente il tuo ordine?» sta dentro, un
   // «ordine spedito» e un «vuoi confermare la ricezione?» tre frasi più in là no.
-  const DISTANZA_ORDINE = 3;
+  const DISTANZA_ORDINE = 4;
   // Nel testo di un dialogo queste sono aggettivi o nomi comuni («il campo è vuoto», «formato non valido», «ordina per»):
   // pesano solo come etichetta del controllo.
   const SOLO_ETICHETTA = ['empty', 'format', 'post', 'ordina'];
