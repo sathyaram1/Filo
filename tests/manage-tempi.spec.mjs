@@ -133,10 +133,14 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     await expect(page.locator('#mgCtTempi th', { hasText: 'Differenza' })).toBeVisible();
     const nuovaC = riga(page, 'shell.schede.nuova', 'clic');
     await expect(nuovaC.locator('td').nth(3)).toHaveText('100%');
-    await expect(nuovaC.locator('td').nth(4)).toHaveText('0%');
-    await expect(nuovaC.locator('td').nth(5)).toHaveText('+100');
+    await expect(nuovaC.locator('td').nth(4)).toHaveText('meno di 5');
+    await expect(nuovaC.locator('td').nth(5)).toHaveText('—');
+    const aiutoC = riga(page, 'barra.icone.help', 'clic');
+    await expect(aiutoC.locator('td').nth(3)).toHaveText('9%');
+    await expect(aiutoC.locator('td').nth(4)).toHaveText('50%');
+    await expect(aiutoC.locator('td').nth(5)).toHaveText('−41');
     const editor = riga(page, 'apertura di editor', 'primo disegno');
-    await expect(editor.locator('td').nth(4)).toHaveText('—');
+    await expect(editor.locator('td').nth(4)).toHaveText('meno di 5');
     await expect(editor.locator('td').nth(5)).toHaveText('—');
     await page.locator('#mgCtTempi').screenshot({ path: `${SHOTS}/tempi-gestione-confronto.png` });
     // La scelta si ricorda intera: rientrando nella scheda la classe e il confronto restano.
