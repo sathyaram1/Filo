@@ -40,6 +40,9 @@ export function erroriScenari(dati, passi) {
   const noti = new Set(passi || []);
   if (!dati || typeof dati !== 'object' || !Array.isArray(dati.scenari)) return ['manca l\'elenco «scenari»'];
   if (dati.scenari.length === 0) errori.push('l\'elenco «scenari» è vuoto');
+  if (dati.messaggiDelTempo !== undefined && !(Array.isArray(dati.messaggiDelTempo) && dati.messaggiDelTempo.every((x) => typeof x === 'string' && x))) {
+    errori.push('«messaggiDelTempo» vuole un elenco di canali (o canale/tipo)');
+  }
   const visti = new Set();
   dati.scenari.forEach((s, i) => {
     const dove = `scenario ${i + 1}${s && s.nome ? ` (${s.nome})` : ''}`;
