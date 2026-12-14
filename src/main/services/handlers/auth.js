@@ -788,17 +788,29 @@ module.exports = function register(on, ctx) {
   const OP_TACCUINO = Object.freeze({
     leggi: 'taccuino.messoDaParte', rimetti: 'taccuino.rimetti', rimettiIndicazioni: 'indicazioni.rimetti', togli: 'indicazione.togli',
   });
+  const ID_INDICAZIONE = /^I-\d{1,6}$/;
+  const SEGNO = /^[0-9a-f]{8,64}$/;
   async function taccuinoDaParte() {
     const r = await callSecurityFunction('ownerManutentore', { op: OP_TACCUINO.leggi });
     const a = r && r.attuale;
     const m = r && r.messoDaParte;
     return {
       ok: true,
-      attuale: a ? { testo: testoO(a.testo), at: isoO(a.at), vuotoArrivatoAt: isoO(a.vuotoArrivatoAt) } : null,
-      messoDaParte: m ? { testo: testoO(m.testo), il: isoO(m.il), fiducia: m.fiducia === 'fidato' ? 'fidato' : 'non_fidato' } : null,
+      attuale: a ? { testo: testoO(a.testo), at: isoO(a.at), vuotoArrivatoAt: isoO(a.vuotoArrivatoAt), versione: Number.isInteger(a.versione) ? a.versione : null } : null,
+      messoDaParte: m ? { testo: testoO(m.testo), il: isoO(m.il), fiducia: m.fiducia === 'fidato' ? 'fidato' : 'non_fidato', segno: SEGNO.test(String(m.segno)) ? String(m.segno) : null } : null,
       indicazioniNonFidate: (Array.isArray(r && r.indicazioniNonFidate) ? r.indicazioniNonFidate : [])
-        .filter((x) => x && /^I-\d{1,6}$/.test(String(x.id))).map((x) => ({ id: String(x.id), giorno: testoO(x.giorno), testo: testoO(x.testo) })),
+        .filter((x) => x && ID_INDICAZIONE.test(String(x.id))).map((x) => ({ id: String(x.id), giorno: testoO(x.giorno), testo: testoO(x.testo) })),
     };
+  }
+  // Diventa fidato solo ciò che la pagina mostrava: la versione del testo, il segno di quello messo da parte, gli id
+  // delle indicazioni. Il server rifiuta se intanto è cambiato. null se la richiesta non dice cosa l'owner ha visto.
+  function richiestaRimetti(msg) {
+    const quale = msg && msg.quale;
+    if (quale === 'attuale') return Number.isInteger(msg.versione) && msg.versione >= 0 ? { op: OP_TACCUINO.rimetti, quale, versione: msg.versione } : null;
+    if (quale === 'messoDaParte') return typeof msg.segno === 'string' && SEGNO.test(msg.segno) ? { op: OP_TACCUINO.rimetti, quale, segno: msg.segno } : null;
+    if (quale !== 'indicazioni' || !Array.isArray(msg.ids) || !msg.ids.length) return null;
+    const ids = msg.ids.map(String);
+    return ids.every((x) => ID_INDICAZIONE.test(x)) ? { op: OP_TACCUINO.rimettiIndicazioni, ids } : null;
   }
   const erroreTaccuino = (e) => (e?.httpStatus === 404 && !e?.code ? 'Il taccuino messo da parte non è ancora pubblicato sul server.' : erroreDomande(e));
   // Un rifiuto del server arriva come eccezione dalla callable; uno nel corpo vale lo stesso.
