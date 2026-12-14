@@ -1,0 +1,39 @@
+// Verifica #3181, giro 2: esplorazione, perché le viste accanto alle schede non contano.
+
+import { test } from '../../fixtures/electron.mjs';
+import { premiNellaBarra } from '../../helpers/barra.mjs';
+import path from 'node:path';
+
+const gesti = (app) => app.evaluate(async () => {
+  const s = await globalThis.SN_CONTATORI_MAIN.letto();
+  const out = {};
+  for (const ora of Object.values(s.ore || {})) {
+    if (!ora || !ora.tempi) continue;
+    for (const [k, n] of Object.entries(ora.tempi.gesti || {})) out[k] = (out[k] || 0) + n;
+  }
+  return out;
+});
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('diagnosi', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await openTab(testServer.html('<title>B</title><p>testo</p>'));
+  await shell.locator('#tab-new').click();
+  await premiNellaBarra(app, 'saveForLater');
+  await pausa(4000);
+  console.log('gesti', JSON.stringify(await gesti(app)));
+  const modulo = path.resolve('src/main/services/contatoriTempi.js');
+  const viste = await app.evaluate(({ webContents }, m) => {
+    const req = process.mainModule.require;
+    const { incognitoDelMittente } = req(m);
+    return webContents.getAllWebContents().map((wc) => {
+      let u = '';
+      try { u = wc.getURL(); } catch (_) {}
+      return `${u.slice(0, 50)} persistente=${wc.session.isPersistent()} incognito=${incognitoDelMittente(wc)}`;
+    });
+  }, modulo);
+  console.log(viste.join('\n'));
+  await app.evaluate(() => globalThis.SN_CONTATORI_TEMPI_MAIN.gesti('barra', [{ e: 'icone.help', g: 'clic', ms: 20 }]));
+  await pausa(500);
+  console.log('dopo diretto', JSON.stringify(await gesti(app)));
+});
