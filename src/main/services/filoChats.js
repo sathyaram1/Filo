@@ -185,9 +185,20 @@
     if (H && H.redigi) {
       await H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it));
+        : it), { inizio: inizioDi(chat), chiavi: CA().chiaviGrezze(forme) });
     }
   }
+
+  // Prima di questo istante nessuna richiesta poteva portare la chat (#1259). Un messaggio senza ora: nessun limite.
+  function inizioDi(chat) {
+    const ore = [chat.startedAt, ...(chat.messages || []).map((m) => m && m.ts)]
+      .map((t) => (typeof t === 'number' ? t : Date.parse(t)));
+    if (!ore.length || ore.some((t) => !Number.isFinite(t))) return null;
+    return Math.min(...ore) - 60_000;
+  }
+
+  // Le copie si tolgono dopo che la chat è già uscita dall'elenco: chi le aspetta (prove, chiusura) le trova qui.
+  let copieInCorso = Promise.resolve();
 
   // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
   // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache. I messaggi delle chat restano.
