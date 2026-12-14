@@ -565,11 +565,12 @@
       },
       get fermato() { return fermato; },
       // Fine di tutto il lavoro: la riga diventa il riassunto. `failed`: interrotto da un guasto, il blocco resta
-      // e lo dice.
-      finish({ failed = false } = {}) {
+      // e lo dice. `durataMs`: quanto è durato un lavoro ridisegnato dopo, che il cronometro non ha visto.
+      finish({ failed = false, durataMs = null } = {}) {
         closeTurnReasoning();
         inDiretta = false;
         fallito = !!failed;
+        if (Number.isFinite(durataMs) && durataMs >= 0) fineLavoro = startedAt + durataMs;
         for (const s of [...segs]) {
           if (s.stato !== 'agisce') continue;
           if (s.voci.length) { chiudiNodo(s); continue; }
