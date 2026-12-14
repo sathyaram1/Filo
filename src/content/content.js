@@ -574,7 +574,7 @@
         if (ora && ora !== pulito(base) && !sostituito(area)) daInviare = true;
       }
       // Un componente chiuso tolto dalla pagina non dice se il testo è ricomparso: resta protetto.
-      return daInviare || opachi.size > 0 || orfani.length > 0;
+      return daInviare || opachi.size > 0 || orfani.length > 0 || (!!scelte && scelte.daInviare());
     }
     function righeDi(area) {
       let s = '';
