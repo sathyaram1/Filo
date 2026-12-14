@@ -1310,7 +1310,9 @@
     e.stopPropagation();
 
     const avviso = self.SN_AVVISI?.avvisoSotto?.(realTarget(e));
-    if (avviso) { contaContesto(['avviso']); openAvvisoMenu(avviso, e); return; }
+    // Il «+N» in cima a una pila parla della pila: le stesse voci dei suoi tasti (#1477.1).
+    const pila = self.SN_AVVISI?.pilaDi?.(realTarget(e)) || null;
+    if (avviso || (pila && pila.inTesta(realTarget(e)))) { contaContesto(['avviso']); openAvvisoMenu(avviso, e, pila); return; }
     // Il documento trovato dall'Aiuto (#947.3): le azioni di un file, non quelle della pagina.
     const file = self.SN_SIDEBAR?.fileSotto?.(realTarget(e));
     if (file) { contaContesto(['file']); Menu.open({ x: e.clientX, y: e.clientY, items: file.map((a) => ({ type: 'item', label: a.label, onClick: () => a.fn() })) }); return; }
