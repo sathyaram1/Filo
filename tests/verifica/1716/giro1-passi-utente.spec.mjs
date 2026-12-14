@@ -56,7 +56,7 @@ test('schermo intero: feedback scritto, poi esci dallo schermo intero: il testo 
   expect(s.valore).toContain('ciao filo');
 });
 
-test('sei «Copia URL» di fila dal tasto destro: quattro avvisi e «+2», e il primo si ritrova', async ({ app, shell, openTab, testServer }) => {
+test('sei «Condividi» di un collegamento di fila dal tasto destro: quattro avvisi e «+2», e il primo si ritrova', async ({ app, shell, openTab, testServer }) => {
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { notifications: { durationSec: 0 } } }));
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).notifications.durationSec)).toBe(0);
   const link = (i) => `<p><a id="l${i}" href="${testServer.origin}/pagina-${i}" style="font-size:18px">collegamento ${i}</a></p>`;
@@ -65,7 +65,7 @@ test('sei «Copia URL» di fila dal tasto destro: quattro avvisi e «+2», e il 
     await page.locator(`#l${i}`).click({ button: 'right' });
     const menu = menuDi(page);
     await expect(menu.principale).toBeVisible({ timeout: 8000 });
-    await menu.scegli('Copia l’indirizzo');
+    await menu.scegli('Condividi');
     await expect(menu.principale).toBeHidden({ timeout: 4000 });
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain(`/pagina-${i}`);
   }
