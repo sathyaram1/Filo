@@ -6151,6 +6151,7 @@
         el.appendChild(et); el.appendChild(va);
         righe.appendChild(el);
       }
+      collegaNumeri(righe, fb._id);
       body.appendChild(righe);
     }
 
