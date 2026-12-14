@@ -1574,10 +1574,7 @@ module.exports = function register(on, ctx) {
     fusioniCambiate();
     const r = await callSecurityFunction('ownerMergeApprovals', { op: 'approve', id: String(msg?.id || '') }).finally(fusioniCambiate);
     // La stessa forma della pagina da browser: i campi che la frase dell'owner legge passano tutti.
-    const out = globalThis.SN_MERGE_APPROVALS.rispostaPerCard(r, 'Fusione non riuscita.');
-    // Il seguito di un sì preso dal server (esito 'al_pc') legge il dettaglio anche a esito riuscito.
-    if (out.ok && r && r.detail) out.detail = String(r.detail).slice(0, 600);
-    return out;
+    return globalThis.SN_MERGE_APPROVALS.rispostaPerCard(r, 'Fusione non riuscita.');
   }));
 
   // «Salta il controllo»: l'owner ha letto la bocciatura dell'audit di
