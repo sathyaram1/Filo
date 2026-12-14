@@ -176,3 +176,26 @@ test('gli elementi dal più pesante, la classe del computer, il confronto col tr
     await rimetti(app);
   }
 });
+
+test('una lettura non riuscita lo dice, non lascia numeri vecchi, e le tendine dicono cosa è scelto', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await mainFinto(app);
+  try {
+    await app.evaluate(() => { globalThis.__tmGuasto = true; });
+    const page = await openTab(`${GESTIONE}#contatori`);
+    await expect(page.locator('#panel-contatori')).toHaveClass(/mg-panel--active/, { timeout: 15_000 });
+    await page.locator('#mgCtFinestra .mg-chip[data-preset="7"]').click();
+    await expect(page.locator('#mgCtTempiGuasto')).toHaveText(/^I tempi di risposta non si sono letti: .+\.$/, { timeout: 15_000 });
+    await expect(righe(page)).toHaveCount(0);
+    await expect(page.locator('#mgCtTempiClasse option')).toHaveCount(13);
+    await expect(page.locator('#mgCtTempiConfronto option').first()).toHaveText('Nessun confronto');
+    // Rileggi, col server tornato: i numeri arrivano.
+    await app.evaluate(() => { globalThis.__tmGuasto = false; });
+    await page.locator('#mgCtRileggi').click();
+    await expect(righe(page).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#mgCtTempiGuasto')).toBeHidden();
+  } finally {
+    await app.evaluate(() => { delete globalThis.__tmGuasto; });
+    await rimetti(app);
+  }
+});
