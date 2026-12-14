@@ -64,7 +64,7 @@ async function ripetizione(scenario, modello) {
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
     await ctx.pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
     const tempoMs = performance.now() - t0;
-    await pausa(RIPOSO_MS);
+    ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
     await pausa(300);
