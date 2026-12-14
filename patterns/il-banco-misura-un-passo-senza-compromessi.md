@@ -10,8 +10,10 @@ stesso metodo) o una domanda all'owner.
 ## Comandi
 
 - `npm run banco -- [scenario …]`: corre gli scenari (tutti senza nomi) su un Filo vero e scrive l'esito in
-  `tests/.banco/<commit>.json` (`-modificato` se l'albero ha modifiche non salvate). In cloud e in locale, in
-  sottofondo: la corsa intera dura decine di minuti (tetto 60, `--tetto-minuti`).
+  `tests/.banco/<commit>.json` (`-modificato-<impronta delle modifiche>` se l'albero ha modifiche non salvate: due
+  prove diverse sullo stesso commit tengono ognuna il suo esito). In cloud e in locale, in sottofondo: la corsa intera
+  dura decine di minuti (tetto in `TETTO_MINUTI` di `scripts/banco.mjs`, o `--tetto-minuti`). Esce rossa se uno
+  scenario si rompe o se un conteggio esatto cambia fra due ripetizioni; i numeri degli altri restano scritti.
 - **`npm run banco -- --contro origin/main [scenario …]`: il passo.** Corre questo albero e `origin/main` (un commit
   o una cartella) alternando le ripetizioni, poi stampa meglio, uguale o peggio per ogni numero; l'uscita è la regola
   del passo: 0 senza compromessi, 1 peggiora, 3 compromesso, 4 niente cambia, 2 errore. `--contro .` corre lo stesso
