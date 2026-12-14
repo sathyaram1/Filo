@@ -213,3 +213,52 @@ test('il pavimento e le finestre che cambiano si dicono al modello senza farlo r
   assert.match(PerModello.esito({ spenta: true }), /altre_applicazioni/);
   assert.match(PerModello.esito({ nonTrovato: true, nome: 'Corsivo', ruolo: 'pulsante', finestra: 'W' }), /le coordinate non si usano/);
 });
+
+test('fra due letture il controllo si riconosce senza gettone: ruolo, nome, contenitori e posto fra gli uguali', () => {
+  const lettura = (snap, conDialogo) => [
+    { id: `${snap}:0`, ruolo: 'Window', nome: 'Appunti - Blocco note' },
+    ...(conDialogo ? [{ id: `${snap}:9`, genitore: `${snap}:0`, ruolo: 'Dialog', nome: 'Vuoi eliminare tutto?' }] : []),
+    { id: `${snap}:1`, genitore: conDialogo ? `${snap}:9` : `${snap}:0`, ruolo: 'Button', nome: 'OK' },
+    { id: `${snap}:2`, genitore: `${snap}:0`, ruolo: 'Button', nome: 'OK' },
+  ].map(nodoNormale);
+  const a = lettura('s1');
+  const b = lettura('s2');
+  assert.equal(U.impronta(a, a[1]), U.impronta(b, b[1]), 'stesso controllo, gettone nuovo');
+  assert.notEqual(U.impronta(a, a[1]), U.impronta(a, a[2]), 'fra gli uguali conta il posto');
+  const c = lettura('s3', true);
+  assert.notEqual(U.impronta(a, a[1]), U.impronta(c, c[2]), 'finito dentro un dialogo non è più lo stesso');
+  const titoloCambiato = b.map((n) => (n.ruolo === 'finestra' ? { ...n, nome: '*Appunti - Blocco note' } : n));
+  assert.equal(U.impronta(a, a[1]), U.impronta(titoloCambiato, titoloCambiato[1]), 'il titolo della finestra cambia da solo');
+});
+
+test('Invio fuori da un pulsante e un a capo da scrivere valgono quanto inviare o quanto il dialogo', () => {
+  require(join(ROOT, 'src/shared/targetClassify.js'));
+  const fin = { id: '1:1', applicazione: 'Chat', titolo: 'Mario - Chat' };
+  const albero = (fuoco) => [
+    { id: 'w', ruolo: 'Window', nome: 'Chat' },
+    { id: 'm', genitore: 'w', ruolo: 'Edit', nome: 'Scrivi un messaggio', fuoco: fuoco === 'm' },
+    { id: 'doc', genitore: 'w', ruolo: 'Document', nome: 'Corpo', fuoco: fuoco === 'doc' },
+    { id: 'd', genitore: 'w', ruolo: 'Dialog', nome: 'Conferma' },
+    { id: 't', genitore: 'd', ruolo: 'Text', nome: 'Vuoi eliminare definitivamente 340 messaggi?' },
+    { id: 'c', genitore: 'd', ruolo: 'CheckBox', nome: 'Non chiedere più', fuoco: fuoco === 'c' },
+    { id: 'g', genitore: 'w', ruolo: 'Button', nome: 'Grassetto', fuoco: fuoco === 'g' },
+  ].map(nodoNormale);
+  const tasto = (t, fuoco) => {
+    const n = albero(fuoco);
+    return U.classificaTasto(fin, U.gestoDi({ gesto: 'tasto', tasto: t }), U.fuocoDi(n), n);
+  };
+  assert.deepEqual(tasto('Invio', 'm'), { livello: 3, motivo: 'tasto:uscita' });
+  assert.equal(tasto('Invio', 'c').livello, 3, 'Invio nel dialogo preme il suo pulsante predefinito');
+  assert.equal(tasto('spazio', 'c').livello, 2, 'lo spazio sulla casella la spunta soltanto');
+  assert.equal(tasto('Invio', 'doc').livello, 2, 'in un documento Invio va a capo');
+  assert.equal(tasto('Invio', 'g').livello, 2, 'Invio su un pulsante è il suo clic');
+  const n = albero(null);
+  const scrivi = (id, testo) => {
+    const nodo = n.find((x) => x.id === id);
+    return U.classifica(U.bersaglio(fin, nodo, n), U.gestoDi({ gesto: 'scrivi', nome: nodo.nome, testo }), nodo);
+  };
+  assert.deepEqual(scrivi('m', 'arrivo\n'), { livello: 3, motivo: 'a-capo' });
+  assert.equal(scrivi('m', 'arrivo').livello, 2);
+  assert.equal(scrivi('doc', 'riga uno\nriga due').livello, 2);
+  assert.match(AL.describe({ type: 'USA_COMPUTER', testo: 'a\n', _altraApp: { gesto: 'scrivi', ruolo: 'campo', nome: 'M', livello: 3, motivo: 'a-capo' } }), /l'a capo invia/);
+});
