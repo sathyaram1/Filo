@@ -72,8 +72,8 @@ test('tre appesi in mezzo a sedici sani, quattro alla volta: un tetto e poco piÃ
 test('il tempo fermo di un file si dice in tempo vero, da quando quel file non va avanti, non col tetto', () => {
   // La macchina carica: il suo orologio va a un quarto del vero, e il tetto di 1000 arriva dopo 4000 veri.
   const g = guardiaPerFile(1000, 60_000, { conPassi: (f) => f !== 'senza' });
-  assert.equal(g([{ via: 'a' }, { via: 'b' }, { via: 'senza' }, { passo: 'a' }], 0, 0), null);
-  assert.equal(g([{ passo: 'b' }], 500, 2000), null);
+  assert.equal(g([{ via: 'a' }, { via: 'b' }, { via: 'senza' }, { via: 'z' }, { passo: 'a' }], 0, 0), null);
+  assert.equal(g([{ passo: 'b' }, { fine: 'z' }], 500, 2000), null, 'z finito: la corsa va avanti, si chiude chi Ã¨ fermo');
   assert.deepEqual(g([], 1000, 4000), { file: ['a'] });
   assert.equal(g.fermo('a', 4000), 4000, 'a fermo dal suo ultimo passo');
   assert.equal(g.fermo('b', 4000), 2000, 'b ha fatto un passo dopo');
