@@ -649,9 +649,9 @@ test('Detta su un sito a cui hai negato il microfono: il testo arriva, e il sito
     };
   });
   const pagina = paginaDi(origine);
+  // Detta scelta nel menu nello strato: il microfono si apre dopo un clic che il main ha visto (#1056).
   await pagina.locator('#campo').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  await nelMondoDiFilo(app, pagina, () => globalThis.SN_TTS.startDictation());
+  await menuDi(pagina).icona('dictate').click();
   await expect.poll(() => shell.evaluate(() => Boolean(window.__micFinto)), { timeout: 10_000 }).toBe(true);
   // Mentre Filo ascolta, il sito chiede il microfono: resta no, senza domanda.
   await pagina.evaluate(() => window.__prova());
