@@ -2182,6 +2182,24 @@
     .mg-ct-nome { font-family: ui-monospace, monospace; font-size: 12px; }
     .mg-ct-meglio { color: var(--sn-success); }
     .mg-ct-peggio { color: var(--sn-error); }
+
+    /* Su una finestra bassa (o a zoom alto) la testata cede i margini alle aree (#498.1). Ultime nel foglio: vincono
+       sulle regole di base. */
+    @media (max-height: 420px) {
+      .sn-page { padding: 6px 12px 6px; }
+      :root { --mg-tabs-gap: 6px; --mg-search-gap: 4px; }
+      .mg-banner { margin-bottom: 6px; padding: 4px 10px; }
+      .mg-searchbar { margin-bottom: 6px; padding: 4px 10px; }
+    }
+    /* Ancora più bassa (zoom al 249% su una finestra minima): una riga per barra, che scorre di lato invece di andare
+       a capo, e la frase del riquadro di sola lettura su una riga, intera all'hover. */
+    @media (max-height: 300px) {
+      .mg-sezioni, .mg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .mg-banner { flex-wrap: nowrap; }
+      .mg-banner > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mg-sezione { padding: 3px 8px; }
+      .mg-tab { padding: 4px 10px; }
+    }
   </style>
 </head>
 <body>
