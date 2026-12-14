@@ -63,6 +63,7 @@ const test = base.extend({
       richieste.push({ via: u.pathname + u.search, cookie: req.headers.cookie || '' });
       const html = (b) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'SID=utente; Secure; SameSite=None' }); res.end(b); };
       if (u.pathname === `/shorts/${SHORT}`) return html(PAGINA_SHORT);
+      if (PAGINE_HTTPS[u.pathname]) return html(PAGINE_HTTPS[u.pathname]);
       if (u.pathname === '/watch') return html(`<!doctype html><html><body><script>var ytInitialPlayerResponse = ${JSON.stringify(LETTORE)};`
         + 'ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script></body></html>');
       if (u.pathname === '/youtubei/v1/player' && req.method === 'POST') {
