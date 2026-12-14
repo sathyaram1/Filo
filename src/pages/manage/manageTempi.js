@@ -1,5 +1,5 @@
 // Scheda Contatori di Gestione, tempi di risposta (#3181): gli elementi di Filo e le attese fra più viste dal più pesante
-// (quante volte per la quota sopra i 100 ms), con la classe del computer e il confronto fra due versioni. Legge con la
+// (quante volte per la quota sopra la soglia del lento), con la classe del computer e il confronto fra due versioni. Legge con la
 // scelta di manageContatori.js; somme e soglia: src/main/services/contatoriTempiSomme.js. Prove: tests/manage-tempi.spec.mjs.
 
 (function () {
