@@ -369,12 +369,10 @@ class StratoDelMenu {
     }
     if (!unClic) return;
     if (canale === 'strato:incolla') {
-      const s = this.scheda(m.wc);
-      const letti = s ? await comeFilo(this.win, null, { type: M.APPUNTI_DI_FILO }, { id: s.id, url: s.url, wc: m.wc }) : null;
+      let letti = null;
+      try { letti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { letti = null; }
       if (this.menu !== m) return;
-      const incolla = letti && letti.ok
-        ? { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String(letti.testo || ''), immagine: String(letti.immagine || '') }
-        : { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: '', immagine: '' };
+      const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String((letti && letti.testo) || ''), immagine: String((letti && letti.immagine) || '') };
       this.nascondi({ dopo: () => this._alContent(m, incolla) });
       return;
     }
