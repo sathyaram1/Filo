@@ -1,5 +1,6 @@
-// #589.4 — chi tocca la cronologia appunti: Filo sempre; un sito legge l'elenco solo dal riquadro dove l'utente ha appena
-// aperto il menu, nella scheda in vista, e scrive solo dopo un gesto dell'utente su quella scheda.
+// #589.4, #1056 — chi tocca la cronologia appunti: la legge solo Filo (lo strato del menu compreso), un sito mai; un sito
+// scrive solo dopo un gesto dell'utente su quella scheda. Il menu aperto in un riquadro (`menuEntro`) resta il cancello
+// delle domande che lo vogliono (handlers/misc.js).
 
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
