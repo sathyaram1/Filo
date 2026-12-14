@@ -163,20 +163,22 @@
     if (!corpo) return null;
     const resa = (el) => { try { return el.getClientRects().length > 0; } catch (_) { return true; } };
     const diFilo = (el) => !!(el.closest('.sn-sidebar') || (global.SN_FILO_UI && global.SN_FILO_UI.is && global.SN_FILO_UI.is(el)));
-    // Un dialogo aperto sopra la pagina (il post di Facebook coi suoi commenti) è quello che l'utente sta guardando.
-    let radice = corpo;
-    try {
-      const dialoghi = Array.from(d.querySelectorAll('[aria-modal="true"], dialog[open]')).filter((x) => resa(x) && !diFilo(x));
-      if (dialoghi.length) radice = dialoghi[dialoghi.length - 1];
-    } catch (_) {}
+    // Un dialogo aperto sopra la pagina (il post di Facebook coi suoi commenti) è quello che l'utente guarda: va in testa,
+    // così il tetto non lo lascia fuori; il resto segue, perché un dialogo può anche essere solo l'avviso dei cookie.
+    let dialoghi = [];
+    try { dialoghi = Array.from(d.querySelectorAll('[aria-modal="true"], dialog[open]')).filter((x) => resa(x) && !diFilo(x)).reverse(); } catch (_) {}
+    const conDialogo = (el) => dialoghi.some((x) => el.contains(x));
+    const testoDi = (el) => `\n${typeof el.innerText === 'string' ? el.innerText : el.textContent}\n`;
     let s = '';
-    for (const c of radice.childNodes) {
-      if (c.nodeType === 3) s += c.nodeValue;
+    const leggiNodo = (c) => {
+      if (c.nodeType === 3) { s += c.nodeValue; return; }
       // innerText di un nodo non reso è il suo testo grezzo: quello nascosto non si legge.
-      else if (c.nodeType === 1 && !TAG_SENZA_TESTO.test(c.tagName) && !diFilo(c) && resa(c)) {
-        s += `\n${typeof c.innerText === 'string' ? c.innerText : c.textContent}\n`;
-      }
-    }
+      if (c.nodeType !== 1 || TAG_SENZA_TESTO.test(c.tagName) || diFilo(c) || !resa(c) || dialoghi.includes(c)) return;
+      if (conDialogo(c)) { for (const f of c.childNodes) leggiNodo(f); return; }
+      s += testoDi(c);
+    };
+    for (const x of dialoghi) s += testoDi(x);
+    for (const c of corpo.childNodes) leggiNodo(c);
     s = s.replace(/[ \t ]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return s ? { testo: s.slice(0, TETTO_CARATTERI), lunghezza: s.length } : null;
   }
