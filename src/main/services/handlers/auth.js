@@ -823,15 +823,19 @@ module.exports = function register(on, ctx) {
     try { return await taccuinoDaParte(); } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
   }));
   on(MSG.MANUTENTORE_TACCUINO_RIMETTI, ownerOnly(async (msg) => {
-    const quale = msg && msg.quale;
-    if (!['attuale', 'messoDaParte', 'indicazioni'].includes(quale)) return { ok: false, error: 'Non so cosa rimettere.' };
+    const dati = richiestaRimetti(msg);
+    if (!dati) return { ok: false, error: 'Non so cosa hai letto: ricarica la pagina e riprova.' };
     try {
-      await scriviOwner(quale === 'indicazioni' ? { op: OP_TACCUINO.rimettiIndicazioni } : { op: OP_TACCUINO.rimetti, quale });
+      await scriviOwner(dati);
       return await taccuinoDaParte();
-    } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
+    } catch (e) {
+      // Col rifiuto torna la rilettura: la pagina mostra quello che c'è adesso, e l'owner lo rilegge prima di riprovare.
+      const error = erroreTaccuino(e);
+      try { return { ok: false, error, taccuino: await taccuinoDaParte() }; } catch (_) { return { ok: false, error }; }
+    }
   }));
   on(MSG.MANUTENTORE_INDICAZIONI_SCARTA, ownerOnly(async (msg) => {
-    const ids = (Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^I-\d{1,6}$/.test(x));
+    const ids = (Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => ID_INDICAZIONE.test(x));
     if (!ids.length) return { ok: false, error: 'Nessuna indicazione da scartare.' };
     try {
       for (const id of ids) await scriviOwner({ op: OP_TACCUINO.togli, id });
