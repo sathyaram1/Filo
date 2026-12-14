@@ -120,7 +120,7 @@ server un verdetto raccontato non lo legge).
    su **fail** anche i **motivi**, in un file JSON:
    ```bash
    node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>
-   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json>
+   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json> --tipo <difetto|decisione>
    ```
    I motivi dicono in forma chiusa, accanto alla prosa, perché è fail: un
    elenco di `{ "tipo": "<tipo>", "voci": ["<nome>", …] }`. Le voci sono nomi
