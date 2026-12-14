@@ -116,6 +116,10 @@
   function percheAltraApp(x) {
     const m = String(x.motivo || '');
     if (m === 'exfil') return 'il testo contiene cose lette in questo compito, e l\'altra applicazione lo riceve';
+    if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
+    if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
+    if (m === 'tasto:distruttivi') return 'quel tasto può cancellare quello che è selezionato, e da Filo non si disfa';
+    if (m === 'fuoco-ignoto') return 'Filo non sa quale controllo riceve il tasto';
     if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e da Filo non si disfa';
     if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
     if (/:denaro$/.test(m)) return 'il controllo spende soldi';
