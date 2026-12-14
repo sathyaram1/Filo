@@ -336,7 +336,7 @@ export function storico(corse, { chiavi = ['tempoMs', 'memoriaKB', 'richieste', 
     const righe = confronta(valide[i - 1].esito, valide[i].esito, { derive }).filter((r) => r.verdetto === 'peggio');
     if (righe.length) peggioramenti.push({ da: valide[i - 1].commit, a: valide[i].commit, fusione: valide[i].fusione || '', righe });
   }
-  return { andamento, peggioramenti, corse: valide.length };
+  return { andamento, peggioramenti, derive, corse: valide.length };
 }
 
 export function testoStorico(s, { chiavi = ['tempoMs', 'memoriaKB', 'richieste', 'byteScript'] } = {}) {
