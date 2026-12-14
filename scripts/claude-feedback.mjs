@@ -474,6 +474,19 @@ export async function main(argvIn) {
     if (!v.ok) { console.error(`RIFIUTATO: --aspetta: ${v.motivo}. Non ho aperto niente.`); return v.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
     listaAttese = v.attese;
   }
+  // --sostituisce (#3137): chi è sostituito si controlla prima di aprire, e si ritira solo se il nuovo nasce intero.
+  let sostituito = null;
+  if (argv.includes('--sostituisce')) {
+    const raw = flag('sostituisce');
+    const letto = globalThis.SN_FB_ATTESE.leggiNumeri(raw || '');
+    if (!letto.ok || letto.numeri.length !== 1) { console.error(`RIFIUTATO: --sostituisce vuole un numero di feedback (--sostituisce 3070), non «${String(raw || '').slice(0, 30)}». Non ho aperto niente.`); return EXIT.USO; }
+    const token = cred.idToken || (await credenziale.ottieni()).idToken;
+    if (!token) { console.error('RIFIUTATO: --sostituisce legge il feedback da ritirare, e senza token admin non si legge: node scripts/admin-login.mjs. Non ho aperto niente.'); return EXIT.RIFIUTATO; }
+    let p;
+    try { p = await sostituzione.prova(letto.numeri[0], token); } catch (e) { p = { ok: false, rete: true, motivo: `lettura fallita: ${String((e && e.message) || e)}` }; }
+    if (!p.ok) { console.error(`RIFIUTATO: --sostituisce #${letto.numeri[0]}: ${p.motivo}. Non ho aperto niente.`); return p.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
+    sostituito = { num: letto.numeri[0], token, prova: p };
+  }
   const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, attese: listaAttese });
   if (!r.ok) {
     console.error(`${r.uso ? 'USO' : 'RIFIUTATO'}: ${r.motivo}`);
