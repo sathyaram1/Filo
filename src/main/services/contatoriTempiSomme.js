@@ -41,6 +41,11 @@ function aggiungi(c, fascia, n, pseudonimo, mese) {
 }
 const copie = (mesi) => Math.max(0, ...[...mesi.values()].map((s) => s.size));
 
+// Le fasce che stanno tutte sopra la soglia del lento: quelle che cominciano dove la soglia finisce o oltre.
+function fasceLente(T = globalThis.SN_CONTATORI_TEMPI) {
+  return T.FASCE.filter((_f, i) => i > 0 && T.FASCE[i - 1][1] >= T.LENTO_MS).map(([k]) => k);
+}
+
 // Regole della soglia: patterns/una-somma-su-meno-di-cinque-copie-non-dice-il-numero.md. Lo zero è sotto soglia come gli
 // altri; quota e peso nascono dalle volte lente, e si mostrano solo se le volte lente stanno sopra la soglia.
 function chiusa(c, T) {
