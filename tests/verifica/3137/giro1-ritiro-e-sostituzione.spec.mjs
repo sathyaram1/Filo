@@ -137,7 +137,7 @@ test('feedback:apri --sostituisce col ritiro vero: nasce il nuovo con l’allega
       const codice = await S.main(['Titolo nuovo', 'Testo nuovo', '--locale', '--sostituisce', '45', '--allega', join(dir, 'spec.md')]);
       expect(codice, righe.err.join('\n')).toBe(S.EXIT.FATTO);
       expect(scritture.filter((s) => s.nascita).length).toBe(1);
-    });
+    }, { cifraLaNascita: true });
   } finally { togliCartella(dir); }
   const nuovo = [...db.entries()].find(([, d]) => d.fields.seq?.integerValue === '50');
   expect(nuovo, 'il nuovo è nato col numero 50').toBeTruthy();
