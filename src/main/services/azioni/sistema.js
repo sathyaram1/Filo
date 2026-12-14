@@ -24,7 +24,8 @@ async function azioneEseguiComando(action, { sender }) {
   // cwd PERSISTENTE: si parte dalla cartella corrente e si cattura quella risultante, così
   // un `cd` resta valido per il comando dopo e il client aggiorna la barra.
   const cwd = getAssistantCwd(sender);
-  const out = await runCommand(cmd, { shell, cwd, trackCwd: true });
+  // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
+  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).

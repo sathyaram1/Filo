@@ -105,7 +105,8 @@ function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = n
   const C = classificatore();
   const p = C.pulisciPercorso(percorso);
   if (!p) return false;
-  const lettere = reti ? reti(p) : require('./shell').unitaDiRete(p, { win });
+  // Qui conta anche il disco che l'utente ha collegato da sé: un documento di rete si apre solo dalle sue cartelle (#1499).
+  const lettere = reti ? reti(p) : require('./shell').unitaDiRete(p, { win, diUtente: () => false });
   return C.diRete(p, { win, reti: lettere });
 }
 
