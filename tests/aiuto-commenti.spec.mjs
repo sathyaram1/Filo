@@ -419,7 +419,7 @@ test('con «L\'Aiuto legge i commenti» spento nemmeno il testo della pagina par
   expect(primo).not.toContain('Io la lascio due giorni');
 });
 
-test('su Facebook coi commenti aperti in un dialogo, l\'Aiuto legge il dialogo e non il feed dietro', async ({ app, shell, openTab, testServer }) => {
+test('su Facebook coi commenti aperti in un dialogo, l\'Aiuto legge prima il dialogo e poi il feed dietro', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const url = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><title>Facebook</title></head><body style="margin:0">
     <div class="x9f619 x1n2onr6"><div role="main" class="x78zum5"><div role="article" class="x1yztbdb">Post del feed dietro al dialogo</div></div></div>
