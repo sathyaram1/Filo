@@ -1498,7 +1498,8 @@
       });
     };
 
-    Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo });
+    // Su una selezione lo strato apre il menu accanto al testo, senza coprirlo (#1450).
+    Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo, selezione: !!selInfo });
 
     if (wantCorrection) {
       // Col timestamp di apertura il modulo spellcheck consegna subito un broadcast già
