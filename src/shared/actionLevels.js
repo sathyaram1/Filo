@@ -101,10 +101,10 @@
     const win = x.finestra ? cit(x.finestra, true) : null;
     const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
     const g = gestoAltraApp(a, x);
-    const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${perchéAltraApp(x)}.` : '';
+    const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheAltraApp(x)}.` : '';
     return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche];
   }
-  function perchéAltraApp(x) {
+  function percheAltraApp(x) {
     const m = String(x.motivo || '');
     if (m === 'exfil') return 'il testo contiene cose lette in questo compito, e l\'altra applicazione lo riceve';
     if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e da Filo non si disfa';
