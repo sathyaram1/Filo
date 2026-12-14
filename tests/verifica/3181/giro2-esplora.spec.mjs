@@ -47,14 +47,12 @@ test('barra laterale: un clic su un’icona si conta', async ({ app, openTab, te
   expect(quante(g, 'barra.icone.saveForLater:clic:')).toBe(1);
 });
 
-test('avvisi: un clic su un pulsante di un avviso si conta', async ({ app }) => {
+test('avvisi: un clic su un pulsante di un avviso si conta', async ({ app, shell, avvisi }) => {
   test.setTimeout(60_000);
-  await app.evaluate(() => globalThis.__filoUpdater.avvisaInstallazioneFallita('0.2.234'));
-  let vista = null;
-  for (let i = 0; i < 100 && !vista; i++) {
-    vista = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avvisi.html'); } catch (_) { return false; } });
-    if (!vista) await new Promise((r) => setTimeout(r, 100));
-  }
+  await shell.evaluate(() => {
+    window.filoNotify('Scaricato: report.pdf', { durationSec: 0, actions: [{ label: 'Apri file', onClick: () => {} }, { label: 'Apri cartella', onClick: () => {} }] });
+  });
+  const vista = await avvisi();
   const b = vista.locator('.shell-notif.show button[data-azione]').first();
   await expect(b).toBeVisible({ timeout: 10_000 });
   console.log('azione', await b.getAttribute('data-azione'));
