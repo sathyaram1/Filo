@@ -1072,34 +1072,45 @@
     return `<div class="dk-msg-text dk-md">${html}</div>`;
   }
 
-  // Ragionamento del modello (#331): aperto mentre Filo pensa (si vede scorrere in diretta),
-  // collassato a risposta arrivata, salvo scelta esplicita dell'utente (m.cotOpen).
-  function cotHtml(m) {
-    if (!m.reasoning) return '';
-    const open = m.cotOpen !== undefined ? m.cotOpen : !!m.pending;
-    return `
-      <div class="dk-cot" data-toggle-cot="1" data-open="${open ? 1 : 0}" role="button" tabindex="0"
-           aria-expanded="${open ? 'true' : 'false'}"
-           title="${open ? 'Clicca per nascondere il ragionamento' : 'Clicca per vedere il ragionamento'}">
-        <span class="dk-cot-head"><span>${open ? '▾' : '▸'}</span><span>Ragionamento</span></span>
-        ${open ? `<div class="dk-cot-body">${esc(m.reasoning)}</div>` : ''}
-      </div>`;
+  // Il filo dell'attesa della bolla (#1372): qui solo il posto, il blocco vive fuori dall'HTML delle bolle (che si
+  // rifà a ogni ridisegno) e lo rimette al suo posto montaAttese. Lo ha la risposta in arrivo e ogni risposta che ha
+  // un lavoro salvato.
+  const attese = new WeakMap(); // bolla → contenitore del suo blocco
+  function attesaHtml(m) {
+    return m.pending || attese.has(m) || m.attivita || m.reasoning ? '<div class="dk-attesa"></div>' : '';
   }
-
-  // Bolla in attesa: la frase del modello appena c'è, e la fase della ricerca con quante carte su quante (#382).
-  function progressHtml(p) {
-    if (!p || !(p.total > 0)) return '<div class="dk-msg-pending">Filo sta pensando…</div>';
-    const n = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
-    const done = Math.min(Number(p.done) || 0, p.total);
-    const label = p.fase === 'controllo'
-      ? `Controllo una per una le ${n(p.total)} carte trovate…`
-      : 'Cerco le carte su Scryfall…';
-    const pct = Math.round((done / p.total) * 100);
-    return `${p.reply ? rispostaHtml(p.reply) : ''}
-      <div class="dk-msg-pending dk-progress" role="status">
-        <span>${esc(label)}</span><span class="dk-progress-n">${n(done)} di ${n(p.total)}</span>
-        <span class="dk-progress-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
-      </div>`;
+  // Le bolle riaperte ridisegnano il loro blocco quando arrivano vicino alla vista: una chat salvata ne ha migliaia.
+  let osservaAttese = null;
+  function montaAttese() {
+    const log = $('chatLog');
+    const msgs = current ? chatByDeck.get(current.id) || [] : [];
+    for (const ph of log.querySelectorAll('.dk-attesa')) {
+      const bubble = ph.closest('[data-msg-i]');
+      const m = bubble && msgs[Number(bubble.dataset.msgI)];
+      if (!m) continue;
+      const box = attese.get(m);
+      if (box) { if (box.parentNode !== ph) ph.replaceChildren(box); continue; }
+      if (!osservaAttese) {
+        osservaAttese = new IntersectionObserver((entries) => {
+          for (const en of entries) {
+            if (!en.isIntersecting) continue;
+            osservaAttese.unobserve(en.target);
+            ridisegnaAttesa(en.target);
+          }
+        }, { root: log, rootMargin: '400px 0px' });
+      }
+      osservaAttese.observe(ph);
+    }
+  }
+  function ridisegnaAttesa(ph) {
+    if (!ph.isConnected || !current) return;
+    const bubble = ph.closest('[data-msg-i]');
+    const m = bubble && (chatByDeck.get(current.id) || [])[Number(bubble.dataset.msgI)];
+    if (!m || attese.has(m) || m.pending) return;
+    const box = window.SN_DK_ATTESA.nuovoContenitore();
+    ph.replaceChildren(box);
+    if (window.SN_DK_ATTESA.ridisegna(box, m)) attese.set(m, box);
+    else box.remove();
   }
 
   function chatBubbleHtml(m, isLast) {
