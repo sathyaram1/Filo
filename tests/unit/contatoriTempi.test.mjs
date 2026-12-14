@@ -1,0 +1,210 @@
+// I tempi di risposta dei contatori (#3181): gli elenchi chiusi confrontati col codice, la sentinella della privacy (un
+// indirizzo, un titolo, un testo libero non escono), il servizio del main e le somme dell'owner.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'contatoriGiornalieri', 'disposizioneIcone', 'contatoriTempi']) {
+  require(join(ROOT, 'src', 'shared', `${f}.js`));
+}
+const T = globalThis.SN_CONTATORI_TEMPI;
+const Tempi = require(join(ROOT, 'src', 'main', 'services', 'contatoriTempi.js'));
+const TempiSomme = require(join(ROOT, 'src', 'main', 'services', 'contatoriTempiSomme.js'));
+const leggi = (p) => readFileSync(join(ROOT, p), 'utf8');
+
+// Un servizio dei contatori finto: tiene l'ora in memoria e ricorda con che incognito è stato chiamato.
+function finto() {
+  const ora = {};
+  const chiamate = [];
+  return { ora, chiamate, contatori: { tempi: (fn, opz) => { chiamate.push(opz); fn(ora); return Promise.resolve(true); } } };
+}
+const PC = () => ({ ram: 'g8', core: 'c4' });
+
+test('gli elenchi chiusi sono copie del codice: icone, schede di Gestione, pagine e selettori', () => {
+  assert.deepEqual([...T.ICONE], Object.keys(globalThis.SN_DISPOSIZIONE_ICONE.ICONE), 'le icone di SN_DISPOSIZIONE_ICONE');
+  const tabs = [...leggi('src/pages/manage/manage.html').matchAll(/class="mg-tab[^"]*" data-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...T.SCHEDE_GESTIONE].sort(), [...new Set(tabs)].sort(), 'le schede di Gestione');
+  const cartelle = readdirSync(join(ROOT, 'src', 'pages')).filter((d) => statSync(join(ROOT, 'src', 'pages', d)).isDirectory());
+  for (const d of cartelle) {
+    if (['menu', 'riquadri', 'dashboard'].includes(d)) continue;
+    assert.ok(T.PAGINE_INTERNE.includes(d), `la pagina ${d} manca: i suoi gesti sarebbero «altro.altro»`);
+  }
+  const shell = leggi('src/renderer/shell.html');
+  for (const [sel] of T.DERIVATI.shell) {
+    const id = /#([\w-]+)/.exec(sel);
+    if (id) assert.match(shell, new RegExp(`id="${id[1]}"`), `${sel} non c'è più nella shell`);
+  }
+  const home = leggi('src/pages/dashboard/dashboard.html');
+  for (const [sel] of T.DERIVATI.newtab) assert.match(home, new RegExp(`id="${sel.slice(1)}"`), `${sel} non c'è più nella home`);
+  // Ogni nome intero di un selettore è nell'elenco della sua pagina.
+  for (const [p, regole] of Object.entries(T.DERIVATI)) {
+    for (const [, zona, attr] of regole) if (!attr) assert.ok(T.ELEMENTI[p].includes(zona), `${p}.${zona} fuori dall'elenco`);
+  }
+  // Ogni data-misura scritto nel codice è un nome dell'elenco della sua pagina.
+  for (const [file, pagina] of [['src/pages/manage/manage.html', 'manage'], ['src/pages/manage/manageTempi.js', 'manage']]) {
+    for (const m of leggi(file).matchAll(/(?:data-misura="|dataset\.misura = ')([^"']+)/g)) {
+      assert.ok(T.ELEMENTI[pagina].includes(m[1]), `${m[1]} in ${file} non è nell'elenco di ${pagina}`);
+    }
+  }
+});
+
+test('la superficie viene dall’indirizzo di Filo; una pagina web non ne ha', () => {
+  assert.equal(T.paginaDi('filo://shell/shell.html'), 'shell');
+  assert.equal(T.paginaDi('filo://shell/barra.html'), 'barra');
+  assert.equal(T.paginaDi('filo://shell/avvisi.html'), 'avvisi');
+  assert.equal(T.paginaDi('filo://menu/'), 'menu');
+  assert.equal(T.paginaDi('filo://riquadri/riquadri.html#12'), 'riquadri');
+  assert.equal(T.paginaDi('filo://manage/manage.html?tab=contatori'), 'manage');
+  assert.equal(T.paginaDi('filo://newtab/'), 'newtab');
+  assert.equal(T.paginaDi('filo://sconosciuta/'), 'altro');
+  assert.equal(T.paginaDi('https://banca.example/filo://manage/'), '');
+  assert.equal(T.paginaDi('file:///home/x/filo.html'), '');
+});
+
+test('il nome lo dà il codice: data-misura, poi gli attributi già scritti, mai il testo dell’elemento', () => {
+  const el = (attrs, padre = null) => ({
+    attrs, dataset: Object.fromEntries(Object.entries(attrs).filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase()), v])),
+    textContent: 'Estratto conto di Mario',
+    getAttribute(k) { return this.attrs[k]; },
+    closest(sel) {
+      for (let n = this; n; n = n.padre) {
+        if (sel === '[data-misura]' && n.attrs['data-misura']) return n;
+        if (sel === '[data-id]' && n.attrs['data-id']) return n;
+        if (sel === '.mg-tab[data-tab]' && n.attrs['data-tab']) return n;
+      }
+      return null;
+    },
+    padre,
+  });
+  assert.equal(T.candidatoDi('manage', el({}, el({ 'data-misura': 'contatori.rileggi' }))), 'contatori.rileggi');
+  assert.equal(T.candidatoDi('barra', el({ 'data-id': 'help' })), 'icone.help');
+  assert.equal(T.candidatoDi('manage', el({ 'data-tab': 'contatori' })), 'schede.contatori');
+  assert.equal(T.candidatoDi('editor', el({})), '', 'senza attributi non ha nome');
+  assert.equal(T.candidatoDi('barra', null), '');
+});
+
+test('privacy: chi scrive accetta solo nomi dell’elenco chiuso e fasce; un indirizzo, un titolo, un testo libero diventano «altro»', () => {
+  const f = finto();
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, log: () => {} });
+  s.gesti('barra', [
+    { e: 'icone.help', g: 'clic', ms: 12 },
+    { e: 'https://banca.example/conto?id=42', g: 'clic', ms: 140 },
+    { e: 'Estratto conto - Banca Rossi', g: 'destro', ms: 40 },
+    { e: 'ciao come stai, mi chiamo Mario', g: 'tasto', ms: 900, testo: 'ciao come stai', url: 'https://x.example' },
+    { e: 'icone.help', g: 'clic', ms: '35' },
+    { e: 'icone.help', g: 'scorri', ms: 10 },
+    { a: 'barra_home', ms: 30 },
+  ]);
+  const g = T.dati(f.ora).gesti;
+  assert.deepEqual(Object.keys(g).sort(), ['barra.altro:clic:ms200', 'barra.altro:destro:ms50', 'barra.altro:tasto:s1', 'barra.icone.help:clic:ms50']);
+  assert.deepEqual(T.dati(f.ora).attese, {}, 'la barra della home vale solo dalla home');
+  const doc = T.documento({ pseudonimo: 'b'.repeat(20), chiave: '2026-12-14T09', app: '0.3.13', os: 'win', dati: f.ora });
+  assert.equal(T.valida(doc).ok, true, T.valida(doc).motivo);
+  const uscita = JSON.stringify(doc);
+  for (const parola of ['banca', 'http', 'Estratto', 'Mario', 'ciao', 'example']) assert.ok(!uscita.includes(parola), `«${parola}» è uscito`);
+  assert.deepEqual([doc.ram, doc.core], ['g8', 'c4'], 'la classe del PC accanto alle misure');
+  // Una chiave scritta a mano nell'ora (un disco manomesso, un modulo che sbaglia) non esce: il documento si ricostruisce.
+  T.dati(f.ora).gesti['barra.https://banca.example:clic:ms50'] = 3;
+  T.dati(f.ora).gesti['manage.schede.banca-example:clic:ms50'] = 3;
+  const doc2 = T.documento({ pseudonimo: 'b'.repeat(20), chiave: '2026-12-14T09', app: '0.3.13', os: 'win', dati: f.ora });
+  assert.ok(!JSON.stringify(doc2).includes('banca'), 'fuori dall’elenco chiuso non esce, anche con la forma giusta');
+  assert.equal(T.valida({ ...doc2, gesti: { ...doc2.gesti, 'manage.schede.banca-example:clic:ms50': '1' } }).ok, false);
+});
+
+test('ogni chiave di un documento sta nell’elenco chiuso intero (confronto a macchina)', () => {
+  const f = finto();
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => 1000, fotogramma: async () => 1050, log: () => {} });
+  for (const p of T.PAGINE) for (const g of T.GESTI) s.gesti(p, [{ e: (T.ELEMENTI[p] || ['x.y'])[0], g, ms: 3000 }]);
+  s.gesti('newtab', [{ a: 'barra_home', ms: 220 }]);
+  s.strato('menu', 'apri', 900);
+  const doc = T.documento({ pseudonimo: 'c'.repeat(20), chiave: '2026-12-14T10', app: '0.3.13', os: 'mac', dati: f.ora });
+  const elenco = Object.fromEntries(T.MAPPE.map((c) => [c, new Set(T.chiaviDi(c))]));
+  for (const c of T.MAPPE) for (const k of Object.keys(doc[c])) assert.ok(elenco[c].has(k), `${c}: ${k}`);
+  assert.deepEqual(Object.keys(doc), [...T.CAMPI]);
+  assert.equal(doc.attese['barra_home:ms500'], '1');
+  assert.equal(doc.attese['menu:apri:ms100'], '1');
+});
+
+test('apertura di una pagina interna: la prima dall’avvio e le altre sono due misure distinte, la riserva a parte', () => {
+  const f = finto();
+  let t = 10000;
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => t, log: () => {} });
+  const wc1 = {};
+  assert.equal(s.apertura(wc1, 'filo://options/', { schedaNuova: true }), true);
+  assert.equal(s.paginaPronta(wc1, 'filo://options/', { disegno: 10080, usabile: 10350 }), true);
+  const wc2 = {};
+  t = 20000;
+  s.apertura(wc2, 'filo://options/');
+  s.paginaPronta(wc2, 'filo://options/', { disegno: 20030, usabile: 20040 });
+  const wc3 = {};
+  t = 30000;
+  s.apertura(wc3, 'filo://newtab/', { riserva: true, schedaNuova: true });
+  s.paginaPronta(wc3, 'filo://newtab/', { disegno: 30020, usabile: 30020 });
+  const a = T.dati(f.ora).attese;
+  assert.deepEqual(a, {
+    'pagina:options:prima:nuova:disegno:ms100': 1, 'pagina:options:prima:nuova:usabile:ms500': 1,
+    'pagina:options:dopo:nuova:disegno:ms50': 1, 'pagina:options:dopo:nuova:usabile:ms50': 1,
+    'pagina:newtab:prima:riserva:disegno:ms50': 1, 'pagina:newtab:prima:riserva:usabile:ms50': 1,
+    'scheda_nuova:riserva:ms50': 1,
+  });
+  assert.equal(s.paginaPronta(wc3, 'filo://newtab/', { disegno: 30020, usabile: 30020 }), false, 'una volta sola per apertura');
+  assert.equal(s.apertura({}, 'https://sito.example/'), false, 'una pagina web non si misura');
+  const wc4 = {};
+  s.apertura(wc4, 'filo://editor/');
+  assert.equal(s.paginaPronta(wc4, 'filo://history/', { disegno: 30010, usabile: 30010 }), false, 'un’altra pagina nella stessa vista non chiude l’attesa');
+  assert.equal(s.paginaPronta({}, 'filo://editor/', { disegno: 1, usabile: 2 }), false, 'senza apertura chiesta non conta niente');
+});
+
+test('il cambio di scheda: età in fasce e attesa fino al fotogramma; senza fotogramma non conta', async () => {
+  const f = finto();
+  let t = 0;
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, adesso: () => t, fotogramma: async () => t + 140, log: () => {} });
+  s.cambio({}, 45 * 60 * 1000);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(T.dati(f.ora).attese, { 'cambio_scheda:h1:ms200': 1 });
+  const g = finto();
+  const muta = Tempi.crea({ contatori: g.contatori, pc: PC, fotogramma: () => Promise.reject(new Error('distrutta')), log: () => {} });
+  muta.cambio({}, 1000);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(T.dati(g.ora).attese, {});
+});
+
+test('incognito: passa al servizio, che non conta; un lotto enorme si taglia col log', () => {
+  const f = finto();
+  const log = [];
+  const s = Tempi.crea({ contatori: f.contatori, pc: PC, log: (...a) => log.push(a.join(' ')) });
+  s.gesti('shell', [{ e: 'schede.nuova', g: 'clic', ms: 5 }], { incognito: true });
+  assert.deepEqual(f.chiamate.at(-1), { incognito: true });
+  s.gesti('shell', Array.from({ length: Tempi.LOTTO_MAX + 5 }, () => ({ e: 'schede.nuova', g: 'clic', ms: 5 })));
+  assert.equal(T.dati(f.ora).gesti['shell.schede.nuova:clic:ms50'], 1 + Tempi.LOTTO_MAX);
+  assert.ok(log.some((l) => l.includes(String(Tempi.LOTTO_MAX + 5))), 'il taglio si dice');
+});
+
+test('le somme dell’owner: peso, soglia di cinque copie, filtro della classe e confronto fra versioni', () => {
+  const doc = (p, app, ram, gesti) => ({ v: 1, pseudonimo: p.padEnd(20, '0'), giorno: '2026-12-10', app, os: 'win', ram, core: 'c4', gesti, attese: {} });
+  const docs = [];
+  for (let i = 0; i < 6; i++) {
+    docs.push(doc(`a${i}`, '0.3.13', 'g8', { 'barra.icone.help:clic:ms50': '10', 'barra.icone.help:clic:s1': '2', 'shell.schede.nuova:clic:ms500': '5' }));
+    docs.push(doc(`b${i}`, '0.3.12', 'g16', { 'barra.icone.help:clic:ms50': '4', 'barra.icone.help:clic:ms200': '8' }));
+  }
+  docs.push(doc('c0', '0.3.13', 'g8', { 'manage.altro:clic:oltre': '50' }));
+  const s = TempiSomme.somma(docs, { app: '0.3.13', confronto: '0.3.12', T });
+  assert.deepEqual(s.righe.map((r) => r.chiave), ['shell.schede.nuova:clic', 'barra.icone.help:clic', 'manage.altro:clic']);
+  const [nuova, aiuto, altro] = s.righe;
+  assert.equal(nuova.a.peso, 30);
+  assert.equal(nuova.b, null, 'senza conti nella versione di confronto è un trattino, non uno zero');
+  assert.equal(aiuto.a.n, 72);
+  assert.equal(aiuto.a.peso, 12);
+  assert.equal(Math.round(aiuto.b.quota * 100), 67);
+  assert.deepEqual(altro.a, { sotto: true }, 'una copia sola non mostra numeri');
+  assert.deepEqual(s.versioni, ['0.3.13', '0.3.12']);
+  const g16 = TempiSomme.somma(docs, { classe: 'ram:g16', T });
+  assert.deepEqual(g16.righe.map((r) => r.chiave), ['barra.icone.help:clic']);
+  assert.equal(TempiSomme.richiestaStorta({ dal: '2026-12-01', al: '2026-12-14', classe: 'ram:banca' }, globalThis.SN_CONTATORI, T), 'Classe del computer non valida.');
+});
