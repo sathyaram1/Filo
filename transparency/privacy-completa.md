@@ -134,7 +134,7 @@ Per usare i modelli che ti offro, Filo chiede al server un posto per la tua inst
 
 **La lista d'attesa.** Se i posti sono finiti, la tua installazione entra in lista: il server tiene il tuo pseudonimo, l'ora in cui sei arrivato e, se sei in attesa per la tua connessione, l'impronta della connessione descritta più sotto. Nessuna email. Quando arriva il tuo turno la voce si cancella e diventa il documento del posto.
 
-Il vecchio registro d'uso, una riga per ogni chiamata ai modelli con pseudonimo, funzione, modello, token e costo, non si scrive più: le righe di prima restano sul server, e le cancello se me lo chiedi.
+Il vecchio registro d'uso, una riga per ogni chiamata ai modelli con pseudonimo, funzione, modello, token e costo, non si scrive più: una versione di Filo che lo manda ancora riceve un rifiuto dal server, e la riga non resta. Le righe di prima restano sul server, e le cancello se me lo chiedi.
 
 Lo pseudonimo è stabile, lo stesso per sempre per la stessa installazione. Non contiene il tuo nome, la tua email o il tuo account Google, e da lì non si risale a loro.
 
