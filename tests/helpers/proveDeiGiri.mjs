@@ -91,11 +91,13 @@ export function asserisceQualcosa(src) {
   return /\b(expect|assert)\s*[.(]/.test(scorri(src).codice);
 }
 
-// Le prime parole non vogliono contesto. «Temporaneo» e «temp» sì: le prove
-// vere parlano di file e cartelle temporanee di Filo e del sistema, e solo una
-// prova che lo dice di SÉ («questa prova è temporanea», «temp spec») si accusa.
-const SEMPRE = /\bthrowaway\b|usa[- ]e[- ]getta|\bdelete (this )?after\b|\bTEMP (audit|spec|test|prova)\b/i;
-const DI_SE = /\b(prova|spec|test)\s+(è\s+|is\s+)?(temporane[ao]|provvisori[ao]|temporary|temp)\b|\b(temporary|temp)\s+(audit\s+)?(test|spec)\b/i;
+// Le prove vere parlano di cartelle, partizioni e repo temporanei o usa-e-getta:
+// si accusa solo chi lo dice di SÉ («questa prova è temporanea», «TEMP audit
+// spec», «AUDIT (routine, throwaway)»), con al più due parole in mezzo.
+const PASSAGGIO = '(usa[- ]e[- ]getta|throwaway|temporane[ao]|provvisori[ao]|temporary|temp)';
+const SE = '(prova|spec|test|audit)';
+const DI_SE = new RegExp(`\\b${SE}(\\s+\\S+){0,2}?\\s+${PASSAGGIO}\\b|\\b${PASSAGGIO}(\\s+\\S+){0,2}?\\s+${SE}\\b`, 'i');
+const SEMPRE = /\bdelete (this )?after\b/i;
 
 /**
  * La prova si dichiara di passaggio? Si leggono tutti i suoi commenti, non solo
