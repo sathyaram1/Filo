@@ -186,6 +186,7 @@ function carica() {
   if (deposito && typeof deposito.pronto === 'function' && !deposito.pronto()) return;
   caricato = true;
   if (!deposito) return;
+  if (suoi.size || letti.esporta().length) salvaPresto();
   let lista = null;
   try { lista = JSON.parse(deposito.leggi() || 'null'); } catch (_) { lista = null; }
   if (!Array.isArray(lista)) return;
