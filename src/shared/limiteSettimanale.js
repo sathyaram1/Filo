@@ -68,9 +68,9 @@
     if (usato == null) return null;
     return Math.max(0, Math.min(100, (usato / limite) * 100));
   }
-  // Un numero che non si conosce è un trattino; 99,6 non è ancora 100.
+  // Un numero che non si conosce è un trattino; 99,6 non è ancora 100, ma 19,9999999 (11 − 8,8 in virgola mobile) è 20.
   function testoPercentuale(p) {
-    return p == null || !Number.isFinite(p) ? '–' : `${Math.floor(p)}%`;
+    return p == null || !Number.isFinite(p) ? '–' : `${Math.floor(p + 1e-9)}%`;
   }
 
   function sogliaDi(server) {
