@@ -239,7 +239,14 @@
   // Riscrive le voci che `fn` cambia (una chat cancellata toglie il suo testo, #866): costi e tempi restano, e il testo
   // tolto non resta su disco in una riga di prima. Dal disco a pezzi, senza fermare l'app (#1259): `inizio` (ms) scarta
   // le voci nate prima, `grezza(riga)` falso le righe che `fn` non cambierebbe (`SN_CHAT_ARCHIVE.filtroGrezzo`).
-  async function redigi(fn, { inizio = null, grezza = null } = {}) {
+  let ripulitureInCorso = Promise.resolve();
+  function redigi(fn, opzioni) {
+    const lavoro = redigiOra(fn, opzioni);
+    ripulitureInCorso = ripulitureInCorso.then(() => lavoro).catch(() => {});
+    return lavoro;
+  }
+
+  async function redigiOra(fn, { inizio = null, grezza = null } = {}) {
     const daIlInizio = Number.isFinite(inizio) ? inizio : null;
     const tocca = (it) => {
       if (daIlInizio == null || !it || it.timestamp == null) return true;
