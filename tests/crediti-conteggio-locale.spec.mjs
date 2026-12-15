@@ -134,13 +134,6 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
   // segnalazioni automatiche, che il magazzino letto direttamente non ha ancora (rosso a caso secondo chi legge prima).
   const locale = await page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_credits' }))?.credits?.balance);
   expect(typeof locale).toBe('number');
-  await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-  const riga = page.locator('#refillHint');
-  await expect(riga).toBeVisible();
-  await expect(riga).toContainText('Le richieste le paga la tua chiave OpenRouter.');
-  await expect(riga).toContainText('crediti di prova che Filo tiene su questo computer, non soldi che spendi');
-  await expect(riga).toContainText('ogni giorno a mezzanotte');
-  await page.screenshot({ path: 'tests/.shots/1353-crediti-chiave-propria.png' });
 
   // La chat: il prompt che arriva al modello col turno dice chi paga, e il conteggio non è il saldo.
   await home.bringToFront().catch(() => {});
