@@ -180,10 +180,11 @@ test('(2) al completo: la frase con la posizione, poi il posto arriva da solo co
   // Si libera un posto: il ricontrollo (accorciato a 2 s nelle prove) lo ritira e avvisa.
   const statiPrima = seen.states;
   promosso = true;
-  await expect(h.getByText('C’è posto: Filo è pronto.')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => confirmText(h), { timeout: 30_000 }).toContain('C’è posto: Filo è pronto.');
   expect(seen.states).toBeGreaterThan(statiPrima);
   expect(seen.redeems.filter((c) => c === '').length, 'la chiave si ritira con un riscatto senza codice').toBeGreaterThanOrEqual(2);
-  await h.getByRole('button', { name: 'Evviva!' }).click();
+  await h.screenshot({ path: 'tests/.shots/3148-posto-arrivato.png' }).catch(() => {});
+  await clickConfirm(h, 'ok');
   const risposta = await chiedi(h, 'adesso?');
   await expect(risposta).toContainText('RISPOSTA-OK', { timeout: 30_000 });
 });
