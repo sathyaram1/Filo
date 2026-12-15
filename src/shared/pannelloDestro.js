@@ -445,12 +445,20 @@
       }, opzioni.uscitaMs);
     }
 
-    document.addEventListener('mouseover', (e) => {
-      if (!aperto) return;
+    // Un riquadro suo che si chiude sotto il puntatore fermo (Salva, Annulla) lascia sotto di lui il foglio: non è
+    // un'uscita finché il puntatore non si muove (#1433.1).
+    let fermoA = null;
+    const fermo = (e) => !!fermoA && e.clientX === fermoA.x && e.clientY === fermoA.y;
+    function sopra(e) {
       if (suoi(e.target)) {
+        fermoA = { x: e.clientX, y: e.clientY };
         fermaUscita();
         if (!dentro) { dentro = true; riferisci(); }
-      } else if (nelTransito(e.target)) {
+        return;
+      }
+      if (fermo(e)) return;
+      fermoA = null;
+      if (nelTransito(e.target)) {
         // Sopra l'Aiuto accanto si passa per andare al pannello o venirne: si chiude uscendo sul foglio o con un clic.
         fermaUscita();
         if (dentro) { dentro = false; riferisci(); }
