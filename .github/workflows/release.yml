@@ -720,6 +720,12 @@ jobs:
           EP_GH_IGNORE_TIME: "true"
         run: npm run release:mac
 
+      # Le protezioni dell'eseguibile (#1540), in tutte e due le architetture dell'app universale: after-pack ferma
+      # la costruzione prima dell'upload, qui si rilegge l'app finita, firmata.
+      - name: L'app per Mac ha le protezioni attese?
+        id: fusibili
+        run: node scripts/controlla-fusibili.mjs darwin dist/mac-universal
+
       # Il passo sopra puo' finire verde senza aver allegato niente (lo
       # strumento, quando decide di non pubblicare, si limita a un avviso).
       # Qui si guarda la release VERA: se i file che il sito e l'aggiornamento
