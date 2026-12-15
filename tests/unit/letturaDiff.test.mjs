@@ -306,11 +306,16 @@ test('la lettura dice in prima riga se il lavoro allarga il manutentore, e il ma
   const forme = [...terza[1].matchAll(/`Allarga il manutentore: ([^`.]+)\.`/g)].map((m) => m[1]);
   assert.deepEqual(forme, ['no', 'sì, chiesto', 'sì, oltre la richiesta'], 'le tre forme chiuse della prima riga');
   assert.match(lettore, /Lettura del diff: <[^>]+>\. Allarga il manutentore: <no \| sì, chiesto \| sì, oltre la richiesta>\./, 'la forma sta nella prima riga che si restituisce');
+  // #3251: il manutentore parte dal verdetto in forma chiusa che l4 e l5 gli mostrano, non dalla riga nelle note.
   const manutentore = ruolo('manutentore.md');
-  assert.match(manutentore, /parti dalla riga «Allarga il manutentore» della lettura del diff/);
-  for (const f of forme.slice(1)) assert.ok(manutentore.includes(`«${f}»`), `il manutentore sa cosa fare con «${f}»`);
-  assert.match(manutentore, /«sì, chiesto»[^.]*`l4 salta`/);
-  assert.match(manutentore, /«sì, oltre la richiesta» `l4 rimanda`/);
+  assert.match(manutentore, /parti da `lettura`, che `l4` e `l5` mettono accanto alla bocciatura anche a testo chiuso/);
+  for (const v of VERDETTI_LETTURA) assert.ok(manutentore.includes(`\`${v}\``), `il manutentore sa cosa fare con «${v}»`);
+  assert.match(manutentore, /Con `chiesto`[^.]*`l4 salta`/);
+  assert.match(manutentore, /Con `oltre`, `voci` sono i nomi di ciò che va oltre la richiesta: `l4 rimanda`/);
+  const registrato = /## Il verdetto, registrato(.*?)(?=## |$)/.exec(lettore);
+  assert.ok(registrato, 'la lettura registra il suo verdetto');
+  const comandi = [...registrato[1].matchAll(/lettura-diff\.mjs --verdetto (\w+)/g)].map((m) => m[1]);
+  assert.deepEqual(comandi, [...VERDETTI_LETTURA], 'un comando per ogni verdetto chiuso, nell’ordine dell’elenco');
   assert.match(ruolo('verifier.md'), /La sua prima riga va nel tuo riassunto così com'è/, 'la riga arriva al manutentore intera');
 });
 
