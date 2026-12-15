@@ -182,19 +182,17 @@ test('alla riapertura il grazie non ricompare', async ({ app }) => {
   await risposta(page);
 
   await expect(page.locator('#thanksOverlay')).toBeVisible();
-  await expect.poll(() => balanceOf(app)).toBe(1050); // 1000 + 50 (ricompensa di base)
 
   await page.locator('.dash-recap-done').click();
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
 
-  // Riapertura: il feedback è già stato premiato → niente popup, saldo invariato.
+  // Riapertura: il feedback è già stato ringraziato → niente popup.
   await page.reload();
   await risposta(page);
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
-  expect(await balanceOf(app)).toBe(1050);
 });
 
-test('una segnalazione VECCHIA risolta oggi paga chi l\'ha mandata come una recente', async ({ app }) => {
+test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una recente', async ({ app }) => {
   // #583, giri 3, 4 e 5 di verifica: lo stesso danno rientrato da tre porte.
   // Il popup non chiedeva la propria scheda per nome: ne chiedeva una PAGINA,
   // le più recenti per DATA D'INVIO. Una segnalazione vecchia ha una data
