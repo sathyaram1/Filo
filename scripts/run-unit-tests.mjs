@@ -697,8 +697,9 @@ export const cartelleDeiTest = (temp) => ({ CLAUDE_CONFIG_DIR: join(temp, 'claud
 
 /** L'ambiente dei test. PURA. */
 export function ambientePerITest(base, temp = '') {
-  // Le manopole di questo lanciatore non arrivano ai test: la sua sentinella guarda i valori veri.
-  const { FILO_UNIT_DIR: _d, FILO_UNIT_TETTO_RIGA: _t, FILO_UNIT_TETTO_FERMO_MS: _f, FILO_UNIT_MARGINE_FINITE_MS: _m, FILO_UNIT_MARGINE_LAVORO_MS: _l, FILO_UNIT_FINITE: _n, FILO_UNIT_ELECTRON: _e, ...env } = base || {};
+  // Le manopole di questo lanciatore non arrivano ai test: la sua sentinella guarda i valori veri. Il motore non
+  // pronto lo decide ogni corsa da sé: quello di una corsa esterna non vale per un lanciatore lanciato da una prova.
+  const { FILO_UNIT_DIR: _d, FILO_UNIT_TETTO_RIGA: _t, FILO_UNIT_TETTO_FERMO_MS: _f, FILO_UNIT_MARGINE_FINITE_MS: _m, FILO_UNIT_MARGINE_LAVORO_MS: _l, FILO_UNIT_FINITE: _n, FILO_UNIT_ELECTRON: _e, FILO_MOTORE_NON_PRONTO: _p, ...env } = base || {};
   for (const k of IDENTITA_SESSIONE) delete env[k];
   if (temp) Object.assign(env, { TMPDIR: temp, TEMP: temp, TMP: temp, ...cartelleDeiTest(temp) });
   return senzaFirma(env);
