@@ -16,6 +16,8 @@ import { SCALA } from './helpers/scala.mjs';
 import { createRequire } from 'node:module';
 import { schermoPerLoScript } from '../scripts/lib/schermo-virtuale.mjs';
 
+const { problemaDelMenu } = createRequire(import.meta.url)('../src/main/provaAFumo.js');
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 // Cartella di output stabile dentro tests/ così posso ispezionare gli
