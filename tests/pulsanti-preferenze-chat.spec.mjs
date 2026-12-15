@@ -241,7 +241,7 @@ test('il ripristino da Automatico coi modelli scelti a mano: una riga vera per i
   await chat.screenshot({ path: 'tests/.shots/pulsanti-preferenze-ripristino-modelli.png' });
   expect(testo).not.toContain('→ nessuno');
   expect(testo).toMatch(/modelli scelti a mano per \d+ funzioni: tolti, valgono quelli predefiniti di Filo/);
-  expect(testo).toContain('Restano le chiavi API, il registro dei modelli e l\'autonomia di Filo');
+  expect(testo).toContain('Restano le chiavi API, i proxy, la chiave del controllo dei siti pericolosi, il registro dei modelli e l\'autonomia di Filo');
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'ok');
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 5_000 }).toBe('system');
