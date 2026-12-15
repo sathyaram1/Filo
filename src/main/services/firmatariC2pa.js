@@ -47,7 +47,7 @@ function automatico() { return process.env.NODE_ENV !== 'test' && !variabileDiPr
 function cartella() {
   let base = '';
   try { base = require('electron').app.getPath('userData'); } catch (_) {}
-  if (!base || typeof base !== 'string') base = process.env.FILO_USER_DATA || '.';
+  if (!base || typeof base !== 'string') base = variabileDiProva('FILO_USER_DATA') || '.';
   return path.join(base, 'firmatari-c2pa');
 }
 function file() { return path.join(cartella(), 'elenco.json'); }
