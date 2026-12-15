@@ -36,8 +36,10 @@ test.beforeAll(async () => {
       if (url === '/walletPendingInvite') return json(res, 200, { result: { status: 'none' } });
       if (url === '/walletState') {
         if (dentro) return json(res, 200, { result: { ...base0, posto: 'si', hasWallet: true, pseudonym: PSEUDONYM } });
+        if (attesa) return json(res, 200, { result: { ...base0, posto: 'attesa', hasWallet: false, posizione: 3, motivo: 'pieno' } });
         return json(res, 200, { result: { ...base0, posto: 'no', hasWallet: false } });
       }
+      if (url === '/walletRedeem' && attesa) return json(res, 200, { result: { status: 'attesa', posizione: 3, motivo: 'pieno' } });
       if (url === '/walletRedeem') { dentro = true; return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: PSEUDONYM } }); }
       if (url === '/api/v1/key') {
         if (bearer !== PERSONAL_KEY) return json(res, 401, { error: { message: 'User not found.' } });
