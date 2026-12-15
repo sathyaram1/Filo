@@ -268,7 +268,7 @@ function buildNoKeyDashboard(settings, saved) {
   } else if (motivo === 'pesi-aperti') {
     message = 'I modelli che hai scelto vanno bene, ma «solo modelli a pesi aperti» li esclude tutti e nessuno di loro ha un equivalente a pesi aperti. In Opzioni puoi spegnere l\'interruttore o scegliere altri modelli.';
   } else {
-    message = 'I crediti ci sono, ma nessun modello configurato può rispondere: la configurazione dei modelli è vuota o cita modelli che non esistono più. Puoi sceglierne uno tu in Opzioni.';
+    message = 'Filo è attivo, ma nessun modello configurato può rispondere: la configurazione dei modelli è vuota o cita modelli che non esistono più. Puoi sceglierne uno tu in Opzioni.';
   }
   // Il rimando alle pagine salvate solo se ce n'è almeno una: al primo avvio
   // non ce n'è nessuna, e indicava una lista vuota (#663).
