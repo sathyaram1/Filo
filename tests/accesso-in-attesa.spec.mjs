@@ -61,7 +61,7 @@ test('Profilo con l\'accesso che aspetta il browser: il menu si apre, dice che a
   // «Lascia stare»: il menu torna quello di chi non è dentro, e l'esito tardivo non diventa un avviso d'errore.
   await (await menuProfilo(app, shell)).locator('.item', { hasText: 'Lascia stare' }).click();
   p = await menuProfilo(app, shell);
-  expect(await voci(p)).toEqual(['Accedi con Google', 'Crediti', 'Nuova finestra incognito']);
+  expect(await voci(p)).toEqual(['Accedi con Google', 'Uso di Filo', 'Nuova finestra incognito']);
   await chiudiPopup(app);
   expect(await rispondiAlLoopback(prima, 'error=access_denied')).toBe(200);
   await shell.waitForTimeout(800);
