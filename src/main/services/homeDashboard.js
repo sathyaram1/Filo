@@ -254,7 +254,7 @@ function buildNoKeyDashboard(settings, saved) {
   suggestions.unshift(motivo === 'chiave'
     ? {
       carta: 'crediti',
-      icon: 'credits', text: 'Apri Crediti e riscatta l\'invito',
+      icon: 'credits', text: 'Usa una tua chiave OpenRouter',
       action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Crediti' },
       importance: 3,
     }
