@@ -128,7 +128,7 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
   // Col tasto, lo stesso posto.
   await ed.keyboard.press('Control+Backslash');
   await expect.poll(() => pannelloAperto(ed)).toBe(true);
-  await expect.poll(async () => { const m = await misure(); return m.vw - m.barra - m.pannello.right; }).toBeLessThanOrEqual(1);
+  await expect.poll(alBordo).toBeLessThanOrEqual(1);
 
   // Col lucchetto il foglio si stringe solo del pannello.
   await ed.click('.pd-lucchetto');
