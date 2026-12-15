@@ -407,17 +407,9 @@ app.whenReady().then(async () => {
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
 
-  // Smoke: l'ORDINE è la regola. Il sentinel è l'unica cosa che lo script fuori aspetta e va
-  // scritto PRIMA delle catture: dopo, una cattura lenta sembra un'app che non parte.
-  if (process.env.FILO_SMOKE) {
-    const fs = require('node:fs');
-    const path = require('node:path');
-    // Nessuna attesa dello smoke può durare per sempre: l'app resterebbe
-    // appesa senza dire niente.
-    const entro = (promessa, ms, cosa) => Promise.race([
-      promessa,
-      new Promise((r) => setTimeout(() => { console.log(`[smoke] ${cosa}: scaduti ${ms}ms, proseguo`); r(null); }, ms)),
-    ]);
+  // La prova a fumo (tests/smoke.mjs): fuori da FILO_SMOKE non fa niente.
+  require('./provaAFumo').avvia({ app, BrowserWindow, finestra: () => mainWindow });
+  if (false) {
     const checkReady = async () => {
       const tabs = mainWindow?._filoTabs;
       const ready = tabs && tabs.tabs.length > 0 && tabs.tabs.some((t) => !t.loading);
