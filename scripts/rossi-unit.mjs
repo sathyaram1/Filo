@@ -47,14 +47,15 @@ const nomeTap = (s) => s.replace(/\s+#\s*(?:TODO|SKIP)\b.*$/i, '').replace(/\\#/
 
 /**
  * I rossi di un registro: `{ nome, dove, errore, atteso, arrivato }` per ogni caso rosso di node (non i genitori, rossi
- * solo per un figlio; non i «da fare»), e `{ lanciatore }` per le righe con cui il lanciatore dice un file fermo. PURA.
+ * solo per un figlio; non i «da fare»), e `{ lanciatore }` per le righe con cui il lanciatore dice un file fermo: il
+ * rosso di node per quel file dice solo che è caduto. `radice`: quella del repo che ha scritto il registro. PURA.
  */
-export function rossiDelRegistro(testo) {
+export function rossiDelRegistro(testo, { radice = '' } = {}) {
   const righe = String(testo || '').split(/\r?\n/);
   const out = [];
   for (let i = 0; i < righe.length; i++) {
     const riga = righe[i];
-    if (RIGA_DEL_LANCIATORE.test(riga)) { out.push({ lanciatore: riga.trim() }); continue; }
+    if (rigaRossaDelLanciatore(riga)) { out.push({ lanciatore: riga.trim() }); continue; }
     const m = riga.match(/^(\s*)not ok \d+ - (.*)$/);
     if (!m || /\s#\s*TODO\b/i.test(m[2])) continue;
     const rientro = m[1].length;
