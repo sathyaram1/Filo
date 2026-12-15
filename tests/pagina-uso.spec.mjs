@@ -154,6 +154,7 @@ test('20%, 92% e 100%: percentuale, stato e giorno dell’azzeramento, aggiornat
   await expect(pagina.locator('#stato')).toHaveText(`Hai raggiunto il limite di questa settimana. Si riparte ${giorno}. Intanto puoi usare una tua chiave OpenRouter.`);
   await expect(pagina.locator('#azzera')).toHaveText(`Si azzera ${giorno} alle ${ora}`);
   await senzaCreditiNeDollari(pagina);
+  await pagina.waitForTimeout(600);
   await pagina.screenshot({ path: 'tests/.shots/3148-uso-100.png' });
 
   // Tema scuro.
