@@ -13,9 +13,9 @@ import { fileURLToPath } from 'node:url';
 const CODICE = '482913';
 const REGISTRO = JSON.stringify([{ valore: CODICE, regola: 'codice', fonte: "dall'output di un comando", lotto: 1, at: Date.now() - 60_000 }]);
 
-async function avvia(userData) {
+async function avvia(userData, extra = []) {
   return electron.launch({
-    args: [...argomentiScala, '.'],
+    args: [...argomentiScala, ...extra, '.'],
     cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'),
     env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
   });
