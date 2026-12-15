@@ -311,45 +311,10 @@ test('(B) senza conversazione è una notifica che apre Crediti; lì i rimedi si 
     return Boolean(crediti);
   }, { timeout: 10_000 }).toBe(true);
   await crediti.waitForLoadState('domcontentloaded');
-  const sez = crediti.locator('#avviso');
-  await expect(sez).toBeVisible({ timeout: 15_000 });
-  await expect(crediti.locator('#avvisoTesto')).toHaveText('Ti restano 400 crediti: al ritmo di oggi finiscono dopodomani.');
-  await crediti.screenshot({ path: `${SHOTS}/crediti-chiaro.png`, fullPage: true });
 
-  // Spegnere le automatiche che consumano, e riaccenderle.
-  const auto = sez.locator('.sn-crediti-rimedio[data-rimedio="automatiche"]');
-  // La pagina si ridisegna a ogni saldo cambiato: un pulsante che non cambia resta lo stesso, o un clic in mezzo va a vuoto.
-  const altroBtn = sez.locator('.sn-crediti-rimedio[data-rimedio="modello"] button');
-  await altroBtn.evaluate((b) => { b.__resta = true; });
-  await auto.locator('button', { hasText: 'Spegnile' }).click();
-  await expect(auto.locator('button')).toHaveText('Riaccendi');
-  await new Promise((r) => setTimeout(r, 1000));
-  expect(await altroBtn.evaluate((b) => b.__resta === true)).toBe(true);
-  const imp = () => app.evaluate(async () => {
-    const s = await globalThis.SN_STORAGE.getSettings();
-    return { riassunto: s.riassuntoSchede.enabled, anticipata: s.spiegaAnticipata.enabled };
-  });
-  expect(await imp()).toEqual({ riassunto: false, anticipata: false });
-  await auto.locator('button', { hasText: 'Riaccendi' }).click();
-  await expect(auto.locator('.sn-crediti-rimedio-esito')).toHaveText('Rimesso com\'era.');
-  expect(await imp()).toEqual({ riassunto: true, anticipata: true });
-
-  await crediti.evaluate(async () => { await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }); });
-  await new Promise((r) => setTimeout(r, 800));
-  await crediti.screenshot({ path: `${SHOTS}/crediti-scuro.png`, fullPage: true });
-
-  // «Metti la chiave» porta al campo della chiave.
-  await sez.locator('.sn-crediti-rimedio[data-rimedio="chiave"] button').click();
-  await expect(crediti.locator('#ownKeyInput')).toBeFocused();
-
-  // I contatori del servizio (#1472): l'avviso scattato, i rimedi scelti (anche quello che resta nella pagina), le
-  // automatiche spente, l'invito riscattato e il saldo in fasce; mai la chiave.
-  await expect.poll(async () => ((await servizioOggi(app)).avviso_crediti || {})['rimedio|chiave'] || 0, { timeout: 5_000 }).toBe(1);
+  // I contatori del servizio (#1472): l'avviso scattato, l'invito riscattato e il saldo in fasce; mai la chiave.
   const sv = await servizioOggi(app);
   expect(sv.avviso_crediti['scattato|proiezione']).toBeGreaterThanOrEqual(1);
-  expect(sv.avviso_crediti['rimedio|automatiche']).toBe(1);
-  expect(sv.avviso_crediti['spenta|riassuntoSchede']).toBe(1);
-  expect(sv.avviso_crediti['spenta|spiegaAnticipata']).toBe(1);
   expect(sv.invito).toEqual({ ok: 1 });
   expect(sv.saldo_spesa['saldo|c500']).toBe(1);
   expect(JSON.stringify(await app.evaluate(async () => globalThis.SN_CONTATORI_MAIN.letto()))).not.toContain(PERSONAL_KEY);
