@@ -271,9 +271,41 @@ function schedeDelGiro(cartella, numeri) {
  * scrive testi, schede di prima, fusioni e codice di main (e rende chi lo toglie); `lancio` sostituisce i pezzi di
  * orchestratore-locale nelle prove; `env` è l'ambiente da cui si toglie tutto prima dell'agente. → codice d'uscita.
  */
+/** I promossi che l'esito porterebbe in fila, con le regole del giro (decidiGiro). PURA. */
+function promossiDi(esito, g) {
+  return SS.decidiGiro(esito, g.candidati, { maxFila: g.config.maxFila, posti: g.posti === null ? Infinity : g.posti }).fila;
+}
+
+/** I doppioni proposti sui numeri del giro: unibili le 2 non partite e i promossi, originali tutta la fila. PURA. */
+export function validaDoppioniDelGiro(dp, g, promossi) {
+  const fila = (Array.isArray(g.fila) ? g.fila : []).filter((x) => x && x.numero);
+  return SS.validaDoppioni(dp, [...fila.filter((x) => x.unibile).map((x) => String(x.numero)), ...promossi], [...fila.map((x) => String(x.numero)), ...promossi]);
+}
+
+/**
+ * Doppioni e unioni sulla fila (SPEC-FILA § 3.6), dopo un esito valido che promuove: un secondo agente legge le schede di
+ * tutta la fila e dei promossi, e i testi interi dei simili. Una risposta storta non ferma il giro: si consegna senza.
+ * → { doppioni?, consumo, righe }
+ */
+async function cercaDoppioni(cartella, g, esito, claude) {
+  if (!SS.validaEsitoGiro(esito, g.candidati).ok) return { consumo: null, righe: [] };
+  const promossi = promossiDi(esito, g);
+  const fila = (Array.isArray(g.fila) ? g.fila : []).filter((x) => x && x.numero);
+  if (!promossi.length || fila.length + promossi.length < 2) return { consumo: null, righe: [] };
+  const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi }), TIMEOUT_DOPPIONI_MS, { flusso: true });
+  const dp = doppioniDelGiro(testiDelFlusso(a.stdout));
+  if (!a.ok || !dp) return { consumo: a.consumo, righe: [`Doppioni: ${a.ok ? 'nessun blocco a scelte fisse' : a.errore}; il giro si consegna senza.`] };
+  const v = validaDoppioniDelGiro(dp, g, promossi);
+  if (!v.ok) return { consumo: a.consumo, righe: [`Doppioni: la risposta non è a scelte fisse (${v.errori.slice(0, 10).join('; ')}); il giro si consegna senza.`] };
+  writeFileSync(join(cartella, 'doppioni.json'), `${JSON.stringify(dp, null, 1)}\n`);
+  return { doppioni: dp, consumo: a.consumo, righe: righeDoppioni(v) };
+}
+
 export async function giro(argv, { chiama = null, materiale = null, lancio = null, env = process.env } = {}) {
   const soloLettura = argv.includes('--solo-lettura') || argv.includes('--a-secco');
+  const migrazione = argv.includes('--migrazione');
   const fileEsito = opzione(argv, '--esito');
+  const fileDoppioni = opzione(argv, '--doppioni');
   if (!chiama) { console.error(`RIFIUTATO: il giro si fa da un compito col biglietto suo (ambito ${AMBITO}): lancialo con \`npm run manutentore -- giro lancia\`.`); return 1; }
   const cartella = resolve(opzione(argv, '--cartella') || mkdtempSync(join(tmpdir(), 'filo-giro-')));
   const dentro = relative(ROOT, cartella);
