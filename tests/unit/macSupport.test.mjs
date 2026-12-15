@@ -103,10 +103,17 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
   return Promise.all([
     afterPack(contesto('/tmp/filo-non-esiste/mac-universal--x64-temp')),
     afterPack(contesto('/tmp/filo-non-esiste/mac-universal--arm64-temp')),
-    // Un sistema che non è Mac non passa mai dalla firma. Questa e la prossima
-    // chiamano il passo della firma da solo: dallo smistatore, su una cartella
-    // che non c'è, si fermerebbe prima il fusibile (lib/fusibili-electron.js).
-    firma({ ...contesto('/tmp/filo-non-esiste/win-unpacked'), electronPlatformName: 'win32' }),
+    // Un sistema che non è Mac non passa mai dalla firma: lo smistatore intero,
+    // su un pacchetto per Windows finto, scrive i fusibili (lib/fusibili-pacchetto.js)
+    // e finisce senza chiamare codesign, che qui non c'è.
+    (async () => {
+      const dir = cartellaTemporanea('filo-mac-win32-');
+      try {
+        const { context, filo } = pacchettoFinto(join(dir, 'win-unpacked'), 'win32');
+        await afterPack(context);
+        assert.match(filiDi(filo)[0], /^[01]1001101[01]$/, 'il pacchetto per Windows esce senza le protezioni');
+      } finally { togliCartella(dir); }
+    })(),
     // Il pacchetto finale invece la firma la prova davvero: qui fallisce (non
     // c'è né codesign né l'app), ed è proprio la prova che ci ha provato.
     assert.rejects(() => firma(contesto('/tmp/filo-non-esiste/mac-universal')),
