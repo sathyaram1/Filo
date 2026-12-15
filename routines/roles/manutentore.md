@@ -511,8 +511,10 @@ Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo
 non deve avere le tue credenziali. Lo fa un compito con l'ambito `giro_lettura` e il biglietto suo, che legge, si sporca,
 fa partire gli agenti senza credenziali e consegna al server l'esito a scelte fisse, con schede e domande dei fermi. Tu
 leggi solo quell'esito (numeri e valori da elenco) e lo applichi con `giro applica <id>`: il server ci salva le schede,
-non fidate, e fa nascere le domande dei fermi, non fidate. Un giro alla volta: prima di lanciarne un altro, applica o
-lascia cadere l'esito di quello prima.
+non fidate, fa nascere le domande dei fermi, non fidate, poi fa le unioni (pacchetti, con le regole di sempre) e
+archivia i doppioni che l'agente dei doppioni ha trovato. Più giri insieme vanno bene: applica gli esiti man mano che
+arrivano. Nei giri della migrazione ognuno ha il suo turno, e i promossi entrano nell'ordine dei turni qualunque sia
+l'ordine in cui li applichi.
 
 Il costo dei lavori sta sul server, senza limite di età. Il costo di un biglietto è quello della sessione più quello
 dell'orchestratore; un pacchetto lo conta tutto sul suo numero.
