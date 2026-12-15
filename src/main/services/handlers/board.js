@@ -111,21 +111,10 @@ module.exports = function register(on, ctx) {
 
       await FB.castVote(id, { uid, vote, credibilitySnapshot: 1 }, { idToken });
 
-      // Una sola volta per feedback per utente: cambiare voto o rivotare lo stesso NON ripaga.
-      const amount = SN_CONST.CREDIT.BOARD_VOTE;
-      const reward = await Credits.awardVoteOnce(id, amount);
-
       // Rilegge il documento per il conteggio vero, non solo l'aggiornamento ottimistico.
       const votes = await fetchVotes(id);
 
-      return {
-        ok: true,
-        uid,
-        votes,
-        awarded: reward.awarded,
-        credits: reward.credits,
-        balance: reward.balance,
-      };
+      return { ok: true, uid, votes };
     } catch (e) {
       return esitoFallito(e, id, VOTO_NON_REGISTRATO);
     }
