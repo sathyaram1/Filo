@@ -72,11 +72,16 @@
 
   const peggiore = (a, b) => (a === 'dentro' || b === 'dentro' ? 'dentro' : a || b);
 
-  // Con la sonda del main il punto vale anche per dove porta davvero: giunzioni, collegamenti, nomi corti.
+  // Dove si montano i dischi degli altri computer: lì anche chiedere dove porta un percorso li contatta (#1499).
+  const MONTAGGI = new Set(['volumes', 'net', 'mnt', 'media', 'run']);
+
+  // Con la sonda del main il punto vale anche per dove porta davvero: giunzioni, collegamenti, nomi corti. Si chiede al
+  // disco solo sul disco della cartella dati, fuori dai montaggi.
   function relazioneVera(p, dati, c, sonda) {
     let r = '';
     for (const d of dati) r = peggiore(r, relazione(p, d, c));
     if (r === 'dentro' || !sonda || !p || typeof p !== 'object') return r;
+    if (!dati.some((d) => d.radice === p.radice) || (p.radice === '/' && MONTAGGI.has(String(p.segs[0] || '').toLowerCase()))) return r;
     const vero = dove(realeDi(assolutoDi(p, c), c.win), { ...c, cwd: null });
     for (const d of dati) r = peggiore(r, relazione(vero, d, c));
     return r;
