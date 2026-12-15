@@ -160,7 +160,7 @@ for (const caso of ['senza invito', 'crediti finiti']) {
     const pref = await openTab('filo://preferences/preferences.html');
     await pref.locator('#ttsModelPreview').click();
     const stato = pref.locator('#ttsModelPreviewStatus');
-    await expect(stato).toContainText(caso === 'senza invito' ? 'invito' : 'crediti', { timeout: 15000 });
+    await expect(stato).toContainText('tua chiave', { timeout: 15000 });
     await expect(stato).not.toContainText(/OpenRouter 402|Insufficient|NO_API_KEY/);
     const tasto = pref.locator('#ttsModelPreviewRimedio');
     await expect(tasto).toHaveText('Apri Crediti');
