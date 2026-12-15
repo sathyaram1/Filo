@@ -9,7 +9,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   const { MSG, broadcastToFiloPages } = ctx;
   const W = globalThis.SN_WALLET;
   const I = globalThis.SN_INGRESSO_LIBERO;
-  const misura = (...a) => { try { require('../contatoriServizio').misura(...a); } catch (_) {} };
+  const misura = (...a) => { try { require('./contatoriServizio').misura(...a); } catch (_) {} };
   const getRaw = async (k, d) => { try { return await globalThis.SN_STORAGE.getRaw(k, d); } catch (_) { return d; } };
   const setRaw = async (k, v) => { try { await globalThis.SN_STORAGE.setRaw(k, v); } catch (_) {} };
   const cambiato = () => { try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {} };
