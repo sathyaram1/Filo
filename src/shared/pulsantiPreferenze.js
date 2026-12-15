@@ -90,6 +90,19 @@
     }
     return out;
   }
+  function tieni(da, a, percorso) {
+    let src = da;
+    let dst = a;
+    for (const k of percorso.slice(0, -1)) {
+      src = src && typeof src === 'object' ? src[k] : undefined;
+      if (!src || typeof src !== 'object') return;
+      if (!dst[k] || typeof dst[k] !== 'object') dst[k] = {};
+      dst = dst[k];
+    }
+    const ultimo = percorso[percorso.length - 1];
+    const v = src[ultimo];
+    if (v !== undefined && v !== '' && v !== null) dst[ultimo] = JSON.parse(JSON.stringify(v));
+  }
 
   global.SN_PULSANTI_PREFERENZE = {
     PULSANTI, pulsanteDi, provaTono, provaVoce, provaVoceSistema, impostazioniDiSerie,
