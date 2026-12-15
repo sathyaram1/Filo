@@ -3,7 +3,7 @@
 
 import '../../src/shared/filaQuanto.js';
 
-const { numero, quantoManca, testoVoce } = globalThis.SN_FILA_QUANTO;
+const { numero, quantoManca, testoVoce, circaGiorni } = globalThis.SN_FILA_QUANTO;
 const una = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 
