@@ -496,6 +496,10 @@
       costoDi: costoModello,
       // Mentre si scrive il segmento è a metà: l'avviso segue solo i valori confermati.
       onChange: (scrivendo) => { if (!scrivendo) renderOpenWeightsImpact(); },
+      cellaInPiu: (action, chain) => window.SN_PREDEFINITI_LEGGERO?.cella(action, {
+        slugs: slugsDelRegistro, costoDi: costoModello,
+        primoDi: () => String(chain.getValue() || '').split(',')[0].trim(),
+      }),
     });
     hiddenModels = Object.fromEntries(Object.entries(models || {})
       .filter(([action, chain]) => !(action in modelChains) && typeof chain === 'string'));
