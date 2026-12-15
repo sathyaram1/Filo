@@ -121,6 +121,8 @@ test('la ricevuta regge alle prove del giro scritte dopo, non al codice cambiato
   scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
   assert.match(letturaMancante(casa, head()), /manca la lettura del diff/);
   assert.equal(leggi(casa, ['--base', base]).status, 0);
+  assert.match(letturaMancante(casa, head()), /non ha scritto il suo verdetto/, '#3251: letta ma senza verdetto, la critica aspetta');
+  assert.equal(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), '');
   assert.equal(letturaMancante(casa, head()), '');
   scrivi('tests/verifica/1363/giro1-r1-fondo.spec.mjs', "test('r1 rosso', () => {});\n");
   g('add', '-A'); g('commit', '-qm', 'verifica: prove');
