@@ -2195,17 +2195,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   letter-spacing: -0.01em;
   color: var(--dash-ink);
 }
-.dash-thanks-item-credits {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #b07b1e;
-}
-.dash-thanks-item-credits svg { display: block; color: #e0a93f; }
 .dash-thanks-item-body {
   font-size: 13px;
   line-height: 1.5;
