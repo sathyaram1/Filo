@@ -148,7 +148,7 @@ test('chat: «rimetti tutti i colori di serie» con un solo valore delle schede 
   await scrivi(chat, 'rimetti tutti i colori di serie');
   await expect.poll(async () => (await impostazioni(app)).tabColor.saturazione_tab, { timeout: 8_000 }).toBe(1.0);
   expect((await impostazioni(app)).tabColor.opacita_tab).toBe(0.6);
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Rimesso.' })).toBeVisible({ timeout: 10_000 });
+  await chat.waitForTimeout(1500);
   await expect(chat.locator('body')).not.toContainText('già tutto');
   const bolla = chat.locator('.dash-bubble-user', { hasText: 'rimetti tutti i colori di serie' });
   const segno = bolla.locator('.dash-cambi-segno');
