@@ -1256,9 +1256,25 @@
   // UN contenitore che li impila, o due avvisi ravvicinati finiscono uno sopra l'altro.
   let toastHostEl = null;
 
-  // Tetto al numero di avvisi vivi insieme: senza, una raffica riempie lo schermo e spinge i
-  // più vecchi fuori dal viewport. Teniamo i più recenti.
+  // Tetto agli avvisi a schermo insieme: senza, una raffica spinge i più vecchi fuori dal viewport. Quelli oltre il tetto
+  // aspettano dietro un «+N» (#1477.1, regola in avvisiTempo.js); gli `sticky` non contano e non aspettano.
   const MAX_TOAST_STACK = 4;
+  let codaPila = null;
+  function coda() {
+    if (!codaPila) {
+      codaPila = global.SN_AVVISI.pila({
+        max: MAX_TOAST_STACK,
+        host: () => toastHostEl,
+        vive: () => (toastHostEl ? Array.from(toastHostEl.children).filter((c) => c.dataset.snClosing !== '1'
+          && c.dataset.snSticky !== '1' && !c.classList.contains('sn-toasts-testa')) : []),
+        chiudi: (el) => { const reg = global.SN_AVVISI.avvisoSotto(el); if (reg) reg.chiudi(); else unmountToast(el); },
+        classe: 'sn-toasts',
+        vero: (e) => (global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted),
+        segna: (el) => global.SN_FILO_UI?.mark(el),
+      });
+    }
+    return codaPila;
+  }
 
   // Col puntatore su un avviso della pila i tempi di tutti aspettano (regola in avvisiTempo.js).
   let tempiPila = null;
@@ -1323,6 +1339,7 @@
       toastHostEl.className = 'sn-toasts';
       toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
       toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
+      toastHostEl.classList.toggle('sn-toasts-via', menuDiSotto);
       global.SN_FILO_UI?.mark(toastHostEl);
     }
     sopraLoSchermoIntero(toastHostEl);
@@ -1336,7 +1353,24 @@
     pilaSottoMenu = !!on;
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
     segnalaZone();
+    // Un menu in un riquadro incorporato sta sotto tutto il documento che lo contiene (#1453.1): lo si dice a chi lo
+    // contiene, dal main, che lo gira solo ai documenti sopra questo.
+    if (window.top !== window) {
+      try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.MENU_IN_UN_RIQUADRO, aperto: pilaSottoMenu })).catch(() => {}); } catch (_) {}
+    }
   }
+  // Lì nessun z-index del documento di sopra lo porta sotto il menu: la pila si nasconde e i suoi tempi aspettano finché
+  // il menu è aperto, e la pila della barra lo sa dalle zone. Un nuovo tocco qui vuol dire che quel menu non c'è più.
+  let menuDiSotto = false;
+  function menuInUnRiquadro(on) {
+    on = !!on;
+    if (on === menuDiSotto) return;
+    menuDiSotto = on;
+    if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-via', on);
+    tempi().ferma(on);
+    segnalaZone();
+  }
+  document.addEventListener('pointerdown', (e) => { if (menuDiSotto && e.isTrusted) menuInUnRiquadro(false); }, true);
 
   // La pila della barra sopra la pagina (#1288) non copre quello di Filo dove l'utente sta agendo: menu e riquadri le
   // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
@@ -1357,6 +1391,7 @@
     // nasconderebbe gli avvisi di Filo.
     if (inPaginaDiFilo) for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
     if (pilaSottoMenu) for (const el of global.SN_FILO_UI?.aperti?.() || []) if (el.classList && el.classList.contains('sn-menu')) aggiungi(el, 'copre');
+    if (menuDiSotto) out.push({ x: 0, y: 0, w: innerWidth, h: innerHeight, modo: 'copre' });
     for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
     return out;
   }
@@ -1398,23 +1433,6 @@
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
   }
 
-  // Sfratta subito (senza attendere il timeout) gli avvisi più vecchi oltre il
-  // tetto. Gli elementi marcati `sticky` sono esenti: portano un comando che
-  // esiste solo lì (la pill che ferma la dettatura, la conferma che apre la
-  // lista), buttarli via toglierebbe all'utente l'unico modo di usarlo.
-  function enforceToastCap() {
-    const host = toastHost();
-    const live = Array.from(host.children).filter(
-      (c) => c.dataset.snClosing !== '1' && c.dataset.snSticky !== '1',
-    );
-    const over = live.length - MAX_TOAST_STACK;
-    for (let i = 0; i < over; i++) {
-      const c = live[i]; // i più vecchi stanno in cima: si appende in coda
-      if (typeof c._snDispose === 'function') { try { c._snDispose(); } catch (_) {} continue; }
-      unmountToast(c);
-    }
-  }
-
   // L'animazione d'ingresso alza l'avviso di 8px: senza tolleranza uno stack che ci sta
   // comodo sembrerebbe in overflow, e lo scroll emette un evento che chiude il tasto destro.
   const TOAST_ENTER_SHIFT_PX = 8;
@@ -1442,8 +1460,10 @@
     const host = toastHost();
     host.appendChild(el);
     if (el.dataset.snModale) sopraLoSchermoIntero(host);
+    // Nello strato alto un avviso nuovo sale sopra ciò che vi è entrato dopo la pila (il QR), mai sopra il menu aperto.
+    try { if (!pilaSottoMenu && host.matches(':popover-open')) { host.hidePopover(); host.showPopover(); } } catch (_) {}
     tempi().ripulisci();
-    enforceToastCap();
+    coda().disponi();
     syncToastOverflow();
     return el;
   }
@@ -1477,6 +1497,7 @@
     try { el?.remove(); } catch (_) {}
     if (el) tempi().lascia(el);
     if (el && el.dataset.snModale && toastHostEl) sopraLoSchermoIntero(toastHostEl);
+    coda().disponi();
     syncToastOverflow();
   }
 
@@ -1505,22 +1526,16 @@
     const pagina = opts.rimedio ? paginaDelRimedio(opts.rimedio) : null;
     let closed = false;
     let tempo = null;
-    // Rimozione immediata usata dallo sfratto per tetto: niente animazione, ma
-    // il timer va spento o continuerebbe a puntare a un elemento morto.
-    t._snDispose = () => {
-      closed = true;
-      if (tempo) { tempo.annulla(); tempo = null; }
-      unmountToast(t);
-    };
     mountToast(t);
     requestAnimationFrame(() => t.classList.add('sn-toast-visible'));
     const close = () => {
       if (closed) return;
       closed = true;
       if (tempo) { tempo.annulla(); tempo = null; }
-      // Marcato in uscita: non occupa più uno slot del tetto mentre sfuma.
+      // Marcato in uscita: lascia subito il posto a chi aspettava oltre il tetto.
       t.dataset.snClosing = '1';
       t.classList.remove('sn-toast-visible');
+      coda().disponi();
       setTimeout(() => unmountToast(t), self.SN_THEME_TOKENS?.motionMs(250) ?? 250);
     };
     // Sotto il puntatore il toast prende i clic: chiuderlo è la risposta, e l'unica strada con la durata a 0.
@@ -1557,7 +1572,13 @@
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
-    tempo = tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    const avvia = () => tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    global.SN_AVVISI.attesa(t, {
+      ferma: () => { if (tempo) { tempo.annulla(); tempo = null; } },
+      riparti: () => { if (closed) return; if (tempo) tempo.annulla(); tempo = avvia(); },
+    });
     return { close, el: t };
   }
 
@@ -1610,6 +1631,7 @@
     mountToast,
     unmountToast,
     sottoIlMenu,
+    menuInUnRiquadro,
     accantoAllAiuto,
     tempoAvviso,
     attachZoomCompensation,

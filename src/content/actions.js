@@ -2552,15 +2552,17 @@
     card.appendChild(btnRow);
     overlay.appendChild(card);
 
+    // Dove si vede e si usa anche dentro una finestra modale del sito o a schermo intero (#586.2).
+    const togli = global.SN_FILO_UI?.inPrimoPiano
+      ? global.SN_FILO_UI.inPrimoPiano(overlay)
+      : (document.documentElement.appendChild(overlay), () => overlay.remove());
     const closeOverlay = () => {
-      overlay.remove();
+      togli();
       document.removeEventListener('keydown', onKey, true);
     };
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeOverlay(); } }
     overlay.addEventListener('mousedown', closeOverlay);
     document.addEventListener('keydown', onKey, true);
-
-    document.documentElement.appendChild(overlay);
   }
 
   function downloadQrPng(matrix, quiet, url) {

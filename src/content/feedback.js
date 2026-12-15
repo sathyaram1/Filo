@@ -160,7 +160,9 @@
         <input type="file" class="sn-fb-file" accept="${ATTACH_ACCEPT}" multiple hidden />
       </div>
     `;
-    document.documentElement.appendChild(Popup?.riquadro ? Popup.riquadro(root) : root);
+    // Nel documento (pagine di Filo, o un sito senza strato) dove si vede e si usa: sopra una finestra modale o a schermo intero (#586.2).
+    const pezzo = Popup?.riquadro ? Popup.riquadro(root) : root;
+    if (global.SN_FILO_UI?.inPrimoPiano) global.SN_FILO_UI.inPrimoPiano(pezzo); else document.documentElement.appendChild(pezzo);
     activeRoot = root;
     // Ciò che si aggancia fuori dal riquadro (window, documento, messaggi) si stacca alla chiusura (#1096): un
     // ascoltatore rimasto tiene in memoria tela, immagini e allegati di ogni apertura, e lo strato sopra un sito vive a lungo.
