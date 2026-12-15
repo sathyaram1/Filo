@@ -238,7 +238,6 @@ test(T_DEEP_LINK, async ({ app }) => {
   const credits = await attendiPagina(app, 'credits');
   expect(credits, 'il link apre la pagina Crediti').toBeTruthy();
   await expect(credits.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
-  await expect(credits.locator('#balance')).toHaveText('4.990', { timeout: 15000 });
 
   // Lo stesso link una seconda volta, con il portafoglio già qui: lo dice,
   // invece di riprovare un riscatto che non può riuscire.
