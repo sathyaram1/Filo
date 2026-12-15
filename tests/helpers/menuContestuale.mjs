@@ -121,7 +121,7 @@ export function menuDi(scheda) {
     /** La prima proposta del correttore: il primo testo del menu, subito sotto la griglia delle icone (#2555). */
     primaCorrezione: locator('.sn-menu:not(.sn-menu-sub) > .sn-menu-griglia + .sn-menu-correction'),
     /** Le voci: le icone della griglia (il nome sta nell'icona, nascosto alla vista) e le voci scritte dei sottomenu. */
-    voci: locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)'),
+    voci: locator(SELETTORI.voci),
     voce,
     /** Clic su una voce per il suo nome, aprendo prima il «+» se sta fra le rare. */
     scegli,
