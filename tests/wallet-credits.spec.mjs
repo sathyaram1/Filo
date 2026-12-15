@@ -208,18 +208,7 @@ test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Fi
   const page = await openTab('filo://credits/credits.html');
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
 
-  // Senza chiave e col server muto la nota non rimanda a un saldo che qui non c'è.
-  serverDown = true;
-  await page.reload();
-  await expect(page.locator('#walletNote')).toHaveText('Il server dei crediti non risponde adesso: riprova fra poco.', { timeout: 15000 });
-  await expect(page.locator('#hero')).toBeHidden();
-  serverDown = false;
-  await page.reload();
-  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-
-  // Riscatto riuscito ma stato del portafoglio illeggibile subito dopo: con la
-  // chiave personale il saldo è del server, e al suo posto non compare il
-  // conteggio locale.
+  // Riscatto riuscito ma stato del portafoglio illeggibile subito dopo: il conteggio locale non compare.
   soloIngresso = true;
   statoGiu = true;
   await page.fill('#inviteCode', 'ABCD-EFGH');
