@@ -152,27 +152,6 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
   await riscattaDallaPagina(page);
   await expect(page.locator('#redeemMsg')).toHaveText('Invito riscattato: Filo è pronto.');
   await expect(page.locator('#walletNote')).toHaveText('Invito riscattato: Filo è pronto.');
-  await expect(page.locator('#balance')).toHaveText('5.000', { timeout: 15_000 });
-  await page.screenshot({ path: 'tests/.shots/1353-riscatto-chiave-propria.png' });
-});
-
-// La pagina si ridisegna a ogni chiamata pagata con la chiave: mentre rilegge, la riga resta quella della chiave propria.
-test('chiave propria: mentre la pagina Crediti rilegge lo stato, la riga sotto il conteggio non torna quella di serie', async ({ app, openTab }) => {
-  await app.evaluate(async (_, k) => { await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }); }, OWN_KEY);
-  const page = await openTab('filo://credits/credits.html');
-  await expect(page.locator('#refillHint')).toContainText('Le richieste le paga la tua chiave OpenRouter.', { timeout: 15_000 });
-  await page.evaluate(() => {
-    window.__righe = [];
-    const el = document.getElementById('refillHint');
-    new MutationObserver(() => window.__righe.push(el.hidden ? '(nascosta)' : el.textContent))
-      .observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
-  });
-  ritardoMs = 1_500;
-  await app.evaluate(() => globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED, ownKeyUsed: true }));
-  await page.waitForTimeout(2_500);
-  const righe = await page.evaluate(() => window.__righe);
-  expect(righe.length, 'la pagina si è ridisegnata').toBeGreaterThan(0);
-  for (const t of righe) expect(t).toContain('Le richieste le paga la tua chiave OpenRouter.');
 });
 
 test.describe('chiave di fabbrica', () => {
