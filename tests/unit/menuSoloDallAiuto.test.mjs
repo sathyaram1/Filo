@@ -37,7 +37,34 @@ function classiDelMenu() {
   return [...delMenu].filter((c) => !c.startsWith('sn-menu') && !altrove.has(c)).sort();
 }
 const CLASSI_DEL_MENU = classiDelMenu();
-const TRACCIA = new RegExp(['sn-menu', 'data-sn-icon-id', ...CLASSI_DEL_MENU.map((c) => `(?<![\\w-])${c}(?![\\w-])`)].join('|'));
+// Lo stesso per gli attributi `data-…` che solo il menu assegna (la riga dove si lascia un'icona, i separatori nascosti,
+// la ricerca della cronologia): una prova che cerca la riga per il solo attributo è una ricerca nel menu (#1052.4).
+const kebab = (s) => s.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`);
+function attributiAssegnati(testo) {
+  const out = new Set();
+  for (const m of testo.matchAll(/\bdataset\.([A-Za-z]\w*)\s*=(?!=)/g)) out.add(`data-${kebab(m[1])}`);
+  for (const m of testo.matchAll(/\b(?:setAttribute|toggleAttribute)\(\s*['"`](data-[\w-]+)/g)) out.add(m[1]);
+  for (const m of testo.matchAll(/(?<![\w-])(data-[a-z][\w-]*)=\\?["']/g)) out.add(m[1]);
+  return out;
+}
+function attributiDelMenu() {
+  const delMenu = new Set();
+  for (const f of SORGENTI_MENU) for (const a of attributiAssegnati(readFileSync(join(ROOT, f), 'utf8'))) delMenu.add(a);
+  const altrove = new Set();
+  (function giro(dir) {
+    for (const nome of readdirSync(dir)) {
+      const p = join(dir, nome);
+      if (statSync(p).isDirectory()) giro(p);
+      else if (/\.(m?js|html)$/.test(nome) && !SORGENTI_MENU.includes(relative(ROOT, p).split(sep).join('/'))) {
+        for (const a of attributiAssegnati(readFileSync(p, 'utf8'))) altrove.add(a);
+      }
+    }
+  })(join(ROOT, 'src'));
+  return [...delMenu].filter((a) => !altrove.has(a)).sort();
+}
+const ATTRIBUTI_DEL_MENU = attributiDelMenu();
+const TRACCIA = new RegExp(['sn-menu', 'data-sn-icon-id', ...CLASSI_DEL_MENU, ...ATTRIBUTI_DEL_MENU]
+  .map((c, i) => (i < 2 ? c : `(?<![\\w-])${c}(?![\\w-])`)).join('|'));
 const MARCATORE = 'menu-dal-sito';
 // I metodi con cui una prova cerca nel documento: decide chi li riceve. Le asserzioni sulla classe di un elemento già
 // trovato non cercano niente.
