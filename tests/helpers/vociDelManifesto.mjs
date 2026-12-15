@@ -37,7 +37,7 @@ export function citazioni(testo) {
   return out.map(normale);
 }
 
-// Le frasi si spezzano sul punto, sul punto e virgola e sui due punti, ma non dentro una citazione.
+// Le frasi si spezzano sul punto e sul punto e virgola, ma non dentro una citazione.
 function frasi(testo) {
   const s = String(testo || '');
   const out = [];
