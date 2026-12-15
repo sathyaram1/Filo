@@ -1,5 +1,4 @@
-// Crediti sul server e chiave personale (#598): la pagina Crediti riscatta un
-// invito, mostra il saldo che dice il SERVER e i codici da dare.
+// Chiave personale (#598): la pagina Uso di Filo riscatta un invito e, col posto, non lo chiede più.
 //
 // Server e identità Firebase sono simulati da un HTTP locale: gli endpoint si
 // spostano con FILO_FUNCTIONS_BASE (le funzioni wallet*) e con
