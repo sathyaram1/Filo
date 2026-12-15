@@ -594,7 +594,6 @@
           // Tally autorevole dal server: può includere voti di altri arrivati nel frattempo.
           fb.votes = (r.votes && typeof r.votes === 'object') ? r.votes : fb.votes;
           if (r.uid) uid = r.uid;
-          if (r.awarded && r.credits) window.SN_BOARD_VOLO.daPulsante(originRect, r.credits);
           salvaCache(); // il proprio voto si rivede anche riaprendo la pagina
         } else {
           // Errore: torna allo stato precedente al click, e dice perché.
