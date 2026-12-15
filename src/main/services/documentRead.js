@@ -491,7 +491,7 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     full = alt.path;
     base.path = full;
     base.name = path.basename(full);
-    if (interno(full)) return interno(full);
+    if (DatiFilo.dentro(full)) return interno(full);
   }
   if (st.isDirectory()) {
     return { ...base, error: 'is_directory', detail: 'quello è il percorso di una cartella, non di un file' };
