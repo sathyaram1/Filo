@@ -160,6 +160,7 @@
         const pezzo = tubo[k];
         const prog = programOf(dequote(ripristina(pezzo)));
         const nuove = [];
+        let restano = true;
         for (const cc of cands) {
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
           if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return true;
