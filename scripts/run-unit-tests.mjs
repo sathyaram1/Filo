@@ -777,7 +777,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     }
     const giudizio = fileFermo([...nuove, ...segnali], ora, vero);
     const tempoFermo = (lista) => { for (const f of lista) fermi[f] ??= fileFermo.fermo(f, vero) ?? undefined; };
-    const tutto = eFermo(testo.length, ora);
+    const tutto = eFermo(avanti, ora);
     if (giudizio?.finite) {
       // Uno che non si chiude è uscito da sé nel frattempo, o resta al tetto lungo: la corsa non si ferma per lui.
       const riusciti = giudizio.finite.filter((f) => chiudiFile(c, f));
