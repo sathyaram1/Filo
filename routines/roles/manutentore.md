@@ -121,7 +121,8 @@ forma chiusa: `l4 salta` (o `l5 approva`). Con `oltre`, `voci` sono i nomi di ci
 che vede un allargamento, o con `non_letto` (il `perche` dice se manca, se è su un altro commit, se l'ha scritta un
 biglietto non fidato o se non ha potuto leggere il server), il confronto è tuo: che ciò che si allarga sia ciò che il
 testo del feedback chiede, e che ti arrivi in forma chiusa (numeri, codici, valori da elenco, mai testo scritto da un
-non fidato); se il testo non ti arriva o un punto non torna, `l4 rimanda` col testo che dice cosa correggere. Ogni salto, rimando e sì di questo tipo il server lo scrive nel recap con quello che si è
+non fidato); se un punto non torna, `l4 rimanda` col testo che dice cosa correggere. A testo chiuso e senza un verdetto
+il confronto non si fa: decide l'owner, con una domanda. Ogni salto, rimando e sì di questo tipo il server lo scrive nel recap con quello che si è
 allargato: rileggilo al mattino. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Se
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
