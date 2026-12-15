@@ -640,23 +640,7 @@ export function testoRunnerAppeso(inCorso, margineMs, root = REPO_ROOT) {
   return `[test:unit] ROSSO: node --test non raccoglieva da ${durataDetta(margineMs)} un suo processo già uscito: era appeso lui, `
     + `e la corsa è stata chiusa.${file}`;
 }
-
-/**
- * Una riga rossa scritta dai testi qui sopra, per chi legge il registro (rossi-unit, misura-k): `{ file }`, i file che
- * nomina ([] per la corsa ferma senza un file), o null se non è una di loro. Sentinella: tests/unit/rossiUnit.test.mjs. PURA.
- */
-export function rigaRossaDelLanciatore(riga) {
-  const r = String(riga || '').trim();
-  const elenco = (s) => s.split(', ').map((f) => f.replace(/\s+\(fermo da [^)]*\)$/, '').trim()).filter(Boolean);
-  const chiusi = r.match(/^\[test:unit\] chiusi insieme, senza esito: (.+?)\.?$/);
-  if (chiusi) return { file: elenco(chiusi[1]) };
-  if (/^\[test:unit\] ROSSO: per .+? non è andato avanti niente/.test(r)) return { file: [] };
-  const uno = r.match(/^\[test:unit\] ROSSO: (.+?) (?:non è andato avanti per |ha dato l'esito di tutte le sue prove)/);
-  if (uno) return { file: [uno[1]] };
-  if (!/^\[test:unit\] ROSSO: node --test non raccoglieva .*era appeso lui/.test(r)) return null;
-  const inCorso = r.match(/ In corso, senza esito: (.+?)\.$/);
-  return { file: inCorso ? elenco(inCorso[1]) : [] };
-}
+// Le righe rosse dei testi qui sopra le riconosce lib/registro-unit.mjs, per chi legge il registro.
 
 /** Le righe «pid ppid riga di comando» dell'elenco dei processi, in { pid, ppid, riga }. PURA. */
 export function leggiProcessi(testo) {
