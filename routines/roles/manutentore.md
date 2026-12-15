@@ -505,7 +505,6 @@ npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bo
 npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
-npm run manutentore -- transizione [--applica]     # solo l'owner, una volta: le 2 di prima scendono a 1
 ```
 
 Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo biglietto non arrivano, e chi li legge
