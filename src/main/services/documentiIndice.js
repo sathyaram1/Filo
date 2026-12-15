@@ -37,7 +37,7 @@ const OGNI_MS = 30 * 60_000;
 
 const deps = {
   impostazioni: async () => (globalThis.SN_STORAGE ? globalThis.SN_STORAGE.getSettings() : {}),
-  cartellaDati: () => process.env.FILO_USER_DATA || require('electron').app.getPath('userData'),
+  cartellaDati: () => variabileDiProva('FILO_USER_DATA') || require('electron').app.getPath('userData'),
   estrai: (p) => require('./documentiLettore').estrai(p),
   casa: () => os.homedir(),
 };
