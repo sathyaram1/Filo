@@ -69,7 +69,7 @@ async function laHome(app) {
   return page;
 }
 
-test('feedback risolto: popup di ringraziamento + ricompensa', async ({ app }) => {
+test('feedback risolto: popup di ringraziamento', async ({ app }) => {
   const page = await laHome(app);
 
   await seed(app, [
