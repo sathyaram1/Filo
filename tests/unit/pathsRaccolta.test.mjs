@@ -576,6 +576,7 @@ test('una sessione su un sito che non è di nessuno non spende nemmeno una chiam
     const r = await Collector.collectAndSave({
       session: { ...SESSIONE, rawUrl: 'http://localhost:3000/admin/utenti' },
       invokeAI: invoke,
+      porta,
     });
     assert.equal(r.saved, false);
     assert.match(r.reason, /privato o locale/);
@@ -591,6 +592,7 @@ test('e nemmeno una pagina interna di Filo, dove l’Aiuto si apre con lo stesso
     const r = await Collector.collectAndSave({
       session: { ...SESSIONE, rawUrl: 'filo://options/options.html' },
       invokeAI: invoke,
+      porta,
     });
     assert.equal(r.saved, false, 'da lì il percorso rientrerebbe nelle istruzioni dell’assistente dentro Filo');
     assert.equal(invoke.visti.length, 0);
