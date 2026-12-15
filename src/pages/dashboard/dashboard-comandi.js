@@ -121,14 +121,6 @@
   // Quello che l'owner ha scritto torna in chat per intero solo se ci sta in una riga.
   function citato(t) { return t.length > 40 ? `${t.slice(0, 40)}…` : t; }
 
-  // «2.000» scritto all'italiana sono duemila crediti, non due.
-  function numeroCrediti(raw) {
-    const t = String(raw || '').trim();
-    if (/^\d+$/.test(t)) return Number(t);
-    const m = global.SN_NUMERI.migliaia(t);
-    return m >= 0 ? m : NaN;
-  }
-
   // Lo pseudonimo intero vince; poi chi comincia così, e le maiuscole contano
   // solo se senza di loro non si trova nessuno.
   function chiComincia(utenti, inizio) {
