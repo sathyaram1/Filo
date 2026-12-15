@@ -73,15 +73,16 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
 
   async function leggiDispositivo() {
     const f = path.join(dir(), FILE_DISPOSITIVO);
+    // Un file che c'è ma non si legge non si copre con un codice nuovo: il codice di questo avvio resta in memoria.
+    let illeggibile = false;
     try {
-      const id = (await fsp.readFile(f, 'utf8')).trim();
+      const raw = await Atomica.leggi(f);
+      const id = raw ? raw.toString('utf8').trim() : '';
       if (id) return id;
-    } catch (_) {}
+    } catch (_) { illeggibile = true; }
     const id = E().uuid();
-    try {
-      await fsp.mkdir(dir(), { recursive: true });
-      await fsp.writeFile(f, id + '\n', 'utf8');
-    } catch (e) { console.warn('[Filo] dispositivo non salvato:', e?.message || e); }
+    if (illeggibile) return id;
+    try { await Atomica.scrivi(f, id + '\n'); } catch (e) { console.warn('[Filo] dispositivo non salvato:', e?.message || e); }
     return id;
   }
 
