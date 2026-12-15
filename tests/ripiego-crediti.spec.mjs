@@ -533,7 +533,7 @@ test('(G) un 403 di moderazione non è la chiave: nessun ripiego, nessun rifiuto
   const bolla = home.locator('.dash-bubble-filo').last();
   await expect(bolla).toContainText('moderazione', { timeout: 30000 });
   await expect(bolla).toContainText('chiave è a posto');
-  await expect(bolla.locator('button', { hasText: 'Apri Crediti' })).toHaveCount(0);
+  await expect(bolla.locator('button', { hasText: 'Apri Uso di Filo' })).toHaveCount(0);
   // Una chiamata sola: la stessa richiesta non si rimanda coi crediti di Filo.
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('testo segnalato'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY]);
