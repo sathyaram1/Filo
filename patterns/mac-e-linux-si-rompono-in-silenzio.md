@@ -118,7 +118,7 @@ aggiunge lì.
 ## Le protezioni dell'eseguibile valgono su tutti e tre
 
 I fusibili di Electron (cookie cifrati, niente Node da riga di comando, archivio verificato:
-la fila sta in `src/main/fusibiliDelPacchetto.js`) li scrive `scripts/after-pack.js` per
+la fila sta in `src/shared/fusibiliDelPacchetto.js`) li scrive `scripts/after-pack.js` per
 PRIMI, su ogni sistema (#1540): la firma del Mac deve coprire il binario già cambiato, e il
 lanciatore di Linux sposta l'eseguibile. Del Mac universale si tocca solo l'app fusa, che
 porta i fili delle due architetture: le copie intermedie restano identiche. L'archivio
