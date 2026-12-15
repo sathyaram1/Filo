@@ -91,25 +91,22 @@ export function asserisceQualcosa(src) {
   return /\b(expect|assert)\s*[.(]/.test(scorri(src).codice);
 }
 
-// Le prime parole non vogliono contesto; «temporaneo» e «provvisorio» sì:
-// Filo ha cose temporanee sue, e una prova vera le racconta.
-const SEMPRE = /\bthrowaway\b|usa[- ]e[- ]getta|\bdelete after\b|\bTEMP\b/i;
-const CON_CONTESTO = /\b(temporane[ao]|provvisori[ao])\b/i;
-const PARLA_DI_SE = /\b(prova|spec|test|file)\b/i;
+// Le prime parole non vogliono contesto. «Temporaneo» e «temp» sì: le prove
+// vere parlano di file e cartelle temporanee di Filo e del sistema, e solo una
+// prova che lo dice di SÉ («questa prova è temporanea», «temp spec») si accusa.
+const SEMPRE = /\bthrowaway\b|usa[- ]e[- ]getta|\bdelete (this )?after\b|\bTEMP (audit|spec|test|prova)\b/i;
+const DI_SE = /\b(prova|spec|test)\s+(è\s+|is\s+)?(temporane[ao]|provvisori[ao]|temporary|temp)\b|\b(temporary|temp)\s+(audit\s+)?(test|spec)\b/i;
 
 /**
- * La prova si dichiara di passaggio? Si guarda l'intestazione — il blocco di
- * commenti in cima, dove un file dice cos'è — e non una riga di più: sotto si
- * parla di quello che fa Filo, con le stesse parole. PURA.
+ * La prova si dichiara di passaggio? Si leggono tutti i suoi commenti, non solo
+ * l'intestazione: chi si dichiara lo scrive dove gli viene, anche sotto gli
+ * import o accanto al controllo. Le stringhe no: lì parla Filo. PURA.
  */
 export function siDichiaraTemporanea(src) {
-  for (const riga of String(src || '').split('\n')) {
-    if (!/^\s*(\/\/|\/\*|\*)/.test(riga)) {
-      if (riga.trim()) break;
-      continue;
+  for (const commento of scorri(src).commenti) {
+    for (const riga of commento.split('\n')) {
+      if (SEMPRE.test(riga) || DI_SE.test(riga)) return true;
     }
-    if (SEMPRE.test(riga)) return true;
-    if (CON_CONTESTO.test(riga) && PARLA_DI_SE.test(riga)) return true;
   }
   return false;
 }
