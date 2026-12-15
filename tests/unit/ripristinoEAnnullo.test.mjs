@@ -144,6 +144,7 @@ test('#1619.5 nessuna azione che chiede un OK ha un bottone che finisce coi due 
       let b = '';
       try { b = etichetta(a); } catch (_) { continue; }
       if (!b) continue;
+      viste += 1;
       if (/:\s*$/.test(b) || SOSPESA.test(b.trim())) rotte.push(`${type}: «${b}»`);
     }
   }
