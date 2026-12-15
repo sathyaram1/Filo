@@ -318,9 +318,19 @@
     return { ok: true };
   }
 
+  // La porta delle uscite (#810.5, PERCORSO_CONDIVISO di urlExfil.js) giudica ciò che uscirebbe con ciò che la sessione
+  // ha letto: una password letta dalla pagina nel nome di un bottone resta qui. Senza porta non esce niente.
+  async function fermatoDallaPorta(porta, percorso) {
+    if (typeof porta !== 'function') return 'porta delle uscite assente';
+    let v = null;
+    try { v = await porta({ type: 'PERCORSO_CONDIVISO', ...percorso }); } catch (_) { v = null; }
+    if (!v || typeof v !== 'object') return 'porta delle uscite senza verdetto';
+    return v.blocca ? (v.frase || 'fermato dalla porta delle uscite') : '';
+  }
+
   // Non lancia: i fallimenti tornano come `reason` testuale, così il chiamante logga senza che
   // l'utente veda errori.
-  async function collectAndSave({ session, invokeAI }) {
+  async function collectAndSave({ session, invokeAI, porta }) {
     if (!session || typeof session !== 'object') {
       return { saved: false, reason: 'session vuota' };
     }
