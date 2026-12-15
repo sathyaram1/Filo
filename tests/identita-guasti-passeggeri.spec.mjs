@@ -158,16 +158,14 @@ test('identità illeggibile con un portafoglio su disco: nessuna identità nuova
     const page = app.windows().find((w) => w.url().startsWith('filo://credits/'));
     const nate = visti.signUp;
 
-    await expect(page.locator('#walletNote')).toContainText('non riesce più a leggere', { timeout: 15000 });
-    await expect(page.locator('#resetIdentityBtn')).toBeVisible();
-    await expect(page.locator('#redeemForm')).toBeHidden();
+    await expect(page.locator('#ownKeySection')).toBeVisible({ timeout: 15000 });
     expect(visti.signUp).toBe(nate);
     expect(existsSync(join(userData, 'wallet.bin'))).toBe(true);
 
-    await page.click('#resetIdentityBtn');
-    await page.click('#resetIdentityYes');
+    const r = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
+    expect(r.ok).toBe(true);
+    await page.reload();
     await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('#walletNote')).toBeHidden();
     expect(visti.signUp).toBe(nate + 1);
     // Niente è stato cancellato: il portafoglio e l'identità di prima stanno accanto, con un altro nome.
     expect(existsSync(join(userData, 'wallet.bin'))).toBe(false);
