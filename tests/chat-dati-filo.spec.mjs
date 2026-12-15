@@ -71,7 +71,7 @@ test('documenti e ricerca non entrano nella cartella dati; gli scaricamenti dell
     fermato(await esegui(app, { type: 'CERCA_DOCUMENTI', cosa: 'openrouter', cartella: dati }, { confirmed: true }));
 
     const mio = await esegui(app, { type: 'LEGGI_DOCUMENTO', percorso: join(fuori, 'chiavi-di-prova.json') }, { confirmed: true });
-    expect(mio.executed).toBe(true);
+    expect(mio.executed, JSON.stringify(mio)).toBe(true);
     expect(mio.output.text).toContain('file mio, non di Filo');
 
     const scaricati = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
