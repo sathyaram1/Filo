@@ -37,10 +37,11 @@ test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400
   const voce = page.locator('.sn-history-item', { hasText: 'Un anacoluto è una frase' });
   await voce.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.scrollingElement.scrollTop)).toBeGreaterThan(100);
-  const doveEra = (await voce.boundingBox()).y;
   await expect(voce.locator('.sn-history-input')).toHaveText(/…$/);
   await voce.hover();
   await page.screenshot({ path: 'tests/.shots/cronologia-ai-elenco.png' });
+  const doveEra = (await voce.boundingBox()).y;
+  console.log(`[#847] voce a ${doveEra}`);
 
   const t0 = Date.now();
   await voce.click();
