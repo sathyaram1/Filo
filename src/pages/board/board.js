@@ -492,7 +492,7 @@
           fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
           bozzeRiapertura.delete(id);
           avvisi.delete(id);
-          riaperteOra.set(id, { saldo: r.balance });
+          riaperteOra.set(id, {});
           salvaCache(); // la riapertura appena chiesta non torna indietro
           renderList();
         } else if (r && (r.code === 'gone' || r.code === 'auth')) {
