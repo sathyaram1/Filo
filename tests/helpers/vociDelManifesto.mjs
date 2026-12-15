@@ -101,13 +101,17 @@ export function scritteDellInterfaccia(root) {
     }
   };
   giro(join(root, 'src'));
+  giro(join(root, 'giochi'));
   const esatte = new Set();
   const modelli = [];
   for (const s of scritte) {
     const n = normale(s.replace(/&nbsp;/g, ' ').replace(/^[^\p{L}\p{N}«+×]+/u, ''));
     if (!n) continue;
-    if (/\$\{|%s|\{\w+\}/.test(n)) modelli.push(n);
-    else esatte.add(n);
+    if (!/\$\{|%s|\{\w+\}/.test(n)) { esatte.add(n); continue; }
+    modelli.push(n);
+    // «Avvia ${nome}», «Cambia lettera (${l})»: la parte fissa in testa è già una scritta che si vede.
+    const testa = n.split(/\$\{|%s|\{\w+\}/)[0].trim();
+    if (testa.replace(/[^\p{L}]/gu, '').length >= 3) esatte.add(testa);
   }
   return { esatte, modelli };
 }
