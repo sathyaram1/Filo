@@ -345,6 +345,9 @@
 
     const rawUserMessages = sanitizeUserMessages(session.rawUserMessages);
     if (!rawUserMessages.length) return { saved: false, reason: 'nessun messaggio utente raw' };
+    // Prima dei due modelli: un percorso da fermare non costa due chiamate.
+    const primaDeiModelli = await fermatoDallaPorta(porta, { domain, initialUrl, steps: sanitizedSteps });
+    if (primaDeiModelli) return { saved: false, reason: primaDeiModelli };
 
     // 1. intent guess: vede SOLO dati programmatici già sanitizzati.
     let guessedIntent = null;
