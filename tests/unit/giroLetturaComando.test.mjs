@@ -273,13 +273,13 @@ test('#3043 doppioni: dopo un esito che promuove, un secondo agente legge la fil
   try {
     const dp = { versione: 1, unioni: [['10', '3030']], doppioni: [{ numero: '3031', doppione_di: '11' }] };
     const s = serverFinto({ giro: prepara({ fila: filaDelServer }), 'giro.consegna': { ok: true, giro: 'g2', voci: 50, schede: 50, domande: 0, unioni: 1, doppioni: 1 } });
-    const a = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni(dp) : flusso(unoInFila)));
+    const a = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni(dp) : flusso(inFilaSolo(2))));
     const r = await cattura(() => G.giro(['--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
     assert.equal(r.codice, 0, r.testo);
     const doppi = a.lanci.filter((x) => x.args.includes('opus') && x.input.includes('## La fila'));
     assert.equal(doppi.length, 1, 'l\'agente dei doppioni parte una volta');
     assert.match(doppi[0].input, /# Doppioni e unioni sulla fila/);
-    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030'] });
+    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030', '3031'] });
     assert.deepEqual(s.chiamate.find((x) => x.op === 'giro.consegna').d.doppioni, dp);
     assert.match(r.testo, /Unioni: #10\+#3030\. Doppioni da archiviare: #3031 \(di #11\)\./);
     assert.match(r.testo, /1 unioni e 1 doppioni/);
