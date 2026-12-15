@@ -245,6 +245,8 @@ test('(4) limite raggiunto: la frase col giorno vero in chat e nella spiegazione
   });
   await pagina.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
   const sezione = menuDi(pagina).locator('.sn-menu-inline-explain');
+  // Oltre il 90% la modalità leggera è accesa: la spiegazione non si prepara da sola e parte al clic.
+  await sezione.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 15_000 });
   await expect(sezione).toContainText(`limite di questa settimana. Si riparte ${giorno}.`, { timeout: 30_000 });
   await pagina.keyboard.press('Escape');
 
