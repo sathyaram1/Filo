@@ -242,21 +242,27 @@ test('un lavoro server: la lettura legge anche il diff del server con le sue pro
   assert.match(readFileSync(fileServer, 'utf8'), /doc\.set\(misura\)/, 'la punta locale vince su quella scaricata');
 });
 
-function fintoServer() {
+function fintoServer(reply = { outcome: 'pass' }) {
   const ricevuti = [];
   const srv = createServer((req, res) => {
-    req.on('data', () => {});
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; });
     req.on('end', () => {
-      ricevuti.push({ url: req.url });
+      let body = null;
+      try { body = JSON.parse(corpo); } catch (_) { /* non JSON: resta null */ }
+      ricevuti.push({ url: req.url, body });
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ ok: true, ...(req.url.includes('routineDeliver') ? { reply: { outcome: 'pass' } } : {}) }));
+      res.end(JSON.stringify({ ok: true, ...(req.url.includes('routineDeliver') ? { reply } : {}) }));
     });
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, ricevuti, port: srv.address().port })));
 }
 
-const registra = (casa, port, critica) => new Promise((r) => {
-  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-verifier', 'fid-1363', critica], {
+/** I dati della consegna arrivata al finto server, dovunque il canale li metta nel corpo. */
+const datiConsegna = (x) => (x && x.body && (x.body.data || x.body.dati || x.body)) || {};
+
+const registra = (casa, port, critica, argv = ['--record-verifier', 'fid-1363', critica]) => new Promise((r) => {
+  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), ...argv], {
     env: {
       ...ENV, FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: casa, FILO_DISPATCH_STATE_DIR: resolve(casa, 'stato'),
       FILO_ROUTINES_ENABLED: '1', FILO_ROUTINE_TICKET: 'biglietto-di-prova', FILO_ROUTINE_ROLE: 'verifier', FILO_NO_BEAT: '1',
