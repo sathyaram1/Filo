@@ -511,6 +511,11 @@ async function update(partial, idToken) {
     modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
     modelMask.push('consiglioAutonomia');
   }
+  // #3148 — l'oggetto inviato sostituisce quello remoto: una riga tolta torna «come il normale».
+  if (partial.profiloLeggero && typeof partial.profiloLeggero === 'object' && !Array.isArray(partial.profiloLeggero) && PL()) {
+    modelFields.profiloLeggero = toFsValue(PL().normalizza(partial.profiloLeggero));
+    modelMask.push('profiloLeggero');
+  }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
   if (modelMask.length) {
