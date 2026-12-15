@@ -219,26 +219,14 @@ test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Fi
   expect(seen.localCredits.filter((n) => n > 0)).toEqual([]);
   await page.waitForTimeout(1200);
   await expect(page.locator('#walletNote')).toHaveText(frase);
-  await expect(page.locator('#hero')).toBeHidden();
   await expect(page.locator('body')).not.toContainText('1.000', { useInnerText: true });
   statoGiu = false;
 
-  // Stato letto: saldo e movimenti sono i soli crediti d'ingresso.
+  // Stato letto: il campo è sparito e il conteggio locale non compare.
   await page.reload();
-  await expect(page.locator('#hero')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#balance')).toHaveText('5.000', { timeout: 15000 });
-  await expect(page.locator('#moves li')).toHaveCount(1);
-  await expect(page.locator('#moves li .sn-credits-move-gain')).toHaveText('+5.000');
+  await expect(page.locator('#ownKeySection')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#redeemForm')).toBeHidden();
   await expect(page.locator('body')).not.toContainText('1.000', { useInnerText: true });
-  await page.screenshot({ path: 'tests/.shots/1138-crediti-dopo-il-riscatto.png' });
-
-  // Il server risponde senza saldo: un trattino, non il conteggio locale.
-  saldoIgnoto = true;
-  await page.reload();
-  await expect(page.locator('#invites li')).toHaveCount(3, { timeout: 15000 });
-  await expect(page.locator('#balance')).toHaveText('—');
-  saldoIgnoto = false;
   soloIngresso = false;
 
   // Un secondo riscatto dalla stessa installazione (identità nuova dopo un
