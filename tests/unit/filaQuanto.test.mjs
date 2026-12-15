@@ -17,6 +17,10 @@ test('in fila: davanti e giorni; senza fusioni i giorni sono un trattino, non un
 test('fuori dalla fila: da giudicare coi letti prima, fermo col motivo, catalogo', () => {
   assert.equal(Q.testoVoce({ posto: 1, motivo: 'da_giudicare', lettiPrima: 12 }), 'a 1, da giudicare: 12 letti prima di lui');
   assert.equal(Q.testoVoce({ posto: 1 }), 'a 1, da giudicare: - letti prima di lui');
+  // Quante volte il giro di lettura l'ha rimandato (SPEC-FILA § 3.4, #3042): zero non si scrive.
+  assert.equal(Q.testoVoce({ posto: 1, motivo: 'da_giudicare', lettiPrima: 3, rimandi: 2 }), 'a 1, da giudicare: 3 letti prima di lui, rimandato 2 volte');
+  assert.equal(Q.testoVoce({ posto: 1, motivo: 'da_giudicare', lettiPrima: 3, rimandi: 1 }), 'a 1, da giudicare: 3 letti prima di lui, rimandato 1 volta');
+  assert.equal(Q.testoVoce({ posto: 1, motivo: 'da_giudicare', lettiPrima: 3, rimandi: 0 }), 'a 1, da giudicare: 3 letti prima di lui');
   assert.equal(Q.testoVoce({ posto: 1, motivo: 'fermo', su: 'domanda  D-12' }), 'a 1, fermo: domanda D-12');
   assert.equal(Q.testoVoce({ posto: 0 }), 'a 0, nel catalogo: non si legge a giro');
   assert.equal(Q.testoVoce(undefined), '');

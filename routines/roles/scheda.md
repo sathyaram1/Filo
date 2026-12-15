@@ -25,8 +25,12 @@ Repo: la radice di Filo; se c'è, anche la radice del server (filo-security), pe
   "riassunto": "al più 400 caratteri (200 token): cosa non funziona o cosa si chiede, dal punto di vista dell'utente, e cosa deve cambiare",
   "tipo": "bug | feature | design | processo | sicurezza | documento",
   "area": "una sola fra: chat-filo, home, editor, browser-schede, impostazioni, gestione-owner, feedback-app, server-filo-security, routine-script, test, sito, pacchetti-rilasci, deck-builder, altro",
-  "file_probabili": ["al massimo 5 percorsi interi, come li stampa git, solo se li hai visti esistere"],
+  "file_probabili": ["fino a 30 percorsi interi, come li stampa git, che il lavoro toccherà, solo se li hai visti esistere"],
   "urgente": false,
+  "tester": "subito | a_volte | mai",
+  "grandezza": "piccolo | medio | grande",
+  "decisioni_owner": false,
+  "residuo": false,
   "valido": "si | no | dubbio | non letto",
   "prova": "una frase: cosa hai controllato e cosa hai trovato",
   "risolto_su_main": "sha e riga del commit, oppure null",
@@ -37,6 +41,8 @@ Repo: la radice di Filo; se c'è, anche la radice del server (filo-security), pe
 ```
 
 `file_probabili` si scrivono come li stampa git: relativi alla radice del repo, con le barre normali (`src/main/menu.js`), una cartella con la barra in fondo (`src/pages/manage/`); un file del server col prefisso `filo-security/` e il percorso dalla radice del server (`filo-security/functions/src/routine/accensioni.js`). Un percorso intero per voce, con le maiuscole che ha in git: niente glob (`src/**/*.js`, `src/pages/*`), graffe (`{a,b}.js`), numeri di riga (`a.js:12`) né percorsi assoluti: la scheda si rifiuta. Se non hai trovato file, l'elenco resta vuoto: il manutentore saprà che non si sa.
+
+`tester`: quanto se ne accorgerebbe un tester che usa Filo ogni giorno. `grandezza`: quanto è grosso il lavoro (`piccolo` è un'ora su pochi file, `grande` una spec su molti). `decisioni_owner`: true se per lavorarlo serve una scelta dell'owner che nessuno ha ancora fatto. `residuo`: true se è un residuo di una verifica (un rilievo uscito da un giro, un figlio di un lavoro già fuso). Sono a scelta fissa: arrivano al manutentore anche da un feedback non fidato. I `file_probabili` li usa il server per decidere quali lavori partono insieme (SPEC-FILA § 2.3).
 
 `urgente` è true solo per una falla sfruttabile adesso o un difetto che blocca l'uso dell'app a chiunque; un rilievo di sicurezza a priorità 0–1 non è urgente. `valido: "no"` solo con una prova (la fusione che lo chiude, o la funzione che non esiste più).
 
