@@ -266,6 +266,19 @@ if (isMainModule) {
       if (s.rejected) esciRespinto(s);
       console.log(fixedReplyText(id, s.reply, ferma || !!domanda));
       process.exit(0);
+    } else if (flag === '--record-lettura') {
+      // #3251: la verifica d'ambito «lettura» registra solo il verdetto della lettura del diff.
+      const [, id, ...avanzo] = conBiglietto(argv);
+      if (!id || SEMBRA_OPZIONE(id)) { console.error('Uso: --record-lettura <id>'); process.exit(1); }
+      if (avanzo.length) {
+        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci va solo l'identificativo: il verdetto l'ha scritto la lettura.`);
+        process.exit(1);
+      }
+      const s = await recordLettura(id);
+      if (s.rejected) esciRespinto(s);
+      const poi = s.reply && s.reply.poi === 'fusione' ? 'il lavoro va alla prova degli unit e alla fusione' : 'si apre la decisione sul controllo bocciato';
+      console.log(`stato ${id}: lettura del diff registrata; ${poi}. Rilascia il biglietto.`);
+      process.exit(0);
     } else if (flag === '--record-pulizia') {
       const [, id, ...avanzo] = conBiglietto(argv);
       if (!id || SEMBRA_OPZIONE(id)) { console.error('Uso: --record-pulizia <id>'); process.exit(1); }
