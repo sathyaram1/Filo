@@ -4,11 +4,11 @@
 
 const path = require('node:path');
 
-// Nelle prove la finestra non si mostra e non ha mai il fuoco: lì Filo è davanti finché una prova non dice altro, e
-// la notifica si scrive in `registroProva` invece di arrivare al sistema (sul contenitore non c'è chi la mostra).
+// Nelle prove la finestra non si mostra e non ha mai il fuoco: lì Filo è davanti finché una prova non dice altro. La
+// notifica non arriva al sistema per tutta l'app (test-window-mode, #453): `registroProva` è quel registro.
 const IN_PROVA = process.env.NODE_ENV === 'test';
 let perProva = IN_PROVA ? true : null;
-const registroProva = [];
+const registroProva = require('../test-window-mode').notificheDiProva;
 let annunciato = null;
 let programmato = false;
 let avviato = false;
