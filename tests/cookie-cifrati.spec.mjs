@@ -16,7 +16,7 @@ const SITO = 'https://posta.esempio.it';
 
 // Il motore delle prove e una sua copia col fusibile dei cookie come nella fila del pacchetto.
 async function motori(dir) {
-  const { FILA } = require('../src/main/fusibiliDelPacchetto.js');
+  const { FILA } = require('../src/shared/fusibiliDelPacchetto.js');
   const bin = require('electron');
   const relativo = readFileSync(join(dirname(require.resolve('electron/package.json')), 'path.txt'), 'utf8').trim();
   const dist = bin.slice(0, bin.length - relativo.length);
