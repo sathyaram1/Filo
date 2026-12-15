@@ -806,6 +806,7 @@
       models: collectModels(),
       providerSort: normSort($('providerSort').value) || '',
     };
+    if (window.SN_PREDEFINITI_LEGGERO) config.profiloLeggero = window.SN_PREDEFINITI_LEGGERO.collect();
     aggiungiAlSalvataggio(config);
     const delicate = collectDelicate();
     if (delicate) config.sitiDelicati = delicate;
