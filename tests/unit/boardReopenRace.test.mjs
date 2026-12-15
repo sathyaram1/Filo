@@ -173,9 +173,7 @@ test('rete instabile sul guard, ripetuta: MAI un feedback figlio orfano, MAI dup
   // Il cuore del bug: nessun feedback figlio deve esistere. Prima del fix qui
   // ce ne sarebbero TRE.
   assert.equal(server.feedbacks.length, 0, 'nessun feedback figlio duplicato creato');
-  // Crediti scalati ad ogni tentativo ma sempre rimborsati: saldo netto zero.
-  assert.equal(refunds.length, spends.length, 'ogni addebito è stato rimborsato');
-  assert.ok(refunds.length >= 1, 'la compensazione crediti è scattata');
+  assert.equal(spends.length + refunds.length, 0, 'nessun credito toccato');
 });
 
 // #602, giro 2 — LA SPIEGAZIONE DI CHI RIAPRE NON SI PERDE.
