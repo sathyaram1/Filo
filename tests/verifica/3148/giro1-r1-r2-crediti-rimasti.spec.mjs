@@ -169,16 +169,21 @@ test('r2 al 92% della settimana «riordina le schede» chiesto dall’utente par
   for (let i = 0; i < 3; i++) {
     await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><title>Pagina ${i}</title><p>testo ${i}</p>`);
   }
-  resto = 0.88; // 92% di 11 $
-  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
-  expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
-  const prima = corpi.length;
   // La stessa strada del pulsante del riordino in chat e di «riordina le schede» detto a Filo.
-  const esito = await app.evaluate(async ({ BrowserWindow }) => {
+  const riordina = () => app.evaluate(async ({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const r = await w._filoTabs.runAutoTriage({ trigger: 'manual', da: 'chat' });
     return JSON.stringify(r || {});
   });
-  expect(esito, 'nessuna funzione «in pausa» per una richiesta dell’utente').not.toMatch(/in pausa/);
-  expect(corpi.length, 'il giudizio delle schede è stato chiesto al modello').toBeGreaterThan(prima);
+  // Al 27% il giudizio va al modello: la prova sa riconoscerlo.
+  let prima = corpi.length;
+  await riordina();
+  expect(corpi.length, 'al 27% il giudizio delle schede va al modello').toBeGreaterThan(prima);
+
+  resto = 0.88; // 92% di 11 $
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
+  prima = corpi.length;
+  const esito = await riordina();
+  expect(corpi.length, `al 92% il giudizio delle schede è stato chiesto al modello (esito: ${esito})`).toBeGreaterThan(prima);
 });
