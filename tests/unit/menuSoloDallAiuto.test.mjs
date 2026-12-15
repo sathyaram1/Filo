@@ -71,7 +71,7 @@ const MARCATORE = 'menu-dal-sito';
 const CERCATORI = new Set(['locator', '$', '$$', '$eval', '$$eval', 'waitForSelector', 'evaluate', 'evaluateHandle',
   'evaluateAll', 'frameLocator', 'addInitScript', 'addScriptTag', 'setContent', 'executeJavaScript',
   'executeJavaScriptInIsolatedWorld', 'isVisible', 'click', 'hover', 'fill', 'textContent', 'innerText', 'count']);
-const NEUTRE = new Set(['toHaveClass', 'toContainClass']);
+const NEUTRE = new Set(['toHaveClass', 'toContainClass', 'toHaveAttribute']);
 
 function sorgenti(dir, out = []) {
   for (const nome of readdirSync(dir)) {
@@ -253,14 +253,16 @@ test('le classi che solo il menu assegna, anche fuori da «sn-menu…», contano
 });
 
 test('gli attributi che solo il menu assegna contano come menu (#1052.4)', () => {
-  for (const a of ['data-sn-drop-target', 'data-sn-hidden-sep', 'data-sn-search']) assert.ok(ATTRIBUTI_DEL_MENU.includes(a), a);
+  for (const a of ['data-sn-drop-target', 'data-sn-hidden-sep']) assert.ok(ATTRIBUTI_DEL_MENU.includes(a), a);
+  // La ricerca della cronologia degli appunti la assegna anche la pagina Sicurezza: lì cercarla non è cercare il menu.
+  assert.ok(!ATTRIBUTI_DEL_MENU.includes('data-sn-search'), 'data-sn-search lo assegna anche la pagina Sicurezza');
   assert.ok(!ATTRIBUTI_DEL_MENU.includes('data-subject'), 'data-subject lo assegna anche lo strato dei riquadri');
   const imp = "import { menuDi } from './helpers/menuContestuale.mjs';\n";
   for (const [codice, attese] of [
     ["await page.locator('[data-sn-drop-target]').first().hover();", 1],
     ["const n = await page.evaluate(() => document.querySelectorAll('[data-sn-hidden-sep=\"1\"]').length);", 1],
-    ["await page.locator('input[data-sn-search]').fill('ciao');", 1],
     [`${imp}await menuDi(page).locator('[data-sn-drop-target]').first().hover();`, 0],
     ["await page.locator('[data-sn-drop-target-altro]').click();", 0],
+    ["await expect(voce).toHaveAttribute('data-sn-drop-target', 'barra');", 0],
   ]) assert.equal(cercheFuoriDallAiuto(codice).length, attese, codice);
 });
