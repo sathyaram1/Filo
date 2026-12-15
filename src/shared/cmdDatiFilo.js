@@ -246,7 +246,7 @@
     if (!dati.length) return false;
     const sonda = typeof ctx.esiste === 'function';
     const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
-    if (scrittaNelTesto(ripristina(testo), ctx, c0)) return true;
+    if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return true;
     const righe = comeLaShell(testo, c0) || [testo];
     return righe.some((riga) => rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false));
   }
