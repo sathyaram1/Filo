@@ -272,7 +272,7 @@ usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino
 
 **A secco.** Un'indicazione dell'owner che chiede la decisione **a secco** vale per ogni accensione finché sta nel
 taccuino, battiti e sveglie compresi, anche prima del mattino: leggi, indaghi e proponi, ma non scrivi niente che cambi
-il lavoro (ordine, N, priorità, pacchetti, attese, accensioni, sblocchi, note, feedback, archiviazioni, account,
+il lavoro (giri, N, priorità, pacchetti, attese, migrazione, sblocchi, note, feedback, archiviazioni, account,
 routine). Quello che avresti fatto va nel taccuino come proposta, e al mattino nel recap. La decisione del mattino a
 secco lascia l'indicazione al suo posto, segnata col giorno in cui l'ha applicata: la toglie la prima decisione del
 mattino di un giorno dopo, che torna a decidere dal vero, o l'owner.
