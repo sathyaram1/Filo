@@ -314,5 +314,6 @@ module.exports = {
   APRI_FILE: azioneApriFile,
   ELIMINA_FILE: azioneEliminaFile,
   RINOMINA_FILE: azioneRinominaFile,
+  primaDellUscita: { LEGGI_DOCUMENTO: leggiDocumentoPrimaDellUscita },
   prepara: PREPARA,
 };
