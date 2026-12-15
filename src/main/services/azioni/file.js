@@ -276,6 +276,11 @@ async function preparaCercaDocumenti(action, { sender }) {
   try { ch = await require('../documentiIndice').cartellaChiesta(action.cartella); } catch (_) { ch = null; }
   if (ch) action._cartella = ch.serie ? '' : ch.percorso;
   if (ch && ch.rete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  // #810.14 — dentro la cartella dati di Filo non si cerca: nessun OK lo apre.
+  const DatiFilo = require('../datiFilo');
+  if ((ch && !ch.serie && DatiFilo.dentro(ch.percorso)) || DatiFilo.dentro(String(action.cartella ?? ''))) {
+    return DatiFilo.fermo('CERCA_DOCUMENTI', { cercato: String(action.cosa ?? '') });
+  }
   return null;
 }
 
