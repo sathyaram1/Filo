@@ -261,20 +261,12 @@ sopra: basta per una sveglia.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
-- **`mattino`**: la decisione del giorno. Prima il censimento delle schede, che parte da te:
-  `npm run feedback:schede -- elenca`, poi `scrivi` (Haiku: i feedback nati senza scheda e quelle vecchie), poi
-  `rileggi` (Opus: tutte quelle che tolgono lavoro, più il campione); in sottofondo, e lo aspetti prima del contesto.
-  Un feedback rimasto senza scheda si decide sul titolo, e lo dici nel recap. Un FERMO di `stato` o `scrivi` vuol
-  dire che il censimento non sta nei feedback (nessuna scheda, o le poche scritte con `--solo`): si decide sui titoli,
-  e riscriverle tutte (`--da-zero`) è una scelta dell'owner, non tua. Poi `npm run manutentore -- contesto`
-  per la lettura intera (in testa dice quanto pesa: oltre la soglia che stampa, chiedilo diviso, con `--priorita 2`
-  per le priorità alte e le urgenti e `--turno 1/3`, `2/3`… per il resto a turni) e `rapporti --giorni 1 --sessioni`
-  (una causa di errore che torna in tante sessioni, una chiamata lentissima, un contesto iniziale che cresce diventano
-  un feedback), poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
-  (qui sotto) ordine, N, pacchetti e attese li scrivi nel recap come proposta, senza applicarne nessuno. **Una volta
-  sola** (#2269, la rosa non c'è più): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le
-  sue regole (la scelta quotidiana delle 2, l'obiettivo di 2, la rosa che si riempie di giorno) e scrivi al loro posto
-  la regola dei 2×N; le 2 che restano non le riporti a 1 per forza, contano come importanti.
+- **`mattino`**: la decisione del giorno. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
+  fermi (`fermi`), `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una chiamata
+  lentissima, un contesto iniziale che cresce diventano un feedback), poi N e i giri; il recap; il taccuino. In una
+  giornata a secco (qui sotto) N e i giri li scrivi nel recap come proposta, senza lanciarne nessuno. **Una volta
+  sola**: al primo mattino il cui taccuino porta ancora regole per scegliere o ordinare i lavori, le togli e scrivi al
+  loro posto la fascia della fila.
 - **gli altri motivi**: i segnali prima di tutto (`stato` per rileggerli, `leggi` e `rapporti` per indagare), poi
   `segnali-letti`, poi il taccuino.
 
