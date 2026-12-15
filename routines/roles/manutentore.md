@@ -365,7 +365,7 @@ fuori dall'obiettivo e non introdotto dal ramo esce in un feedback nuovo senza l
 altro. I **bilanci** dei giri di correzione (`cap3`, `cap2`, `cap1` in `config/routines`) e il tetto totale li
 gestisci tu (`bilanci`): si parte da 3/1/0, tre giri per i rilievi di livello 3, uno per il 2, nessuno per l'1
 (decisione dell'owner dell'08/11/2026), e da un tetto di 6 verifiche. Un
-interno messo da parte nasce a 1, a ogni livello: se serve, lo metti tu nell'ordine. Un
+interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura. Un
 rilievo su una **scelta difficile da disfare** (`?!`: dati degli utenti, formati su disco) ferma il lavoro e arriva a
 te con la sua domanda: se la scelta la regge un principio del registro o è di processo, rispondi con una nota; se
 tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda.
