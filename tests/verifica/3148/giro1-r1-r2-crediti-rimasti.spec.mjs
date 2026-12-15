@@ -154,7 +154,7 @@ test('r2 in lista d’attesa Filo non si sente dire di avere un saldo di crediti
   await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('attesa');
   const testo = await app.evaluate(async () => {
     const S = globalThis.SN_FILO_STATE;
-    return S.renderForPrompt(await S.assemble({ sistema: false }));
+    return (await S.assemble({ sistema: false })).stateText;
   });
   expect(testo).not.toMatch(/mezzanotte/);
   expect(CREDITI.test(testo), 'nessun saldo di crediti nel contesto').toBe(false);
