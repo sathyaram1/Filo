@@ -261,11 +261,12 @@ test('(4) limite raggiunto: la frase col giorno vero in chat e nella spiegazione
 
 test('(5) al 92% della settimana l’avviso della modalità leggera arriva una volta, col giorno', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
-  restoSettimana = 0.88; // 92% di 11 $
   await prepara(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().stato), { timeout: 15_000 }).toBe('normale');
   const pagina = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Qui</title><p>qui</p>');
+  restoSettimana = 0.88; // 92% di 11 $
   await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
   expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
   const giorno = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().giorno);
