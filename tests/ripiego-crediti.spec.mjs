@@ -704,7 +704,7 @@ test('(J) il ripiego che non produce niente (la personale risponde 500): Crediti
   await home.locator('#input').fill('ciao ripiego riuscito');
   await home.locator('#sendBtn').click();
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
-  await expect(credits.locator('#ownKeyRefusal')).toContainText('ha usato i tuoi crediti', { timeout: 15000 });
+  await expect(credits.locator('#ownKeyRefusal')).toContainText('ha usato la tua settimana', { timeout: 15000 });
 });
 
 test('(K) Crediti aperta quando OpenRouter comincia a rifiutare la chiave: spesa e residuo si aggiornano insieme alla riga del rifiuto', async ({ app, shell, openTab }) => {
