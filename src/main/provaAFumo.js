@@ -135,10 +135,21 @@ function avvia({ app, BrowserWindow, finestra }) {
     setTimeout(() => app.quit(), 200);
   };
 
+  async function tastoDestroInScheda(tabs, url, entro) {
+    const id = tabs.openTab(url, { allowDuplicate: true, fileDelComputer: true });
+    const tab = id != null && tabs.tabs.find((t) => t.id === id);
+    const wc = tab && tab.view && tab.view.webContents;
+    if (!wc) return { aperto: false, motivo: 'la scheda con la pagina di prova non si è aperta' };
+    if (wc.isLoading()) {
+      await entro(new Promise((res) => wc.once('did-stop-loading', res)), 15_000, 'attesa caricamento scheda di prova');
+    }
+    await new Promise((r) => setTimeout(r, 900));
+    return tastoDestro(wc, entro);
+  }
+
   // Seleziona e fa un tasto destro come l'utente (uno fabbricato dallo script il menu lo ignora, #589.8), poi chiede il
   // menu a postoDelMenu: dovunque si apra, la prova lo trova, e se non si apre lo dice.
-  async function tastoDestro(csWin, entro) {
-    const wc = csWin.webContents;
+  async function tastoDestro(wc, entro) {
     const punto = await entro(wc.executeJavaScript(`(() => {
       const span = document.querySelector('.selectable');
       if (!span) return null;
