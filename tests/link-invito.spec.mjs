@@ -546,7 +546,7 @@ test('senza crediti, il messaggio dell’invito scritto nella chat della home lo
   test.setTimeout(120000);
   const home = await openTab('filo://newtab/');
   await home.waitForSelector('#input');
-  expect(await scriviAllaHome(home, 'Cara Sara, come va?')).toContain('serve un codice d\'invito');
+  expect(await scriviAllaHome(home, 'Cara Sara, come va?')).toContain('preparando il tuo accesso');
   expect(await scriviAllaHome(home, 'Cara Sara, ecco il codice: ABCD-EFGH')).toContain('Invito riscattato');
   expect(seen.redeems).toContain('ABCDEFGH');
 });
