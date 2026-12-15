@@ -112,9 +112,12 @@ test('mentre si ripulisce un archivio di 20 MB il ciclo degli eventi non resta f
   let fermo = 0;
   let prima = Date.now();
   const battito = setInterval(() => { const ora = Date.now(); fermo = Math.max(fermo, ora - prima); prima = ora; }, 5);
-  const n = await d.riscriviAPezzi((r) => (typeof r.input === 'string' && r.input.includes('CHAT-1259')
-    ? { ...r, input: r.input.replace('CHAT-1259', '[chat cancellata]') } : r), { grezza: (riga) => riga.includes('CHAT-1259') });
-  clearInterval(battito);
+  // finally: un intervallo rimasto acceso tiene vivo il processo, e senza il lavoro il file non uscirebbe mai.
+  let n;
+  try {
+    n = await d.riscriviAPezzi((r) => (typeof r.input === 'string' && r.input.includes('CHAT-1259')
+      ? { ...r, input: r.input.replace('CHAT-1259', '[chat cancellata]') } : r), { grezza: (riga) => riga.includes('CHAT-1259') });
+  } finally { clearInterval(battito); }
   assert.equal(n, 5);
   assert.ok(fermo < 250, `ciclo degli eventi fermo per ${fermo} ms`);
   assert.ok(!suDisco(cartella).includes('CHAT-1259'));
