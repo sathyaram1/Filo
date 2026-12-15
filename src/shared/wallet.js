@@ -250,6 +250,7 @@
     // chi l'ha mandato se lo fosse speso lui, e si andava a chiedergliene un
     // altro che non esiste. Quello che è finito sono i POSTI.
     code_used: 'Questo invito è pieno: i posti che aveva sono tutti occupati. Fatti mandare un altro link da chi ti ha invitato.',
+    own_code: 'È un tuo codice: dallo a qualcun altro.',
     already_in: 'Filo è già attivo su questa installazione.',
     invites_exhausted: 'Per ora i posti sono finiti: riprova fra qualche giorno.',
     global_cap: 'Per ora Filo è al completo: riprova fra qualche giorno.',
