@@ -9,7 +9,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
-import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
+import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, doppioniDelGiro, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
 import '../src/shared/feedbackTransitions.js';
 import '../src/shared/schede.js';
 
