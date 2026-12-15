@@ -245,7 +245,11 @@
       if (usa(num, dove)) outD.push({ numero: num, doppioneDi: o });
     });
     // L'originale resta: non si archivia come doppione di un altro, e chi lo segue lo trova.
-    for (const d of outD) if (outD.some((x) => x.numero === d.doppioneDi)) errori.push(`doppione #${d.numero}: il suo originale #${d.doppioneDi} è a sua volta un doppione`);
+    const inUnione = new Set([].concat(...outU));
+    for (const d of outD) {
+      if (outD.some((x) => x.numero === d.doppioneDi)) errori.push(`doppione #${d.numero}: il suo originale #${d.doppioneDi} è a sua volta un doppione`);
+      if (inUnione.has(d.doppioneDi)) errori.push(`doppione #${d.numero}: il suo originale #${d.doppioneDi} sta in un'unione; mettilo nell'unione`);
+    }
     return { ok: errori.length === 0, errori, unioni: outU, doppioni: outD };
   }
 
