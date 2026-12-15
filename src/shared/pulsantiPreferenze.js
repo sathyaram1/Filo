@@ -117,6 +117,6 @@
   }
 
   global.SN_PULSANTI_PREFERENZE = {
-    PULSANTI, pulsanteDi, provaTono, provaVoce, provaVoceSistema, impostazioniDiSerie,
+    PULSANTI, pulsanteDi, provaTono, provaVoce, provaVoceSistema, impostazioniDiSerie, aspettoDiSerie,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
