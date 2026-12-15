@@ -112,7 +112,7 @@ test('nel documento il feedback si apre dentro la finestra modale e, chiusa ques
       const page = await testServer.openReady(openTab, DIALOGO);
       await premiNellaBarra(app, 'qrCode');
       expect(await qrInVista(app, page), 'il QR sta dietro il dialogo del sito').toBe(true);
-      if (strato === null) await page.screenshot({ path: 'tests/.shots/qr-sopra-il-dialogo.png' }).catch(() => {});
+      await page.screenshot({ path: 'tests/.shots/qr-sopra-il-dialogo.png' }).catch(() => {});
       // Si usa: «Copia link» risponde al clic vero, e il clic fuori dalla carta lo chiude.
       const copia = await statoDi(app, page, '.sn-qr-card button:last-child');
       expect(copia && copia.visibile).toBe(true);
