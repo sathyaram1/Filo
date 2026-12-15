@@ -67,7 +67,7 @@
       occasione: 'all’avvio, nel primo giorno e finché non hai i crediti: chiede se un invito aperto dal sito aspetta questa installazione',
       riceve: 'l’identità anonima dell’installazione; il server confronta l’impronta del tuo indirizzo IP con quella lasciata dal link d’invito',
       frase: "il primo giorno chiede anche se c'è un invito che lo aspetta",
-      dove: ['src/main/services/handlers/wallet.js'], prova: "callable('walletPendingInvite')",
+      dove: ['src/main/services/walletIngresso.js'], prova: "callable('walletPendingInvite')",
     },
     {
       id: 'registro-uso', nome: 'Il server di Filo, per il registro d’uso dei crediti',
