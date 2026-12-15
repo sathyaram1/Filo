@@ -82,6 +82,8 @@ if (process.env.NODE_ENV === 'test') {
   // Niente browser né gestore file aperti dal sistema durante i test: su un contenitore
   // senza desktop l'apertura non torna mai e l'app non si chiude più.
   try { require('./test-window-mode').silenziaApertureDiSistema(require('electron').shell); } catch (_) {}
+  // Né notifiche del sistema sullo schermo di chi lavora (#453): vanno nel registro dei test.
+  try { require('./test-window-mode').silenziaNotificheDiSistema(require('electron').Notification); } catch (_) {}
   try {
     globalThis.__filoHandlers = require('./services/handlers');
     globalThis.__filoDefaults = require('./services/defaultsStore');
