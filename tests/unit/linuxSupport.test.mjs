@@ -444,7 +444,7 @@ test('il lavoro che apre davvero il pacchetto riparte se si tocca il pezzo che l
     '«Verifica build Mac» non riparte quando cambia lo smistatore che chiama la firma');
   // I fusibili cambiano il binario prima della firma e del lanciatore, e l'archivio verificato ferma un'app senza
   // impronta: i due lavori che aprono il pacchetto vero ripartono quando cambiano (#1540).
-  for (const f of ['scripts/lib/fusibili-pacchetto.js', 'scripts/lib/fusibili-electron.js', 'scripts/controlla-fusibili.mjs', 'src/main/fusibiliDelPacchetto.js']) {
+  for (const f of ['scripts/lib/fusibili-pacchetto.js', 'scripts/lib/fusibili-electron.js', 'scripts/controlla-fusibili.mjs', 'src/shared/fusibiliDelPacchetto.js']) {
     assert.ok(copre(linux, f), `«Verifica build Linux» non riparte quando cambia ${f}`);
     assert.ok(copre(osservati('verifica-mac.yml'), f), `«Verifica build Mac» non riparte quando cambia ${f}`);
   }
