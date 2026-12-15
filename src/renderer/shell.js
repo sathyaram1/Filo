@@ -1960,8 +1960,9 @@
     // Oltre il tetto aspettano le più vecchie: fuori vista e col tempo fermo, che parte intero quando tocca a loro.
     function disponi() {
       const live = vive();
-      if (live.length <= MAX_STACK) aperta = false;
-      const nascoste = aperta ? 0 : live.length - MAX_STACK;
+      const s = window.SN_AVVISI.inAttesa(live.length, MAX_STACK, aperta);
+      aperta = s.aperta;
+      const nascoste = s.attesa;
       live.forEach((c, i) => {
         const attesa = i < nascoste;
         if (attesa === (c.dataset.attesa === '1')) return;

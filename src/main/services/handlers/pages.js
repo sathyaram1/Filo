@@ -103,4 +103,15 @@ module.exports = function register(on, ctx) {
     if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false };
     return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone, sender.strato || null) };
   });
+
+  // #1453.1 — il menu aperto in un riquadro incorporato: lo sanno solo i documenti che lo contengono, risalendo dal suo.
+  on(MSG.MENU_IN_UN_RIQUADRO, async (msg, sender) => {
+    const frame = sender?.frame;
+    if (!sender?.wc || !sender.tab || !frame || !frame.parent) return { ok: false };
+    const aperto = !!(msg && msg.aperto === true);
+    for (let su = frame.parent; su; su = su.parent) {
+      try { su.send('filo:broadcast', { type: MSG.MENU_IN_UN_RIQUADRO, aperto }); } catch (_) {}
+    }
+    return { ok: true };
+  });
 };

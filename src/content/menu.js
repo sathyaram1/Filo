@@ -28,6 +28,8 @@
     else el.style.setProperty('zoom', String(1 / z), 'important');
   }
 
+  // Il menu non si disegna mai nel documento di un sito (#1056): i gesti sulle voci non hanno una pagina da cui tenersi
+  // fuori (#586.2 lo chiudeva solo per il menu nella pagina).
   function monta(el) {
     const host = menuHost();
     annullaZoom(el, host);

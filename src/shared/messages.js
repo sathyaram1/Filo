@@ -1268,6 +1268,9 @@
     // #1288 — dal documento principale di una scheda: dove stanno menu, riquadri e riga per scrivere di Filo, che la
     // pila della barra non deve coprire. { zone: [{ x, y, w, h, modo: 'copre' | 'spinge' }] } in px della pagina.
     AVVISI_ZONE: 'avvisi_zone',
+    // #1453.1 — (riquadro incorporato → main → documenti che lo contengono) { aperto } il menu del tasto destro si è
+    // aperto o chiuso nel documento di un riquadro incorporato: le pile degli avvisi di sopra gli stanno sotto.
+    MENU_IN_UN_RIQUADRO: 'menu_in_un_riquadro',
     // «Installa» sulla carta della versione nuova (#786): scarica, e si installa alla chiusura. {} → { ok } | { ok:false, error }
     FILO_INSTALLA_AGGIORNAMENTO: 'filo_installa_aggiornamento',
     // «Annulla» sulla stessa carta (#786.1), finché l'installazione non è partita. {} → { ok, annullato } | { ok:false, error }

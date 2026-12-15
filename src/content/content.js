@@ -1310,7 +1310,9 @@
     e.stopPropagation();
 
     const avviso = self.SN_AVVISI?.avvisoSotto?.(realTarget(e));
-    if (avviso) { contaContesto(['avviso']); openAvvisoMenu(avviso, e); return; }
+    // Il «+N» in cima a una pila parla della pila: le stesse voci dei suoi tasti (#1477.1).
+    const pila = self.SN_AVVISI?.pilaDi?.(realTarget(e)) || null;
+    if (avviso || (pila && pila.inTesta(realTarget(e)))) { contaContesto(['avviso']); openAvvisoMenu(avviso, e, pila); return; }
     // Il documento trovato dall'Aiuto (#947.3): le azioni di un file, non quelle della pagina.
     const file = self.SN_SIDEBAR?.fileSotto?.(realTarget(e));
     if (file) { contaContesto(['file']); Menu.open({ x: e.clientX, y: e.clientY, items: file.map((a) => ({ type: 'item', label: a.label, onClick: () => a.fn() })) }); return; }
@@ -1377,18 +1379,23 @@
     return b.length ? b : ['pagina'];
   }
 
-  // Le azioni dell'avviso e «Chiudi», nello stesso ordine del menu degli avvisi della barra.
-  function openAvvisoMenu({ el, chiudi, azioni }, e) {
+  // Le azioni dell'avviso e «Chiudi», poi i comandi della sua pila, nello stesso ordine del menu degli avvisi della barra.
+  function openAvvisoMenu(avviso, e, pila = null) {
     const items = [];
-    if (azioni) {
-      for (const a of azioni) items.push({ type: 'item', label: a.label, onClick: () => a.fn() });
-    } else {
-      for (const b of el.querySelectorAll('button')) {
-        const label = (b.textContent || '').trim();
-        if (label) items.push({ type: 'item', label, onClick: () => b.click() });
+    if (avviso) {
+      const { el, chiudi, azioni } = avviso;
+      if (azioni) {
+        for (const a of azioni) items.push({ type: 'item', label: a.label, onClick: () => a.fn() });
+      } else {
+        for (const b of el.querySelectorAll('button')) {
+          const label = (b.textContent || '').trim();
+          if (label) items.push({ type: 'item', label, onClick: () => b.click() });
+        }
       }
+      items.push({ type: 'item', label: I18n.t('popup_close'), onClick: () => chiudi() });
     }
-    items.push({ type: 'item', label: I18n.t('popup_close'), onClick: () => chiudi() });
+    for (const c of (pila ? pila.comandi() : [])) items.push({ type: 'item', label: c.label, onClick: () => c.fn() });
+    if (!items.length) return;
     Menu.open({ x: e.clientX, y: e.clientY, items });
   }
 
@@ -3128,6 +3135,10 @@
       const R = self.SN_RIQUADRO_DA_NASCONDERE;
       const f = !IS_SUBFRAME && !PAGINA_DI_FILO && R ? R.incorporatoNelPunto(Number(msg.x), Number(msg.y)) : null;
       if (f) nascondiRiquadro(R.scegli(f) || f);
+      return;
+    }
+    if (msg?.type && msg.type === MSG.MENU_IN_UN_RIQUADRO) {
+      Popup.menuInUnRiquadro?.(msg.aperto === true);
       return;
     }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.

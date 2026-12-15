@@ -129,7 +129,12 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
       chiavi.add(k);
     }
   }
-  for (const k of ['crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
+  // Le varianti dell'avviso fuori politica si contano con la chiave della loro tabella (#1461.4).
+  for (const k of Object.keys(require('../../src/main/services/avvisiFuoriPolitica.js').VARIANTI)) {
+    assert.ok(C.AVVISI_ERRORE.includes(k), `avvisiFuoriPolitica.js: «${k}» non è in SN_CONTATORI.AVVISI_ERRORE`);
+    chiavi.add(k);
+  }
+  for (const k of ['crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore', 'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
     'comando_sistema_non_riuscito']) {

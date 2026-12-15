@@ -553,3 +553,131 @@ test('aTempo(): una conferma scritta su un pulsante torna anche con la durata 0,
     A.imposta({ durationSec: 5 });
   }
 });
+
+// #1477.1 — Oltre il tetto nessun avviso si perde: le più vecchie aspettano col tempo fermo dietro un «+N», nella barra,
+// nelle pagine web e nell'editor, con una regola sola.
+test('inAttesa(): oltre il tetto aspettano le più vecchie, e aperta la pila resta aperta solo finché sono oltre', () => {
+  assert.deepEqual(A.inAttesa(3, 4, false), { attesa: 0, aperta: false });
+  assert.deepEqual(A.inAttesa(4, 4, true), { attesa: 0, aperta: false });
+  assert.deepEqual(A.inAttesa(6, 4, false), { attesa: 2, aperta: false });
+  assert.deepEqual(A.inAttesa(6, 4, true), { attesa: 0, aperta: true });
+  assert.deepEqual(A.inAttesa(0, 5, true), { attesa: 0, aperta: false });
+});
+
+function nodoFinto(doc, tag) {
+  return {
+    tagName: tag, ownerDocument: doc, parentNode: null, children: [], dataset: {}, hidden: false, title: '', textContent: '',
+    className: '', type: '', asc: {},
+    get firstChild() { return this.children[0] || null; },
+    addEventListener(t, fn) { (this.asc[t] ||= []).push(fn); },
+    appendChild(c) { return this.insertBefore(c, null); },
+    insertBefore(c, rif) {
+      if (c.parentNode) c.remove();
+      const i = rif ? this.children.indexOf(rif) : -1;
+      if (i < 0) this.children.push(c); else this.children.splice(i, 0, c);
+      c.parentNode = this;
+      return c;
+    },
+    remove() { const p = this.parentNode; if (!p) return; p.children.splice(p.children.indexOf(this), 1); this.parentNode = null; },
+    contains(x) { for (let y = x; y; y = y.parentNode) if (y === this) return true; return false; },
+    clic(isTrusted = true) { for (const fn of this.asc.click || []) fn({ isTrusted, stopPropagation() {}, preventDefault() {} }); },
+  };
+}
+
+function pilaDiProva(max = 4) {
+  const doc = { createElement: (t) => nodoFinto(doc, t.toUpperCase()) };
+  const host = nodoFinto(doc, 'DIV');
+  const chiusi = [];
+  const p = A.pila({
+    max,
+    host: () => host,
+    vive: () => host.children.filter((c) => c.tagName === 'AVVISO'),
+    chiudi: (el) => { chiusi.push(el); el.remove(); p.disponi(); },
+    classe: 'prova',
+  });
+  const tempi = new Map();
+  const mostra = () => {
+    const el = nodoFinto(doc, 'AVVISO');
+    const t = { fermi: 0, ripartiti: 0 };
+    tempi.set(el, t);
+    A.attesa(el, { ferma: () => { t.fermi++; }, riparti: () => { t.ripartiti++; } });
+    host.appendChild(el);
+    p.disponi();
+    return el;
+  };
+  const avvisi = () => host.children.filter((c) => c.tagName === 'AVVISO');
+  const testa = () => host.children.find((c) => c.className === 'prova-testa') || null;
+  const tasto = (n) => (testa() ? testa().children.find((b) => b.dataset.pila === n) : null);
+  const inAttesa = () => avvisi().filter((c) => c.dataset.snAttesa === '1');
+  return { host, p, mostra, avvisi, testa, tasto, tempi, chiusi, inAttesa };
+}
+
+test('pila(): sei avvisi col tetto a quattro restano tutti, i due più vecchi aspettano col tempo fermo dietro «+2»', () => {
+  const P = pilaDiProva();
+  const sei = Array.from({ length: 6 }, () => P.mostra());
+  assert.equal(P.avvisi().length, 6, 'nessun avviso oltre il tetto si perde');
+  assert.deepEqual(P.inAttesa(), sei.slice(0, 2));
+  assert.deepEqual(sei.map((el) => P.tempi.get(el).fermi), [1, 1, 0, 0, 0, 0]);
+  assert.equal(P.host.firstChild, P.testa(), 'il «+N» sta in cima alla pila');
+  assert.equal(P.tasto('altre').textContent, '+2 avvisi');
+  assert.equal(P.tasto('altre').title, 'Mostra tutti');
+  assert.equal(P.tasto('altre').hidden, false);
+  assert.equal(P.tasto('riduci').hidden, true);
+  assert.equal(P.tasto('tutti').hidden, true);
+});
+
+test('pila(): il «+N» li mostra tutti, aperta ha Riduci e Chiudi tutti, e un clic finto non fa niente', () => {
+  const P = pilaDiProva();
+  const sei = Array.from({ length: 6 }, () => P.mostra());
+  P.tasto('altre').clic(false);
+  assert.equal(P.inAttesa().length, 2, 'un clic fabbricato dal sito apre la pila');
+  P.tasto('altre').clic();
+  assert.equal(P.inAttesa().length, 0);
+  assert.deepEqual(sei.slice(0, 2).map((el) => P.tempi.get(el).ripartiti), [1, 1], 'entrati, il loro tempo parte');
+  assert.equal(P.tasto('altre').hidden, true);
+  assert.equal(P.tasto('riduci').hidden, false);
+  assert.equal(P.tasto('tutti').hidden, false);
+  assert.deepEqual(P.p.comandi().map((c) => c.label), ['Riduci', 'Chiudi tutti']);
+  P.tasto('riduci').clic();
+  assert.deepEqual(P.inAttesa(), sei.slice(0, 2));
+  assert.deepEqual(P.p.comandi().map((c) => c.label), ['Mostra tutti', 'Chiudi tutti']);
+});
+
+test('pila(): chiuso un avviso entra il più recente di quelli che aspettano, e «Chiudi tutti» li toglie tutti', () => {
+  const P = pilaDiProva();
+  const sei = Array.from({ length: 6 }, () => P.mostra());
+  sei[5].remove();
+  P.p.disponi();
+  assert.deepEqual(P.inAttesa(), [sei[0]]);
+  assert.equal(P.tempi.get(sei[1]).ripartiti, 1);
+  assert.equal(P.tasto('altre').textContent, '+1 avviso');
+  P.tasto('altre').clic();
+  P.tasto('tutti').clic();
+  assert.equal(P.avvisi().length, 0);
+  assert.equal(P.chiusi.length, 5, 'Chiudi tutti chiude anche quelli che aspettavano');
+  assert.equal(P.testa(), null, 'vuota, la pila non ha più la testa');
+  assert.deepEqual(P.p.comandi(), []);
+});
+
+test('pila(): sotto il tetto niente testa, e il tasto destro trova la pila di un avviso', () => {
+  const P = pilaDiProva();
+  const uno = P.mostra();
+  P.mostra();
+  assert.equal(P.testa(), null);
+  assert.deepEqual(P.p.comandi().map((c) => c.label), ['Chiudi tutti']);
+  assert.equal(A.pilaDi(uno), P.p);
+  assert.equal(A.pilaDi(nodoFinto(null, 'P')), null);
+  Array.from({ length: 4 }, () => P.mostra());
+  assert.equal(P.p.inTesta(P.tasto('altre')), true);
+  assert.equal(P.p.inTesta(uno), false);
+});
+
+test('le pile della barra, delle pagine web e dell’editor usano la stessa regola, e nessuna butta i più vecchi', () => {
+  const leggi = (f) => readFileSync(join(ROOT, ...f.split('/')), 'utf8');
+  assert.match(leggi('src/renderer/shell.js'), /SN_AVVISI\.inAttesa\(/);
+  for (const f of ['src/content/popup.js', 'src/pages/editor/editor.js']) {
+    const src = leggi(f);
+    assert.match(src, /SN_AVVISI\.pila\(/, `${f}: la pila non passa dalla regola comune`);
+    assert.doesNotMatch(src, /live\.length\s*-\s*(MAX_TOAST_STACK|ED_TOAST_MAX)/, `${f}: oltre il tetto si butta ancora`);
+  }
+});
