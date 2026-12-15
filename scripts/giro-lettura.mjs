@@ -171,6 +171,7 @@ export function righeApplicato(r) {
     ...a(r.scartati).map((x) => `#${x.numero}: non toccato (${x.motivo}).`),
     ...Object.keys(SS.DECLASSATI).map((m) => [m, a(r.declassati).filter((x) => x.motivo === m).map((x) => x.numero)])
       .filter(([, l]) => l.length).map(([m, l]) => `Restano da giudicare, ${SS.DECLASSATI[m]}: ${elenco(l)}.`),
+    ...doppioni,
   ];
 }
 
