@@ -44,8 +44,16 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
   await apriDallaStriscia(ed);
+  await ed.evaluate(() => {
+    window.__tracce = [];
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => { if (m && /pannello_app_stato/i.test(String(m.type)) ) window.__tracce.push(JSON.stringify(m) + '\n' + new Error().stack); return orig(m, ...r); };
+    window.addEventListener('message', () => {});
+  });
   await contaCaratteri(ed);
   await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
+  await ed.waitForTimeout(900);
+  console.log('DEBUG', (await ed.evaluate(() => window.__tracce)).join('\n----\n'));
   // Oltre il tempo d'uscita del pannello, col puntatore fermo dove ha premuto Salva.
   await ed.waitForTimeout(900);
   expect(await pannelloAperto(ed), 'il pannello da cui si sono aperte le impostazioni resta aperto').toBe(true);
