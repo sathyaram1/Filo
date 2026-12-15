@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { FILA } = require('../../src/main/fusibiliDelPacchetto');
+const { FILA } = require('../../src/main/fusibiliDelPacchetto.js');
 const F = require('./fusibili-electron');
 
 // Posti nel filo versione 1, come FuseV1Options di @electron/fuses: la prova li confronta, qui servono senza import.
