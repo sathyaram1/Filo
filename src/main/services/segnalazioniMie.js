@@ -245,7 +245,8 @@
     if (Disco.inIncognito()) return;
     (await apri()).svuota();
     tolte = new Set();
-    try { fs.unlinkSync(path.join(cartella(), FILE_TOLTE)); } catch (_) {}
+    tolteIlleggibili = false;
+    try { require('node:fs').unlinkSync(path.join(cartella(), FILE_TOLTE)); } catch (_) {}
     annuncia();
   }
 
