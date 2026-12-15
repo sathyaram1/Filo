@@ -67,6 +67,16 @@ export function promptGiro(ruolo, { giro }) {
   ].join('\n');
 }
 
+/** Il testo per l'agente dei doppioni (#3043): il ruolo, poi la fila e i promossi, solo numeri. PURA. */
+export function promptDoppioni(ruolo, { fila, promossi }) {
+  return [
+    ruolo.trim(), '',
+    '## La fila', '',
+    'Nella tua cartella: `fila/schede/<N>.json` e `fila/testi/<N>.md` per la fila, `schede/<N>.json` e `testi/<N>.md` per i promossi.', '',
+    '```json', JSON.stringify({ fila, promossi }, null, 1), '```',
+  ].join('\n');
+}
+
 /** Il testo per un controllo di Haiku. PURA. */
 export function promptControllo(ruolo, numero) {
   return [ruolo.trim(), '', `Feedback: ${numero}`, `Testo: testi/${numero}.md`, `Fusioni che lo citano: git/${numero}.txt`, 'Codice di main: main/'].join('\n');
