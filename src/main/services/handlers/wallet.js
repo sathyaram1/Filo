@@ -852,7 +852,7 @@ module.exports = function register(on, ctx) {
     const src = err && err.keySource;
     const usingOwnKey = src ? src === 'own' : Limite.chiavePropria();
     const fallbackFailed = Boolean(err && err.keyFallback && err.keyFallback.failed);
-    if (src === 'personal' || fallbackFailed) Limite.dopo402();
+    if (src === 'personal' || fallbackFailed || (!src && !usingOwnKey && walletStore.personalKey())) Limite.dopo402();
     const text = W.outOfCreditsMessage({
       usingOwnKey, fallbackFailed, hasWallet: Boolean(walletStore.personalKey()), ora: Limite.ora(),
     });
