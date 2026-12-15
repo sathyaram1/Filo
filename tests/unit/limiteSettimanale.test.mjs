@@ -33,6 +33,7 @@ test('percentuale: da limit e limit_remaining; senza tetto o senza dati è un tr
   assert.equal(L.percentuale(null), null);
   assert.equal(L.testoPercentuale(null), '–');
   assert.equal(L.testoPercentuale(99.6), '99%');
+  assert.equal(L.calcola({ chiave: { data: { limit: 11, limit_remaining: 8.8 } } }).testoPercentuale, '20%', '11 − 8,8 in virgola mobile resta 20%');
   assert.equal(L.calcola({ ora: MAR }).testoPercentuale, '–');
 });
 
