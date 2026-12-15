@@ -2,8 +2,8 @@
 // il codice dell'owner (salta-fila) da campo, chat, link e primo avvio, e l'avviso che racconta l'esito.
 // Decisioni e frasi: SN_INGRESSO_LIBERO; regole in tests/unit/ingressoLibero.test.mjs e tests/limite-ingresso-libero.spec.mjs.
 
-const walletStore = require('../../auth/wallet-store');
-const Disco = require('../../shim/storage');
+const walletStore = require('../auth/wallet-store');
+const Disco = require('../shim/storage');
 
 module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState, rinfrescaHome, erroreChiamata, identityProblem }) {
   const { MSG, broadcastToFiloPages } = ctx;
