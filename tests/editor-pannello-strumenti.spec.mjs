@@ -107,7 +107,10 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
   // La striscia è sul bordo destro, dopo la barra di scorrimento, e non a metà finestra.
   await expect.poll(async () => { const m = await misure(); return m.vw - m.barra - m.striscia.right; }).toBeLessThanOrEqual(1);
   await apriDallaStriscia(ed);
-  await expect.poll(async () => { const m = await misure(); return m.vw - m.barra - m.pannello.right; }).toBeLessThanOrEqual(1);
+  const alBordo = async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.pannello.right); };
+  await expect.poll(alBordo).toBeLessThanOrEqual(1);
+  await ed.waitForTimeout(900);
+  expect(await pannelloAperto(ed), 'il puntatore fermo dove ha cliccato non lo chiude').toBe(true);
   const m1 = await misure();
   expect(m1.vw - m1.pannello.right, 'il pannello sta a pochi pixel dal bordo della finestra').toBeLessThanOrEqual(24);
   // Finisce sopra la casella dell'Aiuto, che resta da usare: in basso, nel mezzo della casella, si scrive all'Aiuto.
