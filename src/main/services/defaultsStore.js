@@ -366,8 +366,10 @@ function getPublicForAdmin() {
     lunghezzaRisposteDiSerie: risposteDiSerie(),
     corsiaVeloce: eff.corsiaVeloce || {},
     corsiaVeloceDiSerie: corsiaDiSerie(eff),
+    profiloLeggero: PL() ? PL().profiloDa(eff.profiloLeggero) : {},
   };
 }
+function PL() { return globalThis.SN_PROFILO_LEGGERO || null; }
 // La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
 function corsiaDiSerie(eff) {
   const CV = globalThis.SN_CORSIA_VELOCE;
