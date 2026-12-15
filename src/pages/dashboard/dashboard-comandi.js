@@ -154,9 +154,9 @@
 
   // La settimana ignota è un trattino, mai uno zero.
   function rigaPersona(u) {
-    const ML = global.SN_MANOPOLE_LIMITE;
-    const pct = ML ? ML.percentualeSettimana(u) : null;
-    const lim = Number.isFinite(Number(u.limiteUsd)) && u.limiteUsd != null
+    const noto = (n) => typeof n === 'number' && Number.isFinite(n);
+    const pct = noto(u.usoSettimanaUsd) && noto(u.limiteUsd) && u.limiteUsd > 0 ? Math.round((u.usoSettimanaUsd / u.limiteUsd) * 100) : null;
+    const lim = noto(u.limiteUsd)
       ? `limite ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(Number(u.limiteUsd))} $${u.limitePersonaleUsd != null ? ' personale' : ''}`
       : 'limite —';
     return `• ${u.pseudonym} — settimana ${pct == null ? '—' : `${pct}%`}, ${lim}`;
