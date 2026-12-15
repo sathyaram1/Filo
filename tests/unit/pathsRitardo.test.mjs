@@ -54,7 +54,7 @@ function sessione(url, intento) {
 
 async function raccogli(url, intento) {
   const r = await Collector.collectAndSave({
-    session: sessione(url, intento), invokeAI: invokeAIFinto(intento),
+    session: sessione(url, intento), invokeAI: invokeAIFinto(intento), porta: PORTA_APERTA,
   });
   assert.equal(r.saved, true, r.reason);
   return r;
