@@ -146,6 +146,7 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
     return { executed: false, kept: true, output: { cercato: cosa, risultati: [], errore: 'la ricerca non è riuscita' } };
   }
   if (r.cartellaDiRete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  if (r.cartellaDatiFilo) return require('../datiFilo').fermo('CERCA_DOCUMENTI', { cercato: cosa });
   if (r.cartellaFuori) {
     return {
       executed: false,
