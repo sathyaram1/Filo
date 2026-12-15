@@ -94,8 +94,8 @@ export function scritteDellInterfaccia(root) {
         const html = testo.replace(/<!--[\s\S]*?-->/g, '');
         for (const m of html.matchAll(/>([^<>]{1,300})</g)) scritte.add(m[1]);
         for (const m of html.matchAll(/=\s*"([^"]{1,300})"/g)) scritte.add(m[1]);
-        for (const { testo: t } of scorri(html.replace(/^[\s\S]*?<script\b[^>]*>|<\/script>[\s\S]*?(<script\b[^>]*>|$)/gi, '\n')).stringhe) {
-          if (t.length <= 300) scritte.add(t);
+        for (const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+          for (const { testo: t } of scorri(m[1]).stringhe) if (t.length <= 300) scritte.add(t);
         }
       }
     }
