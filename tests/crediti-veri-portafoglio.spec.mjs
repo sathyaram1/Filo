@@ -291,14 +291,8 @@ test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata d
   await expect(page.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#803 Il menu che sparisce');
-  await expect(page.locator('.dash-thanks-item-credits')).toHaveText('+50');
   await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato risolto');
   expect(await saldoLocale(app)).toBe(prima);
-
-  const crediti = await openTab('filo://credits/credits.html');
-  const primo = crediti.locator('#moves li').first();
-  await expect(primo).toContainText('+50', { timeout: 15_000 });
-  await expect(primo).toContainText('Segnalazione risolta');
 });
 
 test('riquadro con sole segnalazioni chiuse senza modifiche: il congedo non festeggia', async ({ app }) => {
