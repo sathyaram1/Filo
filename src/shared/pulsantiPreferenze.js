@@ -90,6 +90,18 @@
     }
     return out;
   }
+  // Il «Ripristina tutti i predefiniti» dell'aspetto e quello del colore delle schede in un gesto solo (#1619.3): «tutti
+  // i colori di serie» li vuole tutti e due. La mappa dei token si sostituisce intera, vuota. `cambiati` 0: già di serie.
+  function aspettoDiSerie(correnti) {
+    const s = correnti || {};
+    const T = global.SN_TAB_COLOR;
+    const serie = T ? T.defaultParams() : {};
+    const schede = s.tabColor && typeof s.tabColor === 'object' ? s.tabColor : {};
+    const diversi = Object.keys(serie).filter((k) => schede[k] !== undefined && schede[k] !== serie[k]).length;
+    const token = Object.keys(s.themeTokens || {}).length;
+    return { partial: { themeTokens: {}, ...(T ? { tabColor: serie } : {}) }, cambiati: token + diversi };
+  }
+
   function tieni(da, a, percorso) {
     let src = da;
     let dst = a;
