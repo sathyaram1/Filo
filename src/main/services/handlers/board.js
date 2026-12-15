@@ -160,7 +160,7 @@ module.exports = function register(on, ctx) {
   }
 
   // ORDINE DELIBERATO, guard PRIMA del feedback: le due scritture non sono atomiche, e col
-  // feedback per primo una caduta di rete lasciava duplicati gratis. Crediti resi se fallisce.
+  // feedback per primo una caduta di rete lasciava duplicati. Riaprire non costa niente (#3148).
   on(MSG.BOARD_REOPEN, soloFilo(async (msg) => {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
