@@ -1,17 +1,6 @@
-// Comandi proprietario (#210, #895): /users, /gift e l'avviso "crediti regalati".
-//
-// Questi comandi sono riservati all'owner (auth.isAdmin nel main + regole
-// Firestore). In ambiente di test NON c'è una sessione Google admin, quindi:
-//   • verifichiamo che i comandi siano CABLATI (riconosciuti, arancioni) e che
-//     il gate proprietario risponda "comando riservato" a chi non è owner —
-//     ESATTAMENTE il comportamento richiesto dalla spec per i non-proprietari;
-//   • verifichiamo la validazione lato client di /gift (numero non valido,
-//     uso senza argomenti) che non dipende da rete né auth;
-//   • verifichiamo che il broadcast GIFT_NOTICE (#210.4) faccia comparire il
-//     popup di avviso una volta sola, e che si chiuda con il bottone.
-//
-// Il REGALO vero (saldo del destinatario che cresce) e l'elenco per pseudonimo
-// stanno in regalo-per-pseudonimo.spec.mjs, con un owner simulato.
+// Comandi proprietario (#210, #895): /users e l'avviso "crediti regalati" (#210.4, lato utente: lo toglie il punto 7
+// di #3148). In ambiente di test NON c'è una sessione Google admin: si prova che /users sia cablato e che a chi non è
+// owner risponda "comando riservato".
 
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
