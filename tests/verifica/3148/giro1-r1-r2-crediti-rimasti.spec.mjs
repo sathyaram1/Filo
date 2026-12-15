@@ -18,6 +18,7 @@ function json(res, status, body) {
 }
 const base0 = { configured: true, sogliaLeggera: 90, frenoComune: { acceso: false, fino: null } };
 let dentro = false;
+let attesa = false;
 
 test.use({ envInPiu: { FILO_TEST_INGRESSO_LIBERO: '1' } });
 
