@@ -113,8 +113,18 @@ function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = n
 // LEGGI_DOCUMENTO punta a un altro computer in uno dei campi dove la lettura trova il percorso (#810.13): la porta delle
 // uscite lo guarda prima di ogni accesso al disco. Qui niente disco: lettere d'unità di rete comprese, è solo la regola.
 function reteDelDocumento(action, opzioni = {}) {
-  const campi = globalThis.SN_URL_EXFIL ? globalThis.SN_URL_EXFIL.CAMPI_DEL_DOCUMENTO : ['percorso', 'path', 'file', 'documento', 'nome'];
-  return campi.some((k) => typeof action?.[k] === 'string' && percorsoDiRete(action[k], opzioni));
+  return campiDelDocumento().some((k) => typeof action?.[k] === 'string' && percorsoDiRete(action[k], opzioni));
+}
+
+// I campi dove LEGGI_DOCUMENTO trova il percorso, nell'ordine in cui la lettura li prende: li guarda anche la porta.
+function campiDelDocumento() {
+  if (!globalThis.SN_URL_EXFIL) require('../../shared/urlExfil.js');
+  return globalThis.SN_URL_EXFIL.CAMPI_DEL_DOCUMENTO;
+}
+
+function percorsoDelDocumento(action) {
+  for (const k of campiDelDocumento()) if (action && action[k] != null) return action[k];
+  return undefined;
 }
 
 /**
