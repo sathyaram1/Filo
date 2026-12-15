@@ -240,19 +240,15 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
 
 A ogni accensione: leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
-approvazioni in attesa (`l5` e `l4`: scadono in una settimana, e finché non decidi le decide l'owner), correggi
-ordine e N se qualcosa è cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui ha la sua riga:
-segnale, ipotesi, prossimo controllo e quando.
+approvazioni in attesa (`l5` e `l4`: scadono in una settimana, e finché non decidi le decide l'owner), conti la fila e
+lanci i giri che servono, applichi gli esiti consegnati (`giro`, poi `giro applica <id>`), correggi N se qualcosa è
+cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui ha la sua riga: segnale, ipotesi,
+prossimo controllo e quando.
 
-**L'ordine non resta mai corto.** A ogni battito e sveglia l'ordine contiene almeno **2×N** lavori che possono
-partire subito: quelli in attesa, fermi, che restano locali o in mano all'owner non contano. Il conto lo fa il server
-(`stato` e `ordine`: «Pronti nell'ordine», o «ORDINE CORTO» quando mancano). Se mancano, riscrivi l'ordine col
-criterio di «Le regole dell'ordine», guardando tutti gli aperti e gli incroci coi rami vivi: non allunghi quello di
-ieri. La spesa si regola con N, non svuotando l'ordine. Lo annoti nel taccuino, e il recap del giorno dopo
-lo racconta. Un ordine senza lavori pronti con la quota che avanza sono ore di lavoro perse fino al rinnovo (06/11:
-quattordici). In una giornata a secco no.
-Sotto, «Perché non partono» dice per ogni voce dell'ordine che l'ultimo giro non ha acceso il motivo del pacemaker:
-un pronto che resta lì per ore senza posto è un segnale da seguire, non un pronto in più.
+**I lavori incagliati.** `stato --fila` segnala un lavoro in corso che tiene i suoi file da più della soglia (12 ore)
+mentre altri sono fermi dietro di lui: è una segnalazione, non un taglio. Guardi perché non avanza (un guasto, una
+verifica che gira a vuoto, un fermo) e lo sblocchi o apri il feedback che toglie la causa. Un lavoro della fila che
+resta senza posto per ore anche lui è un segnale da seguire. La spesa si regola con N. In una giornata a secco no.
 
 ## La sessione accesa dal pacemaker
 
