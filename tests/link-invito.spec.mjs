@@ -31,7 +31,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmText } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-const T_CAMPO = 'nel campo va bene il link intero, e gli inviti si danno come link';
+const T_CAMPO = 'nel campo va bene il link intero';
 const T_PRIMO_AVVIO = 'al primo avvio l\'invito che aspettava si riscatta da solo, e lo dicono home e Crediti';
 const T_MUTO = 'se il server non risponde l\'avvio non si ferma, e nessun invito viene dato per riscattato';
 const T_DEEP_LINK = 'filo://invito riscatta e porta davanti Crediti; ogni altro filo:// non fa niente';
