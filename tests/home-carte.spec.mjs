@@ -226,9 +226,9 @@ test('«Filo ti suggerisce» è una carta sola e si toglie; senza chiave la prim
 
   const prima = page.locator('#accade > .dash-carta').first();
   await expect(prima).toHaveAttribute('data-tipo', 'crediti');
-  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Crediti');
-  // Il suggerimento dei Crediti è diventato la carta: non resta anche fra i suggerimenti.
-  await expect(sug.locator('.dash-carta-voce', { hasText: 'Crediti' })).toHaveCount(0);
+  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Uso di Filo');
+  // Il suggerimento della pagina Uso di Filo è diventato la carta: non resta anche fra i suggerimenti.
+  await expect(sug.locator('.dash-carta-voce', { hasText: 'Uso di Filo' })).toHaveCount(0);
 
   await sug.hover();
   await sug.locator('.dash-carta-togli').click();
