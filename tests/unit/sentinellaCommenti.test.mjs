@@ -41,6 +41,8 @@ test('un albero pulito passa: la sentinella non è rossa da sola', () => {
     'a.css': '/* Intestazione del foglio. */\n\n/* Il perché di questa regola, in una riga. */\n.a { color: red; }\n',
     'b.html': '<!doctype html>\n<html><body>\n<!-- Il perché, in una riga. -->\n<div id="x"></div>\n</body></html>\n',
     'coda-breve.css': '.a { color: red; } /* il perché, in coda */\n.b { margin: 0; } /* due righe in coda:\n   la seconda */\n',
+    'dati.html': '<!doctype html>\n<script type="application/ld+json">{"a": "/* non è un commento */"}</script>\n'
+      + '<div style="color: red /* il perché */"></div>\n<!-- mai <script> qui dentro -->\n<p>1/2 di 3</p>\n',
   });
   assert.doesNotMatch(uscita, /not ok \d+ -/, `la sentinella è rossa su un albero in regola:\n${uscita}`);
 });
