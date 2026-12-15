@@ -144,7 +144,7 @@ test('riquadro «Modifica», senza invito: il motivo ha lo stile dell’errore, 
     .toContain('sn-editbox-errore');
   const prop = await statoDi(app, page, '.sn-editbox-proposed');
   expect(prop.classi).not.toContain('sn-editbox-empty');
-  expect(prop.testo).toMatch(/invito|Crediti/);
+  expect(prop.testo).toMatch(/tua chiave/);
   // Il colore è quello dell'errore del tema, non il grigio corsivo dell'attesa.
   const stile = await neiRiquadri(app, page, () => {
     const T = globalThis.SN_FILO_UI._test;
