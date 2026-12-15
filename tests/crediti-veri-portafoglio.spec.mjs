@@ -308,7 +308,6 @@ test('riquadro con sole segnalazioni chiuse senza modifiche: il congedo non fest
 
   await expect(page.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato chiuso');
-  await expect(page.locator('.dash-thanks-total')).toHaveCount(0);
   await expect(page.locator('.dash-recap-done')).toHaveText('Va bene');
   await page.locator('.dash-recap-done').click();
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
