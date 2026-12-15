@@ -289,8 +289,12 @@
     //   gli avvisi della home nati dalla stessa lettura (#855) sono già fra le notifiche.
     //   { } → { ok, alarm: { title, text } | null }
     WALLET_OWNER_ALARM_PENDING: 'wallet_owner_alarm_pending',
-    // WALLET_OWNER_GRANT: alza il tetto di un utente. { pseudonym, credits, why } → { ok, result }
-    WALLET_OWNER_GRANT: 'wallet_owner_grant',
+    // WALLET_OWNER_LIMITE_PERSONALE (#3148): { pseudonym, usd: numero | null (torna al limite di tutti) }
+    //   → { ok, result: { ok, limiteUsd, applicato } | { ok:false, reason } }
+    WALLET_OWNER_LIMITE_PERSONALE: 'wallet_owner_limite_personale',
+    // WALLET_OWNER_APPLICA_MANOPOLE (#3148): porta le manopole scritte alle chiavi adesso.
+    //   { } → { ok, applicate: { ok, at, somma, errori } | { ok:false } }
+    WALLET_OWNER_APPLICA_MANOPOLE: 'wallet_owner_applica_manopole',
     // ACCOUNT_ANONIMI (#2067, solo owner): il censimento degli account anonimi e la loro pulizia, dal server.
     //   { op: 'stato' } | { op: 'cancella', attesi } | { op: 'ferma' } → { ok, censimento, pulizia } | { ok:false, error }
     ACCOUNT_ANONIMI: 'account_anonimi',
