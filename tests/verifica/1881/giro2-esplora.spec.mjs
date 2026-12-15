@@ -101,9 +101,9 @@ test('chat: ripristino, conferma, «annulla, rimetti com\'era» dal bottone; pro
   expect(chat.locator('body')).not.toContainText('segreta123');
   await bottone.click();
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 8_000 }).not.toBe('');
-  console.log('RIQUADRO ANNULLO', JSON.stringify((await confirmState(chat)).text));
+  console.log('RIQUADRO ANNULLO', JSON.stringify(await confirmState(chat)));
   await scrollConfirmToEnd(chat);
-  await clickConfirm(chat, 'ok');
+  await accetta(chat);
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 8_000 }).toBe('dark');
   await segretiCiSono(app, 'dopo l\'annullo a parole');
   expect((await impostazioni(app)).proxy.defaultCountry).toBe('de');
