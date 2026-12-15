@@ -172,14 +172,17 @@ function crea(deps) {
       if (walletStore.personalKey()) Promise.resolve(deps.rileggiServer && deps.rileggiServer()).catch(() => {});
     }, SERVER_OGNI_MS);
     t.unref?.();
-    try {
-      chrome.storage.onChanged.addListener((changes) => { if (changes && changes.settings) chiavePropriaCambiata(); });
-    } catch (_) {}
   }
+
+  // La chiave propria si sa da subito e senza attese: chi scrive la frase di un 402 la legge mentre l'errore sale.
+  carica().catch(() => {});
+  try {
+    chrome.storage.onChanged.addListener((changes) => { if (changes && changes.settings) chiavePropriaCambiata(); });
+  } catch (_) {}
 
   return {
     eventi, ora, stato, perLePagine, leggeraAdesso, leggi, aggiorna, dopoChiamata, dopo402, dalServer, avvia,
-    chiavePropriaCambiata,
+    chiavePropriaCambiata, chiavePropria: () => propria,
     // Solo nelle prove: l'orologio spostato (l'azzeramento di lunedì senza aspettarlo).
     spostaOrologioPerTest(ms) {
       if (process.env.NODE_ENV !== 'test') return;
