@@ -142,7 +142,7 @@ test('ricominciare con dei consumi ancora da registrare li toglie dalla coda, e 
 });
 
 // La cartella dati va preparata PRIMA dell'avvio (l'identità si legge lì), quindi Filo si lancia qui.
-test('identità illeggibile con un portafoglio su disco: nessuna identità nuova in silenzio, la pagina lo dice, e ricominciare mette da parte il portafoglio', async () => {
+test('identità illeggibile con un portafoglio su disco: nessuna identità nuova in silenzio, e ricominciare mette da parte il portafoglio', async () => {
   const userData = cartellaTemporanea('filo-identita-illeggibile-');
   writeFileSync(join(userData, 'identity.bin'), Buffer.from('cifrato da un altro portachiavi'));
   writeFileSync(join(userData, 'wallet.bin'), Buffer.from('anche questo'));
