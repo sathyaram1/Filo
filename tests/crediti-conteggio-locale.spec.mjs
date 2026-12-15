@@ -155,11 +155,11 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
   expect(turno).toContain('Non sono soldi che l\'utente spende e non sono il suo saldo');
   expect(turno).not.toMatch(/Saldo: \d+ crediti \(si ricaricano/);
 
-  // Riscatto: la conferma dice dove va il conteggio che era a schermo, senza contarlo.
+  // Riscatto: la conferma dice che Filo è pronto, senza cifre (#3148).
   await page.bringToFront().catch(() => {});
   await riscattaDallaPagina(page);
-  await expect(page.locator('#redeemMsg')).toHaveText(`Invito riscattato: hai 5.000 crediti d’ingresso. ${FRASE}`);
-  await expect(page.locator('#walletNote')).toHaveText(`Invito riscattato: hai 5.000 crediti d’ingresso. ${FRASE}`);
+  await expect(page.locator('#redeemMsg')).toHaveText('Invito riscattato: Filo è pronto.');
+  await expect(page.locator('#walletNote')).toHaveText('Invito riscattato: Filo è pronto.');
   await expect(page.locator('#balance')).toHaveText('5.000', { timeout: 15_000 });
   await page.screenshot({ path: 'tests/.shots/1353-riscatto-chiave-propria.png' });
 });
