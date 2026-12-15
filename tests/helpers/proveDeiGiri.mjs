@@ -66,7 +66,7 @@ export function scorri(src) {
     codice += c;
     i += 1;
   }
-  return { codice, stringhe };
+  return { codice, stringhe, commenti };
 }
 
 /** I percorsi relativi davvero importati dal sorgente (non quelli citati dentro una stringa). PURA. */
