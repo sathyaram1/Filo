@@ -364,18 +364,15 @@ operazione del server che gli dà schede e testi; in locale funziona da subito
 con `npm run manutentore -- contesto` più il taccuino.
 
 **Il recap del mattino.** Breve, in Gestione → Automazioni, un foglio al
-giorno: fusioni e spesa di ieri, scelte prese (ordine, N, pacchetti) e perché,
-le ore con posti liberi e l'ordine senza lavori pronti (l'obiettivo è nessuna),
-esperimenti e cosa hanno portato, efficientamenti con la misura, segnali che
-sta seguendo, come ha applicato le indicazioni dell'owner. **Mai cose da fare
-per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che
-si può perdere senza danno e interessa sapere. Dal #3016 ha in testa il
-taccuino arrivato vuoto, se è successo, e una funzione del tipo b) ferma su
-una decisione o un'approvazione; poi la parte «In programma» (i prossimi
-lavori nell'ordine in cui partono, una riga con cosa cambia per chi usa Filo e
-perché sta lì; per ognuno dei primi dieci quale lavoro rimasto fuori è stato
-scartato per lui; sotto, cosa è fermo e perché). Un lavoro che aspetta l'owner
-si controlla sullo strumento prima di scriverlo.
+giorno: la lunghezza della fila in lavori e in giorni, quanti feedback a 1 per
+motivo (da giudicare, fermi), i fermi sull'owner con l'età, i lavori
+incagliati; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
+cosa hanno portato, efficientamenti con la misura, segnali che sta seguendo,
+come ha applicato le indicazioni dell'owner. **Mai cose da fare per l'owner né
+domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere
+senza danno e interessa sapere. Ha in testa il taccuino arrivato vuoto, se è
+successo. Un lavoro che aspetta l'owner si controlla sullo strumento prima di
+scriverlo.
 
 ## 10. Cosa cambia rispetto a prima
 
