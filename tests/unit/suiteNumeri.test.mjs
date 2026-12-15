@@ -11,18 +11,18 @@ const leggi = (f) => readFileSync(resolve(ROOT, f), 'utf8');
 
 const DICHIARANO = new Set(['CLAUDE.md', 'README.md']);
 const MISURE_VECCHIE = /~100 spec|~25 min|~465 volte|~11 min/;
-// Un `test(` in un ciclo registra più casi: il conto statico è un minimo, e il vero (oggi +7%) gli sta sopra.
+// Un `test(` in un ciclo registra più casi: il conto statico è un minimo, e il totale vero gli sta sopra.
 const CICLI = 1.15;
 
 // I documenti: .md e .txt ovunque, più la configurazione dei test e gli script che ne parlano.
 // Fuori: le dipendenze, le cartelle nascoste dei test e la memoria dei giri, che cita le misure vecchie apposta.
-export function eDocumento(f) {
+function eDocumento(f) {
   if (/(^|\/)node_modules\//.test(f) || /^tests\/(\.|verifica\/)/.test(f)) return false;
   return /\.(md|txt)$/.test(f) || f === 'playwright.config.js' || /^scripts\/.*\.(m?js|cjs)$/.test(f);
 }
 
 // Una misura in un paragrafo datato è cronaca («il 2026-09-10 la suite era cresciuta a…»), non una dichiarazione.
-export function dichiarazioni(file, testo) {
+function dichiarazioni(file, testo) {
   const out = [];
   for (const paragrafo of String(testo).split(/\n\s*\n/)) {
     if (/\b20\d\d-\d\d-\d\d\b/.test(paragrafo)) continue;
@@ -34,7 +34,7 @@ export function dichiarazioni(file, testo) {
 }
 
 // Spec: entro il 5% dai file che il raccoglitore prende. Casi: fra il conto statico e il suo margine dei cicli.
-export function sbagliate(dich, { spec, casiStatici }) {
+function sbagliate(dich, { spec, casiStatici }) {
   return dich.filter((d) => (d.tipo === 'spec'
     ? Math.abs(spec - d.numero) / spec >= 0.05
     : d.numero < casiStatici || d.numero > casiStatici * CICLI));
