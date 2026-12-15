@@ -1,6 +1,6 @@
 // Handler di dominio della chiave OpenRouter personale (#598, #3148): parla con le funzioni `wallet*` con l'identità
 // dell'INSTALLAZIONE, dà al provider la chiave di riserva (#629), avvisa al 402 e tiene le funzioni dell'owner.
-// Come si entra sta in walletIngresso.js, il limite della settimana in ../limiteSettimanaleMain.js.
+// Come si entra sta in ../walletIngresso.js, il limite della settimana in ../limiteSettimanaleMain.js.
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const auth = require('../../auth/google-auth');
