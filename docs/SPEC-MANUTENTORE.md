@@ -77,18 +77,18 @@ insieme (default 20), che il manutentore non può alzare. Restano la pausa
 crescente del pacemaker sulle accensioni nate morte e il tetto sulle richieste
 al minuto.
 
-**Transizione.** Le centinaia di priorità 2 in coda oggi scendono a 1 in un
-colpo. Nessuna segnalazione si perde: cambia solo quante 2 si vedono in
-Gestione. Il primo mattino dopo #2269 il manutentore toglie dal taccuino le
-regole sulla rosa.
-
 ## 3. Cosa può fare, e cosa no
 
 Può, da solo e senza passare dall'owner:
 
-- scrivere l'**ordine** dei feedback e dei compiti e il **parallelismo N**; il
-  server accende una sessione per voce dell'ordine, fino a N, come in #1680;
-- cambiare le **priorità** (0, 1, 2; creare 3; mai abbassare una 3);
+- scrivere il **parallelismo N** e lanciare i **giri di lettura** (SPEC-FILA
+  § 3), che ne applica l'esito a scelte fisse; i doppioni e le unioni sulla
+  fila li trova l'agente dei doppioni del giro (§ 3.6) e li applica lo stesso
+  esito;
+- la **migrazione** alla fila (SPEC-FILA § 4): la prova a secco, i lotti dopo
+  il sì dell'owner, i giri della migrazione, l'accensione e il ritorno indietro;
+- cambiare le **priorità** (0, 1, 2 sotto il tetto della fila; creare 3; mai
+  abbassare una 3);
 - comporre **pacchetti** (SPEC-RIDISEGNO-LAVORO § 3.1) e mettere **attese**
   fra feedback, o di un feedback su un compito;
 - aprire feedback, compiti e domande; archiviare doppioni e mettere note; **sbloccare
