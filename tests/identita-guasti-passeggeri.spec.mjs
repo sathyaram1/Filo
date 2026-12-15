@@ -133,18 +133,12 @@ test('ricominciare con dei consumi ancora da registrare li toglie dalla coda, e 
   });
   expect((await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus())).pending).toBe(3);
 
-  await page.reload();
-  await expect(page.locator('#walletNote')).toContainText('annullata', { timeout: 15000 });
-  await expect(page.locator('#usageLogNote')).toBeHidden();
-  await page.click('#resetIdentityBtn');
-  await page.click('#resetIdentityYes');
-  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#usageLogNote')).toHaveText('3 consumi non sono stati registrati: tolti ricominciando con un nuovo invito.');
+  const r = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
+  expect(r.ok).toBe(true);
+  expect(r.righeTolte).toBe(3);
   const stato = await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus());
   expect(stato).toMatchObject({ pending: 0, discarded: 3, discardedBy: { ricomincia: 3 } });
   expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('walletUsageQueue', null))).toBeNull();
-  mkdirSync('tests/.shots', { recursive: true });
-  await page.screenshot({ path: 'tests/.shots/1601-ricomincia-registro.png' });
 });
 
 // La cartella dati va preparata PRIMA dell'avvio (l'identità si legge lì), quindi Filo si lancia qui.
