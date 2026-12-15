@@ -31,8 +31,13 @@ async function motori(dir) {
   return { chiaro: bin, cifrato };
 }
 
+// L'app minima non parla con nessun servizio; NODE_ENV e i servizi chiusi valgono come per ogni lancio delle prove.
 async function conSessione(eseguibile, profilo, fn) {
-  const app = await electron.launch({ executablePath: eseguibile, args: [APP], env: { ...process.env, PROFILO_COOKIE: profilo } });
+  const app = await electron.launch({
+    executablePath: eseguibile,
+    args: [...argomentiScala, APP],
+    env: { ...process.env, NODE_ENV: 'test', FILO_SERVIZI_CHIUSI: '1', PROFILO_COOKIE: profilo },
+  });
   try { return await fn(app); } finally { await app.close(); }
 }
 
