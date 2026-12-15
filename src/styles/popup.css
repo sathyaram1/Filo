@@ -294,8 +294,7 @@
   font-size: 11px;
   color: var(--sn-muted);
   flex: 0 0 auto; /* non cede: patterns/un-riquadro-che-si-riempie-dopo-si-ancora-dal-lato.md */
-  /* La riga nasce VUOTA e si riempie quando il modello risponde: senza un minimo passerebbe da 12px
-     a 25px a metà risposta, e la posa l'avrebbe misurata bassa. */
+  /* La riga nasce VUOTA e si riempie alla risposta: senza un minimo salta da 12px a 25px e la posa la misura bassa. */
   min-height: 1.2em;
 }
 
