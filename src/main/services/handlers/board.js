@@ -233,16 +233,8 @@ module.exports = function register(on, ctx) {
           });
         } catch (_) {}
       } catch (e) {
-        // Best-effort: i crediti tornano invece di lasciare l'utente scalato senza nulla in cambio.
-        try { await Credits.award({ kind: 'board_reopen_refund', credits: amount, ref: id }); } catch (_) {}
-        // E torna indietro anche il SEGNALE di riapertura. Lo scriviamo per
-        // primo apposta, perché chiude la porta ai duplicati (#269); ma se la
-        // segnalazione collegata non è nata, di duplicati non ce n'è nessuno —
-        // c'è solo chi ha scritto cosa non funziona ancora e, con quel segnale
-        // rimasto lì, si sentiva rispondere che il fix era «già stato
-        // segnalato»: i crediti tornavano, la spiegazione no, e non poteva più
-        // mandarla. Adesso può riprovare, e l'id d'invio riusato qui sopra
-        // impedisce che da un ritentativo nasca un doppione.
+        // Torna indietro il SEGNALE di riapertura: scritto per primo perché chiude la porta ai duplicati (#269), ma
+        // senza la segnalazione collegata chi ha scritto non poteva più mandarla. L'id d'invio riusato evita il doppione.
         try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
         throw e;
       }
