@@ -187,15 +187,14 @@ test(T_PRIMO_AVVIO, async ({ app, openTab }) => {
   expect(detto).toContain('Filo è pronto');
   expect(detto).not.toContain('crediti');
 
-  // E la pagina Crediti lo dice a sua volta, col saldo vero del server.
+  // E la pagina Uso di Filo lo dice a sua volta.
   const page = await openTab('filo://credits/credits.html');
   await expect(page.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
-  await expect(page.locator('#balance')).toHaveText('4.990');
   await expect(page.locator('#redeemForm')).toBeHidden();
 
-  // Detto una volta: chi riapre Crediti non se lo ritrova addosso per sempre.
+  // Detto una volta: chi riapre la pagina non se lo ritrova addosso per sempre.
   await page.reload();
-  await expect(page.locator('#balance')).toHaveText('4.990', { timeout: 15000 });
+  await expect(page.locator('#ownKeySection')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#walletNote')).not.toContainText('invito ha funzionato');
 });
 
