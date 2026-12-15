@@ -250,12 +250,11 @@
     // chi l'ha mandato se lo fosse speso lui, e si andava a chiedergliene un
     // altro che non esiste. Quello che è finito sono i POSTI.
     code_used: 'Questo invito è pieno: i posti che aveva sono tutti occupati. Fatti mandare un altro link da chi ti ha invitato.',
-    own_code: 'È un tuo codice: dallo a qualcun altro.',
-    already_in: 'Hai già i tuoi crediti su questa installazione.',
+    already_in: 'Filo è già attivo su questa installazione.',
     invites_exhausted: 'Per ora i posti sono finiti: riprova fra qualche giorno.',
-    global_cap: 'Per ora non possiamo dare altri crediti: riprova fra qualche giorno.',
+    global_cap: 'Per ora Filo è al completo: riprova fra qualche giorno.',
     missing_exchange_rate: 'Il server non è ancora pronto (manca il cambio del giorno): riprova fra qualche minuto.',
-    not_configured: 'Il server non è ancora configurato per i crediti.',
+    not_configured: 'Il server di Filo non è ancora pronto per dare accessi: riprova più tardi.',
     provider_error: 'Il servizio dei modelli non ha risposto: riprova fra poco.',
     // Le chiavi spente si rileggono per un mese (#1520): oltre trenta in quel mese il server dice di no.
     too_many_reissues: 'Hai chiesto troppe chiavi nuove nell’ultimo mese: riprova fra qualche giorno.',
