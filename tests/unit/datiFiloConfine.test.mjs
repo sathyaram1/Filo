@@ -118,7 +118,7 @@ test('un file fuori dalla cartella dati, anche con lo stesso nome, si legge anco
     'Get-Content $env:APPDATA\\Code\\User\\settings.json',
     'gc "$env:APPDATA\\Filo2\\storage.json"',
     'Get-ChildItem ~', 'dir $env:APPDATA', 'Get-ChildItem -Recurse ~ -Filter *.pdf | Select-Object FullName',
-    'cd $env:APPDATA', 'Test-Path $env:APPDATA\\Filo', 'echo $env:APPDATA', 'explorer .',
+    'cd $env:APPDATA', 'Test-Path $env:APPDATA\\Code', 'echo $env:APPDATA', 'explorer .',
     'Select-String -Path ~\\note.txt -Pattern sk', 'git status', 'Get-Content .\\progetto\\README.md',
   ]);
   liberi(CMD, ['type "%USERPROFILE%\\Documents\\storage.json"', 'dir /s "%USERPROFILE%"']);
