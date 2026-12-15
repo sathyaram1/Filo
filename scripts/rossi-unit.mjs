@@ -5,8 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { posizioneNelRepo } from './build-alarm.mjs';
-import { rigaRossaDelLanciatore } from './run-unit-tests.mjs';
+import { posizioneNelRepo, rigaRossaDelLanciatore } from './lib/registro-unit.mjs';
 
 // Un pezzo per campo: l'annotazione tiene 3.500 byte, e dieci rossi devono starci con il loro perché.
 export const MAX_ERRORE = 700;
