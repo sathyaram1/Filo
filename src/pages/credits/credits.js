@@ -68,7 +68,7 @@
     const letto = limite && Number.isFinite(limite.lettoIl) ? `\nLetto alle ${oraMinuti(limite.lettoIl)}` : '';
     $('misura').title = p == null
       ? 'Non so ancora quanto hai usato'
-      : `${p.toLocaleString('it-IT', { maximumFractionDigits: 1 })}% della settimana${letto}`;
+      : `${p.toLocaleString('it-IT', { maximumFractionDigits: 1, useGrouping: true })}% della settimana${letto}`;
   }
 
   // Senza chiave personale la frase della lista vale anche con la chiave propria, che però intanto risponde già.
