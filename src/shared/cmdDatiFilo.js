@@ -181,8 +181,7 @@
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
             if (n) nuove.push(n.c);
-            if (!n || !n.certa) restano = restano && true;
-            else restano = false;
+            if (n && n.certa) restano = false;
           }
         }
         if (nuove.length) cands = (restano ? cands.concat(nuove) : nuove).slice(0, CWD_MAX);
