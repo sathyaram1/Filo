@@ -29,8 +29,7 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // L'annuncio della ricompensa gira sulla macchina di chi ha segnalato, che dei feedback
-    // veri non legge nulla: qui va la CIFRA, non la priorità, che resta un giudizio interno.
+    // Sempre 0: le segnalazioni non hanno più premi (#3148); il campo resta perché le schede già pubblicate lo hanno.
     'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
