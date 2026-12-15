@@ -157,6 +157,24 @@
   box-shadow: 0 0 0 3px rgba(var(--sn-accent-rgb), 0.16);
 }
 .sn-manopola-msg { margin: 0; font-size: 13px; }
+.sn-manopola-unita { color: var(--sn-muted); font-size: 13px; }
+/* Il valore della formula accanto al limite (#3148): un'informazione che si può prendere, non un secondo tasto pieno. */
+.sn-page button.sn-manopola-formula {
+  border: 0; background: none; padding: 2px 6px; border-radius: 6px; font: inherit; font-size: 13px;
+  color: var(--sn-muted); cursor: pointer; transition: background-color calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-page button.sn-manopola-formula:hover { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--sn-accent); }
+.sn-page button.sn-manopola-formula:active { transform: scale(.97); }
+.sn-manopola-chiave { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sn-page .sn-manopola-chiave input[type="number"] { width: 5em; }
+/* La settimana di un posto nella tabella: il numero e una barra sottile, come i riquadri in cima. */
+.sn-wallet-settimana { display: inline-flex; flex-direction: column; gap: 3px; min-width: 4em; }
+.sn-wallet-settimana .sn-wallet-numero-barra { margin-top: 0; }
+.sn-wallet-scheda-limite { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sn-page .sn-wallet-scheda-limite input[type="number"] {
+  padding: 6px 10px; border: 1px solid var(--sn-border); border-radius: 8px;
+  background: var(--sn-bg-elev, var(--sn-bg)); color: var(--sn-fg); width: 9em;
+}
 
 /* Il menu del tasto destro su una persona riusa il popup di Filo (.sn-select-pop in theme.css), che però
    nasce ancorato al suo campo: qui si posa dove ha cliccato il cursore. */
