@@ -145,11 +145,12 @@ export function estraiRossi(testo) {
     }
     // Il fermo del lanciatore degli unit chiude la corsa con una riga sua: il file fermo e quelli chiusi insieme
     // restano senza esito, ed è il guasto tipico di più worker sulla stessa macchina.
-    const fermo = riga.match(/^\[test:unit\] ROSSO: (?:(.+?) non è andato avanti per |per .+? non è andato avanti niente)/);
-    if (fermo) { rossi.add(fermo[1] ? file(fermo[1]) : 'test:unit fermo'); continue; }
-    const chiusi = riga.match(/^\[test:unit\] chiusi insieme, senza esito: (.+?)\.?\s*$/);
-    // Ogni file porta il suo tempo fermo fra parentesi (#1322).
-    if (chiusi) { for (const f of chiusi[1].split(', ')) if (f.trim()) rossi.add(file(f.replace(/\s+\(fermo da [^)]*\)$/, ''))); continue; }
+    const delLanciatore = rigaRossaDelLanciatore(riga);
+    if (delLanciatore) {
+      if (!delLanciatore.file.length) rossi.add('test:unit fermo');
+      for (const f of delLanciatore.file) rossi.add(file(f));
+      continue;
+    }
     if (!/(✘|✖|×|^\s*\d+\)\s)/.test(riga)) continue;
     // Un tentativo caduto di un test passato a uno dopo: per Playwright e per finish:check è verde (verifica #1157 giro 5).
     if (instabili.has(testDiPlaywright(riga))) continue;
