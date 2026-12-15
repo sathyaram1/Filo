@@ -72,7 +72,7 @@ riscrivi e non lo allunghi.
 4. Letti tutti, `fila migrazione accendi`: si accende l'interruttore e partono i giri normali.
 5. Se qualcosa va storto, `fila migrazione ritorno` rimette ogni priorità com'era e spegne la fila; si rifà solo con un
    nuovo sì. Una settimana dopo l'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti
-   l'ordine scritto a mano (`accendi`, `ordine`, il ripiego sulla coda per urgenza) e lo mandi al giro di lettura.
+   l'ordine scritto a mano (`accendi`, `ordine`, il ripiego sulla coda per urgenza).
 
 ## Cosa puoi, e cosa no
 
