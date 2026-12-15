@@ -162,7 +162,8 @@ test('in una corsa vera, a macchina carica, il file chiuso dice il suo tempo ver
     const r = await corsa(dir, [], LENTO);
     const uscita = `${r.stdout}\n${r.stderr}`;
     const s = secondiDetti(r.stdout, 'a-appeso.test.mjs');
-    assert.ok(s !== null && s >= 4 && s * 1000 <= r.durata, `detto fermo ${s} s col tetto a 1,5 s della macchina, tre volte lenta:\n${uscita}`);
+    // Il detto è arrotondato al secondo: mezzo secondo di più della corsa ci sta.
+    assert.ok(s !== null && s >= 4 && s * 1000 <= r.durata + 500, `detto fermo ${s} s col tetto a 1,5 s della macchina, tre volte lenta:\n${uscita}`);
   } finally {
     togliCartella(dir);
   }
