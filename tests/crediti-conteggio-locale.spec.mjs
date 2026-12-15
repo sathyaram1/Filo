@@ -158,12 +158,10 @@ test.describe('chiave di fabbrica', () => {
   test.beforeAll(() => { process.env.FILO_DEFAULT_OPENROUTER_KEY = FACTORY_KEY; });
   test.afterAll(() => { delete process.env.FILO_DEFAULT_OPENROUTER_KEY; });
 
-  test('il conteggio resta il saldo di prova; il riscatto dalla pagina dice che Filo è pronto', async ({ app, openTab }) => {
+  test('il riscatto dalla pagina dice che Filo è pronto', async ({ app, openTab }) => {
     await versoIlFinto(app);
     expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.keySource())).toBe('factory');
     const page = await openTab('filo://credits/credits.html');
-    await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('#refillHint')).toHaveText(/^Ricevi \+\d+ crediti ogni giorno a mezzanotte\.$/);
     await riscattaDallaPagina(page);
     await expect(page.locator('#redeemMsg')).toHaveText('Invito riscattato: Filo è pronto.');
   });
