@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+require('../../src/shared/limiteSettimanale.js');
 require('../../src/shared/wallet.js');
 require('../../src/shared/chatErrors.js');
 require('../../src/main/services/providers/openrouter.js');
