@@ -297,7 +297,7 @@ test('chat dei mazzi senza invito: «Apri Crediti» viene prima di «Riprova» e
   await page.fill('#chatInput', 'modi per dare haste alle creature');
   await page.press('#chatInput', 'Enter');
   const bolla = page.locator('.dk-msg-bot').last();
-  await expect(bolla.locator('.dk-msg-error')).toContainText(/invito|Crediti/, { timeout: 30_000 });
+  await expect(bolla.locator('.dk-msg-error')).toContainText(/tua chiave/, { timeout: 30_000 });
   const tasti = bolla.locator('button.dk-retry');
   await expect(tasti.first()).toHaveText('Apri Crediti');
   await expect(tasti.nth(1)).toContainText('Riprova');
