@@ -4,8 +4,8 @@
 // portafoglio ha 400 crediti e una quota di 100, il diario dei consumi dice 300 al giorno negli ultimi tre giorni.
 //  (A) con una conversazione aperta l'avviso arriva in chat, una volta, con «finiscono dopodomani» e i rimedi con le
 //      cifre; «Usa i più economici» cambia davvero il modello della chat, e un clic lo rimette com'era;
-//  (B) senza conversazione è una notifica nella finestra che apre la pagina Crediti, dove i rimedi si applicano e
-//      si annullano; lo stesso calo non avvisa due volte, un saldo risalito sopra la soglia sì;
+//  (B) senza conversazione è una notifica nella finestra che apre la pagina Uso di Filo; lo stesso calo non avvisa
+//      due volte, un saldo risalito sopra la soglia sì;
 //  (C) sopra le soglie, con la chiave propria o senza portafoglio: nessun avviso;
 //  (D) soglie, interruttore e spiegazione preparata si cambiano dalle Preferenze;
 //  (E) una home con la conversazione in una scheda dietro le altre non lo prende: arriva la notifica;
