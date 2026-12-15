@@ -136,7 +136,7 @@ test('i selettori che portano dati personali arrivano redatti', async () => {
 test('se il giudice dice no, non parte niente', async () => {
   await withFetch(async (calls) => {
     const r = await Collector.collectAndSave({
-      session: SESSIONE, invokeAI: invokeAIFinto({ judgeOk: false }),
+      session: SESSIONE, invokeAI: invokeAIFinto({ judgeOk: false }), porta,
     });
     assert.equal(r.saved, false);
     assert.equal(calls.length, 0);
