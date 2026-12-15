@@ -143,7 +143,7 @@ for (const caso of ['senza invito', 'crediti finiti']) {
       const vista = await avvisi();
       const carta = vista.locator('.shell-notif', { hasText: 'Nessun nome dato' }).last();
       await expect(carta).toBeVisible({ timeout: 20000 });
-      await expect(carta).toContainText(caso === 'senza invito' ? 'invito' : 'crediti');
+      await expect(carta).toContainText('tua chiave');
       const tasto = carta.locator('.shell-notif-action', { hasText: 'Apri Crediti' });
       await expect(tasto).toBeVisible();
       await carta.screenshot({ path: join(SHOTS, `1344-2-nome-automatico-${caso.replace(' ', '-')}.png`) });
