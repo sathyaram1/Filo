@@ -122,14 +122,13 @@ function avvia({ app, BrowserWindow, finestra }) {
           " linkCount: document.querySelectorAll('link[rel=stylesheet]').length })"
         ), 10_000, 'diagnostica content-script');
         console.log('[smoke] content-script diag:', JSON.stringify(csDiag, null, 2));
-        menu = await tastoDestro(csWin, entro);
-        console.log('[smoke] right-click menu diag:', JSON.stringify(menu));
-        await dump('menu', csWin.webContents);
-      } catch (e) {
-        menu = { aperto: false, motivo: `diagnostica interrotta: ${e.message}` };
-        console.log('[smoke] content-script diag failed', e.message);
-      }
+      } catch (e) { console.log('[smoke] content-script diag failed', e.message); }
       csWin.close();
+      // Il menu si apre solo nello strato sopra una scheda vera (#1056): la finestra di cattura non ce l'ha.
+      try {
+        menu = await tastoDestroInScheda(tabs, testPageUrl, entro);
+      } catch (e) { menu = { aperto: false, motivo: `diagnostica interrotta: ${e.message}` }; }
+      console.log('[smoke] right-click menu diag:', JSON.stringify(menu));
     }
     stato = { ...stato, menu };
     scrivi();
