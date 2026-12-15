@@ -256,6 +256,7 @@ test(T_ATTESA_SENZA_GOOGLE, async ({ app }) => {
   await expect(h.locator(CONFIRM_HOST)).toBeVisible({ timeout: 40000 });
   const detto = await confirmText(h);
   expect(detto).toContain('invito ha funzionato');
-  expect(detto).toContain('colleghi Google per avere anche inviti da dare');
-  expect(detto).not.toContain('insieme ai tuoi inviti da dare');
+  expect(detto).toContain('Filo è pronto');
+  expect(detto).not.toContain('inviti');
+  expect(detto).not.toContain('crediti');
 });
