@@ -213,7 +213,7 @@ lavoro per numero, `"feedbackId": "#N"`; la forma sta in SPEC-DOMANDE § 3.1): l
 del giorno prima.
 
 **Fra una decisione e l'altra non resti sveglio: ti fai svegliare.** Ogni accensione è una sessione nuova col contesto
-piccolo (questo ruolo, il taccuino, le schede delle 3 e dei lavori nell'ordine, i rami vivi, i segnali dall'ultima
+piccolo (questo ruolo, il taccuino, le schede delle 3 e dei lavori in programma, i rami vivi, i segnali dall'ultima
 volta) e la memoria nel taccuino. Il contesto piccolo porta solo quello che è cambiato dall'accensione prima: una
 scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se ti serve la rileggi (`schede`,
 `taccuino`). Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta; lo dice in testa. Ti accendi:
