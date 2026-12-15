@@ -178,9 +178,14 @@
             if (r === 'antenato') sopra = true;
           }
           if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtroDelTubo(f, cc)))) return true;
-          if (SPOSTAMENTI.has(prog)) { const n = dopoIlCd(parole, cc); if (n) nuove.push(n); }
+          if (SPOSTAMENTI.has(prog)) {
+            const n = dopoIlCd(parole, cc);
+            if (n) nuove.push(n.c);
+            if (!n || !n.certa) restano = restano && true;
+            else restano = false;
+          }
         }
-        if (nuove.length) cands = cands.concat(nuove).slice(0, CWD_MAX);
+        if (nuove.length) cands = (restano ? cands.concat(nuove) : nuove).slice(0, CWD_MAX);
       }
     }
     return false;
