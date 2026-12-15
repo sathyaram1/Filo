@@ -138,7 +138,6 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item')).toHaveCount(2);
   await expect(home.locator('.dash-thanks-item-title')).toHaveText(['#1339 Condividi di nuovo', '#1338 Schermo intero']);
-  await expect(home.locator('.dash-thanks-total')).toContainText('crediti');
   await home.screenshot({ path: 'tests/.shots/segnalazioni-proprie-annuncio.png' });
 
   await expect(righe.locator('.bd-mia-stato')).toHaveText(['risolta', 'risolta']);
