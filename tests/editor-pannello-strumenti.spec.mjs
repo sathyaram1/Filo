@@ -30,13 +30,12 @@ async function apriDallaStriscia(ed) {
   await ed.mouse.click(s.x + s.width / 2, 400);
   await expect.poll(() => pannelloAperto(ed)).toBe(true);
 }
-async function contaCaratteri(ed) {
+async function contaCaratteri(ed, bottone = '#cfgSave') {
   await strumento(ed, 'word-count').locator('.pd-contenuto').click({ button: 'right' });
   await menuDi(ed).scegli('Impostazioni di');
   await expect(ed.locator('#cfgSave')).toBeVisible();
   await ed.selectOption('#cfgCount', 'chars');
-  console.log('BOX', JSON.stringify(await ed.evaluate(() => ({ vw: innerWidth, salva: document.querySelector('#cfgSave').getBoundingClientRect(), annulla: document.querySelector('#cfgCancel').getBoundingClientRect(), pannello: document.querySelector('.pd-pannello').getBoundingClientRect() }))));
-  await ed.click(process.env.ANNULLA ? '#cfgCancel' : '#cfgSave');
+  await ed.click(bottone);
   await expect(ed.locator('#cfgSave')).toHaveCount(0);
 }
 const conteggio = (ed) => strumento(ed, 'word-count').locator('.ed-wc').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
@@ -45,24 +44,25 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
   await apriDallaStriscia(ed);
-  await ed.evaluate(() => {
-    window.__tracce = [];
-    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
-    chrome.runtime.sendMessage = (m, ...r) => { if (m && /pannello_app_stato/i.test(String(m.type)) ) window.__tracce.push(JSON.stringify(m) + '\n' + new Error().stack); return orig(m, ...r); };
-    window.addEventListener('message', () => {});
-  });
   await contaCaratteri(ed);
-  if (!process.env.ANNULLA) await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
-  await ed.waitForTimeout(900);
-  console.log('APERTO', await pannelloAperto(ed));
-  console.log('DEBUG', (await ed.evaluate(() => window.__tracce)).join('\n----\n'));
+  await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
   // Oltre il tempo d'uscita del pannello, col puntatore fermo dove ha premuto Salva.
   await ed.waitForTimeout(900);
   expect(await pannelloAperto(ed), 'il pannello da cui si sono aperte le impostazioni resta aperto').toBe(true);
   await expect(strumento(ed, 'word-count')).toBeVisible();
-  // Resta il pannello di passaggio: un clic sul foglio lo chiude, come dopo Annulla.
-  await ed.mouse.click(200, 300);
+  // Resta il pannello di passaggio: il puntatore che si sposta sul foglio lo chiude.
+  await ed.mouse.move(200, 300, { steps: 5 });
   await expect.poll(() => pannelloAperto(ed)).toBe(false);
+});
+
+test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
+  const ed = await apriEditor(openTab);
+  await scrivi(ed, 'ciao mondo');
+  await apriDallaStriscia(ed);
+  await contaCaratteri(ed, '#cfgCancel');
+  await ed.waitForTimeout(900);
+  expect(await pannelloAperto(ed)).toBe(true);
+  expect(await conteggio(ed)).toBe('2 parole');
 });
 
 test('col lucchetto chiuso, Salva nelle impostazioni del Conteggio lascia il pannello aperto', async ({ openTab }) => {
