@@ -8,3 +8,9 @@ test('r2 il ruolo del manutentore non elenca più il comando della transizione, 
   expect(ruolo).not.toMatch(/manutentore -- transizione/);
   expect(ruolo).not.toMatch(/non serve più/);
 });
+
+test('r2 lo strumento del manutentore non gli chiede più di allungare l\'ordine fino a 2×N', () => {
+  const strumento = readFileSync(join(process.cwd(), 'scripts', 'manutentore.mjs'), 'utf8');
+  expect(strumento).not.toMatch(/ORDINE CORTO/);
+  expect(strumento).not.toMatch(/ne bastano 2×N/);
+});
