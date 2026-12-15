@@ -693,8 +693,8 @@ test('(J) il ripiego che non produce niente (la personale risponde 500): Crediti
   await credits.reload();
   await expect(credits.locator('#ownKeyRefusal')).toBeVisible({ timeout: 15000 });
   await expect(credits.locator('#ownKeyRefusal')).toContainText('il suo credito è finito');
-  await expect(credits.locator('#ownKeyRefusal')).not.toContainText('ha usato i tuoi crediti');
-  await expect(credits.locator('#ownKeyRefusal')).toContainText('se la rifiuta, Filo usa i tuoi crediti');
+  await expect(credits.locator('#ownKeyRefusal')).not.toContainText('ha usato la tua settimana');
+  await expect(credits.locator('#ownKeyRefusal')).toContainText('se la rifiuta, Filo usa la tua settimana');
   await credits.screenshot({ path: 'tests/.shots/662-crediti-ripiego-caduto.png' }).catch(() => {});
   expect(seen.commits.length).toBe(0);
 
