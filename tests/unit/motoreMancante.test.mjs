@@ -42,8 +42,12 @@ function prove(casa) {
     + "import { spawnSync } from 'node:child_process';\nconst require = createRequire(import.meta.url);\n";
   writeFileSync(join(dir, 'a-motore.test.mjs'), `${testa}test('apre il motore', () => {\n`
     + "  const r = spawnSync(require('electron'), ['--version']);\n  if (r.error) throw r.error;\n});\n");
-  writeFileSync(join(dir, 'b-logica.test.mjs'), `${testa}test('sola logica', () => {\n`
-    + "  assert.equal(typeof require('electron'), 'string');\n  assert.equal(1 + 1, 2);\n});\n");
+  // promisify(execFile) lontano dal motore dà ancora { stdout, stderr }: col precaricato dava solo stdout.
+  writeFileSync(join(dir, 'b-logica.test.mjs'), `${testa}import { execFile } from 'node:child_process';\n`
+    + "import { promisify } from 'node:util';\ntest('sola logica', async () => {\n"
+    + "  assert.equal(typeof require('electron'), 'string');\n  assert.equal(1 + 1, 2);\n"
+    + "  const { stdout, stderr } = await promisify(execFile)(process.execPath, ['-e', 'console.log(42)']);\n"
+    + "  assert.equal(stdout.trim(), '42');\n  assert.equal(stderr, '');\n});\n");
   return dir;
 }
 
