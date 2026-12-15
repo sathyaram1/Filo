@@ -445,8 +445,9 @@ export async function manutentoreGiro(argv, chiama) {
   const [sotto, arg] = argv.filter((a) => !a.startsWith('--'));
   if (sotto === 'lancia') {
     const migrazione = argv.includes('--migrazione');
-    const r = await chiama('compito', { titolo: migrazione ? 'Giro di lettura della migrazione' : 'Giro di lettura',
-      istruzioni: istruzioniCompito({ soloLettura: argv.includes('--solo-lettura'), migrazione }), ambito: AMBITO, urgenza: 45 });
+    const catalogo = !migrazione && argv.includes('--catalogo');
+    const titolo = migrazione ? 'Giro di lettura della migrazione' : (catalogo ? 'Giro di lettura sul catalogo' : 'Giro di lettura');
+    const r = await chiama('compito', { titolo, istruzioni: istruzioniCompito({ soloLettura: argv.includes('--solo-lettura'), migrazione, catalogo }), ambito: AMBITO, urgenza: 45 });
     if (!r || r.ok === false) { console.error(`RIFIUTATO dal server: ${(r && r.reason) || 'nessuna risposta'}${r && r.detail ? `: ${r.detail}` : ''}`); return 4; }
     console.log(`Compito ${r.compito} nato (${r.fiducia || '-'}): il giro lo fa lui col suo biglietto. Quando ha consegnato, \`npm run manutentore -- giro\` ne mostra l'esito.`);
     return 0;
