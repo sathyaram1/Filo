@@ -119,6 +119,7 @@
   // propria, anche la personale ha risposto 402 (#629). `hasWallet`: c'è la chiave personale a cui tornare.
   function outOfCreditsMessage({ usingOwnKey = false, fallbackFailed = false, hasWallet = null, ora = Date.now(), azzeraIl = null } = {}) {
     const L = global.SN_LIMITE_SETTIMANALE;
+    if (!L) return 'hai raggiunto il limite di questa settimana. Intanto puoi usare una tua chiave OpenRouter.';
     if (fallbackFailed) return L.fraseLimiteDopoChiavePropria({ ora, azzeraIl });
     if (usingOwnKey) {
       return hasWallet === false
