@@ -75,16 +75,21 @@
   // Dove si montano i dischi degli altri computer: lì anche chiedere dove porta un percorso li contatta (#1499).
   const MONTAGGI = new Set(['volumes', 'net', 'mnt', 'media', 'run']);
 
+  // Rispetto a tutti i nomi della cartella; una cartella dell'utente lì dentro (`dati.aperte`, la cartella Download
+  // delle prove) resta sua.
+  function rispettoAiDati(p, dati, c) {
+    let r = '';
+    for (const d of dati) r = peggiore(r, relazione(p, d, c));
+    return r === 'dentro' && dati.aperte.some((a) => relazione(p, a, c) === 'dentro') ? '' : r;
+  }
+
   // Con la sonda del main il punto vale anche per dove porta davvero: giunzioni, collegamenti, nomi corti. Si chiede al
   // disco solo sul disco della cartella dati, fuori dai montaggi.
   function relazioneVera(p, dati, c, sonda) {
-    let r = '';
-    for (const d of dati) r = peggiore(r, relazione(p, d, c));
+    const r = rispettoAiDati(p, dati, c);
     if (r === 'dentro' || !sonda || !p || typeof p !== 'object') return r;
     if (!dati.some((d) => d.radice === p.radice) || (p.radice === '/' && MONTAGGI.has(String(p.segs[0] || '').toLowerCase()))) return r;
-    const vero = dove(realeDi(assolutoDi(p, c), c.win), { ...c, cwd: null });
-    for (const d of dati) r = peggiore(r, relazione(vero, d, c));
-    return r;
+    return peggiore(r, rispettoAiDati(dove(realeDi(assolutoDi(p, c), c.win), { ...c, cwd: null }), dati, c));
   }
 
   // Le forme in cui una parola porta un percorso: intera, valore di un'opzione (`--file=x`, `-Path:x`, `if=x`, `-fx`),
