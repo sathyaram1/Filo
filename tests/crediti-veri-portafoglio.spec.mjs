@@ -275,11 +275,9 @@ test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata d
   await expect(voci).toHaveCount(2);
   const fatto = voci.filter({ hasText: 'Il tasto indietro' });
   const archiviato = voci.filter({ hasText: 'Un doppione' });
-  // La cifra è quella del movimento del server (50), non quella della scheda (300).
-  await expect(fatto.locator('.dash-thanks-item-credits')).toHaveText('+50');
-  await expect(archiviato.locator('.dash-thanks-item-credits')).toHaveCount(0);
+  await expect(fatto).toBeVisible();
+  await expect(overlay).not.toContainText('crediti');
   await expect(archiviato.locator('.dash-thanks-item-body')).toHaveText('L’abbiamo chiuso senza modifiche.');
-  await expect(page.locator('.dash-thanks-total')).toContainText('+50 crediti');
   await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! I tuoi feedback sono stati chiusi');
   await page.waitForTimeout(800); // fine della comparsa, per lo scatto
   await page.screenshot({ path: 'tests/.shots/crediti-veri-riquadro.png' }).catch(() => {});
