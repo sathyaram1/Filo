@@ -11,7 +11,12 @@ export const VERIFIER_SCOPE_FILE = {
   corto: 'verifier-corto.md',
   riallineamento: 'verifier-riallineamento.md',
   chiusura: 'verifier-chiusura.md',
+  // Solo la lettura del diff, che il server chiede prima di aprire una decisione sul manutentore (#3251).
+  lettura: 'verifier-lettura.md',
 };
+
+// Gli ambiti che lasciano la richiesta al lettore del diff: la sua presenza rende la lettura dovuta (#1363, #3251).
+export const AMBITI_CON_LETTURA = Object.freeze(['pieno', 'lettura']);
 
 /** L'ambito riconosciuto, e se quello ricevuto era sconosciuto. PURA. */
 export function verifierScope(raw) {
