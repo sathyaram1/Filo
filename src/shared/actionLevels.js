@@ -1892,7 +1892,7 @@
           const f = frasiRipristino(a);
           if (!f.length) return 'Riportare le impostazioni ai valori di serie: lo sono già tutte';
           const base = [`Riportare ai valori di serie ${f.length === 1 ? 'un\'impostazione' : `${f.length} impostazioni`}:\n`, elenco(f),
-            '\n\nRestano le chiavi API, il registro dei modelli e l\'autonomia di Filo. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.'];
+            '\n\nRestano le chiavi API, i proxy, la chiave del controllo dei siti pericolosi, il registro dei modelli e l\'autonomia di Filo. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.'];
           if (a && a._ripristino && a._ripristino.livello === 1) return base;
           return [...base, '\n\nTocca impostazioni di sicurezza, dei modelli o delle spese: conferma solo se l\'hai chiesto tu.'];
         }
