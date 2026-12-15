@@ -150,6 +150,16 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
         : ['  (non arrivata: senza la tabella verifichi la richiesta e i danni irreparabili lo stesso, e lo dici nel riassunto)']),
     ].join('\n');
   }
+  if (scope === 'lettura') {
+    const sha = soloSha(p.sha);
+    return [
+      '## Perimetro di questo giro',
+      '',
+      sha
+        ? `Il controllo di sicurezza ha letto il commit \`${sha}\`: la lettura va fatta su quello, che è la punta del ramo. Se la punta è un'altra, non registrare: dichiaralo nel rilascio come guasto.`
+        : 'Il commit del controllo di sicurezza non è arrivato: la lettura si fa sulla punta del ramo, e la registrazione la confronta col server.',
+    ].join('\n');
+  }
   return '';
 }
 
