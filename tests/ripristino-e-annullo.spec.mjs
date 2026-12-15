@@ -142,9 +142,9 @@ test('#1619.3: «rimetti tutti i colori di serie» rimette anche il colore delle
   await scrivi(chat, 'rimetti tutti i colori di serie');
   await expect.poll(async () => (await impostazioni(app)).tabColor.saturazione_tab, { timeout: 8_000 }).toBe(1);
   console.log(`[misura] ripristino dell'aspetto dalla chat: ${Date.now() - prima} ms`);
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Fatto.' }).last()).toBeVisible({ timeout: 10_000 });
-  const scritto = await chat.locator('.dash-activity').last().innerText();
-  expect(scritto).not.toMatch(/già tutto/i);
+  // L'esito dice cosa ha rimesso, non «già tutto di serie».
+  await expect(await rigaDelDiario(chat, 'Aspetto di serie · 1 valore cambiato')).toBeVisible();
+  expect(await chat.locator('.dash-activity').last().innerText()).not.toMatch(/già tutto/i);
   const bolla = chat.locator('.dash-bubble-user', { hasText: 'rimetti tutti i colori di serie' });
   const segno = bolla.locator('.dash-cambi-segno');
   await expect(segno).toBeVisible({ timeout: 5_000 });
