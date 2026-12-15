@@ -626,7 +626,7 @@ test('«Leggi» coi crediti finiti porta ai Crediti; col modello che vuole il no
 
   await leggi();
   const crediti = page.locator('.sn-toast', { hasText: 'voce del browser' }).last();
-  await expect(crediti).toContainText('non ha più credito', { timeout: 15_000 });
+  await expect(crediti).toContainText('tua chiave', { timeout: 15_000 });
   await expect(crediti).not.toContainText('non disponibile ora');
   await expect(crediti.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
   await page.screenshot({ path: `${SHOTS}/1344-leggi-crediti.png` }).catch(() => {});
