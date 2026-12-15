@@ -194,10 +194,10 @@ test.describe('chiave di fabbrica', () => {
     await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('#refillHint')).toHaveText(/^Ricevi \+\d+ crediti ogni giorno a mezzanotte\.$/);
     await riscattaDallaPagina(page);
-    await expect(page.locator('#redeemMsg')).toHaveText(`Invito riscattato: hai 5.000 crediti d’ingresso. ${FRASE}`);
+    await expect(page.locator('#redeemMsg')).toHaveText('Invito riscattato: Filo è pronto.');
   });
 
-  test('l\'invito arrivato da un link: il benvenuto nella pagina Crediti dice dove va il conteggio', async ({ app, openTab }) => {
+  test('l\'invito arrivato da un link: il benvenuto nella pagina Crediti dice che Filo è pronto', async ({ app, openTab }) => {
     await versoIlFinto(app);
     const out = await app.evaluate(() => globalThis.SN_WALLET_MAIN.redeemFromInvite('ABCD-EFGH'));
     expect(out.ok, JSON.stringify(out)).toBe(true);
