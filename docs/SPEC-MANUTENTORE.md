@@ -115,13 +115,12 @@ di processo dei worker sì: § 4), alzare il freno d'emergenza.
 
 ## 4. Ritmo: una decisione al giorno, e sveglie
 
-**La decisione del mattino, ogni giorno.** Legge tutte le schede (una riga per
-feedback, ~800 oggi), le indicazioni dell'owner nel taccuino, i rami vivi coi
-loro file, la spesa della settimana per account. Scrive: l'ordine (almeno 2×N
-lavori pronti), N, i pacchetti, le attese. È l'unica lettura intera: ~240k token,
-una volta al giorno. Prima della lettura il censimento delle schede parte da
-lui: Haiku scrive quelle mancanti o vecchie, Opus rilegge quelle che tolgono
-lavoro e un campione.
+**La decisione del mattino, ogni giorno.** Legge i numeri della fila (quanti
+lavori, quanti giorni, quanti feedback a 1 per motivo, i fermi sull'owner, gli
+incagliati), le indicazioni dell'owner nel taccuino e la spesa della settimana
+per account. Decide N e i giri di lettura da lanciare, poi scrive il recap. Le
+schede non le legge più tutte: le scrive e le aggiorna l'agente che legge, a
+ogni giro (SPEC-FILA § 3.5).
 
 **A secco.** Un'indicazione dell'owner nel taccuino chiede la prova a secco:
 finché c'è, nessuna accensione (mattino, battito, sveglia) cambia il lavoro;
