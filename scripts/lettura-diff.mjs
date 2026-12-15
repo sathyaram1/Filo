@@ -11,7 +11,7 @@ import { cartellaConsegna } from './lib/consegna-file.mjs';
 import { PROVE_SERVER, rigaDelConto, testoDelConto } from './lib/conta-prove.mjs';
 import {
   FILE_DIFF, FILE_DIFF_SERVER, FILE_RICHIESTA, FUORI_DAL_DIFF, contaDelLavoro, diffDelLavoro, estremiDelLavoro, leggiRichiesta, parteDelServer,
-  ramoCorrente, scriviRicevuta,
+  ramoCorrente, scriviRicevuta, segnaVerdetto, verdettoLettura,
 } from './lib/lettura-diff.mjs';
 
 export const RUOLO_LETTURA = 'lettura-diff.md';
