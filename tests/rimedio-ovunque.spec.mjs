@@ -178,7 +178,7 @@ test('«Traduci la pagina» coi crediti finiti: l’avviso porta ai Crediti, col
 
   const avviso = page.locator('.sn-toast', { hasText: 'Non sono riuscito a tradurre la pagina' });
   await expect(avviso).toBeVisible({ timeout: 30_000 });
-  await expect(avviso).toContainText('Crediti');
+  await expect(avviso).toContainText('chiave OpenRouter');
   const tasto = avviso.locator('.sn-msg-rimedio');
   await expect(tasto).toHaveText('Apri Uso di Filo');
   await page.screenshot({ path: `${SHOTS}/663-avviso-traduzione.png` }).catch(() => {});
