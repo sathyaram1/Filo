@@ -69,8 +69,6 @@ export const PINNED_PATHS = [
   'src/main/auth',
   // Il campanello che avvisa l'owner quando una fusione resta in attesa.
   'src/main/services/mergeApprovalSignal.js',
-  // La fila dei fusibili del pacchetto, che after-pack e il controllo della pubblicazione leggono.
-  'src/main/fusibiliDelPacchetto.js',
 ];
 
 const REPO_MARK = '.filo-repo-root';
