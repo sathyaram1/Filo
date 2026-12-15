@@ -484,10 +484,15 @@ export function guardiaPerFile(tetto = TETTO_FERMO_MS, margine = MARGINE_FINITE_
     const limite = chiusi.has(primo) ? Math.min(tetto, margine) : tetto;
     if (ora - dal < limite) return fermiDaSe.length ? chiudi(fermiDaSe) : null;
     dal = ora;
-    if (chiusiSenzaFine && (chiusi.has(primo) || partenza.size > partitiAllaChiusura)) return { tutto: true };
+    // Un primo coi suoi passi dice da sé se è fermo: gli appesi partiti dopo una chiusura sono appesi nuovi, non la
+    // corsa ferma, e chiusa la corsa i sani in coda non partivano più (#1866).
+    if (chiusiSenzaFine && (chiusi.has(primo) || (partenza.size > partitiAllaChiusura && !conPassi?.(primo)))) return { tutto: true };
     const muta = ultimaFine === null || ora - ultimaFine >= tetto;
-    const file = muta ? inCorso.filter((f) => f === primo || ora - partenza.get(f) >= tetto) : [primo];
-    return chiudi([...new Set([...file, ...fermiDaSe])]);
+    // Chi scrive i suoi passi si chiude solo per il suo orologio: un sano che avanza non è fermo perché non finisce niente.
+    const file = (muta ? inCorso.filter((f) => f === primo || ora - partenza.get(f) >= tetto) : [primo])
+      .filter((f) => !conPassi?.(f) || fermiDaSe.includes(f));
+    const tutti = [...new Set([...file, ...fermiDaSe])];
+    return tutti.length ? chiudi(tutti) : null;
   };
   giudica.sospetti = () => (chiusiSenzaFine ? [...sospetti] : []);
   giudica.fermo = (f, vero) => (segni.has(f) ? Math.max(0, vero - segni.get(f)) : null);
