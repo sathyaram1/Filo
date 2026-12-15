@@ -857,6 +857,8 @@
     // Un link scritto in chat e salvato per dopo fa chiedere la sua icona al sito (#845.1): esce come un NAVIGA.
     SALVA_PER_DOPO: 'non ho salvato il link',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
+    // #810.13 — un documento su un altro computer: il suo nome lo legge quel computer, prima ancora del testo.
+    LEGGI_DOCUMENTO: 'non ho letto il documento',
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
     // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
     SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
