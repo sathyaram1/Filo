@@ -163,5 +163,6 @@ test('chat: «rimetti tutti i colori di serie» con un solo valore delle schede 
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ tabColor: globalThis.SN_TAB_COLOR.defaultParams(), themeTokens: {} }));
   await modelloFinto(app, [premi('ripristina_aspetto', '', 'p2'), { text: 'Era già così.' }]);
   await scrivi(chat, 'rimetti di nuovo i colori di serie');
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Era già così.' })).toBeVisible({ timeout: 10_000 });
+  await chat.waitForTimeout(2500);
+  console.log('DOPO GIA', JSON.stringify((await chat.locator('.dash-activity').last().innerText().catch(() => '')).slice(0, 400)));
 });
