@@ -95,7 +95,7 @@
   // ridisegni: un voto che non passa lo dice (id → { testo, code }); un fix
   // tornato in lavorazione resta visibile col perché (`ritirate`); una
   // riapertura riuscita resta in lista con la conferma finché non si ricarica
-  // (id → { saldo }), invece di sparire in silenzio come fa per listBoardTab.
+  // (id → {}), invece di sparire in silenzio come fa per listBoardTab.
   const avvisi = new Map();
   const ritirate = new Set();
   const riaperteOra = new Map();
