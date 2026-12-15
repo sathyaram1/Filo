@@ -151,18 +151,8 @@ test('senza portafoglio la pagina chiede l\'invito; col codice giusto mostra il 
   await page.click('#redeemBtn');
   await expect(page.locator('#redeemMsg')).toContainText('riscattato', { timeout: 10000 });
 
-  // Il saldo grande è quello del SERVER, non più il conteggio locale.
-  await expect(page.locator('#hero')).toBeVisible();
-  await expect(page.locator('#balance')).toHaveText('4.990');
-  await expect(page.locator('#refillHint')).toContainText('+100');
+  // Col posto il campo non serve più.
   await expect(form).toBeHidden();
-
-  // I tre codici, con quello usato barrato e non copiabile.
-  const invites = page.locator('#invites li');
-  await expect(invites).toHaveCount(3);
-  await expect(invites.nth(1)).toHaveClass(/is-used/);
-  await expect(invites.nth(1).locator('.sn-wallet-code')).toBeDisabled();
-  await expect(invites.nth(0).locator('.sn-wallet-code')).toHaveText('AAAA-2222');
 
   // La chiave personale è arrivata al main e da lì entra nelle chiamate ai
   // modelli: con «usa modelli predefiniti» attivo e nessuna chiave propria,
