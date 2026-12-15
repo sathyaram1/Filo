@@ -139,13 +139,16 @@
     return m.split(confine).map((seq) => seq.split('|').map((s) => rimettiSeparatori(s).trim()).filter(Boolean)).filter((t) => t.length);
   }
 
-  // La cartella dopo un `cd`: l'ultima parola che non è un'opzione. Valgono la vecchia e la nuova, come per la shell
-  // quando il `cd` fallisce.
+  // La cartella dopo un `cd`: l'ultima parola che non è un'opzione. Se il `cd` può fallire vale anche la vecchia, come
+  // per la shell; con la sonda del main una cartella che c'è prende il posto della vecchia (`cd progetto; rg x`).
   function dopoIlCd(parole, c) {
     const dest = parole.slice(1).filter((t) => t && !/^-/.test(t) && !/^\/[A-Za-z]$/.test(t)).pop();
     if (!dest) return null;
     const r = cartellaDa(dove(dest, c));
-    return r && !r.rete && !r.provider ? { ...c, cwd: r } : null;
+    if (!r || r.rete || r.provider) return null;
+    let certa = false;
+    try { certa = typeof c.esiste === 'function' && c.esiste(assolutoDi(r, c)) === 'cartella'; } catch (_) { certa = false; }
+    return { c: { ...c, cwd: r }, certa };
   }
 
   const CWD_MAX = 8;
