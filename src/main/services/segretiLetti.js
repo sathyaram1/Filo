@@ -142,8 +142,9 @@ function depositoDiSistema() {
   try { electron = require('electron'); } catch (_) { return null; }
   if (!electron || !electron.app || typeof electron.app.getPath !== 'function') return null;
   const { app, safeStorage } = electron;
+  const path = require('node:path');
   return depositoSuDisco({
-    percorso: () => require('node:path').join(app.getPath('userData'), 'segreti-letti.bin'),
+    percorso: () => path.join(app.getPath('userData'), 'segreti-letti.bin'),
     cifratura: {
       disponibile: () => portachiaviVero(safeStorage),
       cifra: (testo) => safeStorage.encryptString(testo),
