@@ -13,7 +13,7 @@ import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { specDellElenco } from './lib/rossi-noti.mjs';
 import { repoDelLavoro, TOOLS_ROOT } from './lib/tools-pin.mjs';
 import { memoriaContenitore, statoContenitore } from './routine-channel.mjs';
-import { rigaRossaDelLanciatore } from './run-unit-tests.mjs';
+import { rigaRossaDelLanciatore } from './lib/registro-unit.mjs';
 
 // Per ogni N: ogni worker finisce tutti i test, nessun rosso in più di un worker solo (rossi noti esclusi), nessun
 // guasto d'infrastruttura, picco di memoria sotto l'85% del tetto, tempo medio entro 1,5 volte quello di uno solo.
