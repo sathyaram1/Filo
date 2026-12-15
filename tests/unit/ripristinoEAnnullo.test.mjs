@@ -149,4 +149,5 @@ test('#1619.5 nessuna azione che chiede un OK ha un bottone che finisce coi due 
     }
   }
   assert.deepEqual(rotte, []);
+  assert.ok(viste > 100, `solo ${viste} bottoni letti: il registro non si è caricato`);
 });
