@@ -35,6 +35,10 @@ on:
       # Lo smistatore comune decide se la firma locale per Mac viene messa: se
       # cambia lui, cambia il pacchetto anche senza toccare la firma.
       - 'scripts/after-pack.js'
+      # La fila dei fusibili che after-pack scrive prima della firma, e chi la ricontrolla (#1540).
+      - 'scripts/lib/fusibili-*.js'
+      - 'scripts/controlla-fusibili.mjs'
+      - 'src/main/fusibiliDelPacchetto.js'
       - 'assets/icons/icon-1024.png'
       # Il primo passo di questo lavoro E' la sentinella: se cambia lei, cambia
       # cosa questo lavoro controlla, e va rifatto girare.
