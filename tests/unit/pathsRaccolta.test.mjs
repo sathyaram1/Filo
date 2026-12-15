@@ -83,7 +83,7 @@ async function spedisci() {
 
 test('quello che parte è il percorso e basta: nessun identificativo del mittente', async () => {
   await withFetch(async (calls) => {
-    const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto() });
+    const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto(), porta });
     assert.equal(r.saved, true, r.reason);
     assert.equal(calls.length, 0, 'il percorso non deve partire nell’istante in cui viene raccolto');
     await spedisci();
@@ -115,7 +115,7 @@ test('quello che parte è il percorso e basta: nessun identificativo del mittent
 
 test('della pagina esce il percorso, non la query: token e frammento restano a casa', async () => {
   await withFetch(async (calls) => {
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto() });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto(), porta });
     await spedisci();
     const { body } = calls[0];
     assert.equal(body.data.initialUrl, '/account/ordini');
@@ -125,7 +125,7 @@ test('della pagina esce il percorso, non la query: token e frammento restano a c
 
 test('i selettori che portano dati personali arrivano redatti', async () => {
   await withFetch(async (calls) => {
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto() });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto(), porta });
     await spedisci();
     const grezzo = JSON.stringify(calls[0].body);
     assert.ok(!grezzo.includes('mario.rossi@x.it'), 'un indirizzo email è finito nel percorso condiviso');
