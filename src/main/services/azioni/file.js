@@ -257,6 +257,14 @@ async function leggiDocumentoPrimaDellUscita(action) {
 
 async function preparaLeggiDocumento(action, { sender }) {
   action._perimetro = perimetroLettura(sender);
+  // #810.14 — un file della cartella dati di Filo non si chiede nemmeno: nessun OK lo apre.
+  const DR = require('../documentRead');
+  const scritto = DR.percorsoDelDocumento(action);
+  const DatiFilo = require('../datiFilo');
+  if (typeof scritto === 'string' && (DatiFilo.dentro(scritto) || DatiFilo.dentro(DR.normalizePath(scritto, action._perimetro.cwd)))) {
+    return DatiFilo.fermo('LEGGI_DOCUMENTO', { documentRead: scritto });
+  }
+  return null;
 }
 
 // #1499 — il costo misura la cartella che l'indice leggerà, risolta qui come la risolve lui (sopra quella arrivata col
