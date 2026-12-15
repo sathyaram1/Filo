@@ -1179,11 +1179,11 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
   const regola = fuori.slice(fuori.indexOf('**A secco.**'));
   assert.ok(fuori.includes('**A secco.**'), 'la regola a secco fuori dalla voce del mattino');
   assert.match(regola, /ogni accensione finché sta nel taccuino, battiti e sveglie compresi/);
-  for (const v of ['ordine', 'N', 'priorità', 'pacchetti', 'attese', 'accensioni', 'sblocchi']) assert.ok(regola.includes(v), v);
+  for (const v of ['giri', 'N', 'priorità', 'pacchetti', 'attese', 'migrazione', 'sblocchi']) assert.ok(regola.includes(v), v);
   assert.match(regola, /lascia l'indicazione al suo posto/);
   assert.doesNotMatch(RUOLO.replace(/\s+/g, ' '), /togli l'indicazione dal taccuino/);
   const spec = readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(spec, /censimento delle schede parte da lui/);
+  assert.doesNotMatch(spec, /censimento delle schede parte da lui/);
   assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
 });
 
