@@ -99,7 +99,7 @@ async function paginaDellaVista(app, wcId) {
 // d'avvio della home finito, e la scheda si apre quando il main, alla stessa domanda, risponde già sì.
 async function configuraPrimaDellaScheda(app) {
   const prima = await newtabPage(app);
-  await expect(prima.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 15_000 });
+  await expect(prima.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 15_000 });
   await configCondivisa(app, { provider: 'gemini' });
   await stubProviders(app);
   await expect.poll(() => prima.evaluate(async () => {
@@ -148,7 +148,7 @@ test.describe('con la home già pronta per la scheda nuova', () => {
     let pronta = 0;
     await expect.poll(async () => (pronta = await riserva()), { timeout: 20_000 }).toBeGreaterThan(0);
     const inAttesa = await paginaDellaVista(app, pronta);
-    await expect(inAttesa.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 15_000 });
+    await expect(inAttesa.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 15_000 });
 
     // La chiave arriva come la mette l'utente nelle Opzioni, non scritta di nascosto nell'archivio.
     await app.evaluate(() => {
@@ -193,7 +193,7 @@ test('arrivati i crediti, l’accoglienza parte sulla home già aperta', async (
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 10_000 });
-  await expect(page.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 15_000 });
+  await expect(page.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 15_000 });
 
   // Il riscatto dell'invito visto da qui: la chiave compare e il main avvisa
   // le pagine. Chi è già sulla home non deve aspettare la scheda dopo.
@@ -223,7 +223,7 @@ test('se davvero non c’è nessun modello da chiamare, la home lo dice invece d
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 10_000 });
   const messaggio = page.locator('#homeMessage');
   await expect(messaggio).toContainText(/nessun modello/i, { timeout: 15_000 });
-  await expect(messaggio).not.toContainText(/codice d.invito/i);
+  await expect(messaggio).not.toContainText(/preparando il tuo accesso/i);
 });
 
 // ── Il silenzio può finire mentre la home è già aperta ──────────────────────
@@ -338,7 +338,7 @@ test('«solo modelli a pesi aperti» senza sostituti: la home nomina l’interru
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 10_000 });
   const messaggio = page.locator('#homeMessage');
   await expect(messaggio).toContainText(/pesi aperti/i, { timeout: 15_000 });
-  await expect(messaggio).not.toContainText(/codice d.invito/i);
+  await expect(messaggio).not.toContainText(/preparando il tuo accesso/i);
 });
 
 // ── La chiave che non passa dalle impostazioni ──────────────────────────────
@@ -387,11 +387,11 @@ test('riscattato l’invito, la home già aperta smette di mandare a riscattarlo
   await page.waitForLoadState('domcontentloaded');
 
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 15_000 });
-  await expect(page.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 20_000 });
+  await expect(page.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 20_000 });
 
   await chiaveNelPortafoglio(app, 'sk-or-personale-dall-invito');
 
-  await expect(page.locator('#homeMessage')).not.toContainText(/codice d.invito/i, { timeout: 30_000 });
+  await expect(page.locator('#homeMessage')).not.toContainText(/preparando il tuo accesso/i, { timeout: 30_000 });
 });
 
 test('l’invitato che accende «solo modelli a pesi aperti»: la home lo dice subito', async ({ app, shell }) => {
