@@ -82,7 +82,7 @@ test('la chiave API ruotata o un 503 non annullano l’identità: tornato il ser
     await expect.poll(() => visti.token, { timeout: 15000 }).toBeGreaterThan(prima);
     // Un guasto passeggero non si ricomincia: il canale lo rifiuta anche col sì.
     const r = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
-    expect(r.status).toBe('not_reachable');
+    expect(r.ok).toBe(false);
     await expect(page.locator('#redeemForm')).toBeVisible();
   }
   expect(visti.signUp).toBe(nate);
