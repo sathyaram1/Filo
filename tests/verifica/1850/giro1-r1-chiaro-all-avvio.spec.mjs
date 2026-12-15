@@ -25,6 +25,8 @@ test('r1 il registro in chiaro di prima sparisce dal disco poco dopo l’avvio, 
   try {
     await primaFinestra(app);
     await expect.poll(() => existsSync(file), { timeout: 15_000, message: 'il file in chiaro è ancora sul disco dopo l’avvio' }).toBe(false);
+    // Il codice del file migrato resta fra quelli che fermano un'uscita.
+    expect(await app.evaluate(() => globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore))).toContain(CODICE);
   } finally {
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
