@@ -87,7 +87,6 @@ test('dopo un riavvio vero, la password scritta in una nota resta dell’utente 
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const userData = cartellaTemporanea('filo-elenco-dopo-');
-  // Il ricordo passa il riavvio solo cifrato da un portachiavi vero (#1550): il contenitore senza schermo non ne ha uno.
   const launch = async () => {
     const a = await electron.launch({
       args: [...argomentiScala, '.'],
