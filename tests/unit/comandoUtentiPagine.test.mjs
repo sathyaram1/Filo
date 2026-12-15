@@ -113,11 +113,11 @@ test('«/users altri» senza aver chiesto niente non lascia a mani vuote', async
   assert.deepEqual(contati.map((m) => [m.misura, m.cosa]), [['comando-home', '/users']], 'si conta il comando, non quello che lo segue');
 });
 
-test('«/users» resta un comando riconosciuto; «/gift» non chiede più niente al server', async () => {
+test('«/users» resta un comando riconosciuto; «/gift» non è più un comando', () => {
   assert.equal(C.classifyInput('/users'), 'filo');
   assert.equal(C.classifyInput('/users altri'), 'filo');
-  await comando(`/gift 500 ${pseudo(3)}`);
-  assert.equal(richieste.filter((r) => /wallet_owner/.test(String(r.type))).length, 0);
+  globalThis.self = globalThis.self || globalThis;
+  assert.equal(C.classifyInput('/gift 500 0063'), 'unknown');
 });
 
 test('con esattamente cinquanta persone non si offre una pagina che non c’è', async () => {
