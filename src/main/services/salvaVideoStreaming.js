@@ -42,7 +42,8 @@ function indirizzoDaSalvare(pagina, delVideo) {
 const lavori = new Map();
 function fileLavori() {
   try { return path.join(require('electron').app.getPath('userData'), 'programmi-video', 'lavori.json'); } catch (_) {}
-  return process.env.FILO_USER_DATA ? path.join(process.env.FILO_USER_DATA, 'programmi-video', 'lavori.json') : '';
+  const prova = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
+  return prova ? path.join(prova, 'programmi-video', 'lavori.json') : '';
 }
 function scriviLavori() {
   const f = fileLavori();
