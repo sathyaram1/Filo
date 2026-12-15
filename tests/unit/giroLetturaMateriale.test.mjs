@@ -16,6 +16,8 @@ function clone(dir) {
   mkdirSync(join(root, 'src'), { recursive: true });
   const git = (...a) => execFileSync('git', ['-C', root, '-c', 'user.name=prova', '-c', 'user.email=prova@esempio.it', ...a], { stdio: 'pipe' });
   git('init', '-q', '-b', 'main');
+  // La regola di fine riga di Filo: senza, l'autocrlf di Windows scrive la copia di main in CRLF.
+  writeFileSync(join(root, '.gitattributes'), '* text=auto eol=lf\n');
   writeFileSync(join(root, 'src', 'barra.js'), 'module.exports = 1;\n');
   git('add', '-A');
   git('commit', '-q', '-m', 'merge-gate: #12 via server');
