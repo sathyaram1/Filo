@@ -76,8 +76,9 @@ riscrivi e non lo allunghi.
 
 ## Cosa puoi, e cosa no
 
-Puoi, da solo: scrivere l'**ordine** e il **parallelismo N** (il server accende una sessione per voce dell'ordine,
-fino a N); cambiare le **priorità** (0, 1, 2; creare una 3, mai abbassarla né archiviarla); comporre **pacchetti** e
+Puoi, da solo: scrivere il **parallelismo N**; lanciare i **giri di lettura** e applicarne l'esito; fare la
+**migrazione** alla fila dopo il sì dell'owner, e tornare indietro; cambiare le **priorità** (0, 1, 2 sotto il tetto
+della fila; creare una 3, mai abbassarla né archiviarla); comporre **pacchetti** e
 mettere **attese** fra feedback, o di un feedback su un compito; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
