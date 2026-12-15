@@ -1,6 +1,7 @@
-// Verifica #3148, giro 1. r1: dopo il passaggio al limite settimanale nessuna scritta che l'utente vede (o che Filo dice
-// nella presentazione) parla ancora di crediti. r2: Filo, chiesto in chat «quanto mi resta questa settimana?», riceve
-// la percentuale della settimana nel contesto su di sé. Server e OpenRouter finti come in limite-ingresso-libero.spec.mjs.
+// Verifica #3148, giro 1. r1: nessuna scritta che l'utente vede, né il contesto che Filo riceve su di sé, parla
+// ancora di crediti, e Filo sa dire quanto resta della settimana. r2: in modalità leggera una funzione «spenta» che
+// l'utente chiede di persona (riordina le schede) parte lo stesso. Server e OpenRouter finti come in
+// limite-ingresso-libero.spec.mjs.
 
 import { createServer } from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
@@ -19,6 +20,7 @@ function json(res, status, body) {
 const base0 = { configured: true, sogliaLeggera: 90, frenoComune: { acceso: false, fino: null } };
 let dentro = false;
 let attesa = false;
+let resto = 8; // limit_remaining su 11 $: 27%
 
 test.use({ envInPiu: { FILO_TEST_INGRESSO_LIBERO: '1' } });
 
@@ -43,7 +45,7 @@ test.beforeAll(async () => {
       if (url === '/walletRedeem') { dentro = true; return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: PSEUDONYM } }); }
       if (url === '/api/v1/key') {
         if (bearer !== PERSONAL_KEY) return json(res, 401, { error: { message: 'User not found.' } });
-        return json(res, 200, { data: { label: 'filo', limit: 11, limit_remaining: 8, limit_reset: 'weekly', usage: 3 } });
+        return json(res, 200, { data: { label: 'filo', limit: 11, limit_remaining: resto, limit_reset: 'weekly', usage: 11 - resto } });
       }
       if (url === '/api/v1/chat/completions') {
         const msgs = Array.isArray(body.messages) ? body.messages : [];
@@ -76,7 +78,7 @@ test.afterAll(async () => {
   await new Promise((r) => server.close(r));
 });
 
-test.beforeEach(() => { corpi.length = 0; dentro = false; attesa = false; });
+test.beforeEach(() => { corpi.length = 0; dentro = false; attesa = false; resto = 8; });
 
 async function prepara(app) {
   await app.evaluate((_, b) => {
@@ -119,15 +121,17 @@ test('r1 le pagine che l’utente apre e la presentazione di Filo non parlano pi
     await p.waitForTimeout(1500);
     const righe = await p.evaluate(() => document.body.innerText.split('\n').map((r) => r.trim()).filter(Boolean));
     for (const r of righe) if (CREDITI.test(r)) trovati.push(`${url}: ${r.slice(0, 120)}`);
-    await p.screenshot({ path: `tests/.shots/3148-giro1-${url.split('/')[2]}.png`, fullPage: true }).catch(() => {});
   }
   // La presentazione: le voci che Filo deve dire al primo incontro.
   const voci = await app.evaluate(() => globalThis.SN_ONBOARDING.ITEMS.map((i) => `${i.label} ${i.detail || ''}`));
   for (const v of voci) if (CREDITI.test(v)) trovati.push(`presentazione: ${v.slice(0, 120)}`);
+  // La riga in chat quando la chiave propria viene rifiutata e risponde quella di Filo.
+  const riga = await app.evaluate(() => globalThis.SN_WALLET.ownKeyFallbackLine(402));
+  if (CREDITI.test(riga)) trovati.push(`chat, ripiego dalla chiave propria: ${riga}`);
   expect(trovati, trovati.join('\n')).toEqual([]);
 });
 
-test('r2 chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e il giorno dell’azzeramento', async ({ app, shell }) => {
+test('r1 chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e il giorno dell’azzeramento', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await prepara(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
@@ -146,16 +150,35 @@ test('r2 chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e
   expect(CREDITI.test(domanda), 'nessun saldo di crediti nel contesto').toBe(false);
 });
 
-test('r2 in lista d’attesa Filo non si sente dire di avere un saldo di crediti che si ricarica a mezzanotte', async ({ app, shell }) => {
+test('r1 in lista d’attesa Filo non si sente dire di avere un saldo di crediti che si ricarica a mezzanotte', async ({ app, shell }) => {
   test.setTimeout(60_000);
   attesa = true;
   await prepara(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('attesa');
-  const testo = await app.evaluate(async () => {
-    const S = globalThis.SN_FILO_STATE;
-    return (await S.assemble({ sistema: false })).stateText;
-  });
+  const testo = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ sistema: false })).stateText);
   expect(testo).not.toMatch(/mezzanotte/);
   expect(CREDITI.test(testo), 'nessun saldo di crediti nel contesto').toBe(false);
+});
+
+test('r2 al 92% della settimana «riordina le schede» chiesto dall’utente parte lo stesso', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
+  for (let i = 0; i < 3; i++) {
+    await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><title>Pagina ${i}</title><p>testo ${i}</p>`);
+  }
+  resto = 0.88; // 92% di 11 $
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
+  const prima = corpi.length;
+  // La stessa strada del pulsante del riordino in chat e di «riordina le schede» detto a Filo.
+  const esito = await app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const r = await w._filoTabs.runAutoTriage({ trigger: 'manual', da: 'chat' });
+    return JSON.stringify(r || {});
+  });
+  expect(esito, 'nessuna funzione «in pausa» per una richiesta dell’utente').not.toMatch(/in pausa/);
+  expect(corpi.length, 'il giudizio delle schede è stato chiesto al modello').toBeGreaterThan(prima);
 });
