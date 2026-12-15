@@ -145,13 +145,13 @@ const reopen = (msg, origin = BACHECA) => handlers.get(MSG.BOARD_REOPEN)(msg, nu
 
 const msgFor = () => ({ type: MSG.BOARD_REOPEN, id: ORIGINAL_ID, text: 'Ancora rotto, ho riprovato e si spacca uguale.' });
 
-test('happy path: guard marcato e UN feedback figlio creato, crediti scalati una volta', async () => {
+test('happy path: guard marcato e UN feedback figlio creato, nessun credito toccato', async () => {
   const r = await reopen(msgFor());
   assert.equal(r.ok, true);
   assert.equal(server.feedbacks.length, 1, 'esattamente un feedback figlio');
   assert.ok(server.reopenRequests[UID], 'il guard è marcato sull\'originale');
-  assert.equal(spends.length, 1, 'crediti scalati una sola volta');
-  assert.equal(refunds.length, 0, 'nessun rimborso nel percorso riuscito');
+  assert.equal(spends.length, 0, 'riaprire non costa niente');
+  assert.equal(refunds.length, 0);
 });
 
 test('rete instabile sul guard, ripetuta: MAI un feedback figlio orfano, MAI duplicati', async () => {
