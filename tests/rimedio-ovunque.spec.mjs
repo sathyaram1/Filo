@@ -563,7 +563,7 @@ test('Editor, tasto destro sul titolo senza invito: «Rigenera titolo» e «Rige
     await menuDi(editor).scegli(voce);
     const avviso = editor.locator('.ed-toast', { hasText: `Non sono riuscito a generare ${cosa}` });
     await expect(avviso).toBeVisible({ timeout: 15_000 });
-    await expect(avviso).toContainText('invito');
+    await expect(avviso).toContainText('tua chiave');
     await expect(avviso.locator('.ed-toast-action')).toHaveText('Apri Crediti');
   }
   await editor.screenshot({ path: `${SHOTS}/1344-editor-titolo.png` }).catch(() => {});
