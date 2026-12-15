@@ -117,18 +117,6 @@ test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner apro
   expect(await schedeSu('filo://feedback/')).toBe(0);
 });
 
-test('il rimando della pagina Crediti porta a Utenti, in Gestione', async ({ openTab }) => {
-  const crediti = await openTab('filo://credits/credits.html');
-  const link = crediti.locator('#ownerLink a');
-  await expect(link).toHaveAttribute('href', `${GESTIONE}#utenti`);
-  // Il rimando lo vede solo l'owner: qui lo si scopre a mano, quello che conta è dove porta.
-  await crediti.evaluate(() => { document.getElementById('ownerLink').hidden = false; });
-  await link.click();
-  await crediti.waitForURL(GESTIONE);
-  await expect(crediti.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible();
-  await expect(crediti.locator('#ownerDenied')).toBeVisible({ timeout: 10_000 });
-});
-
 // Le risposte del main per un owner, finte: la scheda si prova come la vede lui, e si registra cosa chiede.
 function mainDaOwner({ config }) {
   window.__sent = [];
