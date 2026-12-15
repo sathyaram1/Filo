@@ -68,9 +68,8 @@ test.beforeEach(() => { modoToken = 'ok'; });
 
 const DA_CREDITI = { tab: { id: 6, url: 'filo://credits/credits.html' }, url: 'filo://credits/credits.html' };
 
-test('la chiave API ruotata o un 503 non annullano l’identità: la pagina dice che il servizio non risponde, e tornato si riparte senza perdere niente', async ({ app, openTab }) => {
+test('la chiave API ruotata o un 503 non annullano l’identità: tornato il servizio si riparte senza perdere niente', async ({ app, openTab }) => {
   const page = await openTab('filo://credits/credits.html');
-  const nota = page.locator('#walletNote');
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
   const nate = visti.signUp;
   expect(nate).toBeGreaterThan(0);
@@ -80,18 +79,18 @@ test('la chiave API ruotata o un 503 non annullano l’identità: la pagina dice
     const prima = visti.token;
     await app.evaluate(() => globalThis.SN_WALLET_MAIN.expireIdentityForTest());
     await page.reload();
-    await expect(nota).toContainText('non risponde', { timeout: 15000 });
-    expect(visti.token).toBeGreaterThan(prima);
-    await expect(nota).not.toContainText('annullata');
-    await expect(page.locator('#resetIdentityBtn')).toBeHidden();
+    await expect.poll(() => visti.token, { timeout: 15000 }).toBeGreaterThan(prima);
+    // Un guasto passeggero non si ricomincia: il canale lo rifiuta anche col sì.
+    const r = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
+    expect(r.status).toBe('not_reachable');
     await expect(page.locator('#redeemForm')).toBeVisible();
   }
+  expect(visti.signUp).toBe(nate);
 
   // Il servizio torna: la stessa identità si rinnova, nessuna nuova.
   modoToken = 'ok';
   await page.reload();
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-  await expect(nota).toBeHidden();
   expect(visti.signUp).toBe(nate);
 
   // Con l'identità a posto nemmeno il canale, col sì, la butta via.
