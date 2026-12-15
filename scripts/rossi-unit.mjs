@@ -21,6 +21,23 @@ export function dovePerLaRiga(location, radice = '') {
 }
 
 /**
+ * Una riga rossa scritta da run-unit-tests (testoFermo, testoFileChiusi, testoFileFiniti, testoRunnerAppeso): `{ file }`,
+ * i file che nomina ([] per la corsa ferma senza un file), o null se non è una di loro. La usa anche misura-k. PURA.
+ */
+export function rigaRossaDelLanciatore(riga) {
+  const r = String(riga || '').trim();
+  const elenco = (s) => s.split(', ').map((f) => f.replace(/\s+\(fermo da [^)]*\)$/, '').trim()).filter(Boolean);
+  const chiusi = r.match(/^\[test:unit\] chiusi insieme, senza esito: (.+?)\.?$/);
+  if (chiusi) return { file: elenco(chiusi[1]) };
+  if (/^\[test:unit\] ROSSO: per .+? non è andato avanti niente/.test(r)) return { file: [] };
+  const uno = r.match(/^\[test:unit\] ROSSO: (.+?) (?:non è andato avanti per |ha dato l'esito di tutte le sue prove)/);
+  if (uno) return { file: [uno[1]] };
+  if (!/^\[test:unit\] ROSSO: node --test non raccoglieva .*era appeso lui/.test(r)) return null;
+  const inCorso = r.match(/ In corso, senza esito: (.+?)\.$/);
+  return { file: inCorso ? elenco(inCorso[1]) : [] };
+}
+
+/**
  * Il valore di una chiave YAML in un blocco di node, scalare o `|-` sulle righe sotto. Solo le chiavi al rientro del
  * blocco: una riga dell'errore che somiglia a una chiave non lo è. PURA.
  */
