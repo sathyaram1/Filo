@@ -131,6 +131,48 @@ test('da riga di comando, come la usano i workflow: righe, conto, e niente regis
   }
 });
 
+test('ogni riga rossa del lanciatore, come la scrivono i suoi testi, arriva fra i rossi col file che nomina', () => {
+  const f = (n) => join(REPO_ROOT, 'tests', 'unit', `${n}.test.mjs`);
+  const r = (n) => `tests/unit/${n}.test.mjs`;
+  const casi = [
+    [testoFileChiusi([f('chiuso')], 21 * 60 * 1000, REPO_ROOT, { fermi: { [f('chiuso')]: 47 * 60 * 1000 } }), [[r('chiuso')]]],
+    [testoFermo([f('fermo'), f('insieme1'), f('insieme2')], 20 * 60 * 1000, REPO_ROOT, { fermi: { [f('insieme1')]: 3000 } }),
+      [[r('fermo')], [r('insieme1'), r('insieme2')]]],
+    [testoFermo([], 20 * 60 * 1000, REPO_ROOT), [[]]],
+    [testoFileFiniti([f('finito')], { [f('finito')]: 60_000 }, REPO_ROOT, { [f('finito')]: ['123 node -e x'] }), [[r('finito')]]],
+    [testoRunnerAppeso([f('incorso1'), f('incorso2')], 60_000, REPO_ROOT), [[r('incorso1'), r('incorso2')]]],
+    [testoRunnerAppeso([], 60_000, REPO_ROOT), [[]]],
+  ];
+  for (const [testo, attesi] of casi) {
+    const righe = testo.split('\n');
+    assert.equal(righe.length, attesi.length, testo);
+    righe.forEach((riga, i) => assert.deepEqual(rigaRossaDelLanciatore(riga)?.file, attesi[i], riga));
+    const rossi = rossiDelRegistro(['TAP version 13', 'not ok 1 - qualcosa', ...righe, '[test:unit] ROSSO: gruppo 1 di 2.'].join('\r\n'));
+    assert.deepEqual(rossi.filter((x) => x.lanciatore).map((x) => x.lanciatore), righe, 'nell\'annotazione, intere e senza il verdetto');
+  }
+});
+
+test('il file scritto accanto al rosso è quello della chiave con cui il feedback su main lo riconosce', () => {
+  const radice = cartellaTemporanea('rossi-unit-radice-');
+  try {
+    const registro = ['TAP version 13',
+      'not ok 1 - annidato', '  ---', `  location: '${join(radice, 'tests', 'unit', 'dati', 'tests', 'x.test.mjs')}:3:1'`, "  error: 'no'", '  ...',
+      'not ok 2 - fuori', '  ---', "  location: 'D:\\a\\altro\\tests\\unit\\y.test.mjs:5:2'", "  error: 'no'", '  ...',
+    ].join('\n');
+    const chiavi = chiaviDelRegistroUnit(registro, radice).map((k) => k.replace(/^unit:/, ''));
+    const dove = rossiDelRegistro(registro, { radice }).map((x) => x.dove.replace(/(:\d+){1,2}$/, ''));
+    assert.deepEqual(dove, chiavi);
+    assert.equal(dove[0], 'tests/unit/dati/tests/x.test.mjs', 'dalla radice, non dall\'ultima cartella tests');
+    // Da riga di comando i due leggono la radice dalla cartella da cui li lancia il workflow.
+    const log = join(radice, 'unit.log');
+    writeFileSync(log, registro);
+    const uscita = spawnSync(process.execPath, [CLI, log], { encoding: 'utf8', cwd: radice }).stdout;
+    assert.match(uscita, /^✖ tests\/unit\/dati\/tests\/x\.test\.mjs:3:1 {2}annidato/m, uscita);
+  } finally {
+    togliCartella(radice);
+  }
+});
+
 test('i workflow leggono i rossi degli unit dallo script, non da un filtro che butta via i messaggi', () => {
   for (const wf of ['importanti.yml', 'release.yml']) {
     const testo = readFileSync(join(RADICE, '.github', 'workflows', wf), 'utf8');
