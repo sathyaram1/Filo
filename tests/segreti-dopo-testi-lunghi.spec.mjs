@@ -86,11 +86,21 @@ test('dopo un riavvio vero, la password scritta in una nota resta dell’utente 
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const userData = cartellaTemporanea('filo-elenco-dopo-');
-  const launch = () => electron.launch({
-    args: [...argomentiScala, '.'],
-    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
-  });
+  // Il ricordo passa il riavvio solo cifrato da un portachiavi vero (#1550): il contenitore senza schermo non ne ha uno.
+  const launch = async () => {
+    const a = await electron.launch({
+      args: [...argomentiScala, '.'],
+      cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+      env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+    });
+    await a.evaluate(({ safeStorage }) => {
+      safeStorage.isEncryptionAvailable = () => true;
+      safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+      safeStorage.encryptString = (s) => Buffer.from(`v10${Buffer.from(String(s), 'utf8').toString('base64')}`);
+      safeStorage.decryptString = (b) => Buffer.from(Buffer.from(b).toString('utf8').slice(3), 'base64').toString('utf8');
+    });
+    return a;
+  };
   const apri = async (app, qui) => {
     const shell = await primaFinestra(app);
     const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), qui);
