@@ -576,6 +576,8 @@ module.exports = {
   // esportati per gli unit test e per chi formatta l'osservazione
   normalizePath,
   percorsoDiRete,
+  reteDelDocumento,
+  percorsoDelDocumento,
   percorsoDelFile,
   chiaveTollerante,
   nomiCombaciano,
