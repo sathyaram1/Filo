@@ -134,5 +134,5 @@ function webglAncheSenzaScheda(app, { inTest = inModalitaTest() } = {}) {
 
 module.exports = {
   HIDDEN, coordinataFuoriSchermo, posizioneFuoriSchermo, hideForTests, disegnaAncheFuoriSchermo,
-  inModalitaTest, silenziaApertureDiSistema, webglAncheSenzaScheda,
+  inModalitaTest, silenziaApertureDiSistema, silenziaNotificheDiSistema, notificheDiProva, webglAncheSenzaScheda,
 };
