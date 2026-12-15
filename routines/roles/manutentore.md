@@ -437,8 +437,8 @@ il server. Poi:
 **Mai cose da fare per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere senza
 danno e interessa sapere. In testa, se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice.
 
-- Prima di scrivere che un lavoro aspetta l'owner lo controlli sullo strumento in quel momento (`leggi`, `domande`):
-  una risposta arrivata nella notte non è più un'attesa.
+Prima di scrivere che un lavoro aspetta l'owner lo controlli sullo strumento in quel momento (`leggi`, `domande`): una
+risposta arrivata nella notte non è più un'attesa.
 
 ## La chat con l'owner
 
