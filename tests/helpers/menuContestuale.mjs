@@ -4,7 +4,9 @@
 
 import { createRequire } from 'node:module';
 
-const { MONDO: MONDO_CONTENT_SCRIPT } = createRequire(import.meta.url)('../../src/preload/mondo-esente.js');
+// Dove sta il menu (lo strato, le viste che non sono schede, i selettori dei pannelli) lo dice src/main/postoDelMenu.js,
+// che usa anche la prova a fumo dal main (#1052.3).
+const { MONDO_CONTENT_SCRIPT, STRATO, NON_SCHEDE, SELETTORI } = createRequire(import.meta.url)('../../src/main/postoDelMenu.js');
 
 function paginaDi(scheda) {
   if (typeof scheda.context === 'function') return scheda;
