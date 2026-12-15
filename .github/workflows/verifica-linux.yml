@@ -88,6 +88,10 @@ jobs:
       - name: Costruisci il pacchetto per Linux
         run: npm run build:linux
 
+      # Le protezioni dell'eseguibile (#1540), lette sul programma vero dietro il lanciatore.
+      - name: Il programma per Linux ha le protezioni attese?
+        run: node scripts/controlla-fusibili.mjs linux dist/linux-unpacked
+
       - name: I file attesi ci sono?
         shell: bash
         run: |
