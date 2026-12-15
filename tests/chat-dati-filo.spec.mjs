@@ -57,7 +57,7 @@ test('un comando sul file delle chiavi si ferma anche confermato, in chiaro e in
     expect(JSON.stringify(ok)).not.toContain(CHIAVE);
 
     const mio = await esegui(app, { type: 'ESEGUI_COMANDO', comando: leggiFile(join(fuori, 'chiavi-di-prova.json')) }, { confirmed: true });
-    expect(mio.executed).toBe(true);
+    expect(mio.executed, JSON.stringify(mio)).toBe(true);
     expect(mio.output.stdout).toContain('file mio, non di Filo');
   } finally { togliCartella(fuori); }
 });
