@@ -64,6 +64,11 @@ async function segreti(app) {
     security: { safeBrowse: { safeBrowsingKey: v.k } },
   }), { p: PROXY, r: PROXY_R, k: CHIAVE });
 }
+async function accetta(page) {
+  const s = await confirmState(page);
+  if (s && s.hasInput) await page.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.click('ok') || window.SN_CONFIRM_UI._test.click('danger')), { timeout: 5_000 }).toBe(true);
+}
 async function segretiCiSono(app, dove) {
   const s = await impostazioni(app);
   expect(s.proxy.datacenter, dove).toBe(PROXY);
