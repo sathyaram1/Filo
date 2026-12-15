@@ -42,7 +42,7 @@ test('r1 su Linux senza portachiavi il registro cifrato con la chiave fissa da u
   test.setTimeout(60_000);
   const userData = cartellaTemporanea('filo-1850-');
   const file = join(userData, 'segreti-letti.bin');
-  const app = await avvia(userData);
+  const app = await avvia(userData, ['--password-store=basic']);
   try {
     await primaFinestra(app);
     // La versione di prima, con `basic_text`, cifrava con la chiave scritta nel codice di Chromium.
