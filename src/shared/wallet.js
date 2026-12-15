@@ -702,9 +702,6 @@
   // ── Chi usa Filo e se il conto OpenRouter regge (#820) ───────────────────
   // Per la pagina «Inviti e utenti» e per l'avviso all'owner all'avvio, dalla vista del server. Un cambio che manca
   // dà null, mai un cambio inventato: il numero che ne viene è un trattino, non uno zero.
-  const GIORNO_MS = 24 * 60 * 60 * 1000;
-  const GIORNO_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const giornoUtc = (ms) => new Date(ms).toISOString().slice(0, 10);
   const numeroO = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
   function creditiDaUsd(usd, cfg = {}) {
