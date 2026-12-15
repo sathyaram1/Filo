@@ -145,6 +145,6 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
   }).toBe(true);
   // E ridotto di nuovo, tornano sul bordo, senza ricaricare.
   await ed.locator('.sn-sidebar-collapse').click();
-  await expect.poll(async () => { const m = await misure(); return m.vw - m.barra - m.pannello.right; }).toBeLessThanOrEqual(1);
+  await expect.poll(alBordo).toBeLessThanOrEqual(1);
   await expect.poll(async () => (await misure()).foglio).toBe(libero - 272);
 });
