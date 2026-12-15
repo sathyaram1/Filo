@@ -188,4 +188,3 @@ test.describe('menu nello strato', () => {
       void clicca;
     });
   });
-}
