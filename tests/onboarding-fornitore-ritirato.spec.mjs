@@ -647,7 +647,7 @@ test('senza chiave, l’Aiuto su una pagina web dice che l’accesso non è pron
 
   const bolla = aiuto.locator('.sn-sidebar-msg-error').last();
   await expect(bolla).toBeVisible({ timeout: 30_000 });
-  await expect(bolla).toContainText(/invito|crediti/i, { timeout: 15_000 });
+  await expect(bolla).toContainText(/preparando il tuo accesso.*tua chiave/i, { timeout: 15_000 });
   await expect(bolla).not.toContainText(/qualcosa è andato storto/i);
 });
 
