@@ -257,7 +257,7 @@
 
   // ── I numeri che il giro dei posti calcola ─────────────────────────────────
   // Sola lettura: un riquadro che non si può toccare si vede diverso da un campo. Valore grande, nome sotto.
-  function riquadro(valore, nome, spiega, { barra = null, nota = '', allarme = false } = {}) {
+  function riquadro(valore, nome, spiega, { barra = null, nota = '', allarme = false, menu = true } = {}) {
     const li = document.createElement('li');
     li.className = 'sn-wallet-numero' + (allarme ? ' is-allarme' : '');
     if (spiega) li.title = spiega;
