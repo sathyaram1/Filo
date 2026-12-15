@@ -1,25 +1,6 @@
-// Handler di dominio: crediti sul server e chiave OpenRouter personale
-// (feedback #598).
-//
-// COSA FA
-//   - parla con le funzioni `wallet*` di filo-security con l'identità
-//     dell'INSTALLAZIONE (anon-auth.js), non con l'account Google: i crediti
-//     seguono la copia di Filo, e Filo funziona senza login;
-//   - al riscatto di un invito riceve la chiave personale e la mette al sicuro
-//     (wallet-store.js, cifrata); da lì in poi withDefaults la usa per tutte
-//     le chiamate ai modelli quando l'utente non ha una chiave sua;
-//   - scrive il REGISTRO D'USO: una riga per chiamata fatta con la chiave
-//     personale (pseudonimo, azione, modello, chi ha servito, token, costo).
-//     Il server confronta ogni ora la somma delle righe col consumo che
-//     OpenRouter dichiara per la chiave: chi non le scrive si vede;
-//   - avvisa quando OpenRouter rifiuta per crediti finiti (402), una volta,
-//     senza ritentare;
-//   - dà al provider la chiave di RISERVA (#629): se una chiamata partita con
-//     la chiave scritta dall'utente viene rifiutata (401/402/403), si rifà
-//     con la personale, e il rifiuto resta registrato per la pagina Crediti.
-//
-// Il saldo NON lo calcola nessuno qui: lo dice il server, che lo legge da
-// OpenRouter (tetto della chiave meno consumo).
+// Handler di dominio della chiave OpenRouter personale (#598, #3148): parla con le funzioni `wallet*` con l'identità
+// dell'INSTALLAZIONE, dà al provider la chiave di riserva (#629), avvisa al 402 e tiene le funzioni dell'owner.
+// Come si entra sta in walletIngresso.js, il limite della settimana in ../limiteSettimanaleMain.js.
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const auth = require('../../auth/google-auth');
