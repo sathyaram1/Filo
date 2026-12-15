@@ -39,6 +39,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launchFilo({ userDataPrefix = 'filo-agent-', extraEnv = {} } = {}) {
   assicuraMotore({ radice: APP_ROOT });
+  // Prima di copiare l'ambiente: su Linux senza schermo DISPLAY e sandbox spenta arrivano da qui (#739.1).
+  await schermoPerLoScript({ root: APP_ROOT });
   // Cartella canonica e con uno spazio nel nome, come per ogni altra partenza:
   // tests/helpers/percorsi.mjs.
   const userData = cartellaTemporanea(userDataPrefix);
