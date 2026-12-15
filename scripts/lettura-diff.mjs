@@ -1,7 +1,6 @@
-// lettura-diff.mjs — stampa il ruolo e il fascicolo del sotto-agente che legge il diff con la richiesta, dopo il
-// verdetto del verificatore (#1363), e lascia la ricevuta che la registrazione della critica pretende. Non scrive nel
-// repo; con --verdetto scrive nella ricevuta il verdetto sull'allargamento del manutentore (#3251). Regole:
-// tests/unit/letturaDiff.test.mjs. Uso: in USO, qui sotto.
+// lettura-diff.mjs — ruolo e fascicolo del sotto-agente che legge il diff con la richiesta (#1363), e la ricevuta che la
+// registrazione pretende, col verdetto sul manutentore scritto da --verdetto (#3251). Non scrive nel repo.
+// Regole: tests/unit/letturaDiff.test.mjs. Uso: in USO, qui sotto.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
