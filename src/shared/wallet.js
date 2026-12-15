@@ -717,15 +717,10 @@
     return `Il premio vale ${primi} del giorno. Questo non ne riceve.`;
   }
 
-  // Si è appena entrati con un invito: la frase che lo dice, in home e nella
-  // pagina Crediti. Chi ha invitato non si può nominare — il server non manda
-  // il suo pseudonimo con lo stato del portafoglio.
-  function entryNoticeText({ credits, conteggioLocale = false } = {}) {
-    const n = Math.max(0, Math.floor(Number(credits) || 0));
-    const frase = n > 0
-      ? `L'invito ha funzionato: hai ${fmtInt(n)} crediti.`
-      : 'L\'invito ha funzionato: i tuoi crediti sono pronti.';
-    return conteggioLocale ? `${frase} ${CONTEGGIO_LOCALE_LASCIA}` : frase;
+  // Si è appena entrati con un invito: la frase che lo dice, in home e nella pagina dell'uso. Dice che Filo è pronto,
+  // mai una cifra (#3148 § 4.4).
+  function entryNoticeText() {
+    return 'L’invito ha funzionato: Filo è pronto.';
   }
 
   // ── Chi usa Filo e se il conto OpenRouter regge (#820) ───────────────────
