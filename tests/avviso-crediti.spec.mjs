@@ -291,7 +291,7 @@ test('(F) a parole: dopo l\'avviso in chat Filo vede i rimedi, li applica e li r
   expect(modelliVisti[4]).toBe('deepseek/deepseek-v4-pro');
 });
 
-test('(B) senza conversazione è una notifica che apre Crediti; lì i rimedi si applicano e si annullano, e lo stesso calo non torna', async ({ app, shell, avvisi }) => {
+test('(B) senza conversazione è una notifica che apre Uso di Filo, e lo stesso calo non torna', async ({ app, shell, avvisi }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await newtab(app);
