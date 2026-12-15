@@ -543,7 +543,10 @@ test('correggo due righe di fila: la seconda resta aperta col fuoco e il cursore
   await riga(page, 'Vive a Lisbona e Porto').hover();
   await riga(page, 'Vive a Lisbona e Porto').locator('.qd-tasto[title="Correggi"]').click();
   await expect.poll(() => app.evaluate(() => !!globalThis.__q_salva), { timeout: 5_000 }).toBe(true);
-  await expect(campo).toHaveValue('Vive a Lisbona e Porto');
+  // Finché la prima non è salvata il suo campo resta lì: si guarda quello della seconda.
+  const secondo = page.locator('.qd-riga[data-chiave="m:PREFERENZE|Vive a Lisbona e Porto"] .qd-campo');
+  await expect(secondo).toHaveValue('Vive a Lisbona e Porto');
+  await expect(secondo).toBeFocused();
   await page.keyboard.press('Home');
   await page.keyboard.type('Oggi ');
   await app.evaluate(() => globalThis.__q_salva());
