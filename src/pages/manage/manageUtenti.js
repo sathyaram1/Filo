@@ -282,10 +282,9 @@
       b.appendChild(dentro);
       li.appendChild(b);
     }
-    // Ogni numero si copia dal tasto destro; chi ha di più se lo aggiunge.
-    if (!li.__menu) {
+    // Ogni numero si copia e si spiega dal tasto destro; chi ha un menu suo passa `menu: false`.
+    if (menu) {
       li.addEventListener('contextmenu', (ev) => {
-        if (ev.defaultPrevented) return;
         ev.preventDefault();
         apriMenu([...(valore === '—' ? [] : [['Copia il numero', () => copia(valore)]]), ['Rileggi', () => { loadOverview().catch(() => {}); }]],
           ev.clientX, ev.clientY, null, { spiegazione: spiega, elemento: li });
