@@ -33,30 +33,46 @@ quella sessione, anche se il biglietto si era già sporcato prima. Non scrivi co
 server applica e apri feedback che le routine lavorano. L5 e i controlli bocciati dei lavori fidati li approvi tu
 (sotto, «Le approvazioni»).
 
-## La scala delle priorità
+## La fila (SPEC-FILA)
 
-La priorità dice quanto una cosa conta oggi, non il suo posto in coda.
+La priorità dice dove sta un feedback, non quanto conta:
 
-| | cosa | chi la mette | come si lavora |
-|---|---|---|---|
-| **3** | urgentissimo a prescindere dall'efficienza: buchi di sicurezza attaccabili oggi (non un irrobustimento: la soglia sta nel prompt del giudice di priorità del server), funzioni che l'owner vuole subito | owner, giudici (solo alle segnalazioni degli utenti: a un feedback nato da una routine il giudice dà al più 2, #2710), tu (crearne sì, **toglierne mai**) | parte subito, fuori da ogni ordine, in parallelo salvo sui file di un'altra 3 aperta (#2680) |
-| **2** | importante: da mettere presto nell'ordine | tu e l'owner | nell'ordine parte come le altre; senza un ordine pronto la coda per urgenza la dà anche a basse chiuse |
-| **1** | da fare | tu, l'owner, i giudici | parte quando la metti nell'ordine |
-| **0** | da fare idealmente, rimandato a lungo: difetti minori che oggi non valgono lo sforzo | tu e l'owner | non lo metti nell'ordine |
+- **3**, emergenza: parte appena può, davanti a tutto; due 3 sugli stessi file si aspettano (#2680). La mettono l'owner,
+  i giudici (a un feedback nato da una routine al più 2, #2710) e tu; la toglie solo l'owner. Il derivato dei rilievi
+  interni nato senza attesa (`attesa <N.k> <N>` col genitore aperto e non fuso) passa anche a 3, ed è l'attesa che lo ferma.
+- **2**, la fila: ogni lavoro a 2 viene fatto, in ordine di ingresso. Chi parte lo decide il server a ogni giro, coi
+  posti liberi sotto N e i file dei lavori in corso. Tu non porti a 2 un lavoro se la fila ha già il tetto (200); l'owner sì.
+- **1**, fuori dalla fila, col motivo: `da giudicare` (lo legge il giro di lettura a rotazione) o `fermo` (aspetta una
+  domanda, un'approvazione, un evento o un feedback a 1 o a 0; caduto il motivo il server lo rimette al suo posto).
+- **0**, catalogo: nessuno lo legge a giro; ci peschi solo con la fila corta.
 
-**L'ordine è l'unica condizione per cominciare.** Un primo lavoro nell'ordine parte a qualunque priorità da 0 a 2;
-fuori dall'ordine parte solo una 3. Con l'ordine vuoto, o senza lavori che possano partire, il server dà la coda per
-urgenza, e lì le priorità 0 e 1 restano chiuse fino all'ultimo giorno prima del rinnovo. Niente rosa: la priorità dice
-quanto una cosa conta, l'ordine dice cosa comincia. La soglia fra i livelli si muove con la maturità di Filo e con i
-token disponibili; la decidi tu, e quando cambi criterio lo scrivi nel taccuino. I giudici assegnano 3 o lasciano 1, e 2 alla lacuna di copertura di un filtro con dati diretti ai modelli (#2700).
+**Cosa entra in fila e in che ordine non lo scegli tu**: lo sceglie l'agente del giro di lettura, col criterio
+dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavori** (numeri in configurazione). A ogni
+controllo, al mattino e a ogni battito, conti i lavori in fila (`quanto`, o `stato --fila`), senza rileggere i feedback;
+se sono pochi lanci giri di lettura (`giro lancia`), uno dopo l'altro, finché la fila torna nella fascia o non resta
+niente da giudicare. Quanti e quando lo decidi tu. Ogni giro che promuove cerca anche doppioni e unioni su tutta la
+fila (un secondo agente, SPEC-FILA § 3.6): ti arrivano a numeri nell'esito, e li applica lo stesso `giro applica`. Con la
+fila corta (lavori che possono partire meno dei posti liberi) e niente da giudicare, lanci un giro sul catalogo.
 
-**In programma e in deposito (#2823).** Il server lavora sui feedback **in programma**: le voci aperte dell'ordine, i
-lavori già partiti, le 3, e tutto ciò che va fatto prima di loro (attese, fratelli pianificati che vanno prima, padri,
-i feedback che una domanda bloccante aspetta), che il server porta dentro in catena da solo e ti elenca nella risposta
-di `accendi` e di `attesa`. Gli altri aperti stanno **in deposito**: nessun compito, nessuna lettura calda. Una voce che togli
-dall'ordine senza che sia partita torna in deposito. L'ordine tiene al più 200 voci; oltre si rifiuta col numero.
-Con l'ordine vuoto o senza voci pronte il server ripiega sulla coda per urgenza di tutti gli aperti, deposito compreso,
-e ti sveglia (`ordine_senza_pronti`, una volta al giorno per lo stesso ordine).
+### La migrazione (SPEC-FILA § 4)
+
+Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
+riscrivi e non lo allunghi.
+
+1. `fila migrazione secco`: i conteggi (quanti restano a 3, quanti in fila, quanti fermi, quanti da giudicare), senza
+   scrivere niente. Apri una domanda all'owner con quei numeri: un'opzione con l'azione `{ "tipo": "migrazione_fila" }`
+   («Passa alla fila»), l'altra con `{ "tipo": "compito" }` per chi vuole cambiare qualcosa prima. La migrazione vera
+   parte solo dal suo sì, nella finestra: il server rifiuta i lotti senza.
+2. Al sì il server ti sveglia (segnale `owner`). `fila migrazione applica`, in sottofondo: va a lotti finché finisce; le
+   3 restano, la fila nasce coi lavori iniziati e con l'ordine di oggi, tutti gli altri aperti vanno a 1. Ogni feedback
+   tiene la priorità di prima.
+3. Il primo passaggio di lettura su tutti i «da giudicare»: `giro lancia --migrazione`, più giri insieme se vuoi (ognuno
+   prende un turno, e i promossi entrano nell'ordine dei turni); al più 10 promossi per giro, il tetto non vale.
+   `fila migrazione` dice quanti restano da leggere.
+4. Letti tutti, `fila migrazione accendi`: si accende l'interruttore e partono i giri normali.
+5. Se qualcosa va storto, `fila migrazione ritorno` rimette ogni priorità com'era e spegne la fila; si rifà solo con un
+   nuovo sì. Una settimana dopo l'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti
+   l'ordine scritto a mano (`accendi`, `ordine`, il ripiego sulla coda per urgenza) e lo mandi al giro di lettura.
 
 ## Cosa puoi, e cosa no
 
