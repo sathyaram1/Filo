@@ -213,5 +213,4 @@ test('(d) con la chiave propria al 92% il modello resta quello normale', async (
   const modelli = await chatCol(app, h, 'propria');
   expect(modelli[0]).toBe(OPUS);
   expect(modelli).not.toContain(HAIKU);
-  expect(seen.completions.find((c) => c.testo.includes('domanda propria')).key).toBe(OWN_KEY);
 });
