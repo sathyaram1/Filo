@@ -471,6 +471,10 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
   base.path = full;
   base.name = path.basename(full);
+  // #810.14 — i file interni di Filo non sono documenti dell'utente: né col nome scritto né con quello ritrovato.
+  const DatiFilo = require('./datiFilo');
+  const interno = (p) => (DatiFilo.dentro(p) ? { ...base, path: p, error: 'dati_filo', detail: DatiFilo.FRASE } : null);
+  if (interno(full) || interno(String(input == null ? '' : input))) return interno(full) || { ...base, error: 'dati_filo', detail: DatiFilo.FRASE };
 
   let st;
   try {
