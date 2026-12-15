@@ -126,7 +126,8 @@ function avvia({ app, BrowserWindow, finestra }) {
       csWin.close();
       // Il menu si apre solo nello strato sopra una scheda vera (#1056): la finestra di cattura non ce l'ha.
       try {
-        menu = await tastoDestroInScheda(tabs, testPageUrl, entro);
+        const paginaDiProva = require('node:url').pathToFileURL(path.join(__dirname, '..', '..', 'tests', 'fixtures', 'test-page.html')).href;
+        menu = await tastoDestroInScheda(tabs, paginaDiProva, entro);
       } catch (e) { menu = { aperto: false, motivo: `diagnostica interrotta: ${e.message}` }; }
       console.log('[smoke] right-click menu diag:', JSON.stringify(menu));
     }
