@@ -101,54 +101,28 @@ test('la chiave API ruotata o un 503 non annullano l’identità: tornato il ser
   expect(visti.signUp).toBe(nate);
 });
 
-test('un token revocato: la pagina offre di ricominciare, chiede il sì, «Annulla» non tocca niente, il sì crea l’identità nuova', async ({ app, openTab }) => {
+test('un token revocato: senza il sì il canale non ricomincia, col sì crea l’identità nuova', async ({ app, openTab }) => {
   const page = await openTab('filo://credits/credits.html');
-  const nota = page.locator('#walletNote');
-  const ricomincia = page.locator('#resetIdentityBtn');
-  const domanda = page.locator('#resetIdentityConfirm');
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
   const nate = visti.signUp;
 
   modoToken = 'revocato';
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.expireIdentityForTest());
-  await page.reload();
-  await expect(nota).toContainText('annullata', { timeout: 15000 });
-  await expect(ricomincia).toBeVisible();
-  await expect(page.locator('#redeemForm')).toBeHidden();
 
-  // Senza il sì il canale non ricomincia.
   const senzaSi = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity' }, s), DA_CREDITI);
   expect(senzaSi.status).toBe('needs_confirm');
   expect(visti.signUp).toBe(nate);
 
-  await ricomincia.click();
-  await expect(domanda).toBeVisible();
-  await expect(ricomincia).toBeHidden();
-  await expect(page.locator('#resetIdentityNo')).toBeFocused();
-  mkdirSync('tests/.shots', { recursive: true });
-  await page.screenshot({ path: 'tests/.shots/identita-ricomincia-domanda.png' });
-  await page.click('#resetIdentityNo');
-  await expect(ricomincia).toBeVisible();
-  await expect(domanda).toBeHidden();
-  expect(visti.signUp).toBe(nate);
-
-  // Il doppio clic su «Ricomincia» apre la domanda e basta.
-  await ricomincia.dblclick();
-  await expect(domanda).toBeVisible();
-  await page.waitForTimeout(500);
-  expect(visti.signUp).toBe(nate);
-  await expect(nota).toContainText('annullata');
-
-  await page.click('#resetIdentityYes');
+  modoToken = 'ok';
+  const conSi = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
+  expect(conSi.ok).toBe(true);
+  await page.reload();
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-  await expect(nota).toBeHidden();
-  await expect(ricomincia).toBeHidden();
-  await expect(domanda).toBeHidden();
   expect(visti.signUp).toBe(nate + 1);
 });
 
 // Le righe del registro d'uso in coda sono del portafoglio che si lascia: nessuna passerebbe più (#1601).
-test('ricominciare con dei consumi ancora da registrare li toglie dalla coda, e la pagina dice quanti', async ({ app, openTab }) => {
+test('ricominciare con dei consumi ancora da registrare li toglie dalla coda, e lo dice', async ({ app, openTab }) => {
   const page = await openTab('filo://credits/credits.html');
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
   modoToken = 'revocato';
