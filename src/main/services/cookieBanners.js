@@ -216,7 +216,7 @@ function refresh({ force = false } = {}) {
 }
 
 function offline() {
-  return process.env.NODE_ENV === 'test' || !!process.env.FILO_SMOKE;
+  return process.env.NODE_ENV === 'test' || !!require('../variabiliDiProva').variabileDiProva('FILO_SMOKE');
 }
 
 // Un giro fallito si ritenta a tempo finché la lista serve: vedi retryList.js.
