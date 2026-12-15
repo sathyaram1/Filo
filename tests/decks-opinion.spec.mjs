@@ -11,6 +11,7 @@
 //   giudizio (carta, tag) è riusato in un ALTRO mazzo senza nuove chiamate.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 // Mini-API Scryfall finta (stesse carte di decks-chat.spec.mjs).
 async function mockScryfall(app) {
@@ -135,6 +136,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function deckWithCommander(page) {

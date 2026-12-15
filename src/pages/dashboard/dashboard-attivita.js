@@ -95,7 +95,8 @@
   // di stato, solo la trama del ragionamento e un nodo per ogni pensiero che ha fatto nascere delle azioni. Quando
   // comincia la risposta il filo si avvolge in un gomitolo col riassunto e la durata; un clic lo srotola.
   // Regole: patterns/il-filo-dell-attesa.md. Senza niente da raccontare il blocco si toglie da solo.
-  function createActivity(container) {
+  // `verbi`: i verbi del riassunto per le azioni di un'altra chat (summarizeActivity).
+  function createActivity(container, { verbi = null } = {}) {
     const Filo = global.SN_FILO_ATTESA;
     const wrap = document.createElement('div');
     wrap.className = 'dash-activity';
@@ -261,7 +262,7 @@
     // Il gomitolo e la riga col riassunto.
     function riassunto() {
       const ms = (fineLavoro || Date.now()) - startedAt;
-      const fatto = summarizeActivity(doneTypes, sawReasoning);
+      const fatto = summarizeActivity(doneTypes, sawReasoning, verbi);
       const qualcosa = doneTypes.some((v) => global.SN_ESITO.conta(v.esito));
       if (fermato) return `Fermato · ${qualcosa ? `${fatto.charAt(0).toLowerCase()}${fatto.slice(1)} · ` : ''}${fmtActivityDuration(ms)}`;
       return `${fatto} · ${fmtActivityDuration(ms)}`;
@@ -565,11 +566,12 @@
       },
       get fermato() { return fermato; },
       // Fine di tutto il lavoro: la riga diventa il riassunto. `failed`: interrotto da un guasto, il blocco resta
-      // e lo dice.
-      finish({ failed = false } = {}) {
+      // e lo dice. `durataMs`: quanto è durato un lavoro ridisegnato dopo, che il cronometro non ha visto.
+      finish({ failed = false, durataMs = null } = {}) {
         closeTurnReasoning();
         inDiretta = false;
         fallito = !!failed;
+        if (Number.isFinite(durataMs) && durataMs >= 0) fineLavoro = startedAt + durataMs;
         for (const s of [...segs]) {
           if (s.stato !== 'agisce') continue;
           if (s.voci.length) { chiudiNodo(s); continue; }
@@ -728,7 +730,8 @@
   // vantare — conferma mai data, tentativo fallito — non entra nel riassunto.
   // `hasReasoning`: il modello ha davvero ragionato. Senza, un blocco che
   // contiene solo una frase intermedia non può intitolarsi «Ragionamento».
-  function summarizeActivity(voci, hasReasoning = true) {
+  // `verbi`: quelli delle azioni di un'altra chat che usa questo blocco (i Mazzi, #1372), accanto a quelli di Filo.
+  function summarizeActivity(voci, hasReasoning = true, verbi = null) {
     const E = global.SN_ESITO;
     const counts = new Map();
     for (const v of E.voci(voci)) {
@@ -741,7 +744,8 @@
     const parts = [];
     for (const [t, c] of counts) {
       if (c.proposte) parts.push(ACTIVITY_VERBS_PROPOSTI[t](c.proposte));
-      if (c.altre && ACTIVITY_VERBS[t]) parts.push(ACTIVITY_VERBS[t](c.altre));
+      const verbo = (verbi && verbi[t]) || ACTIVITY_VERBS[t];
+      if (c.altre && verbo) parts.push(verbo(c.altre));
     }
     if (!parts.length) return hasReasoning ? 'Ragionamento' : 'Come ha lavorato';
     const ultima = parts[parts.length - 1];

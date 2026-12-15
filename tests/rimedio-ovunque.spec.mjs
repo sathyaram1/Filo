@@ -9,6 +9,7 @@ import { statoDi, clicca, scrivi, neiRiquadri, paginaDelloStrato } from './helpe
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const SHOTS = 'tests/.shots';
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
@@ -456,6 +457,8 @@ async function modelloDeiMazzi(app) {
     P.completeWithFallback = async (o) => risposta(o);
     P.streamCompleteWithFallback = async (o) => { const r = risposta(o); try { o.onDelta && o.onDelta(r.text); } catch (_) {} return r; };
   });
+  // La chat dei Mazzi lavora con gli strumenti (#976): la ricerca decisa qui diventa la chiamata a cerca_carte.
+  await mazziFinti(app);
 }
 
 async function mazzoNuovo(page) {

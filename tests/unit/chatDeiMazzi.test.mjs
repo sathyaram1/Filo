@@ -1,0 +1,153 @@
+// La chat dei Mazzi sul motore a strumenti (#976, #1372), lato main: il giro chiama gli strumenti in fila e rimanda
+// gli esiti al modello, si ferma al tetto dei giri con una risposta, scrive il mazzo una volta a turno finito; e ogni
+// strumento ha il suo nome nel filo dell'attesa (titolo del nodo, riga in corso, verbo del riassunto).
+
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+for (const f of ['constants', 'contenutoEsterno', 'messages', 'decks', 'chatErrors', 'scryfallQuery', 'deckChat', 'deckOpinions', 'actionTools']) {
+  require(join(ROOT, 'src', 'shared', `${f}.js`));
+}
+require(join(ROOT, 'src', 'main', 'services', 'deckChats.js'));
+const S = require(join(ROOT, 'src', 'main', 'services', 'chatDeiMazziStrumenti.js'));
+
+const { MSG } = globalThis.SN_MSG;
+const Decks = globalThis.SN_DECKS;
+const carta = (id, name, cmc, ci = ['R']) => ({ id, name, cmc, colorIdentity: ci });
+const CARTE = [carta('c3', 'Fireblast', 3), carta('c1', 'Lightning Bolt', 1), carta('c2', 'Shock', 2), carta('g1', 'Llanowar Elves', 1, ['G'])];
+const BY_ID = Object.fromEntries(CARTE.map((c) => [c.id, c]));
+globalThis.SN_SCRYFALL = {
+  named: async (n) => CARTE.find((c) => c.name.toLowerCase() === String(n).toLowerCase()) || null,
+  cards: async (ids) => Object.fromEntries((ids || []).filter((id) => BY_ID[id]).map((id) => [id, BY_ID[id]])),
+  search: async () => ({ cards: CARTE, total: CARTE.length, query: 'o:haste', broken: false }),
+  remember: async () => {},
+  isTimeout: () => false,
+};
+globalThis.SN_DECK_OPINIONS_SVC = { filterSearch: async ({ cardIds }) => ({ keepIds: cardIds, unverifiedIds: [], error: null }) };
+
+const db = new Map();
+let scritture = 0;
+globalThis.SN_DECK_STORE = {
+  get: async (id) => db.get(id) || null,
+  list: async () => [...db.values()],
+  edit: async (id, fn) => { const next = fn(db.get(id)); scritture += 1; db.set(id, next); return next; },
+};
+
+// Il modello finto risponde giro per giro; `chiamate` tiene i messaggi e gli argomenti di ogni giro.
+let giri = [];
+const chiamate = [];
+const handleAIRequest = async (args) => {
+  chiamate.push({ messages: JSON.parse(JSON.stringify(args.payload.messages)), toolChoice: args.toolChoice, tools: args.tools });
+  const g = giri[Math.min(chiamate.length - 1, giri.length - 1)];
+  return typeof g === 'function' ? g(args) : g;
+};
+const handlers = new Map();
+require(join(ROOT, 'src', 'main', 'services', 'handlers', 'scryfall.js'))(
+  (type, fn) => handlers.set(type, fn),
+  { MSG, handleAIRequest, getEffectiveSettings: async () => ({}), buildAttemptChain: () => [], modelForAction: () => '' },
+);
+const eventi = [];
+const scheda = () => Object.assign(new EventEmitter(), { id: 1, send: (canale, d) => eventi.push({ canale, ...d }), isDestroyed: () => false });
+const chat = (msg) => handlers.get(MSG.DECKS_CHAT)({ reasoningReqId: 'r', ...msg }, { wc: scheda() }, 'filo://decks/decks.html');
+const chiama = (name, args, id = name) => ({ text: '', toolCalls: [{ id, name, arguments: JSON.stringify(args) }] });
+
+function mazzo() {
+  const d = Decks.setCommander(Decks.newDeck({ nome: 'Rosso' }), 'x', { name: 'Krenko', colors: ['R'] });
+  db.set(d.id, d);
+  return d;
+}
+
+beforeEach(() => { db.clear(); scritture = 0; giri = []; chiamate.length = 0; eventi.length = 0; });
+
+test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo usa; il mazzo si scrive una volta', async () => {
+  const d = mazzo();
+  giri = [
+    chiama('cerca_carte', { query: 'o:haste', titolo: 'carte veloci' }),
+    (args) => {
+      const esito = args.payload.messages.at(-1);
+      assert.equal(esito.role, 'tool');
+      const id = /2\. Shock \[id: (\w+)\]/.exec(esito.content)[1];
+      return chiama('aggiungi_carte', { carte: [{ id }] });
+    },
+    { text: 'Fatto.' },
+  ];
+  const r = await chat({ deckId: d.id, text: 'carte veloci, aggiungi la seconda' });
+  assert.equal(r.ok, true);
+  assert.equal(chiamate.length, 3);
+  assert.deepEqual(db.get(d.id).carte.map((c) => c.scryfall_id), ['c2']);
+  assert.equal(scritture, 1);
+  assert.deepEqual(r.cardIds, ['c2']);
+  // Prima le parole del modello, poi le frasi di Filo nell'ordine degli strumenti.
+  assert.equal(r.reply, 'Fatto.\nHo escluso 1 carta fuori dai colori del commander.\nAggiunta al mazzo: [[Shock]].');
+  // La carta verde non è arrivata al modello né all'utente: fuori dai colori del commander.
+  assert.doesNotMatch(chiamate[1].messages.at(-1).content, /Llanowar/);
+  // Il lavoro giro per giro, per il filo dell'attesa: un nodo a giro con le sue azioni, e la coda senza azioni.
+  assert.deepEqual(r.attivita.giri.map((g) => (g.voci || []).map((v) => v.tipo)), [['CERCA_CARTE'], ['AGGIUNGI_CARTE']]);
+  assert.deepEqual(eventi.filter((e) => e.canale === 'filo:action').map((e) => e.kind),
+    ['progress', 'done', 'round', 'done', 'round', 'fine']);
+});
+
+test('al tetto dei giri il modello non può più chiamare strumenti e risponde con quello che ha', async () => {
+  const d = mazzo();
+  giri = [(args) => (args.toolChoice === 'none' ? { text: 'Mi fermo qui.' } : chiama('ordina_lista', { ordine: 'price' }))];
+  const r = await chat({ deckId: d.id, text: 'gira' });
+  assert.equal(chiamate.length, 8);
+  assert.equal(chiamate.at(-1).toolChoice, 'none');
+  assert.equal(r.reply.split('\n')[0], 'Mi fermo qui.');
+});
+
+test('uno strumento che non c\'è o argomenti illeggibili tornano al modello come esito, e il giro dopo li rifà giusti', async () => {
+  const d = mazzo();
+  giri = [
+    { text: '', toolCalls: [{ id: 'a', name: 'cancella_tutto', arguments: '{}' }, { id: 'b', name: 'imposta_budget', arguments: '{rotto' }] },
+    chiama('imposta_budget', { euro: 40 }),
+    { text: 'Budget a posto.' },
+  ];
+  const r = await chat({ deckId: d.id, text: 'budget 40' });
+  const esiti = chiamate[1].messages.filter((m) => m.role === 'tool').map((m) => m.content);
+  assert.match(esiti[0], /non esiste/);
+  assert.match(esiti[1], /JSON valido/);
+  assert.equal(db.get(d.id).budget, 40);
+  assert.match(r.reply, /Budget impostato a 40/);
+});
+
+test('le carte mostrate prima arrivano al modello nell\'ordine a schermo, e carte_mostrate le dà tutte', async () => {
+  const d = mazzo();
+  giri = [chiama('carte_mostrate', { risposta: 1 }), { text: 'ok' }];
+  const history = [
+    { role: 'user', content: 'rosse' },
+    { role: 'assistant', content: 'Eccole.', cardIds: ['c3', 'c1', 'c2'], title: 'carte rosse' },
+  ];
+  await chat({ deckId: d.id, text: 'le prime tre di prima', history });
+  const storico = chiamate[0].messages.find((m) => m.role === 'assistant').content;
+  assert.match(storico, /\[Lista 1 mostrata con questa risposta, «3 carte rosse», nell'ordine in cui la vede l'utente:\n1\. Lightning Bolt \[id: c1\]\n2\. Shock \[id: c2\]\n3\. Fireblast \[id: c3\]\]$/);
+  assert.match(chiamate[1].messages.at(-1).content, /^1\. Lightning Bolt \[id: c1\]\n2\. Shock/);
+});
+
+test('svuotare la chat chiede conferma e non tocca il mazzo, anche se nello stesso giro c\'era altro', async () => {
+  const d = mazzo();
+  giri = [{ text: '', toolCalls: [{ id: 'a', name: 'imposta_budget', arguments: '{"euro":5}' }, { id: 'b', name: 'svuota_chat', arguments: '{}' }] }];
+  const r = await chat({ deckId: d.id, text: 'svuota la chat' });
+  assert.equal(r.clearChat, true);
+  assert.equal(chiamate.length, 1);
+  assert.equal(scritture, 0);
+});
+
+test('ogni strumento ha il suo nome nel filo dell\'attesa: titolo del nodo, riga in corso e verbo del riassunto', () => {
+  const nomi = S.DEFINIZIONI.map((t) => t.function.name);
+  assert.deepEqual(Object.keys(S.TIPI).sort(), [...nomi].sort());
+  const filo = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'filo-attesa.js'), 'utf8');
+  const mazzi = readFileSync(join(ROOT, 'src', 'pages', 'decks', 'decks-attesa.js'), 'utf8');
+  for (const tipo of Object.values(S.TIPI)) {
+    assert.match(filo, new RegExp(`\\n\\s+${tipo}: \\[`), `${tipo} senza titolo in filo-attesa.js`);
+    assert.match(mazzi.split('const ICONE')[0], new RegExp(`\\n\\s+${tipo}: '`), `${tipo} senza riga in corso`);
+    assert.match(mazzi.split('const VERBI')[1].split('};')[0], new RegExp(`\\n\\s+${tipo}: \\(`), `${tipo} senza verbo`);
+  }
+});

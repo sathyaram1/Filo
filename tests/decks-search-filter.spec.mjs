@@ -9,6 +9,7 @@
 // seconda ricerca IDENTICA riusa la cache (nessuna nuova chiamata al giudice).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 // Due carte candidate: BOLT rispetta il criterio, CRASHER no. Entrambe R
 // (dentro la color identity UR del commander).
@@ -118,6 +119,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function deckWithCommander(page) {
@@ -200,7 +202,8 @@ async function send(page, text) {
   await page.press('#chatInput', 'Enter');
   await expect(bots).toHaveCount(before + 1);
   const bubble = bots.nth(before);
-  await expect(bubble.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 15_000 });
+  // Finché Filo lavora la bolla è segnata occupata.
+  await expect(bubble).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
   return bubble;
 }
 
@@ -424,7 +427,7 @@ test('#382: se una pagina dopo la prima non risponde nemmeno riprovata, la chat 
   await app.evaluate(() => { globalThis.__failPages = {}; });
   await bubble.locator('[data-retry]').click();
   const again = page.locator('.dk-msg-bot').last();
-  await expect(again.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 60_000 });
+  await expect(again).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
   await expect(again.locator('.dk-cardlist .dk-row')).toHaveCount(3);
   await expect(again).not.toContainText('smesso di rispondere');
 });
@@ -535,14 +538,17 @@ test('#382: mentre il giudice lavora la bolla dice cosa fa, con la frase di Filo
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
   await expect.poll(() => app.evaluate(() => globalThis.__inFlight || 0), { timeout: 15_000 }).toBeGreaterThan(0);
-  const status = bubble.locator('.dk-progress');
+  // La riga del nodo della ricerca, nel filo dell'attesa (#1372).
+  const status = bubble.locator('.dash-activity-seg-label').last();
   await expect(status).toContainText('Controllo una per una le 120 carte trovate');
   await expect(status).toContainText('0 di 120');
-  await expect(bubble).toContainText('Cerco carte che danno haste.');
   await page.screenshot({ path: 'tests/.shots/decks-search-filter-382-attesa.png' });
   await app.evaluate(() => globalThis.__openGate());
   await expect(bubble.locator('.dk-cardlist .dk-row')).toHaveCount(1);
-  await expect(bubble.locator('.dk-progress')).toHaveCount(0);
+  await expect(bubble).toContainText('Cerco carte che danno haste.');
+  // Alla risposta il filo si avvolge, e la riga dell'avanzamento diventa il titolo del nodo.
+  await expect(bubble.locator('.dash-activity')).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bubble.locator('.dash-activity-seg-label').last()).toContainText('Cercate carte');
 });
 
 // Il giudice finto delle prove qui sotto è SEVERO come un modello onesto: tiene una carta solo se il suo prompt gli
@@ -730,7 +736,7 @@ test('#382: un fornitore che risponde «troppe richieste» ai controlli in paral
   await page.fill('#chatInput', 'carte che danno haste');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
-  await expect(bubble.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 60_000 });
+  await expect(bubble).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
   expect(await app.evaluate(() => globalThis.__rejected || 0)).toBeGreaterThan(0);
   await expect(bubble).not.toContainText('non le ho potute controllare');
   await expect(bubble.locator('.dk-row-unchecked')).toHaveCount(0);
@@ -807,7 +813,7 @@ test('#382: se il controllo non riesce la bolla ha il tasto Riprova, anche riapr
   await riaperta.locator('[data-retry]').click();
   await expect(page.locator('.dk-msg-user')).toHaveCount(1);
   const rifatta = page.locator('.dk-msg-bot').last();
-  await expect(rifatta.locator('.dk-msg-pending')).toHaveCount(0, { timeout: 15_000 });
+  await expect(rifatta).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
   await expect(rifatta.locator('.dk-row-name')).toHaveText(['Giusta 7']);
   await expect(rifatta.locator('[data-retry]')).toHaveCount(0);
 });

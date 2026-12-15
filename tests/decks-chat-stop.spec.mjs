@@ -5,6 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
@@ -79,6 +80,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function openBuilder(app, openTab) {
@@ -106,7 +108,8 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
-  await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  // L'attesa è il filo della home, col ragionamento che scorre sulla trama.
+  await expect(bot.locator('.dash-activity-trama')).toContainText('Penso ai colori del commander.');
   await expect(page.locator('#chatStop')).toBeVisible();
   // Il tempo dell'attesa cammina.
   await expect(page.locator('#chatWaitTime')).toHaveText(/^0:0[2-9]$/, { timeout: 10_000 });
@@ -123,6 +126,8 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
 
   await page.click('#chatStop');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
+  // Il filo si taglia e resta srotolato sul punto dov'era.
+  await expect(bot.locator('.dash-activity')).toHaveAttribute('data-fermato', '1');
   await expect(bot.locator('[data-retry]')).toBeVisible();
   await expect(page.locator('#chatStop')).toBeHidden();
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(1);
@@ -172,7 +177,7 @@ test('tasto destro sulla bolla in attesa o sull\'intestazione della chat: «Ferm
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
-  await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  await expect(bot.locator('.dash-activity-trama')).toContainText('Penso ai colori del commander.');
   await bot.click({ button: 'right' });
   await menu.scegli('Ferma la risposta');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');

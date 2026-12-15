@@ -27,7 +27,8 @@ async function prepara(app) {
       const ultimo = messages[messages.length - 1] || {};
       if (tutto.includes('preparare la dashboard')) return fatto('{"message":"","suggestions":[]}');
       if (sistema.includes('# Protocollo di risposta')) return fatto(JSON.stringify({ text: 'Il capitolo sui licheni va accorciato.\n\nIl resto regge.', status: 'done' }));
-      if (sistema.includes('deck builder per Magic')) return fatto(JSON.stringify({ reply: 'Per questo mazzo servono più pescate.' }));
+      // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
+      if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono più pescate.');
       if (sistema.startsWith(globalThis.SN_CONST.PROMPTS.filoChatStatic())) {
         globalThis.__domande.push(messages.filter((m) => m.role === 'user')
           .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n'));
