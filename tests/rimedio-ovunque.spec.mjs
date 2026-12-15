@@ -585,7 +585,7 @@ test('«Leggi» senza invito: l’avviso dice perché e porta ai Crediti', async
   await menuDi(page).scegli('Leggi');
   const avviso = page.locator('.sn-toast', { hasText: 'voce del browser' });
   await expect(avviso).toBeVisible({ timeout: 15_000 });
-  await expect(avviso).toContainText('invito');
+  await expect(avviso).toContainText('tua chiave');
   await expect(avviso.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
   await avviso.locator('.sn-msg-rimedio').click();
   await siApre(app, 'filo://credits');
