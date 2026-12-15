@@ -115,7 +115,7 @@ async function riscattaDallaPagina(page) {
   await expect(page.locator('#redeemMsg')).toContainText('riscattato', { timeout: 10_000 });
 }
 
-test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggio non sono soldi suoi; al riscatto la frase c\'è', async ({ app, openTab }) => {
+test('chiave propria: la chat dice che paga la chiave e che il conteggio non sono soldi suoi; al riscatto la frase c\'è', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const home = await homeDiAvvio(app);
   await versoIlFinto(app);
