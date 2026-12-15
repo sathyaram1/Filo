@@ -757,7 +757,9 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     const ora = tempo();
     const vero = performance.now();
     if (testo.length !== dimensione) { dimensione = testo.length; cambiata = vero; }
-    const segnali = finite ? righeNuove(finite).nuove : [];
+    // Una prova che rilancia file veri col suo ambiente li fa scrivere qui, col percorso dei nostri: quei segnali
+    // chiudevano il file vero appena partito, senza esiti (#1866). Valgono solo quelli dei file del nostro node --test.
+    const segnali = finite ? righeNuove(finite).nuove.filter((r) => r.da === c.pid) : [];
     for (const r of segnali) {
       if (!r.finite) continue;
       figli[r.finite] = Array.isArray(r.figli) ? r.figli : [];
