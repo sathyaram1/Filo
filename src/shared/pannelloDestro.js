@@ -72,12 +72,19 @@
     for (const el of [striscia, pannello]) el.addEventListener('mousedown', (e) => { if (!siScrive(e.target)) e.preventDefault(); });
 
     // ── posa: a sinistra della barra di scorrimento, e dell'Aiuto se è aperto lì ──
+    // largo: quanto l'Aiuto occupa dal bordo destro; sotto: quanto è alta, dal fondo, la sua casella quando è ridotto.
     function aiutoADestra() {
+      const nessuno = { largo: 0, ridotto: false, sotto: 0 };
       const a = document.querySelector('html > .sn-sidebar');
-      if (!a || a.classList.contains('sn-sidebar-nascosta')) return 0;
+      if (!a || a.classList.contains('sn-sidebar-nascosta')) return nessuno;
       const r = a.getBoundingClientRect();
-      if (!r.width || r.right < window.innerWidth - 420) return 0;
-      return Math.max(0, window.innerWidth - r.left + 8);
+      if (!r.width || r.right < window.innerWidth - 420) return nessuno;
+      const ridotto = a.classList.contains('sn-sidebar-collapsed');
+      return {
+        largo: Math.max(0, window.innerWidth - r.left + 8),
+        ridotto,
+        sotto: ridotto ? Math.max(0, Math.round(window.innerHeight - r.top + 8)) : 0,
+      };
     }
     function barraDiScorrimento() {
       const sc = opts.scorrimento && opts.scorrimento();
