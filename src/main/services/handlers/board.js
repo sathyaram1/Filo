@@ -239,7 +239,7 @@ module.exports = function register(on, ctx) {
         throw e;
       }
 
-      return { ok: true, feedbackId: created.id, balance: spend.balance };
+      return { ok: true, feedbackId: created.id };
     } catch (e) {
       return esitoFallito(e, id, RIAPERTURA_NON_PARTITA);
     }
