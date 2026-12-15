@@ -1,6 +1,6 @@
 // #586.2, #1453.1 — I riquadri aperti dal menu si vedono e si usano dove si è aperto il menu: dentro una finestra modale
 // del sito e a schermo intero; Incolla in un pannello del sito che si chiude al clic fuori non lo chiude; un avviso della
-// pagina non copre il menu aperto in un riquadro incorporato. Ogni caso col menu nello strato (di serie) e nella pagina.
+// pagina non copre il menu aperto in un riquadro incorporato.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
