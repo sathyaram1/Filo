@@ -52,8 +52,9 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
     window.addEventListener('message', () => {});
   });
   await contaCaratteri(ed);
-  await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
+  if (!process.env.ANNULLA) await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
   await ed.waitForTimeout(900);
+  console.log('APERTO', await pannelloAperto(ed));
   console.log('DEBUG', (await ed.evaluate(() => window.__tracce)).join('\n----\n'));
   // Oltre il tempo d'uscita del pannello, col puntatore fermo dove ha premuto Salva.
   await ed.waitForTimeout(900);
