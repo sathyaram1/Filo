@@ -93,7 +93,7 @@
         '/pulisci, /pulizia — riordina e archivia le schede non più utili',
         '/riordina — riordina le schede per colore (nessuna viene chiusa)',
         '/set timer 5:00 — avvia un timer (anche /set timer 8 = 8 minuti)',
-        '/invito CODICE — riscatta un invito (va bene anche il link); da solo apre i Crediti',
+        '/invito CODICE — riscatta un invito (va bene anche il link); da solo apre Uso di Filo',
         '/help — lista comandi',
         '/google.com — apri un sito',
       ];
