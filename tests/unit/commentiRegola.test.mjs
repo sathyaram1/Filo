@@ -188,13 +188,18 @@ test('una riga di commento resta una riga: al massimo 120 caratteri di testo', (
 });
 
 // Quel che si misura è il muro che il lettore attraversa prima del codice: righe vuote e commenti separati in mezzo
-// non lo spezzano, l'intestazione è quella vera (il primo commento del file) e uno attaccato in coda conta da solo.
+// non lo spezzano, l'intestazione è quella vera (il primo commento del file). Uno attaccato in coda apre un muro suo,
+// e i commenti subito sotto ci si sommano (#1324).
 test('un commento a sé non supera le due righe, salvo l’intestazione del file', () => {
   const blocchi = [];
   for (const [f, { commenti, righe }] of perFile) {
     let blocco = null;
     for (const c of commenti) {
-      if (c.trailing) { blocchi.push({ f, ls: c.ls, le: c.le, conta: c.rows.length, testa: false }); blocco = null; continue; }
+      if (c.trailing) {
+        blocco = { f, ls: c.ls, le: c.le, conta: c.rows.length, testa: false };
+        blocchi.push(blocco);
+        continue;
+      }
       if (blocco && righe.slice(blocco.le, c.ls - 1).every(vuota)) {
         blocco.le = c.le;
         blocco.conta += c.rows.length;
