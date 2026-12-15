@@ -70,7 +70,7 @@ export function rossiDelRegistro(testo, { radice = '' } = {}) {
     const tolto = (v) => (v === null ? null : v.replace(/^'(.*)'$/s, '$1'));
     out.push({
       nome: nomeTap(m[2]),
-      dove: dovePerLaRiga(tolto(valoreYaml(blocco, 'location')) || ''),
+      dove: dovePerLaRiga(tolto(valoreYaml(blocco, 'location')) || '', radice),
       errore: tolto(valoreYaml(blocco, 'error')) || '',
       atteso: valoreYaml(blocco, 'expected'),
       arrivato: valoreYaml(blocco, 'actual'),
