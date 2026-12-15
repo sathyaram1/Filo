@@ -178,11 +178,13 @@ const letti = registro(MAX_LETTI, {
 
 function carica() {
   if (caricato) return;
-  caricato = true;
   if (deposito === undefined) {
     deposito = depositoDiSistema();
     if (deposito) process.once('exit', () => { ricordaSuoi(true); if (inAttesa) salvaOra(); });
   }
+  // Fino a `ready` il registro vive in memoria; alla prima domanda dopo, quello di adesso si unisce a quello salvato.
+  if (deposito && typeof deposito.pronto === 'function' && !deposito.pronto()) return;
+  caricato = true;
   if (!deposito) return;
   let lista = null;
   try { lista = JSON.parse(deposito.leggi() || 'null'); } catch (_) { lista = null; }
