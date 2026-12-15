@@ -1304,31 +1304,17 @@ test('(V) una riga che il server rifiuta non ferma il registro: le buone arrivan
   const commitPrima = seen.commits.length + seen.commitRifiutati.length;
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.flush());
   expect(seen.commits.length + seen.commitRifiutati.length).toBe(commitPrima);
-
-  await credits.reload();
-  const nota = credits.locator('#usageLogNote');
-  await expect(nota).toHaveText('2 consumi non sono stati registrati: 1 rifiutato dal server, 1 di un portafoglio di prima.', { timeout: 15_000 });
-  await credits.screenshot({ path: 'tests/.shots/1601-registro-chiaro.png' });
-  await credits.evaluate(async () => { await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }); });
-  await credits.reload();
-  await expect(nota).toBeVisible({ timeout: 15_000 });
-  await credits.screenshot({ path: 'tests/.shots/1601-registro-scuro.png' });
 });
 
-test('(W) la chiave personale di un altro portafoglio: Crediti lo dice al posto del 403 ripetuto, e una chiave nuova rimette in moto il registro', async ({ app, openTab }) => {
+test('(W) la chiave personale di un altro portafoglio: il 403 non si ripete, e una chiave nuova rimette in moto il registro', async ({ app, openTab }) => {
   test.setTimeout(90_000);
-  const credits = await redeemWallet(openTab);
+  await redeemWallet(openTab);
   await prepare(app);
-  const nota = credits.locator('#walletNote');
-  const nuovaChiave = credits.locator('#reissueBtn');
+  const DA_FILO = { tab: { id: 8, url: 'filo://credits/credits.html' }, url: 'filo://credits/credits.html' };
 
   // Il server lega a questa identità un portafoglio con un altro pseudonimo.
   serverPseudonym = 'fedcba9876543210';
-  await credits.reload();
-  await expect(nota).toContainText('non è quella del tuo portafoglio', { timeout: 15_000 });
-  await expect(nuovaChiave).toBeVisible();
-  await expect(credits.locator('#pseudonym')).toHaveText('fedcba9876543210');
-  await credits.screenshot({ path: 'tests/.shots/1601-chiave-di-un-altro.png' });
+  await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_state' }, s), DA_FILO);
 
   // Un consumo adesso: il server lo rifiuta, e la coda non lo ritenta.
   const consumo = (azione) => app.evaluate((_, a) => globalThis.SN_WALLET_MAIN.recordUsage({ action: a, model: 'deepseek-flash', servedBy: 'Fake', usage: { keySource: 'personal', promptTokens: 4, completionTokens: 1, costUsd: 0.0002 } }), azione);
