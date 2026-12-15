@@ -8,6 +8,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { perRiga } = require('./leggiARighe');
 const { MISURA, taglia } = require('./misurePagine');
+const Atomica = require('./scritturaAtomica');
 
 const E = () => globalThis.SN_FILO_EVENTI;
 const FILE_EVENTI = 'eventi.jsonl';
