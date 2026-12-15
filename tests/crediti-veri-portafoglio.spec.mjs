@@ -226,49 +226,11 @@ test('invio di una segnalazione col portafoglio: niente cifre né premi, il cont
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 4_000 });
 
   const toast = page.locator('.sn-toast').filter({ hasText: 'Feedback inviato' });
-  await expect(toast).toContainText('Il premio arriva sul tuo saldo dopo i controlli.');
+  await expect(toast).toBeVisible();
+  await expect(toast).not.toContainText('premio');
   await expect(toast).not.toContainText('+');
   await expect(page.locator('.sn-fb-credit-label')).toHaveCount(0);
   expect(await saldoLocale(app)).toBe(prima);
-
-  // I controlli passano: il server accredita il premio vero, e la pagina
-  // Crediti lo mostra fra i movimenti.
-  grants = [{ at: new Date().toISOString(), credits: 10, why: 'feedback_sent:fbNuovo' }, ...grants];
-  const crediti = await openTab('filo://credits/credits.html');
-  const primo = crediti.locator('#moves li').first();
-  await expect(primo).toContainText('+10', { timeout: 15_000 });
-  await expect(primo).toContainText('Segnalazione inviata');
-});
-
-// #1077 — il server paga al più N premi d'invio al giorno per portafoglio: oltre, il messaggio d'invio non
-// promette un premio che non arriverà. Contano quelli già arrivati oggi e gli invii fatti dopo la lettura.
-test('invio oltre il tetto giornaliero dei premi: il messaggio dice che questo arriva senza premio', async ({ app }) => {
-  const page = await homeDiAvvio(app);
-  tetto = 2;
-  grants = [{ at: new Date().toISOString(), credits: 10, why: 'feedback_sent:fbStamattina' }, ...grants];
-  await riscatta(app);
-  await app.evaluate(async () => {
-    globalThis.SN_FEEDBACK.submit = async () => ({ id: `fb${Date.now()}`, failed: [] });
-    await globalThis.SN_WALLET_MAIN.readState();
-  });
-  const invia = async (testo) => {
-    await page.evaluate(() => window.SN_FEEDBACK_UI.open());
-    await expect(page.locator('.sn-fb-modal')).toBeVisible();
-    await page.locator('.sn-fb-text').fill(testo);
-    await page.locator('.sn-fb-send').click();
-    await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 4_000 });
-    return page.locator('.sn-toast').filter({ hasText: 'Feedback inviato' }).last();
-  };
-
-  // Uno già pagato stamattina, tetto a due: questo ha ancora il premio.
-  let toast = await invia('Il tasto indietro non torna alla pagina di prima');
-  await expect(toast).toContainText('Il premio arriva sul tuo saldo dopo i controlli.');
-  // Il premio di quello appena mandato non è ancora arrivato, ma conta: il tetto è pieno.
-  toast = await invia('La barra delle schede sparisce a schermo intero');
-  await expect(toast).toContainText('Il premio vale per i primi 2 feedback del giorno. Questo non ne riceve.');
-  await expect(toast).not.toContainText('Il premio arriva sul tuo saldo');
-  await expect(toast).not.toContainText('+');
-  await page.screenshot({ path: 'tests/.shots/1077-tetto-premi-invio.png' });
 });
 
 // Le schede pubbliche di QUESTA installazione, senza rete (come in
