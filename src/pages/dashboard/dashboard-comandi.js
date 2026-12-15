@@ -106,14 +106,9 @@
     },
   };
 
-  // /users e /gift parlano col portafoglio (#895): una persona esiste per
-  // pseudonimo e l'email non arriva all'owner. Vista e regalo sono quelli della
-  // pagina «Inviti e utenti»: un regalo scritto altrove non arriva a nessuno.
+  // /users legge la vista della pagina «Inviti e utenti» (#895): una persona esiste per pseudonimo, l'email non
+  // arriva all'owner.
   const USERS_PAGINA = 50;
-  const USO_GIFT = 'Uso: /gift NUMERO PSEUDONIMO. Basta l’inizio dello pseudonimo, se è di una persona sola. '
-    + 'Gli pseudonimi li elenca /users.';
-
-  function crediti(n) { return global.SN_WALLET.formatCredits(n); }
 
   // Uno pseudonimo si incolla come capita: fra virgolette, con la virgola in coda.
   function pezziScritti(testo) {
