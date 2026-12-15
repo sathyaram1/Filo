@@ -844,22 +844,18 @@ module.exports = function register(on, ctx) {
     }
   }));
 
-  // ── Crediti finiti ────────────────────────────────────────────────────────
-  // Un avviso ogni 10 minuti al massimo: il 402 arriva a ogni chiamata finché
-  // il tetto non sale, e un toast per chiamata sarebbe un martello.
-  // La frase si scrive qui, dove si sa tutto: quale chiave OpenRouter ha
-  // rifiutato (l'errore lo porta, #629), se il ripiego sulla personale c'è
-  // stato e ha fallito, se c'è un portafoglio, quanti crediti arrivano domani.
-  // Resta sull'errore (userMessage) per la chat, che altrimenti dovrebbe
-  // tirare a indovinare.
+  // ── Limite della settimana raggiunto (402) ────────────────────────────────
+  // Un avviso ogni 10 minuti al massimo: il 402 arriva a ogni chiamata fino all'azzeramento, e un toast per chiamata
+  // sarebbe un martello. La frase si scrive qui, dove si sa quale chiave ha rifiutato (#629) e quando si riparte, e
+  // resta sull'errore (userMessage) per la chat e per ogni altra funzione che lo racconta.
   let lastNoticeAt = 0;
   async function outOfCreditsNotice(err) {
     const src = err && err.keySource;
     const usingOwnKey = src ? src === 'own' : await ownKeySet();
     const fallbackFailed = Boolean(err && err.keyFallback && err.keyFallback.failed);
+    if (src === 'personal' || fallbackFailed) Limite.dopo402();
     const text = W.outOfCreditsMessage({
-      usingOwnKey, fallbackFailed, hasWallet: Boolean(walletStore.personalKey()),
-      dailyCredits: lastServer && lastServer.dailyCredits,
+      usingOwnKey, fallbackFailed, hasWallet: Boolean(walletStore.personalKey()), ora: Limite.ora(),
     });
     if (err && typeof err === 'object') { try { err.userMessage = text; } catch (_) {} }
     const now = Date.now();
