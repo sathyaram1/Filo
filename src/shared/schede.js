@@ -203,11 +203,14 @@
   const UNIONI_MAX = 50;
 
   /**
-   * `{ versione, unioni: [[N, M, …]], doppioni: [{ numero, doppione_di }] }`, coi numeri tutti in `numeri` (la fila e i
-   * promossi del giro) e ognuno al più in un posto. → { ok, errori, unioni, doppioni: [{ numero, doppioneDi }] }. PURA.
+   * `{ versione, unioni: [[N, M, …]], doppioni: [{ numero, doppione_di }] }`: chi si unisce o si archivia sta in `unibili`
+   * (le 2 non partite e i promossi del giro), l'originale di un doppione in `originali` (tutta la fila); ogni numero al più
+   * in un posto. → { ok, errori, unioni, doppioni: [{ numero, doppioneDi }] }. PURA.
    */
-  function validaDoppioni(e, numeri) {
-    const ammessi = new Set((numeri || []).map((n) => numeroPulito(String(n))));
+  function validaDoppioni(e, unibili, originali) {
+    const pulisci = (l) => new Set((l || []).map((n) => numeroPulito(String(n))));
+    const ammessi = pulisci(unibili);
+    const originaliOk = pulisci(originali || unibili);
     const errori = [];
     if (!e || typeof e !== 'object' || Array.isArray(e)) return { ok: false, errori: ['la risposta non è un oggetto JSON'], unioni: [], doppioni: [] };
     if (Object.keys(e).some((k) => ['versione', 'unioni', 'doppioni'].indexOf(k) < 0)) errori.push('la risposta ha una chiave fuori dall\'elenco (versione, unioni, doppioni)');
