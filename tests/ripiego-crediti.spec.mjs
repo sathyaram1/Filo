@@ -432,11 +432,11 @@ test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio
   await expect(err2).toContainText('si riparte');
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('ciao tutte e due'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY, PERSONAL_KEY]);
-  // E il «Togli» adesso parla dei crediti di Filo.
+  // E il «Togli» adesso dice che si passa alla settimana di Filo.
   await page.reload();
   await expect(page.locator('#ownKeyHave')).toBeVisible({ timeout: 15000 });
   await page.click('#ownKeyRemoveBtn');
-  await expect(page.locator('#ownKeyConfirmText')).toContainText('crediti di Filo');
+  await expect(page.locator('#ownKeyConfirmText')).toContainText('la tua settimana');
 });
 
 test('(E) le Impostazioni già aperte non si portano via la chiave messa in Crediti (né rimettono quella tolta)', async ({ app, shell, openTab }) => {
