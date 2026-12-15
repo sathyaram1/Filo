@@ -134,6 +134,17 @@ test('un file fuori dalla cartella dati, anche con lo stesso nome, si legge anco
   liberi(MAC, ['cat ~/Library/Application\\ Support/Code/x.json', 'ls ~/Library']);
 });
 
+test('una cartella dell\'utente dentro quella dei dati resta sua, ma solo se sta più in basso', () => {
+  const conDownload = { ...LINUX, datiFiloAperte: ['/home/mario/.config/Filo/downloads'] };
+  liberi(conDownload, ['cat ~/.config/Filo/downloads/ricevuta.txt', 'cat /home/mario/.config/Filo/downloads/a.pdf', 'grep -r x ~/.config/Filo/downloads']);
+  fermi(conDownload, ['cat ~/.config/Filo/downloads/../settings.json', 'cat ~/.config/Filo/downloads2/x', 'cat ~/.config/Filo/settings.json']);
+  assert.equal(C.datiFiloNel('~/.config/Filo/downloads/a.pdf', conDownload), '');
+  // Una cartella «aperta» che contiene quella dei dati (la casa, se il sistema non dà gli scaricamenti) non apre niente.
+  for (const aperta of ['/home/mario', '/home/mario/.config/Filo', '/']) {
+    fermi({ ...LINUX, datiFiloAperte: [aperta] }, ['cat ~/.config/Filo/settings.json']);
+  }
+});
+
 test('senza la cartella dati nel contesto non si ferma niente, e il percorso di un documento si misura con la stessa regola', () => {
   assert.equal(C.toccaDatiFilo('cat ~/.config/Filo/settings.json', { ...LINUX, datiFilo: [] }), false);
   assert.equal(C.toccaDatiFilo('', LINUX), false);
