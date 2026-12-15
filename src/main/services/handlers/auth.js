@@ -26,8 +26,8 @@ function testoAccessoNonRicordato() {
 }
 
 // Region e progetto sono quelli del deploy; override per i test via env.
-const FUNCTIONS_BASE = process.env.FILO_FUNCTIONS_BASE
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
+  ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 
 // Protocollo onCall con l'ID token admin: lancia su errore di auth, rete o HTTP.
 async function callSecurityFunction(name, data = {}) {
