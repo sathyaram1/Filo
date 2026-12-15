@@ -1,6 +1,6 @@
-// Un guasto passeggero del servizio dei token non annulla l'identità dell'installazione (#1085): la pagina
-// Crediti dice che il servizio non risponde e, tornato, tutto funziona come prima. Solo un token revocato
-// offre di ricominciare, e ricominciare chiede il sì sul posto. Server e identità sono un HTTP locale.
+// Un guasto passeggero del servizio dei token non annulla l'identità dell'installazione (#1085): tornato il
+// servizio, tutto funziona come prima. Solo un'identità revocata o illeggibile si ricomincia, e solo col sì
+// esplicito. Server e identità sono un HTTP locale.
 
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
