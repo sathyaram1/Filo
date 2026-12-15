@@ -35,16 +35,33 @@ function altLettera(accel) {
 
 // Le registrazioni di scorciatoie di sistema di un sorgente che non passano la
 // regola: Alt+lettera, o un tasto che da qui non si legge (una variabile).
+// I nomi locali del registro: importato o destrutturato con un altro nome, preso da `electron.globalShortcut`,
+// ricopiato in un'altra variabile (#838.1). Si cercano finché ne escono di nuovi.
+function nomiDelRegistro(s) {
+  const nomi = new Set(['globalShortcut']);
+  for (const m of s.matchAll(/\{([^}]*)\}\s*(?:=\s*require\(\s*['"]electron['"]\s*\)|from\s*['"]electron['"])/g)) {
+    for (const a of m[1].matchAll(/\bglobalShortcut\s*(?::|\bas\b)\s*([\w$]+)/g)) nomi.add(a[1]);
+  }
+  for (let prima = 0; prima !== nomi.size;) {
+    prima = nomi.size;
+    const alternative = [...nomi].map((n) => n.replace(/\$/g, '\\$')).join('|');
+    const copia = new RegExp(`\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*(?:require\\(\\s*['"]electron['"]\\s*\\)\\s*\\.\\s*|[\\w$]+\\s*\\.\\s*)?(?:${alternative})\\b(?!\\s*[.([])`, 'g');
+    for (const m of s.matchAll(copia)) nomi.add(m[1]);
+  }
+  return nomi;
+}
+
 function violazioni(src) {
   const s = senzaCommenti(src);
   if (!/\bglobalShortcut\b/.test(s)) return [];
   const out = [];
-  if (/\{[^}]*\bregister(All)?\b[^}]*\}\s*=\s*(require\(\s*['"]electron['"]\s*\)\s*\.\s*)?globalShortcut\b/.test(s)) {
+  const nomi = nomiDelRegistro(s);
+  const alternative = [...nomi].map((n) => n.replace(/\$/g, '\\$')).join('|');
+  const destrutturato = new RegExp(`\\{[^}]*\\bregister(All)?\\b[^}]*\\}\\s*=\\s*(require\\(\\s*['"]electron['"]\\s*\\)\\s*\\.\\s*|[\\w$]+\\s*\\.\\s*)?(${alternative})\\b`);
+  if (destrutturato.test(s)) {
     out.push('register preso da globalShortcut con la destrutturazione: scrivi globalShortcut.register per esteso');
   }
-  const nomi = new Set(['globalShortcut']);
-  for (const m of s.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(?:require\(\s*['"]electron['"]\s*\)\s*\.\s*)?globalShortcut\b/g)) nomi.add(m[1]);
-  for (const m of s.matchAll(/\b(\w+)\s*\.\s*register(All)?\s*\(\s*([^,)]*)/g)) {
+  for (const m of s.matchAll(/([\w$]+)\s*\.\s*register(All)?\s*\(\s*([^,)]*)/g)) {
     if (!nomi.has(m[1])) continue;
     const arg = m[3].trim();
     const letterali = [...arg.matchAll(/'([^']*)'|"([^"]*)"|`([^`$]*)`/g)].map((x) => x[1] ?? x[2] ?? x[3]);
