@@ -484,7 +484,7 @@ test('(E) le Impostazioni già aperte non si portano via la chiave messa in Cred
 //      a rispondere (conto ricaricato), e la riga della spesa si aggiorna con
 //      la pagina aperta, senza ricaricarla;
 //  (G) un 403 di moderazione non è la chiave: nessun ripiego, nessun rifiuto
-//      in Crediti, e la chat parla del contenuto, senza il tasto «Apri Crediti».
+//      in Crediti, e la chat parla del contenuto, senza il tasto «Apri Uso di Filo».
 test('(F) la chiave torna a funzionare: Crediti dimentica il rifiuto e aggiorna la spesa, a pagina aperta', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
