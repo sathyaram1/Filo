@@ -12,7 +12,7 @@ import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
 import { criticaTroppoLunga } from './tetto-critica.mjs';
-import { letturaMancante } from './lettura-diff.mjs';
+import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
 import { HALT_RAMO_PERSO } from './dispatch-payload.mjs';
