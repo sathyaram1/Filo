@@ -212,7 +212,7 @@
     };
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     let tn = norma(t);
-    for (const a of elenco(ctx.datiFiloAperte)) tn = tn.replace(new RegExp(`${esc(norma(a).replace(/\/+$/, ''))}(?=$|/|[^\\w.-])`, 'g'), '');
+    for (const a of dati.aperte) tn = tn.replace(new RegExp(`${esc(norma(assolutoDi(a, c)))}(?=$|/|[^\\w.-])`, 'g'), '');
     for (const d of elencoDati(ctx)) {
       const dn = norma(d).replace(/\/+$/, '');
       const parti = dn.split('/').filter(Boolean);
