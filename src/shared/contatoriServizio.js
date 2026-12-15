@@ -46,9 +46,9 @@
   const FASCE_SPESA = Object.freeze([['e0', 0], ['e0_1', 0.1], ['e1', 1], ['e5', 5], ['e20', 20], ['oltre', Infinity]]);
   const LIMITI = Object.freeze(['limite_si', 'limite_no']);
   // Gli esiti del riscatto: le chiavi di REDEEM_MESSAGES (src/shared/wallet.js) più quello che dice solo l'app.
-  const ESITI_INVITO = Object.freeze(['ok', 'bad_code', 'invalid_code', 'code_used', 'already_in',
+  const ESITI_INVITO = Object.freeze(['ok', 'bad_code', 'invalid_code', 'code_used', 'own_code', 'already_in',
     'invites_exhausted', 'global_cap', 'missing_exchange_rate', 'not_configured', 'provider_error', 'too_many_reissues',
-    'internal', 'not_reachable', 'network_cap', 'no_identity', ALTRO]);
+    'internal', 'not_reachable', 'inviter_not_linked', 'network_cap', 'no_identity', ALTRO]);
   // L'identità dell'installazione (src/main/auth/anon-auth.js).
   const EVENTI_IDENTITA = Object.freeze(['identity_lost', 'identity_unreadable', 'illeggibile_da_parte', 'registrazione_fallita',
     'salvataggio_fallito']);
