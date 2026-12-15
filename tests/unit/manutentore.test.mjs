@@ -1223,15 +1223,13 @@ test('un segno «lavoro server» non confermato non si chiede all\'owner: un fid
 });
 
 // Il segno lo mette il server alla consegna design + locale: aspettarlo dall'owner tiene fuori un fidato per giorni (#2261).
-test('un fidato che tocca il server entra nell\'ordine senza il segno, e il segno non è una cosa dell\'owner (#2261)', () => {
-  const ordine = RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
-  const regola = ordine.slice(ordine.indexOf('**Il segno «lavoro server» non serve per entrare.**'));
-  assert.ok(ordine.includes('**Il segno «lavoro server» non serve per entrare.**'), 'la regola sta fra quelle dell\'ordine');
-  assert.match(regola, /Un feedback fidato che secondo te tocca il server entra nell'ordine anche senza il segno/);
+test('un fidato che tocca il server entra in fila senza il segno, e il segno non è una cosa dell\'owner (#2261, #3043)', () => {
+  const sezione = RUOLO.slice(RUOLO.indexOf('## Spesa, account e compiti'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
+  const regola = sezione.slice(sezione.indexOf('**Il segno «lavoro server».**'));
+  assert.ok(sezione.includes('**Il segno «lavoro server».**'), 'la regola sta accanto a spesa e compiti');
+  assert.match(regola, /Un feedback fidato che tocca il server entra in fila anche senza il segno/);
   assert.match(regola, /consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server/);
   assert.match(regola, /non va fra le sue cose da fare, né nel recap né nelle domande/);
-  assert.match(regola, /«Segna fidato» per i non fidati/);
-  assert.match(regola, /sbagliato lo scrivi nel recap come informazione/);
   const piatto = RUOLO.replace(/\s+/g, ' ');
   assert.doesNotMatch(piatto, /(chiedi|chiedere|domanda)[^.]*all'owner[^.]*segno «lavoro server»/);
   assert.doesNotMatch(piatto, /segno «lavoro server»[^.]*(lo mette|lo chiedi a|aspetta) l'owner/);
