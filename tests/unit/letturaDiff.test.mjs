@@ -338,6 +338,12 @@ test('in locale come in cloud: start lascia la richiesta, la critica aspetta la 
   const lettura = spawnSync(process.execPath, [resolve(REPO, 'scripts', 'lettura-diff.mjs'), '--base', g('rev-parse', 'main')], { env, encoding: 'utf8' });
   assert.equal(lettura.status, 0, lettura.stderr);
   assert.match(lettura.stdout, /Il riquadro della risposta esce dal fondo della finestra\./);
+  // #3251: letta, la lettura scrive il suo verdetto; senza, la critica aspetta ancora.
+  const senzaVerdetto = vl('critica', critica);
+  assert.equal(senzaVerdetto.status, 1);
+  assert.match(senzaVerdetto.stderr, /non ha scritto il suo verdetto/);
+  const verdetto = spawnSync(process.execPath, [resolve(REPO, 'scripts', 'lettura-diff.mjs'), '--verdetto', 'no'], { env, encoding: 'utf8' });
+  assert.equal(verdetto.status, 0, verdetto.stderr);
   const ok = vl('critica', critica);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /verifica superata/);
