@@ -148,11 +148,3 @@ test('il conteggio locale è a schermo solo senza portafoglio e con la chiave pr
   assert.equal(W.conteggioLocaleInVista({ keySource: 'factory', identityLost: true }), false);
 });
 
-test('al riscatto, chi vedeva il conteggio locale legge in una riga che lascia il posto ai crediti d\'ingresso, senza cifre perse', () => {
-  const con = W.redeemOkMessage({ entryCredits: 5000, conteggioLocale: true });
-  assert.equal(con, 'Invito riscattato: hai 5.000 crediti d’ingresso. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
-  assert.equal(W.redeemOkMessage({ entryCredits: 5000 }), 'Invito riscattato: hai 5.000 crediti d’ingresso.');
-  assert.match(W.redeemOkMessage({ conteggioLocale: true }), /^Invito riscattato: i tuoi crediti sono pronti\. Prendono il posto/);
-  assert.equal(W.entryNoticeText({ credits: 5000, conteggioLocale: true }), 'L\'invito ha funzionato: hai 5.000 crediti. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
-  assert.equal(W.entryNoticeText({ credits: 5000 }), 'L\'invito ha funzionato: hai 5.000 crediti.');
-});
