@@ -224,7 +224,7 @@
     const visti = new Set();
     const usa = (num, dove) => {
       if (!num) { errori.push(`${dove}: non è un numero di feedback`); return false; }
-      if (!ammessi.has(num)) { errori.push(`${dove} (#${num}): non è fra la fila e i promossi del giro`); return false; }
+      if (!ammessi.has(num)) { errori.push(`${dove} (#${num}): non è una 2 non partita della fila né un promosso del giro`); return false; }
       if (visti.has(num)) { errori.push(`${dove} (#${num}): sta già in un'altra unione o doppione`); return false; }
       visti.add(num);
       return true;
