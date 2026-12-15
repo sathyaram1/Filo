@@ -57,7 +57,7 @@ test('l’elenco delle persone dice quante sono, quali mostra e come vedere le a
   await page.screenshot({ path: 'tests/.shots/679-utenti-prima-pagina.png', fullPage: false });
 
   await scrivi(page, '/users altri');
-  await expect(ultima()).toContainText('Persone con un portafoglio 51-100 di 120', { timeout: 8000 });
+  await expect(ultima()).toContainText('Persone con un posto 51-100 di 120', { timeout: 8000 });
   await expect(ultima()).toContainText(pseudo(50));
 
   await scrivi(page, '/users altri');
