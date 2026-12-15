@@ -12,8 +12,5 @@ qualcuno legge per percorso: `FEEDBACK-STATES.md`, `SPEC-DOMANDE.md`,
 - [`CONTRATTO-POSTI.md`](CONTRATTO-POSTI.md): posti, lista d'attesa e limite settimanale, quello che il server dà all'app (#3147).
 - [`SPEC-RIDISEGNO-MAX.md`](SPEC-RIDISEGNO-MAX.md): le decisioni del ridisegno delle routine per il piano Max, chiuso.
 - [`SPEC-CONTESTO.md`](SPEC-CONTESTO.md): cosa riceve il modello della chat di Filo e come lavora.
-- [`COMPUTER-USE-SPEC.md`](COMPUTER-USE-SPEC.md): Filo che usa il computer al posto tuo, spec approvata e non implementata.
 - [`DECK-BUILDER-SPEC.md`](DECK-BUILDER-SPEC.md): il costruttore di mazzi Commander.
-- [`editor-spec.md`](editor-spec.md): l'editor di testo e il suo formato di salvataggio.
 - [`proxy-per-tab-spec.md`](proxy-per-tab-spec.md): «Apri da un altro paese», il proxy per singola scheda.
-- [`OPENSSF-BEST-PRACTICES.md`](OPENSSF-BEST-PRACTICES.md): la bozza delle risposte per il badge OpenSSF Best Practices.

@@ -128,15 +128,18 @@ const FONTE_SAFE_BROWSING = {
   server: 'config/secrets.safeBrowsingKey',
 };
 
+// Una parola d'ordine persa non si recupera: se ne crea un'altra e si revoca la vecchia.
+export const COME_SI_RIFA_LA_PAROLA = 'Se è persa, se ne crea una nuova con `npm run routine:chiavi -- crea <nome> build` e si revoca la vecchia con `npm run routine:chiavi -- revoca <nome>`.';
+
 /** Perché il server non ha dato la chiave, in una frase. PURA. */
 export function descriviEsitoServer(esito) {
   const e = esito || {};
   const aTutti = e.tentativi > 1 ? `, a tutti i ${e.tentativi} tentativi` : '';
   switch (e.stato) {
     case 'passphrase-assente':
-      return 'La costruzione non ha nemmeno interrogato il server: FILO_BUILD_PASSPHRASE è assente dal job.';
+      return `La costruzione non ha nemmeno interrogato il server: FILO_BUILD_PASSPHRASE è assente dal job. ${COME_SI_RIFA_LA_PAROLA}`;
     case 'rifiutato':
-      return `Il server ha rifiutato la richiesta (ok:false${e.reason ? `, reason: ${e.reason}` : ''}): la parola d'ordine FILO_BUILD_PASSPHRASE è sbagliata, scaduta o revocata. Va ricopiata ${DOVE_VA_LA_PAROLA}.`;
+      return `Il server ha rifiutato la richiesta (ok:false${e.reason ? `, reason: ${e.reason}` : ''}): la parola d'ordine FILO_BUILD_PASSPHRASE è sbagliata, scaduta o revocata. Va ricopiata ${DOVE_VA_LA_PAROLA}. ${COME_SI_RIFA_LA_PAROLA}`;
     case 'http':
       return `Il server ha risposto HTTP ${e.status}${aTutti}.`;
     case 'rete':
