@@ -410,8 +410,8 @@ test('un invito si legge a posti: «entrati N su M», e i vecchi valgono un post
 
 test('un codice storto non arriva nemmeno al server: lo dice la frase', () => {
   assert.match(W.redeemMessage('bad_code'), /otto caratteri/);
-  assert.match(W.entryNoticeText({ credits: 5000 }), /5\.000 crediti/);
-  assert.match(W.entryNoticeText({}), /crediti sono pronti/);
+  assert.equal(W.entryNoticeText({ credits: 5000 }), 'L’invito ha funzionato: Filo è pronto.');
+  assert.equal(W.entryNoticeText({}), W.entryNoticeText({ credits: 5000 }));
 });
 
 // #652 — i movimenti del portafoglio. Il `why` che arriva dal server è un
