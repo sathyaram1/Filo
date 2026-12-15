@@ -70,20 +70,14 @@
 
   // Le impostazioni che il ripristino scrive, intere, così spariscono anche le chiavi residue. Restano le chiavi
   // dei fornitori, il registro dei modelli e l'autonomia: la sceglie solo l'utente, e «annulla» non la toccherebbe (#530).
-  // Restano anche i proxy e la chiave dei siti pericolosi: il registro dei cambi non tiene i segreti, e l'annullo non
-  // li rimetterebbe (#1619.1).
+  // Restano anche tutti gli altri segreti (proxy con le credenziali, chiave dei siti pericolosi) e gli indirizzi dei
+  // proxy: il registro dei cambi non tiene i segreti, e l'annullo non li rimetterebbe (#1619.1).
   function impostazioniDiSerie(correnti) {
     const C = global.SN_CONST;
     const out = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
     if (correnti && correnti.apiKeys) out.apiKeys = correnti.apiKeys;
-    const proxy = correnti && correnti.proxy;
-    if (proxy && typeof proxy === 'object' && out.proxy) {
-      for (const k of C.CAMPI_PROXY) if (typeof proxy[k] === 'string' && proxy[k]) out.proxy[k] = proxy[k];
-    }
-    const sb = correnti && correnti.security && correnti.security.safeBrowse;
-    if (sb && typeof sb.safeBrowsingKey === 'string' && sb.safeBrowsingKey && out.security && out.security.safeBrowse) {
-      out.security.safeBrowse.safeBrowsingKey = sb.safeBrowsingKey;
-    }
+    const percorsi = C.percorsiSegreti(correnti).concat(C.CAMPI_PROXY.map((k) => ['proxy', k]));
+    for (const p of percorsi) tieni(correnti, out, p);
     if (correnti && correnti.modelRegistry) out.modelRegistry = correnti.modelRegistry;
     if (correnti && correnti.autonomia && typeof correnti.autonomia === 'object') {
       out.autonomia = JSON.parse(JSON.stringify(correnti.autonomia));
