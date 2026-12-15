@@ -7,7 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'lettura-diff.mjs');
 
-export function faiLaLettura(root, { base = 'main', env = process.env } = {}) {
+// La lettura scrive anche il suo verdetto sul manutentore (#3251, `verdetto`): una lettura senza non sblocca la critica.
+export function faiLaLettura(root, { base = 'main', env = process.env, verdetto = 'no' } = {}) {
   const pulito = Object.fromEntries(Object.entries(env).filter(([k]) => k !== 'FILO_TOOLS_ROOT'));
-  return spawnSync(process.execPath, [SCRIPT, '--base', base], { cwd: root, env: { ...pulito, FILO_REPO_ROOT: root }, encoding: 'utf8' });
+  const lancia = (argv) => spawnSync(process.execPath, [SCRIPT, ...argv], { cwd: root, env: { ...pulito, FILO_REPO_ROOT: root }, encoding: 'utf8' });
+  const r = lancia(['--base', base]);
+  if (r.status !== 0 || !verdetto) return r;
+  const v = lancia(['--verdetto', verdetto]);
+  return v.status === 0 ? r : v;
 }
