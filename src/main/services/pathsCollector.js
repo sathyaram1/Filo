@@ -336,8 +336,8 @@
     }
     // Si scopre PRIMA dei due modelli: chiederglielo costerebbe due chiamate per un percorso da
     // buttare. È la stessa porta del riquadrino, o le due risposte divergono.
-    const porta = await raccoglibile(session.rawUrl);
-    if (!porta.ok) return { saved: false, reason: porta.reason };
+    const sito = await raccoglibile(session.rawUrl);
+    if (!sito.ok) return { saved: false, reason: sito.reason };
     const domain = Safety._internal.domainOf(session.rawUrl);
     const initialUrl = Safety._internal.normalizedPath(session.rawUrl);
     const sanitizedSteps = Safety._internal.sanitizeSteps(session.rawSteps);
