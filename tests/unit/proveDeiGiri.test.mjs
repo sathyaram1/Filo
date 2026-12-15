@@ -7,59 +7,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { importRelativi, asserisceQualcosa, siDichiaraTemporanea, scorri, registraProve } from '../helpers/proveDeiGiri.mjs';
+import {
+  ROOT, nelRepo, configRaccoglitore, regexDi, combacia, appartieneAllaSuite, specDellaSuite,
+} from '../helpers/suite.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-// Il raccoglitore si legge una volta sola, all'import: qui si guarda il caso
-// normale, non quello in cui chi lancia ha chiesto anche la memoria dei giri.
 delete process.env.FILO_TEST_VERIFICA;
-
-// Anche i file non ancora committati: chi scrive una prova nel posto sbagliato
-// deve trovarla rossa subito, non al primo salvataggio automatico.
-function nelRepo(sotto = '') {
-  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', ...(sotto ? [sotto] : [])], {
-    cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26,
-  });
-  return [...new Set(out.split('\0').filter(Boolean).map((f) => f.replace(/\\/g, '/')))];
-}
-
-// Le regole del raccoglitore si riusano tali e quali: un elenco di estensioni
-// riscritto qui lascia fuori il file battezzato in un modo non previsto.
-let cfgCache;
-async function configRaccoglitore() {
-  if (!cfgCache) {
-    const href = new URL(`file://${resolve(ROOT, 'playwright.config.js').replace(/\\/g, '/')}`).href;
-    cfgCache = (await import(href)).default;
-  }
-  return cfgCache;
-}
-
-const regexDi = (v) => (Array.isArray(v) ? v : [v]).filter((r) => r instanceof RegExp);
-const combacia = (r, s) => { r.lastIndex = 0; return r.test(s); };
-
-async function appartieneAllaSuite() {
-  const cfg = await configRaccoglitore();
-  const radice = ROOT.replace(/\\/g, '/');
-  const dir = `${resolve(ROOT, cfg.testDir || '.').replace(/\\/g, '/')}/`;
-  const match = regexDi(cfg.testMatch);
-  const ignora = regexDi(cfg.testIgnore);
-  assert.ok(match.length, 'il raccoglitore non dice più con quali nomi riconosce una prova: senza quello'
-    + ' questa sentinella guarderebbe il vuoto e passerebbe sempre');
-  return (relativo) => {
-    const assoluto = `${radice}/${relativo}`;
-    return assoluto.startsWith(dir) && match.some((r) => combacia(r, assoluto))
-      && !ignora.some((r) => combacia(r, assoluto));
-  };
-}
-
-async function specDellaSuite() {
-  const dentro = await appartieneAllaSuite();
-  const fuori = nelRepo('tests').filter(dentro);
-  assert.ok(fuori.length, 'nessuna prova raccolta: la sentinella si sta guardando allo specchio');
-  return fuori;
-}
 
 const RIMEDIO = 'Spostala in tests/verifica/<numero>/ (git mv, e gli import relativi risalgono di due'
   + ' cartelle: ../../fixtures/…), oppure cancellala se era solo esplorazione. Se invece è copertura'
