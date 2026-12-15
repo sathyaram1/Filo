@@ -896,25 +896,12 @@
           throw err;
         }
         try { attesa?.close?.(); } catch (_) {}
-        // Ricompensa C3: +5 crediti subito all'invio. Best-effort, non blocca;
-        // l'importo effettivo lo decide il main (CREDIT.FEEDBACK_SEND). Con un
-        // portafoglio (#816) il premio lo dà il server dopo i controlli: qui
-        // niente cifra e niente monete, perché adesso non arriva niente.
-        let awarded = 5;
-        let premio = null;
-        try {
-          const ar = await chrome.runtime.sendMessage({ type: MSG.CREDITS_AWARD_FEEDBACK, ref: res.id || null });
-          if (ar?.ok && ar.wallet) premio = { inArrivo: !!ar.inArrivo, senzaPremio: String(ar.senzaPremio || '') };
-          else if (ar?.ok && Number(ar.credits) > 0) awarded = Number(ar.credits);
-        } catch (_) {}
-        if (!premio) flyCredits(originRect, awarded);
+        // Una segnalazione si ringrazia e basta (#3148): nessun premio, nessuna cifra.
         // «Inviato» solo a consegna avvenuta (#1667); gli allegati saltati li dice l'avviso nella finestra.
         const detto = res.consegnato ? 'Grazie! Feedback inviato.' : 'Feedback in partenza: arriva da solo appena c’è rete.';
-        const dopo = premio?.inArrivo ? ' Il premio arriva sul tuo saldo dopo i controlli.'
-          : (premio?.senzaPremio ? ` ${premio.senzaPremio}` : '');
         const conSchermata = senzaSchermata ? ` ${senzaSchermata}` : '';
-        Popup?.showToast?.(premio ? `${detto}${dopo}${conSchermata}` : `${detto} +${awarded} crediti.${conSchermata}`,
-          { duration: (premio?.senzaPremio || senzaSchermata) ? 5500 : (premio || !res.consegnato ? 4000 : 2800) });
+        Popup?.showToast?.(`${detto}${conSchermata}`,
+          { duration: senzaSchermata ? 5500 : (!res.consegnato ? 4000 : 2800) });
       } catch (e) {
         console.error('[SN feedback] submit', e);
         root.style.visibility = '';
