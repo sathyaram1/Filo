@@ -83,7 +83,8 @@ test('chat: ripristino, conferma, «annulla, rimetti com\'era» dal bottone; pro
   const riquadro = (await confirmState(chat)).text;
   expect(riquadro).not.toContain('segreta123');
   await scrollConfirmToEnd(chat);
-  await clickConfirm(chat, 'ok');
+  console.log('STATO RIPRISTINO', JSON.stringify(await confirmState(chat)));
+  await accetta(chat);
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 8_000 }).toBe('system');
   await segretiCiSono(app, 'dopo il ripristino dalla chat');
   expect((await impostazioni(app)).proxy.defaultCountry).toBe('us');
