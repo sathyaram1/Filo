@@ -283,10 +283,43 @@ test('la verifica piena non registra la critica senza la lettura: fatta la lettu
   assert.match(fermo.out, /manca la lettura del diff/);
   assert.ok(!ricevuti.some((x) => x.url.includes('routineDeliver')), 'il verdetto non parte senza la lettura');
   assert.equal(leggi(casa, ['--base', base]).status, 0);
-  const ok = await registra(casa, port, `${critica}\nLettura del diff: prove aggiunte 1 (unit 1, spec 0), toccate 0, tolte 0. Il conto sta in un posto.`);
+  const riga = `${critica}\nLettura del diff: prove aggiunte 1 (unit 1, spec 0), toccate 0, tolte 0. Allarga il manutentore: sì, chiesto. Il conto sta in un posto.`;
+  const senzaVerdetto = await registra(casa, port, riga);
+  assert.equal(senzaVerdetto.code, 1, senzaVerdetto.out);
+  assert.match(senzaVerdetto.out, /non ha scritto il suo verdetto/);
+  assert.ok(!ricevuti.some((x) => x.url.includes('routineDeliver')), '#3251: senza il verdetto in forma chiusa la critica non parte');
+  assert.equal(leggi(casa, ['--verdetto', 'chiesto']).status, 0);
+  const ok = await registra(casa, port, riga);
   assert.equal(ok.code, 0, ok.out);
   assert.match(ok.out, /verifica superata/);
-  assert.ok(ricevuti.some((x) => x.url.includes('routineDeliver')));
+  const consegna = ricevuti.find((x) => x.url.includes('routineDeliver'));
+  assert.ok(consegna);
+  assert.deepEqual(datiConsegna(consegna).lettura, { verdetto: 'chiesto', voci: [] }, 'il verdetto viaggia accanto alla critica, separato dal testo');
+});
+
+test('la verifica d’ambito «lettura» registra solo il verdetto, sul commit letto (#3251)', async (t) => {
+  const { casa, base, g } = ramoDiLavoro();
+  t.after(() => togliCartella(casa));
+  t.after(() => togliCartella(cartellaConsegna(casa)));
+  const { srv, ricevuti, port } = await fintoServer({ outcome: 'lettura_registrata', poi: 'decisione' });
+  t.after(() => srv.close());
+  const lettura = (argv) => registra(casa, port, '', ['--record-lettura', 'fid-1363', ...argv]);
+  const senzaRichiesta = await lettura([]);
+  assert.equal(senzaRichiesta.code, 1, senzaRichiesta.out);
+  assert.match(senzaRichiesta.out, /la richiesta per la lettura non c'è/);
+  scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
+  assert.match((await lettura([])).out, /lettura non registrata: manca la lettura del diff/);
+  assert.equal(leggi(casa, ['--base', base]).status, 0);
+  assert.match((await lettura([])).out, /lettura non registrata: la lettura del diff non ha scritto il suo verdetto/);
+  assert.equal((await lettura(['avanzo'])).code, 1, 'un argomento in più non registra niente');
+  assert.ok(!ricevuti.some((x) => x.url.includes('routineDeliver')), 'niente parte senza il verdetto');
+  assert.equal(leggi(casa, ['--verdetto', 'oltre', '--voci', 'l4.elenco']).status, 0);
+  const ok = await lettura([]);
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /lettura del diff registrata; si apre la decisione sul controllo bocciato/);
+  const d = datiConsegna(ricevuti.find((x) => x.url.includes('routineDeliver')));
+  assert.deepEqual([d.soloLettura, d.lettura, d.sha], [true, { verdetto: 'oltre', voci: ['l4.elenco'] }, g('rev-parse', 'HEAD')]);
+  assert.equal(d.critique, undefined, 'nessuna critica in questo giro');
 });
 
 test('la consegna di una verifica piena lascia la richiesta al lettore; la chiusura no', async (t) => {
