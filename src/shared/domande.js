@@ -124,6 +124,8 @@
     ambito: tipo({ nome: 'nomeAmbito', operazioni: 'operazioniAmbito', nonPuo: 'testoAmbito' }, { bulk: false, consenso: true, attivo: true }),
     esperimento: tipo({}, { bulk: false, consenso: true, attivo: false }),
     compito: tipo({}, { bulk: true, consenso: false, attivo: true }),
+    // Il sì alla migrazione della fila (SPEC-FILA § 4, #3043): solo dal gesto dell'owner; i lotti li lancia il manutentore.
+    migrazione_fila: tipo({}, { bulk: false, consenso: true, attivo: true }),
     // Solo in un «da fare» senza lavoro da riprendere: la risposta chiude la domanda e basta (#2229).
     nessuna: tipo({}, { bulk: false, consenso: false, attivo: true }),
   });
