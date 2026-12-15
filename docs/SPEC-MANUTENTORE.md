@@ -165,34 +165,14 @@ lavoro fatto con meno. Il lunedì rilegge gli interventi dell'owner. La spesa a
 consumo (OpenRouter, Google Cloud) la raccoglie il server ogni mattina per
 servizio, con un allarme sopra il tetto dell'owner o a una crescita forte.
 
-**L'ordine non resta mai corto.** A ogni battito e sveglia l'ordine contiene
-almeno 2×N lavori che possono partire subito; quelli in attesa, fermi, che
-restano locali o in mano all'owner non contano. Il conto lo fa il server (lo
-stato e il comando `ordine` dicono i pronti contro i 2×N). Se mancano, il
-manutentore riscrive l'ordine col criterio qui sotto; lo annota nel
-taccuino, e il recap del giorno dopo lo racconta. La spesa si regola con N,
-non svuotando l'ordine. Non in una giornata a secco.
-
-**Il criterio dell'ordine** (05/12/2026, #3016; sostituisce la classe come
-primo criterio). Parte dall'obiettivo del mese, che sta in una riga sola del
-ruolo (§ Le regole dell'ordine) e si cambia lì. L'ordine si sceglie guardando
-tutti gli aperti, non allungando quello di ieri. a) Prima ciò che blocca altri
-lavori e gli efficientamenti che si ripagano presto o tolgono lavoro
-all'owner. b) Poi le funzioni che danno un motivo per usare Filo e per
-parlarne. Lo sforzo serve solo a scegliere fra due lavori di effetto simile:
-un lavoro grosso che un tester racconta viene prima di dieci piccoli che
-nessuno nota. c) Una cosa chiesta dall'owner di persona è un indizio forte.
-d) Il resto dopo, uno ogni tanto: irrobustimenti, casi rari, residui dei
-lavori fusi, sicurezza senza danno possibile oggi. Un lavoro che prima del
-codice ha bisogno di decisioni dell'owner non è pronto: domanda, e fuori
-dall'ordine. La classe della perizia resta un dato della scheda.
-
-Poi i rami vivi: un lavoro che tocca i file di un ramo vivo aspetta, e
-intanto entra il prossimo del criterio in un'area libera; un compito può stare
-davanti a un feedback; un lavoro già iniziato non si mette in attesa di uno
-non iniziato: resta nell'ordine sopra di lui. Il 06/11 la rosa del mattino si è svuotata a metà giornata,
-nessun battito l'ha riempita e le quote sono rimaste ferme per quattordici ore
-circa.
+**La fila fra 150 e 200 lavori** (SPEC-FILA § 3.1, numeri in
+configurazione). A ogni controllo, al mattino e a ogni battito, il manutentore
+conta i lavori in fila, senza rileggere i feedback; se sono pochi lancia giri di
+lettura uno dopo l'altro, finché la fila torna nella fascia o non resta niente
+da giudicare. Quanti giri e quando lo decide lui; quali feedback entrano e in
+che ordine lo decide l'agente che legge. Con la fila corta e niente da
+giudicare lancia un giro sul catalogo (§ 2.8). La spesa si regola con N. Non in
+una giornata a secco.
 
 Fermo su un guasto suo, invece, valgono solo le accensioni del § 7.
 
