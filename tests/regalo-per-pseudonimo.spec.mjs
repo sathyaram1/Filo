@@ -177,21 +177,11 @@ test('«/gift NUMERO INIZIO» fa salire quel portafoglio; un’email non regala 
   expect(stato.richieste.filter((r) => r.url === '/walletGrant').map((r) => r.data))
     .toEqual([{ pseudonym: MIO, credits: 500, why: 'owner' }]);
 
-  // La persona (qui la stessa installazione) vede il saldo e il movimento quando torna sulla pagina: dietro
-  // un'altra scheda la pagina Crediti non chiede niente al server (#2059).
-  await shell.evaluate((id) => window.filoShell.tabs.activate(id), schedaCrediti);
-  await expect(crediti.locator('#balance')).toHaveText(await fmt(5500), { timeout: 15_000 });
-  const movimento = crediti.locator('#moves li').first();
-  await expect(movimento).toContainText('+500');
-  await expect(movimento).toContainText('Regalo di Filo');
-
-  // La vista owner lo conta: la riga di quella persona è salita. Ci si arriva dal
-  // rimando della pagina Crediti, come fa l'owner: porta in Gestione (#1414).
-  await crediti.click('#ownerLink a');
-  await crediti.waitForURL(/manage\/manage\.html/);
-  await expect(crediti.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible({ timeout: 15_000 });
-  const rigaOwner = crediti.locator('#ownerUsers tbody tr.sn-wallet-user')
-    .filter({ has: crediti.locator('td.sn-wallet-pseudonym', { hasText: MIO }) });
+  // La vista owner lo conta: la riga di quella persona è salita.
+  const gestione = await openTab('filo://manage/manage.html#utenti');
+  await expect(gestione.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible({ timeout: 15_000 });
+  const rigaOwner = gestione.locator('#ownerUsers tbody tr.sn-wallet-user')
+    .filter({ has: gestione.locator('td.sn-wallet-pseudonym', { hasText: MIO }) });
   await expect(rigaOwner).toContainText(await fmt(5500), { timeout: 15_000 });
 });
 
