@@ -179,7 +179,7 @@
               return scriviChiavi(nuova).then((r) => (r.ok ? { ...r, valore: Array.isArray(r.valore) && r.valore[i] ? r.valore[i][campoNome] : v } : r));
             },
           });
-          if (unita) box.appendChild(el('span', 'sn-manopola-unita', unita));
+          if (unita) input.after(el('span', 'sn-manopola-unita', unita));
           campo.mostra(k[campoNome], { daCapo: true });
           riga.appendChild(box);
           return { campo, input, msg };
