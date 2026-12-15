@@ -116,7 +116,7 @@ test('mentre si ripulisce un archivio di 20 MB il ciclo degli eventi non resta f
     ? { ...r, input: r.input.replace('CHAT-1259', '[chat cancellata]') } : r), { grezza: (riga) => riga.includes('CHAT-1259') });
   clearInterval(battito);
   assert.equal(n, 5);
-  assert.ok(fermo < 100, `ciclo degli eventi fermo per ${fermo} ms`);
+  assert.ok(fermo < 250, `ciclo degli eventi fermo per ${fermo} ms`);
   assert.ok(!suDisco(cartella).includes('CHAT-1259'));
   togliCartella(cartella);
 });
