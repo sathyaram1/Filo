@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
+require('../../src/shared/limiteSettimanale.js');
 require('../../src/shared/wallet.js');
 require('../../src/shared/chatErrors.js');
 const W = globalThis.SN_WALLET;
