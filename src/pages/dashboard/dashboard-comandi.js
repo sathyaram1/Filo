@@ -175,7 +175,7 @@
     usersMostrati += pagina.length;
     const totale = usersElenco.length;
     const testa = usersCerca && totale === 1 ? 'Trovata:'
-      : `${usersCerca ? `Persone con uno pseudonimo che comincia per «${citato(usersCerca)}»` : 'Persone con un portafoglio'} ${primo}-${usersMostrati} di ${totale}:`;
+      : `${usersCerca ? `Persone con uno pseudonimo che comincia per «${citato(usersCerca)}»` : 'Persone con un posto'} ${primo}-${usersMostrati} di ${totale}:`;
     const coda = usersMostrati < totale
       ? `\n\nScrivi /users altri per le prossime${usersCerca ? '' : ', o /users e l’inizio di uno pseudonimo per cercare una persona'}.`
       : '';
