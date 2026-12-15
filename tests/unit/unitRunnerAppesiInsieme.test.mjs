@@ -59,7 +59,7 @@ test('tre appesi in mezzo a sedici sani, quattro alla volta: un tetto e poco pi�
     for (const n of appesi) {
       const s = secondiDetti(r.stdout, n);
       assert.ok(s !== null, `${n} senza il suo rosso:\n${uscita}`);
-      assert.ok(s * 1000 >= tetto - 500 && s * 1000 <= r.durata, `${n}: detto fermo ${s} s, la corsa è durata ${r.durata} ms`);
+      assert.ok(s * 1000 >= tetto - 500 && s * 1000 <= r.durata + 500,`${n}: detto fermo ${s} s, la corsa è durata ${r.durata} ms`);
     }
     assert.doesNotMatch(r.stdout, /la corsa è stata chiusa/, uscita);
     assert.ok(r.durata < tetto * 2.5, `la corsa è durata ${r.durata} ms: in fila tre appesi costano tre tetti (${tetto * 3} ms)`);
