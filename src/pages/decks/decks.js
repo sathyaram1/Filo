@@ -1072,50 +1072,33 @@
     return `<div class="dk-msg-text dk-md">${html}</div>`;
   }
 
-  // Ragionamento del modello (#331): aperto mentre Filo pensa (si vede scorrere in diretta),
-  // collassato a risposta arrivata, salvo scelta esplicita dell'utente (m.cotOpen).
-  function cotHtml(m) {
-    if (!m.reasoning) return '';
-    const open = m.cotOpen !== undefined ? m.cotOpen : !!m.pending;
-    return `
-      <div class="dk-cot" data-toggle-cot="1" data-open="${open ? 1 : 0}" role="button" tabindex="0"
-           aria-expanded="${open ? 'true' : 'false'}"
-           title="${open ? 'Clicca per nascondere il ragionamento' : 'Clicca per vedere il ragionamento'}">
-        <span class="dk-cot-head"><span>${open ? '▾' : '▸'}</span><span>Ragionamento</span></span>
-        ${open ? `<div class="dk-cot-body">${esc(m.reasoning)}</div>` : ''}
-      </div>`;
-  }
-
-  // Bolla in attesa: la frase del modello appena c'è, e la fase della ricerca con quante carte su quante (#382).
-  function progressHtml(p) {
-    if (!p || !(p.total > 0)) return '<div class="dk-msg-pending">Filo sta pensando…</div>';
-    const n = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
-    const done = Math.min(Number(p.done) || 0, p.total);
-    const label = p.fase === 'controllo'
-      ? `Controllo una per una le ${n(p.total)} carte trovate…`
-      : 'Cerco le carte su Scryfall…';
-    const pct = Math.round((done / p.total) * 100);
-    return `${p.reply ? rispostaHtml(p.reply) : ''}
-      <div class="dk-msg-pending dk-progress" role="status">
-        <span>${esc(label)}</span><span class="dk-progress-n">${n(done)} di ${n(p.total)}</span>
-        <span class="dk-progress-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
-      </div>`;
-  }
+  // Il filo dell'attesa della bolla (#1372): qui solo il posto, il blocco vive fuori dall'HTML delle bolle (che si
+  // rifà a ogni ridisegno) e lo rimette al suo posto montaAttese. Lo ha la risposta in arrivo e ogni risposta che ha
+  // un lavoro salvato.
+  const attese = window.SN_DK_ATTESA.montatore({
+    log: () => $('chatLog'),
+    bollaDi: (el) => {
+      const bubble = el.closest('[data-msg-i]');
+      return bubble && current ? (chatByDeck.get(current.id) || [])[Number(bubble.dataset.msgI)] : null;
+    },
+  });
+  const attesaHtml = (m) => attese.posto(m);
+  const montaAttese = () => attese.monta();
 
   function chatBubbleHtml(m, isLast) {
     // `sn-con-azioni-msg`: lo spazio sotto per Copia e Rispondi (#2096), tenuto sempre, così comparendo non spostano niente.
     if (m.who === 'user') return `<div class="dk-msg dk-msg-user sn-con-azioni-msg">${esc(m.text)}</div>`;
-    if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${cotHtml(m)}${progressHtml(m.progress)}</div>`;
+    if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}" aria-busy="true">${attesaHtml(m)}</div>`;
     // Solo l'ultima bolla si riprova: rifarne una in mezzo metterebbe la risposta fuori posto.
     const retry = isLast ? '<button class="dk-retry" data-retry="1" title="Rimanda la stessa domanda">↻ Riprova</button>' : '';
     // La frase nomina la pagina dove si rimedia: il tasto per andarci viene prima di «Riprova», che finché
     // l'ostacolo resta rimanda la stessa domanda allo stesso muro (#663, #828.1). Come «Riprova», sull'ultima bolla.
     const pagina = isLast && m.rimedio ? window.SN_CHAT_ERRORS?.rimedioPagina?.(m.rimedio) : null;
     const via = pagina ? `<button class="dk-retry dk-rimedio" data-rimedio="1" title="${esc(pagina.title || '')}">${esc(pagina.label)}</button>` : '';
-    if (m.interrupted) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${cotHtml(m)}<div class="dk-msg-pending">Risposta interrotta. La pagina si è chiusa prima che Filo finisse.</div>${retry}</div>`;
-    if (m.stopped) return `<div class="dk-msg dk-msg-bot dk-msg-stopped" data-msg-i="${m._i}">${cotHtml(m)}<div class="dk-msg-pending">Risposta fermata.</div>${retry}</div>`;
-    if (m.error) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${cotHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}</div>`;
-    const parts = [cotHtml(m)];
+    if (m.interrupted) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta interrotta. La pagina si è chiusa prima che Filo finisse.</div>${retry}</div>`;
+    if (m.stopped) return `<div class="dk-msg dk-msg-bot dk-msg-stopped" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta fermata.</div>${retry}</div>`;
+    if (m.error) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}</div>`;
+    const parts = [attesaHtml(m)];
     // Risposta fermata a metà: la riga lo dice da nota, non da risposta, e l'ultima bolla offre «Continua».
     const CE = window.SN_CHAT_ERRORS;
     const righe = String(m.reply || '').split('\n');
@@ -1211,6 +1194,7 @@
     if (Chat.fits(msgs)) { if (capEl) capEl.remove(); } else if (!capEl) {
       log.insertAdjacentHTML('beforeend', `<p class="dk-msg dk-chat-cap" role="status">Questa chat ha superato i ${Chat.MAX_MESSAGES.toLocaleString('it-IT', { useGrouping: true })} messaggi e da qui in poi Filo non salva i nuovi. Svuotala per ripartire da zero.</p>`);
     }
+    montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
     syncCarouselHighlight();
     preloadVisibleCards();
@@ -1235,6 +1219,7 @@
     d.el.replaceWith(el);
     d.el = el;
     d.html = html;
+    montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
   }
 
@@ -1292,35 +1277,45 @@
     const lastResults = lastList ? [...lastList.cardIds] : [];
     const user = { who: 'user', text };
     const bot = { who: 'bot', pending: true, turn: newTurnId() };
-    // Ragionamento in diretta (#331): mentre il modello pensa, i chunk di CoT
-    // arrivano sul canale filo:reasoning e riempiono la bolla "sta pensando"
-    // (render con throttle: i chunk possono essere fitti). Lo stesso id ferma il turno nel main (#792).
+    // Il lavoro in diretta (#1372): ragionamento, azioni ed esiti arrivano col reqId del turno e li disegna il filo
+    // dell'attesa della home, nella bolla che aspetta. Lo stesso id ferma il turno nel main (#792).
     const reasoningReqId = `dk${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const turno = { bot, reqId: reasoningReqId, startedAt: Date.now(), stopped: false, stop: null };
+    const attesa = window.SN_DK_ATTESA.vivo();
+    attese.tieni(bot, attesa.box);
     busyChats.set(msgs, turno);
     msgs.push(user, bot);
     // Salvata subito: chi chiude la pagina adesso ritrova la domanda, con la risposta segnata come interrotta.
     // Oltre il tetto il main la rifiuta: la pagina lo dice (renderChat), la conversazione continua qui.
     editChat(deckId, { op: 'append', messages: [user, bot] });
     renderChat(true); // nuovo turno: porta la vista in fondo per mostrarlo
-    let cotRenderTimer = 0;
-    const offReasoning = (window.filo && window.filo.onReasoning)
-      ? window.filo.onReasoning((data) => {
-          if (!data || data.reqId !== reasoningReqId || !bot.pending) return;
-          if (data.progress) bot.progress = data.progress;
-          else if (data.text) bot.reasoning = (bot.reasoning || '') + data.text;
-          else return;
-          if (!cotRenderTimer) {
-            cotRenderTimer = setTimeout(() => {
-              cotRenderTimer = 0;
-              if (bot.pending) renderBubble(bot);
-            }, 250);
-          }
-        })
-      : null;
+    // Il filo cresce fuori dai ridisegni della chat: chi era in fondo ci resta, chi è salito a leggere no (#336).
+    const log = $('chatLog');
+    let inFondo = true;
+    // Il campo che mostra l'attesa si è appena aperto e ha stretto la colonna: si riparte dal fondo vero.
+    log.scrollTop = log.scrollHeight;
+    // Smette di seguire solo chi sale: anche il browser sposta la vista quando le bolle sopra cambiano misura.
+    let altezzaVista = log.scrollTop;
+    const segnaFondo = () => {
+      const d = log.scrollHeight - log.scrollTop - log.clientHeight;
+      if (d < 48) inFondo = true;
+      else if (log.scrollTop < altezzaVista) inFondo = false;
+      altezzaVista = log.scrollTop;
+    };
+    log.addEventListener('scroll', segnaFondo, { passive: true });
+    const seguiFondo = new ResizeObserver(() => { if (inFondo && attesa.box.isConnected) log.scrollTop = log.scrollHeight; });
+    seguiFondo.observe(attesa.box);
+    const mio = (data) => !!data && data.reqId === reasoningReqId && !turno.stopped;
+    const ascolti = window.filo ? [
+      window.filo.onReasoning?.((d) => { if (mio(d) && d.text) attesa.ragiona(d.text); }),
+      window.filo.onAnswer?.((d) => { if (mio(d) && d.delta) attesa.risponde(); }),
+      // Il segno di fine arriva anche dopo uno stop: la diretta si chiude comunque.
+      window.filo.onAction?.((d) => { if (d && d.reqId === reasoningReqId && (d.kind === 'fine' || !turno.stopped)) attesa.evento(d); }),
+    ].filter(Boolean) : [];
     const stopListening = () => {
-      if (offReasoning) offReasoning();
-      if (cotRenderTimer) { clearTimeout(cotRenderTimer); cotRenderTimer = 0; }
+      for (const off of ascolti.splice(0)) off();
+      seguiFondo.disconnect();
+      log.removeEventListener('scroll', segnaFondo);
     };
     const onScreen = () => current && !$('screenBuilder').hidden;
     // La risposta entra al posto del SUO turno nella chat salvata: svuotata nel frattempo (qui o altrove), non
@@ -1341,8 +1336,9 @@
       turno.stopped = true;
       bot.pending = false;
       bot.stopped = true;
-      // Chi ferma ha visto qualcosa che non gli torna: il ragionamento resta aperto dov'era.
-      if (bot.reasoning && bot.cotOpen === undefined) bot.cotOpen = true;
+      // Il filo si taglia subito, senza aspettare il main: chi ferma ha visto qualcosa che non gli torna, e il blocco
+      // resta srotolato dov'era.
+      attesa.taglia();
       stopListening();
       send({ type: MSG.DECKS_CHAT_STOP, reqId: reasoningReqId }).catch(() => {});
       if (onScreen() && chatByDeck.get(current.id) === msgs) renderChat();
@@ -1359,15 +1355,25 @@
     } catch (e) {
       failure = e;
     }
-    // Fermata: la bolla l'ha già detto e la chat è già libera. Una risposta che il main aveva già finito di scrivere
-    // nel mazzo arriva lo stesso, perché il mazzo è cambiato e la bolla deve dire come.
-    if (turno.stopped && !(r && r.ok)) return;
+    // Fermata: la bolla l'ha già detto e la chat è già libera; il lavoro fatto fin lì si salva con lei. Una risposta che
+    // il main aveva già finito di scrivere nel mazzo arriva lo stesso, perché il mazzo è cambiato e la bolla deve dire come.
+    if (turno.stopped && !(r && r.ok)) {
+      if (r && r.attivita) {
+        bot.attivita = r.attivita;
+        editChat(deckId, { op: 'fill', turn: bot.turn, message: bot });
+      }
+      return;
+    }
+    await attesa.aspettaFine();
+    // Chi seguiva il lavoro dal fondo vede anche la risposta: la decide la stessa regola del filo, non la misura di adesso.
+    const seguiva = inFondo;
     stopListening();
     bot.pending = false;
     bot.stopped = false;
-    // Il testo completo del ragionamento torna con la risposta (anche in
-    // caso d'errore): è la versione autoritativa rispetto ai chunk live.
-    if (r && r.reasoning) bot.reasoning = r.reasoning;
+    // Il lavoro del turno, giro per giro: la bolla riaperta ridisegna da qui il suo filo.
+    if (r && r.attivita) bot.attivita = r.attivita;
+    if (r && r.stopped) attesa.taglia();
+    else attesa.chiudi({ failed: !!failure || !r || !r.ok });
     if (failure) {
       bot.error = (failure && failure.message) || 'errore di rete';
     } else if (r && r.stopped) {
@@ -1415,7 +1421,8 @@
     turno.stopped = false;
     if (onScreen()) {
       if (deckChanged) await renderBuilder();
-      else renderChat();
+      else renderChat(seguiva);
+      if (seguiva && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
     }
     await saveAndRelease();
     syncWait();
@@ -2507,17 +2514,9 @@
     });
     $('chatStop').addEventListener('click', stopChat);
     const log = $('chatLog');
-    // Toggle del Ragionamento (#331): vale per bolle normali, pending e d'errore.
-    const toggleCot = (target) => {
-      const cot = target.closest && target.closest('[data-toggle-cot]');
-      if (!cot) return false;
-      const bubble = cot.closest('[data-msg-i]');
-      const m = bubble && chatMsgs()[Number(bubble.dataset.msgI)];
-      if (m) { m.cotOpen = cot.dataset.open !== '1'; renderChat(); }
-      return true;
-    };
     log.addEventListener('click', (e) => {
-      if (toggleCot(e.target)) return;
+      // Il filo dell'attesa ha i suoi clic (nodi, gomitolo): non sono della bolla.
+      if (e.target.closest('.dk-attesa')) return;
       if (e.target.closest('[data-retry]')) { retryLastTurn(); return; }
       const via = e.target.closest('[data-rimedio]');
       if (via) {
@@ -2546,13 +2545,6 @@
       // Click su un nome in prosa → carosello su TUTTE le carte della bolla (#343).
       const span = e.target.closest('.dk-prose-card');
       if (span) openCarouselFromProse(span);
-    });
-    log.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      if (e.target && e.target.matches && e.target.matches('[data-toggle-cot]')) {
-        e.preventDefault();
-        toggleCot(e.target);
-      }
     });
     log.addEventListener('mouseover', (e) => {
       const span = e.target.closest('.dk-prose-card');

@@ -8,6 +8,7 @@
 // riespandibile e i [[Nomi Carta]] in prosa diventano span.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti, giriMazzi, giriVisti } from './helpers/mazziFinti.mjs';
 
 // Mini-API Scryfall finta nel main + registro delle richieste (per asserire il
 // vincolo id<= automatico sulla ricerca della chat).
@@ -116,6 +117,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo nuovo con commander Izzet (U/R) impostato via IPC, builder aperto.
@@ -210,8 +212,8 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   expect(calls[1]).toBeGreaterThan(calls[0]);
 });
 
-// #331.1 — il ragionamento del modello (CoT) è visibile nella bolla come
-// blocco collassabile: un click lo apre (testo completo), un click lo chiude.
+// #331.1, #1372 — il ragionamento del modello si legge nel filo dell'attesa della home: a risposta arrivata è un
+// gomitolo chiuso, un click lo srotola (testo completo), un click lo riavvolge.
 test('il ragionamento del modello è visibile e collassabile al click', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
@@ -228,46 +230,40 @@ test('il ragionamento del modello è visibile e collassabile al click', async ({
   const bubble = page.locator('.dk-msg-bot').last();
   await expect(bubble).toContainText('a buon punto');
 
-  // A risposta arrivata il blocco c'è, collassato: il testo NON è visibile.
-  const cot = bubble.locator('.dk-cot');
-  await expect(cot).toBeVisible();
-  await expect(cot).toContainText('Ragionamento');
-  await expect(bubble.locator('.dk-cot-body')).toHaveCount(0);
+  // A risposta arrivata il filo è un gomitolo chiuso: il testo NON è visibile.
+  const filo = bubble.locator('.dash-activity');
+  await expect(filo).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bubble.locator('.dash-activity-label')).toContainText('Ragionamento');
+  const body = bubble.locator('.dash-activity-reasoning');
+  await expect(body).toBeHidden();
 
-  // Click → si apre col testo completo del ragionamento (chunk concatenati).
-  await cot.click();
-  const body = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
+  // Click → si srotola col testo completo del ragionamento (chunk concatenati).
+  await bubble.locator('.dash-activity-head').click();
   await expect(body).toBeVisible();
   await expect(body).toHaveText('Sto valutando le carte con haste nel formato Commander.');
   // Traccia visiva ispezionabile (gitignorata).
   await page.screenshot({ path: 'tests/.shots/decks-chat-cot-aperto.png' });
 
-  // Click di nuovo (sul blocco aperto) → si richiude.
-  await page.locator('.dk-msg-bot').last().locator('.dk-cot').click();
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cot-body')).toHaveCount(0);
+  // Click di nuovo → si riavvolge.
+  await bubble.locator('.dash-activity-head').click();
+  await expect(filo).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(body).toBeHidden();
 });
 
-// #331.3 — una query Scryfall invalida (400) NON butta il turno: il sistema fa
-// correggere la query al modello e riprova. SUCCESSO = la CardList arriva
-// comunque, senza bolla d'errore.
+// #331.3, #976 — una query Scryfall invalida (400) NON butta il turno: l'esito torna al modello col motivo del
+// servizio, e lui la corregge nel giro dopo. SUCCESSO = la CardList arriva comunque, senza bolla d'errore.
 test('query Scryfall rifiutata (400) → il modello la corregge e i risultati arrivano', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
   await mockProvider(app);
-  // Sovrascrive LLM e Scryfall: la query ROTTA (parentesi orfana) risponde
-  // 400 con details; quella corretta dal retry funziona.
+  // LLM: primo giro → query ROTTA; letto l'esito → query corretta; poi la risposta.
+  await giriMazzi(app, [
+    { text: 'Cerco carte con haste.', toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { toolCalls: [{ name: 'cerca_carte', arguments: { query: 'o:haste' } }] },
+    { text: 'Query sistemata.' },
+  ]);
+  // Sovrascrive Scryfall: la query ROTTA (parentesi orfana) risponde 400 con details; quella corretta funziona.
   await app.evaluate(() => {
-    // LLM: primo turno → query ROTTA; il messaggio di sistema di correzione
-    // ("(Sistema) La ricerca Scryfall…") → query corretta.
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      globalThis.__chatCalls.push(messages);
-      const last = String(messages[messages.length - 1].content || '');
-      const text = /\(Sistema\) La ricerca Scryfall/.test(last)
-        ? JSON.stringify({ reply: 'Query sistemata.', query: 'o:haste' })
-        : JSON.stringify({ reply: 'Cerco carte con haste.', query: 't:dinosaur (o:"deal' });
-      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-    };
     // Il fetch Scryfall: 400 con details sulla query rotta.
     globalThis.SN_SCRYFALL._setFetch(async (url) => {
       globalThis.__scryRequests.push(String(url));
@@ -316,12 +312,11 @@ test('query Scryfall rifiutata (400) → il modello la corregge e i risultati ar
   // Nessuna bolla d'errore e nessun codice tecnico in chat.
   await expect(page.locator('.dk-msg-error')).toHaveCount(0);
   await expect(page.locator('#chatLog')).not.toContainText('400');
-  // Il retry è partito con il dettaglio dell'errore Scryfall nel prompt.
-  const retryCall = await app.evaluate(() => globalThis.__chatCalls
-    .map((ms) => String(ms[ms.length - 1].content || ''))
-    .find((c) => c.includes('(Sistema) La ricerca Scryfall')));
-  expect(retryCall).toBeTruthy();
-  expect(retryCall).toContain('Unmatched parenthesis');
+  // Il giro della correzione ha letto l'esito col dettaglio dell'errore Scryfall.
+  const retryCall = (await giriVisti(app))[1].at(-1);
+  expect(retryCall.role).toBe('tool');
+  expect(retryCall.content).toContain('Scryfall ha rifiutato la query');
+  expect(retryCall.content).toContain('Unmatched parenthesis');
 });
 
 // #351 — l'agente NON deve MAI proporre carte fuori dai colori del commander,
@@ -395,23 +390,19 @@ test('carte fuori dai colori del commander vengono filtrate dai risultati dell\'
   await page.screenshot({ path: 'tests/.shots/decks-chat-identity-filter.png' });
 });
 
-// #331.2 — se anche il retry fallisce, l'utente riceve una SPIEGAZIONE in
-// italiano nella bolla normale (con la reply originale preservata), non una
-// bolla d'errore con un codice HTTP.
+// #331.2 — se anche la correzione fallisce e il modello non spiega niente, l'utente riceve una SPIEGAZIONE in
+// italiano nella bolla normale, non una bolla d'errore con un codice HTTP.
 test('doppio fallimento Scryfall → spiegazione chiara, niente codice 400', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
   await mockProvider(app);
+  // LLM: la stessa query rotta due volte, poi nessuna parola.
+  await giriMazzi(app, [
+    { text: 'Provo a cercare i dinosauri.', toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { text: '' },
+  ]);
   await app.evaluate(() => {
-    // LLM: risponde SEMPRE con la stessa query rotta (anche al retry).
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      globalThis.__chatCalls.push(messages);
-      return {
-        text: JSON.stringify({ reply: 'Provo a cercare i dinosauri.', query: 't:dinosaur (o:"deal' }),
-        model: attempts[0].model, provider: attempts[0].provider, usage: {},
-      };
-    };
     // Scryfall: /cards/search risponde SEMPRE 400.
     globalThis.SN_SCRYFALL._setFetch(async (url) => {
       const u = new URL(String(url));
@@ -440,16 +431,16 @@ test('doppio fallimento Scryfall → spiegazione chiara, niente codice 400', asy
   await page.fill('#chatInput', 'dinosauri che fanno danni');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
-  // La bolla è NORMALE (niente classe errore), la reply del modello resta
-  // visibile e la spiegazione invita a riformulare — mai "400" nudo.
-  await expect(bubble).toContainText('Provo a cercare i dinosauri.');
-  await expect(bubble).toContainText(/riformulare/i);
+  // La bolla è NORMALE (niente classe errore), la spiegazione invita a riformulare — mai "400" nudo; quello che il
+  // modello aveva scritto fra un giro e l'altro resta nel filo dell'attesa, come nota.
+  await expect(bubble.locator('.dk-msg-text')).toContainText(/riformulare/i);
+  await expect(bubble.locator('.dash-activity-note')).toHaveText('Provo a cercare i dinosauri.');
   await expect(page.locator('.dk-msg-error')).toHaveCount(0);
   await expect(page.locator('#chatLog')).not.toContainText('Scryfall 400');
   // Traccia visiva ispezionabile (gitignorata).
   await page.screenshot({ path: 'tests/.shots/decks-chat-scryfall-fallito.png' });
-  // Il retry è stato tentato (2 chiamate LLM), poi il sistema ha spiegato.
-  expect(await app.evaluate(() => globalThis.__chatCalls.length)).toBe(2);
+  // La correzione è stata tentata (due giri con la ricerca, e quello della risposta), poi il sistema ha spiegato.
+  expect(await giriVisti(app)).toHaveLength(3);
 });
 
 // #788 — la riga di sintesi di una lista. Il modello dà il titolo nella stessa risposta della query.

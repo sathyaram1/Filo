@@ -64,7 +64,7 @@ test('descrizione delle immagini, «Leggi», titolo e riassunto dell\'Editor e f
   assert.doesNotMatch(editor, /catch \([^)]*\) \{\s*if \([^)]*\) showEditorToast\('Non sono riuscito a generare il (titolo|riassunto)\.'\)/);
   assert.match(editor, /avvisoNonGenerato\('il titolo', r\)/);
   assert.match(editor, /avvisoNonGenerato\((?:manuale \? )?'il riassunto'(?: : 'il riassunto automatico')?, r\)/);
-  assert.match(leggi('src/main/services/handlers/scryfall.js'), /\.\.\.\(rimedio \? \{ rimedio \} : \{\}\)/);
+  assert.match(leggi('src/main/services/chatDeiMazzi.js'), /\.\.\.\(st\.rimedio \? \{ rimedio: st\.rimedio \} : \{\}\)/);
 });
 
 test('il «Parere di Filo» mancato non si richiede da solo, e il main dice perché manca', () => {
@@ -84,7 +84,7 @@ test('chat e parere dei mazzi prendono i dettagli dell\'errore dal pezzo condivi
   assert.deepEqual(CE.rimedioDellErrore(new Error('boh')), {});
   const ricomposto = CE.fromResponse({ error: 'x', ...CE.rimedioDellErrore(e) });
   assert.equal(ricomposto.finestra, 128000);
-  for (const f of ['src/main/services/handlers/scryfall.js', 'src/main/services/handlers/decks.js']) {
+  for (const f of ['src/main/services/chatDeiMazziStrumenti.js', 'src/main/services/handlers/decks.js']) {
     const s = leggi(f);
     assert.match(s, /CE\.rimedioDellErrore\(e\)/, f);
     assert.doesNotMatch(s, /Number\(e\.maxTokens\)/, `${f}: una copia dei dettagli resta indietro`);

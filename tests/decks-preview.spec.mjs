@@ -8,6 +8,7 @@
 // aggiunta/rimossa), non l'assenza di errori.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const CARDS = {
   'c-bolt': {
@@ -92,6 +93,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo con Lightning Bolt + Shivan Dragon dentro, builder aperto.

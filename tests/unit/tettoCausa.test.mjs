@@ -9,14 +9,12 @@ import { join, relative, sep } from 'node:path';
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
 require('../../src/shared/chatErrors.js');
-require('../../src/shared/scryfallQuery.js');
 require('../../src/shared/lunghezzaRisposte.js');
 require('../../src/shared/filoContesto.js');
 require('../../src/main/services/providers/index.js');
 require('../../src/main/services/providers/openrouter.js');
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
 const CE = globalThis.SN_CHAT_ERRORS;
-const Q = globalThis.SN_SCRYFALL_Q;
 beforeEach(() => OR.forgetModelHosts());
 
 const risposta = (status, message) => ({ status, ok: false, text: async () => JSON.stringify({ error: { message } }), headers: { get: () => null } });
@@ -163,23 +161,17 @@ test('un taglio senza niente da mostrare è un errore che nomina il tetto; uno c
 test('un involucro JSON tagliato a metà mostra il testo che il modello aveva scritto', () => {
   assert.equal(CE.campoDaJsonTagliato('{"status":"done","text":"Prima riga\\nseconda \\"citata\\" \\u00e8 tagl', ['text']), 'Prima riga\nseconda "citata" è tagl');
   assert.equal(CE.campoDaJsonTagliato('niente involucro', ['text']), null);
-  const r = Q.parseAgentReply('{"reply":"Per questo mazzo servono più pescate:\\n1. Rhystic', 'length');
-  assert.equal(r.reply, 'Per questo mazzo servono più pescate:\n1. Rhystic');
 });
 
 // #1302: il recupero vale solo per una risposta che il tetto ha fermato e che comincia dall'involucro.
 test('una risposta intera scritta male, o della prosa con un esempio fra graffe, si mostra intera', () => {
-  const citazioni = '{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa"}';
-  assert.equal(Q.parseAgentReply(citazioni, 'stop').reply, citazioni);
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto"}', ['text'], 'stop'), null);
   const prosa = 'Per cercare scrivi così: {"text": "esempio", "x": …} e poi premi Invio.';
   assert.equal(CE.testoDaInvolucro(prosa, ['text'], 'length'), null);
-  assert.equal(Q.parseAgentReply('Puoi scrivere {"reply": "una prova" ... come esempio.', 'stop').reply, 'Puoi scrivere {"reply": "una prova" ... come esempio.');
 });
 
 test('fermata prima che il campo del testo cominci: niente involucro grezzo da mostrare', () => {
   assert.equal(CE.testoDaInvolucro('{"action":"shell","command":"ls -', ['text'], 'length'), '');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste t:creature', 'length').reply, '');
   assert.equal(CE.testoDaInvolucro('```json\n{"text":"Prima parte', ['text'], 'length'), 'Prima parte');
 });
 
@@ -187,12 +179,9 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
   for (const prosa of ['Il file package.json deve contenere {"type":"module"} per usare import.', 'Nel corpo della richiesta metti {"text":"ciao"} e invia.']) {
     assert.equal(CE.involucroIntero(prosa), null, prosa);
   }
-  const mazzi = 'Il formato di import è {"reply":"x","import":[{"name":"Sol Ring","qty":1}]} ma basta scrivere i nomi.';
-  assert.deepEqual([Q.parseAgentReply(mazzi, 'stop').reply, Q.parseAgentReply(mazzi, 'stop').import], [mazzi, []]);
   // Un involucro dentro un recinto o fra spazi resta un involucro.
   assert.deepEqual(CE.involucroIntero('```json\n{"text":"ciao"}\n```'), { text: 'ciao' });
   assert.deepEqual(CE.involucroIntero('\n  {"text":"ciao"}  \n'), { text: 'ciao' });
-  assert.equal(Q.parseAgentReply('```json\n{"reply":"x","import":[{"name":"Sol Ring"}]}\n```', 'stop').import.length, 1);
   // L'Aiuto legge l'involucro dalla stessa porta, non dalla fetta fra la prima e l'ultima graffa.
   const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
   const parse = sidebar.slice(sidebar.indexOf('function parseAssistantOutput('), sidebar.indexOf('function filoActionLabel('));
@@ -202,13 +191,7 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
 
 // #1302.2 — una frase sulla stessa riga da un lato solo non spegne un involucro intero; un esempio qualunque in coda
 // a una frase, senza i campi della superficie, resta prosa.
-test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge, nei mazzi e nell\'Aiuto', () => {
-  const prima = Q.parseAgentReply('Certo! {"reply":"Ecco gli artefatti che danno mana.","query":"t:artifact"}', 'stop');
-  assert.equal(prima.reply, 'Ecco gli artefatti che danno mana.');
-  assert.equal(prima.query, 't:artifact');
-  const dopo = Q.parseAgentReply('{"reply":"Ecco gli artefatti.","query":"t:artifact"} Spero ti sia utile!', 'stop');
-  assert.equal(dopo.reply, 'Ecco gli artefatti.');
-  assert.equal(dopo.query, 't:artifact');
+test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge nell\'Aiuto', () => {
   const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
   const i = sidebar.indexOf('  function parseAssistantOutput(');
   let j = sidebar.indexOf('{', sidebar.indexOf(')', i));
@@ -226,12 +209,10 @@ test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge, n
   const esempio = 'Nel file metti questo: {"type":"module"}';
   assert.equal(CE.involucroIntero(esempio, ['text', 'action']), null);
   assert.equal(aiuto(esempio, 'stop').display, esempio);
-  assert.equal(Q.parseAgentReply('Il formato è questo: {"name":"Sol Ring","qty":1}', 'stop').reply, 'Il formato è questo: {"name":"Sol Ring","qty":1}');
 });
 
 test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritto', () => {
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto e poi su "Chiudi", quindi', ['text'], 'length'), 'Clicca su "Salva" in alto e poi su "Chiudi", quindi');
-  assert.equal(Q.parseAgentReply('{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa', 'length').reply, 'Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa');
   // La " che chiude davvero il campo, prima della chiave seguente, della graffa o della fine, chiude ancora.
   assert.equal(CE.campoDaJsonTagliato('{"text":"abc","status":"do', ['text']), 'abc');
   assert.equal(CE.campoDaJsonTagliato('{"text":"abc", "sta', ['text']), 'abc');
@@ -241,8 +222,6 @@ test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritt
 test('tagliata dal tetto con una frase prima dell\'involucro: la frase e il testo, mai la graffa', () => {
   const s = 'Ecco la risposta: {"text":"ciao a me';
   assert.equal(CE.testoDaInvolucro(s, ['text'], 'length'), 'Ecco la risposta: ciao a me');
-  assert.equal(Q.parseAgentReply(s, 'length').reply, 'Ecco la risposta:');
-  assert.equal(Q.parseAgentReply('Ecco: {"reply":"ciao a me', 'length').reply, 'Ecco: ciao a me');
 });
 
 test('una risposta interrotta dentro un blocco di codice lo chiude prima della frase', () => {

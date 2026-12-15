@@ -175,7 +175,8 @@ test('nella chat dei Mazzi la risposta ha le spiegazioni al passaggio, e le cart
       const reply = globalThis.__mazziRichieste.length === 1
         ? 'Con questo comandante conta il {{ramp|Le carte che ti danno mana in più nei primi turni.}}: prova **[[Sol Ring]]**.'
         : 'Il ramp accelera il mana.';
-      return { text: JSON.stringify({ reply }), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
+      return { text: reply, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
     globalThis.__origMazzi = { c: globalThis.SN_PROVIDERS.completeWithFallback, s: globalThis.SN_PROVIDERS.streamCompleteWithFallback };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
