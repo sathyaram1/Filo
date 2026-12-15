@@ -155,6 +155,8 @@ describe('D-207 — la cartella riusata non riporta il ramo a un giro passato', 
       const l = await esegui(casa, dirStato, port, [], resolve(REPO, 'scripts', 'lettura-diff.mjs'));
       assert.equal(l.code, 0, `la lettura si fa sulla richiesta lasciata dal giro: ${l.se}`);
       assert.match(l.so, /La griglia non si toglie/);
+      // #3251: la lettura scrive il suo verdetto in forma chiusa, che la critica porta al server.
+      assert.equal((await esegui(casa, dirStato, port, ['--verdetto', 'no'], resolve(REPO, 'scripts', 'lettura-diff.mjs'))).code, 0);
       const v = await esegui(casa, dirStato, port, ['--record-verifier', ID, CRITICA_OK]);
       assert.equal(v.code, 0, `la critica sulla punta verificata si registra senza riportare indietro il codice: ${v.se}${v.so}`);
       const verdetto = ricevuti.find((x) => x.url.includes('routineDeliver') && x.body.intent === 'verdict');
