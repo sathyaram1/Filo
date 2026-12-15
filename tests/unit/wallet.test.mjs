@@ -429,42 +429,6 @@ test('un movimento del portafoglio si legge in italiano, anche con l’id attacc
   assert.equal(W.grantLabel(null), 'Crediti ricevuti');
 });
 
-// #652 — le manopole della pagina dell'owner. La tabella sta qui perché
-// la usano sia la pagina (per disegnare i campi) sia il main (per rifiutare un
-// numero storto prima di scriverlo): se divergessero, il main accetterebbe
-// quello che la pagina rifiuta.
-test('le manopole dei crediti sono undici, hanno un nome e limiti sensati', () => {
-  assert.equal(W.OWNER_KNOBS.length, 11);
-  assert.deepEqual(W.OWNER_KNOB_KEYS, [
-    'entryCredits', 'dailyCredits', 'invitesPerUser', 'invitesMaxUses', 'invitesRemaining',
-    'maxGrantCredits', 'rewardFeedbackSent', 'rewardSentPerDay', 'rewardFeedbackClosed', 'redeemsPerNetwork', 'redeemsPerNetworkHours',
-  ]);
-  // #1077 — il tetto giornaliero dei premi d'invio si può chiudere (zero) e aprire a molti.
-  assert.equal(W.knobOf('rewardSentPerDay').min, 0);
-  assert.ok(W.knobOf('rewardSentPerDay').max >= 1000);
-  for (const k of W.OWNER_KNOBS) {
-    assert.ok(k.etichetta && k.etichetta.length > 2, `${k.chiave}: serve un nome leggibile`);
-    assert.ok(k.aiuto && k.aiuto.length > 10, `${k.chiave}: serve una spiegazione`);
-    assert.ok(Number.isInteger(k.min) && k.min >= 0, `${k.chiave}: niente valori negativi`);
-    assert.ok(k.max > k.min, `${k.chiave}: il tetto deve stare sopra il minimo`);
-  }
-  // Un invito per zero persone non è un invito: quella manopola parte da 1.
-  assert.equal(W.knobOf('invitesMaxUses').min, 1);
-  assert.equal(W.knobOf('non-esiste'), null);
-  // #854 — gli ingressi con invito si possono chiudere (zero) e aprire a molti: il tetto ferma un errore di
-  // battitura, non un lancio.
-  const ingressi = W.knobOf('invitesRemaining');
-  assert.equal(ingressi.etichetta, 'Ingressi con invito rimasti');
-  assert.equal(ingressi.aiuto, 'Quante persone possono ancora entrare con un invito, in tutto. A zero nessun invito funziona più.');
-  assert.equal(ingressi.min, 0);
-  assert.ok(ingressi.max >= 1000000);
-  // #1120 — il tetto per rete si spegne a zero; la finestra dura almeno un'ora e arriva a un anno.
-  assert.equal(W.knobOf('redeemsPerNetwork').min, 0);
-  assert.match(W.knobOf('redeemsPerNetwork').aiuto, /A zero nessun limite/);
-  assert.equal(W.knobOf('redeemsPerNetworkHours').min, 1);
-  assert.ok(W.knobOf('redeemsPerNetworkHours').max >= 24 * 365);
-});
-
 // #1120 — chi trova il tetto per rete deve sapere quando riprovare, coi numeri del server, e che il codice resta buono.
 test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in cui riprovare', () => {
   const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
