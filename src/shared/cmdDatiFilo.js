@@ -236,9 +236,8 @@
     const dati = datiDi(ctx, c);
     if (!dati.length) return '';
     const { testo, ripristina } = conVariabili(percorso, ctx.variabili);
-    const pulito = P.pulisciPercorso ? P.pulisciPercorso(ripristina(testo)) : ripristina(testo).trim();
     let r = '';
-    for (const p of puntiDi(pulito, c)) r = peggiore(r, relazioneVera(p, dati, c, typeof ctx.esiste === 'function'));
+    for (const p of puntiDi(ripristina(testo).trim(), c)) r = peggiore(r, relazioneVera(p, dati, c, typeof ctx.esiste === 'function'));
     return r;
   }
 
