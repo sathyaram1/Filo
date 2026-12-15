@@ -142,7 +142,7 @@ function matchTokens(host, ids, classes) { return matchTokensIn(list, host, ids,
 
 function cacheFile() {
   let base = '';
-  try { base = require('electron').app.getPath('userData'); } catch (_) { base = process.env.FILO_USER_DATA || '.'; }
+  try { base = require('electron').app.getPath('userData'); } catch (_) { base = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || '.'; }
   return path.join(base, 'adblock', 'cookie-banners.json');
 }
 
