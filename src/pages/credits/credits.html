@@ -23,13 +23,15 @@
     <h1 id="title">Uso di Filo</h1>
 
     <section class="sn-uso-settimana" id="settimana">
-      <div class="sn-uso-cifre">
-        <span class="sn-uso-pct" id="percentuale">–</span>
-        <span class="sn-muted sn-uso-azzera" id="azzera"></span>
-        <span class="sn-uso-copiato" id="copiato" role="status" hidden></span>
-      </div>
-      <div class="sn-uso-barra" id="barra" role="meter" aria-label="Uso della settimana" aria-valuemin="0" aria-valuemax="100" tabindex="0" draggable="true">
-        <span class="sn-uso-pieno" id="barraPiena"></span>
+      <div class="sn-uso-misura" id="misura" tabindex="0" draggable="true">
+        <div class="sn-uso-cifre">
+          <span class="sn-uso-pct" id="percentuale">–</span>
+          <span class="sn-muted sn-uso-azzera" id="azzera"></span>
+          <span class="sn-uso-copiato" id="copiato" role="status" hidden></span>
+        </div>
+        <div class="sn-uso-barra" id="barra" role="meter" aria-label="Uso della settimana" aria-valuemin="0" aria-valuemax="100">
+          <span class="sn-uso-pieno" id="barraPiena"></span>
+        </div>
       </div>
       <p class="sn-uso-stato" id="stato" role="status"></p>
       <button type="button" class="sn-btn sn-btn-secondary" id="riprova" hidden>Riprova</button>
