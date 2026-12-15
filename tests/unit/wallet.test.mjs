@@ -175,26 +175,14 @@ test('il codice si estrae da quello che si incolla: riga intera, spazi, minuscol
   assert.equal(W.extractCode(''), '');
 });
 
-// #1138: il conteggio locale non passa al portafoglio, e la frase non lo nomina
-// qualunque cosa il server rimandi (un server ancora col tetto vecchio compreso).
-test('la frase del riscatto riuscito dice solo i crediti d’ingresso, mai quelli di prima', () => {
-  const casi = [
-    { migrated: 0, localRequested: 0, cutReason: null },
-    { migrated: 0, localRequested: 1000, cutReason: 'migrate_cap' },
-    { migrated: 0, localRequested: 300, cutReason: 'global_cap' },
-    { migrated: 0, localRequested: 12000 },
-    { migrated: 1010, localRequested: 1010, cutReason: null },
-    { migrated: 952, localRequested: 1500, cutReason: 'global_cap' },
-  ];
-  for (const c of casi) {
-    const frase = W.redeemOkMessage({ entryCredits: 5000, ...c });
-    assert.equal(frase, 'Invito riscattato: hai 5.000 crediti d’ingresso.', JSON.stringify(c));
-    assert.doesNotMatch(frase, /avevi|nessuno|oltre|posto|1\.000|1\.010|12\.000|300|952/);
+// #3148: il riscatto riuscito dice che Filo è pronto, mai una cifra, qualunque cosa il server rimandi.
+test('la frase del riscatto riuscito dice che Filo è pronto, senza cifre né crediti', () => {
+  for (const c of [{}, { entryCredits: 5000 }, { migrated: 952, localRequested: 1500, cutReason: 'global_cap' }]) {
+    const frase = W.redeemOkMessage(c);
+    assert.equal(frase, 'Invito riscattato: Filo è pronto.', JSON.stringify(c));
+    assert.doesNotMatch(frase, /credit|\d/);
   }
-  // Senza il numero d'ingresso: la frase di sempre, senza cifre.
-  assert.equal(W.redeemOkMessage({ entryCredits: 0, migrated: 0, localRequested: 1000 }), W.REDEEM_MESSAGES.ok);
   assert.equal(W.redeemOkMessage(), W.REDEEM_MESSAGES.ok);
-  assert.match(W.redeemOkMessage({ entryCredits: 12345 }), /12\.345 crediti d’ingresso/);
 });
 
 // ── Link d'invito (#651) ────────────────────────────────────────────────────
