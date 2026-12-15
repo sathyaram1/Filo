@@ -1,9 +1,7 @@
 // Il link d'invito (#651): un invito si dà come link, vale per più persone, e
 // chi lo riceve non deve ricopiare niente.
 //
-//   - nel campo della pagina Crediti va bene il link intero, non solo il codice;
-//   - gli inviti si vedono come link da dare, con quanti sono entrati su
-//     quanti posti e chi;
+//   - nel campo della pagina Uso di Filo va bene il link intero, non solo il codice;
 //   - al primo avvio dopo aver scaricato Filo dalla pagina dell'invito, il
 //     server dice qual è l'invito che aspetta questa installazione e Filo lo
 //     riscatta da solo;
