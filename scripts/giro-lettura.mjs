@@ -383,7 +383,8 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
     ...(turno ? { turno } : {}), ...(catalogo ? { catalogo: true } : {}), ...(doppioni ? { doppioni } : {}) });
   if (!r || r.ok === false) { console.error(`RIFIUTATO dal server: ${(r && (r.motivo || r.reason)) || 'nessuna risposta'}. Niente consegnato; esito e schede restano in ${cartella}.`); return 4; }
   console.log(`Consegnato al server: giro ${r.giro}, ${trattino(r.voci)} voci, ${trattino(r.schede)} schede, ${trattino(r.domande)} domande`
-    + `${doppioni ? `, ${trattino(r.unioni)} unioni e ${trattino(r.doppioni)} doppioni` : ''}. Lo applica il manutentore.`);
+    + `${doppioni ? `, ${trattino(r.unioni)} unioni e ${trattino(r.doppioni)} doppioni` : ''}`
+    + `${r.doppioniRifiutati ? ' (doppioni lasciati fuori dal server: la fila è cambiata dalla lettura)' : ''}. Lo applica il manutentore.`);
   return 0;
 }
 
