@@ -80,7 +80,7 @@ test('scrivendo l’inizio dello pseudonimo dopo /users si vede quella persona s
   const ultima = () => bolle.locator('.dash-bubble-filo').last();
 
   await scrivi(page, `/users ${pseudo(99).slice(0, 6).toUpperCase()}`);
-  await expect(ultima()).toContainText(`${pseudo(99)} — 199 crediti`, { timeout: 8000 });
+  await expect(ultima()).toContainText(`${pseudo(99)} — settimana 90%, limite 10 $`, { timeout: 8000 });
   await expect(ultima()).toContainText('Trovata:');
   await expect(bolle).not.toContainText(pseudo(0));
   await page.screenshot({ path: 'tests/.shots/679-3-utenti-cerca.png', fullPage: false });
