@@ -582,7 +582,7 @@ function configureFromSettings(settings) {
   const was = enabled;
   enabled = isEnabled(settings);
   if (was !== enabled) avvisaLePagine();
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   if (enabled) {
     ensurePeriodicRefresh();
     if (!was && (!blockedDomains.size || (Date.now() - lastUpdatedAt) >= REFRESH_INTERVAL_MS)) {
