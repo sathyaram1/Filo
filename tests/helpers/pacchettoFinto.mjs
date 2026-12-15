@@ -1,7 +1,7 @@
 // Pacchetti finti per le prove di after-pack e dei fusibili (#1540): l'eseguibile con il filo dei fusibili (tutti
 // accesi), un app.asar vero e l'impronta dichiarata dove electron-builder la mette (exe su Windows, Info.plist su Mac).
 
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, chmodSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
