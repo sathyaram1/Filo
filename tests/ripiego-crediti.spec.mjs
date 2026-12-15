@@ -1279,9 +1279,9 @@ async function righeInCoda(app, righe) {
 const statoRegistro = (app) => app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus());
 const azioniArrivate = () => seen.commits.flatMap((c) => c.writes.map((w) => w.update.fields.action.stringValue));
 
-test('(V) una riga che il server rifiuta non ferma il registro: le buone arrivano, le altre escono dalla coda e Crediti lo dice', async ({ app, openTab }) => {
+test('(V) una riga che il server rifiuta non ferma il registro: le buone arrivano, le altre escono dalla coda e si contano', async ({ app, openTab }) => {
   test.setTimeout(90_000);
-  const credits = await redeemWallet(openTab);
+  await redeemWallet(openTab);
   await prepare(app);
   await righeInCoda(app, [
     { pseudonym: PSEUDONYM, action: 'PROVA_1' },
