@@ -324,35 +324,12 @@ quando il compito chiude.
 quando lo scopre, consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server
 dal suo ramo. Il segno quindi non aspetta l'owner: non va fra le sue cose da fare, né nel recap né nelle domande.
 
-L'ordine decide cosa parte: i lavori dell'ordine, primi lavori o già iniziati (verifica, correzione, controllo), vanno
-nella sua sequenza, a qualunque priorità; i lavori già iniziati fuori dall'ordine vengono dopo l'ordine, per urgenza. Un
-feedback consegnato che vuoi finito presto lo lasci nell'ordine, o ce lo rimetti al posto che gli spetta; uno fuori
-dall'ordine fermo da ore porta il perché sulla scheda («lavori davanti nella sequenza dell'ordine»). Un numero chiuso
-o non aperto il server lo salta. Le sessioni libere (compiti, sessioni accese a mano) seguono la sequenza dell'ordine
-come il pacemaker: prima le 3 e le risposte dell'owner, poi l'ordine, poi i lavori già iniziati fuori dall'ordine, poi
-il resto per urgenza. Una voce dell'ordine parte a ogni priorità anche nella sessione che il pacemaker accende per lei,
-e anche fra i lavori del server. Nell'ordine conta
-solo un feedback con un lavoro che una routine prende adesso o che si sbloccherà da sé: uno in design, aligned o
-unlabeled aspetta te; uno che aspetta un feedback chiuso senza fusione non partirà mai (il server lo sposta in design);
-uno che aspetta un feedback aperto non parte finché quello non è fuso, e se l'aspettato non è nell'ordine non
-partirebbe mai. Un ordine di soli numeri così vale come nessun ordine. `accendi` li rifiuta e dice il rimedio
-(l'aspettato, il pacchetto al posto della sua unita, o togliere il numero).
-
-Le schede stanno nei feedback: `npm run feedback:schede -- elenca` scrive l'indice, le copia nella cartella e manda
-ai feedback le schede buone della cartella che loro non hanno (in una routine passa dal server col tuo biglietto, che
-deve girare fra i riservati). Se chiude con «ancora fuori», l'indice c'è lo stesso: rilancia quando il server risponde.
-
 Le schede: `pacchetto di …` dice chi è un pacchetto; gli originali assorbiti non hanno più una scheda (il loro lavoro è
-il pacchetto, e alla sua fusione si chiudono come risolti). `aspetta #P` resta sui pacchetti di prima. `aspetta` porta solo le attese che
-bloccano ancora, ognuna col suo stato; `aspettava` quelle già fuse, che non fermano niente; «attese che non fermano
-una priorità 3» le tue su una 3, che parte lo stesso (tornano a fermare se la priorità scende). Una «chiuso senza
-fusione» blocca per sempre: spostala sull'originale (`attesa <B> <vecchio> --togli`, poi `attesa <B> <originale>`). Una scheda «non riletta» non basta per
-togliere lavoro; una «SCHEDA VECCHIA», «NON BUONA», «SENZA IL TIMBRO DELLO SCRIPT» o fra le «Scartate» va rifatta
-prima di decidere su di lei (`npm run feedback:schede -- scrivi --solo N`); con «SCHEDE LOCALI MANCANTI» decidi su
-quello che dice il server, e prima `elenca`. Un feedback fermo su una domanda per l'owner ha la sua riga: aspetta
-lui, accenderlo non serve. «RESTA LOCALE (motivi)» è un lavoro server che nessuna routine prende perché il biglietto
-nascerebbe sporco: nel recap scrivi quei motivi, non un'ipotesi; ramo e note sporchi li toglie l'owner da Gestione
-(«Dichiara fidato com'è»).
+il pacchetto, e alla sua fusione si chiudono come risolti). `aspetta` porta solo le attese che bloccano ancora, ognuna
+col suo stato; `aspettava` quelle già fuse, che non fermano niente. Una «chiuso senza fusione» blocca per sempre:
+spostala sull'originale (`attesa <B> <vecchio> --togli`, poi `attesa <B> <originale>`). «RESTA LOCALE (motivi)» è un
+lavoro server che nessuna routine prende perché il biglietto nascerebbe sporco: nel recap scrivi quei motivi, non
+un'ipotesi; ramo e note sporchi li toglie l'owner da Gestione («Dichiara fidato com'è»).
 
 ## Guasti
 
