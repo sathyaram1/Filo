@@ -192,7 +192,7 @@ test('in lista d’attesa: la posizione e il campo del codice; il tasto destro n
   await expect.poll(() => posto(app), { timeout: 20_000 }).toBe('attesa');
   const pagina = await openTab(PAGINA);
   await expect(pagina.locator('#stato')).toHaveText('Filo è al completo in questo periodo: sei in lista (posizione 3), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.', { timeout: 15_000 });
-  await expect(pagina.locator('#percentuale')).toHaveText('–');
+  await expect(pagina.locator('#misura'), 'senza posto non c’è una settimana da misurare').toBeHidden();
   await expect(pagina.locator('#redeemForm')).toBeVisible();
   await expect(pagina.locator('#inviteCode')).toBeVisible();
   await expect(pagina.locator('#ownKeyForm')).toBeVisible();
