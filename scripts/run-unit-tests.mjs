@@ -640,7 +640,7 @@ export function testoRunnerAppeso(inCorso, margineMs, root = REPO_ROOT) {
   return `[test:unit] ROSSO: node --test non raccoglieva da ${durataDetta(margineMs)} un suo processo già uscito: era appeso lui, `
     + `e la corsa è stata chiusa.${file}`;
 }
-// Le righe rosse dei testi qui sopra le riconosce lib/registro-unit.mjs, per chi legge il registro.
+// Le righe rosse dei testi qui sopra le riconosce rossi-unit.mjs, per chi legge il registro.
 
 /** Le righe «pid ppid riga di comando» dell'elenco dei processi, in { pid, ppid, riga }. PURA. */
 export function leggiProcessi(testo) {
