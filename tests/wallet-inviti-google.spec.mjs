@@ -69,7 +69,7 @@ test.beforeAll(async () => {
 });
 
 const T_ATTESA_RETE = 'primo avvio dal link: se dalla connessione sono già entrati in tre, la home dice perché e quando riprovare';
-const T_ATTESA_SENZA_GOOGLE = 'primo avvio dal link senza Google: il benvenuto non promette inviti da dare e dice dove collegarlo';
+const T_ATTESA_SENZA_GOOGLE = 'primo avvio dal link: il benvenuto dice che Filo è pronto, senza promettere inviti da dare né crediti (#3148)';
 
 test.beforeEach(({}, testInfo) => {
   redeemed = false; linked = false; rifiuto = null; inAttesa = null; giaUsato = false;
