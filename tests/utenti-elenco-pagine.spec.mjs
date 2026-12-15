@@ -29,8 +29,8 @@ async function vistaFinta(page) {
     };
   }, Array.from({ length: 120 }, (_, i) => ({
     pseudonym: pseudo(i),
-    balance: { credits: 100 + i },
-    invitedBy: 'owner',
+    limiteUsd: 10,
+    usoSettimanaUsd: i % 10,
     createdAt: new Date(Date.UTC(2026, 8, 1) - i * 60_000).toISOString(),
   })));
 }
