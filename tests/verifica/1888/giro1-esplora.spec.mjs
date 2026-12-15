@@ -34,19 +34,33 @@ test('chat lunga: ogni turno porta il filo intero, la cancellazione non ferma il
   }, messaggi);
 
   const esito = await app.evaluate(async (_e, id) => {
-    const lag = { max: 0, n: 0 };
-    let ultimo = performance.now();
-    const h = setInterval(() => { const t = performance.now(); lag.max = Math.max(lag.max, t - ultimo - 5); ultimo = t; lag.n++; }, 5);
+    const sonda = () => {
+      const lag = { max: 0, n: 0, lunghi: [] };
+      const t0 = performance.now();
+      let ultimo = t0;
+      const h = setInterval(() => {
+        const t = performance.now(); const g = t - ultimo - 5;
+        if (g > lag.max) lag.max = g;
+        if (g > 40) lag.lunghi.push([Math.round(t - t0), Math.round(g)]);
+        ultimo = t; lag.n++;
+      }, 5);
+      return { lag, ferma: () => { clearInterval(h); lag.max = Math.round(lag.max); return lag; } };
+    };
+    const quieto = sonda();
+    await new Promise((r) => setTimeout(r, 1500));
+    const fermo = quieto.ferma();
+    const s1 = sonda();
     const t0 = Date.now();
     await globalThis.SN_FILO_CHATS.remove(id);
     const elenco = Date.now() - t0;
+    const lagElenco = s1.ferma();
+    const s2 = sonda();
     await globalThis.SN_FILO_CHATS.copieDimenticate();
     const tutto = Date.now() - t0;
-    clearInterval(h);
-    return { elenco, tutto, lag };
+    return { elenco, tutto, fermo, lagElenco, lagCopie: s2.ferma() };
   }, chatId);
-  console.log(`[verifica 1888] chat lunga: elenco ${esito.elenco} ms, copie ${esito.tutto} ms, blocco massimo del main ${Math.round(esito.lag.max)} ms su ${esito.lag.n} battiti`);
-  expect(esito.lag.max).toBeLessThan(100);
+  console.log(`[verifica 1888] chat lunga: elenco ${esito.elenco} ms, copie ${esito.tutto} ms; a riposo ${JSON.stringify(esito.fermo)}; durante remove ${JSON.stringify(esito.lagElenco)}; durante la ripulitura ${JSON.stringify(esito.lagCopie)}`);
+  expect(Math.max(esito.lagElenco.max, esito.lagCopie.max)).toBeLessThan(100);
   const testo = readdirSync(cartella).map((f) => readFileSync(join(cartella, f), 'utf8')).join('\n');
   expect(testo.match(/KAPPA\d+X/g) || []).toEqual([]);
 });
