@@ -156,8 +156,8 @@ test('(1) profilo nuovo e posto libero: la chat risponde senza che l’utente in
   await expect(bolla).toContainText('RISPOSTA-OK', { timeout: 30_000 });
   console.log(`[misura] risposta della chat dopo l'ingresso: ${Date.now() - t0} ms`);
   expect(seen.completions.some((c) => c.key === PERSONAL_KEY)).toBe(true);
-  // Nessuna schermata sui crediti: la home non ha mostrato avvisi d'ingresso.
-  await expect(h.getByText('Filo è al completo')).toHaveCount(0);
+  // Nessuna schermata: la home non ha mostrato riquadri d'ingresso.
+  expect(await confirmText(h)).toBe('');
 });
 
 test('(2) al completo: la frase con la posizione, poi il posto arriva da solo con l’avviso e la chat risponde', async ({ app, shell }) => {
