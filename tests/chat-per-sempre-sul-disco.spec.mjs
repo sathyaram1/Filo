@@ -85,6 +85,8 @@ test('«cancella per sempre questa chat» con la parola: il testo non resta in n
   await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_CHATS.list({ nascoste: true }))).map((c) => c.id), { timeout: 20_000 })
     .not.toContain(chatId);
 
+  await new Promise((r) => setTimeout(r, 3000));
+  console.log('DEBUG-EVENTI\n' + readFileSync(join(cartella, 'filo', 'eventi.jsonl'), 'utf8').split('\n').slice(-12).map((r) => r.slice(0, 400)).join('\n'));
   // Il turno finisce e la pagina scrive quello che deve: poi nessun file della cartella dati ha più la parola.
   await expect.poll(() => fileConLaParola(cartella), { timeout: 15_000, intervals: [500, 1000, 2000] }).toEqual([]);
 });
