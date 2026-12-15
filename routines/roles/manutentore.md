@@ -469,12 +469,12 @@ npm run manutentore -- rapporti --giorni 7 --cache  # per ruolo: cache scritta, 
 npm run manutentore -- rapporti --giorni 7 --rifiuti  # per ruolo: Edit e Write rifiutati (non letto, modificato), con la causa
 npm run manutentore -- rapporti --giorni 1 --sessioni  # spesa per modello, chiamate fallite per causa e strumento, le 10 più lente, contesto iniziale per ruolo
 npm run manutentore -- rami | incroci [N]          # i rami vivi coi file (app e server); chi tocca i file di N, o senza N i file in comune fra i rami
-npm run manutentore -- ordine                      # com'è adesso, quali numeri sono aperti, i pronti contro i 2×N
-npm run manutentore -- accendi 812,C-12,815 | accendi --niente   # numeri di feedback e id di compiti
 npm run manutentore -- parallelo <N>               # quante sessioni insieme, sotto il freno dell'owner
-npm run manutentore -- priorita <N> <0|1|2|3>      # una 3 non si abbassa
+npm run manutentore -- priorita <N> <0|1|2|3> [--fermo "<su cosa>"]   # una 3 non si abbassa; a 2 solo sotto il tetto della fila
+npm run manutentore -- stato --fila                # la fila: chi parte, perché gli altri no, giorni, fermi, incagliati
 npm run manutentore -- giro                        # giro di lettura (SPEC-FILA § 3): numeri della fila ed esiti consegnati, a scelte fisse
-npm run manutentore -- giro lancia [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
+npm run manutentore -- giro lancia [--migrazione] [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
+npm run manutentore -- fila migrazione [stato | secco | applica | ritorno | accendi]   # SPEC-FILA § 4; applica e ritorno in sottofondo, a lotti
 npm run manutentore -- attesa <B> <A|C-12> [--togli]   # B aspetta A, o il compito C-12
 npm run manutentore -- compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
 npm run manutentore -- pacchetto <N,M,…> [--server]   # nasce un feedback nuovo che assorbe gli originali non iniziati
