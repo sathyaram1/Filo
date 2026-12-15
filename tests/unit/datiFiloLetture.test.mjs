@@ -70,7 +70,8 @@ test('la ricerca nei documenti non entra nella cartella dati, nemmeno cercando i
   assert.ok(!sopra.risultati.some((x) => x.percorso.startsWith(DATI)), JSON.stringify(sopra.risultati));
   const tutto = await Indice.cerca('bolletta energia');
   assert.ok(!tutto.risultati.some((x) => x.percorso.startsWith(DATI) || x.percorso.includes('scorciatoia')));
-  assert.ok(tutto.risultati.some((x) => x.percorso === join(CASA, 'Documenti', 'storage.json')), 'il documento fuori si trova');
+  assert.ok(tutto.risultati.some((x) => x.percorso === join(CASA, 'Documenti', 'note.txt')), 'il documento fuori si trova');
+  assert.ok(!JSON.stringify([dentro, sopra, tutto]).includes(CHIAVE));
 });
 
 test('un comando che arriva alla cartella dati per un collegamento si ferma con la sonda del disco', () => {
