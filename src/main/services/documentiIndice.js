@@ -492,8 +492,9 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
   const risultati = [];
   for (const o of ordinati) {
     if (risultati.length >= limite) break;
-    // Cancellato dopo l'ultimo giro: non si propone un file che non c'è.
-    if (!fs.existsSync(o.id)) continue;
+    // Cancellato dopo l'ultimo giro: non si propone un file che non c'è. Uno della cartella dati di Filo, letto da una
+    // versione di prima, nemmeno (#810.14).
+    if (!fs.existsSync(o.id) || DatiFilo.dentro(o.id, { reale: false })) continue;
     const v = voci.get(o.id);
     const testo = String(v.t || '');
     const sq = Ricerca.squarcioMigliore(testo, richiesta);
