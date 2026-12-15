@@ -228,7 +228,7 @@ test('senza portafoglio la pagina chiede l\'invito; col codice giusto mostra il 
 // #1138 — un'installazione nuova ha 1.000 crediti nel conteggio locale: al
 // riscatto non li dichiara, e né la frase né la pagina li nominano. Il server
 // finto risponde come quello vero col tetto a 0 («nessuno dei 1.000»).
-test('il riscatto non dichiara il conteggio locale: frase e pagina dicono solo i crediti d’ingresso; la nuova chiave conferma', async ({ app, openTab }) => {
+test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Filo è pronto, senza cifre; la nuova chiave conferma', async ({ app, openTab }) => {
   redeemed = false;
   seen.redeems.length = 0; seen.localCredits.length = 0; seen.reissues = 0;
   expect(await app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance)).toBe(1000);
