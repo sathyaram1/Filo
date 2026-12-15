@@ -4,6 +4,7 @@
 import cp from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
 
 const messaggio = process.env.FILO_MOTORE_NON_PRONTO;
 const dist = String(process.env.ELECTRON_OVERRIDE_DIST_PATH || '').trim();
