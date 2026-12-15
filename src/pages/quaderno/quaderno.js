@@ -343,7 +343,7 @@
     const nostra = (el) => { try { return !!(el && window.SN_FILO_UI && window.SN_FILO_UI.inside(el)); } catch (_) { return false; } };
     const fuori = (e) => {
       const verso = e.relatedTarget;
-      if (!finito && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
+      if (!finito && !ridisegno && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
     };
     const clicFuori = (e) => {
       if (finito || r.el.contains(document.activeElement)) return;
