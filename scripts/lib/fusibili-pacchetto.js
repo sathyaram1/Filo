@@ -1,5 +1,5 @@
 // La fila dei fusibili nel pacchetto (#1067, #1540): after-pack la scrive con @electron/fuses e la rilegge in ogni filo;
-// controlla-fusibili.mjs la ricontrolla prima della pubblicazione. Cosa vale la fila: src/main/fusibiliDelPacchetto.js.
+// controlla-fusibili.mjs la ricontrolla prima della pubblicazione. Cosa vale la fila: src/shared/fusibiliDelPacchetto.js.
 // Prove: tests/unit/fusibiliPacchetto.test.mjs.
 
 const fs = require('node:fs');
