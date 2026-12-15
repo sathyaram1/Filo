@@ -363,5 +363,5 @@
     return out;
   }
 
-  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA });
+  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA, lettureDi, filtroDelTubo, realeDi, combacia });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
