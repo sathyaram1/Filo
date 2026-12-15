@@ -114,11 +114,6 @@
     catch (_) { return ''; }
   }
 
-  // Le monete del premio (content/feedbackMonete.js).
-  function flyCredits(originRect, amount) {
-    try { global.SN_FB_MONETE?.vola(originRect, amount); } catch (_) {}
-  }
-
   // `testo`: una segnalazione già scritta da Filo (il falso allarme dal tasto destro sull'avviso di un sito, #813.5).
   // Su un sito il box sta nello strato sopra la scheda, mai nel suo documento (#1509.1).
   function open({ testo = '' } = {}) {
