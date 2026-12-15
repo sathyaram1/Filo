@@ -765,10 +765,11 @@ const PROVE = {
     assert.equal(nuovi(immaginiScoperte, a, base).length, 1);
   },
   'un servizio tolto da un file che ne serve altri sullo stesso server rende rossa la sua voce': (base) => {
-    const testo = base.sorgenti[WALLET];
+    const INGRESSO = 'src/main/services/walletIngresso.js';
+    const testo = base.sorgenti[INGRESSO];
     const tolto = "callable('walletPendingInvite')";
     assert.ok(testo.includes(tolto), 'la richiesta dell’invito in attesa non è più scritta così: aggiorna la prova');
-    const morte = nuovi(vociMorte, conFile(WALLET, testo.replace(tolto, 'null'), base), base);
+    const morte = nuovi(vociMorte, conFile(INGRESSO, testo.replace(tolto, 'null'), base), base);
     assert.ok(morte.some((m) => m.startsWith('invito-in-attesa:')), morte.join('\n'));
     assert.ok(!morte.some((m) => m.startsWith('crediti:')), 'i crediti usano ancora lo stesso server');
   },
