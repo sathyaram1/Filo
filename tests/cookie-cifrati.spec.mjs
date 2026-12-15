@@ -25,7 +25,7 @@ async function motori(dir) {
   const cifrato = join(copia, relativo);
   await flipFuses(cifrato, {
     version: FuseVersion.V1,
-    [FuseV1Options.EnableCookieEncryption]: true,
+    [FuseV1Options.EnableCookieEncryption]: FILA.EnableCookieEncryption,
     resetAdHocDarwinSignature: process.platform === 'darwin',
   });
   return { chiaro: bin, cifrato };
