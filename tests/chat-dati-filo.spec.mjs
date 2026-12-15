@@ -62,22 +62,24 @@ test('un comando sul file delle chiavi si ferma anche confermato, in chiaro e in
 });
 
 test('documenti e ricerca non entrano nella cartella dati; gli scaricamenti delle prove, che ci stanno dentro, sì', async ({ app, openTab }) => {
-  await openTab(NEWTAB);
+  const page = await openTab(NEWTAB);
   const { dati, fuori } = await prepara(app);
   try {
-    fermato(await esegui(app, { type: 'LEGGI_DOCUMENTO', percorso: join(dati, 'chiavi-di-prova.json') }, { confirmed: true }));
-    fermato(await esegui(app, { type: 'LEGGI_DOCUMENTO', percorso: join(dati, 'chiavi-di-prova.json') }));
-    fermato(await esegui(app, { type: 'CERCA_DOCUMENTI', cosa: 'openrouter', cartella: dati }, { confirmed: true }));
+    const interno = { type: 'LEGGI_DOCUMENTO', percorso: join(dati, 'chiavi-di-prova.json') };
+    fermato(await esegui(app, interno, { confirmed: true }));
+    fermato(await esegui(app, interno));
+    fermato(await conferma(page, interno));
+    fermato(await conferma(page, { type: 'CERCA_DOCUMENTI', cosa: 'openrouter', cartella: dati }));
 
-    const mio = await esegui(app, { type: 'LEGGI_DOCUMENTO', percorso: join(fuori, 'chiavi-di-prova.json') }, { confirmed: true });
+    const mio = await conferma(page, { type: 'LEGGI_DOCUMENTO', percorso: join(fuori, 'chiavi-di-prova.json') });
     expect(mio.executed, JSON.stringify(mio)).toBe(true);
     expect(mio.output.text).toContain('file mio, non di Filo');
 
     const scaricati = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
     mkdirSync(scaricati, { recursive: true });
     writeFileSync(join(scaricati, 'ricevuta.txt'), 'Ricevuta di pagamento numero 42');
-    const ricevuta = await esegui(app, { type: 'LEGGI_DOCUMENTO', percorso: join(scaricati, 'ricevuta.txt') }, { confirmed: true });
-    expect(ricevuta.executed).toBe(true);
+    const ricevuta = await conferma(page, { type: 'LEGGI_DOCUMENTO', percorso: join(scaricati, 'ricevuta.txt') });
+    expect(ricevuta.executed, JSON.stringify(ricevuta)).toBe(true);
     expect(ricevuta.output.text).toContain('Ricevuta di pagamento');
   } finally { togliCartella(fuori); }
 });
