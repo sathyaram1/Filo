@@ -28,25 +28,44 @@ function fileDelFilo(eseguibile) {
   return app ? path.join(app, 'Contents', 'Frameworks', 'Electron Framework.framework', 'Electron Framework') : String(eseguibile || '');
 }
 
-// Le posizioni del byte del fusibile, una per filo (due in un binario universale del Mac).
-function posizioni(fd, file) {
+// Dove comincia ogni filo (il suo primo fusibile) e quanto è lungo: due fili in un binario universale del Mac.
+function fili(fd, file) {
   const { size } = fs.fstatSync(fd);
-  const buf = Buffer.alloc(BLOCCO + SENTINELLA.length + 2 + PRIVILEGI_FILE + 1);
-  const trovate = [];
+  const buf = Buffer.alloc(BLOCCO + SENTINELLA.length + 2);
+  const trovati = [];
   for (let da = 0; da < size; da += BLOCCO) {
     const letti = fs.readSync(fd, buf, 0, buf.length, da);
     let i = buf.subarray(0, letti).indexOf(SENTINELLA);
     while (i !== -1 && i < BLOCCO) {
       const versione = buf[i + SENTINELLA.length];
-      const lunghezza = buf[i + SENTINELLA.length + 1];
       if (versione !== 1) throw new Error(`filo dei fusibili alla versione ${versione}, atteso 1`);
-      if (lunghezza <= PRIVILEGI_FILE) throw new Error('il filo dei fusibili non arriva a GrantFileProtocolExtraPrivileges');
-      trovate.push(da + i + SENTINELLA.length + 2 + PRIVILEGI_FILE);
+      trovati.push({ inizio: da + i + SENTINELLA.length + 2, lunghezza: buf[i + SENTINELLA.length + 1] });
       i = buf.subarray(0, letti).indexOf(SENTINELLA, i + 1);
     }
   }
-  if (!trovate.length) throw new Error(`nessun filo dei fusibili in ${file}`);
-  return trovate;
+  if (!trovati.length) throw new Error(`nessun filo dei fusibili in ${file}`);
+  return trovati;
+}
+
+// Le posizioni del byte del fusibile dei privilegi, una per filo.
+function posizioni(fd, file) {
+  return fili(fd, file).map(({ inizio, lunghezza }) => {
+    if (lunghezza <= PRIVILEGI_FILE) throw new Error('il filo dei fusibili non arriva a GrantFileProtocolExtraPrivileges');
+    return inizio + PRIVILEGI_FILE;
+  });
+}
+
+// I byte di ogni filo del file, così come sono: chi controlla una fila intera li confronta tutti.
+function leggiFili(eseguibile) {
+  const file = fileDelFilo(eseguibile);
+  const fd = fs.openSync(file, 'r');
+  try {
+    return fili(fd, file).map(({ inizio, lunghezza }) => {
+      const b = Buffer.alloc(lunghezza);
+      fs.readSync(fd, b, 0, lunghezza, inizio);
+      return b;
+    });
+  } finally { fs.closeSync(fd); }
 }
 
 function leggiByte(fd, pos) {
