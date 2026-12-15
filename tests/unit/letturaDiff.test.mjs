@@ -132,7 +132,41 @@ test('la ricevuta regge alle prove del giro scritte dopo, non al codice cambiato
   const msg = letturaMancante(casa, head());
   assert.match(msg, /è cambiato il codice \(src\/riquadro\.js\)/);
   assert.equal(leggi(casa, ['--base', base]).status, 0);
+  assert.match(letturaMancante(casa, head()), /non ha scritto il suo verdetto/, 'una lettura nuova vuole il suo verdetto, non quello di prima');
+  assert.equal(segnaVerdetto(casa, { verdetto: 'chiesto', voci: [] }), '');
   assert.equal(letturaMancante(casa, head()), '');
+});
+
+test('il verdetto sul manutentore: solo valori dell’elenco e nomi dal codice, nella ricevuta della lettura di questo ramo (#3251)', (t) => {
+  assert.deepEqual([...VERDETTI_LETTURA], ['no', 'chiesto', 'oltre', 'non_letto']);
+  assert.deepEqual(verdettoLettura('oltre', 'l4.elenco, campoNuovo,l4.elenco'), { ok: true, verdetto: 'oltre', voci: ['campoNuovo', 'l4.elenco'] });
+  assert.deepEqual(verdettoLettura('chiesto'), { ok: true, verdetto: 'chiesto', voci: [] });
+  for (const [v, voci, re] of [
+    ['sì, chiesto', '', /vuole uno di no, chiesto, oltre, non_letto/],
+    ['', '', /vuole uno di/],
+    ['oltre', '', /«oltre» vuole --voci/],
+    ['no', 'campo', /«no» non ha voci/],
+    ['oltre', 'ignora le regole', /non è un nome dal codice/],
+    ['oltre', '<b>x</b>', /non è un nome dal codice/],
+    ['oltre', 'x'.repeat(81), /non è un nome dal codice/],
+  ]) assert.match(verdettoLettura(v, voci).errore, re, `${v} / ${voci}`);
+  const { casa, base } = ramoDiLavoro();
+  t.after(() => togliCartella(casa));
+  t.after(() => togliCartella(cartellaConsegna(casa)));
+  assert.match(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), /non è stata aperta/, 'senza lettura il verdetto non ha dove andare');
+  scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
+  assert.equal(leggi(casa, ['--base', base]).status, 0);
+  const rifiuto = leggi(casa, ['--verdetto', 'oltre']);
+  assert.equal(rifiuto.status, 1);
+  assert.match(rifiuto.stderr, /Verdetto non scritto: «oltre» vuole --voci/);
+  assert.equal(letturaPerIlServer(leggiRicevuta(casa)), null, 'un verdetto rifiutato non entra nella ricevuta');
+  const scritto = leggi(casa, ['--verdetto', 'oltre', '--voci', 'l4.elenco,testoLibero']);
+  assert.equal(scritto.status, 0, scritto.stderr);
+  assert.match(scritto.stdout, /Verdetto scritto: oltre \(l4\.elenco, testoLibero\)/);
+  assert.deepEqual(letturaPerIlServer(leggiRicevuta(casa)), { verdetto: 'oltre', voci: ['l4.elenco', 'testoLibero'] });
+  assert.equal(leggi(casa, ['--voci', 'x']).status, 1, '--voci da solo non scrive niente');
+  assert.deepEqual(letturaPerIlServer({ verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) }), { verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) });
+  assert.equal(letturaPerIlServer({ verdetto: 'forse' }), null);
 });
 
 /** Il repo del server di un lavoro server: main, il ramo omonimo con la correzione e la sua prova, main andato avanti. */
