@@ -229,6 +229,7 @@ export function letturaMancante(root, head, { ramo = ramoCorrente(root), dir = '
   const r = leggiRicevuta(root, { dir });
   if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione. ${comando}; poi rilancia lo stesso comando.`;
   if (r.ramo && ramo && r.ramo !== ramo) return `critica non registrata: la lettura del diff è stata fatta sul ramo ${r.ramo}, non su questo. ${comando}.`;
+  if (!letturaPerIlServer(r)) return `critica non registrata: la lettura del diff non ha scritto il suo verdetto su ciò che il lavoro allarga per il manutentore (\`node scripts/lettura-diff.mjs --verdetto …\`, il passo «Il verdetto, registrato» del suo ruolo). ${comando}.`;
   if (!head || r.head === head) return '';
   const cambiati = gitIn(root)(['diff', '--name-only', r.head, head]);
   if (!cambiati.ok) return `critica non registrata: non riesco a confrontare il codice letto (${String(r.head).slice(0, 8)}) con quello di adesso (${primaRiga(cambiati.out)}). ${comando}.`;
