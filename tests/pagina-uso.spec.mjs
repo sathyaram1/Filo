@@ -196,6 +196,7 @@ test('in lista d’attesa: la posizione e il campo del codice; il tasto destro n
   await expect(pagina.locator('#redeemForm')).toBeVisible();
   await expect(pagina.locator('#inviteCode')).toBeVisible();
   await expect(pagina.locator('#ownKeyForm')).toBeVisible();
+  await expect(pagina.getByText('Filo è al completo', { exact: false }), 'la frase della lista una volta sola').toHaveCount(1);
   await senzaCreditiNeDollari(pagina);
   await pagina.screenshot({ path: 'tests/.shots/3148-uso-attesa.png' });
 
