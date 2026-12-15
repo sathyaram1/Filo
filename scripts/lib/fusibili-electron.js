@@ -169,6 +169,6 @@ function motoreSenzaPrivilegi({ radice, cache = null, piattaforma = process.plat
 }
 
 module.exports = {
-  SENTINELLA, PRIVILEGI_FILE, appDelMac, fileDelFilo, privilegiFile, spegniPrivilegiFile, eseguibileDelPacchetto, afterPack,
+  SENTINELLA, PRIVILEGI_FILE, appDelMac, fileDelFilo, leggiFili, privilegiFile, spegniPrivilegiFile, eseguibileDelPacchetto,
   cartellaDelleCopie, motoreSenzaPrivilegi,
 };
