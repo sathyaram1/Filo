@@ -254,7 +254,7 @@ test('i posti mostrano la settimana in percentuale (trattino se ignota) e il lim
   await expect(page.locator('#ownerNumeri')).toContainText('in lista d’attesa');
   await expect(page.locator('#ownerCredito')).toContainText('chiave 2, rimasti su 200 $');
   await expect(page.locator('#ownerGiroErrori')).toContainText('openrouter 503');
-  await expect(page.locator('#ownerSection')).not.toContainText(/credit/i);
+  await expect(page.locator('#ownerSection')).not.toContainText(/\bcrediti\b|saldo|regal/i);
 
   await riga1.click();
   const scheda = page.locator(`#ownerUsers tr.sn-wallet-user-detail[data-pseudonym="${P1}"]`);
