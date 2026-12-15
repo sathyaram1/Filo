@@ -637,7 +637,7 @@ async function apriAiuto(app, page) {
   return aiuto;
 }
 
-test('senza crediti, l’Aiuto su una pagina web dice che serve un invito', async ({ app, openTab, testServer }) => {
+test('senza chiave, l’Aiuto su una pagina web dice che l’accesso non è pronto e la strada della chiave propria', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: '' }, openWeightsOnly: false });
