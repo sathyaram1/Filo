@@ -993,6 +993,12 @@ jobs:
           EP_GH_IGNORE_TIME: "true"
         run: npm run release:linux
 
+      # Le protezioni dell'eseguibile (#1540): after-pack ferma la costruzione prima dell'upload, qui si rilegge il
+      # programma vero dietro il lanciatore.
+      - name: Il programma per Linux ha le protezioni attese?
+        id: fusibili
+        run: node scripts/controlla-fusibili.mjs linux dist/linux-unpacked
+
       # LE ISTRUZIONI DEL PRIMO AVVIO, ALLEGATE A PARTE
       #   Su Linux l'utente si blocca PRIMA di aver visto Filo, e per due
       #   motivi che valgono per chiunque scarichi. Un file scaricato da un
