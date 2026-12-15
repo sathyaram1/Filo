@@ -517,6 +517,16 @@
     } catch (_) { ctx = null; }
     stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
+  }
+  // Il profilo leggero vuole slug OpenRouter veri: quelli dei modelli del registro.
+  function slugsDelRegistro() {
+    const out = [];
+    for (const e of Object.values(collectModelRegistry().registry || {})) {
+      const m = e && (e.provider === 'openrouter' || !e.provider) && typeof e.model === 'string' ? e.model : '';
+      if (window.SN_PROFILO_LEGGERO?.slug(m)) out.push(m);
+    }
+    return [...new Set(out)].sort();
   }
   function costoModello(action, ref) {
     const S = window.SN_STIMA_COSTO;
