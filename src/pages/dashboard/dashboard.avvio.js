@@ -243,12 +243,6 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
   doneBtn.focus();
 }
 
-// ===== Ringraziamento feedback risolto (C5) =====
-// All'avvio chiediamo al main se qualche feedback INVIATO DA QUESTO UTENTE è
-// passato a "risolto" da quando non guardava. Per ognuno il main ha già
-// accreditato la ricompensa per priorità (50/100/200/300, una volta sola) e
-// ci ritorna il testo da mostrare. Qui ringraziamo, spieghiamo cosa è cambiato
-// (testo non tecnico preso dalle note) e animiamo i crediti verso il profilo.
 // L'esito dell'ingresso arrivato senza che tu chiedessi niente (#651, #3148): l'invito riscattato da fuori, la lista
 // d'attesa, il posto che arriva. Il main lo scrive, e la home lo racconta una volta sola (il «già visto» lo tiene lui).
 async function showInviteWelcome(n) {
