@@ -509,31 +509,6 @@
     return `entrati ${view.used} su ${view.max}`;
   }
 
-  // ── Le manopole dei crediti (#652) ─────────────────────────────────────────
-  // Le impostazioni che l'owner può cambiare in `config/credits`: come si
-  // chiamano nella pagina e quanto possono valere. Stanno qui perché le usano
-  // in due — la pagina per disegnare i campi, il main per rifiutare un numero
-  // storto prima di scriverlo sul server. I tetti sono larghi di proposito: il
-  // controllo serve a fermare un errore di battitura, non a decidere al posto
-  // dell'owner.
-  const OWNER_KNOBS = Object.freeze([
-    { chiave: 'entryCredits', etichetta: 'Crediti a chi entra', min: 0, max: 10000000, aiuto: 'Quanti crediti riceve chi riscatta un invito.' },
-    { chiave: 'dailyCredits', etichetta: 'Crediti al giorno', min: 0, max: 1000000, aiuto: 'La quota che arriva ogni notte a chi ha un portafoglio.' },
-    { chiave: 'invitesPerUser', etichetta: 'Inviti per persona', min: 0, max: 1000, aiuto: 'Quanti codici riceve chi entra, da dare ad altri.' },
-    { chiave: 'invitesMaxUses', etichetta: 'Persone per invito', min: 1, max: 1000, aiuto: 'Quante persone possono entrare con lo stesso codice. Vale anche per i link già in giro.' },
-    // Il server lo scala di uno a ogni riscatto: è un contatore, ma lo decide l'owner (#854).
-    { chiave: 'invitesRemaining', etichetta: 'Ingressi con invito rimasti', min: 0, max: 10000000, aiuto: 'Quante persone possono ancora entrare con un invito, in tutto. A zero nessun invito funziona più.' },
-    { chiave: 'maxGrantCredits', etichetta: 'Tetto dei crediti elargibili', min: 0, max: 1000000000, aiuto: 'Il massimo che Filo può regalare, sommando tutte le persone.' },
-    { chiave: 'rewardFeedbackSent', etichetta: 'Premio per un feedback inviato', min: 0, max: 1000000, aiuto: 'Arriva quando la segnalazione passa i controlli.' },
-    { chiave: 'rewardSentPerDay', etichetta: 'Feedback inviati premiati al giorno', min: 0, max: 100000, aiuto: 'Quanti feedback inviati ricevono il premio, per persona e per giorno. Gli altri arrivano senza premio.' },
-    { chiave: 'rewardFeedbackClosed', etichetta: 'Premio per un feedback risolto', min: 0, max: 1000000, aiuto: 'Arriva solo se la segnalazione viene risolta.' },
-    // Il tetto per rete (#1120): una famiglia che condivide la connessione entra, una persona sola che apre portafogli a catena no.
-    { chiave: 'redeemsPerNetwork', etichetta: 'Ingressi dalla stessa connessione', min: 0, max: 1000, aiuto: 'Quante persone possono entrare con un invito dalla stessa connessione, nelle ore scritte sotto. Vale anche per i tuoi codici. A zero nessun limite.' },
-    { chiave: 'redeemsPerNetworkHours', etichetta: 'Ore in cui si contano', min: 1, max: 8760, aiuto: 'La finestra in cui si contano gli ingressi dalla stessa connessione: passata, chi era entrato non conta più.' },
-  ]);
-  const OWNER_KNOB_KEYS = Object.freeze(OWNER_KNOBS.map((k) => k.chiave));
-  function knobOf(chiave) { return OWNER_KNOBS.find((k) => k.chiave === chiave) || null; }
-
   // ── I movimenti del portafoglio (#652) ─────────────────────────────────────
   // Una voce di `grants[]` porta un `why` che è un codice, a volte con l'id del
   // feedback attaccato (`feedback_closed:abc123`). Qui diventa una riga che una
