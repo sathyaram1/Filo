@@ -15,6 +15,7 @@ const BASI = { SHARED_DIR: 'src/shared', CONTENT_DIR: 'src/content' };
 // Quelli che la pagina carica alla prima richiesta, col perché possono aspettare.
 const SU_RICHIESTA = {
   'src/shared/wallet.js': 'solo per riconoscere un link d’invito nel menu',
+  'src/shared/limiteSettimanale.js': 'solo per il giorno nella frase di un 402, insieme a wallet.js',
   'src/shared/qr.js': 'solo per «Codice QR della pagina»',
   'src/shared/feedback.js': 'il riquadro della segnalazione',
   'src/shared/feedbackClientIdHash.js': 'il riquadro della segnalazione',
