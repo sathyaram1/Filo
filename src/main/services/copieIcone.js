@@ -24,7 +24,7 @@ const GRAZIA_MS = 1000;
 const INTESTAZIONI = { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'x-content-type-options': 'nosniff' };
 
 function cartella() {
-  const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+  const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
   return path.join(root, 'icone');
 }
 
