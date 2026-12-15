@@ -279,7 +279,6 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     const eraInAttesa = Boolean(posto && posto.stato === 'attesa');
     if (d.azione === 'salva') {
       await entra(d.r);
-      misura('invito', 'libero');
       if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
       return 'ok';
     }
