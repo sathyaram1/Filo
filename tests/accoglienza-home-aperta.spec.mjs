@@ -64,7 +64,7 @@ async function homeCheChiedeIlCodice(app) {
   }
   expect(home, 'la home si apre all’avvio').toBeTruthy();
   await home.waitForLoadState('domcontentloaded').catch(() => {});
-  await expect(home.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 30_000 });
+  await expect(home.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 30_000 });
   // Ogni home scritta dal modello si conta: a chi deve fare l'intervista non ne serve nessuna.
   await app.evaluate(() => {
     const P = globalThis.SN_PROVIDERS;
@@ -211,7 +211,7 @@ test('una conversazione vera nella home non viene interrotta quando arrivano i c
   });
   const opzioni = { tab: { id: 5, url: 'filo://options/options.html' }, url: 'filo://options/options.html' };
   await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { apiKeys: { openrouter: 'sk-or-v1-mia' } } }, s), opzioni);
-  await expect.poll(() => home.evaluate(() => document.getElementById('homeMessage').textContent), { timeout: 20_000 }).not.toMatch(/codice d.invito/i);
+  await expect.poll(() => home.evaluate(() => document.getElementById('homeMessage').textContent), { timeout: 20_000 }).not.toMatch(/preparando il tuo accesso/i);
   await home.waitForTimeout(2000);
   await expect(home.locator('#bubbles')).toContainText('Una risposta vera di Filo.');
   await expect(home.locator('#bubbles')).not.toContainText('Ciao, sono Filo');
