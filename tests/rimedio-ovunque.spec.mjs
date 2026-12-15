@@ -77,7 +77,7 @@ test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Ap
   const menu = menuDi(page);
   const sezione = menu.locator('.sn-menu-inline-explain');
   await expect(sezione).toHaveClass(/sn-menu-inline-error/, { timeout: 30_000 });
-  await expect(sezione).toContainText(/invito|Crediti/);
+  await expect(sezione).toContainText(/tua chiave/);
   const tasto = sezione.locator('.sn-msg-rimedio');
   await expect(tasto).toHaveText('Apri Crediti');
   await page.waitForTimeout(ASPETTA_VISTO_MS);
