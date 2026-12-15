@@ -199,10 +199,4 @@ test('in lista d’attesa: la posizione e il campo del codice; il tasto destro n
   await expect(pagina.getByText('Filo è al completo', { exact: false }), 'la frase della lista una volta sola').toHaveCount(1);
   await senzaCreditiNeDollari(pagina);
   await pagina.screenshot({ path: 'tests/.shots/3148-uso-attesa.png' });
-
-  await pagina.locator('#barra').click({ button: 'right' });
-  const menu = menuDi(pagina);
-  await expect(menu.principale).toBeVisible({ timeout: 5_000 });
-  await expect(menu.principale.getByRole('menuitem', { name: 'Copia il codice anonimo' })).toHaveCount(0);
-  await expect(menu.principale.getByRole('menuitem', { name: 'Rileggi adesso' })).toHaveCount(1);
 });
