@@ -391,13 +391,6 @@ function renderFeedbackRewards(rewards) {
     ? (tuttiRisolti ? 'Grazie! I tuoi feedback sono stati risolti' : 'Grazie! I tuoi feedback sono stati chiusi')
     : (tuttiRisolti ? 'Grazie! Il tuo feedback è stato risolto' : 'Grazie! Il tuo feedback è stato chiuso');
   header.appendChild(title);
-  if (totalCredits > 0) {
-    const badge = document.createElement('div');
-    badge.className = 'dash-thanks-total';
-    const coin = self.SN_ICONS?.credits?.(18) || '';
-    badge.innerHTML = `${coin}<span>+${totalCredits} crediti</span>`;
-    header.appendChild(badge);
-  }
   box.appendChild(header);
 
   box.appendChild(crocettaDelRiquadro(close));
