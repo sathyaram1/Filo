@@ -56,7 +56,7 @@ async function newtabPage(app) {
   throw new Error('newtab non trovata');
 }
 
-// Un tasto appena comparso nel menu di un sito accetta il clic dopo mezzo secondo a schermo (vistoDavvero.js).
+// Il tasto arriva nello strato come aggiornamento della sezione: lo si lascia posare prima del clic.
 const ASPETTA_VISTO_MS = 700;
 
 test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Apri Crediti», e porta lì', async ({ app, shell, openTab, testServer }) => {

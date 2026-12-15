@@ -29,7 +29,10 @@
     const ruolo = RUOLO(v.posto);
     if (ruolo === 'emergenza' || ruolo === 'fila') return `in fila (${v.posto}): ${quantoManca(v) || 'posto non stimato'}`;
     if (ruolo === 'fuori' && v.motivo === 'fermo') return `a ${v.posto}, fermo${v.su ? `: ${una(v.su)}` : ''}`;
-    if (ruolo === 'fuori') return `a ${v.posto}, da giudicare: ${Number.isInteger(v.lettiPrima) ? conta(v.lettiPrima, 'letto', 'letti') : '- letti'} prima di lui`;
+    if (ruolo === 'fuori') {
+      return `a ${v.posto}, da giudicare: ${Number.isInteger(v.lettiPrima) ? conta(v.lettiPrima, 'letto', 'letti') : '- letti'} prima di lui`
+        + (v.rimandi > 0 ? `, rimandato ${conta(v.rimandi, 'volta', 'volte')}` : '');
+    }
     if (ruolo === 'catalogo') return `a ${v.posto}, nel catalogo: non si legge a giro`;
     return '';
   }

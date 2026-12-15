@@ -220,6 +220,8 @@
       s.esiti.set(req.id, msg);
       // La card di una fusione riuscita sparisce alla rilettura: l'esito resta scritto in cima.
       if (op === 'approve' && (msg.kind === 'ok' || msg.reload)) dici((req.branch ? req.branch + ': ' : '') + msg.text, msg.kind);
+      // Qui l'esito che `resta` sulla card è già scritto in cima: la card può andarsene come le altre.
+      if (op === 'approve' && msg.resta) global.setTimeout(function () { leggi({ forza: true }); }, 1200);
       return risposta;
     }
 

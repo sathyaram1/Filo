@@ -786,6 +786,69 @@ module.exports = function register(on, ctx) {
     return Object.assign({ ok: true }, Q.rispostaPulita(r), { fila: s ? Q.statoPulito(s.fila) : null });
   }));
 
+  // Il taccuino che il manutentore fidato non legge (#3016): l'owner lo legge e lo rimette dal suo canale. Ogni
+  // scrittura torna con la rilettura, così la pagina mostra quello che c'è davvero.
+  const testoO = (v) => (typeof v === 'string' ? v : '');
+  const isoO = (v) => (typeof v === 'string' ? v : null);
+  const OP_TACCUINO = Object.freeze({
+    leggi: 'taccuino.messoDaParte', rimetti: 'taccuino.rimetti', rimettiIndicazioni: 'indicazioni.rimetti', togli: 'indicazione.togli',
+  });
+  const ID_INDICAZIONE = /^I-\d{1,6}$/;
+  const SEGNO = /^[0-9a-f]{8,64}$/;
+  async function taccuinoDaParte() {
+    const r = await callSecurityFunction('ownerManutentore', { op: OP_TACCUINO.leggi });
+    if (r && r.ok === false) throw new Error(String(r.detail || r.reason || 'Lettura non riuscita.'));
+    const a = r && r.attuale;
+    const m = r && r.messoDaParte;
+    return {
+      ok: true,
+      attuale: a ? { testo: testoO(a.testo), at: isoO(a.at), vuotoArrivatoAt: isoO(a.vuotoArrivatoAt), versione: Number.isInteger(a.versione) ? a.versione : null } : null,
+      messoDaParte: m ? { testo: testoO(m.testo), il: isoO(m.il), fiducia: m.fiducia === 'fidato' ? 'fidato' : 'non_fidato', segno: SEGNO.test(String(m.segno)) ? String(m.segno) : null } : null,
+      indicazioniNonFidate: (Array.isArray(r && r.indicazioniNonFidate) ? r.indicazioniNonFidate : [])
+        .filter((x) => x && ID_INDICAZIONE.test(String(x.id))).map((x) => ({ id: String(x.id), giorno: testoO(x.giorno), testo: testoO(x.testo) })),
+    };
+  }
+  // Diventa fidato solo ciò che la pagina mostrava: la versione del testo, il segno di quello messo da parte, gli id
+  // delle indicazioni. Il server rifiuta se intanto è cambiato. null se la richiesta non dice cosa l'owner ha visto.
+  function richiestaRimetti(msg) {
+    const quale = msg && msg.quale;
+    if (quale === 'attuale') return Number.isInteger(msg.versione) && msg.versione >= 0 ? { op: OP_TACCUINO.rimetti, quale, versione: msg.versione } : null;
+    if (quale === 'messoDaParte') return typeof msg.segno === 'string' && SEGNO.test(msg.segno) ? { op: OP_TACCUINO.rimetti, quale, segno: msg.segno } : null;
+    if (quale !== 'indicazioni' || !Array.isArray(msg.ids) || !msg.ids.length) return null;
+    const ids = msg.ids.map(String);
+    return ids.every((x) => ID_INDICAZIONE.test(x)) ? { op: OP_TACCUINO.rimettiIndicazioni, ids } : null;
+  }
+  const erroreTaccuino = (e) => (e?.httpStatus === 404 && !e?.code ? 'Il taccuino messo da parte non è ancora pubblicato sul server.' : erroreDomande(e));
+  // Un rifiuto del server arriva come eccezione dalla callable; uno nel corpo vale lo stesso.
+  const scriviOwner = async (dati) => {
+    const r = await callSecurityFunction('ownerManutentore', dati);
+    if (r && r.ok === false) throw new Error(String(r.detail || r.reason || 'Operazione non riuscita.'));
+    return r;
+  };
+  on(MSG.MANUTENTORE_TACCUINO_GET, ownerOnly(async () => {
+    try { return await taccuinoDaParte(); } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
+  }));
+  on(MSG.MANUTENTORE_TACCUINO_RIMETTI, ownerOnly(async (msg) => {
+    const dati = richiestaRimetti(msg);
+    if (!dati) return { ok: false, error: 'Non so cosa hai letto: ricarica la pagina e riprova.' };
+    try {
+      await scriviOwner(dati);
+      return await taccuinoDaParte();
+    } catch (e) {
+      // Col rifiuto torna la rilettura: la pagina mostra quello che c'è adesso, e l'owner lo rilegge prima di riprovare.
+      const error = erroreTaccuino(e);
+      try { return { ok: false, error, taccuino: await taccuinoDaParte() }; } catch (_) { return { ok: false, error }; }
+    }
+  }));
+  on(MSG.MANUTENTORE_INDICAZIONI_SCARTA, ownerOnly(async (msg) => {
+    const ids = (Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => ID_INDICAZIONE.test(x));
+    if (!ids.length) return { ok: false, error: 'Nessuna indicazione da scartare.' };
+    try {
+      for (const id of ids) await scriviOwner({ op: OP_TACCUINO.togli, id });
+      return await taccuinoDaParte();
+    } catch (e) { return { ok: false, error: erroreTaccuino(e) }; }
+  }));
+
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
   // controlli della pagina (SN_ROUTINE_CREDITI). Si scrive solo il campo toccato; `numeri` torna sempre intero
   // dalla scrittura, lo stato per account solo se la rilettura riesce.
@@ -1236,11 +1299,10 @@ module.exports = function register(on, ctx) {
     }
     let scartati = 0;
     if (Array.isArray(msg && msg.watch)) {
-      // Solo nomi di documento: un id con una barra uscirebbe dalla collezione.
-      const puliti = Array.from(new Set(msg.watch.map((s) => String(s || '')).filter((s) => /^[A-Za-z0-9_-]{1,120}$/.test(s))));
-      const tetto = (LIVE && LIVE.SEGUITI_TETTO) || 500;
-      scartati = Math.max(0, puliti.length - tetto);
-      liveSubs.set(wc, new Set(puliti.slice(0, tetto)));
+      // Solo nomi di documento (un id con una barra uscirebbe dalla collezione), e tutti: il tetto lo guarda il giro.
+      const { ids, oltre } = LIVE.seguitiDaRichiesta(msg.watch);
+      scartati = oltre;
+      liveSubs.set(wc, new Set(ids));
     } else if (!liveSubs.has(wc)) {
       liveSubs.set(wc, new Set());
     }
@@ -1574,10 +1636,7 @@ module.exports = function register(on, ctx) {
     fusioniCambiate();
     const r = await callSecurityFunction('ownerMergeApprovals', { op: 'approve', id: String(msg?.id || '') }).finally(fusioniCambiate);
     // La stessa forma della pagina da browser: i campi che la frase dell'owner legge passano tutti.
-    const out = globalThis.SN_MERGE_APPROVALS.rispostaPerCard(r, 'Fusione non riuscita.');
-    // Il seguito di un sì preso dal server (esito 'al_pc') legge il dettaglio anche a esito riuscito.
-    if (out.ok && r && r.detail) out.detail = String(r.detail).slice(0, 600);
-    return out;
+    return globalThis.SN_MERGE_APPROVALS.rispostaPerCard(r, 'Fusione non riuscita.');
   }));
 
   // «Salta il controllo»: l'owner ha letto la bocciatura dell'audit di

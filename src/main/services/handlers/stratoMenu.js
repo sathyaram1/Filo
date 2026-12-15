@@ -11,11 +11,11 @@ module.exports = function register(on, ctx) {
       let propria = null;
       try { propria = require('electron').BrowserWindow.fromWebContents(sender.wc); } catch (_) { propria = null; }
       const s = propria && propria.webContents === sender.wc ? propria._filoStrato : null;
-      if (s) return s.acceso ? s : null;
+      if (s) return s;
       if (sender.finestrella) return null;
     }
     const tabs = winOf(sender)?._filoTabs;
-    return tabs && tabs.strato && tabs.strato.acceso ? tabs.strato : null;
+    return (tabs && tabs.strato) || null;
   };
   const no = { ok: false };
 

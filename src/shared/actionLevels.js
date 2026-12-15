@@ -1833,7 +1833,8 @@
       dove: (a) => (a && typeof a._doveCambio === 'string' ? a._doveCambio : ''),
       describe: (a) => {
         const f = fraseDelCambio(a);
-        const base = f ? ['Filo vuole rimettere com\'era prima di:\n', ...f] : ['Filo vuole rimettere com\'era l\'ultimo cambio.'];
+        // Il cambio sta sulla prima riga: è lei a fare da bottone (#1619.5).
+        const base = f ? ['Rimettere com\'era prima di: ', ...f] : ['Rimettere com\'era l\'ultimo cambio.'];
         if (a && a._livelloCambio === 1) return base;
         return [...base, '\n\nTocca un\'impostazione di sicurezza, dei modelli o delle spese: conferma solo se l\'hai chiesto tu.'];
       },
@@ -1880,7 +1881,7 @@
         }
         if (p === 'prova_voce_sistema') return 'Far sentire la voce di riserva del sistema';
         if (p === 'ripristina_aspetto') {
-          return 'Riportare colori, caratteri e misure dell\'aspetto ai valori di serie. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.';
+          return 'Riportare colori (anche quello delle schede), caratteri e misure dell\'aspetto ai valori di serie. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.';
         }
         if (p === 'rifai_intervista') {
           return 'Ricominciare l\'intervista di benvenuto in una home nuova. Quella di prima resta da rileggere in Preferenze.';
@@ -1891,7 +1892,7 @@
           const f = frasiRipristino(a);
           if (!f.length) return 'Riportare le impostazioni ai valori di serie: lo sono già tutte';
           const base = [`Riportare ai valori di serie ${f.length === 1 ? 'un\'impostazione' : `${f.length} impostazioni`}:\n`, elenco(f),
-            '\n\nRestano le chiavi API, il registro dei modelli e l\'autonomia di Filo. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.'];
+            '\n\nRestano le chiavi API, i proxy, la chiave del controllo dei siti pericolosi, il registro dei modelli e l\'autonomia di Filo. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.'];
           if (a && a._ripristino && a._ripristino.livello === 1) return base;
           return [...base, '\n\nTocca impostazioni di sicurezza, dei modelli o delle spese: conferma solo se l\'hai chiesto tu.'];
         }

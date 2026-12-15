@@ -1,7 +1,7 @@
 // Chi ha disegnato questo pezzo di pagina: il sito o Filo?
 //
-// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — menu del
-// tasto destro, avvisi, popup, barra laterale, riquadri di conferma. Chi
+// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — avvisi,
+// popup, riquadri di conferma (il menu del tasto destro no: sta nello strato). Chi
 // cammina sulla pagina per lavorarci (oggi "Traduci la pagina", e la sentinella
 // che si accorge del testo arrivato dopo) deve poterla riconoscere e lasciarla
 // stare: è già scritta nella lingua dell'utente, e tradurla vorrebbe dire
@@ -169,7 +169,7 @@
     try { return (el && (el.shadowRoot || ombre.get(el))) || null; } catch (_) { return null; }
   }
 
-  // Lo strato chiuso di un pezzo di Filo in un sito (menu, riquadri, correttore), coi suoi fogli: uno solo, perché una
+  // Lo strato chiuso di un pezzo di Filo in un sito (riquadri, correttore), coi suoi fogli: uno solo, perché una
   // falla chiusa qui valga per tutti. Sui siti, dentro `ambito`, solo caratteri generici: dai pezzi di un font chiamato
   // per nome che il browser carica il sito saprebbe quali lettere abbiamo disegnato.
   const paginaDiFilo = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
@@ -297,7 +297,7 @@
       return el;
     },
   };
-  // Dove Filo monta i suoi pezzi sulla pagina, una regola per menu e avvisi (#1283, #1719): il browser rende inerte tutto
+  // Dove Filo monta i suoi pezzi sulla pagina, una regola per gli avvisi (#1283, #1719): il browser rende inerte tutto
   // fuori dalla finestra modale del sito o, senza, fuori dall'elemento a schermo intero. `strato`: serve lo strato alto
   // (popover) per stare sopra; `inerte`: un <video> o un riquadro a tutto schermo non tengono figli, e lì si vede senza clic.
   const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;

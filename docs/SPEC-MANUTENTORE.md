@@ -185,11 +185,26 @@ servizio, con un allarme sopra il tetto dell'owner o a una crescita forte.
 almeno 2×N lavori che possono partire subito; quelli in attesa, fermi, che
 restano locali o in mano all'owner non contano. Il conto lo fa il server (lo
 stato e il comando `ordine` dicono i pronti contro i 2×N). Se mancano, il
-manutentore allunga l'ordine con i criteri del mattino; lo annota nel
+manutentore riscrive l'ordine col criterio qui sotto; lo annota nel
 taccuino, e il recap del giorno dopo lo racconta. La spesa si regola con N,
-non svuotando l'ordine. Non in una giornata a secco. La classe è il primo
-criterio, non un filtro: un lavoro che tocca i file di un ramo vivo aspetta, e
-intanto entra uno di classe più bassa in un'area libera; un compito può stare
+non svuotando l'ordine. Non in una giornata a secco.
+
+**Il criterio dell'ordine** (05/12/2026, #3016; sostituisce la classe come
+primo criterio). Parte dall'obiettivo del mese, che sta in una riga sola del
+ruolo (§ Le regole dell'ordine) e si cambia lì. L'ordine si sceglie guardando
+tutti gli aperti, non allungando quello di ieri. a) Prima ciò che blocca altri
+lavori e gli efficientamenti che si ripagano presto o tolgono lavoro
+all'owner. b) Poi le funzioni che danno un motivo per usare Filo e per
+parlarne. Lo sforzo serve solo a scegliere fra due lavori di effetto simile:
+un lavoro grosso che un tester racconta viene prima di dieci piccoli che
+nessuno nota. c) Una cosa chiesta dall'owner di persona è un indizio forte.
+d) Il resto dopo, uno ogni tanto: irrobustimenti, casi rari, residui dei
+lavori fusi, sicurezza senza danno possibile oggi. Un lavoro che prima del
+codice ha bisogno di decisioni dell'owner non è pronto: domanda, e fuori
+dall'ordine. La classe della perizia resta un dato della scheda.
+
+Poi i rami vivi: un lavoro che tocca i file di un ramo vivo aspetta, e
+intanto entra il prossimo del criterio in un'area libera; un compito può stare
 davanti a un feedback; un lavoro già iniziato non si mette in attesa di uno
 non iniziato: resta nell'ordine sopra di lui. Il 06/11 la rosa del mattino si è svuotata a metà giornata,
 nessun battito l'ha riempita e le quote sono rimaste ferme per quattordici ore
@@ -227,20 +242,50 @@ diviso in sezioni, ognuna sotto un'intestazione `## <nome>`, in quest'ordine:
 - **`esperimenti`** in corso e conclusi, con misura prima e dopo;
 - **`misure`** che tiene d'occhio (fusioni al giorno, costo per fusione,
   riallineamenti, guasti per famiglia);
-- **`indicazioni`** dell'owner, con la data («priorità a ciò che cambia la
-  grafica», 31/10): la decisione del mattino le legge, il recap dice come le
-  ha applicate; le toglie l'owner o il manutentore quando sono esaurite. È
-  l'ultima perché l'indicazione dell'owner si aggiunge in coda al taccuino, e
-  così cade dentro di lei. La accoda solo il server, su una riga, sia quando la
-  scrive l'owner sia quando il manutentore la riporta con la sua chiave
-  (`taccuino.indicazione`, `testo`, senza versione: accoda e non riscrive).
+- **`indicazioni`**: come il manutentore applica quelle dell'owner, e quelle
+  scritte nel testo prima che avessero un elenco loro.
+
+**Le indicazioni dell'owner hanno un elenco loro** (08/12/2026, #3016). Il
+05/12 quattro indicazioni mandate dal PC con la chiave del manutentore hanno
+reso non fidato tutto il taccuino, e il manutentore fidato l'ha ricevuto vuoto
+per tre giorni. Ora ogni indicazione sta accanto al testo, con `id`, giorno,
+canale (`owner`, `manutentore`, `chiave`) e fiducia, e il testo tiene la sua:
+
+- quelle dal canale dell'owner (`ownerManutentore`, op `indicazione`) e quelle
+  del biglietto fidato arrivano sempre al manutentore fidato, anche col testo
+  non fidato; una riscrittura del testo non le tocca, e restano finché l'owner
+  o il manutentore non le tolgono (`indicazione.togli` dell'owner,
+  `taccuino.indicazione.togli` del manutentore, con l'`id`). Una superata si
+  toglie quando arriva la nuova;
+- quelle mandate con una chiave non fidata non si mostrano al fidato: si
+  contano (`indicazioniNonFidate`) e l'owner le vede in Gestione, dove le
+  rimette dal suo canale o le toglie;
+- lo strumento manda l'indicazione con la chiave del manutentore quando c'è, e
+  dice quale canale ha usato e se il taccuino è rimasto fidato. Il token
+  dell'owner non lo cerca mai da sé (né nell'ambiente né nel file dei test):
+  dal canale dell'owner parte solo con `--owner` e il token passato a mano
+  sullo standard input. Una sessione del manutentore che trova il token sul
+  disco non può firmarsi owner (controllo di sicurezza del 14/12/2026).
+
+**Un taccuino arrivato vuoto si dice e si recupera.** Quando il manutentore
+fidato riceve il taccuino vuoto perché non fidato, il server lo registra e
+l'owner lo vede in Gestione; il manutentore lo scrive nella prima riga del
+recap. Il testo non fidato, quello attuale o quello messo da parte quando il
+fidato l'ha riscritto, l'owner lo legge solo in Gestione
+(`taccuino.messoDaParte`: lo strumento del manutentore non ha un comando per
+leggerlo) e lo rimette dal suo canale (`taccuino.rimetti`), quindi fidato.
+Rimettere quello messo da parte scambia i due testi, e rimettere di nuovo
+annulla. La rimessa porta quello che l'owner ha visto: la `versione` del testo
+di adesso, il `segno` di quello messo da parte, gli `ids` delle indicazioni.
+Se nel frattempo è cambiato, il server rifiuta (`cambiato_nel_frattempo`) e la
+pagina si ricarica, così l'owner rilegge prima di confermare.
 
 **Aggiornare a sezioni** (08/11/2026, #2340). L'operazione `taccuino.sezione`
 (`sezione`, `testo`, `versione`) riscrive il corpo di una sola sezione e lascia
 il resto del taccuino identico byte per byte; una sezione che manca si
 aggiunge prima di `indicazioni`. Ha la stessa guardia di `taccuino.scrivi`:
-la versione letta, e se nel frattempo il taccuino è cambiato (un'indicazione
-dell'owner, un'altra scrittura) rifiuta con `taccuino_cambiato` e il
+la versione letta, e se nel frattempo il testo è cambiato (un'altra
+scrittura, una rimessa dell'owner) rifiuta con `taccuino_cambiato` e il
 manutentore rilegge. `taccuino.scrivi` resta per riscriverlo intero (la prima
 volta nelle cinque sezioni, o per riordinarlo).
 
@@ -360,7 +405,13 @@ le ore con posti liberi e l'ordine senza lavori pronti (l'obiettivo è nessuna),
 esperimenti e cosa hanno portato, efficientamenti con la misura, segnali che
 sta seguendo, come ha applicato le indicazioni dell'owner. **Mai cose da fare
 per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che
-si può perdere senza danno e interessa sapere.
+si può perdere senza danno e interessa sapere. Dal #3016 ha in testa il
+taccuino arrivato vuoto, se è successo, e una funzione del tipo b) ferma su
+una decisione o un'approvazione; poi la parte «In programma» (i prossimi
+lavori nell'ordine in cui partono, una riga con cosa cambia per chi usa Filo e
+perché sta lì; per ognuno dei primi dieci quale lavoro rimasto fuori è stato
+scartato per lui; sotto, cosa è fermo e perché). Un lavoro che aspetta l'owner
+si controlla sullo strumento prima di scriverlo.
 
 ## 10. Cosa cambia rispetto a prima
 

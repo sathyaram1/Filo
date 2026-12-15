@@ -1,6 +1,6 @@
 // Classificatore del bersaglio per l'uso delle altre applicazioni: (bersaglio, gesto) → 1 | 2 | 3 | 'floor', mai chiesto al modello.
-// Gemello di cmdClassify.js: elenchi come DATI qui sotto, nessuna condizione sparsa. Regole in docs/COMPUTER-USE-SPEC.md § 4 e § 5;
-// le prove in tests/unit/targetClassify.test.mjs.
+// Gemello di cmdClassify.js: elenchi come DATI qui sotto, nessuna condizione sparsa (#780);
+// le regole le tengono le prove in tests/unit/targetClassify.test.mjs.
 
 (function (global) {
   'use strict';

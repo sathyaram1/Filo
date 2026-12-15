@@ -64,6 +64,7 @@ const NOMINATI_MA_NON_CHIESTI = new Map([
 ]);
 
 test('da un sito passano le domande dei content script, le altre no', () => {
+  // Gli appunti e la loro cronologia passano la lista per lo strato dei riquadri: il loro cancello è appuntiDaiSiti.js.
   for (const t of ['get_settings', 'save_page', 'close_tab', 'ai_request', '_storage:get', 'get_clipboard_history']) {
     assert.equal(W.domandaAmmessaDaUnSito(t), true, t);
   }

@@ -37,8 +37,8 @@
     menu_paste_clear_confirm_n: 'Vuoi svuotare la cronologia degli appunti? Spariscono tutte e %d le voci copiate finora, e non si possono riavere.',
     menu_paste_clear_confirm_hidden: 'La ricerca che hai scritto ne mostra %d: spariscono anche le altre.',
     menu_paste_removed: 'Rimossa',
-    // #589.11 — il clic su una voce che il sito copriva non parte.
-    menu_click_covered: 'Il menu era coperto: clic ignorato',
+    // #1056 — lo strato del menu non ha risposto: Filo lo rimette in piedi, e il tasto destro dopo funziona.
+    menu_strato_guasto: 'Il menu del tasto destro non si è aperto. L\'ho già sistemato: riprova.',
     menu_explain_loading: 'Spiegazione…',
     // #1589 — dove il livello di privacy chiede prima, la sezione del menu aspetta il clic.
     menu_chiedi_spiega: 'Spiega',

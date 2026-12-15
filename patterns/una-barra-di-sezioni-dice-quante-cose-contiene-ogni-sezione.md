@@ -108,6 +108,15 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   Automazioni (#1110). Una pagina che entra in Gestione si porta i suoi vecchi
   indirizzi: li rigira il protocollo (`INDIRIZZI_SPOSTATI`), e un indirizzo
   `manage.html#<scheda o sezione>` apre quella scheda come un clic.
+- **Il numero porta dove stanno le cose contate (#1237).** È
+  [Un numero si apre su cosa ha contato](un-numero-si-apre-su-cosa-ha-contato.md)
+  applicato alla barra: col numero diverso da zero il clic sulla sezione apre la
+  scheda che contiene quelle cose (Feedback 2 apre i Ricevuti o Aspettano, la
+  ricordata se è una delle due; Routine apre Automazioni, che porta anche lei il
+  numero delle fusioni in attesa; Domande apre Da rispondere). A zero apre la
+  scheda ricordata. La scheda dove porta ogni numero la scrive chi lo calcola
+  (`updateSezioniCounts`), così numero e destinazione non divergono. Prova:
+  `tests/manage-sezioni-numeri.spec.mjs`.
 - **Una scheda si carica quando si mostra, non quando si clicca (#1150).** Con
   le sezioni una scheda si apre anche dalla sua sezione, all'apertura della
   pagina e da un salto (avviso, statistiche, lente), e nessuna di queste strade

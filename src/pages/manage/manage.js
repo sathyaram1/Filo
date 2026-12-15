@@ -268,6 +268,8 @@
   let sezioneAttiva = 'feedback';
   const schedaPerSezione = {};
   for (const s of MR.SEZIONI) schedaPerSezione[s.id] = s.schede[0];
+  // La scheda dove stanno le cose contate dal numero di ogni sezione (#1237): la scrive updateSezioniCounts.
+  let schedaDelNumero = {};
   // Dopo un gesto vero dell'owner la sezione d'apertura non scatta più: una pratica aperta, un filtro o una ricerca
   // cominciati mentre le domande arrivano non si portano via. Vale ogni gesto, non le sole schede.
   let utenteHaScelto = false;
@@ -1956,8 +1958,8 @@
   function statoRichiesta(req) {
     if (!req) return null;
     if (approvazioniInVolo.has(req.id)) return 'volo';
-    const esito = esitiTentati.get(req.id);
-    return esito && (esito.kind === 'ok' || esito.reload) ? 'decisa' : null;
+    const UI = window.SN_MERGE_APPROVALS;
+    return UI && UI.richiestaChiusa(esitiTentati.get(req.id)) ? 'decisa' : null;
   }
   function opzioniLivelli(fb) {
     return { fusioni, fusioniLette: fusioniOk, dettaglioLetto: !FB.soloLista(fb), statoRichiesta };
@@ -2255,7 +2257,7 @@
     mgSezioni.addEventListener('click', (e) => {
       const btn = e.target.closest('.mg-sezione');
       if (!btn) return;
-      selectTab(schedaPerSezione[btn.dataset.sezione]);
+      selectTab(schedaDelNumero[btn.dataset.sezione] || schedaPerSezione[btn.dataset.sezione]);
     });
   }
 
@@ -2933,6 +2935,27 @@
     // la sezione non è vuota, contiene le automazioni.
     const orfane = fusioniOk && dataLoaded ? fusioniOrfane().filter((r) => !r.used).length : 0;
     scrivi('routine', orfane ? `(${orfane})` : '', orfane ? `${orfane} fusioni aspettano il tuo via libera in Automazioni` : '');
+    const tabAuto = mgTabs.querySelector('.mg-tab[data-tab="automation"]');
+    if (tabAuto) {
+      tabAuto.textContent = orfane ? `${TAB_LABELS.automation || 'Automazioni'} ` : (TAB_LABELS.automation || 'Automazioni');
+      if (orfane) {
+        const badge = document.createElement('span');
+        badge.className = 'mg-tab-count';
+        badge.textContent = `(${orfane})`;
+        tabAuto.appendChild(badge);
+        tabAuto.title = `${orfane} fusioni aspettano il tuo via libera`;
+      } else tabAuto.removeAttribute('title');
+    }
+
+    // Dove porta il numero di ogni sezione (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md):
+    // dove stanno le cose contate; la scheda ricordata se è già una di quelle, o se il numero è zero.
+    const ricordata = (sez, tra) => (tra.includes(schedaPerSezione[sez]) ? schedaPerSezione[sez] : tra[0]);
+    const contate = [ricevuti ? 'inbox' : '', aspettano ? 'waiting' : ''].filter(Boolean);
+    schedaDelNumero = {
+      domande: rd && rd.testo !== '0' ? 'domande' : '',
+      feedback: contate.length ? ricordata('feedback', contate) : '',
+      routine: orfane ? 'automation' : '',
+    };
   }
 
   // ── Rendering colonna sinistra ────────────────────────────────────────────
@@ -3282,7 +3305,7 @@
     localiLetti = nuovi;
     if (!dataLoaded) return;
     renderList();
-    if (selectedId) openDetail(selectedId, { ridisegno: true });
+    ridisegnaDettaglioAperto();
   }
 
   // Traduce l'avanzamento (MR.workProgress) in una riga leggibile: i tre
@@ -4377,9 +4400,7 @@
     if (ATT.eCompito(w.id)) return w.stato === ATT.STATO.APERTO ? 'aperto' : w.stato === ATT.STATO.FUSO ? 'chiuso' : ATT.ETICHETTA[w.stato] || w.stato;
     if (w.stato !== ATT.STATO.APERTO) return ATT.ETICHETTA[w.stato] || w.stato;
     const doc = trovaAtteso(w.id);
-    const info = doc && window.SN_FB_STATUS && window.SN_FB_STATUS.STATUSES[MR.normalizeStatus(doc).status];
-    if (!info) return ATT.ETICHETTA.aperto;
-    return info.tab === 'inbox' ? 'nei Ricevuti' : info.label.toLowerCase();
+    return (doc && MR.doveStaAtteso(doc, opzSezioni())) || ATT.ETICHETTA.aperto;
   }
   function testoStatiAttese(stati) {
     return `Aspetta ${stati.map((w) => `${ATT.etichetta(w)} (${statoAttesaTesto(w)})`).join(', ')}. `
@@ -6004,6 +6025,7 @@
       const who = seg.role === 'user' ? `Tu${when}` : `Filo (lavorazione${when})`;
       const corpo = seg.role === 'user' ? esc(seg.body) : markdownHtml(seg.body);
       const b = appendBubble(seg.role === 'user' ? 'user' : 'model', who, corpo, seg.attachments);
+      if (seg.role !== 'user') collegaNumeri(b.querySelector('.mg-bubble-body') || b, fb._id);
       bolle.push(b);
       const chiave = `${i}:${seg.body.length}`;
       // L'ultima nota è quella che si legge: resta aperta, e resta aperta anche quando un turno nuovo
@@ -6150,6 +6172,7 @@
         el.appendChild(et); el.appendChild(va);
         righe.appendChild(el);
       }
+      collegaNumeri(righe, fb._id);
       body.appendChild(righe);
     }
 
@@ -6192,6 +6215,26 @@
       return;
     }
     t.innerHTML = markdownHtml(p.testo);
+    collegaNumeri(t, selectedId);
+  }
+
+  // Un «#N» scritto da chi lavora (il derivato dove l'owner risponde, #1202.1) apre quel feedback, se la lista lo
+  // conosce e non è la pratica stessa.
+  function collegaNumeri(radice, tranneId) {
+    if (!window.SN_MANAGE_NUMERI) return;
+    window.SN_MANAGE_NUMERI.collega(radice, (num) => {
+      const trovati = feedbacksColNumero(num);
+      return trovati.length > 0 && !(tranneId && trovati.every((f) => f._id === tranneId));
+    });
+  }
+  if (window.SN_MANAGE_NUMERI) {
+    window.SN_MANAGE_NUMERI.aggancia({
+      apri: (num) => apriFeedbackDi(null, num),
+      menu: (x, y, num) => apriMenu(x, y, [
+        { testo: `Apri #${num}`, azione: () => apriFeedbackDi(null, num) },
+        { testo: `Copia #${num}`, titolo: 'Il numero con cui parlarne', azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); } },
+      ]),
+    });
   }
 
   // La frase del quadrato aperto segue le fusioni in volo e decise anche quando il pannello
@@ -6657,7 +6700,7 @@
   // Se il freno sulle pagine scatta, la pagina lo dice (loadHitCap → «N+»).
   let caricoIncompleto = false;
   function leggiTutti() {
-    return FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true });
+    return liveSources.leggiTutti();
   }
 
   // Mentre il main apre le buste dice a che punto è (#3129): un numero vero invece della sola attesa.
@@ -6673,10 +6716,14 @@
   }
 
   async function loadData() {
-    mgListLoading.textContent = 'Caricamento…';
-    mgListLoading.hidden = false;
-    mgList.hidden = true;
-    mgListEmpty.hidden = true;
+    // Una ricarica (Ri-valuta, riprova) lascia lista e dettaglio dove sono finché arrivano i dati nuovi (#1332).
+    const ricarica = dataLoaded && !loadFailed;
+    if (!ricarica) {
+      mgListLoading.textContent = 'Caricamento…';
+      mgListLoading.hidden = false;
+      mgList.hidden = true;
+      mgListEmpty.hidden = true;
+    }
 
     // DB3: la versione in esecuzione è per definizione l'ultima rilasciata (l'owner gira una
     // build pubblicata). Si legge dal recap aggiornamento, che il main calcola.
@@ -6701,12 +6748,18 @@
       // lista vera arrivata dopo non li sovrascrive (era una gara persa a caso,
       // e più il caricamento è veloce più spesso la si perdeva).
       if (testDataInjected) return;
-      allFeedbacks = fresh;
+      allFeedbacks = ricarica ? LIVE.ricarica(allFeedbacks, fresh) : fresh;
       dataLoaded = true;
       caricaLocali();
       loadFailed = false;
     } catch (err) {
       if (testDataInjected) return;
+      // Una ricarica non riuscita lascia quello che c'era, e lo dice.
+      if (ricarica) {
+        console.error('[manage] ricarica non riuscita:', err);
+        setManageMsg('Lista non ricaricata: resta quella di prima, si riallinea da sola al prossimo giro.', 'err');
+        return;
+      }
       // Il guasto va RICORDATO, non scritto una volta sola: il primo click su una scheda rirende
       // il riquadro, e senza il flag ci scriverebbe «Nessun feedback» al posto di un guasto.
       loadFailed = true;
@@ -6724,9 +6777,18 @@
     // Le righe arrivano già in chiaro dal main (#3129): niente secondo viaggio della lista.
     reindexByClient();
     domandeRileggonoLista();
-    renderList();
+    if (ricarica) ridisegnaListaAlSuoPosto();
+    else renderList();
+    ridisegnaDettaglioAperto();
     aggiornaSeguiti();
     live.segnaRiuscito();
+  }
+
+  // Il dettaglio aperto segue i dati nuovi al suo posto (#1332), come al giro dal vivo: una bozza lo trattiene finché
+  // c'è, e il documento si rilegge solo se è cambiato (dettaglioDaRileggere).
+  function ridisegnaDettaglioAperto() {
+    if (!selectedId || closeDetailIfGone()) return;
+    ridisegnaRispettandoLaBozza(selectedId);
   }
 
   // Indice per mittente (il pannello laterale lo usa). Si rifà a ogni
@@ -6766,6 +6828,7 @@
     // massimo: una richiesta appesa terrebbe il pannello su «Caricamento…» e
     // dietro di sé tutti i tasti che scrivono sulla conversazione.
     getDettagli: (ids) => FB.getMany(ids, { timeoutMs: 20000 }),
+    leggiTutti: () => FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true }),
   };
   const live = window.SN_FEEDBACK_LIVE_PAGINA.crea({
     nome: 'manage',
@@ -7028,6 +7091,11 @@
     },
     // Chi la pagina chiede al giro di seguire con l'ora vera di Firestore.
     idsDaSeguire,
+    // La ricarica intera che fa «Ri-valuta i non filtrati», sulla sorgente `leggiTutti` di setLiveSources.
+    async ricarica() {
+      testDataInjected = false;
+      try { await loadData(); } finally { testDataInjected = true; }
+    },
     // Una riga della lista com'è in mano alla pagina, qualunque sezione la mostri.
     riga(id) { const f = allFeedbacks.find((x) => x._id === id); return f ? { name: f.name, status: f.status } : null; },
     // Aggiornamento continuo: un giro subito (ritorna { changed }), e le
@@ -9134,6 +9202,7 @@
   function wireDivider(el, prop, computeW) {
     if (!el || !mgReviewGrid) return;
     el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       el.classList.add('mg-divider--dragging');
       document.body.style.cursor = 'col-resize';
@@ -9152,6 +9221,14 @@
     });
     el.addEventListener('dblclick', () => {
       if (setColWidth(prop, LAYOUT_DEFAULT[prop])) persistLayout();
+    });
+    // Tasto destro (#383): le stesse misure iniziali, di questa colonna o di tutte e due.
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      apriMenu(e.clientX, e.clientY, [
+        { testo: 'Riporta questa colonna alla misura iniziale', azione: () => { if (setColWidth(prop, LAYOUT_DEFAULT[prop])) persistLayout(); } },
+        { testo: 'Riporta tutte le colonne alla misura iniziale', azione: () => { layout = { ...LAYOUT_DEFAULT }; applyLayout(); persistLayout(); } },
+      ]);
     });
     el.addEventListener('keydown', (e) => {
       let delta = 0;

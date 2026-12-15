@@ -13,10 +13,9 @@ function paginaDi(scheda) {
   return null;
 }
 
-// Con lo strato acceso (di serie, #1055) il menu sta nella vista filo://menu/ sopra la scheda, qualunque riquadro
-// l'abbia aperto, anche sulle pagine di Filo (#1055.1); spento (`test.use({ stratoDelMenu: false })`), nel documento
-// della scheda (o del riquadro, se è un Frame). Con più finestre c'è uno strato per finestra: qui il primo, e
-// `stratoConMenu` trova quello col menu aperto.
+// Il menu sta nella vista filo://menu/ sopra la scheda, qualunque riquadro l'abbia aperto, anche sulle pagine di Filo
+// (#1055.1, #1056). Con più finestre c'è uno strato per finestra: qui il primo, e `stratoConMenu` trova quello col menu
+// aperto.
 const STRATO = 'filo://menu/';
 // Le viste di Filo che non sono schede (la shell e le sue viste, lo strato dei riquadri con l'Aiuto sopra un sito): il
 // main non apre loro lo strato del menu, e il menu resta nel loro documento.
@@ -31,7 +30,7 @@ export function superficieDelMenu(scheda) {
 
 /**
  * Porta davanti la scheda di `pagina`: lo strato sta sopra la scheda davanti, e un tasto destro dato a una di dietro
- * (che l'utente non può dare) apre il menu nel suo documento come riserva.
+ * (che l'utente non può dare) non apre nessun menu.
  */
 export function davanti(app, pagina) {
   return app.evaluate(({ BrowserWindow }, u) => {
@@ -57,8 +56,8 @@ export async function stratoConMenu(scheda, { timeout = 5000 } = {}) {
 /**
  * Il menu del tasto destro di una scheda (Page, Frame o FrameLocator), dovunque sia disegnato.
  * `locator(sel)` cerca nella superficie del menu con i selettori di oggi (`.sn-menu-item`…); `valuta(fn, arg)` esegue
- * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti sta in un'ombra chiusa:
- * si legge con `statoCronologia`.
+ * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti si legge con
+ * `statoCronologia`.
  */
 export function menuDi(scheda) {
   const superficie = superficieDelMenu(scheda);
@@ -96,11 +95,7 @@ export function menuDi(scheda) {
     }
     const v = typeof icona === 'string' ? voce(icona).first() : icona;
     await v.waitFor({ state: 'attached' });
-    if (!(await v.isVisible()) && await v.evaluate((b) => !!b.closest('.sn-menu-altro'))) {
-      await piu.click();
-      // Una voce appena scoperta conta un clic solo dopo mezzo secondo (RITARDO_MS in src/content/vistoDavvero.js).
-      await new Promise((ok) => setTimeout(ok, 600));
-    }
+    if (!(await v.isVisible()) && await v.evaluate((b) => !!b.closest('.sn-menu-altro'))) await piu.click();
     await v.click(opzioni);
   }
   // Una variante sta nel menu della sua icona, che si apre col tasto destro sull'icona.
@@ -188,7 +183,7 @@ export async function menuAperto(scheda) {
 }
 
 // Esegue `codice` (un'espressione come testo, o una funzione senza argomenti) nel mondo dove vive il menu: lo strato se
-// ci ha un menu aperto (lì stanno SN_MENU, SN_VISTO e la cronologia degli appunti), sennò quello dei content script della
+// ci ha un menu aperto (lì stanno SN_MENU e la cronologia degli appunti), sennò quello dei content script della
 // scheda, isolato sui siti e la pagina stessa su filo:// (SN_DIZIONARIO, SN_SPELL…).
 export async function nelMondoDelMenu(app, scheda, codice) {
   if (typeof codice === 'function') codice = `(${codice})()`;
@@ -215,18 +210,15 @@ export function statoCronologia(app, scheda) {
   return nelMondoDelMenu(app, scheda, 'globalThis.SN_MENU?._test?.cronologia() ?? null');
 }
 
-// Aspetta che un clic sulla voce del menu (`selettore`) conti: una voce appena comparsa (menu appena aperto, «+» appena
-// premuto) per qualche decina di ms non ha la risposta del browser sulla sua visibilità, e un clic lì si perde (#2801).
+// Aspetta che la voce del menu (`selettore`) ci sia, prima di cliccarla.
 export async function quandoConta(app, scheda, selettore) {
   const { expect } = await import('@playwright/test');
   const codice = `(() => {
     const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
     const sel = ${JSON.stringify(selettore)};
-    const el = T ? T.trova(sel) : document.querySelector(sel);
-    if (!el) return false;
-    return !globalThis.SN_VISTO || globalThis.SN_VISTO._test.pronta(el);
+    return !!(T ? T.trova(sel) : document.querySelector(sel));
   })()`;
-  await expect.poll(() => nelMondoDelMenu(app, scheda, codice), { message: `il clic su ${selettore} non conterebbe` }).toBe(true);
+  await expect.poll(() => nelMondoDelMenu(app, scheda, codice), { message: `la voce ${selettore} non c'è` }).toBe(true);
 }
 
 /** Il font-family calcolato delle voci della cronologia aperta (#1342), null a pannello chiuso. */

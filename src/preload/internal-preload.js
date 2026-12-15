@@ -56,9 +56,7 @@ const filoApi = require('./filo-api.js')(ipcRenderer, webUtils);
 if (IS_FILO_ORIGIN) window.filo = filoApi;
 // Come dalle pagine web: senza, Cerca dal tasto destro chiudeva la misura al clic (#1461.1).
 if (IS_FILO_ORIGIN) {
-  try { globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] apertura scelta', e); }
-  try { globalThis.SN_STRATO_MENU_ACCESO = require('./strato-menu-acceso.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] strato del menu', e); }
-}
+  try { globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] apertura scelta', e); }}
 
 const chromeShim = require('./chrome-shim.js')(filoApi);
 
@@ -174,7 +172,6 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'avvisiTempo.js'), 'SN_AVVISI'); // tempi della pila degli avvisi: PRIMA di popup.js
   safe(path.join(SHARED, 'azioniMessaggio.js'), 'SN_AZIONI_MESSAGGIO'); // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
   safe(path.join(CONTENT, 'popup.js'));
-  safe(path.join(CONTENT, 'vistoDavvero.js')); // #589.11 — sulle pagine di Filo resta spento: nessun sito può coprire il menu
   safe(path.join(CONTENT, 'menu.js'));
   safe(path.join(SHARED, 'menuDescritto.js'), 'SN_MENU_DESCRITTO'); // #1055.1 — il menu come dati per lo strato
   safe(path.join(CONTENT, 'menuNelloStrato.js')); // #1055.1 — DOPO menu.js, PRIMA di chi lo usa

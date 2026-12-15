@@ -12,11 +12,12 @@ require('../../src/shared/feedbackTransitions.js');
 require('../../src/shared/routineSessioni.js');
 const RS = globalThis.SN_ROUTINE_SESSIONI;
 const A = globalThis.SN_CONST.AUTOMATION;
-// La fila alla partenza (#3033): spenta, 200, gli esclusi di SPEC-FILA § 2.4, 12 ore.
+// La fila alla partenza (#3033): spenta, 200, gli esclusi di SPEC-FILA § 2.4, 12 ore; il giro di lettura (#3042).
 const FILA = {
   filaAccesa: false, filaTetto: 200,
   filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'tests/verifica/'],
   filaSogliaIncagliatoOre: 12,
+  filaMinimo: 150, giroQuanti: 50, giroMaxFila: 20, giroControlloDopoGiorni: 30,
 };
 
 test('l\'intervallo delle sessioni è suo, non quello dei bilanci', () => {

@@ -94,7 +94,7 @@ function bocciatura(feedbackId, extra = {}) {
 // Il server finto delle approvazioni: risponde come ownerMergeApprovals e ownerSkipSecaudit, solo all'account del proprietario.
 function serverFinto({ pending = [], failed = [], recent = [], bocciature = [] } = {}) {
   const s = {
-    pending, failed, recent, bocciature, chiamate: [], salti: [], giu: false, saltiGiu: false, scadute: new Set(), proprietario: 'owner@example.com',
+    pending, failed, recent, bocciature, chiamate: [], salti: [], giu: false, saltiGiu: false, scadute: new Set(), usate: new Set(), rispostaSi: null, proprietario: 'owner@example.com',
     // Cosa risponde il salto: di default, come il server vero quando il cancello ferma il ramo e apre la richiesta.
     rispostaSalto: null,
   };
@@ -134,6 +134,9 @@ function serverFinto({ pending = [], failed = [], recent = [], bocciature = [] }
     if (!r) return json(400, { error: { status: 'FAILED_PRECONDITION', message: 'questa richiesta non esiste (o è stata ripulita)' } });
     if (corpo.op === 'approve') {
       if (s.scadute.has(r.id)) return json(400, { error: { status: 'FAILED_PRECONDITION', message: 'questa richiesta è scaduta: rilancia i controlli e rifalla' } });
+      if (s.usate.has(r.id)) return json(400, { error: { status: 'FAILED_PRECONDITION', message: 'questa richiesta è già stata usata' } });
+      // Un sì che il server prende senza fondere: la richiesta è consumata, l'elenco la tiene finché non si rilegge.
+      if (s.rispostaSi) { s.usate.add(r.id); return json(200, { result: s.rispostaSi }); }
       s.pending = s.pending.filter((x) => x !== r);
       s.recent = [{ ...r, used: true, outcome: 'merged', decidedAtMs: Date.now() }, ...s.recent];
       return json(200, { result: { ok: true, result: 'merged', sha: 'fedcba9876543210' } });
@@ -237,6 +240,55 @@ test('scarta, segna sistemata una fusione mai avvenuta, e dice quando una richie
     await expect(page.locator('.sn-mac-card[data-request-id="f1"]')).toHaveCount(0);
     expect(finto.chiamate.filter((c) => c.op === 'discard').map((c) => c.id)).toEqual(['r2', 'f1']);
     await expect(page.locator('.sn-mac-recent-row')).toHaveCount(2);
+  } finally {
+    await chiudi();
+  }
+});
+
+// #2199.7: il sì preso dal server senza fondere consuma la richiesta; un secondo sì cancellava la frase con «già stata usata».
+async function siConsumato(esito, frase) {
+    const finto = serverFinto({ pending: [richiesta('r1', 'claude/lavoro-server', { origin: 'routine', num: '#42', feedbackId: 'fb42' })] });
+    finto.rispostaSi = { ok: true, result: 'server', esito };
+    const { page, chiudi } = await apri(`${sito.origin}/`, finto);
+    try {
+      await page.locator('.ap-accedi').click();
+      const card = page.locator('.sn-mac-card[data-request-id="r1"]');
+      const approva = card.locator('.sn-mac-btn-go');
+      await approva.click();
+      await approva.click();
+      await expect(card.locator('.sn-mac-status')).toContainText(frase);
+      await expect(approva, 'la richiesta è consumata: niente secondo sì').toBeDisabled();
+      await expect(card.locator('.sn-mac-btn-quiet')).toBeDisabled();
+      await approva.click({ force: true });
+      await page.waitForTimeout(300);
+      await expect(card.locator('.sn-mac-status')).toContainText(frase);
+      expect(finto.chiamate.filter((c) => c.op === 'approve')).toHaveLength(1);
+      await card.screenshot({ path: `tests/.shots/approvazioni-web-consumata-${esito}.png` }).catch(() => {});
+    } finally {
+      await chiudi();
+    }
+}
+
+test('un sì che il server prende e rimanda alle routine: la frase resta e la card non chiede un altro sì', async () => {
+  await siConsumato('rimandato', /il lavoro torna alle routine/);
+});
+
+test('un sì che il server prende e ridà all’owner: la frase resta e la card non chiede un altro sì', async () => {
+  await siConsumato('all_owner', /la pratica torna a te/);
+});
+
+// #2199.10: il sì a un lavoro locale del server dice, anche da browser, il comando da rilanciare sul PC.
+test('il sì a un lavoro locale del server: la pagina da browser dice il comando del server', async () => {
+  const comando = 'Rilancia la fusione del server dal PC (npm run server:fondi -- claude/locale --feedback 42): porta su main questa punta col tuo sì.';
+  const finto = serverFinto({ pending: [richiesta('r1', 'claude/locale')] });
+  finto.rispostaSi = { ok: true, result: 'server', esito: 'al_pc', detail: comando };
+  const { page, chiudi } = await apri(`${sito.origin}/`, finto);
+  try {
+    await page.locator('.ap-accedi').click();
+    const approva = page.locator('.sn-mac-card[data-request-id="r1"] .sn-mac-btn-go');
+    await approva.click();
+    await approva.click();
+    await expect(page.locator('.ap-stato')).toHaveText(`claude/locale: Approvata. ${comando}`);
   } finally {
     await chiudi();
   }

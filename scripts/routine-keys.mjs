@@ -20,7 +20,7 @@
 //   due, e va DICHIARATO: una credenziale che non dice a cosa serve non apre
 //   niente.
 //
-// USO
+// USO (o `npm run routine:chiavi -- <comando> …`)
 //   node scripts/routine-keys.mjs elenco
 //   node scripts/routine-keys.mjs crea <nome> <routine|build|manutentore|owner-non-fidato> ["a cosa serve"]
 //   node scripts/routine-keys.mjs revoca <nome>

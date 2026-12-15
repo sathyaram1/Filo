@@ -475,12 +475,10 @@ async function azionePulsantePreferenze(action, { sender }) {
     return { executed: true, kept: false, output: { ripristinate: n } };
   }
   if (pulsante === 'ripristina_aspetto') {
-    // Il «Ripristina tutti i predefiniti» dell'aspetto: la mappa dei token si sostituisce intera, vuota.
-    const correnti = await Storage.getSettings();
-    const n = Object.keys(correnti.themeTokens || {}).length;
-    if (!n) return no('l\'aspetto è già tutto ai valori di serie', { invariato: true });
-    await applySettingsUpdate({ themeTokens: {} });
-    return { executed: true, kept: false, output: { ripristinati: n } };
+    const { partial, cambiati } = P.aspettoDiSerie(await Storage.getSettings());
+    if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
+    await applySettingsUpdate(partial);
+    return { executed: true, kept: false, output: { ripristinati: cambiati } };
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {

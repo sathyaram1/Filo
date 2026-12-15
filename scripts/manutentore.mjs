@@ -1090,6 +1090,8 @@ function testoFermo(f) {
 
 // Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
 const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
+// Su un fidato dall'owner decide il manutentore anche sulle sue guardie, e in Gestione l'owner non lo vede (#3139, #3219).
+const FIDATO_DALL_OWNER = "fidato dall'owner: decidi tu, l'owner non lo vede";
 
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
@@ -1179,8 +1181,23 @@ export function righeStato(st) {
 export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
-  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '', t.testo.trim() || '(vuoto)']
+  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
+    ...(t.nonFidato ? ['TACCUINO ARRIVATO VUOTO: il testo non è fidato e non ti arriva. Riscrivilo da capo e dillo nella prima riga del recap.', ''] : []),
+    t.testo.trim() || '(vuoto)', ...righeIndicazioni(t)]
   : [String(t || 'Non letto.')]);
+
+const nomeCanale = (c) => ({ owner: 'dal canale dell\'owner', manutentore: 'dal manutentore', chiave: 'con una chiave' }[c] || 'canale non detto');
+const rigaIndicazione = (x) => `- ${x.id || '?'} (${x.giorno || '?'}, ${nomeCanale(x.canale)}${x.fiducia === 'non_fidato' ? ', non fidata' : ''}): ${unaRiga(x.testo)}`;
+
+/** Le indicazioni accanto al testo (#3016): un elenco loro, con id per toglierle, e il conto di quelle che non vedi. PURA. */
+export function righeIndicazioni(t) {
+  const lista = Array.isArray(t && t.indicazioni) ? t.indicazioni : [];
+  const nascoste = Number(t && t.indicazioniNonFidate) || 0;
+  if (!lista.length && !nascoste) return [];
+  return ['', `## Indicazioni dell'owner (${lista.length}; una superata o esaurita la togli con «indicazione togli <id>»)`, '',
+    ...lista.map(rigaIndicazione),
+    ...(nascoste ? [`${nascoste === 1 ? 'Una indicazione mandata' : `${nascoste} indicazioni mandate`} con una chiave non fidata che non vedi: l'owner le vede in Gestione.`] : [])];
+}
 
 /**
  * Il contesto intero della decisione del mattino e della chat (§ 4, § 9). PURA rispetto ai suoi ingressi. `motivoServer`:
@@ -1315,12 +1332,19 @@ export function controlloPriorita(attuale, nuova) {
  * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
  * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
  */
-async function prioritaAttuali(cred, ...nums) {
+export async function prioritaAttuali(cred, ...nums) {
   const sc = await chiama(cred, 'schede', { numeri: nums });
-  return nums.map((num) => {
+  const prime = nums.map((num) => {
     const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
   });
+  // Senza scheda (chiuso, in deposito, scheda mai scritta) la priorità si legge dal feedback stesso (#3016).
+  return Promise.all(prime.map(async (p, i) => {
+    if (p !== null && p !== undefined) return p;
+    const r = await chiama(cred, 'leggi', { numero: nums[i] });
+    const v = r && r.ok !== false && r.scheda ? r.scheda.priorita : null;
+    return v === undefined ? null : v;
+  }));
 }
 
 /** Il giorno in Italia (YYYY-MM-DD), come lo scrive il server. PURA. */
@@ -1328,8 +1352,29 @@ export function giornoDi(ms = Date.now()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 }
 
-// Dove e come l'indicazione entra nel taccuino lo decide solo il server, per l'owner e per la chiave (#2340.3).
-const indicazioneConChiave = (cred, testo) => chiama(cred, 'taccuino.indicazione', { testo });
+/**
+ * Da dove parte un'indicazione: dal canale dell'owner solo se lui lo chiede (`--owner`, token a mano sullo standard
+ * input), se no con la chiave. Il token non si cerca mai sul disco: chi lo trova lì non si firma owner (#3016). PURA.
+ */
+export function canaleIndicazione({ owner = false, cred = null } = {}) {
+  if (owner) return 'owner';
+  return cred ? 'manutentore' : '';
+}
+
+/** `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. PURA. */
+export function richiestaIndicazione(args) {
+  const parole = senzaOpzioni(args);
+  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase() };
+  return { testo: parole.join(' ').trim() };
+}
+
+/** La risposta del server in una riga: canale, fiducia dell'indicazione e del testo del taccuino. PURA. */
+export function rigaIndicazioneScritta(r) {
+  const fiducia = r.fiducia === 'fidato' ? 'fidata: il manutentore la riceve sempre'
+    : 'NON fidata: il manutentore fidato non la vede finché l\'owner non la rimette da Gestione';
+  const testo = r.taccuinoFidato === false ? 'Il testo del taccuino resta non fidato, com\'era.' : 'Il testo del taccuino è rimasto fidato.';
+  return `Indicazione ${r.id || '?'} nell'elenco, ${nomeCanale(r.canale)}, ${fiducia}. ${testo}`;
+}
 
 // ── Le novità (§ 8) ─────────────────────────────────────────────────────────
 
@@ -1593,7 +1638,7 @@ export function primoMessaggioChat(file, { classe = '' } = {}) {
 // ── La riga di comando ──────────────────────────────────────────────────────
 
 export const SOTTOCOMANDI = Object.freeze([
-  'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo',
+  'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo', 'giro',
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
   'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
@@ -1631,6 +1676,8 @@ export function righeL5(x) {
     for (const f of r.file || []) righe.push(`    ${f}`);
     if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
     if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
+    if (r.fidatoDallOwner === true) righe.push(`    ${FIDATO_DALL_OWNER}`);
+    if (Array.isArray(r.tueGuardie) && r.tueGuardie.length) righe.push(`    tue guardie: ${r.tueGuardie.join('; ')}`);
     if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
@@ -1644,6 +1691,7 @@ export function righeL4(x) {
   for (const b of (x && x.bocciature) || []) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
     if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
+    if (b.fidatoDallOwner === true) righe.push(`    ${FIDATO_DALL_OWNER}`);
     if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
@@ -1658,6 +1706,7 @@ export function righeL4(x) {
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
+  giro | giro lancia [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
@@ -1668,7 +1717,8 @@ const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   (istruzioni da stdin; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
-  taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V> | indicazione "<testo>"
+  taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
+  indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
@@ -1690,7 +1740,8 @@ async function leggiStdin() {
 
 const stampaJson = (o) => console.log(JSON.stringify(o, null, 2));
 
-export async function main(argvIn, { root = ROOT, env = process.env, urlServer = URL_SERVER } = {}) {
+export async function main(argvIn, { root = ROOT, env = process.env, urlServer = URL_SERVER, chiamaOwner: ownerIniettato = null, stdin = leggiStdin } = {}) {
+  const proprietario = async () => ownerIniettato || (await import('./domanda.mjs')).chiamaOwner;
   // Senza il doppio trattino npm si prende le opzioni e le lascia nell'ambiente: si riprendono e si dice (#2217).
   const daNpm = await opzioniDaNpm(argvIn && argvIn[0], env);
   if (daNpm.errore) { console.error(`RIFIUTATO: ${daNpm.errore}. Non ho scritto niente.`); return 1; }
@@ -1804,11 +1855,24 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
     console.log(`${q.compito || `#${q.numero}`} sbloccato: lo riprende chi arriva dopo.`);
     return 0;
   }
-  // L'indicazione dell'owner dalla chat: col suo canale se c'è, se no con la chiave (stessa riga datata).
-  if (cmd === 'indicazione' && !cred) {
-    const testo = senzaOpzioni(argv.slice(1)).join(' ').trim();
-    const { chiamaOwner } = await import('./domanda.mjs');
-    try { const r = await chiamaOwner({ op: 'indicazione', testo }, { funzione: 'ownerManutentore' }); console.log(`Nel taccuino (versione ${r.versione}).`); return 0; } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+  if (cmd === 'indicazione') {
+    const q = richiestaIndicazione(argv.slice(1));
+    const canale = canaleIndicazione({ owner: argv.includes('--owner'), cred });
+    if (!canale) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Dal canale dell'owner solo con --owner e il suo token sullo standard input. Non ho chiamato il server.`); return 1; }
+    const riga = (x) => (q.togli ? `Indicazione ${x.id || q.togli} tolta dall'elenco.` : rigaIndicazioneScritta(x));
+    if (canale === 'owner') {
+      const refreshToken = String(await stdin()).trim();
+      if (!refreshToken) { console.error('RIFIUTATO: con --owner il token dell\'owner arriva a mano sullo standard input, e non c\'è. Non ho chiamato il server.'); return 1; }
+      try {
+        const r = await (await proprietario())(q.togli ? { op: 'indicazione.togli', id: q.togli } : { op: 'indicazione', testo: q.testo }, { funzione: 'ownerManutentore', refreshToken });
+        console.log(riga(r));
+        return 0;
+      } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+    }
+    const r = await chiama(cred, q.togli ? 'taccuino.indicazione.togli' : 'taccuino.indicazione', q.togli ? { id: q.togli } : { testo: q.testo });
+    if (r.ok === false) { console.error(rifiuto(r)); return 4; }
+    console.log(riga(r));
+    return 0;
   }
   if (!cred) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Non ho chiamato il server.`); return 1; }
   const esito = (r, riga) => {
@@ -1824,6 +1888,11 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
   switch (cmd) {
     case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
     case 'quanto': { const r = await chiama(cred, 'stato', { quanto: arg ? numeroDi(arg) : '' }); return esito(r, (x) => righeQuanto(x.quanto).join('\n')); }
+    case 'giro': {
+      // I testi li legge un compito col biglietto suo: da qui si lancia, si guarda l'esito e lo si applica (#3042).
+      const G = await import('./giro-lettura.mjs');
+      return G.manutentoreGiro(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
@@ -1995,10 +2064,6 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const r = await chiama(cred, 'taccuino');
       return esito(r, (x) => testoTaccuino(x).join('\n'));
     }
-    case 'indicazione': {
-      const r = await indicazioneConChiave(cred, senzaOpzioni(argv.slice(1)).join(' '));
-      return esito(r, (x) => `Nel taccuino, con la data (versione ${x.versione}).`);
-    }
     case 'sveglia-tra': {
       const perche = opzione(argv, '--perche');
       const r = await chiama(cred, 'sveglia', { traMinuti: Number(arg), ...(perche ? { perche } : {}) });
@@ -2156,6 +2221,7 @@ export function controlliLocali(cmd, argv) {
     case 'archivia': return num(a, cmd) || num(b, 'archivia: l\'originale');
     case 'pacchetto': return ignote(cmd) || datiDelPacchetto(argv.slice(1)).motivo || '';
     case 'taccuino': {
+      if (a !== undefined && !String(a).startsWith('--') && a !== 'scrivi' && a !== 'sezione') return `taccuino non conosce «${String(a).slice(0, 30)}»: taccuino, taccuino scrivi o taccuino sezione`;
       // La forma del nome la giudica solo il server (manutentoreRegole.validaSezione): qui basta che ci sia.
       if (a === 'sezione' && (!String(b ?? '').trim() || b === '-' || String(b).startsWith('--'))) return 'taccuino sezione vuole il nome della sezione, come nelle intestazioni del taccuino (stato, problemi…), prima del «-»';
       const versione = /^\d+$/.test(String(opzione(argv, '--versione') ?? ''));
@@ -2165,7 +2231,7 @@ export function controlliLocali(cmd, argv) {
     case 'account': return a === 'primo' ? (['A', 'B', 'alterna'].includes(b) ? '' : 'account primo A, B o alterna')
       : (['A', 'B'].includes(a) && ['spento', 'acceso'].includes(b) ? '' : 'account <A|B> spento|acceso');
     case 'routine': return ['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese';
-    case 'indicazione': return senzaOpzioni(argv.slice(1)).join(' ').trim() ? '' : 'l\'indicazione è un testo non vuoto';
+    case 'indicazione': return richiestaIndicazione(argv.slice(1)).togli || richiestaIndicazione(argv.slice(1)).testo ? '' : 'l\'indicazione è un testo non vuoto';
     case 'feedback': {
       const p = opzione(argv, '--priorita');
       // Una priorità storta arriverebbe al server come null, e un null vale 0: il feedback nascerebbe rimandato.
