@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const P = require('./lib/fusibili-pacchetto.js');
 const F = require('./lib/fusibili-electron.js');
-const { FILA } = require('../src/main/fusibiliDelPacchetto.js');
+const { FILA } = require('../src/shared/fusibiliDelPacchetto.js');
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // { eseguibile, difformi: [frasi], impronta: frase o null }. Lancia se il pacchetto non ha l'eseguibile o il filo.
