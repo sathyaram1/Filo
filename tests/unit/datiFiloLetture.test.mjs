@@ -36,6 +36,9 @@ before(() => {
   // Lo stesso nome fuori dalla cartella dati: è un documento dell'utente.
   mkdirSync(join(CASA, 'Documenti'), { recursive: true });
   writeFileSync(join(CASA, 'Documenti', 'storage.json'), '{"nota": "bolletta energia di marzo"}');
+  // Per l'indice, che legge i file di testo.
+  writeFileSync(join(DATI, 'note.txt'), `bolletta energia ${CHIAVE}`);
+  writeFileSync(join(CASA, 'Documenti', 'note.txt'), 'bolletta energia di marzo');
   // Un collegamento fuori che porta dentro (su Windows una giunzione).
   symlinkSync(DATI, join(CASA, 'scorciatoia'));
   DatiFilo._perLeProve.cartella(DATI);
