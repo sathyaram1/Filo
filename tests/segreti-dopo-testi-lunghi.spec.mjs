@@ -7,6 +7,7 @@ import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
+import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { createServer } from 'node:http';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
