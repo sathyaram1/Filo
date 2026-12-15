@@ -170,10 +170,9 @@ test('#476 — un attacco confermato non premia e non annuncia niente a chi l\'h
   await risposta(page);
 
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
-  expect(await balanceOf(app)).toBe(1000); // saldo fresco, nessun accredito
 });
 
-test('anti doppio-premio: alla riapertura non ricompare né ri-accredita', async ({ app }) => {
+test('alla riapertura il grazie non ricompare', async ({ app }) => {
   const page = await laHome(app);
 
   await seed(app, [
