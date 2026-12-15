@@ -1691,7 +1691,8 @@
   const ALTRE_APP_IN_USO = true;
   function altreAppOfferta(env = typeof process !== 'undefined' && process ? process.env : null) {
     if (ALTRE_APP_IN_USO) return true;
-    return !!(env && env.FILO_USER_DATA && env.FILO_ALTRE_APP_PACCHETTI);
+    const prova = typeof global.SN_VARIABILE_DI_PROVA === 'function' && global.SN_VARIABILE_DI_PROVA('FILO_USER_DATA');
+    return !!(env && prova && env.FILO_ALTRE_APP_PACCHETTI);
   }
 
   global.SN_CONST = {
