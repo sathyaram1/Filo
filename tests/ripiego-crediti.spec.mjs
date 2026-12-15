@@ -398,13 +398,13 @@ test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio
   await expect(home.locator('#input')).toBeVisible();
   await prepare(app); // chiave propria, NESSUN portafoglio
 
-  // Senza portafoglio: la domanda del «Togli» non parla di crediti di Filo.
+  // Senza portafoglio: la domanda del «Togli» non promette la settimana di Filo, dice che serve un posto.
   const page = await openTab('filo://credits/credits.html');
   await expect(page.locator('#ownKeyHave')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#ownKeyRule')).toContainText('Paghi tu');
   await page.click('#ownKeyRemoveBtn');
-  await expect(page.locator('#ownKeyConfirmText')).not.toContainText('crediti di Filo');
-  await expect(page.locator('#ownKeyConfirmText')).toContainText('invito');
+  await expect(page.locator('#ownKeyConfirmText')).not.toContainText('la tua settimana');
+  await expect(page.locator('#ownKeyConfirmText')).toContainText('posto');
   await page.click('#ownKeyRemoveNo');
   // Chiave senza tetto: la riga dice quanto resta sul conto (25 − 5,5).
   await expect(page.locator('#ownKeyBalance')).toHaveText('Spesi 1,50 $ · restano 19,50 $ sul tuo conto OpenRouter', { timeout: 10000 });
