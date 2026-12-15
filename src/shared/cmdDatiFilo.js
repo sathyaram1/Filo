@@ -226,11 +226,11 @@
 
   const elenco = (v) => (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string' && x.trim());
   const elencoDati = (ctx) => elenco(ctx && ctx.datiFilo);
-  const punti = (l, c) => l.map((x) => dove(x, { ...c, cwd: null })).filter((r) => r && typeof r === 'object' && r.segs.length);
+  const assoluti = (l, c) => l.map((x) => dove(x, { ...c, cwd: null })).filter((r) => r && typeof r === 'object' && r.segs.length);
 
   function datiDi(ctx, c) {
-    const dati = punti(elencoDati(ctx), c);
-    dati.aperte = punti(elenco(ctx.datiFiloAperte), c);
+    const dati = assoluti(elencoDati(ctx), c);
+    dati.aperte = assoluti(elenco(ctx.datiFiloAperte), c);
     return dati;
   }
 
