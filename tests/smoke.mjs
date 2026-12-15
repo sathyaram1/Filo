@@ -150,6 +150,7 @@ console.log('[smoke] OK ✓');
 console.log('  └─ tab url:', tabs.tabs[0].url);
 console.log('  └─ tab title:', tabs.tabs[0].title);
 console.log('  └─ favicon:', tabs.tabs[0].favicon);
+console.log('  └─ menu del tasto destro:', `${finale.menu.dove}, ${finale.menu.voci} voci`);
 console.log('  └─ screenshots in:', outDir);
 const stdout = Buffer.concat(stdoutChunks).toString();
 // Dump tutto lo stdout in un file per ispezione e mostra le righe rilevanti.
