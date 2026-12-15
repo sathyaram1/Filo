@@ -1,4 +1,4 @@
-// Spec Playwright per la riapertura a pagamento dalla bacheca (DC4): IPC
+// Spec Playwright per la riapertura dalla bacheca (DC4, gratuita dal #3148): IPC
 // BOARD_REOPEN verso il main.
 //
 // Assert di COMPORTAMENTO, non solo "non crasha":
