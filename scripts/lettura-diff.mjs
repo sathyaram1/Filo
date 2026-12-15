@@ -94,9 +94,18 @@ if (isMain) {
   const root = repoDelLavoro();
   absolutizeOutput(root);
   const o = opzioni(process.argv.slice(2));
-  if (o.errore) { console.error(`${o.errore}. Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>]`); process.exit(1); }
+  if (o.errore) { console.error(`${o.errore}. ${USO}`); process.exit(1); }
   const dir = o.cartella ? resolve(o.cartella) : cartellaConsegna(root);
   const ramo = ramoCorrente(root);
+  // Il verdetto sull'allargamento del manutentore, dopo la lettura: entra nella ricevuta, che la registrazione manda.
+  if (o.verdetto !== undefined) {
+    const v = verdettoLettura(o.verdetto, o.voci);
+    if (!v.ok) { console.error(`Verdetto non scritto: ${v.errore}. ${USO}`); process.exit(1); }
+    const no = segnaVerdetto(root, v, { ramo, dir });
+    if (no) { console.error(`Verdetto non scritto: ${no}.`); process.exit(1); }
+    console.log(`Verdetto scritto: ${v.verdetto}${v.voci.length ? ` (${v.voci.join(', ')})` : ''}.`);
+    process.exit(0);
+  }
   let richiesta;
   let fileRichiesta = '';
   let radiceServer = o.server || '';
