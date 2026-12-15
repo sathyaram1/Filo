@@ -45,6 +45,7 @@
     menu_chiedi_descrivi: 'Descrivi',
     menu_chiedi_link: 'Spiega il link',
     menu_chiedi_perche: 'Su questa pagina Filo manda ai modelli solo quello che chiedi',
+    menu_chiedi_perche_leggera: 'Vicino al limite della settimana Filo prepara solo quello che chiedi',
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
 
     // Menu — pagina
