@@ -195,13 +195,6 @@ module.exports = function register(on, ctx) {
           : TORNATO_IN_LAVORAZIONE;
       }
 
-      // Anti-spam: si scala solo se il saldo basta, niente saldo negativo né tentativi gratis.
-      const amount = SN_CONST.CREDIT.BOARD_REOPEN;
-      const spend = await Credits.spendIfAffordable(amount, { kind: 'board_reopen', ref: id });
-      if (!spend.ok) {
-        return { ok: false, error: `Servono ${amount} crediti per riaprire un fix (saldo: ${spend.balance}).` };
-      }
-
       let created;
       try {
         // Guard prima (vedi sopra): chiude ai duplicati anche se la creazione qui sotto fallisce.
