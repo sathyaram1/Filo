@@ -468,7 +468,7 @@
     return wrap;
   }
 
-  // Invio della riapertura: scala crediti e crea il feedback collegato lato main. Errore
+  // Invio della riapertura: crea il feedback collegato lato main. Errore
   // inline, e a successo il form scompare — niente duplicati senza ricaricare.
   function onReopen(fb, textarea, sendBtn, errEl) {
     const text = textarea.value.trim();
