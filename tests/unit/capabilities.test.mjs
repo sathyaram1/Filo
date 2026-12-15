@@ -561,9 +561,8 @@ test('ogni voce promessa per il tasto destro esiste davvero nel menu', () => {
   assert.ok(promesse >= 12, `mi aspetto ≥12 voci promesse dal manifesto, trovate ${promesse}`);
 });
 
-// #725.5: una regola sola per ogni forma con cui il manifesto nomina una voce (fra parentesi, nella frase dopo, i nomi
-// che una voce prende da sola, le voci di un sotto-menu): ogni nome citato accanto a un menu, una voce o un'icona è
-// una scritta che l'interfaccia mostra davvero, o un altro titolo del manifesto, o un'eccezione detta qui.
+// #725.5: una regola sola per ogni forma con cui il manifesto nomina una voce: ogni nome citato accanto a un menu, una
+// voce o un'icona è una scritta che l'interfaccia mostra, il titolo di un'altra capacità o un'eccezione detta qui.
 const NOMI_NON_VOCI = new Map([
   ['Casa', 'esempio del nome che un modello dà a una rete'],
   ['Hotspot di Marco', 'esempio del nome che un modello dà a una rete'],
