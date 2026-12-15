@@ -341,12 +341,22 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
       if (h.valori.size) console.log(`Controlli di Haiku: ${h.valori.size}${nulli.length ? `, non riusciti (valgono «ancora valido»): ${elenco(nulli)}` : ''}.`);
       const daLeggere = { ...g, candidati: g.candidati.map((c) => (c.controllo ? { ...c, haiku: h.valori.get(c.numero) || null } : c)) };
       const a = await claude.lancia(MODELLO, 'giro di lettura', promptGiro(ruoloDi('giro-lettura.md'), { giro: daLeggere }), TIMEOUT_MS, { flusso: true });
-      const consumo = sommaConsumi(a.consumo, h.consumo);
-      if (consumo) console.log(rigaConsumo(consumo));
+      let consumo = sommaConsumi(a.consumo, h.consumo);
       scriviBlocchi(cartella, blocchiDelGiro(testiDelFlusso(a.stdout)));
-      if (!a.ok) { console.error(`GUASTO: ${a.errore}. Niente consegnato; quello che ha scritto resta in ${cartella}.`); return 3; }
+      if (!a.ok) {
+        if (consumo) console.log(rigaConsumo(consumo));
+        console.error(`GUASTO: ${a.errore}. Niente consegnato; quello che ha scritto resta in ${cartella}.`);
+        return 3;
+      }
       esito = conControlli(leggiJson(join(cartella, 'esito.json')), g.candidati, h.valori);
-      if (esito) writeFileSync(join(cartella, 'esito.json'), `${JSON.stringify(esito, null, 1)}\n`);
+      if (esito) {
+        writeFileSync(join(cartella, 'esito.json'), `${JSON.stringify(esito, null, 1)}\n`);
+        const d = await cercaDoppioni(cartella, g, esito, claude);
+        doppioni = d.doppioni;
+        righeD.push(...d.righe);
+        consumo = sommaConsumi(consumo, d.consumo);
+      }
+      if (consumo) console.log(rigaConsumo(consumo));
     } finally { if (togli) await togli(); }
   }
   if (!esito) { console.error(`RIFIUTATO: manca la risposta dell'agente (il blocco «esito», in JSON). Niente consegnato.`); return 4; }
