@@ -224,13 +224,14 @@
     return false;
   }
 
-  function elencoDati(ctx) {
-    const l = Array.isArray(ctx && ctx.datiFilo) ? ctx.datiFilo : [ctx && ctx.datiFilo];
-    return l.filter((x) => typeof x === 'string' && x.trim());
-  }
+  const elenco = (v) => (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string' && x.trim());
+  const elencoDati = (ctx) => elenco(ctx && ctx.datiFilo);
+  const punti = (l, c) => l.map((x) => dove(x, { ...c, cwd: null })).filter((r) => r && typeof r === 'object' && r.segs.length);
 
   function datiDi(ctx, c) {
-    return elencoDati(ctx).map((x) => dove(x, { ...c, cwd: null })).filter((r) => r && typeof r === 'object' && r.segs.length);
+    const dati = punti(elencoDati(ctx), c);
+    dati.aperte = punti(elenco(ctx.datiFiloAperte), c);
+    return dati;
   }
 
   // true se il comando tocca la cartella dati di Filo (`ctx.datiFilo`, uno o più nomi della stessa cartella; `ctx.variabili`
