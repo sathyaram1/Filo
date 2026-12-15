@@ -550,17 +550,6 @@ module.exports = function register(on, ctx) {
     await filaAvvisi;
     return { ok: true, alarm };
   }));
-  on(MSG.WALLET_OWNER_GRANT, ownerOnly(async (msg) => {
-    const result = await callable('walletGrant', { pseudonym: msg.pseudonym, credits: msg.credits, why: msg.why || 'owner' }, { asOwner: true });
-    // Se il regalo è alla propria installazione, la pagina Crediti aperta
-    // accanto deve muoversi: si avvisano le pagine, come a ogni cambio di saldo.
-    if (result && result.ok) {
-      ultimaLettura = null;
-      vistaLetta = null;
-      try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
-    }
-    return { result };
-  }));
   on(MSG.WALLET_OWNER_INVITES, ownerOnly(async (msg) => ({
     codes: (await callable('walletCreateInvites', { count: msg.count || 1 }, { asOwner: true }))?.codes || [],
   })));
