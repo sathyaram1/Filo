@@ -39,8 +39,7 @@
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'comando-home', cosa, ...(scelta ? { scelta } : {}) })).catch(() => {}); } catch (_) {}
   }
 
-  // Vero se l'account loggato è l'owner (admin): abilita i comandi /users e
-  // /gift in /help. Il gate forte resta nel main (auth.isAdmin) e sul server.
+  // Vero se l'account loggato è l'owner (admin): mostra /users in /help. Il gate forte resta nel main e sul server.
   let isOwner = false;
 
   const SLASH_COMMANDS = {
