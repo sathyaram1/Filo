@@ -105,7 +105,7 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
   await expect(ed.locator('.sn-sidebar')).toHaveClass(/sn-sidebar-collapsed/);
 
   // La striscia è sul bordo destro, dopo la barra di scorrimento, e non a metà finestra.
-  await expect.poll(async () => { const m = await misure(); return m.vw - m.barra - m.striscia.right; }).toBeLessThanOrEqual(1);
+  await expect.poll(async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.striscia.right); }).toBeLessThanOrEqual(1);
   await apriDallaStriscia(ed);
   const alBordo = async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.pannello.right); };
   await expect.poll(alBordo).toBeLessThanOrEqual(1);
