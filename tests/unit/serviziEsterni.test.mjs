@@ -713,6 +713,19 @@ const PROVE = {
     assert.notEqual(c.sorgenti[adblock], base.sorgenti[adblock], 'l’elenco dei siti mai bloccati non è più scritto così: aggiorna la prova');
     assert.deepEqual(nuovi(indirizziScoperti, c, base), []);
   },
+  // #849.3: in un file che fa rete un testo col punto è un dominio solo se il primo livello è vero.
+  'chiavi, nomi di file e codice per la pagina non sono domini; un dominio vero non dichiarato sì': (base) => {
+    for (const testo of ["'adblock.enabled'", "'cambi.jsonl'", "'filo-setup.exe'", "'document.title'", "'pacchetto.zip'"]) {
+      const a = aggiungiA(FX, base, `\nconst X = ${testo};\n`);
+      assert.deepEqual(nuovi(indirizziScoperti, a, base), [], testo);
+    }
+    const nudo = aggiungiA(FX, base, "\nconst ALTRO = 'nuovo-servizio.com';\n");
+    assert.deepEqual(senzaRiga(nuovi(indirizziScoperti, nudo, base)), [`${FX} https://nuovo-servizio.com`]);
+    const it = aggiungiA(FX, base, "\nconst ALTRO = 'api.nuovo-servizio.it';\n");
+    assert.deepEqual(senzaRiga(nuovi(indirizziScoperti, it, base)), [`${FX} https://api.nuovo-servizio.it`]);
+    const chiamata = aggiungiA(FX, base, "\nfetch('https://nuovo-servizio.com/v1/dati');\n");
+    assert.deepEqual(senzaRiga(nuovi(indirizziScoperti, chiamata, base)), [`${FX} https://nuovo-servizio.com/v1/dati`]);
+  },
   'un host intero seguito da un’espressione è un indirizzo fisso, e si confronta con l’elenco': () => {
     const a = analizza({ 'src/main/nuovo.js': "fetch(`https://api.nuovo.example${percorso}`); fetch('https://api.nuovo.example' + p);" });
     assert.equal(indirizziScoperti(a).length, 2);
