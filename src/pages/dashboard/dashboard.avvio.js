@@ -434,9 +434,6 @@ function renderFeedbackRewards(rewards) {
 
   document.body.appendChild(overlay);
   doneBtn.focus();
-  // Anima i crediti verso il profilo dopo un attimo (il box è già su schermo).
-  // Senza una cifra non vola niente: nessun credito è arrivato.
-  if (totalCredits > 0) setTimeout(() => flyCreditsToAccount(totalCredits), 250);
 }
 
 // Aperta dal tasto destro sull'avviso di un sito pericoloso (#813.5): la domanda su quel sito parte da sola, il falso
