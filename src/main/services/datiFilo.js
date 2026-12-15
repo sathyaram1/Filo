@@ -65,9 +65,16 @@ function aperte() {
   return [...out];
 }
 
-// Quello che il perimetro dei comandi porta in più (perimetroLettura).
+// Quello che il perimetro dei comandi porta in più. Si tiene qualche secondo: il giro dell'indice lo chiede per ogni
+// cartella che attraversa, e ogni volta sarebbero due realpath.
+const TIENI_MS = 10_000;
+let tenuto = null;
 function perIlPerimetro() {
-  return { datiFilo: cartelle(), datiFiloAperte: aperte(), variabili: variabili() };
+  const ora = Date.now();
+  if (tenuto && ora - tenuto.il < TIENI_MS && tenuto.cartella === cartella()) return tenuto.valore;
+  const valore = { datiFilo: cartelle(), datiFiloAperte: aperte(), variabili: variabili() };
+  tenuto = { il: ora, cartella: cartella(), valore };
+  return valore;
 }
 
 function contestoDi(percorso, reale) {
