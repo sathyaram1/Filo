@@ -268,7 +268,7 @@ function incognitoReadKey(k) {
 function filePath() {
   if (!STATE.filePath) {
     // FILO_USER_DATA isola i test: mai lo storage reale dell'utente.
-    const root = process.env.FILO_USER_DATA || app.getPath('userData');
+    const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || app.getPath('userData');
     STATE.filePath = path.join(root, 'storage.json');
   }
   return STATE.filePath;
