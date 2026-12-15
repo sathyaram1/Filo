@@ -163,7 +163,7 @@ test('in Gestione le due schede funzionano come le pagine di prima: i numeri si 
   const utenti = page.locator('#ownerNumeri .sn-wallet-numero').first();
   await expect(page.locator('#ownerSection')).toBeVisible({ timeout: 10_000 });
   await expect(utenti).toContainText('2');
-  await expect(utenti).toContainText('utenti');
+  await expect(utenti).toContainText('posti attivi su 25');
   await expect(page.locator('#ownerUsers tbody tr.sn-wallet-user')).toHaveCount(2);
 
   await apriScheda(page, 'predefiniti');
