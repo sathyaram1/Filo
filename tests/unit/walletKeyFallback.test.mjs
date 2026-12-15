@@ -378,11 +378,11 @@ test('ripiego fermato da chi l’ha chiesto: a risposta aperta conta come servit
   assert.equal(refusals[0].served, false, 'OpenRouter non aveva ancora risposto: niente speso');
 });
 
-test('la nota di Crediti dice che Filo ha usato i crediti solo se è successo', () => {
+test('la nota della pagina dice che Filo ha usato la settimana solo se è successo', () => {
   const usati = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: true });
-  assert.match(usati, /ha usato i tuoi crediti/);
+  assert.match(usati, /ha usato la tua settimana/);
   const vecchia = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402 });
-  assert.match(vecchia, /ha usato i tuoi crediti/, 'i rifiuti annotati prima di #662 restano com’erano');
+  assert.match(vecchia, /ha usato la tua settimana/, 'i rifiuti annotati prima di #662 restano com’erano');
   const caduto = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: false });
   assert.doesNotMatch(caduto, /ha usato/);
   assert.match(caduto, /rifiutato la tua chiave/);
