@@ -13,7 +13,7 @@ const alberoProcessi = require('./alberoProcessi');
 const faDaNode = () => {
   let pacchetto = false;
   try { pacchetto = !!require('electron').app.isPackaged; } catch (_) {}
-  return require('../fusibiliDelPacchetto').eseguibileFaDaNode(pacchetto);
+  return require('../../shared/fusibiliDelPacchetto.js').eseguibileFaDaNode(pacchetto);
 };
 
 const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
