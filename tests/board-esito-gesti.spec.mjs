@@ -1,8 +1,8 @@
 // #678.1 — la bacheca dice com'è andata quando tocchi qualcosa. Un voto che
 // non passa lo scrive sulla scheda (rete, sessione, fix tornato in
 // lavorazione) invece di far tornare il conteggio indietro in silenzio; una
-// riapertura riuscita lascia la scheda in lista con la conferma e i crediti
-// spesi, invece di farla sparire (o di lasciare «Nessun miglioramento…»).
+// riapertura riuscita lascia la scheda in lista con la conferma, invece di
+// farla sparire (o di lasciare «Nessun miglioramento…»).
 // Il main è sostituito in pagina: qui si prova quello che vede l'utente.
 
 import { test, expect } from './fixtures/electron.mjs';
