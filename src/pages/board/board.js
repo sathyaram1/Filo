@@ -581,7 +581,6 @@
     pending.add(id);
     renderList();
 
-    const originRect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
     const msg = clearing
       ? { type: 'board_clear_vote', id }
       : { type: 'board_cast_vote', id, vote };
