@@ -865,7 +865,7 @@ test('priorità di adesso ignota: niente scrittura sotto la 3; alzare a 3 resta 
   const s = serverFinto(t, { schede: [200, { ok: true, schede: [schedaServer(812, 2)] }], priorita: (b) => [200, { ok: true, numero: b.dati.numero, da: null, a: b.dati.priorita }] });
   assert.equal(await M.main(['priorita', '1994', '1'], CHIAVE), 1);
   assert.match(s.err.join('\n'), /#1994: non so la priorità di adesso/);
-  assert.deepEqual(s.corpi.map((c) => c.op), ['schede']);
+  assert.deepEqual(s.corpi.map((c) => c.op), ['schede', 'leggi'], 'senza scheda la chiede al feedback (#3016), qui senza risposta');
   assert.equal(await M.main(['priorita', '1994', '3'], CHIAVE), 0);
   assert.equal(await M.main(['priorita', '812', '1'], CHIAVE), 0);
   assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati), [{ numero: '1994', priorita: 3 }, { numero: '812', priorita: 1 }]);
@@ -1068,11 +1068,11 @@ test('il giorno del contesto è quello italiano', () => {
   assert.match(M.giornoDi(Date.parse('2026-10-31T23:30:00Z')), /^2026-11-01$/);
 });
 
-test('indicazione con la chiave: la manda al server, che la accoda come quella dell\'owner, senza riscrivere il taccuino (#2340.3)', async (t) => {
-  const s = serverFinto(t, { 'taccuino.indicazione': () => [200, { ok: true, versione: 5 }] });
+test('indicazione con la sola chiave: la manda al server, senza riscrivere il taccuino, e dice canale e fiducia (#2340.3, #3016)', async (t) => {
+  const s = serverFinto(t, { 'taccuino.indicazione': () => [200, { ok: true, id: 'I-5', canale: 'chiave', fiducia: 'non_fidato', taccuinoFidato: true }] });
   assert.equal(await M.main(['indicazione', 'meno', 'riallineamenti'], CHIAVE), 0);
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['taccuino.indicazione', { testo: 'meno riallineamenti' }]]);
-  assert.match(s.out.join('\n'), /versione 5/);
+  assert.match(s.out.join('\n'), /Indicazione I-5 nell'elenco, con una chiave, NON fidata.*Il testo del taccuino è rimasto fidato\./);
   assert.equal('conIndicazione' in M, false, 'il formato dell\'indicazione non ha una copia nello strumento');
 });
 
@@ -1199,7 +1199,7 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
 
 // Il 06/11 la rosa scritta solo al mattino si è svuotata a metà giornata: quattordici ore di quota ferma (#2261). Dal
 // #2269 non c'è più la rosa: l'ordine è l'unica condizione, e a ogni accensione ha almeno 2×N lavori pronti.
-test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe è un criterio, niente rosa (#2269)', () => {
+test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, riscritto col criterio, niente rosa (#2269, #3016)', () => {
   const piatto = (t) => t.replace(/\s+/g, ' ');
   const ruolo = piatto(RUOLO);
   const ritmo = piatto(RUOLO.slice(RUOLO.indexOf('## Il ritmo'), RUOLO.indexOf('## La sessione accesa dal pacemaker')));
@@ -1207,7 +1207,7 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe
   assert.ok(ritmo.includes('**L\'ordine non resta mai corto.**'), 'la regola sta nel ritmo, fuori dalla voce del mattino');
   assert.match(regola, /A ogni battito e sveglia l'ordine contiene almeno \*\*2×N\*\* lavori che possono partire subito: quelli in attesa, fermi, che restano locali o in mano all'owner non contano/);
   assert.match(regola, /La spesa si regola con N, non svuotando l'ordine/);
-  for (const r of ['decisione incrementale', 'scala delle classi', 'classe ereditata da chi blocca', 'incroci coi rami vivi', 'riscrivi l\'ordine', 'taccuino', 'recap del giorno dopo']) {
+  for (const r of ['riscrivi l\'ordine col criterio di «Le regole dell\'ordine»', 'tutti gli aperti', 'incroci coi rami vivi', 'non allunghi quello di ieri', 'taccuino', 'recap del giorno dopo']) {
     assert.ok(regola.includes(r), r);
   }
   assert.match(regola, /In una giornata a secco no\./);
@@ -1216,9 +1216,9 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe
   assert.doesNotMatch(ruolo.replace(/\*\*Una volta sola\*\* \(#2269[^]*?contano come importanti\./, ''), /\b(la|una|nella|della|alla) rosa\b/i,
     'la rosa resta nominata solo per dire che non c\'è più e per toglierla dal taccuino');
   assert.doesNotMatch(ruolo, /la 2 è solo tua|Scrivi la rosa|priorità 3 e 2/);
-  // La classe è il primo criterio, non un filtro.
+  // Dopo il criterio (#3016) i rami vivi: chi tocca i file di un ramo vivo aspetta.
   const ordine = piatto(RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')));
-  assert.match(ordine, /\*\*La classe è il primo criterio, non un filtro\.\*\*.*tocca i file probabili di un ramo vivo \(`incroci <N>`\) aspetta.*entra uno di classe più bassa in un'area libera/);
+  assert.match(ordine, /\*\*I rami vivi\.\*\* Scegli col criterio, poi guarda i rami vivi.*tocca i file probabili di un ramo vivo \(`incroci <N>`\) aspetta.*entra il prossimo del criterio in un'area libera/);
   assert.match(ordine, /Un compito può stare davanti a un feedback/);
   assert.match(ordine, /\*\*Un lavoro già iniziato non si mette in attesa di un lavoro non iniziato\*\*: lo tieni nell'ordine, sopra i primi lavori che deve precedere/);
   // Con un ordine decide il posto, iniziati o nuovi (#2411): il ruolo dice la sequenza del server.
@@ -1232,7 +1232,8 @@ test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe
   const spec = piatto(readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'));
   const quattro = spec.slice(spec.indexOf('## 4. Ritmo'), spec.indexOf('## 5.'));
   assert.match(quattro, /\*\*L'ordine non resta mai corto\.\*\* A ogni battito e sveglia l'ordine contiene almeno 2×N lavori che possono partire subito/);
-  assert.match(quattro, /La classe è il primo criterio, non un filtro/);
+  assert.match(quattro, /\*\*Il criterio dell'ordine\*\* \(05\/12\/2026, #3016/);
+  assert.doesNotMatch(quattro, /La classe è il primo criterio/);
   assert.match(spec, /\*\*L'ordine è l'unica condizione per cominciare\*\* \(#2269\)/);
   assert.doesNotMatch(spec, /la rosa \(priorità 2\)|promuove la rosa|aspettano una prossima rosa/);
 });

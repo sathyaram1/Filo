@@ -30,6 +30,8 @@ async function apri(openTab, { recap = RECAP, stato = { parallelismo: 4, paralle
         window.__rc.letture += 1;
         return fallisce ? { ok: false, error: 'Il server non risponde.' } : { ok: true, recap, stato };
       }
+      // Il taccuino da recuperare ha la sua prova (manage-taccuino.spec.mjs): qui non c'è niente da recuperare.
+      if (msg && msg.type === 'manutentore_taccuino_get') return { ok: true, attuale: null, messoDaParte: null, indicazioniNonFidate: [] };
       if (msg && msg.type === 'automation_sessions_get') return { ok: true, letto: true, maxSessions: 20, priorityAccount: 'B', accountAOff: false, accountBOff: false, manutentoreAcceso: true };
       if (msg && msg.type === 'automation_sessions_set') {
         const { type: _t, ...campi } = msg;
