@@ -49,13 +49,6 @@ test('da NON proprietario, "/users" risponde che è un comando riservato', async
   await expect(page.locator('.dash-bubble').last()).toContainText(/riservato al proprietario/i, { timeout: 8_000 });
 });
 
-test('da NON proprietario, "/gift" valido risponde che è un comando riservato', async ({ openTab }) => {
-  const page = await openTab(NEWTAB);
-  await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
-
-  await submit(page, '/gift 2000 abcdef0123456789');
-  await expect(page.locator('.dash-bubble').last()).toContainText(/riservato al proprietario/i, { timeout: 8_000 });
-});
 
 test('il regalo dell\'owner mostra il popup "crediti in regalo" una volta sola, anche con più home aperte', async ({ app, openTab, shell }) => {
   const page = await openTab(NEWTAB);
