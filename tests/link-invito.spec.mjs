@@ -480,7 +480,7 @@ test(T_ALTRE_PORTE, async ({ app, shell, openTab, testServer }) => {
   await crediti.evaluate(() => { document.getElementById('walletNote').textContent = ''; });
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.open('filo://newtab/')).id);
   await shell.evaluate(async (x) => { await window.filoShell.tabs.navigate(x, 'filo://invito/ABCD-EFGH'); }, id);
-  await expect.poll(avviso, { timeout: 15000, message: 'la barra degli indirizzi porta l’invito dentro' }).toContain('Hai già i crediti');
+  await expect.poll(avviso, { timeout: 15000, message: 'la barra degli indirizzi porta l’invito dentro' }).toContain('Filo è già attivo');
 });
 
 // #664 giro 2: il clic vale per i rinvii della navigazione che ha fatto partire, anche in una scheda nuova.
