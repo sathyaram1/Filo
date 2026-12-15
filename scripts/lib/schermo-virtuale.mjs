@@ -139,6 +139,29 @@ export async function accendiSchermo({ env = process.env, attesaMs = 30_000, lan
 }
 
 /**
+ * Per uno script che apre Electron fuori da Playwright (la prova a fumo, il driver di shoot, explore e prova, #739.1):
+ * `accendiSchermo` dalla base del worker di `root`, una volta per processo. Senza xvfb stampa cosa manca ed esce 1, prima
+ * dell'errore di Chromium. Con DISPLAY già acceso (anche dal lanciatore) non accende niente: niente xvfb dentro xvfb.
+ */
+let schermoDelloScript = null;
+export function schermoPerLoScript({ root = process.cwd(), esci = (c) => process.exit(c), scrivi = (r) => console.error(r), ...opzioni } = {}) {
+  if (opzioni.env === undefined && schermoDelloScript) return schermoDelloScript;
+  const p = (async () => {
+    try {
+      const s = await accendiSchermo({ worker: datiWorker({ root }), ...opzioni });
+      if (s.nota) scrivi(s.nota);
+      return s;
+    } catch (e) {
+      scrivi(e.message);
+      esci(1);
+      return null;
+    }
+  })();
+  if (opzioni.env === undefined) schermoDelloScript = p;
+  return p;
+}
+
+/**
  * Il globalSetup: `accendiSchermo` per `quanti` lavoratori di Playwright. Con più d'uno ne accende uno a testa e li elenca
  * in `env[SCHERMI_LAVORATORI]` (#2133): su uno schermo condiviso la finestra di un altro lavoratore prende il fuoco e i
  * menu di Filo, che si chiudono al blur, si chiudono da soli. Anche sotto un `xvfb-run` dei nostri script.
