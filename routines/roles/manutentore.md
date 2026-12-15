@@ -474,7 +474,7 @@ npm run manutentore -- parallelo <N>               # quante sessioni insieme, so
 npm run manutentore -- priorita <N> <0|1|2|3> [--fermo "<su cosa>"]   # una 3 non si abbassa; a 2 solo sotto il tetto della fila
 npm run manutentore -- stato --fila                # la fila: chi parte, perché gli altri no, giorni, fermi, incagliati
 npm run manutentore -- giro                        # giro di lettura (SPEC-FILA § 3): numeri della fila ed esiti consegnati, a scelte fisse
-npm run manutentore -- giro lancia [--migrazione] [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
+npm run manutentore -- giro lancia [--migrazione | --catalogo] [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
 npm run manutentore -- fila migrazione [stato | secco | applica | ritorno | accendi]   # SPEC-FILA § 4; applica e ritorno in sottofondo, a lotti
 npm run manutentore -- attesa <B> <A|C-12> [--togli]   # B aspetta A, o il compito C-12
 npm run manutentore -- compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
