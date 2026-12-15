@@ -1141,6 +1141,17 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     assert.ok(porta > 0 && porta < h.indexOf('WebSearch.search('), 'MSG.WEB_SEARCH deve passare dalla porta prima della ricerca');
   });
 
+  // #810.5 — il percorso condiviso dell'Aiuto va al server e ad altri utenti: entra in coda solo dopo la porta.
+  test('il raccoglitore dei percorsi accoda solo dopo la porta delle uscite', () => {
+    const pc = readFileSync(join(ROOT, 'src', 'main', 'services', 'pathsCollector.js'), 'utf8');
+    const raccogli = corpo(pc, 'async function collectAndSave(');
+    const porta = raccogli.lastIndexOf('await fermatoDallaPorta(porta, percorso)');
+    assert.ok(porta > 0 && porta < raccogli.indexOf('await accoda('), 'il percorso entra in coda senza passare dalla porta');
+    assert.equal((pc.match(/await accoda\(/g) || []).length, 1, 'un\'altra strada mette i percorsi in coda');
+    assert.match(corpo(pc, 'async function fermatoDallaPorta('), /type: 'PERCORSO_CONDIVISO'/);
+    assert.ok(X.USCITE_PAGINA.PERCORSO_CONDIVISO);
+  });
+
   test('le azioni di pagina dell\'assistente che cercano sul web passano dal main', () => {
     const sidebar = readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8');
     const pagina = corpo(sidebar, 'async function runPageAction(');
