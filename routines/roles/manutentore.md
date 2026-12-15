@@ -471,6 +471,8 @@ npm run manutentore -- rapporti --giorni 7 --rifiuti  # per ruolo: Edit e Write 
 npm run manutentore -- rapporti --giorni 1 --sessioni  # spesa per modello, chiamate fallite per causa e strumento, le 10 più lente, contesto iniziale per ruolo
 npm run manutentore -- rami | incroci [N]          # i rami vivi coi file (app e server); chi tocca i file di N, o senza N i file in comune fra i rami
 npm run manutentore -- parallelo <N>               # quante sessioni insieme, sotto il freno dell'owner
+npm run manutentore -- ordine | accendi …          # l'ordine scritto: a fila spenta lo legge ancora il server, ma non lo riscrivi; a fila accesa si rifiuta
+npm run manutentore -- transizione [--applica]     # superata dalla migrazione: non serve più
 npm run manutentore -- priorita <N> <0|1|2|3> [--fermo "<su cosa>"]   # una 3 non si abbassa; a 2 solo sotto il tetto della fila
 npm run manutentore -- stato --fila                # la fila: chi parte, perché gli altri no, giorni, fermi, incagliati
 npm run manutentore -- giro                        # giro di lettura (SPEC-FILA § 3): numeri della fila ed esiti consegnati, a scelte fisse
