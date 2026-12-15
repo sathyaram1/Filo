@@ -1,5 +1,5 @@
 // #1619.4 — «cancella per sempre questa chat», confermata con la parola, non lascia il testo in nessun file della
-// cartella dati di Filo: né nel filo degli eventi, né nelle sue copie.
+// cartella dati di Filo: né nel filo degli eventi, né nelle sue copie. La regola: patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST } from './helpers/confirm.mjs';
