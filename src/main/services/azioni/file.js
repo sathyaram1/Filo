@@ -246,6 +246,13 @@ async function azioneRinominaFile(action, { sender }) {
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
 
+// Prima della porta (#810.13): un documento su una lettera d'unità di rete esce come un `\\host`, e la porta lo sa solo
+// da qui. Nessun accesso al disco: anche uno stat farebbe presentare Windows a quel computer.
+async function leggiDocumentoPrimaDellUscita(action) {
+  action._rete = require('../documentRead').reteDelDocumento(action);
+  return null;
+}
+
 async function preparaLeggiDocumento(action, { sender }) {
   action._perimetro = perimetroLettura(sender);
 }
