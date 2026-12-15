@@ -210,8 +210,9 @@
       const x = s.replace(/["'`^]/g, '').replace(/[\\/]+/g, '/');
       return c.maiuscole ? x.toLowerCase() : x;
     };
-    const tn = norma(t);
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let tn = norma(t);
+    for (const a of elenco(ctx.datiFiloAperte)) tn = tn.split(norma(a).replace(/\/+$/, '')).join('');
     for (const d of elencoDati(ctx)) {
       const dn = norma(d).replace(/\/+$/, '');
       const parti = dn.split('/').filter(Boolean);
