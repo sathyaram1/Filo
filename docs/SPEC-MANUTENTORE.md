@@ -385,6 +385,9 @@ scriverlo.
 - Scala delle priorità: `patterns/` e la scala del 03/09 si riscrivono con il
   § 2; i giudici assegnano 3 o lasciano 1 (la 2 è del manutentore, salvo la
   lacuna di copertura di un filtro con dati diretti ai modelli, #2700).
+- Dalla fila (#3043): escono le regole dell'ordine, il conto dei pronti contro
+  il parallelismo, il censimento delle schede al mattino e il criterio di
+  scelta (che passa al ruolo dell'agente che legge).
 
 ## 11. Da costruire
 
