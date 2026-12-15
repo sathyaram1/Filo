@@ -10,7 +10,6 @@ import { test, expect } from './fixtures/electron.mjs';
 
 const OWN_KEY = 'sk-or-v1-own-key-1353';
 const FACTORY_KEY = 'sk-or-v1-fabbrica-1353';
-const FRASE = 'Prendono il posto dei crediti di prova che Filo teneva su questo computer.';
 
 let server;
 let base = '';
