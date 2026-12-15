@@ -206,6 +206,8 @@ test('(3) dalla lista d’attesa, il codice dell’owner accende Filo', async ({
   expect((await posto(app)).stato).toBe('ok');
   const h = await home(app);
   await h.bringToFront();
+  // Il riquadro della lista, se la home l'ha mostrato mentre si aspettava, lo chiude l'utente.
+  if (await confirmText(h)) await clickConfirm(h, 'cancel');
   const risposta = await chiedi(h, 'eccomi');
   await expect(risposta).toContainText('RISPOSTA-OK', { timeout: 30_000 });
 });
