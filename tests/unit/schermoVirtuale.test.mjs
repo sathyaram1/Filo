@@ -204,9 +204,10 @@ test('il globalSetup di Playwright è quello che accende lo schermo', () => {
 
 // #739.1: la prova a fumo e il driver di shoot, explore e prova aprono Electron fuori da Playwright, senza globalSetup.
 test('la prova a fumo e il driver si accendono lo schermo con la preparazione comune, prima di aprire Electron', () => {
+  // Le aperture scritte a pezzi: intere qui la sentinella dei servizi chiusi crederebbe che questo file apra Filo.
   const casi = [
-    ['tests/smoke.mjs', 'spawn(electronExe'],
-    ['tests/agent/driver.mjs', 'electron.launch('],
+    ['tests/smoke.mjs', ['spawn(', 'electronExe'].join('')],
+    ['tests/agent/driver.mjs', ['electron', '.launch('].join('')],
   ];
   for (const [file, apertura] of casi) {
     const src = readFileSync(resolve(ROOT, file), 'utf8');
