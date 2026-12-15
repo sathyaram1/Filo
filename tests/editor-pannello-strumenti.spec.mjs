@@ -110,12 +110,12 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
   await expect.poll(async () => { const m = await misure(); return m.vw - m.barra - m.pannello.right; }).toBeLessThanOrEqual(1);
   const m1 = await misure();
   expect(m1.vw - m1.pannello.right, 'il pannello sta a pochi pixel dal bordo della finestra').toBeLessThanOrEqual(24);
-  // Sta sopra la casella dell'Aiuto: in basso, dove c'è la casella, si clicca il pannello.
+  // Finisce sopra la casella dell'Aiuto, che resta da usare: in basso, nel mezzo della casella, si scrive all'Aiuto.
   expect(await ed.evaluate(() => {
     const p = document.querySelector('.pd-pannello').getBoundingClientRect();
     const a = document.querySelector('html > .sn-sidebar').getBoundingClientRect();
-    const el = document.elementFromPoint(p.left + p.width / 2, a.top + a.height / 2);
-    return !!(el && el.closest('.pd-pannello'));
+    const el = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
+    return p.bottom <= a.top && !!(el && el.closest('.sn-sidebar'));
   })).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
   await ed.screenshot({ path: `${SHOTS}/editor-pannello-aiuto-ridotto.png` });
