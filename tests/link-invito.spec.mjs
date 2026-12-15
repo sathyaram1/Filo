@@ -474,7 +474,7 @@ test(T_ALTRE_PORTE, async ({ app, shell, openTab, testServer }) => {
     wc.sendInputEvent({ type: 'mouseDown', x: q.x, y: q.y, button: 'left', clickCount: 1 });
     wc.sendInputEvent({ type: 'mouseUp', x: q.x, y: q.y, button: 'left', clickCount: 1 });
   }, p);
-  await expect.poll(avviso, { timeout: 15000, message: 'il pulsante da script porta l’invito dentro' }).toContain('Hai già i crediti');
+  await expect.poll(avviso, { timeout: 15000, message: 'il pulsante da script porta l’invito dentro' }).toContain('Filo è già attivo');
   expect(pagina.url(), 'la pagina dell’invito resta').toBe(indirizzo);
 
   await crediti.evaluate(() => { document.getElementById('walletNote').textContent = ''; });
