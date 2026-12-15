@@ -156,7 +156,7 @@ test('una sessione senza dominio valido non scrive da nessuna parte', async () =
 test('il giudice vede i messaggi grezzi, chi propone l’intento no', async () => {
   await withFetch(async () => {
     const invoke = invokeAIFinto();
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke, porta });
     const guess = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_GUESS);
     const judge = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_JUDGE);
     assert.ok(!JSON.stringify(guess.payload).includes('come disdico'),
@@ -410,7 +410,7 @@ test('un nome di host più lungo del massimo si rifiuta, non si taglia', () => {
 test('il giudice vede quello che verrebbe pubblicato, non solo la frase', async () => {
   await withFetch(async () => {
     const invoke = invokeAIFinto();
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke, porta });
     const judge = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_JUDGE);
     assert.equal(judge.payload.initialUrl, '/account/ordini',
       'senza l’indirizzo davanti, il giudice approva un percorso che dice chi sei');
@@ -600,7 +600,7 @@ test('e nemmeno una pagina interna di Filo, dove l’Aiuto si apre con lo stesso
 test('il giudice si trova davanti anche il nome del sito, non solo la pagina', async () => {
   await withFetch(async () => {
     const invoke = invokeAIFinto();
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke, porta });
     const judge = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_JUDGE);
     assert.equal(judge.payload.domain, 'esempio.it',
       'senza il nome del sito il giudice approva alla cieca proprio il campo che non si può ripulire');
