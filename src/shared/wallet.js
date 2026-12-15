@@ -294,13 +294,9 @@
   function fmtInt(n) {
     return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
-  // La frase del riscatto riuscito dice solo i crediti d'ingresso: il conteggio
-  // locale non passa (#1138), e «nessuno dei 1.000 che avevi» si leggeva come un furto.
-  // `conteggioLocale`: era a schermo come saldo, e la frase dice dove va, senza contarlo (#1353).
-  function redeemOkMessage({ entryCredits, conteggioLocale = false } = {}) {
-    const entry = Math.max(0, Math.floor(Number(entryCredits) || 0));
-    const frase = entry ? `Invito riscattato: hai ${fmtInt(entry)} crediti d’ingresso.` : REDEEM_MESSAGES.ok;
-    return conteggioLocale ? `${frase} ${CONTEGGIO_LOCALE_LASCIA}` : frase;
+  // Il riscatto riuscito dice che Filo è pronto, mai una cifra (#3148 § 4.4).
+  function redeemOkMessage() {
+    return REDEEM_MESSAGES.ok;
   }
 
   // Il codice si ricopia con la riga intorno («Codice: ABCD-EFGH»): se il testo ripulito non
