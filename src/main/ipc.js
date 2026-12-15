@@ -99,7 +99,7 @@ function indirizzoDelFrame(event, dichiarato) {
 // `canale`: il tipo dell'evento con cui un riquadro chiede la guardia di chi lo contiene, segreto per la sessione.
 // `sonda`: nelle prove la guardia si lascia riconoscere (preload/fingerprint-guard.js), fuori mai.
 const CANALE_FP = 'x' + require('crypto').randomBytes(16).toString('hex');
-const SONDA_FP = !!process.env.FILO_USER_DATA;
+const SONDA_FP = !!require('./variabiliDiProva').variabileDiProva('FILO_USER_DATA');
 // `esenti`: nel sito del documento alcune pagine sono esenti, e la guardia non prepara da fuori chi non ha il preload.
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
