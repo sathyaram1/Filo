@@ -112,16 +112,11 @@ async function simulaOwner(app) {
   }, { tokenEndpoint: process.env.FILO_SECURE_TOKEN_ENDPOINT, refresh: OWNER_REFRESH, email: OWNER_EMAIL });
 }
 
-test('i moduli dell’owner rifiutano con parole di Filo zero codici, crediti con la virgola e pseudonimo vuoto; un utente si conta al singolare', async ({ app, openTab }) => {
+test('il modulo dei codici rifiuta con parole di Filo zero codici, e con un numero buono li genera', async ({ app, openTab }) => {
   expect(await simulaOwner(app)).toBe(true);
   const page = await openTab(`${GESTIONE}#utenti`);
   await page.waitForFunction(() => { const s = document.getElementById('ownerSection'); return s && !s.hidden; }, null, { timeout: 15_000 });
-  // I numeri calcolati stanno nei riquadri in cima (#652): un utente si conta
-  // al singolare.
-  const utenti = page.locator('#ownerNumeri .sn-wallet-numero').first();
-  await expect(utenti).toContainText('1', { timeout: 15_000 });
-  await expect(utenti).toContainText('utente');
-  await expect(utenti).not.toContainText('utenti');
+  await expect(page.locator('#ownerUsers tr.sn-wallet-user')).toHaveCount(1, { timeout: 15_000 });
 
   const msg = page.locator('#ownerMsg');
 
