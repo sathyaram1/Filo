@@ -215,7 +215,7 @@
     if (!usersElenco.length) {
       showFiloLine(cerca
         ? `Non trovo uno pseudonimo che comincia per «${citato(cerca)}». Con /users le vedi tutte.`
-        : 'Nessuna persona ha ancora un portafoglio.', chat);
+        : 'Nessuna persona ha ancora un posto.', chat);
       return;
     }
     mostraPaginaUtenti(chat);
