@@ -48,8 +48,8 @@ test('l’elenco delle persone dice quante sono, quali mostra e come vedere le a
   const ultima = () => bolle.locator('.dash-bubble-filo').last();
 
   await scrivi(page, '/users');
-  await expect(ultima()).toContainText('Persone con un portafoglio 1-50 di 120', { timeout: 8000 });
-  await expect(ultima()).toContainText(`• ${pseudo(0)} — 100 crediti, invitata da te`);
+  await expect(ultima()).toContainText('Persone con un posto 1-50 di 120', { timeout: 8000 });
+  await expect(ultima()).toContainText(`• ${pseudo(0)} — settimana 0%, limite 10 $`);
   await expect(ultima()).toContainText(pseudo(49));
   await expect(ultima()).not.toContainText(pseudo(50));
   await expect(ultima()).toContainText('/users altri');
