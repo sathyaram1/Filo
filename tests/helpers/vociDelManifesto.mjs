@@ -49,7 +49,7 @@ function frasi(testo) {
     if (c === '«' || c === '“') livello += 1;
     else if ((c === '»' || c === '”') && livello) livello -= 1;
     else if (c === '"') dritte = !dritte;
-    else if (/[.;:]/.test(c) && !livello && !dritte && /\s/.test(s[i + 1] || ' ')) {
+    else if (/[.;]/.test(c) && !livello && !dritte && /\s/.test(s[i + 1] || ' ')) {
       out.push(s.slice(da, i + 1));
       da = i + 1;
     }
