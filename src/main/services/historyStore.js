@@ -139,8 +139,10 @@
     await chrome.storage.local.remove(CHIAVE);
   }
 
-  // Le voci intere, lette dal disco: per chi porta fuori la cronologia (esportazione, backup).
+  // Le voci intere, lette dal disco: per chi porta fuori la cronologia (esportazione, backup). Aspetta le ripuliture già
+  // chieste: il testo di una chat appena cancellata non esce in un backup fatto subito dopo.
   async function list() {
+    await ripulitureInCorso;
     if (Disco.inIncognito()) return dellIncognito.slice();
     return (await apri()).tuttiInteri();
   }
