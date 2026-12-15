@@ -502,7 +502,7 @@ test(T_RIMBALZO, async ({ app, shell, openTab, testServer }) => {
   await shell.evaluate((x) => window.filoShell.tabs.activate(x), idPagina);
   await new Promise((r) => setTimeout(r, 500));
   await pagina.locator('#nuova').click();
-  await expect.poll(avviso, { timeout: 15000, message: 'il collegamento in una scheda nuova porta l’invito dentro' }).toContain('Hai già i crediti');
+  await expect.poll(avviso, { timeout: 15000, message: 'il collegamento in una scheda nuova porta l’invito dentro' }).toContain('Filo è già attivo');
   await new Promise((r) => setTimeout(r, 1000));
   const urls = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.url));
   expect(urls, 'la scheda nata per il collegamento non resta bianca').not.toContain('');
