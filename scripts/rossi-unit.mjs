@@ -95,8 +95,8 @@ export function rigaDelRosso(r) {
  * Le righe dei rossi di un registro, una per rosso. Con `maxCaratteri` (il testo di un feedback ha un tetto) le righe che
  * non ci stanno diventano un'ultima riga che dice quante sono: un elenco mozzato in silenzio sembrerebbe intero. PURA.
  */
-export function righeDeiRossi(testo, { maxCaratteri = Infinity } = {}) {
-  const tutte = rossiDelRegistro(testo).map(rigaDelRosso);
+export function righeDeiRossi(testo, { maxCaratteri = Infinity, radice = '' } = {}) {
+  const tutte = rossiDelRegistro(testo, { radice }).map(rigaDelRosso);
   const out = [];
   let usati = 0;
   for (const r of tutte) {
