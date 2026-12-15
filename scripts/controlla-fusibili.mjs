@@ -1,5 +1,5 @@
 // Rilegge la fila dei fusibili di un pacchetto costruito (#1540) e l'impronta dell'archivio: la pubblicazione lo chiama
-// prima di rendere pubblica la bozza, ed esce 1 se un filo non è quello di src/main/fusibiliDelPacchetto.js.
+// prima di rendere pubblica la bozza, ed esce 1 se un filo non è quello di src/shared/fusibiliDelPacchetto.js.
 // Uso: node scripts/controlla-fusibili.mjs <win32|darwin|linux> <cartella del pacchetto, es. dist/win-unpacked>
 
 import { createRequire } from 'node:module';
