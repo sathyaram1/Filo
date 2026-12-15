@@ -230,6 +230,8 @@ export function usageText() {
     '                         l\'esito lo calcola il server e lo stampa qui: LEGGILO',
     '  --risposta-critica [<id>] [--ticket <b>]   ristampa la risposta del server all\'ultima critica',
     '                         registrata su questo ramo (sola lettura: niente server, niente stato)',
+    '  --record-lettura  <id> [--ticket <b>]   la verifica d\'ambito «lettura»: manda il verdetto che la',
+    '                         lettura del diff ha scritto (--verdetto), e il server riprende il lavoro',
     '  --record-pulizia  <id> [--ticket <b>]   dopo una critica che manda a correggere e mette rilievi',
     '                         da parte: registra il commit che toglie SOLO le loro prove del giro, dopo aver',
     '                         rilanciato quelle a cui ha tolto un caso o un aiuto (un caso rosso resta rosso);',
