@@ -15,7 +15,7 @@ import { pacchettoFinto, filiDi, asarFinto } from '../helpers/pacchettoFinto.mjs
 const require = createRequire(import.meta.url);
 const ROOT = join(import.meta.dirname, '..', '..');
 const P = require('../../scripts/lib/fusibili-pacchetto.js');
-const { FILA, eseguibileFaDaNode } = require('../../src/main/fusibiliDelPacchetto.js');
+const { FILA, eseguibileFaDaNode } = require('../../src/shared/fusibiliDelPacchetto.js');
 const { default: smistatore } = require('../../scripts/after-pack.js');
 
 // Il filo atteso dopo after-pack su un filo tutto acceso: i posti non nominati restano com'erano.
