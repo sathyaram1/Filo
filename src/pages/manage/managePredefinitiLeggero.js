@@ -21,7 +21,7 @@
     return 'Di partenza come il normale: protegge te o i tuoi dati, o serve un modello speciale (voce, immagini).';
   }
 
-  function carica(p) { profilo = p && typeof p === 'object' ? { ...p } : {}; righe.clear(); }
+  function carica(p) { profilo = P() ? P().profiloDa(p) : {}; righe.clear(); }
 
   // `ctx`: { slugs() → [slug], costoDi(action, ref), primoDi(action) }.
   function cella(action, ctx) {
