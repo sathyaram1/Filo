@@ -52,7 +52,8 @@ controllo, al mattino e a ogni battito, conti i lavori in fila (`quanto`, o `sta
 se sono pochi lanci giri di lettura (`giro lancia`), uno dopo l'altro, finché la fila torna nella fascia o non resta
 niente da giudicare. Quanti e quando lo decidi tu. Ogni giro che promuove cerca anche doppioni e unioni su tutta la
 fila (un secondo agente, SPEC-FILA § 3.6): ti arrivano a numeri nell'esito, e li applica lo stesso `giro applica`. Con la
-fila corta (lavori che possono partire meno dei posti liberi) e niente da giudicare, lanci un giro sul catalogo.
+fila corta (lavori che possono partire meno dei posti liberi) e niente da giudicare, lanci un giro sul catalogo
+(`giro lancia --catalogo`).
 
 ### La migrazione (SPEC-FILA § 4)
 
