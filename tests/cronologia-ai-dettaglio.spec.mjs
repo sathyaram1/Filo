@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { conta, scrivi, clicca, statoDi } from './helpers/riquadri.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
 
