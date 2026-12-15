@@ -184,7 +184,7 @@ test('lettura di OpenRouter caduta: trattino e barra vuota, poi Riprova porta il
   await expect(pagina.locator('#riprova')).toBeHidden();
 });
 
-test('in lista d’attesa: la posizione e il campo del codice; il tasto destro non offre un codice che non c’è', async ({ app, shell, openTab }) => {
+test('in lista d’attesa: la posizione e il campo del codice; la barra non c’è', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   postoLibero = false;
   await prepara(app);
