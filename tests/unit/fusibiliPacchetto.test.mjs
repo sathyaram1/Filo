@@ -130,11 +130,10 @@ test('il controllo della pubblicazione legge ogni filo e ferma un pacchetto dive
     }
     const cli = (...a) => spawnSync(process.execPath, [join(ROOT, 'scripts', 'controlla-fusibili.mjs'), ...a], { encoding: 'utf8' });
     assert.equal(cli('win32', join(dir, 'win32')).status, 0);
-    const { filo } = pacchettoFinto(join(dir, 'grezzo'), 'win32');
+    pacchettoFinto(join(dir, 'grezzo'), 'win32');
     const rosso = cli('win32', join(dir, 'grezzo'));
     assert.equal(rosso.status, 1, 'un exe senza protezioni non ferma la pubblicazione');
-    assert.match(rosso.stdout, /::error::fusibile diverso dall'atteso, EnableCookieEncryption|::error::fusibile diverso dall'atteso, EnableNodeOptions/);
-    assert.ok(filo);
+    assert.match(rosso.stdout, /::error::fusibile diverso dall'atteso, EnableNodeOptionsEnvironmentVariable: acceso, atteso spento/);
     assert.equal(cli('linux', join(dir, 'non-esiste')).status, 1, 'un pacchetto che non c\'è non passa per buono');
   } finally { togliCartella(dir); }
 });
