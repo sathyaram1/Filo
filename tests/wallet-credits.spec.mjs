@@ -133,7 +133,7 @@ test.afterAll(async () => {
   await new Promise((r) => server.close(r));
 });
 
-test('senza portafoglio la pagina chiede l\'invito; col codice giusto mostra il saldo del server e i codici da dare', async ({ app, openTab }) => {
+test('senza portafoglio la pagina chiede l\'invito; col codice giusto la chiave personale arriva e il campo sparisce', async ({ app, openTab }) => {
   const page = await openTab('filo://credits/credits.html');
 
   // Senza nessuna chiave c'è il campo dell'invito.
