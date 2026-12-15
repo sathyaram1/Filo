@@ -38,6 +38,7 @@
     sel.title = perche(action);
     const stima = document.createElement('span');
     stima.className = 'sn-muted mg-leggera-stima';
+    stima.style.whiteSpace = 'nowrap';
     const attuale = P().sceltaDi(profilo, action);
     const scelte = ['', 'meno', 'spenta', P().HAIKU, ...(ctx.slugs ? ctx.slugs() : [])];
     if (attuale && !scelte.includes(attuale)) scelte.push(attuale);
