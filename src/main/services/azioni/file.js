@@ -41,10 +41,10 @@ function chiaveDelFileLetto(p) {
 async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // Lettura di un documento dal disco (PDF o testo): senza, «quant'è la giacenza media?»
   // resta senza risposta possibile, perché un PDF è binario. Sola lettura.
-  const percorso = action.percorso ?? action.path ?? action.file ?? action.documento ?? action.nome;
+  const DR = require('../documentRead');
+  const percorso = DR.percorsoDelDocumento(action);
   let r = null;
   try {
-    const DR = require('../documentRead');
     // La cartella in cui Filo sta guardando col terminale. Un elenco
     // stampa i NOMI, non i percorsi: se quel nome arrivasse qui senza
     // cartella verrebbe cercato dove sta il programma Filo, che con la
