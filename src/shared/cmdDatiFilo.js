@@ -202,7 +202,7 @@
 
   // Il percorso scritto per intero da qualche parte nel comando, anche dentro una stringa che un'altra shell o un
   // interprete leggerà (`bash -c '…'`, `python -c "open('…')"`): la cartella, o le sue ultime due parti.
-  function scrittaNelTesto(testo, ctx, c) {
+  function scrittaNelTesto(testo, ctx, c, dati) {
     const casa = String(ctx.home || '');
     let t = String(testo);
     if (casa) t = t.replace(/(^|[\s'"=(:,;|&<>@])~(?=[\\/]|$|[\s'"])/g, (m, a) => a + casa);
