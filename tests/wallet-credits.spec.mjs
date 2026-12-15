@@ -251,9 +251,10 @@ test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Fi
   statoGiu = true;
   await page.fill('#inviteCode', 'ABCD-EFGH');
   await page.click('#redeemBtn');
-  const frase = 'Invito riscattato: hai 5.000 crediti d’ingresso.';
+  // #3148: il benvenuto non parla di crediti, e al server non si dichiara nessun conteggio locale.
+  const frase = 'Invito riscattato: Filo è pronto.';
   await expect(page.locator('#redeemMsg')).toHaveText(frase, { timeout: 10000 });
-  expect(seen.localCredits).toEqual([0]);
+  expect(seen.localCredits.filter((n) => n > 0)).toEqual([]);
   await page.waitForTimeout(1200);
   await expect(page.locator('#walletNote')).toHaveText(frase);
   await expect(page.locator('#hero')).toBeHidden();
