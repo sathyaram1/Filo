@@ -222,7 +222,7 @@ app.on('open-file', (event, percorso) => {
 // registrazione cambia il sistema di chi lancia la prova, e non è una cosa
 // che una prova ha il diritto di fare.
 function dichiaraProtocolloInvito() {
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   try {
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient('filo', process.execPath, [path.resolve(process.argv[1])]);
