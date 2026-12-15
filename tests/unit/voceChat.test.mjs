@@ -89,6 +89,6 @@ test('una trascrizione fallita dice perché: la configurazione com\'è, il guast
   assert.match(rete, /connessione/);
   assert.doesNotMatch(rete, /fetch failed/);
   const crediti = A.fraseTrascrizione({ ok: false, error: 'OpenRouter 402: Insufficient credits', code: 'UNKNOWN' });
-  assert.match(crediti, /crediti/);
+  assert.match(crediti, /limite di questa settimana/);
   assert.match(A.fraseTrascrizione(null), /Riprova/, 'anche senza risposta c\'è una frase');
 });
