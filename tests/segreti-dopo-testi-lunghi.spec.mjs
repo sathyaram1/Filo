@@ -93,12 +93,7 @@ test('dopo un riavvio vero, la password scritta in una nota resta dell’utente 
       cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
       env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
     });
-    await a.evaluate(({ safeStorage }) => {
-      safeStorage.isEncryptionAvailable = () => true;
-      safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
-      safeStorage.encryptString = (s) => Buffer.from(`v10${Buffer.from(String(s), 'utf8').toString('base64')}`);
-      safeStorage.decryptString = (b) => Buffer.from(Buffer.from(b).toString('utf8').slice(3), 'base64').toString('utf8');
-    });
+    await portachiaviFinto(a);
     return a;
   };
   const apri = async (app, qui) => {
