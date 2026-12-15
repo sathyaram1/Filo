@@ -9,6 +9,12 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const Y = require('./ytdlp');
 const alberoProcessi = require('./alberoProcessi');
+// Con RunAsNode spento nel pacchetto l'eseguibile aprirebbe Filo invece di fare da motore JavaScript (#1860).
+const faDaNode = () => {
+  let pacchetto = false;
+  try { pacchetto = !!require('electron').app.isPackaged; } catch (_) {}
+  return require('../fusibiliDelPacchetto').eseguibileFaDaNode(pacchetto);
+};
 
 const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
 
