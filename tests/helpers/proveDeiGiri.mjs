@@ -15,16 +15,19 @@ export function scorri(src) {
   const s = String(src || '');
   let codice = '';
   const stringhe = [];
+  const commenti = [];
   let i = 0;
   while (i < s.length) {
     const c = s[i];
     if (c === '/' && s[i + 1] === '/') {
       const n = s.indexOf('\n', i);
+      commenti.push(s.slice(i + 2, n === -1 ? s.length : n));
       i = n === -1 ? s.length : n;
       continue;
     }
     if (c === '/' && s[i + 1] === '*') {
       const n = s.indexOf('*/', i + 2);
+      commenti.push(s.slice(i + 2, n === -1 ? s.length : n));
       i = n === -1 ? s.length : n + 2;
       continue;
     }
