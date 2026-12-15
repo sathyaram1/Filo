@@ -1,9 +1,7 @@
-// #1970.1: il server dei crediti rifiuta il token dell'installazione. La pagina Crediti dice che non la riconosce, non
-// propone l'invito e offre Riprova, che bussa una volta sola; quando il server la riconosce, i crediti tornano.
-// Server dei crediti e dei token sono un HTTP locale.
+// #1970.1: il server dei crediti rifiuta il token dell'installazione. La pagina non lo richiede a ogni apertura e il
+// riscatto dice la causa vera. Server dei crediti e dei token sono un HTTP locale.
 
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 
 let server;
