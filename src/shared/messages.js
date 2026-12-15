@@ -601,7 +601,8 @@
     TAB_IN_VISTA: 'tab_in_vista',                    // broadcast { inVista }
     // Una pagina filo:// ha caselle scritte e non ancora spedite (SN_CASELLE): chiudere la sua scheda aspetta che spedisca.
     CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso } → { ok }
-    // Incolla di Filo: gli appunti li legge il main, la pagina non riceve il permesso (#586).
+    // Incolla di Filo: gli appunti li legge il main, la pagina non riceve il permesso (#586); da fuori Filo solo lo
+    // strato dei riquadri (#1056).
     APPUNTI_DI_FILO: 'appunti_di_filo',              // {} → { ok, testo, immagine (data URL png) }
     // Il menu del tasto destro nello strato sopra la scheda (#1054): il content script lo descrive, lo strato lo disegna.
     STRATO_MENU_APRI: 'strato_menu_apri',            // { id, menu: { items, keepOnScroll } } → { ok }
@@ -1392,11 +1393,6 @@
     // Un altro frame della stessa scheda ha aperto il suo menu: chiudi il tuo. Gli eventi del
     // mouse non attraversano il confine di un iframe, e i due resterebbero aperti insieme.
     CLOSE_OTHER_MENUS: 'close_other_menus',
-    // #589.11 — un riquadro con un menu di Filo aperto chiede alla pagina che lo contiene di sospendere gli effetti
-    // grafici sopra di lui. Va dal riquadro al main { n, si }, e il main lo gira alla SOLA pagina madre come
-    // VISTO_PERMESSO { n, si }: la pagina crede a una richiesta solo se la chiave le arriva anche da qui.
-    VISTO_SOSPENDI: 'visto_sospendi',
-    VISTO_PERMESSO: 'visto_permesso',
     // Contropartita di TRANSLATE_FRAMES: arriva a ogni riquadro della scheda e
     // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId }
     FRAME_TRANSLATE: 'frame_translate',

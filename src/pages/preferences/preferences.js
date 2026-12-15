@@ -986,7 +986,6 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
-      case 'menuNelloStrato.enabled': return $('menuNelloStrato').checked;
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
@@ -1132,7 +1131,6 @@
       case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
-      case 'menuNelloStrato.enabled': return !(s.menuNelloStrato && s.menuNelloStrato.enabled === false);
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
@@ -1426,10 +1424,6 @@
     if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
-    if (vuole('menuNelloStrato.enabled')) {
-      $('menuNelloStrato').checked = !(settings.menuNelloStrato && settings.menuNelloStrato.enabled === false);
-      $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked;
-    }
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('letturaPagineAccessi')) $('letturaPagineAccessi').value = accessiLettura(settings.letturaPagineAccessi);
@@ -2341,7 +2335,6 @@
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
         + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
     }
-    $('menuNelloStrato').addEventListener('change', (e) => { $('menuRigheSelezioneRiga').hidden = !$('menuNelloStrato').checked; persist(e); });
     $('traduzioneNascoste').addEventListener('change', persist);
     $('letturaPagineAccessi').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);

@@ -213,7 +213,6 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
-    'menuNelloStrato.enabled': { nome: 'menu del tasto destro sopra la pagina', valore: ATTIVO, livello: 1 },
     'menuNelloStrato.righeSelezione': {
       nome: 'distanza del tasto destro da un testo selezionato',
       valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),

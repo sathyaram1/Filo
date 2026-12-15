@@ -1,6 +1,6 @@
 // #586.2, #1453.1 — I riquadri aperti dal menu si vedono e si usano dove si è aperto il menu: dentro una finestra modale
 // del sito e a schermo intero; Incolla in un pannello del sito che si chiude al clic fuori non lo chiude; un avviso della
-// pagina non copre il menu aperto in un riquadro incorporato. Ogni caso col menu nello strato (di serie) e nella pagina.
+// pagina non copre il menu aperto in un riquadro incorporato.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -97,10 +97,7 @@ test('nel documento il feedback si apre dentro la finestra modale e, chiusa ques
   }), { timeout: 4000 }).toContain('ciao filo');
 });
 
-for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina', false]]) {
-  test.describe(modo, () => {
-    test.use({ stratoDelMenu: strato });
-
+test.describe('menu nello strato', () => {
     test('dialogo modale: «Invia feedback» apre un riquadro che si usa', async ({ app, openTab, testServer }) => {
       const page = await testServer.openReady(openTab, DIALOGO);
       await page.locator('#dp').click({ button: 'right' });
@@ -114,7 +111,7 @@ for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina',
       const page = await testServer.openReady(openTab, DIALOGO);
       await premiNellaBarra(app, 'qrCode');
       expect(await qrInVista(app, page), 'il QR sta dietro il dialogo del sito').toBe(true);
-      if (strato === null) await page.screenshot({ path: 'tests/.shots/qr-sopra-il-dialogo.png' }).catch(() => {});
+      await page.screenshot({ path: 'tests/.shots/qr-sopra-il-dialogo.png' }).catch(() => {});
       // Si usa: «Copia link» risponde al clic vero, e il clic fuori dalla carta lo chiude.
       const copia = await statoDi(app, page, '.sn-qr-card button:last-child');
       expect(copia && copia.visibile).toBe(true);
@@ -191,4 +188,3 @@ for (const [modo, strato] of [['menu nello strato', null], ['menu nella pagina',
       void clicca;
     });
   });
-}

@@ -139,12 +139,7 @@ test.describe('#1709 menu nello strato', () => {
     await pref.locator('#sec-menu-icone').screenshot({ path: `${SHOTS}/preferenze.png` });
     await campo.fill('0');
     await campo.blur();
-    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuNelloStrato)).toEqual({ enabled: true, righeSelezione: 0 });
-    // Vale solo col menu sopra la pagina: senza, la voce non c'è.
-    await pref.locator('#menuNelloStrato').uncheck();
-    await expect(pref.locator('#menuRigheSelezioneRiga')).toBeHidden();
-    await pref.locator('#menuNelloStrato').check();
-    await expect(campo).toBeVisible();
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuNelloStrato)).toEqual({ righeSelezione: 0 });
 
     const page = await apriPagina(openTab, testServer, PAGINA);
     await pronto(app);

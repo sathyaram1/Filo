@@ -744,12 +744,6 @@ test('il menu aperto sulle x della regola prima della rilettura mostra la ricerc
   await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue');
 });
 
-test.describe('col menu disegnato nella pagina', () => {
-  test.use({ stratoDelMenu: false });
-  test('il menu aperto sulle x della regola prima della rilettura si riempie anche lì', async ({ app, openTab, testServer }) => {
-    await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue-pagina');
-  });
-});
 
 test('il menu aperto sulle x della regola prima della rilettura, con la ricerca fallita, offre «Cerca di nuovo» che trova il valore', async ({ app, openTab, testServer }) => {
   const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { reteGiu: true });

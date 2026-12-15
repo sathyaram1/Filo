@@ -34,26 +34,12 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // «Incolla» di Filo legge qui, e il sito resta senza permesso; da un sito solo col menu appena aperto (#1527).
+  // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
   on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
-    if (!require('../appuntiDaiSiti').appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    const { clipboard } = require('electron');
-    let immagine = '';
-    try {
-      const voci = await clipboard.read();
-      for (const prima of [true, false]) {
-        for (const v of voci) {
-          const t = v.types.find((x) => (prima ? x === 'image/png' : /^image\//.test(x)));
-          if (!t || immagine) continue;
-          const b = Buffer.from(await (await v.getType(t)).arrayBuffer());
-          if (b.length) immagine = `data:${t};base64,${b.toString('base64')}`;
-        }
-      }
-    } catch (_) {}
-    let testo = '';
-    try { testo = String((await clipboard.readText()) || ''); } catch (_) {}
-    return { ok: true, testo, immagine };
+    const A = require('../appuntiDaiSiti');
+    if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return { ok: true, ...(await A.leggiAppuntiDiSistema()) };
   });
 
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
