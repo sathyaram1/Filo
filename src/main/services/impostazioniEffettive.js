@@ -230,7 +230,10 @@ function buildAttemptChain(settings, modelRef, action) {
   // divergono, «pronto» e «servibile» si contraddicono in silenzio (#663).
   const out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
   if (!out.length) {
-    const e = new Error(I18n.t('err_no_api_key'));
+    // Senza chiave la frase dice perché: in lista d'attesa, o l'accesso ancora in preparazione (#3148).
+    let frase = '';
+    try { frase = globalThis.SN_INGRESSO_MAIN?.fraseSenzaChiave() || ''; } catch (_) {}
+    const e = new Error(frase || I18n.t('err_no_api_key'));
     e.code = 'NO_API_KEY';
     throw e;
   }
