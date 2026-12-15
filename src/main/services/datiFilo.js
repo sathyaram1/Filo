@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const FRASE = 'non leggo i file interni di Filo, dove stanno le tue chiavi; le impostazioni chiedimi di cambiarle';
+const FRASE = 'tocca i file interni di Filo, dove stanno le tue chiavi, che dalla chat non leggo; per le impostazioni chiedimi di cambiarle';
 
 let cartellaDiProva = null;
 
