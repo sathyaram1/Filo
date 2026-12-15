@@ -195,7 +195,7 @@ async function apriPaginaOwner(app, openTab) {
   return page;
 }
 
-test('col servizio dei crediti fermo «Genera» e «Regala» lo dicono a parole, e il loro «Riprova» rifà la richiesta', async ({ app, openTab }) => {
+test('col server fermo «Genera» lo dice a parole, e il suo «Riprova» rifà la richiesta', async ({ app, openTab }) => {
   const page = await apriPaginaOwner(app, openTab);
   const msg = page.locator('#ownerMsg');
   const riprova = msg.getByRole('button', { name: 'Riprova' });
