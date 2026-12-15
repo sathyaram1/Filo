@@ -308,63 +308,21 @@ manutentore, che è quello col modello Opus a sforzo high. La decisione del matt
 ora di Roma), il battito lo accende ogni 2 ore; tutti e due solo con l'interruttore del manutentore acceso in
 Gestione → Automazioni.
 
-## Le regole dell'ordine
+## Spesa, account e compiti
 
-**Obiettivo di dicembre: tester che usano Filo. Oggi manca un motivo per usare Filo al posto di Chrome. Servono funzioni che impressionano e che si raccontano in una frase.**
+**Spesa e account.** Si dosa sulla settimana, con N: più lavoro all'inizio, meno vicino al rinnovo; il limite delle 5
+ore non c'è più. Usa prima B, poi A: non c'è riserva su A, perché anche a quote finite Filo resta usabile coi crediti
+API dell'account. Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa della
+settimana nel contesto (o `spesa`) dà per account dollari e percentuale, quanto resta, le ultime 24 ore, le accensioni e
+se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo.
 
-**Il criterio.** L'ordine si sceglie guardando tutti gli aperti, non allungando quello di ieri.
+**Compiti.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback: `compito "<titolo>" -`
+lo apre e risponde col suo id (`C-12`). Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
+quando il compito chiude.
 
-- a) Prima ciò che blocca altri lavori e gli efficientamenti che si ripagano presto o tolgono lavoro all'owner.
-- b) Poi le funzioni che danno un motivo per usare Filo e per parlarne. Lo sforzo serve solo a scegliere fra due
-  lavori di effetto simile: un lavoro grosso che un tester racconta viene prima di dieci piccoli che nessuno nota.
-- c) Una cosa chiesta dall'owner di persona è un indizio forte.
-- d) Il resto dopo, uno ogni tanto: irrobustimenti, casi rari, residui dei lavori fusi, sicurezza senza danno
-  possibile oggi.
-
-L'obiettivo del mese è la riga in grassetto qui sopra, e sta solo lì: quando l'owner lo cambia, si cambia quella.
-La classe della perizia è un dato sulla scheda, non il criterio. Un lavoro che prima del codice ha bisogno di
-decisioni dell'owner non è pronto: apri la domanda, e resta fuori dall'ordine finché non ha risposta.
-
-1. **Le priorità 3 partono da sole.** Non entrano in nessun pacchetto e non stanno nell'ordine: il server le accende
-   subito. L'eccezione è il derivato dei rilievi interni nato senza attesa: `attesa <N.k> <N>` col genitore aperto e non
-   fuso passa anche a 3, ed è l'attesa che il server scrive alla nascita, quindi la ferma davvero. Gli incroci fra 3
-   li fa il server da solo: una 3 sui file di un'altra 3 aperta la aspetta (FEEDBACK-STATES.md, la scala; #2680).
-2. **Pacchetti.** La sola strada per unire è `pacchetto <N,M,…>`: nasce un feedback nuovo col testo del server (numeri
-   e titoli), che assorbe gli originali; il server rifiuta col motivo quelli già iniziati (ramo, biglietto vivo), a
-   priorità 3, locali, già assorbiti, oltre 20, e un giro di attese. Tu aggiungi: stessa area; una catena di attese (A e
-   C aspettano B, o A aspetta B che aspetta C) si unisce solo se il lavoro si fa davvero in un colpo; due originali che
-   si contraddicono non si uniscono: apri una domanda. Tetto indicativo: 1.000 righe stimate o 15 file. Un feedback
-   scorrelato resta da solo. Un pacchetto passa o non passa intero. Niente figli (#N.M) per spezzare un lavoro.
-3. **Quello che toglie lavoro.** Una scheda con `risolto_su_main` si accende lo stesso: la sessione lo ricontrolla e lo
-   chiude con la prova. Un doppione di un lavoro non iniziato si unisce con lui in un pacchetto; un pacchetto già aperto
-   non si allarga, ma uno nuovo può assorbire il vecchio (se non è iniziato) e il doppione.
-4. **I rami vivi.** Scegli col criterio, poi guarda i rami vivi: un lavoro che
-   tocca i file probabili di un ramo vivo (`incroci <N>`) aspetta, in attesa di quel ramo o dopo nell'ordine, e intanto
-   entra il prossimo del criterio in un'area libera. `rami` e `incroci` leggono anche i rami di filo-security dal suo
-   clone, che preparano alla prima lettura se manca e aggiornano da sé, in sola lettura; se non si prepara o non si
-   aggiorna lo dicono col passo che manca, e il titolo dei rami dice «dell'app»: allora i lavori del server li decidi
-   alla cieca. Quando incroci risponde «Non so», la scheda non
-   ha file utili: rifalla, o decidi tu leggendo i rami. Un compito può stare davanti a un feedback. **Un lavoro già
-   iniziato non si mette in attesa di un lavoro non iniziato**: lo tieni nell'ordine, sopra i primi lavori che deve
-   precedere.
-5. **Insieme.** Lavori che non toccano gli stessi file vanno in parallelo, anche sul server: quanti lavori del server
-   tenere aperti insieme lo decidi tu caso per caso, guardando i file in comune fra i loro rami (`incroci` senza
-   numero). Nell'ordine metti solo ciò che può girare insieme adesso.
-6. **Il segno «lavoro server» non serve per entrare.** Un feedback fidato che secondo te tocca il server entra
-   nell'ordine anche senza il segno: il primo giro, quando lo scopre, consegna `design --reason locale`, e il server gli
-   mette il segno da sé e lo passa ai lavori server dal suo ramo. Costa quel giro, non un giorno fuori dall'ordine. Il
-   segno quindi non aspetta l'owner: non va fra le sue cose da fare, né nel recap né nelle domande (a lui resta solo
-   «Segna fidato» per i non fidati). Un segno che ti sembra sbagliato lo scrivi nel recap come informazione.
-7. **Spesa e account.** Si dosa sulla settimana: più lavoro all'inizio, meno vicino al rinnovo; il limite delle 5 ore
-   non c'è più. Usa prima B, poi A: non c'è riserva su A, perché anche a quote finite Filo resta usabile coi crediti
-   API dell'account. Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa
-   della settimana nel contesto (o `spesa`) dà per account dollari e percentuale, quanto resta, le ultime 24 ore, le
-   accensioni e se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo.
-8. **Compiti nell'ordine.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback:
-   `compito "<titolo>" -` lo apre e risponde col suo id (`C-12`), che metti nell'ordine accanto ai numeri
-   (`accendi 812,C-12,815`): il server lo accende nella sua posizione. Un feedback può aspettare un compito
-   (`attesa <N> C-12`): l'attesa si scioglie quando il compito chiude. Uso tipico: una revisione degli hover prima di
-   correggere un hover.
+**Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
+quando lo scopre, consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server
+dal suo ramo. Il segno quindi non aspetta l'owner: non va fra le sue cose da fare, né nel recap né nelle domande.
 
 L'ordine decide cosa parte: i lavori dell'ordine, primi lavori o già iniziati (verifica, correzione, controllo), vanno
 nella sua sequenza, a qualunque priorità; i lavori già iniziati fuori dall'ordine vengono dopo l'ordine, per urgenza. Un
