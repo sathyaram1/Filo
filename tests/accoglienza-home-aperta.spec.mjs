@@ -123,7 +123,7 @@ test('chiave OpenRouter propria messa dalle Impostazioni: l’intervista parte n
 async function scrittoSenzaCrediti(home) {
   await home.fill('#input', 'ciao, cosa sai fare?');
   await home.press('#input', 'Enter');
-  await expect(home.locator('#bubbles button', { hasText: 'Apri Crediti' })).toBeVisible({ timeout: 20_000 });
+  await expect(home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' })).toBeVisible({ timeout: 20_000 });
 }
 
 async function intervistaDalBenvenuto(app) {
@@ -132,11 +132,11 @@ async function intervistaDalBenvenuto(app) {
   expect(JSON.stringify(thread)).not.toContain('cosa sai fare');
 }
 
-test('scritto nella home prima dei crediti, riscatto da «Apri Crediti»: tornato alla home, Filo si presenta', async ({ app, shell }) => {
+test('scritto nella home prima dei crediti, riscatto da «Apri Uso di Filo»: tornato alla home, Filo si presenta', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const home = await homeCheChiedeIlCodice(app);
   await scrittoSenzaCrediti(home);
-  await home.locator('#bubbles button', { hasText: 'Apri Crediti' }).click();
+  await home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' }).click();
   let crediti = null;
   await expect.poll(() => { crediti = app.windows().find((w) => w.url().startsWith('filo://credits')); return !!crediti; }, { timeout: 15_000 }).toBe(true);
   await crediti.waitForLoadState('domcontentloaded');
@@ -168,11 +168,11 @@ test('scritto nella home prima che arrivi l’invito del primo avvio: poi Filo s
 test.describe('a intervista già fatta', () => {
   test.use({ accoglienzaFatta: true });
 
-  test('scritto senza crediti, riscatto da «Apri Crediti»: tornato alla home, la risposta del codice non c’è più', async ({ app, shell }) => {
+  test('scritto senza crediti, riscatto da «Apri Uso di Filo»: tornato alla home, la risposta del codice non c’è più', async ({ app, shell }) => {
     test.setTimeout(120_000);
     const home = await homeCheChiedeIlCodice(app);
     await scrittoSenzaCrediti(home);
-    await home.locator('#bubbles button', { hasText: 'Apri Crediti' }).click();
+    await home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' }).click();
     let crediti = null;
     await expect.poll(() => { crediti = app.windows().find((w) => w.url().startsWith('filo://credits')); return !!crediti; }, { timeout: 15_000 }).toBe(true);
     await crediti.waitForLoadState('domcontentloaded');
@@ -188,7 +188,7 @@ test.describe('a intervista già fatta', () => {
     await crediti.click('#redeemBtn');
     await expect(crediti.locator('#redeemMsg')).toContainText('riscattato', { timeout: 20_000 });
     await shell.locator('.tab').first().click();
-    await expect(home.locator('#bubbles button', { hasText: 'Apri Crediti' })).toHaveCount(0, { timeout: 20_000 });
+    await expect(home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' })).toHaveCount(0, { timeout: 20_000 });
     await expect(home.locator('body')).not.toContainText(/preparando il tuo accesso|riscatta l.invito/i);
     await expect(home.locator('body')).toHaveAttribute('data-state', 'home');
     await expect(home.locator('#homeMessage')).toBeHidden();
