@@ -41,7 +41,8 @@ let timer = null;
 function provenienza() { return globalThis.SN_PROVENIENZA || null; }
 
 // Nei test la rete la tocca solo chi chiede un aggiornamento con un indirizzo.
-function automatico() { return process.env.NODE_ENV !== 'test' && !process.env.FILO_SMOKE; }
+const { variabileDiProva } = require('../variabiliDiProva');
+function automatico() { return process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE'); }
 
 function cartella() {
   let base = '';
