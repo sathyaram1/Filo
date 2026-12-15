@@ -209,6 +209,7 @@ test('un lavoro server: la lettura legge anche il diff del server con le sue pro
   assert.doesNotMatch(diffServer, /altro\.js/, 'il main del server andato avanti dopo il ramo non è il lavoro');
   assert.doesNotMatch(readFileSync(join(cartellaConsegna(casa), FILE_DIFF), 'utf8'), /sostituisciSulBiglietto/);
   assert.match(r.stdout, /Un lavoro server ha in fondo anche «Il diff del server»/, 'il ruolo dice come leggerlo');
+  assert.equal(leggiRicevuta(casa).shaServer, gs('rev-parse', 'worker/1363'), '#3251: la ricevuta dice quale commit del server ha letto');
 
   gs('update-ref', 'refs/remotes/origin/worker/1363', 'worker/1363');
   gs('branch', '-q', '-D', 'worker/1363');
