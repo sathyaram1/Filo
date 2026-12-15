@@ -446,6 +446,20 @@ module.exports = function register(on, ctx) {
   });
   const { tryPendingInvite, redeemFromInvite, portaDentroInvito, readNotice } = Ingresso;
 
+  // Il limite della settimana (#3148): percentuale e modalità leggera, per le pagine e per lo strato dei modelli.
+  const Limite = require('../limiteSettimanaleMain').crea({
+    MSG, broadcastToFiloPages, coda: CODA, mandaAvviso: (m) => broadcastToTabs(m),
+    chiavePropria: ownKeySet,
+    inAttesa: () => Ingresso.posto().stato === 'attesa',
+    rileggiServer: () => readState(),
+  });
+  globalThis.SN_LIMITE_MAIN = Limite;
+  // `forza`: la pagina dell'uso appena aperta vuole il numero di adesso, non quello di mezzo minuto fa.
+  on(MSG.LIMITE_SETTIMANALE_STATO, filoOnly(async (msg) => {
+    await Limite.leggi({ forza: Boolean(msg && msg.forza) });
+    return { ok: true, ...Limite.perLePagine(), posto: Ingresso.posto() };
+  }));
+
   // ── Owner ─────────────────────────────────────────────────────────────────
   const ownerOnly = (fn) => filoOnly(async (msg) => {
     if (!ctx.isAdmin()) return { ok: false, error: 'not_admin' };
