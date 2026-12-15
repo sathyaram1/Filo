@@ -1023,7 +1023,7 @@
     // Le pagine che si rileggono dal server ai movimenti di crediti, solo in vista (#2059)
     VISTA_OWNER_OGNI_MS, rilettoreVista,
     // Chi usa Filo e se il conto OpenRouter regge (#820)
-    creditiDaUsd, usdDaCrediti, euroDaCrediti, euroDaUsd, usoPersone, contoOwner, allarmiDaDire,
+    creditiDaUsd, usdDaCrediti, euroDaCrediti, euroDaUsd, contoOwner, allarmiDaDire,
     // Gli avvisi all'owner nella home (#855)
     AVVISO_OWNER, PAGINA_OWNER, SOGLIE_TETTO, INVITI_POCHI, avvisiOwner, avvisiOwnerPiano, applicaAvvisiOwner,
     // La riconciliazione col consumo che il router dichiara per chiave (#1520)
