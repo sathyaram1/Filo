@@ -94,6 +94,11 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npm run build:mac
 
+      # Le protezioni dell'eseguibile (#1540), in tutte e due le architetture, e l'impronta dell'archivio che Electron
+      # confronta all'avvio: è l'unico posto dove si vedono su un'app per Mac vera prima della pubblicazione.
+      - name: L'app per Mac ha le protezioni attese?
+        run: node scripts/controlla-fusibili.mjs darwin dist/mac-universal
+
       - name: I file attesi ci sono?
         shell: bash
         run: |
