@@ -61,7 +61,7 @@
     const stato = limite ? limite.stato : '';
     barra.dataset.stato = stato || 'sconosciuto';
     if (p == null) barra.removeAttribute('aria-valuenow');
-    else barra.setAttribute('aria-valuenow', String(Math.floor(p)));
+    else barra.setAttribute('aria-valuenow', String(Math.floor(p + 1e-9)));
     barra.setAttribute('aria-valuetext', p == null ? 'non si sa' : testo);
     $('azzera').textContent = testoAzzeramento();
     // L'hover dice quello che la riga non dice: la cifra col decimale e quando OpenRouter l'ha data.
