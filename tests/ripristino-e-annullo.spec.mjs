@@ -99,7 +99,10 @@ test('#1619.1 e #1619.5: ripristino dalla chat, proxy e chiave restano; «annull
   await bottone.click();
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 10_000 }).toContain('tema: scuro');
   await scrollConfirmToEnd(chat);
-  await clickConfirm(chat, 'ok');
+  const stato = await confirmState(chat);
+  // Rimettere com'era può riabbassare una difesa: lì la conferma vuole la parola.
+  if (stato.hasInput) await chat.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  expect(await chat.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok')), JSON.stringify(stato)).toBe(true);
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 8_000 }).toBe('dark');
   expect(await segreti(app), 'proxy e chiave ci sono ancora dopo l\'annullo').toEqual({ proxy: PROXY, chiave: CHIAVE });
   const testoChat = await chat.locator('#thread, body').first().innerText();
