@@ -313,15 +313,25 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
     console.error('RIFIUTATO: testi, schede e domande dei feedback dentro il repo pubblico non li scrivo. Scegli una --cartella fuori.');
     return 1;
   }
-  const g = await chiama('giro', {});
-  if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && (g.motivo || g.reason)) || 'nessuna risposta'}`); return 4; }
+  const g = await chiama('giro', migrazione ? { migrazione: true } : {});
+  if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && (g.motivo || g.reason || g.detail)) || 'nessuna risposta'}`); return 4; }
+  const turno = g.migrazione && Number.isInteger(g.migrazione.turno) ? g.migrazione.turno : null;
+  if (turno) console.log(`Passaggio della migrazione, turno ${turno}: al più ${trattino(g.config && g.config.maxFila)} in fila, il tetto non vale.`);
   console.log(righeGiro(g).join('\n'));
-  if (!g.candidati.length) { console.log('Niente da giudicare.'); return 0; }
-  for (const d of ['schede', 'domande', 'testi', 'git']) mkdirSync(join(cartella, d), { recursive: true });
+  if (!g.candidati.length) { console.log(migrazione ? 'Niente da leggere nel passaggio della migrazione.' : 'Niente da giudicare.'); return 0; }
+  for (const d of ['schede', 'domande', 'testi', 'git', 'fila/schede', 'fila/testi']) mkdirSync(join(cartella, d), { recursive: true });
 
   let esito;
-  if (fileEsito) esito = leggiJson(resolve(fileEsito));
-  else {
+  let doppioni;
+  const righeD = [];
+  if (fileEsito) {
+    esito = leggiJson(resolve(fileEsito));
+    if (fileDoppioni && esito) {
+      const dp = leggiJson(resolve(fileDoppioni));
+      const v = validaDoppioniDelGiro(dp, g, promossiDi(esito, g));
+      if (v.ok) { doppioni = dp; righeD.push(...righeDoppioni(v)); } else righeD.push(`Doppioni: la risposta non è a scelte fisse (${v.errori.slice(0, 10).join('; ')}); il giro si consegna senza.`);
+    }
+  } else {
     const togli = materiale ? await materiale(cartella, g) : null;
     try {
       const claude = await preparaClaude(cartella, lancio, env);
