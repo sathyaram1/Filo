@@ -15,15 +15,11 @@ const ACCORCIATO = ' … (accorciato: intero nel registro)';
 
 const accorcia = (s, max) => (s.length > max ? `${s.slice(0, max)}${ACCORCIATO}` : s);
 
-/** Il file di una `location:` di node, relativo alla radice del repo e con le barre normali, anche da un registro di Windows. PURA. */
-export function dovePerLaRiga(location) {
-  const l = String(location || '').trim().replace(/^['"]|['"]$/g, '').replace(/\\+/g, '/');
-  const i = l.lastIndexOf('/tests/');
-  return i >= 0 ? l.slice(i + 1) : l;
+/** `file:riga` di una `location:` di node, col file come lo dicono le chiavi del feedback su main. PURA. */
+export function dovePerLaRiga(location, radice = '') {
+  const { file, riga } = posizioneNelRepo(location, radice);
+  return `${file}${riga}`;
 }
-
-// Le righe del lanciatore che nominano un file fermo o chiuso: il rosso di node per quel file dice solo che è caduto.
-const RIGA_DEL_LANCIATORE = /^\[test:unit\] (?:ROSSO: .*(?:non è andato avanti|non è uscito|era appeso lui)|chiusi insieme, senza esito)/;
 
 /**
  * Il valore di una chiave YAML in un blocco di node, scalare o `|-` sulle righe sotto. Solo le chiavi al rientro del
