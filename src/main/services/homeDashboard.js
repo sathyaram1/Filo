@@ -263,7 +263,8 @@ function buildNoKeyDashboard(settings, saved) {
       : 'Scegli un modello in Opzioni'));
   let message;
   if (motivo === 'chiave') {
-    message = 'Per attivare Filo serve un codice d\'invito: riscattalo nella pagina Crediti e ricevi i crediti per usare i modelli. Se preferisci, lì puoi mettere una tua chiave OpenRouter.';
+    // In lista d'attesa o con l'accesso in preparazione (#3148): la stessa frase della chat.
+    message = (globalThis.SN_INGRESSO_MAIN && globalThis.SN_INGRESSO_MAIN.fraseSenzaChiave()) || I18n.t('err_no_api_key');
   } else if (motivo === 'pesi-aperti') {
     message = 'I modelli che hai scelto vanno bene, ma «solo modelli a pesi aperti» li esclude tutti e nessuno di loro ha un equivalente a pesi aperti. In Opzioni puoi spegnere l\'interruttore o scegliere altri modelli.';
   } else {
