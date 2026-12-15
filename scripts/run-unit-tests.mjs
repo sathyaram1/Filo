@@ -334,6 +334,8 @@ export const MARGINE_FINITE_MS = Number(process.env.FILO_UNIT_MARGINE_FINITE_MS)
 // Con un timer o un'altra attesa del file ancora accesi può arrivare una prova dopo la pausa, o è un intervallo
 // dimenticato: un margine più largo, ma non il tetto lungo (#2997.1).
 export const MARGINE_LAVORO_MS = Number(process.env.FILO_UNIT_MARGINE_LAVORO_MS) || 5 * 60 * 1000;
+// Solo per le prove di questo lanciatore: l'orologio della guardia N volte più lento del vero, come a macchina carica.
+const OROLOGIO_LENTO = Number(process.env.FILO_UNIT_OROLOGIO_LENTO) || 1;
 const controlloPer = (tetto) => Math.min(5000, Math.max(100, Math.floor(tetto / 20)));
 
 /** Il tetto di node, che conta la durata del file: solo dove il lanciatore non può guardare l'avanzamento. PURA. */
