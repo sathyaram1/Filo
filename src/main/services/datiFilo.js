@@ -73,13 +73,14 @@ function classificatore() {
   return globalThis.SN_CMD_CLASSIFY || (require('../../shared/cmdClassify.js'), globalThis.SN_CMD_CLASSIFY);
 }
 
-// 'dentro', 'antenato' (la contiene) o '' per un percorso assoluto (o con ~, o con una variabile d'ambiente).
-function relazione(percorso) {
+// 'dentro', 'antenato' (la contiene) o '' per un percorso assoluto (o con ~, o con una variabile d'ambiente). `reale`:
+// anche dove porta sul disco (collegamenti, giunzioni, nomi corti); chi percorre un albero già senza collegamenti ne fa a meno.
+function relazione(percorso, { reale = true } = {}) {
   if (typeof percorso !== 'string' || !percorso.trim()) return '';
-  try { return classificatore().datiFiloNel(percorso, contestoDi(percorso)); } catch (_) { return ''; }
+  try { return classificatore().datiFiloNel(percorso, contestoDi(percorso, reale)); } catch (_) { return ''; }
 }
 
-const dentro = (percorso) => relazione(percorso) === 'dentro';
+const dentro = (percorso, opzioni) => relazione(percorso, opzioni) === 'dentro';
 
 // Il comando tocca la cartella dati, nel contesto del suo perimetro (cartella di lavoro, shell, sonda del disco).
 function comandoLaTocca(comando, perimetro) {
