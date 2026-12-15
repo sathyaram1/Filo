@@ -898,7 +898,7 @@ export function emit(bucket, ctx) {
   }
   // La verifica piena lascia la sua richiesta al lettore del diff (#1363): la sua presenza rende la lettura dovuta.
   // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049).
-  if (bucket.role === 'verifier' && ambito.scope === 'pieno') {
+  if (bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope)) {
     const radiceServer = ctx && ctx.lavoroServer ? cartellaCloneServer() : '';
     try { scriviRichiesta(ROOT, { ramo: ramoCorrente(ROOT), richiesta: richiestaDalPayload(payload), radiceServer }); } catch (e) {
       process.stderr.write(`[dispatch] la richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare\n`);
