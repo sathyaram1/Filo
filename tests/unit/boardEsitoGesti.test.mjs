@@ -148,10 +148,11 @@ test('riapertura di un fix che non è più in bacheca: tornato in lavorazione, n
   assert.equal(spese, 0);
 });
 
-test('riapertura riuscita: torna il saldo, che la pagina mostra nella conferma', async () => {
+test('riapertura riuscita: gratis, senza saldo nella risposta (#3148)', async () => {
   const r = await riapri();
   assert.equal(r.ok, true);
-  assert.equal(r.balance, 80);
+  assert.equal('balance' in r, false);
+  assert.equal(spese, 0);
 });
 
 test('voto scritto ma rilettura caduta: niente conteggi vuoti che azzerino la scheda', async () => {
