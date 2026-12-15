@@ -63,6 +63,28 @@ decide sull'allargamento parte da lì, senza rifare il confronto col testo):
 - `Allarga il manutentore: sì, oltre la richiesta.` almeno una voce non è
   chiesta o arriva come testo libero; i rilievi dicono quali.
 
+## Il verdetto, registrato
+
+La tua prima riga la legge chi ti ha lanciato; il manutentore, quando il testo
+del feedback a lui non arriva, legge solo il verdetto in forma chiusa (#3251).
+Prima di restituire il testo, scrivilo, sempre, anche quando il diff non tocca
+il manutentore:
+
+```bash
+node scripts/lettura-diff.mjs --verdetto no
+node scripts/lettura-diff.mjs --verdetto chiesto
+node scripts/lettura-diff.mjs --verdetto oltre --voci <nome>,<nome>
+node scripts/lettura-diff.mjs --verdetto non_letto
+```
+
+`non_letto` solo quando la parte che ti serviva non si è potuta leggere (il
+diff del server, per esempio). Con `oltre`, le voci sono i nomi presi dal
+codice di ciò che va oltre la richiesta o arriva come testo libero: l'operazione
+del canale, il campo, il segnale, l'ambito, come li scriverebbe il controllo di
+sicurezza (lettere, cifre, `_ $ . -`, niente spazi né frasi). Una voce per
+rilievo: chi rimanda il lavoro in correzione dice da lì cosa togliere. Se il
+comando rifiuta, correggi il verdetto e rilancialo.
+
 ## Il livello dei tuoi rilievi
 
 <!-- includi: _livelli-e-sede.md -->
