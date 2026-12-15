@@ -166,10 +166,10 @@
           if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return true;
           const parole = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
           const punti = parole.flatMap((w) => puntiDi(w, cc));
-          // Chi cerca dentro i file senza dire dove legge la cartella di lavoro.
+          // Chi cerca dentro i file senza dire dove legge la cartella di lavoro (rg anche quando non si legge il resto).
           if (qui === 'antenato' && CERCANO_DENTRO.has(prog)) {
             const l = lettureDi(pezzo, prog, cc);
-            if (!l || l.some((x) => x.tipo === 'cartella' && x.op === '.')) punti.push(cc.cwd);
+            if (l ? l.some((x) => x.tipo === 'cartella' && x.op === '.') : prog === 'rg') punti.push(cc.cwd);
           }
           let sopra = false;
           for (const p of punti) {
