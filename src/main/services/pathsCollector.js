@@ -382,15 +382,12 @@
     }
     if (!ok) return { saved: false, reason: 'judge ha rifiutato l\'intento' };
 
-    // 3. in coda. NON si invia adesso: vedi la testata.
+    // 3. in coda, con l'intento passato anche lui dalla porta. NON si invia adesso: vedi la testata.
+    const percorso = { domain, initialUrl, intent: guessedIntent, steps: sanitizedSteps };
+    const fermato = await fermatoDallaPorta(porta, percorso);
+    if (fermato) return { saved: false, reason: fermato };
     try {
-      const { id, piena, spenta } = await accoda({
-        domain,
-        initialUrl,
-        intent: guessedIntent,
-        steps: sanitizedSteps,
-        success: !!session.success,
-      });
+      const { id, piena, spenta } = await accoda({ ...percorso, success: !!session.success });
       if (spenta) return { saved: false, reason: MOTIVO_SPENTA };
       if (piena) return { saved: false, reason: 'coda dei percorsi piena' };
       return { saved: true, queued: true, id, intent: guessedIntent };
