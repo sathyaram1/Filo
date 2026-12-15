@@ -414,6 +414,10 @@
     if (voce) {
       titolo.draggable = true;
       titolo.addEventListener('dragstart', (e) => trascina(e, it, voce));
+      titolo.addEventListener('contextmenu', (e) => {
+        if (selezioneSotto(titolo)) return;
+        apriMenu(e, e.clientX, e.clientY, [{ label: I18n.t('history_copy'), onClick: () => copia(scrittaDi(voce)) }], titolo);
+      });
     }
     meta.appendChild(titolo);
     const costo = document.createElement('span');
