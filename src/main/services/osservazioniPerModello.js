@@ -1555,6 +1555,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'risposto, e senza di lui niente esce. Non riprovare con un\'altra azione che porta fuori le stesse cose. Di\' '
       + 'all\'utente in una riga che non l\'hai fatto e perché.';
   }
+  if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo) {
+    return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase}. La cartella dati di Filo (chiavi, `
+      + 'impostazioni, accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo '
+      + 'sblocca. Non riprovare in un\'altra forma (altro percorso, variabile, collegamento, codifica, a pezzi). Per cambiare '
+      + 'un\'impostazione usa le azioni delle impostazioni; altrimenti di\' all\'utente in una riga che non l\'hai fatto e perché.';
+  }
   if (res.output && res.output.blocked === 'segreto') {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase || 'conteneva un segreto'}. `
       + 'È un blocco fisso di Filo: nessuna conferma e nessun livello lo sblocca. Non riprovare in un\'altra forma '
