@@ -484,7 +484,7 @@
         ...(noto ? [['Apri i contatori', apriContatori]] : []),
         ['Rileggi', () => { loadInstallazioni().catch(() => {}); }],
       ], ev.clientX, ev.clientY);
-    }, true);
+    });
     return li;
   }
 
