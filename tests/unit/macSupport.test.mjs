@@ -113,7 +113,7 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
       try {
         const { context, filo } = pacchettoFinto(join(dir, 'win-unpacked'), 'win32');
         await afterPack(context);
-        assert.match(filiDi(filo)[0], /^[01]1001101[01]$/, 'il pacchetto per Windows esce senza le protezioni');
+        assert.match(filiDi(filo)[0], /^[01]10011101$/, 'il pacchetto per Windows esce senza le protezioni');
       } finally { togliCartella(dir); }
     })(),
     // Il pacchetto finale invece la firma la prova davvero: qui fallisce (non
