@@ -2210,7 +2210,7 @@ export function controlliLocali(cmd, argv) {
   switch (cmd) {
     case 'leggi': case 'nota': return num(a, cmd);
     case 'quanto': return a === undefined ? '' : num(a, cmd);
-    case 'fila': return a === 'migrazione' && (b === undefined || ['stato', 'secco', 'applica', 'ritorno', 'accendi'].includes(b)) ? '' : 'fila migrazione [stato | secco | applica | ritorno | accendi]';
+    case 'fila': return a === 'migrazione' && (b === undefined || FASI_MIGRAZIONE.includes(b)) ? '' : USO_FILA;
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }
     case 'rapporti': { const q = richiestaRapporti(argv); return q.ok ? '' : q.motivo; }
     case 'accendi': return a === '--niente' ? '' : (leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).motivo || '');
