@@ -40,8 +40,8 @@ test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400
   await expect(voce.locator('.sn-history-input')).toHaveText(/…$/);
   await voce.hover();
   await page.screenshot({ path: 'tests/.shots/cronologia-ai-elenco.png' });
+  // Misurata subito prima del clic: dopo lo scorrimento le voci sopra prendono la loro altezza vera e la spostano.
   const doveEra = (await voce.boundingBox()).y;
-  console.log(`[#847] voce a ${doveEra}`);
 
   const t0 = Date.now();
   await voce.click();
