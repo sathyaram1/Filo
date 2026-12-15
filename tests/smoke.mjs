@@ -50,6 +50,9 @@ if (SCALA) console.log(`[smoke] FILO_TEST_SCALE=${SCALA} non vale qui: la prova 
 // ovunque, e non tocca niente di chi lo lancia.
 const userData = cartellaTemporanea('filo-smoke-');
 
+// Su Linux senza schermo se lo accende da sé, come il globalSetup (#739.1); i figli ereditano DISPLAY.
+await schermoPerLoScript({ root: ROOT });
+
 const proc = spawn(electronExe, electronArgs, {
   cwd: ROOT,
   env: {
