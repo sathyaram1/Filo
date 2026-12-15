@@ -16,6 +16,9 @@ function clone(dir) {
   mkdirSync(join(root, 'src'), { recursive: true });
   const git = (...a) => execFileSync('git', ['-C', root, '-c', 'user.name=prova', '-c', 'user.email=prova@esempio.it', ...a], { stdio: 'pipe' });
   git('init', '-q', '-b', 'main');
+  // Il git di Windows, su ogni macchina; la regola di fine riga di Filo tiene la copia di main a LF lo stesso.
+  git('config', 'core.autocrlf', 'true');
+  writeFileSync(join(root, '.gitattributes'), '* text=auto eol=lf\n');
   writeFileSync(join(root, 'src', 'barra.js'), 'module.exports = 1;\n');
   git('add', '-A');
   git('commit', '-q', '-m', 'merge-gate: #12 via server');
