@@ -569,7 +569,7 @@ async function init(settings) {
   enabled = isEnabled(settings);
   await loadCache();
   // In test non si tocca la rete: le liste si iniettano via setDomainsForTest.
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   if (enabled) {
     ensurePeriodicRefresh();
     if (!blockedDomains.size || !lastUpdatedAt || (Date.now() - lastUpdatedAt) >= REFRESH_INTERVAL_MS) {
