@@ -390,11 +390,11 @@ test('credito che regge 20.000 token di risposta: la richiesta si rifà a 20.000
   assert.deepEqual(seguito.corpi.map((b) => b.max_tokens), [131072, 20000]);
 });
 
-test('credito che non regge una risposta utile: una richiesta sola, e la frase dice che i crediti sono finiti', async () => {
+test('credito che non regge una risposta utile: una richiesta sola, e la frase dice che il limite della settimana è raggiunto', async () => {
   const { esito, corpi } = await conRouter({ rifiuta: conCredito(300) }, () => chiedi().catch((e) => e));
   assert.equal(corpi.length, 1);
   assert.equal(esito.status, 402);
-  assert.match(CE.friendly(esito), /credit/i);
+  assert.match(CE.friendly(esito), /limite di questa settimana/i);
   // Un 402 che non dice quanto si può pagare resta com'è: nessun secondo tentativo.
   const secco = await conRouter({ rifiuta: () => [402, 'Insufficient credits. Add more using https://openrouter.ai/credits'] }, () => chiedi().catch((e) => e));
   assert.equal(secco.corpi.length, 1);
