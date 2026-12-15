@@ -554,33 +554,39 @@ module.exports = function register(on, ctx) {
     codes: (await callable('walletCreateInvites', { count: msg.count || 1 }, { asOwner: true }))?.codes || [],
   })));
 
-  // La scheda di una persona (#652). Il server la dà già pronta: qui si passa
-  // solo lo pseudonimo, che è l'unico nome con cui una persona esiste da questa
-  // parte (gli uid non escono mai dal server).
+  // La riga di una persona (gli uid non escono mai dal server: qui passa solo lo pseudonimo).
   on(MSG.WALLET_OWNER_USER_DETAIL, ownerOnly(async (msg) => ({
     detail: await callable('walletUserDetail', { pseudonym: String((msg && msg.pseudonym) || '') }, { asOwner: true }),
   })));
-  on(MSG.WALLET_OWNER_OFF_POLICY_SEEN, ownerOnly(async (msg) => {
-    const shown = Array.isArray(msg && msg.shown) ? msg.shown : [];
-    const result = await callable('walletAckOffPolicy', { pseudonym: String((msg && msg.pseudonym) || ''), shown }, { asOwner: true });
+  on(MSG.WALLET_OWNER_LIMITE_PERSONALE, ownerOnly(async (msg) => {
+    const usd = msg && msg.usd === null ? null : Number(msg && msg.usd);
+    const result = await callable('walletLimitePersonale', { pseudonym: String((msg && msg.pseudonym) || ''), usd }, { asOwner: true });
     vistaLetta = null;
     return { result };
   }));
 
-  // Le manopole dei crediti (#652). Non passano da una callable: `config/credits`
-  // è un documento che l'account admin scrive direttamente, come già fa per i
-  // modelli predefiniti e per i bilanci delle routine. Il token è quello
-  // dell'account Google, non quello dell'installazione.
+  // Il giro dei posti subito: senza, una manopola scritta arriva alle chiavi solo al giro dell'ora dopo.
+  async function applicaManopole() {
+    try {
+      const r = await callable('walletApplicaManopole', {}, { asOwner: true });
+      return { ok: true, at: (r && r.at) || null, somma: (r && r.somma) || null, errori: Array.isArray(r && r.errori) ? r.errori : [] };
+    } catch (e) {
+      console.warn('[wallet] manopole scritte ma non applicate', String(e?.message || e));
+      return { ok: false };
+    }
+  }
+
+  // `config/credits` lo scrive direttamente l'account admin (come i modelli predefiniti), col token di Google.
   on(MSG.WALLET_OWNER_KNOBS_SET, ownerOnly(async (msg) => {
     const idToken = await auth.getIdToken();
     if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
     const knobs = await Defaults.setCreditsKnobs((msg && msg.patch) || {}, idToken);
-    // Le manopole cambiano quota e premi: chi guarda i crediti in un'altra
-    // pagina deve rileggere, e la chat anche.
-    ultimaLettura = null;
     vistaLetta = null;
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
-    return { knobs };
+    return { knobs, applicate: await applicaManopole() };
+  }));
+  on(MSG.WALLET_OWNER_APPLICA_MANOPOLE, ownerOnly(async () => {
+    vistaLetta = null;
+    return { applicate: await applicaManopole() };
   }));
 
   // ── Registro d'uso ────────────────────────────────────────────────────────
