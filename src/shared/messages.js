@@ -332,21 +332,13 @@
     TRASCINO_INTERNO_ARRIVA: 'trascino_interno_arriva',
     // WALLET_OWNER_INVITES: genera codici d'invito dell'owner. { count } → { ok, codes }
     WALLET_OWNER_INVITES: 'wallet_owner_invites',
-    // WALLET_OWNER_KNOBS_SET (#652): cambia le manopole dei crediti in
-    //   config/credits (crediti a chi entra, quota del giorno, inviti, tetto,
-    //   premi). Tocca SOLO i campi ricevuti, rifiuta i numeri storti PRIMA di
-    //   scrivere e rilegge dal server. { patch } → { ok, knobs } | { ok:false, error }
+    // WALLET_OWNER_KNOBS_SET (#3148 § 8): scrive le manopole in config/credits (nomi e limiti in
+    //   src/shared/manopoleLimite.js; un valore fuori regola si rifiuta col motivo PRIMA di scrivere), poi le applica.
+    //   { patch } → { ok, knobs, applicate: { ok, at, somma, errori } | { ok:false } } | { ok:false, error }
     WALLET_OWNER_KNOBS_SET: 'wallet_owner_knobs_set',
-    // WALLET_OWNER_USER_DETAIL (#652): la scheda di UNA persona — movimenti,
-    //   suoi inviti con chi è entrato, ultime chiamate con modello, chi ha
-    //   servito e costo. { pseudonym } → { ok, detail } (detail.found false se
-    //   lo pseudonimo non esiste). `detail.router` (#1520): il consumo della sua chiave secondo il router,
-    //   { rows: [{ model, provider, usd, requests, violation }] } o { error }; lo legge consumoRouter in wallet.js.
+    // WALLET_OWNER_USER_DETAIL: la riga di UNA persona, come in WALLET_OWNER_OVERVIEW.
+    //   { pseudonym } → { ok, detail } (detail.found false se lo pseudonimo non ha più un posto).
     WALLET_OWNER_USER_DETAIL: 'wallet_owner_user_detail',
-    // WALLET_OWNER_OFF_POLICY_SEEN (#1520): l'owner ha visto gli usi fuori politica di una persona; restano nella
-    //   scheda, e la persona torna segnata solo per un uso nuovo. { pseudonym, shown } → { ok, result: { ok, reconcile } };
-    //   `shown` è `reconcile.offPolicy` come la scheda lo mostrava: un uso arrivato dopo resta segnato.
-    WALLET_OWNER_OFF_POLICY_SEEN: 'wallet_owner_off_policy_seen',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
     // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
