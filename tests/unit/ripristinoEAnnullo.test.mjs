@@ -134,9 +134,11 @@ test('#1619.5 il bottone dell\'annullo chiesto a parole dice il cambio che rimet
 test('#1619.5 nessuna azione che chiede un OK ha un bottone che finisce coi due punti o a metà frase', () => {
   const campioni = (type) => [
     { type },
-    { type, url: 'https://esempio.it/pagina', titolo: 'Titolo', testo: 'Un testo', id: 'x1', nome: 'cosa', query: 'gatti', cerca: 'gatti' },
+    { type, url: 'https://esempio.it/pagina', titolo: 'Titolo', testo: 'Un testo', id: 'x1', nome: 'cosa', query: 'gatti', cerca: 'gatti',
+      _fraseCambio: 'tema: chiaro → scuro', _livelloCambio: 2 },
   ];
   const rotte = [];
+  let viste = 0;
   for (const type of Object.keys(AL.REGISTRY)) {
     for (const a of campioni(type)) {
       let b = '';
