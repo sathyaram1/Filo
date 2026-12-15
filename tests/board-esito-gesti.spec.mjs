@@ -93,7 +93,7 @@ test('rivotare dopo un errore toglie l\'avviso e, se passa, il voto resta', asyn
 // voti non riesce: la scheda tiene il voto dato, non torna a zero.
 test('voto scritto ma rilettura caduta: il voto resta e i voti degli altri pure', async ({ openTab }) => {
   const { card } = await apri(openTab, {
-    board_cast_vote: [{ ok: true, uid: 'chi-vota', votes: null, awarded: false }],
+    board_cast_vote: [{ ok: true, uid: 'chi-vota', votes: null }],
     board_clear_vote: [{ ok: true, uid: 'chi-vota', votes: null }],
   });
   await card.locator('.bd-vote-broken').click();
