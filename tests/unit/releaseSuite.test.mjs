@@ -371,7 +371,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
       const gira = (passo, { file = {}, env = {} } = {}) => {
         const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${scriptDelPasso(passo.corpo)}`, {
           env: { CARTELLA_PASSO: '{{dir}}', FILO_BUILD_PASSPHRASE: 'x', GH_TOKEN: '', ESECUZIONE: 'https://github.com/o/r/actions/runs/1', COMMIT_PROVATO: SHA_PROVATO, ...env },
-          file: { 'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/ultima-suite-verde.mjs': '', 'scripts/rossi-unit.mjs': ROSSI_UNIT, ...file },
+          file: { 'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/build-alarm-vero.mjs': ALLARME_VERO, 'scripts/ultima-suite-verde.mjs': '', 'scripts/rossi-unit.mjs': ROSSI_UNIT, ...file },
           leggi: ['allarme.json'],
         });
         const argv = r.letti['allarme.json'] ? JSON.parse(r.letti['allarme.json']) : null;
