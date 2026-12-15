@@ -101,7 +101,7 @@ while (Date.now() - startedAt < TIMEOUT) {
 }
 
 // Il sentinel è il verdetto, ma gli screenshot arrivano DOPO (vedi il blocco
-// FILO_SMOKE in src/main/main.js): l'app li scrive e poi si chiude da sé.
+// src/main/provaAFumo.js): l'app li scrive e poi si chiude da sé.
 // Ucciderla appena letto il sentinel li porterebbe via tutti, e sono la sola
 // diagnostica che questo test lascia. Quindi le si dà tempo di finire — con un
 // tetto, che è il punto di tutto il resto di questo file.
