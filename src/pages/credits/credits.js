@@ -177,7 +177,7 @@
   // Trascinata in una chat, la barra porta quello che dice.
   function riassunto() {
     return [`Uso di Filo: ${$('percentuale').textContent} della settimana`, $('azzera').textContent, $('stato').textContent]
-      .filter(Boolean).join('. ').replace(/\.\./g, '.');
+      .filter(Boolean).join('. ');
   }
 
   // ── La chiave OpenRouter propria (#629) ────────────────────────────────────
