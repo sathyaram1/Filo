@@ -109,7 +109,7 @@ test('riapertura non riuscita: il testo resta e il secondo tentativo passa', asy
         if (window.__tentativi.length === 1) {
           return { ok: false, error: 'Invio non riuscito: la connessione è caduta.' };
         }
-        return { ok: true, feedbackId: 'fb-figlio', balance: 90 };
+        return { ok: true, feedbackId: 'fb-figlio' };
       }
       return vero(msg);
     };
