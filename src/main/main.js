@@ -10,9 +10,18 @@ const inizioModuli = Date.now();
 const { app, BrowserWindow, nativeTheme, session } = require('electron');
 const path = require('node:path');
 
+// Prima di ogni altra cosa: nel pacchetto il debug remoto comanderebbe le pagine collegate dell'utente (#1540).
+if (require('./debugRemoto').debugRemotoDaFermare({
+  argv: process.argv, haSwitch: (o) => app.commandLine.hasSwitch(o), impacchettato: app.isPackaged,
+})) {
+  app.exit(1);
+  return;
+}
+
+const { variabileDiProva } = require('./variabiliDiProva');
 // Anche userData (cookie, cache) va nella temp, o l'isolamento non è completo.
-if (process.env.FILO_USER_DATA) {
-  try { app.setPath('userData', process.env.FILO_USER_DATA); } catch (_) {}
+if (variabileDiProva('FILO_USER_DATA')) {
+  try { app.setPath('userData', variabileDiProva('FILO_USER_DATA')); } catch (_) {}
 }
 
 // Il lucchetto vale per la cartella dei dati, quindi dopo userData e prima di ogni require pesante: la seconda copia
