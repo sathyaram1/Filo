@@ -464,8 +464,9 @@ export async function manutentoreGiro(argv, chiama) {
   const consegne = Array.isArray(g.consegne) ? g.consegne : [];
   if (!consegne.length) console.log('Nessun esito consegnato da applicare.');
   for (const c of consegne) {
-    console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede.`);
+    console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede${c.turno ? `, turno ${c.turno} della migrazione` : ''}.`);
     if (c.decisione) console.log(righeDecisione(c.decisione).map((r) => `  ${r}`).join('\n'));
+    if (c.unioni || c.doppioni) console.log(righeDoppioni(c).map((r) => `  ${r}`).join('\n'));
   }
   return 0;
 }
