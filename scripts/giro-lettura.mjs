@@ -304,6 +304,7 @@ async function cercaDoppioni(cartella, g, esito, claude) {
 export async function giro(argv, { chiama = null, materiale = null, lancio = null, env = process.env } = {}) {
   const soloLettura = argv.includes('--solo-lettura') || argv.includes('--a-secco');
   const migrazione = argv.includes('--migrazione');
+  const catalogo = !migrazione && argv.includes('--catalogo');
   const fileEsito = opzione(argv, '--esito');
   const fileDoppioni = opzione(argv, '--doppioni');
   if (!chiama) { console.error(`RIFIUTATO: il giro si fa da un compito col biglietto suo (ambito ${AMBITO}): lancialo con \`npm run manutentore -- giro lancia\`.`); return 1; }
