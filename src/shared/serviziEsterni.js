@@ -55,10 +55,10 @@
       id: 'crediti', nome: 'Il server di Filo, per i crediti',
       base: [FUNZIONI],
       quando: 'avvio',
-      occasione: 'all’avvio per lo stato dei crediti, poi quando usi un invito o guardi il saldo',
+      occasione: 'all’avvio per lo stato dei crediti e, senza la chiave di Filo, per chiedere un posto; in lista d’attesa ogni quarto d’ora; poi quando usi un invito o guardi il saldo',
       riceve: 'l’identità anonima dell’installazione, e il codice d’invito quando lo usi',
       frase: 'lo stato dei suoi crediti',
-      dove: ['src/main/services/handlers/wallet.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
+      dove: ['src/main/services/handlers/wallet.js', 'src/main/services/walletIngresso.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
     },
     {
       id: 'invito-in-attesa', nome: 'Il server di Filo, per l’invito in attesa',
