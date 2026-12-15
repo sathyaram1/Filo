@@ -132,14 +132,12 @@
     return utenti.filter((u) => u.pseudonym.toLowerCase().startsWith(basso));
   }
 
-  // `certo`: la richiesta non è partita, o il server l'ha respinta. Altrimenti
-  // un regalo può essere arrivato anche senza risposta.
   function fraseGuasto(raw) {
     const t = String(raw || '');
     if (/not_admin|riservat/i.test(t)) return { certo: true, frase: 'comando riservato al proprietario' };
     if (/not_signed_in|sessione scaduta/i.test(t)) return { certo: true, frase: 'la sessione è scaduta, rifai l’accesso col tuo account' };
     if (/PERMISSION_DENIED|\b40[13]\b/i.test(t)) return { certo: true, frase: 'il server non ha accettato la richiesta, rientra col tuo account e riprova' };
-    return { certo: false, frase: 'il server dei crediti non risponde adesso' };
+    return { certo: false, frase: 'il server dei posti non risponde adesso' };
   }
   function maiuscola(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
