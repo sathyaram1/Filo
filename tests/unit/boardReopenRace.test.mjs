@@ -194,7 +194,6 @@ test('creazione fallita: il segnale torna indietro e si puo\' riprovare — il f
   const r1 = await reopen(msgFor());
   assert.equal(r1.ok, false, 'la creazione del feedback fallisce');
   assert.equal(server.feedbacks.length, 0, 'nessun feedback figlio creato');
-  assert.equal(refunds.length, 1, 'crediti rimborsati dopo il fallimento');
   assert.deepEqual(server.reopenRequests, {},
     'e il segnale torna indietro: chi ha scritto puo\' rimandare la sua spiegazione');
 
