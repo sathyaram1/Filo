@@ -630,7 +630,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       }
       const { scritti } = eventi.length ? await t.scrivi(eventi) : { scritti: [] };
       if (unaVolta) {
-        try { await fsp.mkdir(dir(), { recursive: true }); await fsp.writeFile(segno, new Date().toISOString() + '\n', 'utf8'); }
+        try { await Atomica.scrivi(segno, new Date().toISOString() + '\n'); }
         catch (e) { console.warn('[Filo] segno delle schede chiuse non scritto:', e?.message || e); }
       }
       return scritti.length;
