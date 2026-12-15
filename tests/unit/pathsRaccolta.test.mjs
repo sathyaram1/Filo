@@ -146,7 +146,7 @@ test('se il giudice dice no, non parte niente', async () => {
 test('una sessione senza dominio valido non scrive da nessuna parte', async () => {
   await withFetch(async (calls) => {
     const r = await Collector.collectAndSave({
-      session: { ...SESSIONE, rawUrl: 'non-un-url' }, invokeAI: invokeAIFinto(),
+      session: { ...SESSIONE, rawUrl: 'non-un-url' }, invokeAI: invokeAIFinto(), porta,
     });
     assert.equal(r.saved, false);
     assert.equal(calls.length, 0);
