@@ -189,28 +189,25 @@ test('Gestione dietro un\'altra scheda di Filo: i movimenti non leggono, tornarc
   expect(conta.overview).toBe(base + 1);
 });
 
-test('Crediti dietro un\'altra scheda non chiede il saldo al server; tornarci lo rilegge, e davanti una lettura alla volta', async ({ app, openTab, shell }) => {
+test('Uso di Filo dietro un\'altra scheda non chiede lo stato al server; tornarci lo rilegge, e davanti una lettura alla volta', async ({ app, openTab, shell }) => {
   const page = await openTab('filo://credits/credits.html');
   const id = await schedaAttiva(app);
-  await expect(page.locator('#balance')).toHaveText('4.990', { timeout: 15_000 });
+  await expect(page.locator('#ownKeySection')).toBeVisible({ timeout: 15_000 });
   await letturePartiteDaSole(app, () => conta.state);
 
   await openTab('filo://history/history.html');
   const base = conta.state;
-  saldo = 3210;
   await avvisi(app, 30);
   await avvisi(app, 30, { ownKeyUsed: true });
   const [, dopo] = await fermo(() => conta.state);
-  expect(dopo, 'una pagina Crediti che nessuno guarda non chiama il server').toBe(base);
+  expect(dopo, 'una pagina che nessuno guarda non chiama il server').toBe(base);
 
   await attiva(shell, id);
-  await expect(page.locator('#balance')).toHaveText('3.210', { timeout: 15_000 });
-  expect(conta.state).toBe(base + 1);
+  await expect.poll(() => conta.state, { timeout: 15_000 }).toBe(base + 1);
 
-  // Davanti: trenta movimenti insieme sono una lettura in volo e una dopo, che vede l'ultimo saldo.
-  saldo = 2000;
+  // Davanti: trenta movimenti insieme sono una lettura in volo e una dopo.
   await avvisi(app, 30);
-  await expect(page.locator('#balance')).toHaveText('2.000', { timeout: 15_000 });
+  await expect.poll(() => conta.state, { timeout: 15_000 }).toBeGreaterThan(base + 1);
   await new Promise((r) => setTimeout(r, 1500));
   expect(conta.state).toBeLessThanOrEqual(base + 3);
 });
