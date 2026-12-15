@@ -56,7 +56,7 @@
     const p = percentuale();
     const testo = L.testoPercentuale(p);
     $('percentuale').textContent = testo;
-    $('barraPiena').style.width = p == null ? '0%' : `${p}%`;
+    $('barraPiena').style.width = p == null ? '0%' : `${Math.round(p * 10) / 10}%`;
     const barra = $('barra');
     const stato = limite ? limite.stato : '';
     barra.dataset.stato = stato || 'sconosciuto';
