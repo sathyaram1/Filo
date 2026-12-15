@@ -28,6 +28,7 @@
     if (!P()) return null;
     const riga = document.createElement('div');
     riga.className = 'mg-leggera';
+    riga.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
     const etichetta = document.createElement('span');
     etichetta.className = 'mg-leggera-nome';
     etichetta.textContent = 'Leggera';
