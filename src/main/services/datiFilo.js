@@ -55,7 +55,12 @@ function variabili() {
 
 // Le cartelle dell'utente che possono stare lì dentro e restano sue: quella degli scaricamenti (nelle prove è lì).
 function aperte() {
-  try { const d = require('./downloads').downloadsDir(); return d ? [d] : []; } catch (_) { return []; }
+  let d = '';
+  try { d = require('./downloads').downloadsDir() || ''; } catch (_) { d = ''; }
+  if (!d) return [];
+  const out = new Set([path.resolve(d)]);
+  try { out.add(fs.realpathSync.native(d)); } catch (_) { /* non c'è ancora */ }
+  return [...out];
 }
 
 // Quello che il perimetro dei comandi porta in più (perimetroLettura).
