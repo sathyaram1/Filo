@@ -117,7 +117,8 @@ test('il motore pronto non cambia niente: nessun avviso, e le prove vedono l\'am
     mkdirSync(dir);
     writeFileSync(join(dir, 'a.test.mjs'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\n"
       + "test('ambiente', () => { assert.equal(process.env.ELECTRON_OVERRIDE_DIST_PATH, undefined); assert.equal(process.env.FILO_MOTORE_NON_PRONTO, undefined); });\n");
-    const r = corsa(casa, el);
+    // Lanciato da una prova di una corsa senza motore: l'avviso di quella corsa non vale per questa.
+    const r = corsa(casa, el, { FILO_MOTORE_NON_PRONTO: 'dalla corsa di fuori' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.doesNotMatch(`${r.stdout}${r.stderr}`, /Electron non è pronto/);
   } finally {
