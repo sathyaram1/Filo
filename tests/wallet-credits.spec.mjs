@@ -331,7 +331,7 @@ test('riscattato l’invito, la home aperta smette di mandare a riscattarlo', as
 
   // Adesso i crediti ci sono: la home lo sa, senza aspettare una scheda nuova.
   await expect.poll(() => home.evaluate(() => document.body.innerText), { timeout: 25000, intervals: [500] })
-    .not.toContain('serve un codice d\'invito');
+    .not.toContain('preparando il tuo accesso');
   const testo = await home.evaluate(() => document.body.innerText);
   expect(testo).not.toContain('riscatta l\'invito');
 });
