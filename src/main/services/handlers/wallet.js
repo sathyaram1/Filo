@@ -278,6 +278,8 @@ module.exports = function register(on, ctx) {
       // L'avviso di un invito arrivato da fuori (#651), finché le superfici
       // che lo raccontano non l'hanno mostrato.
       notice: await readNotice(),
+      // Il posto (in lista d'attesa, accesso in preparazione) e la settimana, per la pagina dell'uso (#3148).
+      posto: Ingresso.posto(), limite: Limite.perLePagine(),
     };
     try {
       await identity.getIdToken();
