@@ -77,6 +77,30 @@ test('esplora: tasto destro su testo scelto, collegamento, campo, scrivibile, im
   expect(visti).toEqual([]);
 });
 
+test('esplora2: chi è il pezzo data-sn-ui nello scrivibile', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer);
+  await page.locator('#ed').click();
+  await page.waitForTimeout(800);
+  const dopoClic = await page.evaluate(() => window.entrati.slice());
+  await page.evaluate(() => { window.entrati = []; });
+  await page.locator('#ed').click({ button: 'right' });
+  await expect(menuDi(page).principale).toBeVisible();
+  await page.waitForTimeout(800);
+  const dopoDestro = await page.evaluate(() => window.entrati.slice());
+  const chi = await dalContent(app, `JSON.stringify((globalThis.SN_FILO_UI.aperti ? globalThis.SN_FILO_UI.aperti() : []).map((el) => {
+    let dentro = '';
+    try { const r = globalThis.SN_FILO_UI.ombra ? globalThis.SN_FILO_UI.ombra(el) : el.shadowRoot; dentro = r ? r.innerHTML.slice(0, 600) : el.innerHTML.slice(0, 600); } catch (e) { dentro = 'err ' + e.message; }
+    return { tag: el.tagName, cls: el.className, id: el.id, dentro, testo: el.textContent.slice(0, 100) };
+  }))`);
+  console.log('DOPO CLIC', JSON.stringify(dopoClic.map((e) => e.slice(0, 80))));
+  console.log('DOPO DESTRO', JSON.stringify(dopoDestro.map((e) => e.slice(0, 80))));
+  console.log('APERTI', chi);
+  await chiudi(app, page);
+  await page.waitForTimeout(500);
+  const dopoChiuso = await dalContent(app, `JSON.stringify((globalThis.SN_FILO_UI.aperti ? globalThis.SN_FILO_UI.aperti() : []).length)`);
+  console.log('APERTI DOPO CHIUSO', dopoChiuso);
+});
+
 test('esplora: lo strato morto si ricrea e il tasto destro dopo apre il menu; la pagina non vede niente', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await apri(app, openTab, testServer);
