@@ -147,8 +147,8 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
   // La scorciatoia: il riquadro.
   await spiega(app, page);
   await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
-  // Il tasto sotto la frase porta dove la frase manda per prima: la pagina Crediti.
-  expect(await testoDi(app, page, '.sn-popup .sn-msg-rimedio')).toBe('Apri Crediti');
+  // Il tasto sotto la frase porta dove la frase manda per prima: la pagina Uso di Filo.
+  expect(await testoDi(app, page, '.sn-popup .sn-msg-rimedio')).toBe('Apri Uso di Filo');
   await page.screenshot({ path: 'tests/.shots/830-spiega-riquadro.png' }).catch(() => {});
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
 
