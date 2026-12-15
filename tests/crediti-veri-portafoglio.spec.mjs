@@ -283,8 +283,7 @@ test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata d
   await page.screenshot({ path: 'tests/.shots/crediti-veri-riquadro.png' }).catch(() => {});
   expect(await saldoLocale(app)).toBe(prima);
 
-  // Il movimento arriva: al controllo successivo si annuncia, con la sua cifra,
-  // e le due già annunciate non tornano.
+  // Il movimento arriva: al controllo successivo si annuncia, e le due già annunciate non tornano.
   grants = [{ at: new Date().toISOString(), credits: 50, why: 'feedback_closed:fbInAttesa' }, ...grants];
   await app.evaluate(async (_e, ids) => globalThis.SN_FEEDBACK_MINE.scrivi({ ids, checkedAt: 0 }), schede.map((c) => c._id));
   await page.reload();
