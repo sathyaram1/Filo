@@ -166,12 +166,14 @@ test('(2) al completo: la frase con la posizione, poi il posto arriva da solo co
   await prepara(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const h = await home(app);
-  // La frase, una volta, in chiaro, con la posizione e la strada della chiave propria: nel riquadro e nella home.
+  // La frase, una volta, in chiaro, con la posizione e la strada della chiave propria: è il messaggio della home, e
+  // nessun riquadro sopra la ripete.
   const FRASE = 'Filo è al completo in questo periodo: sei in lista (posizione 3), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.';
-  await expect.poll(() => confirmText(h), { timeout: 30_000 }).toContain(FRASE);
-  await expect(h.getByText(FRASE).first()).toBeVisible();
+  await expect(h.getByText(FRASE)).toHaveCount(1, { timeout: 30_000 });
+  await expect(h.getByText(FRASE)).toBeVisible();
+  await expect.poll(() => app.evaluate(() => globalThis.SN_INGRESSO_MAIN.posto().detta)).toBe(true);
+  expect(await confirmText(h)).toBe('');
   await h.screenshot({ path: 'tests/.shots/3148-lista-attesa.png' }).catch(() => {});
-  await clickConfirm(h, 'cancel');
   expect(await posto(app)).toMatchObject({ stato: 'attesa', posizione: 3 });
 
   // Chi scrive alla chat intanto sa perché Filo non risponde, e dove sta la sua chiave.
