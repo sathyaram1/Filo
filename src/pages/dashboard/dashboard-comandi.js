@@ -206,7 +206,7 @@
     usersMostrati = 0;
     usersCerca = cerca;
     const giro = ++usersGiro;
-    showFiloLine(cerca ? `Cerco chi ha uno pseudonimo che comincia per «${citato(cerca)}»…` : 'Recupero le persone con un portafoglio…', chat);
+    showFiloLine(cerca ? `Cerco chi ha uno pseudonimo che comincia per «${citato(cerca)}»…` : 'Recupero le persone con un posto…', chat);
     const vista = await leggiVista();
     // Un «/users» dato mentre questa risposta viaggiava vale al suo posto.
     if (giro !== usersGiro) return;
