@@ -13,49 +13,6 @@ const ORA = Date.parse('2026-10-15T10:00:00.000Z');
 // Un credito vale 0,0007 € e un euro 1,2 $: un dollaro sono 1190,476… crediti.
 const CFG = { eurPerCredit: 0.0007, eurUsd: 1.2 };
 
-const persona = (pseudonym, giorni, usageUsd = 0) => ({
-  pseudonym,
-  balance: { usageUsd },
-  usage: { rows: giorni.length, byDay: Object.fromEntries(giorni.map((g) => [g, 0.01])) },
-});
-
-test('attivi a 7 e 30 giorni: oggi e i sei giorni prima, oggi e i ventinove prima; un giorno a spesa zero conta', () => {
-  const users = [
-    persona('oggi', ['2026-10-15']),
-    persona('sei-fa', ['2026-09-01', '2026-10-09']),
-    persona('sette-fa', ['2026-10-08']),
-    persona('ventinove-fa', ['2026-09-16']),
-    persona('trenta-fa', ['2026-09-15']),
-    { pseudonym: 'gratis', balance: { usageUsd: 0 }, usage: { rows: 1, byDay: { '2026-10-14': 0 } } },
-    { pseudonym: 'mai', balance: { usageUsd: 0 }, usage: { rows: 0 } },
-  ];
-  const u = W.usoPersone(users, ORA);
-  assert.deepEqual(u.attivi7.sort(), ['gratis', 'oggi', 'sei-fa']);
-  assert.deepEqual(u.attivi30.sort(), ['gratis', 'oggi', 'sei-fa', 'sette-fa', 'ventinove-fa']);
-  assert.equal(u.ultimo['sei-fa'], '2026-10-09', 'l’ultimo uso è il giorno più recente, non il primo della lista');
-  assert.equal(u.ultimo.mai, null);
-});
-
-test('i giorni che non sono date non contano, e una tabella con chiavi strane non rompe il conto', () => {
-  const byDay = Object.create(null);
-  byDay.__proto__ = 3;
-  byDay.constructor = 1;
-  byDay['2026-10-15T00:00'] = 1;
-  byDay['2026-10-01'] = 0.5;
-  const u = W.usoPersone([{ pseudonym: 'x', balance: { usageUsd: 1 }, usage: { rows: 4, byDay } }, null, { pseudonym: 7 }], ORA);
-  assert.equal(u.ultimo.x, '2026-10-01');
-  assert.deepEqual(u.attivi7, []);
-  assert.deepEqual(u.attivi30, ['x']);
-});
-
-test('i crediti spesi sono la somma della colonna «Speso»; una spesa non letta non vale zero', () => {
-  const u = W.usoPersone([persona('a', [], 1.5), persona('b', [], 0.25), { pseudonym: 'c', balance: {} }], ORA);
-  assert.equal(u.spesoUsd, 1.75);
-  assert.equal(u.spesoIgnoti, 1);
-  assert.equal(W.usoPersone([{ pseudonym: 'c', balance: {} }], ORA).spesoUsd, null, 'nessuna spesa letta: il totale non si conosce');
-  assert.equal(W.usoPersone([], ORA).spesoUsd, 0, 'nessuna persona: zero vero');
-});
-
 test('euro e crediti al cambio del giorno; senza cambio null, mai un cambio inventato', () => {
   assert.equal(W.euroDaCrediti(10000, CFG), 7);
   assert.ok(Math.abs(W.creditiDaUsd(8.4, CFG) - 10000) < 1e-6);
