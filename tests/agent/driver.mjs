@@ -29,6 +29,7 @@ import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { paginaDellaScheda, bersaglioDi } from '../helpers/schede.mjs';
 import { leggiTasto } from './combinazioni.mjs';
+import { schermoPerLoScript } from '../../scripts/lib/schermo-virtuale.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
