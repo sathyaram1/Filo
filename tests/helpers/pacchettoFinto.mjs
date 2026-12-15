@@ -63,7 +63,9 @@ export function pacchettoFinto(dir, sistema, { impronta = 'giusta' } = {}) {
   }
   mkdirSync(join(dir, 'resources'), { recursive: true });
   asarFinto(join(dir, 'resources', 'app.asar'));
-  return { context, filo: binarioFinto(join(dir, 'filo')) };
+  const filo = binarioFinto(join(dir, 'filo'));
+  chmodSync(filo, 0o755);
+  return { context, filo };
 }
 
 // Ogni filo del file come stringa di nove caratteri ('0' spento, '1' acceso).
