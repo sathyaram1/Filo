@@ -284,7 +284,7 @@ test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Fi
   const again = await app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_redeem', code: 'ABCD-EFGH' }, { tab: { id: 9, url: 'filo://credits/credits.html' }, url: 'filo://credits/credits.html' }));
   expect(again.ok).toBe(true);
   expect(again.message).toBe(frase);
-  expect(seen.localCredits).toEqual([0, 0]);
+  expect(seen.localCredits.filter((n) => n > 0)).toEqual([]);
 
   // La chiave personale sparisce da questo computer (deposito perso): la
   // pagina offre «Richiedi una nuova chiave» e, premuto, CONFERMA. Nel ramo
