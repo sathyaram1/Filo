@@ -93,7 +93,7 @@ import { leggiRispostaCritica, scriviRispostaCritica } from './lib/risposta-crit
 import { MAIN_BRANCH, ROOT } from './lib/dispatch-config.mjs';
 import { clearState, fermaSenzaDomanda, LEGACY_VERDICT_WORDS, leggiDomandeDaFile, leggiOpzioniRegistrazione, MIN_CRITIQUE_CHARS, motivoDellaConsegna, SECAUDIT_VERDICTS, secauditSenzaNota, VERIFIER_OUTCOMES } from './lib/dispatch-stato.mjs';
 import { checkoutNonAdatto, commitDelCheckout, nonVerificato, origineDelCheckout, rigaCartellaDiPartenza } from './lib/dispatch-payload.mjs';
-import { fixedReplyText, recordFixed, recordPulizia, recordSecaudit, recordVerifier, rispostaSuFile, verifierReplyText } from './lib/dispatch-record.mjs';
+import { fixedReplyText, recordFixed, recordLettura, recordPulizia, recordSecaudit, recordVerifier, rispostaSuFile, verifierReplyText } from './lib/dispatch-record.mjs';
 import { channelRejectionText, emitFatale, emitHalt, idCheSembraOpzione, lavoroAltroveText, preflight, preflightExitCode, rebaseRejectionText, rejectionText, run, SEMBRA_OPZIONE, serverDownText, stripTicketArg, ticketMissingText, tornaAllaLineaPrincipale, usageText } from './lib/dispatch-run.mjs';
 
 export * from './lib/dispatch-config.mjs';
