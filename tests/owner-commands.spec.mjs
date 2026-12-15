@@ -27,7 +27,8 @@ async function submit(page, command) {
   }, command);
 }
 
-test('"/users" e "/gift" sono riconosciuti come comandi Filo (non sconosciuti)', async ({ openTab }) => {
+// #3148: i regali di crediti non ci sono più, e «/gift» non è più un comando.
+test('"/users" è riconosciuto come comando Filo, "/gift" non più', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
   const input = page.locator('#input');
   await expect(input).toBeVisible({ timeout: 8_000 });
@@ -37,24 +38,7 @@ test('"/users" e "/gift" sono riconosciuti come comandi Filo (non sconosciuti)',
   await expect(input).not.toHaveClass(/is-cmd-unknown/);
 
   await input.fill('/gift 2000 abcdef0123456789');
-  await expect(input).toHaveClass(/is-cmd-filo/);
-  await expect(input).not.toHaveClass(/is-cmd-unknown/);
-});
-
-test('"/gift" senza argomenti spiega l\'uso (nessuna chiamata)', async ({ openTab }) => {
-  const page = await openTab(NEWTAB);
-  await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
-
-  await submit(page, '/gift');
-  await expect(page.locator('.dash-bubble')).toContainText('/gift NUMERO PSEUDONIMO', { timeout: 8_000 });
-});
-
-test('"/gift abc ..." rifiuta un numero non valido lato client', async ({ openTab }) => {
-  const page = await openTab(NEWTAB);
-  await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
-
-  await submit(page, '/gift abc mario@esempio.com');
-  await expect(page.locator('.dash-bubble')).toContainText(/numero di crediti valido/i, { timeout: 8_000 });
+  await expect(input).not.toHaveClass(/is-cmd-filo/);
 });
 
 test('da NON proprietario, "/users" risponde che è un comando riservato', async ({ openTab }) => {
