@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const NOME = 'visite-in-attesa.json';
 
 function cartella() {
-  const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+  const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
   return path.join(root, 'filo');
 }
 const file = () => path.join(cartella(), NOME);
