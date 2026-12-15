@@ -129,8 +129,10 @@
     const nelTransito = (t) => !!(accanto && t && t.nodeType === 1 && t.closest && t.closest('html > .sn-sidebar'));
     // Una regola sola: il foglio fa posto a ciò che sta fisso a destra, l'Aiuto aperto (anche ridotto, così un clic non
     // risistema il testo) e il pannello bloccato. Sotto MIN_FOGLIO l'Aiuto torna sopra il foglio, come il lucchetto.
+    // Con l'Aiuto ridotto il pannello bloccato prende la sua colonna: il foglio si stringe del solo pannello.
     function spingi() {
-      const spinta = (aperto && tiene() ? LARGHEZZA : 0) + (aiutoSpinge ? accanto : 0);
+      const bloccato = aperto && tiene();
+      const spinta = bloccato && ridotto ? LARGHEZZA : (bloccato ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
       html.style.setProperty('--pd-spinta', `${spinta}px`);
     }
     window.addEventListener('resize', posa);
