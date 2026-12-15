@@ -177,6 +177,7 @@ test('dall’indirizzo di partenza spariscono nome utente e numero di conto', as
     await Collector.collectAndSave({
       session: { ...SESSIONE, rawUrl: 'https://forum-esempio.it/u/mario.rossi/ordini/847362' },
       invokeAI: invokeAIFinto(),
+      porta,
     });
     await spedisci();
     const partenza = calls[0].body.data.initialUrl;
