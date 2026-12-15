@@ -182,9 +182,21 @@ export function cercheFuoriDallAiuto(testo, nomeFile = 'x.spec.mjs') {
   });
 }
 
+// La prova a fumo cerca il menu dal main (#1052.3): i file del main che leggono FILO_SMOKE stanno sotto la stessa regola,
+// e il posto del menu lo chiedono a src/main/postoDelMenu.js, l'unico del main che lo sa.
+const POSTO_DEL_MENU = join(ROOT, 'src', 'main', 'postoDelMenu.js');
+function provaAFumoNelMain() {
+  return sorgenti(join(ROOT, 'src', 'main')).filter((f) => f !== POSTO_DEL_MENU && readFileSync(f, 'utf8').includes('FILO_SMOKE'));
+}
+
+test('la prova a fumo, nel main, è fra i file che la sentinella guarda', () => {
+  const nomi = provaAFumoNelMain().map((f) => relative(ROOT, f).split(sep).join('/'));
+  assert.ok(nomi.includes('src/main/provaAFumo.js'), nomi.join(', '));
+});
+
 test('le prove cercano il menu del tasto destro solo dall\'aiuto (tests/helpers/menuContestuale.mjs)', () => {
   const fuori = [];
-  for (const file of sorgenti(TESTS)) {
+  for (const file of [...sorgenti(TESTS), ...provaAFumoNelMain()]) {
     const testo = readFileSync(file, 'utf8');
     if (!TRACCIA.test(testo)) continue;
     for (const c of cercheFuoriDallAiuto(testo, file)) fuori.push(`${relative(ROOT, file).split(sep).join('/')}:${c.riga}  ${c.testo}`);
