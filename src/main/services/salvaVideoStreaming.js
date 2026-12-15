@@ -194,7 +194,7 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
     let motivo = '';
     let dettaglio = '';
     const esito = await eseguiYtdlp(programmi.comando, Y.argomenti({
-      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() ? '' : process.execPath,
+      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() || !faDaNode() ? '' : process.execPath,
     }), {
       proxy: rete.proxy || '',
       cartella: lavoro,
