@@ -453,11 +453,13 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
   if (cartella) {
     const ch = await cartellaChiesta(cartella, rs);
     const p = ch.percorso;
-    const negata = p && !ch.serie && !ch.rete && typeof fuori === 'function' ? fuori(p) : '';
-    if (ch.rete || negata) {
+    // #810.14 — dentro la cartella dati di Filo non si cerca, nemmeno dopo un OK.
+    const datiFilo = !!p && !ch.rete && require('./datiFilo').dentro(p);
+    const negata = p && !ch.serie && !ch.rete && !datiFilo && typeof fuori === 'function' ? fuori(p) : '';
+    if (ch.rete || negata || datiFilo) {
       return {
         risultati: [], indice: riassuntoIndice(rs, sotto), fermata: false, cartellaMancante: '',
-        cartellaDiRete: ch.rete ? String(cartella) : '', cartellaFuori: negata || '',
+        cartellaDiRete: ch.rete ? String(cartella) : '', cartellaFuori: negata || '', cartellaDatiFilo: datiFilo,
       };
     }
     let esiste = false;
