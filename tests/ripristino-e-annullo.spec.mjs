@@ -67,6 +67,18 @@ async function scrivi(page, testo) {
   await page.locator('#input').fill(testo);
   await page.locator('#sendBtn').click();
 }
+// Il diario si apre in due passi: il nodo della risposta, poi il passo che contiene la riga.
+async function rigaDelDiario(chat, testo) {
+  const diario = chat.locator('.dash-activity').last();
+  await expect(diario).toBeVisible({ timeout: 10_000 });
+  const riga = diario.locator('.dash-activity-row', { hasText: testo });
+  const apri = async (testa) => { if ((await testa.getAttribute('aria-expanded')) !== 'true') await testa.click(); };
+  if (!(await riga.isVisible().catch(() => false))) {
+    await apri(diario.locator('.dash-activity-head'));
+    await apri(diario.locator('.dash-activity-seg', { hasText: testo }).locator('.dash-activity-seg-head'));
+  }
+  return riga;
+}
 
 test('#1619.1 e #1619.5: ripristino dalla chat, proxy e chiave restano; «annulla, rimetti com\'era» ha il bottone col cambio', async ({ app, shell }) => {
   test.setTimeout(120_000);
