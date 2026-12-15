@@ -1214,7 +1214,7 @@
     const l = layout || C.predefinita();
     const celle = C.vista(l).map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
-      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
+      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Uso di Filo' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
     const nascoste = vociNelPiu();
