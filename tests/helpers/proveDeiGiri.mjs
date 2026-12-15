@@ -105,7 +105,7 @@ const DI_SE = /\b(prova|spec|test)\s+(è\s+|is\s+)?(temporane[ao]|provvisori[ao]
 export function siDichiaraTemporanea(src) {
   for (const commento of scorri(src).commenti) {
     for (const riga of commento.split('\n')) {
-      if (SEMPRE.test(riga) || DI_SE.test(riga)) return true;
+      if (SEMPRE.test(riga) || DI_SE.test(riga) || /^[\s*]*TEMP\b/.test(riga)) return true;
     }
   }
   return false;
