@@ -872,8 +872,6 @@
           submissionId,
         };
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
-        // Posizione del box PRIMA di chiuderlo: da lì partono le monete.
-        const originRect = modal.getBoundingClientRect();
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
         // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
         if (activeRoot === root) {
