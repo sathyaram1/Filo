@@ -554,7 +554,7 @@ function isEnabled(settings) {
 // Un giro fallito si ritenta a tempo finché il blocco è acceso: vedi retryList.js.
 const refreshInBackground = require('./retryList').makeRetry(
   () => refresh(),
-  () => enabled && process.env.NODE_ENV !== 'test' && !process.env.FILO_SMOKE,
+  () => enabled && process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE'),
 );
 
 function ensurePeriodicRefresh() {
