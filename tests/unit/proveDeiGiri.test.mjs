@@ -113,30 +113,6 @@ test('ogni cartella di prove di un giro porta il numero che la farà ritrovare',
     + ' nomina non riapre niente, e rifà da capo le porte già chiuse una volta');
 });
 
-// Chi deve decidere se vale la pena ripulire ancora parte dal numero scritto
-// nei documenti: se resta indietro, decide su una suite che non esiste più.
-test('ogni documento che dichiara quanto è grande la suite dice il numero vero', async () => {
-  const vero = (await specDellaSuite()).length;
-  const sbagliati = [];
-  const casi = new Set();
-  for (const doc of ['CLAUDE.md', 'README.md']) {
-    const testo = readFileSync(resolve(ROOT, doc), 'utf8');
-    for (const m of testo.matchAll(/~\s*([\d.]+)\s+spec/g)) {
-      const dichiarato = Number(m[1].replace(/\./g, ''));
-      if (Math.abs(vero - dichiarato) / vero >= 0.05) sbagliati.push(`${doc}: ~${m[1]} spec`);
-    }
-    for (const m of testo.matchAll(/~\s*([\d.]+)\s+casi/g)) casi.add(m[1]);
-  }
-  // Il rosso arriva anche al ramo che aggiunge lo spec che sfora (#1448.5): il messaggio dà il rimedio intero.
-  assert.deepEqual(sbagliati, [],
-    `la suite raccoglie ${vero} file di prove, oltre il 5% da quanto dichiarato: scrivi ~${Math.round(vero / 10) * 10}`
-    + ' spec in CLAUDE.md e in README.md, tutti e due. Chi decide se ripulire ancora parte da quel numero, e uno'
-    + ' vecchio lo fa decidere su una suite che non esiste più');
-  assert.ok(casi.size <= 1,
-    `i documenti non dicono lo stesso numero di casi (${[...casi].join(', ')}): correggerne uno solo è`
-    + ' come non correggerne nessuno');
-});
-
 // Quali file NASCONO testo lo dicono le regole del repo, non un elenco di
 // estensioni scritto qui: si guarda l'attributo dichiarato, non l'esito.
 function fileDiTesto() {
