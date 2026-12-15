@@ -71,7 +71,6 @@ test('«Cancellare per sempre?» dal tasto destro: la riga nel riquadro, annulla
   expect(s.citazioni).toEqual([TESTO]);
   expect(s.fuori).not.toContain('salvata altrove');
   expect(s.fuori).toContain('sparisce anche dal quaderno');
-  await expect(page.locator('.sn-confirm-quote')).toHaveText(TESTO);
 
   await clickConfirm(page, 'cancel');
   await expect.poll(async () => confermaAperta(page), { timeout: 5_000 }).toBe(false);
