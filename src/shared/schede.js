@@ -243,7 +243,7 @@
       if (Object.keys(d).some((k) => k !== 'numero' && k !== 'doppione_di')) errori.push(`${dove}: una chiave fuori dall'elenco (numero, doppione_di)`);
       const num = numeroDellaVoce(d.numero);
       const o = numeroDellaVoce(d.doppione_di);
-      if (!o || !ammessi.has(o)) { errori.push(`${dove}: «doppione_di» è il numero dell'originale, fra la fila e i promossi`); return; }
+      if (!o || !originaliOk.has(o)) { errori.push(`${dove}: «doppione_di» è il numero dell'originale, fra la fila e i promossi`); return; }
       if (o === num) { errori.push(`${dove} (#${num}): un feedback non è il doppione di se stesso`); return; }
       if (usa(num, dove)) outD.push({ numero: num, doppioneDi: o });
     });
