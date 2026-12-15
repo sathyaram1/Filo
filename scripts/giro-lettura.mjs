@@ -289,8 +289,9 @@ export function validaDoppioniDelGiro(dp, g, promossi) {
  */
 async function cercaDoppioni(cartella, g, esito, claude) {
   if (!SS.validaEsitoGiro(esito, g.candidati).ok) return { consumo: null, righe: [] };
+  if (!Array.isArray(g.fila)) return { consumo: null, righe: ['Doppioni: il server non manda la fila, non si cercano.'] };
   const promossi = promossiDi(esito, g);
-  const fila = (Array.isArray(g.fila) ? g.fila : []).filter((x) => x && x.numero);
+  const fila = g.fila.filter((x) => x && x.numero);
   if (!promossi.length || fila.length + promossi.length < 2) return { consumo: null, righe: [] };
   const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi }), TIMEOUT_DOPPIONI_MS, { flusso: true });
   const dp = doppioniDelGiro(testiDelFlusso(a.stdout));
