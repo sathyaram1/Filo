@@ -252,7 +252,7 @@ async function semina(app, schede) {
   }, { schede });
 }
 
-test('riquadro della risoluzione col portafoglio: la cifra del server, l\'archiviata senza cifra, e chi aspetta il movimento aspetta', async ({ app, openTab }) => {
+test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata detta così, e chi aspetta il movimento aspetta', async ({ app }) => {
   const page = await homeDiAvvio(app);
   await page.waitForTimeout(500);
   await riscatta(app);
