@@ -658,11 +658,10 @@
   }
 
   // Il conteggio locale sta a schermo come saldo solo senza portafoglio e con una chiave che parte davvero, la
-  // propria o quella di fabbrica (#1138). Chi lo vedeva, al riscatto sente dire dove va (#1353).
+  // propria o quella di fabbrica (#1138).
   function conteggioLocaleInVista({ hasWallet = false, keySource = '', identityLost = false } = {}) {
     return !hasWallet && !identityLost && (keySource === 'own' || keySource === 'factory');
   }
-  const CONTEGGIO_LOCALE_LASCIA = 'Prendono il posto dei crediti di prova che Filo teneva su questo computer.';
 
   // ── Il premio di una segnalazione chiusa, con un portafoglio (#816) ───────
   // Il premio vero lo accredita il server, e solo a una segnalazione RISOLTA
