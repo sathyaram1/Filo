@@ -466,6 +466,12 @@
         dentro = false;
         programmaUscita();
       }
+    }
+    document.addEventListener('mouseover', (e) => { if (aperto) sopra(e); }, true);
+    document.addEventListener('mousemove', (e) => {
+      if (!aperto) return;
+      if (suoi(e.target)) fermoA = { x: e.clientX, y: e.clientY };
+      else if (fermoA && !fermo(e)) sopra(e);
     }, true);
     // Il puntatore esce dalla pagina (verso il bordo, la fila delle schede, fuori dalla finestra).
     document.addEventListener('mouseout', (e) => {
