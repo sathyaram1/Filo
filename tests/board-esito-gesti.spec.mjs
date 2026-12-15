@@ -135,19 +135,16 @@ test('voto con la sessione scaduta: lo dice e la barra in alto torna a offrire l
   await expect(page.locator('#bdSignIn')).toBeVisible();
 });
 
-test('riapertura riuscita: la scheda resta con la conferma e i crediti spesi, niente «Nessun miglioramento»', async ({ openTab }) => {
+test('riapertura riuscita: la scheda resta con la conferma, senza crediti, niente «Nessun miglioramento»', async ({ openTab }) => {
   const { page, card } = await apri(openTab, {
-    board_reopen: [{ ok: true, feedbackId: 'fb-figlio', balance: 70 }],
+    board_reopen: [{ ok: true, feedbackId: 'fb-figlio' }],
   });
   await card.locator('.bd-reopen-link').click();
   await card.locator('.bd-reopen-text').fill('Premo Condividi e non succede niente.');
   await card.locator('.bd-reopen-actions button', { hasText: 'Invia' }).click();
 
   const ok = card.locator('.bd-reopen-ok');
-  await expect(ok).toContainText('Segnalazione inviata', { timeout: 10_000 });
-  await expect(ok).toContainText('te ne restano 70');
-  const costo = await page.evaluate(() => window.SN_CONST.CREDIT.BOARD_REOPEN);
-  await expect(ok).toContainText(`Hai speso ${costo} crediti`);
+  await expect(ok).toHaveText('Grazie! Segnalazione inviata: il miglioramento torna in lavorazione.', { timeout: 10_000 });
   await expect(page.locator('#bdEmpty')).toBeHidden();
   await expect(card.locator('.bd-reopen-form')).toHaveCount(0);
   // Tornato in lavorazione come un fix ritirato: niente più pollici da premere.
