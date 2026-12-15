@@ -5,7 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
-import { clickConfirm } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
 
