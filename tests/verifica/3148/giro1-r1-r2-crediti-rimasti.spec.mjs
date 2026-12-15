@@ -142,3 +142,17 @@ test('r2 chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e
   expect(domanda).toContain(giorno);
   expect(CREDITI.test(domanda), 'nessun saldo di crediti nel contesto').toBe(false);
 });
+
+test('r2 in lista d’attesa Filo non si sente dire di avere un saldo di crediti che si ricarica a mezzanotte', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  attesa = true;
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('attesa');
+  const testo = await app.evaluate(async () => {
+    const S = globalThis.SN_FILO_STATE;
+    return S.renderForPrompt(await S.assemble({ sistema: false }));
+  });
+  expect(testo).not.toMatch(/mezzanotte/);
+  expect(CREDITI.test(testo), 'nessun saldo di crediti nel contesto').toBe(false);
+});
