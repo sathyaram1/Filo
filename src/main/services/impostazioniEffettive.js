@@ -263,6 +263,32 @@ function buildAttemptChain(settings, modelRef, action) {
   return out;
 }
 
+// Modalità leggera (#3148 § 6): solo sulla chiave personale di Filo, e solo finché il limite dice che è accesa; il
+// profilo è quello di config/models, o la partenza del codice. null = come il normale.
+function leggeraPer(settings) {
+  const M = globalThis.SN_LIMITE_MAIN;
+  if (!globalThis.SN_PROFILO_LEGGERO || !M || typeof M.leggeraAdesso !== 'function') return false;
+  const personale = personalOpenrouterKey();
+  if (!personale || ((settings && settings.apiKeys) || {}).openrouter !== personale) return false;
+  try { return M.leggeraAdesso() === true; } catch (_) { return false; }
+}
+function voceLeggera(settings, action) {
+  if (!action || !leggeraPer(settings)) return null;
+  const P = globalThis.SN_PROFILO_LEGGERO;
+  let raw;
+  try { raw = Defaults.get().profiloLeggero; } catch (_) { raw = undefined; }
+  return P.voce(P.profiloDa(raw), action);
+}
+// Una funzione spenta dal profilo non parte: chi l'ha avviata da sola lo ignora, chi la mostra legge una frase vera.
+function spentaInLeggera(action) {
+  let giorno = '';
+  try { giorno = globalThis.SN_LIMITE_MAIN.stato().giorno || ''; } catch (_) {}
+  const e = new Error(`In modalità leggera «${actionLabelForSettings(action)}» è in pausa${giorno ? ` fino a ${giorno}` : ''}.`);
+  e.code = 'SPENTA_IN_LEGGERA';
+  e.action = action || '';
+  return e;
+}
+
 // Istruzioni di routing (chi NON deve servire + ordinamento) da allegare a una
 // chiamata OpenRouter. Vive fuori da buildAttemptChain perché la politica sui
 // fornitori non riguarda solo le funzioni: anche una PROVA fatta dalle Opzioni è
