@@ -53,7 +53,7 @@ for (const fusibile of [false, true]) {
         await expect.poll(async () => {
           esito = await app.evaluate(async ({ webContents }) => {
             const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('file:') && w.getURL().endsWith('nota.html'));
-            if (!wc) return null;
+            if (!wc) return { urls: webContents.getAllWebContents().map((w) => w.getURL()) };
             return wc.executeJavaScript(`({ testo: document.getElementById('t')?.textContent, img: document.getElementById('i')?.naturalWidth, titolo: document.title, frame: (() => { try { return document.getElementById('f').contentDocument?.body?.innerText } catch (e) { return 'cross:' + e.name } })() })`);
           });
           return esito && esito.titolo !== 'Nota' ? esito : null;
