@@ -201,8 +201,8 @@ test('le prove cercano il menu del tasto destro solo dall\'aiuto (tests/helpers/
     if (!TRACCIA.test(testo)) continue;
     for (const c of cercheFuoriDallAiuto(testo, file)) fuori.push(`${relative(ROOT, file).split(sep).join('/')}:${c.riga}  ${c.testo}`);
   }
-  assert.deepEqual(fuori, [], 'Il menu si cerca con menuDi(scheda) da tests/helpers/menuContestuale.mjs: è l\'unico punto '
-    + 'che sa dove è disegnato. Se è lo script del sito finto a cercarlo, un commento con «menu-dal-sito» sulla riga o su '
+  assert.deepEqual(fuori, [], 'Il menu si cerca con menuDi(scheda) da tests/helpers/menuContestuale.mjs (dal main, nella '
+    + 'prova a fumo, con menuApertoNelMain di src/main/postoDelMenu.js): è l\'unico punto che sa dove è disegnato. Se è lo script del sito finto a cercarlo, un commento con «menu-dal-sito» sulla riga o su '
     + 'quella prima.\n' + fuori.join('\n'));
 });
 
