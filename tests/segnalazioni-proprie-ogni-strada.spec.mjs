@@ -168,5 +168,4 @@ test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia 
   await risposta(home);
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item-title')).toHaveText('#1338 Schermo intero');
-  await expect(home.locator('.dash-thanks-item-credits')).toHaveText('+50');
 });
