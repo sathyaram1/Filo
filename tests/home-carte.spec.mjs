@@ -519,7 +519,7 @@ test('sulle carte di destra il clic fa quello che fa Invio', async ({ app }) => 
 test('senza chiave la home non indica pagine salvate che non ci sono', async ({ app }) => {
   const page = await home(app);
   const msg = page.locator('#homeMessage');
-  await expect(msg).toContainText('Crediti', { timeout: 10_000 });
+  await expect(msg).toContainText('chiave OpenRouter', { timeout: 10_000 });
   await expect(msg).not.toContainText('pagine salvate');
 });
 
