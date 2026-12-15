@@ -303,6 +303,10 @@ function get() {
     if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
       out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
     }
+    // #3148 — il profilo della modalità leggera; assente, vale quello di partenza (SN_PROFILO_LEGGERO).
+    if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
+      out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
+    }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
