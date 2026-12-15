@@ -76,7 +76,7 @@ test.afterAll(async () => {
   await new Promise((r) => server.close(r));
 });
 
-test.beforeEach(() => { corpi.length = 0; dentro = false; });
+test.beforeEach(() => { corpi.length = 0; dentro = false; attesa = false; });
 
 async function prepara(app) {
   await app.evaluate((_, b) => {
