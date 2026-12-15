@@ -55,10 +55,6 @@ async function seed(app, schede) {
   }, { clientId: CLIENT_ID, schede });
 }
 
-function balanceOf(app) {
-  return app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
-}
-
 // La home ha avuto la risposta sulle ricompense dell'avvio: finché non si ricarica non ne chiede altre.
 async function risposta(page) {
   await page.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
