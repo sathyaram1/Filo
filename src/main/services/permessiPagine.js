@@ -454,7 +454,7 @@ function delDocumentoInVista(wc, frame) {
 function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
   if (!ereditato) wc._filoGestoAlle = 0;
   wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
-  wc._filoGestoUiAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+  wc._filoGestoUiAlle = 0; wc._filoGestoSuFiloAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
 }
 
 function gestoRecente(wc) {
@@ -607,7 +607,7 @@ function segnoDiFilo(wc) {
 // vale per gestoDellUtente come quello sul menu disegnato nella pagina, e alla pagina non dà niente (#1506). Così anche
 // «Salva per dopo» chiesto col tasto, la barra dei menu o la chat (shortcuts.js, #2927).
 function gestoSulloStrato(wc) {
-  if (wc) wc._filoGestoUiAlle = Date.now();
+  if (wc) wc._filoGestoUiAlle = wc._filoGestoSuFiloAlle = Date.now();
 }
 
 // Un gesto sui riquadri di Filo sopra la pagina (src/main/stratoDeiRiquadri.js) è dell'interfaccia di Filo: vale per
@@ -617,7 +617,15 @@ function gestoNelloStrato(wc, input) {
   segnaTastoGiu(wc, input);
   if (!wc || !GESTI.has(type) || !AVVII_DI_UN_GESTO.has(type)) return;
   gestoDiFilo(wc);
+  wc._filoGestoSuFiloAlle = Date.now();
   if (tastoDelMenu(input)) segnaMenu(wc, wc.mainFrame);
+}
+
+// Un gesto che il main ha visto su una superficie di Filo sopra la scheda (strato del menu, riquadri, barra, scorciatoia):
+// mai un clic dato alla pagina né il segno del preload, che il sito può pilotare. Lo vuole il microfono (#1056).
+function gestoSuFilo(wc, entro = GESTO_FILO_MS) {
+  const t = wc && wc._filoGestoSuFiloAlle;
+  return Boolean(t && Date.now() - t < entro);
 }
 
 // Ciò che l'utente ha scelto di aprire (il collegamento che ha cliccato, la voce del menu di Filo) si apre anche se la
@@ -695,7 +703,7 @@ function gestoDellUtente(wc, entro = GESTO_MS) {
 // Le domande di Filo dentro un sito che vogliono un gesto (#589.1): il margine copre la scelta dal menu aperto in un
 // riquadro, dove conta solo il tasto destro, e una risposta del server (l'invio del Red-team); `unaVolta`: un gesto, una
 // risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js), per un
-// collegamento d'invito (tabs.js) e per il microfono di Filo (microfonoDiFilo.js).
+// collegamento d'invito (tabs.js).
 const GESTO_FILO_MS = 30000;
 function gestoPerFilo(wc, unaVolta = null) {
   if (!gestoDellUtente(wc, GESTO_FILO_MS)) return false;
@@ -1432,7 +1440,7 @@ function siDato(ses, url, parte, wc = null) {
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoPerUnAvviso, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
-  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
+  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
   chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },

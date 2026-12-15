@@ -12,12 +12,12 @@ import { primaFinestra } from './primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const OPZIONI_FIXTURE = Object.freeze({ accoglienzaFatta: true, riservaNuovaScheda: false, stratoDelMenu: null, argomentiInPiu: [], hostInPiu: [], inPausaAperte: true, envInPiu: {} });
+export const OPZIONI_FIXTURE = Object.freeze({ accoglienzaFatta: true, riservaNuovaScheda: false, argomentiInPiu: [], hostInPiu: [], inPausaAperte: true, envInPiu: {} });
 // Le stesse della fixture, nello stesso ordine: la sentinella le confronta col suo sorgente.
 export const REGOLE_HOST = Object.freeze(['MAP blocked.test 127.0.0.1', 'MAP 192.168.1.1 127.0.0.1:9', 'MAP sito-pubblico.test 127.0.0.1']);
 
 /** Argomenti e ambiente del lancio, gli stessi della fixture `app`. PURA. */
-export function lancio(userData, { accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu, inPausaAperte, envInPiu = {} } = OPZIONI_FIXTURE, env = process.env) {
+export function lancio(userData, { accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu, inPausaAperte, envInPiu = {} } = OPZIONI_FIXTURE, env = process.env) {
   const regole = [...REGOLE_HOST, ...hostInPiu.map((h) => `MAP ${h} 127.0.0.1`)].join(', ');
   return {
     args: [...argomentiScala, ...argomentiInPiu, `--host-resolver-rules=${regole}`, '.'],
@@ -27,7 +27,6 @@ export function lancio(userData, { accoglienzaFatta, riservaNuovaScheda, stratoD
       FILO_USER_DATA: userData,
       FILO_TEST_ACCOLTO: accoglienzaFatta ? '1' : '0',
       ...(riservaNuovaScheda ? { FILO_RISERVA_NUOVA_SCHEDA: '1' } : {}),
-      FILO_STRATO_MENU: stratoDelMenu === true ? '1' : stratoDelMenu === false ? '0' : '',
       FILO_TEST_IN_PAUSA_APERTE: inPausaAperte ? '1' : '0',
       FILO_DOWNLOAD_DIR: join(userData, 'downloads'),
       NODE_ENV: 'test',
@@ -145,9 +144,9 @@ export function appCondivisa(opzioni = {}) {
   const stato = { app: null, userData: null, uscite: null, pulita: false, initScript: [] };
 
   const test = base.extend({
-    app: async ({ accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu }, use) => {
-      const chiesto = JSON.stringify({ accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu });
-      const lanciato = JSON.stringify({ accoglienzaFatta: avvio.accoglienzaFatta, riservaNuovaScheda: avvio.riservaNuovaScheda, stratoDelMenu: avvio.stratoDelMenu, argomentiInPiu: avvio.argomentiInPiu, hostInPiu: avvio.hostInPiu });
+    app: async ({ accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu }, use) => {
+      const chiesto = JSON.stringify({ accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu });
+      const lanciato = JSON.stringify({ accoglienzaFatta: avvio.accoglienzaFatta, riservaNuovaScheda: avvio.riservaNuovaScheda, argomentiInPiu: avvio.argomentiInPiu, hostInPiu: avvio.hostInPiu });
       if (chiesto !== lanciato) {
         throw new Error(`appCondivisa: la prova chiede un avvio ${chiesto}, l'app del file è lanciata con ${lanciato}. Passa le opzioni ad appCondivisa() o lasciala in un file suo.`);
       }

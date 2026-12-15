@@ -13,7 +13,7 @@ const CANALI_WEB = Object.freeze(new Set([
   'filo:youtube-regole', 'filo:youtube-rotto', 'filo:riquadro-mostra', 'filo:permessi-si', 'filo:permessi-scrittura',
   'filo:presenza', 'filo:immesso-utente', 'filo:immessi-in-attesa', 'filo:gesto-pagina', 'filo:gesto-di-filo',
   'filo:schermo-vecchio', 'filo:passkey-diagnosi', 'filo:apertura-scelta', 'filo:collegamento-a-file', 'filo:scaricamento-scelto',
-  'filo:senza-rete', 'filo:trascino-immagine', 'filo:rilascio-riquadro', 'filo:strato-menu',
+  'filo:senza-rete', 'filo:trascino-immagine', 'filo:rilascio-riquadro',
   'filo:gesto-trascinamento',
   'filo:dizionario-sbagliate', 'filo:dizionario-proposte', 'filo:menu-di-riserva', 'filo:finestra-davanti',
   'filo:chiudi-pagina', 'filo:cmd-freccia', 'filo:trascina-bordo', 'filo:conferma', 'filo:conferma-ritira',
@@ -49,7 +49,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'shortcut_receipt', 'spiegazione_anticipata_usata', 'strato_menu_aggiorna', 'strato_menu_apri',
   'strato_menu_chiudi', 'strumenti_ispeziona', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
   'toggle_fullscreen', 'translate_frames', 'trascrivi_media_prepara', 'tts_reading_state', 'tts_reading_status',
-  'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'visto_sospendi', 'wallet_invite_open', 'web_search',
+  'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'wallet_invite_open', 'web_search',
 ]));
 
 // Le fotografie: da un sito le chiede solo la scheda in primo piano, che inquadra sé stessa;
