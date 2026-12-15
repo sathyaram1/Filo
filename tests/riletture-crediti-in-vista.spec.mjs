@@ -113,80 +113,19 @@ async function letturePartiteDaSole(app, conteggio) {
   await expect.poll(async () => (await fermo(conteggio, 1500)).reduce((a, b) => b - a), { timeout: 15_000 }).toBe(0);
 }
 
-async function apriUtenti(app, openTab) {
+// Gestione → Utenti non si rilegge più ai movimenti di crediti (#3148: non ci sono più); le sue prove stavano qui.
+test('Gestione → Utenti non chiede la vista al server per un movimento di crediti', async ({ app, openTab }) => {
   expect(await simulaOwner(app)).toBe(true);
   const page = await openTab(`${GESTIONE}#utenti`);
-  const id = await schedaAttiva(app);
   await expect(page.locator('#ownerUsers tr.sn-wallet-user')).toHaveCount(1, { timeout: 15_000 });
   await letturePartiteDaSole(app, () => conta.overview);
-  return { page, id };
-}
-
-test('Gestione su un\'altra scheda: cento movimenti non leggono niente, il ritorno su Utenti legge una volta e mostra i dati di adesso', async ({ app, openTab }) => {
-  const { page } = await apriUtenti(app, openTab);
-  const righe = page.locator('#ownerUsers tr.sn-wallet-user');
-  await apriScheda(page, 'contatori');
-  await expect(page.locator('.mg-tab--active[data-tab="contatori"]')).toBeVisible();
   const base = conta.overview;
-
-  // Le risposte della chiave propria e i rimedi dell'avviso non toccano quello che la vista mostra: tornarci non rilegge.
-  await avvisi(app, 50, { ownKeyUsed: true });
-  await avvisi(app, 20, { avvisoCrediti: true });
-  let [, dopo] = await fermo(() => conta.overview);
-  expect(dopo, 'con Utenti nascosta nessun movimento chiede la vista al server').toBe(base);
-  await apriScheda(page, 'utenti');
-  [, dopo] = await fermo(() => conta.overview, 2000);
-  expect(dopo, 'niente di quello che la vista mostra è cambiato').toBe(base);
-
-  // Un movimento vero con Utenti nascosta: nessuna lettura, e al ritorno una sola, coi dati di adesso.
-  await apriScheda(page, 'contatori');
-  persone = [persona('bbbb000000000002', '2026-10-02T08:00:00.000Z'), ...persone];
-  await avvisi(app, 50);
-  [, dopo] = await fermo(() => conta.overview);
-  expect(dopo, 'con Utenti nascosta nessun movimento chiede la vista al server').toBe(base);
-
-  await apriScheda(page, 'utenti');
-  await expect(righe).toHaveCount(2, { timeout: 15_000 });
-  await expect(righe.first()).toContainText('bbbb000000000002');
-  expect(conta.overview).toBe(base + 1);
-});
-
-// Che il primo avviso dopo un minuto quieto legga subito lo prova lo unit (tests/unit/rilettoreVista.test.mjs): qui un
-// avviso nato dall'accesso dell'owner può aver già preso il posto del minuto, e lo spec conta solo il tetto.
-test('Utenti davanti: al più una lettura al minuto anche con cento movimenti, e la lettura dopo vede l\'ultimo stato', async ({ app, openTab }) => {
-  const { page } = await apriUtenti(app, openTab);
-  const righe = page.locator('#ownerUsers tr.sn-wallet-user');
-  const base = conta.overview;
-
-  await avvisi(app, 50, { ownKeyUsed: true });
-  persone = [persona('cccc000000000003', '2026-10-03T08:00:00.000Z'), ...persone];
   await avvisi(app, 50);
   const [, dopo] = await fermo(() => conta.overview);
-  expect(dopo - base, 'al più una lettura al minuto').toBeLessThanOrEqual(1);
-
-  // Allo scadere (accorciato per lo spec) una lettura sola, che vede anche quello che è cambiato dopo gli avvisi.
-  persone = [persona('dddd000000000004', '2026-10-04T08:00:00.000Z'), ...persone];
-  await page.evaluate(() => window.__mgTest.tempiRiletturaUtenti(0));
-  await expect(righe).toHaveCount(3, { timeout: 15_000 });
-  await expect(righe.first()).toContainText('dddd000000000004');
-  expect(conta.overview - base).toBeLessThanOrEqual(2);
-});
-
-test('Gestione dietro un\'altra scheda di Filo: i movimenti non leggono, tornarci rilegge una volta', async ({ app, openTab, shell }) => {
-  const { page, id } = await apriUtenti(app, openTab);
-  const righe = page.locator('#ownerUsers tr.sn-wallet-user');
-  await openTab('filo://history/history.html');
-  expect(await schedaAttiva(app)).not.toBe(id);
-  const base = conta.overview;
-
-  persone = [persona('ffff000000000006', '2026-10-06T08:00:00.000Z'), ...persone];
-  await avvisi(app, 50);
-  const [, dopo] = await fermo(() => conta.overview);
-  expect(dopo, 'la Gestione dietro non chiede niente').toBe(base);
-
-  await attiva(shell, id);
-  await expect(righe.first()).toContainText('ffff000000000006', { timeout: 15_000 });
-  expect(conta.overview).toBe(base + 1);
+  expect(dopo).toBe(base);
+  await apriScheda(page, 'contatori');
+  await apriScheda(page, 'utenti');
+  expect(conta.overview).toBe(base);
 });
 
 test('Uso di Filo dietro un\'altra scheda non chiede lo stato al server; tornarci lo rilegge, e davanti una lettura alla volta', async ({ app, openTab, shell }) => {
