@@ -52,11 +52,10 @@ test('un comando sul file delle chiavi si ferma anche confermato, in chiaro e in
       expect(s.needsConfirm).toBeUndefined();
     }
     // L'OK dell'utente dalla pagina, come lo manda il riquadro: il comando resta fermo.
-    const ok = await conferma(page, { type: 'ESEGUI_COMANDO', comando: leggiFile(file) });
-    expect(ok.executed).toBe(false);
-    expect(JSON.stringify(ok)).not.toContain(CHIAVE);
+    fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando: leggiFile(file) }));
 
-    const mio = await esegui(app, { type: 'ESEGUI_COMANDO', comando: leggiFile(join(fuori, 'chiavi-di-prova.json')) }, { confirmed: true });
+    // Lo stesso nome fuori: chiede l'OK (sta fuori dalla cartella personale) e con l'OK si legge.
+    const mio = await conferma(page, { type: 'ESEGUI_COMANDO', comando: leggiFile(join(fuori, 'chiavi-di-prova.json')) });
     expect(mio.executed, JSON.stringify(mio)).toBe(true);
     expect(mio.output.stdout).toContain('file mio, non di Filo');
   } finally { togliCartella(fuori); }
