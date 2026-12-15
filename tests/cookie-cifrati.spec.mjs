@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { argomentiScala } from './helpers/scala.mjs';
 
 const require = createRequire(import.meta.url);
 const APP = join(import.meta.dirname, 'fixtures', 'profilo-cookie', 'main.js');
