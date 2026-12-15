@@ -48,7 +48,8 @@ for (const fusibile of [false, true]) {
         const shell = await primaFinestra(app);
         await shell.waitForLoadState('domcontentloaded');
         const url = pathToFileURL(join(cartella, 'nota.html')).href;
-        await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+        await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents().some((w) => w.getURL().startsWith('filo://newtab'))), { timeout: 20000 }).toBe(true);
+        await app.evaluate(({ webContents }, u) => { webContents.getAllWebContents().find((w) => w.getURL().startsWith('filo://newtab')).loadURL(u).catch(() => {}); }, url);
         let esito = null;
         await expect.poll(async () => {
           esito = await app.evaluate(async ({ webContents }) => {
