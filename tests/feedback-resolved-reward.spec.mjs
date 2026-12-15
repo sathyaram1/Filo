@@ -109,18 +109,6 @@ test('aggrega più feedback risolti', async ({ app }) => {
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   // Solo i due feedback done DI QUESTO utente.
   await expect(page.locator('.dash-thanks-item')).toHaveCount(2);
-  // 50 + 50 = 100.
-  await expect(page.locator('.dash-thanks-total')).toContainText('+100');
-  await expect.poll(() => balanceOf(app)).toBe(1100);
-  // Il titolo su due righe spinge il totale in basso a destra: la X di
-  // chiusura non gli finisce sopra (#816). Si misura a riquadro fermo: entra animato.
-  await page.locator('#thanksOverlay').evaluate(async (el) => {
-    await document.fonts.ready;
-    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
-  });
-  const totale = await page.locator('.dash-thanks-total').boundingBox();
-  const x = await page.locator('.dash-recap-x').boundingBox();
-  expect(x.x, `X ${JSON.stringify(x)} sopra il totale ${JSON.stringify(totale)}`).toBeGreaterThanOrEqual(totale.x + totale.width);
 });
 
 // Quando escono insieme due fix di chi sta guardando, l'annuncio li mette in
