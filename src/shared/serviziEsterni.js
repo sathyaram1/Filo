@@ -495,13 +495,6 @@
       dove: ['src/pages/options/options.html'],
     },
     {
-      id: 'ricarica-openrouter', nome: 'La pagina dei crediti di OpenRouter',
-      base: ['https://openrouter.ai/settings/credits'],
-      occasione: 'solo per il proprietario di Filo, quando da «Inviti e utenti» in Gestione apre la ricarica del conto',
-      riceve: 'la visita, come ogni sito',
-      dove: ['src/pages/manage/manageUtenti.js'],
-    },
-    {
       id: 'modifiche-rami-github', nome: 'Le modifiche di un lavoro su GitHub',
       base: ['https://github.com/sathyaram1/Filo/compare/', 'https://github.com/sathyaram1/filo-security/compare/'],
       occasione: 'solo per il proprietario di Filo, quando prima di dichiarare fidato un lavoro in Gestione ne apre le modifiche',
