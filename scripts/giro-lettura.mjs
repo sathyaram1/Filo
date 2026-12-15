@@ -314,7 +314,7 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
     console.error('RIFIUTATO: testi, schede e domande dei feedback dentro il repo pubblico non li scrivo. Scegli una --cartella fuori.');
     return 1;
   }
-  const g = await chiama('giro', migrazione ? { migrazione: true } : {});
+  const g = await chiama('giro', migrazione ? { migrazione: true } : (catalogo ? { catalogo: true } : {}));
   if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && (g.motivo || g.reason || g.detail)) || 'nessuna risposta'}`); return 4; }
   const turno = g.migrazione && Number.isInteger(g.migrazione.turno) ? g.migrazione.turno : null;
   if (turno) console.log(`Passaggio della migrazione, turno ${turno}: al più ${trattino(g.config && g.config.maxFila)} in fila, il tetto non vale.`);
