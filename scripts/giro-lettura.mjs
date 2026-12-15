@@ -28,12 +28,12 @@ const TIMEOUT_DOPPIONI_MS = 20 * 60_000;
 const PARALLELI_CONTROLLO = 6;
 const AMBITO = 'giro_lettura';
 
-export const USO = 'Uso, nel compito del giro: node scripts/giro-lettura.mjs [--migrazione] [--solo-lettura] [--cartella <dir fuori dal repo>] [--esito <esito.json> --a-secco]\n'
-  + 'Uso, dal manutentore: npm run manutentore -- giro [lancia [--migrazione] [--solo-lettura] | applica <id>]';
+export const USO = 'Uso, nel compito del giro: node scripts/giro-lettura.mjs [--migrazione | --catalogo] [--solo-lettura] [--cartella <dir fuori dal repo>] [--esito <esito.json> [--doppioni <doppioni.json>] --a-secco]\n'
+  + 'Uso, dal manutentore: npm run manutentore -- giro [lancia [--migrazione | --catalogo] [--solo-lettura] | applica <id>]';
 
 /** Le istruzioni del compito: fisse, così nessun testo arriva al compito dal manutentore. PURA. */
-export function istruzioniCompito({ soloLettura = false, migrazione = false } = {}) {
-  const opzioni = `${migrazione ? ' --migrazione' : ''}${soloLettura ? ' --solo-lettura' : ''}`;
+export function istruzioniCompito({ soloLettura = false, migrazione = false, catalogo = false } = {}) {
+  const opzioni = `${migrazione ? ' --migrazione' : ''}${catalogo && !migrazione ? ' --catalogo' : ''}${soloLettura ? ' --solo-lettura' : ''}`;
   return [
     'Il giro di lettura (SPEC-FILA § 3, #3042): un agente legge i feedback da giudicare e sceglie chi entra in fila.',
     `Dalla cartella di Filo lancia in sottofondo, con timeout 7200000: \`node scripts/giro-lettura.mjs${opzioni}\`, e aspettalo con \`aspetta\`.`,
