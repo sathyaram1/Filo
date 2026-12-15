@@ -97,8 +97,7 @@ test('nel documento il feedback si apre dentro la finestra modale e, chiusa ques
   }), { timeout: 4000 }).toContain('ciao filo');
 });
 
-{
-  test.describe('menu nello strato', () => {
+test.describe('menu nello strato', () => {
     test('dialogo modale: «Invia feedback» apre un riquadro che si usa', async ({ app, openTab, testServer }) => {
       const page = await testServer.openReady(openTab, DIALOGO);
       await page.locator('#dp').click({ button: 'right' });
