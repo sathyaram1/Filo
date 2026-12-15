@@ -55,7 +55,8 @@ export function leggiJson(f) {
 
 /** Il testo per l'agente: il ruolo, poi il blocco del giro coi percorsi relativi alla sua cartella. PURA. */
 export function promptGiro(ruolo, { giro }) {
-  const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati };
+  const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati,
+    ...(giro.migrazione ? { migrazione: true } : {}) };
   return [
     ruolo.trim(), '',
     '## Il giro', '',
