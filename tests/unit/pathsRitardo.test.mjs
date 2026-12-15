@@ -52,6 +52,9 @@ function sessione(url, intento) {
   };
 }
 
+// La porta delle uscite qui lascia passare: il suo giudizio si prova in usciteSegreti.test.mjs (#810.5).
+const PORTA_APERTA = async () => ({ blocca: false });
+
 async function raccogli(url, intento) {
   const r = await Collector.collectAndSave({
     session: sessione(url, intento), invokeAI: invokeAIFinto(intento), porta: PORTA_APERTA,
