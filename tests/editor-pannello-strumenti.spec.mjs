@@ -35,7 +35,8 @@ async function contaCaratteri(ed) {
   await menuDi(ed).scegli('Impostazioni di');
   await expect(ed.locator('#cfgSave')).toBeVisible();
   await ed.selectOption('#cfgCount', 'chars');
-  await ed.click('#cfgSave');
+  console.log('BOX', JSON.stringify(await ed.evaluate(() => ({ vw: innerWidth, salva: document.querySelector('#cfgSave').getBoundingClientRect(), annulla: document.querySelector('#cfgCancel').getBoundingClientRect(), pannello: document.querySelector('.pd-pannello').getBoundingClientRect() }))));
+  await ed.click(process.env.ANNULLA ? '#cfgCancel' : '#cfgSave');
   await expect(ed.locator('#cfgSave')).toHaveCount(0);
 }
 const conteggio = (ed) => strumento(ed, 'word-count').locator('.ed-wc').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
