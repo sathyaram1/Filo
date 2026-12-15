@@ -85,6 +85,20 @@ test('la sentinella riconosce una scorciatoia di sistema Alt+lettera', () => {
   assert.deepEqual(violazioni("// globalShortcut.register('Alt+E')\nprotocol.register(x);"), []);
 });
 
+test('la sentinella riconosce il registro importato con un altro nome (#838.1)', () => {
+  for (const src of [
+    "const { globalShortcut: gs } = require('electron');\ngs.register('Alt+E', f);",
+    "const { app, globalShortcut: scorciatoie } = require('electron');\nscorciatoie.register('Alt+E', f);",
+    "import { globalShortcut as gs } from 'electron';\ngs.register('Alt+E', f);",
+    "const electron = require('electron');\nelectron.globalShortcut.register('Alt+E', f);",
+    "const electron = require('electron');\nconst gs = electron.globalShortcut;\ngs.register('Alt+E', f);",
+    "const { globalShortcut: gs } = require('electron');\nconst ancora = gs;\nancora.registerAll(['Alt+E'], f);",
+    "const { globalShortcut: gs } = require('electron');\nconst { register } = gs;",
+  ]) assert.notDeepEqual(violazioni(src), [], src);
+  assert.deepEqual(violazioni("const { globalShortcut: gs } = require('electron');\ngs.register('CommandOrControl+E', f);"), []);
+  assert.deepEqual(violazioni("const { globalShortcut: gs } = require('electron');\nprotocol.register('Alt+E');"), []);
+});
+
 test('nessun sorgente registra Alt+lettera come scorciatoia di sistema', () => {
   const colpevoli = [];
   for (const f of fileJs(join(ROOT, 'src'))) {
