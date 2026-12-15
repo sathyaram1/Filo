@@ -749,32 +749,6 @@
     return u == null || !(fx > 0) ? null : u / fx;
   }
 
-  // Attivo vuol dire almeno una riga nel registro d'uso nella finestra: un giorno presente in `usage.byDay` conta
-  // anche se la sua spesa è zero. I giorni sono quelli del server (UTC); oggi compreso, 7 giorni sono oggi e i sei prima.
-  function usoPersone(users, now = Date.now()) {
-    const da7 = giornoUtc(now - 6 * GIORNO_MS);
-    const da30 = giornoUtc(now - 29 * GIORNO_MS);
-    const ultimo = Object.create(null);
-    const attivi7 = [];
-    const attivi30 = [];
-    let spesoUsd = 0;
-    let spesoIgnoti = 0;
-    for (const u of Array.isArray(users) ? users : []) {
-      if (!u || typeof u.pseudonym !== 'string') continue;
-      const perGiorno = u.usage && u.usage.byDay && typeof u.usage.byDay === 'object' ? u.usage.byDay : {};
-      const giorni = Object.keys(perGiorno).filter((k) => GIORNO_RE.test(k)).sort();
-      const fine = giorni.length ? giorni[giorni.length - 1] : null;
-      ultimo[u.pseudonym] = fine;
-      if (fine && fine >= da7) attivi7.push(u.pseudonym);
-      if (fine && fine >= da30) attivi30.push(u.pseudonym);
-      const s = numeroO(u.balance && u.balance.usageUsd);
-      if (s == null) spesoIgnoti += 1;
-      else spesoUsd += s;
-    }
-    const nessuno = spesoIgnoti > 0 && spesoIgnoti === (Array.isArray(users) ? users.length : 0);
-    return { attivi7, attivi30, ultimo, spesoUsd: nessuno ? null : spesoUsd, spesoIgnoti };
-  }
-
   function usd2(n) {
     return `${new Intl.NumberFormat('it-IT', { useGrouping: true, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0)} $`;
   }
