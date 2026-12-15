@@ -234,6 +234,7 @@ test('a coda piena non sparisce quello che aspettava: resta fuori quello nuovo, 
   const r = await Collector.collectAndSave({
     session: sessione('https://uno-di-troppo.it/x', 'una cosa'),
     invokeAI: invokeAIFinto('una cosa'),
+    porta: PORTA_APERTA,
   });
   assert.equal(r.saved, false, 'a coda piena non si può dire di aver salvato');
   assert.match(String(r.reason), /piena/i);
