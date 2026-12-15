@@ -274,6 +274,9 @@ async function elenca(cartelle) {
   let radicePrivata = false;
   async function giro(dir, prof) {
     if (pieno || prof > PROFONDITA_MAX) return;
+    // La cartella dati di Filo resta fuori anche da una cartella che la contiene (#810.14). Sotto la radice i collegamenti
+    // non si seguono: basta il nome.
+    if (DatiFilo.dentro(dir, { reale: prof === 0 })) return;
     if (prof > 0 && !radicePrivata && privata(dir)) {
       // Della Libreria del Mac solo le cartelle dei documenti nel cloud: elencarne il resto fa chiedere al sistema.
       for (const n of aperteDentro(dir)) await giro(path.join(dir, n), prof + 1);
