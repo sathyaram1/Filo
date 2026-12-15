@@ -135,11 +135,12 @@ test('basic_text su Linux non è un portachiavi: il registro resta in memoria', 
 test('prima di ready il file in chiaro non si tocca: la scelta fra cifrarlo e cancellarlo arriva dopo', () => {
   let pronta = false;
   const t = nuovo(true, () => pronta);
-  writeFileSync(t.percorso, vecchioInChiaro());
+  const vecchio = vecchioInChiaro();
+  writeFileSync(t.percorso, vecchio);
   t.apri();
   SL.ricorda('Il tuo codice monouso è 771234', FONTE);
   SL.svuota();
-  assert.equal(readFileSync(t.percorso, 'utf8'), vecchioInChiaro(), 'prima di ready il file è stato toccato');
+  assert.equal(readFileSync(t.percorso, 'utf8'), vecchio, 'prima di ready il file è stato toccato');
   pronta = true;
   assert.ok(letto(), 'dopo ready il codice del file non è tornato');
   assert.equal(readFileSync(t.percorso).subarray(0, 3).toString(), 'v10');
