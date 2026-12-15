@@ -319,9 +319,9 @@ test('riscattato l’invito, la home aperta smette di mandare a riscattarlo', as
   }
   expect(home, 'la home si apre all’avvio').toBeTruthy();
   await home.waitForLoadState('domcontentloaded').catch(() => {});
-  // Senza crediti la home manda a prenderli.
+  // Senza chiave la home dice che l'accesso è in preparazione (#3148), con la strada della chiave propria.
   await expect.poll(() => home.evaluate(() => document.body.innerText), { timeout: 25000, intervals: [500] })
-    .toContain('serve un codice d\'invito');
+    .toContain('preparando il tuo accesso');
 
   const page = await openTab('filo://credits/credits.html');
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
