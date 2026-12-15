@@ -145,7 +145,7 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-proprie-risolte.png' });
 });
 
-test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia il premio quando il server lo accredita', async ({ app }) => {
+test('col portafoglio: l\'elenco passa a «risolta» subito, e la home ringrazia quando arriva il movimento del server', async ({ app }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
   await dallaChat(app, home, 'A schermo intero resta la barra in alto');
