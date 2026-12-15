@@ -75,11 +75,14 @@ function opzioni(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
-    if (!['--richiesta', '--base', '--head', '--cartella', '--server'].includes(k) || !argv[i + 1]) return { errore: `argomento non capito: ${k}` };
+    if (!['--richiesta', '--base', '--head', '--cartella', '--server', '--verdetto', '--voci'].includes(k) || !argv[i + 1]) return { errore: `argomento non capito: ${k}` };
     o[k.slice(2)] = argv[++i];
   }
+  if (o.voci !== undefined && o.verdetto === undefined) return { errore: '--voci va con --verdetto oltre' };
   return o;
 }
+
+const USO = 'Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>] | --verdetto <no|chiesto|oltre|non_letto> [--voci <a,b>]';
 
 function leggiRichiestaDaFile(f) {
   const t = readFileSync(f, 'utf8');
