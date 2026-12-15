@@ -21,6 +21,10 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import { turnoDellAiuto } from './helpers/turniDellAiuto.mjs';
 import { paginaDellAiuto, statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
 
+// Le prove «dopo un riavvio» vogliono il registro sul disco, che c'è solo con un portachiavi (#1550).
+const test = base.extend({ app: async ({ app }, use) => { await portachiaviFinto(app); await use(app); } });
+const electron = { launch: async (opts) => { const a = await electronVero.launch(opts); await portachiaviFinto(a); return a; } };
+
 const CODICE = '482913';
 const PAGINA_OTP = `<!doctype html><html><head><title>Banca Esempio</title></head>
 <body style="padding:40px;font:16px sans-serif"><h1>Accesso</h1>
