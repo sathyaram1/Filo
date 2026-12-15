@@ -27,7 +27,7 @@ test('402 è «crediti finiti», in tutte le forme in cui arriva; 429 e 500 no',
 test('402 in chat diventa una frase che dice cosa fare, senza il codice nudo', () => {
   const e = Object.assign(new Error('OpenRouter 402: {"error":{"message":"Insufficient credits"}}'), { status: 402, provider: 'openrouter' });
   const out = CE.friendly(e);
-  assert.match(out, /crediti/i);
+  assert.match(out, /limite di questa settimana\. Si riparte/i);
   assert.match(out, /chiave OpenRouter/i);
   assert.ok(!/402/.test(out), `il codice HTTP è passato: ${out}`);
   assert.ok(!/Insufficient/.test(out), `il messaggio grezzo è passato: ${out}`);
