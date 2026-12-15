@@ -409,7 +409,9 @@ jobs:
       - name: L'eseguibile per Windows ha le protezioni attese?
         if: steps.check.outputs.should_release == 'true'
         shell: bash
-        run: node scripts/controlla-fusibili.mjs win32 dist/win-unpacked
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs win32 dist/win-unpacked
 
       # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
       # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
