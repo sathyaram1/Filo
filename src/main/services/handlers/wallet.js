@@ -425,7 +425,7 @@ module.exports = function register(on, ctx) {
   }
 
   // Come si entra: il posto chiesto da solo, la lista d'attesa, il codice dell'owner, l'avviso dell'esito (#3148).
-  const Ingresso = require('./walletIngresso')({
+  const Ingresso = require('../walletIngresso')({
     on, ctx, callable, filoOnly, readState: () => readState(), rinfrescaHome, erroreChiamata, identityProblem,
   });
   const { tryPendingInvite, redeemFromInvite, portaDentroInvito, readNotice } = Ingresso;
