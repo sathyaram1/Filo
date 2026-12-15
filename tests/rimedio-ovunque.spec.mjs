@@ -507,7 +507,7 @@ test('«Parere di Filo» che non arriva: una richiesta, non una raffica; il moti
   // Crediti finiti: «Riprova» chiede una volta, e il motivo porta il tasto per la pagina Crediti, in evidenza.
   await app.evaluate(() => { globalThis.__parere = '402'; });
   await modulo.locator('[data-op-retry]').click();
-  await expect(modulo.locator('.dk-op-errore')).toContainText('Crediti', { timeout: 15_000 });
+  await expect(modulo.locator('.dk-op-errore')).toContainText('tua chiave', { timeout: 15_000 });
   expect(await pareri(app)).toBe(prima + 1);
   await page.waitForTimeout(3000);
   expect(await pareri(app), 'coi crediti finiti nessuna raffica').toBe(prima + 1);
