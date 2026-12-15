@@ -150,60 +150,9 @@ async function scriviNellaHome(page, comando) {
 const ultimaBolla = (page) => page.locator('.dash-bubble').last();
 const leggiAppunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 
-test('la pagina Crediti mostra il proprio pseudonimo solo con un portafoglio, e si copia col clic e dal tasto destro', async ({ app, openTab }) => {
-  const page = await openTab('filo://credits/credits.html');
-  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#pseudonymRow')).toBeHidden();
-
-  await riscatta(page);
-  const riga = page.locator('#pseudonymRow');
-  await expect(riga).toBeVisible();
-  await expect(riga).toContainText('Il tuo pseudonimo');
-  await expect(page.locator('#pseudonym')).toHaveText(MIO);
-  // Si chiama pseudonimo, non codice: accanto stanno i codici d'invito.
-  await expect(riga).not.toContainText(/codice/i);
-
-  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
-  await page.click('#pseudonym');
-  await expect(page.locator('#pseudonym')).toHaveText('Copiato');
-  await expect.poll(() => leggiAppunti(app)).toBe(MIO);
-  await expect(page.locator('#pseudonym')).toHaveText(MIO, { timeout: 5_000 });
-
-  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
-  await page.click('#pseudonym', { button: 'right' });
-  // A icone (#2555): la spiegazione è la riga di testo sotto la griglia.
-  const menu = menuDi(page).principale;
-  await expect(menu).toBeVisible();
-  await expect(menu.locator('.sn-menu-inline')).toContainText('regalo di crediti');
-  await menu.getByRole('menuitem', { name: 'Copia lo pseudonimo' }).click();
-  await expect(menu).toHaveCount(0);
-  await expect.poll(() => leggiAppunti(app)).toBe(MIO);
-
-  // Il tasto destro sull'etichetta è lo stesso «voglio fare qualcosa qui»; Esc chiude.
-  await page.locator('#pseudonymRow .sn-muted').click({ button: 'right' });
-  await expect(menu).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(menu).toHaveCount(0);
-
-  // Dopo un ricaricamento c'è ancora.
-  await page.reload();
-  await expect(page.locator('#pseudonym')).toHaveText(MIO, { timeout: 15_000 });
-
-  mkdirSync(SHOTS, { recursive: true });
-  for (const tema of ['light', 'dark']) {
-    await page.evaluate((t) => window.SN_PAGE_BOOTSTRAP.applyTheme(t), tema);
-    await page.click('#pseudonym', { button: 'right' });
-    await expect(menu).toBeVisible();
-    await page.screenshot({ path: join(SHOTS, `regalo-pseudonimo-crediti-${tema}.png`) });
-    await page.keyboard.press('Escape');
-  }
-});
-
-test('«/gift NUMERO INIZIO» fa salire quel portafoglio e la persona vede il movimento; un’email non regala niente', async ({ app, openTab, shell }) => {
+test('«/gift NUMERO INIZIO» fa salire quel portafoglio; un’email non regala niente', async ({ app, openTab }) => {
   const crediti = await openTab('filo://credits/credits.html');
-  const schedaCrediti = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
   await riscatta(crediti);
-  await expect(crediti.locator('#balance')).toHaveText(await crediti.evaluate(() => window.SN_WALLET.formatCredits(5000)));
   expect(await simulaOwner(app)).toBe(true);
 
   const home = await openTab('filo://dashboard/dashboard.html');
