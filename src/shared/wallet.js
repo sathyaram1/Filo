@@ -13,7 +13,7 @@
   ]);
 
   // 402 dal servizio AI = tetto della chiave esaurito; con la chiave personale vuol dire
-  // «crediti finiti».
+  // «limite della settimana raggiunto» (#3148).
   function isOutOfCredits(err) {
     if (!err) return false;
     const st = Number(err.status);
