@@ -403,6 +403,14 @@ jobs:
             console.log('preload delle pagine web nel pacchetto:', dentro.length, 'byte');
           " "$ARCHIVIO"
 
+      # Le protezioni dell'eseguibile (#1540): cookie cifrati, niente Node da riga di comando, archivio verificato. Le
+      # scrive after-pack; qui si rileggono sull'exe finito, dopo tutti i ritocchi di electron-builder, e senza la fila
+      # attesa (o con un'impronta dell'archivio che fermerebbe Filo all'avvio) la bozza non si pubblica.
+      - name: L'eseguibile per Windows ha le protezioni attese?
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        run: node scripts/controlla-fusibili.mjs win32 dist/win-unpacked
+
       # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
       # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
       - name: Gli eseguibili per Windows si chiamano col nome dell'app?
