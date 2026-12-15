@@ -23,17 +23,20 @@ export const HAIKU = 'haiku';
 // Il comando gira in sottofondo nel compito, che non aspetta oltre le due ore: Opus ha i testi già pronti e non apre shell.
 const TIMEOUT_MS = 105 * 60_000;
 const TIMEOUT_CONTROLLO_MS = 10 * 60_000;
+// I doppioni stanno nel tempo del compito dopo la lettura: oltre, il giro si consegna senza.
+const TIMEOUT_DOPPIONI_MS = 20 * 60_000;
 const PARALLELI_CONTROLLO = 6;
 const AMBITO = 'giro_lettura';
 
-export const USO = 'Uso, nel compito del giro: node scripts/giro-lettura.mjs [--solo-lettura] [--cartella <dir fuori dal repo>] [--esito <esito.json> --a-secco]\n'
-  + 'Uso, dal manutentore: npm run manutentore -- giro [lancia [--solo-lettura] | applica <id>]';
+export const USO = 'Uso, nel compito del giro: node scripts/giro-lettura.mjs [--migrazione] [--solo-lettura] [--cartella <dir fuori dal repo>] [--esito <esito.json> --a-secco]\n'
+  + 'Uso, dal manutentore: npm run manutentore -- giro [lancia [--migrazione] [--solo-lettura] | applica <id>]';
 
 /** Le istruzioni del compito: fisse, così nessun testo arriva al compito dal manutentore. PURA. */
-export function istruzioniCompito({ soloLettura = false } = {}) {
+export function istruzioniCompito({ soloLettura = false, migrazione = false } = {}) {
+  const opzioni = `${migrazione ? ' --migrazione' : ''}${soloLettura ? ' --solo-lettura' : ''}`;
   return [
     'Il giro di lettura (SPEC-FILA § 3, #3042): un agente legge i feedback da giudicare e sceglie chi entra in fila.',
-    `Dalla cartella di Filo lancia in sottofondo, con timeout 7200000: \`node scripts/giro-lettura.mjs${soloLettura ? ' --solo-lettura' : ''}\`, e aspettalo con \`aspetta\`.`,
+    `Dalla cartella di Filo lancia in sottofondo, con timeout 7200000: \`node scripts/giro-lettura.mjs${opzioni}\`, e aspettalo con \`aspetta\`.`,
     'Il comando legge i testi col tuo biglietto, fa partire gli agenti senza credenziali e consegna al server l\'esito a scelte fisse. Non aprire i file della sua cartella e non leggere feedback per conto tuo.',
     'Il rapporto: le righe che il comando ha stampato (solo numeri e valori da elenco) e il suo codice d\'uscita.',
   ].join('\n');
