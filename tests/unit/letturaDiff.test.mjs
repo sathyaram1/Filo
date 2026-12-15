@@ -348,6 +348,18 @@ test('la consegna di una verifica piena lascia la richiesta al lettore; la chius
   zitto(() => emit({ role: 'verifier', id: 'f9', num: '#9', branch: 'worker/9' }, { ...ctx, scope: 'chiusura', perimetro: { rilievi: [] } }));
   assert.equal(leggiRichiesta(radice), null, 'nella chiusura il diff lo legge chi verifica: la lettura non è dovuta');
   assert.ok(!existsSync(join(cartellaConsegna(radice), 'lettura-richiesta.json')));
+  // #3251: l'ambito «lettura» che il server chiede prima di aprire una decisione lascia la richiesta come la verifica piena.
+  let stampa = '';
+  const w = process.stdout.write;
+  process.stdout.write = (s) => { stampa += s; return true; };
+  try {
+    emit({ role: 'verifier', id: 'f9', num: '#9', branch: 'worker/9' }, { ...ctx, scope: 'lettura', perimetro: { sha: 'b'.repeat(40) } });
+  } finally { process.stdout.write = w; }
+  assert.equal(leggiRichiesta(radice).richiesta.feedback.text, 'esce dal fondo');
+  const out = JSON.parse(stampa);
+  assert.match(out.instructions, /# Ruolo: verifier — solo la lettura del diff/);
+  assert.match(out.instructions, /--record-lettura <id>/);
+  assert.match(out.instructions, new RegExp(`il commit \`${'b'.repeat(40)}\``), 'il perimetro dice il commit da leggere');
 });
 
 test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fanno le due domande, il lettore non scrive', async () => {
