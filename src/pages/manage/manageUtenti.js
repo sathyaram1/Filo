@@ -509,14 +509,14 @@
   }
 
   function riquadroAnonimi(valore, nome, spiega, copiabile, opz) {
-    const li = riquadro(valore, nome, spiega, opz);
+    const li = riquadro(valore, nome, spiega, { ...opz, menu: false });
     li.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
       apriMenu([
         ...(copiabile != null ? [['Copia il numero', () => copia(String(copiabile))]] : []),
         ['Rileggi', () => { loadAnonimi().catch(() => {}); }],
       ], ev.clientX, ev.clientY);
-    }, true);
+    });
     return li;
   }
 
