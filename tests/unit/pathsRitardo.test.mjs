@@ -216,6 +216,7 @@ test('la coda ha un tetto: un utente che chiede aiuto tutto il giorno non riempi
     await Collector.collectAndSave({
       session: sessione(`https://esempio${i}.it/x`, 'una cosa'),
       invokeAI: invokeAIFinto('una cosa'),
+      porta: PORTA_APERTA,
     });
   }
   assert.ok(Collector.inCoda() <= MAX_IN_CODA, `in coda ce ne sono ${Collector.inCoda()}`);
