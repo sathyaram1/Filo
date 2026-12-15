@@ -15,9 +15,9 @@ function problemaDelMenu(sentinel) {
 }
 
 function avvia({ app, BrowserWindow, finestra }) {
-  if (!process.env.FILO_SMOKE) return false;
+  const fileSentinel = require('./variabiliDiProva').variabileDiProva('FILO_SMOKE');
+  if (!fileSentinel) return false;
   const { menuApertoNelMain } = require('./postoDelMenu');
-  const fileSentinel = process.env.FILO_SMOKE;
   const outDir = path.dirname(fileSentinel);
   // Nessuna attesa dello smoke può durare per sempre: l'app resterebbe appesa senza dire niente.
   const entro = (promessa, ms, cosa) => Promise.race([
