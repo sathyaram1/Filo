@@ -1881,7 +1881,7 @@
         }
         if (p === 'prova_voce_sistema') return 'Far sentire la voce di riserva del sistema';
         if (p === 'ripristina_aspetto') {
-          return 'Riportare colori, caratteri e misure dell\'aspetto ai valori di serie. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.';
+          return 'Riportare colori (anche quello delle schede), caratteri e misure dell\'aspetto ai valori di serie. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.';
         }
         if (p === 'rifai_intervista') {
           return 'Ricominciare l\'intervista di benvenuto in una home nuova. Quella di prima resta da rileggere in Preferenze.';
