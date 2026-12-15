@@ -176,4 +176,6 @@ Prove: `tests/unit/filoApp.test.mjs`, `tests/chat-app-nel-filo.spec.mjs`.
 
 Sentinella: `tests/unit/filoEventi.test.mjs` (formato, sola aggiunta, cancellazione byte per byte, incognito,
 migrazione, nessun tetto, velocità con 50.000 eventi) e `tests/unit/filoMisureELettura.test.mjs` (misura segnata,
-lettura a righe, filo illeggibile, avviso sopra 256 MB). Prove dell'app: `tests/filo-linea-del-tempo.spec.mjs`.
+lettura a righe, filo illeggibile, avviso sopra 256 MB). Prove dell'app: `tests/filo-linea-del-tempo.spec.mjs` e
+`tests/chat-per-sempre-sul-disco.spec.mjs` (dopo «cancella per sempre questa chat» nessun file della cartella dati ha
+più il suo testo, #1619.4).
