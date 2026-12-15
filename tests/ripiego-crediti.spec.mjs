@@ -389,7 +389,7 @@ test('(C) la pagina Crediti gestisce la chiave: si vede, dice spesa e residuo, s
 });
 
 // Le quattro porte del primo giro di verifica del ramo.
-test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio il «Togli» non promette crediti di Filo e la chat dice che è la TUA chiave a secco; con tutte e due a secco lo dice', async ({ app, shell, openTab }) => {
+test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio il «Togli» non promette la settimana di Filo e la chat dice che è la TUA chiave a secco; con tutte e due a secco lo dice', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   ownKeyStatus = 402;
   ownKeyLimit = null;
