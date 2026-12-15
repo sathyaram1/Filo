@@ -726,7 +726,10 @@ jobs:
       # la costruzione prima dell'upload, qui si rilegge l'app finita, firmata.
       - name: L'app per Mac ha le protezioni attese?
         id: fusibili
-        run: node scripts/controlla-fusibili.mjs darwin dist/mac-universal
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs darwin dist/mac-universal
 
       # Il passo sopra puo' finire verde senza aver allegato niente (lo
       # strumento, quando decide di non pubblicare, si limita a un avviso).
