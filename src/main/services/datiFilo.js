@@ -33,7 +33,9 @@ function cartelle() {
     for (const x of [...out]) {
       const giunzioni = new Set([x]);
       const roaming = path.join(casa, 'AppData', 'Roaming');
-      if (x.toLowerCase().startsWith(`${roaming.toLowerCase()}\\`)) giunzioni.add(path.join(casa, 'Application Data', x.slice(roaming.length + 1)));
+      if (require('./dentroCartella').dentro(roaming, x, { path: path.win32, stretto: true })) {
+        giunzioni.add(path.join(casa, 'Application Data', path.win32.relative(roaming, x)));
+      }
       for (const g of [...giunzioni]) {
         const m = /^([A-Za-z]:)\\Users\\(.*)$/i.exec(g);
         if (m) giunzioni.add(`${m[1]}\\Documents and Settings\\${m[2]}`);
