@@ -116,7 +116,8 @@ function main(argv) {
   const testo = readFileSync(resolve(file), 'utf8');
   if (argv.includes('--conta')) { console.log(rossiDelRegistro(testo).length); return; }
   const i = argv.indexOf('--max-caratteri');
-  const righe = righeDeiRossi(testo, { maxCaratteri: i >= 0 ? Number(argv[i + 1]) || Infinity : Infinity });
+  // La radice come la passa l'allarme alle sue chiavi: il registro si legge dalla cartella del repo che l'ha scritto.
+  const righe = righeDeiRossi(testo, { maxCaratteri: i >= 0 ? Number(argv[i + 1]) || Infinity : Infinity, radice: process.cwd() });
   if (righe.length) console.log(righe.join('\n'));
 }
 
