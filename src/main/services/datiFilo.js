@@ -53,9 +53,14 @@ function variabili() {
   return out;
 }
 
+// Le cartelle dell'utente che possono stare lì dentro e restano sue: quella degli scaricamenti (nelle prove è lì).
+function aperte() {
+  try { const d = require('./downloads').downloadsDir(); return d ? [d] : []; } catch (_) { return []; }
+}
+
 // Quello che il perimetro dei comandi porta in più (perimetroLettura).
 function perIlPerimetro() {
-  return { datiFilo: cartelle(), variabili: variabili() };
+  return { datiFilo: cartelle(), datiFiloAperte: aperte(), variabili: variabili() };
 }
 
 function contestoDi(percorso, reale) {
