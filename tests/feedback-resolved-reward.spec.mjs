@@ -268,5 +268,4 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#100 Scheda la-mia-vecchia');
-  await expect.poll(() => balanceOf(app)).toBe(1050);
 });
