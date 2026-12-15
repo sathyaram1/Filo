@@ -145,9 +145,24 @@ export function righeDecisione(dec) {
   ];
 }
 
+const gruppo = (l) => (l || []).map((n) => `#${n}`).join('+');
+
+/** Unioni e doppioni proposti (validaDoppioni, o come li ridà il server): numeri soltanto. PURA. */
+export function righeDoppioni(dp) {
+  if (!dp) return [];
+  const u = (dp.unioni || []).map((x) => (Array.isArray(x) ? x : x.numeri));
+  const d = dp.doppioni || [];
+  return [`Unioni: ${u.length ? u.map(gruppo).join(', ') : '-'}. Doppioni da archiviare: ${d.length ? d.map((x) => `#${x.numero} (di #${x.doppioneDi})`).join(', ') : '-'}.`];
+}
+
 /** Quello che il server ha applicato. PURA. */
 export function righeApplicato(r) {
   const a = (l) => l || [];
+  const doppioni = r.unioni || r.doppioniArchiviati || r.nonUniti || r.doppioniNonArchiviati ? [
+    `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
+    ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`),
+    ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${x.motivo}).`),
+  ] : [];
   return [
     `Applicato: ${a(r.fila).length} in fila (${elenco(a(r.fila))}), ${a(r.rimandati).length} rimandati, ${a(r.catalogo).length} in catalogo, `
       + `${a(r.fermi).length} fermi, ${a(r.archiviati).length} archiviati; ${trattino(r.schede)} schede salvate.`,
