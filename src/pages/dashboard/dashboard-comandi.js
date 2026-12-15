@@ -73,7 +73,7 @@
     '/pulizia': (text, chat) => { runTabCleanup(chat); },
     '/riordina': (text, chat) => { runTabReorder(chat); },
     '/set': (text, chat) => { handleSetCommand(text, chat); },
-    // #664 — l'invito anche dalla chat: col codice (o il link, o la riga del messaggio) lo riscatta, da solo apre Crediti.
+    // #664 — l'invito anche dalla chat: col codice (o il link, o la riga del messaggio) lo riscatta, da solo apre Uso di Filo.
     '/invito': (text, chat) => { handleInviteCommand(text, chat); },
     '/users': (text, chat) => { handleUsersCommand(text, chat); },
     '/gift': (text, chat) => { handleGiftCommand(text, chat); },
