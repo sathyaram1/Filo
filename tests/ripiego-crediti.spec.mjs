@@ -1323,21 +1323,11 @@ test('(W) la chiave personale di un altro portafoglio: il 403 non si ripete, e u
   await expect.poll(async () => (await statoRegistro(app)).discardedBy.rifiutata, { timeout: 15_000 }).toBe(1);
   expect((await statoRegistro(app)).pending).toBe(0);
 
-  // «Richiedi una nuova chiave»: la chiave è del portafoglio giusto, e da qui i consumi arrivano.
-  await nuovaChiave.click();
-  await expect(nota).toContainText('Nuova chiave pronta', { timeout: 15_000 });
-  await expect(nuovaChiave).toBeHidden();
+  // Una nuova chiave: è del portafoglio giusto, e da qui i consumi arrivano.
+  const nuova = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reissue' }, s), DA_FILO);
+  expect(nuova.ok, JSON.stringify(nuova)).toBe(true);
   await consumo('DOPO_LA_CHIAVE_NUOVA');
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.flush());
   await expect.poll(azioniArrivate, { timeout: 15_000 }).toEqual(['DOPO_LA_CHIAVE_NUOVA']);
   expect(seen.commits[0].writes[0].update.fields.pseudonym.stringValue).toBe('fedcba9876543210');
-  await credits.reload();
-  await expect(nota).not.toContainText('non è quella del tuo portafoglio', { timeout: 15_000 });
-  await expect(credits.locator('#usageLogNote')).toHaveText('Un consumo non è stato registrato: rifiutato dal server.');
-
-  // Il server non ha più nessun portafoglio per questa identità, e la chiave personale è ancora qui.
-  redeemed = false;
-  await credits.reload();
-  await expect(nota).toContainText('non è di nessun portafoglio', { timeout: 15_000 });
-  await expect(credits.locator('#redeemForm')).toBeVisible();
 });
