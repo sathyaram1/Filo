@@ -1,22 +1,10 @@
-// Il regalo di crediti per pseudonimo (#895): la persona trova il proprio
-// pseudonimo nella pagina Crediti e lo copia; l'owner scrive «/gift NUMERO
-// INIZIO» nella home e i crediti arrivano sul portafoglio, per la stessa strada
-// del «Regala» della pagina «Inviti e utenti»; «/users» elenca pseudonimi e
-// saldi, mai un'email.
-//
-// Server dei crediti e identità sono un HTTP locale (come in
-// wallet-owner-page.spec.mjs). L'owner regala alla propria installazione: così
-// la stessa app fa vedere sia la risposta della home sia il movimento nella
-// pagina Crediti di chi riceve.
+// Il regalo di crediti per pseudonimo (#895): l'owner scrive «/gift NUMERO INIZIO» nella home e i crediti arrivano
+// sul portafoglio, per la stessa strada del «Regala» di Gestione; «/users» elenca pseudonimi e saldi, mai un'email.
+// Server dei crediti e identità sono un HTTP locale (come in wallet-owner-page.spec.mjs).
 
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
 
-const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
 const OWNER_EMAIL = 'owner@prova.test';
 const OWNER_REFRESH = 'rt-owner';
 const MIO = 'f00dbabe12345678';
