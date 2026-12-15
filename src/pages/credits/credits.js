@@ -117,6 +117,8 @@
   function renderCodice() {
     const nessunPosto = posto ? posto.stato !== 'ok' : Boolean(wallet && !wallet.hasPersonalKey);
     $('redeemForm').hidden = !nessunPosto;
+    // Senza posto non c'è una settimana da misurare: la barra vuota col trattino direbbe un numero che non esiste.
+    $('misura').hidden = nessunPosto;
   }
 
   // Una conferma (il codice riscattato, il posto arrivato) resta leggibile finché non si fa altro, anche se la pagina
