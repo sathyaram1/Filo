@@ -135,33 +135,8 @@ test('il modulo dei codici rifiuta con parole di Filo zero codici, e con un nume
   await expect(msg).toContainText('2 codici nuovi', { timeout: 15_000 });
   await expect(page.locator('#ownerCodes li')).toHaveCount(2);
   expect(seen.invites).toEqual([{ count: 2 }]);
-
-  // Regalo senza pseudonimo: lo dice.
-  await page.fill('#ownerGrantPseudonym', '');
-  await page.fill('#ownerGrantCredits', '10');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toContainText('Serve lo pseudonimo');
-  expect(seen.grants.length).toBe(0);
-
-  // Crediti con la virgola: non si arrotonda in silenzio, si chiede un intero.
-  await page.fill('#ownerGrantPseudonym', 'abcdef0123456789');
-  await page.fill('#ownerGrantCredits', '10.7');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toHaveText('Quanti crediti? Un numero intero, almeno 1.');
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('ownerGrantCredits');
-  expect(seen.grants.length).toBe(0);
-  // Scritta alla italiana (#854): con il sistema in inglese il campo buttava via la virgola e regalava 25.
-  await page.fill('#ownerGrantCredits', '');
-  await page.locator('#ownerGrantCredits').pressSequentially('2,5');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toHaveText('Quanti crediti? Un numero intero, almeno 1.');
-  expect(seen.grants.length).toBe(0);
-
-  // Con un intero il regalo parte e la conferma arriva.
-  await page.fill('#ownerGrantCredits', '10');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toContainText('+10 crediti a abcdef0123456789', { timeout: 15_000 });
-  expect(seen.grants).toEqual([{ pseudonym: 'abcdef0123456789', credits: 10, why: 'owner' }]);
+  // #3148: il modulo dei regali non c'è più.
+  await expect(page.locator('#ownerGrantForm')).toHaveCount(0);
 });
 
 // #651 — un invito vale per più persone, e questa è la pagina da cui escono i
