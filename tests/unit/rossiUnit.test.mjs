@@ -153,7 +153,8 @@ test('ogni riga rossa del lanciatore, come la scrivono i suoi testi, arriva fra 
 });
 
 test('il file scritto accanto al rosso è quello della chiave con cui il feedback su main lo riconosce', () => {
-  const radice = cartellaTemporanea('rossi-unit-radice-');
+  // Reale: la cartella corrente del figlio la dice così (su Mac /private/var).
+  const radice = realpathSync(cartellaTemporanea('rossi-unit-radice-'));
   try {
     const registro = ['TAP version 13',
       'not ok 1 - annidato', '  ---', `  location: '${join(radice, 'tests', 'unit', 'dati', 'tests', 'x.test.mjs')}:3:1'`, "  error: 'no'", '  ...',
