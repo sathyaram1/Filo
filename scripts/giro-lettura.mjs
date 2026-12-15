@@ -374,11 +374,14 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
   const schede = schedeDelGiro(cartella, giudicati);
   console.log(righeDecisione(dec).join('\n'));
   console.log(`Schede complete: ${schede.buone.size} su ${giudicati.length}${schede.male.length ? `; mancanti o da rifare: ${elenco(schede.male)}` : ''}.`);
+  if (righeD.length) console.log(righeD.join('\n'));
   if (soloLettura) { console.log(`Sola lettura: niente consegnato. Schede, domande ed esito restano in ${cartella}.`); return 0; }
 
-  const r = await chiama('giro.consegna', { esito, domande, schede: Object.fromEntries(schede.buone), letturaMs: g.letturaMs });
+  const r = await chiama('giro.consegna', { esito, domande, schede: Object.fromEntries(schede.buone), letturaMs: g.letturaMs,
+    ...(turno ? { turno } : {}), ...(doppioni ? { doppioni } : {}) });
   if (!r || r.ok === false) { console.error(`RIFIUTATO dal server: ${(r && (r.motivo || r.reason)) || 'nessuna risposta'}. Niente consegnato; esito e schede restano in ${cartella}.`); return 4; }
-  console.log(`Consegnato al server: giro ${r.giro}, ${trattino(r.voci)} voci, ${trattino(r.schede)} schede, ${trattino(r.domande)} domande. Lo applica il manutentore.`);
+  console.log(`Consegnato al server: giro ${r.giro}, ${trattino(r.voci)} voci, ${trattino(r.schede)} schede, ${trattino(r.domande)} domande`
+    + `${doppioni ? `, ${trattino(r.unioni)} unioni e ${trattino(r.doppioni)} doppioni` : ''}. Lo applica il manutentore.`);
   return 0;
 }
 
