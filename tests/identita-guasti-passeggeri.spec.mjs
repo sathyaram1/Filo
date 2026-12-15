@@ -113,8 +113,7 @@ test('un token revocato: senza il sì il canale non ricomincia, col sì crea l�
   expect(senzaSi.status).toBe('needs_confirm');
   expect(visti.signUp).toBe(nate);
 
-  modoToken = 'ok';
-  const conSi = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
+  const conSi =await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
   expect(conSi.ok).toBe(true);
   await page.reload();
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
