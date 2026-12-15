@@ -203,6 +203,25 @@ test('la dichiarazione di passaggio si legge solo dove un file dice cos\'è', ()
   assert.equal(siDichiaraTemporanea('// Questa prova è temporanea: serve solo a guardare.'), true);
 });
 
+// #1324: chi si dichiara di passaggio lo scrive anche sotto gli import o accanto al controllo.
+test('la dichiarazione di passaggio si legge in tutto il file, non solo in cima', () => {
+  const sotto = "import { test } from './fixtures/electron.mjs';\n// Prova usa-e-getta del giro 2.\ntest('x', () => {});";
+  assert.equal(siDichiaraTemporanea(sotto), true);
+  const accanto = "import { test } from './x.mjs';\ntest('x', () => {\n  expect(1).toBe(1); // spec temporanea, poi via\n});";
+  assert.equal(siDichiaraTemporanea(accanto), true);
+  assert.equal(siDichiaraTemporanea("import x from 'y';\n/* AUDIT (routine, throwaway) */\n"), true);
+});
+
+test('una prova vera che parla di cose temporanee non si accusa', () => {
+  for (const src of [
+    "import x from 'y';\n// La partizione usa-e-getta non tiene i cookie delle letture finite.",
+    "import x from 'y';\n// Il test crea una cartella temporanea e la cancella alla fine.",
+    "import x from 'y';\n// Lancia il comando su un repo usa-e-getta.",
+    "import x from 'y';\n// temp dir di sistema, la cartella di lavoro del test",
+    "import x from 'y';\nconst nota = 'questa prova è temporanea';",
+  ]) assert.equal(siDichiaraTemporanea(src), false, src);
+});
+
 test('lo scorrimento non perde né inventa pezzi di codice', () => {
   const { codice, stringhe } = scorri("const a = 'uno'; // due\nconst b = `tre`;");
   assert.equal(stringhe.map((s) => s.testo).join('|'), 'uno|tre');
