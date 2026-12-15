@@ -410,13 +410,6 @@ function renderFeedbackRewards(rewards) {
     const numTxt = r.num ? `#${r.num} ` : '';
     name.textContent = `${numTxt}${r.name || 'Feedback risolto'}`;
     head.appendChild(name);
-    if (Number(r.credits) > 0) {
-      const cr = document.createElement('div');
-      cr.className = 'dash-thanks-item-credits';
-      const coin = self.SN_ICONS?.credits?.(14) || '';
-      cr.innerHTML = `${coin}<span>+${r.credits}</span>`;
-      head.appendChild(cr);
-    }
     item.appendChild(head);
 
     const expl = document.createElement('div');
