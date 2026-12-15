@@ -583,6 +583,7 @@ test('«Cancellare per sempre?» mostra la riga nel suo riquadro, anche quando i
   expect(s.citazioni).toEqual([TESTO]);
   expect(s.fuori).not.toContain('Filo dice');
   expect(s.fuori).toContain('sparisce anche dal quaderno');
+  await page.screenshot({ path: 'tests/.shots/quaderno-per-sempre.png' });
   await clickConfirm(page, 'ok');
   await expect(nascoste).toHaveCount(0, { timeout: 5_000 });
   const disco = await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getFonti()));
