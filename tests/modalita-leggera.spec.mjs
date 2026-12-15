@@ -48,7 +48,7 @@ test.beforeAll(async () => {
       if (url === '/api/v1/chat/completions') {
         const testo = JSON.stringify(body.messages || []);
         if (testo.includes('preparare la dashboard')) { req.socket.destroy(); return; }
-        seen.completions.push({ key: bearer, model: body.model, testo: testo.slice(0, 4000) });
+        seen.completions.push({ key: bearer, model: body.model, testo });
         if (bearer !== PERSONAL_KEY && bearer !== OWN_KEY) return json(res, 401, { error: { message: 'User not found.', code: 401 } });
         if (body.stream !== true) {
           return json(res, 200, { id: 'gen-1', provider: 'Fake', model: body.model, choices: [{ message: { content: 'RISPOSTA-OK spiegata.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 12, completion_tokens: 5, cost: 0.0002 } });
