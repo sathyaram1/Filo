@@ -17,9 +17,7 @@ const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
-  const Credits = globalThis.SN_CREDITS;
   const FB = globalThis.SN_FEEDBACK;
-  const { SN_CONST } = globalThis;
 
   // #678.1 — un gesto non riuscito si DICE, con la frase giusta: chi vota o
   // riapre deve sapere se manca la rete, la sessione o il fix stesso. Il
