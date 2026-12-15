@@ -94,6 +94,96 @@ test('il tempo fermo di un file si dice in tempo vero, da quando quel file non v
   assert.match(fermo, /chiusi insieme, senza esito: tests\/unit\/b\.test\.mjs \(fermo da 33 minuti\)\./);
 });
 
+test('nessun file finito per un tetto: chi scrive i suoi passi si chiude solo se fermo lui, e gli appesi dopo una chiusura non fermano la corsa', () => {
+  const tutti = () => true;
+  const g = guardiaPerFile(1000, 60_000, { conPassi: tutti });
+  assert.equal(g([{ via: 'a' }, { via: 'b' }, { via: 'h' }, { passo: 'a' }, { passo: 'b' }, { passo: 'h' }], 0), null);
+  assert.equal(g([{ passo: 'h' }], 600), null);
+  assert.deepEqual(g([], 1000), { file: ['a', 'b'] }, 'h ha fatto un passo da poco: va avanti, non si chiude');
+
+  const coda = guardiaPerFile(1000, 60_000, { conPassi: tutti });
+  coda([{ via: 'a' }, { via: 'b' }, { passo: 'a' }, { passo: 'b' }], 0);
+  assert.deepEqual(coda([], 1000), { file: ['a', 'b'] });
+  assert.equal(coda([{ via: 'c' }, { via: 'd' }, { fine: 'a' }, { fine: 'b' }, { passo: 'c' }, { passo: 'd' }], 1100), null);
+  assert.deepEqual(coda([], 2100), { file: ['c', 'd'] }, 'altri due appesi: si chiudono loro, e i sani in coda partono');
+
+  // Senza i passi dei file resta la regola di prima: dopo una chiusura non finisce niente, è ferma la corsa.
+  const cieca = guardiaPerFile(1000);
+  cieca([{ via: 'a' }, { via: 'b' }], 0);
+  assert.deepEqual(cieca([], 1000), { file: ['a', 'b'] });
+  cieca([{ via: 'c' }, { via: 'd' }, { fine: 'a' }, { fine: 'b' }], 1100);
+  assert.deepEqual(cieca([], 2100), { tutto: true });
+});
+
+test('quattro appesi davanti a due sani, due alla volta: i sani girano e la corsa non si chiude intera', async () => {
+  const dir = cartellaTemporanea('filo-appesi-davanti-');
+  try {
+    for (const n of ['a', 'b', 'c', 'd']) writeFileSync(join(dir, `${n}-appeso.test.mjs`), APPESO);
+    for (const n of ['e', 'f']) writeFileSync(join(dir, `${n}-sano.test.mjs`), SANO(n));
+    const r = await corsa(dir, ['--test-concurrency=2'], { FILO_UNIT_TETTO_FERMO_MS: '4000' });
+    const uscita = `${r.stdout}\n${r.stderr}`;
+    for (const n of ['e', 'f']) assert.match(r.stdout, new RegExp(`^ok \\d+ - sana ${n}$`, 'm'), uscita);
+    for (const n of ['a', 'b', 'c', 'd']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti per \\d+ secondi ed è stato chiuso`), uscita);
+    assert.doesNotMatch(r.stdout, /la corsa è stata chiusa/, 'la riprova dei rossi su Windows salta se la corsa risulta chiusa intera');
+    assert.equal(r.status, 1);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('un file sano che avanza più a lungo del tetto, accanto a due appesi, non si chiude con loro', async () => {
+  const dir = cartellaTemporanea('filo-sano-lungo-');
+  try {
+    writeFileSync(join(dir, 'a-appeso.test.mjs'), APPESO);
+    writeFileSync(join(dir, 'b-appeso.test.mjs'), APPESO);
+    writeFileSync(join(dir, 'c-lungo.test.mjs'), "import { test } from 'node:test';\n"
+      + 'for (let i = 1; i <= 4; i++) test(`avanza ${i}`, () => new Promise((ok) => setTimeout(ok, 2000)));\n');
+    writeFileSync(join(dir, 'd-sano.test.mjs'), SANO('in fondo'));
+    const r = await corsa(dir, ['--test-concurrency=3'], { FILO_UNIT_TETTO_FERMO_MS: '5000' });
+    const uscita = `${r.stdout}\n${r.stderr}`;
+    for (let i = 1; i <= 4; i++) assert.match(r.stdout, new RegExp(`^ok \\d+ - avanza ${i}$`, 'm'), uscita);
+    assert.match(r.stdout, /^ok \d+ - sana in fondo$/m, uscita);
+    assert.doesNotMatch(r.stdout, /c-lungo\.test\.mjs/, uscita);
+    for (const n of ['a', 'b']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti`), uscita);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+// A macchina carica l'orologio della guardia va piano: il tetto arriva dopo il triplo vero, e il rosso dice quello.
+const LENTO = { FILO_UNIT_TETTO_FERMO_MS: '1500', FILO_UNIT_OROLOGIO_LENTO: '3' };
+
+test('in una corsa vera, a macchina carica, il file chiuso dice il suo tempo vero e non il tetto', async () => {
+  const dir = cartellaTemporanea('filo-tempo-vero-');
+  try {
+    writeFileSync(join(dir, 'a-appeso.test.mjs'), APPESO);
+    writeFileSync(join(dir, 'b-sano.test.mjs'), SANO('b'));
+    const r = await corsa(dir, [], LENTO);
+    const uscita = `${r.stdout}\n${r.stderr}`;
+    const s = secondiDetti(r.stdout, 'a-appeso.test.mjs');
+    assert.ok(s !== null && s >= 4 && s * 1000 <= r.durata, `detto fermo ${s} s col tetto a 1,5 s della macchina, tre volte lenta:\n${uscita}`);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('in una corsa vera chiusa intera, a macchina carica, la riga di chiusura dice il tempo vero', async () => {
+  const dir = cartellaTemporanea('filo-tempo-vero-intera-');
+  try {
+    writeFileSync(join(dir, 'fermo.test.mjs'), "import { test } from 'node:test';\ntest('prima di fermarsi', () => {});\nsetInterval(() => {}, 1000);\n");
+    // Un reporter acceso tiene vivo node --test dopo l'ultimo file: la corsa non finisce, e si chiude intera.
+    const acceso = join(dir, 'tiene-acceso.mjs');
+    writeFileSync(acceso, 'setInterval(() => {}, 1000);\nexport default async function* (source) { for await (const _ of source); }\n');
+    const r = await corsa(dir, ['--test-reporter=tap', '--test-reporter-destination=stdout',
+      `--test-reporter=${pathToFileURL(acceso).href}`, `--test-reporter-destination=${join(dir, 'acceso.txt')}`], LENTO);
+    const uscita = `${r.stdout}\n${r.stderr}`;
+    const m = r.stdout.match(/ROSSO: .*fermo\.test\.mjs non è andato avanti per (\d+) secondi, e la corsa è stata chiusa/);
+    assert.ok(m && Number(m[1]) >= 4, `col tetto a 1,5 s della macchina, tre volte lenta:\n${uscita}`);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
 // #1235 aveva chiuso la porta in prova; qui la stessa corsa tre volte insieme, a macchina carica (#1322).
 test('due appesi, un sano che finisce dopo il primo e uno in fondo: l\'esito del sano in fondo c\'è anche sotto carico', async () => {
   const dirs = [1, 2, 3].map((i) => cartellaTemporanea(`filo-appesi-carico-${i}-`));
