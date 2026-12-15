@@ -1285,11 +1285,11 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
 });
 
 // #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
-test('i lavori server non vanno più uno alla volta: si decide sui file in comune fra i rami (#2340)', () => {
-  const ordine = RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
-  assert.doesNotMatch(ordine, /alla volta/);
-  assert.match(ordine, /quanti lavori del server tenere aperti insieme lo decidi tu caso per caso, guardando i file in comune fra i loro rami \(`incroci` senza numero\)/);
-  assert.match(ordine, /`rami` e `incroci` leggono anche i rami di filo-security/);
+// Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
+test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {
+  const ruolo = RUOLO.replace(/\s+/g, ' ');
+  assert.doesNotMatch(ruolo, /lavori del server[^.]*alla volta/);
+  assert.match(ruolo, /Chi parte lo decide il server a ogni giro, coi posti liberi sotto N e i file dei lavori in corso/);
 });
 
 test('battito a 2 ore, contesto piccolo per differenze e taccuino aggiornato a sezioni, nel ruolo e nelle spec (#2340)', () => {
