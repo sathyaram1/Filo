@@ -37,6 +37,10 @@ on:
       # l'unico lavoro che prova ad aprirlo davvero.
       - 'scripts/after-pack-linux.js'
       - 'scripts/after-pack.js'
+      # La fila dei fusibili che after-pack scrive prima del lanciatore, e chi la ricontrolla (#1540).
+      - 'scripts/lib/fusibili-*.js'
+      - 'scripts/controlla-fusibili.mjs'
+      - 'src/main/fusibiliDelPacchetto.js'
       # Il foglietto del primo avvio: la sentinella qui sotto ne guarda il
       # contenuto.
       - 'build/**'
