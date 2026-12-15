@@ -52,39 +52,22 @@ Modello: **Opus** a sforzo high (scelta dell'owner del 4 novembre: Fable
 consuma più in fretta il limite settimanale, quello che ferma le routine, e ha
 un suo tetto dentro il limite comune).
 
-## 2. La scala delle priorità
+## 2. La priorità come posto
 
-La priorità non è più una coda: dice quanto una cosa conta oggi.
+Dalla fila (SPEC-FILA, decisa dall'owner l'8 e il 9 dicembre 2026) la priorità
+non è un grado di importanza: dice dove sta il feedback. 3 emergenza, davanti a
+tutto (la toglie solo l'owner); 2 la fila, in ordine di ingresso, fra 150 e 200
+lavori; 1 fuori dalla fila, «da giudicare» o «fermo» col motivo; 0 catalogo.
+Chi parte lo decide il server, coi posti liberi e i file dei lavori in corso
+(SPEC-FILA § 2); cosa entra in fila lo decide l'agente del giro di lettura col
+criterio dell'owner, che sta nel suo ruolo (`routines/roles/giro-lettura.md`).
+Al manutentore restano i numeri della fila e i giri da lanciare (§ 4).
 
-| | cosa | chi la mette | come si lavora |
-|---|---|---|---|
-| **3** | urgentissimo, a prescindere dall'efficienza: buchi di sicurezza attaccabili oggi (non un irrobustimento, né la lacuna di copertura di un filtro già presente: la soglia sta nel prompt del giudice di priorità del server), funzioni che l'owner vuole subito e per cui accetta un riallineamento | owner, giudici (solo a una segnalazione di un utente: un feedback nato da una routine, residuo, rilievo esterno, segnalazione di un worker o pacchetto, esce dal giudice al più a 2, #2710), manutentore (può crearne, **non toglierne**) | parte subito, fuori da ogni ordine, in parallelo salvo sui file di un'altra 3 aperta (FEEDBACK-STATES.md, la scala; #2680) |
-| **2** | importante: da mettere presto nell'ordine | manutentore (e owner); il giudice solo per la lacuna di copertura di un filtro con dati privati diretti ai modelli (#2700) | nell'ordine parte come le altre; senza un ordine pronto la coda per urgenza la dà anche a basse chiuse |
-| **1** | da fare | manutentore, owner, giudici | parte quando il manutentore la mette nell'ordine |
-| **0** | da fare idealmente, rimandato a lungo termine: difetti minori per cui lo sforzo oggi non vale (un difetto grafico fra scroll e zoom, un errore raro senza danni permanenti) | manutentore (e owner) | non entra nell'ordine; ne esistono infiniti, e oggi conta più un'analisi per velocizzare Filo che correggerli |
-
-**L'ordine è l'unica condizione per cominciare** (#2269). Un primo lavoro
-nell'ordine parte a qualunque priorità da 0 a 2; fuori dall'ordine parte solo
-una 3. Con l'ordine vuoto, o senza lavori che possano partire, il server dà la
-coda per urgenza, e solo lì le priorità 0 e 1 restano chiuse fino all'ultimo
-giorno prima del rinnovo. Non c'è una rosa delle 2: la stessa scelta si
-scriveva tre volte (classe nel taccuino, priorità 2, ordine), e un primo
-lavoro a 1 nell'ordine non partiva. I compiti senza feedback stanno nell'ordine
-col loro id (`C-12`) accanto ai numeri, e un feedback può aspettare un compito:
-l'attesa si scioglie quando il compito chiude. Le sessioni libere (compiti,
-sessioni accese a mano) seguono la stessa sequenza del pacemaker: le 3, poi
-l'ordine nella sua sequenza, primi lavori e lavori già iniziati insieme, a
-qualunque priorità; poi i lavori già iniziati fuori dall'ordine, poi il resto
-per urgenza (#2411: un primo lavoro al 5° posto restava dietro ogni verifica
-più in basso). La stessa sequenza, senza i feedback che hanno già una
-sessione in viaggio, divide i posti fra la voce normale e quella del server, e
-decide quando una sessione lascia il posto all'altra voce. Un primo lavoro
-dell'ordine fermo da ore porta il perché sulla scheda, come un lavoro in
-revisione.
-
-La soglia fra i livelli si muove con la maturità di Filo e con i token
-disponibili. Lo decide il manutentore, e lo scrive nel taccuino quando cambia
-il criterio.
+Prima della migrazione (SPEC-FILA § 4) l'interruttore della fila è spento e il
+server legge ancora l'ordine scritto: il manutentore non lo riscrive, lancia la
+prova a secco e chiede il sì dell'owner. Una settimana dopo l'accensione senza
+ritorni apre il lavoro che toglie l'ordine scritto a mano da server e
+strumenti.
 
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
 priorità 2) spariscono: li sostituiscono le priorità 3 che partono sempre e il
