@@ -42,7 +42,8 @@ let scrivi = (partial) => require('./handlers').applySettingsUpdate(partial);
 let leggi = () => globalThis.SN_STORAGE.getSettings();
 let scarica = (url) => require('./adblock').fetchList(url);
 
-const inProva = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_SMOKE;
+const { variabileDiProva } = require('../variabiliDiProva');
+const inProva = () => process.env.NODE_ENV === 'test' || !!variabileDiProva('FILO_SMOKE');
 
 // Le categorie accese, ognuna con l'elenco che la riconosce ('' nessuno, null non ancora saputo).
 function attive() {
