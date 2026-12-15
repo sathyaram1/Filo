@@ -231,7 +231,9 @@
 
   function datiDi(ctx, c) {
     const dati = assoluti(elencoDati(ctx), c);
-    dati.aperte = assoluti(elenco(ctx.datiFiloAperte), c);
+    // Solo una cartella più in basso della cartella dati: una che la contiene (la casa) aprirebbe tutto.
+    dati.aperte = assoluti(elenco(ctx.datiFiloAperte), c)
+      .filter((a) => dati.some((d) => a.segs.length > d.segs.length && relazione(a, d, c) === 'dentro'));
     return dati;
   }
 
