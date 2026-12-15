@@ -93,6 +93,8 @@
       return Math.max(0, Math.round(window.innerWidth - (r.left + sc.clientLeft + sc.clientWidth)));
     }
     let accanto = 0;
+    let riserva = 0;
+    let ridotto = false;
     let stretto = false;
     let aiutoSpinge = false;
     const tiene = () => opzioni.bloccato && !stretto;
@@ -100,14 +102,20 @@
     let transito = 0;
     function posa() {
       const barra = barraDiScorrimento();
-      const aiuto = aiutoADestra();
+      const a = aiutoADestra();
+      // Ridotto alla casella l'Aiuto non occupa la colonna: striscia e pannello stanno sul bordo, sopra la casella (#1433.2).
+      ridotto = a.ridotto;
+      const aiuto = ridotto ? 0 : a.largo;
       accanto = Math.max(0, aiuto - barra);
+      riserva = Math.max(0, a.largo - barra);
       html.style.setProperty('--pd-barra', `${barra}px`);
       html.style.setProperty('--pd-destra', `${Math.max(barra, aiuto)}px`);
+      html.style.setProperty('--pd-sotto', `${a.sotto}px`);
       html.classList.toggle('pd-accanto', aiuto > barra);
+      html.classList.toggle('pd-sopra-casella', a.sotto > 0);
       const eraStretto = stretto;
       stretto = window.innerWidth - Math.max(barra, aiuto) - LARGHEZZA < MIN_FOGLIO;
-      aiutoSpinge = accanto > 0 && window.innerWidth - Math.max(barra, aiuto) >= MIN_FOGLIO;
+      aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= MIN_FOGLIO;
       if (stretto !== eraStretto && opzioni.bloccato) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
         if (stretto && aperto && !dentro) chiudi();
