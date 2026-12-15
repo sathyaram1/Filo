@@ -139,11 +139,15 @@ test('prima di ready il file in chiaro non si tocca: la scelta fra cifrarlo e ca
   writeFileSync(t.percorso, vecchio);
   t.apri();
   SL.ricorda('Il tuo codice monouso è 771234', FONTE);
-  SL.svuota();
+  const valori = () => SL.tutti().map((x) => x.valore).sort();
+  assert.deepEqual(valori(), ['771234'], 'prima di ready il codice letto adesso non ferma le uscite');
   assert.equal(readFileSync(t.percorso, 'utf8'), vecchio, 'prima di ready il file è stato toccato');
   pronta = true;
-  assert.ok(letto(), 'dopo ready il codice del file non è tornato');
+  assert.deepEqual(valori(), [CODICE, '771234'], 'dopo ready il registro salvato non si è unito a quello di adesso');
   assert.equal(readFileSync(t.percorso).subarray(0, 3).toString(), 'v10');
+  SL.svuota();
+  t.apri();
+  assert.deepEqual(valori(), [CODICE, '771234'], 'quello letto prima di ready non è stato salvato');
   t.fine();
 });
 
