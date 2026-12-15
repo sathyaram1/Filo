@@ -440,61 +440,11 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  // Riscatto: { code } → { ok, status, message, state? }.
-  // `code` è quello che l'utente ha incollato: il codice nudo, la riga intera
-  // del messaggio in cui è arrivato, o il link di filo.red. Niente tetto di
-  // caratteri sul campo, niente taglio: o dentro c'è un codice, o si dice.
-  // La lettura è lineare (#664): qui gira nel main, e un conto lento ferma
-  // tutte le schede.
-  // L'esito di ogni riscatto, da qualunque strada, lo contano i contatori del servizio (#1472): lo status, mai il codice.
-  async function doRedeem(rawCode) {
-    const out = await riscatta(rawCode);
-    require('../contatoriServizio').misura('invito', (out && out.status) || 'internal');
-    return out;
-  }
-  async function riscatta(rawCode) {
-    const codes = W.codesFromInput(rawCode || '');
-    if (!codes.length) return { ok: false, status: 'bad_code', message: W.redeemMessage('bad_code') };
-    const idErr = await identityProblem();
-    if (idErr) return { ok: false, status: 'no_identity', message: idErr };
-    // Il conteggio locale non passa al portafoglio (#1138): il server non si fida
-    // di crediti dichiarati dal PC, e al riscatto si entra coi soli crediti d'ingresso.
-    const localCredits = 0;
-    // Chi lo vedeva come saldo deve sentire dove va (#1353): si guarda prima che la chiave personale arrivi.
-    const conteggioLocale = W.conteggioLocaleInVista({ hasWallet: Boolean(lastServer && lastServer.hasWallet), keySource: await keySource() });
-    // Un saluto di otto lettere buone («Cara Sara») può stare davanti al
-    // codice vero (#664): a «non esiste» si prova il blocco dopo. Ogni altra
-    // risposta è del codice giusto (pieno, tuo, già dentro) e ferma la fila.
-    const daProvare = codes.slice(0, W.CODE_TRIES);
-    let r = null;
-    for (const code of daProvare) {
-      try {
-        r = await callable('walletRedeem', { code, localCredits });
-      } catch (e) {
-        return erroreChiamata(e);
-      }
-      if (!r || r.status !== 'invalid_code') break;
-    }
-    const status = (r && r.status) || 'internal';
-    if (status === 'invalid_code' && codes.length > daProvare.length) {
-      return { ok: false, status, message: W.tooManyCodesMessage(codes.length, daProvare.length) };
-    }
-    if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status, r) };
-    walletStore.save({ key: r.key, pseudonym: r.pseudonym, redeemedAt: new Date().toISOString() });
-    try { await globalThis.SN_AVVISO_CREDITI_MAIN?.ricordaIngresso(r.entryCredits != null ? r.entryCredits : r.credits); } catch (_) {}
-    // La config dei modelli effettivi legge la chiave a ogni chiamata: non c'è
-    // niente da ricaricare. Si avvisano le pagine che il saldo è cambiato, e
-    // la home si rifà: da adesso Filo risponde.
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
-    rinfrescaHome();
-    const state = await readState();
-    return {
-      ok: true, status, message: W.redeemOkMessage({ ...r, conteggioLocale }), conteggioLocale,
-      credits: r.credits, inviteCodes: r.inviteCodes, invitesLocked: r.invitesLocked || null, state,
-    };
-  }
-
-  on(MSG.WALLET_REDEEM, filoOnly(async (msg) => doRedeem((msg && msg.code) || '')));
+  // Come si entra: il posto chiesto da solo, la lista d'attesa, il codice dell'owner, l'avviso dell'esito (#3148).
+  const Ingresso = require('./walletIngresso')({
+    on, ctx, callable, filoOnly, readState: () => readState(), rinfrescaHome, erroreChiamata, identityProblem,
+  });
+  const { tryPendingInvite, redeemFromInvite, portaDentroInvito, readNotice } = Ingresso;
 
   // ── L'invito che arriva da fuori (#651) ───────────────────────────────────
   // Due strade portano un invito dentro Filo senza far ricopiare niente a
