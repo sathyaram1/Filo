@@ -490,6 +490,7 @@
     const a = v.azione;
     if (a.tipo === 'compito') return 'Affida a un agente';
     if (a.tipo === 'nessuna') return 'Chiudi senza altre azioni';
+    if (a.tipo === 'migrazione_fila') return 'Passa alla fila: migra le priorità';
     if (a.tipo === 'ambito') {
       // Le operazioni dette con le parole dell'elenco chiuso (ambiti.js), mai con quelle di chi propone.
       const A = global.SN_AMBITI;
