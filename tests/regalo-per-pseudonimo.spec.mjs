@@ -136,7 +136,6 @@ async function scriviNellaHome(page, comando) {
   return prima;
 }
 const ultimaBolla = (page) => page.locator('.dash-bubble').last();
-const leggiAppunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 
 test('«/gift NUMERO INIZIO» fa salire quel portafoglio; un’email non regala niente', async ({ app, openTab }) => {
   const crediti = await openTab('filo://credits/credits.html');
