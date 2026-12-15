@@ -71,8 +71,22 @@
 
   const nodi = new Map();
   const gruppiEl = new Map();
+  let ridisegno = false;
 
+  // Spostare nel DOM la riga in correzione le toglie il fuoco: non è l'utente che esce, quindi non salva né chiude, e
+  // campo e cursore tornano come erano (#872.5: la seconda riga aperta si richiudeva al salvataggio della prima).
   function disegna() {
+    const fuoco = inModifica && nodi.get(inModifica) && nodi.get(inModifica).el.contains(document.activeElement) ? document.activeElement : null;
+    const sel = fuoco && typeof fuoco.selectionStart === 'number' ? [fuoco.selectionStart, fuoco.selectionEnd, fuoco.selectionDirection] : null;
+    ridisegno = true;
+    try { ridisegnaGruppi(); } finally { ridisegno = false; }
+    if (fuoco && fuoco.isConnected && document.activeElement !== fuoco) {
+      fuoco.focus({ preventScroll: true });
+      if (sel) fuoco.setSelectionRange(...sel);
+    }
+  }
+
+  function ridisegnaGruppi() {
     const box = $('gruppi');
     const gs = gruppi(dati || {});
     $('vuoto').hidden = gs.length > 0;
