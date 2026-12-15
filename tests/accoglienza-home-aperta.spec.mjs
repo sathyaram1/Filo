@@ -82,7 +82,7 @@ async function homeCheChiedeIlCodice(app) {
 async function partitaLAccoglienza(app, home) {
   await expect(home.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 25_000 });
   await expect(home.locator('.dash-bubble-filo').first()).toContainText('Ciao, sono Filo');
-  await expect(home.locator('body')).not.toContainText(/codice d.invito|riscatta l.invito/i);
+  await expect(home.locator('body')).not.toContainText(/preparando il tuo accesso|riscatta l.invito/i);
   expect(await app.evaluate(() => globalThis.__homeDalModello)).toBe(0);
 }
 
@@ -189,7 +189,7 @@ test.describe('a intervista già fatta', () => {
     await expect(crediti.locator('#redeemMsg')).toContainText('riscattato', { timeout: 20_000 });
     await shell.locator('.tab').first().click();
     await expect(home.locator('#bubbles button', { hasText: 'Apri Crediti' })).toHaveCount(0, { timeout: 20_000 });
-    await expect(home.locator('body')).not.toContainText(/codice d.invito|riscatta l.invito/i);
+    await expect(home.locator('body')).not.toContainText(/preparando il tuo accesso|riscatta l.invito/i);
     await expect(home.locator('body')).toHaveAttribute('data-state', 'home');
     await expect(home.locator('#homeMessage')).toBeHidden();
     await expect(home.locator('#bubbles')).not.toContainText('Ciao, sono Filo');
