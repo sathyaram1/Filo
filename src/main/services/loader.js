@@ -6,6 +6,8 @@ const path = require('node:path');
 const SHARED = path.join(__dirname, '..', '..', 'shared');
 const SVC = __dirname;
 
+// Prima dei moduli condivisi: chi fra loro legge un indirizzo delle prove lo riceve da qui (#1540).
+require('../variabiliDiProva');
 // La politica sui modelli (#1520): constants.js la riespone, il server la incorpora col bake.
 require(path.join(SHARED, 'politicaModelli.js'));
 require(path.join(SHARED, 'modelli.js'));
