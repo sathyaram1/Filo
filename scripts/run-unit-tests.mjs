@@ -650,9 +650,10 @@ export function rigaRossaDelLanciatore(riga) {
   const elenco = (s) => s.split(', ').map((f) => f.replace(/\s+\(fermo da [^)]*\)$/, '').trim()).filter(Boolean);
   const chiusi = r.match(/^\[test:unit\] chiusi insieme, senza esito: (.+?)\.?$/);
   if (chiusi) return { file: elenco(chiusi[1]) };
-  if (!r.startsWith('[test:unit] ROSSO: ')) return null;
+  if (/^\[test:unit\] ROSSO: per .+? non è andato avanti niente/.test(r)) return { file: [] };
   const uno = r.match(/^\[test:unit\] ROSSO: (.+?) (?:non è andato avanti per |ha dato l'esito di tutte le sue prove)/);
   if (uno) return { file: [uno[1]] };
+  if (!/^\[test:unit\] ROSSO: node --test non raccoglieva .*era appeso lui/.test(r)) return null;
   const inCorso = r.match(/ In corso, senza esito: (.+?)\.$/);
   return { file: inCorso ? elenco(inCorso[1]) : [] };
 }
