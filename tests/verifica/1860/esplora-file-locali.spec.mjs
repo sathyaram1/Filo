@@ -56,8 +56,8 @@ for (const fusibile of [false, true]) {
             if (!wc) return { urls: webContents.getAllWebContents().map((w) => w.getURL()) };
             return wc.executeJavaScript(`({ testo: document.getElementById('t')?.textContent, img: document.getElementById('i')?.naturalWidth, titolo: document.title, frame: (() => { try { return document.getElementById('f').contentDocument?.body?.innerText } catch (e) { return 'cross:' + e.name } })() })`);
           });
-          return esito && esito.titolo !== 'Nota' ? esito : null;
-        }, { timeout: 20000 }).toBeTruthy();
+          return esito && esito.titolo && esito.titolo !== 'Nota' ? esito : null;
+        }, { timeout: 20000 }).toBeTruthy().catch((e) => { console.log('DIAG', JSON.stringify(esito)); throw e; });
         console.log(`fusibile ${fusibile}:`, JSON.stringify(esito));
         expect(esito.testo).toBe('nota locale');
         expect(esito.img).toBeGreaterThan(0);
