@@ -120,7 +120,7 @@ test('file trovato in chat nella home, coi crediti finiti: «Dai un nome sensato
     await chip.click({ button: 'right' });
     await menuDi(page).scegli('Dai un nome sensato');
     const stato = page.locator('.sn-rinomina .sn-rinomina-stato');
-    await expect(stato).toContainText('crediti', { timeout: 15000 });
+    await expect(stato).toContainText('non ha più credito', { timeout: 15000 });
     await expect(stato.locator('.sn-rinomina-rimedio')).toHaveText('Apri Crediti');
     await page.locator('.sn-rinomina').screenshot({ path: join(SHOTS, '1344-2-nome-home.png') });
     await stato.locator('.sn-rinomina-rimedio').click();
