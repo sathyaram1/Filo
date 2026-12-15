@@ -128,8 +128,10 @@ export function esisteNellInterfaccia(nome, { esatte, modelli }) {
     if (e.startsWith(conBuco ? pezzi[0] : n) && reNome.test(e)) return true;
   }
   for (const m of modelli) {
-    const re = new RegExp(`^${m.split(/\$\{[^}]*\}|%s|\{\w+\}/).map((p) => escape(p.replace(/\$\{[^}]*$/, ''))).join('.*')}${SEGUITO}`);
-    if (re.test(n)) return true;
+    const fissi = m.split(/\$\{[^}]*\}|%s|\{\w+\}/).map((p) => p.replace(/\$\{[^}]*$/, ''));
+    // Un modello che comincia col pezzo calcolato, o quasi senza parti fisse, combacerebbe con qualunque nome.
+    if (fissi[0].trim().length < 3 || fissi.join('').replace(/[^\p{L}]/gu, '').length < 4) continue;
+    if (new RegExp(`^${fissi.map(escape).join('.*')}${SEGUITO}`).test(n)) return true;
   }
   return false;
 }
