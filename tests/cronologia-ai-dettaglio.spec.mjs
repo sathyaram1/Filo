@@ -26,7 +26,8 @@ test('aprendo una voce di Spiega si vedono selezione e frase intere, oltre i 400
   expect(SELEZIONE.length).toBeGreaterThan(400);
   expect(FRASE.length).toBeGreaterThan(600);
   const altre = Array.from({ length: 40 }, (_, i) => spiega(`parola ${i}`, `una frase con parola ${i}`, `spiegazione ${i}`));
-  await registra(app, [spiega(SELEZIONE, FRASE, 'Un anacoluto è una frase che cambia costruzione a metà.'), ...altre]);
+  // A metà elenco: lì la posizione si può ritrovare esatta, in fondo la pagina non scorre oltre la sua fine.
+  await registra(app, [...altre.slice(0, 20), spiega(SELEZIONE, FRASE, 'Un anacoluto è una frase che cambia costruzione a metà.'), ...altre.slice(20)]);
   const page = await openTab('filo://history/history.html');
   await expect(page.locator('.sn-history-item')).toHaveCount(41, { timeout: 20_000 });
 
