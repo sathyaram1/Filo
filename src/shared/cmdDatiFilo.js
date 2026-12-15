@@ -153,7 +153,8 @@
   // per la shell; con la sonda del main una cartella che c'è prende il posto della vecchia (`cd progetto; rg x`).
   function dopoIlCd(parole, c) {
     const dest = parole.slice(1).filter((t) => t && !/^-/.test(t) && !/^\/[A-Za-z]$/.test(t)).pop();
-    if (!dest) return null;
+    // `cd` da solo porta alla casa in sh e in PowerShell 7: vale come una cartella in più.
+    if (!dest) return c.home && /^(cd|chdir|set-location|sl)$/.test(parole[0] || '') ? { c: { ...c, cwd: c.home }, certa: false } : null;
     const r = cartellaDa(dove(dest, c));
     if (!r || r.rete || r.provider) return null;
     let certa = false;
