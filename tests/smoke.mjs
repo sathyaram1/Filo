@@ -136,6 +136,16 @@ if (!ok) {
   process.exit(1);
 }
 
+// Il tasto destro arriva dopo le catture: l'app lo riscrive nel sentinel prima di chiudersi (#1052.3).
+let finale = result;
+try { finale = JSON.parse(readFileSync(sentinel, 'utf8')); } catch (_) {}
+const problemaMenu = problemaDelMenu(finale);
+if (problemaMenu) {
+  console.error(`[smoke] FAIL: ${problemaMenu}`);
+  console.error('[smoke] stderr:', Buffer.concat(stderrChunks).toString().slice(-2000));
+  process.exit(1);
+}
+
 console.log('[smoke] OK ✓');
 console.log('  └─ tab url:', tabs.tabs[0].url);
 console.log('  └─ tab title:', tabs.tabs[0].title);
