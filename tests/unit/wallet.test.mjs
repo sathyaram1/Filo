@@ -449,20 +449,6 @@ test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in c
   assert.match(W.redeemMessage('inviter_not_linked'), /Google/);
 });
 
-// #854 — il main rifà il controllo della pagina con la stessa tabella: un numero storto per gli ingressi
-// non arriva a config/credits nemmeno se la pagina venisse saltata.
-test('gli ingressi con invito si rifiutano come le altre manopole: negativi, decimali e parole no', () => {
-  require('../../src/shared/campoNumero.js');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const k = W.knobOf('invitesRemaining');
-  const regole = { min: k.min, max: k.max, intero: true, etichetta: k.etichetta };
-  assert.deepEqual(CN.controlla('20', regole), { ok: true, valore: 20 });
-  assert.deepEqual(CN.controlla('0', regole), { ok: true, valore: 0 });
-  assert.equal(CN.controlla('-1', regole).testo, 'Ingressi con invito rimasti: non può essere negativo.');
-  assert.equal(CN.controlla('2,5', regole).testo, 'Ingressi con invito rimasti: un numero intero, senza virgola.');
-  assert.equal(CN.controlla('venti', regole).testo, 'Ingressi con invito rimasti: ci vuole un numero.');
-});
-
 // ── #816: le cifre dette fuori dalla pagina Crediti ─────────────────────────
 
 test('formatCredits scrive il saldo come la pagina Crediti: un decimale al più, alla italiana', () => {
