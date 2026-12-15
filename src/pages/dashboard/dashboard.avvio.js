@@ -249,23 +249,21 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
 // accreditato la ricompensa per priorità (50/100/200/300, una volta sola) e
 // ci ritorna il testo da mostrare. Qui ringraziamo, spieghiamo cosa è cambiato
 // (testo non tecnico preso dalle note) e animiamo i crediti verso il profilo.
-// Sei appena entrato con un invito (#651): il collegamento aperto da fuori,
-// o il primo avvio dopo aver scaricato Filo dalla pagina dell'invito. I
-// crediti arrivano senza che tu chieda niente, e mentre guardi la home: il
-// main spinge l'avviso appena il riscatto è andato, e la home lo racconta
-// una volta sola (il segno «già visto» lo tiene il main).
+// L'esito dell'ingresso arrivato senza che tu chiedessi niente (#651, #3148): l'invito riscattato da fuori, la lista
+// d'attesa, il posto che arriva. Il main lo scrive, e la home lo racconta una volta sola (il «già visto» lo tiene lui).
 async function showInviteWelcome(n) {
-  if (!n || !n.text || !window.SN_CONFIRM_UI?.notify) return false;
-  const entrato = n.kind === 'entry';
-  await window.SN_CONFIRM_UI.notify({
+  const UI = window.SN_CONFIRM_UI;
+  if (!n || !n.text || !UI?.notify) return false;
+  // In lista: la strada della chiave propria sta a un clic, sulla pagina dove si mette.
+  if (n.kind === 'attesa' && UI.confirm) {
+    const apri = await UI.confirm({ title: 'Filo è al completo', text: n.text, okLabel: 'Usa una mia chiave', cancelLabel: 'Aspetto' });
+    if (apri) send({ type: MSG.OPEN_URL, url: 'filo://credits/credits.html' });
+    return true;
+  }
+  const entrato = n.kind === 'entry' || n.kind === 'posto';
+  await UI.notify({
     title: entrato ? 'Ti do il benvenuto in Filo' : 'Il tuo invito',
-    text: entrato
-      ? (n.invitesLocked === 'need_google'
-        ? `${n.text} Li trovi nella pagina Crediti, dove colleghi Google per avere anche inviti da dare.`
-        : (n.invitesLocked
-          ? `${n.text} Li trovi nella pagina Crediti.`
-          : `${n.text} Li trovi nella pagina Crediti, insieme ai tuoi inviti da dare.`))
-      : n.text,
+    text: n.text,
     okLabel: entrato ? 'Evviva!' : 'Va bene',
   });
   return true;
