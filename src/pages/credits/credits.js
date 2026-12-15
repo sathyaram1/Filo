@@ -125,7 +125,8 @@
   function renderNotice() {
     const w = wallet;
     if (w && w.notice && w.notice.text && !w.notice.seenCredits) {
-      conferma = w.notice.text;
+      // La frase della lista è già la riga dello stato: due volte la stessa no.
+      if (w.notice.text !== $('stato').textContent) conferma = w.notice.text;
       w.notice.seenCredits = true;
       Promise.resolve(chrome.runtime.sendMessage({ type: MSG.WALLET_NOTICE_SEEN, where: 'credits' })).catch(() => {});
     }
