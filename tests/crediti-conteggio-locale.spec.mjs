@@ -1,6 +1,6 @@
 // #1353 — il conteggio locale (crediti di prova tenuti sul computer) non si spaccia per soldi dell'utente:
-// con la chiave propria la pagina Crediti e la chat dicono che le richieste le paga la chiave, e al riscatto chi
-// vedeva quel numero, con la chiave propria o con quella di fabbrica, legge che lascia il posto ai crediti d'ingresso.
+// con la chiave propria la chat dice che le richieste le paga la chiave, e il riscatto, con la chiave propria o con
+// quella di fabbrica, dice che Filo è pronto senza cifre.
 //
 // Server dei crediti, identità e OpenRouter sono un HTTP locale (come ripiego-crediti.spec): le variabili vanno
 // nell'ambiente prima che la fixture lanci Electron, e nel main `fetch` manda openrouter.ai qui.
