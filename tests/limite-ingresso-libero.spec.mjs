@@ -271,9 +271,6 @@ test('(5) al 92% della settimana l’avviso della modalità leggera arriva una v
   await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
   await pagina.waitForTimeout(1500);
   await expect(pagina.locator('.sn-toast', { hasText: 'modello più leggero' })).toHaveCount(1);
-  const stato = await app.evaluate(async () => {
-    const { MSG } = globalThis.SN_MSG;
-    return globalThis.SN_LIMITE_MAIN.perLePagine();
-  });
+  const stato = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.perLePagine());
   expect(stato).toMatchObject({ stato: 'leggera', testoPercentuale: '92%', leggera: { accesa: true, perche: 'soglia' } });
 });
