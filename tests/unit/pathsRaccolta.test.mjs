@@ -36,6 +36,9 @@ const SESSIONE = {
   success: true,
 };
 
+// La porta delle uscite qui lascia passare: il suo giudizio si prova in usciteSegreti.test.mjs (#810.5).
+const porta = async () => ({ blocca: false });
+
 // I due LLM della pipeline: il primo propone l'intento, il secondo lo approva.
 function invokeAIFinto({ risposteGuess = 'disdire l’abbonamento', judgeOk = true } = {}) {
   const visti = [];
