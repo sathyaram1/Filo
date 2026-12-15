@@ -320,7 +320,7 @@
     const noto = Number.isFinite(n);
     const li = riquadro(numero(p.attivi), `${n === 1 ? 'posto attivo' : 'posti attivi'} su ${numero(p.massimi)}`,
       'Chi ha usato i modelli negli ultimi giorni (la manopola dei giorni per un posto attivo), contro i posti massimi.',
-      { barra: noto && massimi > 0 ? n / massimi : null });
+      { barra: noto && massimi > 0 ? n / massimi : null, menu: false });
     li.dataset.filtro = 'attivi';
     if (!attiviLetti.size) return li;
     li.classList.add('is-apribile');
