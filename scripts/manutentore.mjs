@@ -1894,6 +1894,10 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const G = await import('./giro-lettura.mjs');
       return G.manutentoreGiro(argv.slice(1), (op, d) => chiama(cred, op, d));
     }
+    case 'fila': {
+      const F = await import('./lib/fila-migrazione.mjs');
+      return F.comandoFila(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
