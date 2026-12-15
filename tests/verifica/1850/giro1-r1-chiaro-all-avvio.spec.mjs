@@ -24,14 +24,6 @@ test('r1 il registro in chiaro di prima sparisce dal disco poco dopo l’avvio, 
   });
   try {
     await primaFinestra(app);
-    const portachiavi = await app.evaluate(({ safeStorage }) => {
-      try { return { c: safeStorage.isEncryptionAvailable(), b: safeStorage.getSelectedStorageBackend?.() }; } catch (e) { return String(e); }
-    });
-    console.log('PORTACHIAVI nel contenitore:', JSON.stringify(portachiavi));
-    if (process.env.SONDA_1850) {
-      const letti = await app.evaluate(() => globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore));
-      console.log('SONDA dopo la prima domanda:', JSON.stringify(letti), 'file c’è:', existsSync(file));
-    }
     await expect.poll(() => existsSync(file), { timeout: 15_000, message: 'il file in chiaro è ancora sul disco dopo l’avvio' }).toBe(false);
   } finally {
     await chiudiApp(app);
