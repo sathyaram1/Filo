@@ -157,7 +157,7 @@
     const noto = (n) => typeof n === 'number' && Number.isFinite(n);
     const pct = noto(u.usoSettimanaUsd) && noto(u.limiteUsd) && u.limiteUsd > 0 ? Math.round((u.usoSettimanaUsd / u.limiteUsd) * 100) : null;
     const lim = noto(u.limiteUsd)
-      ? `limite ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(Number(u.limiteUsd))} $${u.limitePersonaleUsd != null ? ' personale' : ''}`
+      ? `limite ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2, useGrouping: true }).format(Number(u.limiteUsd))} $${u.limitePersonaleUsd != null ? ' personale' : ''}`
       : 'limite —';
     return `• ${u.pseudonym} — settimana ${pct == null ? '—' : `${pct}%`}, ${lim}`;
   }
