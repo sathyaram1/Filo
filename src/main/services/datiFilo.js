@@ -58,11 +58,11 @@ function perIlPerimetro() {
   return { datiFilo: cartelle(), variabili: variabili() };
 }
 
-function contestoDi(percorso) {
+function contestoDi(percorso, reale) {
   const win = process.platform === 'win32';
   // La sonda del disco solo per un percorso di questo computer: anche chiedere dove porta un percorso di rete lo contatta.
-  let locale = true;
-  try { locale = !require('./documentRead').percorsoDiRete(percorso); } catch (_) { locale = false; }
+  let locale = reale;
+  if (locale) { try { locale = !require('./documentRead').percorsoDiRete(percorso); } catch (_) { locale = false; } }
   return {
     home: os.homedir(), win, maiuscole: win || process.platform === 'darwin', ...perIlPerimetro(),
     ...(locale ? { esiste: () => 'ignoto' } : {}),
