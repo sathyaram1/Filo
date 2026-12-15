@@ -542,8 +542,7 @@
 
   // Voto: anonimo → invito al login; loggato → scrive su Firestore tramite il
   // main (BOARD_CAST_VOTE/BOARD_CLEAR_VOTE, DC2), che allega l'idToken del
-  // votante e accredita +10 crediti una sola volta per feedback per utente.
-  // Aggiornamento ottimistico locale per reattività immediata, poi sostituito
+  // votante. Aggiornamento ottimistico locale per reattività immediata, poi sostituito
   // dal tally REALE che il main rilegge da Firestore dopo la scrittura.
   //
   // Se l'utente non è ancora autenticato, il voto scelto NON va perso: dopo un
