@@ -114,8 +114,8 @@ export function menuDi(scheda) {
      */
     tastiera: (superficie.keyboard || paginaDi(scheda)?.keyboard || null),
     /** Ogni pannello del menu aperto, principale e sottomenu. */
-    pannelli: locator('.sn-menu'),
-    principale: locator('.sn-menu:not(.sn-menu-sub)'),
+    pannelli: locator(SELETTORI.pannelli),
+    principale: locator(SELETTORI.principale),
     /** La prima voce del pannello principale: la prima icona della griglia, che sta sempre in cima (#1434, #2555). */
     primaVoce: locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:visible').first(),
     /** La prima proposta del correttore: il primo testo del menu, subito sotto la griglia delle icone (#2555). */
