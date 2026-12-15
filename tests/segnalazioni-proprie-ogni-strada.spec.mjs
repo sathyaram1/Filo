@@ -158,7 +158,7 @@ test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia 
   await expect(home.locator('#thanksOverlay')).toHaveCount(0);
   expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
 
-  // Il premio arriva: al controllo dopo la home lo dice, con la cifra del server.
+  // Il movimento arriva: al controllo dopo la home ringrazia.
   await app.evaluate(async () => {
     globalThis.__grants = [{ at: new Date().toISOString(), credits: 50, why: `feedback_closed:${globalThis.__invii[0].id}` }];
     const reg = await globalThis.SN_FEEDBACK_MINE.leggi();
