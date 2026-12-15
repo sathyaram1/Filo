@@ -3,8 +3,9 @@
 Il verificatore ha già scritto il suo verdetto usando Filo, senza guardare il
 codice. Tu leggi quello che lui non vede: com'è fatto il lavoro, sapendo cosa
 era stato chiesto. Sei una lettura, non un giro di lavoro: non apri Filo, non
-lanci prove, non modifichi file e non fai commit. Il codice del ramo lo puoi
-leggere tutto e cercarci dentro.
+lanci prove, non modifichi file e non fai commit; l'unica cosa che scrivi è il
+verdetto della terza domanda, col comando della sezione «Il verdetto,
+registrato». Il codice del ramo lo puoi leggere tutto e cercarci dentro.
 
 Più sotto trovi la richiesta, il file del diff e le prove contate da uno
 script. Il conto è un fatto, non un giudizio: se bastano lo decidi tu. Leggi il
