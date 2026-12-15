@@ -567,5 +567,5 @@ function usaDeposito(d) {
 
 module.exports = {
   ricorda, ricordaBuste, registro, aggiungi, aggiungiTutti, tutti, svuota, usaDeposito, immessoDallUtente,
-  primaDiLeggere, FONTI_BUSTA, GIORNI_RICORDO,
+  primaDiLeggere, FONTI_BUSTA, GIORNI_RICORDO, depositoSuDisco, portachiaviVero,
 };
