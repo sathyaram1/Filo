@@ -184,3 +184,36 @@ test('rimuovi, ricerca e filtro funzionano anche tornando dal dettaglio', async 
   await page.reload();
   await expect(page.locator('.sn-history-item')).toHaveCount(3, { timeout: 20_000 });
 });
+
+test('tasto destro: Apri sulla voce, Copia sulla riga in cima porta tutta la conversazione, Rimuovi su un turno', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const conversazione = 'conv-847-tastodestro';
+  await registra(app, [
+    spiega('ellissi', 'Qui manca il verbo: è una ellissi.', 'Prima risposta sull\'ellissi.', { conversazione }),
+    { action: 'explain_selection', model: 'deepseek/deepseek-v4-pro', input: { selection: 'ellissi', sentence: 'Qui manca il verbo: è una ellissi.', turniDopo: [{ role: 'user', content: 'Un esempio?' }] }, output: 'Seconda risposta con un esempio.', costEur: 0.001, conversazione },
+    { action: 'translate_selection', input: { selection: 'fuori' }, output: 'outside', costEur: 0.001 },
+  ]);
+  const page = await openTab('filo://history/history.html');
+  await expect(page.locator('.sn-history-item')).toHaveCount(3, { timeout: 20_000 });
+
+  await page.locator('.sn-history-item', { hasText: 'Prima risposta' }).click({ button: 'right' });
+  await menuDi(page).scegli('Apri');
+  const d = page.locator('#dettaglio');
+  await expect(d.locator('.sn-history-turno')).toHaveCount(2, { timeout: 5000 });
+
+  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  await d.locator('.sn-history-dettaglio-titolo').click({ button: 'right' });
+  await menuDi(page).scegli('Copia');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Prima risposta sull\'ellissi.');
+  const copiato = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(copiato).toContain('Seconda risposta con un esempio.');
+  expect(copiato).not.toContain('outside');
+
+  await d.locator('.sn-history-turno').first().click({ button: 'right' });
+  await menuDi(page).scegli('Rimuovi');
+  await expect(d.locator('.sn-history-turno')).toHaveCount(1);
+  await expect(d.locator('.sn-history-output')).toHaveText('Seconda risposta con un esempio.');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sn-history-item')).toHaveCount(2);
+  await expect(page.locator('.sn-history-item', { hasText: 'Prima risposta' })).toHaveCount(0);
+});
