@@ -279,7 +279,7 @@
     const C = window.SN_CONFIRM_UI;
     const ok = C ? await C.confirm({
       title: 'Cancellare per sempre?',
-      text: `«${it.testo}» sparisce anche dal quaderno, e Filo non la riscrive dalla stessa conversazione.`,
+      parti: ['La riga', { citazione: it.testo }, 'sparisce anche dal quaderno, e Filo non la riscrive dalla stessa conversazione.'],
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return;
