@@ -254,8 +254,8 @@ function buildNoKeyDashboard(settings, saved) {
   suggestions.unshift(motivo === 'chiave'
     ? {
       carta: 'crediti',
-      icon: 'credits', text: 'Usa una tua chiave OpenRouter',
-      action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Crediti' },
+      icon: 'hourglass', text: 'Usa una tua chiave OpenRouter',
+      action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Uso di Filo' },
       importance: 3,
     }
     : inOpzioni(motivo === 'pesi-aperti'
