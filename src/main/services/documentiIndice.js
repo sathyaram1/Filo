@@ -43,12 +43,12 @@ const deps = {
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-const nelleProve = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_USER_DATA;
+const nelleProve = () => process.env.NODE_ENV === 'test' || !!variabileDiProva('FILO_USER_DATA');
 
 function cartellaDiSerie(chiave) {
   const d = DI_SERIE[chiave];
   if (!d) return '';
-  if (process.env[d.env]) return path.resolve(process.env[d.env]);
+  if (variabileDiProva(d.env)) return path.resolve(variabileDiProva(d.env));
   // Nelle prove le cartelle vere di chi le lancia restano fuori: una prova sceglie le sue.
   if (nelleProve()) return '';
   try { return require('electron').app.getPath(d.electron); } catch (_) { return ''; }
