@@ -228,7 +228,10 @@ function buildAttemptChain(settings, modelRef, action) {
 
   // Stesso ordine di fornitori di SN_CONST.canServeAction: se le due liste
   // divergono, «pronto» e «servibile» si contraddicono in silenzio (#663).
-  const out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
+  let out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
+  const leggera = out.length ? voceLeggera(settings, action) : null;
+  if (leggera && leggera.spenta) throw spentaInLeggera(action);
+  if (leggera) out = globalThis.SN_PROFILO_LEGGERO.applica(out, leggera);
   if (!out.length) {
     // Senza chiave la frase dice perché: in lista d'attesa, o l'accesso ancora in preparazione (#3148).
     let frase = '';
