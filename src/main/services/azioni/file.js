@@ -63,6 +63,8 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       output: { documentRead: String(percorso == null ? '' : percorso), ok: false, error: 'unreadable', detail: 'lettura non disponibile' },
     };
   }
+  // #810.14 — il file trovato sta nella cartella dati di Filo (anche oltre un collegamento o col nome quasi giusto).
+  if (r.error === 'dati_filo') return require('../datiFilo').fermo('LEGGI_DOCUMENTO', { documentRead: String(percorso == null ? '' : percorso) });
   // Il nome quasi giusto (#551) può aver portato a un file diverso da
   // quello valutato dal gate: se è fuori dal perimetro e nessuno ha
   // confermato, il testo non esce di qui.
