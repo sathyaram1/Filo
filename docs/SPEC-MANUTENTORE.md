@@ -11,7 +11,9 @@ Il manutentore fa quello che oggi fanno gli sviluppatori che «coordinano gli
 agenti»: fa in modo che il sistema di Filo funzioni e che migliori. Non fa i
 singoli lavori. Tre facce dello stesso compito:
 
-- **regia**: decide cosa si lavora, in che ordine, quanto in parallelo;
+- **regia**: tiene piena la fila coi giri di lettura e decide quanto in
+  parallelo; cosa entra e in che ordine lo decidono la fila e l'agente che
+  legge (SPEC-FILA, #3043);
 - **pronto soccorso**: un guasto, un deploy rosso, un lavoro che gira a vuoto
   si indagano al primo segnale, e si riaggiusta il lavoro perché prosegua;
 - **misura**: ogni cosa sospetta è un'opportunità. Cerca dati nuovi nei
