@@ -53,40 +53,39 @@ test('chiave senza tetto: resta il credito dell’account; senza risposta, la so
   assert.equal(W.ownKeyBalanceLine({ limit: 10, usage: 1.5, limit_remaining: 8.5, account: { credits: 25, usage: 5.5 } }), 'Spesi 1,50 $ · restano 8,50 $ su 10,00 $', 'col tetto conta il tetto');
 });
 
-test('crediti finiti: la frase dice quale chiave e cosa resta da fare, in chat e nel toast', () => {
-  // Propria rifiutata E personale a secco: tutte e due, e domani ne arrivano.
-  const both = W.outOfCreditsMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true, dailyCredits: 100 });
+test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast (#3148: limite della settimana)', () => {
+  // Propria rifiutata E personale al limite: tutte e due, e quando si riparte.
+  const both = W.outOfCreditsMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true });
   assert.match(both, /rifiutato la tua chiave/);
-  assert.match(both, /anche i crediti di Filo sono finiti/);
-  assert.match(both, /domani ne arrivano 100/);
-  assert.ok(!/mettere una tua chiave/.test(both), both);
-  // Propria rifiutata senza portafoglio: niente crediti di domani, la strada è un invito.
+  assert.match(both, /anche il limite di questa settimana: si riparte/);
+  assert.ok(!/mettere una tua chiave|crediti/.test(both), both);
+  // Propria senza credito e senza chiave personale: è il suo conto, niente inviti né crediti di Filo.
   const noWallet = W.outOfCreditsMessage({ usingOwnKey: true, hasWallet: false });
   assert.match(noWallet, /tua chiave OpenRouter non ha più credito/);
-  assert.match(noWallet, /riscatta un invito/);
-  assert.ok(!/domani/.test(noWallet), noWallet);
-  assert.ok(!/togli la chiave/.test(noWallet), noWallet);
-  // Personale a secco (nessuna chiave propria): i crediti di Filo.
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, hasWallet: true, dailyCredits: 100 }), /crediti di Filo sono finiti \(domani ne arrivano 100\)/);
+  assert.ok(!/invito|crediti|domani|toglila/.test(noWallet), noWallet);
+  // Personale al limite (nessuna chiave propria): il limite della settimana, e la strada della chiave propria.
+  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, hasWallet: true }), /^hai raggiunto il limite di questa settimana\. Si riparte .+ Intanto puoi usare una tua chiave OpenRouter\.$/);
 
   // In chat: la frase scritta da chi tiene le chiavi vince; senza, si legge dall'errore.
   const e402 = (extra) => Object.assign(new Error('OpenRouter 402: Key limit exceeded'), { status: 402, provider: 'openrouter', ...extra });
   assert.equal(CE.friendly(e402({ userMessage: 'frase del main' })), 'frase del main');
-  assert.match(CE.friendly(e402({ keySource: 'own', keyFallback: { status: 402, from: 'own', to: 'personal', failed: 402 } })), /anche i crediti di Filo sono finiti/);
-  assert.match(CE.friendly(e402({ keySource: 'own' })), /riscatta un invito/);
-  assert.match(CE.friendly(e402({ keySource: 'personal' })), /crediti di Filo sono finiti/);
-  assert.match(CE.friendly(e402({})), /Se usi già una chiave tua/, 'senza informazioni resta la frase prudente');
+  assert.match(CE.friendly(e402({ keySource: 'own', keyFallback: { status: 402, from: 'own', to: 'personal', failed: 402 } })), /anche il limite di questa settimana/);
+  assert.match(CE.friendly(e402({ keySource: 'own' })), /tua chiave OpenRouter non ha più credito/);
+  assert.match(CE.friendly(e402({ keySource: 'personal' })), /limite di questa settimana/);
+  assert.match(CE.friendly(e402({})), /limite di questa settimana/);
 });
 
 test('chiave rifiutata in chat: la frase rimanda alla pagina Crediti, non alle Impostazioni', () => {
-  for (const st of [401, 403, 402]) {
+  for (const st of [401, 403]) {
     const e = Object.assign(new Error(`OpenRouter ${st}: no`), { status: st, provider: 'openrouter' });
     const out = CE.friendly(e);
     assert.match(out, /Crediti/, `status ${st}: ${out}`);
     assert.ok(!/Impostazioni/.test(out), `status ${st} rimanda ancora alle Impostazioni: ${out}`);
   }
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /pagina Crediti/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, dailyCredits: 100 }), /pagina Crediti/);
+  // Il 402 non nomina la pagina: la strada è la chiave propria, e il tasto per arrivarci lo porta chi mostra l'errore.
+  const e402 = Object.assign(new Error('OpenRouter 402: no'), { status: 402, provider: 'openrouter' });
+  assert.ok(!/Impostazioni/.test(CE.friendly(e402)));
+  assert.equal(CE.rimedio({ keyRefused: true }), 'crediti');
 });
 
 // ── Il punto unico nel provider ──────────────────────────────────────────────
