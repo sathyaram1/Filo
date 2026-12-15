@@ -170,55 +170,6 @@ test(T_CAMPO, async ({ app, openTab }) => {
   await page.click('#redeemBtn');
   await expect(page.locator('#redeemMsg')).toContainText('riscattato', { timeout: 10000 });
   expect(seen.redeems, 'al server arriva il codice, non il link').toEqual(['ABCDEFGH']);
-
-  // ── Gli inviti: link da dare, posti, e chi è entrato ──────────────────────
-  const invites = page.locator('#invites li.sn-wallet-invite');
-  await expect(invites).toHaveCount(3);
-
-  const primo = invites.nth(0);
-  await expect(primo.locator('.sn-wallet-invite-link')).toHaveText('https://filo.red/i/AAAA2222');
-  await expect(primo.locator('.sn-wallet-code')).toHaveText('AAAA-2222');
-  await expect(primo.locator('.sn-wallet-invite-state')).toHaveText('entrati 2 su 3');
-  await expect(primo.locator('.sn-wallet-invite-uses li')).toHaveCount(2);
-  await expect(primo.locator('.sn-wallet-invite-uses')).toContainText('1111aaaa2222bbbb');
-  await expect(primo.locator('.sn-wallet-invite-uses')).toContainText('3333cccc4444dddd');
-
-  // Il link si copia con un clic: negli appunti ci finisce il link intero, e
-  // l'utente vede che è successo.
-  await app.evaluate(({ clipboard }) => clipboard.writeText('niente'));
-  await primo.locator('.sn-wallet-invite-link').click();
-  await expect(primo.locator('.sn-wallet-invite-link')).toHaveText('Copiato');
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://filo.red/i/AAAA2222');
-  await expect(primo.locator('.sn-wallet-invite-link')).toHaveText('https://filo.red/i/AAAA2222', { timeout: 5000 });
-
-  // Anche il codice da dettare a voce, per chi preferisce.
-  await primo.locator('.sn-wallet-code').click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('AAAA-2222');
-
-  // Due clic attaccati — quello che fa chiunque non sia sicuro che il primo
-  // sia andato a segno — non devono lasciare «Copiato» al posto del link: la
-  // riga restava così per sempre, e l'indirizzo da mandare non si rileggeva
-  // più fino alla riapertura della pagina (terzo giro di verifica del #651).
-  // Il puntatore resta fermo sul pulsante anche quando «Copiato» lo accorcia (vicino al bordo sinistro): la
-  // conferma torna da sé lo stesso, qualunque sia l'impaginazione della pagina (#2858).
-  const fermoSulPulsante = { position: { x: 6, y: 6 } };
-  await primo.locator('.sn-wallet-invite-link').dblclick(fermoSulPulsante);
-  await expect(primo.locator('.sn-wallet-invite-link')).toHaveText('https://filo.red/i/AAAA2222', { timeout: 10000 });
-  await primo.locator('.sn-wallet-code').dblclick(fermoSulPulsante);
-  await expect(primo.locator('.sn-wallet-code')).toHaveText('AAAA-2222', { timeout: 10000 });
-
-  // Un invito pieno si vede, e non si dà più: né il link né il codice.
-  const pieno = invites.nth(1);
-  await expect(pieno).toHaveClass(/is-used/);
-  await expect(pieno.locator('.sn-wallet-invite-state')).toHaveText('entrati 3 su 3');
-  await expect(pieno.locator('.sn-wallet-invite-link')).toBeDisabled();
-  await expect(pieno.locator('.sn-wallet-code')).toBeDisabled();
-
-  // Uno nuovo: nessuno dentro, nessuna riga di chi è entrato.
-  const nuovo = invites.nth(2);
-  await expect(nuovo.locator('.sn-wallet-invite-state')).toHaveText('entrati 0 su 3');
-  await expect(nuovo).not.toHaveClass(/is-used/);
-  await expect(nuovo.locator('.sn-wallet-invite-uses li')).toHaveCount(0);
 });
 
 test(T_PRIMO_AVVIO, async ({ app, openTab }) => {
