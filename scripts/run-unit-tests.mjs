@@ -531,8 +531,9 @@ export function orologioMacchina({ misura = misuraLavoro, ora = () => performanc
 
 /** PURA. */
 function durataDetta(ms) {
+  // Sotto il minuto in secondi: arrotondati, 30 secondi diventavano «1 minuto».
   const minuti = Math.round(ms / 60000);
-  return minuti >= 1 ? `${minuti} minut${minuti === 1 ? 'o' : 'i'}` : `${Math.round(ms / 1000)} secondi`;
+  return ms >= 60000 ? `${minuti} minut${minuti === 1 ? 'o' : 'i'}` : `${Math.round(ms / 1000)} secondi`;
 }
 
 /**
