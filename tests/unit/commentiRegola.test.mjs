@@ -174,7 +174,8 @@ const perFile = new Map(SRC.map((f) => {
 const vuota = (r) => r.trim() === '';
 
 test('nessuna data di calendario nei commenti: la cronologia la tiene git', () => {
-  const RE = /\b20\d\d-\d\d-\d\d\b|\b\d{1,2}\/\d{1,2}\/20\d\d\b/;
+  const MESI = 'gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre';
+  const RE = new RegExp(`\\b20\\d\\d-\\d\\d-\\d\\d\\b|\\b\\d{1,2}/\\d{1,2}/(20)?\\d\\d\\b|\\b(${MESI})\\s+20\\d\\d\\b`, 'i');
   const date = [];
   for (const [f, { commenti }] of perFile) for (const c of commenti) c.rows.forEach((r, i) => { if (RE.test(r)) date.push(`${f}:${c.ls + i}`); });
   assert.deepEqual(date, [], 'commenti con una data dentro');
