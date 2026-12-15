@@ -466,7 +466,7 @@
     const valore = !noto ? '—' : (pochi ? 'meno di 5' : `${v.completo === false ? 'almeno ' : ''}${formatInt(n)}`);
     const title = !noto ? `I contatori non si sono letti: ${fraseContatori(r && r.error)}.`
       : (pochi ? `${spiega} Meno di cinque: il numero esatto non si mostra, per non leggere il comportamento di un tester.` : spiega);
-    const li = riquadro(valore, nome(n), title, { nota: noto ? '' : 'non letti' });
+    const li = riquadro(valore, nome(n), title, { nota: noto ? '' : 'non letti', menu: false });
     const apriContatori = () => { location.hash = 'contatori'; };
     if (noto) {
       li.classList.add('is-apribile');
