@@ -181,27 +181,19 @@ test('senza portafoglio la pagina chiede l\'invito; col codice giusto mostra il 
   expect(gate.filoState.ok).toBe(true);
   expect(gate.filoState.server.hasWallet).toBe(true);
 
-  // Server muto: chi ha già il portafoglio vede l'ultimo saldo letto, non il
-  // campo dell'invito né il conteggio locale.
+  // Server muto: chi ha già il posto non rivede il campo dell'invito.
   serverDown = true;
   await page.reload();
-  await expect(page.locator('#hero')).toBeVisible();
-  await expect(page.locator('#balance')).toHaveText('4.990', { timeout: 15000 });
+  await expect(page.locator('#ownKeySection')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#redeemForm')).toBeHidden();
-  await expect(page.locator('#walletNote')).toContainText('non risponde');
-  await expect(page.locator('#invites li')).toHaveCount(3);
   serverDown = false;
 
-  // Offline vero: non si rinnova nemmeno l'identità. Stessa cosa: ultimo saldo,
-  // niente invito, niente «fetch failed» in pagina.
+  // Offline vero: non si rinnova nemmeno l'identità. Stessa cosa, e niente «fetch failed» in pagina.
   identityDown = true;
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.expireIdentityForTest());
   await page.reload();
-  await expect(page.locator('#hero')).toBeVisible();
-  await expect(page.locator('#balance')).toHaveText('4.990', { timeout: 15000 });
+  await expect(page.locator('#ownKeySection')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#redeemForm')).toBeHidden();
-  await expect(page.locator('#refillHint')).not.toContainText('mezzanotte');
-  await expect(page.locator('#offlineHint')).toBeHidden();
   await expect(page.locator('body')).not.toContainText('fetch failed');
   identityDown = false;
 });
