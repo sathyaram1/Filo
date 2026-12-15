@@ -7,6 +7,7 @@
 // electron si richiede dentro le funzioni: gli unit test girano senza Electron.
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const { variabileDiProva } = require('../variabiliDiProva');
 
 // Formati misti: hosts file ("0.0.0.0 dominio") e liste EasyList ("||dominio^", "dominio##selettore").
 // Le liste regionali portano le regole dei siti italiani e francesi, che EasyList non conosce.
