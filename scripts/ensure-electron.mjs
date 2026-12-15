@@ -160,5 +160,5 @@ if (!isInstalled()) {
   process.exit(1);
 }
 
-log(`Electron v${version} pronto in node_modules/electron/dist. Nota: in cloud (root, senza schermo) npx playwright test si accende da solo lo schermo virtuale con la sandbox spenta; gli altri comandi che aprono Electron si lanciano con node scripts/lancia-electron.mjs <comando>.`);
+log(`Electron v${version} pronto in node_modules/electron/dist. Nota: in cloud (root, senza schermo) npx playwright test, test:smoke, test:shoot, test:explore e test:prova si accendono da soli lo schermo virtuale con la sandbox spenta; un altro comando che apre Electron si lancia con node scripts/lancia-electron.mjs <comando>.`);
 process.exit(0);
