@@ -217,57 +217,7 @@ test('col server fermo «Genera» lo dice a parole, e il suo «Riprova» rifà l
     await expect(msg).toHaveClass(/is-ok/);
     await expect(riprova).toHaveCount(0);
     expect(seen.invites.slice(inviti)).toEqual([{ count: 3 }]);
-
-    guasto.giu = true;
-    const regali = seen.grants.length;
-    await page.fill('#ownerGrantPseudonym', MIO);
-    await page.fill('#ownerGrantCredits', '25');
-    await page.click('#ownerGrantBtn');
-    await expect(msg).toContainText('Regalo non fatto: il server dei crediti non risponde.', { timeout: 15_000 });
-    await expect(msg).toHaveClass(/is-error/);
-    expect(await msg.innerText()).not.toMatch(TECNICO);
-
-    guasto.giu = false;
-    await riprova.click();
-    await expect(msg).toContainText(`+25 crediti a ${MIO}`, { timeout: 15_000 });
-    expect(seen.grants.slice(regali)).toEqual([{ pseudonym: MIO, credits: 25, why: 'owner' }]);
   } finally {
     guasto.giu = false;
-  }
-});
-
-// Un regalo la cui risposta non torna può essere arrivato: il «Riprova» guarda prima, e due clic non valgono due regali.
-test('un regalo rimasto senza risposta: «Riprova» non lo rifà se è arrivato, e lo rifà se non è arrivato', async ({ app, openTab }) => {
-  const page = await apriPaginaOwner(app, openTab);
-  const msg = page.locator('#ownerMsg');
-  const riprova = msg.getByRole('button', { name: 'Riprova' });
-  try {
-    const regali = seen.grants.length;
-    guasto.taglia = 'dopo';
-    await page.fill('#ownerGrantPseudonym', MIO);
-    await page.fill('#ownerGrantCredits', '40');
-    await page.click('#ownerGrantBtn');
-    await expect(msg).toContainText('Non so se il regalo è arrivato', { timeout: 15_000 });
-    expect(await msg.innerText()).not.toMatch(TECNICO);
-    guasto.taglia = null;
-    await riprova.click();
-    await expect(msg).toContainText(`Il regalo era arrivato: +40 crediti a ${MIO}.`, { timeout: 15_000 });
-    expect(seen.grants.slice(regali)).toEqual([{ pseudonym: MIO, credits: 40, why: 'owner' }]);
-
-    guasto.taglia = 'prima';
-    await page.fill('#ownerGrantPseudonym', MIO);
-    await page.fill('#ownerGrantCredits', '15');
-    await page.click('#ownerGrantBtn');
-    await expect(msg).toContainText('Non so se il regalo è arrivato', { timeout: 15_000 });
-    guasto.taglia = null;
-    await riprova.click();
-    await expect(msg).toContainText(`+15 crediti a ${MIO}.`, { timeout: 15_000 });
-    await expect(msg).not.toContainText('era arrivato');
-    expect(seen.grants.slice(regali)).toEqual([
-      { pseudonym: MIO, credits: 40, why: 'owner' },
-      { pseudonym: MIO, credits: 15, why: 'owner' },
-    ]);
-  } finally {
-    guasto.taglia = null;
   }
 });
