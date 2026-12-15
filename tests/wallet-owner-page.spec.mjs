@@ -205,7 +205,7 @@ test('col server fermo «Genera» lo dice a parole, e il suo «Riprova» rifà l
     await page.fill('#ownerInviteCount', '3');
     await page.click('#ownerInvitesBtn');
     await expect(msg).toHaveClass(/is-error/, { timeout: 15_000 });
-    await expect(msg).toContainText('Codici non generati: il server dei crediti non risponde.');
+    await expect(msg).toContainText('Codici non generati: il server dei posti non risponde.');
     expect(await msg.innerText()).not.toMatch(TECNICO);
     await expect(riprova).toBeVisible();
 
