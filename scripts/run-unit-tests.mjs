@@ -763,10 +763,13 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
     const { testo, nuove } = righeNuove(avanzamento);
     const ora = tempo();
     const vero = performance.now();
-    if (testo.length !== dimensione) { dimensione = testo.length; cambiata = vero; }
     // Una prova che rilancia file veri col suo ambiente li fa scrivere qui, col percorso dei nostri: quei segnali
     // chiudevano il file vero appena partito, senza esiti (#1866). Valgono solo quelli dei file del nostro node --test.
     const segnali = finite ? righeNuove(finite).nuove.filter((r) => r.da === c.pid) : [];
+    // Un passo di un file che non è il primo node non lo scrive nell'avanzamento, ma la corsa sta andando avanti (#1866).
+    passiVisti += segnali.filter((r) => r.passo).length;
+    const avanti = testo.length + passiVisti;
+    if (avanti !== dimensione) { dimensione = avanti; cambiata = vero; }
     for (const r of segnali) {
       if (!r.finite) continue;
       figli[r.finite] = Array.isArray(r.figli) ? r.figli : [];
