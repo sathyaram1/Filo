@@ -10,7 +10,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  accendiSchermi, accendiSchermo, preparaLancioElectron, SCHERMI_LAVORATORI, senzaSchermo, usaSchermoDelLavoratore, xvfbDisponibile,
+  accendiSchermi, accendiSchermo, preparaLancioElectron, SCHERMI_LAVORATORI, schermoPerLoScript, senzaSchermo, usaSchermoDelLavoratore,
+  xvfbDisponibile,
 } from '../../scripts/lib/schermo-virtuale.mjs';
 import { datiWorker } from '../../scripts/lib/dati-worker.mjs';
 import { aspettaChe, TETTO_ATTESA_MS } from '../helpers/attese.mjs';
