@@ -128,9 +128,11 @@ const modelliDi = (parola) => seen.completions.filter((c) => c.testo.includes(pa
 
 async function chatCol(app, h, parola) {
   const t0 = Date.now();
-  const bolla = await chiedi(h, `domanda ${parola}`);
-  await expect(bolla).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  const prima = await h.locator('.dash-bubble-filo').count();
+  await chiedi(h, `domanda ${parola}`);
+  await expect(h.locator('.dash-bubble-filo').nth(prima)).toContainText('RISPOSTA-OK', { timeout: 30_000 });
   console.log(`[misura] risposta della chat (${parola}): ${Date.now() - t0} ms`);
+  await expect.poll(() => modelliDi(`domanda ${parola}`).length, { timeout: 10_000 }).toBeGreaterThan(0);
   return modelliDi(`domanda ${parola}`);
 }
 
