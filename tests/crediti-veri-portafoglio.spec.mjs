@@ -210,7 +210,7 @@ test('una lettura del saldo partita prima e finita dopo non prende il posto di q
   expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.ultimaLettura().state.server.balance.credits)).toBe(3900);
 });
 
-test('invio di una segnalazione col portafoglio: niente +5, il conteggio locale fermo, il premio lo mostra la pagina Crediti', async ({ app, openTab }) => {
+test('invio di una segnalazione col portafoglio: niente cifre né premi, il conteggio locale fermo', async ({ app }) => {
   const page = await homeDiAvvio(app);
   await riscatta(app);
   await app.evaluate(() => {
