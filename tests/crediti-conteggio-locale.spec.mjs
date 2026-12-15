@@ -202,10 +202,9 @@ test.describe('chiave di fabbrica', () => {
     const out = await app.evaluate(() => globalThis.SN_WALLET_MAIN.redeemFromInvite('ABCD-EFGH'));
     expect(out.ok, JSON.stringify(out)).toBe(true);
     const page = await openTab('filo://credits/credits.html');
-    // La frase d'ingresso la scrive il modulo (#1593.1): qui si controlla che arrivi intera, numero e conteggio compresi.
-    const attesa = await app.evaluate(() => globalThis.SN_WALLET.entryNoticeText({ credits: 5000, conteggioLocale: true }));
-    expect(attesa).toContain('5.000 crediti');
-    expect(attesa).toContain(FRASE);
+    // La frase d'ingresso la scrive il modulo (#1593.1): qui si controlla che arrivi intera, e senza cifre (#3148).
+    const attesa = await app.evaluate(() => globalThis.SN_WALLET.entryNoticeText());
+    expect(attesa).toBe('L’invito ha funzionato: Filo è pronto.');
     await expect(page.locator('#walletNote')).toHaveText(attesa, { timeout: 15_000 });
   });
 });
