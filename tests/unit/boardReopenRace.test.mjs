@@ -1,6 +1,6 @@
 // Unit test dell'handler BOARD_REOPEN (src/main/services/handlers/board.js) di
 // fronte a una RETE INSTABILE fra le due scritture Firestore della riapertura a
-// pagamento (feedback #269).
+// riapertura (feedback #269). Da #3148 riaprire è gratis: nessun credito scalato né reso.
 //
 // Stesso harness di decksImportExportHandler.test.mjs: si registra l'handler con
 // `on`/`ctx` finti, si stubbano SN_CREDITS / SN_FEEDBACK / SN_MANAGE_REVIEW e la
