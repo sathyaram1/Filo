@@ -278,7 +278,7 @@ test('l’Aiuto nell’Editor senza invito: la risposta mancata è segnata come 
   await apriAiuto(app, page);
   await chiediAllAiuto(page, 'di cosa parla?');
   const errore = page.locator('.sn-sidebar-msg-assistant.sn-sidebar-msg-error');
-  await expect(errore).toContainText(/invito|Crediti/, { timeout: 30_000 });
+  await expect(errore).toContainText(/tua chiave/, { timeout: 30_000 });
   const tasto = page.locator('.sn-sidebar-choice', { hasText: 'Apri Crediti' });
   await expect(tasto).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/663-editor-aiuto.png` }).catch(() => {});
