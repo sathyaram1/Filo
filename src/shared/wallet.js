@@ -191,8 +191,7 @@
     return `OpenRouter ha rifiutato la tua chiave (${keyRefusalReason(status)}): ho usato i crediti di Filo.`;
   }
 
-  // Lo stato nella pagina Crediti: l'ultimo rifiuto, e cosa succede finché la
-  // chiave resta lì. `at` è ISO.
+  // Lo stato nella pagina dell'uso: l'ultimo rifiuto, e cosa succede finché la chiave resta lì. `at` è ISO.
   // `usedCredits === false`: il ripiego non ha risposto, niente è stato speso.
   function ownKeyRefusalNote({ at, status, usedCredits } = {}) {
     let quando = '';
@@ -203,9 +202,9 @@
       }
     } catch (_) { quando = ''; }
     if (usedCredits === false) {
-      return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}). Finché resta qui, ogni chiamata prova prima lei; se la rifiuta, Filo usa i tuoi crediti.`;
+      return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}). Finché resta qui, ogni chiamata prova prima lei; se la rifiuta, Filo usa la tua settimana.`;
     }
-    return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}) e Filo ha usato i tuoi crediti. Finché resta qui, ogni chiamata prova prima lei.`;
+    return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}) e Filo ha usato la tua settimana. Finché resta qui, ogni chiamata prova prima lei.`;
   }
 
   // Gli ultimi sei caratteri della chiave, per riconoscerla senza mostrarla.
