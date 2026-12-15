@@ -319,7 +319,7 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
   const turno = g.migrazione && Number.isInteger(g.migrazione.turno) ? g.migrazione.turno : null;
   if (turno) console.log(`Passaggio della migrazione, turno ${turno}: al più ${trattino(g.config && g.config.maxFila)} in fila, il tetto non vale.`);
   console.log(righeGiro(g).join('\n'));
-  if (!g.candidati.length) { console.log(migrazione ? 'Niente da leggere nel passaggio della migrazione.' : 'Niente da giudicare.'); return 0; }
+  if (!g.candidati.length) { console.log(migrazione ? 'Niente da leggere nel passaggio della migrazione.' : (catalogo ? 'Catalogo vuoto.' : 'Niente da giudicare.')); return 0; }
   for (const d of ['schede', 'domande', 'testi', 'git', 'fila/schede', 'fila/testi']) mkdirSync(join(cartella, d), { recursive: true });
 
   let esito;
