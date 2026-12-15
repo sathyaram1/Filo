@@ -726,6 +726,7 @@
   function applyConfig(cfg) {
     applyStatoChiavi(cfg);
     renderModelRegistry(cfg.modelRegistry || {});
+    window.SN_PREDEFINITI_LEGGERO?.carica(cfg.profiloLeggero);
     renderModelsGrid(cfg.models || {});
     caricaStime();
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
