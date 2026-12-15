@@ -106,7 +106,8 @@ test('dalla chat: ripristino con proxy e chiave, poi «annulla» a parole: il bo
   await bottone.click();
   await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
   await scrollConfirmToEnd(chat);
-  await clickConfirm(chat, 'ok');
+  if ((await confirmState(chat)).hasInput) await chat.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  expect(await chat.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'))).toBe(true);
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 8_000 }).toBe('dark');
   expect(await segreti(app), 'dopo l\'annullo ci sono ancora').toEqual({ dc: PROXY_DC, res: PROXY_RES, sb: CHIAVE_SB });
   const html = await chat.evaluate(() => document.body.innerText);
