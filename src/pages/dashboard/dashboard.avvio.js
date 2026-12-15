@@ -345,77 +345,18 @@ function inCodaPopup(fn) {
   return codaPopup;
 }
 
+// Le segnalazioni di questa installazione risolte (o chiuse) da quando non guardava: si ringrazia e si spiega cosa è
+// cambiato, senza cifre (#3148: le segnalazioni non hanno premi).
 async function maybeShowFeedbackRewards() {
   try {
     let res;
     try { res = await send({ type: MSG.GET_FEEDBACK_REWARDS }); } catch (_) { return; }
     if (!res || !res.ok || !Array.isArray(res.rewards) || !res.rewards.length) return;
-    renderFeedbackRewards(res.rewards, res.totalCredits || 0);
+    renderFeedbackRewards(res.rewards);
   } finally { fineRicompenseAvvio(); }
 }
 
-// Anima alcune "monete credito" dorate dal centro dello schermo verso l'icona
-// profilo in alto a destra. Decorativa, best-effort, rispetta prefers-reduced-motion.
-function flyCreditsToAccount(amount) {
-  try {
-    const reduce = !!(window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    // Token `motion`: moltiplica le durate; a 0 il volo non parte, come col movimento ridotto del sistema.
-    const k = self.SN_THEME_TOKENS ? self.SN_THEME_TOKENS.motionFactor(document) : 1;
-    if (reduce || !k) return;
-    const n = Math.max(1, Math.round(Number(amount) || 0));
-    // Il profilo nel «+» chiuso non si vede: i crediti volano lì.
-    const visibile = (n) => { const r = n && n.isConnected ? n.getBoundingClientRect() : null; return r && r.width ? r : null; };
-    const target = visibile(accountCtrlBtn) || visibile($('altroPiu'));
-    const tx = target ? target.left + target.width / 2 : Math.max(24, window.innerWidth - 26);
-    const ty = target ? target.top + target.height / 2 : 26;
-    const ox = window.innerWidth / 2;
-    const oy = window.innerHeight / 2;
-    const GOLD = '#e0a93f';
-
-    const layer = document.createElement('div');
-    layer.className = 'dash-credit-fly';
-    layer.setAttribute('aria-hidden', 'true');
-    Object.assign(layer.style, {
-      position: 'fixed', inset: '0', zIndex: '2147483647',
-      pointerEvents: 'none', overflow: 'hidden',
-    });
-    document.body.appendChild(layer);
-    // Bersaglio e partenza sono punti della finestra; col testo ingrandito i px delle monete valgono z volte tanto.
-    const z = Number(layer.currentCSSZoom) > 0 ? Number(layer.currentCSSZoom) : 1;
-
-    const coinSvg = (self.SN_ICONS?.credits?.(22)) || '●';
-    const count = Math.min(9, Math.max(5, Math.round(n / 40) + 4));
-    let maxEnd = 1000 * k;
-    for (let i = 0; i < count; i++) {
-      const c = document.createElement('div');
-      c.innerHTML = coinSvg;
-      Object.assign(c.style, {
-        position: 'fixed', left: '0', top: '0', width: '22px', height: '22px',
-        color: GOLD, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.4))',
-        willChange: 'transform, opacity',
-      });
-      layer.appendChild(c);
-      const sx = ox + (Math.random() - 0.5) * 120;
-      const sy = oy + (Math.random() - 0.5) * 80;
-      const mx = (sx + tx) / 2 + (Math.random() - 0.5) * 80;
-      const my = Math.min(sy, ty) - 50 - Math.random() * 50;
-      const delay = i * 45 * k;
-      const dur = (700 + i * 50 + Math.random() * 140) * k;
-      maxEnd = Math.max(maxEnd, delay + dur);
-      try {
-        c.animate([
-          { transform: `translate(${sx / z}px,${sy / z}px) scale(.6)`, opacity: 0 },
-          { transform: `translate(${mx / z}px,${my / z}px) scale(1.05)`, opacity: 1, offset: 0.5 },
-          { transform: `translate(${tx / z}px,${ty / z}px) scale(.45)`, opacity: 0 },
-        ], { duration: dur, delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      } catch (_) {}
-    }
-    setTimeout(() => { try { layer.remove(); } catch (_) {} }, maxEnd + 200);
-  } catch (_) {}
-}
-
-function renderFeedbackRewards(rewards, totalCredits) {
+function renderFeedbackRewards(rewards) {
   const overlay = document.createElement('div');
   overlay.className = 'dash-recap-overlay dash-thanks-overlay';
   overlay.id = 'thanksOverlay';
