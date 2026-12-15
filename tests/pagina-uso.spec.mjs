@@ -144,6 +144,7 @@ test('20%, 92% e 100%: percentuale, stato e giorno dell’azzeramento, aggiornat
   await expect(pagina.locator('#percentuale')).toHaveText('92%', { timeout: 10_000 });
   await expect(pagina.locator('#stato')).toHaveText(`Fino a ${giorno} rispondo con un modello più leggero. Hai usato più del 90% della settimana.`);
   await senzaCreditiNeDollari(pagina);
+  await pagina.waitForTimeout(600); // la barra arriva al suo posto con una transizione
   await pagina.screenshot({ path: 'tests/.shots/3148-uso-92.png' });
 
   // 100%: il limite, col giorno vero e la strada della chiave propria.
