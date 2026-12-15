@@ -187,7 +187,7 @@ test.describe('chiave di fabbrica', () => {
   test.beforeAll(() => { process.env.FILO_DEFAULT_OPENROUTER_KEY = FACTORY_KEY; });
   test.afterAll(() => { delete process.env.FILO_DEFAULT_OPENROUTER_KEY; });
 
-  test('il conteggio resta il saldo di prova; il riscatto dalla pagina dice dove va', async ({ app, openTab }) => {
+  test('il conteggio resta il saldo di prova; il riscatto dalla pagina dice che Filo è pronto', async ({ app, openTab }) => {
     await versoIlFinto(app);
     expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.keySource())).toBe('factory');
     const page = await openTab('filo://credits/credits.html');
