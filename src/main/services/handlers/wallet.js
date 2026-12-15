@@ -846,10 +846,11 @@ module.exports = function register(on, ctx) {
   // Un avviso ogni 10 minuti al massimo: il 402 arriva a ogni chiamata fino all'azzeramento, e un toast per chiamata
   // sarebbe un martello. La frase si scrive qui, dove si sa quale chiave ha rifiutato (#629) e quando si riparte, e
   // resta sull'errore (userMessage) per la chat e per ogni altra funzione che lo racconta.
+  // Senza attese prima di userMessage: chi lancia l'errore non aspetta, e una frase scritta dopo non arriva a nessuno.
   let lastNoticeAt = 0;
   async function outOfCreditsNotice(err) {
     const src = err && err.keySource;
-    const usingOwnKey = src ? src === 'own' : await ownKeySet();
+    const usingOwnKey = src ? src === 'own' : Limite.chiavePropria();
     const fallbackFailed = Boolean(err && err.keyFallback && err.keyFallback.failed);
     if (src === 'personal' || fallbackFailed) Limite.dopo402();
     const text = W.outOfCreditsMessage({
