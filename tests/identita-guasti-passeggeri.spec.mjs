@@ -3,7 +3,7 @@
 // esplicito. Server e identità sono un HTTP locale.
 
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { electron } from './helpers/electronAlTurno.mjs';
