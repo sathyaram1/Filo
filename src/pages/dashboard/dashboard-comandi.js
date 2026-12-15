@@ -152,11 +152,14 @@
     return { utenti };
   }
 
+  // La settimana ignota è un trattino, mai uno zero.
   function rigaPersona(u) {
-    const b = u.balance || {};
-    const saldo = b.credits == null ? 'saldo non letto' : `${crediti(b.credits)} crediti`;
-    const chi = u.invitedBy === 'owner' ? 'te' : String(u.invitedBy || '');
-    return `• ${u.pseudonym} — ${saldo}${chi ? `, invitata da ${chi}` : ''}`;
+    const ML = global.SN_MANOPOLE_LIMITE;
+    const pct = ML ? ML.percentualeSettimana(u) : null;
+    const lim = Number.isFinite(Number(u.limiteUsd)) && u.limiteUsd != null
+      ? `limite ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(Number(u.limiteUsd))} $${u.limitePersonaleUsd != null ? ' personale' : ''}`
+      : 'limite —';
+    return `• ${u.pseudonym} — settimana ${pct == null ? '—' : `${pct}%`}, ${lim}`;
   }
 
   // «/users altri» sfoglia la vista letta all'ultimo «/users», senza rileggerla:
