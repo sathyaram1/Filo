@@ -136,7 +136,7 @@
   }
 
   // Il tetto che il credito rimasto paga, dal 402 del router («can only afford 20000»); null se non lo dice, se non è
-  // sotto il tetto chiesto o se è sotto il minimo utile: lì i crediti sono finiti davvero.
+  // sotto il tetto chiesto o se è sotto il minimo utile: lì il limite della settimana è raggiunto davvero (#3148).
   const PUO_PAGARE = /can only afford\s+([\d.,]+)/i;
   function tettoDelCredito(errText, chiesto) {
     const n = numeroIn(String(errText || ''), PUO_PAGARE);
