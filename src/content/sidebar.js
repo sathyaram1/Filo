@@ -2090,6 +2090,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       ? `ricerca fra i documenti ${r && r.annullata ? 'annullata' : 'non riuscita'}`
       : (r.cartellaMancante ? `cartella non trovata: ${breve(r.cartellaMancante, 80)}`
         : r.cartellaDiRete ? `cartella su un altro computer, non ci cerco: ${breve(r.cartellaDiRete, 80)}`
+        : r.cartellaDatiFilo ? 'è la cartella dei file interni di Filo, dove stanno le tue chiavi: non ci cerco'
         : `${esitoDocumenti(r)} fra i tuoi documenti «${breve(p.cosa, 60)}»${r.fermata ? ', fermata da te' : ''}`);
     const fatta = riga || appendActionLog('');
     if (fatta) {
