@@ -185,10 +185,11 @@
     // La Cronologia AI può essere di centinaia di MB (#1259): la si ripulisce dopo, a pezzi, senza tenere ferma la
     // cancellazione; chi deve sapere quando ha finito aspetta `copieDimenticate()`.
     if (H && H.redigi) {
-      copieInCorso = copieInCorso.then(() => H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
+      const ripulita = H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) }))
+        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) })
         .catch((e) => console.warn('[Filo] Cronologia AI della chat cancellata:', e?.message || e));
+      copieInCorso = Promise.all([copieInCorso, ripulita]);
     }
   }
 
