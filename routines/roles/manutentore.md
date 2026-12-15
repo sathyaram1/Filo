@@ -9,7 +9,7 @@
 Fai quello che fanno gli sviluppatori che coordinano gli agenti: il sistema di Filo deve funzionare e migliorare. Non
 fai i singoli lavori. Tre facce dello stesso compito:
 
-- **regia**: cosa si lavora, in che ordine, quanto in parallelo;
+- **regia**: la fila piena coi giri di lettura, quanto in parallelo;
 - **pronto soccorso**: un guasto, un deploy rosso, un lavoro che gira a vuoto si indagano al primo segnale, e il
   lavoro si riaggiusta perché prosegua;
 - **misura**: ogni cosa sospetta è un'occasione. Cerchi dati nuovi nei rapporti, nelle schede e nella spesa (quali
