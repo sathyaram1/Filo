@@ -6,11 +6,13 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path, { join } from 'node:path';
-import fs, { mkdirSync, writeFileSync } from 'node:fs';
+import fs, { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import fsp from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
+const RADICE = join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 require('../../src/shared/contenutoEsterno.js');
 require('../../src/shared/cmdClassify.js');
 require('../../src/shared/actionLevels.js');
