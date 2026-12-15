@@ -138,7 +138,9 @@ if (isMain) {
   const fileServer = join(dir, FILE_DIFF_SERVER);
   if (server && server.diff !== undefined) writeFileSync(fileServer, server.diff, { encoding: 'utf8', mode: 0o600 });
   else rmSync(fileServer, { force: true });
-  scriviRicevuta(root, { ramo, base: estremi.base, head: estremi.head, prove: conta.conto.lavoro, riga: rigaDelConto(conta.conto) }, { dir });
+  scriviRicevuta(root, {
+    ramo, base: estremi.base, head: estremi.head, prove: conta.conto.lavoro, riga: rigaDelConto(conta.conto), ...(server && server.head ? { shaServer: server.head } : {}),
+  }, { dir });
   console.log([
     testoDelRuolo({ root }).replace(/\s+$/, ''),
     '',
