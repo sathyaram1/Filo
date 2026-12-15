@@ -254,12 +254,8 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
 async function showInviteWelcome(n) {
   const UI = window.SN_CONFIRM_UI;
   if (!n || !n.text || !UI?.notify) return false;
-  // In lista: la strada della chiave propria sta a un clic, sulla pagina dove si mette.
-  if (n.kind === 'attesa' && UI.confirm) {
-    const apri = await UI.confirm({ title: 'Filo è al completo', text: n.text, okLabel: 'Usa una mia chiave', cancelLabel: 'Aspetto' });
-    if (apri) send({ type: MSG.OPEN_URL, url: 'filo://credits/credits.html' });
-    return true;
-  }
+  // In lista la home lo dice già, nel suo messaggio e con la carta per la chiave propria: un riquadro sopra ripeterebbe la frase.
+  if (n.kind === 'attesa') return true;
   const entrato = n.kind === 'entry' || n.kind === 'posto';
   await UI.notify({
     title: entrato ? 'Ti do il benvenuto in Filo' : 'Il tuo invito',
