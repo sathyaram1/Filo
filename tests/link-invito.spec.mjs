@@ -232,7 +232,9 @@ test(T_PRIMO_AVVIO, async ({ app, openTab }) => {
   await expect(home.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
   const detto = await confirmText(home);
   expect(detto).toContain('invito ha funzionato');
-  expect(detto).toContain('5.000 crediti');
+  // #3148: il benvenuto dice che Filo è pronto, senza cifre né inviti da dare.
+  expect(detto).toContain('Filo è pronto');
+  expect(detto).not.toContain('crediti');
 
   // E la pagina Crediti lo dice a sua volta, col saldo vero del server.
   const page = await openTab('filo://credits/credits.html');
