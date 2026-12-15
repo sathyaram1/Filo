@@ -104,6 +104,7 @@ if (process.env.NODE_ENV === 'test') {
     globalThis.__filoUpdater = require('./updater');
     globalThis.__filoAlarmWatcher = require('./services/alarmWatcher');
     globalThis.__filoAvvisoSistema = require('./services/avvisoSistema');
+    globalThis.__filoNotificheDiProva = require('./test-window-mode').notificheDiProva;
     globalThis.__filoCancellaTutto = require('./cancellaTutto');
   } catch (_) {}
 }
