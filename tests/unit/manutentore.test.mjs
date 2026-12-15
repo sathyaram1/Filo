@@ -1163,22 +1163,12 @@ test('la spesa per account porta quanto resta, le ultime 24 ore e le accensioni;
   assert.match(senzaFreni[1], /non frenano: dosa tu sulla settimana/);
 });
 
-test('la decisione del mattino parte dal censimento delle schede e sa fare la prova a secco (#1786)', () => {
-  const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**'));
-  const posti = ['npm run feedback:schede -- elenca', '`scrivi` (Haiku', '`rileggi` (Opus', 'npm run manutentore -- contesto']
-    .map((p) => mattino.indexOf(p));
-  assert.ok(posti.every((p) => p >= 0), `passi mancanti: ${posti}`);
-  assert.deepEqual([...posti].sort((a, b) => a - b), posti, 'elenca, scrivi, rileggi, poi il contesto');
-  assert.match(mattino, /tolgono lavoro/);
-  assert.match(mattino.replace(/\s+/g, ' '), /a secco .*nel recap come proposta, senza applicarne nessuno/);
-});
-
-// Il censimento da zero dell'owner è chiuso (11/11): rilanciarlo riscriverebbe ore di schede già buone (#2403).
-test('a un FERMO delle schede il mattino decide sui titoli e il --da-zero resta dell\'owner (#2181, #2403)', () => {
+// #3043 (SPEC-FILA § 3.8): il mattino non censisce più le schede, le scrive l'agente che legge; guarda i numeri della fila.
+test('la decisione del mattino guarda i numeri della fila, senza il censimento delle schede, e sa fare la prova a secco (#1786, #3043)', () => {
   const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**')).replace(/\s+/g, ' ');
-  assert.match(mattino, /Un FERMO di `stato` o `scrivi` .* si decide sui titoli/);
-  assert.match(mattino, /riscriverle tutte \(`--da-zero`\) è una scelta dell'owner, non tua/);
-  assert.doesNotMatch(mattino, /Una volta sola, deciso dall'owner|scrivi --da-zero`|censimento «in corso»/);
+  for (const p of ['`stato --fila`', '`giro`', '`fermi`', 'N e i giri', 'il recap', 'il taccuino']) assert.ok(mattino.includes(p), p);
+  assert.doesNotMatch(mattino, /feedback:schede|censimento|`rileggi`|--da-zero/);
+  assert.match(mattino, /a secco .*nel recap come proposta, senza lanciarne nessuno/);
 });
 
 // La prova a secco è dell'intera giornata: un battito che riscrivesse ordine e N la renderebbe bagnata un'ora dopo.
