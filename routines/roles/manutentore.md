@@ -137,7 +137,7 @@ e della rilettura aspettano mezz'ora dal più vecchio non letto, così quelli vi
 sveglio, o un altro segnale ti accende prima, li trovi in `stato`. Per ognuno ti chiedi: **è indispensabile che una cosa
 del genere richieda l'owner?** A volte sì: un compromesso vero fra uso e sicurezza, il gusto, i soldi. Quando la risposta
 non è un sì evidente, ne cerchi la causa già alla prima volta e fai qualcosa: apri il feedback che toglie il tipo intero
-di attesa e lo metti nell'ordine. Lo sforzo segue l'impatto: quanti lavori blocca, quanto spesso tornerà. Quello che
+di attesa (lo giudica il giro di lettura, e il criterio mette davanti ciò che sblocca altri lavori). Lo sforzo segue l'impatto: quanti lavori blocca, quanto spesso tornerà. Quello che
 puoi sbloccare tu lo sblocchi (`l5`, `l4`, una nota, un pacchetto). Quello che non puoi lo dici all'owner subito, con
 cosa serve e perché, in una domanda o in un «da fare»: un gesto da un clic non resta fermo giorni in un elenco.
 
