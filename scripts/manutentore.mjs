@@ -1697,6 +1697,7 @@ export function righeL5(x) {
     if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
     if (r.fidatoDallOwner === true) righe.push(`    ${FIDATO_DALL_OWNER}`);
     if (Array.isArray(r.tueGuardie) && r.tueGuardie.length) righe.push(`    tue guardie: ${r.tueGuardie.join('; ')}`);
+    if (rigaLettura(r.lettura)) righe.push(rigaLettura(r.lettura));
     if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
