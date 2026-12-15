@@ -115,6 +115,20 @@ export function titoloCoiGuasti(titolo, chiavi, max = TETTO_TITOLO) {
 }
 
 /**
+ * Una `location:` di node: `{ file, riga }`, il file relativo a `radice` (o tagliato all'ultima cartella `tests/`) con le
+ * barre normali, e `:riga:colonna` com'era. La leggono le chiavi qui sotto e l'elenco dei rossi (rossi-unit). PURA.
+ */
+export function posizioneNelRepo(posizione, radice = '') {
+  const base = String(radice || '').replace(/\\+/g, '/').replace(/\/+$/, '').toLowerCase();
+  const p = String(posizione || '').trim().replace(/^['"]|['"]$/g, '').replace(/\\+/g, '/');
+  const riga = p.match(/(:\d+){1,2}$/)?.[0] || '';
+  let file = p.slice(0, p.length - riga.length);
+  if (base && file.toLowerCase().startsWith(`${base}/`)) file = file.slice(base.length + 1);
+  else if (file.includes('/tests/')) file = file.slice(file.lastIndexOf('/tests/') + 1);
+  return { file, riga };
+}
+
+/**
  * Le chiavi del cancello unit dal suo registro TAP: `unit:<file>` per ogni file
  * delle righe `location:`, relativo a `radice` e con le barre normali (il
  * runner è Windows: barre rovesciate, a volte raddoppiate, e la lettera del
