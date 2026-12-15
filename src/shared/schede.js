@@ -304,6 +304,7 @@
     FILE_MAX, TESTER, GRANDEZZE, CAMPI_DELLA_LETTURA,
     validaScheda, sceltaFissa, campiDellAgente, perIlDocumento, dalDocumento, numeroPulito, fileNormale, fileStorto,
     VERSIONE_GIRO, ESITI_GIRO, CONTROLLI, VERIFICHE, DECLASSATI, validaEsitoGiro, decidiGiro, numeroDellaVoce,
+    VERSIONE_DOPPIONI, UNIONE_MAX, validaDoppioni,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);
