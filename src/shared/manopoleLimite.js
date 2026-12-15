@@ -88,7 +88,8 @@
     return Math.round((uso / lim) * 100);
   }
 
-  const ENTRATE = Object.freeze({ prima: 'da sola', libero: 'da sola', attesa: 'dalla lista', owner: 'col tuo link', codice: 'col tuo link' });
+  // 'prima': aveva il portafoglio prima del limite settimanale (era entrato con un invito di allora).
+  const ENTRATE = Object.freeze({ libero: 'da sola', attesa: 'dalla lista', owner: 'col tuo link', prima: 'da prima' });
   function entrataDi(u) {
     return ENTRATE[u && u.entrata] || '—';
   }
