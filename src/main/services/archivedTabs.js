@@ -24,7 +24,7 @@
   }
 
   function cartella() {
-    const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+    const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
     return path.join(root, 'archivio-schede');
   }
 
