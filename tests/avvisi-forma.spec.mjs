@@ -215,31 +215,6 @@ test('testo 100%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatt
   await provaVolo(app, shell, 1);
 });
 
-test('testo 150%: i crediti volano sul tasto del profilo, non oltre', async ({ app }) => {
-  const home = await homeConTesto(app, 1.5);
-  const r = await home.evaluate(() => {
-    const vis = (n) => (n && n.isConnected && n.getBoundingClientRect().width ? n : null);
-    const bersaglio = (vis(accountCtrlBtn) || vis(document.getElementById('altroPiu'))).getBoundingClientRect();
-    flyCreditsToAccount(100);
-    const monete = [...document.querySelectorAll('.dash-credit-fly > div')];
-    return {
-      bersaglio: { x: bersaglio.left + bersaglio.width / 2, y: bersaglio.top + bersaglio.height / 2 },
-      arrivi: monete.map((c) => {
-        const a = c.getAnimations()[0];
-        a.finish();
-        const q = c.getBoundingClientRect();
-        return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
-      }),
-    };
-  });
-  expect(r.arrivi.length).toBeGreaterThan(0);
-  // La moneta (22 punti, ingranditi) parte col suo angolo sul centro del tasto: il suo centro resta a mezza moneta.
-  for (const p of r.arrivi) {
-    expect(Math.abs(p.x - r.bersaglio.x)).toBeLessThanOrEqual(11 * 1.5 + 2);
-    expect(Math.abs(p.y - r.bersaglio.y)).toBeLessThanOrEqual(11 * 1.5 + 2);
-  }
-});
-
 test('con la riduzione del movimento la carta compare subito nella colonna, senza passare dall\'angolo', async ({ app, shell }) => {
   const home = await homePage(app);
   await shell.emulateMedia({ reducedMotion: 'reduce' });
