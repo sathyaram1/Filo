@@ -40,7 +40,7 @@ before(() => {
   writeFileSync(join(DATI, 'note.txt'), `bolletta energia ${CHIAVE}`);
   writeFileSync(join(CASA, 'Documenti', 'note.txt'), 'bolletta energia di marzo');
   // Un collegamento fuori che porta dentro (su Windows una giunzione).
-  symlinkSync(DATI, join(CASA, 'scorciatoia'));
+  collegaCartella(DATI, join(CASA, 'scorciatoia'));
   DatiFilo._perLeProve.cartella(DATI);
   Indice._azzera();
   Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [CASA] } }), cartellaDati: () => INDICE, estrai: (p) => Testo.estrai(p), casa: () => CASA });
