@@ -1550,11 +1550,22 @@
     return norm.status === 'design' && String(norm.statusReason || '') === 'fidato';
   }
 
+  // Il titolo del rombo lo dice già: in testa a «In breve» e al perché la stessa frase si toglie, e l'occhio va al
+  // motivo vero (#1060.1). PURA.
+  function senzaIlTitolo(testo, titolo) {
+    const s = String(testo || '');
+    const t = String(titolo || '');
+    if (!t || s.slice(0, t.length).toLowerCase() !== t.toLowerCase()) return s;
+    const resto = s.slice(t.length).replace(/^\s*[.:;,!]?\s*/, '');
+    if (!resto || /^\w/.test(s.charAt(t.length))) return s;
+    return resto.charAt(0).toUpperCase() + resto.slice(1);
+  }
+
   // Il rombo azzurro (#1060): lo stato basta a dirlo, quindi si colora anche prima che arrivi il documento intero.
   function livelloL3Locale(fb, l, letto, titoloL3 = L3_LOCALE) {
     const L3_LOCALE = titoloL3;
     const nota = judgesNote(fb);
-    const righe = (nota && nota.text) ? [riga('In breve', nota.text)] : [];
+    const righe = (nota && nota.text) ? [riga('In breve', senzaIlTitolo(nota.text, L3_LOCALE))] : [];
     if (!letto) {
       return forma('l3', 'rombo', L3_LOCALE, 'locale', 'nonletto', {
         titolo: L3_LOCALE, righe,
@@ -1565,14 +1576,14 @@
     const domanda = ultimaDomanda(fb);
     if (domanda && domanda.ts) righe.push(riga('Quando', istanteDelTurno(domanda.ts)));
     const conversazioneCifrata = valueUnreadable(fb && fb.notes);
-    const perche = conversazioneCifrata ? TESTO_CIFRATO : ((domanda && domanda.body) || '');
+    const perche = conversazioneCifrata ? TESTO_CIFRATO : senzaIlTitolo((domanda && domanda.body) || '', L3_LOCALE);
     const testoL = l ? String(l.testo || '').trim() : '';
     const segnalazione = !testoL || perche.includes(testoL) ? ''
       : (valueUnreadable(l.testo) ? TESTO_CIFRATO : testoL);
     return forma('l3', 'rombo', L3_LOCALE, 'locale', 'locale', {
       titolo: L3_LOCALE,
       righe,
-      testo: perche && segnalazione ? `## ${L3_LOCALE}\n${perche}\n\n## Segnalazione\n${segnalazione}`
+      testo: perche && segnalazione ? `## Perché\n${perche}\n\n## Segnalazione\n${segnalazione}`
         : (perche || segnalazione),
       illeggibile: conversazioneCifrata && !segnalazione,
       azioni: [],

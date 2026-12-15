@@ -1236,11 +1236,10 @@ module.exports = function register(on, ctx) {
     }
     let scartati = 0;
     if (Array.isArray(msg && msg.watch)) {
-      // Solo nomi di documento: un id con una barra uscirebbe dalla collezione.
-      const puliti = Array.from(new Set(msg.watch.map((s) => String(s || '')).filter((s) => /^[A-Za-z0-9_-]{1,120}$/.test(s))));
-      const tetto = (LIVE && LIVE.SEGUITI_TETTO) || 500;
-      scartati = Math.max(0, puliti.length - tetto);
-      liveSubs.set(wc, new Set(puliti.slice(0, tetto)));
+      // Solo nomi di documento (un id con una barra uscirebbe dalla collezione), e tutti: il tetto lo guarda il giro.
+      const { ids, oltre } = LIVE.seguitiDaRichiesta(msg.watch);
+      scartati = oltre;
+      liveSubs.set(wc, new Set(ids));
     } else if (!liveSubs.has(wc)) {
       liveSubs.set(wc, new Set());
     }

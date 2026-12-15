@@ -77,8 +77,9 @@
       --mg-tabs-gap: 14px;
       /* Più stretta: la barra di ricerca appartiene a quella delle sezioni e le due si leggono come una cosa sola. */
       --mg-search-gap: 8px;
-      /* Il minimo delle tre aree: 300 pixel su una finestra normale, meno su una bassa, invece di uscire dal fondo. */
-      --mg-aree-min: min(300px, 60vh);
+      /* Le aree si prendono quello che resta sotto la testata, a ogni zoom (#498.1): un minimo in frazione della
+         finestra le faceva uscire dal fondo quando la testata, alta a zoom alto, ne lasciava meno. */
+      --mg-aree-min: 0px;
       /* La fiducia (#1575): muschio fidata, prugna non fidata, lontani dai colori che dicono già una decisione (rosso,
          arancio, verde, blu, azzurro). Sul chiaro più scuri per stare sulla carta, sullo scuro più accesi. */
       --mg-fidata-color: #6f8f2e;
@@ -2180,13 +2181,36 @@
     .mg-ct-nome { font-family: ui-monospace, monospace; font-size: 12px; }
     .mg-ct-meglio { color: var(--sn-success); }
     .mg-ct-peggio { color: var(--sn-error); }
+
+    /* Su una finestra bassa (o a zoom alto) la testata cede i margini alle aree (#498.1). Ultime nel foglio: vincono
+       sulle regole di base. */
+    @media (max-height: 420px) {
+      .sn-page { padding: 6px 12px 6px; }
+      :root { --mg-tabs-gap: 6px; --mg-search-gap: 4px; }
+      .mg-banner { margin-bottom: 6px; padding: 4px 10px; }
+      .mg-searchbar { margin-bottom: 6px; padding: 4px 10px; }
+    }
+    /* Ancora più bassa (zoom al 249% su una finestra minima): una riga per barra, che scorre di lato invece di andare
+       a capo, e la frase del riquadro di sola lettura su una riga, intera all'hover. */
+    @media (max-height: 300px) {
+      .mg-sezioni, .mg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .mg-banner { flex-wrap: nowrap; }
+      .mg-banner > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mg-sezione { padding: 3px 8px; }
+      .mg-tab { padding: 4px 10px; }
+    }
+    /* Più stretta delle colonne al loro minimo: scorrono le aree di lato, non la pagina, che perderebbe in fondo
+       l'altezza della barra di scorrimento. */
+    @media (max-width: 700px) {
+      .mg-review { overflow-x: auto; overflow-y: hidden; }
+    }
   </style>
 </head>
 <body>
   <main class="sn-page">
     <!-- Banner sola lettura: scompare per gli admin -->
     <div class="mg-banner" id="mgBanner" hidden>
-      <span>Questa pagina è riservata all'owner: i feedback li vede chi li gestisce.</span>
+      <span title="Questa pagina è riservata all'owner: i feedback li vede chi li gestisce.">Questa pagina è riservata all'owner: i feedback li vede chi li gestisce.</span>
       <a id="mgMie" class="mg-banner-mie" href="filo://board/board.html#segnalazioni">Le tue segnalazioni</a>
       <button type="button" class="sn-btn" id="mgSignIn">Accedi</button>
     </div>
@@ -3609,6 +3633,7 @@
   <script src="manageAllegati.js"></script>
   <script src="manageParola.js"></script>
   <script src="manageRadici.js"></script>
+  <script src="manageNumeri.js"></script>
   <script src="manageDomande.js"></script>
   <script src="manageFila.js"></script>
   <script src="manage.js"></script>
