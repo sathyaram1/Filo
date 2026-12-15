@@ -416,6 +416,18 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
         if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
       }
     }
+    // La fila per i doppioni (§ 3.6): schede e testi in una lettura sola; un testo che non arriva lo sostituisce la scheda.
+    const fila = (Array.isArray(g.fila) ? g.fila : []).map((x) => SS.numeroPulito(String((x && x.numero) || ''))).filter(Boolean);
+    if (fila.length) {
+      const r = await schede(ticket, { numeri: fila, testi: true, schede: true });
+      for (const v of (r && r.ok && r.voci) || []) {
+        const n = SS.numeroPulito(String(v.num || ''));
+        if (!n) continue;
+        if (v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'fila', 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
+        const t = v.testi && typeof v.testi === 'object' ? v.testi : null;
+        writeFileSync(join(cartella, 'fila', 'testi', `${n}.md`), t ? `# ${String(t.name || '')}\n\n${String(t.text || '')}\n` : 'Testo non arrivato: decidi sulla scheda.\n');
+      }
+    }
     const main = join(cartella, 'main');
     execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', main, 'origin/main'], { stdio: 'ignore' });
     return () => {
