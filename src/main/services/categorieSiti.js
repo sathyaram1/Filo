@@ -72,7 +72,7 @@ function inElenco(host, set) {
 
 function cartella() {
   let base = '';
-  try { base = require('electron').app.getPath('userData'); } catch (_) { base = process.env.FILO_USER_DATA || '.'; }
+  try { base = require('electron').app.getPath('userData'); } catch (_) { base = variabileDiProva('FILO_USER_DATA') || '.'; }
   return path.join(base, 'categorie-siti');
 }
 
