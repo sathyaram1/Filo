@@ -132,13 +132,12 @@ test('la riga della pagina Crediti sui consumi non registrati: numero, motivo, s
   assert.equal(misto, '7 consumi non sono stati registrati: 1 rifiutato dal server, 2 di un portafoglio di prima, 4 persi perché ce n\'erano troppi in attesa.');
 });
 
-test('il messaggio di crediti finiti distingue chiave di Filo e chiave propria', () => {
+test('il messaggio del 402 distingue chiave di Filo (limite della settimana) e chiave propria (#3148)', () => {
   assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /tua chiave OpenRouter/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /togli la chiave/);
-  const mine = W.outOfCreditsMessage({ dailyCredits: 100 });
-  assert.match(mine, /crediti di Filo sono finiti/);
-  assert.match(mine, /100/);
-  assert.match(W.outOfCreditsMessage({}), /domani/);
+  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /toglila/);
+  const mine = W.outOfCreditsMessage({ ora: Date.parse('2026-12-15T10:00:00Z') });
+  assert.match(mine, /^hai raggiunto il limite di questa settimana\. Si riparte \S+\./);
+  assert.doesNotMatch(mine, /crediti|domani/);
 });
 
 test('ogni esito del server ha una frase; uno sconosciuto cade su quella generica', () => {
