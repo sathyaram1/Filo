@@ -10,6 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { annotazioni } from '../../scripts/annotazioni-github.mjs';
 import { rossiDelRegistro, righeDeiRossi, dovePerLaRiga, MAX_ERRORE } from '../../scripts/rossi-unit.mjs';
+import { chiaviDelRegistroUnit } from '../../scripts/build-alarm.mjs';
+import {
+  REPO_ROOT, testoFermo, testoFileChiusi, testoFileFiniti, testoRunnerAppeso, rigaRossaDelLanciatore,
+} from '../../scripts/run-unit-tests.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CLI = join(RADICE, 'scripts', 'rossi-unit.mjs');
