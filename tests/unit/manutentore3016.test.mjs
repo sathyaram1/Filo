@@ -1,4 +1,4 @@
-// #3016: il criterio dell'ordine nel ruolo, il canale dell'indicazione, lo strumento che non legge il testo non fidato
+// #3016: il criterio di scelta (dal #3043 nel ruolo del giro di lettura), il canale dell'indicazione, lo strumento che non legge il testo non fidato
 // e la priorità letta dal feedback quando manca la scheda. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
