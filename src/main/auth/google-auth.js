@@ -318,9 +318,8 @@ function segnaOwnerCaduto(caduto) {
   if (accessoOwnerCaduto() === !!caduto) return;
   ownerCaduto = !!caduto;
   try {
-    const fs = require('node:fs');
-    if (caduto) fs.writeFileSync(fileOwnerCaduto(), String(Date.now()));
-    else fs.rmSync(fileOwnerCaduto(), { force: true });
+    if (caduto) require('../services/scritturaAtomica').scriviSync(fileOwnerCaduto(), String(Date.now()));
+    else require('node:fs').rmSync(fileOwnerCaduto(), { force: true });
   } catch (_) {}
 }
 
