@@ -98,9 +98,8 @@
       if (isOwner) {
         lines.push(
           '/feedback — apri la Gestione (proprietario)',
-          '/users — elenca chi ha un portafoglio: pseudonimo, saldo, chi l\'ha invitato (proprietario)',
+          '/users — elenca chi ha un posto: pseudonimo, settimana in percentuale, limite (proprietario)',
           '/users INIZIO — cerca una persona dall\'inizio dello pseudonimo (proprietario)',
-          '/gift NUMERO PSEUDONIMO — regala crediti a una persona, basta l\'inizio dello pseudonimo (proprietario)',
         );
       }
       showFiloLine(lines.join('\n'), chat);
