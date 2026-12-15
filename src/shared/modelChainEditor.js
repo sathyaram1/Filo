@@ -447,6 +447,9 @@
       cell.appendChild(chain.rifiuto);
       cell.appendChild(chain.avviso);
       cell.appendChild(chain.costoAvviso);
+      // Gestione mette sotto la catena il modello della modalità leggera (#3148).
+      const inPiu = typeof o.cellaInPiu === 'function' ? o.cellaInPiu(action, chain) : null;
+      if (inPiu) cell.appendChild(inPiu);
       host.appendChild(cell);
       chains[action] = chain;
     }
