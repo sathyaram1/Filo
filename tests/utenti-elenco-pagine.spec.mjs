@@ -61,8 +61,8 @@ test('l’elenco delle persone dice quante sono, quali mostra e come vedere le a
   await expect(ultima()).toContainText(pseudo(50));
 
   await scrivi(page, '/users altri');
-  await expect(ultima()).toContainText('Persone con un portafoglio 101-120 di 120', { timeout: 8000 });
-  await expect(ultima()).toContainText(`• ${pseudo(119)} — 219 crediti`);
+  await expect(ultima()).toContainText('Persone con un posto 101-120 di 120', { timeout: 8000 });
+  await expect(ultima()).toContainText(`• ${pseudo(119)} — settimana 90%, limite 10 $`);
   await expect(ultima()).not.toContainText('/users altri');
   await page.screenshot({ path: 'tests/.shots/679-utenti-ultima-pagina.png', fullPage: false });
 
