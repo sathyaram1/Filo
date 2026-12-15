@@ -1833,7 +1833,8 @@
       dove: (a) => (a && typeof a._doveCambio === 'string' ? a._doveCambio : ''),
       describe: (a) => {
         const f = fraseDelCambio(a);
-        const base = f ? ['Filo vuole rimettere com\'era prima di:\n', ...f] : ['Filo vuole rimettere com\'era l\'ultimo cambio.'];
+        // Il cambio sta sulla prima riga: è lei a fare da bottone (#1619.5).
+        const base = f ? ['Rimettere com\'era prima di: ', ...f] : ['Rimettere com\'era l\'ultimo cambio.'];
         if (a && a._livelloCambio === 1) return base;
         return [...base, '\n\nTocca un\'impostazione di sicurezza, dei modelli o delle spese: conferma solo se l\'hai chiesto tu.'];
       },
