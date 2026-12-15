@@ -421,15 +421,15 @@ test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio
   await expect(err1).not.toContainText('domani');
   await expect(home.locator('.dash-bubble-actions button', { hasText: 'Apri Crediti' })).toHaveCount(1);
 
-  // Col portafoglio ma anche la personale a secco: lo dice, e dice di domani.
+  // Col portafoglio ma anche la personale al limite della settimana (#3148): lo dice, e dice quando si riparte.
   await redeemWallet(openTab);
   personalKeyStatus = 402;
   await home.bringToFront().catch(() => {});
   await home.locator('#input').fill('ciao tutte e due');
   await home.locator('#sendBtn').click();
   const err2 = home.locator('.dash-bubble-filo').last();
-  await expect(err2).toContainText('anche i crediti di Filo sono finiti', { timeout: 30000 });
-  await expect(err2).toContainText('domani ne arrivano 100');
+  await expect(err2).toContainText('hai raggiunto anche il limite di questa settimana', { timeout: 30000 });
+  await expect(err2).toContainText('si riparte');
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('ciao tutte e due'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY, PERSONAL_KEY]);
   // E il «Togli» adesso parla dei crediti di Filo.
