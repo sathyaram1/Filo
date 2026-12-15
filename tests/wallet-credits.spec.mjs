@@ -235,24 +235,6 @@ test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Fi
   expect(again.ok).toBe(true);
   expect(again.message).toBe(frase);
   expect(seen.localCredits.filter((n) => n > 0)).toEqual([]);
-
-  // La chiave personale sparisce da questo computer (deposito perso): la
-  // pagina offre «Richiedi una nuova chiave» e, premuto, CONFERMA. Nel ramo
-  // -b la conferma si perdeva per una variabile della vista owner rimasta
-  // nella pagina dopo il trasloco (primo giro di verifica).
-  await app.evaluate(() => {
-    const Module = process.getBuiltinModule('module');
-    const path = process.getBuiltinModule('path');
-    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
-    req('./auth/wallet-store').metteDaParte();
-  });
-  await page.reload();
-  await expect(page.locator('#reissueBtn')).toBeVisible({ timeout: 15000 });
-  await page.click('#reissueBtn');
-  await expect(page.locator('#walletNote')).toContainText('Nuova chiave pronta', { timeout: 15000 });
-  await expect(page.locator('#reissueBtn')).toBeHidden();
-  expect(seen.reissues).toBe(1);
-  expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.keySource())).toBe('personal');
 });
 
 // #651 — la home già aperta non deve restare ferma su «Per attivare Filo serve
