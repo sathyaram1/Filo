@@ -1187,45 +1187,30 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
   assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
 });
 
-// Il 06/11 la rosa scritta solo al mattino si è svuotata a metà giornata: quattordici ore di quota ferma (#2261). Dal
-// #2269 non c'è più la rosa: l'ordine è l'unica condizione, e a ogni accensione ha almeno 2×N lavori pronti.
-test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, riscritto col criterio, niente rosa (#2269, #3016)', () => {
+// #3043 (SPEC-FILA § 3.8): dal ruolo escono le regole dell'ordine; restano la fila fra 150 e 200, i giri, la migrazione.
+test('il ruolo non ha più regole dell\'ordine: la fila fra 150 e 200 coi giri di lettura, la migrazione e il passo dopo (#3043)', () => {
   const piatto = (t) => t.replace(/\s+/g, ' ');
   const ruolo = piatto(RUOLO);
-  const ritmo = piatto(RUOLO.slice(RUOLO.indexOf('## Il ritmo'), RUOLO.indexOf('## La sessione accesa dal pacemaker')));
-  const regola = ritmo.slice(ritmo.indexOf('**L\'ordine non resta mai corto.**'));
-  assert.ok(ritmo.includes('**L\'ordine non resta mai corto.**'), 'la regola sta nel ritmo, fuori dalla voce del mattino');
-  assert.match(regola, /A ogni battito e sveglia l'ordine contiene almeno \*\*2×N\*\* lavori che possono partire subito: quelli in attesa, fermi, che restano locali o in mano all'owner non contano/);
-  assert.match(regola, /La spesa si regola con N, non svuotando l'ordine/);
-  for (const r of ['riscrivi l\'ordine col criterio di «Le regole dell\'ordine»', 'tutti gli aperti', 'incroci coi rami vivi', 'non allunghi quello di ieri', 'taccuino', 'recap del giorno dopo']) {
-    assert.ok(regola.includes(r), r);
+  // La ricerca che la segnalazione chiede: nessuna di queste parole nel ruolo nuovo.
+  for (const parola of [/2×N/, /\brosa\b/i, /ordine corto/i, /Le regole dell'ordine/, /censimento delle schede/, /L'ordine è l'unica condizione/, /ORDINE CORTO/]) {
+    assert.doesNotMatch(ruolo, parola, String(parola));
   }
-  assert.match(regola, /In una giornata a secco no\./);
-  // L'ordine è l'unica condizione per cominciare, e nessuna 2 da scegliere ogni mattina.
-  assert.match(ruolo, /\*\*L'ordine è l'unica condizione per cominciare\.\*\* Un primo lavoro nell'ordine parte a qualunque priorità da 0 a 2; fuori dall'ordine parte solo una 3/);
-  assert.doesNotMatch(ruolo.replace(/\*\*Una volta sola\*\* \(#2269[^]*?contano come importanti\./, ''), /\b(la|una|nella|della|alla) rosa\b/i,
-    'la rosa resta nominata solo per dire che non c\'è più e per toglierla dal taccuino');
-  assert.doesNotMatch(ruolo, /la 2 è solo tua|Scrivi la rosa|priorità 3 e 2/);
-  // Dopo il criterio (#3016) i rami vivi: chi tocca i file di un ramo vivo aspetta.
-  const ordine = piatto(RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')));
-  assert.match(ordine, /\*\*I rami vivi\.\*\* Scegli col criterio, poi guarda i rami vivi.*tocca i file probabili di un ramo vivo \(`incroci <N>`\) aspetta.*entra il prossimo del criterio in un'area libera/);
-  assert.match(ordine, /Un compito può stare davanti a un feedback/);
-  assert.match(ordine, /\*\*Un lavoro già iniziato non si mette in attesa di un lavoro non iniziato\*\*: lo tieni nell'ordine, sopra i primi lavori che deve precedere/);
-  // Con un ordine decide il posto, iniziati o nuovi (#2411): il ruolo dice la sequenza del server.
-  assert.match(ordine, /prima le 3 e le risposte dell'owner, poi l'ordine, poi i lavori già iniziati fuori dall'ordine, poi il resto per urgenza/);
-  assert.match(ordine, /primi lavori o già iniziati \(verifica, correzione, controllo\), vanno nella sua sequenza, a qualunque priorità; i lavori già iniziati fuori dall'ordine vengono dopo l'ordine/);
-  assert.match(ordine, /\*\*Compiti nell'ordine\.\*\*.*`compito "<titolo>" -`.*\(`C-12`\).*`attesa <N> C-12`.*si scioglie quando il compito chiude/);
-  // Il primo mattino toglie dal taccuino le regole sulla rosa.
-  assert.match(ruolo, /\*\*Una volta sola\*\* \(#2269, la rosa non c'è più\): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le sue regole/);
-  // I rilievi messi da parte nascono a 1.
-  assert.match(ruolo, /Un interno messo da parte nasce a 1, a ogni livello: se serve, lo metti tu nell'ordine/);
+  const fila = piatto(RUOLO.slice(RUOLO.indexOf('## La fila'), RUOLO.indexOf('## Cosa puoi')));
+  assert.match(fila, /tenere la fila \*\*fra 150 e 200 lavori\*\* \(numeri in configurazione\)/);
+  assert.match(fila, /conti i lavori in fila .*senza rileggere i feedback; se sono pochi lanci giri di lettura .*uno dopo l'altro, finché la fila torna nella fascia o non resta niente da giudicare\. Quanti e quando lo decidi tu\./);
+  assert.match(fila, /niente da giudicare, lanci un giro sul catalogo \(`giro lancia --catalogo`\)/);
+  assert.match(fila, /doppioni e unioni su tutta la fila/);
+  // La migrazione nell'ordine di § 4: prova a secco e domanda, lotti dopo il sì, giri, accensione, ritorno e passo 5.
+  const passi = ['`fila migrazione secco`', '`{ "tipo": "migrazione_fila" }`', '`fila migrazione applica`', '`giro lancia --migrazione`', '`fila migrazione accendi`', '`fila migrazione ritorno`', 'Una settimana dopo l\'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti l\'ordine scritto a mano']
+    .map((p) => fila.indexOf(p));
+  assert.ok(passi.every((p) => p >= 0), `passi mancanti: ${passi}`);
+  assert.deepEqual([...passi].sort((a, b) => a - b), passi);
+  // Gli incagliati e il recap restano suoi; i rilievi messi da parte li giudica il giro.
+  assert.match(ruolo, /\*\*I lavori incagliati\.\*\*/);
+  assert.match(ruolo, /Un interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura/);
   const spec = piatto(readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'));
-  const quattro = spec.slice(spec.indexOf('## 4. Ritmo'), spec.indexOf('## 5.'));
-  assert.match(quattro, /\*\*L'ordine non resta mai corto\.\*\* A ogni battito e sveglia l'ordine contiene almeno 2×N lavori che possono partire subito/);
-  assert.match(quattro, /\*\*Il criterio dell'ordine\*\* \(05\/12\/2026, #3016/);
-  assert.doesNotMatch(quattro, /La classe è il primo criterio/);
-  assert.match(spec, /\*\*L'ordine è l'unica condizione per cominciare\*\* \(#2269\)/);
-  assert.doesNotMatch(spec, /la rosa \(priorità 2\)|promuove la rosa|aspettano una prossima rosa/);
+  for (const parola of [/2×N/, /\brosa\b/i, /L'ordine non resta mai corto/, /Il criterio dell'ordine/]) assert.doesNotMatch(spec, parola, String(parola));
+  assert.match(spec, /\*\*La fila fra 150 e 200 lavori\*\*/);
 });
 
 // Il segno «lavoro server» non aspetta l'owner (#2269 punto 6): neanche lo strumento lo deve far chiedere a lui.
