@@ -37,10 +37,10 @@ test('Profilo con l\'accesso che aspetta il browser: il menu si apre, dice che a
   await expect.poll(() => aperture(app).then((a) => a.length)).toBe(1);
   const apertoAlle = Date.now();
 
-  // Il browser è stato chiuso senza entrare: il Profilo si apre lo stesso, con Crediti e incognito.
+  // Il browser è stato chiuso senza entrare: il Profilo si apre lo stesso, con Uso di Filo e incognito.
   let p = await menuProfilo(app, shell);
   expect(await voci(p)).toEqual([
-    'Completa l\'accesso nella pagina di Google', 'Torna all\'accesso', 'Lascia stare', 'Crediti', 'Nuova finestra incognito',
+    'Completa l\'accesso nella pagina di Google', 'Torna all\'accesso', 'Lascia stare', 'Uso di Filo', 'Nuova finestra incognito',
   ]);
   await expect(p.locator('.item.disabled')).toHaveText('Completa l\'accesso nella pagina di Google');
   for (const tema of ['light', 'dark']) {
