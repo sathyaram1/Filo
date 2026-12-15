@@ -1958,8 +1958,8 @@
   function statoRichiesta(req) {
     if (!req) return null;
     if (approvazioniInVolo.has(req.id)) return 'volo';
-    const esito = esitiTentati.get(req.id);
-    return esito && (esito.kind === 'ok' || esito.reload) ? 'decisa' : null;
+    const UI = window.SN_MERGE_APPROVALS;
+    return UI && UI.richiestaChiusa(esitiTentati.get(req.id)) ? 'decisa' : null;
   }
   function opzioniLivelli(fb) {
     return { fusioni, fusioniLette: fusioniOk, dettaglioLetto: !FB.soloLista(fb), statoRichiesta };
@@ -4400,9 +4400,7 @@
     if (ATT.eCompito(w.id)) return w.stato === ATT.STATO.APERTO ? 'aperto' : w.stato === ATT.STATO.FUSO ? 'chiuso' : ATT.ETICHETTA[w.stato] || w.stato;
     if (w.stato !== ATT.STATO.APERTO) return ATT.ETICHETTA[w.stato] || w.stato;
     const doc = trovaAtteso(w.id);
-    const info = doc && window.SN_FB_STATUS && window.SN_FB_STATUS.STATUSES[MR.normalizeStatus(doc).status];
-    if (!info) return ATT.ETICHETTA.aperto;
-    return info.tab === 'inbox' ? 'nei Ricevuti' : info.label.toLowerCase();
+    return (doc && MR.doveStaAtteso(doc, opzSezioni())) || ATT.ETICHETTA.aperto;
   }
   function testoStatiAttese(stati) {
     return `Aspetta ${stati.map((w) => `${ATT.etichetta(w)} (${statoAttesaTesto(w)})`).join(', ')}. `

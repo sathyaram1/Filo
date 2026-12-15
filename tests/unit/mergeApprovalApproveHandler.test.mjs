@@ -175,6 +175,30 @@ test('il sì a un lavoro del server: la frase di Gestione dice dove va davvero i
   }
 });
 
+// #2199.7: un sì che il server ha preso consuma la richiesta, anche quando il lavoro non è fuso: la card non ne chiede un altro.
+test('ogni esito che il server ha preso chiude la richiesta; un guasto la lascia da riprovare', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const UI = globalThis.SN_MERGE_APPROVALS;
+  const prese = [
+    { ok: true, result: 'server', esito: 'rimandato' },
+    { ok: true, result: 'server', esito: 'all_owner' },
+    { ok: true, result: 'server', esito: 'al_pc' },
+    { ok: true, result: 'server' },
+    { ok: true, result: 'merged', sha: SHA_M },
+    { ok: true, result: 'conflict' },
+    { ok: true, result: 'stale', headSha: SHA_B },
+    { ok: false, rejected: true, reason: 'already_used', detail: 'richiesta già stata usata' },
+  ];
+  for (const p of prese) {
+    risposta = p;
+    assert.equal(UI.richiestaChiusa(UI.outcomeMessage(await approva(), { origin: 'routine' })), true, JSON.stringify(p));
+  }
+  for (const p of [{ ok: false, detail: 'github_unreachable' }, { ok: false, detail: 'sessione scaduta' }, { ok: true, result: 'boh' }]) {
+    risposta = p;
+    assert.equal(UI.richiestaChiusa(UI.outcomeMessage(await approva(), { origin: 'routine' })), false, JSON.stringify(p));
+  }
+});
+
 // Ogni campo della risposta che la frase dell'owner legge deve passare dal main: un campo nuovo in
 // outcomeMessage senza la sua riga in rispostaPerCard tornerebbe a vedersi solo da browser.
 test('sentinella: rispostaPerCard lascia passare tutti i campi che outcomeMessage legge', () => {
@@ -182,8 +206,9 @@ test('sentinella: rispostaPerCard lascia passare tutti i campi che outcomeMessag
   const UI = globalThis.SN_MERGE_APPROVALS;
   const corpo = UI.outcomeMessage.toString();
   const letti = [...new Set([...corpo.matchAll(/\br\.([a-zA-Z_]\w*)/g)].map((m) => m[1]))]
-    .filter((k) => !['ok', 'error', 'detail'].includes(k));
-  assert.ok(letti.includes('esito') && letti.includes('result'), letti.join(','));
+    .filter((k) => !['ok', 'error'].includes(k));
+  // `detail` compreso: escluso, la pagina da browser perdeva il comando da lanciare sul PC (#2199.10).
+  assert.ok(letti.includes('esito') && letti.includes('result') && letti.includes('detail'), letti.join(','));
   const pieno = {};
   for (const k of letti) pieno[k] = k === 'realigned' ? { from: 'a', to: 'b', mainSha: 'c' } : 'x';
   const out = UI.rispostaPerCard({ ok: true, ...pieno });

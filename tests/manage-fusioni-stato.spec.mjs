@@ -378,3 +378,25 @@ test('scheda: dopo un sì finito in conflitto dice che il giro parte da solo', a
   await expect(stato).toContainText('torna da solo alla routine');
   await expect(stato).not.toContainText('serve un giro nuovo');
 });
+
+// #2199.7: il sì che il server prende senza fondere consuma la richiesta anche dal dettaglio della pratica.
+test('dettaglio: dopo un sì rimandato alle routine il quadrato dice «hai già deciso» e un secondo sì non parte', async ({ openTab }) => {
+  const docs = [fb('rimanda', 556, { status: 'revision_security' })];
+  const page = await apri(openTab, docs, { pending: [richiesta('f'.repeat(24), 'rimanda', 556)] }, { approva: { ok: true, result: 'server', esito: 'rimandato' } });
+  await page.evaluate(() => window.__mgTest.openDetail('rimanda'));
+  const quadrato = page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]');
+  await quadrato.click();
+  const go = page.locator('#mgSideBody .sn-mac-btn-go');
+  await go.click();
+  await go.click();
+  await expect(page.locator('#mgSideBody .sn-mac-status')).toContainText('torna alle routine');
+  await expect(page.locator('#mgSideBody .mg-liv-testo')).toContainText('Hai già deciso');
+  await expect(page.locator('#mgSideBody .mg-liv-testo')).not.toContainText('via libera');
+  await expect(go).toBeDisabled();
+  // Il pannello ridisegnato (pratica riaperta) resta spento e non manda un altro sì.
+  await page.evaluate(() => window.__mgTest.openDetail('rimanda'));
+  await quadrato.click();
+  await expect(page.locator('#mgSideBody .sn-mac-btn-go')).toBeDisabled();
+  await page.locator('#mgSideBody .sn-mac-btn-go').click({ force: true });
+  expect(await page.evaluate(() => window.__chiamate.filter((m) => m.type === 'merge_approval_approve').length)).toBe(1);
+});
