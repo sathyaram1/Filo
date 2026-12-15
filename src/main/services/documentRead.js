@@ -110,6 +110,13 @@ function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = n
   return C.diRete(p, { win, reti: lettere });
 }
 
+// LEGGI_DOCUMENTO punta a un altro computer in uno dei campi dove la lettura trova il percorso (#810.13): la porta delle
+// uscite lo guarda prima di ogni accesso al disco. Qui niente disco: lettere d'unità di rete comprese, è solo la regola.
+function reteDelDocumento(action, opzioni = {}) {
+  const campi = globalThis.SN_URL_EXFIL ? globalThis.SN_URL_EXFIL.CAMPI_DEL_DOCUMENTO : ['percorso', 'path', 'file', 'documento', 'nome'];
+  return campi.some((k) => typeof action?.[k] === 'string' && percorsoDiRete(action[k], opzioni));
+}
+
 /**
  * Il file di un bottone dei documenti o di un'azione sul file: assoluto o con ~, risolto. '' se non è un percorso di
  * questo tipo, null se porta a un altro computer fuori da `elenco` (nessun accesso al disco).
