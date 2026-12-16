@@ -67,11 +67,33 @@ test('senza id si prendono tutti quelli in coda; un id che non c’è non prende
   assert.deepEqual(a.prendi(''), []);
 });
 
-test('la pagina prende l’avviso prima di mostrarlo, e al fuoco chiede quelli in coda', () => {
+// #1509: chi lo mostra è la barra della finestra davanti; senza finestra davanti resta in coda, e nessuna pagina lo prende.
+test('mostrato dalla barra della finestra davanti: preso lì, con la pausa; senza finestra davanti resta in coda', () => {
+  let t = 1_000_000;
+  let davanti = false;
+  const mandati = [];
+  const visti = [];
+  const a = crea({ manda: (m) => { mandati.push(m); return davanti; }, ora: () => t, nuovoId: () => 'id1' });
+  const componi = () => ({ messaggio: { type: 'show_toast', text: 'da DeepSeek' }, alMostrare: () => visti.push('DeepSeek') });
+  a.avvisa('excluded|deepseek', componi);
+  assert.equal(a.inAttesa().length, 1, 'nessuna finestra davanti: resta');
+  assert.deepEqual(visti, []);
+  davanti = true;
+  a.riproponi();
+  assert.equal(mandati.length, 2);
+  assert.deepEqual(visti, ['DeepSeek'], 'mostrato nella barra: contato');
+  assert.equal(a.inAttesa().length, 0);
+  a.riproponi();
+  assert.equal(mandati.length, 2, 'preso: non si ripropone');
+  t += PAUSA_MS - 1;
+  assert.equal(a.avvisa('excluded|deepseek', componi), null, 'la pausa parte da quando si è visto');
+});
+
+test('la coda mostra nella barra della finestra davanti, e la pagina non prende più avvisi in coda', () => {
   const content = readFileSync(new URL('../../src/content/content.js', import.meta.url), 'utf8');
-  const toast = /if \(msg\?\.type === MSG\.SHOW_TOAST\) \{([\s\S]*?)\n {4}\}/.exec(content)[1];
-  assert.match(toast, /msg\.avviso[\s\S]*prendiAvvisiInCoda\(msg\.avviso\)/);
-  assert.match(content, /window\.addEventListener\('focus', \(\) => \{ prendiAvvisiInCoda\(\); \}\)/);
+  assert.doesNotMatch(content, /prendiAvvisiInCoda|AVVISI_IN_CODA|msg\.avviso/);
+  const eff = readFileSync(new URL('../../src/main/services/impostazioniEffettive.js', import.meta.url), 'utf8');
+  assert.match(eff, /creaAvvisiFuoriPolitica\(\{ manda: \(m\) => avvisoDiFilo\(m, \{ soloDavanti: true \}\) \}\)/);
   const handlers = sorgenteHandlers();
   const avvisa = /function avvisaFuoriPolitica\([^)]*\) \{([\s\S]*?)\n\}/.exec(handlers)[1];
   assert.match(avvisa, /AvvisiFuoriPolitica\.avvisa\(/);
