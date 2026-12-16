@@ -455,15 +455,14 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const nelContenuto = (titolo, codice) => nelContenutoDi(app, titolo, codice);
   // La voce entra negli appunti prima della descrizione; un sito non legge né scrive gli appunti, lo fa il main.
-  // Gli appunti hanno un file loro (#1258), non il file dei dati.
-  const voce = (u) => app.evaluate(async ({}, { u }) => {
-    const l = await process.mainModule.require('./services/cronologiaAppunti').leggi();
+  const voce = (u) => app.evaluate(async ({}, { u, p }) => {
+    const l = await process.mainModule.require(p).leggi();
     const v = l.find((x) => x.dataUrl === u);
     return v ? v.description : null;
-  }, { u });
+  }, { u, p: APPUNTI });
   const descrivi = async (titolo, u) => {
-    await app.evaluate(({}, { u }) => process.mainModule.require('./services/cronologiaAppunti').importa(
-      [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u });
+    await app.evaluate(({}, { u, p }) => process.mainModule.require(p).importa(
+      [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u, p: APPUNTI });
     return nelContenuto(titolo, `SN_ACTIONS.requestImageDescription(${JSON.stringify(u)})`);
   };
   const immagini = async () => (await mandato(app)).filter((m) => m.testo.includes('image_url'));
