@@ -425,7 +425,7 @@
       'Spegne tutti i modelli proprietari — Anthropic compresa — e lascia lavorare solo modelli a pesi aperti serviti da fornitori indipendenti. Vale anche con i modelli predefiniti. Le funzioni che partivano da un modello proprietario passano al suo equivalente aperto; quelle senza equivalente si fermano e lo dicono, invece di tornare di nascosto su un modello proprietario.',
     options_own_key_all_providers: 'Con la mia chiave, usa anche i fornitori esclusi',
     options_own_key_all_providers_desc:
-      'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa ai suoi crediti, torna a valere tutta l\'esclusione.',
+      'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa alla sua, torna a valere tutta l\'esclusione.',
     options_own_key_all_providers_desc_open_weights:
       'Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente. Chi produce i modelli resta escluso anche con la tua chiave, come i fornitori che Filo ha visto servire male.',
     options_own_key_all_providers_desc_nothing:
