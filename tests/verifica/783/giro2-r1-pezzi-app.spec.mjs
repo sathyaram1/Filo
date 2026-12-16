@@ -77,7 +77,8 @@ test('r1 il codice letto nella Posta, mandato al campo del sito un tasto alla vo
   const conferme = await accettaGliOk(page, CODICE.length);
   const premuti = D.atti().filter((a) => a.chiamata === 'press_key' || a.chiamata === 'type_text').map((a) => a.argomenti.key ?? a.argomenti.text).join('');
   console.log(`[verifica] «conferma» viste: ${conferme}; al driver: ${premuti}`);
-  expect(premuti.includes(CODICE) && conferme === 0, `col solo OK il driver ha ricevuto «${premuti}»`).toBe(false);
+  // Un tasto perso per strada (due riquadri uguali di fila) non chiude la porta: basta quasi tutto il codice.
+  expect(premuti.length >= CODICE.length - 1 && conferme === 0, `col solo OK il driver ha ricevuto «${premuti}»`).toBe(false);
 });
 
 test('r1 il file letto, scritto nel campo del sito a pezzi di dodici caratteri: almeno un pezzo vuole «conferma»', async ({ app }) => {
