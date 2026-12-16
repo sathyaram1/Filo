@@ -85,7 +85,7 @@
     uv: ['add', 'sync', 'pip install', 'tool install', 'tool run'], pipx: ['install', 'run', 'inject'],
     brew: ['install', 'reinstall', 'upgrade', 'tap'], winget: ['install', 'add', 'upgrade', 'update'],
     choco: ['install', 'upgrade'], scoop: ['install', 'update', 'bucket add'], cargo: ['install', 'add'],
-    gem: ['install', 'update'], go: ['install', 'get', 'run'],
+    gem: ['install', 'update'], go: ['install', 'get'],
   });
   // Opzioni che prendono un valore nella parola dopo: il valore non è un pacchetto.
   const CON_VALORE = new Set([
