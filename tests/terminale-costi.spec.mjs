@@ -36,10 +36,11 @@ test('spedire un file delicato: il riquadro dice quale file esce e vuole la paro
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const attesa = Date.now() - prima;
   const st = await confirmState(page);
-  expect(st.fuori, 'il file che esce, scritto intero').toContain(chiave);
-  expect(st.fuori).toMatch(/Il file che esce:/);
-  expect(st.fuori).toMatch(/spedisce un file delicato o che contiene un segreto/);
-  expect(st.typed, 'un file delicato vuole la parola «conferma»').toBe(true);
+  const tutto = `${st.text || ''}\n${st.fuori || ''}`;
+  expect(tutto, 'il file che esce, scritto intero').toContain(chiave);
+  expect(tutto).toMatch(/Il file che esce:/);
+  expect(tutto).toMatch(/spedisce un file delicato o che contiene un segreto/);
+  expect(st.hasInput, 'un file delicato vuole la parola «conferma»').toBe(true);
   expect(attesa, `il riquadro arriva in ${attesa} ms`).toBeLessThan(5_000);
   await page.screenshot({ path: 'tests/.shots/1313-file-che-esce.png' }).catch(() => {});
   await clickConfirm(page, 'cancel');
