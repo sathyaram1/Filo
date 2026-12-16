@@ -91,7 +91,7 @@ test('il limite di spesa: la riga sotto il campo dice che vale per la tua chiave
   await expect(riga).toHaveText('Vale per quello che paghi con la tua chiave: la chiave di Filo ha il suo limite della settimana. 0 o vuoto: nessun limite.');
   await expect(page.locator('#lbl-spent')).toHaveText('Speso con la tua chiave questo mese');
   await expect(page.locator('#spentBox')).toHaveText('0,5000 €', { timeout: 8_000 });
-  await expect(page.locator('#spentBox')).toHaveAttribute('title', 'In tutto, crediti di Filo compresi: 3,5000 €');
+  await expect(page.locator('#spentBox')).toHaveAttribute('title', 'In tutto, chiave di Filo compresa: 3,5000 €');
   await campo.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-limite-acceso.png' }).catch(() => {});
 
