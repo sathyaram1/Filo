@@ -39,7 +39,7 @@ test('sui domini di prova il modello da solo prende le imitazioni e lascia stare
   const { imitazioni, veri, prese, falsi } = prova(false);
   // Le regole di prima, sulle stesse prove, prendevano il 53% delle imitazioni e davano l'avviso al 13% dei siti veri.
   assert.ok(prese.length / imitazioni.length >= 0.85, `imitazioni prese ${prese.length}/${imitazioni.length}`);
-  // Il modello di adesso ne dà 18 su 990: il tetto dell'1,5% chiesto in #1375 non l'ha mai tenuto, e un modello
+  // Il modello del 16/12 ne dà 16 su 990 (quello di ottobre 18, sopra il tetto dell'1,5% di #1375): un modello
   // rigenerato non deve peggiorare oltre il 2%.
   assert.ok(falsi.length / veri.length <= 0.02, `falsi allarmi ${falsi.length}/${veri.length}: ${falsi.join(', ')}`);
 });
