@@ -665,7 +665,10 @@ test('#1592 — l’intervista di benvenuto non lega l’accesso Google al voto 
     const testo = `${i.label} ${i.detail || ''} ${i.applica || ''}`;
     assert.doesNotMatch(testo, /\bvot|bacheca|ancora rotto/i, `la voce «${i.id}» nomina il voto o la Bacheca`);
   }
-  assert.match(O.ITEMS.find((i) => i.id === 'crediti').detail, /L’accesso Google serve per dare inviti ad altri/);
+  // #3148: l'ingresso è libero e i crediti non ci sono più; la voce racconta la settimana in percentuale.
+  const settimana = O.ITEMS.find((i) => i.id === 'crediti');
+  assert.doesNotMatch(`${settimana.label} ${settimana.detail}`, /\bcrediti\b|codice d’invito/i);
+  assert.match(settimana.detail, /Uso di Filo/);
 });
 
 // #1461 — chi risponde a parole alla domanda sui contatori deve ottenere quello che ha detto: l'istruzione nomina lo
