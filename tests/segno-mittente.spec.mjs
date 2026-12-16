@@ -89,6 +89,8 @@ test.beforeEach(() => {
   segno = { flagged: true, reason: MOTIVO, flaggedAt: '2026-09-29T08:00:00.000Z' };
   rispostaClear = null;
   chiamate.length = 0;
+  durataToken = '3600';
+  tokenGuasto = false;
 });
 
 // Il main riconosce l'owner come dopo un accesso vero: è il suo cancello che decide, non la pagina.
