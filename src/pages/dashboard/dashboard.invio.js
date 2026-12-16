@@ -273,12 +273,14 @@ function contaCopia(...nodi) {
 // Riprendere non riesegue niente: le azioni già fatte stanno nello storico come tali, e il modello le vede.
 async function riprendi() {
   if (sending || !ripresa) return;
-  const { nota } = ripresa;
+  const { nota, continuaFuori } = ripresa;
   const testo = ripresa.messaggio || RIPRENDI;
   contaReazione(ripresa.reazione || 'riprendi');
   chiudiRipresa();
   sending = true;
   aggiornaTasto();
+  // Dopo i 40 passi (#782) riprendere, da qualunque tasto, vuol dire altri 40: il main li concede prima del turno.
+  if (continuaFuori) await send({ type: MSG.FUORI_CONTINUA, chatId: continuaFuori }).catch(() => {});
   if (nota && nota.isConnected) nota.remove();
   threadHistory.push({ role: 'user', text: testo, interno: true });
   await runTurnAndContinue({ userMessage: testo, internal: true });
