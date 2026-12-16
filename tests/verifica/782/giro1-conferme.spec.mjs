@@ -52,6 +52,15 @@ test('due clic confermati uno per uno: la striscia conta i passi e «Cosa ho fat
   await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true, applicazioni: { 'Blocco note': 'usa' } } } }));
   await expect.poll(async () => (await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }))).stato.fase, { timeout: 20_000 }).toBe('pronto');
   await modelloADueClic(app);
+  console.log('DIAGHOOK', await app.evaluate((_e, f) => {
+    try {
+      const L = process.mainModule.require(f);
+      globalThis.__chiavi = [];
+      const t = L.turno; L.turno = (k, o) => { globalThis.__chiavi.push(['turno', k, !!(o && o.nuovo)]); return t(k, o); };
+      const i = L.inizia; L.inizia = (k, o) => { globalThis.__chiavi.push(['inizia', k]); return i(k, o); };
+      return 'ok';
+    } catch (e) { return String(e); }
+  }, process.cwd() + '/src/main/services/altreApp/lavoroFuori.js'));
   await chiedi(page, 'metti in grassetto due volte nel blocco note');
   const clic = () => D.atti().filter((a) => a.chiamata === 'click').length;
   const passiVisti = [];
