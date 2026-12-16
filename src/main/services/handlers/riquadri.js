@@ -21,6 +21,8 @@ module.exports = function register(on, ctx) {
     const tabs = sender && sender.tab && sender.win && sender.win._filoTabs;
     const chat = tabs && tabs.chatAccanto;
     if (!chat) return { ok: false };
+    // Sulla home e nell'Editor resta la chat della pagina: chi chiede apre la sua.
+    if (!require('../../chatAccanto').alPostoDellAiuto(sender.tab.url)) return { ok: false, qui: false };
     const P = require('../permessiPagine');
     if (!P.gestoPerFilo(sender.wc)) return { ok: false, error: 'gesto' };
     const op = msg && msg.op;
