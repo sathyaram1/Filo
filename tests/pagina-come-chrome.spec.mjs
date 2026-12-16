@@ -221,6 +221,7 @@ function chiamaToString() { try { Function.prototype.toString.call(1); } catch (
 function chiamaFiglio() { var w = document.body.appendChild(document.createElement('iframe')).contentWindow; try { w.Function.prototype.toString.call(1); } catch (e) { return e.stack; } }
 function chiamaConnect() { try { chrome.runtime.connect(); } catch (e) { return e.stack; } }
 function chiamaAppend() { try { document.body.appendChild(null); } catch (e) { return e.stack; } }
+function chiamaGemello() { try { document.createTreeWalker(null); } catch (e) { return e.stack; } }
 function profondo(n) { return n ? profondo(n - 1) : chiamaToString(); }
 function preparato(chiama) {
   Error.prepareStackTrace = function (e, s) { return s.map(function (x) { return String(x.getFunctionName()) + '@' + String(x.getScriptNameOrSourceURL() || ''); }); };
