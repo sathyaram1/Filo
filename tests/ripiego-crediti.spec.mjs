@@ -881,13 +881,12 @@ test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta so
   await redeemWallet(openTab);
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Sito</title><p>Un sito qualunque.</p>');
-  const avvisi = await osservaAvvisi(page);
+  const avvisi = await osservaAvvisi(app);
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
-  // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3): anche lì nessun avviso ripete la riga.
+  // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3): anche da lì nessun avviso ripete la riga.
   const aiuto = await paginaDellAiuto(app, page);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
-  const avvisiDelloStrato = await osservaAvvisi(aiuto);
   await aiuto.fill('.sn-sidebar-input textarea', 'dove sono le impostazioni?');
   await aiuto.press('.sn-sidebar-input textarea', 'Enter');
   await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30_000 });
