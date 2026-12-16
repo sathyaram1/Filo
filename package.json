@@ -78,6 +78,9 @@
       "generato/**/*",
       "package.json"
     ],
+    "asarUnpack": [
+      "node_modules/libheif-js/**"
+    ],
     "protocols": [
       {
         "name": "Filo",
