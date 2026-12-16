@@ -267,7 +267,7 @@ test('cosa lo stile spegne lo dice una regola sola: lettura e motore la chiamano
 });
 
 test('un link che resta sulla pagina è un pulsante: compra, invia e accede come lui; un link verso un\'altra pagina naviga', () => {
-  const qui = 'https://negozio.example/cassa';
+  const qui = 'https://negozio.example/riepilogo';
   const sulPosto = (testo, extra = {}) => link(testo, `${qui}#`, { url: qui, prezzi: ['55,80 €'], ...extra });
   for (const s of ['Concludi l\'acquisto', 'Order now', 'Jetzt kaufen', 'Finalizza l\'ordine']) {
     assert.equal(A.classifica(sulPosto(s)).genere, 'acquisto', s);
