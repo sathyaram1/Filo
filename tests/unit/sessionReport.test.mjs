@@ -1449,6 +1449,33 @@ test('#2793 un comando spostato in sottofondo al timeout porta il segno nell’a
   assert.ok(attese.some((a) => a.secondi === 501 && a.cosa.endsWith(SEGNO_SPOSTATA)));
 });
 
+// #3247: la riga tagliata a 60 caratteri si fermava prima del secondo aspetta, e 401 s sembravano un'attesa sola.
+test('#3247 un\'attesa con più aspetta in una chiamata porta il loro numero nella riga, prima del segno di spostata', async () => {
+  const u = (cw, cr) => ({ input_tokens: 10, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: 10 });
+  const asp = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc 2>&1 | tail -5';
+  const righe = [
+    assistant('a', 'claude-opus-5-5', u(100000, 0), [{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command: [asp, asp, asp, asp].join(' || '), description: 'Wait for finish:check' } }], T('00:05')),
+    result('b1', 'Nessun processo al lavoro.', T('06:46')),
+    assistant('b', 'claude-opus-5-5', u(100500, 0), [{ type: 'tool_use', id: 'b2', name: 'Bash', input: { command: `${asp}; ${asp}`, description: 'Wait '.repeat(20) } }], T('06:50')),
+    result('b2', 'Command did not complete within its 120s timeout and was moved to the background with ID: abc.', T('08:51')),
+    assistant('c', 'claude-opus-5-5', u(500, 100500), [{ type: 'tool_use', id: 'b3', name: 'Bash', input: { command: asp, description: 'Wait for specs' } }], T('08:55')),
+    result('b3', 'Nessun processo al lavoro.', T('10:35')),
+    assistant('d', 'claude-opus-5-5', u(500, 101000), [], T('10:40')),
+  ];
+  const rep = await analizzaRighe(righe);
+  const { SEGNO_SPOSTATA, segnoAspetta } = await import('../../scripts/session-report.mjs');
+  const quattro = rep.attese.find((a) => a.s === 401);
+  assert.equal(quattro.cosa, `Wait for finish:check${segnoAspetta(4)}`);
+  assert.match(quattro.cosa, /aspetta ×4/);
+  const spostata = rep.attese.find((a) => a.s === 121);
+  assert.ok(spostata.cosa.endsWith(`${segnoAspetta(2)}${SEGNO_SPOSTATA}`), spostata.cosa);
+  assert.ok(spostata.cosa.length <= 60, 'la riga resta nel suo tetto');
+  assert.equal(rep.attese.find((a) => a.s === 100).cosa, 'Wait for specs', 'un aspetta da solo non porta segni');
+  assert.ok(rep.rewarm.voci.some((v) => /aspetta ×4/.test(v.cosa)), JSON.stringify(rep.rewarm.voci));
+  const { attese } = registrazioniDelRapporto(rep);
+  assert.ok(attese.some((a) => a.secondi === 401 && /aspetta ×4/.test(a.cosa)), 'il numero arriva fino al biglietto');
+});
+
 // #2123: la spesa per modello e il contesto iniziale, che `manutentore rapporti --sessioni` somma sull'insieme.
 const USO_DI = (input, cw, cr, out) => ({ input_tokens: input, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
 const RIGHE_RUOLO = [
