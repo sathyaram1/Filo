@@ -51,15 +51,23 @@ function scrive(input, piattaforma = process.platform) {
   return !!(input.control && input.alt) && k.length === 1 && !/^[a-z0-9]$/i.test(k);
 }
 
-// L'incolla battuto mentre lo strato nasce è per il riquadro che si sta aprendo, come le lettere: lasciato alla pagina
-// le darebbe l'immagine negli appunti (#1623.3). Rigiocato come comando, non come tasto: su Mac Cmd+V è del menu.
-function incolla(input, piattaforma = process.platform) {
+// Le scorciatoie di modifica battute mentre lo strato nasce sono per il riquadro che si sta aprendo, come le lettere:
+// alla pagina l'incolla darebbe gli appunti (#1623.3), Ctrl+A la selezione del sito (#1509.5). Rigiocate come comandi,
+// non come tasti: su Mac Cmd+V è del menu. Le altre scorciatoie restano a chi le prende.
+const MODIFICA = Object.freeze({ a: 'selectAll', c: 'copy', x: 'cut', v: 'paste', z: 'undo' });
+function modifica(input, piattaforma = process.platform) {
   if (!input || input.type !== 'keyDown' || input.isComposing || input.alt) return null;
-  const k = String(input.key || '').toLowerCase();
-  if (k === 'insert') return input.shift && !input.control && !input.meta ? 'paste' : null;
-  const tasto = piattaforma === 'darwin' ? input.meta && !input.control : input.control && !input.meta;
-  if (k !== 'v' || !tasto) return null;
-  return input.shift ? 'pasteAndMatchStyle' : 'paste';
+  const chiave = String(input.key || '').toLowerCase();
+  if (chiave === 'insert') return input.shift && !input.control && !input.meta ? 'paste' : null;
+  // Con una tastiera non latina la lettera è quella del tasto, come per le scorciatoie del browser.
+  const fisico = /^Key[A-Z]$/.test(String(input.code || '')) ? input.code.slice(3).toLowerCase() : '';
+  const k = /^[a-z]$/.test(chiave) ? chiave : fisico;
+  const mac = piattaforma === 'darwin';
+  if (!(mac ? input.meta && !input.control : input.control && !input.meta)) return null;
+  if (k === 'v') return input.shift ? 'pasteAndMatchStyle' : 'paste';
+  if (k === 'z') return input.shift ? 'redo' : 'undo';
+  if (k === 'y') return !mac && !input.shift ? 'redo' : null;
+  return input.shift ? null : MODIFICA[k] || null;
 }
 
 function eventiDi(t) {
