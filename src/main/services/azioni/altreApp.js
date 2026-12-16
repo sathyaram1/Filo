@@ -171,6 +171,7 @@ async function azioneUsaComputer(action) {
     const c = livelloDi(action, gesto, t.finestra, null, []);
     if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
     const albero = U.alberoInTesto(t.nodi);
+    await ricordaConcessa(a);
     return {
       executed: true,
       kept: false,
