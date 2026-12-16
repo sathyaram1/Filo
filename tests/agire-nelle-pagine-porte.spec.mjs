@@ -7,7 +7,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { CONFIRM_HOST, confirmState, fillConfirmInput, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd, aspettaConfermaPronta } from './helpers/confirm.mjs';
 
 const ORDINE = "<script>document.getElementById('b').addEventListener('click', (e) => { e.preventDefault(); fetch('/ordine', { method: 'POST', body: 'zaino' }); });</script>";
 const PAGINE = {
