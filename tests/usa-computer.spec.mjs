@@ -138,7 +138,10 @@ test('dopo «conferma» il clic su «Elimina» arriva', async ({ app }) => {
   await modelloFinto(app, [usa('e2', { gesto: 'clic', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
   await chiedi(page, 'premi elimina nel blocco note');
   await apriDalBottone(page);
+  // #1908: «conferma» non basta più, si scrivono il verbo e il nome del controllo.
   await fillConfirmInput(page, 'conferma');
+  expect((await confirmState(page)).okDisabled).toBe(true);
+  expect(await fillConfirmWords(page)).toBe('clicca Elimina');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(ricevuti, { timeout: 15_000 }).toEqual(['click:2']);
