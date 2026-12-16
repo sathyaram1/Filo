@@ -7485,6 +7485,7 @@
     if (!ModelChain) return;
     smChains = {};
     smUnsetShown = {};
+    smMostrati = {};
     const unset = Array.isArray(models.movedUnset) ? models.movedUnset : [];
     for (const slot of SM_SLOTS) {
       const host = document.getElementById(`mgSmChain-${slot}`);
