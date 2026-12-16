@@ -4,6 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { FRASI } = require('./esitoAccesso');
 
 // Le sole risposte di securetoken che dicono «questa credenziale non vale più». Tutto il resto (5xx, 429,
 // un proxy che risponde 403, la chiave API del progetto rifiutata) è un servizio che adesso non serve.
