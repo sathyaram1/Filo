@@ -52,18 +52,20 @@
     return contiene(a, v) || contiene(v, a);
   }
 
+  // Salvate come { «nome come detto»: stato }: il nome è anche quello che la pagina mostra; i punti no, che fanno da percorso.
   const elenco = (impostazioni) => {
     const a = impostazioni && impostazioni.altreApp && impostazioni.altreApp.applicazioni;
     return a && typeof a === 'object' && !Array.isArray(a) ? a : {};
   };
   const statoValido = (s) => (STATI.includes(s) ? s : null);
+  const nomeSalvato = (nome) => String(nome || '').replace(/\.(exe|app)$/iu, '').replace(/[.\s]+/g, ' ').trim();
 
   /** Lo stato di un'applicazione per le impostazioni date: la voce più stretta fra quelle che la nominano, o «chiede». */
   function statoDi(impostazioni, applicazione) {
     const k = chiave(applicazione);
     let meglio = null;
     for (const [kv, v] of Object.entries(elenco(impostazioni))) {
-      const s = statoValido(v && v.stato);
+      const s = statoValido(v);
       if (!s || s === PREDEFINITO || !nomina(chiave(kv), k)) continue;
       if (!meglio || STRETTEZZA[s] < STRETTEZZA[meglio]) meglio = s;
     }
