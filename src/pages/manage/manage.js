@@ -815,40 +815,41 @@
     // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
     const val = clampCap(f.input.value, f.min, f.max);
     if (val === null && f.facoltativo && !String(f.input.value).trim()) {
-      try {
-        const r = await sendToMain({ type: CAPS_SET, [field]: false });
-        if (!r || !r.ok) { setCapMsg(field, 'Salvataggio fallito.', 'err'); return; }
-        chrome.storage.local.remove(f.cacheKey).catch(() => {});
-        setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
-      } catch (err) {
-        setCapMsg(field, 'Salvataggio fallito.', 'err');
-        console.error(`[manage] salvataggio ${field} fallito:`, err);
-      }
-      return;
+      return salvaAuto(field, async (ultima) => {
+        let r = null;
+        try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
+        if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
+        if (!ultima()) return;
+        if (r && r.ok) setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+        else setCapMsg(field, 'Salvataggio fallito.', 'err');
+      });
     }
     if (val === null) {
+      // Anche un rifiuto è la scelta più nuova: un salvataggio di prima ancora per strada non lo copre.
+      nuovaScelta(field);
       setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
       return;
     }
     f.input.value = String(val); // normalizza eventuali fuori-range
-    try {
+    return salvaAuto(field, async (ultima) => {
       // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
       // admin e ri-clampa, quindi si usa il valore confermato.
-      const r = await sendToMain({ type: CAPS_SET, [field]: val });
+      let r = null;
+      try { r = await sendToMain({ type: CAPS_SET, [field]: val }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
       if (!r || !r.ok) {
-        setCapMsg(field, 'Salvataggio fallito.', 'err');
         if (r?.error) console.error(`[manage] salvataggio ${field}:`, r.error);
+        if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
         return;
       }
       const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
       const saved = confermato === null ? val : confermato;
-      f.input.value = String(saved);
+      if (!ultima()) return;
       chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
+      // Un numero riscritto dopo il clic resta di chi lo scrive.
+      if (f.input.value === String(val)) f.input.value = String(saved);
       setCapMsg(field, 'Salvato.', 'ok');
-    } catch (err) {
-      setCapMsg(field, 'Salvataggio fallito.', 'err');
-      console.error(`[manage] salvataggio ${field} fallito:`, err);
-    }
+      aggiornaSegnaposto();
+    });
   }
 
   async function saveFixInstructions() {
