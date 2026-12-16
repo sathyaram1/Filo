@@ -292,8 +292,8 @@ function parteFingerprint(seed) {
     if (cib && R(proprio0, cib, ['value']) && typeof cib.value === 'function') {
       var oCib = cib.value;
       sostituisci(w, 'createImageBitmap', mask(function createImageBitmap(src) {
-        var c = arguments.length ? copiaDi(src, Fh, Fo) : null;
-        return R(oCib, this, c ? conSorgente(arguments, c) : arguments);
+        var c = arguments.length ? copiaDi(src, Fh, Fo) : null, presi = pulisci.scatta();
+        return promessa(R(oCib, this, c ? conSorgente(arguments, c) : arguments), presi);
       }, oCib, 'createImageBitmap'));
     }
   }
