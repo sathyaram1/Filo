@@ -89,12 +89,14 @@
     return !!(m && Array.isArray(m.campi) && m.campi.some(campoPassword)) || paginaDiAccesso(t);
   }
 
-  // Un modulo che chiede solo una pagina: dichiarato ricerca, o mandato senza POST coi campi scritti tutti da ricerca
-  // (`ricerca`, il giudizio di src/shared/ricercaCampo.js che il motore aggiunge a ogni campo).
+  // Un modulo che chiede solo una pagina: dichiarato ricerca, o mandato senza POST verso una pagina di risultati («cosa»
+  // più «dove»), o coi campi scritti tutti da ricerca (`ricerca`, il giudizio di src/shared/ricercaCampo.js).
   function moduloDiRicerca(m) {
     if (!m) return false;
     if (norma(m.ruolo) === 'search') return true;
     if (norma(m.metodo) === 'post') return false;
+    const az = uri(m.azione);
+    if (az && /\/(search|cerca|ricerca|s|risultati|results)(\/|$)/i.test(az.pathname)) return true;
     const scritti = (Array.isArray(m.campi) ? m.campi : []).filter((c) => c && c.visibile !== false && testuale(c));
     return scritti.length > 0 && scritti.every((c) => c.ricerca === true);
   }
