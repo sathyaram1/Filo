@@ -1572,6 +1572,28 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.match(niente.pannello.testo, /non ancora fatto/);
 });
 
+// #1329.1: dopo un salto il cui rinvio al cancello non è riuscito (GitHub giù) la pratica resta `design`/`secaudit`
+// con l'audit «saltato»: la pagina da browser la tiene fra le bocciature e il server accetta di nuovo il salto, quindi
+// anche la scheda in Filo offre il tasto, col commit saltato. Riuscito il rinvio lo stato cambia, e il tasto se ne va.
+test('livelli L4: il salto già segnato col rinvio fallito offre ancora il tasto, come la pagina da browser', () => {
+  const sha = 'ab12'.repeat(10);
+  const fermo = { status: 'design', statusReason: 'secaudit', livelli: { l4: { esito: 'saltato', by: 'owner', sha, testo: 'x' } } };
+  const l4 = MR.livelloL4(fermo);
+  assert.deepEqual(l4.pannello.azioni, ['salta_l4']);
+  assert.equal(l4.pannello.sha, sha);
+  assert.equal(l4.pannello.conSi, false);
+  assert.match(l4.pannello.righe.map((r) => r.valore).join(' '), /Saltato dall/);
+  // Il vecchio nome del motivo vale come il nuovo (lo legge anche il server).
+  assert.equal(MR.saltoAuditOfferto({ status: 'design', blockReason: 'secaudit', livelli: { l4: { esito: 'saltato' } } }), false);
+  // Rinviato al cancello: la pratica non è più ferma sul controllo, niente tasto.
+  assert.deepEqual(MR.livelloL4({ status: 'revision_capability', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
+  assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'loop', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
+  // Le pratiche vecchie senza traccia dell'audit, ferme sul controllo, restano salvabili; una bocciatura sempre.
+  assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'secaudit' }).pannello.azioni, ['salta_l4']);
+  assert.equal(MR.saltoAuditOfferto({ status: 'done', livelli: { l4: { esito: 'fail' } } }), true);
+  assert.equal(MR.saltoAuditOfferto({}), false);
+});
+
 // #3173: una richiesta sola. Il server ha messo nel testo i file delle guardie e segnato `conSi`: il tasto vale salto e sì.
 test('livelli L4: una bocciatura con i file delle guardie porta conSi, solo da bocciata', () => {
   assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: true } } }).pannello.conSi, true);
