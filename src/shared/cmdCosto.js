@@ -176,6 +176,8 @@
       const nome = String(ops[0] || '').replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
       const base = cartelle.length ? { ...c, cwd: (() => { const r = dove(cartelle[cartelle.length - 1], c); return r && typeof r === 'object' ? r : null; })() } : c;
       const meta = posto(ops[1] || nome, base);
+      // La meta vista da dove lavora git (`git -C ~ clone … .ssh`): una porta d'ingresso vale 4 anche lì.
+      if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
       if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
       if (diFilo(autore, nome)) return metti(det, 1, M.filo);
       return autore ? metti(det, 2, M.clona) : det;
