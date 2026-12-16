@@ -54,7 +54,7 @@
           return v.startsWith('"') ? ` (${v.replace(/"/g, '').replace(/\s*\|\s*/g, '|')})` : '';
         };
         const frequenti = CHIAVI_FREQUENTI.map((k) => `${k}${valori(k)}`).join(', ');
-        return `una chiave per chiamata. Frequenti: ${frequenti}, autonomia (solo se l'utente lo chiede: abbassarla vale subito, alzarla vuole «conferma», l'OK lo chiede Filo), modello_funzione. Chiavi e valori ammessi con leggi.`;
+        return `una chiave per chiamata. Frequenti: ${frequenti}, autonomia (solo se l'utente lo chiede: abbassarla vale subito, alzarla vuole «passa a X», l'OK lo chiede Filo), modello_funzione. Chiavi e valori ammessi con leggi.`;
       },
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
