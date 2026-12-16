@@ -154,11 +154,16 @@ async function azioneUsaComputer(action) {
   if (!a) return no({ error: 'gesto non preparato', perche: 'la richiesta non era completa' });
   const gesto = U.gestoDi(action);
   if (gesto.errore) return no({ error: gesto.errore, perche: 'la richiesta non era completa' });
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
   if (a.elenco) {
     const w = await driver().windows();
     if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
-    return { executed: true, kept: false, output: { elenco: w.finestre.filter((f) => !U.diFilo(f, pidFilo())) } };
+    return { executed: true, kept: false, output: { elenco: finestreVisibili(w.finestre, s) } };
   }
+  // Il confine si rilegge all'atto: una «mai» scelta mentre il popup era aperto vale già.
+  const fuori = fuoriConfine(s, { applicazione: a.applicazione }, gesto);
+  if (fuori) return fuori;
   if (gesto.nome === 'leggi') {
     const t = await driver().tree(a.idFinestra, { cerca: typeof action.cerca === 'string' ? action.cerca : undefined });
     if (!t.ok) return no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, ...dovePer(a) });
