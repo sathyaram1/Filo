@@ -136,7 +136,14 @@ function parteFingerprint(seed) {
     }
     return tmp;
   }
-  function copyOrNull(src, F) { try { return noisyCopy(src, F); } catch (e) { return null; } }
+  // Una funzione presa da un riquadro poi passato a un'altra origine (o a un data:) non raggiunge più il suo documento:
+  // la copia la fa la finestra della guardia, mai l'immagine pulita (#798.5).
+  function copyOrNull(src, F) {
+    try { var c = noisyCopy(src, F); if (c) return c; } catch (e) {}
+    var G = F && casa[F.tipo];
+    if (!G || G === F) return null;
+    try { return noisyCopy(src, G); } catch (e) { return null; }
+  }
 
   // La copia nasce nel documento della finestra a cui appartiene la funzione: il Blob che ne esce è suo. Col namespace
   // esplicito: in un documento XML o SVG createElement('canvas') non dà un canvas, e la copia fallirebbe in silenzio.
