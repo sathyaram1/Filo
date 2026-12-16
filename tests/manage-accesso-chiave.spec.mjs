@@ -143,10 +143,7 @@ test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si 
   // 5. La chiave sta solo cifrata nel suo file: non in storage.json, non in nessun messaggio verso la pagina.
   const custodita = readFileSync(join(userData, 'chiave-feedback.bin'), 'utf8');
   expect(custodita).not.toContain(priv.slice(20, 80));
-  const storage = await app.evaluate(async () => {
-    await require('node:fs/promises').stat('.').catch(() => {});
-    return JSON.stringify(await globalThis.chrome.storage.local.get(null));
-  }).catch(() => '');
+  const storage = await app.evaluate(async () => JSON.stringify(await globalThis.chrome.storage.local.get(null)));
   expect(storage).not.toContain(priv.slice(20, 80));
   const suDisco = join(process.env.FILO_USER_DATA || userData, 'storage.json');
   if (existsSync(suDisco)) expect(readFileSync(suDisco, 'utf8')).not.toContain(priv.slice(20, 80));
