@@ -363,8 +363,56 @@
       const o = testi.find((t) => /^-o./.test(t));
       return /^[xe]$/i.test(testi[0] || '') && testi.some((t) => /^-(?:y|aoa)$/i.test(t)) ? estraeDove(o ? o.slice(2) : null, c) : '';
     }
+    // Svuotare un file (`truncate -s 0 f`): il contenuto di prima si perde come sovrascrivendolo.
+    if (prog === 'truncate') {
+      const files = [];
+      for (let i = 0; i < testi.length; i++) {
+        if (/^-[sr]$|^--(?:size|reference)$/.test(testi[i])) i += 1;
+        else if (!testi[i].startsWith('-')) files.push(testi[i]);
+      }
+      let motivo = '';
+      for (const f of files) { const m = meta(f); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
+      return motivo;
+    }
+    // install e rsync fra due posti del disco copiano come cp; rsync verso un altro computer non tocca file di qui.
+    if (prog === 'install' || prog === 'rsync') {
+      const ops = [];
+      for (let i = 0; i < testi.length; i++) {
+        const t = testi[i];
+        if (prog === 'install' && /^-[mogSt]$/.test(t)) { if (t === '-t') return ops.length ? '' : PUO_SOVRASCRIVERE; i += 1; continue; }
+        if (prog === 'install' && t === '-d') return '';
+        if (prog === 'rsync' && /^-[ef]$|^--(?:rsh|filter|exclude|include|exclude-from|include-from|files-from|backup-dir|suffix|partial-dir|temp-dir|chmod|chown|password-file|port|rsync-path|log-file)$/.test(t)) { i += 1; continue; }
+        if (!t.startsWith('-')) ops.push(t);
+      }
+      if (ops.length < 2 || ops.some((t) => /^(?:[\w.-]+@)?[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t))) return '';
+      if (prog === 'rsync' && testi.some((t) => /^--(?:ignore-existing|backup)$|^-[A-Za-z]*b/.test(t))) return '';
+      return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c);
+    }
+    // Gli scaricamenti di Windows su un file col suo nome: certutil con -f, bitsadmin.
+    if (prog === 'certutil' && testi.some((t) => /^[-/]urlcache$/i.test(t))) {
+      if (!testi.some((t) => /^[-/]f$/i.test(t))) return '';
+      const ops = testi.filter((t) => !/^[-/][A-Za-z]+$/.test(t));
+      const u = ops.findIndex((t) => /^[a-z][a-z0-9+.-]*:\/\//i.test(t));
+      return u >= 0 ? meta(ops[u + 1] || nomeDaIndirizzo(ops[u])) : '';
+    }
+    if (prog === 'bitsadmin' && testi.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) {
+      const u = testi.findIndex((t) => /^[a-z][a-z0-9+.-]*:\/\//i.test(t));
+      return u >= 0 && testi[u + 1] ? meta(testi[u + 1]) : '';
+    }
     if (stile !== 'powershell') return '';
+    // .NET scritto in una riga di PowerShell: `[IO.File]::WriteAllText("f", …)`, `[IO.File]::Copy(a, "f", $true)`.
+    const net = /\[(?:system\.)?io\.file\]::(writeall(?:text|lines|bytes)|create|copy|move)\s*\(\s*(?:["']([^"']+)["']|[^,)]+)(?:\s*,\s*["']([^"']+)["'])?/i.exec(String(raw));
+    if (net) return meta(/^(?:copy|move)$/i.test(net[1]) ? net[3] : net[2]);
     switch (prog) {
+      case 'clear-content': case 'clc': {
+        const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'filter', 'include', 'exclude', 'stream', 'credential']);
+        return meta(opz.path || opz.literalpath || posizionali[0]);
+      }
+      case 'start-bitstransfer': {
+        const { posizionali, opz } = valoriPs(testi, ['source', 'destination', 'displayname', 'description', 'priority', 'transfertype', 'credential', 'proxyusage', 'proxylist', 'authentication']);
+        const sorgente = opz.source || posizionali[0];
+        return meta(opz.destination || (opz.source ? posizionali[0] : posizionali[1]) || nomeDaIndirizzo(sorgente));
+      }
       case 'set-content': {
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'value', 'encoding', 'filter', 'include', 'exclude', 'stream', 'credential']);
         return meta(opz.path || opz.literalpath || posizionali[0]);
