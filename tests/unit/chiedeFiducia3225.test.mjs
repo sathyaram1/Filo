@@ -40,6 +40,13 @@ test('i giudici saltati si dicono anche senza fiducia, e non sembra «da ri-giud
   assert.equal(MR.judgesSkippedText(chiede({ pipeline: { ...fb.pipeline, skipped: 'fidato' } })), '');
 });
 
+test('segnato fidato e in coda non aspetta più il tuo sì: resta solo che i giudici non ci sono', () => {
+  const dopo = chiede({ fiducia: 'fidato', status: 'todo', statusReason: '' });
+  const t = MR.judgesSkippedText(dopo);
+  assert.match(t, /niente giudici, l’hai segnato fidato tu/);
+  assert.doesNotMatch(t, /aspetta/);
+});
+
 test('il rombo del dettaglio ha il titolo del processo, non quello del lavoro server', () => {
   const l3 = MR.livelli(chiede(), {}).find((l) => l.key === 'l3');
   assert.ok(l3, 'il livello 3 c’è');
