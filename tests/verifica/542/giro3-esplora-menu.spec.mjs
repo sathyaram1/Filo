@@ -37,7 +37,7 @@ test('tasto destro su un fornitore: Escludi lo mette fra gli esclusi, Rileggi ri
   const righe = page.locator('#servitoList li');
   await expect(righe.nth(0)).toHaveText(/^DeepInfra\s*50% \(5\)$/);
   await righe.nth(0).click({ button: 'right' });
-  const menu = menuDi(page);
+  const menu = menuDi(await stratoConMenu(page).catch(() => page));
   await page.waitForTimeout(1500);
   console.log('DIAG', JSON.stringify(await page.evaluate(() => ({
     icons: !!window.SN_MENU_ICONS, apriVoci: !!window.SN_MENU_ICONS?.apriVoci, mm: !!window.SN_MANAGE_MENU,
