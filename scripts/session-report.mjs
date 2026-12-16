@@ -50,7 +50,9 @@ import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ATTESA_BLOCCANTE_MAX_S } from './lib/attesa-in-primo-piano.mjs';
+import { ATTESA_BLOCCANTE_MAX_S, aspettaNelComando } from './lib/attesa-in-primo-piano.mjs';
+import { RIGA_COSA_MAX, RISULTATO_SPOSTATO, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, testoDi } from './lib/righe-rapporto.mjs';
+export { RISULTATO_SPOSTATO, SEGNO_SPOSTATA, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, segnoAspetta } from './lib/righe-rapporto.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
@@ -247,13 +249,6 @@ export function chiaveSicura(nome) {
   return s || '_';
 }
 
-/** Il testo di un tool_result, comunque sia impacchettato. PURA. */
-function testoDi(content) {
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) return content.map((c) => (typeof c === 'string' ? c : (c && typeof c.text === 'string' ? c.text : ''))).join('\n');
-  return '';
-}
-
 /** Il rapporto vuoto: ogni chiave al suo posto, così un server che lo legge non trova buchi. */
 export function rapportoVuoto({ role = '', ticket = '' } = {}) {
   const rep = {
@@ -371,8 +366,6 @@ export const cacheVuota = () => Object.fromEntries(CACHE_VOCI.map((k) => [k, 0])
 export const ATTESA_MIN_S = 30;
 export const ELENCO_MAX_VOCI = 200;
 export const ELENCO_MAX_BYTE = 60_000;
-const RIGA_ERRORE_MAX = 120;
-const RIGA_COSA_MAX = 60;
 // Il nome con cui un'attesa dichiarata dal fornitore sta fra le attese degli strumenti.
 export const ATTESA_FORNITORE = 'API';
 
@@ -388,57 +381,6 @@ export function attesaDichiarata(o) {
   if (!Number.isFinite(ms) || !Number.isFinite(attesa) || attesa <= 0) return null;
   const intero = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : 0);
   return { inizioMs: ms, finoMs: ms + attesa, tentativo: intero(o.retryAttempt), di: intero(o.maxRetries) };
-}
-
-/**
- * Una riga da mettere nel rapporto: una riga sola, corta, senza le stringhe lunghe che potrebbero essere un biglietto o
- * una chiave (anche un errore può citarli). PURA.
- */
-export function rigaPulita(s, max) {
-  const t = String(s == null ? '' : s)
-    .replace(/<\/?tool_use_error>/g, '')
-    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
-    .replace(/[A-Za-z0-9_-]{32,}/g, '[…]')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
-}
-
-// Le righe che dicono l'errore. La prima dell'uscita è spesso l'intestazione di npm («> filo@… test:unit») o il remoto di
-// git («To github.com:…»): il manutentore deve leggere perché è fallito, non cosa si stava lanciando. Prima i segni di
-// un fallimento (TAP «not ok», ✖ ✘, «XxxError:», git «! [rejected]»), poi le parole: il nome di una prova PASSATA che
-// contiene «errore» è la prima riga con una parola d'errore in quasi ogni uscita delle prove di logica.
-const RIGA_DI_FALLIMENTO = /^not ok\b|^[✖✘×]|^!\s*\[[a-z ]*rejected\]|^(?:npm ERR!|npm error\b|fatal:|error:|remote: error\b)|(?:^|[\s(])(?:[A-Z][A-Za-z]*)?Error(?:\s*\[[A-Z_]+\])?:\s/;
-const RIGA_DI_ERRORE = /\b(error|errore|fatal|failed|failure|rejected|refused|denied|not ok|exception|cannot|can't|unable|timed? ?out|no such|not found|ENOENT|EACCES|ERR!|RIFIUTATO|✘)\b|^\s*[!✘×]/i;
-const RIGA_DI_CONTORNO = /^(>\s|To\s\S+$|npm (notice|warn)\b|\$\s)/i;
-const RIGA_PASSATA = /^(#\s*Subtest:|ok\s+\d+\b|[✔✓]\s)/;
-
-const righeDelRisultato = (content) => testoDi(content).split('\n').map((r) => r.replace(/<\/?tool_use_error>/g, '').trim()).filter(Boolean);
-
-/** L'uscita che Claude Code scrive in testa al risultato di un comando fallito («Exit code 137»), o NaN. PURA. */
-export function codiceUscita(content) {
-  const prima = righeDelRisultato(content)[0];
-  const m = prima ? /^Exit code (\d+)$/i.exec(prima) : null;
-  return m ? Number(m[1]) : NaN;
-}
-
-/** La riga che dice perché uno strumento è fallito: «exit 1: <la riga d'errore, o la prima utile>». PURA. */
-export function rigaErrore(content) {
-  const righe = righeDelRisultato(content);
-  let codice = '';
-  const n = codiceUscita(content);
-  if (Number.isFinite(n)) { codice = `exit ${n}`; righe.shift(); }
-  const utili = righe.filter((r) => !RIGA_DI_CONTORNO.test(r) && !RIGA_PASSATA.test(r));
-  const scelta = utili.find((r) => RIGA_DI_FALLIMENTO.test(r)) || utili.find((r) => RIGA_DI_ERRORE.test(r)) || utili[0] || righe[0] || '';
-  return rigaPulita([codice, scelta].filter(Boolean).join(': '), RIGA_ERRORE_MAX) || '(senza testo)';
-}
-
-/** Cosa ha fatto chi lavorava subito dopo un fallimento, dalla chiamata che segue. PURA. */
-export function rigaDopo(fallita, seguente) {
-  if (!seguente) return 'niente: la sessione finisce lì';
-  if (seguente.nome === fallita.nome && seguente.firma === fallita.firma) return 'riprovato uguale';
-  if (seguente.nome === fallita.nome) return rigaPulita(`riprovato diverso${seguente.cosa ? `: ${seguente.cosa}` : ''}`, RIGA_COSA_MAX + 20);
-  return rigaPulita(`${seguente.nome}${seguente.cosa ? `: ${seguente.cosa}` : ''}`, RIGA_COSA_MAX + 20);
 }
 
 /** Le voci che stanno in `max` byte di JSON e nel numero che il server accetta, nell'ordine dato. PURA. */
@@ -531,14 +473,6 @@ export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
 export { ATTESA_BLOCCANTE_MAX_S };
-// Al suo timeout Claude Code sposta in sottofondo un comando in primo piano e risponde con questa frase: il comando
-// continua, ma l'attesa fino al timeout c'è stata (#2793). Il segno resta nella riga, perché il server tiene la forma.
-export const RISULTATO_SPOSTATO = /moved to the background/i;
-export const SEGNO_SPOSTATA = ' (spostata)';
-/** La riga di una chiamata, col segno se Claude Code l'ha spostata in sottofondo, dentro `max` caratteri. PURA. */
-export function rigaConSegno(cosa, max, spostata) {
-  return spostata ? `${rigaPulita(cosa, max - SEGNO_SPOSTATA.length)}${SEGNO_SPOSTATA}` : rigaPulita(cosa, max);
-}
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
 // Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
@@ -1035,7 +969,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         try { firma = JSON.stringify(input); } catch (_) { firma = ''; }
         // Senza descrizione, la prima riga del comando: quaranta prove fallite non devono diventare quaranta «Bash» uguali.
         const comando = typeof input.command === 'string' ? input.command.split('\n')[0] : '';
-        const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input) };
+        const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input), aspetta: aspettaNelComando(input.command) };
         const ordine = rep.tools.total;
         const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
         // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
@@ -1099,7 +1033,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         }
         const inizio = inCorso.get(b.tool_use_id);
         const spostata = RISULTATO_SPOSTATO.test(testoDi(b.content).split('\n')[0]);
-        tratto.risultati.push({ nome: chiamataDi.nome, cosa: rigaConSegno(chiamataDi.etichetta, RIGA_CONTESTO_MAX, spostata), s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
+        tratto.risultati.push({ nome: chiamataDi.nome, cosa: rigaConSegno(chiamataDi.etichetta, RIGA_CONTESTO_MAX, spostata, chiamataDi.aspetta), s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
         if (inizio !== undefined) {
           inCorso.delete(b.tool_use_id);
           if (Number.isFinite(ms)) {
@@ -1107,7 +1041,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
             rep.longestToolS = Math.max(rep.longestToolS, s);
             if (s > ATTESA_MIN_S) {
               rep.atteseOltre30 += 1;
-              rep.attese.push({ strumento: chiamata.nome, cosa: rigaConSegno(chiamata.cosa, RIGA_COSA_MAX, spostata), s: Math.round(s) });
+              rep.attese.push({ strumento: chiamata.nome, cosa: rigaConSegno(chiamata.cosa, RIGA_COSA_MAX, spostata, chiamata.aspetta), s: Math.round(s) });
             }
           }
         }

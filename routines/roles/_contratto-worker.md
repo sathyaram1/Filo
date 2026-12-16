@@ -179,8 +179,10 @@ l'avviso non arriva più. Quando resta solo da aspettare, l'attesa in primo
 piano è `node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il
 timeout predefinito della chiamata, esce 0 quando nessun tuo processo lavora
 più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
-ancora (rilancialo, subito). Ogni rilancio è un turno che rilegge la cache
-invece di riscriverla: è il turno di controllo che la tiene viva.
+ancora (rilancialo, subito, in una chiamata nuova). Ogni rilancio è un turno
+che rilegge la cache invece di riscriverla: è il turno di controllo che la
+tiene viva. Due `aspetta` nella stessa chiamata (`||`, `;`, un ciclo) sommano
+le attese oltre il tetto qui sotto, e il gancio li rifiuta (#3247).
 
 Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
 `npm run finish:check`, `npm run test:unit` (da quattro a otto minuti),
