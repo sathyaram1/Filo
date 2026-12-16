@@ -311,7 +311,7 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
     'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato'];
   // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli da confermare.
   const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
-    'pacchetti poco usati', 'codice da un indirizzo, scaricato o appena clonato',
+    'pacchetti poco usati', 'codice scaricato o appena clonato',
     'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
   for (const shell of ['powershell', 'cmd', 'sh']) {
     const righe = C.regoleInBreve(shell).split('\n');
