@@ -42,7 +42,7 @@ function nuovo(chiave) {
   return c;
 }
 
-const attivo = (c) => !!c && !c.chiuso && c.passi.length > 0 && !c.fermato && (c.turni.size > 0 || c.gesti > 0);
+const attivo = (c) => !!c && !c.chiuso && !c.fermato && (c.gesti > 0 || (c.passi.length > 0 && c.turni.size > 0));
 
 function chiudi(c) {
   if (!c || c.chiuso) return;
