@@ -1779,7 +1779,7 @@
     },
     // #1007 — il confine per applicazione: stringere 1, allargare una segnata «mai» 4 con la parola scritta, il resto un OK.
     {
-      scrive: ['altreApp.applicazioni'],
+      scrive: ['altreApp.applicazioni.*'],
       aiuto: '"<applicazione>: usa | guarda | mai | chiede", più d\'una separate da ; (usa = può guardarla e usarla, guarda = '
         + 'solo guardarla, mai = non la tocca né la vede, chiede = torna a chiedere la prima volta). Il nome come lo dice '
         + 'l\'elenco delle finestre di computer(usa)',
