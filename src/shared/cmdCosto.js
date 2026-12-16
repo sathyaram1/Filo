@@ -280,10 +280,11 @@
   const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
   const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
   const prima = (s) => {
-    const t = String(s).trim().replace(/^[("'`]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, '').toLowerCase());
+    const o = String(s).trim().replace(/^[("'`]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
+    const t = o.map((x) => x.toLowerCase());
     let i = 0;
     while (i < t.length - 1 && (DAVANTI.has(t[i]) || (i > 0 && t[i].startsWith('-')) || /^\w+=/.test(t[i]))) i += 1;
-    return { prog: String(t[i] || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, ''), resto: t.slice(i + 1) };
+    return { prog: String(t[i] || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, ''), resto: t.slice(i + 1), originali: o.slice(i + 1) };
   };
   // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
   function leggeLoStdin({ prog, resto }) {
