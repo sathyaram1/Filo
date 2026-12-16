@@ -49,7 +49,8 @@ const JUDGE_SECRETS_DOC = 'config/judgeSecrets';
 // I 3 giudici fissi del panel L2 + il giudice dinamico hanno ciascuno il proprio
 // slot (judge1/judge2/judge3/judgeDynamic). Il vecchio slot unico `judgeL2`,
 // non letto da nessuno, è stato rimosso.
-const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'manageSearch', 'manageSearchClassifier'];
+// `summary`: il commento di Filo sui feedback fermati dai giudici, che il server legge da qui (#3226).
+const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'summary', 'manageSearch', 'manageSearchClassifier'];
 
 // Slot spostati qui dalle Opzioni (#465): campo assente nel doc = null, e vale ancora la scelta di
 // prima; una stringa vuota invece è una scelta (nessun modello).
