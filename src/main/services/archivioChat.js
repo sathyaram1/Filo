@@ -660,7 +660,7 @@ const Indice = require('./indiceArchivio').creaIndice({
   avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
     if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
-    avvisoIndice(motivo, modello, err).then((text) => { if (text) avvisoDiFilo({ text, duration: 8000 }); }).catch(() => {});
+    avvisoIndice(motivo, modello, err).then((text) => { if (text) avvisoDiFilo({ text, duration: 8000, tipo: 'indice_chiuse_fermo' }); }).catch(() => {});
   },
 });
 const reindexArchivedEmbeddings = (settings, items) => Indice.reindex(settings, items);
