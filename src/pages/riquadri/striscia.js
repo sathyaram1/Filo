@@ -28,7 +28,10 @@
     $('passo').textContent = s.fermato ? `Fermato al passo ${n}` : `Passo ${n}`;
     $('azione').textContent = intero;
     $('azione').title = intero;
+    // Il tasto dello stop si legge senza passarci sopra: serve proprio quando si sta lavorando in un'altra finestra.
     const tasto = String(s.tasto || '');
+    $('tasto').textContent = tasto;
+    $('tasto').hidden = !tasto || !!s.fermato;
     ferma.title = tasto ? `Ferma · ${tasto}` : 'Ferma';
   }
 
