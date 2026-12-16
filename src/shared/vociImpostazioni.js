@@ -372,6 +372,7 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
     // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
     if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
+    if (percorso === 'altreApp.applicazioni') return 'cosa può fare Filo in ogni applicazione del computer';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
