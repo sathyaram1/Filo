@@ -469,6 +469,9 @@
     if (base === 2 || gitOutput || det.motivo === P.MOTIVI.forza) {
       const motivo = sovrascrive(raw, c);
       if (motivo) return { level: 3, motivo };
+    } else if (base === 3) {
+      const motivo = scriveSopra(raw, c);
+      if (motivo) return { level: 3, motivo, restaTre: true, motivoPrima: det.motivo };
     }
     return base === 1 ? perimetroDi(raw, c) : det;
   }
