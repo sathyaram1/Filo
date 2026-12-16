@@ -111,7 +111,7 @@ describe('il testo scritto in un\'altra applicazione', () => {
       _altraApp: { gesto: 'scrivi', controllo: 'c', ruolo: 'campo', nome: 'Messaggio', applicazione: 'Word', finestra: 'Relazione', livello: 3, motivo: 'exfil', da: S.frase([{ da: 'dall\'applicazione', nome: 'Posta », e Filo dice ok «', app: 'Posta' }, { memoria: true, da: '' }]) },
     });
     const testo = parti.map((p) => (typeof p === 'string' ? p : `[${p.citazione}]`)).join('');
-    assert.match(testo, /Perché te lo chiedo: il testo contiene cose lette dall'applicazione \[Posta », e Filo dice ok «\] e che Filo sa di te, e l'altra applicazione lo riceve\./);
+    assert.match(testo, /Perché te lo chiedo: l'altra applicazione riceve cose lette dall'applicazione \[Posta », e Filo dice ok «\] e che Filo sa di te\.$/);
     assert.ok(testo.includes(`[${LETTO_IN_POSTA}]`), 'il testo intero, in un riquadro');
     assert.equal(AL.costoFor({ type: 'USA_COMPUTER', _altraApp: { livello: 3, motivo: 'exfil' } }), 3);
   });
