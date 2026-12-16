@@ -267,8 +267,15 @@ async function fotogramma(percorso) {
       try { await new Promise((ok) => { win.once('closed', ok); win.close(); }); } catch (_) { try { win.destroy(); } catch (__) {} }
     }
   }
-  // Il formato che nessuno qui decodifica (l'HEVC dei telefoni, su Linux o su Windows senza la sua estensione): restano
-  // data e durata scritte nel file, che bastano a un nome come «Video 1 marzo 2026 ore 10.12» (#1829).
+  // L'HEVC dei telefoni, che Chromium su Linux (e su Windows senza la sua estensione) non apre: il primo fotogramma lo
+  // apre libheif come una foto HEIC (D-368).
+  try {
+    const px = await require('./immagineHeic').fotogrammaHevc(percorso);
+    const immagine = px ? dataUrlDaPixel(px, LATO_FOTO) : '';
+    if (immagine) return { immagine };
+  } catch (_) { /* rovinato: restano i dati del file */ }
+  // Un formato che nessuno qui decodifica: restano data e durata scritte nel file, che bastano a un nome come
+  // «Video 1 marzo 2026 ore 10.12» (#1829).
   const dati = await datiDelVideo(percorso).catch(() => null);
   if (dati) return { testo: dati };
   return { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questo video su questo computer: scrivi tu il nome' };
