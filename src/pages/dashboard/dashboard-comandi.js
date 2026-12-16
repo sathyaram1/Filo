@@ -156,7 +156,7 @@
   function rigaPersona(u) {
     const noto = (n) => typeof n === 'number' && Number.isFinite(n);
     // La regola della pagina dell'uso e di Gestione → Utenti.
-    const pct = window.SN_MANOPOLE_LIMITE ? window.SN_MANOPOLE_LIMITE.percentualeSettimana(u) : null;
+    const pct = globalThis.SN_MANOPOLE_LIMITE ? globalThis.SN_MANOPOLE_LIMITE.percentualeSettimana(u) : null;
     const lim = noto(u.limiteUsd)
       ? `limite ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2, useGrouping: true }).format(Number(u.limiteUsd))} $${u.limitePersonaleUsd != null ? ' personale' : ''}`
       : 'limite —';
