@@ -105,11 +105,10 @@ test('il testo di una chat si toglie in fretta anche da una copia di 600 KB, col
   const forme = CA.formeDaDimenticare([messaggio, 'ok', 'Risposta breve del modello alla domanda sul contratto.']);
   const documento = 'Articolo del contratto di locazione,\n  con le sue clausole e le eccezioni previste. '.repeat(7500);
   const copia = { threadMessages: [{ role: 'user', content: `${messaggio}\n\n[file letto]\n${documento}` }], pageText: documento };
-  const t0 = performance.now();
-  assert.ok(CA.riguardaChat(copia, forme));
-  const via = CA.redigiChat(copia, forme);
-  const ms = performance.now() - t0;
+  let via = null;
+  const c = costoInUnita(() => { assert.ok(CA.riguardaChat(copia, forme)); via = CA.redigiChat(copia, forme); }, { tetto: 40 });
   assert.ok(!JSON.stringify(via).includes('OMEGA1Z'));
   assert.equal(via.pageText, documento);
-  assert.ok(ms < 250, `copia ripulita in ${Math.round(ms)} ms`);
+  console.log(c.come);
+  assert.ok(c.entro, c.come);
 });
