@@ -46,9 +46,9 @@
 
   // Le ultime tre, dalla più nuova; il resto lo tiene il registro del manutentore.
   function storia(campo) {
-    if (errore) return `Non riesco a leggere chi l’ha cambiata (${errore}). Riapri il menu per riprovare.`;
+    if (errore) return `Non riesco a leggere chi l’ha ${servizio(campo) ? 'cambiato' : 'cambiata'} (${errore}). Riapri il menu per riprovare.`;
     const mie = delCampo(campo);
-    if (!mie.length) return 'Nessun cambio registrato per questa funzione.';
+    if (!mie.length) return `Nessun cambio registrato per ${servizio(campo) ? 'questo modello' : 'questa funzione'}.`;
     return mie.slice(0, 3).map(frase).join('\n') + (mie.length > 3 ? `\nE altri ${mie.length - 3} cambi prima.` : '');
   }
 
