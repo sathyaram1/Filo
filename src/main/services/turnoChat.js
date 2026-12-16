@@ -244,18 +244,27 @@ async function handleFiloChat(richiesta) {
   // I contatori del turno (#1463): l'esito lo scrive il turno quando lo sa; un turno senza esito (il congedo
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;
-  const volo = { accoglienza: false, turno: registraTurno(reqId, richiesta && richiesta.sender && richiesta.sender.wc), conto, esito: '' };
-  const scheda = idScheda(richiesta && richiesta.sender && richiesta.sender.wc);
+  const wc = richiesta && richiesta.sender && richiesta.sender.wc;
+  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '' };
+  // #782 — il compito che agisce nelle altre applicazioni: un messaggio dell'utente ne apre uno nuovo, un seguito lo continua.
+  volo.fuori = LavoroFuori.turno(LavoroFuori.chiaveDi({ chatId: richiesta && richiesta.chatId, sender: richiesta && richiesta.sender }), {
+    nuovo: !(richiesta && richiesta.internal), ferma: () => fermaFiloChat(reqId, wc),
+  });
+  const scheda = idScheda(wc);
   turnoDellaScheda(scheda, 1);
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
     const turno = () => turnoFiloChat(richiesta, volo);
-    return await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
+    const r = await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
+    const fuori = volo.fuori.esito();
+    return fuori && r && typeof r === 'object' ? { ...r, fuori } : r;
   } catch (e) {
     volo.esito = 'errore';
+    try { const fuori = volo.fuori.esito(); if (fuori && e && typeof e === 'object') e.fuori = fuori; } catch (_) {}
     throw e;
   } finally {
+    volo.fuori.fine();
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) onbTurniInVolo -= 1;
     togliTurno(reqId, volo.turno);
