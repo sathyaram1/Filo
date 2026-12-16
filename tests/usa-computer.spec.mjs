@@ -4,34 +4,18 @@
 // quanto il controllo col fuoco; scrivere fuori un pezzo letto vuole «conferma». Foto in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { createServer } from 'node:http';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import * as zlib from 'node:zlib';
-import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { mkdirSync } from 'node:fs';
 import { home, modelloFinto, chiamateAlModello, chiedi } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 
 test.skip(process.platform === 'win32', 'il driver finto è uno script sh: su Windows lo coprono gli unit test');
 
 const SHOTS = 'tests/.shots';
-const FINTO = resolve('tests/fixtures/cua-driver-finto.mjs');
-const LAVORO = cartellaTemporanea('filo-usacomputer-e2e-');
-const ELENCO = join(LAVORO, 'pacchetti.json');
-const SCENA = join(LAVORO, 'scena.json');
-const REGISTRO = join(LAVORO, 'registro.jsonl');
-process.env.FILO_ALTRE_APP_PACCHETTI = ELENCO;
-process.env.FINTO_SCENA = SCENA;
-process.env.FINTO_REGISTRO = REGISTRO;
+const D = driverFinto(test, 'filo-usacomputer-e2e-');
 
 const TITOLO = 'Appunti - Blocco note';
-function scena(elementi) {
-  writeFileSync(SCENA, JSON.stringify({
-    windows: [{ window_id: 4242, pid: 777, app_name: 'Blocco note', title: TITOLO, bounds: { x: 0, y: 0, width: 800, height: 600 }, is_on_screen: true, z_index: 1 }],
-    app_name: 'Blocco note', window_title: TITOLO, elements: elementi,
-  }));
-}
+const scena = (elementi) => D.scena([{ id: 4242, app: 'Blocco note', titolo: TITOLO }], elementi);
 const el = (i, role, label, extra = {}) => ({ element_index: i, element_token: `tok:${i}`, role, depth: i ? 1 : 0, ...(i ? { parent_index: 0 } : {}), label, ...extra });
 const NORMALE = [
   el(0, 'Window', TITOLO),
