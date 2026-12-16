@@ -48,5 +48,27 @@
     });
   } catch (_) {}
 
+  // Un tasto destro o una selezione dell'utente dicono che un riquadro sta per arrivare: lo strato nasce adesso e il
+  // primo riquadro non aspetta la sua nascita (#1509.2). Solo gesti veri: una selezione fatta dal sito non costa memoria.
+  const PREPARA_OGNI_MS = 5000;
+  let preparatoAlle = 0;
+  function prepara(e) {
+    if (inPaginaDiFilo || global.SN_FILO_UI?.nelloStrato || !e || !e.isTrusted || self.__snFiloSpento === true) return;
+    if (e.type !== 'contextmenu') {
+      let sel = null;
+      try { sel = global.getSelection(); } catch (_) { sel = null; }
+      if (!sel || sel.isCollapsed || !String(sel).trim()) return;
+    }
+    const ora = Date.now();
+    if (ora - preparatoAlle < PREPARA_OGNI_MS || !MSG.RIQUADRI_PREPARA || !global.chrome?.runtime?.sendMessage) return;
+    preparatoAlle = ora;
+    Promise.resolve(global.chrome.runtime.sendMessage({ type: MSG.RIQUADRI_PREPARA })).catch(() => {});
+  }
+  if (!inPaginaDiFilo) {
+    for (const tipo of ['contextmenu', 'mouseup', 'keyup']) {
+      try { global.addEventListener(tipo, prepara, { capture: true, passive: true }); } catch (_) {}
+    }
+  }
+
   global.SN_RIQUADRI_SOPRA = { apri };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
