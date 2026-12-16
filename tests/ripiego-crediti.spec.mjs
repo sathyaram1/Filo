@@ -25,6 +25,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { statoDi, conta, clicca, scrivi, tastoSullaScheda, paginaDellAiuto, paginaDelloStrato } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
+import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
 
 // Sui siti spiegazione e Modifica stanno in uno shadow root chiuso (#1071): si leggono dal mondo dei content script.
 const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
