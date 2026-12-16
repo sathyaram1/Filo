@@ -931,6 +931,8 @@ module.exports = {
   senzaGpc,
   urlDelFrame,
   applyTrackerBlocking,
+  canaleYouTube,
+  deviaInRete,
   gpcPerPagina,
   chiudiIncognito,
   jarEffimero,
