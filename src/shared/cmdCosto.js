@@ -101,15 +101,11 @@
   // Programmi che lanciano quello scritto dopo di loro (`env sudo …`, `nice sudo …`): conta quello lanciato.
   const LANCIATORI = new Set(['env', 'nice', 'time', 'command', 'nohup', 'exec', 'ionice', 'stdbuf', 'chrt', 'taskset', 'timeout', 'builtin']);
   function dietroAiLanciatori(parole) {
-    let i = 0;
-    while (i < parole.length) {
-      const t = String(parole[i]).replace(/^.*[\\/]/, '').toLowerCase();
-      if (i === 0 || LANCIATORI.has(t) || t.startsWith('-') || /^\w+=/.test(t) || /^\d+(?:\.\d+)?[smhd]?$/.test(t)) {
-        if (i > 0 && !LANCIATORI.has(t) && !t.startsWith('-') && !/^\w+=/.test(t) && !/^\d/.test(t)) return t;
-        if (i === 0 && !LANCIATORI.has(t)) return '';
-        i += 1;
-        continue;
-      }
+    const nome = (t) => String(t || '').replace(/^.*[\\/]/, '').toLowerCase();
+    if (!LANCIATORI.has(nome(parole[0]))) return '';
+    for (let i = 1; i < parole.length; i++) {
+      const t = nome(parole[i]);
+      if (LANCIATORI.has(t) || t.startsWith('-') || /^\w+=/.test(t) || /^\d+(?:\.\d+)?[smhd]?$/.test(t)) continue;
       return t;
     }
     return '';
