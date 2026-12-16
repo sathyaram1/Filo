@@ -276,7 +276,7 @@ Quello che sta sul server non ha una scadenza automatica, con due eccezioni: l'i
 14. **I dati del server stanno negli Stati Uniti.** Il codice gira in Europa, ma il database e gli allegati dei feedback sono negli Stati Uniti, e lì restano le identità, con email e nome di chi fa il login. Portare il database in Europa è deciso, non ancora fatto. Le identità invece restano dove sono, perché il servizio di accesso di Firebase non si sposta.
 15. **Di serie posta e banche partono da sole.** Al livello di serie solo i siti di sanità chiedono prima: la pagina della posta o della banca va ai modelli come le altre, per spiegare, correggere, riassumere. Il pavimento toglie password, carte e chiavi, non il resto, come il saldo o il testo di una mail. Chi non lo vuole sceglie «Chiedi sulle delicate».
 16. **Le pagine delicate Filo le riconosce da un elenco e da pochi segnali.** Un sito di sanità che non è nell'elenco, e in cui non scrivi una password, per Filo è una pagina come le altre finché non lo aggiungi tu.
-18. **Il pavimento riconosce i segreti dalla loro forma.** Una password scritta in un campo di testo normale, o un codice che non somiglia a un codice, può passare. E nelle immagini non legge niente: protegge solo il caso in cui a schermo c'è un campo password o di carta.
+17. **Il pavimento riconosce i segreti dalla loro forma.** Una password scritta in un campo di testo normale, o un codice che non somiglia a un codice, può passare. E nelle immagini non legge niente: protegge solo il caso in cui a schermo c'è un campo password o di carta.
 
 ## Se stai forkando Filo
 
