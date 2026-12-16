@@ -753,7 +753,8 @@ module.exports = function register(on, ctx) {
       atMs: Number.isFinite(x.atMs) ? x.atMs : null, prima: valoreModello(x.prima), dopo: valoreModello(x.dopo),
       motivo: typeof x.motivo === 'string' ? x.motivo : '', misura: x.misura && typeof x.misura === 'object' ? x.misura : null,
     }));
-    return { ok: true, righe };
+    const servizi = (Array.isArray(r.servizi) ? r.servizi : []).filter((k) => SLOT_SERVIZIO_RE.test(`supportModels.${k}`));
+    return { ok: true, righe, servizi };
   }));
   on(MSG.MODELLI_CAMBI_ANNULLA, ownerOnly(async (msg) => {
     const campo = String((msg && msg.campo) || '');
