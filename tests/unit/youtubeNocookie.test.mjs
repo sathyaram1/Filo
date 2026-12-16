@@ -52,6 +52,16 @@ test('la rete devia riquadri e object in Automatico, non in Manuale, e mai le al
   assert.equal(Rete.deviazione(d('script'), true), null);
 });
 
+test('sulle pagine di YouTube stesso i suoi video non sono «dentro un altro sito»: niente deviazione né adattamento', () => {
+  const yt = frame('https://www.youtube.com/watch?v=x');
+  assert.equal(Rete.deviazione({ id: 'y1', resourceType: 'subFrame', url: 'https://www.youtube.com/embed/a', referrer: '', frame: frame('about:blank', yt) }, true), null);
+  assert.equal(Rete.segnaCanale(yt, true), false);
+  assert.equal(Rete.segnaCanale(frame('https://sito.test/'), true), true);
+  assert.equal(Y.diYouTube('https://m.youtube.com/'), true);
+  assert.equal(Y.diYouTube('https://www.youtube-nocookie.com/embed/x'), true);
+  assert.equal(Y.diYouTube('https://notyoutube.com/'), false);
+});
+
 test('un lettore comandato si devia solo se la pagina che lo ospita ha l\'adattamento del canale', () => {
   const conCanale = frame('https://notizie.test/');
   const senza = frame('https://statistiche.test/');
