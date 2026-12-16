@@ -3,7 +3,7 @@
 // youtube.com e youtube-nocookie.com sono un server finto in https (host-resolver-rules), che tiene il registro delle
 // richieste. La riproduzione vera di un video non si prova da qui.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test as base, expect } from './fixtures/electron.mjs';
 import { createServer as createHttpsServer } from 'node:https';
 import { certificato } from './helpers/immagineFirmata.mjs';
 
