@@ -33,8 +33,8 @@ function allaCornice(wc, dati, detto) {
 // `azioni`: i bottoni del toast nella forma che la cornice capisce (src/renderer/shell.js, per esempio { label, openUrl }).
 // La forma (angolo, colonna della home, notifica del sistema) la sceglie ogni shell: `uid` fa dello stesso avviso
 // mandato a più finestre una notifica sola. `incognito`: false = solo finestre normali, true = solo incognito.
-// `carta`, `icona`, `titolo`: src/renderer/shell.js, segni().
-function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = '', tipo = '', carta = '', icona = '', titolo = '', incognito, suono } = {}) {
+// `carta`, `icona`, `titolo`: src/renderer/shell.js, segni(). `soloIn`: quella finestra sola.
+function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = '', tipo = '', carta = '', icona = '', titolo = '', incognito, suono, soloIn = null } = {}) {
   let dette = 0;
   let contato = false;
   const visto = () => {
