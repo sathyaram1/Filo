@@ -216,7 +216,7 @@ for (const [caso, prima, dopo] of [
   });
 }
 
-test('Invio nel campo del messaggio di una chat vuole «conferma», come il clic su «Invia»', async ({ app }) => {
+test('Invio nel campo del messaggio di una chat vuole le parole, come il clic su «Invia»', async ({ app }) => {
   test.setTimeout(90_000);
   scena([el(0, 'Window', TITOLO), el(1, 'Edit', 'Scrivi un messaggio', { value: 'arrivo tra 5 minuti', focused: true }), el(2, 'Button', 'Invia')]);
   const page = await home(app);
