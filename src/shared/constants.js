@@ -1658,6 +1658,9 @@
   const FILO_CHAT_TRIAGE_CHARS = 4000;
   // Risposte tenute in cache per OGNI funzione (#1097.4), non per tutte insieme.
   const AI_CACHE_MAX_PER_FUNZIONE = 200;
+  // Tetto del file della cache delle risposte (#1258): il caso peggiore realistico (circa 45 funzioni × 200 risposte
+  // × 2 KB, 18 MB) sta nelle voci vive, tre quarti del tetto; il resto è il margine per le righe da compattare.
+  const AI_CACHE_MAX_BYTES = 32 * 1024 * 1024;
   const CLIPBOARD_HISTORY_MAX = 50;
 
   const PAGES_WITHOUT_MENU_PREFIXES = [
