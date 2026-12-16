@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 // Una pagina tradotta a pezzi dallo stesso host non ne impila cinquanta: la pausa parte da quando uno si è visto.
 const PAUSA_MS = 10 * 60 * 1000;
 
-// `manda(messaggio)` lo offre alle schede: lo mostra solo quella in vista, che prima lo prende.
+// `manda(messaggio)` lo mostra se c'è chi lo vede adesso, e lo dice con true; altrimenti resta in coda.
 function crea({ manda, ora = Date.now, nuovoId = () => crypto.randomUUID() } = {}) {
   const mostrati = new Map(); // chiave → quando si è visto
   const inCoda = new Map(); // chiave → { messaggio, alMostrare, dettoAltrove }
