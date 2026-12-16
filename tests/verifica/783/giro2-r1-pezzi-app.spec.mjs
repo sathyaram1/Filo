@@ -47,7 +47,7 @@ async function accendi(page) {
 async function accettaGliOk(page, quanti) {
   let conferme = 0;
   for (let i = 0; i < quanti * 2; i++) {
-    const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary').first();
+    const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: /^(Premere|Scrivere)/ }).first();
     const c = await bottone.isVisible().catch(() => false) || await page.locator(CONFIRM_HOST).isVisible().catch(() => false);
     if (!c) {
       await page.waitForTimeout(1500);
