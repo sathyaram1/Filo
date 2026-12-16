@@ -414,8 +414,8 @@ fretta.
   `rapporti`): se peggiorano, annulli. Il server rifiuta un secondo cambio sulla stessa funzione prima di 20 ore,
   salvo dopo un annullo.
 - **Cosa scrivi:** il modello o la catena di una funzione nel profilo normale (`models.<funzione>`) o leggero
-  (`profiloLeggero.<funzione>`), e una voce nuova del registro (`modelRegistry.<nome>`, solo OpenRouter, senza
-  etichetta: il nome lo dà il modello, e se è un altro il server ti dice quale). Una voce che c'è già, o la sua
+  (`profiloLeggero.<funzione>`), e una voce nuova del registro (`modelRegistry.<nome>`, solo OpenRouter: il nome lo dà
+  il modello, non quello che scrivi, e la risposta dice quale). Una voce che c'è già, o la sua
   storia, è dell'owner. Non tocchi l'elenco dei modelli stretti, la lista dei fornitori esclusi, le manopole dei
   crediti, il modo di pagamento: sono dell'owner.
 - **Il server giudica, non tu:** Anthropic servito da Anthropic; pesi aperti secondo il catalogo del router letto in
