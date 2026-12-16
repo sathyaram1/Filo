@@ -182,38 +182,28 @@ async function fintoServitoDa(app, host) {
   }, host);
 }
 
-// Playwright finge sempre il fuoco: lo si toglie nel mondo dei content script (999), come quando si passa a un'altra app.
-// Tornando, la pagina riceve il fuoco come quando si torna su Filo.
-const fuoco = (app, url, si) => app.evaluate(async ({ webContents }, { u, s }) => {
-  const wc = webContents.getAllWebContents().find((w) => w.getURL() === u);
-  const torna = s ? 'window.dispatchEvent(new Event(\'focus\'));' : '';
-  return wc.executeJavaScriptInIsolatedWorld(999, [{ code: `Document.prototype.hasFocus = () => ${s}; ${torna} 1` }]);
-}, { u: url, s: si });
-
-const toastDi = (page, host) => page.locator('.sn-toast', { hasText: `«${host}»` });
-
-test('arrivata mentre si è in un’altra applicazione: l’avviso aspetta, compare al ritorno, e la pausa parte da lì', async ({ app, openTab, testServer }) => {
+test('arrivata mentre si è in un’altra applicazione: l’avviso aspetta, compare nella barra al ritorno, e la pausa parte da lì', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await testServer.openReady(openTab, '<!doctype html><html><body><p>Una pagina qualunque.</p></body></html>');
-  await page.mouse.click(5, 5);
   await fintoServitoDa(app, 'Google Vertex');
-  await fuoco(app, page.url(), false);
+  const avvisi = await contaAvvisi(shell, 'Google Vertex');
+  await finestraDavanti(app, false);
   expect((await spiega(app, 'EXPLAIN', 'mare1478')).ok).toBe(true);
   expect((await spiega(app, 'EXPLAIN', 'neve1478')).ok).toBe(true);
   await page.waitForTimeout(1000);
-  await expect(toastDi(page, 'Google Vertex'), 'senza fuoco l’avviso non si mostra').toHaveCount(0);
+  expect(await avvisi(), 'Filo dietro un’altra applicazione: l’avviso aspetta').toHaveLength(0);
+  expect(await app.evaluate(() => globalThis.SN_AVVISI_FUORI_POLITICA.inAttesa().length), 'uno per host, non uno per risposta').toBe(1);
 
-  await fuoco(app, page.url(), true);
-  await expect(toastDi(page, 'Google Vertex')).toHaveCount(1, { timeout: 5_000 });
-  await expect(toastDi(page, 'Google Vertex')).toContainText('un fornitore che Filo esclude');
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: `${SHOTS}/1478.1-avviso-al-ritorno.png` }).catch(() => {});
+  await finestraDavanti(app, true);
+  await expect(avvisoDi(shell, 'Google Vertex')).toHaveCount(1, { timeout: 5_000 });
+  await expect(avvisoDi(shell, 'Google Vertex')).toContainText('un fornitore che Filo esclude');
+  await expect(nellaPagina(page, 'Google Vertex')).toHaveCount(0);
 
   // Visto adesso: la stessa violazione subito dopo resta nella pausa, e un altro ritorno non lo ripete.
   expect((await spiega(app, 'EXPLAIN', 'monte1478')).ok).toBe(true);
-  await fuoco(app, page.url(), true);
+  await finestraDavanti(app, true);
   await page.waitForTimeout(1200);
-  await expect(toastDi(page, 'Google Vertex')).toHaveCount(1);
+  expect(await avvisi()).toHaveLength(1);
 });
 
 test('arrivata su un sito dove Filo è spento: l’avviso compare nella scheda dopo, senza aspettare un’altra risposta', async ({ app, openTab, testServer }) => {
