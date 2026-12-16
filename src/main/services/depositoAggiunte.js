@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { perRiga } = require('./leggiARighe');
+const Atomica = require('./scritturaAtomica');
 
 const MESE = /^\d{4}-\d{2}$/;
 const EST = '.jsonl';
@@ -68,9 +69,7 @@ function creaDeposito({ cartella, meseDi }) {
       mesi.delete(mese);
     } else {
       const testo = tenuti.map(([v, r]) => JSON.stringify({ s: v.seq, r })).join('\n') + '\n';
-      fs.mkdirSync(cartella, { recursive: true });
-      fs.writeFileSync(file + '.tmp', testo, 'utf8');
-      fs.renameSync(file + '.tmp', file);
+      Atomica.scriviSync(file, testo);
       mesi.set(mese, { righe: tenuti.length, vivi: tenuti.length });
     }
     for (const id of via) record.delete(id);

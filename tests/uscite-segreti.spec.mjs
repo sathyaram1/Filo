@@ -6,8 +6,9 @@
 // dall'utente in una chat che non ha letto la pagina invece esce. In fondo la sentinella: i
 // segreti finti messi nello storage non arrivano mai al prompt, nemmeno se un comando li stampa.
 
-import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { electron } from './helpers/electronAlTurno.mjs';
+import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { electron as electronVero } from './helpers/electronAlTurno.mjs';
+import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { cartellaInCasa, cartellaTemporanea } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
@@ -19,6 +20,10 @@ import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { turnoDellAiuto } from './helpers/turniDellAiuto.mjs';
 import { paginaDellAiuto, statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
+
+// Le prove «dopo un riavvio» vogliono il registro sul disco, che c'è solo con un portachiavi (#1550).
+const test = base.extend({ app: async ({ app }, use) => { await portachiaviFinto(app); await use(app); } });
+const electron = { launch: async (opts) => { const a = await electronVero.launch(opts); await portachiaviFinto(a); return a; } };
 
 const CODICE = '482913';
 const PAGINA_OTP = `<!doctype html><html><head><title>Banca Esempio</title></head>

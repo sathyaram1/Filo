@@ -81,35 +81,40 @@
 
   // Chi entra nell'elenco solo all'annuncio (vedi `chiusa`) non deve essere una voce tolta dall'utente: di quelle resta
   // l'identificativo, mai il testo. La data di nascita esclude anche ciò che l'incognito non ha scritto.
-  const fs = require('node:fs');
+  // Scritti col temporaneo (#1087.2): un arresto a metà non lascia un elenco tronco. Un file che c'è ma non si legge non
+  // si copre: la data resta quella di adesso solo per questo avvio, le tolte si rileggono prima di scrivere.
+  const Atomica = require('./scritturaAtomica');
   const FILE_NASCITA = 'nato-il.txt';
   const FILE_TOLTE = 'tolte.json';
   let nataIl = 0;
   let tolte = new Set();
+  let tolteIlleggibili = false;
   function leggiNascita() {
     const file = path.join(cartella(), FILE_NASCITA);
-    try {
-      const t = Date.parse(fs.readFileSync(file, 'utf8').trim());
-      if (Number.isFinite(t)) return t;
-    } catch (_) {}
+    let raw;
+    try { raw = Atomica.leggiSync(file); } catch (_) { return Date.now(); }
+    const t = raw ? Date.parse(Atomica.togliBom(raw.toString('utf8')).trim()) : NaN;
+    if (Number.isFinite(t)) return t;
     const ora = Date.now();
-    try {
-      fs.mkdirSync(cartella(), { recursive: true });
-      fs.writeFileSync(file, new Date(ora).toISOString() + '\n', 'utf8');
-    } catch (_) {}
+    try { Atomica.scriviSync(file, new Date(ora).toISOString() + '\n'); } catch (_) {}
     return ora;
   }
   function leggiTolte() {
+    let raw;
+    try { raw = Atomica.leggiSync(path.join(cartella(), FILE_TOLTE)); } catch (_) { tolteIlleggibili = true; return new Set(); }
+    tolteIlleggibili = false;
     try {
-      const a = JSON.parse(fs.readFileSync(path.join(cartella(), FILE_TOLTE), 'utf8'));
+      const a = raw ? JSON.parse(Atomica.togliBom(raw.toString('utf8'))) : [];
       return new Set(Array.isArray(a) ? a.map(String) : []);
     } catch (_) { return new Set(); }
   }
   function scriviTolte() {
-    try {
-      fs.mkdirSync(cartella(), { recursive: true });
-      fs.writeFileSync(path.join(cartella(), FILE_TOLTE), JSON.stringify([...tolte]) + '\n', 'utf8');
-    } catch (_) {}
+    if (tolteIlleggibili) {
+      const prima = leggiTolte();
+      if (tolteIlleggibili) return;
+      for (const id of prima) tolte.add(id);
+    }
+    try { Atomica.scriviSync(path.join(cartella(), FILE_TOLTE), JSON.stringify([...tolte]) + '\n'); } catch (_) {}
   }
 
   let apertura = null;
@@ -240,7 +245,8 @@
     if (Disco.inIncognito()) return;
     (await apri()).svuota();
     tolte = new Set();
-    try { fs.unlinkSync(path.join(cartella(), FILE_TOLTE)); } catch (_) {}
+    tolteIlleggibili = false;
+    try { require('node:fs').unlinkSync(path.join(cartella(), FILE_TOLTE)); } catch (_) {}
     annuncia();
   }
 
