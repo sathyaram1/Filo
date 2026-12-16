@@ -106,7 +106,14 @@
   const TRE = { level: 3, motivo: MOTIVI.forma };
   const due = (motivo) => ({ level: 2, motivo });
   const tre = (motivo) => ({ level: 3, motivo });
-  const peggiore = (a, b) => (b.level > a.level ? b : a);
+  // Il costo 0–4 di un pezzo (#1313): senza un costo suo, quello del livello. Livello e costo si uniscono ognuno per sé:
+  // vale il livello più alto (a pari livello il primo) e il costo più alto, col suo motivo.
+  const costoDi = (d) => (Number.isInteger(d && d.costo) ? d.costo : d.level === 1 ? 0 : d.level === 2 ? 2 : 3);
+  const peggiore = (a, b) => {
+    const l = b.level > a.level ? b : a;
+    const k = costoDi(b) > costoDi(a) ? b : a;
+    return costoDi(k) === costoDi(l) ? l : { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo };
+  };
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
   // cartella personale, le cartelle di sistema, `$_` delle pipeline PowerShell.
