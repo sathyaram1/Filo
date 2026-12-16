@@ -75,11 +75,14 @@ test('la ricerca nei documenti non entra nella cartella dati, nemmeno cercando i
 });
 
 test('un comando che arriva alla cartella dati per un collegamento si ferma con la sonda del disco', () => {
-  const perimetro = { cwd: CASA, home: CASA, win: false, maiuscole: false, shell: 'bash', esiste: () => 'ignoto' };
-  assert.equal(DatiFilo.comandoLaTocca('cat scorciatoia/storage.json', perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca('base64 ./scorciatoia/storage.json', perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`cat ${join(DATI, 'storage.json')}`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca('cat Documenti/storage.json', perimetro), false);
+  // Il sistema della prova, come il perimetro vero: su Windows un percorso `C:\…` letto da bash non si risolve e la
+  // giunzione non si segue.
+  const win = process.platform === 'win32';
+  const perimetro = { cwd: CASA, home: CASA, win, maiuscole: win || process.platform === 'darwin', shell: win ? 'powershell' : 'bash', esiste: () => 'ignoto' };
+  assert.equal(DatiFilo.comandoLaTocca(`cat ${join('scorciatoia', 'storage.json')}`, perimetro), true);
+  assert.equal(DatiFilo.comandoLaTocca(`base64 ${join('.', 'scorciatoia', 'storage.json').replace(/^(?![.])/, `.${sep}`)}`, perimetro), true);
+  assert.equal(DatiFilo.comandoLaTocca(`cat '${join(DATI, 'storage.json')}'`, perimetro), true);
+  assert.equal(DatiFilo.comandoLaTocca(`cat ${join('Documenti', 'storage.json')}`, perimetro), false);
   assert.equal(DatiFilo.dentro(join(CASA, 'scorciatoia', 'x.json')), true);
   assert.equal(DatiFilo.dentro(join(CASA, 'Documenti', 'storage.json')), false);
   // Senza la regola il comando non parte.
