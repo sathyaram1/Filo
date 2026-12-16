@@ -574,8 +574,8 @@ test('#1072.1 — con cmd il `^` non nasconde un file nascosto o una cartella di
     assert.match(d.motivo, /nascosto/, cmd);
   }
   const a = { type: 'ESEGUI_COMANDO', comando: 'type C:\\Users\\Mario\\^.ssh\\id_rsa', _perimetro: WIN_CMD };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto/);
+  assert.equal(AL.costoFor(a), 3, 'le chiavi sono una cartella delicata (#1313)');
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
 });
 
 test('#1072.1 — con cmd il `^` non nasconde un flag pericoloso, e le forme che cmd legge diverse restano «conferma»', () => {
