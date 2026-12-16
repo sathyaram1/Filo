@@ -5,7 +5,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ORA = Date.parse('2026-12-14T09:05:00Z');
 
