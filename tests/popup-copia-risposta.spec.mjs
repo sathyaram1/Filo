@@ -112,7 +112,8 @@ async function cliccaUltimo(app, page, sel) {
   await (await tastieraDi(app, page)).mouse.click(r.x, r.y);
 }
 
-test('Alt+E: anche l\'approfondimento si copia senza titoli né asterischi; uno script del sito non copia niente', async ({ app, openTab, testServer }) => {
+// Su un sito Alt+E apre la chat della home accanto alla pagina (#2259): il riquadro in streaming è quello di Alt+T.
+test('Alt+T: la risposta si copia senza titoli né asterischi; uno script del sito non copia niente', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await modelloFinto(app, ['Già pronto', '## Gatto\n\nUn **felino** domestico.\n\n1. agile\n1. curioso']);
   await app.evaluate(() => { globalThis.__n846 = 1; });
