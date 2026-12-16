@@ -563,8 +563,12 @@
     const scrivente = scrive(det) || (inst && costoDi(d) >= 2) || prog === 'wget' || prog === 'curl' && d.motivoCosto === M.scarica;
     if (scrivente && c.note) c.note.scrive = true;
     const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter(Boolean);
+    // Chi copia o archivia scrive solo nella meta: le chiavi da cui legge restano una lettura delicata, non un ingresso.
+    const meta = scrittoSolo(prog, parole);
+    const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean) : posti;
+    if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
     const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
-    if (scrivente && (posti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
+    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
     else if ((!P.SPOSTAMENTI.has(prog) && posti.some((p) => p.delicato)) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
     return d;
