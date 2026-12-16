@@ -90,10 +90,11 @@ async function avvia(items) {
       await s.locator('#sec-clip-list .sn-clip-item').first().waitFor({ timeout: 10000 });
       return s;
     },
+    // La cronologia ha un file suo (#1258).
     disco() {
       try {
-        const j = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-        return (j.clipboardHistory || []).map((e) => e.text || '[img]');
+        const j = JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8'));
+        return (j.voci || []).map((e) => e.text || '[img]');
       } catch (_) { return null; }
     },
     async chiudi() {
