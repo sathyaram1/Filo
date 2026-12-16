@@ -239,3 +239,42 @@ test('(e) al 92% «riordina le schede» chiesto a mano chiede il giudizio al mod
   const esito = await riordina('manual');
   expect(seen.completions.length, `chiesto a mano il giudizio parte (esito: ${esito})`).toBeGreaterThan(prima);
 });
+
+// § 6.2: il profilo scritto dall'owner nei Modelli predefiniti (config/models.profiloLeggero) decide il modello vero.
+test('(f) al 92% la chat usa il modello che l’owner ha scritto nel profilo leggero, non la partenza', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const SCELTO = 'mistralai/mistral-small-3.2';
+  await prepara(app);
+  await app.evaluate((_, slug) => {
+    const D = globalThis.__filoDefaults;
+    const prima = D.get;
+    D.get = () => ({ ...prima(), profiloLeggero: { filo_chat: slug } });
+  }, SCELTO);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const h = await home(app);
+  await dentro(app);
+  restoSettimana = 0.88;
+  await leggiOra(app);
+  expect(await leggera(app)).toBe(true);
+  const modelli = await chatCol(app, h, 'profilo');
+  expect(modelli[0]).toBe(SCELTO);
+  expect(modelli).not.toContain(HAIKU);
+});
+
+// § 6.1: a metà sessione la modalità leggera si accende da sola, dalla rilettura che segue le chiamate con la chiave
+// di Filo (nessuna lettura forzata dalla prova).
+test('(g) superato il 90% durante la sessione, la chiamata dopo passa al profilo leggero senza riavvio', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const h = await home(app);
+  await dentro(app);
+  await expect.poll(() => app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().testoPercentuale), { timeout: 15_000 }).toBe('27%');
+  expect(await leggera(app)).toBe(false);
+  restoSettimana = 0.88; // la spesa della chat porta la settimana al 92%
+  const prima = await chatCol(app, h, 'normale');
+  expect(prima[0]).toBe(OPUS);
+  await expect.poll(() => leggera(app), { timeout: 45_000 }).toBe(true);
+  const dopo = await chatCol(app, h, 'dopo');
+  expect(dopo[0]).toBe(HAIKU);
+});
