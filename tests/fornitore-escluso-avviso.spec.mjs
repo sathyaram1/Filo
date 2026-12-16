@@ -126,8 +126,8 @@ test('una risposta servita da un fornitore escluso: avviso nella barra e segno n
   // Un Claude servito da Amazon Bedrock: escluso perché non è Anthropic, e l'avviso lo dice così.
   await servitaDa(app, 'Amazon Bedrock');
   expect((await spiega(app, 'EXPLAIN_DEEP', 'parola1478 bedrock')).ok).toBe(true);
-  const bedrock = chat.locator('.sn-toast', { hasText: '«Amazon Bedrock»' });
-  await expect(bedrock).toBeVisible({ timeout: 5_000 });
+  const bedrock = avvisoDi(shell, 'Amazon Bedrock');
+  await expect(bedrock).toHaveCount(1, { timeout: 5_000 });
   await expect(bedrock).toContainText('solo da Anthropic');
 
   // Un host ammesso non avvisa.
