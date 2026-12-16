@@ -162,7 +162,7 @@ test('ordine del manutentore: i numeri puliti vanno al server, vuoto lo svuota, 
   assert.deepEqual(ricevute.map((x) => [x.path, x.data]), [['/ownerManutentore', { op: 'ordine', ordine: ['812', '815.2'] }]]);
   assert.deepEqual(await chiama({ type: MSG.MANUTENTORE_ORDINE_SET, ordine: [] }), { ok: true, ordine: [] });
   const n = await chiama({ type: MSG.MANUTENTORE_ORDINE_SET, ordine: ['812', 'ciao'] });
-  assert.match(n.error, /non sono numeri di feedback: ciao/);
+  assert.match(n.error, /non sono numeri di feedback né id di compiti \(C-12\): ciao/);
   assert.equal(ricevute.length, 0);
   // Un server senza l'op «ordine» risponde come il server vero di prima: motivo `malformed` e l'elenco delle op che conosce.
   rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'op: taccuino, taccuino.scrivi, indicazione, recap, stato, sveglia, transizione, sblocca', details: { reason: 'malformed' } } } });
