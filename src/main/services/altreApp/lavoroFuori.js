@@ -61,6 +61,7 @@ function turno(chiave, { nuovo: daCapo = false, ferma = () => {} } = {}) {
   if (c) c.turni.add(h);
   h.alTetto = () => { const x = compiti.get(chiave); return !!x && x.passi.length >= x.tetto && !x.fermato; };
   h.esito = () => esitoPer(h);
+  h.passiFatti = () => { const x = compiti.get(chiave); return x ? x.passi.length : 0; };
   h.fine = () => {
     if (h.finito) return;
     h.finito = true;
