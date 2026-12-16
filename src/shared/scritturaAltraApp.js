@@ -14,7 +14,7 @@
   const IGNOTA = Object.freeze({ da: 'in questo compito' });
   const MAX_FRASI = 4;
 
-  /** Le fonti con cui il testo combacia: { memoria: true, da } e { da, app?, finestra? }, una per provenienza. */
+  /** Le fonti con cui il testo combacia: { memoria: true, da } e { da, nome?, app?, finestra? }, una per provenienza. */
   function provenienze(testo, { memoria = '', azioni = [] } = {}) {
     const X = exfil();
     const t = String(testo || '').trim();
