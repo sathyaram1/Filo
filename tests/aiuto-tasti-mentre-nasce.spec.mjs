@@ -116,7 +116,7 @@ test('Aiuto riaperto dalla scorciatoia dopo che lo strato è stato buttato: Ctrl
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     const wc = tm.tabs.find((t) => t.view.webContents.getURL() === u).view.webContents;
     const s = tm.riquadri.strati.get(wc);
-    if (!s || s.aperti || s.aiuto) return false;
+    if (!s || s.aperti) return false;
     tm.riquadri._butta(s);
     return !tm.riquadri.strati.get(wc);
   }, p.url()), { timeout: 8_000 }).toBe(true);
