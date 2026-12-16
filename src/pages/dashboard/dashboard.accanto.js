@@ -2,6 +2,8 @@
 // il main le porta (la selezione come riferimento, la spiegazione da mandare). Non ha stato suo: usa quello della home.
 // Regole: patterns/spiegazione-e-aiuto-sono-la-chat-della-home-accanto-alla-pagina.md
 
+'use strict';
+
 function avviaAccanto() {
   document.documentElement.classList.add('dash-accanto');
   const T = self.SN_TASTI;
