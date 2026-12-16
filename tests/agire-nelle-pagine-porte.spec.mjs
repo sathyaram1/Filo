@@ -319,11 +319,11 @@ test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, f
     await expect(b).toBeVisible({ timeout: 30_000 });
     await b.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-    await expect.poll(async () => (await confirmState(page)).okDisabled, { message: 'senza la parola il sì resta spento' }).toBe(true);
-    expect(s.ricevuti).toEqual([]);
-    await fillConfirmInput(page, 'conferma');
-    await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
-    await clickConfirm(page, 'danger');
+    expect((await confirmState(page)).hasInput, 'un OK, niente parole da scrivere').toBeFalsy();
+    expect(s.ricevuti, 'prima dell\'OK non parte niente').toEqual([]);
+    await scrollConfirmToEnd(page);
+    await aspettaConfermaPronta(page);
+    await clickConfirm(page, 'ok');
     await expect.poll(() => s.ricevuti.map((x) => `${x.url} ${x.corpo}`), { timeout: 15_000 }).toEqual(['/partite nome=Commander']);
   } finally {
     await ripristina(app);
