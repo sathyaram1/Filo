@@ -206,11 +206,12 @@ test('arrivata mentre si è in un’altra applicazione: l’avviso aspetta, comp
   expect(await avvisi()).toHaveLength(1);
 });
 
-test('arrivata su un sito dove Filo è spento: l’avviso compare nella scheda dopo, senza aspettare un’altra risposta', async ({ app, openTab, testServer }) => {
+// L'avviso non sta nella pagina: un sito dove Filo è spento non lo ferma, e non lo vede.
+test('arrivata su un sito dove Filo è spento: l’avviso compare subito nella barra, fuori dalla pagina', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await testServer.openReady(openTab, '<!doctype html><html><body><p>Una pagina qualunque.</p></body></html>');
-  await page.mouse.click(5, 5);
   await fintoServitoDa(app, 'Google AI Studio');
+  await finestraDavanti(app, true);
   // Spento come dalle Preferenze: il cambio arriva alla pagina aperta.
   await app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE(
     { type: 'update_settings', settings: { blocklist: ['127.0.0.1'] } },
