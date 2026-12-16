@@ -5,7 +5,7 @@
 'use strict';
 
 const { MSG } = self.SN_MSG;
-// La home aperta come chat accanto a una pagina (#2259): niente colonne, popup dell'avvio né accoglienza (dashboard-accanto.js).
+// La home aperta come chat accanto a una pagina (#2259): niente colonne, popup dell'avvio né accoglienza (dashboard.accanto.js).
 const ACCANTO = new URLSearchParams(location.search).get('accanto') === '1';
 let fineAvvio = () => {};
 const avvioFinito = new Promise((ok) => { fineAvvio = ok; });
