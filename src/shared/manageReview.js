@@ -1725,7 +1725,7 @@
     const l = livelliOf(fb).l4;
     if (String((l && l.esito) || '').trim() === 'fail') return true;
     const n = normalizeStatus(fb);
-    return n.status === 'design' && n.statusReason === 'secaudit';
+    return n.status === 'design' && (n.statusReason || (fb && fb.blockReason)) === 'secaudit';
   }
 
   /** Livello 4: l'audit di sicurezza sul lavoro fatto. PURA. */
