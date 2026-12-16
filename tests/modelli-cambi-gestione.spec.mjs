@@ -31,7 +31,11 @@ async function apri(openTab, { registroRotto = false, senzaModelloPrima = false 
       ? window.chrome.runtime.sendMessage.bind(window.chrome.runtime) : null;
     const stub = async (msg) => {
       window.__sent.push(msg);
-      if (msg.type === 'defaults_get') return { ok: true, config };
+      if (msg.type === 'defaults_get') return { ok: true, config: JSON.parse(JSON.stringify(window.__config)) };
+      if (msg.type === 'defaults_update') {
+        window.__config = Object.assign({}, window.__config, JSON.parse(JSON.stringify(msg.config)));
+        return { ok: true, config: JSON.parse(JSON.stringify(window.__config)) };
+      }
       if (msg.type === 'modelli_cambi_get') return rotto ? { ok: false, error: 'Il server non risponde' } : { ok: true, righe };
       if (msg.type === 'modelli_cambi_annulla') {
         const ultima = righe.find((r) => r.campo === msg.campo);
