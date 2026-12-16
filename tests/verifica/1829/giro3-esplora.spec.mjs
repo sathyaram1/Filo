@@ -28,6 +28,39 @@ async function sito() {
 const voci = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
 const consegnato = async (app) => (await app.evaluate(() => globalThis.__chatFinta_calls || [])).map((m) => JSON.stringify(m)).join('\n');
 
+test('P4 chat: cartella di sole HEIC e video rovinati', async ({ app }) => {
+  test.setTimeout(120_000);
+  await livelloAutonomia(app, 'conservativo');
+  const dir = cartellaInCasa('filo-1829-g3b-');
+  writeFileSync(join(dir, 'IMG_0001.HEIC'), Buffer.alloc(4000, 7));
+  writeFileSync(join(dir, 'VID_20260301_101233.mp4'), Buffer.alloc(4000, 9));
+  writeFileSync(join(dir, 'IMG_0002.tif'), Buffer.from('II*\u0000garbage garbage'));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
+      { text: 'Ecco.' },
+    ]);
+    await app.evaluate(async () => {
+      const C = globalThis.SN_CONST;
+      await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+        models: { [C.ACTIONS.FILE_NAME]: 'gemma', [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' }, modelRegistry: globalThis.SN_TEST_MODELS.registry });
+      globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+        globalThis.__visti = (globalThis.__visti || []).concat([JSON.stringify(messages).slice(0, 400)]);
+        return { text: 'NESSUN NOME', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      };
+    });
+    const page = await home(app);
+    await chiedi(page, 'rinomina i file in quella cartella');
+    await expect(page.locator('.dash-bubble', { hasText: 'Ecco.' })).toBeVisible({ timeout: 60000 });
+    console.log('[P4] conferma:', await confirmText(page).catch(() => '-'));
+    console.log('[P4] bolle:', (await page.locator('.dash-bubble').allInnerTexts()).join(' | ').slice(0, 1500));
+    const c = await consegnato(app);
+    const i = c.lastIndexOf('"role":"tool"');
+    console.log('[P4] al modello:', c.slice(i, i + 1800));
+    console.log('[P4] visti dal modello dei nomi:', JSON.stringify(await app.evaluate(() => globalThis.__visti || [])).slice(0, 1500));
+  } finally { await ripristina(app); rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('P1 mazzo A aperto, chiesto l\'export del mazzo B', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   const s = await sito();
