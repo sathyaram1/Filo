@@ -195,18 +195,18 @@ test('describe spiega in chiaro la modifica per il popup', () => {
 });
 
 test('ESEGUI_COMANDO (#146.6): il costo dipende dal comando, classificato dal registro', () => {
-  // Sola lettura → 1 (esegue subito).
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la' }), 1);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git status' }), 1);
-  // `cd` è navigazione benigna e reversibile → 1 (la cwd dell'assistente è
+  // Sola lettura → 0, resta in chat (mappa dei costi del terminale, #1313).
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la' }), 0);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git status' }), 0);
+  // `cd` è navigazione benigna e reversibile → 0 (la cwd dell'assistente è
   // persistente: pretendere "conferma" a ogni spostamento la renderebbe inutile).
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd sub' }), 1);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd ..' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd sub' }), 0);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd ..' }), 0);
   // ma un `cd` con metacaratteri (sostituzione/concatenazione) no: dentro c'è una cancellazione per sempre, 4.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd $(rm -rf x)' }), 4);
-  // Modifica recuperabile → 2 (popup).
+  // Modifica recuperabile → 2 (popup); le dipendenze del progetto lanciano i loro programmi → 3.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git push' }), 2);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'npm install' }), 2);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'npm install' }), 3);
   // Cancellare senza cestino → 4, come ELIMINA_FILE per sempre (#1840); non riconosciuto → 3.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build' }), 4);
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato' }), 3);
