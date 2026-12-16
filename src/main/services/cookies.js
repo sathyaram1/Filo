@@ -338,9 +338,7 @@ function applyTrackerBlocking(ses, enabled) {
 // Il documento del frame ha l'adattamento del canale coi lettori di YouTube (#755.1) se la sua sessione li devia.
 function canaleYouTube(ses, frame) {
   const s = ses && blockState.get(ses);
-  const si = !!(s && s.filtri && s.enabled);
-  Yt.segnaCanale(frame, si);
-  return si;
+  return Yt.segnaCanale(frame, !!(s && s.filtri && s.enabled));
 }
 
 // La sessione devia gli embed in rete: la riscrittura nella pagina, che arriva dopo la partenza, lì non serve.
