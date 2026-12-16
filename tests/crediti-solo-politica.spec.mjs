@@ -13,7 +13,7 @@ const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo
 
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
 const CHIUSO = 'openai/gpt-5';
-const frase = (funzione) => `La funzione «${funzione}» non può usare «${CHIUSO}» perché coi crediti di Filo questo modello non si usa. `
+const frase = (funzione) => `La funzione «${funzione}» non può usare «${CHIUSO}» perché con la chiave di Filo questo modello non si usa. `
   + 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti, o scegline un altro in Opzioni → Modelli per azione.';
 
 let server;
@@ -157,14 +157,14 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
     type: 'test_provider', provider: 'openrouter', apiKey: key, model,
   }), { key: PERSONAL_KEY, model: CHIUSO });
   expect(prova.ok).toBe(false);
-  expect(prova.error).toBe(`Filo non può usare «${CHIUSO}» perché coi crediti di Filo questo modello non si usa. `
+  expect(prova.error).toBe(`Filo non può usare «${CHIUSO}» perché con la chiave di Filo questo modello non si usa. `
     + 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti, o scegline un altro in Opzioni → Modelli per azione.');
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
 
   // Scegliendo la voce, l'avviso lo dice prima di provarla (nessuna chiamata, nemmeno per chiedere gli host).
   const voce = await crediti.evaluate(() => chrome.runtime.sendMessage({ type: 'audio_host_check', action: 'tts', nickname: 'aura', label: 'Aura-2' }));
   expect(voce.verdict).toBe('crediti');
-  expect(voce.warning).toBe('Con «Aura-2» la lettura ad alta voce non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.');
+  expect(voce.warning).toBe('Con «Aura-2» la lettura ad alta voce non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.');
 
   // La stessa strada con un modello a pesi aperti: il router riceve, coi crediti, e la spiegazione arriva.
   await clicca(app, page, '.sn-popup .sn-popup-close');
@@ -198,7 +198,7 @@ test('il «Prova» premuto nelle Opzioni senza una chiave propria paga coi credi
   await prepare(app, 'deepseek-flash');
   const page = await openTab('filo://options/options.html');
   const chiuso = await provaRiga(page, CHIUSO);
-  expect(chiuso.testo).toContain(`Filo non può usare «${CHIUSO}» perché coi crediti di Filo questo modello non si usa. `);
+  expect(chiuso.testo).toContain(`Filo non può usare «${CHIUSO}» perché con la chiave di Filo questo modello non si usa. `);
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
   await chiuso.riga.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/830-prova-opzioni.png' }).catch(() => {});
