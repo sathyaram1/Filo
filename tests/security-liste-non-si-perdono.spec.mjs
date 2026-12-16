@@ -217,12 +217,12 @@ test('una parola tolta con Ctrl+Backspace e Ctrl+W senza lasciare il Ctrl: la li
 test('riaprendo la pagina le righe scartate tornano al posto in cui erano scritte', async ({ shell, openTab }) => {
   const sicurezza = await apriSicurezza(shell, openTab);
   await sicurezza.locator('#sec-siteblock-blacklist').click();
-  await sicurezza.keyboard.type(`facebook\n${BLOCCATO}\nyoutube\nresta.it`);
+  await sicurezza.keyboard.type(`faceb\n${BLOCCATO}\nyoutub\nresta.it`);
   await expect.poll(async () => (await impostazioni(shell)).security.siteBlock.blacklist, { timeout: 4000 })
     .toEqual([BLOCCATO, 'resta.it']);
   await sicurezza.reload();
-  await expect(sicurezza.locator('#sec-siteblock-blacklist')).toHaveValue(`facebook\n${BLOCCATO}\nyoutube\nresta.it`, { timeout: 8000 });
-  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('facebook, youtube');
+  await expect(sicurezza.locator('#sec-siteblock-blacklist')).toHaveValue(`faceb\n${BLOCCATO}\nyoutub\nresta.it`, { timeout: 8000 });
+  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('faceb, youtub');
 });
 
 // La casella dei siti fidati per i cookie ha «Aggiungi», ma chiudere o cambiare scheda senza premerlo non deve
