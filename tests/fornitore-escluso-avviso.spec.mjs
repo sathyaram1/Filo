@@ -225,30 +225,35 @@ test('arrivata su un sito dove Filo è spento: l’avviso compare subito nella b
   await expect(nellaPagina(page, 'Google AI Studio')).toHaveCount(0);
 });
 
-test('«Segnala» nell’avviso apre «Invia feedback» già scritto, e in Cronologia l’host si trova cercandolo', async ({ app, shell, openTab }) => {
+test('«Segnala» nell’avviso apre «Invia feedback» già scritto in una home nuova, e in Cronologia l’host si trova cercandolo', async ({ app, shell, avvisi, openTab, testServer }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const chat = await home(app);
+  const sito = await testServer.openReady(openTab, '<!doctype html><html><body><p>Una pagina qualunque.</p></body></html>');
   await routerFinto(app);
   await configura(app);
+  await finestraDavanti(app, true);
   await app.evaluate(async () => { try { await globalThis.SN_HISTORY.clear(); } catch (_) {} });
   await servitaDa(app, 'Google Vertex');
 
-  await scrivi(chat, 'domanda1478 segnala');
-  const avviso = chat.locator('.sn-toast', { hasText: '«Google Vertex»' });
+  expect((await spiega(app, 'EXPLAIN', 'domanda1478 segnala')).ok).toBe(true);
+  const vista = await avvisi();
+  const avviso = vista.locator('.shell-notif.show', { hasText: '«Google Vertex»' });
   await expect(avviso).toBeVisible({ timeout: 15_000 });
-  const tasto = avviso.locator('.sn-msg-rimedio');
-  await expect(tasto).toHaveText('Segnala');
-  await chat.waitForTimeout(400);
-  await chat.screenshot({ path: `${SHOTS}/1478-avviso-segnala.png` }).catch(() => {});
+  const tasto = avviso.locator('.shell-notif-action', { hasText: 'Segnala' });
+  await expect(tasto).toHaveCount(1);
+  await vista.waitForTimeout(400);
+  await vista.screenshot({ path: `${SHOTS}/1478-avviso-segnala.png` }).catch(() => {});
+  const casePrima = app.windows().filter((w) => w.url().startsWith('filo://newtab')).length;
   await tasto.click();
-  const testo = chat.locator('.sn-fb-overlay .sn-fb-text');
-  await expect(testo).toBeVisible({ timeout: 5_000 });
+  await expect.poll(() => app.windows().filter((w) => w.url().startsWith('filo://newtab')).length, { timeout: 10_000 }).toBeGreaterThan(casePrima);
+  const nuova = app.windows().filter((w) => w.url().startsWith('filo://newtab')).pop();
+  const testo = nuova.locator('.sn-fb-overlay .sn-fb-text');
+  await expect(testo).toBeVisible({ timeout: 10_000 });
   await expect(testo).toHaveValue(/«Google Vertex»/);
   await expect(testo).toHaveValue(/deepseek/);
-  await expect(avviso).toHaveCount(0, { timeout: 5_000 });
-  await chat.screenshot({ path: `${SHOTS}/1478-segnala-feedback.png` }).catch(() => {});
-  await chat.locator('.sn-fb-overlay .sn-fb-cancel').click();
+  await expect(nellaPagina(sito, 'Google Vertex')).toHaveCount(0);
+  await nuova.screenshot({ path: `${SHOTS}/1478-segnala-feedback.png` }).catch(() => {});
+  await nuova.locator('.sn-fb-overlay .sn-fb-cancel').click();
 
   const storia = await openTab('filo://history/history.html');
   await expect(storia.locator('.sn-history-item', { hasText: 'domanda1478 segnala' })).toBeVisible({ timeout: 10_000 });
