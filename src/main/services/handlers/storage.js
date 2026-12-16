@@ -370,10 +370,12 @@ module.exports = function register(on, ctx) {
   // ── Cronologia appunti ────────────────────────────────────────────────
   // Chi legge e chi scrive lo decide services/appuntiDaiSiti.js: la pagina di un sito non legge (#1056).
   // Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
+  // La lista ha un file suo, non storage.json (#1258): services/cronologiaAppunti.js.
+  const Appunti = () => require('../cronologiaAppunti');
+  const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    return { ok: true, items: Array.isArray(list) ? list : [] };
+    return { ok: true, items: await Appunti().leggi() };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
