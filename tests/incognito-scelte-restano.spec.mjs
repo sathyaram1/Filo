@@ -48,7 +48,7 @@ test('un sito bloccato scritto da Sicurezza in incognito resta dopo la chiusura 
 });
 
 // La chat è l'altra strada per la stessa scelta: chiesto a Filo da una finestra incognito, il blocco resta.
-test('«blocca distrazione.it» chiesto alla chat in incognito resta dopo la chiusura, l\'annullo anche', async ({ app, shell }) => {
+test('«blocca distrazione.it e facebook» chiesto alla chat in incognito resta dopo la chiusura', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await shell.evaluate(() => window.filoShell.openIncognito());
   await trovaPagina(app, (u) => u.includes('incognito=1'));
