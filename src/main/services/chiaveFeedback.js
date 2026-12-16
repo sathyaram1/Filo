@@ -48,7 +48,11 @@ function pubblicaDi(privB64) {
   return Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
 }
 
+// Fuori da Electron (unit test che non passano un deposito) non c'è né portachiavi né storage.json.
+const FUORI_DA_ELECTRON = !process.versions.electron;
+
 function depositoDiSistema() {
+  if (FUORI_DA_ELECTRON) return { cifra: () => false, leggi: () => null, scrivi() { throw new Error('fuori da Electron'); } };
   const electron = require('electron');
   const Disco = require('./scritturaAtomica');
   const { portachiaviVero } = require('./segretiLetti');
