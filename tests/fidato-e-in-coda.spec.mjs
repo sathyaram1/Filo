@@ -104,6 +104,42 @@ test('sui feedback degli utenti, e su un locale già fidato, il tasto e la voce 
   expect((await menu.vociScritte()).join('\n')).not.toContain('Fidato e in coda');
 });
 
+// #3225: il server mette in coda già col «Segna fidato», e la pratica che lo chiedeva non lo chiede più dopo.
+test('chi chiede la fiducia: un tasto solo, anche col tasto destro, e in Fila non dice più che aspetta il tuo sì', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica({
+    status: 'design', statusReason: 'chiede_fiducia', fiducia: 'non_fidato',
+    pipeline: { stage: 'nascita', action: 'human_review', skipped: 'chiede_fiducia', reasons: ['chiede_fiducia', 'chiede_fiducia'] },
+  });
+  await apri(page, [fb]);
+  await page.evaluate(() => {
+    const prima = window.filo.message;
+    window.filo.message = async (msg) => (msg && msg.type === 'fiducia_segna' ? (window.__gesti.push(msg), { ok: true, fiducia: 'fidato', inCoda: true }) : prima(msg));
+  });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  await expect(page.locator('#mgDetail')).toContainText('aspetta il tuo «Segna fidato»');
+  await expect(page.locator('#mgFidatoInCodaBtn')).toBeVisible();
+  await expect(page.locator('#mgFiduciaBtn')).toBeHidden();
+  await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  const voci = (await menu.vociScritte()).join('\n');
+  expect(voci).toContain('Fidato e in coda');
+  expect(voci).not.toContain('Segna fidato');
+  await page.keyboard.press('Escape');
+  await page.locator('#mgFidatoInCodaBtn').click();
+  await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è nella Fila.');
+  // Il server l'ha già messo in coda: nessun secondo gesto.
+  expect(await page.evaluate(() => window.__gesti)).toEqual([{ type: 'fiducia_segna', feedbackId: fb._id }]);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.locator(`.mg-item[data-id="${fb._id}"]`).click();
+  await expect(page.locator('#mgFiduciaBtn')).toHaveText('🤝 Fidato');
+  await expect(page.locator('#mgDetail')).toContainText('niente giudici, l’hai segnato fidato tu.');
+  await expect(page.locator('#mgDetail')).not.toContainText('aspetta il tuo «Segna fidato»');
+  await expect(page.locator('#mgDetail')).not.toContainText('chiede di renderlo fidato');
+  await page.screenshot({ path: 'tests/.shots/fidato-e-in-coda-3225-fila.png' });
+});
+
 test('dal tasto destro sulla scheda fa la stessa cosa del tasto', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const fb = pratica();
