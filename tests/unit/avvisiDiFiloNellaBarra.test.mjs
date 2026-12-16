@@ -39,6 +39,29 @@ test('nel main nessun avviso SHOW_TOAST parte verso tutte le schede', () => {
   assert.match(wallet, /mandaAvviso: \(m\) => avvisoDiFilo\(m\)/);
 });
 
+// I messaggi che la coda passa ad avvisoDiFilo dicono il loro tipo per i contatori della finestra (#1470): senza, si
+// conterebbero «altro» (la stessa regola per le chiamate dirette: tests/unit/contatoriFinestra.test.mjs).
+test('ogni avviso di Filo composto nel main dice il suo tipo, dall’elenco della finestra', () => {
+  require('../../src/shared/contatoriGiornalieri.js');
+  const F = require('../../src/shared/contatoriFinestra.js');
+  const tipi = new Set((globalThis.SN_CONTATORI_FINESTRA || F).tipiNotifica());
+  const senza = [];
+  for (const f of sorgenti(join(radice, 'src/main'))) {
+    const nome = relative(radice, f);
+    if (/impostazioniPerOrigine\.js$|handlers[\\/]ai\.js$/.test(nome)) continue;
+    const testo = readFileSync(f, 'utf8');
+    for (const m of testo.matchAll(/\{ type: [\w.]*SHOW_TOAST,[^}]*\}/g)) {
+      const t = /tipo: '([a-z0-9_]+)'/.exec(m[0]);
+      if (!t || !tipi.has(t[1])) senza.push(`${nome}: ${m[0].slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(senza, []);
+  const { VARIANTI } = require('../../src/main/services/avvisiFuoriPolitica.js');
+  const fuori = readFileSync(join(radice, 'src/main/services/avvisiFuoriPolitica.js'), 'utf8');
+  assert.match(fuori, /messaggio: \{ type: tipo,[^}]*tipo: chiave \}/);
+  for (const k of Object.keys(VARIANTI)) assert.ok(tipi.has(k), `${k} fra i tipi della finestra`);
+});
+
 // Una finestra finta di Filo: registra gli shell:toast che riceve.
 function finestra(nome, ricevuti, stato) {
   return {
