@@ -139,15 +139,7 @@ module.exports = function register(on, ctx) {
   // Quello che c'è adesso, comprese le liste che vivono in file propri: l'anteprima e la scrittura fondono sullo stesso.
   async function datiCorrenti() {
     const DiskStorage = require('../../shim/storage');
-    const current = await DiskStorage.get(null);
-    const archivio = await globalThis.SN_ARCHIVED_TABS.list();
-    if (archivio.length) current[ARCHIVE_KEY] = archivio;
-    const cronologia = await History.list();
-    if (cronologia.length) current[HISTORY_KEY] = cronologia;
-    const Mie = globalThis.SN_SEGNALAZIONI_MIE;
-    const mie = Mie ? await Mie.elenco() : null;
-    if (mie && mie.length) current[Mie.CHIAVE_BACKUP] = mie;
-    return current;
+    return require('../esportazione').conIDepositi(await DiskStorage.get(null));
   }
   // `proxySenzaCredenziali`: i campi del proxy a cui l'esportazione ha tolto utente e password (readExportZip).
   function opzioniFusione(proxySenzaCredenziali = []) {
