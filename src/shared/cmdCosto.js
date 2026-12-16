@@ -129,7 +129,6 @@
     if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
     if (sub === 'filter-branch' || sub === 'filter-repo') return metti(det, 4, M.storia);
     if (sub === 'reflog' && /^(?:expire|delete)$/.test(String(resto[0]))) return metti(det, 4, M.storia);
-    if (sub === 'stash' && /^(?:drop|clear)$/.test(String(resto[0]))) return metti(det, 4, M.storia);
     if (sub === 'clone' && det.level <= 2) {
       const ops = [];
       for (let i = 0; i < resto.length; i++) {
