@@ -2,9 +2,6 @@
 // registro dei cambi. Le regole (campi ammessi, politica, misura) le tiene il server; qui solo la riga di comando.
 // Prove: tests/unit/manutentoreModelli.test.mjs.
 
-import '../../src/shared/constants.js';
-import '../../src/shared/modelUsage.js';
-
 export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <campo> - | modelli annulla <campo> "<perché>"
                                            (campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome>;
                                            cambia vuole da stdin { valore, motivo, misura: { casi, qualita, attesaMs,
