@@ -55,11 +55,37 @@ test('il giorno del contatore è quello di Greenwich, e riparte a mezzanotte di 
 });
 
 test('spesa di oggi: un documento di ieri o assente è zero, uno non letto è ignoto', () => {
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1 });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7 }, ORA), { spesoUsd: 0, prenotatoUsd: 0 });
-  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0 });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0 });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7, stimaUsd: 0.3 }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x', stimaUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1, stimaUsd: 0.3 }, ORA), { spesoUsd: 1, prenotatoUsd: 0, stimaUsd: 0.3 });
   assert.equal(SG.spesaDiOggi(null, ORA), null);
+});
+
+// #1515.1: il server non prenota un giudizio se speso + prenotato + stima supera il tetto, quindi la spesa si ferma
+// poco sotto il tetto; Gestione deve dire «raggiunto» da lì, non solo a tetto pieno.
+test('tetto raggiunto con la soglia del server: spesa, prenotato e un giudizio stimato oltre il tetto', () => {
+  const doc = (spesoUsd, extra = {}) => SG.spesaDiOggi(Object.assign({ giorno: '2026-10-22', spesoUsd }, extra), ORA);
+
+  const fermo = SG.rigaSpesa(doc(1.95, { stimaUsd: 0.3 }), 2, ORA);
+  assert.equal(fermo.pieno, true);
+  assert.match(fermo.dettaglio, /^Tetto raggiunto\. /);
+  assert.equal(SG.rigaSpesa(doc(1.75, { stimaUsd: 0.3 }), 2, ORA).pieno, true, 'con la stima a 0,30 il server si ferma già da 1,75');
+  assert.equal(SG.rigaSpesa(doc(1.5, { prenotatoUsd: 0.3, stimaUsd: 0.3 }), 2, ORA).pieno, true, 'conta anche il prenotato');
+
+  const libero = SG.rigaSpesa(doc(1.6, { stimaUsd: 0.3 }), 2, ORA);
+  assert.equal(libero.pieno, false);
+  assert.match(libero.dettaglio, /^Il contatore riparte da zero alle /);
+  // Uguale al tetto ci sta ancora, come per il server; al milionesimo, così le somme di decimali non sbagliano.
+  assert.equal(SG.rigaSpesa(doc(1.7, { stimaUsd: 0.3 }), 2, ORA).pieno, false);
+  assert.equal(SG.rigaSpesa(doc(0.1, { prenotatoUsd: 0.2, stimaUsd: 0.3 }), 0.6, ORA).pieno, false);
+
+  // Senza stima, o con una che non vale, come prima: fermo solo a tetto pieno.
+  assert.equal(SG.rigaSpesa(doc(1.95), 2, ORA).pieno, false);
+  assert.equal(SG.rigaSpesa(doc(1.95, { stimaUsd: -1 }), 2, ORA).pieno, false);
+  assert.equal(SG.rigaSpesa(doc(2), 2, ORA).pieno, true);
+  assert.equal(SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0 }, 2, ORA).pieno, false, 'una spesa senza il campo della stima');
 });
 
 test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col trattino', () => {
