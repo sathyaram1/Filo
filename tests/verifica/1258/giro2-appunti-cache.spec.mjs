@@ -127,7 +127,7 @@ test('«Cancella tutti i dati» porta via anche gli appunti e la cache, che stan
     ({ app, shell } = await avvia(userData));
     await expect.poll(() => existsSync(join(userData, 'appunti.json')) ? testo(join(userData, 'appunti.json')).includes('password segreta') : false, { timeout: 5000 }).toBe(false);
     expect(testo(join(userData, 'cache-risposte.jsonl'))).not.toContain('risposta riservata');
-    expect(await app.evaluate(() => globalThis.__filoAppunti.leggi())).toEqual([]);
+    expect(await appunti(app)).toEqual([]);
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });
