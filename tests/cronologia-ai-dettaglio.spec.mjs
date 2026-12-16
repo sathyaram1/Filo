@@ -218,3 +218,57 @@ test('tasto destro: Apri sulla voce, Copia sulla riga in cima porta tutta la con
   await expect(page.locator('.sn-history-item')).toHaveCount(2);
   await expect(page.locator('.sn-history-item', { hasText: 'Prima risposta' })).toHaveCount(0);
 });
+
+// Il trascinamento consegna al main il riferimento che una chat di Filo riceve (il ricevitore lo prova
+// manage-domande-ciclo): dalla voce l'estratto, dalla riga in cima al dettaglio la conversazione intera.
+test('trascinata in una chat, una voce porta il suo riferimento, e la riga in cima al dettaglio tutta la conversazione', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const conversazione = 'conv-847-trascina';
+  await registra(app, [
+    spiega('sineddoche', 'Le vele all\'orizzonte: una sineddoche.', 'Prima risposta sulla sineddoche.', { conversazione }),
+    { action: 'explain_selection', model: 'deepseek/deepseek-v4-pro', input: { selection: 'sineddoche', sentence: 'Le vele all\'orizzonte: una sineddoche.', turniDopo: [{ role: 'user', content: 'E la metonimia?' }] }, output: 'Seconda risposta sulla metonimia.', costEur: 0.001, conversazione },
+  ]);
+  const page = await openTab('filo://history/history.html');
+  await expect(page.locator('.sn-history-item')).toHaveCount(2, { timeout: 20_000 });
+  const trascina = (sel) => page.evaluate(async (s) => {
+    const dt = new DataTransfer();
+    document.querySelector(s).dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const testo = dt.getData('text/plain');
+    for (let i = 0; i < 50; i++) {
+      const dati = await window.SN_TRASCINO_INTERNO.arriva(dt, 'riferimento').dati;
+      if (dati) return { testo, dati };
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return { testo, dati: null };
+  }, sel);
+
+  const voce = await trascina('.sn-history-item');
+  expect(voce.dati?.titolo).toContain('sineddoche');
+  expect(voce.dati?.testo).toContain('Seconda risposta sulla metonimia.');
+  expect(voce.testo).toContain('Seconda risposta sulla metonimia.');
+
+  await page.locator('.sn-history-item', { hasText: 'Prima risposta' }).click();
+  await expect(page.locator('#dettaglio .sn-history-turno')).toHaveCount(2, { timeout: 5000 });
+  const tutta = await trascina('.sn-history-dettaglio-titolo');
+  expect(tutta.dati?.titolo).toContain('sineddoche');
+  expect(tutta.dati?.testo).toContain('Prima risposta sulla sineddoche.');
+  expect(tutta.dati?.testo).toContain('E la metonimia?');
+  expect(tutta.dati?.testo).toContain('Seconda risposta sulla metonimia.');
+});
+
+test('nell\'elenco un pezzo di testo di una voce si seleziona col mouse, e la selezione non apre il dettaglio', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await registra(app, [spiega('parola', 'una parola', 'Una risposta abbastanza lunga da selezionarne un pezzo col mouse trascinando.')]);
+  const page = await openTab('filo://history/history.html');
+  const out = page.locator('.sn-history-item .sn-history-output').first();
+  await expect(out).toBeVisible({ timeout: 20_000 });
+  const b = await out.boundingBox();
+  await page.mouse.move(b.x + 3, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 10 });
+  await page.mouse.up();
+  expect((await page.evaluate(() => String(window.getSelection()))).length).toBeGreaterThan(5);
+  await expect(page.locator('#dettaglio')).toBeHidden();
+  await page.mouse.click(b.x + 3, b.y + b.height / 2);
+  await expect(page.locator('#dettaglio .sn-history-turno')).toHaveCount(1, { timeout: 5000 });
+});
