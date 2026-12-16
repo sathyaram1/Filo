@@ -157,7 +157,7 @@
     audio_host_fn_tts: 'la lettura ad alta voce',
     audio_host_fn_stt: 'la dettatura',
     audio_host_fn_altra: 'questa funzione',
-    audio_host_warn_crediti: 'Con «%s» %s non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.',
+    audio_host_warn_crediti: 'Con «%s» %s non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.',
     audio_host_warn_pesi: 'Con «%s» %s non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni l\'interruttore nella pagina Modelli.',
     audio_host_warn_excluded:'Con «%s» %s non parte: lo serve solo %s, che Filo esclude.',
     audio_host_warn_excluded_many: 'Con «%s» %s non parte: lo servono solo %s, che Filo esclude.',
