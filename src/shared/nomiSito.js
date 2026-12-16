@@ -150,9 +150,10 @@
     let a = -1;
     const chiudi = () => { if (da >= 0) out.push(intera.slice(da, a)); da = -1; };
     for (const c of intera.matchAll(/\S+/g)) {
+      if (c.index === 0 && SCARTO_HOSTS.has(c[0]) && c[0].length < intera.length) continue;
       for (const t of tagliDi(c[0], c.index)) {
         if (daScritto(t.testo)) { chiudi(); out.push(t.testo); continue; }
-        if (SCARTO_HOSTS.has(t.testo) || (salta && salta.has(t.testo.toLowerCase()))) { chiudi(); continue; }
+        if (salta && salta.has(t.testo.toLowerCase())) { chiudi(); continue; }
         if (da < 0) da = t.da;
         a = t.da + t.testo.length;
       }
