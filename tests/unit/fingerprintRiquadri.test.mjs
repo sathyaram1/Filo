@@ -79,7 +79,7 @@ test('le vie dei riquadri e la regola del riquadro in arrivo vivono in un posto 
   const G = require('../../src/preload/fingerprint-guard.js');
   const { buildRiquadriVuotiSource } = require('../../src/preload/riquadri-vuoti.js');
   const sorgenti = { guardia: G.buildGuardSource(123, 1, 'xabc'), vuoti: buildRiquadriVuotiSource(['function (w) {}']) };
-  assert.deepEqual(V.CONTANO_FINESTRE, ['length', 'frames'], 'i getter con cui la pagina conta le finestre (#798.4)');
+  assert.deepEqual(V.CONTANO_FINESTRE, ['length', 'frames', 'self', 'parent'],'i getter con cui la pagina conta le finestre (#798.4)');
   for (const [chi, s] of Object.entries(sorgenti)) {
     for (const parte of [JSON.stringify(V.VIE_NODI), JSON.stringify(V.VIE_TESTO), JSON.stringify(V.CORNICI), V.sorgenteInArrivo(),
       JSON.stringify(V.CONTANO_FINESTRE)]) {
