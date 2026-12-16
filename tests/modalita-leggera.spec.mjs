@@ -214,3 +214,28 @@ test('(d) con la chiave propria al 92% il modello resta quello normale', async (
   expect(modelli[0]).toBe(OPUS);
   expect(modelli).not.toContain(HAIKU);
 });
+
+// § 6.3: una funzione spenta dal profilo (il riordino delle schede) chiesta di persona parte lo stesso; il giro da solo no.
+test('(e) al 92% «riordina le schede» chiesto a mano chiede il giudizio al modello, il giro da solo resta fermo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await dentro(app);
+  for (let i = 0; i < 3; i++) {
+    await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><title>Pagina ${i}</title><p>testo ${i}</p>`);
+  }
+  restoSettimana = 0.88;
+  await leggiOra(app);
+  expect(await leggera(app)).toBe(true);
+  const riordina = (trigger) => app.evaluate(async ({ BrowserWindow }, t) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    return JSON.stringify(await w._filoTabs.runAutoTriage({ trigger: t, da: t === 'manual' ? 'chat' : '' }) || {});
+  }, trigger);
+  const giudizi = () => seen.completions.filter((c) => /schede|tabs/i.test(c.testo) && !c.testo.includes('domanda')).length;
+  let prima = giudizi();
+  await riordina('idle');
+  expect(giudizi(), 'il giro da solo non chiama il modello').toBe(prima);
+  prima = seen.completions.length;
+  const esito = await riordina('manual');
+  expect(seen.completions.length, `chiesto a mano il giudizio parte (esito: ${esito})`).toBeGreaterThan(prima);
+});
