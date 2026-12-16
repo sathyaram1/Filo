@@ -1801,8 +1801,8 @@
   caselle.registra('liste', (avvisi) => save({ avvisi }));
   caselle.registra('fidato', (avvisi) => spedisciFidato(avvisi));
   function spedisciFidato(avvisi) {
-    const raw = String($('cookie-wl-input').value || '').trim();
-    if (avvisi && raw && !sitoFidato(raw)) setWhitelistError(avvisoFidato(raw));
+    const { scartate } = fidatiDellaCasella(String($('cookie-wl-input').value || '').trim());
+    if (avvisi && scartate.length) setWhitelistError(avvisoScartate(scartate));
     saveCookies();
   }
 
