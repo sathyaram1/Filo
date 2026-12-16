@@ -13,9 +13,10 @@ scheda, una per finestra (`src/main/chatAccanto.js`).
   accoglienza (`ACCANTO`, `src/pages/dashboard/dashboard.accanto.js`).
 - **La selezione è testo di altri.** Entra come riferimento (`SN_RIFERIMENTI_CHAT`), quindi `daFuori`: le uscite dopo
   averla letta chiedono come per un testo incollato.
-- **Chi apre da un sito.** Il content script chiede `CHAT_ACCANTO`; il main apre solo dopo un gesto vero
-  (`gestoPerFilo`) e manda la spiegazione da sola solo per un gesto visto da lui su Filo (`gestoSuFilo`: il tasto, il
-  menu nello strato). Senza, la selezione resta nella casella.
+- **Chi apre da un sito.** Il content script chiede `CHAT_ACCANTO`; il main apre solo dopo un gesto visto da lui su
+  Filo (`gestoSuFilo`: il tasto, il menu nello strato), non per un clic sulla pagina, e manda la spiegazione da sola
+  solo se quel gesto è di pochi secondi prima. Senza, la selezione resta nella casella; rifiutato, chi chiede apre il
+  riquadro o il pannello di prima.
 - **Dove no.** Sulla home (è già lei) e nell'Editor, dove l'Aiuto è la chat del documento e lo modifica: la regola sta
   in `alPostoDellAiuto`, e lì restano riquadro e pannello di prima.
 - **La guida passo passo** (evidenziare, indicare dove cliccare) è ancora l'assistente di pagina: la chat la apre con
