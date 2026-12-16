@@ -368,6 +368,9 @@
     const coda = prima.slice(it.index + it[0].length).replace(LEGAMI, '');
     return { apre: NOME_CHE_APRE.test(coda), solo: NOME_CHE_APRE_SOLO.test(coda) };
   };
+  // Col possessivo o con «per» il codice del proprio conto, account, app o pagamento resta quello che li apre.
+  const CON_POSSESSIVO = /\b(?:per|(?:mi|tu|su|nostr|vostr)[oaei]|loro)\s/i;
+  const DI_UN_ACCESSO = /^(?:cont[oi]|account|app|applicazion[ei]|utenz[ae]|profil[oi]|pagament[oi]|bonific[oi]|operazion[ei]|transazion[ei]|ordinativ[oi])$/;
   // Un verbo al posto dell'etichetta («Il codice sarà 4829», «El código era 4829») annuncia il valore, non lo nomina.
   const etichettaDiUnIdentificativo = (prima) => {
     const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima);
