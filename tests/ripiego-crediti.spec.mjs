@@ -989,7 +989,7 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
   // Il riquadro di modifica, chiuso con Esc prima della proposta. L'avviso sopra ha già parlato:
   // si riparte da una chiave nuova, come chi la cambia, per sentirlo di nuovo.
   await app.evaluate(async () => { await globalThis.SN_WALLET_MAIN.ownKeyChanged(); });
-  await page.evaluate(() => { window.__toasts = []; });
+  avvisi = await osservaAvvisi(app);
   await page.locator('#campo').click();
   await page.evaluate(() => { const t = document.querySelector('#campo'); t.focus(); t.select(); });
   await page.locator('#campo').click({ button: 'right' });
