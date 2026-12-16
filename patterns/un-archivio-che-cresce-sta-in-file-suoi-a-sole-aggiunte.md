@@ -26,6 +26,15 @@ vettori appena tolti (#825).
   riscrittura. Lo stesso vale per una correzione che toglie un testo (la
   Cronologia AI quando si cancella una chat, #866): si usa `riscrivi`, non una
   riga di aggiornamento, che lascerebbe il testo vecchio nella riga di prima.
+- **Un archivio che pesa più di quanto la pagina mostra non resta intero in
+  memoria** (Cronologia AI, #1259: 100 MB su disco erano 93 MB nel processo
+  principale). `creaDeposito({ leggero, ricomponi })` tiene la forma corta e la
+  posizione della riga; l'intero si rilegge (`intero`, `tuttiInteri`), e togliere
+  o ripulire vanno dal disco a pezzi (`togliAPezzi`, `riscriviAPezzi`), cedendo
+  il ciclo degli eventi: una ripulitura sincrona su 20 MB fermava schede e menu
+  per secondi. Chi ripulisce dice cosa può scartare senza leggere (`grezza`,
+  `dalMese`). Prove: `tests/unit/depositoLeggero.test.mjs`,
+  `tests/cronologia-ai-cancellazione.spec.mjs`.
 - **Nessun tetto.** Se un limite serve davvero, deve essere alto e avvisare chi
   manda (CLAUDE.md § Limiti).
 - **Un dato derivato che costa** (riassunto, vettore) si salva con la voce e dura

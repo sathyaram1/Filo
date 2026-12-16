@@ -790,6 +790,9 @@
       apertoIl: Date.now(),
       primaRisposta: false,
       domande: 0,
+      // Lega in Cronologia AI i turni di questo riquadro (#847): un codice, nessun testo.
+      conversazione: (globalThis.crypto && typeof crypto.randomUUID === 'function' && window.isSecureContext)
+        ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
     };
 
     root.querySelector('.sn-popup-close').addEventListener('click', () => closePopup(popup));
@@ -1154,7 +1157,7 @@
     port.postMessage({
       type: 'start',
       action: popup.action,
-      payload: (opts && opts.payload) || payloadDelSeguito(popup, messages),
+      payload: { ...((opts && opts.payload) || payloadDelSeguito(popup, messages)), conversazione: popup.conversazione },
       origin: location.href,
     });
   }

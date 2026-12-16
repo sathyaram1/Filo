@@ -1115,6 +1115,13 @@
     history_empty: 'Nessuna interazione AI registrata.',
     history_no_results: 'Nessun risultato per la ricerca.',
     history_no_results_filter: 'Nessuna interazione per il filtro selezionato.',
+    history_back: 'Torna all’elenco',
+    history_open: 'Apri',
+    history_copy: 'Copia',
+    history_detail_loading: 'Apro la voce…',
+    history_detail_failed: 'La voce non si è aperta.',
+    history_detail_gone: 'Questa voce non c’è più nella cronologia.',
+    history_detail_retry: 'Riprova',
 
     // Il correttore (#1446)
     spell_add_dict: 'Aggiungi al dizionario',

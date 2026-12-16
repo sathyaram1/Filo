@@ -24,11 +24,15 @@
     $('empty').textContent = I18n.t('history_empty');
 
     await leggi();
+    // Ricaricata col dettaglio aperto, la pagina lo riapre.
+    const id = idDallIndirizzo();
+    if (id) mostraDettaglio(id, false);
   }
 
   async function leggi() {
     const r = await chrome.runtime.sendMessage({ type: MSG.GET_HISTORY });
     items = r?.items || [];
+    dettagli.clear();
     buildFilterOptions();
     render();
     preparaRicerca();
@@ -114,6 +118,8 @@
     const q = ($('search').value || '').trim();
     const empty = $('empty');
     if (fondo) fondo.hidden = true;
+    empty.hidden = true;
+    if (aperta) return;
     if (items.length && q) empty.textContent = I18n.t('history_no_results');
     else if (items.length && $('filter').value) empty.textContent = I18n.t('history_no_results_filter');
     else empty.textContent = I18n.t('history_empty');
@@ -133,7 +139,7 @@
     for (; drawn < fine; drawn++) frag.appendChild(renderItem(shown[drawn]));
     $('list').appendChild(frag);
     if (!fondo) return;
-    fondo.hidden = drawn >= shown.length;
+    fondo.hidden = drawn >= shown.length || !!aperta;
     // Una finestra alta può avere il fondo ancora in vista dopo il lotto: l'osservatore non riscatta da solo.
     if (!fondo.hidden) { osservatore.unobserve(fondo); osservatore.observe(fondo); }
   }
@@ -227,22 +233,34 @@
     remove.className = 'sn-history-remove';
     remove.textContent = I18n.t('history_remove');
     remove.title = I18n.t('history_remove_title');
-    remove.addEventListener('click', async (e) => {
+    remove.addEventListener('click', (e) => {
       e.stopPropagation();
-      const r = await chrome.runtime.sendMessage({ type: MSG.REMOVE_HISTORY_ENTRY, id: it.id });
-      items = r?.items || items.filter((x) => x.id !== it.id);
-      preparaRicerca();
-      // Un tipo d'azione può essere scomparso del tutto: riallinea il filtro.
-      const prima = $('filter').value;
-      buildFilterOptions();
-      if ($('filter').value !== prima) { render(); return; }
-      // Ridisegnare da capo riporterebbe in cima chi ha scorso fino a questa voce: si toglie solo lei.
-      const i = shown.indexOf(it);
-      if (i >= 0) { shown = shown.filter((x) => x !== it); if (i < drawn) drawn--; }
-      wrap.remove();
-      if (!shown.length) showEmpty();
+      rimuovi(it);
     });
     right.appendChild(remove);
+    nodi.set(it, wrap);
+
+    // Clic: il dettaglio con la conversazione intera (#847). Passandoci sopra lo si chiede già: è una lettura del disco.
+    wrap.tabIndex = 0;
+    wrap.draggable = true;
+    // Sul testo il gesto seleziona, come su ogni pagina; si trascina dalla riga in cima o dai bordi. Va deciso prima
+    // della pressione (nel mousedown arriva tardi), e il clic che chiude una selezione non apre il dettaglio.
+    wrap.addEventListener('mouseover', (e) => {
+      if (e.buttons) return;
+      wrap.draggable = !(e.target.closest && e.target.closest('.sn-history-input, .sn-history-output, .sn-muted'));
+    });
+    wrap.addEventListener('click', () => { if (!selezioneSotto(wrap)) apriDettaglio(it.id); });
+    wrap.addEventListener('mouseenter', () => { chiediDettaglio(it.id); });
+    wrap.addEventListener('contextmenu', (e) => menuVoce(e, it, e.clientX, e.clientY, wrap));
+    wrap.addEventListener('keydown', (e) => {
+      if (e.target !== wrap) return;
+      if (e.key === 'Enter') { e.preventDefault(); apriDettaglio(it.id); }
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+        const r = wrap.getBoundingClientRect();
+        menuVoce(e, it, r.left, r.bottom, wrap);
+      }
+    });
+    wrap.addEventListener('dragstart', (e) => trascina(e, it));
 
     meta.appendChild(right);
     wrap.appendChild(meta);
@@ -268,6 +286,303 @@
       wrap.appendChild(origin);
     }
     return wrap;
+  }
+
+  const nodi = new WeakMap(); // voce → il suo nodo nell'elenco
+
+  // Una voce tolta (dall'elenco o dal dettaglio): sparisce dove si vede, senza ridisegnare il resto.
+  async function rimuovi(it) {
+    const r = await chrome.runtime.sendMessage({ type: MSG.REMOVE_HISTORY_ENTRY, id: it.id });
+    dettagli.delete(it.id);
+    items = r?.items || items.filter((x) => x.id !== it.id);
+    preparaRicerca();
+    // Un tipo d'azione può essere scomparso del tutto: riallinea il filtro.
+    const prima = $('filter').value;
+    buildFilterOptions();
+    if ($('filter').value !== prima) { render(); return; }
+    // Ridisegnare da capo riporterebbe in cima chi ha scorso fino a questa voce: si toglie solo lei.
+    const i = shown.findIndex((x) => x.id === it.id);
+    const nodo = i >= 0 ? nodi.get(shown[i]) : null;
+    if (i >= 0) { shown = shown.filter((x) => x.id !== it.id); if (i < drawn) drawn--; }
+    if (nodo) nodo.remove();
+    if (!shown.length && !aperta) showEmpty();
+  }
+
+  // ── Il dettaglio di una voce (#847) ─────────────────────────────────────
+  // Si legge dal disco: l'elenco ha solo un estratto dell'ingresso. Chi lo chiede passando sopra lo trova già pronto;
+  // una lettura che non torna si dice, con Riprova, e non resta in memoria.
+  const ATTESA_MAX = 10000;
+  const dettagli = new Map(); // id → { quando, risposta: Promise }
+  function chiediDettaglio(id, { nuova = false } = {}) {
+    const c = dettagli.get(id);
+    if (c && !nuova && Date.now() - c.quando < 20000) return c.risposta;
+    const risposta = Promise.race([
+      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.GET_HISTORY_ENTRY, id })),
+      new Promise((ok) => setTimeout(() => ok({ ok: false, error: 'timeout' }), ATTESA_MAX)),
+    ]).catch(() => ({ ok: false })).then((r) => {
+      if (!r || !r.ok) dettagli.delete(id);
+      return r || { ok: false };
+    });
+    dettagli.set(id, { quando: Date.now(), risposta });
+    return risposta;
+  }
+
+  let aperta = null; // { id, scorrimento, spinto }
+  const idDallIndirizzo = () => { const m = /^#voce=(.+)$/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; };
+
+  // L'indirizzo porta la voce aperta: Indietro (tasto, mouse, Alt+←) torna all'elenco come il tasto della pagina.
+  function apriDettaglio(id) {
+    if (aperta && aperta.id === id) return;
+    history.pushState({ voce: id }, '', `#voce=${encodeURIComponent(id)}`);
+    mostraDettaglio(id, true);
+  }
+
+  function tornaAllElenco() {
+    if (aperta && aperta.spinto) history.back();
+    else { history.replaceState(null, '', location.pathname + location.search); chiudiDettaglio(); }
+  }
+
+  window.addEventListener('popstate', () => {
+    const id = idDallIndirizzo();
+    if (id) mostraDettaglio(id, false); else chiudiDettaglio();
+  });
+
+  async function mostraDettaglio(id, spinto) {
+    const scorre = document.scrollingElement || document.documentElement;
+    if (!aperta) {
+      // La posizione si ritrova sulla voce, non sul numero: le voci fuori schermo hanno un'altezza stimata.
+      const vista = shown.find((x) => x.id === id);
+      const nodo = vista && nodi.get(vista);
+      aperta = { id, scorrimento: scorre.scrollTop, spinto, nodo, alto: nodo && nodo.isConnected ? nodo.getBoundingClientRect().top : null };
+      document.querySelector('.sn-toolbar').hidden = true;
+      // L'elenco resta impaginato (alto zero): nascosto del tutto perderebbe l'altezza delle voci già viste.
+      $('list').classList.add('sn-history-dietro');
+      $('list').inert = true;
+      $('empty').hidden = true;
+      if (fondo) fondo.hidden = true;
+    } else {
+      aperta.id = id;
+    }
+    const box = $('dettaglio');
+    box.hidden = false;
+    scorre.scrollTop = 0;
+    const it = items.find((x) => x.id === id) || null;
+    disegnaAttesa(box, it, id);
+    const r = await chiediDettaglio(id);
+    if (!aperta || aperta.id !== id) return;
+    if (r && r.ok && r.voce) disegnaDettaglio(box, it, r.voce);
+    else disegnaErrore(box, it, id, r && r.error === 'not_found');
+  }
+
+  function chiudiDettaglio() {
+    if (!aperta) return;
+    const { scorrimento, nodo, alto } = aperta;
+    aperta = null;
+    $('dettaglio').hidden = true;
+    $('dettaglio').innerHTML = '';
+    document.querySelector('.sn-toolbar').hidden = false;
+    $('list').classList.remove('sn-history-dietro');
+    $('list').inert = false;
+    if (!shown.length) showEmpty();
+    else if (fondo) fondo.hidden = drawn >= shown.length;
+    const scorre = document.scrollingElement || document.documentElement;
+    scorre.scrollTop = scorrimento;
+    if (nodo && nodo.isConnected && alto != null) {
+      const allinea = () => { scorre.scrollTop += nodo.getBoundingClientRect().top - alto; };
+      allinea();
+      requestAnimationFrame(allinea);
+      nodo.focus({ preventScroll: true });
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && aperta && !e.defaultPrevented) { e.preventDefault(); tornaAllElenco(); }
+  });
+
+  // La riga in cima: torna all'elenco, e cosa si sta guardando. Trascinata in una chat porta la conversazione.
+  function testata(box, it, voce) {
+    const meta = document.createElement('div');
+    meta.className = 'sn-history-meta';
+    const titolo = document.createElement('span');
+    titolo.className = 'sn-history-dettaglio-titolo';
+    const indietro = document.createElement('button');
+    indietro.type = 'button';
+    indietro.className = 'sn-history-back';
+    indietro.textContent = '←';
+    indietro.title = I18n.t('history_back');
+    indietro.setAttribute('aria-label', I18n.t('history_back'));
+    indietro.addEventListener('click', tornaAllElenco);
+    titolo.appendChild(indietro);
+    const t = it || (voce && voce.turni[0]) || null;
+    const nome = document.createElement('span');
+    nome.textContent = t ? `${formatActionLabel(t.action)} • ${t.model || ''} • ${formatDate(t.timestamp)}` : '';
+    titolo.appendChild(nome);
+    if (voce) {
+      titolo.draggable = true;
+      titolo.addEventListener('dragstart', (e) => trascina(e, it, voce));
+      titolo.addEventListener('contextmenu', (e) => {
+        if (selezioneSotto(titolo)) return;
+        apriMenu(e, e.clientX, e.clientY, [{ label: I18n.t('history_copy'), onClick: () => copia(scrittaDi(voce)) }], titolo);
+      });
+    }
+    meta.appendChild(titolo);
+    const costo = document.createElement('span');
+    const somma = voce ? voce.turni.reduce((n, x) => n + (Number(x.costEur) || 0), 0) : Number(it && it.costEur) || 0;
+    costo.textContent = somma ? window.SN_NUMERI.euro(somma, 4) : '—';
+    meta.appendChild(costo);
+    box.appendChild(meta);
+    return indietro;
+  }
+
+  function disegnaAttesa(box, it, id) {
+    box.innerHTML = '';
+    testata(box, it, null).focus({ preventScroll: true });
+    const attesa = document.createElement('div');
+    attesa.className = 'sn-muted';
+    attesa.textContent = I18n.t('history_detail_loading');
+    box.appendChild(attesa);
+    box.dataset.id = id;
+  }
+
+  function disegnaErrore(box, it, id, sparita) {
+    box.innerHTML = '';
+    testata(box, it, null);
+    const riga = document.createElement('div');
+    riga.className = 'sn-muted';
+    riga.textContent = I18n.t(sparita ? 'history_detail_gone' : 'history_detail_failed');
+    box.appendChild(riga);
+    if (sparita) return;
+    const riprova = document.createElement('button');
+    riprova.type = 'button';
+    riprova.className = 'sn-btn sn-btn-secondary';
+    riprova.style.marginTop = '10px';
+    riprova.textContent = I18n.t('history_detail_retry');
+    riprova.addEventListener('click', () => { chiediDettaglio(id, { nuova: true }); mostraDettaglio(id, aperta ? aperta.spinto : false); });
+    box.appendChild(riprova);
+  }
+
+  function disegnaDettaglio(box, it, voce) {
+    box.innerHTML = '';
+    const indietro = testata(box, it, voce);
+    const primo = voce.turni[0] || {};
+    const inizio = document.createElement('div');
+    if (primo.selezione) inizio.appendChild(fraseCon(primo.selezione, primo.frase));
+    else {
+      const testo = [primo.seguito ? '' : primo.domanda, primo.title, primo.url].filter(Boolean).join('\n');
+      if (testo) {
+        const inp = document.createElement('div');
+        inp.className = 'sn-history-input';
+        inp.textContent = testo;
+        inizio.appendChild(inp);
+      }
+    }
+    box.appendChild(inizio);
+    let cercata = null;
+    for (const t of voce.turni) {
+      const turno = document.createElement('div');
+      turno.className = 'sn-history-turno';
+      if (t.seguito && t.domanda) {
+        const d = document.createElement('div');
+        d.className = 'sn-history-domanda';
+        d.textContent = t.domanda;
+        turno.appendChild(d);
+      }
+      const out = document.createElement('div');
+      out.className = 'sn-history-output';
+      out.textContent = t.output || '';
+      turno.appendChild(out);
+      turno.addEventListener('contextmenu', (e) => menuTurno(e, t, voce, turno));
+      box.appendChild(turno);
+      if (t.id === voce.id) cercata = turno;
+    }
+    if (primo.origin) {
+      const origine = document.createElement('div');
+      origine.className = 'sn-muted';
+      origine.style.fontSize = '11px';
+      origine.textContent = primo.origin;
+      box.appendChild(origine);
+    }
+    // Aperta da una domanda a metà conversazione: la si mostra, con quello che c'era prima sopra.
+    if (cercata && cercata !== box.querySelector('.sn-history-turno')) cercata.scrollIntoView({ block: 'start' });
+    indietro.focus({ preventScroll: true });
+  }
+
+  // Il testo selezionato dentro la frase che lo conteneva, segnato; se la frase non lo contiene, l'uno sotto l'altra.
+  function fraseCon(selezione, frase) {
+    const q = document.createElement('blockquote');
+    q.className = 'sn-history-frase';
+    const segno = (s) => { const m = document.createElement('mark'); m.textContent = s; return m; };
+    const fr = frase && frase !== selezione ? frase : '';
+    const i = fr ? fr.indexOf(selezione) : -1;
+    if (i >= 0) q.append(fr.slice(0, i), segno(selezione), fr.slice(i + selezione.length));
+    else {
+      q.append(segno(selezione));
+      if (fr) q.append('\n\n', fr);
+    }
+    return q;
+  }
+
+  // ── Tasto destro e trascinamento ────────────────────────────────────────
+  const scritta = (t) => [t.selezione, t.frase && t.frase !== t.selezione ? t.frase : '', t.seguito ? t.domanda : (t.selezione ? '' : t.domanda), t.output]
+    .filter(Boolean).join('\n\n');
+  const scrittaDi = (voce) => voce.turni.map(scritta).join('\n\n');
+  const scrittaLeggera = (it) => [formatInput(it.input || {}), it.output || ''].filter(Boolean).join('\n\n');
+
+  function copia(testo) {
+    try { navigator.clipboard.writeText(testo); } catch (_) {}
+  }
+
+  // Con del testo selezionato sotto il puntatore il tasto destro resta quello di Filo per il testo.
+  function selezioneSotto(nodo) {
+    const s = window.getSelection();
+    return !!(s && !s.isCollapsed && String(s).trim() && nodo.contains(s.anchorNode));
+  }
+
+  function apriMenu(e, x, y, voci, elemento) {
+    const I = window.SN_MENU_ICONS;
+    if (!I || !I.apriVoci) return;
+    e.preventDefault();
+    I.apriVoci({ x, y, voci, elemento });
+  }
+
+  function menuVoce(e, it, x, y, nodo) {
+    if (selezioneSotto(nodo)) return;
+    apriMenu(e, x, y, [
+      { label: I18n.t('history_open'), onClick: () => apriDettaglio(it.id) },
+      { label: I18n.t('history_copy'), onClick: async () => {
+        const r = await chiediDettaglio(it.id);
+        copia(r && r.ok && r.voce ? scrittaDi(r.voce) : scrittaLeggera(it));
+      } },
+      { label: I18n.t('history_remove'), onClick: () => rimuovi(it) },
+    ], nodo);
+  }
+
+  function menuTurno(e, t, voce, nodo) {
+    if (selezioneSotto(nodo)) return;
+    apriMenu(e, e.clientX, e.clientY, [
+      { label: I18n.t('history_copy'), onClick: () => copia(scritta(t)) },
+      { label: I18n.t('history_remove'), onClick: async () => {
+        await rimuovi(items.find((x) => x.id === t.id) || { id: t.id });
+        const resto = voce.turni.filter((x) => x.id !== t.id);
+        if (!resto.length) { tornaAllElenco(); return; }
+        // Il dettaglio resta aperto sui turni rimasti.
+        voce.turni = resto;
+        if (voce.id === t.id) voce.id = resto[0].id;
+        disegnaDettaglio($('dettaglio'), items.find((x) => x.id === voce.id) || null, voce);
+      } },
+    ], nodo);
+  }
+
+  // In una chat di Filo arriva col nome in grassetto e il contenuto all'hover (filo_design § drag).
+  function trascina(e, it, voce = null) {
+    if (!e.dataTransfer) return;
+    const base = voce ? voce.turni[0] || {} : null;
+    const etichetta = formatActionLabel((base || it || {}).action);
+    const cosa = truncate(base ? (base.selezione || base.domanda || base.title || '') : formatInput((it && it.input) || {}), 60);
+    const rif = { titolo: cosa ? `${etichetta}: ${cosa}` : etichetta, testo: voce ? scrittaDi(voce) : scrittaLeggera(it) };
+    window.SN_TRASCINO_INTERNO?.parte(e.dataTransfer, 'riferimento', rif);
+    e.dataTransfer.setData('text/plain', `${rif.titolo}\n\n${rif.testo}`);
+    e.dataTransfer.effectAllowed = 'copy';
   }
 
   function formatActionLabel(a) {
