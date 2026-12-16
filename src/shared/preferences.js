@@ -3555,7 +3555,13 @@
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
     try { stringe = !freno && typeof setter.stringe === 'function' && !!setter.stringe(b, attuali); } catch (_) { stringe = false; }
-    const finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    let finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    // `costoDi(r, attuali)`: una voce con più di due versi (#1007) dà il costo da sé; il 4 è un freno tolto.
+    if (typeof setter.costoDi === 'function') {
+      try { finale = setter.costoDi(b, attuali); } catch (_) { finale = 4; }
+      if (![1, 2, 3, 4].includes(finale)) finale = 4;
+      allenta = finale === 4;
+    }
     return {
       ...b,
       costo: finale,
