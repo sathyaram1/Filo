@@ -191,7 +191,8 @@ function parteFingerprint(seed) {
     if (P && P.convertToBlob) {
       var oConvert = P.convertToBlob;
       P.convertToBlob = mask(function convertToBlob() {
-        return R(oConvert, copyOrNull(this, F) || this, arguments);
+        var presi = pulisci.scatta();
+        return promessa(R(oConvert, copyOrNull(this, F) || this, arguments), presi);
       }, oConvert, 'convertToBlob');
     }
     return F;
