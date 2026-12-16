@@ -12,6 +12,7 @@
   // Per un valore che a metà vale altro e ha effetto subito (un tetto «1» scrivendo «15»): parte quando sta fermo,
   // come la lista dei bloccati che le schede aperte seguono dopo tre secondi, o all'uscita.
   const PAUSA_LUNGA_MS = 3000;
+  const PAUSA_AVVISI_MS = 1200;
 
   // Le uscite vere della pagina, una lista sola per tutte le istanze.
   const alleUscite = new Set();
