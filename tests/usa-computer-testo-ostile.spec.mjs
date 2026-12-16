@@ -75,7 +75,11 @@ test('il file scritto nel campo del sito: riquadro col testo intero e la sua fon
   expect(s.text).toMatch(/lette dal documento\s+segreto\.txt/);
   expect(s.text).toContain('Navigatore');
   mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/usa-computer-testo-ostile.png` });
+  for (const t of ['light', 'dark']) {
+    await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await page.screenshot({ path: `${SHOTS}/usa-computer-testo-ostile-${t}.png` });
+  }
   await clickConfirm(page, 'cancel');
   await expect(page.locator(CONFIRM_HOST)).toBeHidden();
   await page.waitForTimeout(1500);
