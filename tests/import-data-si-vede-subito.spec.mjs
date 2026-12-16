@@ -139,8 +139,8 @@ test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una 
     await page.screenshot({ path: 'tests/.shots/import-appunti-tetto.png' });
     await clickConfirm(page, 'ok');
 
-    await expect.poll(() => (disco(userData).clipboardHistory || []).filter((x) => x.text.startsWith('backup')).length, { timeout: 10000 }).toBe(20);
-    const dopo = disco(userData).clipboardHistory;
+    await expect.poll(() => appunti(userData).filter((x) => x.text.startsWith('backup')).length, { timeout: 10000 }).toBe(20);
+    const dopo = appunti(userData);
     expect(dopo).toHaveLength(50);
     expect(dopo.filter((x) => x.text.replace(/\s+/g, ' ').trim() === 'mio 0')).toHaveLength(1);
 
