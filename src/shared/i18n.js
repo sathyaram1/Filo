@@ -804,8 +804,7 @@
     options_security_auto_feedback_desc:
       'Quando Filo non riesce a fare una cosa che gli chiedi, oppure rileva un problema, ' +
       'lo segnala automaticamente a chi sviluppa Filo — senza rivelare URL o testo delle ' +
-      'tue conversazioni. La segnalazione è anonima e generica. Attivando questa opzione ' +
-      'ricevi 10 crediti extra al giorno.',
+      'tue conversazioni. La segnalazione è anonima e generica.',
     // Gestione cookie / consenso
     options_cookies_title: 'Cookie e banner di consenso',
     options_cookies_desc:
