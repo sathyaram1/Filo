@@ -254,10 +254,11 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
   assert.equal(lvl('cat a\\"x /etc/passwd \\"', LINUX), 2);
 
   // Il popup che l'utente vede prima della lettura.
+  // Le chiavi scritte di traverso restano la cartella delicata che sono: costo 3 (#1313).
   const a = { type: 'ESEGUI_COMANDO', comando: "cat ~/$'\\x2essh/id_rsa'", _perimetro: LINUX, _cwd: '~' };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto o di configurazione/);
-  assert.equal(AL.costoFor({ ...a, comando: 'cat ~/.\\ssh/id_rsa' }), 2);
+  assert.equal(AL.costoFor(a), 3);
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
+  assert.equal(AL.costoFor({ ...a, comando: 'cat ~/.\\ssh/id_rsa' }), 3);
 
   // Escape sconosciuti, NUL e byte che non sono UTF-8: il percorso non si sa.
   for (const cmd of ["cat $'\\qnota.txt'", "cat ~/$'\\x00'nota.txt", "cat $'\\xffnota.txt'", "cat $'\\xnota.txt'",
