@@ -110,7 +110,7 @@ test('Aiuto riaperto dalla scorciatoia dopo che lo strato è stato buttato: Ctrl
   await scorciatoiaPoi(app, p, 0, []);
   const strato = await paginaDelloStrato(app, p);
   await strato.waitForSelector(CASELLA, { timeout: 10_000 });
-  await strato.keyboard.press('Escape');
+  await strato.locator('.sn-sidebar-close').click();
   // Chiuso l'Aiuto, la pagina rimasta senza riquadri butta lo strato (dopo un minuto): qui senza aspettarlo.
   await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
