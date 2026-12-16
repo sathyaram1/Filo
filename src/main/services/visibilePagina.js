@@ -30,6 +30,8 @@ function regoleVisibilita() {
     if (/hidden|clip/.test(`${cs.overflow} ${cs.overflowX} ${cs.overflowY}`) && (px(cs.maxHeight) === 0 || px(cs.height) <= 1)) return true;
     return false;
   };
+  // Un elemento che lo stile spegne con tutto quello che contiene.
+  const spento = (cs) => cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs);
   // Il colore sotto un elemento, o null se non si sa (un'immagine di sfondo, un riquadro posato sopra qualcos'altro).
   const sfondi = new Map();
   const sfondoDi = (el) => {
