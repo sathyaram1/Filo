@@ -56,6 +56,7 @@ test('due clic confermati uno per uno: la striscia conta i passi e «Cosa ho fat
   const clic = () => D.atti().filter((a) => a.chiamata === 'click').length;
   const passiVisti = [];
   for (let k = 1; k <= 2; k += 1) {
+    await expect.poll(() => app.evaluate(() => globalThis.__v782.proposti), { timeout: 30_000 }).toBe(k);
     await expect.poll(() => confirmState(page).then((x) => !!x), { timeout: 20_000 }).toBe(true);
     expect(clic(), 'prima dell\'OK niente').toBe(k - 1);
     await scrollConfirmToEnd(page);
