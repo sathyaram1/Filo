@@ -63,6 +63,12 @@ function premiAltH(app) {
   });
 }
 
+// La chat della home accanto alla pagina, che su un sito è l'Aiuto (#2259): aperta e a schermo.
+const chatAperta = (app) => app.evaluate(({ BrowserWindow }) => {
+  const c = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.chatAccanto;
+  return !!(c.aperta && c.vista && c.vista.getVisible());
+});
+
 const vocesulMenuApp = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale')?.visible);
 
 test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
