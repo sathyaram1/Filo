@@ -9,7 +9,7 @@ const OGNI_VOCE = '*';
 // il frame che chiede. Gli altri rispondono solo alla barra e alle pagine di Filo (#589.1, #1527).
 const CANALI_WEB = Object.freeze(new Set([
   'filo:message', 'ai-stream:start', 'ai-stream:abort',
-  'filo:avvio-pagina', 'filo:fp-config', 'filo:gpc', 'filo:youtube', 'filo:adblock-css', 'filo:permessi-stato', 'filo:adblock-tokens',
+  'filo:avvio-pagina', 'filo:fp-config', 'filo:gpc', 'filo:youtube-canale', 'filo:adblock-css', 'filo:permessi-stato', 'filo:adblock-tokens',
   'filo:youtube-regole', 'filo:youtube-rotto', 'filo:riquadro-mostra', 'filo:permessi-si', 'filo:permessi-scrittura',
   'filo:presenza', 'filo:immesso-utente', 'filo:immessi-in-attesa', 'filo:gesto-pagina', 'filo:gesto-di-filo',
   'filo:schermo-vecchio', 'filo:passkey-diagnosi', 'filo:apertura-scelta', 'filo:collegamento-a-file', 'filo:scaricamento-scelto',
