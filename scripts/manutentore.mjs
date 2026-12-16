@@ -2200,6 +2200,7 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     }
+    case 'modelli': return comandoModelli(argv, { chiama, cred, stdin, esito });
     default: console.error(USO); return 1;
   }
 }
