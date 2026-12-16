@@ -67,8 +67,8 @@ test('i nomi sicuri, i siti ufficiali e quelli fidati non escono dal computer', 
 
 test('lo stesso dominio si chiede una volta sola finché Filo è aperto', async () => {
   finto();
-  await Promise.all([Jev.chiedi(DUBBIO), Jev.chiedi('https://amaznlockedupdate.com/altro')]);
-  await Jev.chiedi('http://amaznlockedupdate.com/');
+  await Promise.all([Jev.chiedi(DUBBIO), Jev.chiedi(`https://${HOST}/altro`)]);
+  await Jev.chiedi(`http://${HOST}/`);
   assert.equal(chiamate.length, 1);
   finto({ risposta: 'nessuno' });
   Jev.dimentica();
