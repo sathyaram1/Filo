@@ -30,11 +30,9 @@
 
   async function salvaTetto() {
     clearTimeout(pausa);
-    const v = $('sec-tetto-acquisto').value.trim();
-    const n = v === '' ? 0 : Number(v);
     // Una cifra storta non si salva: resta quella di prima, e la casella la rimette.
-    if (!Number.isFinite(n) || n < 0) return;
-    const tetto = Math.min(TETTO_MAX, n);
+    const tetto = tettoValido($('sec-tetto-acquisto').value);
+    if (tetto == null) return;
     try {
       await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { acquistiPagina: { tettoPerAcquisto: tetto } } });
       avviso();
