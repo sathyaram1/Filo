@@ -318,7 +318,9 @@ test('un avviso di Filo va nella barra, e non arriva né al sito in primo piano 
   await pagina.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await nelContentScript(app, davanti, spia);
 
+  const barra = await spiaAvvisiDellaBarra(app);
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.outOfCreditsNotice({ keySource: 'own' }));
-  await expect.poll(() => nelContentScript(app, davanti, 'globalThis.__spia589t.length'), { timeout: 8000 }).toBe(1);
+  await expect.poll(async () => (await barra.testi()).length, { timeout: 8000 }).toBe(1);
+  expect(await nelContentScript(app, davanti, 'globalThis.__spia589t'), 'l\'avviso è arrivato al sito davanti').toEqual([]);
   expect(await nelContentScript(app, testServer.origin, 'globalThis.__spia589t'), 'l\'avviso è arrivato al sito sullo sfondo').toEqual([]);
 });
