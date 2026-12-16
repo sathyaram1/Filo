@@ -243,7 +243,7 @@ test('con la funzione spenta: nessun popup, niente al driver, e la risposta dice
   expect(esito).toContain('«Filo può usare le altre applicazioni» è spenta');
   expect(esito).toContain('altre_applicazioni');
   expect(atti()).toEqual([]);
-  expect(existsSync(REGISTRO), 'il driver non è nemmeno partito').toBe(false);
+  expect(D.partito(), 'il driver non è nemmeno partito').toBe(false);
   expect(await page.evaluate(() => window.__popup)).toEqual([]);
 });
 
