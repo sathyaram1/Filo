@@ -46,8 +46,9 @@ test('i campi di config/models: radice nota e nome corto, il resto no', () => {
 test('le funzioni che il server lascia scrivere sono quelle del censimento dell’app, né una in più né una in meno', () => {
   require('../../src/shared/modelUsage.js');
   const U = globalThis.SN_MODEL_USAGE;
-  const censite = [...new Set([...U.userActions(), ...U.ownerActions().map((x) => x.slot)])].sort();
-  assert.deepEqual([...P.FUNZIONI_DEI_MODELLI].sort(), censite);
+  // La chiave di config/models e il nome della stessa funzione nei contatori anonimi (l'id del censimento).
+  const censite = Object.fromEntries(U.list().filter((e) => e.ref && (e.from === 'user' || (e.from === 'owner' && e.action))).map((e) => [e.ref, e.id]));
+  assert.deepEqual({ ...P.FUNZIONI_DEI_MODELLI }, censite);
   assert.equal(P.funzioneDeiModelliNota('filo_chat', {}), true);
   assert.equal(P.funzioneDeiModelliNota('filo-chat', { models: { filo_chat: 'a' } }), false);
   // Una chiave che il documento porta già (un'app più vecchia o più nuova) resta scrivibile, in tutti e due i profili.
