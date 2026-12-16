@@ -742,12 +742,34 @@ const PROPAGAZIONE = `
   }
   function riascoltaIn(doc) { try { var w = R(vista, doc, []); if (w) riascolta(w); } catch (e) {} }
 
+  // Chi conta o elenca le finestre (vie-dei-riquadri.js, CONTANO_FINESTRE) trova preparate quelle vuote già entrate.
+  function figlie(v) {
+    for (var i = 0, n = R(quanteF, v, []) | 0; i < n; i++) {
+      try { var cw = v[i], el = R(cornice, cw, []); if (el && anticipabile(el)) prepara(cw); } catch (e) {}
+    }
+  }
+  function perIndice(w) {
+    for (var i = 0; i < CONTANO.length; i++) {
+      var O = gOPD(w, CONTANO[i]) ? w : w.Window && w.Window.prototype, d = O && gOPD(O, CONTANO[i]);
+      if (!d || !d.get || !d.configurable) continue;
+      defP(O, CONTANO[i], { __proto__: null, get: contaPrima(d.get, CONTANO[i]), set: d.set, enumerable: d.enumerable, configurable: true });
+    }
+  }
+  function contaPrima(orig, nome) {
+    return mask(function () {
+      var r = R(orig, this, arguments);
+      try { if (quanteF && cornice) figlie(this); } catch (e) {}
+      return r;
+    }, orig, 'get ' + nome);
+  }
+
   function riquadri(w) {
     for (var i = 0; i < CORNICI.length; i++) {
       var C = w[CORNICI[i]], CP = C && C.prototype, d = CP && gOPD(CP, 'contentWindow');
       if (!d || !d.get) continue;
       for (var j = 0; j < GETTER_FINESTRA.length; j++) avvolgi(CP, GETTER_FINESTRA[j], d.get);
     }
+    try { perIndice(w); } catch (e) {}
     try { inserimenti(w); } catch (e) {}
     try { osserva(w); } catch (e) {}
     try { var r = regno(w); if (r) R(wmSet, aggiunte, [r, ascoltoDi(w)]); riascolta(w); } catch (e) {}
