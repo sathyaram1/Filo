@@ -93,8 +93,11 @@ async function videoDiProva(app) {
   });
 }
 
-// La finta HEIC: l'intestazione di una foto dell'iPhone e niente immagine dentro.
+// La finta HEIC: l'intestazione di una foto dell'iPhone e niente immagine dentro, come una foto rovinata.
 const HEIC = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic\0\0\0\0mif1heic', 'latin1'), Buffer.alloc(64)]);
+// Una HEIC vera e un MOV dell'iPhone in HEVC: qui (Linux) il sistema non li apre, Filo sì (D-368).
+const HEIC_VERA = readFileSync(join(process.cwd(), 'tests', 'fixtures', 'provenienza', 'xmp-ai.heic'));
+const MOV_HEVC = readFileSync(join(process.cwd(), 'tests', 'fixtures', 'nomi-file', 'IMG_4521.MOV'));
 
 test('in chat, una cartella con HEIC, TIFF, un video e scansioni di CamScanner e Adobe Scan: ogni file ha un nome nuovo o il suo perché', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
