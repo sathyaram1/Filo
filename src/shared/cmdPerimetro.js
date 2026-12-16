@@ -463,6 +463,13 @@
       win: !!x.win, maiuscole: !!x.maiuscole, home: null, cwd: null, reti: new Set(reti), shell, sistemaIgnoto: x === SENZA_CONTESTO,
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
+      // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
+      segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
+      fiducia: {
+        arrivati: Array.isArray(x.arrivati) ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && typeof a.autore === 'string') : [],
+        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string').map((a) => a.toLowerCase()) : [],
+        scaricati: typeof x.scaricati === 'string' ? x.scaricati : '',
+      },
     };
     const h = dove(String(x.home || ''), c);
     if (h && typeof h === 'object') c.home = h;
