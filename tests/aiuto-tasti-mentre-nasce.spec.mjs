@@ -104,6 +104,21 @@ test('Aiuto dalla scorciatoia su un sito: lettere e Ctrl+A battuti subito selezi
   expect(await p.evaluate(() => { const c = document.getElementById('campo'); return [c.value, c.selectionEnd - c.selectionStart]; })).toEqual(['del sito', 0]);
 });
 
+// L'Aiuto spento non si apre: i tasti dopo la scorciatoia restano al sito, subito, come se la scorciatoia non ci fosse.
+test('con l\'Aiuto spento Ctrl+V dopo la scorciatoia incolla nel campo del sito, senza attesa', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(async () => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.updateSettings({ featureFlags: { ...(s.featureFlags || {}), help: false } });
+  });
+  const p = await preparaLaPagina(app, openTab, testServer);
+  await p.evaluate(() => { const c = document.getElementById('campo'); c.value = ''; });
+  const t0 = Date.now();
+  await scorciatoiaPoi(app, p, 0, ['Ctrl+V']);
+  await expect.poll(() => p.inputValue('#campo'), { timeout: 5_000 }).toBe(TESTO);
+  expect(Date.now() - t0, 'il tasto non aspetta un Aiuto che non arriva').toBeLessThan(900);
+});
+
 test('Aiuto riaperto dalla scorciatoia dopo che lo strato è stato buttato: Ctrl+V subito va nella sua casella', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const p = await preparaLaPagina(app, openTab, testServer);
