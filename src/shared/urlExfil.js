@@ -310,6 +310,7 @@
     for (const t of specifici) {
       if (finisceDopo(esposto, t, dopo) && !escludi.includes(t)) return { reason: 'contiene un tuo dato' };
     }
+    if (!frasi) return null;
     const g = confrontaLetto(esposto, testo, cache && (cache.memoria || (cache.memoria = {})), { dopo, escludi });
     return g ? { reason: 'contiene un tuo dato' } : null;
   }
