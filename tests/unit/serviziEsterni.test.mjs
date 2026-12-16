@@ -62,7 +62,7 @@ const COMPOSTI = [
   { file: 'src/shared/stessoSito.js', testo: '`http://${s}`', perche: 'ne estrae il nome del sito' },
   { file: 'src/shared/cmdPacchetti.js', testo: 'autoreDi(`https://${p.split', perche: 'il modulo di go come indirizzo, per sapere di chi è il codice (#1313)' },
   { file: 'src/shared/cmdCosto.js', testo: '`https://${m.split', perche: 'il modulo di `go run` come indirizzo, per sapere di chi è il codice (#1313)' },
-  { file: 'src/shared/cmdSovrascritture.js', testo: '`http://${t}`', perche: 'l’indirizzo che curl o wget scaricherebbero, per sapere con che nome atterra il file (#1313)' },
+  { file: 'src/shared/cmdSovrascritture.js', testo: '`http://${t}`', perche: 'l’indirizzo che curl o wget scaricherebbero, per sapere con che nome atterra il file e di chi è (#1313)' },
   { file: 'src/shared/piattaformeCondivise.js', testo: '`http://${s}`', perche: 'ne estrae host e percorso, per dire di chi è il file' },
   { file: 'src/shared/indirizziDelComando.js', testo: 'new URL(`http://${s}`)', perche: 'l’indirizzo che un comando contatta, per giudicarlo prima che parta (#2293)' },
   { file: 'src/main/services/proxyTab.js', testo: 'new URL(`http://${indirizzo}`)', perche: 'ne estrae host e porta del proxy da chiedere' },
