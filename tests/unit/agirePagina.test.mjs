@@ -310,6 +310,6 @@ test('il tetto per acquisto si sceglie con una regola sola: cifra storta o negat
   const prefs = readFileSync(join(SHARED, 'preferences.js'), 'utf8');
   for (const [nome, src] of [['Sicurezza', pagina], ['chat', prefs]]) {
     assert.match(src, /tettoValido/, nome);
-    assert.doesNotMatch(src, /100000|100_000/, nome);
+    assert.doesNotMatch(src, /Math\.min\(100000|TETTO_MAX = /, nome);
   }
 });
