@@ -88,6 +88,8 @@ module.exports = function register(on, ctx) {
         ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
         // #782 — i passi già fatti nelle altre applicazioni restano: la scheda dice fin dove è arrivato.
         ...(e && e.fuori ? { fuori: e.fuori } : {}),
+        // #3305 — la configurazione non arrivata: niente Opzioni accanto, e il motivo al passaggio sulla parola.
+        ...(e && e.configAssente ? { configAssente: true, spiega: e.spiega || null } : {}),
       };
     } finally {
       fineLavoro();
