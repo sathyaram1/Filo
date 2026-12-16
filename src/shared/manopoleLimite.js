@@ -82,6 +82,9 @@
   // La settimana di un posto in percentuale intera, con la regola della pagina dell'uso (SN_LIMITE_SETTIMANALE):
   // null (trattino) se uso o limite non si conoscono o il limite è zero.
   function percentualeSettimana(u) {
+    if (!global.SN_LIMITE_SETTIMANALE && typeof require === 'function') {
+      try { require('./limiteSettimanale.js'); } catch (_) {}
+    }
     const L = global.SN_LIMITE_SETTIMANALE;
     if (!L) return null;
     return L.interaDi(L.percentualeDa(u && u.usoSettimanaUsd, u && u.limiteUsd));
