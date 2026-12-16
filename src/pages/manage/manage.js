@@ -469,10 +469,29 @@
     if (isAdmin && !eraAdmin && DOMANDE && DOMANDE.stato().soloOwner) DOMANDE.carica();
   }
 
-  mgSignInBtn.addEventListener('click', () => {
+  // #1352: l'accesso dal riquadro di sola lettura dice com'è andato, come nella bacheca: l'attesa di Google, e se
+  // non riesce il perché del main con «Riprova». Il main tiene un accesso solo: ripremere riporta davanti la sua pagina.
+  const mgBannerTesto = mgBanner.querySelector('span');
+  const TESTO_BANNER = mgBannerTesto.textContent;
+  let accessoInCorso = false;
+  function mostraAccesso(stato, frase) {
+    mgBannerTesto.textContent = frase || TESTO_BANNER;
+    mgBannerTesto.title = mgBannerTesto.textContent;
+    mgBanner.classList.toggle('mg-banner-ko', stato === 'ko');
+    mgSignInBtn.textContent = stato === 'attesa' ? 'Torna all’accesso' : (stato === 'ko' ? 'Riprova' : 'Accedi');
+  }
+  mgSignInBtn.addEventListener('click', async () => {
+    const primo = !accessoInCorso;
+    accessoInCorso = true;
+    mostraAccesso('attesa', 'Completa l’accesso nella pagina di Google che si è aperta.');
+    const r = await sendToMain({ type: 'auth_signin' }).catch(() => null);
+    if (!primo) return;
+    accessoInCorso = false;
     // Finito l'accesso si richiede lo stato: toglie l'avviso di sola lettura e svuota le risposte
     // di quando non eravamo nessuno.
-    sendToMain({ type: 'auth_signin' }).then(() => refreshAuth()).catch(() => {});
+    await refreshAuth();
+    if (isAdmin || (r && r.ok !== false)) { mostraAccesso(''); return; }
+    mostraAccesso('ko', (r && typeof r.error === 'string' && r.error.trim()) || window.SN_CONST.FRASE_ACCESSO_FALLITO);
   });
 
   // Una fila per impostazione: due scelte sulla stessa arrivano al server
