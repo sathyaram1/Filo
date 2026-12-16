@@ -290,6 +290,12 @@
         if (prog === 'winget' && (nome === '--id' || nome === '--name' || nome === '-q' || nome === '--query') && valore) out.nomi.push(valore);
         continue;
       }
+      // `flatpak install flathub org.gimp.GIMP`: la prima parola senza punti è il remoto da cui si prende.
+      if (prog === 'flatpak' && !remotoVisto && !INDIRIZZO.test(p) && !p.includes('.')) {
+        remotoVisto = true;
+        if (!CANALI_DI_SERIE.has(p.toLowerCase())) out.registro = `flatpak:${p.toLowerCase()}`;
+        continue;
+      }
       // `npx pacchetto argomenti…`: dopo il pacchetto viene il suo comando.
       if (INDIRIZZO.test(p)) out.indirizzi.push(autoreDi(p));
       else if (LOCALE.test(p) || p === '.') { out.progetto = true; out.locali.push(p); }
