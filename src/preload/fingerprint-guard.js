@@ -361,7 +361,7 @@ function parteFingerprint(seed) {
       if (w <= 0 || h <= 0 || off < 0 || off !== floor(off) || (rowLen > 0 && skipP + w > rowLen)) return false;
       if (fine > R(oBufP, gl, [0x88EB, 0x8764])) return false;
       if (R(oStato, gl, [0x8CA8]) !== 0x8CD5) return false;
-      var att = R(oParam, gl, [0x8CAA]) ? R(oParam, gl, [0x0C02]) : 0x0405;
+      var att = R(oParam, gl, [0x0C02]);
       if (!att || !R(oAtt, gl, [0x8CA8, att, 0x8CD0])) return false;
       return R(oAtt, gl, [0x8CA8, att, 0x8211]) === 0x8C17;
     }
