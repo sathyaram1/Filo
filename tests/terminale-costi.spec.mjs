@@ -13,7 +13,7 @@ const spiaDelCestino = (app) => app.evaluate(({ shell }) => {
   const vero = shell.trashItem.bind(shell);
   shell.trashItem = async (p) => {
     let testo = null;
-    try { testo = globalThis.require ? globalThis.require('node:fs').readFileSync(p, 'utf8') : null; } catch (_) { testo = null; }
+    try { testo = process.getBuiltinModule('node:fs').readFileSync(p, 'utf8'); } catch (_) { testo = null; }
     globalThis.__cestinati.push({ p, testo });
     return vero(p);
   };
