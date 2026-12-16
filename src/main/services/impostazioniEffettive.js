@@ -162,6 +162,15 @@ function doveSiSceglieIlModello(settings, action) {
 const DOVE_MODELLO_I18N = { gestione: 'err_model_where_owner', opzioni: 'err_model_where_own', predefiniti: 'err_model_where_default' };
 
 function modelConfigError(settings, action, missingRefs) {
+  // Senza configurazione non c'è nessun modello da scegliere: mandare alle Opzioni era la strada sbagliata (#3305).
+  // Il codice resta quello di «nessun modello»: chi ferma la funzione la ferma uguale; cambiano frase e rimedio.
+  if (settings && settings.configNonArrivata) {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata.motivo);
+    return Object.assign(new Error(a.frase), {
+      code: 'NO_MODEL_FOR_ACTION', action: action || '', missingRefs: [], configAssente: true,
+      spiega: { parola: a.parola, testo: a.spiegazione },
+    });
+  }
   const label = actionLabelForSettings(action);
   const where = I18n.t(DOVE_MODELLO_I18N[doveSiSceglieIlModello(settings, action)]);
   const missing = missingRefs || [];
