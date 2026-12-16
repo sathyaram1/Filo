@@ -44,9 +44,12 @@ const L2 = Number(arg('--l2', 1e-6));
 // Il tetto dei falsi allarmi sui siti noti con cui si sceglie la soglia: sette su mille. Gli elenchi di siti noti hanno
 // anche truffe e refusi, e con uno su duecento la soglia lasciava passare i refusi di una lettera (gmaill.com).
 const FALSI_AMMESSI = Number(arg('--falsi', 0.007));
-const PESO_MANO = Number(arg('--peso-mano', 6));
-// Quanti siti noti in più può dare per imitazioni la soglia bassa delle forme certe: tre su mille.
-const FALSI_CERTE = Number(arg('--falsi-certe', 0.003));
+// Coi siti veri di Chrome gli esempi da elenco sono raddoppiati: a peso 6 le etichette a mano non spostavano più il
+// modello (googly.github.io, photon.com tornavano imitazioni).
+const PESO_MANO = Number(arg('--peso-mano', 14));
+// Quanti siti noti in più può dare per imitazioni la soglia bassa delle forme certe: uno su mille. A tre su mille, con
+// più siti noti, la soglia scendeva a 0,29 e prendeva le parole vere a una lettera da un marchio (photon, email).
+const FALSI_CERTE = Number(arg('--falsi-certe', 0.001));
 // I refusi scritti in automatico pesano meno di un'etichetta a mano: a peso pieno spostavano il modello sui refusi e
 // perdeva le imitazioni con altre parole.
 const PESO_SINTETICI = Number(arg('--peso-sintetici', 2));
