@@ -203,6 +203,8 @@
         if (corrente !== m || (r && r.ok && r.mostrato)) return;
         pulisci(m);
       });
+    // Dal menu del tasto destro un riquadro arriva spesso: lo strato dei riquadri nasce adesso (#1509.2).
+    try { global.SN_RIQUADRI_SOPRA?.prepara?.(); } catch (_) {}
     for (const fn of m.montaggi.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
   }
 
