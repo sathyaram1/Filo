@@ -635,6 +635,7 @@
 
     // Con la config condivisa l'effetto lo ricalcola loadDefaultModels quando il main risponde.
     renderOpenWeightsImpact();
+    mostrata = leggiPagina().partial;
   }
 
   function disegnaGriglia(models) {
