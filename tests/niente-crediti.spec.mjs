@@ -106,7 +106,7 @@ const posto = (app) => app.evaluate(() => globalThis.SN_INGRESSO_MAIN.posto());
 // «crediti» al plurale: il «credito» della chiave propria di OpenRouter resta.
 const CREDITI = /\bcrediti\b/i;
 
-test('r1 le pagine che l’utente apre e la presentazione di Filo non parlano più di crediti', async ({ app, shell, openTab }) => {
+test('le pagine che l’utente apre e la presentazione di Filo non parlano più di crediti', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await prepara(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
@@ -129,7 +129,7 @@ test('r1 le pagine che l’utente apre e la presentazione di Filo non parlano pi
   expect(trovati, trovati.join('\n')).toEqual([]);
 });
 
-test('r1 chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e il giorno dell’azzeramento', async ({ app, shell }) => {
+test('chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e il giorno dell’azzeramento', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await prepara(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
@@ -148,7 +148,7 @@ test('r1 chiesto «quanto mi resta questa settimana?», Filo ha la percentuale e
   expect(CREDITI.test(domanda), 'nessun saldo di crediti nel contesto').toBe(false);
 });
 
-test('r1 in lista d’attesa Filo non si sente dire di avere un saldo di crediti che si ricarica a mezzanotte', async ({ app, shell }) => {
+test('in lista d’attesa Filo non si sente dire di avere un saldo di crediti che si ricarica a mezzanotte', async ({ app, shell }) => {
   test.setTimeout(60_000);
   attesa = true;
   await prepara(app);
