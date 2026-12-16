@@ -224,8 +224,10 @@
         }
         return ops.length ? copiaSovrascrive([], /\.[^\\/]+$/.test(ops[0]) ? ops[0] : `${ops[0]}.zip`, c, { maiDentro: true }) : '';
       }
-      case 'unzip':
-        return opzione(/^-[A-Za-z]*o/) ? PUO_SOVRASCRIVERE : '';
+      case 'unzip': {
+        const d = testi.indexOf('-d');
+        return opzione(/^-[A-Za-z]*o/) ? estraeDove(d >= 0 ? testi[d + 1] : null, c) : '';
+      }
       case 'file': {
         let magia = 'magic';
         // Come la legge file: `--mag=x`, `-Cm x`, `-Cmx`; dopo `-e`, `-f`, `-F` o `-P` il resto del gruppo è il loro valore.
