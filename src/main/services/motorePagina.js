@@ -434,6 +434,11 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const p = el.paused ? el.play() : (el.pause(), null);
       return Promise.resolve(p).then(() => ({ ok: true, giudizio: g }), (e) => ({ ok: false, errore: 'media', dettaglio: String(e && e.message || e) }));
     }
+    // Con dati in sospeso un link verso un'altra pagina si segue senza il clic: nessuno script della pagina lo vede.
+    if (g.perche === 'link diretto') {
+      location.assign(el.href);
+      return { ok: true, giudizio: g };
+    }
     try { el.scrollIntoView({ block: 'center' }); } catch (_) {}
     try { el.focus({ preventScroll: true }); } catch (_) {}
     const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
@@ -441,11 +446,10 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       try { el.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
     }
     el.click();
-    // Il modulo è partito col sì: quello che Filo ci aveva scritto non rende più un invio ogni altro pulsante.
-    if (g.costo > 0 && g.genere !== 'carrello') {
-      const f = moduloDi(el);
-      S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected && moduloDi(c) !== f; });
-    }
+    // Partito col sì, quello che Filo aveva scritto non rende più un invio ogni altro clic; una scelta fatta senza sì
+    // è un dato in sospeso come un testo scritto.
+    if (g.costo > 0 && g.genere !== 'carrello') S.scritti = [];
+    else if (tr.campo && /^(checkbox|radio)$/.test(tipoDi(el)) && !S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     return { ok: true, giudizio: g };
   }
   if (op === 'scrivi') {
