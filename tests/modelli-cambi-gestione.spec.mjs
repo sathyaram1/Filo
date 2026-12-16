@@ -8,9 +8,9 @@ import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 
 const ORA = Date.parse('2026-12-14T09:05:00Z');
 
-async function apri(openTab, { registroRotto = false } = {}) {
+async function apri(openTab, { registroRotto = false, senzaModelloPrima = false } = {}) {
   const page = await openTab(GESTIONE);
-  await page.addInitScript(({ ora, rotto }) => {
+  await page.addInitScript(({ ora, rotto, senzaPrima }) => {
     const config = {
       apiKeysPresent: { openrouter: true, tavily: false }, safeBrowsingKeyPresent: false,
       modelRegistry: { vecchio: { provider: 'openrouter', model: 'acme/vecchio' }, nuovo: { provider: 'openrouter', model: 'acme/nuovo', weights: 'open' } },
