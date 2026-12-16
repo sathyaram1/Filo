@@ -340,6 +340,9 @@
     // WALLET_OWNER_USER_DETAIL: la riga di UNA persona, come in WALLET_OWNER_OVERVIEW.
     //   { pseudonym } → { ok, detail } (detail.found false se lo pseudonimo non ha più un posto).
     WALLET_OWNER_USER_DETAIL: 'wallet_owner_user_detail',
+    // WALLET_OWNER_SERVED_BY (#542): chi ha servito le ultime richieste pagate coi crediti, dal registro d'uso.
+    //   { } → { ok, servito: { limite, letti, dal, al, conti: [{ host, modello, n }] } }; lo raggruppa chiHaServito in wallet.js.
+    WALLET_OWNER_SERVED_BY: 'wallet_owner_served_by',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
     // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.

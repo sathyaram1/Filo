@@ -80,7 +80,7 @@
     return state.tokens || {};
   }
 
-  async function record({ action, provider, model, usage, pricing, usdToEur }) {
+  async function record({ action, provider, model, usage, servedBy, pricing, usdToEur }) {
     const eur = estimateCostEur({ usage, pricing, usdToEur });
     const state = await getState();
     const m = ensureMonth(state, monthKey());
@@ -112,7 +112,7 @@
     // Registro d'uso sul server (#598): una riga per chiamata con la chiave personale. Qui si
     // passa solo ciò che si sa, decide l'handler wallet; best-effort come i crediti.
     try {
-      await global.SN_WALLET_MAIN?.recordUsage({ action, provider, model, servedBy: usage && usage.servedBy, usage });
+      await global.SN_WALLET_MAIN?.recordUsage({ action, provider, model, servedBy: servedBy || (usage && usage.servedBy) || '', usage });
     } catch (_) {}
     // La percentuale della settimana si rilegge dopo le chiamate con la chiave personale (#3148).
     try { global.SN_LIMITE_MAIN?.dopoChiamata(usage && usage.keySource); } catch (_) {}

@@ -3496,7 +3496,7 @@
     </section>
 
     <!-- Impostazioni predefinite → Modelli predefiniti (#1414): la pagina che stava in admin-defaults/, spostata intera.
-       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js. -->
+       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js e managePredefinitiServito.js. -->
     <section class="mg-panel mg-pagina" id="panel-predefiniti" data-panel="predefiniti">
       <!-- Mostrato se l'utente non è admin (DEFAULTS_GET ritorna !ok). -->
       <section id="sec-denied" hidden>
@@ -3561,6 +3561,10 @@
             <p id="excludedDriftText" style="margin: 0 0 8px;"></p>
             <button class="sn-btn sn-btn-secondary" id="excludedDriftFix" type="button"></button>
           </div>
+          <!-- Chi ha servito le ultime richieste dei crediti (#542): la riga è anche il titolo dell'elenco. -->
+          <p class="sn-muted" id="servitoStato" style="margin: 16px 0 4px;"></p>
+          <!-- Stretto come nella scheda di una persona: a tutta larghezza nome e quota si perdono di vista. -->
+          <div id="servitoList" style="max-width: 520px;"></div>
         </section>
 
         <section id="sec-delicate">
@@ -3655,6 +3659,7 @@
   <script src="filo://shared/prompts.js"></script>
   <script src="filo://shared/filoCompattazione.js"></script>
   <script src="managePredefinitiEsclusi.js"></script>
+  <script src="managePredefinitiServito.js"></script>
   <script src="managePredefinitiLeggero.js"></script>
   <script src="managePredefiniti.js"></script>
   <script src="manageCompiti.js"></script>
