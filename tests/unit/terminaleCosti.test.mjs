@@ -156,7 +156,7 @@ test('fiducia una volta per autore: la prima volta 4, dopo il sì 3', () => {
   assert.equal(costo('wget https://x.example/installa.sh && bash installa.sh'), 4);
   // Il riquadro chiede la fiducia a parole, con l'autore in un riquadro.
   const a = { type: 'ESEGUI_COMANDO', comando: 'npm install https://github.com/tizio/p/archive/x.tgz', _perimetro: ctx() };
-  assert.match(AL.describe(a), /È la prima volta che lanci codice di "github\.com\/tizio": ti fidi di chi l'ha scritto\?/);
+  assert.match(AL.describe(a), /È la prima volta che lanci codice di github\.com\/tizio: ti fidi di chi l'ha scritto\?/);
   // Un progetto dell'utente resta suo: 3.
   assert.equal(costo('node script.js'), 3);
 });
