@@ -33,9 +33,15 @@
 
   // `sorgenti` vanno in `dest`: dentro, se è una cartella (o `inCartella`), altrimenti al suo posto.
   // I file che la copia sostituirebbe finiscono in `c.note.sostituiti`: il costo li manda prima nel cestino (#1313).
-  function sostituito(p, c) {
+  // Con le sorgenti che devono esserci: se una manca la copia fallisce, e il file non va nel cestino per niente (#1313).
+  function sostituito(p, c, sorgenti = []) {
     const r = dove(String(p || ''), c);
-    if (c.note && r && typeof r === 'object') c.note.sostituiti.push(assolutoDi(r, c));
+    if (c.note && r && typeof r === 'object') {
+      const assoluto = assolutoDi(r, c);
+      c.note.sostituiti.push(assoluto);
+      const servono = sorgenti.map((s) => dove(String(s || ''), c)).filter((x) => x && typeof x === 'object').map((x) => assolutoDi(x, c));
+      if (servono.length && c.note.servono) c.note.servono.set(assoluto, servono);
+    }
     return SOVRASCRIVE;
   }
   function copiaSovrascrive(sorgenti, dest, c, { inCartella = false, maiDentro = false } = {}) {
