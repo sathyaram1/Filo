@@ -128,7 +128,7 @@ Sulla bacheca pubblica dentro l'app un feedback compare solo quando è chiuso, e
 
 Filo stesso, quando si accorge che non sa fare una cosa che gli chiedi o che qualcosa non ha funzionato, può mandare da solo una segnalazione generica: senza le tue parole e senza l'indirizzo della pagina, con un avviso che ti lascia annullarla. È acceso di serie e si spegne nelle impostazioni di Sicurezza.
 
-Il feedback resta sul server senza scadenza: è la storia di come Filo è cambiato, e serve a chi arriva dopo. Se vuoi che un tuo feedback sparisca, scrivimelo e lo cancello a mano. Un feedback che i giudici classificano come attacco finisce anche in un archivio separato, che serve ad allenare i giudici del futuro: con il testo ci sono il codice dell'installazione, browser e sistema.
+Il feedback resta sul server senza scadenza: è la storia di come Filo è cambiato, e serve a chi arriva dopo. Se vuoi che un tuo feedback sparisca, scrivimelo e lo cancello a mano. Un feedback che i giudici classificano come attacco finisce anche in un archivio separato, che serve ad allenare i giudici del futuro: il testo, il codice dell'installazione, browser e sistema ci stanno cifrati come nel feedback, e si leggono solo con la mia chiave. In chiaro restano i verdetti dei giudici e la data.
 
 ## Il limite settimanale
 
