@@ -10,8 +10,9 @@
   const HAIKU = 'anthropic/claude-haiku-4.5';
   // Chi usa già un modello piccolo tiene il suo, col ragionamento più basso che esiste.
   const MENO = Object.freeze({ reasoning: 'off' });
-  const LIVELLI = ['auto', 'off', 'low', 'medium', 'high'];
-  const SLUG_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
+  // La forma di un valore la tiene la politica, che il server incorpora: il server scrive solo ciò che qui si legge.
+  const P = global.SN_POLITICA_MODELLI;
+  if (!P || typeof P.valoreLeggero !== 'function') throw new Error('profiloLeggero.js vuole politicaModelli.js caricato prima');
 
   // Assente = come il profilo normale: sicurezza, protezione dei dati e modelli speciali (voce, immagini create).
   const PARTENZA = Object.freeze({
