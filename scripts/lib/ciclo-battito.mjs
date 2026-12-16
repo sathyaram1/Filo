@@ -46,7 +46,7 @@ export async function cicloBattito({
         if (chiuso !== null) break;
         if (r.ok) {
           for (const a of r.avvisi || []) log(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
-          primoGuastoMs = 0;
+          primoGuastoMs = null;
           prossimoMs = adesso() + attesa(r.expiresAt);
         } else if (r.final) {
           finito(r.reason);
