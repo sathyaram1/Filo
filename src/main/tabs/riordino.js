@@ -357,7 +357,8 @@ class RiordinoSchede {
         try {
           const giudizio = (async () => {
             const input = await this._gatherTriageInput(cands);
-            const r = await decide({ tabs: input, trigger });
+            // Chiesto a mano, il giudizio parte anche in modalità leggera.
+            const r = trigger === 'manual' ? await suRichiesta(() => decide({ tabs: input, trigger })) : await decide({ tabs: input, trigger });
             if (!Array.isArray(r && r.decisions)) throw erroreDiPulizia('Il modello ha risposto senza dire quali schede tenere. Riprova, o scegli un altro modello per «Gestione schede» in Opzioni → Modelli per azione.', 'ALTRO_MODELLO');
             return r.decisions;
           })();
