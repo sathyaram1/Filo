@@ -232,6 +232,7 @@ function registerIpcHandlers() {
       cookie: rispostaDiAvvio('cookie-wipe', event, href),
       permessi: rispostaDiAvvio('permessi-stato', event, href),
       gpc: rispostaDiAvvio('gpc', event, href),
+      youtube: rispostaDiAvvio('youtube', event, href),
     };
   });
   // Da soli solo quelli che il preload chiede ancora uno per uno (CANALI_WEB).
