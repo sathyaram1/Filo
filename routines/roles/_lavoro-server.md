@@ -46,28 +46,27 @@ un'altra verifica.
 ### Il ramo
 
 Lo stesso nome del ramo di Filo su cui ti ha messo dispatch (`git rev-parse --abbrev-ref HEAD` nel checkout di Filo).
+Dispatch ha già aggiornato tutti i rami del server nel clone e ti ha messo così:
 
-- Lavoro nuovo: `git -C "<CLONE>" checkout -b <ramo> origin/main`.
+- Lavoro nuovo: il ramo nasce da `origin/main`.
 - Lavoro nuovo con `payload.ripartenza`: il ramo del server nasce lo stesso da `origin/main`, mai dalla punta del
   tentativo di prima. Il registro conta solo i commit dichiarati sotto il nome del tuo ramo: quelli del vecchio, e i
   riallineamenti che il cancello ci ha scritto, lo renderebbero non fidato, e il ramo del server non si riscrive. Il
   lavoro di prima lo porti come un commit tuo, per `ripartenza.ramo` e per ogni ramo di `ripartenza.altri` che ti
-  serve (se il fetch risponde «couldn't find remote ref», quel tentativo non aveva una parte server):
+  serve. Il blocco in fondo dice quali tentativi hanno una parte server (`origin/<ripartenza.ramo>` c'è già nel
+  clone); gli altri non ne avevano:
 
 ```bash
-node "<CANALE>" git-server fetch "<CLONE>" <ripartenza.ramo>
 git -C "<CLONE>" merge --squash origin/<ripartenza.ramo>
 git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
 ```
-- Verifica o correzione: `node "<CANALE>" git-server fetch "<CLONE>" <ramo>` e
-  `git -C "<CLONE>" checkout -B <ramo> origin/<ramo>`. Se sul server il ramo non c'è (git: «couldn't find remote
-  ref»), il lavoro sta tutto nell'app.
+- Verifica o correzione: il ramo è sulla sua punta del server (`origin/<ramo>`). Se sul server non c'è, chi verifica
+  trova il clone fermo su `origin/main` e il lavoro sta tutto nell'app; chi corregge trova il ramo nato da `origin/main`.
 - Riallineamento, se sei chi rifà la base: le parti sono due, e ognuna ha la sua regola. Il ramo di Filo si
   riallinea col rebase del tuo ruolo, anche quando la critica parla solo del server: la consegna lo vuole sopra main.
   Il ramo del server, quando la critica lo nomina, si allinea con un merge, e il divieto di `git merge` del ruolo vale
-  per il ramo di Filo, non per questo: `node "<CANALE>" git-server fetch "<CLONE>" main`, poi
-  `git -C "<CLONE>" merge origin/main`, conflitti risolti tenendo main per ciò che altri ci hanno già portato, poi prove
-  e spinta come sotto.
+  per il ramo di Filo, non per questo: `git -C "<CLONE>" merge origin/main` (l'`origin/main` aggiornato da dispatch),
+  conflitti risolti tenendo main per ciò che altri ci hanno già portato, poi prove e spinta come sotto.
 - Suite di GitHub del server rossa senza niente da cambiare nel server. Se provava il ramo di Filo com'era prima del
   rebase, non serve niente: la rifà il cancello sulla parte dell'app nuova. Se il rosso non si ripete nelle prove del
   server qui, serve una punta nuova: `git -C "<CLONE>" commit --allow-empty -m "rilancio della suite"`, poi spinta e
