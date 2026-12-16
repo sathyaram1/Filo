@@ -273,6 +273,8 @@ function dispatchOra(command, window) {
   }
   // Il tasto di Filo vale come scelta dell'utente per ciò che la scheda chiede subito dopo (appuntiDaiSiti.js).
   wc._filoScorciatoiaAlle = Date.now();
+  // Il tasto della spiegazione l'ha visto il main: vale come gesto su Filo per la chat che la manda (#2259).
+  if (command === 'explain-selection') require('./services/permessiPagine').gestoSulloStrato(wc);
   // I tasti battuti mentre l'Aiuto nasce sono suoi, Ctrl+V compreso (#1509.10): li trattiene lo strato da adesso.
   if (command === 'open-help-sidebar' && tm.riquadri && !isInternalTab(active)) {
     try { tm.riquadri.prenota(wc, require('./services/interruttoreAiuto').accesoPer(win)); } catch (_) {}
