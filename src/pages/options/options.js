@@ -1119,17 +1119,12 @@
     $('modelsStatus').textContent = errors.length ? errors.join(' · ') : `${total} modelli`;
   }
 
-  // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora.
-  async function save(opts) {
-    const biglietto = caselle.spedita('pagina');
-    const avvisi = !(opts && opts.avvisi === false);
+  // La pagina come la mostra adesso. Si salvano le sole righe valide del registro: le incomplete restano ignorate,
+  // niente alert mentre si digita, ma evidenziate, e la conferma non dice «Salvato» secco.
+  function leggiPagina() {
     const apiKey = $('apiKey').value.trim();
     const apiKeyTavily = $('apiKeyTavily').value.trim();
-
-    // Si salvano le sole righe valide: le incomplete restano ignorate — niente alert mentre si
-    // digita — ma evidenziate, e la conferma non dice «Salvato» secco.
     const { registry, missingNickRows, dupRows } = collectModelRegistry();
-
     const partial = {
       useDefaultModels: $('useDefaultModels').checked,
       openWeightsOnly: $('openWeightsOnly').checked,
