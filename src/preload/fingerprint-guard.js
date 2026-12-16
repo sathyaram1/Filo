@@ -443,8 +443,8 @@ function parteFingerprint(seed) {
       var oStart = OAC.prototype.startRendering;
       var nf = function startRendering() {
         // Il then preso all'avvio: uno riscritto dalla pagina per un istante restituirebbe il buffer pulito.
-        var p = R(oStart, this, arguments);
-        return p ? R(pThen, p, [function (buf) { noiseAudio(buf); return buf; }]) : p;
+        var presi = pulisci.scatta(), p = R(oStart, this, arguments);
+        return p ? promessa(p, presi, function (buf) { noiseAudio(buf); return buf; }) : p;
       };
       OAC.prototype.startRendering = mask(nf, oStart, 'startRendering');
     }
