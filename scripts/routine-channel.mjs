@@ -549,14 +549,28 @@ export async function attivitaDi(t, opts = {}) {
   try {
     if (o.attivitaDi) return o.attivitaDi(t);
     const { segniDiVita, attivitaPerBattito } = await import('./lib/veglia-worker.mjs');
-    return attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    const { corsaPerBattito } = await import('./lib/corsa-controlli.mjs');
+    const out = attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    // La fase di finish:check (#3248): il pid serve solo a chi osserva le uscite, al server no.
+    const corsa = corsaPerBattito(o.root || ROOT);
+    if (corsa) { const { pid, ...finishCheck } = corsa; out.finishCheck = finishCheck; }
+    return out;
   } catch (_) {
     return {};
   }
 }
 
+/**
+ * Un battito. `uscita` ({ eventi }) è la riga d'uscita dell'osservatore (#3248); `soloUscita` il commiato del gestore di
+ * un segnale: porta solo lei, un tentativo, entro `entro`.
+ */
 export async function heartbeat(t, opts = {}) {
-  const { status, body } = await call('routineHeartbeat', { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)) }, opts);
+  const o = opts || {};
+  const uscita = o.uscita && Array.isArray(o.uscita.eventi) ? { uscita: { eventi: o.uscita.eventi } } : {};
+  const corpo = o.soloUscita === true
+    ? { ticket: t, ...uscita, soloUscita: true }
+    : { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)), ...uscita };
+  const { status, body } = await call('routineHeartbeat', corpo, o.soloUscita === true ? { ...o, attempts: 1 } : opts);
   if (status === 200 && body && body.ok) return { ok: true, expiresAt: body.expiresAt, avvisi: Array.isArray(body.avvisi) ? body.avvisi : [] };
   const reason = String((body && body.reason) || `http_${status}`);
   return { ok: false, reason, final: BATTITO_FINITO.has(reason), ...fraseDelNo(body) };
