@@ -782,9 +782,8 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
   - origine sparita → `aligned` (`statusReason: origine_mancante`);
   - senza origine (gli allarmi della costruzione) → `todo`, a interruttori spenti o accesi
     (decisione dell'owner del 05/10, #1035): le routine lo prendono quando l'automatica è accesa,
-    come ogni altro lavoro in coda. Vale anche per il NON fidato: passa
-    dai giudici, e se lo dicono allineato entra in coda senza guardare gli interruttori; se lo
-    fermano resta nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
+    come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
+    non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
     un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
     (`priorityManual`, 3): il giudice di priorità non la riscrive.
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
