@@ -224,7 +224,7 @@
       cambi: cambi ? { righe: cambi.righe || [], tolti: cambi.tolti || 0 } : null,
       conversazioni: Array.isArray(conversazioni) ? conversazioniRecenti(conversazioni, now.getTime()) : null,
       dashboard: dashboardCache,
-      credits,
+      settimana: credits,
       sistema,
       autonomia,
     };
