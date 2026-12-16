@@ -242,7 +242,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const pezzi = [];
     let n = 0;
     let tagliata = false;
-    const BLOCCO = /^(address|article|aside|blockquote|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tr|ul|br)$/;
+    const moduli = new Map();
+    const BLOCCO =/^(address|article|aside|blockquote|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tr|ul|br)$/;
     const SALTA = /^(script|style|noscript|template|svg|canvas|head|meta|link|picture|datalist|option)$/;
     const scrivi = (s) => { if (n > 400000) { tagliata = true; return; } pezzi.push(s); n += s.length; };
     const descrivi = (el) => {
