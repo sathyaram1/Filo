@@ -525,7 +525,7 @@
     else if (prog === 'git') d = costoGit(d, parole, c);
     else if (prog === 'wget' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) d = metti(d, 2, M.scarica);
     else if (prog === 'curl' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva) && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
-    if (c.note) c.note.arrivati.push(...scaricatoDa(prog, parole, c, raw), ...estrattoDa(prog, parole, c));
+    if (c.note) c.note.arrivati.push(...scaricatoDa(prog, parole, c), ...estrattoDa(prog, parole, c));
     // Codice preso dalla rete e lanciato da un programma di Windows che lo esegue (mshta, msiexec, regsvr32).
     if (LANCIANO_UN_INDIRIZZO.has(prog)) {
       const u = parole.slice(1).map((t) => t.replace(/^\/i:/i, '')).find((t) => URL_RE.test(t));
