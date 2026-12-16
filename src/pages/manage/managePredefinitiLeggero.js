@@ -73,7 +73,7 @@
       e.preventDefault();
       const voci = ['', P().HAIKU, 'meno', 'spenta'].map((v) => ({
         radio: true, acceso: sel.value === v, testo: nomeDi(v), titolo: perche(action),
-        azione: () => { sel.value = v; aggiorna(); },
+        azione: () => { sel.value = v; toccato = true; aggiorna(); },
       }));
       menu.apri(e.clientX, e.clientY, voci);
     });
