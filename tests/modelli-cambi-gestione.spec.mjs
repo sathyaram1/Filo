@@ -89,11 +89,10 @@ test('una funzione mai cambiata lo dice, e un registro illeggibile non è muto',
   const page = await apri(openTab, { registroRotto: true });
   await cellaChat(page).locator('label').click({ button: 'right' });
   await expect(page.locator('.mg-ctxmenu')).toContainText('Non riesco a leggere chi l’ha cambiata (Il server non risponde). Riapri il menu per riprovare.');
-  const altra = page.locator('#modelsGrid > div').nth(0);
+  await expect(page.locator('.mg-ctxmenu .sn-select-option')).toHaveCount(0);
   await page.keyboard.press('Escape');
   const page2 = await apri(openTab);
   const cellaAltra = page2.locator('#modelsGrid > div').filter({ hasNot: page2.locator('.mg-leggera-scelta[data-action="filo_chat"]') }).first();
   await cellaAltra.locator('label').click({ button: 'right' });
   await expect(page2.locator('.mg-ctxmenu')).toContainText('Nessun cambio registrato per questa funzione.');
-  expect(altra).toBeTruthy();
 });
