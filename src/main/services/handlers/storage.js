@@ -317,10 +317,14 @@ module.exports = function register(on, ctx) {
         settings.monthlyLimitEur = stats.tettoSpesa.backup;
       }
       const rest = {};
+      const fuoriDalFile = new Set([SETTINGS_KEY, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
       for (const k of Object.keys(merged)) {
-        if (k === SETTINGS_KEY || k === ARCHIVE_KEY || k === HISTORY_KEY || k === MIE_KEY || k === DOWNLOADS_KEY) continue;
+        if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
       }
+      const scritte = new Set(Object.keys(rest));
+      const cambiata = (k) => merged[k] !== undefined && JSON.stringify(merged[k]) !== JSON.stringify(current[k]);
+      if (cambiata(CLIPBOARD_KEY)) scritte.add(CLIPBOARD_KEY);
       // I cambi che l'importazione porta entrano nel filo come suoi, e si annullano come gli altri (#867).
       await require('../registroCambi').con({ via: 'importazione' }, async () => {
         if (Object.keys(rest).length) await DiskStorage.set(rest);
