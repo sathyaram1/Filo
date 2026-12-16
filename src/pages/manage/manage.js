@@ -2730,6 +2730,13 @@
       opt.addEventListener('click', () => { closeSortMenu(); v.azione(); });
       menu.appendChild(opt);
     }
+    if (spiegazione) {
+      const nota = document.createElement('div');
+      nota.className = 'sn-muted mg-ctxmenu-nota';
+      nota.style.cssText = 'padding:6px 10px;max-width:360px;white-space:pre-line;cursor:default';
+      nota.textContent = spiegazione;
+      menu.appendChild(nota);
+    }
     document.body.appendChild(menu);
     const vw = window.innerWidth, vh = window.innerHeight;
     const w = menu.offsetWidth, h = menu.offsetHeight;
