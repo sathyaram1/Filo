@@ -434,8 +434,9 @@ test('una scelta che diventa un invio fra la domanda e il sì non parte: «la pa
     const t = numero(letta, /\[(\d+) tendina/);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: t, testo: 'Venerdì 21:00' })).executed, 'fuori dal modulo è libera').toBe(true);
     // La scelta adesso sta nel modulo che manda i dati: il motore, col costo mostrato prima (zero), non la fa.
-    const r = await app.evaluate(async ({ BrowserWindow }, [u, rif]) => {
-      const M = process.mainModule.require('./services/motorePagina');
+    const motore = fileURLToPath(new URL('../src/main/services/motorePagina.js', import.meta.url));
+    const r = await app.evaluate(async ({ BrowserWindow }, [u, rif, file]) => {
+      const M = process.mainModule.require(file);
       for (const w of BrowserWindow.getAllWindows()) {
         const tab = (w._filoTabs?.tabs || []).find((x) => { try { return x.view.webContents.getURL() === u; } catch (_) { return false; } });
         if (tab) return M.scrivi(tab.view.webContents, rif, 'Sabato 21:00', { costoMax: 0 });
