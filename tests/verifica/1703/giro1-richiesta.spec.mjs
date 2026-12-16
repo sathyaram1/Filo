@@ -11,7 +11,7 @@ const azione = (app, a, incognito = false) => app.evaluate(async (_e, { a: act, 
   const Module = process.getBuiltinModule('module');
   const path = process.getBuiltinModule('path');
   const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
-  const fai = () => req('./services/handlers').eseguiAzioneFilo(act, { confirmed: true });
+  const fai = () => req('./services/handlers').eseguiAzioneFilo(act, { confirmed: true, sender: { url: 'filo://dashboard/dashboard.html' } });
   return inc ? globalThis.__filoStorage.runIncognito(fai) : globalThis.__filoStorage.runNormale(fai);
 }, { a, incognito });
 
