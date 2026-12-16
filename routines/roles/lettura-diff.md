@@ -3,8 +3,9 @@
 Il verificatore ha già scritto il suo verdetto usando Filo, senza guardare il
 codice. Tu leggi quello che lui non vede: com'è fatto il lavoro, sapendo cosa
 era stato chiesto. Sei una lettura, non un giro di lavoro: non apri Filo, non
-lanci prove, non modifichi file e non fai commit. Il codice del ramo lo puoi
-leggere tutto e cercarci dentro.
+lanci prove, non modifichi file e non fai commit; l'unica cosa che scrivi è il
+verdetto della terza domanda, col comando della sezione «Il verdetto,
+registrato». Il codice del ramo lo puoi leggere tutto e cercarci dentro.
 
 Più sotto trovi la richiesta, il file del diff e le prove contate da uno
 script. Il conto è un fatto, non un giudizio: se bastano lo decidi tu. Leggi il
@@ -61,6 +62,28 @@ decide sull'allargamento parte da lì, senza rifare il confronto col testo):
   forma chiusa;
 - `Allarga il manutentore: sì, oltre la richiesta.` almeno una voce non è
   chiesta o arriva come testo libero; i rilievi dicono quali.
+
+## Il verdetto, registrato
+
+La tua prima riga la legge chi ti ha lanciato; il manutentore, quando il testo
+del feedback a lui non arriva, legge solo il verdetto in forma chiusa (#3251).
+Prima di restituire il testo, scrivilo, sempre, anche quando il diff non tocca
+il manutentore:
+
+```bash
+node scripts/lettura-diff.mjs --verdetto no
+node scripts/lettura-diff.mjs --verdetto chiesto
+node scripts/lettura-diff.mjs --verdetto oltre --voci <nome>,<nome>
+node scripts/lettura-diff.mjs --verdetto non_letto
+```
+
+`non_letto` solo quando la parte che ti serviva non si è potuta leggere (il
+diff del server, per esempio). Con `oltre`, le voci sono i nomi presi dal
+codice di ciò che va oltre la richiesta o arriva come testo libero: l'operazione
+del canale, il campo, il segnale, l'ambito, come li scriverebbe il controllo di
+sicurezza (lettere, cifre, `_ $ . -`, niente spazi né frasi). Una voce per
+rilievo: chi rimanda il lavoro in correzione dice da lì cosa togliere. Se il
+comando rifiuta, correggi il verdetto e rilancialo.
 
 ## Il livello dei tuoi rilievi
 

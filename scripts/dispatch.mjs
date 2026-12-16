@@ -50,6 +50,7 @@
 //   node scripts/dispatch.mjs --preflight               # prontezza (prima del setup)
 //   node scripts/dispatch.mjs --rimetti-lockfile        # dopo il setup, prima del rebase
 //   node scripts/dispatch.mjs --record-verifier <id> "<critica coi livelli>" [--domanda <file.json>] [--ticket <b>]
+//   node scripts/dispatch.mjs --record-lettura <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-pulizia <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--contesta <prova> "<perché>"]… [--ticket <b>]
 //   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]
@@ -93,7 +94,7 @@ import { leggiRispostaCritica, scriviRispostaCritica } from './lib/risposta-crit
 import { MAIN_BRANCH, ROOT } from './lib/dispatch-config.mjs';
 import { clearState, fermaSenzaDomanda, LEGACY_VERDICT_WORDS, leggiDomandeDaFile, leggiOpzioniRegistrazione, MIN_CRITIQUE_CHARS, motivoDellaConsegna, SECAUDIT_VERDICTS, secauditSenzaNota, VERIFIER_OUTCOMES } from './lib/dispatch-stato.mjs';
 import { checkoutNonAdatto, commitDelCheckout, nonVerificato, origineDelCheckout, rigaCartellaDiPartenza } from './lib/dispatch-payload.mjs';
-import { fixedReplyText, recordFixed, recordPulizia, recordSecaudit, recordVerifier, rispostaSuFile, verifierReplyText } from './lib/dispatch-record.mjs';
+import { fixedReplyText, recordFixed, recordLettura, recordPulizia, recordSecaudit, recordVerifier, rispostaSuFile, verifierReplyText } from './lib/dispatch-record.mjs';
 import { channelRejectionText, emitFatale, emitHalt, idCheSembraOpzione, lavoroAltroveText, preflight, preflightExitCode, rebaseRejectionText, rejectionText, run, SEMBRA_OPZIONE, serverDownText, stripTicketArg, ticketMissingText, tornaAllaLineaPrincipale, usageText } from './lib/dispatch-run.mjs';
 
 export * from './lib/dispatch-config.mjs';
@@ -265,6 +266,19 @@ if (isMainModule) {
       const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '', consegna, opz['--contesta'] || []);
       if (s.rejected) esciRespinto(s);
       console.log(fixedReplyText(id, s.reply, ferma || !!domanda));
+      process.exit(0);
+    } else if (flag === '--record-lettura') {
+      // #3251: la verifica d'ambito «lettura» registra solo il verdetto della lettura del diff.
+      const [, id, ...avanzo] = conBiglietto(argv);
+      if (!id || SEMBRA_OPZIONE(id)) { console.error('Uso: --record-lettura <id>'); process.exit(1); }
+      if (avanzo.length) {
+        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci va solo l'identificativo: il verdetto l'ha scritto la lettura.`);
+        process.exit(1);
+      }
+      const s = await recordLettura(id);
+      if (s.rejected) esciRespinto(s);
+      const poi = s.reply && s.reply.poi === 'fusione' ? 'il lavoro va alla prova degli unit e alla fusione' : 'si apre la decisione sul controllo bocciato';
+      console.log(`stato ${id}: lettura del diff registrata; ${poi}. Rilascia il biglietto.`);
       process.exit(0);
     } else if (flag === '--record-pulizia') {
       const [, id, ...avanzo] = conBiglietto(argv);

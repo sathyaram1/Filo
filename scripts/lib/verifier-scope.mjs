@@ -11,7 +11,12 @@ export const VERIFIER_SCOPE_FILE = {
   corto: 'verifier-corto.md',
   riallineamento: 'verifier-riallineamento.md',
   chiusura: 'verifier-chiusura.md',
+  // Solo la lettura del diff, che il server chiede prima di aprire una decisione sul manutentore (#3251).
+  lettura: 'verifier-lettura.md',
 };
+
+// Gli ambiti che lasciano la richiesta al lettore del diff: la sua presenza rende la lettura dovuta (#1363, #3251).
+export const AMBITI_CON_LETTURA = Object.freeze(['pieno', 'lettura']);
 
 /** L'ambito riconosciuto, e se quello ricevuto era sconosciuto. PURA. */
 export function verifierScope(raw) {
@@ -143,6 +148,16 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
       ...(righe.length
         ? righe.map((r) => `- ${Number(r.criterio)}. ${unaRiga(r.esito)}: ${unaRiga(r.prova || r.motivo)}`)
         : ['  (non arrivata: senza la tabella verifichi la richiesta e i danni irreparabili lo stesso, e lo dici nel riassunto)']),
+    ].join('\n');
+  }
+  if (scope === 'lettura') {
+    const sha = soloSha(p.sha);
+    return [
+      '## Perimetro di questo giro',
+      '',
+      sha
+        ? `Il controllo di sicurezza ha letto il commit \`${sha}\`: la lettura va fatta su quello, che è la punta del ramo. Se la punta è un'altra, non registrare: dichiaralo nel rilascio come guasto.`
+        : 'Il commit del controllo di sicurezza non è arrivato: la lettura si fa sulla punta del ramo, e la registrazione la confronta col server.',
     ].join('\n');
   }
   return '';

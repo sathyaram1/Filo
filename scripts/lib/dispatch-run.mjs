@@ -9,7 +9,7 @@ import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoP
 import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
 import { numeroFeedback } from './su-main.mjs';
 import { preparaIntestazione } from './worker-nel-clone.mjs';
-import { unaRiga, verifierScope } from './verifier-scope.mjs';
+import { AMBITI_CON_LETTURA, unaRiga, verifierScope } from './verifier-scope.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { annotaTetto, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { TOOLS_ROOT } from './tools-pin.mjs';
@@ -230,6 +230,8 @@ export function usageText() {
     '                         l\'esito lo calcola il server e lo stampa qui: LEGGILO',
     '  --risposta-critica [<id>] [--ticket <b>]   ristampa la risposta del server all\'ultima critica',
     '                         registrata su questo ramo (sola lettura: niente server, niente stato)',
+    '  --record-lettura  <id> [--ticket <b>]   la verifica d\'ambito «lettura»: manda il verdetto che la',
+    '                         lettura del diff ha scritto (--verdetto), e il server riprende il lavoro',
     '  --record-pulizia  <id> [--ticket <b>]   dopo una critica che manda a correggere e mette rilievi',
     '                         da parte: registra il commit che toglie SOLO le loro prove del giro, dopo aver',
     '                         rilanciato quelle a cui ha tolto un caso o un aiuto (un caso rosso resta rosso);',
@@ -898,7 +900,7 @@ export function emit(bucket, ctx) {
   }
   // La verifica piena lascia la sua richiesta al lettore del diff (#1363): la sua presenza rende la lettura dovuta.
   // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049).
-  if (bucket.role === 'verifier' && ambito.scope === 'pieno') {
+  if (bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope)) {
     const radiceServer = ctx && ctx.lavoroServer ? cartellaCloneServer() : '';
     try { scriviRichiesta(ROOT, { ramo: ramoCorrente(ROOT), richiesta: richiestaDalPayload(payload), radiceServer }); } catch (e) {
       process.stderr.write(`[dispatch] la richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare\n`);

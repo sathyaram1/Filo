@@ -12,7 +12,7 @@ import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
 import { criticaTroppoLunga } from './tetto-critica.mjs';
-import { letturaMancante } from './lettura-diff.mjs';
+import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
 import { HALT_RAMO_PERSO } from './dispatch-payload.mjs';
@@ -268,6 +268,8 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   }
   const senzaLettura = letturaMancante(ROOT, headSha(ROOT));
   if (senzaLettura) return { rejected: true, nonSpedito: true, message: senzaLettura };
+  // Il verdetto della lettura sul manutentore, in forma chiusa: il server lo tiene per l4 e l5 (#3251).
+  const lettura = leggiRichiesta(ROOT, { ramo: ramoCorrente(ROOT) }) ? letturaPerIlServer(leggiRicevuta(ROOT)) : null;
   if (avvio) {
     const fermo = codiceCambiatoDallAvvio(avvio, ROOT);
     if (fermo.cambiati.length) return { rejected: true, formatRejected: true, message: testoCodiceCambiato(fermo.cambiati, avvio) };
@@ -304,6 +306,7 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     critique: critiqueNorm.trim(),
     branch: base.branch || '',
     sha: shaProvato,
+    ...(lettura ? { lettura } : {}),
   });
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };
@@ -337,6 +340,31 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
   return next;
+}
+
+/**
+ * La lettura del diff che il server ha chiesto prima di aprire una decisione sul manutentore (#3251, ambito `lettura`):
+ * niente critica, solo il verdetto in forma chiusa sul commit letto. Il seguito lo decide il server.
+ */
+export async function recordLettura(id) {
+  const guard = guardIdentity(id);
+  if (!guard.ok) return { rejected: true, message: guard.message };
+  const stato = statoDirectory(ROOT);
+  if (!stato.ok) return { rejected: true, formatRejected: true, message: statoIllegibileText(stato.motivo) };
+  if (stato.lines.length) return { rejected: true, formatRejected: true, message: dirtyTreeText(stato.lines) };
+  const ramo = ramoCorrente(ROOT);
+  if (!leggiRichiesta(ROOT, { ramo })) {
+    return { rejected: true, nonSpedito: true, message: 'lettura non registrata: la richiesta per la lettura non c\'è (la scrive dispatch quando il server chiede l\'ambito «lettura»): è un guasto, dichiaralo nel rilascio' };
+  }
+  const head = headSha(ROOT) || '';
+  const manca = letturaMancante(ROOT, head, { ramo });
+  if (manca) return { rejected: true, nonSpedito: true, message: manca.replace(/^critica non registrata/, 'lettura non registrata') };
+  const sent = await deliverToChannel('verdict', { soloLettura: true, lettura: letturaPerIlServer(leggiRicevuta(ROOT)), sha: head, branch: ramo });
+  if (sent.outcome === 'refused') return { rejected: true, fromChannel: true, message: `lettura non accettata (${motivoRifiuto(sent)})` };
+  if (sent.outcome === 'absent') return { rejected: true, ticketMissing: true, message: 'lettura non registrata: nessun biglietto trovato' };
+  if (sent.outcome !== 'ok') return consegnaNonRegistrata('lettura non registrata', sent);
+  sealTransition({ ...defaultState(id, ''), ...(guard.state || {}), id }, 'verifier:lettura');
+  return { reply: sent.reply && typeof sent.reply === 'object' ? sent.reply : {} };
 }
 
 /**
