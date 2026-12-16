@@ -43,9 +43,9 @@ function bordoLibero(area, finestra, larghezza = LARGHEZZA, altezza = ALTEZZA) {
   return meglio;
 }
 
-function etichettaStop() {
-  const T = globalThis.SN_TASTI;
-  return T && T.etichetta ? T.etichetta(NOME_STOP) : NOME_STOP;
+// Il nome sulla tastiera di chi legge (Cmd su Mac); senza la regola dei tasti il nome non si scrive.
+function etichettaStop(piattaforma) {
+  return globalThis.SN_TASTI ? globalThis.SN_TASTI.etichetta('Ctrl+Shift+Spazio', piattaforma) : '';
 }
 
 function areaPer(posizione) {
