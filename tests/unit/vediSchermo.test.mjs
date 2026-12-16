@@ -761,6 +761,21 @@ test('foto dello schermo: quando il sistema fotografa tutti i monitor insieme le
   assert.equal(Schermo.areaDelloSchermo([], '1', 1), null);
 });
 
+test('#1007 — la finestra di un\'applicazione segnata «mai» non si elenca e non si sceglie; le altre restano', async () => {
+  const S = Schermo.crea({ sistema: sistemaFinto() });
+  const settings = { ...ACCESA, altreApp: { applicazioni: { Word: 'mai', Excel: 'usa' } } };
+  const elenco = (await S.prepara({ type: 'VEDI_SCHERMO' }, { settings, chiave: 'm' })).esito.output.elenco;
+  assert.deepEqual(elenco.map((v) => v.nome), ['Schermo intero', 'Filo: Ricette']);
+  const action = { type: 'VEDI_SCHERMO', finestra: 'Documento1 - Word' };
+  const r = await S.prepara(action, { settings, chiave: 'm' });
+  assert.equal(action._finestra, undefined, 'non si guarda');
+  assert.equal(r.esito.output.nessuna, true);
+  const guarda = { ...ACCESA, altreApp: { applicazioni: { Word: 'guarda' } } };
+  const sola = { type: 'VEDI_SCHERMO', finestra: 'Documento1 - Word' };
+  await S.prepara(sola, { settings: guarda, chiave: 'g' });
+  assert.equal(sola._finestra.id, 'window:101:0', '«solo guardarla» si guarda');
+});
+
 test('ogni azione di sola lettura del registro ha uno strumento, e VEDI_SCHERMO è fra le letture', () => {
   assert.ok(AL.LETTURE.includes('VEDI_SCHERMO'));
   assert.ok(globalThis.SN_ACTION_TOOLS.NAMES.includes('VEDI_SCHERMO'));
