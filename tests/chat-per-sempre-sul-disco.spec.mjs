@@ -2,7 +2,7 @@
 // cartella dati di Filo: né nel filo degli eventi, né nelle sue copie. La regola: patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, fillConfirmWords } from './helpers/confirm.mjs';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
