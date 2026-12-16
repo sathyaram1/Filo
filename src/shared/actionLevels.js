@@ -599,7 +599,9 @@
     const out = [];
     if (d.esce.length) out.push(d.esce.length === 1 ? '\nIl file che esce:\n' : '\nI file che escono:\n', ...d.esce.map((f) => cit(f, true)));
     if (d.cestino.length) out.push(d.cestino.length === 1 ? '\nPrima va nel cestino, perché il comando lo sostituirebbe:\n' : '\nPrima vanno nel cestino, perché il comando li sostituirebbe:\n', ...d.cestino.map((f) => cit(f, true)));
-    const autori = d.fiducia.filter((f) => f.cosa !== 'file');
+    // Chi riceve la fiducia si nomina sempre (il sito di uno script scaricato compreso); un file nella cartella dei
+    // download non ha altro autore che sé stesso.
+    const autori = d.fiducia.filter((f) => !String(f.autore).startsWith('file:'));
     if (d.fiducia.length) {
       out.push('\nÈ la prima volta che lanci codice di ',
         ...(autori.length ? autori.flatMap((f, i) => [...(i ? [', '] : []), cit(f.autore, true)]) : ['un file scaricato']),
