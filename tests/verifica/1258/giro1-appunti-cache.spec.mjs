@@ -112,20 +112,24 @@ test('riempita oltre il tetto, la cache resta sotto il tetto e tiene le risposte
   const userData = cartellaTemporanea('filo-v1258c-');
   const { app } = await avvia(userData);
   try {
-    const esito = await app.evaluate(async () => {
+    const N = 1500;
+    const primo = await app.evaluate(async (_e, N) => {
       const C = globalThis.SN_AI_CACHE;
-      const tetto = globalThis.SN_CONST.AI_CACHE_MAX_BYTES;
       const testo = (i) => `r${i} `.padEnd(40_000, 'x');
       const q = (i) => ({ provider: 'p', model: 'm', messages: [{ role: 'user', content: `domanda ${i}` }], action: `funzione${i % 12}` });
-      const N = 1500;
+      globalThis.__v1258q = q;
       for (let i = 0; i < N; i++) {
         await C.set({ ...q(i), text: testo(i) });
         if (i % 50 === 0) await C.get(q(3));
         if (i % 100 === 0) await C.scritto();
       }
       await C.scritto();
-      const fs = require('node:fs');
-      const dopo = fs.statSync(C.file()).size;
+      return { tetto: globalThis.SN_CONST.AI_CACHE_MAX_BYTES, file: C.file() };
+    }, N);
+    const dopo = dimensione(primo.file);
+    const esito = await app.evaluate(async (_e, N) => {
+      const C = globalThis.SN_AI_CACHE;
+      const q = globalThis.__v1258q;
       const recenti = [];
       for (let i = N - 100; i < N; i++) recenti.push(!!(await C.get(q(i))));
       const riletta = !!(await C.get(q(3)));
@@ -136,17 +140,13 @@ test('riempita oltre il tetto, la cache resta sotto il tetto e tiene le risposte
       for (let i = N - 100; i < N; i++) recentiDopo.push(!!(await C.get(q(i))));
       await C.scritto();
       return {
-        tetto, dopo, dopoRiavvio: fs.statSync(C.file()).size,
         recenti: recenti.filter(Boolean).length, recentiDopo: recentiDopo.filter(Boolean).length,
         riletta, prima, rilettaDopo: !!(await C.get(q(3))), ultima: (await C.get(q(N)))?.text,
       };
-    }).catch(async (e) => {
-      if (!/require is not defined/.test(String(e))) throw e;
-      return null;
-    });
-    test.skip(!esito, 'require non disponibile nel main');
-    expect(esito.dopo).toBeLessThanOrEqual(esito.tetto);
-    expect(esito.dopoRiavvio).toBeLessThanOrEqual(esito.tetto);
+    }, N);
+    expect(dopo).toBeGreaterThan(primo.tetto / 2);
+    expect(dopo).toBeLessThanOrEqual(primo.tetto);
+    expect(dimensione(primo.file)).toBeLessThanOrEqual(primo.tetto);
     expect(esito.recenti).toBe(100);
     expect(esito.recentiDopo).toBe(100);
     expect(esito.prima).toBe(false);
