@@ -193,6 +193,33 @@ test('Claude Code muore, poi il battito riceve SIGTERM: al server arrivano tutte
   }
 });
 
+test('il comando di rilascio segna il biglietto finito prima di spegnere il battito: nessun commiato', async () => {
+  const { srv, corpi, port } = await serverCheRegistra();
+  const casa = cartellaTemporanea('filo-uscita-release-');
+  mkdirSync(join(casa, '.claude'), { recursive: true });
+  const env = { ...process.env, FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: casa, FILO_USCITA_OGNI_MS: '100' };
+  writeFileSync(join(casa, '.claude', 'routine-ticket.json'), JSON.stringify({ ticket: 'b-rel', since: new Date().toISOString() }));
+  const battito = spawn(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), 'heartbeat', '--loop'], {
+    cwd: casa, stdio: 'ignore', env: { ...env, FILO_ROUTINE_TICKET: 'b-rel' },
+  });
+  try {
+    writeFileSync(join(casa, '.claude', 'routine-beat.json'), JSON.stringify({ pid: battito.pid, ticket: 'b-rel', since: new Date().toISOString(), root: casa }));
+    await aspettaChe(() => corpi.length >= 1, { cosa: 'il primo battito', oltreMs: 30000 });
+    const prima = corpi.length;
+    await new Promise((fine) => {
+      spawn(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), 'release', 'b-rel', '--senza-push', '--senza-rapporto'],
+        { cwd: casa, env, stdio: 'ignore' }).on('close', fine);
+    });
+    const fine = await uscito(battito);
+    assert.ok(fine.codice === 143 || fine.segnale === 'SIGTERM', 'il rilascio ha spento il battito');
+    assert.equal(corpi.slice(prima).filter((c) => c.soloUscita).length, 0, 'un rilascio non è una sessione morta');
+  } finally {
+    try { battito.kill('SIGKILL'); } catch (_) { /* già uscito */ }
+    srv.close();
+    togliCartella(casa);
+  }
+});
+
 test('un battito spento dal rilascio non scrive la riga d\'uscita: il biglietto era già finito', async () => {
   const { srv, corpi, port } = await serverCheRegistra();
   const casa = cartellaTemporanea('filo-uscita-rilascio-');
