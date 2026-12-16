@@ -28,7 +28,8 @@ const SINONIMI = {
 };
 const DIREZIONI = { su: 'su', alto: 'su', up: 'su', giu: 'giu', giù: 'giu', basso: 'giu', down: 'giu', sinistra: 'sinistra', left: 'sinistra', destra: 'destra', right: 'destra' };
 
-const minuscolo = (s) => String(s == null ? '' : s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// Una normalizzazione sola per trovare una finestra e per dire se un testo ci torna (#783).
+const { minuscolo, chiave } = globalThis.SN_SCRITTURA_ALTRA_APP;
 const chiave = (s) => minuscolo(s).replace(/[\s ]+/g, ' ').replace(/[.:…]+$/u, '').trim();
 const stringa = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
