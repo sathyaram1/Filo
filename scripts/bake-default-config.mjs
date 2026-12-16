@@ -9,7 +9,6 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 // la regola che un taglio si dichiara invece di mangiare la parte che contava.
 import { testoEntroIlTetto, normalizzaChiavi, parolaDellaCostruzione, DOVE_VA_LA_PAROLA } from './build-alarm.mjs';
 import { descriviErroreDiRete } from './lib/rete.mjs';
-import { fotografaConfigModelli } from './bake-config-modelli.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
