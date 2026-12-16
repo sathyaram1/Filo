@@ -792,6 +792,7 @@
 
   function applyConfig(cfg) {
     applyStatoChiavi(cfg);
+    segnaLetti(cfg);
     renderModelRegistry(cfg.modelRegistry || {});
     window.SN_PREDEFINITI_LEGGERO?.carica(cfg.profiloLeggero);
     renderModelsGrid(cfg.models || {});
