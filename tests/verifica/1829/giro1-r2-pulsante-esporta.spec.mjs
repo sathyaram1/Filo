@@ -21,7 +21,6 @@ test('r2 «scaricami l\'esportazione csv di questo mazzo» su una pagina col pul
   try {
     await modelloFinto(app, [
       { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
-      // prova riparata: l'agente finto chiamava lo strumento senza il pulsante, che la correzione ha aggiunto (come dice l'intestazione).
       { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta CSV' }) }] },
       { text: 'Fatto.' },
     ]);
