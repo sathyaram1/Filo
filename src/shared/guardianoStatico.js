@@ -59,8 +59,9 @@
   const RAGGIO = 60;
 
   // L'inizio fisso del corpo base64 di una chiave privata, con o senza intestazione: pkcs8 (EC P-256 con e senza la
-  // pubblica, P-384, RSA, Ed25519, la chiave dei feedback), RSA tradizionale da 1024 bit in su, EC tradizionale (P-256,
-  // secp256k1, P-384, P-521) e OpenSSH, cifrata o no (#1507). Prove con chiavi generate: guardianoStatico.test.mjs.
+  // pubblica, P-384, P-521, secp256k1, RSA, Ed25519, la chiave dei feedback), RSA tradizionale da 1024 bit in su, EC
+  // tradizionale (P-256, secp256k1, P-384, P-521) e OpenSSH, cifrata o no (#1507). Prove con chiavi generate:
+  // guardianoStatico.test.mjs.
   const INIZI_CHIAVE = [
     // L'ultimo carattere di un inizio porta già due bit della chiave: per questo le classi in coda.
     'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
