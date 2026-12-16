@@ -79,20 +79,10 @@ test('la copia su disco scritta dalla lettura buona fa rispondere la chat a rete
   await senzaConfigurazione(app);
   stato.modo = 'su';
   const dove = await app.evaluate(async () => {
-    const D = require('./src/main/services/defaultsStore.js');
-    await D.refresh();
-    return require('./src/main/services/datiFilo.js').cartella();
-  }).catch(async () => app.evaluate(async () => {
-    const D = globalThis.__filoDefaults;
-    await D.refresh();
+    await globalThis.__filoDefaults.refresh();
     return process.env.FILO_USER_DATA;
-  }));
-  const file = await app.evaluate(async () => {
-    const D = globalThis.__filoDefaults;
-    await D.refresh();
-    return null;
   });
-  void file;
+  await expect.poll(() => existsSync(join(dove, 'config-modelli.json')), { timeout: 10_000 }).toBe(true);
   stato.modo = 'giu';
   // Come al riavvio: la memoria è vuota, resta solo la copia su disco.
   await app.evaluate(async () => { globalThis.__filoDefaults._azzeraCopie(); });
