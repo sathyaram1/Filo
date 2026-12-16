@@ -1148,6 +1148,8 @@
   // così un valore cambiato altrove (la chat, la pagina Crediti) non torna indietro col primo tocco qui (#1275).
   let mostrata = null;
   const cambiatiDa = (ora, prima) => Object.keys(ora).filter((k) => !prima || JSON.stringify(ora[k]) !== JSON.stringify(prima[k]));
+  // Quello che l'utente ha cambiato qui e non è ancora partito resta da spedire anche dopo un riallineamento.
+  const nonPartiti = () => (mostrata ? cambiatiDa(leggiPagina().partial, mostrata) : []);
 
   // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora.
   async function save(opts) {
