@@ -357,7 +357,8 @@
     if (base === 2 && programOf(dequote(raw)) !== 'git' && toccaIlCuoreDiGit(raw, c)) return { level: 3, motivo: CUORE_GIT };
     // Git con `--output` vale 3 comunque (#1994); sopra un file che c'è già si dice anche perché (#2292).
     const gitOutput = base === 3 && programOf(dequote(raw)) === 'git' && gitScriveFile(dequote(raw));
-    if (base === 2 || gitOutput) {
+    // Anche forzata (`cp -f`, `Copy-Item -Force`): una copia che sostituisce un file lo dice, e il costo lo manda nel cestino (#1313).
+    if (base === 2 || gitOutput || det.motivo === P.MOTIVI.forza) {
       const motivo = sovrascrive(raw, c);
       if (motivo) return { level: 3, motivo };
     }
