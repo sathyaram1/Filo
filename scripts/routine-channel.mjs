@@ -2449,8 +2449,8 @@ if (isMain) {
     // o il suo battito ancora acceso varrebbe come lavoro vivo per chi viene dopo (#1480).
     if (!r.ok && BATTITO_FINITO.has(r.reason)) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
       segnaBigliettoFinito(ROOT, args[0], r.reason);
+      stopBeat(ROOT, { ticket: args[0] });
     }
     if (r.ok) console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
     else console.log(`rilascio non riuscito (${motivoDetto(r)})`);
