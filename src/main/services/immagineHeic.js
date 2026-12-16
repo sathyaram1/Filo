@@ -1,0 +1,165 @@
+// Foto HEIC e primo fotogramma dei video HEVC aperti dentro Filo, senza i decodificatori del sistema (#1829, D-368).
+// La libreria (libheif in wasm, LGPL 3) resta nel suo pacchetto, fuori dall'asar, perché si possa sostituire.
+// Solo byte in memoria: niente rete, niente file scritti.
+
+'use strict';
+
+const fsp = require('node:fs/promises');
+
+// Un «moov» più grande è un file rotto o costruito apposta: per trovare il primo fotogramma basta molto meno.
+const MOOV_MAX = 16 * 1024 * 1024;
+// Il primo fotogramma di un video da telefono pesa centinaia di KB; 32 MB tengono anche un 8K a qualità alta.
+const CAMPIONE_MAX = 32 * 1024 * 1024;
+
+let decoder = null;
+const libreria = () => (decoder || (decoder = require('heic-decode')));
+
+// { width, height, channels: 4, data } dai byte di una HEIC o HEIF; lancia se non si apre.
+async function decodifica(buf) {
+  const { width, height, data } = await libreria()({ buffer: buf });
+  return { width, height, channels: 4, data };
+}
+
+async function leggi(fh, pos, n) {
+  const b = Buffer.alloc(n);
+  const { bytesRead } = await fh.read(b, 0, n, pos);
+  return b.subarray(0, bytesRead);
+}
+
+// Il contenuto del «moov» di un MP4 o MOV, letto a pezzi: sta spesso in fondo, dopo i dati. null se non c'è.
+async function leggiMoov(fh) {
+  const { size } = await fh.stat();
+  let pos = 0;
+  for (let giri = 0; pos + 8 <= size && giri < 64; giri++) {
+    const h = await leggi(fh, pos, 16);
+    if (h.length < 8) break;
+    let misura = h.readUInt32BE(0);
+    const nome = h.toString('latin1', 4, 8);
+    let testa = 8;
+    if (misura === 1 && h.length >= 16) { misura = Number(h.readBigUInt64BE(8)); testa = 16; } else if (misura === 0) misura = size - pos;
+    if (misura < testa) break;
+    if (nome === 'moov') return leggi(fh, pos + testa, Math.min(misura - testa, MOOV_MAX));
+    pos += misura;
+  }
+  return null;
+}
+
+function* scatole(buf, da, a) {
+  let p = da;
+  while (p + 8 <= a) {
+    let misura = buf.readUInt32BE(p);
+    const tipo = buf.toString('latin1', p + 4, p + 8);
+    let testa = 8;
+    if (misura === 1) {
+      if (p + 16 > a) return;
+      misura = Number(buf.readBigUInt64BE(p + 8));
+      testa = 16;
+    } else if (misura === 0) misura = a - p;
+    if (misura < testa || p + misura > a) return;
+    yield { tipo, p, inizio: p + testa, fine: p + misura };
+    p += misura;
+  }
+}
+
+function figlio(buf, s, ...percorso) {
+  let qui = s;
+  for (const tipo of percorso) {
+    let trovato = null;
+    for (const c of scatole(buf, qui.inizio, qui.fine)) if (c.tipo === tipo) { trovato = c; break; }
+    if (!trovato) return null;
+    qui = trovato;
+  }
+  return qui;
+}
+
+// La rotazione con cui il telefono chiede di mostrare il video (la matrice di «tkhd»), in quarti di giro antiorari
+// come la vuole «irot»: le foto verticali dell'iPhone sono girate così.
+function rotazione(buf, tkhd) {
+  if (!tkhd) return 0;
+  const m = tkhd.inizio + (buf[tkhd.inizio] === 1 ? 52 : 40);
+  if (m + 20 > tkhd.fine) return 0;
+  const [a, b, c, d] = [buf.readInt32BE(m), buf.readInt32BE(m + 4), buf.readInt32BE(m + 12), buf.readInt32BE(m + 16)];
+  if (a === 0 && d === 0 && b > 0 && c < 0) return 3;
+  if (a === 0 && d === 0 && b < 0 && c > 0) return 1;
+  if (b === 0 && c === 0 && a < 0 && d < 0) return 2;
+  return 0;
+}
+
+// La prima traccia video HEVC: la sua configurazione, le misure e dove sta il primo campione (sempre un fotogramma
+// chiave). null se il video non è HEVC.
+function tracciaHevc(moov) {
+  const radice = { inizio: 0, fine: moov.length };
+  for (const trak of scatole(moov, radice.inizio, radice.fine)) {
+    if (trak.tipo !== 'trak') continue;
+    const hdlr = figlio(moov, trak, 'mdia', 'hdlr');
+    if (!hdlr || hdlr.inizio + 12 > hdlr.fine || moov.toString('latin1', hdlr.inizio + 8, hdlr.inizio + 12) !== 'vide') continue;
+    const stbl = figlio(moov, trak, 'mdia', 'minf', 'stbl');
+    const stsd = stbl && figlio(moov, stbl, 'stsd');
+    if (!stsd) continue;
+    const voce = scatole(moov, stsd.inizio + 8, stsd.fine).next().value;
+    if (!voce || !['hvc1', 'hev1'].includes(voce.tipo) || voce.inizio + 78 > voce.fine) continue;
+    const hvcC = figlio(moov, { inizio: voce.inizio + 78, fine: voce.fine }, 'hvcC');
+    const stsz = figlio(moov, stbl, 'stsz');
+    const stco = figlio(moov, stbl, 'stco');
+    const co64 = stco ? null : figlio(moov, stbl, 'co64');
+    if (!hvcC || !stsz || !(stco || co64)) continue;
+    const fissa = moov.readUInt32BE(stsz.inizio + 4);
+    if (!moov.readUInt32BE(stsz.inizio + 8)) continue;
+    const misura = fissa || moov.readUInt32BE(stsz.inizio + 12);
+    const blocchi = stco || co64;
+    if (!moov.readUInt32BE(blocchi.inizio + 4)) continue;
+    const offset = stco ? moov.readUInt32BE(stco.inizio + 8) : Number(moov.readBigUInt64BE(co64.inizio + 8));
+    return {
+      hvcC: moov.subarray(hvcC.p, hvcC.fine),
+      larghezza: moov.readUInt16BE(voce.inizio + 24),
+      altezza: moov.readUInt16BE(voce.inizio + 26),
+      rotazione: rotazione(moov, figlio(moov, trak, 'tkhd')),
+      offset,
+      misura,
+    };
+  }
+  return null;
+}
+
+const u16 = (n) => { const b = Buffer.alloc(2); b.writeUInt16BE(n); return b; };
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+const testo = (s) => Buffer.from(s, 'latin1');
+function scatola(tipo, ...parti) {
+  const corpo = Buffer.concat(parti);
+  return Buffer.concat([u32(8 + corpo.length), testo(tipo), corpo]);
+}
+const piena = (tipo, versione, ...parti) => scatola(tipo, u32((versione & 0xff) << 24), ...parti);
+
+// Un fotogramma chiave HEVC è già un'immagine HEIF senza la sua busta: qui gli si mette intorno, con la stessa
+// configurazione del video, e libheif lo apre come una foto.
+function heifDaCampione({ hvcC, larghezza, altezza, rotazione: giro }, campione) {
+  const ftyp = scatola('ftyp', testo('heic'), u32(0), testo('mif1heic'));
+  const hdlr = piena('hdlr', 0, u32(0), testo('pict'), Buffer.alloc(12), Buffer.alloc(1));
+  const pitm = piena('pitm', 0, u16(1));
+  const iinf = piena('iinf', 0, u16(1), piena('infe', 2, u16(1), u16(0), testo('hvc1'), Buffer.alloc(1)));
+  const proprieta = [hvcC, piena('ispe', 0, u32(larghezza), u32(altezza))];
+  if (giro) proprieta.push(scatola('irot', Buffer.from([giro & 3])));
+  // La configurazione e la rotazione sono essenziali (il bit alto): chi non le capisce non deve mostrare l'immagine.
+  const legami = proprieta.map((_, i) => (i === 1 ? 0 : 0x80) | (i + 1));
+  const iprp = scatola('iprp', scatola('ipco', ...proprieta), piena('ipma', 0, u32(1), u16(1), Buffer.from([legami.length, ...legami])));
+  const iloc = (offset) => piena('iloc', 0, Buffer.from([0x44, 0x00]), u16(1), u16(1), u16(0), u16(1), u32(offset), u32(campione.length));
+  const meta = (offset) => piena('meta', 0, hdlr, pitm, iloc(offset), iinf, iprp);
+  const dati = ftyp.length + meta(0).length + 8;
+  return Buffer.concat([ftyp, meta(dati), scatola('mdat', campione)]);
+}
+
+// Il primo fotogramma di un MP4 o MOV in HEVC, in pixel come decodifica(). null se il video non è HEVC; lancia se lo
+// è ma non si apre.
+async function fotogrammaHevc(percorso) {
+  const fh = await fsp.open(percorso, 'r');
+  try {
+    const moov = await leggiMoov(fh);
+    const t = moov && tracciaHevc(moov);
+    if (!t || !t.misura || t.misura > CAMPIONE_MAX) return null;
+    const campione = await leggi(fh, t.offset, t.misura);
+    if (campione.length < t.misura) return null;
+    return await decodifica(heifDaCampione(t, campione));
+  } finally { await fh.close(); }
+}
+
+module.exports = { decodifica, fotogrammaHevc, leggiMoov, heifDaCampione };
