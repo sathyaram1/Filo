@@ -125,13 +125,13 @@
     return CONCLUDE.test(scritta) && Array.isArray(x.prezzi) && x.prezzi.length > 0;
   }
 
-  // Una scelta (tendina, casella, opzione) che può far partire dati: il sito l'ha legata al cambio, il modulo manda i
-  // dati al sito o non ha un pulsante d'invio e parte da sé, o nella pagina c'è altro scritto da Filo. Le ricerche no.
-  // → genere 'invio' o null.
+  // Una scelta (tendina, casella, opzione) che può far partire dati: sta in un modulo che non è una ricerca (uno script
+  // può mandarla appena cambia, qualunque metodo dichiari), il sito l'ha legata al cambio, o nella pagina c'è altro
+  // scritto da Filo. → genere 'invio' o null.
   function sceltaCheInvia(t) {
     const x = t && typeof t === 'object' ? t : {};
     if (!scelta(x.campo) || (x.modulo && moduloDiRicerca(x.modulo))) return null;
-    const parte = x.alCambio || (x.modulo && (x.modulo.senzaInvio || norma(x.modulo.metodo) === 'post')) || inSospeso(x).length > 0;
+    const parte = x.alCambio || !!x.modulo || inSospeso(x).length > 0;
     return parte ? { genere: 'invio', costo: COSTI.invio, perche: 'scelta che invia' } : null;
   }
 
