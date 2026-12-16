@@ -989,4 +989,13 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.AUTO_FEEDBACK_PARTI, soloSuperficiDiFilo(async (msg) => (AttesaAutoFeedback.parti(String(msg && msg.id || '').trim())
     ? { ok: true } : { ok: false, error: 'non è una segnalazione partita da qui' })));
+
+  // «Segnala» su un avviso di Filo nella barra (#1478, #1509): la segnalazione già scritta, in una home nuova della
+  // stessa finestra; mai da un sito.
+  on(MSG.AVVISO_SEGNALA, soloSuperficiDiFilo(async (msg, sender) => {
+    const testo = typeof (msg && msg.testo) === 'string' ? msg.testo.trim().slice(0, 4000) : '';
+    const tm = winOf(sender)?._filoTabs;
+    if (!testo || !tm || typeof tm.apriCasaCon !== 'function') return { ok: false, error: 'Non sono riuscito ad aprire la segnalazione' };
+    return { ok: tm.apriCasaCon('segnala', testo) };
+  }));
 };
