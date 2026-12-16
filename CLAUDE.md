@@ -158,10 +158,8 @@ I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
 - **Miglioramenti SENZA trade-off** (non costano servizi a pagamento, non
   complicano l'uso, non chiudono strade future): nel dubbio si fanno.
 - **Trade-off di costo** (costo contro velocità, costo contro qualità): lo
-  decidi tu, coi numeri, senza chiedere. Il metodo sta in `filo_design.txt`
-  § GESTIONE DEI MODELLI: prezzi letti da OpenRouter al momento del lavoro, le
-  alternative confrontate diventano un'impostazione con la loro stima accanto,
-  tu scegli quella di partenza. Nel report all'owner una riga: la scelta di
+  decidi tu, coi numeri, senza chiedere, col metodo di `filo_design.txt`
+  § GESTIONE DEI MODELLI. Nel report all'owner una riga: la scelta di
   partenza e dove stanno le alternative.
 - **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto,
   direzione di prodotto come semplicità contro potenza, un costo che non si
