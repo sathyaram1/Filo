@@ -31,16 +31,16 @@
   const mgLavoriServer       = document.getElementById('mgLavoriServer');
   const mgLavoriServerSwitch = document.getElementById('mgLavoriServerSwitch');
   const mgLavoriServerMsg    = document.getElementById('mgLavoriServerMsg');
-  // La routine a rete aperta (#2013): accesa o spenta, quante sessioni sue, e lo stato che scrive il pacemaker.
-  const mgReteAperta          = document.getElementById('mgReteAperta');
-  const mgReteApertaSwitch    = document.getElementById('mgReteApertaSwitch');
-  const mgReteApertaMsg       = document.getElementById('mgReteApertaMsg');
-  const mgReteApertaTetto     = document.getElementById('mgReteApertaTetto');
-  const mgReteApertaTettoSave = document.getElementById('mgReteApertaTettoSave');
-  const mgReteApertaTettoMsg  = document.getElementById('mgReteApertaTettoMsg');
+  // La routine riservati (#2069): accesa o spenta, quante sessioni sue, e lo stato che scrive il pacemaker.
+  const mgRiservati          = document.getElementById('mgRiservati');
+  const mgRiservatiSwitch    = document.getElementById('mgRiservatiSwitch');
+  const mgRiservatiMsg       = document.getElementById('mgRiservatiMsg');
+  const mgRiservatiTetto     = document.getElementById('mgRiservatiTetto');
+  const mgRiservatiTettoSave = document.getElementById('mgRiservatiTettoSave');
+  const mgRiservatiTettoMsg  = document.getElementById('mgRiservatiTettoMsg');
   // I bilanci dei giri di correzione, uno per livello (feedback #561): cap3 =
-  // giri per i rilievi di livello 3, cap2 = per i 2, cap1 = per gli 1, cap0 =
-  // per i soli 0; più il testo in coda alla risposta (fixInstructions).
+  // giri per i rilievi di livello 3, cap2 = per i 2, cap1 = per gli 1; più il
+  // testo in coda alla risposta (fixInstructions).
   const mgCap3     = document.getElementById('mgCap3');
   const mgCap3Save = document.getElementById('mgCap3Save');
   const mgCap3Msg  = document.getElementById('mgCap3Msg');
@@ -50,15 +50,22 @@
   const mgCap1     = document.getElementById('mgCap1');
   const mgCap1Save = document.getElementById('mgCap1Save');
   const mgCap1Msg  = document.getElementById('mgCap1Msg');
-  const mgCap0     = document.getElementById('mgCap0');
-  const mgCap0Save = document.getElementById('mgCap0Save');
-  const mgCap0Msg  = document.getElementById('mgCap0Msg');
+  // Il tetto totale delle verifiche di un lavoro (#2338): superato, decide il manutentore come coi bilanci finiti.
+  const mgTettoVerifiche     = document.getElementById('mgTettoVerifiche');
+  const mgTettoVerificheSave = document.getElementById('mgTettoVerificheSave');
+  const mgTettoVerificheMsg  = document.getElementById('mgTettoVerificheMsg');
+  // Il tetto giornaliero della spesa a consumo (#3116): sopra, il server sveglia il manutentore.
+  const mgCostiTetto     = document.getElementById('mgCostiTetto');
+  const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
+  const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
   const mgFixInstructions     = document.getElementById('mgFixInstructions');
   const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
   const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
-  const mgGiroStretto       = document.getElementById('mgGiroStretto');
-  const mgGiroStrettoSwitch = document.getElementById('mgGiroStrettoSwitch');
-  const mgGiroStrettoMsg    = document.getElementById('mgGiroStrettoMsg');
+  // Per classe di rischio (#2506): i campi li crea buildClassi, uno per `${classe}.${campo}`.
+  const mgClassi          = document.getElementById('mgClassi');
+  const mgClassiMsg       = document.getElementById('mgClassiMsg');
+  const classiCampi       = new Map();
+  const classiStime       = new Map();
   // Come partono le sessioni delle routine: quante insieme, da quale account
   // per prima, quali account sono esclusi.
   const mgMaxSessions     = document.getElementById('mgMaxSessions');
@@ -66,6 +73,8 @@
   const mgMaxSessionsMsg  = document.getElementById('mgMaxSessionsMsg');
   const mgPriorityAccountMsg = document.getElementById('mgPriorityAccountMsg');
   const mgPriorityRadios  = Array.from(document.querySelectorAll('input[name="mgPriorityAccount"]'));
+  const mgUnitWindowsMsg  = document.getElementById('mgUnitWindowsMsg');
+  const mgUnitWindowsRadios = Array.from(document.querySelectorAll('input[name="mgUnitWindows"]'));
   const mgAccountA        = document.getElementById('mgAccountA');
   const mgAccountB        = document.getElementById('mgAccountB');
   const mgAccountsMsg     = document.getElementById('mgAccountsMsg');
@@ -77,6 +86,7 @@
   const mgRoleModels      = document.getElementById('mgRoleModels');
   const mgRoleModelsMsg   = document.getElementById('mgRoleModelsMsg');
   const roleSelects       = new Map();
+  const roleStime         = new Map();
   const mgJudgeTimeout     = document.getElementById('mgJudgeTimeout');
   const mgJudgeTimeoutSave = document.getElementById('mgJudgeTimeoutSave');
   const mgJudgeTimeoutMsg  = document.getElementById('mgJudgeTimeoutMsg');
@@ -115,7 +125,9 @@
   const mgDetailHead  = document.getElementById('mgDetailHead');
   const mgLivelliRow  = document.getElementById('mgLivelliRow');
   const mgForme       = document.getElementById('mgForme');
+  const mgClasse      = document.getElementById('mgClasse');
   const mgWorkState   = document.getElementById('mgWorkState');
+  const mgAssorbite   = document.getElementById('mgAssorbite');
   const mgThread      = document.getElementById('mgThread');
 
   const mgSideEmpty  = document.getElementById('mgSideEmpty');
@@ -169,12 +181,13 @@
   const mgUserNoteBtn    = document.getElementById('mgUserNoteBtn');
   const mgUserNoteMsg    = document.getElementById('mgUserNoteMsg');
 
-  // I disegni delle forme vivono nel modulo condiviso: la pagina dei feedback disegna lo stesso segno.
+  // I disegni delle forme vivono nel modulo condiviso.
   const FORME_SVG = window.SN_MANAGE_REVIEW.FORME_SVG;
 
   // Preferito ⭐ (owner-only): flag in chiaro, indipendente dallo stato.
   const mgManage     = document.getElementById('mgManage');
   const mgFiduciaBtn = document.getElementById('mgFiduciaBtn');
+  const mgRadici = document.getElementById('mgRadici');
   const mgAtteseToggle = document.getElementById('mgAtteseToggle');
   const mgAttese       = document.getElementById('mgAttese');
   const mgAtteseLista  = document.getElementById('mgAtteseLista');
@@ -218,16 +231,19 @@
   // #903: gli aspettati che l'elenco non ha caricato, letti a parte una volta (id → riga, o { missing: true }).
   const attesiFuori = new Map();
   const attesiChiesti = new Set();
+  // I compiti aspettati (#2269) non sono feedback: il loro stato viene dall'elenco dei compiti, riletto al più ogni minuto
+  // perché chi li aspetta esca da «Aspettano» quando chiudono.
+  const COMPITI_ATTESI_OGNI_MS = 60 * 1000;
+  let compitiAttesiLettiMs = 0;
+  let compitiAttesiInLettura = false;
   let atteseApertePer = '';     // la pratica su cui l'owner ha aperto la casella delle attese
 
   // Etichette/testi vuoto per le tab-lista (DB1).
-  const TAB_LABELS = {
-    inbox: 'Ricevuti', queue: 'In coda', waiting: 'Aspettano', resolved: 'Risolti', archived: 'Archiviati',
-  };
+  const TAB_LABELS = window.SN_MANAGE_REVIEW.NOMI_SCHEDE;
   const TAB_EMPTY = {
     inbox:    'Nessun feedback ricevuto.',
-    queue:    'Nessun feedback in coda.',
-    waiting:  'Nessun feedback aspetta un altro.',
+    queue:    `Nessun feedback nella ${TAB_LABELS.queue}.`,
+    waiting:  'Nessun lavoro aspetta una tua decisione.',
     resolved: 'Nessun feedback risolto.',
     archived: 'Nessun feedback archiviato.',
   };
@@ -235,8 +251,8 @@
   // Come si chiama la lista quando le sezioni non ci sono: nessun nome di
   // sezione, perché nessuna sezione è stata scelta.
   const SENZA_SEZIONI_LABEL = 'Segnalazioni';
-  const SENZA_SEZIONI_AVVISO = 'Questo computer non può leggere lo stato delle segnalazioni. '
-    + 'Le trovi tutte qui sotto, in un elenco solo.';
+  // L'avviso che spiega l'assenza delle sezioni porta il tasto che carica la chiave (#1042, manageChiave.js).
+  const CHIAVE = window.SN_MG_CHIAVE.crea({ el: mgNoSections, invia: (m) => sendToMain(m), ricarica: () => loadData() });
 
   const FB  = window.SN_FEEDBACK;
   const MR  = window.SN_MANAGE_REVIEW;
@@ -252,6 +268,8 @@
   let sezioneAttiva = 'feedback';
   const schedaPerSezione = {};
   for (const s of MR.SEZIONI) schedaPerSezione[s.id] = s.schede[0];
+  // La scheda dove stanno le cose contate dal numero di ogni sezione (#1237): la scrive updateSezioniCounts.
+  let schedaDelNumero = {};
   // Dopo un gesto vero dell'owner la sezione d'apertura non scatta più: una pratica aperta, un filtro o una ricerca
   // cominciati mentre le domande arrivano non si portano via. Vale ogni gesto, non le sole schede.
   let utenteHaScelto = false;
@@ -283,7 +301,7 @@
     verifier: { icon: '🧪', label: 'Claude (verifica)' },
     // I rilievi rimasti fuori dal giro di correzione (feedback #561:
     // esterni al lavoro, o interni messi da parte dal bilancio), aperti dal
-    // server uno per rilievo, figli #N.k, priorità dal livello (un 2 nasce a 1): categoria
+    // server uno per rilievo, figli #N.k, a priorità 1 (#2269): categoria
     // propria, così leggendo la coda si vede che nasce da una verifica, non da
     // un'esplorazione.
     residuo:  { icon: '🧹', label: 'Claude (rilievi derivati da una verifica)' },
@@ -331,8 +349,13 @@
     num:      'Per numero (recenti prima)',
     priority: 'Per priorità',
     creator:  'Per creatore',
+    // Solo fra i «fuori dalla fila» della Fila (#3114): l'ordine del giro di lettura. Altrove vale il predefinito.
+    lettura:  'Per prossimo letto',
   };
   let sortMode = 'smart';
+  const FILA = window.SN_MANAGE_FILA;
+  // La Fila a fila accesa, col selettore dei posti (#3114).
+  const filaConPosti = () => !!FILA && FILA.attiva() && currentTab === 'queue' && !searchMode && sezioniAttendibili();
 
   // Chiave per l'ordinamento per numero: seq.subSeq (#12.3 → 12003). Senza numero → in fondo.
   function seqKey(fb) {
@@ -352,8 +375,15 @@
   // Applica l'override di ordinamento scelto dall'owner. `list` arriva GIÀ
   // ordinata col criterio predefinito della tab: in 'smart' la lasciamo intatta.
   // `sort` è stabile → a parità di chiave si conserva l'ordine predefinito.
+  // L'ordine che vale adesso: «per prossimo letto» c'è solo fuori dalla fila; altrove la scelta resta ricordata ma vale
+  // il predefinito, e il tasto dell'ordine dice quello.
+  function ordineInVigore() {
+    if (sortMode !== 'lettura') return sortMode;
+    return filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), sortMode) ? sortMode : 'smart';
+  }
   function applySortMode(list) {
-    if (sortMode === 'smart') return list;
+    const modo = ordineInVigore();
+    if (modo === 'smart' || modo === 'lettura') return list;
     const arr = list.slice();
     if (sortMode === 'num') {
       arr.sort((a, b) => seqKey(b) - seqKey(a));
@@ -372,7 +402,7 @@
   const CAP3_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP3) || 'filo_automation_cap3';
   const CAP2_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP2) || 'filo_automation_cap2';
   const CAP1_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP1) || 'filo_automation_cap1';
-  const CAP0_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP0) || 'filo_automation_cap0';
+  const TETTO_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_TETTO_VERIFICHE) || 'filo_automation_tetto_verifiche';
   const AUTOMATION = window.SN_CONST?.AUTOMATION || { CAP_MIN: 0, CAP_MAX: 10 };
   // Nessun default dei bilanci nel codice: i numeri stanno solo nel documento del server; un
   // campo che lì non c'è si mostra vuoto, e lo si dice.
@@ -409,7 +439,7 @@
   function caricaImpostazioni() {
     // Le pause non trattengono gli altri controlli «in lettura»: sono una riga in più, non un valore da scegliere.
     loadPause();
-    return Promise.allSettled([loadAutoMode(), loadCaps(), loadSessions(), loadRoleModels(), loadJudgeTimeout(), loadJudgeBudget(), loadMergeApprovals()])
+    return Promise.allSettled([loadAutoMode(), loadCaps(), loadSessions(), loadRoleModels(), loadClassi(), loadJudgeTimeout(), loadJudgeBudget(), loadMergeApprovals()])
       .finally(fineLetturaAutomazioni);
   }
 
@@ -439,10 +469,29 @@
     if (isAdmin && !eraAdmin && DOMANDE && DOMANDE.stato().soloOwner) DOMANDE.carica();
   }
 
-  mgSignInBtn.addEventListener('click', () => {
+  // #1352: l'accesso dal riquadro di sola lettura dice com'è andato, come nella bacheca: l'attesa di Google, e se
+  // non riesce il perché del main con «Riprova». Il main tiene un accesso solo: ripremere riporta davanti la sua pagina.
+  const mgBannerTesto = mgBanner.querySelector('span');
+  const TESTO_BANNER = mgBannerTesto.textContent;
+  let accessoInCorso = false;
+  function mostraAccesso(stato, frase) {
+    mgBannerTesto.textContent = frase || TESTO_BANNER;
+    mgBannerTesto.title = mgBannerTesto.textContent;
+    mgBanner.classList.toggle('mg-banner-ko', stato === 'ko');
+    mgSignInBtn.textContent = stato === 'attesa' ? 'Torna all’accesso' : (stato === 'ko' ? 'Riprova' : 'Accedi');
+  }
+  mgSignInBtn.addEventListener('click', async () => {
+    const primo = !accessoInCorso;
+    accessoInCorso = true;
+    mostraAccesso('attesa', 'Completa l’accesso nella pagina di Google che si è aperta.');
+    const r = await sendToMain({ type: 'auth_signin' }).catch(() => null);
+    if (!primo) return;
+    accessoInCorso = false;
     // Finito l'accesso si richiede lo stato: toglie l'avviso di sola lettura e svuota le risposte
     // di quando non eravamo nessuno.
-    sendToMain({ type: 'auth_signin' }).then(() => refreshAuth()).catch(() => {});
+    await refreshAuth();
+    if (isAdmin || (r && r.ok !== false)) { mostraAccesso(''); return; }
+    mostraAccesso('ko', (r && typeof r.error === 'string' && r.error.trim()) || window.SN_CONST.FRASE_ACCESSO_FALLITO);
   });
 
   // Una fila per impostazione: due scelte sulla stessa arrivano al server
@@ -454,20 +503,29 @@
     return giro;
   }
 
-  // Interruttori dell'automazione: una lettura vale per un interruttore solo se
-  // nessun suo salvataggio era per strada né è partito o arrivato nel frattempo.
+  // Campi dell'automazione: una lettura vale per un campo solo se nessun suo salvataggio era per strada né è
+  // partito o arrivato nel frattempo; la risposta di un salvataggio superato da una scelta più nuova dello stesso
+  // campo tace (`ultima()` falsa), parla solo l'ultima. `fila` separata dalla chiave per i campi che il server
+  // rilegge insieme (#675.1).
   const mosseAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  const inVoloAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  function salvaAuto(chiave, fn) {
-    mosseAuto[chiave] += 1;
-    inVoloAuto[chiave] += 1;
-    return inFila(chiave, fn).finally(() => {
+  const inVoloAuto = {};
+  const scelteAuto = {};
+  function nuovaScelta(chiave) {
+    const mia = (scelteAuto[chiave] || 0) + 1;
+    scelteAuto[chiave] = mia;
+    return () => scelteAuto[chiave] === mia;
+  }
+  function salvaAuto(chiave, fn, fila = chiave) {
+    const ultima = nuovaScelta(chiave);
+    mosseAuto[chiave] = (mosseAuto[chiave] || 0) + 1;
+    inVoloAuto[chiave] = (inVoloAuto[chiave] || 0) + 1;
+    return inFila(fila, () => fn(ultima)).finally(() => {
       mosseAuto[chiave] += 1;
       inVoloAuto[chiave] -= 1;
     });
   }
   const fotoAuto = () => Object.fromEntries(Object.keys(mosseAuto).map((k) => [k, inVoloAuto[k] ? -1 : mosseAuto[k]]));
-  const ancoraVera = (foto, k) => foto[k] !== -1 && foto[k] === mosseAuto[k];
+  const ancoraVera = (foto, k) => foto[k] !== -1 && (foto[k] || 0) === (mosseAuto[k] || 0);
 
   // ── Switch "Routine autonome" (interruttore master) ───────────────────────
   // Vive nel doc Firestore config/routines, che le routine leggono SENZA
@@ -550,7 +608,7 @@
         if (ancoraVera(foto, 'routinesEnabled')) reflectRoutines(r.routinesEnabled !== false);
         if (mgLavoriServer && ancoraVera(foto, 'lavoriServer') && mgLavoriServer.checked !== (r.lavoriServer === true)) {
           mgLavoriServer.checked = r.lavoriServer === true;
-          renderList();
+          if (dataLoaded) renderList();
         }
       }
     } catch (_) { /* resta la cache */ }
@@ -671,37 +729,32 @@
     if (mgRoutinesSwitch) mgRoutinesSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
     // Solo l'essere owner decide: nessuna impostazione dipende da un'altra
     // accesa, perché si preparano prima di riaccendere (richiesta owner).
-    if (mgGiroStrettoSwitch) mgGiroStrettoSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
     if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    if (mgReteApertaSwitch) mgReteApertaSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgCap0, mgCap0Save,
-      mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgGiroStretto, mgMaxSessions, mgMaxSessionsSave,
-      mgReteAperta, mgReteApertaTetto, mgReteApertaTettoSave,
-      mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...roleSelects.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
+    if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
+    for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
+      mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
+      mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
+      mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
       ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
       if (el) el.disabled = !isAdmin;
     }
+    bloccaInutili();
   }
 
   // ── I bilanci dei giri di correzione, uno per livello (tab Automazioni) ──
-  // Cinque campi sul doc Firestore config/routines (feedback #561, §4):
-  //   cap3  giri di correzione per i rilievi di livello 3 (a bilancio finito
-  //         un 3 ferma la pratica e chiama l'owner);
-  //   cap2  giri per i rilievi di livello 2 (a bilancio finito escono come
-  //         feedback a priorità 1, la 2 è del manutentore; il lavoro non si ferma);
-  //   cap1  giri per i rilievi di livello 1 (a bilancio finito vanno nel
-  //         feedback derivato);
-  //   cap0  giri per i soli rilievi di livello 0 (0 = mai da soli);
+  // Quattro campi sul doc Firestore config/routines (feedback #561, §4; #2339):
+  //   cap3/cap2/cap1  giri per i rilievi di livello 3/2/1 (come si
+  //         spendono: decideRound in verifierRound.js);
   //   fixInstructions  il testo che il server aggiunge in coda alla risposta
   //         a una critica (vuoto = il testo del server).
   // Li applica il SERVER quando registra la critica; chrome.storage.local è
   // solo una CACHE per mostrare subito un valore (e un ripiego offline).
   // Nel range, o null se non è un numero (un campo vuoto non è uno zero).
-  function clampCap(n, min = AUTOMATION.CAP_MIN) {
+  function clampCap(n, min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX) {
     if (n === '' || n === null || n === undefined) return null;
     n = Math.round(Number(n));
     if (!Number.isFinite(n)) return null;
-    return Math.min(AUTOMATION.CAP_MAX, Math.max(min, n));
+    return Math.min(max, Math.max(min, n));
   }
 
   const CAPS_GET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_GET) || 'automation_caps_get';
@@ -713,7 +766,16 @@
     cap3: { input: mgCap3, save: mgCap3Save, msg: mgCap3Msg, cacheKey: CAP3_KEY, min: AUTOMATION.CAP_MIN },
     cap2: { input: mgCap2, save: mgCap2Save, msg: mgCap2Msg, cacheKey: CAP2_KEY, min: AUTOMATION.CAP_MIN },
     cap1: { input: mgCap1, save: mgCap1Save, msg: mgCap1Msg, cacheKey: CAP1_KEY, min: AUTOMATION.CAP_MIN },
-    cap0: { input: mgCap0, save: mgCap0Save, msg: mgCap0Msg, cacheKey: CAP0_KEY, min: AUTOMATION.CAP_MIN },
+    // Il tetto totale accanto ai bilanci (#2338): stesso meccanismo, intervallo suo.
+    tettoVerifiche: {
+      input: mgTettoVerifiche, save: mgTettoVerificheSave, msg: mgTettoVerificheMsg, cacheKey: TETTO_KEY,
+      min: AUTOMATION.TETTO_VERIFICHE_MIN, max: AUTOMATION.TETTO_VERIFICHE_MAX,
+    },
+    // Facoltativo (#3116): vuoto vuol dire nessun tetto, e salvarlo vuoto lo toglie.
+    costiTettoGiorno: {
+      input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
+      min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
+    },
   };
 
   function setCapMsg(field, text, kind) {
@@ -729,43 +791,39 @@
     // Sorgente autorevole: Firestore via main. Se la lettura riesce vale quello che dice il
     // server anche quando un campo MANCA; la cache serve solo a chi non ha potuto leggere.
     let lettoDalServer = false;
-    let giroStrettoRemoto = false;
+    const foto = fotoAuto();
     try {
       const r = await sendToMain({ type: CAPS_GET });
       if (r && r.ok) {
         lettoDalServer = true;
         for (const k of Object.keys(CAP_FIELDS)) if (r[k] != null) remote[k] = r[k];
         if (typeof r.fixInstructions === 'string') remote.fixInstructions = r.fixInstructions;
-        giroStrettoRemoto = r.giroStretto === true;
       }
     } catch (_) {}
     for (const [field, f] of Object.entries(CAP_FIELDS)) {
       if (!f.input) continue;
       let val = null;
       if (remote[field] != null) {
-        val = clampCap(remote[field], f.min);
+        val = clampCap(remote[field], f.min, f.max);
         if (val !== null) chrome.storage.local.set({ [f.cacheKey]: val }).catch(() => {});
       } else if (!lettoDalServer) {
         // Ripiego sulla cache locale (non admin / offline).
         try {
           const data = await chrome.storage.local.get(f.cacheKey);
-          if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min);
+          if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
         } catch (_) {}
       }
+      if (!ancoraVera(foto, field)) continue;
       // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
       // verifica (server e locale) si ferma con un errore, non usa un default.
       f.input.value = val === null ? '' : String(val);
-      if (val === null && lettoDalServer) setCapMsg(field, 'Non impostato sul server: scrivi un numero (0 compreso) e salva.', 'err');
+      if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
+      else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
       else if (val !== null) setCapMsg(field, '', null);
     }
-    if (mgFixInstructions && typeof remote.fixInstructions === 'string') mgFixInstructions.value = remote.fixInstructions;
-    if (mgGiroStretto && lettoDalServer) mgGiroStretto.checked = giroStrettoRemoto;
-    // Non letto: l'interruttore resta com'era, e l'owner deve sapere che non è la parola del server.
-    if (mgGiroStrettoMsg && isAdmin) {
-      mgGiroStrettoMsg.textContent = lettoDalServer ? '' : 'Non letto dal server: lo stato vero può essere diverso.';
-      mgGiroStrettoMsg.classList.toggle('mg-err', !lettoDalServer);
-      mgGiroStrettoMsg.classList.remove('mg-ok');
-    }
+    if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) mgFixInstructions.value = remote.fixInstructions;
+    // I bilanci generali sono il valore di una casella vuota per classe: la sua scritta grigia li segue.
+    aggiornaSegnaposto();
   }
 
   async function saveCap(field) {
@@ -774,30 +832,43 @@
     // Un campo vuoto non è uno zero (per il livello 3 lo 0 ferma il lavoro
     // al primo rilievo) e non è nemmeno «torno al default»: un default non
     // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
-    const val = clampCap(f.input.value, f.min);
+    const val = clampCap(f.input.value, f.min, f.max);
+    if (val === null && f.facoltativo && !String(f.input.value).trim()) {
+      return salvaAuto(field, async (ultima) => {
+        let r = null;
+        try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
+        if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
+        if (!ultima()) return;
+        if (r && r.ok) setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+        else setCapMsg(field, 'Salvataggio fallito.', 'err');
+      });
+    }
     if (val === null) {
-      setCapMsg(field, 'Vuoto o non numerico: non salvato. Scrivi un numero, 0 compreso.', 'err');
+      // Anche un rifiuto è la scelta più nuova: un salvataggio di prima ancora per strada non lo copre.
+      nuovaScelta(field);
+      setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
       return;
     }
     f.input.value = String(val); // normalizza eventuali fuori-range
-    try {
+    return salvaAuto(field, async (ultima) => {
       // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
       // admin e ri-clampa, quindi si usa il valore confermato.
-      const r = await sendToMain({ type: CAPS_SET, [field]: val });
+      let r = null;
+      try { r = await sendToMain({ type: CAPS_SET, [field]: val }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
       if (!r || !r.ok) {
-        setCapMsg(field, 'Salvataggio fallito.', 'err');
         if (r?.error) console.error(`[manage] salvataggio ${field}:`, r.error);
+        if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
         return;
       }
-      const confermato = clampCap(r[field] != null ? r[field] : val, f.min);
+      const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
       const saved = confermato === null ? val : confermato;
-      f.input.value = String(saved);
+      if (!ultima()) return;
       chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
+      // Un numero riscritto dopo il clic resta di chi lo scrive.
+      if (f.input.value === String(val)) f.input.value = String(saved);
       setCapMsg(field, 'Salvato.', 'ok');
-    } catch (err) {
-      setCapMsg(field, 'Salvataggio fallito.', 'err');
-      console.error(`[manage] salvataggio ${field} fallito:`, err);
-    }
+      aggiornaSegnaposto();
+    });
   }
 
   async function saveFixInstructions() {
@@ -807,22 +878,23 @@
     // «Salvato.».
     const max = Number(AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
     if (text.length > max) {
+      nuovaScelta('fixInstructions');
       setCapMsg('fixInstructions', `Troppo lungo: ${text.length.toLocaleString('it-IT', { useGrouping: true })} caratteri, il massimo è ${max.toLocaleString('it-IT', { useGrouping: true })}. Non salvato.`, 'err');
       return;
     }
-    try {
-      const r = await sendToMain({ type: CAPS_SET, fixInstructions: text });
+    return salvaAuto('fixInstructions', async (ultima) => {
+      let r = null;
+      try { r = await sendToMain({ type: CAPS_SET, fixInstructions: text }); } catch (err) { console.error('[manage] salvataggio fixInstructions fallito:', err); }
       if (!r || !r.ok) {
-        setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
         if (r?.error) console.error('[manage] salvataggio fixInstructions:', r.error);
+        if (ultima()) setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
         return;
       }
-      if (typeof r.fixInstructions === 'string') mgFixInstructions.value = r.fixInstructions;
+      if (!ultima()) return;
+      // Un testo ripreso dopo il clic resta di chi lo scrive.
+      if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
       setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
-    } catch (err) {
-      setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
-      console.error('[manage] salvataggio fixInstructions fallito:', err);
-    }
+    });
   }
 
   for (const [field, f] of Object.entries(CAP_FIELDS)) {
@@ -837,30 +909,171 @@
       });
     }
   }
-  // Il giro stretto: stessa strada dei bilanci (config/routines via main). Un
-  // salvataggio fallito rimette l'interruttore dov'era, e lo dice.
-  if (mgGiroStretto) {
-    mgGiroStretto.addEventListener('change', async () => {
-      const want = mgGiroStretto.checked;
-      const esito = (text, kind) => {
-        if (!mgGiroStrettoMsg) return;
-        mgGiroStrettoMsg.textContent = text;
-        mgGiroStrettoMsg.classList.toggle('mg-ok', kind === 'ok');
-        mgGiroStrettoMsg.classList.toggle('mg-err', kind === 'err');
-      };
-      esito('', null);
-      try {
-        const r = await sendToMain({ type: CAPS_SET, giroStretto: want });
-        if (!r || !r.ok) throw new Error(r?.error || 'errore sconosciuto');
-        mgGiroStretto.checked = r.giroStretto === true;
-        esito('Salvato.', 'ok');
-      } catch (err) {
-        mgGiroStretto.checked = !want;
-        esito('Salvataggio fallito: l\'impostazione NON è cambiata.', 'err');
-        console.error('[manage] salvataggio giro stretto fallito:', err);
-      }
-    });
+  // ── Per classe di rischio (config/routines.classiVerifica, #2506) ─────────
+  // Cosa parte dopo la consegna e i bilanci di ogni classe. Ogni campo salva la sua sola foglia appena cambia; un
+  // campo non letto dal server resta senza scelta, e un salvataggio fallito torna al valore di prima, e lo dice.
+  const CLASSI_GET = (window.SN_MSG?.MSG?.AUTOMATION_CLASSI_GET) || 'automation_classi_get';
+  const CLASSI_SET = (window.SN_MSG?.MSG?.AUTOMATION_CLASSI_SET) || 'automation_classi_set';
+  const CN = window.SN_CONSEGNA;
+  const NOMI_CLASSE = { visibile: 'Visibile', nascosto: 'Nascosto', irreparabile: 'Irreparabile' };
+  let classiLette = null;
+  const CAMPI_CLASSE = (CN && CN.CAMPI_CLASSE) || [];
+  const classiInAttesa = new Map();
+
+  function setClassiMsg(testo, kind) {
+    if (!mgClassiMsg) return;
+    mgClassiMsg.textContent = testo || '';
+    mgClassiMsg.classList.toggle('mg-ok', kind === 'ok');
+    mgClassiMsg.classList.toggle('mg-err', kind === 'err');
   }
+
+  function buildClassi() {
+    if (!mgClassi || !CN || !RM) return;
+    const cella = (cls, testo) => {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.textContent = testo;
+      return s;
+    };
+    mgClassi.append(cella('mg-role-head', 'Cosa parte'), ...CN.CAP_CLASSE.map((k) => cella('mg-role-head', `Liv. ${k.slice(3)}`)));
+    for (const classe of CN.CLASSI) {
+      mgClassi.append(cella('mg-role-name', NOMI_CLASSE[classe] || classe));
+      const sel = document.createElement('select');
+      Object.assign(sel.dataset, { classe, campo: 'parte' });
+      sel.setAttribute('aria-label', `Cosa parte: classe ${NOMI_CLASSE[classe]}`);
+      for (const p of CN.PARTI) sel.append(new Option(RM.NOMI_PARTI[p], p));
+      sel.selectedIndex = -1;
+      sel.disabled = !isAdmin;
+      sel.addEventListener('change', () => saveClasse(classe, 'parte', sel.value));
+      mgClassi.append(sel);
+      classiCampi.set(`${classe}.parte`, sel);
+      for (const k of CN.CAP_CLASSE) {
+        const inp = document.createElement('input');
+        Object.assign(inp, { type: 'number', min: String(CN.CAP_MIN), max: String(CN.CAP_MAX), step: '1', className: 'mg-auto-number', disabled: !isAdmin });
+        inp.inputMode = 'numeric';
+        Object.assign(inp.dataset, { classe, campo: k });
+        inp.setAttribute('aria-label', `Correzioni di livello ${k.slice(3)}: classe ${NOMI_CLASSE[classe]}`);
+        inp.addEventListener('change', () => saveClasse(classe, k, inp.value));
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+        mgClassi.append(inp);
+        classiCampi.set(`${classe}.${k}`, inp);
+      }
+      const s = cella('mg-role-stima', '');
+      mgClassi.append(s);
+      classiStime.set(classe, s);
+    }
+    aggiornaSegnaposto();
+  }
+
+  // La casella vuota vale il bilancio generale: lo mostra in grigio, o il trattino se non si conosce.
+  function aggiornaSegnaposto() {
+    if (!CN) return;
+    for (const classe of CN.CLASSI) {
+      for (const k of CN.CAP_CLASSE) {
+        const inp = classiCampi.get(`${classe}.${k}`);
+        const generale = CAP_FIELDS[k]?.input?.value;
+        if (inp) inp.placeholder = generale === undefined || generale === '' ? '–' : String(generale);
+      }
+    }
+  }
+
+  function mostraClassi() {
+    if (!CN) return;
+    for (const classe of CN.CLASSI) {
+      const letta = classiLette ? classiLette[classe] : null;
+      // Una scelta ancora per strada sta sopra ciò che il server ha detto prima di riceverla.
+      let r = letta;
+      for (const campo of CAMPI_CLASSE) {
+        const att = classiInAttesa.get(`${classe}.${campo}`);
+        if (att) r = Object.assign({}, r, { [campo]: att.valore });
+      }
+      const sel = classiCampi.get(`${classe}.parte`);
+      if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
+      for (const k of CN.CAP_CLASSE) {
+        const inp = classiCampi.get(`${classe}.${k}`);
+        if (inp) inp.value = r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '';
+      }
+      const s = classiStime.get(classe);
+      const stima = r && RM ? RM.stimaParte(classe, r.parte) : null;
+      if (s) { s.textContent = stima ? stima.testo : ''; s.title = stima ? stima.perche : ''; }
+    }
+    bloccaInutili();
+    aggiornaStime();
+  }
+
+  // Una manopola che non cambia niente resta al suo posto, grigia, col motivo nell'hover: un campo che ogni fase
+  // sostituisce con la sua partenza.
+  function bloccaInutili() {
+    if (!RM) return;
+    for (const [k, sel] of roleSelects) {
+      const [ruolo, campo] = k.split('.');
+      const motivo = RM.sostituitoDalleFasi(ruolo, campo);
+      if (motivo) { sel.disabled = true; sel.title = motivo; }
+    }
+  }
+
+  /** Cosa parte per la classe di una fase della verifica, per la sua stima ('' se la fase non ha classe o non è letta). */
+  const parteDellaFase = (id) => {
+    const r = RM && RM.RUOLI.find((x) => x.id === id);
+    return r && r.classe && classiLette && classiLette[r.classe] ? classiLette[r.classe].parte : '';
+  };
+
+  async function loadClassi() {
+    if (!CN || !mgClassi) return;
+    let r = null;
+    const foto = fotoAuto();
+    try { r = await sendToMain({ type: CLASSI_GET }); } catch (_) { /* come una lettura fallita */ }
+    if (r && r.ok && r.classi) {
+      // Una casella salvata mentre la lettura era per strada tiene ciò che ha detto il suo salvataggio.
+      const lette = CN.regoleClassi(r.classi);
+      const unite = {};
+      for (const classe of CN.CLASSI) {
+        unite[classe] = Object.assign({}, lette[classe]);
+        for (const campo of CAMPI_CLASSE) {
+          if (!ancoraVera(foto, `classe:${classe}.${campo}`) && classiLette && classiLette[classe]) unite[classe][campo] = classiLette[classe][campo];
+        }
+      }
+      classiLette = CN.regoleClassi(unite);
+      if (mgClassiMsg?.classList.contains('mg-err')) setClassiMsg('', null);
+    } else if (isAdmin) {
+      setClassiMsg(SESSIONS_NON_LETTO, 'err');
+    }
+    mostraClassi();
+  }
+
+  function saveClasse(classe, campo, valore) {
+    const esito = CN.validaSceltaClasse({ classe, campo, valore });
+    const casella = `${classe}.${campo}`;
+    if (!esito.ok) {
+      // Il rifiuto è la scelta più nuova della casella: un salvataggio di prima ancora per strada non lo copre.
+      if (classiInAttesa.has(casella)) nuovaScelta(`classe:${casella}`);
+      mostraClassi();
+      setClassiMsg(esito.testo, 'err');
+      return Promise.resolve(false);
+    }
+    setClassiMsg('Salvo…', null);
+    const nome = NOMI_CLASSE[classe];
+    // La fila è una per tutta la griglia: il server risponde con tutte le classi rilette dopo la sua scrittura.
+    const attesa = { valore: esito.valore };
+    classiInAttesa.set(casella, attesa);
+    return salvaAuto(`classe:${casella}`, async (ultima) => {
+      let r = null;
+      try { r = await sendToMain({ type: CLASSI_SET, classe, campo, valore: esito.valore }); } catch (err) { console.error('[manage] salvataggio classe:', err); }
+      if (classiInAttesa.get(casella) === attesa) classiInAttesa.delete(casella);
+      if (!r || !r.ok) {
+        if (r?.error) console.error('[manage] salvataggio classe:', r.error);
+        mostraClassi();
+        if (ultima()) setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
+        return false;
+      }
+      if (r.letto && r.classi) classiLette = CN.regoleClassi(r.classi);
+      else classiLette = CN.regoleClassi(Object.assign({}, classiLette, { [classe]: Object.assign({}, classiLette && classiLette[classe], { [campo]: esito.valore }) }));
+      mostraClassi();
+      if (ultima()) setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
+      return true;
+    }, 'classi');
+  }
+
   if (mgFixInstructionsSave) mgFixInstructionsSave.addEventListener('click', saveFixInstructions);
   if (mgFixInstructions) mgFixInstructions.addEventListener('input', () => setCapMsg('fixInstructions', '', null));
 
@@ -900,7 +1113,7 @@
   // un documento intero arriva: da lì in poi l'avviso sarebbe falso (#675).
   const avvisiLettura = new Map();
   const righeSessions = [[mgMaxSessionsMsg, ['maxSessions']], [mgPriorityAccountMsg, ['priorityAccount']], [mgAccountsMsg, ['accountAOff', 'accountBOff']], [mgManutentoreMsg, ['manutentoreAcceso']],
-    [mgReteApertaMsg, ['reteApertaOff']], [mgReteApertaTettoMsg, ['reteApertaTetto']]];
+    [mgRiservatiMsg, ['riservatiOff']], [mgRiservatiTettoMsg, ['riservatiTetto']], [mgUnitWindowsMsg, ['unitWindows']]];
   // Ultimo esito di ogni riga; l'avviso «non letto» non è un esito: lo decide mostraSessionsMsg.
   const esitiSessions = new Map();
   const sceltePendenti = () => Object.assign({}, ...sessionsInAttesa.map((s) => s.valori));
@@ -958,11 +1171,12 @@
     const noto = notoSessions;
     if (mgMaxSessions && !maxInScrittura) mgMaxSessions.value = noto('maxSessions') ? String(vista.maxSessions) : '';
     for (const r of mgPriorityRadios) r.checked = noto('priorityAccount') && r.value === vista.priorityAccount;
+    for (const r of mgUnitWindowsRadios) r.checked = noto('unitWindows') && r.value === vista.unitWindows;
     if (mgAccountA) mgAccountA.checked = !vista.accountAOff;
     if (mgAccountB) mgAccountB.checked = !vista.accountBOff;
     if (mgManutentoreAcceso) mgManutentoreAcceso.checked = noto('manutentoreAcceso') && vista.manutentoreAcceso;
-    if (mgReteAperta) mgReteAperta.checked = !vista.reteApertaOff;
-    if (mgReteApertaTetto && !tettoInScrittura) mgReteApertaTetto.value = noto('reteApertaTetto') ? String(vista.reteApertaTetto) : '';
+    if (mgRiservati) mgRiservati.checked = !vista.riservatiOff;
+    if (mgRiservatiTetto && !tettoInScrittura) mgRiservatiTetto.value = noto('riservatiTetto') ? String(vista.riservatiTetto) : '';
     // Esclusi tutti e due non parte niente; escluso il solo prioritario si
     // lavora sull'altro. Due stati che a guardare gli interruttori non si
     // capiscono, quindi si scrivono.
@@ -1008,7 +1222,7 @@
       return Promise.resolve(false);
     }
     if ('maxSessions' in esito.valori) maxInScrittura = false;
-    if ('reteApertaTetto' in esito.valori) tettoInScrittura = false;
+    if ('riservatiTetto' in esito.valori) tettoInScrittura = false;
     const scelta = { valori: esito.valori, msgEl };
     sessionsInAttesa.push(scelta);
     // In coda dietro un'altra richiesta può aspettare: si vede che è partita.
@@ -1018,7 +1232,7 @@
     const confermaSessions = (testo, dopoLettura) => {
       if (sessionsInAttesa.some((s) => s.msgEl === msgEl)) return;
       if ('maxSessions' in esito.valori && mgMaxSessions && mgMaxSessions.value !== String(esito.valori.maxSessions)) return;
-      if ('reteApertaTetto' in esito.valori && mgReteApertaTetto && mgReteApertaTetto.value !== String(esito.valori.reteApertaTetto)) return;
+      if ('riservatiTetto' in esito.valori && mgRiservatiTetto && mgRiservatiTetto.value !== String(esito.valori.riservatiTetto)) return;
       setSessionsMsg(msgEl, testo, 'ok', dopoLettura);
     };
     const scritti = Object.keys(esito.valori);
@@ -1078,11 +1292,18 @@
     });
   }
 
+  for (const radio of mgUnitWindowsRadios) {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      saveSessions({ unitWindows: radio.value }, mgUnitWindowsMsg);
+    });
+  }
+
   if (mgManutentoreAcceso) {
     mgManutentoreAcceso.addEventListener('change', () => saveSessions({ manutentoreAcceso: mgManutentoreAcceso.checked }, mgManutentoreMsg));
   }
 
-  for (const [el, campo, msg] of [[mgAccountA, 'accountAOff', mgAccountsMsg], [mgAccountB, 'accountBOff', mgAccountsMsg], [mgReteAperta, 'reteApertaOff', mgReteApertaMsg]]) {
+  for (const [el, campo, msg] of [[mgAccountA, 'accountAOff', mgAccountsMsg], [mgAccountB, 'accountBOff', mgAccountsMsg], [mgRiservati, 'riservatiOff', mgRiservatiMsg]]) {
     if (!el) continue;
     el.addEventListener('change', () => {
       // Acceso = in uso, quindi l'interruttore e il campo dicono l'opposto.
@@ -1090,29 +1311,29 @@
     });
   }
 
-  if (mgReteApertaTetto) {
-    const letto = () => (mgReteApertaTetto.validity && mgReteApertaTetto.validity.badInput ? 'NaN' : mgReteApertaTetto.value);
-    const salva = () => saveSessions({ reteApertaTetto: letto() }, mgReteApertaTettoMsg);
-    if (mgReteApertaTettoSave) mgReteApertaTettoSave.addEventListener('click', salva);
-    mgReteApertaTetto.addEventListener('input', () => {
+  if (mgRiservatiTetto) {
+    const letto = () => (mgRiservatiTetto.validity && mgRiservatiTetto.validity.badInput ? 'NaN' : mgRiservatiTetto.value);
+    const salva = () => saveSessions({ riservatiTetto: letto() }, mgRiservatiTettoMsg);
+    if (mgRiservatiTettoSave) mgRiservatiTettoSave.addEventListener('click', salva);
+    mgRiservatiTetto.addEventListener('input', () => {
       tettoInScrittura = true;
-      setSessionsMsg(mgReteApertaTettoMsg, '', null);
+      setSessionsMsg(mgRiservatiTettoMsg, '', null);
     });
-    mgReteApertaTetto.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || mgReteApertaTetto.disabled) return;
+    mgRiservatiTetto.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || mgRiservatiTetto.disabled) return;
       e.preventDefault();
       salva();
     });
   }
 
   // ── Le pause in corso (#996) ───────────────────────────────────────────────
-  // Sola lettura dal server: A, B, le routine server o quella a rete aperta fermi dopo un'accensione rifiutata, col
+  // Sola lettura dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
   // motivo. Nessun tetto giornaliero: è la pausa a fermare un account, quindi si vede qui, accanto a chi la subisce.
   const PAUSE_GET = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_GET) || 'automation_pause_get';
   const mgAccountsPausa = document.getElementById('mgAccountsPausa');
   const mgServerPausa = document.getElementById('mgServerPausa');
-  const mgReteApertaPausa = document.getElementById('mgReteApertaPausa');
-  const mgReteApertaStato = document.getElementById('mgReteApertaStato');
+  const mgRiservatiPausa = document.getElementById('mgRiservatiPausa');
+  const mgRiservatiStato = document.getElementById('mgRiservatiStato');
   // null = non chiesto o non per te; { errore } = non letto; { pause, voci, scartoMs } = letto (scarto: orologio locale − server).
   let pauseLette = null;
   let pauseTick = 0;
@@ -1132,7 +1353,7 @@
     const ora = Date.now();
     const righe = [];
     const righeServer = [];
-    const righeRete = [];
+    const righeRiservati = [];
     let prossima = Infinity;
     const leggi = (chi, voce, opzioni) => {
       if (!voce || typeof voce !== 'object') return null;
@@ -1153,15 +1374,17 @@
         const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`]);
         if (p) righeServer.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
       }
-      // La routine a rete aperta (#2013) conta le accensioni sue, non quelle di un account.
-      const p = leggi('La routine a rete aperta', pauseLette.pause.reteAperta, { contoDi: 'routine' });
-      if (p) righeRete.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
+      // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
+      for (const k of ['A', 'B']) {
+        const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
+        if (p) righeRiservati.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
+      }
     }
     // Cosa ha deciso il pacemaker su di lei all'ultimo giro: senza, «accesa» sull'interruttore non dice se parte.
-    if (mgReteApertaStato) {
-      const stato = pauseLette && !pauseLette.errore ? RS.statoReteAperta(pauseLette.voci.reteAperta) : '';
-      mgReteApertaStato.textContent = stato;
-      mgReteApertaStato.hidden = !stato;
+    if (mgRiservatiStato) {
+      const stato = pauseLette && !pauseLette.errore ? RS.statoRiservati(pauseLette.voci.riservati) : '';
+      mgRiservatiStato.textContent = stato;
+      mgRiservatiStato.hidden = !stato;
     }
     if (mgAccountsPausa) {
       mgAccountsPausa.replaceChildren(...righe);
@@ -1171,9 +1394,9 @@
       mgServerPausa.replaceChildren(...righeServer);
       mgServerPausa.hidden = righeServer.length === 0;
     }
-    if (mgReteApertaPausa) {
-      mgReteApertaPausa.replaceChildren(...righeRete);
-      mgReteApertaPausa.hidden = righeRete.length === 0;
+    if (mgRiservatiPausa) {
+      mgRiservatiPausa.replaceChildren(...righeRiservati);
+      mgRiservatiPausa.hidden = righeRiservati.length === 0;
     }
     // Una pausa che scade sparisce da sola, senza ricaricare la pagina.
     if (prossima < Infinity) pauseTimer = setTimeout(reflectPause, Math.min(Math.max(0, prossima - ora) + 1000, 2 ** 31 - 1));
@@ -1238,7 +1461,7 @@
         sel.dataset.ruolo = r.id;
         sel.dataset.campo = campo;
         sel.setAttribute('aria-label', `${RM.NOME_CAMPO[campo]}: ${r.nome}`);
-        sel.append(new Option(RM.VUOTO, ''));
+        sel.append(new Option(RM.vuotoDi(r.id, campo), ''));
         for (const s of RM.SCELTE[campo]) sel.append(new Option(s.nome, s.id));
         sel.disabled = !isAdmin;
         sel.addEventListener('change', () => saveRoleModel(r.id, campo, sel.value));
@@ -1247,6 +1470,24 @@
         sel.selectedIndex = -1;
         roleSelects.set(`${r.id}.${campo}`, sel);
       }
+      // Una fase con un costo da scegliere porta la stima accanto alla scelta (#2344).
+      if (RM.stimaDi(r.id, '')) {
+        const s = cella('mg-role-stima', '');
+        s.dataset.ruolo = r.id;
+        mgRoleModels.append(s);
+        roleStime.set(r.id, s);
+      }
+    }
+    aggiornaStime();
+  }
+
+  function aggiornaStime() {
+    for (const [id, s] of roleStime) {
+      // Non letta, la scelta non ha ancora un costo da mostrare: sarebbe già una risposta.
+      const v = roleScelta(`${id}.effort`);
+      const stima = v === null ? null : RM.stimaDi(id, v, parteDellaFase(id));
+      s.textContent = stima ? stima.testo : '';
+      s.title = stima ? stima.perche : '';
     }
   }
 
@@ -1284,6 +1525,7 @@
       }
       sel.value = v;
     }
+    aggiornaStime();
     mostraRoleMsg();
   }
 
@@ -1332,6 +1574,7 @@
     const chiave = `${ruolo}.${campo}`;
     const scelta = { chiave, valore };
     roleInAttesa.push(scelta);
+    aggiornaStime();
     setRoleMsg('Salvo…', null);
     const nome = RM.nomeRuolo(ruolo);
     // Una fila sola per tutte le tendine: le risposte arrivano nell'ordine delle scelte.
@@ -1362,6 +1605,7 @@
   }
 
   buildRoleModels();
+  buildClassi();
 
 
   // Timeout dei giudici. Fonte: config/supportModels (`judgeTimeoutMs`, in MS), letto dal
@@ -1378,7 +1622,7 @@
   for (const f of Object.values(CAP_FIELDS)) {
     if (!f.input) continue;
     f.input.min = String(Number.isFinite(f.min) ? f.min : AUTOMATION.CAP_MIN);
-    f.input.max = String(AUTOMATION.CAP_MAX);
+    f.input.max = String(Number.isFinite(f.max) ? f.max : AUTOMATION.CAP_MAX);
   }
   function clampJudgeTimeoutS(n) {
     const v = Math.round(Number(n));
@@ -1480,21 +1724,10 @@
   // Tab «Log»: gli ultimi worker spawnati. Fonte config/automation.workerLog, scritto dal
   // server al rilascio di ogni biglietto; sola lettura via main (owner-gated).
   const WORKER_LOG_GET = (window.SN_MSG?.MSG?.WORKER_LOG_GET) || 'worker_log_get';
-  // Etichette amichevoli per i ruoli del dispatcher (mai l'id grezzo).
-  const ROLE_LABELS = {
-    'new-work': 'Nuovo lavoro',
-    verifier:   'Verifica',
-    fixer:      'Correzione',
-    secaudit:   'Audit sicurezza',
-    risposta:   'Gestisci la risposta',
-    smistamento: 'Gestisci la domanda',
-    prober:     'Esplorazione',
-    idle:       'Fermo',
-    off:        'Routine spente',
-  };
+  // Il ruolo detto all'owner, mai l'id grezzo: la traduzione sta in mergeApprovals.etichettaRuolo, che serve anche la pagina da browser (#555).
   function roleLabel(role) {
-    const r = String(role || '').trim();
-    return ROLE_LABELS[r] || (r || 'Sconosciuto');
+    const UI = window.SN_MERGE_APPROVALS;
+    return (UI && UI.etichettaRuolo(role)) || String(role || '').trim() || 'Sconosciuto';
   }
   let logLoaded  = false;   // true dopo il primo caricamento riuscito
   let logLoading = false;
@@ -1535,7 +1768,9 @@
     if (!list.length) { setLogView('empty'); mgLogList.innerHTML = ''; return; }
     mgLogList.innerHTML = list.map((e) => {
       const role = roleLabel(e && e.role);
-      const num  = e && e.num ? ` · #${esc(String(e.num))}` : '';
+      // Il server scrive già «#500», le righe vecchie il numero nudo: un cancelletto solo in ogni caso (#512).
+      const n = String((e && e.num) || '').trim().replace(/^#+/, '');
+      const num  = n ? ` · #${esc(n)}` : '';
       const rel  = timeAgo(e && e.startedAt);
       const abs  = formatDateTime(e && e.startedAt);
       return `<li class="mg-log-row" title="${esc(abs)}">`
@@ -1575,6 +1810,8 @@
   const ROUTINE_LOG_GET = (window.SN_MSG?.MSG?.ROUTINE_LOG_GET) || 'routine_log_get';
   const MERGE_APPROVALS_GET = (window.SN_MSG?.MSG?.MERGE_APPROVALS_GET) || 'merge_approvals_get';
   const FIDUCIA_SEGNA = (window.SN_MSG?.MSG?.FIDUCIA_SEGNA) || 'fiducia_segna';
+  const FIDUCIA_DICHIARA = (window.SN_MSG?.MSG?.FIDUCIA_DICHIARA) || 'fiducia_dichiara';
+  const FIDUCIA_RADICI = (window.SN_MSG?.MSG?.FIDUCIA_RADICI) || 'fiducia_radici';
   const MERGE_APPROVAL_APPROVE = (window.SN_MSG?.MSG?.MERGE_APPROVAL_APPROVE) || 'merge_approval_approve';
   const MERGE_APPROVAL_DISCARD = (window.SN_MSG?.MSG?.MERGE_APPROVAL_DISCARD) || 'merge_approval_discard';
   const MERGE_APPROVAL_RIAPRI = (window.SN_MSG?.MSG?.MERGE_APPROVAL_RIAPRI) || 'merge_approval_riapri';
@@ -1582,19 +1819,7 @@
   const LIVELLO4_SALTA = (window.SN_MSG?.MSG?.LIVELLO4_SALTA) || 'livello4_salta';
   const FEEDBACK_SENDER_FLAG = (window.SN_MSG?.MSG?.FEEDBACK_SENDER_FLAG) || 'feedback_sender_flag';
 
-  // Perché una richiesta è stata respinta, detto all'owner e non al codice.
-  const DENY_LABELS = {
-    bad_passphrase: 'parola d’ordine non valida o revocata',
-    bad_ticket: 'biglietto inesistente',
-    dead_ticket: 'biglietto scaduto o già rilasciato',
-    role_forbids: 'azione fuori dal ruolo',
-    branch_mismatch: 'ramo diverso da quello assegnato',
-    illegal_transition: 'passaggio di stato non permesso',
-    rate_limited: 'troppe richieste',
-    malformed: 'richiesta non interpretabile',
-    routines_off: 'routine spente',
-    l5_blocked: 'fusione fermata dai controlli di sicurezza',
-  };
+  // Perché una richiesta è stata respinta: la frase, col dettaglio del server accanto, sta in MR.testoRifiuto (#773.2).
   // Il numero del feedback viene subito dopo il motivo: da qui si deve leggere chi è fermo (#1653).
   const numDiRifiuto = (r) => { const n = String((r && r.num) || '').trim().replace(/^#+/, ''); return n ? ` · #${n}` : ''; };
   // Un blocco L5 su un lavoro che si fonde lo stesso (fidato o pre-approvato) si registra soltanto: non è un fermo.
@@ -1650,17 +1875,37 @@
     });
   }
 
-  function renderChannelLog(rejections, comparisons, prove = null, posti = null) {
+  // Chi ha letto schede e testi dei feedback dal cloud, o ne ha scritto una scheda (#1785). Solo le più recenti: tante
+  // letture non devono spingere fuori dall'elenco i rifiuti, che sono il segnale da vedere.
+  const LETTURE_IN_ELENCO = 10;
+  function righeLetture(letture) {
+    return (Array.isArray(letture) ? letture : []).slice(0, LETTURE_IN_ELENCO).map((l) => {
+      const numeri = (Array.isArray(l && l.numeri) ? l.numeri : []).map((n) => `#${String(n).replace(/^#+/, '')}`);
+      const quanti = Math.max(Number(l && l.quanti) || 0, numeri.length);
+      const cosa = l && l.op === 'scheda' ? 'scheda scritta' : l && l.testi ? 'testi letti' : l && l.schede ? 'schede lette' : 'indice letto';
+      const quali = l && l.aperti ? `tutti gli aperti (${quanti})` : `${numeri.slice(0, 8).join(', ')}${quanti > 8 ? ` e altri ${quanti - 8}` : ''}`;
+      return {
+        at: l && l.at,
+        kind: 'cmp',
+        label: 'Lettura',
+        text: `${cosa}: ${quali || '—'}${l && l.slug ? ` · ${l.slug}` : ''}${l && l.role && l.role !== l.slug ? ` · ${roleLabel(l.role)}` : ''}`,
+      };
+    });
+  }
+
+  function renderChannelLog(rejections, comparisons, prove = null, posti = null, letture = null) {
     if (!mgChannelSection || !mgChannelList) return;
-    const rows = righeSenzaProva(prove).concat(righePostiLasciati(posti));
+    const rows = righeSenzaProva(prove).concat(righePostiLasciati(posti), righeLetture(letture));
     for (const r of (Array.isArray(rejections) ? rejections : [])) {
       if (bloccoCheSiFonde(r)) { rows.push(rigaBloccoRegistrato(r)); continue; }
+      const t = MR.testoRifiuto(r);
       rows.push({
         at: r && r.at,
         kind: 'deny',
         label: 'Respinto',
-        text: `${DENY_LABELS[String(r && r.reason)] || String((r && r.reason) || '—')}${numDiRifiuto(r)}`
+        text: `${t.frase}${numDiRifiuto(r)}`
           + `${r && r.slug ? ` · ${r.slug}` : ''}${r && r.action ? ` · ${r.action}` : ''}`,
+        dettaglio: t.dettaglio,
       });
     }
     for (const c of (Array.isArray(comparisons) ? comparisons : [])) {
@@ -1690,7 +1935,7 @@
       const cls = row.kind === 'deny' ? ' mg-log-role--deny' : '';
       return `<li class="mg-log-row" title="${esc(abs)}">`
         + `<span class="mg-log-role${cls}">${esc(row.label)}</span>`
-        + `<span class="mg-log-when">${esc(row.text)}</span>`
+        + `<span class="mg-log-when">${esc(row.text)}${row.dettaglio ? `<span class="mg-log-dettaglio">${esc(row.dettaglio)}</span>` : ''}</span>`
         + (abs ? `<span class="mg-log-abs">${esc(timeAgo(row.at))}</span>` : '')
         + `</li>`;
     }).join('');
@@ -1699,7 +1944,7 @@
     mgChannelSection.hidden = false;
   }
 
-  // ── Fusioni in attesa del via libera (SPEC-RIDISEGNO-MAX.md §10) ─────────
+  // ── Fusioni in attesa del via libera (docs/SPEC-RIDISEGNO-MAX.md §10) ─────────
   //
   // UNA FUSIONE FERMA È UNA SEGNALAZIONE COL QUADRATO ROSSO (contratto
   // 2026-09-13). Prima viveva in un riquadro suo, in cima ai Ricevuti: due
@@ -1751,14 +1996,16 @@
     const risposta = Promise.resolve()
       .then(() => sendToMain({ type: MERGE_APPROVAL_APPROVE, id: req.id }))
       .catch((e) => ({ ok: false, error: e?.message || String(e) }));
-    approvazioniInVolo.set(req.id, { risposta, attesa });
+    // L'istante del sì: una card ridisegnata a metà volo conta il tempo da qui (#2250).
+    const volo = { risposta, attesa, daMs: Date.now() };
+    approvazioniInVolo.set(req.id, volo);
     // Registrata per prima: chi aspetta la stessa risposta trova già l'esito al suo posto.
     risposta.then((reply) => {
       approvazioniInVolo.delete(req.id);
       if (UI) esitiTentati.set(req.id, UI.outcomeMessage(reply, req));
       statoFusioniCambiato();
     });
-    if (UI) UI.seguiSulPosto(document, req.id, { risposta, attesa });
+    if (UI) UI.seguiSulPosto(document, req.id, volo);
     statoFusioniCambiato();
     return risposta;
   }
@@ -1768,15 +2015,18 @@
   function statoRichiesta(req) {
     if (!req) return null;
     if (approvazioniInVolo.has(req.id)) return 'volo';
-    const esito = esitiTentati.get(req.id);
-    return esito && (esito.kind === 'ok' || esito.reload) ? 'decisa' : null;
+    const UI = window.SN_MERGE_APPROVALS;
+    return UI && UI.richiestaChiusa(esitiTentati.get(req.id)) ? 'decisa' : null;
   }
   function opzioniLivelli(fb) {
     return { fusioni, fusioniLette: fusioniOk, dettaglioLetto: !FB.soloLista(fb), statoRichiesta };
   }
-  // Una richiesta che parte, arriva o viene decisa cambia le frasi della lista e del quadrato.
+  // Una richiesta che parte, arriva o viene decisa cambia lista, quadrato in cima e testo del pannello insieme: un
+  // segno rimasto indietro direbbe «bloccato» su una fusione in volo.
   function statoFusioniCambiato() {
     if (dataLoaded) ridisegnaListaAlSuoPosto();
+    const fb = selectedId && allFeedbacks.find((f) => f._id === selectedId);
+    if (fb) renderLivelliRow(fb);
     aggiornaTestoQuadrato();
   }
 
@@ -1819,7 +2069,8 @@
     mostraNelFiltro(fb);
     // Senza sezioni non c'è una sezione in cui saltare: la lista è una sola e
     // la segnalazione è già lì.
-    if (sezioniAttendibili()) selectTab(MR.manageTabFor(fb, opzSezioni()));
+    // Un assorbito in un pacchetto (#2270) non sta in nessuna scheda: si apre dove si è.
+    if (sezioniAttendibili() && !MR.assorbito(fb)) selectTab(MR.manageTabFor(fb, opzSezioni()));
     // Dal Log o da Automazioni il dettaglio sta in un pannello che non è a schermo.
     else if (!LIST_TABS.includes(schedaAttiva())) selectTab(currentTab);
     openDetail(fb._id);
@@ -1831,7 +2082,7 @@
   function opzioniFusioni(extra) {
     const UI = window.SN_MERGE_APPROVALS;
     return Object.assign({
-      onDone: () => { setTimeout(loadMergeApprovals, 1200); },
+      onDone: () => { setTimeout(() => loadMergeApprovals(null, { fresco: true }), 1200); },
       esitoIniziale: (req) => esitiTentati.get(req.id) || null,
       inVolo: (req) => approvazioniInVolo.get(req.id) || null,
       // L'esito resta scritto anche se la card si ridisegna appena la conferma è finita.
@@ -1886,7 +2137,9 @@
     }));
   }
 
-  async function loadMergeApprovals(already) {
+  // `fresco`: dopo una decisione, che cambia gli elenchi; senza, il main risponde con la copia letta da poco (#2470).
+  let fusioniRiletturaTimer = null;
+  async function loadMergeApprovals(already, { fresco = false, dalGiro = false } = {}) {
     const UI = window.SN_MERGE_APPROVALS;
     if (!UI) return 0;
     const spegni = () => {
@@ -1911,12 +2164,17 @@
     if (!isAdmin) return spegni();
     let r = already || null;
     try {
-      if (!r) r = await sendToMain({ type: MERGE_APPROVALS_GET });
+      if (!r) r = await sendToMain({ type: MERGE_APPROVALS_GET, ...(fresco ? { fresco: true } : {}) });
     } catch (err) {
       console.error('[manage] fusioni in attesa:', err);
       return spegni();
     }
     if (!r || r.ok === false) return spegni();
+    // Un cambio di stato visto dal giro può voler dire una richiesta appena aperta dal server, che la copia del main
+    // non ha ancora: la si richiede quando la copia scade.
+    if (dalGiro && r.daCopia && Number(r.scadeTraMs) > 0 && !fusioniRiletturaTimer) {
+      fusioniRiletturaTimer = setTimeout(() => { fusioniRiletturaTimer = null; loadMergeApprovals(); }, Number(r.scadeTraMs) + 500);
+    }
     // Una richiesta nuova sposta la pratica nei Ricevuti: quello è un arrivo come un cambio di stato.
     // Non alla prima lettura, dove niente è «arrivato» mentre la pagina era aperta.
     const primaDelleFusioni = fusioniLette ? live.fotoSezioni() : null;
@@ -1972,7 +2230,7 @@
     try {
       const r = await sendToMain({ type: ROUTINE_LOG_GET });
       if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
-      renderChannelLog(r.rejections, r.comparisons, r.proveFusione, r.postiLasciati);
+      renderChannelLog(r.rejections, r.comparisons, r.proveFusione, r.postiLasciati, r.letture);
     } catch (err) {
       console.error('[manage] caricamento registri canale fallito:', err);
       mgChannelSection.hidden = true;
@@ -2056,7 +2314,7 @@
     mgSezioni.addEventListener('click', (e) => {
       const btn = e.target.closest('.mg-sezione');
       if (!btn) return;
-      selectTab(schedaPerSezione[btn.dataset.sezione]);
+      selectTab(schedaDelNumero[btn.dataset.sezione] || schedaPerSezione[btn.dataset.sezione]);
     });
   }
 
@@ -2096,7 +2354,7 @@
     aperturaFatta = true;
     const d = DOMANDE ? DOMANDE.stato() : null;
     const ricevuti = dataLoaded && sezioniAttendibili()
-      ? MR.listForManageTab(allFeedbacks, 'inbox', { releasedVersion, fusioni }).length
+      ? MR.listForManageTab(allFeedbacks, 'inbox', opzSezioni()).length
       : null;
     const scelta = MR.sezioneDiApertura({ domande: d && d.lette ? d.domande : null, ricevuti, ultima: leggiSezione() });
     // Si apre sui Ricevuti per quello che c'è dentro: a filtri spenti, o un blocco nuovo resterebbe nascosto.
@@ -2126,7 +2384,7 @@
   function mostraNelFiltro(fb) {
     if (!fb) return;
     if (soloNonFidate && MR.isFidato(fb)) impostaSoloNonFidate(false);
-    if (!livelliScelti.length || MR.manageTabFor(fb, { releasedVersion, fusioni }) !== 'inbox') return;
+    if (!livelliScelti.length || MR.manageTabFor(fb, opzSezioni()) !== 'inbox') return;
     if (!MR.filtraLivelli([fb], livelliScelti, { releasedVersion, fusioni }).length) livelliScelti = [];
   }
 
@@ -2351,14 +2609,20 @@
   }
   function priorityDotsHtml(fb) {
     if (!priorityHasDots()) return '';
+    // Aspettano dice da quanto il lavoro è fermo; a fila accesa il posto prende il posto dei pallini (#3114).
+    if (FILA && currentTab === 'waiting') return FILA.etaHtml(fb, opzSezioni());
+    if (FILA && isAdmin && FILA.attiva()) return FILA.postoHtml(fb);
     const p = MR.priorityOf(fb);
+    // Quanto manca in fila (SPEC-FILA § 2.10) sta nel titolo: manageFila.js lo aggiunge anche dopo, ai pallini già disegnati.
+    if (FILA && isAdmin) FILA.chiedi();
+    const titolo = (base) => `data-quanto-id="${esc(fb._id)}" data-titolo="${esc(base)}" title="${esc(FILA ? FILA.titolo(fb._id, base) : base)}"`;
     const dots = [1, 2, 3].map((n) => {
       const on = n <= p ? ' mg-dot--on' : '';
       if (!isAdmin) return `<span class="mg-dot mg-dot--readonly${on}" aria-label="Priorità ${n}"></span>`;
       const reset = p === n ? ' (clic per azzerare)' : '';
-      return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" title="Priorità ${n}${reset}" aria-label="Priorità ${n}"></button>`;
+      return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" ${titolo(`Priorità ${n}${reset}`)} aria-label="Priorità ${n}"></button>`;
     }).join('');
-    return `<span class="mg-priority" title="Priorità: ${p || '—'}">${dots}</span>`;
+    return `<span class="mg-priority" data-prio="${p || 0}" ${titolo(`Priorità: ${p || '—'}`)}>${dots}</span>`;
   }
 
   // Ri-clic sul pallino già attivo azzera la priorità. `priorityManual:true` dice al
@@ -2410,10 +2674,11 @@
     if (e.key === 'Escape') closeSortMenu();
   }
   // Il menu si chiude quando scorre l'owner, non quando la lista si riallinea
-  // da sola sotto di lui.
+  // da sola sotto di lui, né per uno scorrimento finito prima dell'apertura (#2452, #2586).
   let scrollDelGiroAt = 0;
-  function onSortScroll() {
-    if (Date.now() - scrollDelGiroAt < 300) return;
+  let sortMenuScorso = () => true;
+  function onSortScroll(e) {
+    if (Date.now() - scrollDelGiroAt < 300 || !sortMenuScorso(e)) return;
     closeSortMenu();
   }
   function chooseSort(mode) {
@@ -2428,15 +2693,19 @@
   // si vede se la lista è riordinata.
   function reflectSortBtn() {
     if (!mgSortBtn) return;
-    const active = sortMode !== 'smart';
+    const modo = ordineInVigore();
+    const active = modo !== 'smart';
     mgSortBtn.classList.toggle('mg-sort-btn--active', active);
     mgSortBtn.title = active
-      ? `Ordinamento: ${SORT_MODES[sortMode]} — clic o tasto destro per cambiare`
+      ? `Ordinamento: ${SORT_MODES[modo]} — clic o tasto destro per cambiare`
       : 'Riordina i feedback — clic o tasto destro';
   }
   function openSortMenu(x, y) {
-    apriMenu(x, y, ['num', 'priority', 'creator', 'smart'].map((mode) => ({
-      testo: SORT_MODES[mode], acceso: mode === sortMode, radio: true, azione: () => chooseSort(mode),
+    const lettura = filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), 'lettura');
+    const modi = lettura ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    const modo = ordineInVigore();
+    apriMenu(x, y, modi.map((mode) => ({
+      testo: SORT_MODES[mode], acceso: mode === modo, radio: true, azione: () => chooseSort(mode),
     })));
   }
   // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
@@ -2489,6 +2758,24 @@
   }
   // Lo stesso menu per le schede che vivono in un file loro (manageRedteam.js).
   window.SN_MANAGE_MENU = { apri: apriMenu };
+  // La fila (manageFila.js) disegna e scrive coi pezzi della pagina: una scelta dell'owner ridisegna subito, i numeri
+  // arrivati dal server aspettano che il puntatore lasci la lista (un clic, una scheda).
+  if (FILA) {
+    FILA.collega({
+      ridisegna: (o) => {
+        if (!dataLoaded || searchMode) return;
+        if (o && o.subito) renderList();
+        else if (listaOccupata()) rimandaLista();
+        else ridisegnaListaAlSuoPosto();
+      },
+      admin: () => isAdmin,
+      riga: (id) => allFeedbacks.find((f) => f._id === id) || null,
+      numero: (fb) => FB.formatNum(fb.seq, fb.subSeq),
+      conto: (n) => countText(n),
+      toast: (t, k, ms, a) => toast(t, k, ms, a),
+      invia: (m) => sendToMain(m),
+    });
+  }
   window.SN_MANAGE_FEEDBACK = { apri: (id) => apriFeedback(allFeedbacks.find((f) => f._id === String(id || ''))) };
   // Lo stesso cammino del tasto nel dettaglio (applyAction), che scrive solo la pratica aperta: l'esito si legge lì.
   function approvaDalMenu(fb, azione) {
@@ -2515,18 +2802,26 @@
       if (ATT.atteseDi(fb).length) {
         voci.push({
           testo: '⏳ Non aspettare più', titolo: testoStatiAttese(ATT.statiDelleAttese(fb, trovaAtteso)),
-          azione: () => { if (selectedId !== fb._id) openDetail(fb._id); accodaAttese(fb._id, () => []); },
+          azione: () => { if (selectedId !== fb._id) openDetail(fb._id); accodaAttese(fb._id, togliTutte); },
         });
       }
     }
+    // Il posto nella fila (#3114): gli stessi spostamenti del trascinamento sulle voci della Fila.
+    if (isAdmin && FILA && sezioniAttendibili() && !MR.praticaChiusa(fb, opzSezioni())) voci.push(...FILA.vociMenu(fb));
     // Solo sul rombo azzurro, come nel dettaglio: lì è l'unica uscita (#1575).
-    const lavoroLocale = isAdmin ? MR.ownerActionFor(fb, 'accept_local', { releasedVersion }) : null;
+    const lavoroLocale = isAdmin ? MR.ownerActionFor(fb, 'accept_local', opzSezioni()) : null;
     if (lavoroLocale) {
       voci.push({ testo: lavoroLocale.label, titolo: titoloLavoroLocale(fb), azione: () => approvaDalMenu(fb, lavoroLocale) });
     }
-    if (isAdmin && MR.fiduciaCheck(fb).ok) {
+    const fidatoInCoda = isAdmin && MR.fidatoEInCoda(fb, opzSezioni());
+    if (fidatoInCoda) {
+      voci.push({ testo: '🤝 Fidato e in coda', verbo: 'trust', titolo: TITOLO_FIDATO_IN_CODA, azione: () => fidatoEInCodaGesto(fb._id) });
+    }
+    // «Fidato e in coda» è già il «Segna fidato» di questa pratica (#3225): due voci per lo stesso gesto no.
+    if (isAdmin && !fidatoInCoda && MR.fiduciaCheck(fb).ok) {
       voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
-    } else if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
+    }
+    if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
       voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
     }
     if (num) {
@@ -2592,7 +2887,7 @@
   // quattro non dipendono dallo stato e restano raggiungibili. True se si possono disegnare.
   function mostraSezioni() {
     const ok = sezioniAttendibili();
-    if (mgNoSections && !ok) mgNoSections.textContent = SENZA_SEZIONI_AVVISO;
+    CHIAVE.mostra(!ok);
     aggiornaSchedeVisibili();
     return ok;
   }
@@ -2670,8 +2965,16 @@
     };
     const d = DOMANDE ? DOMANDE.stato() : null;
     const nd = d && d.lette ? MR.contaDomande(d.domande) : null;
-    const bd = scrivi('domande', nd ? `(${nd.domande})` : '',
-      nd ? `${nd.domande} da rispondere${d.aggiornamento ? ' · l’ultimo aggiornamento non è riuscito' : ''}` : '');
+    // Le cose da fare si contano a parte da quelle da decidere (#2229): «(2 · 1 da fare)», «(1 da fare)», «(2)».
+    const daRispondere = (lista) => {
+      const n = MR.contaDaRispondere(lista);
+      const testo = n.daFare ? [n.daDecidere ? String(n.daDecidere) : '', `${n.daFare} da fare`].filter(Boolean).join(' · ') : String(n.daDecidere);
+      const titolo = n.daFare ? `${n.daDecidere} da decidere, ${n.daFare} da fare` : `${n.daDecidere} da rispondere`;
+      return { testo, titolo };
+    };
+    const rd = nd ? daRispondere(d.domande) : null;
+    const bd = scrivi('domande', rd ? `(${rd.testo})` : '',
+      rd ? `${rd.titolo}${d.aggiornamento ? ' · l’ultimo aggiornamento non è riuscito' : ''}` : '');
     if (bd) bd.classList.toggle('mg-sezione--urgente', !!(nd && MR.bloccanteAperta(d.domande)));
     // Le schede contano quello che mostrano, col filtro della fiducia; la sezione, come Feedback, a filtro spento.
     const nt = nd && soloNonFidate ? MR.contaDomande(MR.filtraFiducia(d.domande, true)) : nd;
@@ -2683,15 +2986,20 @@
       const badge = document.createElement('span');
       badge.className = 'mg-tab-count';
       // Oltre il tetto dell'elenco le chiuse sono solo le più recenti: il numero è un minimo.
-      badge.textContent = `(${nt[tab]}${d.altre && (tab === 'domande-archivio' || tab === 'domande-automatiche') ? '+' : ''})`;
+      if (tab === 'domande') {
+        const rt = daRispondere(soloNonFidate ? MR.filtraFiducia(d.domande, true) : d.domande);
+        badge.textContent = `(${rt.testo})`;
+        btn.title = rt.titolo;
+      } else badge.textContent = `(${nt[tab]}${d.altre && (tab === 'domande-archivio' || tab === 'domande-automatiche') ? '+' : ''})`;
       btn.appendChild(badge);
     }
 
-    // Feedback = i Ricevuti a filtro spento: il filtro è una vista della scheda, non della sezione.
+    // Feedback = quello che aspetta l'owner, a filtro spento: i Ricevuti e i lavori fermi su di lui (Aspettano, #3114).
     const leggibili = dataLoaded && sezioniAttendibili();
-    const ricevuti = leggibili ? MR.listForManageTab(allFeedbacks, 'inbox', { releasedVersion, fusioni }).length : null;
-    const bf = scrivi('feedback', ricevuti === null ? '' : countText(ricevuti),
-      ricevuti === null ? '' : `${ricevuti} nei Ricevuti${loadHitCap() ? ` · ${FB.COUNT_INCOMPLETE_HINT}` : ''}`);
+    const ricevuti = leggibili ? MR.listForManageTab(allFeedbacks, 'inbox', opzSezioni()).length : null;
+    const aspettano = leggibili ? MR.listForManageTab(allFeedbacks, 'waiting', opzSezioni()).length : null;
+    const bf = scrivi('feedback', ricevuti === null ? '' : countText(ricevuti + aspettano),
+      ricevuti === null ? '' : `${ricevuti} nei Ricevuti, ${aspettano} in Aspettano${loadHitCap() ? ` · ${FB.COUNT_INCOMPLETE_HINT}` : ''}`);
     if (bf) bf.classList.toggle('mg-sezione--arrivi', sezioneAttiva !== 'feedback'
       && allFeedbacks.some((fb) => arrivate.has(String(fb._id))));
 
@@ -2699,18 +3007,42 @@
     // la sezione non è vuota, contiene le automazioni.
     const orfane = fusioniOk && dataLoaded ? fusioniOrfane().filter((r) => !r.used).length : 0;
     scrivi('routine', orfane ? `(${orfane})` : '', orfane ? `${orfane} fusioni aspettano il tuo via libera in Automazioni` : '');
+    const tabAuto = mgTabs.querySelector('.mg-tab[data-tab="automation"]');
+    if (tabAuto) {
+      tabAuto.textContent = orfane ? `${TAB_LABELS.automation || 'Automazioni'} ` : (TAB_LABELS.automation || 'Automazioni');
+      if (orfane) {
+        const badge = document.createElement('span');
+        badge.className = 'mg-tab-count';
+        badge.textContent = `(${orfane})`;
+        tabAuto.appendChild(badge);
+        tabAuto.title = `${orfane} fusioni aspettano il tuo via libera`;
+      } else tabAuto.removeAttribute('title');
+    }
+
+    // Dove porta il numero di ogni sezione (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md):
+    // dove stanno le cose contate; la scheda ricordata se è già una di quelle, o se il numero è zero.
+    const ricordata = (sez, tra) => (tra.includes(schedaPerSezione[sez]) ? schedaPerSezione[sez] : tra[0]);
+    const contate = [ricevuti ? 'inbox' : '', aspettano ? 'waiting' : ''].filter(Boolean);
+    schedaDelNumero = {
+      domande: rd && rd.testo !== '0' ? 'domande' : '',
+      feedback: contate.length ? ricordata('feedback', contate) : '',
+      routine: orfane ? 'automation' : '',
+    };
   }
 
   // ── Rendering colonna sinistra ────────────────────────────────────────────
   function renderList() {
     mgListLoading.hidden = true;
     mgListEmpty.textContent = TAB_EMPTY[currentTab] || 'Nessun feedback.';
+    // L'ordine in vigore dipende da scheda e voce della Fila: il tasto lo ridice a ogni disegno.
+    reflectSortBtn();
 
     // Stato illeggibile → niente sezioni: un elenco solo, i più recenti in cima, come la gemella.
     // Nome e filtri di sezione qui non si possono applicare.
     const sezioni = mostraSezioni();
     if (!sezioni) {
       if (mgArchiveFilter) mgArchiveFilter.hidden = true;
+      if (FILA) FILA.mostraSelettore(false);
       aggiornaFiltroFiducia(null);
       currentList = applySortMode(allFeedbacks.slice().sort((a, b) =>
         new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()));
@@ -2754,6 +3086,18 @@
     if (soloNonFidate && base.length && !currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
     aggiornaFiltroFiducia(base);
 
+    // La Fila a fila accesa mostra un posto alla volta (#3114): il selettore conta le righe di ogni posto, la testa
+    // dice il nome di quello scelto.
+    const conPosti = isAdmin && filaConPosti();
+    if (FILA) FILA.mostraSelettore(conPosti);
+    let nomeVoce = '';
+    if (conPosti) {
+      const v = FILA.vista(currentList, ordineInVigore());
+      currentList = v.lista;
+      nomeVoce = v.nome;
+      mgListEmpty.textContent = v.vuota;
+    }
+
     // Override di ordinamento scelto dall'owner dal menu contestuale (tasto
     // destro sull'intestazione). In 'smart' resta l'ordine predefinito sopra.
     currentList = applySortMode(currentList);
@@ -2761,12 +3105,14 @@
     // Una fusione ferma È una decisione dell'owner: sale in cima con QUALSIASI
     // ordinamento. Fatto prima dell'ordinamento, «per numero» la rimandava a
     // metà lista e una pratica appena fermata non si vedeva arrivare.
-    currentList = pinFusioniFerme(currentList);
+    // In Aspettano ogni riga aspetta l'owner: lì vale solo l'età (#3114).
+    if (currentTab !== 'waiting') currentList = pinFusioniFerme(currentList);
 
     // #495: quante ne contiene ogni scheda, senza doverle aprire. L'ordinamento
     // non cambia il numero, quindi si può contare qui.
     updateTabCounts();
-    setListHead(TAB_LABELS[currentTab] || '', dataLoaded ? currentList.length : null);
+    if (conPosti) setListHead(nomeVoce, null);
+    else setListHead(TAB_LABELS[currentTab] || '', dataLoaded ? currentList.length : null);
     renderListBody();
     // Chi è «senza feedback» dipende da quali feedback ci sono: quando la lista cambia,
     // l'elenco in Automazioni si rifà, o una richiesta si leggerebbe due volte.
@@ -2774,28 +3120,21 @@
     caricaAttesiFuori();
   }
 
-  // Questa segnalazione ha una fusione ferma che aspetta l'owner?
-  // Etichetta e suggerimento della pratica in lista: «aspetta il tuo via libera» solo se aspetta davvero (#702).
-  const TESTI_FUSIONE_LISTA = {
-    ferma: { etichetta: 'fusione ferma', titolo: 'Una fusione aspetta il tuo via libera', tooltip: 'una fusione aspetta il tuo via libera' },
-    volo: { etichetta: 'in fusione', titolo: 'Approvata: il server sta fondendo il ramo', tooltip: 'il server sta fondendo il ramo' },
-    decisa: { etichetta: 'fusione decisa', titolo: 'Hai già deciso: esce da qui alla prossima rilettura', tooltip: 'fusione già decisa' },
-    senza: { etichetta: 'fusione ferma', titolo: 'Ferma al cancello senza una richiesta aperta. Decidi tu se rifarla o archiviarla', tooltip: 'ferma al cancello, nessuna richiesta aperta' },
-  };
-  function fusioneFerma(fb) {
-    return MR.fusioneInAttesa(fb, { fusioni });
+  // Lo stato della fusione di una pratica e le sue parole, dalla stessa funzione del quadrato (#1425).
+  function fusioneDi(fb) {
+    return MR.fusioneDi(fb, opzSezioni());
   }
 
-  // Le segnalazioni con una fusione ferma davanti a tutte, conservando fra loro l'ordine
+  // Le segnalazioni con una fusione che aspetta l'owner davanti a tutte, conservando fra loro l'ordine
   // (`sort` è stabile).
   function pinFusioniFerme(lista) {
-    return MR.fusioniFermeInCima(lista, { fusioni });
+    return MR.fusioniFermeInCima(lista, opzSezioni());
   }
 
   // La parte che NON dipende da quale sezione si guarda: la condivide anche l'elenco unico di
   // quando le sezioni non ci sono.
   function renderListBody() {
-    // Il vuoto lo dice invece di negarli: come in src/pages/feedback/feedback.js.
+    // Il vuoto lo dice invece di negarli.
     if (loadHitCap() && dataLoaded) {
       mgListEmpty.textContent = `${mgListEmpty.textContent} ${FB.COUNT_INCOMPLETE_HINT}`;
     }
@@ -2834,7 +3173,13 @@
       // La domanda è di QUESTA scheda, non della lista: in una coda mista basta un documento
       // cifrato fra mille leggibili perché le sezioni restino, ed è lì che tornava il difetto.
       const leggibile = sezioni && statoLeggibile(fb);
-      const cl = leggibile ? MR.classifyBlock(fb) : null;
+      // Ferma al cancello ma non per una decisione dell'owner (approvata e fusa): il bordo non dice «bloccato» (#1040.2).
+      const fusione = fusioneDi(fb);
+      const ferma = !!(fusione && fusione.attende);
+      const manutentore = leggibile ? MR.attesaDelManutentore(fb, opzSezioni()) : null;
+      const bloccoL5 = leggibile ? MR.classifyBlock(fb) : null;
+      // Il fermo che decide il manutentore non è un blocco per l'owner: niente bordo rosso (#3139).
+      const cl = manutentore || (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
       const num = FB.formatNum(fb.seq, fb.subSeq);
       const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
 
@@ -2855,11 +3200,9 @@
         + (progress && progress.active ? ' mg-item--active-work' : '')
         + ` mg-fiducia--${MR.segnoFiducia(fb).classe}`;
       item.dataset.id = fb._id;
-      // Una fusione ferma aspetta l'owner quanto un blocco: stessa tinta rossa, così si riconosce
-      // scorrendo la lista.
-      const ferma = fusioneFerma(fb);
+      // Una fusione che aspetta l'owner pesa quanto un blocco: stessa tinta rossa, così si riconosce
+      // scorrendo la lista. Le altre (fusa, in volo, da riallineare) hanno l'etichetta e basta (#1425).
       if (ferma) item.classList.add('mg-item--fusione');
-      const fusioneTesti = TESTI_FUSIONE_LISTA[(ferma && MR.livelloL5(fb, opzioniLivelli(fb)).fusione) || 'ferma'];
       const arrivata = arrivate.has(String(fb._id));
       if (arrivata) item.classList.add('mg-item--arrivata');
       item.style.borderLeftColor = ferma
@@ -2874,7 +3217,7 @@
       ));
       item.title = (num ? `#${num} · ` : '') + title
         + (norm.statusReason ? ` — ${MR.reasonText(norm.statusReason)}` : '')
-        + (ferma ? ` — ${fusioneTesti.tooltip}` : '')
+        + (fusione ? ` — ${fusione.titolo.charAt(0).toLowerCase()}${fusione.titolo.slice(1)}` : '')
         + (arrivata ? ' — arrivata qui mentre la pagina era aperta' : '')
         + (ripartenze ? ` · rientrato in coda ${ripartenze} volt${ripartenze === 1 ? 'a' : 'e'}` : '');
       const rowHtml = `
@@ -2882,26 +3225,37 @@
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
         <span class="mg-item-title">${esc(title)}</span>
-        ${ferma ? `<span class="mg-fusione-badge" title="${esc(fusioneTesti.titolo)}">${esc(fusioneTesti.etichetta)}</span>` : ''}
+        ${manutentore ? manutentoreBadgeHtml(fb, manutentore) : fusione ? `<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}
+        ${leggibile ? ritiratoBadgeHtml(fb) : ''}
         ${attesaBadgeHtml(fb)}
         ${leggibile ? domandaBadgeHtml(fb) : ''}
         ${priorityDotsHtml(fb)}
         ${fiduciaSegnoHtml(fb)}
       `;
-      item.innerHTML = progress
+      // Un lavoro server in coda fermo «resta locale» (#2258) non ha iter, ma il suo fermo si dice lo stesso.
+      item.innerHTML = progress || (leggibile && fermoRestaLocale(fb, progress))
         ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
         : rowHtml;
+      const inAspettano = currentTab === 'waiting' && !searchMode && leggibile;
       item.addEventListener('click', (e) => {
         // Il click su un pallino priorità non apre il dettaglio (lo gestisce il listener delegato).
         if (e.target.closest('.mg-dot')) return;
         const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
         if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
+        if (inAspettano) { apriFermoSullOwner(fb); return; }
         openDetail(fb._id);
       });
+      if (FILA && filaConPosti()) FILA.preparaRiga(item, fb);
       mgList.appendChild(item);
     }
+  }
+
+  // Fermo su un gesto del manutentore, fidato dall'owner (#3139): da quanto, e sotto il puntatore perché non tocca a te.
+  function manutentoreBadgeHtml(fb, m) {
+    const s = MR.segnoFermata(fb, opzSezioni());
+    return `<span class="mg-fusione-badge mg-fusione-badge--quieta" data-stato="manutentore" title="${esc((s && s.testo) || '')}">${esc(MR.attesaManutentoreText(m.dalMs))}</span>`;
   }
 
   // «Aspetta una domanda» (SPEC-DOMANDE §3.8): il lavoro fermo sta In coda, e il segno porta dove si risponde.
@@ -2917,6 +3271,16 @@
     return `<button type="button" class="mg-domanda-badge" data-domanda="${esc(id)}" title="${esc(titolo)}" aria-label="${esc(titolo)}">aspetta ${esc(id)}</button>`;
   }
 
+  // Aspettano (#3114): un clic apre quello che il lavoro aspetta, la domanda o l'approvazione col suo pannello.
+  function apriFermoSullOwner(fb) {
+    const fermo = MR.fermoSullOwner(fb, opzSezioni());
+    if (fermo === 'domanda') { apriDomandaDelFeedback(MR.aspettaDomanda(fb), fb._id); return; }
+    openDetail(fb._id);
+    const livello = fermo === 'L4' || fermo === 'L5' ? fermo.toLowerCase() : '';
+    const ora = allFeedbacks.find((f) => f._id === fb._id) || fb;
+    if (livello && MR.livelloPer(ora, livello, opzioniLivelli(ora))) openSidebarLivello(ora, livello);
+  }
+
   // La domanda si apre nella sua sezione; se non si trova si apre il feedback, che lo dice, invece di non fare niente.
   async function apriDomandaDelFeedback(id, feedbackId) {
     const ok = !!DOMANDE && typeof DOMANDE.apriDomanda === 'function' && await DOMANDE.apriDomanda(id);
@@ -2927,7 +3291,7 @@
 
   // Il segno dei Ricevuti (D93): la forma del livello che ha fermato la pratica, il motivo sotto il puntatore.
   function segnoFermataHtml(fb) {
-    const s = MR.segnoFermata(fb, { fusioni, fusioniLette: fusioniOk });
+    const s = MR.segnoFermata(fb, opzSezioni());
     if (!s || !FORME_SVG[s.forma]) return '';
     const cls = 'mg-segno-fermata' + (s.classe ? ` mg-forma--${s.classe}` : ' mg-segno-fermata--vuoto');
     return `<span class="${cls}" data-forma="${esc(s.forma)}" data-livello="${esc(s.livello)}" title="${esc(s.testo)}" aria-label="${esc(s.testo)}" role="img">`
@@ -2950,9 +3314,14 @@
     if (!MR.isLocalOnly(fb)) return '';
     return `<span class="mg-local-badge" title="${esc(localSignText(fb))}">server</span>`;
   }
+  // Fra gli archiviati, quello che ha tolto la sessione che l'ha aperto non sembra una tua scelta (#3137).
+  function ritiratoBadgeHtml(fb) {
+    if (!MR.isRitirato(fb)) return '';
+    return `<span class="mg-local-badge mg-ritirato-badge" title="${esc(`${MR.reasonText('ritirato').replace(/^./, (c) => c.toUpperCase())}, non da te`)}">ritirato</span>`;
+  }
   // Lo scudo della fiducia (#1575): pieno se fidata, vuoto e tratteggiato se no; il colore lo ripete il bordo destro.
-  function fiduciaSegnoHtml(x) {
-    const s = MR.segnoFiducia(x);
+  function fiduciaSegnoHtml(x, segno) {
+    const s = segno || MR.segnoFiducia(x);
     return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(s.testo)}" aria-label="${esc(s.parola)}" role="img">`
       + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${FORME_SVG.scudo}"/></svg></span>`;
   }
@@ -2966,7 +3335,10 @@
     const m = fb && fb.localOnly;
     if (!m) return '';
     const quando = Number(m.at) > 0 ? ` il ${formatDateTime(new Date(Number(m.at)).toISOString())}` : '';
-    const cosa = !MR.praticaChiusa(fb, { releasedVersion, fusioni }) ? 'Lavoro server. Lo prendono le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione locale.'
+    const aperto = !MR.praticaChiusa(fb, { releasedVersion, fusioni });
+    // Le routine prendono un lavoro server solo fidato (#2217): a uno non fidato la riga non promette niente.
+    const cosa = aperto && !MR.isFidato(fb) ? 'Lavoro server non fidato: nessuna routine lo prende finché non lo segni fidato.'
+      : aperto ? 'Lavoro server. Lo prendono le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione locale.'
       : MR.isPrivateLocalWork(fb) ? 'Era un lavoro server: per questo non sta nella bacheca pubblica.'
         : 'Era un lavoro server: la sua scheda resta nella bacheca pubblica, per chi l’ha mandato.';
     const a = MR.isLocalApproved(fb) ? fb.localApproval : null;
@@ -2985,15 +3357,56 @@
   }
 
   // ── Riga di stato della lavorazione (card pinnate + dettaglio) ────────────
+  // Il segno «resta locale» lo scrive il server nel suo indice, fuori dalle schede (#2826): si legge all'apertura e a
+  // ogni giro della lista, e si ridisegna solo se cambia. Senza indice (server di prima) vale il segno sulla scheda.
+  const LOCALI_GET = (window.SN_MSG?.MSG?.ROUTINE_LOCALI_GET) || 'routine_locali_get';
+  let localiLetti = null;
+  let localiTick = 0;
+  function conSegnoLocale(fb) {
+    if (!fb || !localiLetti) return fb;
+    return Object.assign({}, fb, { restaLocale: localiLetti[fb._id] || null });
+  }
+  async function caricaLocali() {
+    if (!isAdmin) return;
+    const nato = ++localiTick;
+    let r = null;
+    try { r = await sendToMain({ type: LOCALI_GET }); } catch (_) { return; }
+    // Una lettura fallita tiene quello che si sapeva: un fermo non sparisce per un guasto di rete.
+    if (nato !== localiTick || !r || !r.ok) return;
+    const nuovi = r.lavori && typeof r.lavori === 'object' ? r.lavori : null;
+    if (JSON.stringify(nuovi) === JSON.stringify(localiLetti)) return;
+    localiLetti = nuovi;
+    if (!dataLoaded) return;
+    renderList();
+    ridisegnaDettaglioAperto();
+  }
+
   // Traduce l'avanzamento (MR.workProgress) in una riga leggibile: i tre
   // passaggi dell'iter come spunte (✓ fatto · ● in corso · ○ da fare) e se
   // un'istanza ci sta lavorando in questo momento.
+  // Il segno lo ripulisce solo un giro che rivaluta il lavoro fra i pronti: fuori dai pronti per altro (lavori server
+  // spenti, una domanda bloccante, attesi non fusi, un'istanza al lavoro) vale quel motivo, non il fermo (#2036.1).
+  // Una regola sola per riga, dettaglio e «Dichiara fidato com'è» (#2258); un lavoro in coda non ha iter (progress null).
+  function fermoRestaLocale(fb, progress = fb && statoLeggibile(fb) ? MR.workProgress(fb) : null) {
+    if (!fb || (progress && progress.active)) return null;
+    const fermo = MR.restaLocale(conSegnoLocale(fb), { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
+    if (!fermo || MR.domandeBloccantiDi(fb).includes(MR.aspettaDomanda(fb)) || (ATT && ATT.aspettaAncora(fb, trovaAtteso))) return null;
+    return fermo;
+  }
+
   function workStateHtml(progress, fb) {
     // Un lavoro server passato aspetta il cancello, GitHub o il PC (#1159); coi lavori server alle routine, un fidato
     // segue il loro iter.
     const attesa = fb ? ATTESE_SERVER[MR.attesaServer(fb)] : null;
     if (attesa) {
       return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(attesa[1])}">${esc(attesa[0])}</span></div>`;
+    }
+    const fermo = fermoRestaLocale(fb, progress);
+    if (fermo) {
+      const dal = fermo.atMs ? ` Visto così il ${formatDateTime(new Date(fermo.atMs).toISOString())}.` : '';
+      const cause = fermo.cause.length ? ` Perché: ${fermo.cause.join('; ')}.` : '';
+      const perche = `Nessuna routine lo prende: il suo biglietto nascerebbe non fidato (${fermo.motivi.join(', ')}).${cause} Per farlo ripartire serve un gesto. ${fermo.sblocchi.join(' ')}${dal}`;
+      return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(perche)}">Fermo: resta locale</span></div>`;
     }
     // Un lavoro locale non ha l'iter delle routine né il loro rientro in coda: lo porta avanti una sessione.
     if (fb && MR.isLocalOnly(fb) && !(mgLavoriServer && mgLavoriServer.checked && MR.isFidato(fb))) {
@@ -3083,7 +3496,8 @@
     // approvare in blocco quello che non si è potuto leggere è la scrittura
     // più pesante della pagina.
     if (!sezioniAttendibili()) return [];
-    return MR.filtraFiducia(allFeedbacks, soloNonFidate && !tutti).filter((f) => statoLeggibile(f) && MR.isAligned(f));
+    // Un lavoro server non fidato si approva solo col suo tasto, che lo rende anche fidato (#2217).
+    return MR.filtraFiducia(allFeedbacks, soloNonFidate && !tutti).filter((f) => statoLeggibile(f) && MR.isAligned(f) && !MR.chiedeFiduciaPerLaCoda(f));
   }
   function updateAlignedBar() {
     if (!mgAlignedBar) return;
@@ -3091,7 +3505,7 @@
     const show = isAdmin && currentTab === 'inbox' && l2Visibili() && blues.length > 0;
     mgAlignedBar.hidden = !show;
     if (!show || !mgAlignedBtn) return;
-    mgAlignedBtn.textContent = `Approva tutti gli allineati (${blues.length}) → In coda`;
+    mgAlignedBtn.textContent = `Approva tutti gli allineati (${blues.length}) → ${TAB_LABELS.queue}`;
   }
   async function approveAllAligned() {
     const blues = alignedFeedbacks();
@@ -3128,10 +3542,15 @@
   // spam si segna solo dopo averla guardata, quindi resta fuori dal blocco.
   // Quello che il server ha appena scritto, detto subito dalla pagina: la rilettura porterà lo stesso. Chi aspettava
   // la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358). Una per scheda e blocco.
-  function fiduciaScritta(fb, fidato, rimessoInCoda) {
-    fb.fiducia = fidato ? 'fidato' : 'non_fidato';
+  function fiduciaScritta(fb, fidato, r) {
+    const esito = r || {};
+    fb.fiducia = esito.fiducia === 'fidato' || esito.fiducia === 'non_fidato' ? esito.fiducia : (fidato ? 'fidato' : 'non_fidato');
+    RAD.invalida();
     fb.fiduciaDa = { by: 'owner', at: Date.now() };
-    if (rimessoInCoda) Object.assign(fb, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
+    fb.fidatoDallOwner = fidato && fb.fiducia === 'fidato';
+    if (esito.rimessoInCoda) Object.assign(fb, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
+    // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
+    if (esito.inCoda) Object.assign(fb, { status: 'todo', statusReason: '' });
   }
   function nonFidatiInLista() {
     return (currentList || []).filter((fb) => {
@@ -3195,12 +3614,12 @@
       const fb = perId.get(e && e.feedbackId);
       if (!fb) continue;
       if (!e.ok) { falliti.push(e); continue; }
-      fiduciaScritta(fb, true, e.rimessoInCoda);
+      fiduciaScritta(fb, true, e);
       fatti += 1;
       if (e.rimessoInCoda) ripartiti += 1;
     }
     if (mgFidatiMsg) {
-      const coda = ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} In coda come lavoro server` : '';
+      const coda = ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} nella ${TAB_LABELS.queue} come lavoro server` : '';
       const fuori = fuoriDalBlocco();
       mgFidatiMsg.textContent = (falliti.length
         ? `${fatti} segnati fidati${coda}, ${falliti.length} no: ${String(falliti[0].error || 'rifiutato dal server').replace(/[.\s]+$/, '')}.`
@@ -3326,6 +3745,7 @@
     if (mgFiduciaFiltro) mgFiduciaFiltro.hidden = true;
     if (mgReevalBar)     mgReevalBar.hidden = true;
     if (mgAlignedBar)    mgAlignedBar.hidden = true;
+    if (FILA) FILA.mostraSelettore(false);
   }
 
   function openSearch() {
@@ -3579,6 +3999,8 @@
         // l'altra. Non style-aware (il prompt JSON non va inquinato) e fuori dalla cronologia.
         action: (window.SN_CONST && window.SN_CONST.ACTIONS && window.SN_CONST.ACTIONS.MANAGE_SEARCH) || 'manage_search',
         payload: { messages: SRCH.buildMessages(query, candidates) },
+        // Una classifica fermata dal tetto torna come errore, e il ripiego per parole dice perché (#1302).
+        intera: true,
       });
       if (r && r.ok && typeof r.text === 'string') {
         const parsed = SRCH.parseRanking(r.text, validIds);
@@ -3788,16 +4210,17 @@
     // Solo per i feedback nell'iter; stessi contenuti della card pinnata in lista.
     if (mgWorkState) {
       const progress = leggibile ? MR.workProgress(fb) : null;
-      mgWorkState.hidden = !progress;
-      mgWorkState.innerHTML = progress ? workStateHtml(progress, fb) : '';
+      const mostra = !!progress || (leggibile && !!fermoRestaLocale(fb, progress));
+      mgWorkState.hidden = !mostra;
+      mgWorkState.innerHTML = mostra ? workStateHtml(progress, fb) : '';
+      if (mostra) aggiungiDichiara(fb);
     }
+    reflectAssorbite(fb);
 
     renderThread(fb);
 
-    // Azioni di stato (owner-only). QUALI sono NON lo decide più questa pagina:
-    // le legge da MR.ownerActions, la stessa tabella che disegna i pulsanti
-    // della pagina dei feedback. Prima erano due insiemi costruiti a mano, e
-    // sulla stessa segnalazione offrivano cose diverse (#509, terzo giro).
+    // Azioni di stato (owner-only). QUALI sono NON lo decide questa pagina:
+    // le legge da MR.ownerActions, la tabella unica delle azioni (#509).
     //
     // Stato illeggibile: la tabella non offre niente e il blocco sparisce. I
     // pulsanti nascono dallo stato, e su una segnalazione cifrata la macchina
@@ -3870,7 +4293,7 @@
   // ── «💻 Lavoro server» sul rombo azzurro (#913, #1575) ────────────────────
   // Il segno a mano non c'è più: lo mette il server quando chi lavora lo chiede (#1358). Resta l'uscita dei rombi
   // azzurri nati prima, dove il sì dell'owner vale anche alla fusione: un segnalato si guarda prima.
-  const TITOLO_LAVORO_LOCALE = 'Diventa un lavoro server e torna In coda. Lo lavorano le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione. La fusione non aspetta il tuo sì.';
+  const TITOLO_LAVORO_LOCALE = `Diventa un lavoro server e torna nella ${TAB_LABELS.queue}. Lo lavorano le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione. La fusione non aspetta il tuo sì.`;
   function titoloLavoroLocale(fb) {
     const c = MR.localApprovalCheck(fb, { releasedVersion, fusioni });
     return c.segnalato ? `${TITOLO_LAVORO_LOCALE} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_LAVORO_LOCALE;
@@ -3880,9 +4303,13 @@
   // Al posto di «Fondi senza chiedermelo» e di «È mio»: vale PRIMA del lavoro. Lo scrive il server, mai la pagina;
   // non pulisce un ramo né le note già scritte da una sessione sporca (SPEC-DOMANDE.md §1.5).
   const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
+  const TITOLO_ADOTTA = 'È fidato perché l’ha aperto il manutentore. Se lo segni tu, anche i controlli e le fusioni che toccano le sue guardie li decide lui, senza chiederti niente.';
   function titoloFiducia(fb) {
     const c = MR.fiduciaCheck(fb);
-    return c.segnalato ? `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_FIDUCIA;
+    if (c.adotta) return TITOLO_ADOTTA;
+    if (c.segnalato) return `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.`;
+    // Dai Ricevuti il server lo mette anche in coda (#3225).
+    return MR.schedaDiStato(fb, opzSezioni()) === 'inbox' ? `${TITOLO_FIDUCIA} Dai Ricevuti lo mette anche nella ${TAB_LABELS.queue}.` : TITOLO_FIDUCIA;
   }
   // Premuto: da dove viene la fiducia, e che un clic la toglie (se si può mettere si può togliere).
   const TITOLO_TOGLI_FIDUCIA = 'Un clic la toglie: quello che nasce da qui torna a passare dai giudici, e la fusione a chiederti il via libera.';
@@ -3891,13 +4318,69 @@
   }
   function reflectFiducia(fb) {
     if (!mgFiduciaBtn) return;
-    const on = MR.isFidato(fb);
+    // Fidato dal manutentore: il tasto offre il sì dell'owner; la fiducia si toglie dal tasto destro.
+    const on = MR.isFidato(fb) && !MR.fiduciaCheck(fb).adotta;
     const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
-    mgFiduciaBtn.hidden = !isAdmin || !c.ok;
+    // Dove c'è «Fidato e in coda» quel tasto è il suo «Segna fidato» (#3225): un tasto solo per lo stesso gesto.
+    mgFiduciaBtn.hidden = !isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
     mgFiduciaBtn.disabled = false;
     mgFiduciaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     mgFiduciaBtn.textContent = on ? '🤝 Fidato' : '🤝 Segna fidato';
     mgFiduciaBtn.title = on ? titoloTogliFiducia(fb) : titoloFiducia(fb);
+    reflectRadici(fb);
+  }
+
+  // ── Le radici della fiducia (#1918, SPEC-DOMANDE.md §1.8) ─────────────────
+  // Accanto a «Segna fidato»: i testi esterni da cui discende la pratica. Il timbro va sulla radice, una volta, e il
+  // server ricalcola tutto ciò che la porta. Le dice solo il server (i timbri non li legge un client).
+  const radiciLette = new Map();
+  const RAD = window.SN_MANAGE_RADICI;
+  const etichettaRadice = (x) => RAD.etichetta(x);
+  function disegnaRadici(fb, lista) {
+    RAD.disegna(mgRadici, lista, (x) => timbraRadice(fb, x));
+  }
+  async function reflectRadici(fb) {
+    if (!mgRadici) return;
+    if (!isAdmin || !fb || !mgFiduciaBtn || mgFiduciaBtn.hidden) { mgRadici.hidden = true; return; }
+    const id = fb._id;
+    // Valgono finché non cambia la fiducia della pratica né arriva un timbro, da qui o dalle Domande.
+    const gia = radiciLette.get(id);
+    if (gia && gia.firma === RAD.firma(id, fb.fiducia)) { disegnaRadici(fb, gia.lista); return; }
+    mgRadici.hidden = true;
+    const r = await sendToMain({ type: FIDUCIA_RADICI, feedbackId: id }).catch(() => null);
+    // Un server di prima non le sa dire: il cartellino non c'è, il tasto resta.
+    if (!r || r.ok === false || !Array.isArray(r.radici)) return;
+    radiciLette.set(id, { firma: RAD.firma(id, r.fiducia), lista: r.radici });
+    if (selectedId !== id) return;
+    // Un timbro dato altrove può averla resa fidata (o tolta): la pagina lo dice subito, la rilettura porterà lo stesso.
+    const ora = allFeedbacks.find((f) => f._id === id) || fb;
+    if (MR.isFidato(ora) !== (r.fiducia === 'fidato')) {
+      ora.fiducia = r.fiducia;
+      reflectFiducia(ora);
+      renderList();
+      updateTabCounts();
+      return;
+    }
+    disegnaRadici(ora, r.radici);
+  }
+  async function timbraRadice(fb, x) {
+    if (!x || x.timbrabile === false) return;
+    const togli = x.timbrata === true;
+    const nome = etichettaRadice(x);
+    for (const b of mgRadici ? mgRadici.querySelectorAll('.mg-radice') : []) b.disabled = true;
+    setManageMsg(togli ? `Tolgo il timbro a «${nome}»…` : `Timbro «${nome}»…`, '');
+    try {
+      const r = await sendToMain(Object.assign({ type: FIDUCIA_SEGNA, radice: x.radice }, togli ? { fidato: false } : {}));
+      if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
+      const n = Object.values(r.cambiati || {}).reduce((a, v) => a + (Number(v) || 0), 0);
+      // Il ricalcolo tocca altre pratiche e domande: le radici lette prima non valgono più, e la lista si rilegge.
+      RAD.invalida();
+      setManageMsg(`${togli ? `Timbro tolto a «${nome}»` : `«${nome}» timbrata`}: ${n === 1 ? 'una cosa ha cambiato fiducia' : `${n} cose hanno cambiato fiducia`}.`, 'ok');
+    } catch (e) {
+      setManageMsg(`${togli ? 'Timbro non tolto' : 'Non timbrata'}: ${e.message || 'Errore'}`, 'err');
+    } finally {
+      if (selectedId === fb._id) reflectRadici(allFeedbacks.find((f) => f._id === fb._id) || fb);
+    }
   }
   async function impostaFiducia(id, valore) {
     const fb = allFeedbacks.find((f) => f._id === id);
@@ -3910,12 +4393,18 @@
       const r = await sendToMain(valore ? { type: FIDUCIA_SEGNA, feedbackId: id } : { type: FIDUCIA_SEGNA, feedbackId: id, fidato: false });
       if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
       const ora = allFeedbacks.find((f) => f._id === id) || fb;
-      fiduciaScritta(ora, valore, r.rimessoInCoda);
-      if (selectedId === id) { if (r.rimessoInCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
+      fiduciaScritta(ora, valore, r);
+      if (selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
       renderList();
       updateTabCounts();
+      // Il server può dire di no anche al sì dell'owner: una radice che nessun timbro toglie la tiene non fidata.
+      if (valore && ora.fiducia !== 'fidato') {
+        setManageMsg(`Resta non fidato${chi}: porta una radice che nessun timbro toglie, la vedi qui sotto.`, 'err');
+        return;
+      }
       setManageMsg(valore
-        ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito In coda come lavoro server.` : `Da ora${chi} è fidato.`)
+        ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito nella ${TAB_LABELS.queue} come lavoro server.`
+          : r.inCoda ? `Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.` : `Da ora${chi} è fidato.`)
         : `Da ora${chi} non è più fidato: quello che nasce da qui passa dai giudici, e la fusione chiede il tuo sì.`, 'ok');
     } catch (e) {
       setManageMsg(`${valore ? 'Non segnato fidato' : 'Fiducia non tolta'}${chi}: ${e.message || 'Errore'}`, 'err');
@@ -3929,6 +4418,92 @@
     });
   }
 
+  // ── «Dichiara fidato com'è» (#2258) ───────────────────────────────────────
+  // Un lavoro server fermo perché il suo biglietto nascerebbe sporco: l'owner, letti ramo e note, li dichiara fidati.
+  // Prima il server dice cosa toglierebbe, poi la conferma rimanda quello che l'owner ha visto: se è cambiato, rifiuta.
+  const TITOLO_DICHIARA = 'Ramo e note di questo lavoro diventano fidati così come sono, a tuo nome: il lavoro riparte al giro dopo. La fiducia del feedback non cambia.';
+  function aggiungiDichiara(fb) {
+    if (!isAdmin || !mgWorkState || !fermoRestaLocale(fb)) return;
+    const posto = document.createElement('div');
+    posto.className = 'mg-dichiara';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mg-star-btn mg-fiducia-btn';
+    btn.id = 'mgDichiaraBtn';
+    btn.textContent = '🤝 Dichiara fidato com’è';
+    btn.title = TITOLO_DICHIARA;
+    btn.addEventListener('click', () => guardaDichiara(fb._id, posto, btn));
+    posto.appendChild(btn);
+    mgWorkState.appendChild(posto);
+  }
+  // Si dichiara fidato dopo averlo letto: ogni ramo apre le sue modifiche rispetto a main.
+  const CONFRONTO_DICHIARA = { app: 'https://github.com/sathyaram1/Filo/compare/', server: 'https://github.com/sathyaram1/filo-security/compare/' };
+  function modificheDelRamo(repo, ramo) {
+    const r = String(ramo || '');
+    if (!CONFRONTO_DICHIARA[repo] || !/^[A-Za-z0-9._/-]{1,200}$/.test(r) || r.includes('..')) return '';
+    return `${CONFRONTO_DICHIARA[repo]}main...${r.split('/').map(encodeURIComponent).join('/')}`;
+  }
+  function righeDichiara(r, ramo) {
+    const dove = { app: 'Ramo dell’app', server: 'Ramo del server' };
+    const righe = (r.rami || []).map((x) => {
+      const nome = esc(dove[x.repo] || x.repo);
+      const url = modificheDelRamo(x.repo, ramo);
+      const testa = url ? `<a href="${esc(url)}" target="_blank" rel="noopener" title="Le modifiche rispetto a main">${nome}</a>` : nome;
+      return `${testa}, all’ultimo commit ${esc(String(x.punta || '').slice(0, 7))}: ${esc(x.motivo || 'non pulito')}`;
+    });
+    const n = Number(r.stato) || 0;
+    // Quando e da chi: l'owner trova fra le note quelle da leggere senza rileggerle tutte.
+    const chi = (ruolo) => (ruolo === 'unito' ? 'da un feedback unito' : ruolo ? roleLabel(ruolo) : '');
+    const scritti = (r.scritti || []).map((s) => [chi(s.ruolo), formatDateTime(s.at)].filter(Boolean).join(' ')).filter(Boolean);
+    if (n) righe.push(esc(`${n === 1 ? 'Uno scritto' : `${n} scritti`} di biglietti non fidati fra note e critiche`) + (scritti.length ? `: ${esc(scritti.join('; '))}` : ''));
+    return righe;
+  }
+  async function guardaDichiara(id, posto, btn) {
+    btn.disabled = true;
+    setManageMsg('Guardo cosa tiene sporco il lavoro…', '');
+    const r = await sendToMain({ type: FIDUCIA_DICHIARA, feedbackId: id, prova: true }).catch((e) => ({ ok: false, error: e.message }));
+    btn.disabled = false;
+    if (selectedId !== id || !posto.isConnected) return;
+    if (!r || r.ok === false) { setManageMsg(`Non riesco a guardarlo: ${(r && r.error) || 'il server non ha risposto'}`, 'err'); return; }
+    if (r.niente) {
+      const fermo = fermoRestaLocale(allFeedbacks.find((f) => f._id === id));
+      setManageMsg(`Ramo e note sono già puliti: lo tiene fermo altro${fermo ? ` (${fermo.motivi.join(', ')})` : ''}.`, 'ok');
+      return;
+    }
+    setManageMsg('', '');
+    posto.innerHTML = `<div class="mg-dichiara-cosa">Diventano fidati così come sono:<ul>${righeDichiara(r, (allFeedbacks.find((f) => f._id === id) || {}).branch).map((x) => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="mg-dichiara-tasti"><button type="button" class="mg-star-btn mg-fiducia-btn" id="mgDichiaraSi">Li ho letti: dichiara fidati</button>
+      <button type="button" class="mg-star-btn" id="mgDichiaraNo">Annulla</button></div>`;
+    const si = posto.querySelector('#mgDichiaraSi');
+    posto.querySelector('#mgDichiaraNo').addEventListener('click', () => {
+      const fb = allFeedbacks.find((f) => f._id === id);
+      posto.remove();
+      if (fb) aggiungiDichiara(fb);
+    });
+    si.addEventListener('click', () => confermaDichiara(id, r.visto, si));
+    si.focus();
+  }
+  async function confermaDichiara(id, visto, si) {
+    const fb = allFeedbacks.find((f) => f._id === id);
+    const num = fb ? FB.formatNum(fb.seq, fb.subSeq) : '';
+    const chi = num ? ` di #${num}` : '';
+    si.disabled = true;
+    setManageMsg('Lo dichiaro fidato…', '');
+    const r = await sendToMain({ type: FIDUCIA_DICHIARA, feedbackId: id, visto }).catch((e) => ({ ok: false, error: e.message }));
+    if (!r || r.ok === false) {
+      si.disabled = false;
+      setManageMsg(`Non dichiarato fidato: ${(r && r.error) || 'il server non ha risposto'}`, 'err');
+      return;
+    }
+    // Il server ha tolto il segno: la rilettura porterà lo stesso, intanto la pagina lo dice subito.
+    if (fb) fb.restaLocale = null;
+    if (localiLetti && localiLetti[id]) localiLetti = Object.assign({}, localiLetti, { [id]: null });
+    if (selectedId === id) openDetail(id, { ridisegno: true });
+    renderList();
+    updateTabCounts();
+    setManageMsg(`Ramo e note del lavoro${chi} sono fidati: riparte al prossimo giro, se non lo ferma altro.`, 'ok');
+  }
+
   // ── «Aspetta #N» (#903) ───────────────────────────────────────────────────
   // I feedback da fondere prima: finché uno non lo è nessuna routine lo prende, e qui sta fra quelli che aspettano.
   // Numeri, esistenza e giri li controlla il main (MSG.FEEDBACK_UPDATE); la regola sta in SN_FB_ATTESE.
@@ -3936,19 +4511,22 @@
     return allFeedbacks.find((f) => f._id === id) || attesiFuori.get(id);
   }
   function opzSezioni(extra) {
-    return Object.assign({ releasedVersion, fusioni, trovaAtteso }, extra);
+    return Object.assign({ releasedVersion, fusioni, fusioniLette: fusioniOk, statoRichiesta, trovaAtteso }, extra);
   }
   // Gli aspettati più vecchi della finestra caricata: una lettura, poi la lista si ridisegna con il loro stato.
   function caricaAttesiFuori() {
     if (!ATT || !isAdmin || !dataLoaded) return;
     const mancano = [];
+    const compiti = new Set();
     for (const fb of allFeedbacks) {
       for (const w of ATT.atteseDi(fb)) {
+        if (ATT.eCompito(w.id)) { compiti.add(w.id); continue; }
         if (attesiChiesti.has(w.id) || allFeedbacks.some((f) => f._id === w.id)) continue;
         attesiChiesti.add(w.id);
         mancano.push(w.id);
       }
     }
+    if (compiti.size) caricaCompitiAttesi(compiti);
     if (!mancano.length) return;
     (async () => {
       let righe = await FB.getMany(mancano, { fields: FB.CAMPI_LISTA, timeoutMs: 20000 });
@@ -3964,15 +4542,34 @@
     })().catch(() => { /* restano «stato non letto»: chi li aspetta resta fra quelli che aspettano, come per la coda */ });
   }
 
+  // Aperto se l'elenco dei compiti aperti lo porta, chiuso altrimenti: la regola della coda (un compito chiuso scioglie
+  // l'attesa, qualunque esito). Su un errore restano «stato non letto», e chi li aspetta resta fra quelli che aspettano.
+  function caricaCompitiAttesi(ids) {
+    if (compitiAttesiInLettura) return;
+    const nuovi = [...ids].some((id) => !attesiChiesti.has(id));
+    if (!nuovi && Date.now() - compitiAttesiLettiMs < COMPITI_ATTESI_OGNI_MS) return;
+    for (const id of ids) attesiChiesti.add(id);
+    compitiAttesiInLettura = true;
+    (async () => {
+      const r = await sendToMain({ type: (window.SN_MSG && window.SN_MSG.MSG && window.SN_MSG.MSG.COMPITI_ELENCO) || 'compiti_elenco' });
+      compitiAttesiLettiMs = Date.now();
+      if (!r || !r.ok || !Array.isArray(r.aperti)) return;
+      const aperti = new Set(r.aperti.map((c) => String((c && c.id) || '')));
+      for (const id of ids) attesiFuori.set(id, { _id: id, compito: true, status: aperti.has(id) ? 'todo' : 'done' });
+      renderList();
+      const aperto = selectedId && allFeedbacks.find((f) => f._id === selectedId);
+      if (aperto) reflectAttese(aperto);
+    })().catch(() => {}).finally(() => { compitiAttesiInLettura = false; });
+  }
+
   function numeroDi(doc) {
     return doc ? FB.formatNum(doc.seq, doc.subSeq) : '';
   }
   function statoAttesaTesto(w) {
+    if (ATT.eCompito(w.id)) return w.stato === ATT.STATO.APERTO ? 'aperto' : w.stato === ATT.STATO.FUSO ? 'chiuso' : ATT.ETICHETTA[w.stato] || w.stato;
     if (w.stato !== ATT.STATO.APERTO) return ATT.ETICHETTA[w.stato] || w.stato;
     const doc = trovaAtteso(w.id);
-    const info = doc && window.SN_FB_STATUS && window.SN_FB_STATUS.STATUSES[MR.normalizeStatus(doc).status];
-    if (!info) return ATT.ETICHETTA.aperto;
-    return info.tab === 'inbox' ? 'nei Ricevuti' : info.label.toLowerCase();
+    return (doc && MR.doveStaAtteso(doc, opzSezioni())) || ATT.ETICHETTA.aperto;
   }
   function testoStatiAttese(stati) {
     return `Aspetta ${stati.map((w) => `${ATT.etichetta(w)} (${statoAttesaTesto(w)})`).join(', ')}. `
@@ -4013,39 +4610,34 @@
     }).join('');
   }
 
-  // Le attese da riscrivere, tranne `salvo`: per numero quelle di un aspettato che la pagina vede, per id le altre
-  // (cancellato, non letto, senza numero), che il main tiene come sono invece di rifiutarle cercandone il numero.
-  function atteseDaTenere(fb, salvo = '') {
-    return ATT.atteseDi(fb).filter((w) => w.id !== salvo).map((w) => {
-      const doc = trovaAtteso(w.id);
-      const n = doc && !doc.missing ? (w.num || numeroDi(doc)) : '';
-      return n || { id: w.id };
-    });
-  }
+  // Il gesto «togli tutte» toglie quelle che la pagina mostra: un'attesa scritta intanto da altri resta (#1756.1).
+  const togliTutte = (fb) => ({ togli: ATT.atteseDi(fb).map((w) => w.id) });
 
-  async function scriviAttese(id, voci) {
+  // Si manda il gesto, non l'elenco: il main lo applica alle attese di adesso, che la pagina può vedere in ritardo.
+  async function scriviAttese(id, gesto) {
     const fb = allFeedbacks.find((f) => f._id === id);
     if (!fb || !ATT) return false;
     const num = numeroDi(fb);
     const chi = num ? `#${num}` : 'Il feedback';
-    const tieni = voci.filter((v) => v && typeof v === 'object').map((v) => v.id);
-    const lette = ATT.leggiNumeri(voci.filter((v) => typeof v === 'string'));
-    if (!lette.ok) { setManageMsg(`Attese non scritte: ${lette.motivo}.`, 'err'); return false; }
-    const vuoto = !lette.numeri.length && !tieni.length;
+    const aggiungi = (gesto && gesto.aggiungi) || [];
+    const togli = (gesto && gesto.togli) || [];
+    const vuoto = !aggiungi.length && ATT.atteseDi(fb).every((w) => togli.includes(w.id));
     for (const b of [mgAtteseToggle, mgAtteseAggiungi, mgAtteseTogliTutte]) if (b) b.disabled = true;
     setManageMsg(vuoto ? 'Tolgo le attese…' : 'Scrivo le attese…', '');
     try {
-      const r = await sendToMain(Object.assign({ type: 'feedback_update', id, waitsFor: lette.numeri.join(', ') }, tieni.length ? { waitsTieni: tieni } : {}));
+      const r = await sendToMain(Object.assign({ type: 'feedback_update', id },
+        aggiungi.length ? { waitsAggiungi: aggiungi.join(', ') } : { waitsTogli: togli }));
       if (!r || r.ok === false) throw new Error((r && r.error) || 'aggiornamento rifiutato');
       fb.waitsFor = Array.isArray(r.waitsFor) && r.waitsFor.length ? r.waitsFor : undefined;
-      // Si chiude col gesto che toglie l'ultima, non con la risposta: un'attesa tenuta per id resta da guardare.
-      if (vuoto && atteseApertePer === id) atteseApertePer = '';
-      else if (!vuoto) atteseApertePer = id;
+      // Si chiude solo se non ne resta nessuna: una scritta intanto da altri, e mai vista qui, resta da guardare.
+      if (!fb.waitsFor && atteseApertePer === id) atteseApertePer = '';
+      else if (fb.waitsFor) atteseApertePer = id;
       renderList();
       if (selectedId === id) reflectAttese(fb);
-      const dove = MR.manageTabFor(fb, opzSezioni());
+      // Nel lavoro (Fila) l'attesa trattiene le routine; nei Ricevuti aspetta comunque l'owner.
+      const nelLavoro = MR.schedaDiStato(fb, opzSezioni()) === 'queue' && ATT.aspettaAncora(fb, trovaAtteso);
       setManageMsg(fb.waitsFor
-        ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${dove === 'waiting' ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
+        ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${nelLavoro ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
         : `${chi} non aspetta più niente.`, 'ok');
       return true;
     } catch (e) {
@@ -4056,8 +4648,8 @@
     }
   }
 
-  // Una scrittura alla volta, e ciascuna calcola l'elenco solo quando tocca a lei: calcolato prima, un gesto fatto
-  // mentre la precedente è in volo riscriverebbe l'elenco vecchio e la cancellerebbe.
+  // Una scrittura alla volta, e ciascuna calcola il gesto solo quando tocca a lei: «togli tutte» toglie anche quelle
+  // aggiunte dal gesto in volo prima di lei.
   let codaAttese = Promise.resolve();
   function accodaAttese(id, calcola) {
     const giro = codaAttese.then(() => {
@@ -4084,7 +4676,7 @@
     // Il campo si libera subito per il numero dopo; a un rifiuto torna il testo, se nel frattempo non se n'è scritto altro.
     const testo = mgAtteseInput.value;
     mgAtteseInput.value = '';
-    const ok = await accodaAttese(fb._id, (f) => [...atteseDaTenere(f), ...nuovi.numeri]);
+    const ok = await accodaAttese(fb._id, () => ({ aggiungi: nuovi.numeri }));
     if (!ok && !mgAtteseInput.value) mgAtteseInput.value = testo;
   }
   if (mgAtteseToggle) {
@@ -4109,7 +4701,7 @@
     });
   }
   if (mgAtteseTogliTutte) {
-    mgAtteseTogliTutte.addEventListener('click', () => { if (selectedId) accodaAttese(selectedId, () => []); });
+    mgAtteseTogliTutte.addEventListener('click', () => { if (selectedId) accodaAttese(selectedId, togliTutte); });
   }
   if (mgAtteseLista) {
     mgAtteseLista.addEventListener('click', (e) => {
@@ -4119,7 +4711,7 @@
       if (!fb) return;
       if (btn.dataset.azione === 'apri') { openFromAttesa(li.dataset.id); return; }
       const via = li.dataset.id;
-      accodaAttese(fb._id, (f) => atteseDaTenere(f, via));
+      accodaAttese(fb._id, () => ({ togli: [via] }));
     });
   }
   // Dall'attesa alla pratica aspettata, nella sua sezione.
@@ -4129,6 +4721,36 @@
     const tab = sezioneDi(altro);
     if (tab && tab !== currentTab) selectTab(tab);
     openDetail(id);
+  }
+
+  // Il pacchetto mostra gli originali che ha assorbito, che dalle liste escono (#2270); un assorbito il suo pacchetto.
+  function reflectAssorbite(fb) {
+    if (!mgAssorbite) return;
+    const lista = document.getElementById('mgAssorbiteLista');
+    const titolo = document.getElementById('mgAssorbiteTitolo');
+    const voci = MR.assorbitiDi(fb, allFeedbacks);
+    const pacchetto = MR.assorbito(fb) ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
+    const chip = (id, num, nome, presente) => `<li class="mg-attesa" data-id="${esc(id)}">`
+      + `<button type="button" class="mg-attesa-num" data-azione="apri" ${presente ? `title="Apri ${esc(num)}"` : 'disabled title="Non è fra quelli letti"'}>${esc(num)}</button>`
+      + (nome ? `<span class="mg-attesa-titolo" title="${esc(nome)}">${esc(nome)}</span>` : '')
+      + '</li>';
+    if (voci.length) {
+      titolo.textContent = voci.length === 1 ? 'Unisce' : `Unisce ${voci.length} segnalazioni`;
+      lista.innerHTML = voci.map((v) => chip(v.id, v.num, v.titolo, v.presente)).join('');
+    } else if (MR.assorbito(fb)) {
+      titolo.textContent = 'Assorbita nel pacchetto';
+      lista.innerHTML = pacchetto
+        ? chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true)
+        : chip(fb.unitoIn, 'pacchetto', '', false);
+    }
+    mgAssorbite.hidden = !voci.length && !MR.assorbito(fb);
+  }
+  if (mgAssorbite) {
+    mgAssorbite.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-azione="apri"]');
+      const li = btn && !btn.disabled && btn.closest('.mg-attesa[data-id]');
+      if (li) openFromAttesa(li.dataset.id);
+    });
   }
 
   // La riga dei tasti, quando non entra, scorre di lato (#1034): la rotella normale deve bastare a raggiungerli.
@@ -4157,7 +4779,7 @@
     reopen: 'mgReopenBtn',
   };
   const ACTION_TITLE = {
-    accept: 'Approva la segnalazione e mettila in coda di lavorazione',
+    accept: `Approva la segnalazione: va nella ${TAB_LABELS.queue}`,
     accept_local: TITOLO_LAVORO_LOCALE,
     confirm_attack: 'Conferma che è un attacco: esce dai Ricevuti e resta consultabile negli Archiviati',
     confirm_spam: 'Conferma che è spam: esce dai Ricevuti e resta consultabile negli Archiviati',
@@ -4166,6 +4788,19 @@
     resolve: 'Chiudi la segnalazione a mano',
     reopen: 'Riapri spiegando cosa manca ancora',
   };
+  // A fila accesa l'approvazione dice il posto che la pratica avrà davvero: senza priorità non entra in fila (#3114.1).
+  function titoloApprova(a, fb) {
+    const base = ACTION_TITLE[a.key] || a.label;
+    const P = window.SN_FILA_POSTI;
+    if (a.key !== 'accept' || !FILA || !FILA.attiva() || !P) return base;
+    const p = P.postoDi(fb);
+    if (!p || p.posto !== P.POSTO.fuori) return base;
+    return `${base}. Senza priorità resta ${P.VOCI[p.posto].nome.toLowerCase()}, da giudicare, finché non riceve un posto: dal giro di lettura, o da te col tasto destro sulla riga.`;
+  }
+  const TASTO_MANDA_CORREZIONE = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl+Invio') : 'Ctrl+Invio';
+  const TITOLO_CORREZIONE = `Torna a chi corregge, col testo scritto sopra (${TASTO_MANDA_CORREZIONE})`;
+  const ETICHETTA_SENZA_TESTO = MR.CORREZIONE.etichettaSenzaTesto;
+  const AVVISO_SENZA_TESTO = MR.CORREZIONE.avviso;
   const ACTION_PROGRESS = {
     accept: 'Metto in coda…',
     accept_local: 'Lo passo ai lavori server…',
@@ -4179,11 +4814,12 @@
 
   function renderActions(fb) {
     if (!mgActions || !mgActionsRow) return;
+    disarmaCorrezione();
     chiudiRiapertura();
     chiudiConfermaSegno();
     setActionMsg('', '');
     mgActionsRow.querySelectorAll('button').forEach((b) => b.remove());
-    const azioni = (isAdmin && fb) ? MR.ownerActions(fb, { releasedVersion }) : [];
+    const azioni = (isAdmin && fb) ? MR.ownerActions(fb, opzSezioni()) : [];
     // Chi aspetta una domanda si sblocca rispondendo lì: è la prima azione, e la sola strada per farlo ripartire.
     const domandaId = (isAdmin && fb) ? MR.aspettaDomanda(fb) : '';
     mgActions.hidden = !azioni.length && !domandaId;
@@ -4208,9 +4844,11 @@
       const conCommento = azioni.some((a) => a.kind === 'accept' || a.kind === 'reject');
       mgAcceptComment.hidden = !conCommento;
       mgAcceptComment.value = '';
-      mgAcceptComment.placeholder = MR.classifyBlock(fb)
-        ? 'Commento (opzionale): perché lo sblocchi…'
-        : 'Commento (opzionale): perché lo approvi…';
+      mgAcceptComment.placeholder = azioni.some((a) => a.correzione)
+        ? MR.CORREZIONE.segnaposto
+        : MR.classifyBlock(fb)
+          ? 'Commento (opzionale): perché lo sblocchi…'
+          : 'Commento (opzionale): perché lo approvi…';
     }
     for (const a of azioni) {
       const b = document.createElement('button');
@@ -4219,13 +4857,28 @@
       const id = ACTION_BTN_ID[a.key];
       if (id) b.id = id;
       b.dataset.actionKey = a.key;
+      if (a.correzione) b.dataset.correzione = '1';
       b.textContent = a.label;
-      b.title = a.key === 'accept_local' ? titoloLavoroLocale(fb) : (ACTION_TITLE[a.key] || a.label);
-      b.addEventListener('click', () => {
+      b.title = a.titolo || (a.correzione ? TITOLO_CORREZIONE
+        : a.key === 'accept_local' ? titoloLavoroLocale(fb) : titoloApprova(a, fb));
+      b.addEventListener('click', (e) => {
         if (a.kind === 'reopen') { apriRiapertura(); return; }
-        applyAction(a, null);
+        applyAction(a, null, { btn: b, detail: e.detail });
       });
       mgActionsRow.appendChild(b);
+    }
+    // Su un non fidato di una sessione locale l'owner fa sempre i due gesti: qui uno, primo e pieno; «→ In coda» resta.
+    if (isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn';
+      b.id = 'mgFidatoInCodaBtn';
+      b.textContent = '🤝 Fidato e in coda';
+      b.title = TITOLO_FIDATO_IN_CODA;
+      b.addEventListener('click', () => fidatoEInCodaGesto(fb._id));
+      const coda = mgActionsRow.querySelector('#mgAcceptBtn');
+      if (coda) coda.className = 'sn-btn sn-btn-secondary';
+      mgActionsRow.insertBefore(b, coda || mgActionsRow.firstChild);
     }
     aggiornaBottoneSegno(fb);
   }
@@ -4242,19 +4895,75 @@
     if (mgReopenCancel) mgReopenCancel.disabled = !!busy;
   }
 
-  // Il cammino UNICO di ogni azione di stato del pannello.
-  async function applyAction(action, extra) {
-    if (!selectedId || !action) return;
+  // Una correzione senza testo parte solo al secondo gesto sullo stesso tasto (#2575): chi riprende non saprebbe cosa
+  // correggere. L'avviso sta nella casella vuota, dove si rimedia, e non sposta il tasto; scrivere o cambiare scheda disarma.
+  let correzioneArmata = null;
+  let correzioneTimer = null;
+  function disarmaCorrezione() {
+    if (correzioneTimer) { clearTimeout(correzioneTimer); correzioneTimer = null; }
+    const btn = correzioneArmata;
+    correzioneArmata = null;
+    if (!btn) return;
+    window.SN_CONFERMA_SUL_POSTO.disarma(btn, btn.dataset.etichetta || btn.textContent);
+    avvisoSenzaTesto(false);
+  }
+  function avvisoSenzaTesto(acceso) {
+    if (!mgAcceptComment) return;
+    if (acceso) {
+      if (mgAcceptComment.dataset.segnaposto == null) mgAcceptComment.dataset.segnaposto = mgAcceptComment.placeholder;
+      mgAcceptComment.placeholder = AVVISO_SENZA_TESTO;
+    } else if (mgAcceptComment.dataset.segnaposto != null) {
+      mgAcceptComment.placeholder = mgAcceptComment.dataset.segnaposto;
+      delete mgAcceptComment.dataset.segnaposto;
+    }
+    mgAcceptComment.classList.toggle('mg-accept-comment--avviso', !!acceso);
+  }
+  function correzioneDaConfermare(action, comment, gesto) {
+    if (!action.correzione || comment) return false;
+    const btn = gesto && gesto.btn;
+    if (btn && correzioneArmata === btn) {
+      // La coda di un doppio clic non è la conferma.
+      if (gesto.detail > 1) return true;
+      disarmaCorrezione();
+      return false;
+    }
+    disarmaCorrezione();
+    if (!btn) return true;
+    btn.dataset.etichetta = btn.textContent;
+    window.SN_CONFERMA_SUL_POSTO.arma(btn, ETICHETTA_SENZA_TESTO);
+    correzioneArmata = btn;
+    correzioneTimer = setTimeout(disarmaCorrezione, 8000);
+    avvisoSenzaTesto(true);
+    return true;
+  }
+  if (mgAcceptComment) {
+    mgAcceptComment.addEventListener('input', () => { if (correzioneArmata && mgAcceptComment.value.trim()) disarmaCorrezione(); });
+    // Invio va a capo; Ctrl+Invio (Cmd sul Mac) manda la correzione passando dal tasto, avviso compreso.
+    mgAcceptComment.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
+      const btn = mgActionsRow && mgActionsRow.querySelector('button[data-correzione]');
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      btn.click();
+    });
+  }
+
+  // Il cammino UNICO di ogni azione di stato del pannello. `gesto` ({ btn, detail }): il tasto premuto, per l'avviso sul posto.
+  // → { ok, motivo }: chi la compone con un altro gesto (Fidato e in coda) dice perché non è andata.
+  async function applyAction(action, extra, gesto) {
+    if (!selectedId || !action) return { ok: false, motivo: 'nessun feedback aperto' };
     const id = selectedId;
     const fb = allFeedbacks.find((f) => f._id === id);
-    if (!fb) return;
+    if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     // Il guardiano sta SOTTO ai pulsanti: si scrive solo uno stato che la segnalazione offre
     // adesso, o un pannello rimasto aperto riscrive un attacco confermato ad «archiviato».
-    if (!MR.ownerActionAllowsStatus(fb, action.to, { releasedVersion })) {
+    if (!MR.ownerActionAllowsStatus(fb, action.to, opzSezioni())) {
       renderActions(fb);
       setActionMsg('Lo stato di questa segnalazione è cambiato: questa azione non è più disponibile.', 'err');
-      return;
+      return { ok: false, motivo: 'il suo stato è cambiato e l’azione non c’è più' };
     }
+    const testoCorrezione = (mgAcceptComment && !mgAcceptComment.hidden) ? (mgAcceptComment.value || '').trim() : '';
+    if (correzioneDaConfermare(action, testoCorrezione, gesto)) return { ok: false, motivo: 'aspetta la conferma' };
     // La riga per chi ha segnalato parte PRIMA del cambio di stato, e il
     // cambio di stato non parte se lei non è arrivata: chiudere una
     // segnalazione buttando via l'unica frase che il mittente leggerà è il
@@ -4262,17 +4971,17 @@
     // Il commento della revisione si legge PRIMA dell'attesa qui sotto: nel
     // frattempo la casella può svuotarsi, e il "perché" andrebbe perso senza
     // che niente lo dica.
-    const comment = (mgAcceptComment && !mgAcceptComment.hidden) ? (mgAcceptComment.value || '').trim() : '';
+    const comment = testoCorrezione;
     setActionsBusy(true);
     const fraseOk = await fraseAlSicuro();
     if (!fraseOk) {
       setActionsBusy(false);
       setActionMsg('La frase per chi ha segnalato non si è salvata: riprova prima di cambiare stato.', 'err');
       mostraFrase(true);
-      return;
+      return { ok: false, motivo: 'la frase per chi ha segnalato non si è salvata' };
     }
     // Nell'attesa l'owner può essere passato a un'altra segnalazione: l'azione era per questa.
-    if (selectedId !== id) { setActionsBusy(false); return; }
+    if (selectedId !== id) { setActionsBusy(false); return { ok: false, motivo: 'hai aperto un altro feedback prima che partisse' }; }
     const payload = { type: 'feedback_update', id, status: action.to };
     const locale = { status: action.to };
     if (action.kind === 'accept' || action.kind === 'reject') {
@@ -4294,7 +5003,7 @@
     if (action.locale) { payload.localOnly = true; if (action.approva) payload.localApproval = true; }
 
     setActionsBusy(true);
-    setActionMsg(ACTION_PROGRESS[action.key] || 'Salvo…', '');
+    setActionMsg(action.correzione ? 'Rimando in correzione…' : (ACTION_PROGRESS[action.key] || 'Salvo…'), '');
     try {
       const r = await sendToMain(payload);
       if (!r || r.ok === false) throw new Error((r && r.error) || 'aggiornamento rifiutato');
@@ -4312,15 +5021,18 @@
         let fiducia = '';
         if (!MR.isFidato(fb)) {
           const f = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id }).catch((err) => ({ ok: false, error: err.message }));
-          if (f && f.ok) fiduciaScritta(fb, true, false); else fiducia = ` Non segnato fidato: ${(f && f.error) || 'il server non ha risposto'}.`;
+          // Il server può lasciarlo non fidato anche col sì dell'owner (una radice che nessun timbro toglie): vale la sua risposta.
+          if (f && f.ok && f.fiducia !== 'non_fidato') fiduciaScritta(fb, true, null);
+          else if (f && f.ok) fiducia = ' Resta non fidato: porta una radice che nessun timbro toglie, e alla fusione ti chiederà il via libera.';
+          else fiducia = ` Non segnato fidato: ${(f && f.error) || 'il server non ha risposto'}.`;
         }
-        toast(`${num ? `#${num}` : 'Il feedback'} è In coda come lavoro server.${fiducia}`, fiducia ? 'err' : 'ok');
+        toast(`${num ? `#${num}` : 'Il feedback'} è nella ${TAB_LABELS.queue} come lavoro server.${fiducia}`, fiducia ? 'err' : 'ok');
       }
       // Nell'attesa l'owner può aver aperto un ALTRO feedback. Il dato è
       // salvato lo stesso e la lista si ridisegna, ma il pannello NON si tocca:
       // chiuderlo adesso chiuderebbe il dettaglio dell'altro feedback, che
       // sparirebbe sotto le mani senza motivo apparente.
-      if (selectedId !== id) { renderList(); return; }
+      if (selectedId !== id) { renderList(); return { ok: true }; }
       // La segnalazione cambia sezione: chiudi il dettaglio e ricalcola la lista.
       selectedId = null;
       mgDetail.hidden = true;
@@ -4333,11 +5045,58 @@
       chiudiConfermaSegno();
       closeSidebar();
       renderList();
+      return { ok: true };
     } catch (e) {
       setActionsBusy(false);
-      if (selectedId !== id) return;
-      setActionMsg(e.message || 'Errore', 'err');
+      if (selectedId === id) setActionMsg(e.message || 'Errore', 'err');
+      return { ok: false, motivo: e.message || 'errore' };
     }
+  }
+
+  // «Fidato e in coda» (#3140): Segna fidato e poi «→ In coda», i due cammini di sempre. Se il secondo non va resta
+  // fidato, e il messaggio dice che non è in coda e perché.
+  const TITOLO_FIDATO_IN_CODA = 'Segna fidato e mette in coda';
+  async function fidatoEInCodaGesto(id) {
+    const fb = allFeedbacks.find((f) => f._id === id);
+    if (!fb || !isAdmin || azioniInVolo || !MR.fidatoEInCoda(fb, opzSezioni())) return;
+    const num = FB.formatNum(fb.seq, fb.subSeq);
+    const chi = num ? ` (#${num})` : '';
+    const dove = (testo, tono) => { if (selectedId === id) setActionMsg(testo, tono); else setManageMsg(testo, tono); };
+    setActionsBusy(true);
+    dove('Lo segno fidato…', '');
+    let r;
+    try {
+      r = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id });
+      if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
+    } catch (e) {
+      setActionsBusy(false);
+      dove(`Non segnato fidato${chi}, quindi nemmeno messo in coda: ${e.message || 'Errore'}`, 'err');
+      return;
+    }
+    const ora = allFeedbacks.find((f) => f._id === id) || fb;
+    fiduciaScritta(ora, true, r);
+    setActionsBusy(false);
+    renderList();
+    updateTabCounts();
+    if (ora.fiducia !== 'fidato') {
+      if (selectedId === id) { reflectManage(ora); renderActions(ora); }
+      dove(`Resta non fidato${chi}: porta una radice che nessun timbro toglie, la vedi qui sotto. Non l’ho messo in coda.`, 'err');
+      return;
+    }
+    // Il server l'ha già messo in coda con la fiducia (#2617): il secondo gesto non serve.
+    if (r.rimessoInCoda || r.inCoda) {
+      if (selectedId === id) openDetail(id, { ridisegno: true });
+      toast(`Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`, 'ok');
+      return;
+    }
+    if (selectedId !== id) openDetail(id);
+    reflectManage(ora);
+    renderActions(ora);
+    const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
+    const verso = `→ ${TAB_LABELS.queue}`;
+    const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: `questa scheda non offre più «${verso}»` };
+    if (esito.ok) { toast(`Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`, 'ok'); return; }
+    dove(`È fidato${chi}, ma non è entrato nella ${TAB_LABELS.queue}: ${esito.motivo}. Riprova con «${verso}».`, 'err');
   }
 
   // Riapertura di un fix già uscito. Come la gemella: chiede COSA manca e lo appende alla
@@ -4403,7 +5162,7 @@
     // senza note, e appenderci sopra il motivo le cancellerebbe.
     const fb = await feedbackCompleto(selectedId);
     if (!fb) { setActionMsg(CONVERSAZIONE_NON_ARRIVATA, 'err'); return; }
-    const azione = MR.ownerActionFor(fb, 'reopen', { releasedVersion });
+    const azione = MR.ownerActionFor(fb, 'reopen', opzSezioni());
     if (!azione) {
       chiudiRiapertura();
       renderActions(fb);
@@ -4777,7 +5536,7 @@
     }
     // Lo stesso guardiano delle azioni di stato: in coda ci si rimette solo da dove la tabella
     // condivisa lo prevede.
-    if (fb && !MR.ownerActionAllowsStatus(fb, 'todo', { releasedVersion })) {
+    if (fb && !MR.ownerActionAllowsStatus(fb, 'todo', opzSezioni())) {
       setClarifyMsg('Lo stato di questa segnalazione è cambiato: aggiorna e riprova.', 'err');
       return;
     }
@@ -4933,6 +5692,8 @@
       // la scrittura è riuscita davvero, e rientrando deve trovare quello che ha salvato.
       if (fb) fb.userNote = frase;
       userNoteSpedito.delete(id);
+      // Un'unita del pacchetto rimasta senza frase: il prossimo salvataggio la rimanda invece di dire «Nessuna modifica».
+      if (r.unite && r.unite.fallite.length) userNoteSpedito.set(id, FRASE_IGNOTA);
       // 3) La SCHERMATA si tocca solo se è ancora quella di questo feedback, o il salvataggio
       // dopo manderebbe il messaggio di uno al mittente dell'altro.
       if (selectedId !== id) return true;
@@ -4947,7 +5708,10 @@
       // Il tasto porta il segno di quello che c'è a destinazione: da chiuso è l'unico posto dove si
       // vede che una frase esiste.
       riflettiFrase(frase);
-      setUserNoteMsg(frase ? 'Salvata' : 'Frase rimossa', 'ok');
+      const unite = r.unite || { aggiornate: [], fallite: [] };
+      const nums = (l) => l.map((x) => (x.num ? `#${x.num}` : '')).filter(Boolean).join(', ');
+      if (unite.fallite.length) setUserNoteMsg(`Salvata, ma non sulle unite ${nums(unite.fallite) || 'del pacchetto'}: riprova`, 'err');
+      else setUserNoteMsg(unite.aggiornate.length ? `Salvata, anche su ${nums(unite.aggiornate.map((num) => ({ num })))}` : (frase ? 'Salvata' : 'Frase rimossa'), 'ok');
       renderThread(fb);
       return true;
     } catch (e) {
@@ -5036,6 +5800,8 @@
       // Niente da spedire perché a destinazione c'è già questa riga: è quello che l'owner vuole
       // sapere premendo il tasto.
       const testo = fraseInCasella();
+      // L'esito appena scritto dal salvataggio automatico (partito lasciando la casella) dice anche le unite: resta.
+      if (testo && /^Salvata/.test(mgUserNoteMsg.textContent || '') && /mg-ok/.test(mgUserNoteMsg.className)) return;
       setUserNoteMsg(testo ? 'Salvata' : 'Nessuna frase', 'ok');
       return;
     }
@@ -5104,9 +5870,64 @@
     return b;
   }
 
+  // La classe di rischio della consegna (#2505): in fondo alla fila, si apre nel pannello di destra come una forma.
+  function renderClasse(fb) {
+    if (!mgClasse) return;
+    const v = MR.vistaConsegna(fb && fb.consegna);
+    mgClasse.hidden = !v;
+    if (!v) return;
+    mgClasse.textContent = v.classe;
+    mgClasse.className = `mg-classe mg-classe--${v.classe}${livelloAperto === 'consegna' ? ' mg-classe--scelta' : ''}`;
+    mgClasse.title = v.titolo;
+    mgClasse.setAttribute('aria-label', v.titolo);
+    mgClasse.onclick = () => openSidebarConsegna(fb);
+  }
+
+  function openSidebarConsegna(fb) {
+    const v = MR.vistaConsegna(fb && fb.consegna);
+    if (!v) return;
+    segnaForma('consegna');
+    giudiceAperto = null;
+    const body = document.createElement('div');
+    const testo = (tag, cls, t) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = t; return el; };
+    const righe = document.createElement('div');
+    righe.className = 'mg-liv-righe';
+    for (const r of v.righe) {
+      const el = document.createElement('div');
+      el.className = 'mg-liv-riga';
+      el.append(testo('strong', '', `${r.etichetta}:`), testo('span', '', (r.etichetta === 'Quando' && formatDateTime(r.valore)) || r.valore));
+      righe.appendChild(el);
+    }
+    body.appendChild(righe);
+    const lista = (voci) => {
+      const ul = document.createElement('ul');
+      ul.className = 'mg-consegna-lista';
+      for (const [t, segnalato] of voci) ul.appendChild(testo('li', segnalato ? 'mg-consegna-segnalato' : '', t));
+      return ul;
+    };
+    if (!v.leggibile) body.appendChild(testo('div', 'mg-liv-testo', 'La tabella, gli elementi e il motivo sono cifrati con la tua chiave, che qui non c\'è.'));
+    if (v.motivo) body.append(testo('div', 'mg-consegna-sez', 'Motivo'), testo('div', 'mg-liv-testo', v.motivo));
+    if (v.prova.riepilogo) {
+      body.append(testo('div', 'mg-consegna-sez', `Test nuovi: ${v.prova.riepilogo}`));
+      if (v.prova.casi.length) body.appendChild(lista(v.prova.casi.map((c) => [c.testo, c.segnalato])));
+    }
+    if (v.prova.nonProvato) body.appendChild(testo('div', 'mg-liv-testo', v.prova.nonProvato));
+    if (v.criteri.length) {
+      body.append(testo('div', 'mg-consegna-sez', 'Criteri'));
+      body.appendChild(lista(v.criteri.map((c) => [`${c.n}. ${c.nome}, ${c.esito}: ${c.testo}`, false])));
+    }
+    if (v.elementi.length) {
+      body.append(testo('div', 'mg-consegna-sez', 'Elementi nuovi'));
+      body.appendChild(lista(v.elementi.map((e) => [`${e.nome}: ${e.perche} ${e.azioni.map((a) => `${a.azione}: ${a.testo}`).join('; ')}`, false])));
+    } else if (v.nessunElemento) body.append(testo('div', 'mg-consegna-sez', 'Elementi nuovi'), testo('div', 'mg-liv-testo', v.nessunElemento));
+    openSidebar('Consegna', '');
+    mgSideBody.replaceChildren(body);
+  }
+
   function renderLivelliRow(fb) {
     if (!mgLivelliRow || !mgForme) return;
     mgForme.replaceChildren();
+    renderClasse(fb);
 
     // Stato illeggibile: le forme nascerebbero da un `unlabeled` inventato e direbbero «in
     // attesa del giudizio» su una chiusa. Al loro posto si dice solo: aperta o chiusa.
@@ -5263,7 +6084,10 @@
       .filter((f) => f && typeof f.url === 'string' && f.url)
       .map((f) => ({ kind: 'file', url: f.url, name: f.name, type: f.type }));
     // L'autore dalla stessa regola della testata, o le due righe dello stesso dettaglio si contraddicono.
-    appendBubble(fromModel ? 'model' : 'user', authorMetaOf(fb).label, esc(fb.text || ''), imgs.concat(files));
+    // Versione ed errori partiti col feedback (#2117), ripiegati sotto il testo: servono a chi lo lavora, non a chi lo legge.
+    const diagnosi = typeof fb.diagnosi === 'string' && fb.diagnosi.trim()
+      ? `<details class="mg-diagnosi"><summary>Versione ed errori recenti</summary><pre>${esc(fb.diagnosi)}</pre></details>` : '';
+    appendBubble(fromModel ? 'model' : 'user', authorMetaOf(fb).label, esc(fb.text || '') + diagnosi, imgs.concat(files));
 
     // filoSummary può arrivare troncato: si ripiega sul parere dai verdetti (vedi
     // isCompleteSummary), per non mostrare né una frase spezzata né un falso «nessun parere».
@@ -5284,7 +6108,7 @@
       // una cifrata è la macchina a inventarsi che aspetta, perché la sezione
       // qui non si legge. Senza il criterio si dice solo il fatto: nessun
       // verdetto è mai arrivato, punto. La gemella quella frase non la scrive.
-      else if (statoLeggibile(fb) && MR.manageTabFor(fb, { releasedVersion }) === 'inbox') {
+      else if (statoLeggibile(fb) && MR.schedaDiStato(fb, opzSezioni()) === 'inbox') {
         opinionHtml = '<em>Filo non ha ancora un parere su questo feedback (giudici non attivi).</em>';
       } else {
         opinionHtml = '<em>I giudici non hanno mai valutato questo feedback.</em>';
@@ -5360,22 +6184,36 @@
     }
     if (noteAperte.id !== fb._id) noteAperte = { id: fb._id, chiavi: new Set() };
     const turni = TH.splitNotes(notes);
+    const bolle = [];
     turni.forEach((seg, i) => {
       const when = seg.ts ? ` — ${seg.ts}` : '';
       const who = seg.role === 'user' ? `Tu${when}` : `Filo (lavorazione${when})`;
       const corpo = seg.role === 'user' ? esc(seg.body) : markdownHtml(seg.body);
       const b = appendBubble(seg.role === 'user' ? 'user' : 'model', who, corpo, seg.attachments);
+      if (seg.role !== 'user') collegaNumeri(b.querySelector('.mg-bubble-body') || b, fb._id);
+      bolle.push(b);
       const chiave = `${i}:${seg.body.length}`;
       // L'ultima nota è quella che si legge: resta aperta, e resta aperta anche quando un turno nuovo
       // arriva mentre la si legge (niente che si richiude da solo).
       if (i === turni.length - 1) noteAperte.chiavi.add(chiave);
       else if (righeStimate(seg.body) > NOTA_RIGHE_MAX) ripiegaNota(b, chiave);
     });
+    segnaFiduciaNote(fb, notes, bolle);
     appendFraseBubble(fb);
     // La copia che si sta leggendo è rimasta indietro e il tentativo di
     // rileggerla non è tornato: si dice in coda alla conversazione, dove
     // l'owner sta già guardando.
     if (fb._dettaglioMancato) appendRiprovaDettaglio();
+  }
+
+  // Le impronte si calcolano dopo il disegno; una bolla che un ridisegno ha già tolto non si segna.
+  function segnaFiduciaNote(fb, notes, bolle) {
+    window.SN_FEEDBACK_THREAD.fiduciaDelleNote(notes, fb[window.SN_FEEDBACK_THREAD.CAMPO_NOTE_FIDATE]).then((turni) => {
+      turni.forEach((t, i) => {
+        const who = bolle[i] && bolle[i].isConnected ? bolle[i].querySelector('.mg-bubble-who') : null;
+        if (who) who.insertAdjacentHTML('beforeend', fiduciaSegnoHtml(null, MR.segnoFiduciaNota(t.fidata)));
+      });
+    }).catch(() => {});
   }
 
   // La riga che leggerà chi ha segnalato è l'ULTIMO turno: l'unica cosa che il mittente vede
@@ -5405,12 +6243,14 @@
     giudiceAperto = null;
     if (mgForme) mgForme.querySelectorAll('.mg-forma--scelta')
       .forEach((el) => el.classList.remove('mg-forma--scelta'));
+    if (mgClasse) mgClasse.classList.remove('mg-classe--scelta');
   }
 
   // Segna quale forma guarda il pannello: con cinque forme in fila non si saprebbe più quale si
   // era premuta.
   function segnaForma(key) {
     livelloAperto = key || null;
+    if (mgClasse) mgClasse.classList.toggle('mg-classe--scelta', livelloAperto === 'consegna');
     if (!mgForme) return;
     mgForme.querySelectorAll('.mg-forma').forEach((el) => {
       el.classList.toggle('mg-forma--scelta', el.dataset.livello === livelloAperto);
@@ -5428,7 +6268,8 @@
     el.classList.remove('show');
     mgToastTempi.lascia(el);
   }
-  function toast(text, kind, ms) {
+  // `azione` ({ testo, fai }): un tasto nell'avviso, come «Annulla» dopo uno spostamento di posto (#3114).
+  function toast(text, kind, ms, azione) {
     let el = document.getElementById('mgToast');
     if (!el) {
       el = document.createElement('div');
@@ -5446,12 +6287,20 @@
     }
     el.textContent = String(text || '');
     el.dataset.kind = kind || '';
+    if (azione && typeof azione.fai === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn mg-toast-azione';
+      b.textContent = String(azione.testo || 'Annulla');
+      b.addEventListener('click', (e) => { e.stopPropagation(); nascondiToast(el); azione.fai(); });
+      el.appendChild(b);
+    }
     void el.offsetWidth;
     el.classList.add('show');
     if (mgToastTempo) mgToastTempo.annulla();
     // Le frasi degli esiti sono lunghe: quattro secondi e mezzo per leggerle,
     // di più quando chi chiama ne mette insieme più d'una.
-    mgToastTempo = mgToastTempi.avvia(window.SN_AVVISI.durata(Math.max(4500, Number(ms) || 0)), () => nascondiToast(el));
+    mgToastTempo = mgToastTempi.avvia(window.SN_AVVISI.durata(Math.max(4500, Number(ms) || 0), { testo: el.textContent }), () => nascondiToast(el));
   }
 
   // ── Il pannello di un livello ─────────────────────────────────────────────
@@ -5462,6 +6311,7 @@
   // le strade di una fusione ferma senza richiesta e «Salta il controllo» dell'audit.
   function openSidebarLivello(fb, key) {
     if (!fb) return;
+    if (key === 'consegna') { openSidebarConsegna(fb); return; }
     const liv = MR.livelloPer(fb, key, opzioniLivelli(fb));
     if (!liv) return;
     segnaForma(key);
@@ -5487,6 +6337,7 @@
         el.appendChild(et); el.appendChild(va);
         righe.appendChild(el);
       }
+      collegaNumeri(righe, fb._id);
       body.appendChild(righe);
     }
 
@@ -5502,7 +6353,7 @@
     if (liv.key === 'l5') body.appendChild(pannelloFusione(fb, liv));
     const strade = liv.key === 'l5' ? pannelloStradeFusione(fb, liv) : null;
     if (strade) body.appendChild(strade);
-    if (mostraSaltaAudit(fb, liv)) body.appendChild(pannelloSaltaAudit(fb));
+    if (mostraSaltaAudit(fb, liv)) body.appendChild(pannelloSaltaAudit(fb, liv));
     if (liv.key === 'l3' && rispostaOfferta(fb)) body.appendChild(pannelloRisposta(fb));
 
     // Un ridisegno a metà risposta non porta via il cursore a chi sta scrivendo.
@@ -5529,6 +6380,26 @@
       return;
     }
     t.innerHTML = markdownHtml(p.testo);
+    collegaNumeri(t, selectedId);
+  }
+
+  // Un «#N» scritto da chi lavora (il derivato dove l'owner risponde, #1202.1) apre quel feedback, se la lista lo
+  // conosce e non è la pratica stessa.
+  function collegaNumeri(radice, tranneId) {
+    if (!window.SN_MANAGE_NUMERI) return;
+    window.SN_MANAGE_NUMERI.collega(radice, (num) => {
+      const trovati = feedbacksColNumero(num);
+      return trovati.length > 0 && !(tranneId && trovati.every((f) => f._id === tranneId));
+    });
+  }
+  if (window.SN_MANAGE_NUMERI) {
+    window.SN_MANAGE_NUMERI.aggancia({
+      apri: (num) => apriFeedbackDi(null, num),
+      menu: (x, y, num) => apriMenu(x, y, [
+        { testo: `Apri #${num}`, azione: () => apriFeedbackDi(null, num) },
+        { testo: `Copia #${num}`, titolo: 'Il numero con cui parlarne', azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); } },
+      ]),
+    });
   }
 
   // La frase del quadrato aperto segue le fusioni in volo e decise anche quando il pannello
@@ -5549,9 +6420,16 @@
     const host = document.createElement('div');
     const ferme = Array.isArray(liv.richieste) ? liv.richieste : [];
     if (!UI || !ferme.length || !isAdmin) return host;
+    // Chi riallinea una fusione approvata e non avvenuta lo dice lo stato della pratica, come il quadrato (#1425).
+    const stato = liv.statoFusione;
+    const ria = liv.riallineamento || {};
+    const riallineamento = stato === 'da_riallineare' || stato === 'riallineamento_fallito' || stato === 'attende_domanda'
+      ? () => ({ inCorso: stato === 'da_riallineare', domanda: ria.domanda || '' })
+      : null;
     UI.render(host, opzioniFusioni({
       requests: ferme.filter((r) => !r.used),
       failed: ferme.filter((r) => r.used),
+      ...(riallineamento ? { riallineamento } : {}),
     }));
     host.hidden = false;
     return host;
@@ -5565,12 +6443,12 @@
   };
   function titoloStrada(fb, key) {
     if (key !== 'accept') return ACTION_TITLE[key] || '';
-    return MR.isLocalOnly(fb) ? 'Torna In coda come lavoro server e il lavoro si rifà' : 'Torna in coda e le routine rifanno il lavoro';
+    return MR.isLocalOnly(fb) ? `Torna nella ${TAB_LABELS.queue} come lavoro server e il lavoro si rifà` : 'Torna in coda e le routine rifanno il lavoro';
   }
   function pannelloStradeFusione(fb, liv) {
     if (!isAdmin) return null;
     const strade = (liv.pannello.azioni || []).map((k) => STRADE_FUSIONE[k]).filter(Boolean)
-      .map((s) => ({ ...s, azione: MR.ownerActionFor(fb, s.key, { releasedVersion }) }))
+      .map((s) => ({ ...s, azione: MR.ownerActionFor(fb, s.key, opzSezioni()) }))
       .filter((s) => s.azione);
     if (!strade.length) return null;
     const box = document.createElement('div');
@@ -5591,10 +6469,12 @@
     b.className = 'sn-btn' + (s.primary ? '' : ' sn-btn-secondary');
     b.id = s.id;
     b.dataset.strada = s.key;
-    b.textContent = s.label;
-    b.title = titoloStrada(fb, s.key);
+    // Su una bocciatura la strada è la stessa del tasto della riga, col suo nome (#2575).
+    const correzione = !!(s.azione && s.azione.correzione);
+    b.textContent = correzione ? s.azione.label : s.label;
+    b.title = correzione ? TITOLO_CORREZIONE : titoloStrada(fb, s.key);
     b.disabled = azioniInVolo;
-    b.addEventListener('click', () => applyAction(s.azione, null));
+    b.addEventListener('click', (e) => applyAction(s.azione, null, { btn: b, detail: e.detail }));
     return b;
   }
 
@@ -5660,44 +6540,16 @@
       toast(m.text, m.kind === 'ok' ? 'ok' : 'err');
       // La richiesta nuova sta negli elenchi, una pratica che ha cambiato stato nel documento: si rilegge tutto.
       // Riaperta, la frase serve finché la richiesta non è nel pannello: una scadenza futura non deve ritrovarla lì.
-      Promise.resolve(loadMergeApprovals()).finally(() => { if (m === RIAPRI_ESITI.aperta) esitiRiapertura.delete(id); });
+      Promise.resolve(loadMergeApprovals(null, { fresco: true })).finally(() => { if (m === RIAPRI_ESITI.aperta) esitiRiapertura.delete(id); });
       if (m === RIAPRI_ESITI.non_ferma) refreshFromRemote({ force: true }).catch(() => {});
     });
     return box;
   }
 
-  // «Salta il controllo» si offre su una bocciatura dell'audit — e anche sulle
-  // pratiche vecchie, ferme prima che l'audit lasciasse traccia: lì il segno è
-  // lo stato (`design` con motivo `secaudit`). Senza questo secondo caso quelle
-  // pratiche non avrebbero nessuna via d'uscita.
+  // Quando il salto si offre lo decide MR.saltoAuditOfferto, la stessa regola della pagina da browser.
   function mostraSaltaAudit(fb, liv) {
-    if (!isAdmin || !liv || liv.key !== 'l4') return false;
-    if (liv.pannello.azioni.includes('salta_l4')) return true;
-    if (liv.esito !== 'nonfatto') return false;
-    const n = MR.normalizeStatus(fb);
-    return n.status === 'design' && n.statusReason === 'secaudit';
+    return !!(isAdmin && liv && liv.key === 'l4' && liv.pannello.azioni.includes('salta_l4'));
   }
-
-  // Ogni esito del server detto in italiano. Uno che questo client non conosce si scrive
-  // grezzo: meglio grezzo che muto, e mai un «fatto» al posto di un guasto.
-  const SALTA_ESITI = {
-    fuso: { kind: 'ok', text: 'Saltato: il lavoro è entrato in main.' },
-    bloccato: { kind: 'ok', text: 'Saltato. Il cancello di fusione ha fermato il ramo: ora aspetta il tuo via libera sul quadrato.' },
-    conflitto: { kind: 'err', text: 'Saltato, ma il ramo è in conflitto con main: torna in lavorazione per riallinearlo.' },
-    ramo_assente: { kind: 'err', text: 'Il ramo di questa pratica non c’è più: non c’è niente da fondere.' },
-    feedback_assente: { kind: 'err', text: 'Il server non trova questa segnalazione.' },
-    non_saltabile: { kind: 'err', text: 'Qui non c’è un controllo da saltare: l’audit non ha bocciato niente.' },
-    non_owner: { kind: 'err', text: 'Questo lo può fare solo il proprietario.' },
-    guasto: { kind: 'err', text: 'GitHub non risponde. Il salto è registrato: ripremi quando torna su.' },
-    // Un lavoro anche sul server passa dal cancello del server: prima l'app, poi il server.
-    attesa_server: { kind: 'ok', text: 'Saltato. Il lavoro tocca anche il server: entra in main quando la suite di filo-security è verde, prima l’app e poi il server.' },
-    server_al_pc: { kind: 'ok', text: 'Saltato. La parte del server la porta su main il tuo PC: npm run orchestra -- fusioni-server.' },
-    rimandato: { kind: 'err', text: 'Saltato, ma il lavoro torna alle routine per un altro giro prima di entrare in main.' },
-    all_owner: { kind: 'err', text: 'Saltato, ma il cancello del server non lo fonde: la pratica torna a te, col motivo nella conversazione.' },
-    // Il salto vale per la versione che verifica e audit hanno letto (#1040.1): niente fusione e niente richiesta.
-    mosso: { kind: 'err', text: 'Dopo i controlli il ramo ha preso commit che nessuno ha letto, quindi non entra in main e non chiede il tuo via libera. Rimandala in lavorazione e un giro nuovo li leggerà.', giroNuovo: true },
-    senza_controllo: { kind: 'err', text: 'Non trovo quale versione del ramo hanno letto i controlli, e senza quella il ramo non entra in main. Rimandala in lavorazione per un giro nuovo.', giroNuovo: true },
-  };
 
   // Un esito che chiede un giro nuovo resta per pratica: la rilettura dopo l'esito ridisegna il pannello e
   // riproporrebbe il salto. Vale finché stato e audit sono quelli su cui il server ha risposto.
@@ -5708,19 +6560,26 @@
     return JSON.stringify([n.status, n.statusReason || '', l4.esito || '', l4.at || '']);
   }
 
-  function pannelloSaltaAudit(fb) {
+  function pannelloSaltaAudit(fb, liv) {
     const fermo = esitiSalta.get(fb._id);
-    const azione = fermo && fermo.firma === firmaSalta(fb) && MR.ownerActionFor(fb, 'accept', { releasedVersion });
+    const azione = fermo && fermo.firma === firmaSalta(fb) && MR.ownerActionFor(fb, 'accept', opzSezioni());
     if (azione) return pannelloSaltoFermo(fb, fermo.m, azione);
     if (fermo) esitiSalta.delete(fb._id);
+    // Lo sha mostrato nel pannello parte col salto: un ramo andato avanti dopo l'audit non si salta alla cieca (#1502).
+    const sha = (liv && liv.pannello && liv.pannello.sha) || '';
+    // #3173: con i file delle guardie nel testo, lo stesso tasto vale anche come sì alla fusione (una richiesta sola).
+    const conSi = !!(liv && liv.pannello && liv.pannello.conSi);
+    const etichetta = conSi ? 'Salta e approva' : 'Salta il controllo';
     const box = document.createElement('div');
     box.className = 'mg-liv-azioni';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-btn sn-btn-secondary';
     btn.id = 'mgSaltaL4Btn';
-    btn.textContent = 'Salta il controllo';
-    btn.title = 'Hai letto cosa ha trovato l’audit e vai avanti lo stesso. Il cancello di fusione resta: può fermare il ramo comunque.';
+    btn.textContent = etichetta;
+    btn.title = conSi
+      ? 'Hai letto cosa ha trovato l’audit e quali file vogliono il tuo sì alla fusione: un clic vale per tutti e due.'
+      : 'Hai letto cosa ha trovato l’audit e vai avanti lo stesso. Il cancello di fusione resta: può fermare il ramo comunque.';
     const esito = document.createElement('span');
     esito.className = 'mg-liv-esito';
     esito.setAttribute('role', 'status');
@@ -5730,9 +6589,7 @@
     let timer = null;
     const disarma = () => {
       armato = false;
-      btn.textContent = 'Salta il controllo';
-      btn.style.minWidth = '';
-      btn.style.minHeight = '';
+      window.SN_CONFERMA_SUL_POSTO.disarma(btn, etichetta);
       if (timer) { clearTimeout(timer); timer = null; }
     };
     btn.addEventListener('click', async (e) => {
@@ -5740,11 +6597,7 @@
       if (armato && e && e.detail > 1) return;
       if (!armato) {
         armato = true;
-        // «Confermi?» è più corto: senza la scatola ferma il secondo clic sul lato destro cadeva fuori dal tasto.
-        const scatola = btn.getBoundingClientRect();
-        btn.style.minWidth = scatola.width + 'px';
-        btn.style.minHeight = scatola.height + 'px';
-        btn.textContent = 'Confermi?';
+        window.SN_CONFERMA_SUL_POSTO.arma(btn, 'Confermi?');
         timer = setTimeout(disarma, 5000);
         return;
       }
@@ -5753,22 +6606,23 @@
       esito.dataset.kind = 'wait';
       esito.textContent = 'Chiedo al server…';
       try {
-        const r = await sendToMain({ type: LIVELLO4_SALTA, feedbackId: fb._id });
+        const r = await sendToMain(Object.assign({ type: LIVELLO4_SALTA, feedbackId: fb._id }, sha ? { sha } : {}));
         if (!r || r.ok === false) throw new Error((r && r.error) || 'Non riuscito.');
         // Bloccata senza richiesta: la pratica resta sul controllo di sicurezza, e il via libera sul quadrato non c'è (#1040).
+        // Il resto: le stesse frasi della pagina da browser; sul blocco del cancello conta lo stato della richiesta (#486).
         const m = (r.esito === 'bloccato' && !r.requestId)
-          ? { kind: 'err', text: 'Saltato, ma la richiesta per il tuo via libera non c’è. Il motivo è nella conversazione. Rilancia «Salta il controllo».' }
-          : SALTA_ESITI[r.esito] || { kind: 'err', text: `Il server ha risposto: ${r.esito || 'niente'}.` };
+          ? { kind: 'err', text: 'Saltato, ma la richiesta di fusione non si è registrata: nessuna fusione è avvenuta. Il motivo è nella conversazione. Rilancia «Salta il controllo».' }
+          : window.SN_MERGE_APPROVALS.skipOutcomeMessage(r);
         esito.dataset.kind = m.kind;
         esito.textContent = m.text;
-        toast(m.text, m.kind === 'ok' ? 'ok' : 'err');
+        toast(m.text, m.kind === 'ok' ? 'ok' : (m.kind === 'warn' ? '' : 'err'));
         if (m.giroNuovo) {
           esitiSalta.set(fb._id, { m, firma: firmaSalta(fb) });
           ridisegnaPannelloAperto();
         }
         // L'esito cambia il pentagono e (se si è aperta una richiesta) il
         // quadrato: si rilegge tutto invece di indovinare.
-        setTimeout(() => { loadMergeApprovals(); refreshFromRemote({ force: true }).catch(() => {}); }, 800);
+        setTimeout(() => { loadMergeApprovals(null, { fresco: true }); refreshFromRemote({ force: true }).catch(() => {}); }, 800);
       } catch (e) {
         esito.dataset.kind = 'err';
         esito.textContent = e.message || 'Non riuscito.';
@@ -6004,13 +6858,30 @@
   // Se il freno sulle pagine scatta, la pagina lo dice (loadHitCap → «N+»).
   let caricoIncompleto = false;
   function leggiTutti() {
-    return FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true });
+    return liveSources.leggiTutti();
+  }
+
+  // Mentre il main apre le buste dice a che punto è (#3129): un numero vero invece della sola attesa.
+  const AVANZAMENTO = window.SN_MSG?.MSG?.FEEDBACK_LISTA_AVANZAMENTO || 'feedback_lista_avanzamento';
+  // `always`: in italiano le cifre si raggruppano solo da 10.000, e «2300 di 5867» si legge peggio.
+  const conPunti = (n) => Number(n).toLocaleString('it-IT', { useGrouping: 'always' });
+  if (window.filo && typeof window.filo.onBroadcast === 'function') {
+    window.filo.onBroadcast((m) => {
+      if (!m || m.type !== AVANZAMENTO || mgListLoading.hidden) return;
+      if (!Number.isInteger(m.fatte) || !Number.isInteger(m.di) || m.di <= 0) return;
+      mgListLoading.textContent = `Caricamento… ${conPunti(Math.min(m.fatte, m.di))} di ${conPunti(m.di)}`;
+    });
   }
 
   async function loadData() {
-    mgListLoading.hidden = false;
-    mgList.hidden = true;
-    mgListEmpty.hidden = true;
+    // Una ricarica (Ri-valuta, riprova) lascia lista e dettaglio dove sono finché arrivano i dati nuovi (#1332).
+    const ricarica = dataLoaded && !loadFailed;
+    if (!ricarica) {
+      mgListLoading.textContent = 'Caricamento…';
+      mgListLoading.hidden = false;
+      mgList.hidden = true;
+      mgListEmpty.hidden = true;
+    }
 
     // DB3: la versione in esecuzione è per definizione l'ultima rilasciata (l'owner gira una
     // build pubblicata). Si legge dal recap aggiornamento, che il main calcola.
@@ -6035,11 +6906,18 @@
       // lista vera arrivata dopo non li sovrascrive (era una gara persa a caso,
       // e più il caricamento è veloce più spesso la si perdeva).
       if (testDataInjected) return;
-      allFeedbacks = fresh;
+      allFeedbacks = ricarica ? LIVE.ricarica(allFeedbacks, fresh) : fresh;
       dataLoaded = true;
+      caricaLocali();
       loadFailed = false;
     } catch (err) {
       if (testDataInjected) return;
+      // Una ricarica non riuscita lascia quello che c'era, e lo dice.
+      if (ricarica) {
+        console.error('[manage] ricarica non riuscita:', err);
+        setManageMsg('Lista non ricaricata: resta quella di prima, si riallinea da sola al prossimo giro.', 'err');
+        return;
+      }
       // Il guasto va RICORDATO, non scritto una volta sola: il primo click su una scheda rirende
       // il riquadro, e senza il flag ci scriverebbe «Nessun feedback» al posto di un guasto.
       loadFailed = true;
@@ -6054,22 +6932,21 @@
       return;
     }
 
-    // S1.3: decifratura batch dei campi FENC1: — una sola IPC per tutta la lista. Non admin o
-    // modulo assente → valori invariati: la dashboard non si rompe, mostra il ciphertext.
-    if (isAdmin && allFeedbacks.length > 0) {
-      try {
-        const r = await sendToMain({ type: 'feedback_decrypt_fields', list: allFeedbacks });
-        if (testDataInjected) return;
-        if (r && r.ok && Array.isArray(r.list)) allFeedbacks = r.list;
-      } catch (_) { /* fallback: render con valori cifrati */ }
-    }
-    if (testDataInjected) return;
-
+    // Le righe arrivano già in chiaro dal main (#3129): niente secondo viaggio della lista.
     reindexByClient();
     domandeRileggonoLista();
-    renderList();
+    if (ricarica) ridisegnaListaAlSuoPosto();
+    else renderList();
+    ridisegnaDettaglioAperto();
     aggiornaSeguiti();
     live.segnaRiuscito();
+  }
+
+  // Il dettaglio aperto segue i dati nuovi al suo posto (#1332), come al giro dal vivo: una bozza lo trattiene finché
+  // c'è, e il documento si rilegge solo se è cambiato (dettaglioDaRileggere).
+  function ridisegnaDettaglioAperto() {
+    if (!selectedId || closeDetailIfGone()) return;
+    ridisegnaRispettandoLaBozza(selectedId);
   }
 
   // Indice per mittente (il pannello laterale lo usa). Si rifà a ogni
@@ -6099,7 +6976,7 @@
 
   // ── Aggiornamento continuo ────────────────────────────────────────────────
   // Solo mentre qualcuno guarda: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md. Il giro
-  // della pagina è quello condiviso con la pagina Feedback (SN_FEEDBACK_LIVE_PAGINA); qui solo gli agganci.
+  // della pagina sta in SN_FEEDBACK_LIVE_PAGINA; qui solo gli agganci.
   const LIVE = window.SN_FEEDBACK_LIVE;
   // Sorgenti sostituibili dagli spec (che non hanno Firestore); `giro` lo mette il modulo (il main).
   const liveSources = {
@@ -6109,6 +6986,7 @@
     // massimo: una richiesta appesa terrebbe il pannello su «Caricamento…» e
     // dietro di sé tutti i tasti che scrivono sulla conversazione.
     getDettagli: (ids) => FB.getMany(ids, { timeoutMs: 20000 }),
+    leggiTutti: () => FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true }),
   };
   const live = window.SN_FEEDBACK_LIVE_PAGINA.crea({
     nome: 'manage',
@@ -6123,8 +7001,11 @@
     ridisegna: ({ ids, righe, removed }) => {
       rerenderAfterLive(ids);
       fsSegueLive(righe, removed).catch(() => {});
+      caricaLocali();
     },
     senzaNovita: ({ giro }) => {
+      // L'indice dei locali cambia senza che cambi una scheda: si rilegge a ogni giro.
+      caricaLocali();
       // Niente di nuovo, ma una scheda sparita in un giro precedente (tenuta
       // aperta per una bozza) può chiudersi ora che la bozza non c'è più.
       closeDetailIfGone();
@@ -6132,7 +7013,7 @@
       // statistiche seguono anche questo giro (feedback #496).
       if (giro && live.inVista()) fsSegueLive([], []).catch(() => {});
     },
-    rileggiFusioni: () => { if (isAdmin) loadMergeApprovals(); },
+    rileggiFusioni: () => { if (isAdmin) loadMergeApprovals(null, { dalGiro: true }); },
     avvisi: (testo) => segnaAvvisoGiro(testo),
     segno: () => { aggiornaSegnoFerma(); domandeDalVivo(); },
     quandoInVista: () => domandeDalVivo(),
@@ -6157,8 +7038,9 @@
   const stopLive = () => live.stop();
   const aggiornaSeguiti = () => live.aggiornaSeguiti();
 
+  // Un originale assorbito in un pacchetto non sta in nessuna scheda (#2270): si apre dove si è.
   function sezioneDi(fb) {
-    if (!sezioniAttendibili() || !statoLeggibile(fb)) return null;
+    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb)) return null;
     return MR.manageTabFor(fb, opzSezioni());
   }
 
@@ -6281,6 +7163,8 @@
   // ridisegnare". I chiamanti veri il valore lo ignorano.
   function rerenderAfterLive(touched) {
     if (!dataLoaded) return false;
+    // Una riga cambiata altrove può aver cambiato la fila: i posti si rileggono (#3114).
+    if (FILA && isAdmin && FILA.attiva() && touched && touched.size) FILA.chiedi({ forza: true });
     if (!searchMode) {
       if (listaOccupata()) rimandaLista();
       else ridisegnaListaAlSuoPosto();
@@ -6335,11 +7219,14 @@
       reindexByClient();
       domandeRileggonoLista();
       renderList();
+      caricaLocali();
       if (opts && opts.dalVivo) {
         live.segnaRiuscito();
         startLive();
       }
     },
+    // Il giro della pagina rilegge l'indice dei locali: gli spec non aspettano il minuto.
+    caricaLocali: () => caricaLocali(),
     // Le soglie dell'orologio, accorciate: un giro vero ogni minuto farebbe
     // aspettare minuti a ogni spec.
     setLiveTiming(t) { live.tempi(t); if (t && t.pollMs) domandePollMs = t.pollMs; },
@@ -6362,6 +7249,11 @@
     },
     // Chi la pagina chiede al giro di seguire con l'ora vera di Firestore.
     idsDaSeguire,
+    // La ricarica intera che fa «Ri-valuta i non filtrati», sulla sorgente `leggiTutti` di setLiveSources.
+    async ricarica() {
+      testDataInjected = false;
+      try { await loadData(); } finally { testDataInjected = true; }
+    },
     // Una riga della lista com'è in mano alla pagina, qualunque sezione la mostri.
     riga(id) { const f = allFeedbacks.find((x) => x._id === id); return f ? { name: f.name, status: f.status } : null; },
     // Aggiornamento continuo: un giro subito (ritorna { changed }), e le
@@ -6393,6 +7285,7 @@
     setAdmin(v) { setIsAdmin(!!v); applyAutoModeGate(); },
     // Ri-legge i contatori del verificatore dalla fonte (IPC) — per i test.
     loadCaps,
+    loadClassi,
     // Ri-legge le scelte sulle sessioni delle routine (IPC) — per i test.
     loadSessions,
     // Ri-legge le pause in corso degli account e della routine server (IPC) — per i test.
@@ -6807,8 +7700,7 @@
       setSmStatus(e.message || 'Errore nel salvataggio', 'err');
     } finally {
       mgSmSaveBtn.disabled = false;
-      clearTimeout(saveSupportModels._t);
-      saveSupportModels._t = setTimeout(() => setSmStatus('', ''), 4000);
+      window.SN_AVVISI.aTempo(mgSmStatus, 4000, () => setSmStatus('', ''));
     }
   }
 
@@ -6964,6 +7856,9 @@
     // Le due letture non dipendono l'una dall'altra: partono insieme.
     const [lista, log] = await Promise.all([
       (async () => {
+        // La lista in pagina è già TUTTI i feedback, tenuta in pari dal giro: rileggerli interi costava migliaia di
+        // letture a ogni apertura (#2470). Il dettaglio che manca (l'esito della sicurezza) lo chiede fsCompletaRighe.
+        if (dataLoaded) return { rows: allFeedbacks.slice(), complete: !caricoIncompleto, ripiego: false };
         try {
           const r = await FB.listAllPaged({});
           return { rows: r.rows, complete: r.complete !== false, ripiego: false };
@@ -7046,13 +7941,14 @@
     if (aperto && !fsRipiego) fsCompletaRighe().then((fatto) => { if (fatto) renderFs(); }).catch(() => {});
   }
 
-  // Una segnalazione NUOVA arrivata col giro è una riga d'elenco: senza i campi
-  // di dettaglio il suo controllo di sicurezza risulterebbe «non letto» (#997).
-  // A scheda davanti la si legge intera, una volta per caricamento.
+  // Una riga d'elenco non porta i campi di dettaglio: il suo controllo di sicurezza risulterebbe «non letto»
+  // (#997). A scheda davanti si leggono intere le sole righe che i conti della finestra chiedono, una volta per
+  // caricamento: le statistiche partono dalla lista in pagina, e leggerle tutte intere era il conto di #2470.
   let fsChiesteIntere = new Set();
   async function fsCompletaRighe() {
+    const servono = new Set((fsStat && fsStat.auditIds && fsStat.auditIds.nonLetti) || []);
     const ids = (fsFeedbacks || [])
-      .filter((f) => f && f._proiezione && f._id && !fsChiesteIntere.has(f._id))
+      .filter((f) => f && f._proiezione && f._id && servono.has(f._id) && !fsChiesteIntere.has(f._id))
       .map((f) => f._id);
     if (!ids.length) return false;
     for (const id of ids) fsChiesteIntere.add(id);
@@ -7259,16 +8155,9 @@
   // so». I conti tornano `null` quando la sorgente non ha risposto.
   // I numeri si scrivono all'italiana, come ovunque in Filo: il punto separa
   // le migliaia e la virgola i decimali (regola: tests/unit/numeriItaliani.test.mjs).
-  const FS_FMT = (() => {
-    try { return new Intl.NumberFormat('it-IT', { useGrouping: true }); } catch (_) { return null; }
-  })();
   function fsCifra(v, decimali) {
     if (typeof v !== 'number' || !Number.isFinite(v)) return String(v);
-    try {
-      return decimali
-        ? v.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: decimali, maximumFractionDigits: decimali })
-        : (FS_FMT ? FS_FMT.format(v) : String(v));
-    } catch (_) { return decimali ? v.toFixed(decimali) : String(v); }
+    return window.SN_NUMERI.cifra(v, decimali ? decimali : { min: 0, max: 3 });
   }
   function fsNum(v) { return v == null ? '—' : fsCifra(v); }
   // «Nome: conto», per ogni etichetta che porta un numero, compresi i
@@ -7940,6 +8829,9 @@
   function fsApriMenu(x, y, voci) {
     fsChiudiMenu();
     if (!voci.length) return;
+    // A icone come il tasto destro di Filo (#2555).
+    const I = window.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run() })) })) return;
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop mg-ctxmenu';
     menu.setAttribute('role', 'menu');
@@ -8245,9 +9137,15 @@
     renderFsEsiti(stat);
     renderFsTrend(stat);
     renderFsAltro(stat);
+    // Il giorno per giorno (#3115): stessa finestra e stessa lista, disegnato da manageAndamento.js.
+    if (window.__mgAndamento) window.__mgAndamento.disegna({ range: fsRange(), feedbacks: fsFeedbacks || [], creatori: fsCreators.slice() });
     renderFsDrill();
     if (mgFsDrillList && scorrimento) mgFsDrillList.scrollTop = scorrimento;
     fsRiprendiFuoco(fuoco);
+    // Una finestra nuova può chiedere l'esito di righe che non si sono ancora lette intere.
+    if (!fsRipiego && fsPannelloAperto() && ((stat.auditIds && stat.auditIds.nonLetti) || []).some((id) => !fsChiesteIntere.has(id))) {
+      fsCompletaRighe().then((fatto) => { if (fatto) renderFs(); }).catch(() => {});
+    }
   }
 
   // Finestra, mittenti e riquadri: un solo ascoltatore per la scheda.
@@ -8489,6 +9387,7 @@
   function wireDivider(el, prop, computeW) {
     if (!el || !mgReviewGrid) return;
     el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       el.classList.add('mg-divider--dragging');
       document.body.style.cursor = 'col-resize';
@@ -8507,6 +9406,14 @@
     });
     el.addEventListener('dblclick', () => {
       if (setColWidth(prop, LAYOUT_DEFAULT[prop])) persistLayout();
+    });
+    // Tasto destro (#383): le stesse misure iniziali, di questa colonna o di tutte e due.
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      apriMenu(e.clientX, e.clientY, [
+        { testo: 'Riporta questa colonna alla misura iniziale', azione: () => { if (setColWidth(prop, LAYOUT_DEFAULT[prop])) persistLayout(); } },
+        { testo: 'Riporta tutte le colonne alla misura iniziale', azione: () => { layout = { ...LAYOUT_DEFAULT }; applyLayout(); persistLayout(); } },
+      ]);
     });
     el.addEventListener('keydown', (e) => {
       let delta = 0;
@@ -8529,6 +9436,8 @@
   window.addEventListener('resize', applyLayout);
 
   async function init() {
+    // #2388 — i testi dei modelli hanno le spiegazioni al passaggio; qui non c'è una chat, solo «Copia».
+    window.SN_SPIEGAZIONI?.attacca(document.body);
     // La lista è la cosa più lenta (secondi di rete): parte SUBITO, e le altre
     // letture di avvio girano mentre viaggia, invece di metterlesi davanti in
     // fila. loadData la aspetta; un errore lo raccoglie lì, non qui.
@@ -8542,8 +9451,12 @@
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
     // il proprio errore; allSettled è la cintura).
     impostazioniAvviate = true;
-    await Promise.allSettled([caricaImpostazioni(), loadSortMode()]);
+    // La lista si disegna appena è pronta (#3129): delle impostazioni le serve solo l'ordine, le altre si
+    // riflettono da sé quando arrivano.
+    const impostazioni = caricaImpostazioni();
+    await loadSortMode();
     await loadData();
+    await impostazioni;
     await domandePronte;
     sceltaApertura();
     apriDomandaDallIndirizzo();
@@ -8562,7 +9475,7 @@
   }
   window.addEventListener('hashchange', apriFeedbackDallIndirizzo);
 
-  // `#domanda=D-12`: arriva dal segno «aspetta D-12» della pagina dei feedback, che porta dove si risponde.
+  // `#domanda=D-12`: arriva da un segno «aspetta D-12», che porta dove si risponde.
   function apriDomandaDallIndirizzo() {
     const m = /^#domanda=(D-[1-9]\d{0,8})$/.exec(String(location.hash || ''));
     if (!m) return;

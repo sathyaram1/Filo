@@ -11,6 +11,7 @@ const { spiegaErroreAccesso } = require('../../auth/esitoAccesso');
 const { avvisoNellaFinestra, avvisoQuandoPronta, ritiraAvviso } = require('../avvisoFinestra');
 const { consiglioPortachiavi } = require('../../portachiavi');
 require('../../../shared/routineCrediti.js');
+require('../../../shared/mergeApprovals.js');
 
 // Chi accede su un computer senza portachiavi di sistema scopriva solo alla
 // riapertura di essere di nuovo fuori, e pensava a un guasto (#708.1).
@@ -25,8 +26,8 @@ function testoAccessoNonRicordato() {
 }
 
 // Region e progetto sono quelli del deploy; override per i test via env.
-const FUNCTIONS_BASE = process.env.FILO_FUNCTIONS_BASE
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
+  ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 
 // Protocollo onCall con l'ID token admin: lancia su errore di auth, rete o HTTP.
 async function callSecurityFunction(name, data = {}) {
@@ -55,79 +56,12 @@ async function callSecurityFunction(name, data = {}) {
   return body && body.result;
 }
 
-// Un errore di ownerSenderFlag detto all'owner. Su frase o stato sbagliati la spiegazione è del server.
-const ERRORI_SEGNO = {
-  PERMISSION_DENIED: 'Il server dice che questo account non può toccare il segno: serve quello del proprietario.',
-  NOT_FOUND: 'Il server non trova questo feedback o il suo mittente.',
-  UNAUTHENTICATED: 'Sessione scaduta: rifai l\'accesso.',
-};
-function erroreSegno(e) {
-  const code = String(e?.code || '').toUpperCase();
-  const detail = String(e?.detail || '').trim();
-  if (code === 'INVALID_ARGUMENT' || code === 'FAILED_PRECONDITION') return detail || 'Il server ha rifiutato la richiesta.';
-  if (ERRORI_SEGNO[code]) return detail ? `${ERRORI_SEGNO[code]} (${detail})` : ERRORI_SEGNO[code];
-  if (e?.httpStatus) return `Il server ha risposto con un errore ${e.httpStatus}${detail ? `: ${detail}` : ''}.`;
-  // `fetch` fallisce con un TypeError quando il server non si raggiunge; il resto ha già la sua frase.
-  if (e?.name === 'TypeError') return 'Il server non risponde: controlla la connessione e riprova.';
-  return e?.message || 'Non riuscito.';
-}
-
-// Un errore di una callable dell'owner detto all'owner, uno per tutte. Prima del deploy la callable non esiste (404 senza
-// codice del protocollo): lo si dice, non «riprova»; un server più vecchio dell'app che non conosce l'op lo dice con
-// `nonAncora`. Un 404 col codice è una cosa che non c'è, e la frase è del server.
-function erroreCallable(e, { nonPubblicata, nonPuo, nonAncora = '', sconosciuta = () => false }) {
-  const code = String(e?.code || '').toUpperCase();
-  const detail = String(e?.detail || '').trim();
-  if (e?.httpStatus === 404 && !code) return nonPubblicata;
-  if (nonAncora && sconosciuta(e, detail)) return nonAncora;
-  if (code === 'PERMISSION_DENIED') return nonPuo;
-  if (code === 'UNAUTHENTICATED') return 'Sessione scaduta: rifai l\'accesso.';
-  if (detail) return detail;
-  if (e?.httpStatus) return `Il server ha risposto con un errore ${e.httpStatus}.`;
-  if (e?.name === 'TypeError') return 'Il server non risponde: controlla la connessione e riprova.';
-  return e?.message || 'Non riuscito.';
-}
-
-function erroreDomande(e, nonAncora) {
-  return erroreCallable(e, {
-    nonPubblicata: 'Le domande non sono ancora pubblicate sul server: arrivano col prossimo aggiornamento del server.',
-    nonPuo: 'Il server dice che questo account non può vedere le domande: serve quello del proprietario.',
-    nonAncora, sconosciuta: (x) => x?.reason === 'operazione_sconosciuta',
-  });
-}
-
-// Le callable riservate all'owner (#1926). Un'op sconosciuta un server vecchio la dice in tre modi: col motivo, con la
-// frase, o (ownerManutentore) con l'elenco delle op che conosce, «op: a, b, c».
-function erroreOwner(e, { cosa = 'questa', nonAncora = '' } = {}) {
-  return erroreCallable(e, {
-    nonPubblicata: `Il server non offre ancora questa funzione (${cosa}): arriva col prossimo aggiornamento del server.`,
-    nonPuo: 'Il server dice che questo account non può farlo: serve quello del proprietario.',
-    nonAncora,
-    sconosciuta: (x, detail) => /sconosciut/i.test(String(x?.reason || '')) || /operazione sconosciuta|unknown op/i.test(detail)
-      || (x?.reason === 'malformed' && /^op: /.test(detail)),
-  });
-}
-
-// Su un numero fuori misura la spiegazione è del server.
-function erroreCrediti(e) {
-  return erroreCallable(e, {
-    nonPubblicata: 'I crediti delle routine non sono ancora pubblicati sul server.',
-    nonPuo: 'Il server dice che questo account non può toccare i crediti: serve quello del proprietario.',
-  });
-}
-
-// I compiti nuovi: un server più vecchio dell'app risponde `op_sconosciuta`.
-function erroreCompiti(e, nonAncora) {
-  return erroreCallable(e, {
-    nonPubblicata: 'I compiti non sono ancora pubblicati sul server: arrivano col prossimo aggiornamento del server.',
-    nonPuo: 'Il server dice che questo account non può vedere i compiti: serve quello del proprietario.',
-    nonAncora, sconosciuta: (x) => x?.reason === 'op_sconosciuta',
-  });
-}
+const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso } = require('../erroriChiamate');
 
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
-  'letturaAtMs', 'usdSettimana', 'settimanaDaMs', 'rinnovoAtMs', 'passo', 'fermo', 'basseAperte']);
+  'letturaAtMs', 'usdSettimana', 'settimanaDaMs', 'rinnovoAtMs', 'passo', 'fermo', 'basseAperte',
+  'usd24h', 'accensioniSettimana', 'accensioni24h']);
 function accountsCrediti(r) {
   const out = {};
   for (const a of ['A', 'B']) {
@@ -156,97 +90,13 @@ function aIso(v) {
 }
 
 // La privata non esce mai dal main process: il renderer non la vede.
-const { getPrivateKey } = require('../chiaveFeedback');
+const ChiaveFeedback = require('../chiaveFeedback');
+const { getPrivateKey } = ChiaveFeedback;
 
 // «È un allegato di Filo?» lo decide solo SN_FEEDBACK.isAttachmentUrl, come nelle pagine:
 // due strade per la stessa domanda è il difetto che questo confine ha già pagato.
 
-// Campi FENC1: i valori in chiaro passano invariati, senza chiave restano un placeholder.
-// `statusPublic` resta in chiaro; la revisione dell'owner viaggia cifrata (#476).
-const TEXT_FIELDS_TO_DECRYPT = ['text', 'url', 'name', 'title', 'notes', 'reviewComment', 'reviewDecision', 'reviewedAt', 'status', 'clientId'];
-const PLACEHOLDER_NO_KEY = '[cifrato — chiave privata non configurata]';
-// Il pool di thread di Node ha 4 posti di default: oltre non si guadagna.
-const DECRYPT_CONCURRENCY = 4;
-
-// `pipeline` è cifrato come UNA stringa con dentro tutto l'oggetto: va decifrato prima del
-// render. Senza chiave resta la stringa cifrata: nessun crash.
-async function decryptPipelineField(out, C, priv) {
-  const p = out.pipeline;
-  if (!C.isEncrypted(p)) return;
-  if (!priv) return; // senza chiave: lascia la stringa cifrata (no crash)
-  try {
-    out.pipeline = JSON.parse(await C.decrypt(p, priv));
-  } catch (e) {
-    console.warn('[auth] decifratura/parse del pipeline fallita:', e?.message || e);
-    // I lettori gestiscono un `pipeline` non-oggetto come "nessun blocco", senza crashare.
-  }
-}
-
-// I testi dei livelli 3 e 4 stanno nella stessa busta delle note, con la chiave dell'owner.
-// La mappa si copia prima di scriverci: il documento del chiamante non si muta.
-const LIVELLI_CON_TESTO = ['l3', 'l4'];
-async function decryptLivelliFields(out, C, priv) {
-  const l = out.livelli;
-  if (!l || typeof l !== 'object') return;
-  const copia = { ...l };
-  let toccato = false;
-  for (const k of LIVELLI_CON_TESTO) {
-    const voce = copia[k];
-    if (!voce || typeof voce !== 'object') continue;
-    if (!C.isEncrypted(voce.testo)) continue;
-    if (!priv) { copia[k] = { ...voce, testo: PLACEHOLDER_NO_KEY }; toccato = true; continue; }
-    try {
-      copia[k] = { ...voce, testo: await C.decrypt(voce.testo, priv) };
-    } catch (e) {
-      console.warn(`[auth] decifratura di livelli.${k}.testo fallita:`, e?.message || e);
-      copia[k] = { ...voce, testo: PLACEHOLDER_NO_KEY };
-    }
-    toccato = true;
-  }
-  if (toccato) out.livelli = copia;
-}
-
-// `privKey` opzionale: il batch della dashboard la legge una volta per tutti i documenti,
-// invece di rileggerla dal disco 500 volte per una lista.
-async function decryptFeedbackObject(fields, privKey) {
-  const C = globalThis.SN_FEEDBACK_CRYPTO;
-  if (!C) return fields; // modulo non caricato: passthrough
-
-  const priv = privKey !== undefined ? privKey : await getPrivateKey();
-  const out = { ...fields };
-  for (const f of TEXT_FIELDS_TO_DECRYPT) {
-    const v = out[f];
-    if (!C.isEncrypted(v)) continue;
-    if (!priv) { out[f] = PLACEHOLDER_NO_KEY; continue; }
-    try {
-      const plain = await C.decrypt(v, priv);
-      // Qui si toglie l'imbottitura dello status, o la dashboard non riconosce più nessuno stato.
-      // Regola dell'imbottitura: vedi shared/feedbackTransitions.js.
-      out[f] = f === 'status' ? plain.trim() : plain;
-    } catch (e) {
-      console.warn(`[auth] decifratura campo "${f}" fallita:`, e?.message || e);
-      out[f] = PLACEHOLDER_NO_KEY;
-    }
-  }
-  await decryptPipelineField(out, C, priv);
-  await decryptLivelliFields(out, C, priv);
-
-  // `priority` è un intero, non testo: logica dedicata. Se è già un numero resta invariato.
-  if (C.isEncrypted(out.priority)) {
-    if (priv) {
-      try {
-        const plain = await C.decrypt(out.priority, priv);
-        const num = parseInt(plain, 10);
-        out.priority = Number.isInteger(num) ? num : 0;
-      } catch (e) {
-        console.warn('[auth] decifratura campo "priority" fallita:', e?.message || e);
-        // lascia il ciphertext: priorityOf() fa Number() → NaN → 0 (safe)
-      }
-    }
-  }
-
-  return out;
-}
+const { decryptFeedbackObject } = require('../decifraFeedback');
 
 // `admins` è leggibile solo da un admin: 200 = admin, 403 = no. null se la risposta non è
 // concludente, così il chiamante mostra il dubbio invece di affermare il falso.
@@ -267,22 +117,44 @@ async function probeServerAdmin(claims) {
   }
 }
 
+// Quanto sono lunghe le note COME SALVATE (cifrate: è quella la misura che le regole confrontano col tetto).
+// null se non si riesce a leggerle: allora il messaggio resta quello prudente.
+async function lunghezzaNoteSalvate(id) {
+  try {
+    const FB = globalThis.SN_FEEDBACK;
+    if (!id || !FB?.getMany) return null;
+    const idToken = await auth.getIdToken();
+    if (!idToken) return null;
+    const [doc] = await FB.getMany([String(id)], { idToken, fields: ['notes'] });
+    if (!doc) return null;
+    return typeof doc.notes === 'string' ? doc.notes.length : 0;
+  } catch (_) {
+    return null;
+  }
+}
+
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
   let giudiciFermi = null;
   // L'avviso porta l'email di chi usa Filo: va alle superfici di Filo, mai a tutte le schede,
   // dove arrivano anche i content script dei siti visitati.
-  const avvisaLeSuperficiDiFilo = (m) => {
+  // Mai due avvisi uguali di fila: l'accesso e l'uscita dal menu avvisano da sé, e li sente anche `suAccount`.
+  let ultimoAvviso = '';
+  const avvisaLeSuperficiDiFilo = () => {
+    const m = { type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile: auth.getProfile(), remembered: auth.isRemembered() };
+    const chiave = JSON.stringify(m);
+    if (chiave === ultimoAvviso) return false;
+    ultimoAvviso = chiave;
     if (typeof ctx.broadcastToFiloPages === 'function') ctx.broadcastToFiloPages(m);
     else ctx.broadcastToTabs(m);
-    // L'owner entrato o uscito cambia chi vede Bacheca e Mazzi senza che l'interruttore si muova (#1592).
-    try { require('../inPausa').accessoCambiato(); } catch (_) {}
+    return true;
   };
   // La copia della foto del profilo arriva dopo l'accesso (#1273): barra, shell e home la ridisegnano da qui.
-  if (typeof auth.suFoto === 'function') {
-    auth.suFoto((profile) => avvisaLeSuperficiDiFilo({
-      type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile, remembered: auth.isRemembered(),
-    }));
+  if (typeof auth.suFoto === 'function') auth.suFoto(() => avvisaLeSuperficiDiFilo());
+  // Le porte senza un avviso loro (rinnovo rifiutato, sessione ricaricata) arrivano alle pagine aperte (#991.2).
+  // Al giro dopo: durante l'accesso `remembered` si scrive subito dopo il cambio di sessione.
+  if (typeof auth.suAccount === 'function') {
+    auth.suAccount(() => setImmediate(() => { if (avvisaLeSuperficiDiFilo()) giudiciFermi?.colpo('accesso'); }));
   }
 
   // I token restano nel main process: qui torniamo solo il profilo pubblico
@@ -316,7 +188,8 @@ module.exports = function register(on, ctx) {
   on(MSG.AUTH_COLLEGA_GOOGLE, soloFilo(async (msg, sender) => {
     const win = sender && sender.win;
     let daUrl = '';
-    try {
+    // La scheda d'accesso sta nella finestra normale: da incognito l'arrivo è quello di sempre, mai la pagina che guardi (#1281).
+    if (!(sender && sender.isIncognito)) try {
       const tabs = win && win._filoTabs;
       const attiva = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
       daUrl = (attiva && attiva.url) || '';
@@ -325,13 +198,23 @@ module.exports = function register(on, ctx) {
     catch (e) { return { ok: false, error: e?.message || String(e) }; }
   }));
 
-  // Un sito può chiedere l'accesso (il pannello del red-team gira nelle sue
-  // pagine), ma come per lo stato gli torna solo l'esito, mai chi è entrato.
-  on(MSG.AUTH_SIGNIN, async (msg, sender, origin) => {
+  // Ai siti la porta dell'accesso è chiusa (#1132): il pannello del red-team che gira sopra di loro chiede con
+  // AUTH_SIGNIN_CLIC, legato a un clic vero. A un sito torna solo l'esito, mai chi è entrato.
+  on(MSG.AUTH_SIGNIN, soloFilo((msg, sender, origin) => accedi(origin, sender)));
+  on(MSG.AUTH_SIGNIN_CLIC, async (msg, sender, origin) => {
+    const Permessi = require('../permessiPagine');
+    if (!daFilo(origin, sender) && !Permessi.gestoDellUtente(sender && sender.wc)) {
+      return { ok: false, code: 'gesto', error: 'Premi di nuovo per accedere.' };
+    }
+    return accedi(origin, sender);
+  });
+  on(MSG.AUTH_SIGNIN_LASCIA, soloFilo(() => { auth.lasciaStare(); return { ok: true }; }));
+  on(MSG.AUTH_SIGNIN_TORNA, soloFilo(() => ({ ok: true, riportata: auth.tornaAllaScheda() })));
+  async function accedi(origin, sender) {
     try {
       const profile = await auth.signIn();
       const remembered = auth.isRemembered();
-      avvisaLeSuperficiDiFilo({ type: MSG.AUTH_CHANGED, signedIn: auth.isSignedIn(), isAdmin: auth.isAdmin(), profile, remembered });
+      avvisaLeSuperficiDiFilo();
       // Nel main e non nelle pagine: all'accesso si arriva da molte porte
       // (menu account, bacheca, posta, red-team, siti), e l'avviso vale per tutte.
       if (auth.isSignedIn() && !remembered) {
@@ -351,14 +234,17 @@ module.exports = function register(on, ctx) {
     } catch (e) {
       return { ok: false, ...spiegaErroreAccesso(e) };
     }
-  });
+  }
 
   // L'uscita dall'account la chiede solo Filo: da un sito era un modo per buttare fuori
-  // chi lo sta usando, e da lì posta delle segnalazioni e bacheca si fermano.
+  // chi lo sta usando, e da lì Gestione e bacheca si fermano.
   on(MSG.AUTH_SIGNOUT, soloFilo(async () => {
     try {
       auth.signOut();
-      avvisaLeSuperficiDiFilo({ type: MSG.AUTH_CHANGED, signedIn: false, isAdmin: false, profile: null });
+      // La copia dei feedback, cifrata e in chiaro, non resta sul disco di chi è uscito.
+      listaInMano.dimentica();
+      chiaroInMano.dimentica();
+      avvisaLeSuperficiDiFilo();
       giudiciFermi?.colpo('accesso');
       return { ok: true };
     } catch (e) {
@@ -366,38 +252,98 @@ module.exports = function register(on, ctx) {
     }
   }));
 
-  // «Aspetta #N» (#903): la pagina manda i numeri come li ha scritti l'owner; li risolve e li controlla il main, che
-  // legge i documenti col token (la pagina ne vede una finestra). Vuoto = togliere. Regole: SN_FB_ATTESE.valida.
-  // `tieni`: id delle attese già scritte che la pagina non sa rinumerare (aspettato cancellato o non letto): restano come sono.
-  async function prepareAttese(id, valore, idToken, tieni) {
+  // «Aspetta #N» (#903): la pagina manda il gesto, non l'elenco: `waitsAggiungi` (i numeri come li ha scritti l'owner) e
+  // `waitsTogli` (id). Il main li applica alle attese lette adesso col token (la pagina ne vede una finestra, magari vecchia).
+  function richiestaAttese(msg) {
+    const A = globalThis.SN_FB_ATTESE;
+    const letti = A.leggiNumeri(msg.waitsAggiungi == null ? '' : msg.waitsAggiungi);
+    if (!letti.ok) return letti;
+    const togli = msg.waitsTogli === undefined ? [] : msg.waitsTogli;
+    if (!Array.isArray(togli) || togli.length > A.MAX || togli.some((x) => typeof x !== 'string')) {
+      return { ok: false, motivo: 'elenco delle attese da togliere non valido' };
+    }
+    return { ok: true, aggiungi: letti.numeri, togli };
+  }
+
+  // Le attese insieme a `campi`, scritte solo sull'elenco letto (SN_FB_ATTESE.scriviSullaLettura). Regole: SN_FB_ATTESE.valida.
+  async function scriviAttese(id, richiesta, campi, idToken) {
     const A = globalThis.SN_FB_ATTESE;
     const FB = globalThis.SN_FEEDBACK;
-    const letti = A.leggiNumeri(valore === null || valore === false ? '' : valore);
-    if (!letti.ok) return letti;
-    if (tieni !== undefined && (!Array.isArray(tieni) || tieni.length > A.MAX || tieni.some((x) => typeof x !== 'string'))) {
-      return { ok: false, motivo: 'elenco delle attese da tenere non valido' };
-    }
-    if (!letti.numeri.length && !(tieni || []).length) return { ok: true, attese: [] };
-    const [proprio] = await FB.getMany([id], { idToken, fields: ['seq', 'subSeq', A.CAMPO], timeoutMs: 20000 });
-    if (!proprio) return { ok: false, motivo: 'il feedback non esiste più' };
-    // Un numero di più feedback (#1517) non si lega al primo che capita: lo si dice all'owner, con gli id.
-    const v = A.valida({
-      id, num: FB.formatNum(proprio.seq, proprio.subSeq), numeri: letti.numeri, gia: A.atteseDi(proprio), tieni: tieni || [],
-      risolvi: (n) => FB.idDelNumero(n, { idToken, timeoutMs: 20000 }),
-      leggiAttese: async (ids) => {
-        const out = new Map();
-        for (let i = 0; i < ids.length; i += 100) {
-          // eslint-disable-next-line no-await-in-loop
-          const righe = await FB.getMany(ids.slice(i, i + 100), { idToken, fields: [A.CAMPO], timeoutMs: 20000 });
-          for (const r of righe) out.set(r._id, A.atteseDi(r));
+    return A.scriviSullaLettura({
+      leggi: async () => {
+        const [proprio] = await FB.getMany([id], { idToken, fields: ['seq', 'subSeq', A.CAMPO], timeoutMs: 20000 });
+        return proprio ? { proprio, versione: proprio._updateTime || '' } : null;
+      },
+      calcola: async (letto) => {
+        if (!letto) return { fine: { ok: false, motivo: 'il feedback non esiste più' } };
+        const gia = A.atteseDi(letto.proprio);
+        const { numeri, tieni } = A.daScrivereSu(gia, richiesta);
+        // Un numero di più feedback (#1517) non si lega al primo che capita: lo si dice all'owner, con gli id.
+        const v = await A.valida({
+          id, num: FB.formatNum(letto.proprio.seq, letto.proprio.subSeq), numeri, gia, tieni,
+          risolvi: (n) => FB.idDelNumero(n, { idToken, timeoutMs: 20000 }),
+          leggiAttese: async (ids) => {
+            const out = new Map();
+            for (let i = 0; i < ids.length; i += 100) {
+              // eslint-disable-next-line no-await-in-loop
+              const righe = await FB.getMany(ids.slice(i, i + 100), { idToken, fields: [A.CAMPO], timeoutMs: 20000 });
+              for (const r of righe) out.set(r._id, A.atteseDi(r));
+            }
+            return out;
+          },
+        }).catch((e) => {
+          if (e && Array.isArray(e.numeroDoppio)) return { ok: false, motivo: e.message };
+          throw e;
+        });
+        return v.ok ? { scrivi: v.attese } : { fine: v };
+      },
+      scrivi: async (attese, versione) => {
+        try {
+          await FB.updateStatus(id, { ...campi, waitsFor: attese }, { idToken, versione });
+        } catch (e) {
+          if (e && e.conflitto) return { conflitto: true };
+          throw e;
         }
-        return out;
+        return { ok: true, attese };
       },
     });
-    return v.catch((e) => {
-      if (e && Array.isArray(e.numeroDoppio)) return { ok: false, motivo: e.message };
-      throw e;
-    });
+  }
+
+  // Le unite che la frase del pacchetto `id` raggiunge: regola in SN_FB_ATTESE.uniteDellaFrase. Un'unita non scritta
+  // si dice col numero, il salvataggio del pacchetto resta buono. → null se `id` non unisce niente.
+  async function fraseAlleUnite(id, frase, idToken) {
+    const A = globalThis.SN_FB_ATTESE;
+    const FB = globalThis.SN_FEEDBACK;
+    const S = globalThis.SN_FB_STATUS;
+    const aggiornate = [];
+    const scritte = [];
+    const fallite = [];
+    try {
+      const [p] = await FB.getMany([id], { idToken, fields: ['unisce', 'resolvedInVersion'], timeoutMs: 20000 });
+      if (!p || !A.uniteDelCampo(p.unisce).length) return null;
+      const priv = await getPrivateKey();
+      const trovate = await A.uniteDellaFrase({ id, unisce: p.unisce, resolvedInVersion: p.resolvedInVersion }, async (ids) => {
+        const righe = await FB.getMany(ids, { idToken, fields: ['status', 'statusReason', 'resolvedInVersion', 'unisce', A.CAMPO], timeoutMs: 20000 });
+        return Promise.all(righe.map(async (r) => {
+          const d = await decryptFeedbackObject(r, priv);
+          return { ...d, status: S && !S.isCanonical(d.status) ? '' : d.status };
+        }));
+      });
+      for (const u of trovate.illeggibili) fallite.push({ num: u.num, motivo: 'stato non decifrabile' });
+      for (const u of trovate.unite) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await FB.updateStatus(u.id, { userNote: frase }, { idToken });
+          aggiornate.push(u.num);
+          scritte.push(u.id);
+        } catch (e) {
+          fallite.push({ num: u.num, motivo: String((e && e.message) || e).slice(0, 160) });
+        }
+      }
+    } catch (e) {
+      fallite.push({ num: '', motivo: `lettura delle unite fallita: ${String((e && e.message) || e).slice(0, 160)}` });
+    }
+    return { aggiornate, scritte, fallite };
   }
 
   // Triage admin di un feedback: solo admin loggati, con Firebase ID token
@@ -435,12 +381,8 @@ module.exports = function register(on, ctx) {
         try { email = String(auth.getTokenClaims()?.email || ''); } catch (_) {}
         localApproval = { by: email || 'owner', at: Date.now() };
       }
-      let waitsFor;
-      if (msg.waitsFor !== undefined) {
-        const r = await prepareAttese(id, msg.waitsFor, idToken, msg.waitsTieni);
-        if (!r.ok) return { ok: false, error: r.motivo, rifiutato: true };
-        waitsFor = r.attese;
-      }
+      const attese = msg.waitsAggiungi !== undefined || msg.waitsTogli !== undefined ? richiestaAttese(msg) : null;
+      if (attese && !attese.ok) return { ok: false, error: attese.motivo, rifiutato: true };
       // Una riapertura (Riapri, Ripristina, da qualunque pagina) svuota il registro delle parti (#938): lo stato di
       // partenza si chiede al documento, non alla copia della pagina.
       const FB = globalThis.SN_FEEDBACK;
@@ -449,30 +391,43 @@ module.exports = function register(on, ctx) {
         const [ora] = await FB.getMany([id], { idToken, fields: ['statusPublic', 'localMerges'] });
         if (ora && ora.localMerges && FB.riapre(ora.statusPublic, status)) localMerges = null;
       }
-      await globalThis.SN_FEEDBACK.updateStatus(
-        id,
-        { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges, waitsFor },
-        { idToken },
-      );
-      // Il triage cambia la bacheca: la vista si rifà subito, non al prossimo caricamento.
-      // Prima la scheda di QUESTO id: il giro generale guarda solo i più recenti per data d'invio.
+      const campi = { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges };
+      let waitsFor;
+      if (attese) {
+        const r = await scriviAttese(id, attese, campi, idToken);
+        if (!r.ok) return { ok: false, error: r.motivo, rifiutato: true };
+        waitsFor = r.attese;
+      } else {
+        await FB.updateStatus(id, campi, { idToken });
+      }
+      // La frase di un pacchetto arriva anche alle unite che ha chiuso, come da riga di comando.
+      const unite = typeof userNote === 'string' && userNote.trim() ? await fraseAlleUnite(id, userNote.trim(), idToken) : null;
+      // Il triage cambia le schede di QUESTO id (e delle unite), e le si scrive subito. Il giro intero forzato a ogni
+      // triage costava ~2.300 letture ad azione (#2470): parte solo se non gira da mezz'ora.
       await syncOneCard(id, idToken);
-      scheduleViewSync({ delayMs: 1500, force: true });
+      for (const u of (unite && unite.scritte) || []) await syncOneCard(u, idToken);
+      scheduleViewSync({ delayMs: 1500 });
+      if (unite && (unite.aggiornate.length || unite.fallite.length)) {
+        return { ok: true, ...(waitsFor ? { waitsFor } : {}), unite: { aggiornate: unite.aggiornate, fallite: unite.fallite } };
+      }
       if (waitsFor) return { ok: true, waitsFor };
       // La pagina mostra subito chi ha messo il segno «solo in locale»: glielo dice il main, l'unico a saperlo.
       return localOnly ? { ok: true, by: localOnly.by, at: localOnly.at } : { ok: true };
     } catch (e) {
       const raw = e?.message || String(e);
+      // Fermato prima di scrivere, col numero: non è un 403 da spiegare.
+      if (e?.tettoSuperato) return { ok: false, error: raw, rifiutato: true };
       // Nel registro, non solo nella risposta: la pagina può aver cambiato
       // pratica nel frattempo, e un 403 muto è un segno che non c'è e nessuno sa perché.
       const campi = Object.keys(msg || {}).filter((k) => k !== 'type' && k !== 'id').join(',');
-      console.warn('[Filo] feedback_update respinto', id, campi, raw.slice(0, 300));
+      console.warn('[Filo] feedback_update respinto', msg?.id, campi, raw.slice(0, 300));
       let claims = null;
       try { claims = auth.getTokenClaims(); } catch (_) {}
       // Un 403 può dire «non sei admin» o «il contenuto sfora i limiti»: leggere `admins/<email>`
       // riesce solo agli admin, e il suo esito distingue i due casi invece di indovinare.
       const serverAdmin = await probeServerAdmin(claims);
-      return { ok: false, error: permissionDeniedHelp(raw, claims, { serverAdmin }) };
+      const lunghezzaNote = serverAdmin === true ? await lunghezzaNoteSalvate(msg?.id) : null;
+      return { ok: false, error: permissionDeniedHelp(raw, claims, { serverAdmin, lunghezzaNote }) };
     }
   }));
 
@@ -480,20 +435,10 @@ module.exports = function register(on, ctx) {
   // Il batch serve alle dashboard che caricano centinaia di feedback: una IPC invece di N.
   on(MSG.FEEDBACK_DECRYPT_FIELDS, ownerOnly(async (msg) => {
     try {
-      // Nel batch la chiave si legge UNA volta e i documenti vanno a gruppi in parallelo: la
-      // crittografia gira nel pool di thread, in sequenza 500 feedback costavano secondi.
+      // Il batch (le statistiche, le righe rilette dalla pagina) legge dalla copia in chiaro senza scriverci: le righe
+      // arrivano dalla pagina (regola in chiaroGestione.decifra).
       if (Array.isArray(msg.list)) {
-        const priv = await getPrivateKey();
-        const list = new Array(msg.list.length);
-        let next = 0;
-        const worker = async () => {
-          while (next < msg.list.length) {
-            const i = next++;
-            list[i] = await decryptFeedbackObject(msg.list[i] || {}, priv);
-          }
-        };
-        await Promise.all(Array.from({ length: DECRYPT_CONCURRENCY }, worker));
-        return { ok: true, list };
+        return { ok: true, list: await inChiaro(msg.list, { ricorda: false }) };
       }
       const fields = msg.fields || {};
       const decrypted = await decryptFeedbackObject(fields);
@@ -579,16 +524,22 @@ module.exports = function register(on, ctx) {
   // quelli della configurazione condivisa, non quelli scritti nel codice.
   on(MSG.DEFAULT_MODELS_PUBLIC, async () => {
     try {
-      await Defaults.refreshIfStale().catch(() => {});
+      await Defaults.getSubito().catch(() => {});
       const d = Defaults.get();
       const FC = globalThis.SN_FILO_CONTESTO;
+      const CV = globalThis.SN_CORSIA_VELOCE;
       // Anche la scelta generale degli host: senza, una pagina non sa a cosa rimanda «Automatico».
       return {
         ok: true, modelRegistry: d.modelRegistry || {}, models: d.models || {},
         providerSort: d.providerSort || '',
+        // La lista e i suoi tipi: le Opzioni chiedono a SN_CONST.ownKeyFreedProviders se l'interruttore della chiave propria toglie qualcuno.
+        excludedProviders: d.excludedProviders || [], excludedProviderReasons: d.excludedProviderReasons || [],
         contestoFilo: d.contestoFilo || {}, contestoFiloDiSerie: FC ? { ...FC.TETTI_DI_SERIE } : {},
         lunghezzaRisposte: d.lunghezzaRisposte || {},
         lunghezzaRisposteDiSerie: globalThis.SN_LUNGHEZZA_RISPOSTE ? { ...globalThis.SN_LUNGHEZZA_RISPOSTE.DI_SERIE } : {},
+        // La soglia della corsia veloce che vale col campo vuoto: dell'owner, o quella di partenza del suo modello.
+        corsiaSogliaPredefinita: CV ? (CV.sogliaIn((d.corsiaVeloce || {}).soglia)
+          ?? CV.sogliaDiPartenzaDelRef((d.models || {})[globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA], d.modelRegistry)) : null,
       };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
@@ -658,9 +609,9 @@ module.exports = function register(on, ctx) {
   // (config/routines, campi in VERIFIER_CAP_KEYS più `fixInstructions` —
   // feedback #561). Owner-only. È la fonte di verità che il server applica
   // quando registra la critica: cambiarli qui ha effetto sul prossimo giro.
-  const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1', 'cap0'];
+  const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
-    const out = { ok: true, fixInstructions: caps.fixInstructions, giroStretto: caps.giroStretto === true };
+    const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
@@ -679,9 +630,30 @@ module.exports = function register(on, ctx) {
     try {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
-      const patch = { fixInstructions: msg.fixInstructions, giroStretto: msg.giroStretto };
+      const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  // Cosa parte dopo la consegna, per classe di rischio (#2506). Owner-only; una foglia per scrittura.
+  on(MSG.AUTOMATION_CLASSI_GET, ownerOnly(async () => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.getRoutineClassi(idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  on(MSG.AUTOMATION_CLASSI_SET, ownerOnly(async (msg) => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.setRoutineClasse({ classe: msg.classe, campo: msg.campo, valore: msg.valore }, idToken));
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
@@ -984,15 +956,26 @@ module.exports = function register(on, ctx) {
     return out;
   }));
 
-  // Le pause in corso degli account e delle routine server e a rete aperta, col motivo (#996), e lo stato della rete
-  // aperta (#2013). Lo stato del pacemaker non lo legge
-  // nessun client: passa dal registro delle routine, con le credenziali dell'owner (mai dalla callable dello storico).
+  // Le pause in corso degli account e delle routine server e riservati, col motivo (#996), e lo stato della riservati
+  // (#2069). Lo stato del pacemaker non lo legge nessun client: passa dal registro delle routine, con le credenziali
+  // dell'owner (mai dalla callable dello storico).
   on(MSG.AUTOMATION_PAUSE_GET, ownerOnly(async () => {
     try {
       const r = await callSecurityFunction('routineLog', { op: 'pause' });
       const pause = r && r.pause && typeof r.pause === 'object' ? r.pause : {};
       const voci = r && r.voci && typeof r.voci === 'object' ? r.voci : {};
       return { ok: true, pause, voci, oraMs: Number(r && r.oraMs) || Date.now() };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  // I lavori server che restano locali (#2826): un documento solo, letto col token dell'owner (regola: solo admin).
+  on(MSG.ROUTINE_LOCALI_GET, ownerOnly(async () => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.getRestaLocale(idToken));
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
@@ -1064,7 +1047,7 @@ module.exports = function register(on, ctx) {
     try {
       const limit = Number(msg && msg.limit);
       const r = await callSecurityFunction('routineLog', Number.isFinite(limit) ? { limit } : {});
-      return { ok: true, rejections: (r && r.rejections) || [], comparisons: (r && r.comparisons) || [], proveFusione: (r && r.proveFusione) || null, postiLasciati: (r && r.postiLasciati) || [] };
+      return { ok: true, rejections: (r && r.rejections) || [], comparisons: (r && r.comparisons) || [], proveFusione: (r && r.proveFusione) || null, postiLasciati: (r && r.postiLasciati) || [], letture: (r && r.letture) || [] };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
@@ -1087,13 +1070,32 @@ module.exports = function register(on, ctx) {
       try {
         return await handler(msg, sender, origin);
       } catch (e) {
-        return { ok: false, error: e?.message || String(e) };
+        return { ok: false, error: fraseAccesso(e) || e?.message || String(e) };
       }
     };
   }
 
-  async function listMergeApprovals() {
-    const r = await callSecurityFunction('ownerMergeApprovals', { op: 'list' });
+  // Le richieste di fusione lette da poco valgono per tutte le pagine: la Gestione le chiedeva a ogni cambio di
+  // scheda e di stato, ~400 volte al giorno (#2470). Dopo una decisione, e dal campanello, si rileggono.
+  const FUSIONI_FRESCHE_MS = 90 * 1000;
+  let fusioniInMano = null;   // { at, chi, r }
+  function fusioniCambiate() { fusioniInMano = null; }
+
+  async function listMergeApprovals({ fresco = false } = {}) {
+    const chi = emailOwner();
+    const eta = fusioniInMano && fusioniInMano.chi === chi ? Date.now() - fusioniInMano.at : Infinity;
+    if (!fresco && eta < FUSIONI_FRESCHE_MS) {
+      return { ...fusioniInMano.r, daCopia: true, scadeTraMs: FUSIONI_FRESCHE_MS - eta };
+    }
+    const at = Date.now();
+    const r = await leggiMergeApprovals();
+    fusioniInMano = { at, chi, r };
+    return r;
+  }
+
+  async function leggiMergeApprovals() {
+    // La Gestione mostra anche decisioni passate e fusioni senza chiedere: il server le dà solo a richiesta (#2468).
+    const r = await callSecurityFunction('ownerMergeApprovals', { op: 'list', parti: ['recent', 'preapproved'] });
     return {
       ok: true,
       pending: (r && r.pending) || [],
@@ -1108,7 +1110,7 @@ module.exports = function register(on, ctx) {
     };
   }
 
-  on(MSG.MERGE_APPROVALS_GET, ownerOnly(listMergeApprovals));
+  on(MSG.MERGE_APPROVALS_GET, ownerOnly((msg) => listMergeApprovals({ fresco: !!(msg && msg.fresco === true) })));
 
   // La collezione `feedback` non si legge senza credenziali e in una pagina filo:// l'ID token
   // non deve arrivare: si legge qui, col token e con gli stessi due cancelli (#583).
@@ -1117,29 +1119,77 @@ module.exports = function register(on, ctx) {
 
   // Voti e riaperture stanno sulla SCHEDA pubblica, l'unico documento che chi vota può aprire:
   // si riuniscono qui, e la scheda vince solo dove ha qualcosa da dire.
-  let cardsCache = { at: 0, rows: [] };
-  const CARDS_TTL_MS = 30_000;
+  // TUTTE le schede: una finestra sui più recenti lascerebbe in bacheca come risolti i fix vecchi tornati in
+  // lavorazione. Tutte una volta, poi le cambiate dal segnalibro (#2470: ogni apertura le rileggeva tutte).
+  const ListaGestione = require('../listaGestione');
+  const fileGestione = (nome) => {
+    try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
+  };
+  const discoDi = (nome) => ({
+    leggiFile: () => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').leggiSync(f) : null; },
+    scriviFile: (testo) => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').scrivi(f, testo, { mode: 0o600 }) : null; },
+    togliFile: () => { const f = fileGestione(nome); if (f) require('node:fs').rmSync(f, { force: true }); },
+  });
+  const schedeInMano = ListaGestione.creaSchede({
+    leggiTutte: async () => {
+      const FB = FEEDBACK();
+      return FB.listAllPublic
+        ? FB.listAllPublic({ timeoutMs: 20000, fresh: true })
+        : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
+    },
+    leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
+    ...discoDi('gestione-schede.json'),
+  });
 
   async function publicCards({ fresh = false } = {}) {
-    const FB = FEEDBACK();
-    if (!FB) return [];
-    if (!fresh && Date.now() - cardsCache.at < CARDS_TTL_MS) return cardsCache.rows;
-    // TUTTE le schede, paginate: una finestra sui più recenti lascerebbe in bacheca come risolti
-    // i fix vecchi tornati in lavorazione, votabili e riapribili a pagamento.
-    const rows = FB.listAllPublic
-      ? await FB.listAllPublic({ timeoutMs: 20000, fresh })
-      : await FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
-    cardsCache = { at: Date.now(), rows };
-    return rows;
+    if (!FEEDBACK()) return [];
+    return schedeInMano.tutte({ fresh });
+  }
+
+  // La lista della Gestione fra un'apertura e l'altra: la copia di quell'account, i cambiati e il conto (#2470).
+  const emailOwner = () => { try { return String(auth.getTokenClaims()?.email || ''); } catch (_) { return ''; } };
+  const listaInMano = ListaGestione.creaLista({
+    leggiTutti: async ({ fields }) => FEEDBACK().listAllPaged({ idToken: await liveToken(), fields }),
+    leggiCambiati: async ({ since, fields }) => FEEDBACK().listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields }),
+    conta: async () => FEEDBACK().countAll({ timeoutMs: 20000, idToken: await liveToken() }),
+    leggiVersioni: async () => {
+      const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['__name__'] });
+      return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
+    },
+    leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
+    ...discoDi('gestione-lista.json'),
+  });
+
+  // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
+  const chiaroInMano = require('../chiaroGestione').creaChiaro(discoDi('gestione-chiaro.json'));
+  if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
+  const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
+  async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
+    return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso, ricorda });
+  }
+  // Due Gestioni aperte insieme ricevono le stesse righe da `listaInMano.carica`: le buste si aprono una volta.
+  let chiaroInVolo = null;
+  function listaInChiaro(rows, { campi, complete, progresso }) {
+    if (chiaroInVolo && chiaroInVolo.rows === rows) return chiaroInVolo.promessa;
+    const promessa = inChiaro(rows, { campi, progresso }).then((out) => {
+      if (complete) chiaroInMano.pota(rows.map((r) => r && r._id).filter(Boolean));
+      return out;
+    });
+    chiaroInVolo = { rows, promessa };
+    promessa.catch(() => {}).finally(() => { if (chiaroInVolo && chiaroInVolo.promessa === promessa) chiaroInVolo = null; });
+    return promessa;
   }
 
   // Per pochi feedback si chiedono le loro sole schede: il giro della Gestione
   // rileggeva tutte le schede (centinaia di letture) per riunirne due o tre.
   const SCHEDE_MIRATE_MAX = 100;
 
-  async function mergeCardFields(rows, { mirate = false } = {}) {
+  // `campi`: quelli che la pagina ha chiesto. Riceve quelli (#1335): niente voti non chiesti, né schede lette per loro.
+  async function mergeCardFields(rows, { mirate = false, campi = null } = {}) {
     const V = PUBLIC_VIEW();
     if (!V || !Array.isArray(rows) || rows.length === 0) return rows;
+    const daUnire = Array.isArray(campi) ? V.USER_FIELDS.filter((f) => campi.includes(f)) : V.USER_FIELDS;
+    if (!daUnire.length) return rows;
     let cards;
     const FB = FEEDBACK();
     const ids = rows.map((r) => r && r._id).filter(Boolean);
@@ -1151,10 +1201,15 @@ module.exports = function register(on, ctx) {
       console.warn('[feedback] schede pubbliche non lette:', e?.message || e);
       return rows; // meglio i voti storici che nessun feedback
     }
+    if (daUnire.length < V.USER_FIELDS.length) {
+      cards = (Array.isArray(cards) ? cards : []).map((c) => Object.fromEntries(
+        Object.entries(c || {}).filter(([k]) => k === '_id' || daUnire.includes(k)),
+      ));
+    }
     return V.mergeUserFields(rows, cards);
   }
 
-  on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg) => {
+  on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg, sender) => {
     const FB = FEEDBACK();
     if (!FB) throw new Error('SN_FEEDBACK non caricato nel main process');
     const idToken = await auth.getIdToken();
@@ -1166,7 +1221,7 @@ module.exports = function register(on, ctx) {
       const ids = Array.isArray(msg.ids) ? msg.ids : [];
       const soloCampi = (Array.isArray(msg.fields) && msg.fields.length) ? msg.fields : null;
       const rows = await FB.getMany(ids, { timeoutMs, idToken, fields: soloCampi });
-      return { ok: true, rows: await mergeCardFields(rows, { mirate: true }) };
+      return { ok: true, rows: await mergeCardFields(rows, { mirate: true, campi: soloCampi }) };
     }
     // La lettura COMPLETA (#496): la chiede la scheda delle statistiche, che
     // fa domande sull'INSIEME («quanti ne sono arrivati in tutto»), e a una
@@ -1179,15 +1234,24 @@ module.exports = function register(on, ctx) {
     // freno sulle pagine è scattato, chi guarda deve poterlo dire.
     if (op === 'listAll') {
       const fields = (Array.isArray(msg.fields) && msg.fields.length) ? msg.fields : null;
+      if (msg.lista !== true) {
+        const { rows, complete, readTime } = await FB.listAllPaged({ timeoutMs, idToken, fields });
+        return { ok: true, rows, complete, readTime };
+      }
+      // `lista`: è il caricamento della Gestione (#676). Tutti i feedback, ricomposti dalla copia in mano più i
+      // cambiati quando il conto torna (#2470): le schede si riuniscono, la vista si rimette in pari e il giro riparte da qui.
+      // Tornano già in chiaro (#3129): la pagina non rimanda la lista indietro, e vede quante righe mancano.
       const startedAt = Date.now();
-      const { rows, complete, readTime } = await FB.listAllPaged({ timeoutMs, idToken, fields });
-      // `lista`: è il caricamento della Gestione (#676), che ora legge tutto: le
-      // schede si riuniscono, la vista si rimette in pari e il giro riparte da qui.
-      if (msg.lista !== true) return { ok: true, rows, complete, readTime };
+      const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi: fields });
       scheduleViewSync({ rows });
       const w = liveWatcherDi();
-      if (w && complete) w.allineato(startedAt, rows, readTime);
-      return { ok: true, rows: await mergeCardFields(rows), complete, readTime };
+      if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
+      const wc = sender && sender.wc;
+      const progresso = ({ fatte, di }) => {
+        try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
+      };
+      const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
+      return { ok: true, rows: await mergeCardFields(chiare, { campi: fields }), complete, readTime };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 
@@ -1205,7 +1269,7 @@ module.exports = function register(on, ctx) {
     // sincronizzazione: gliele passiamo invece di far rileggere mezzo database
     // un attimo dopo.
     scheduleViewSync({ rows });
-    return { ok: true, rows: await mergeCardFields(rows) };
+    return { ok: true, rows: await mergeCardFields(rows, { campi: fields }) };
   }));
 
   // ── #676: il giro dei cambiati della Gestione, uno solo, qui nel main ────
@@ -1233,6 +1297,8 @@ module.exports = function register(on, ctx) {
       // Letti dal modulo, non dalle sue costanti: gli spec accorciano i tempi.
       pollMs: LIVE.POLL_MS,
       reconcileMs: LIVE.RECONCILE_MS,
+      controlloMs: LIVE.CONTROLLO_MS,
+      seguitiMs: LIVE.SEGUITI_MS,
       onWarn: (m) => console.warn('[feedback] giro:', m),
       seguiti: () => {
         const out = new Set();
@@ -1240,11 +1306,13 @@ module.exports = function register(on, ctx) {
         return Array.from(out);
       },
       versionsOf: async (ids) => FB.versionsOf(ids, { timeoutMs: 20000, idToken: await liveToken() }),
+      // Le righe del giro arrivano alle pagine già in chiaro, e aggiornano la copia in chiaro della lista (#3129).
       readRows: async (ids) => {
         const rows = await FB.getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields: campi });
-        return mergeCardFields(rows, { mirate: true });
+        return mergeCardFields(await inChiaro(rows), { mirate: true });
       },
       submissionCount: async () => FB.submissionCount({ timeoutMs: 20000, idToken: await liveToken() }),
+      controlloLeggero: async () => FB.controlloLeggero({ timeoutMs: 20000, idToken: await liveToken() }),
       avviiRoutine: async () => Defaults.getWorkerLog(await liveToken(), { severo: true }),
       idDelNumero: async (num) => FB.idDelNumero(num, { timeoutMs: 20000, idToken: await liveToken() }),
       listVersions: async () => {
@@ -1254,7 +1322,7 @@ module.exports = function register(on, ctx) {
       },
       listChangedSince: async ({ since }) => {
         const out = await FB.listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields: campi });
-        const rows = await mergeCardFields(out.rows, { mirate: true });
+        const rows = await mergeCardFields(await inChiaro(out.rows), { mirate: true });
         return { rows, complete: out.complete, readTime: out.readTime };
       },
     });
@@ -1303,11 +1371,10 @@ module.exports = function register(on, ctx) {
     }
     let scartati = 0;
     if (Array.isArray(msg && msg.watch)) {
-      // Solo nomi di documento: un id con una barra uscirebbe dalla collezione.
-      const puliti = Array.from(new Set(msg.watch.map((s) => String(s || '')).filter((s) => /^[A-Za-z0-9_-]{1,120}$/.test(s))));
-      const tetto = (LIVE && LIVE.SEGUITI_TETTO) || 500;
-      scartati = Math.max(0, puliti.length - tetto);
-      liveSubs.set(wc, new Set(puliti.slice(0, tetto)));
+      // Solo nomi di documento (un id con una barra uscirebbe dalla collezione), e tutti: il tetto lo guarda il giro.
+      const { ids, oltre } = LIVE.seguitiDaRichiesta(msg.watch);
+      scartati = oltre;
+      liveSubs.set(wc, new Set(ids));
     } else if (!liveSubs.has(wc)) {
       liveSubs.set(wc, new Set());
     }
@@ -1340,7 +1407,8 @@ module.exports = function register(on, ctx) {
   let syncTimer = null;
   let syncing = false;
   let lastSyncAt = 0;
-  const SYNC_MIN_GAP_MS = 60_000;
+  // Il giro intero non forzato: la scheda toccata dal triage la scrive syncOneCard, il resto può aspettare (#2470).
+  const SYNC_MIN_GAP_MS = 30 * 60 * 1000;
 
   // ── Da quando ricontrollare le chiusure ──────────────────────────────────
   //
@@ -1410,19 +1478,23 @@ module.exports = function register(on, ctx) {
       if (!row) return; // cancellato nel frattempo: se ne occupa il giro generale
       const fb = await decryptFeedbackObject(row, priv);
       const card = V.cardFor(fb);
+      // La scheda in mano si aggiorna qui: buttarle via tutte faceva rileggere la bacheca intera a ogni triage (#2470).
       if (!card) {
         await FB.unpublishPublicCard(key, { idToken });
+        schedeInMano.tolta(key);
       } else {
         // Voti e riaperture stanno sulla scheda: la maschera non li tocca, ma quelli rimasti sul
         // documento vanno portati dentro come fa il giro generale.
         let before = null;
         try { before = await FB.getPublic(key, { idToken }); } catch (_) {}
         const carry = V.carryUserFields(fb, before);
-        await FB.publishPublicCard(key, Object.keys(carry).length ? { ...card, ...carry } : card, { idToken });
+        const scritta = Object.keys(carry).length ? { ...card, ...carry } : card;
+        await FB.publishPublicCard(key, scritta, { idToken });
+        schedeInMano.scritta(key, { ...(before || {}), ...scritta });
       }
-      cardsCache = { at: 0, rows: [] }; // la prossima lettura rilegge davvero
       if (typeof FB.forgetAllPublic === 'function') FB.forgetAllPublic();
     } catch (e) {
+      schedeInMano.dimentica();
       console.warn('[feedback] scheda singola non aggiornata:', e?.message || e);
     }
   }
@@ -1544,15 +1616,9 @@ module.exports = function register(on, ctx) {
       const published = await publicCards();
       await caricaUltimaSincro();
       const { rows: raw, aggiunti, schedeCoperte, chiusiLetti } = await conLeSegnalazioniFuoriPagina(base, idToken, published, ultimaSincroIso());
-      const decifrati = new Array(raw.length);
-      let next = 0;
-      const worker = async () => {
-        while (next < raw.length) {
-          const i = next++;
-          decifrati[i] = await decryptFeedbackObject(raw[i] || {}, priv);
-        }
-      };
-      await Promise.all(Array.from({ length: DECRYPT_CONCURRENCY }, worker));
+      // Sono le righe della Gestione appena aperta: il chiaro c'è già, o lo sta facendo l'apertura (#3129).
+      if (chiaroInVolo) await chiaroInVolo.promessa.catch(() => {});
+      const decifrati = await inChiaro(raw);
       const feedbacks = decifrati.filter(
         (f) => !aggiunti.has(String((f && f._id) || '')) || statusLeggibile(f),
       );
@@ -1573,8 +1639,8 @@ module.exports = function register(on, ctx) {
       const scartate = decifrati.length !== feedbacks.length;
       const complete = !scartate && (schedeCoperte || base.length < FB.LIST_PAGE_SIZE);
       const plan = V.planSync(published, feedbacks, { complete });
-      for (const { id, card } of plan.upsert) await FB.publishPublicCard(id, card, { idToken });
-      for (const id of plan.remove) await FB.unpublishPublicCard(id, { idToken });
+      for (const { id, card } of plan.upsert) { await FB.publishPublicCard(id, card, { idToken }); schedeInMano.scritta(id, card); }
+      for (const id of plan.remove) { await FB.unpublishPublicCard(id, { idToken }); schedeInMano.tolta(id); }
 
       // Il contatore dei numeri si alza solo fino a un numero provato (#923); il massimo di tutti si
       // chiede al server (i caricati sono solo i più recenti) e fa da pavimento per riportarlo giù.
@@ -1593,7 +1659,6 @@ module.exports = function register(on, ctx) {
       // per sempre proprio quelle che non ha guardato.
       if (chiusiLetti) await segnaSincroRiuscita();
       if (plan.upsert.length || plan.remove.length) {
-        cardsCache = { at: 0, rows: [] };
         // Le schede sono appena cambiate: anche la cache della lettura completa non vale più.
         if (typeof FB.forgetAllPublic === 'function') FB.forgetAllPublic();
         console.log('[feedback] vista pubblica aggiornata:',
@@ -1601,6 +1666,7 @@ module.exports = function register(on, ctx) {
       }
       return { ok: true, published: plan.upsert.length, removed: plan.remove.length };
     } catch (e) {
+      schedeInMano.dimentica();
       console.warn('[feedback] sincronizzazione della vista pubblica non riuscita:', e?.message || e);
       return { ok: false, error: e?.message || String(e) };
     } finally {
@@ -1613,7 +1679,7 @@ module.exports = function register(on, ctx) {
   try {
     require('../mergeApprovalSignal').start({
       isAdmin: () => auth.isAdmin(),
-      read: listMergeApprovals,
+      read: () => listMergeApprovals({ fresco: true }),
       broadcast: (m) => ctx.broadcastToFiloPages(m),
       type: MSG.MERGE_APPROVALS_CHANGED,
     });
@@ -1639,23 +1705,10 @@ module.exports = function register(on, ctx) {
   }
 
   on(MSG.MERGE_APPROVAL_APPROVE, ownerOnly(async (msg) => {
-    const r = await callSecurityFunction('ownerMergeApprovals', { op: 'approve', id: String(msg?.id || '') });
-    if (r && r.ok === false) return { ok: false, error: r.detail || r.reason || 'Fusione non riuscita.' };
-    // Alla pagina arriva tutto l'esito, non solo esito e sha: senza riallineamento e motivo
-    // diceva «la richiesta decade» a un riallineamento riuscito.
-    const out = { ok: true, result: (r && r.result) || '', sha: (r && r.sha) || '', headSha: (r && r.headSha) || '' };
-    if (r && r.realigned && typeof r.realigned === 'object') {
-      out.realigned = {
-        from: String(r.realigned.from || ''),
-        to: String(r.realigned.to || ''),
-        mainSha: String(r.realigned.mainSha || ''),
-      };
-    }
-    if (r && r.newRequest) out.newRequest = String(r.newRequest);
-    if (r && Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
-    if (r && r.realignReason) out.realignReason = String(r.realignReason);
-    if (r && r.reason) out.reason = String(r.reason);
-    return out;
+    fusioniCambiate();
+    const r = await callSecurityFunction('ownerMergeApprovals', { op: 'approve', id: String(msg?.id || '') }).finally(fusioniCambiate);
+    // La stessa forma della pagina da browser: i campi che la frase dell'owner legge passano tutti.
+    return globalThis.SN_MERGE_APPROVALS.rispostaPerCard(r, 'Fusione non riuscita.');
   }));
 
   // «Salta il controllo»: l'owner ha letto la bocciatura dell'audit di
@@ -1667,11 +1720,14 @@ module.exports = function register(on, ctx) {
   // Non è un via libera cieco: il server segna l'audit come saltato e poi fa
   // partire il cancello di fusione, che può fermare tutto lo stesso. Quello che
   // torna è l'esito VERO di quel cancello, non un "fatto" generico.
-  const ESITI_SALTA = ['fuso', 'bloccato', 'conflitto', 'ramo_assente', 'attesa_server', 'server_al_pc', 'rimandato', 'all_owner', 'mosso', 'senza_controllo'];
+  const ESITI_SALTA = ['attesa_unit', 'riverifica', 'ricontrollo', 'fuso', 'bloccato', 'conflitto', 'ramo_assente', 'attesa_server', 'server_al_pc', 'rimandato', 'all_owner', 'mosso', 'senza_controllo'];
   on(MSG.LIVELLO4_SALTA, ownerOnly(async (msg) => {
     const feedbackId = String(msg?.feedbackId || '').trim();
     if (!feedbackId) return { ok: false, error: 'Manca la segnalazione su cui saltare il controllo.' };
-    const r = await callSecurityFunction('ownerSkipSecaudit', { feedbackId });
+    // Il commit che l'owner ha visto bocciato: il server salta solo quello (#1502).
+    const sha = String(msg?.sha || '').trim();
+    if (sha && !/^[0-9a-f]{40}$/.test(sha)) return { ok: false, error: 'Il commit da saltare non è uno sha valido.' };
+    const r = await callSecurityFunction('ownerSkipSecaudit', sha ? { feedbackId, sha } : { feedbackId });
     if (!r || r.ok === false) {
       // `error` è la frase del server per l'owner; `reason` il codice, solo se la frase manca.
       return { ok: false, error: (r && (r.error || r.detail || r.reason)) || 'Il server non ha saltato il controllo.' };
@@ -1680,9 +1736,43 @@ module.exports = function register(on, ctx) {
     const esito = String(r.esito || r.result || '').trim();
     const out = { ok: true, esito: ESITI_SALTA.includes(esito) ? esito : esito };
     if (r.requestId) out.requestId = String(r.requestId);
+    // In attesa o già decisa (#486): la scheda non annuncia un via libera che non c'è.
+    if (r.requestState) out.requestState = String(r.requestState).slice(0, 20);
+    if (r.requestOutcome) out.requestOutcome = String(r.requestOutcome).slice(0, 40);
     if (r.sha) out.sha = String(r.sha);
     if (r.error) out.error = String(r.error);
     return out;
+  }));
+
+  // La chiave privata dei feedback (#1042): il file lo sceglie l'owner in una finestra del main, e la chiave non passa
+  // dalla pagina né torna indietro. Solo dalla Gestione.
+  const daGestione = (origin) => /^filo:\/\/manage\//i.test(String(origin || ''));
+  on(MSG.FEEDBACK_CHIAVE_STATO, ownerOnly(async (msg, sender, origin) => {
+    if (!daGestione(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return { ok: true, ...(await ChiaveFeedback.stato()) };
+  }));
+  on(MSG.FEEDBACK_CHIAVE_CARICA, ownerOnly(async (msg, sender, origin) => {
+    if (!daGestione(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (!(await ChiaveFeedback.stato()).salvabile) return { ok: false, error: ChiaveFeedback.motivoPortachiavi() };
+    const { dialog } = require('electron');
+    const win = typeof ctx.winOf === 'function' ? ctx.winOf(sender) : null;
+    const scelta = await dialog.showOpenDialog(win || undefined, { title: 'La chiave privata dei feedback', properties: ['openFile'] });
+    if (!scelta || scelta.canceled || !scelta.filePaths || !scelta.filePaths[0]) return { ok: false, annullato: true };
+    let testo;
+    try {
+      const fs = require('node:fs');
+      if (fs.statSync(scelta.filePaths[0]).size > ChiaveFeedback.MAX_BYTE_FILE) return { ok: false, error: ChiaveFeedback.ERRORI.grande };
+      testo = fs.readFileSync(scelta.filePaths[0], 'utf8');
+    } catch (_) {
+      return { ok: false, error: 'Non riesco a leggere quel file: scegline un altro o riprova.' };
+    }
+    const r = ChiaveFeedback.carica(testo);
+    if (r.ok) {
+      try { ctx.broadcastToFiloPages({ type: MSG.FEEDBACK_CHIAVE_CAMBIATA }); } catch (_) {}
+      // Bacheca pubblica e schede singole erano ferme senza chiave: si rimettono in pari adesso.
+      scheduleViewSync({ delayMs: 1500, force: true });
+    }
+    return r;
   }));
 
   // Il segno di mittente pericoloso (#922). La frase di `clear` arriva dalla pagina, che la manda solo dopo
@@ -1792,7 +1882,7 @@ module.exports = function register(on, ctx) {
     }));
   }
 
-  // «Segna fidata» su una domanda chiusa (#2078), `fidata: false` per toglierla: come per i feedback la scrive solo il server.
+  // «Segna fidata» su una domanda aperta o chiusa (#2078, #2982), `fidata: false` per toglierla: la scrive solo il server.
   on(MSG.DOMANDA_FIDUCIA, ownerOnly(async (msg) => {
     const id = String(msg?.id || '').trim();
     if (!id) return { ok: false, error: 'Manca la domanda.' };
@@ -1802,22 +1892,48 @@ module.exports = function register(on, ctx) {
     return { ok: true, fiducia: r.fiducia === 'fidato' ? 'fidato' : 'non_fidato', domanda: r.domanda || null };
   }));
 
+  // Il rimedio di #2982: l'elenco lo prepara il server a secco, e le segna fidate solo questo gesto dell'owner.
+  on(MSG.DOMANDE_RIMEDIO, ownerOnly(async () => {
+    const r = await chiamaDomande({ op: 'rimedio_fiducia' }, 'Il server non conosce ancora questo rimedio.');
+    if (!r.ok) return r;
+    return { ok: true, voci: Array.isArray(r.voci) ? r.voci : [] };
+  }));
+
+  on(MSG.DOMANDE_RIMEDIO_SANA, ownerOnly(async (msg) => {
+    const ids = Array.isArray(msg?.ids) ? [...new Set(msg.ids.map((x) => String(x || '').trim()).filter(Boolean))] : [];
+    if (!ids.length) return { ok: false, error: 'Nessuna domanda da segnare.' };
+    const r = await chiamaDomande({ op: 'rimedio_fiducia_sana', ids }, 'Il server non conosce ancora questo rimedio.');
+    if (!r.ok) return r;
+    return { ok: true, sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
+  }));
+
   // «Segna fidato» (#1148), e `fidato: false` per toglierla: la fiducia la scrive solo il server, mai la pagina né il main col token.
-  async function segnaFidato(feedbackId, togli) {
-    if (!feedbackId) return { ok: false, error: 'Manca il feedback da segnare fidato.' };
-    let r;
+  // Con `radice` (#1918) il timbro va sulla radice, e il server ricalcola tutto ciò che la porta.
+  async function chiamaFiducia(data) {
     try {
-      r = await callSecurityFunction('ownerFiducia', { op: togli ? 'togli' : 'segna', feedbackId });
+      return { r: await callSecurityFunction('ownerFiducia', data) };
     } catch (e) {
-      if (e?.httpStatus === 404) return { ok: false, error: 'La funzione «segna fidato» non è ancora pubblicata sul server.' };
-      if (String(e?.code || '').toUpperCase() === 'PERMISSION_DENIED') return { ok: false, error: 'Il server dice che questo account non può segnare fidato: serve quello del proprietario.' };
-      if (e?.name === 'TypeError') return { ok: false, error: 'Il server non risponde: controlla la connessione e riprova.' };
-      return { ok: false, error: e?.detail || e?.message || 'Non riuscito.' };
+      if (e?.httpStatus === 404) return { error: 'La funzione «segna fidato» non è ancora pubblicata sul server.' };
+      if (String(e?.code || '').toUpperCase() === 'PERMISSION_DENIED') return { error: 'Il server dice che questo account non può segnare fidato: serve quello del proprietario.' };
+      if (e?.name === 'TypeError') return { error: 'Il server non risponde: controlla la connessione e riprova.' };
+      return { error: e?.detail || e?.message || 'Non riuscito.' };
     }
-    if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason)) || (togli ? 'Il server non ha tolto la fiducia.' : 'Il server non l’ha segnato fidato.') };
-    return Object.assign({ ok: true, fiducia: togli ? 'non_fidato' : 'fidato' }, r.rimessoInCoda === true ? { rimessoInCoda: true } : {});
   }
-  on(MSG.FIDUCIA_SEGNA, ownerOnly(async (msg) => segnaFidato(String(msg?.feedbackId || '').trim(), msg?.fidato === false)));
+  async function segnaFidato(feedbackId, togli, radice = '') {
+    if (!feedbackId && !radice) return { ok: false, error: 'Manca il feedback da segnare fidato.' };
+    const { r, error } = await chiamaFiducia(Object.assign({ op: togli ? 'togli' : 'segna' }, radice ? { radice } : { feedbackId }));
+    if (error) return { ok: false, error };
+    if (!r || r.ok === false) {
+      // Una radice: il server di prima non la conosce, e risponde come se mancasse il feedback.
+      if (radice && r && r.reason === 'feedback_non_valido') return { ok: false, error: 'Il server non sa ancora timbrare una radice: arriva col prossimo aggiornamento del server.' };
+      return { ok: false, error: (r && (r.detail || r.reason)) || (togli ? 'Il server non ha tolto la fiducia.' : 'Il server non l’ha segnato fidato.') };
+    }
+    if (radice) return { ok: true, radice: String(r.radice || radice), timbrata: r.timbrata === true, cambiati: r.cambiati || {} };
+    const fiducia = r.fiducia === 'fidato' || r.fiducia === 'non_fidato' ? r.fiducia : (togli ? 'non_fidato' : 'fidato');
+    return Object.assign({ ok: true, fiducia }, r.rimessoInCoda === true ? { rimessoInCoda: true } : {}, r.inCoda === true ? { inCoda: true } : {});
+  }
+  on(MSG.FIDUCIA_SEGNA, ownerOnly(async (msg) => segnaFidato(String(msg?.feedbackId || '').trim(), msg?.fidato === false,
+    typeof msg?.radice === 'string' ? msg.radice.trim() : '')));
 
   // «Segna fidati» in blocco sui feedback filtrati in Gestione (#1926): uno per uno, come il tasto sulla scheda, e
   // un esito per ognuno. Pochi alla volta: il server tiene un limite di richieste.
@@ -1832,11 +1948,68 @@ module.exports = function register(on, ctx) {
       while (prossimo < ids.length) {
         const i = prossimo++;
         const r = await segnaFidato(ids[i], false);
-        esiti[i] = Object.assign({ feedbackId: ids[i], ok: !!r.ok }, r.ok ? (r.rimessoInCoda ? { rimessoInCoda: true } : {}) : { error: r.error });
+        esiti[i] = Object.assign({ feedbackId: ids[i], ok: !!r.ok }, r.ok
+          ? Object.assign({}, r.rimessoInCoda ? { rimessoInCoda: true } : {}, r.inCoda ? { inCoda: true } : {})
+          : { error: r.error });
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, ids.length) }, lavora));
     return { ok: true, esiti };
+  }));
+
+  // Le radici di un feedback o di una domanda per il cartellino della fiducia (#1918): le legge solo il server.
+  on(MSG.FIDUCIA_RADICI, ownerOnly(async (msg) => {
+    const feedbackId = String(msg?.feedbackId || '').trim();
+    const domandaId = String(msg?.domandaId || '').trim();
+    if (!feedbackId && !domandaId) return { ok: false, error: 'Manca il feedback o la domanda.' };
+    const { r, error } = await chiamaFiducia(Object.assign({ op: 'radici' }, domandaId ? { domandaId } : { feedbackId }));
+    if (error) return { ok: false, error };
+    if (!r || r.ok === false) {
+      if (r && r.reason === 'op_sconosciuta') return { ok: false, error: 'Il server non sa ancora dire le radici: arriva col prossimo aggiornamento del server.' };
+      return { ok: false, error: (r && (r.detail || r.reason)) || 'Il server non ha detto le radici.' };
+    }
+    return { ok: true, fiducia: r.fiducia === 'fidato' ? 'fidato' : 'non_fidato', radici: Array.isArray(r.radici) ? r.radici : [] };
+  }));
+
+  // Ramo e note di un lavoro dichiarati fidati com'erano (#2258): il main passa solo la forma; cosa e se lo decide il server.
+  const SHA_RE = /^[0-9a-f]{40}$/;
+  function vistoDi(v) {
+    if (!v || typeof v !== 'object' || !Number.isInteger(v.stato) || v.stato < 0) return null;
+    const out = { stato: v.stato };
+    for (const repo of ['app', 'server']) {
+      if (v[repo] === undefined) continue;
+      if (!SHA_RE.test(String(v[repo]))) return null;
+      out[repo] = String(v[repo]);
+    }
+    return out;
+  }
+  on(MSG.FIDUCIA_DICHIARA, ownerOnly(async (msg) => {
+    const feedbackId = String(msg?.feedbackId || '').trim();
+    if (!feedbackId) return { ok: false, error: 'Manca il feedback da dichiarare fidato.' };
+    const prova = msg?.prova === true;
+    const visto = prova ? null : vistoDi(msg?.visto);
+    if (!prova && !visto) return { ok: false, error: 'Manca quello che hai guardato: riapri il controllo e riprova.' };
+    let r;
+    try {
+      r = await callSecurityFunction('ownerFiducia', prova ? { op: 'dichiara', feedbackId, prova: true } : { op: 'dichiara', feedbackId, visto });
+    } catch (e) {
+      if (e?.httpStatus === 404) return { ok: false, error: 'La funzione della fiducia non è ancora pubblicata sul server.' };
+      if (String(e?.code || '').toUpperCase() === 'PERMISSION_DENIED') return { ok: false, error: 'Il server dice che questo account non può farlo: serve quello del proprietario.' };
+      if (e?.name === 'TypeError') return { ok: false, error: 'Il server non risponde: controlla la connessione e riprova.' };
+      return { ok: false, error: e?.detail || e?.message || 'Non riuscito.' };
+    }
+    if (r && r.ok === false && r.reason === 'op_sconosciuta') return { ok: false, error: 'Il server non sa ancora farlo: arriva col prossimo aggiornamento del server.' };
+    if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason)) || 'Il server non l’ha dichiarato fidato.' };
+    if (r.niente === true) return { ok: true, niente: true };
+    const rami = (Array.isArray(r.rami) ? r.rami : []).filter((x) => x && (x.repo === 'app' || x.repo === 'server') && SHA_RE.test(String(x.punta)))
+      .map((x) => ({ repo: x.repo, punta: String(x.punta), motivo: String(x.motivo || '').slice(0, 400) }));
+    const out = { ok: true, rami, stato: Number.isInteger(r.stato) ? r.stato : 0 };
+    if (prova) {
+      out.visto = vistoDi(r.visto);
+      out.scritti = (Array.isArray(r.scritti) ? r.scritti : []).filter((x) => x && Number(x.at) > 0)
+        .map((x) => ({ at: Number(x.at), ruolo: String(x.ruolo || '').slice(0, 40) }));
+    }
+    return out;
   }));
 
   // I compiti delle routine (SPEC-DOMANDE.md §6): il main fa da tramite verso ownerCompiti e rifà il controllo della
@@ -1852,15 +2025,50 @@ module.exports = function register(on, ctx) {
     if (!r || r.ok === false) return { ok: false, error: (r && (r.dettaglio || r.errore || r.detail)) || 'Il server non ha risposto sui compiti.' };
     return r;
   }
+  // La scheda Compiti si rilegge ogni minuto (#2468): dopo una lettura intera il main chiede al server solo i compiti
+  // cambiati e li fonde nella sua copia, così la pagina riceve sempre l'elenco intero. Ogni tanto si rilegge tutto:
+  // gli ambienti dei riservati cambiano il segno anche dei compiti non toccati.
+  const COMPITI_RILETTURA_MS = 10 * 60 * 1000;
+  let compitiInMano = null;   // { chi, storico, intera, adesso, aperti: Map, chiusi, nChiusi, altri, ambiti, scala }
+  // I numeri di confronto del campo Urgenza: un server che non li manda ancora lascia l'aiuto senza numeri (SN_COMPITI.urgenzaAiuto).
+  const scalaDi = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const perUrgenza = (a, b) => (Number(b.urgenza) - Number(a.urgenza)) || ((Number(a.creatoIl) || 0) - (Number(b.creatoIl) || 0))
+    || ((Number(a.numero) || 0) - (Number(b.numero) || 0));
+  function rispostaCompiti(m) {
+    return { ok: true, aperti: [...m.aperti.values()], storico: m.chiusi.slice(), altri: m.altri, adesso: m.adesso, ambiti: m.ambiti.slice(), scala: m.scala };
+  }
+  function fondiCompiti(m, r, n) {
+    for (const c of (Array.isArray(r.aperti) ? r.aperti : [])) if (c && c.id) m.aperti.set(String(c.id), c);
+    for (const c of (Array.isArray(r.storico) ? r.storico : [])) {
+      if (!c || !c.id) continue;
+      m.aperti.delete(String(c.id));
+      m.chiusi = [c].concat(m.chiusi.filter((x) => x.id !== c.id));
+    }
+    m.aperti = new Map([...m.aperti].sort(([, a], [, b]) => perUrgenza(a, b)));
+    m.chiusi.sort((a, b) => (Number(b.chiusoIl) || 0) - (Number(a.chiusoIl) || 0));
+    if (m.chiusi.length > n) { m.chiusi = m.chiusi.slice(0, n); m.altri = true; }
+    m.adesso = Number(r.adesso) || m.adesso;
+    if (Array.isArray(r.ambiti)) m.ambiti = r.ambiti;
+    if (scalaDi(r.scala)) m.scala = r.scala;
+  }
   on(MSG.COMPITI_ELENCO, ownerOnly(async (msg) => {
     const data = { op: 'elenco' };
     if (Number.isInteger(msg?.storico) && msg.storico > 0) data.storico = msg.storico;
     if (Number.isFinite(msg?.prima) && msg.prima > 0) data.prima = msg.prima;
     // Gli ultimi già visti allo stesso istante del cursore: senza, una pagina che si chiude lì ne salterebbe.
     if (data.prima && Array.isArray(msg?.visti)) data.visti = msg.visti.filter((x) => /^C-\d{1,9}$/.test(String(x))).slice(0, 500);
+    const chi = emailOwner();
+    const m = compitiInMano;
+    const aDelta = !data.prima && m && m.chi === chi && m.storico === (data.storico || 0) && m.adesso > 0
+      && Date.now() - m.intera < COMPITI_RILETTURA_MS;
+    if (aDelta) data.dopo = m.adesso;
     const r = await chiamaCompiti(data);
     if (!r.ok) return r;
-    return {
+    if (aDelta && r.delta === true) {
+      fondiCompiti(m, r, Number(data.storico) || m.nChiusi);
+      return rispostaCompiti(m);
+    }
+    const out = {
       ok: true,
       aperti: Array.isArray(r.aperti) ? r.aperti : [],
       storico: Array.isArray(r.storico) ? r.storico : [],
@@ -1868,7 +2076,16 @@ module.exports = function register(on, ctx) {
       altri: r.altri === true,
       adesso: Number(r.adesso) || 0,
       ambiti: Array.isArray(r.ambiti) ? r.ambiti : [],
+      scala: scalaDi(r.scala),
     };
+    // Solo la prima pagina fa da copia: quelle dei più vecchi (`prima`) sono un'altra vista.
+    if (!data.prima) {
+      compitiInMano = {
+        chi, storico: data.storico || 0, intera: Date.now(), adesso: out.adesso,
+        aperti: new Map(out.aperti.filter((c) => c && c.id).map((c) => [String(c.id), c])), chiusi: out.storico.slice(), nChiusi: out.storico.length, altri: out.altri, ambiti: out.ambiti, scala: out.scala,
+      };
+    }
+    return out;
   }));
   on(MSG.COMPITO_CREA, ownerOnly(async (msg) => {
     const v = globalThis.SN_COMPITI.validaNuovo(msg?.compito);
@@ -1900,6 +2117,7 @@ module.exports = function register(on, ctx) {
       adesso: Number(r.adesso) || 0,
       ricorrenti: Array.isArray(r.ricorrenti) ? r.ricorrenti : [],
       ambiti: Array.isArray(r.ambiti) ? r.ambiti : [],
+      scala: scalaDi(r.scala),
     };
   }));
   on(MSG.RICORRENTE_SALVA, ownerOnly(async (msg) => {
@@ -1942,7 +2160,8 @@ module.exports = function register(on, ctx) {
   }));
 
   on(MSG.MERGE_APPROVAL_DISCARD, ownerOnly(async (msg) => {
-    const r = await callSecurityFunction('ownerMergeApprovals', { op: 'discard', id: String(msg?.id || '') });
+    fusioniCambiate();
+    const r = await callSecurityFunction('ownerMergeApprovals', { op: 'discard', id: String(msg?.id || '') }).finally(fusioniCambiate);
     if (r && r.ok === false) return { ok: false, error: r.detail || r.reason || 'Non riuscita.' };
     return { ok: true, result: 'discarded' };
   }));
@@ -1952,7 +2171,8 @@ module.exports = function register(on, ctx) {
     if (!feedbackId) return { ok: false, error: 'Manca la pratica di cui chiedere la fusione.' };
     let r;
     try {
-      r = await callSecurityFunction('ownerMergeApprovals', { op: 'riapri', feedbackId });
+      fusioniCambiate();
+      r = await callSecurityFunction('ownerMergeApprovals', { op: 'riapri', feedbackId }).finally(fusioniCambiate);
     } catch (e) {
       if (e?.name === 'TypeError') return { ok: false, error: 'Il server non risponde: controlla la connessione e riprova.' };
       return { ok: false, error: e?.detail || e?.message || 'Il server non ha riaperto la richiesta.' };

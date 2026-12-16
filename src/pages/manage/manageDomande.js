@@ -15,6 +15,11 @@
     riapri: MSG.DOMANDA_RIAPRI || 'domanda_riapri',
     annulla: MSG.DOMANDA_ANNULLA || 'domanda_annulla',
     fiducia: MSG.DOMANDA_FIDUCIA || 'domanda_fiducia',
+    rimedio: MSG.DOMANDE_RIMEDIO || 'domande_rimedio',
+    rimedioSana: MSG.DOMANDE_RIMEDIO_SANA || 'domande_rimedio_sana',
+    discuti: MSG.DISCUTIAMONE_COPIA || 'discutiamone_copia',
+    radici: MSG.FIDUCIA_RADICI || 'fiducia_radici',
+    timbro: MSG.FIDUCIA_SEGNA || 'fiducia_segna',
   };
   const MR = window.SN_MANAGE_REVIEW;
   const D = window.SN_DOMANDE;
@@ -33,8 +38,6 @@
   };
   // Le schede delle chiuse: dalla più recente, senza gruppi, e oltre il tetto dell'elenco ce ne sono altre.
   const CHIUSE = ['domande-automatiche', 'domande-archivio'];
-  // Una riga trascinata in una chat con Filo arriva come riferimento: lo legge la chat dell'Aiuto (src/content/sidebar.js).
-  const TIPO_RIFERIMENTO = 'application/x-filo-riferimento';
   // Il riferimento porta la domanda intera; oltre questo tetto la chat riceve il taglio scritto, mai un testo mozzato muto.
   const RIFERIMENTO_MAX = 30000;
   const PRIORITA = { bloccante: 'Bloccante', importante: 'Importante', quando_puoi: 'Quando puoi' };
@@ -50,6 +53,19 @@
   const TITOLO_SEGNA_FIDATA = 'L’hai letta, note per gli agenti comprese: chi riprende un lavoro con la sua decisione non si sporca più';
   const TITOLO_TOGLI_FIDUCIA = 'Torna non fidata: chi ne riceve le note si sporca di nuovo';
   const segnataDaTe = (d) => `Segnata fidata da te ${quando(d.fidataDallOwner.il, true)}.`;
+  // Il segno che separa le cose da fare da quelle da decidere (#2229), uguale in elenco e nella domanda aperta.
+  const TIPO = {
+    da_fare: { nome: 'da fare', titolo: 'Un passo che solo tu puoi fare: quando l’hai fatto, premi «Fatto».' },
+    da_decidere: { nome: 'da decidere', titolo: 'Una scelta che spetta a te: le opzioni dicono cosa fa ognuna.' },
+  };
+  const tipoDi = (d) => (D.daFare(d) ? 'da_fare' : 'da_decidere');
+  function segnoTipo(d, cls) {
+    const t = tipoDi(d);
+    const s = el('span', `${cls} ${cls}--${t === 'da_fare' ? 'fare' : 'decidere'}`, TIPO[t].nome);
+    s.dataset.tipo = t;
+    s.title = TIPO[t].titolo;
+    return s;
+  }
 
   // `lette` falso finché nessuna lettura è riuscita: un numero senza dati direbbe più di quanto si sa. Dopo, una
   // rilettura che salta tiene le domande a schermo e lo dice in `aggiornamento`: l'owner può star rispondendo.
@@ -57,6 +73,17 @@
   let finte = false;
   let inVolo = null;
   let scheda = 'domande';
+  // Come l'ordine dei feedback si ricorda, con una chiave sua: i criteri non sono gli stessi.
+  const ORDINI = {
+    smart: 'Ordine predefinito',
+    num: 'Per numero (recenti prima)',
+    numVecchie: 'Per numero (vecchie prima)',
+    priority: 'Per priorità',
+    fare: 'Prima le da fare',
+  };
+  const CHIAVE_ORDINE = 'filo_manage_sort_domande';
+  let ordine = 'smart';
+  let ordineScelto = false;
   // Quello che il dettaglio mostra: una domanda o un gruppo, per id fissati al clic, così una domanda appena risposta
   // resta a schermo col suo esito anche se lascia la scheda.
   let aperta = null;
@@ -69,7 +96,7 @@
   const BOZZE_MAX = 200;
   const bozze = leggiBozze();
   // Gli allegati della risposta, per domanda: partono col testo come righe d'allegato, che il server apre per chi
-  // riprende (immagini `rK.j`), come quelli della risposta dalla pagina dei feedback.
+  // riprende (immagini `rK.j`).
   const allegati = window.SN_MG_ALLEGATI.crea({
     alCambio: () => disegnaDettaglio(),
     alMessaggio: (id, testo) => {
@@ -134,9 +161,11 @@
     }
   }
 
+  // Le non fidate si mostrano coi caratteri invisibili scritti per esteso (#1502): la resa è quella delle fusioni.
+  const vista = (d) => D.testiVisibili(d, window.SN_MERGE_APPROVALS && window.SN_MERGE_APPROVALS.caratteriVisibili);
   function fondi(vecchie, nuove) {
     const per = new Map(vecchie.map((d) => [d.id, d]));
-    for (const d of nuove || []) if (d && d.id) per.set(d.id, d);
+    for (const d of nuove || []) if (d && d.id) per.set(d.id, vista(d));
     return Array.from(per.values());
   }
   function trova(id) { return stato.domande.find((d) => d.id === id) || null; }
@@ -159,7 +188,7 @@
       if (finte) return stato;
       const guasto = !r.ok || !Array.isArray(r.domande) ? r : (aperte && !aperte.ok ? aperte : null);
       if (!guasto) {
-        let domande = delta ? fondi(stato.domande, r.domande) : r.domande.slice();
+        let domande = delta ? fondi(stato.domande, r.domande) : r.domande.map(vista);
         if (aperte) domande = fondi(domande, aperte.domande);
         Object.assign(stato, {
           lette: true, fallita: false, nonDisponibile: false, soloOwner: false, errore: '', aggiornamento: '',
@@ -168,6 +197,7 @@
           adesso: Number(r.adesso) || stato.adesso,
           altre: delta ? stato.altre : r.altre === true,
         });
+        caricaRimedio();
       } else {
         const errore = String(guasto.error || 'nessuna risposta');
         const soloOwner = guasto.code === 'not_admin';
@@ -210,8 +240,7 @@
 
   // Le schede che aspettano seguono §3.7 (priorità, gruppo, età); le chiuse vanno dalla più recente. In smistamento
   // l'ordine è lo stesso ma senza gruppi: lì non si risponde, e un gruppo serve a rispondere insieme.
-  function blocchi(tab) {
-    const mie = diScheda(tab);
+  function blocchiPredefiniti(tab, mie) {
     if (CHIUSE.includes(tab)) {
       const t = (d) => Number(d.modificataIl) || Number(d.creataIl) || 0;
       return mie.slice().sort((a, b) => (t(b) - t(a)) || ((b.numero || 0) - (a.numero || 0)))
@@ -220,6 +249,27 @@
     if (tab === 'domande-smistamento') return D.ordina(mie).map((d) => ({ priorita: d.priorita, gruppo: '', domande: [d] }));
     return D.raggruppa(mie);
   }
+  // Un ordine scelto dal ⇅ (#2976) vale per tutte le schede e scioglie i gruppi: il gruppo è un blocco dell'ordine
+  // predefinito. Il sort è stabile, quindi a parità resta l'ordine predefinito, come nei feedback.
+  function blocchi(tab) {
+    const base = blocchiPredefiniti(tab, diScheda(tab));
+    if (ordine === 'smart') return base;
+    const lista = base.flatMap((b) => b.domande);
+    const num = (d) => (Number.isInteger(d.numero) ? d.numero : D.numeroDi(d.id));
+    const perNumero = (verso) => (a, b) => {
+      const na = num(a), nb = num(b);
+      if (na === null || nb === null) return (na === null) - (nb === null);
+      return verso * (na - nb);
+    };
+    const rango = (d) => { const i = Object.keys(PRIORITA).indexOf(d.priorita); return i < 0 ? 3 : i; };
+    if (ordine === 'num') lista.sort(perNumero(-1));
+    else if (ordine === 'numVecchie') lista.sort(perNumero(1));
+    else if (ordine === 'priority') lista.sort((a, b) => rango(a) - rango(b));
+    else if (ordine === 'fare') lista.sort((a, b) => Number(D.daFare(b)) - Number(D.daFare(a)));
+    return lista.map((d) => ({ priorita: ordine === 'priority' ? d.priorita : '', gruppo: '', domande: [d] }));
+  }
+  // Le intestazioni di priorità solo dove la lista è davvero divisa per priorità.
+  function conTeste(tab) { return ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
   function inOrdine(tab) { return blocchi(tab).flatMap((b) => b.domande); }
 
   function el(tag, cls, testo) {
@@ -273,7 +323,9 @@
     if (nelGruppo) li.classList.add('mg-domanda--gruppo');
     if (aperta && aperta.ids.includes(li.dataset.id)) li.classList.add('mg-domanda--aperta');
     if (tab === 'domande') li.appendChild(casella([li.dataset.id], `Scegli ${li.dataset.id} per «Applica il consiglio»`));
+    li.dataset.tipo = tipoDi(d);
     li.appendChild(el('span', 'mg-domanda-num', li.dataset.id));
+    li.appendChild(segnoTipo(d, 'mg-domanda-tipo'));
     const titolo = el('span', 'mg-domanda-titolo', d.illeggibile ? 'Non si legge' : String(d.titolo || '(senza titolo)'));
     // Sotto il titolo quello che la scheda deve dire senza aprire: la scelta e il principio di un'automatica,
     // il lavoro che una in smistamento tiene fermo, chi ha risposto fuori da qui (#2011).
@@ -283,6 +335,8 @@
       if (o && o.testo) sotto.push(`scelta: ${o.testo}`);
       const da = principioUsato(d);
       if (da) sotto.push(`principio di ${da}`);
+      const attuata = attuataDa(d);
+      if (attuata) sotto.push(`attuata da ${attuata.num || 'un lavoro fuso'}`);
     } else if (tab === 'domande-smistamento') {
       const fermo = lavoroFermo(d);
       if (fermo) sotto.push(`ferma ${fermo}`);
@@ -357,15 +411,15 @@
     const lista = $('mgDomandeLista');
     if (!lista) return;
     const bl = blocchi(scheda);
-    const firma = JSON.stringify([scheda, aperta && aperta.ids, [...scelte],
+    const firma = JSON.stringify([scheda, ordine, aperta && aperta.ids, [...scelte],
       bl.map((b) => [b.priorita, b.gruppo, b.domande.map((d) => [d.id, d.titolo, d.stato, d.modificataIl, d.illeggibile, d.fiducia,
-        d.priorita, d.blocca, d.legata, lavoroFermo(d), principioUsato(d), sceltaFatta(d)])])]);
+        d.priorita, d.blocca, d.legata, lavoroFermo(d), principioUsato(d), sceltaFatta(d), tipoDi(d)])])]);
     if (firma === firmaLista && !lista.hidden) return;
     firmaLista = firma;
     const nuove = [];
     let prio = null;
     for (const b of bl) {
-      if (!CHIUSE.includes(scheda) && b.priorita !== prio) {
+      if (conTeste(scheda) && b.priorita !== prio) {
         prio = b.priorita;
         nuove.push(el('li', 'mg-domande-prio', PRIORITA_PLURALE[prio] || 'Senza priorità'));
       }
@@ -416,6 +470,12 @@
       filtro.title = soloNonFidate() ? 'Mostra anche le domande fidate' : 'Mostra solo le domande non fidate';
       const c = filtro.querySelector('.mg-livello-count');
       if (c) c.textContent = stato.lette ? ` (${MR.contaNonFidate(tutteDiScheda(scheda))}${stato.altre && CHIUSE.includes(scheda) ? '+' : ''})` : '';
+    }
+    const ordina = $('mgDomandeSortBtn');
+    if (ordina) {
+      ordina.hidden = !stato.lette;
+      ordina.classList.toggle('mg-sort-btn--active', ordine !== 'smart');
+      ordina.title = ordine !== 'smart' ? `Ordinamento: ${ORDINI[ordine]}. Clic o tasto destro per cambiare` : 'Riordina le domande: clic o tasto destro';
     }
   }
 
@@ -493,6 +553,7 @@
   function testata(d) {
     const meta = el('div', 'mg-dq-meta');
     meta.appendChild(el('span', 'mg-dq-num', idDi(d)));
+    meta.appendChild(segnoTipo(d, 'mg-dq-tipo'));
     if (PRIORITA[d.priorita]) {
       const p = el('span', 'mg-dq-prio', PRIORITA[d.priorita]);
       p.dataset.priorita = d.priorita;
@@ -502,6 +563,11 @@
     const f = el('span', `mg-dq-fiducia${fidata ? '' : ' mg-dq-fiducia--no'}`, fidata ? 'Fidata' : 'Non fidata');
     f.title = !fidata ? TITOLO_NON_FIDATA : d.fidataDallOwner ? segnataDaTe(d) : TITOLO_FIDATA;
     meta.appendChild(f);
+    // Il perché in una riga, composto dal server (#2982); il gesto per sanarla è «Segna fidata» o il timbro qui accanto.
+    const motivo = !fidata && typeof d.motivoNonFidata === 'string' ? d.motivoNonFidata.trim() : '';
+    if (motivo) meta.appendChild(el('span', 'mg-dq-motivo', motivo.charAt(0).toUpperCase() + motivo.slice(1)));
+    // Anche da fidata, se lo è per timbri dati: come sui feedback, il timbro si toglie da dove si è messo.
+    if (!fidata || (Array.isArray(d.radici) && d.radici.length)) meta.appendChild(cartellinoRadici(d));
     const nata = quando(d.creataIl, true);
     if (nata) meta.appendChild(el('span', 'mg-dq-data', `chiesta ${nata}`));
     if (Number(d.modificataIl) > Number(d.creataIl || 0) + 60000) meta.appendChild(el('span', 'mg-dq-data', `aggiornata ${quando(d.modificataIl, true)}`));
@@ -550,6 +616,11 @@
       && !d.soloOwner && !e.automatica && !e.smistata;
   }
 
+  // L'owner risponde anche mentre la smista un agente: la sua risposta chiude lo smistamento (#2702).
+  function daRispondere(d) {
+    return d.stato === 'aperta' || d.stato === 'in_smistamento';
+  }
+
   // Cosa fa al suo lavoro una domanda aperta o in smistamento (#1577): lo ferma, o lo lascia andare con la consigliata.
   function fermaIlLavoro(d) {
     if ((d.stato !== 'aperta' && d.stato !== 'in_smistamento') || !d.legata || d.attesa) return null;
@@ -572,7 +643,7 @@
   // La domanda chiusa di cui una risposta automatica ha usato il principio (§3.6): dall'esito, o dal testo che la cita.
   function principioUsato(d) {
     const e = d.esito && typeof d.esito === 'object' ? d.esito : null;
-    if (!e || !e.automatica) return '';
+    if (!e || !e.automatica || attuataDa(d)) return '';
     if (typeof e.principio === 'string' && D.numeroDi(e.principio) !== null) return e.principio.trim();
     const turni = Array.isArray(d.conversazione) ? d.conversazione : [];
     for (let i = turni.length - 1; i >= 0; i--) {
@@ -582,6 +653,12 @@
   }
 
   function etichettaDi(o) { return o ? D.etichettaAzione(o.azione, stato.riferimenti) : null; }
+  // In un «da fare» il contesto dice perché serve e il problema i passi; le opzioni sono i pulsanti per chiuderlo.
+  function nomiSezioni(d) {
+    return D.daFare(d)
+      ? { contesto: 'Perché serve', problema: 'Cosa fare', opzioni: 'Quando hai finito' }
+      : { contesto: 'Contesto', problema: 'Problema', opzioni: 'Opzioni' };
+  }
   function consigliata(d) {
     return d.consiglio && Number.isInteger(d.consiglio.opzione) ? (d.opzioni || [])[d.consiglio.opzione] || null : null;
   }
@@ -589,9 +666,9 @@
   function opzioni(d) {
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     if (!ops.length) return null;
-    const rispondibile = d.stato === 'aperta';
+    const rispondibile = daRispondere(d);
     const occupata = inCorso.has(d.id);
-    const fatta = d.stato === 'aperta' ? null : sceltaFatta(d);
+    const fatta = rispondibile ? null : sceltaFatta(d);
     const lista = el('ol', 'mg-dq-opzioni');
     ops.forEach((o, i) => {
       const li = el('li', 'mg-dq-opzione');
@@ -611,7 +688,7 @@
         li.appendChild(pc);
       }
       if (rispondibile) {
-        const etichetta = etichettaDi(o);
+        const etichetta = D.etichettaOpzione(d, i, stato.riferimenti);
         if (etichetta) {
           const b = el('button', 'sn-btn mg-dq-azione', etichetta);
           b.type = 'button';
@@ -627,7 +704,7 @@
       }
       lista.appendChild(li);
     });
-    return sezione('mg-dq-opz', 'Opzioni', lista);
+    return sezione('mg-dq-opz', nomiSezioni(d).opzioni, lista);
   }
 
   function consiglio(d) {
@@ -639,7 +716,7 @@
     const s = sezione('mg-dq-consiglio', 'Consiglio', corpo);
     // Con un'opzione sola il pulsante dell'opzione è già il consiglio: due pulsanti uguali non servono (#1640).
     const doppio = (d.opzioni || []).length === 1;
-    const etichetta = d.stato === 'aperta' && !doppio ? etichettaDi(o) : null;
+    const etichetta = daRispondere(d) && !doppio ? etichettaDi(o) : null;
     if (etichetta) {
       const b = el('button', 'sn-btn mg-dq-applica', `Applica il consiglio: ${etichetta}`);
       b.type = 'button';
@@ -650,38 +727,95 @@
     return s;
   }
 
+  // Chi l'ha superata: la domanda che l'ha assorbita (§3.6) o quella nata al suo posto.
+  function superataDa(d) {
+    const dentro = D.assorbitaIn(d);
+    if (dentro) return { id: dentro, assorbita: true };
+    const e = d.esito && typeof d.esito === 'object' ? d.esito : {};
+    return D.numeroDi(e.superataDa) !== null ? { id: String(e.superataDa), assorbita: false } : null;
+  }
+
+  // Le domande che questa ha assorbito restano visibili dentro di lei (§3.6).
+  function assorbite(d) {
+    const ids = (Array.isArray(d.assorbite) ? d.assorbite : []).filter((id) => D.numeroDi(id) !== null);
+    if (!ids.length) return null;
+    const l = el('div', 'mg-dq-legami mg-dq-assorbite');
+    for (const id of ids) l.appendChild(legame('domanda', id));
+    return sezione('mg-dq-assorbite-sez', ids.length === 1 ? 'Assorbe la domanda' : `Assorbe ${ids.length} domande`, l);
+  }
+
   function esito(d) {
     const e = d.esito && typeof d.esito === 'object' ? d.esito : null;
     let testo = '';
     let tipo = '';
-    if (d.stato === 'superata') testo = 'Superata da un’altra domanda.';
+    if (d.stato === 'superata') {
+      const da = superataDa(d);
+      if (!da) testo = 'Superata da un’altra domanda.';
+      else {
+        const p = el('p', 'mg-dq-esito');
+        p.append(da.assorbita ? 'Assorbita in ' : 'Superata da ', legame('domanda', da.id), '.');
+        return p;
+      }
+    }
     // Il compito «Gestisci la domanda» (§3.5) la tiene prima che arrivi a te: si dice cosa sta succedendo e com'è finita.
-    else if (d.stato === 'in_smistamento') testo = 'La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto o se una decisione già presa la copre.';
+    else if (d.stato === 'in_smistamento') testo = 'La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora aperta o se una decisione già presa la copre. Se rispondi adesso, vale la tua risposta.';
     else if (e && e.smistata === 'guasto') testo = 'Era un guasto: l’ha preso un feedback del difetto, e il lavoro fermo lo aspetta.';
+    // Chiusa sulla domanda viva che chiedeva la stessa scelta (#1928): si risponde una volta, là.
+    else if (e && e.smistata === 'doppione') {
+      const p = el('p', 'mg-dq-esito');
+      if (D.numeroDi(e.doppioneDi) !== null) p.append('Chiedeva la stessa scelta di ', legame('domanda', e.doppioneDi), ': rispondi lì.');
+      else p.textContent = 'Chiedeva la stessa scelta di un’altra domanda: rispondi lì.';
+      return p;
+    }
     else if (e && e.smistata === 'ricevuti') testo = 'Era una richiesta per te: il lavoro è nei Ricevuti.';
     else if (e && e.archiviata) testo = `Archiviata senza azioni${e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : ''}.`;
     else if (e && e.automatica) return null;
     else if (e && e.ok === false && e.errore === 'in_corso') testo = 'Risposta in corso sul server…';
     else if (e && e.ok === false) { testo = 'L’ultima risposta non è stata applicata: il motivo è nella conversazione.'; tipo = 'err'; }
     else if (d.stato === 'in_lavorazione') testo = e && e.compito && e.compito.da ? `Affidata a un agente ${ilGiorno(e.compito.da)}.` : 'Affidata a un agente.';
-    // Una ripresa che non ha spostato il lavoro lo dice (#1577): non serviva, o accodata al giro dopo.
-    else if (e && e.ok && d.stato === 'chiusa' && e.nonServiva) testo = 'Non serviva: il lavoro è già fuso con questa scelta.';
-    else if (e && e.ok && d.stato === 'chiusa' && e.accodata) testo = `Fatto${e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : ''}: la prende il prossimo giro di lavoro.`;
-    else if (e && e.ok && d.stato === 'chiusa' && e.rimandata) testo = `Fatto${e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : ''}: il lavoro torna in verifica con la tua risposta.`;
-    else if (e && e.ok && d.stato === 'chiusa' && e.lavoroArchiviato) testo = 'Il lavoro è archiviato: la risposta non lo riapre.';
     // Una domanda riaperta da un chiarimento può portarsi dietro l'esito di prima: «fatto» solo se è chiusa.
-    else if (e && e.ok && d.stato === 'chiusa') testo = `Fatto${e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : ''}.`;
+    else if (e && e.ok && d.stato === 'chiusa') testo = ripresaDetta(d) || `Fatto${e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : ''}.`;
     if (!testo) return null;
     return el('p', `mg-dq-esito${tipo ? ` mg-dq-esito--${tipo}` : ''}`, testo);
+  }
+
+  // Una ripresa che non ha spostato il lavoro lo dice (#1577), anche nella risposta automatica (#2149.1): '' se è
+  // ripartito come dice la scelta.
+  function ripresaDetta(d) {
+    const e = d.esito && typeof d.esito === 'object' ? d.esito : null;
+    if (!e || !e.ok || d.stato !== 'chiusa') return '';
+    const il = e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : '';
+    if (e.nonServiva) return 'Non serviva: il lavoro è già fuso con questa scelta.';
+    if (e.accodata) return `Fatto${il}: la prende il prossimo giro di lavoro.`;
+    if (e.rimandata) return `Fatto${il}: il lavoro torna in verifica con la ${e.automatica ? '' : 'tua '}risposta.`;
+    if (e.lavoroArchiviato) return 'Il lavoro è archiviato: la risposta non lo riapre.';
+    return '';
+  }
+
+  // Chiusa dalla revisione perché un lavoro fuso l'ha attuata (#2006): { id, num }, o null.
+  function attuataDa(d) {
+    const a = d.esito && d.esito.automatica && d.esito.attuataDa;
+    return a && typeof a === 'object' ? a : null;
   }
 
   // Una risposta automatica dice quale principio ha usato e lo fa leggere; la riapertura lo segna da rivedere (§3.6).
   function automatica(d) {
     if (!(d.esito && d.esito.automatica)) return null;
+    const attuata = attuataDa(d);
+    if (attuata) {
+      const p = el('p', 'mg-dq-esito');
+      // Nella frase basta il numero da aprire: stato e mittente di un lavoro già fuso qui non servono.
+      const l = rif(attuata.id) ? legame('feedback', attuata.id) : null;
+      const numero = l ? (l.matches('.mg-dq-legame') ? l : l.querySelector('.mg-dq-legame')) : null;
+      p.append('Chiusa dalla revisione: l’ha attuata ', numero || String(attuata.num || 'un lavoro fuso'), '.');
+      return p;
+    }
     const da = principioUsato(d);
     const frase = el('p', 'mg-dq-esito');
     if (da) frase.append('Risposta automatica col principio di ', legame('domanda', da), '.');
     else frase.textContent = 'Risposta automatica.';
+    const ripresa = ripresaDetta(d);
+    if (ripresa) frase.append(' ', ripresa);
     if (!da) return frase;
     const fonte = trova(da);
     if (!fonte) chiediFonte(da);
@@ -788,20 +922,20 @@
   function risposta(d) {
     const box = el('div', 'mg-dq-risposta');
     const occupata = inCorso.has(d.id);
-    const rispondibile = d.stato === 'aperta' || d.stato === 'in_lavorazione';
-    // In smistamento la tiene un agente: si legge e basta, e l'unica cosa che si può fare è archiviarla.
+    const rispondibile = daRispondere(d) || d.stato === 'in_lavorazione';
+    // In smistamento una sessione non ci arriva da «Discutiamone»: il server risponde solo all'owner.
     const inSmistamento = d.stato === 'in_smistamento';
     if (rispondibile && !d.illeggibile) {
       const ta = el('textarea', 'mg-dq-testo');
       ta.rows = 3;
-      ta.placeholder = d.stato === 'aperta' ? 'Rispondi a parole…' : 'Aggiungi qualcosa…';
+      ta.placeholder = daRispondere(d) ? 'Rispondi a parole…' : 'Aggiungi qualcosa…';
       ta.value = bozze.get(d.id) || '';
       ta.dataset.id = d.id;
       ta.disabled = occupata;
       allegati.collega(ta, d.id);
       box.appendChild(ta);
       // D-186: l'azione parte solo dal pulsante di un'opzione, le parole le legge un agente.
-      if (d.stato === 'aperta' && (d.opzioni || []).length) {
+      if (daRispondere(d) && (d.opzioni || []).length) {
         box.appendChild(el('p', 'mg-dq-parole', 'Le parole non riprendono il lavoro: per riprenderlo scegli un’opzione'));
       }
       box.appendChild(allegati.riga(d.id, { disabilitata: occupata }));
@@ -815,6 +949,7 @@
       if (titolo) b.title = titolo;
       tasti.appendChild(b);
     };
+<<<<<<< ramo
     if (rispondibile && !d.illeggibile) tasto(d.stato === 'aperta' ? 'Rispondi' : 'Aggiungi', 'testo', '', TASTO_MANDA ? `Manda il testo (${TASTO_MANDA})` : 'Manda il testo');
     if (!inSmistamento) tasto('Discutiamone', 'discuti', 'sn-btn-secondary', `Copia «Discutiamo la domanda ${idDi(d)}» da incollare in una sessione locale`);
     if (rispondibile || inSmistamento) tasto('Archivia', 'chiudi', 'sn-btn-secondary', 'Chiudi la domanda senza applicare niente; si può riaprire');
@@ -822,6 +957,12 @@
       if (annullabile(d)) tasto('Annulla', 'annulla', 'sn-btn-secondary', TITOLO_ANNULLA);
       tasto('Riapri', 'riapri', 'sn-btn-secondary', titoloRiapri(d));
     }
+=======
+    if (rispondibile && !d.illeggibile) tasto(daRispondere(d) ? 'Rispondi' : 'Aggiungi', 'testo', '', TASTO_MANDA ? `Manda il testo (${TASTO_MANDA})` : 'Manda il testo');
+    if (!inSmistamento) tasto('Discutiamone', 'discuti', 'sn-btn-secondary', titoloDiscuti(idDi(d)));
+    if (rispondibile) tasto('Archivia', 'chiudi', 'sn-btn-secondary', 'Chiudi la domanda senza applicare niente; si può riaprire');
+    else if (riapribile(d)) tasto('Riapri', 'riapri', 'sn-btn-secondary', titoloRiapri(d));
+>>>>>>> main
     if (fidabile(d)) tasto('Segna fidata', 'fidata', 'sn-btn-secondary', TITOLO_SEGNA_FIDATA);
     else if (sfidabile(d)) tasto('Togli fiducia', 'sfidata', 'sn-btn-secondary', TITOLO_TOGLI_FIDUCIA);
     box.appendChild(tasti);
@@ -841,15 +982,20 @@
   }
 
   // Si riapre un'archiviata senza azioni, una risposta automatica che non torna (§3.6), una data dalla chiave
-  // owner-non-fidato (#2011) e una registrata da una sessione locale (#1924).
+  // owner-non-fidato (#2011), una registrata da una sessione locale (#1924) e una che la revisione ha assorbito (§3.6).
   function riapribile(d) {
+    if (D.assorbitaIn(d)) return true;
     return !!(d.stato === 'chiusa' && d.esito && (d.esito.archiviata || d.esito.automatica || rispostaDaChiave(d) || rispostaDaSessione(d)));
   }
   function titoloRiapri(d) {
+    const dentro = D.assorbitaIn(d);
+    if (dentro) return `Rimettila fra quelle da rispondere: la revisione l’aveva assorbita in ${dentro}, che non la elenca più`;
     if (rispostaDaSessione(d)) return 'Rimettila fra quelle da rispondere: quello che ha applicato si disfa dove si può, e un lavoro che la domanda ferma torna fermo finché non rispondi';
     const r = rispostaDaChiave(d);
     if (r && !r.archiviata) return `Rimettila fra quelle da rispondere: quello che la risposta da «${r.slug}» ha applicato resta finché non rispondi`;
     if (!(d.esito && d.esito.automatica)) return 'Rimettila fra quelle da rispondere';
+    const attuata = attuataDa(d);
+    if (attuata) return `Rimettila fra quelle da rispondere: la revisione l’aveva chiusa come attuata da ${attuata.num || 'un lavoro fuso'}`;
     const da = principioUsato(d);
     return `Rimettila fra quelle da rispondere: ${da ? `il principio di ${da}` : 'il principio usato'} resta da rivedere finché non rispondi`;
   }
@@ -890,8 +1036,9 @@
       art.appendChild(risposta(d));
       return art;
     }
-    if (d.contesto) art.appendChild(sezione('', 'Contesto', md(d.contesto)));
-    if (d.problema) art.appendChild(sezione('', 'Problema', md(d.problema)));
+    const nomi = nomiSezioni(d);
+    if (d.contesto) art.appendChild(sezione('', nomi.contesto, md(d.contesto)));
+    if (d.problema) art.appendChild(sezione('', nomi.problema, md(d.problema)));
     // Il principio (§3.6) lo scrive chi ha gestito la risposta: è la regola che entra nel registro, e l'owner la vede.
     const principio = d.principio ? sezione('mg-dq-principio', 'Principio', md(d.principio)) : null;
     if (principio && d.principioContestato) principio.querySelector('.mg-dq-h').appendChild(segnoContestato());
@@ -904,7 +1051,7 @@
     // Su una chiusa da fidare le note stanno aperte sopra i tasti: si leggono prima di «Segna fidata» (#2078).
     const primaDeiTasti = !!note && fidabile(d);
     if (primaDeiTasti) note.open = true;
-    for (const parte of [opzioni(d), consiglio(d), esito(d), daChiave(d), automatica(d), principio, conversazione(d),
+    for (const parte of [assorbite(d), opzioni(d), consiglio(d), esito(d), daChiave(d), automatica(d), principio, conversazione(d),
       primaDeiTasti ? note : null, risposta(d), primaDeiTasti ? null : note]) if (parte) art.appendChild(parte);
     return art;
   }
@@ -914,9 +1061,10 @@
     if (!box) return;
     const ds = aperta ? aperta.ids.map(trova).filter(Boolean) : [];
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
-    const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.esito, d.titolo, d.illeggibile, d.smistamento,
+    const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
       d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), lavoroFermo(d),
-      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti]);
+      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
+      parolaSalvata()]);
     if (firma === firmaDettaglio) return;
     firmaDettaglio = firma;
     // Chi stava scrivendo ritrova il cursore dov'era: il dettaglio si ridisegna anche per un esito altrui.
@@ -950,10 +1098,13 @@
     const tante = ids.length > 1;
     for (const id of ids) {
       const d = trova(id);
-      if (!d || d.stato !== 'aperta') { fuori.push({ id, perche: 'non aspetta più una risposta' }); continue; }
+      if (!d || !daRispondere(d)) { fuori.push({ id, perche: 'non aspetta più una risposta' }); continue; }
       const o = consigliata(d);
       const etichetta = etichettaDi(o);
-      if (!etichetta) { fuori.push({ id, perche: o ? 'il consiglio da qui non si applica' : 'nessun consiglio' }); continue; }
+      if (!etichetta) {
+        fuori.push({ id, perche: D.daFare(d) ? 'da fare: la segni tu, con «Fatto», quando l’hai fatta' : o ? 'il consiglio da qui non si applica' : 'nessun consiglio' });
+        continue;
+      }
       const v = D.validaAzione(o.azione);
       if (tante && v.ok && !D.TIPI[v.azione.tipo].bulk) { fuori.push({ id, perche: `una per una: ${etichetta}` }); continue; }
       voci.push({ id, etichetta });
@@ -1037,6 +1188,156 @@
     cambia();
   }
 
+  // ── Il rimedio di #2982 ───────────────────────────────────────────────────
+  // Le domande abbassate solo dal guasto della fiducia: l'elenco lo prepara il server a secco, e le segna fidate solo
+  // il gesto dell'owner che le ha davanti. Lo stesso riquadro di «Applica il consiglio».
+  let rimedio = null;
+  let rimedioChiesto = false;
+
+  async function caricaRimedio() {
+    if (finte || rimedioChiesto) return;
+    rimedioChiesto = true;
+    const r = await chiedi({ type: T.rimedio });
+    // Un server di prima non lo conosce: come un elenco vuoto, il riquadro non c'è.
+    if (r && r.ok && Array.isArray(r.voci) && r.voci.length) rimedio = { voci: r.voci, esito: null, errore: '', inviando: false };
+    disegnaRimedio();
+  }
+
+  // Chi ha letto anche principi che l'owner non ha confermato non è «solo il guasto»: fuori dal gesto in blocco.
+  const nonConfermatiDi = (v) => (Array.isArray(v.nonConfermati) ? v.nonConfermati : []);
+  const soloGuasto = (v) => !nonConfermatiDi(v).length;
+
+  function causaRimedio(v) {
+    const cause = Array.isArray(v.cause) ? v.cause : [];
+    const altri = nonConfermatiDi(v);
+    const principi = (Array.isArray(v.principi) ? v.principi : []).filter((p) => !altri.includes(p));
+    const lavori = Array.isArray(v.lavori) ? v.lavori : [];
+    const lette = [principi.join(', '), altri.length ? `${altri.join(', ')}, che non hai confermato` : ''].filter(Boolean);
+    return [
+      cause.includes('principio') ? `aveva letto ${lette.length ? lette.join(' e ') : 'un principio confermato'}` : '',
+      cause.includes('revisione') ? 'riga «attuata» della revisione' : '',
+      lavori.length ? `la sua risposta ha toccato ${lavori.join(', ')}` : '',
+    ].filter(Boolean).join('; ');
+  }
+
+  function disegnaRimedio() {
+    const box = $('mgDomandeRimedio');
+    if (!box) return;
+    box.hidden = !rimedio;
+    box.replaceChildren();
+    if (!rimedio) return;
+    const { voci, esito, inviando, errore } = rimedio;
+    const elenco = (righe) => {
+      const ul = el('ul', 'mg-dom-conferma-lista');
+      for (const r of righe) {
+        const li = el('li');
+        const num = el('button', 'mg-dq-legame', r.id);
+        num.type = 'button';
+        num.dataset.apri = r.id;
+        num.title = `Apri ${r.id}`;
+        li.append(num, el('span', '', r.testo));
+        ul.appendChild(li);
+      }
+      return ul;
+    };
+    const riga = (v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') });
+    const guasto = voci.filter(soloGuasto);
+    const altre = voci.filter((v) => !soloGuasto(v));
+    const n = guasto.length;
+    if (esito) {
+      box.appendChild(el('p', 'mg-dom-conferma-ok', esito.sanate.length === 1 ? 'Segnata fidata una domanda.' : `Segnate fidate ${esito.sanate.length} domande.`));
+      if (esito.saltate.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', 'Restano come sono:'));
+        box.appendChild(elenco(esito.saltate.map((s) => ({ id: s.id, testo: s.perche }))));
+      }
+    } else {
+      if (n) {
+        box.appendChild(el('p', '', n === 1
+          ? 'Questa domanda è non fidata solo per un guasto della fiducia, già corretto:'
+          : `Queste ${n} domande sono non fidate solo per un guasto della fiducia, già corretto:`));
+        box.appendChild(elenco(guasto.map(riga)));
+      }
+      if (altre.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', altre.length === 1
+          ? 'Questa ha letto anche principi che non hai confermato: aprila e decidi tu.'
+          : `Queste ${altre.length} hanno letto anche principi che non hai confermato: aprile e decidi tu.`));
+        box.appendChild(elenco(altre.map(riga)));
+      }
+    }
+    if (errore) box.appendChild(el('p', 'mg-dom-conferma-err', errore));
+    const tasti = el('div', 'mg-dq-tasti');
+    const tasto = (testo, cosa, cls, titolo) => {
+      const b = el('button', `sn-btn ${cls || ''}`.trim(), testo);
+      b.type = 'button';
+      b.dataset.rimedio = cosa;
+      b.disabled = !!inviando;
+      if (titolo) b.title = titolo;
+      tasti.appendChild(b);
+    };
+    if (!esito && n) {
+      tasto(inviando ? 'Segno…' : n === 1 ? 'Segna fidata' : `Segna fidate queste ${n}`, 'si', '',
+        'Chi riprende un lavoro con le loro decisioni non si sporca più; le togli una per una dal tasto «Togli fiducia»');
+    }
+    tasto(esito ? 'Chiudi' : 'Non ora', 'no', 'sn-btn-secondary');
+    box.appendChild(tasti);
+  }
+
+  async function sanaRimedio() {
+    if (!rimedio || rimedio.inviando || rimedio.esito) return;
+    rimedio.inviando = true;
+    rimedio.errore = '';
+    disegnaRimedio();
+    const r = await chiedi({ type: T.rimedioSana, ids: rimedio.voci.filter(soloGuasto).map((v) => v.id) });
+    rimedio.inviando = false;
+    if (r && r.ok) rimedio.esito = { sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
+    else rimedio.errore = `Non riuscito: ${(r && r.error) || 'nessuna risposta'}. Riprova.`;
+    disegnaRimedio();
+    if (r && r.ok) carica();
+  }
+
+  // ── Le radici di una domanda non fidata (#1918, SPEC-DOMANDE.md §1.8) ─────
+  // Accanto a «Non fidata»: i testi esterni da cui viene. Un clic timbra la radice, e il server ricalcola tutto ciò che
+  // la porta; le dice e le timbra solo il server. I chip sono gli stessi dei feedback (manageRadici.js).
+  const radiciLette = new Map();
+  const radiciInVolo = new Set();
+  const firmaRadici = (d) => `${window.SN_MANAGE_RADICI ? window.SN_MANAGE_RADICI.firma(idDi(d), d.fiducia) : ''}|${Number(d.modificataIl) || 0}`;
+
+  function cartellinoRadici(d) {
+    const box = el('span', 'mg-radici mg-dq-radici');
+    box.hidden = true;
+    const RAD = window.SN_MANAGE_RADICI;
+    if (!RAD || finte) return box;
+    const gia = radiciLette.get(idDi(d));
+    if (gia && gia.firma === firmaRadici(d)) RAD.disegna(box, gia.lista, (x) => timbraRadice(d, x));
+    else chiediRadici(d);
+    return box;
+  }
+
+  async function chiediRadici(d) {
+    const firma = firmaRadici(d);
+    if (radiciInVolo.has(firma)) return;
+    radiciInVolo.add(firma);
+    const r = await chiedi({ type: T.radici, domandaId: idDi(d) });
+    radiciInVolo.delete(firma);
+    // Un server di prima non le sa dire: il cartellino resta vuoto, e non si richiede a ogni disegno.
+    radiciLette.set(idDi(d), { firma, lista: r && r.ok && Array.isArray(r.radici) ? r.radici : [] });
+    if (r && r.ok && Array.isArray(r.radici) && r.radici.length) { firmaDettaglio = ''; disegnaDettaglio(); }
+  }
+
+  async function timbraRadice(d, x) {
+    if (!x || x.timbrabile === false) return;
+    const id = idDi(d);
+    const togli = x.timbrata === true;
+    const nome = window.SN_MANAGE_RADICI.etichetta(x);
+    const r = await manda(id, Object.assign({ type: T.timbro, radice: x.radice }, togli ? { fidato: false } : {}),
+      togli ? `Tolgo il timbro a «${nome}»…` : `Timbro «${nome}»…`);
+    if (!r) return;
+    // Il ricalcolo tocca altre domande e altri feedback: le radici lette prima, anche dalla sezione dei feedback, non valgono più.
+    window.SN_MANAGE_RADICI.invalida();
+    const n = Object.values((r && r.cambiati) || {}).reduce((a, v) => a + (Number(v) || 0), 0);
+    dopo(id, r, `${togli ? `Timbro tolto a «${nome}»` : `«${nome}» timbrata`}: ${n === 1 ? 'una cosa ha cambiato fiducia' : `${n} cose hanno cambiato fiducia`}.`);
+  }
+
   // ── Risposte su una domanda ───────────────────────────────────────────────
   async function manda(id, richiesta, attesa) {
     if (inCorso.has(id)) return null;
@@ -1106,13 +1407,25 @@
     dopo(id, fine, 'Mandata.');
   }
 
+  // La parola d'ordine non passa da qui: il testo lo compone e lo copia il main (services/parolaOwner.js).
+  function parolaSalvata() { return !!(window.SN_MANAGE_PAROLA && window.SN_MANAGE_PAROLA.salvata()); }
+  function titoloDiscuti(id) {
+    return parolaSalvata()
+      ? `Copia la parola d’ordine «owner non fidato» e «${D.rigaDiscuti(id)}», da incollare nella sessione dal telefono`
+      : `Copia «${D.rigaDiscuti(id)}» da incollare in una sessione locale`;
+  }
+  function voceDiscuti(id) {
+    return parolaSalvata() ? `Copia parola d’ordine e «${D.rigaDiscuti(id)}»` : `Copia «${D.rigaDiscuti(id)}»`;
+  }
+
   async function discuti(id) {
-    const testo = `Discutiamo la domanda ${id}`;
-    try {
-      await navigator.clipboard.writeText(testo);
-      avvisi.set(id, { testo: `Copiato: «${testo}»`, tipo: 'ok' });
-    } catch (_) {
-      avvisi.set(id, { testo: `Non riesco a copiare. La riga è: ${testo}`, tipo: 'err' });
+    const riga = D.rigaDiscuti(id);
+    const r = await chiedi({ type: T.discuti, id });
+    if (r.ok) {
+      if (window.SN_MANAGE_PAROLA) window.SN_MANAGE_PAROLA.vista(r.conParola);
+      avvisi.set(id, { testo: r.conParola ? `Copiato: la parola d’ordine e «${riga}»` : `Copiato: «${riga}»`, tipo: 'ok' });
+    } else {
+      avvisi.set(id, { testo: `Non riesco a copiare. La riga è: ${riga}`, tipo: 'err' });
     }
     disegnaDettaglio();
   }
@@ -1211,13 +1524,14 @@
   // La domanda come la vede l'owner, in testo: è quello che Filo legge di una riga trascinata in chat.
   function riferimentoDi(d) {
     const id = idDi(d);
-    const righe = [`Domanda ${id} (${[PRIORITA[d.priorita], NOMI_SCHEDA[MR.schedaDomanda(d)]].filter(Boolean).join(', ').toLowerCase()})`];
+    const nomi = nomiSezioni(d);
+    const righe = [`Domanda ${id} (${[TIPO[tipoDi(d)].nome, PRIORITA[d.priorita], NOMI_SCHEDA[MR.schedaDomanda(d)]].filter(Boolean).join(', ').toLowerCase()})`];
     if (d.illeggibile) righe.push('Il server non riesce ad aprire il testo di questa domanda.');
-    if (d.contesto) righe.push('', 'Contesto:', String(d.contesto));
-    if (d.problema) righe.push('', 'Problema:', String(d.problema));
+    if (d.contesto) righe.push('', `${nomi.contesto}:`, String(d.contesto));
+    if (d.problema) righe.push('', `${nomi.problema}:`, String(d.problema));
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     if (ops.length) {
-      righe.push('', 'Opzioni:');
+      righe.push('', `${nomi.opzioni}:`);
       ops.forEach((o, i) => {
         const segni = [d.consiglio && d.consiglio.opzione === i ? 'consigliata' : '', sceltaFatta(d) === i && d.stato !== 'aperta' ? 'scelta' : ''].filter(Boolean);
         righe.push(`${i + 1}. ${o.testo}${segni.length ? ` (${segni.join(', ')})` : ''}`);
@@ -1280,9 +1594,16 @@
       if (!d || !menu) return;
       e.preventDefault();
       const voci = [{ testo: 'Apri', azione: () => { apri([d.id]); disegna(); } }];
-      const et = d.stato === 'aperta' ? etichettaDi(consigliata(d)) : null;
+      // Su un «da fare» l'azione principale è il suo pulsante, «Fatto» (#2229.1): le stesse voci del dettaglio.
+      if (daRispondere(d) && D.daFare(d) && !inCorso.has(d.id)) {
+        (d.opzioni || []).forEach((o, i) => {
+          const nome = D.etichettaOpzione(d, i, stato.riferimenti);
+          if (nome) voci.push({ testo: nome, azione: () => { apri([d.id]); disegna(); rispondi(d.id, i); } });
+        });
+      }
+      const et = daRispondere(d) ? etichettaDi(consigliata(d)) : null;
       if (et) voci.push({ testo: `Applica il consiglio: ${et}`, azione: () => { apri([d.id]); disegna(); consiglioUna(d.id); } });
-      if (d.stato !== 'in_smistamento') voci.push({ testo: `Copia «Discutiamo la domanda ${d.id}»`, azione: () => { apri([d.id]); disegna(); discuti(d.id); } });
+      if (d.stato !== 'in_smistamento') voci.push({ testo: voceDiscuti(d.id), titolo: titoloDiscuti(d.id), azione: () => { apri([d.id]); disegna(); discuti(d.id); } });
       if (['aperta', 'in_lavorazione', 'in_smistamento'].includes(d.stato)) voci.push({ testo: 'Archivia senza azioni', azione: () => { apri([d.id]); disegna(); archivia(d.id, false); } });
       else if (riapribile(d)) {
         if (annullabile(d)) voci.push({ testo: 'Annulla la risposta', titolo: TITOLO_ANNULLA, azione: () => { apri([d.id]); disegna(); annulla(d.id); } });
@@ -1298,12 +1619,51 @@
       const d = r && trova(r.dataset.id);
       if (!d || !e.dataTransfer) return;
       const rif = riferimentoDi(d);
-      e.dataTransfer.setData(TIPO_RIFERIMENTO, JSON.stringify(rif));
+      // Arriva come riferimento nella chat dell'Aiuto (src/content/sidebar.js), che ne chiede il contenuto al main.
+      window.SN_TRASCINO_INTERNO?.parte(e.dataTransfer, 'riferimento', rif);
       // Una chat che non conosce il riferimento riceve il testo: anche lì Filo ne legge il contenuto.
       e.dataTransfer.setData('text/plain', `${rif.titolo}\n\n${rif.testo}`);
       e.dataTransfer.effectAllowed = 'copy';
     });
   }
+
+  function scegliOrdine(o) {
+    if (!ORDINI[o] || o === ordine) return;
+    ordine = o;
+    ordineScelto = true;
+    disegna();
+    try { chrome.storage.local.set({ [CHIAVE_ORDINE]: o }).catch(() => {}); } catch (_) {}
+  }
+  function menuOrdine(x, y) {
+    const menu = window.SN_MANAGE_MENU;
+    if (!menu) return;
+    menu.apri(x, y, ['num', 'numVecchie', 'priority', 'fare', 'smart'].map((o) => ({
+      testo: ORDINI[o], acceso: o === ordine, radio: true, azione: () => scegliOrdine(o),
+    })));
+  }
+  const ordinaBtn = $('mgDomandeSortBtn');
+  if (ordinaBtn) {
+    ordinaBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const r = ordinaBtn.getBoundingClientRect();
+      menuOrdine(r.left, r.bottom + 4);
+    });
+  }
+  const testa = document.querySelector('#mgDomandeCol .mg-dom-head');
+  if (testa) {
+    testa.addEventListener('contextmenu', (e) => {
+      if (!stato.lette) return;
+      e.preventDefault();
+      menuOrdine(e.clientX, e.clientY);
+    });
+  }
+  (async () => {
+    try {
+      const v = (await chrome.storage.local.get(CHIAVE_ORDINE))[CHIAVE_ORDINE];
+      // Una scelta fatta mentre la lettura era in volo vince su quella ricordata.
+      if (ORDINI[v] && v !== ordine && !ordineScelto) { ordine = v; disegna(); }
+    } catch (_) { /* resta l'ordine predefinito */ }
+  })();
 
   const tutte = $('mgDomandeTutte');
   if (tutte) {
@@ -1323,6 +1683,18 @@
       disegnaConferma();
     });
   }
+  const rimedioBox = $('mgDomandeRimedio');
+  if (rimedioBox) {
+    rimedioBox.addEventListener('click', (e) => {
+      const apriId = e.target.closest('[data-apri]');
+      if (apriId) { apriDomanda(apriId.dataset.apri); return; }
+      const b = e.target.closest('[data-rimedio]');
+      if (!b || b.disabled) return;
+      if (b.dataset.rimedio === 'si') { sanaRimedio(); return; }
+      rimedio = null;
+      disegnaRimedio();
+    });
+  }
   const confBox = $('mgDomandeConferma');
   if (confBox) {
     confBox.addEventListener('click', (e) => {
@@ -1334,6 +1706,8 @@
       disegnaTesta();
     });
   }
+  // L'hover di «Discutiamone» dice se copia anche la parola d'ordine.
+  if (window.SN_MANAGE_PAROLA) window.SN_MANAGE_PAROLA.alCambio(() => disegnaDettaglio());
 
   const det = $('mgDomandaDettaglio');
   if (det) {
@@ -1431,7 +1805,7 @@
         ? { lette: false, fallita: true, nonDisponibile: nonPubblicata(errore), soloOwner: !!(opts && opts.soloOwner), errore, aggiornamento: '', domande: [], riferimenti: {}, altre: false }
         : {
           lette: true, fallita: false, nonDisponibile: false, soloOwner: false, errore: '', aggiornamento: '',
-          domande: Array.isArray(lista) ? lista : [], riferimenti: (opts && opts.riferimenti) || {}, altre: !!(opts && opts.altre),
+          domande: Array.isArray(lista) ? lista.map(vista) : [], riferimenti: (opts && opts.riferimenti) || {}, altre: !!(opts && opts.altre),
         });
       cambia();
     },
