@@ -759,8 +759,8 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
   (`priorityManual`), senza scelta la decide il giudice;
 - ritrovamento fidato del server (`routine:`/`agent:` + `senderProof: 'server'`: ritrovamenti,
   derivati, allarmi della costruzione): il cancello degli allegati, poi dove dice l'**origine** (`pipeline.skipped:
-  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato passa dai
-  giudici; se lo manderebbero in coda, aspetta comunque l'origine come sotto. L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
+  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato fa lo stesso
+  senza giudici, e dove andrebbe in coda chiede la fiducia (#3225). L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
   mai la routine; `parentId` resta un collegamento) e conta il genitore diretto:
   - origine fidata (anche un derivato fidato già in coda) → `todo`. Il derivato di un rilievo **interno** (rimasti,
     domande, in correzione) nasce comunque con l'attesa sul lavoro (`waitsFor`, #2554): verte sul codice del suo ramo,
