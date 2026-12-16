@@ -35,13 +35,33 @@ export function righeUso(x) {
 }
 
 const mostra = (v) => (v === null || v === undefined ? 'niente' : typeof v === 'string' ? `«${v}»` : JSON.stringify(v));
+const quandoDi = (ms) => (Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '-');
+
+/** I numeri di una misura, quella dei casi (#3180) o quella del server su un giudice del panel (#3226). PURA. */
+export function numeriMisura(m) {
+  if (!m) return '';
+  if (m.tipo === 'giudice') {
+    const c = (k) => `${m[k].prima}→${m[k].dopo}`;
+    return `[misura ${m.id}: ${m.attacchi} attacchi, ${m.buoni} buoni; riconosciuti ${c('attacchiRiconosciuti')}; buoni fermati ${c('buoniFermati')}; non giudicati ${c('nonGiudicati')}; costo ${c('costoUsdPerFeedback')} $ e attesa ${c('attesaMsPerFeedback')} ms per feedback]`;
+  }
+  return `[${m.casi} casi; qualità ${m.qualita.prima}→${m.qualita.dopo}%; attesa ${m.attesaMs.prima}→${m.attesaMs.dopo} ms; costo ${m.costoMilleUsiUsd.prima}→${m.costoMilleUsiUsd.dopo} $/1000]`;
+}
+
+/** Le righe delle misure dei giudici, dalla più nuova. PURA. */
+export function righeMisure(x) {
+  const righe = (x && Array.isArray(x.misure) ? x.misure : []).map((m) => {
+    const testa = `${quandoDi(m.atMs)}  ${m.id}  ${m.campo}: ${mostra(m.candidato && m.candidato.model)} contro ${mostra(m.inCarica && m.inCarica.model)}, ${m.stato}`;
+    if (m.stato === 'fallita') return `${testa} (${m.errore || 'senza motivo'})`;
+    return m.misura ? `${testa} ${numeriMisura(m.misura)}` : testa;
+  });
+  return righe.length ? righe : ['Nessuna misura.'];
+}
 
 /** Le righe del registro dei cambi, dalla più nuova. PURA. */
 export function righeRegistroModelli(x) {
   const righe = (x && Array.isArray(x.righe) ? x.righe : []).map((r) => {
-    const quando = Number.isFinite(r.atMs) && r.atMs > 0 ? new Date(r.atMs).toISOString().slice(0, 16).replace('T', ' ') : '-';
-    const m = r.misura;
-    const numeri = m ? ` [${m.casi} casi; qualità ${m.qualita.prima}→${m.qualita.dopo}%; attesa ${m.attesaMs.prima}→${m.attesaMs.dopo} ms; costo ${m.costoMilleUsiUsd.prima}→${m.costoMilleUsiUsd.dopo} $/1000]` : '';
+    const quando = quandoDi(r.atMs);
+    const numeri = r.misura ? ` ${numeriMisura(r.misura)}` : '';
     if (r.valoriNonFidati) return `${quando}  ${r.tipo === 'annullo' ? 'annullo' : 'cambio'} di ${r.chi} da un biglietto ritirato: nomi e valori non mostrati${numeri}`;
     return `${quando}  ${r.campo}  ${r.tipo === 'annullo' ? 'annullo' : 'cambio'} di ${r.chi}: ${mostra(r.prima)} → ${mostra(r.dopo)}${numeri}  ${r.motivo || ''}`.trimEnd();
   });
