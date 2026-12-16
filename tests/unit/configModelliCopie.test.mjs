@@ -124,7 +124,10 @@ test('rete assente all\'avvio e poi tornata: chi sta per chiamare un modello ril
 test('le impostazioni effettive rileggono la configurazione mai arrivata prima di arrendersi (la chat, «Riprova»)', async () => {
   let rotta = true;
   const rete = { fn: () => { if (rotta) throw new TypeError('fetch failed'); return risposta(200, DOC); } };
-  await scena({ rete }, async ({ avanza }) => {
+  const S = globalThis.SN_STORAGE;
+  const getSettings = S.getSettings;
+  S.getSettings = async () => ({ useDefaultModels: true, apiKeys: { openrouter: 'k-prova' } });
+  try { await scena({ rete }, async ({ avanza }) => {
     await Defaults.refresh();
     const senza = await IE.getEffectiveSettings();
     assert.ok(senza.configNonArrivata, 'senza rete le impostazioni lo dicono');
