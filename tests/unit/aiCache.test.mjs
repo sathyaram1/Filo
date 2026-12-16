@@ -97,17 +97,15 @@ test('la cache di storage.json passa nel suo file all\'apertura, e storage.json 
   assert.equal((await leggi(ACTIONS.EXPLAIN, 2))?.text, 'r2', 'dopo un altro riavvio c\'è ancora');
 });
 
-test('le voci scritte prima del tetto per funzione: una letta prende la sua funzione, una ferma da un mese se ne va', async () => {
+test('le voci scritte prima del tetto per funzione, ferme da più di un mese, se ne vanno all\'apertura', async () => {
   const vecchio = Date.now() - 31 * 24 * 3600 * 1000;
-  const k1 = await C.hashKey({ provider: 'openrouter', model: 'm', messages: domanda('x') });
-  const k2 = await C.hashKey({ provider: 'openrouter', model: 'm', messages: domanda('y') });
+  const k1 = await C.hashKey({ provider: 'openrouter', model: 'm', messages: domanda('y') });
   await chrome.storage.local.set({ [STORAGE_KEYS.AI_CACHE]: {
-    [k1]: { text: 'vecchia letta', provider: 'openrouter', model: 'm', ts: vecchio, lastUsed: vecchio },
-    [k2]: { text: 'vecchia ferma', provider: 'openrouter', model: 'm', ts: vecchio, lastUsed: vecchio },
+    [k1]: { text: 'vecchia ferma', provider: 'openrouter', model: 'm', ts: vecchio, lastUsed: vecchio },
   } });
   await C.riapri();
-  // All'apertura la ferma da un mese se ne va già; la letta resta perché la lettura arriva prima della scrittura.
-  assert.equal((await C.get({ provider: 'openrouter', model: 'm', messages: domanda('x'), action: ACTIONS.EXPLAIN }))?.text, undefined);
+  assert.equal(await C.get({ provider: 'openrouter', model: 'm', messages: domanda('y'), action: ACTIONS.EXPLAIN }), null);
+  assert.deepEqual(await C.esporta(), {});
 });
 
 test('una voce senza funzione letta prima che scada prende la funzione, anche dopo un riavvio', async () => {
