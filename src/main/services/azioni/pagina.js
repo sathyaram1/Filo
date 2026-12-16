@@ -98,6 +98,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
     const invia = A.sceltaCheInvia(r.tratti);
     action._bersaglio = invia ? { genere: 'invio', costo: invia.costo, etichetta, sito, scelta: true } : { genere: 'scrivi', costo: 0, etichetta, sito };
+    if (!confirmed) ricordaMostrato(s.wc, rif, { genere: action._bersaglio.genere, costo: action._bersaglio.costo, importo: null });
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
