@@ -1,5 +1,5 @@
-// La riga del componente delle altre applicazioni sotto il suo interruttore (#779): a che punto è, con la barra vera mentre
-// scarica, cosa manca e cosa si può fare. Non decide niente: accendere e spegnere li salva la pagina, il resto lo fa il main.
+// La sezione delle altre applicazioni sotto il suo interruttore: a che punto è il componente (#779) e cosa può fare Filo in
+// ogni applicazione (#1007). Non decide niente: la regola del confine sta in src/shared/appPermesse.js, il resto nel main.
 // Al caricamento registra e basta: il DOM lo tocca init().
 (function (global) {
   'use strict';
@@ -7,6 +7,82 @@
   let MSG = null;
   let $ = null;
   let ultimo = null;
+
+  // ── Il confine per applicazione (#1007): le scelte salvate più le applicazioni aperte adesso, ognuna con la sua tendina.
+  let impostazioni = null;
+  let aperte = [];
+  // Una riga rimessa a «chiede» qui resta in vista finché la pagina è aperta: sparire sotto il puntatore sarebbe un salto.
+  const toccate = new Set();
+  let disegnate = '';
+
+  function righe() {
+    const P = global.SN_APP_PERMESSE;
+    const out = [];
+    const viste = [];
+    const metti = (nome) => {
+      const k = P.chiave(nome);
+      if (!k || viste.some((v) => P.nomina(v, k))) return;
+      viste.push(k);
+      out.push({ nome, stato: P.statoDi(impostazioni, nome) });
+    };
+    for (const s of P.scelte(impostazioni)) metti(s.nome);
+    for (const n of toccate) metti(n);
+    for (const n of aperte) metti(n);
+    return out.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+  }
+
+  function disegnaApplicazioni({ forza = false } = {}) {
+    const box = $ && $('altreAppElenco');
+    if (!box || !impostazioni || !global.SN_APP_PERMESSE) return;
+    const P = global.SN_APP_PERMESSE;
+    const elenco = righe();
+    box.hidden = !$('altreAppEnabled').checked || !elenco.length;
+    const firma = JSON.stringify(elenco);
+    // Una lista cambia sotto gli occhi solo quando cambia il dato.
+    if (!forza && firma === disegnate) return;
+    disegnate = firma;
+    box.textContent = '';
+    for (const r of elenco) {
+      const riga = document.createElement('div');
+      riga.className = `mem-riga${r.stato === 'mai' ? ' aa-mai' : ''}`;
+      const t = document.createElement('span');
+      t.className = 'mem-testo';
+      t.textContent = r.nome;
+      riga.appendChild(t);
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', `Cosa può fare Filo in ${r.nome}`);
+      for (const s of ['usa', 'guarda', 'mai', 'chiede']) {
+        const o = document.createElement('option');
+        o.value = s;
+        o.textContent = P.ETICHETTE[s];
+        sel.appendChild(o);
+      }
+      sel.value = r.stato;
+      sel.addEventListener('change', async () => {
+        toccate.add(r.nome);
+        riga.classList.toggle('aa-mai', sel.value === 'mai');
+        const pezzo = P.partialDi([{ nome: r.nome, stato: sel.value }], impostazioni);
+        impostazioni = { ...impostazioni, altreApp: { ...(impostazioni.altreApp || {}), applicazioni: { ...((impostazioni.altreApp || {}).applicazioni || {}), ...pezzo.altreApp.applicazioni } } };
+        disegnate = JSON.stringify(righe());
+        try { await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: pezzo }); } catch (_) {}
+      });
+      riga.appendChild(sel);
+      box.appendChild(riga);
+    }
+  }
+
+  async function caricaAperte() {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.ALTRE_APP_APERTE }); } catch (_) { r = null; }
+    aperte = r && r.ok && Array.isArray(r.aperte) ? r.aperte.filter((n) => typeof n === 'string' && n.trim()) : [];
+    disegnaApplicazioni();
+  }
+
+  /** Le impostazioni di adesso, al caricamento e a ogni cambio arrivato da altrove (la chat, il primo OK). */
+  function applicazioni(settings) {
+    impostazioni = settings || {};
+    disegnaApplicazioni();
+  }
 
   const mb = (b) => (Number(b) / 1048576).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: true });
   const senzaNumeri = { verifica: 'Controllo l\'impronta del file scaricato…', estrae: 'Installo il componente…', prova: 'Controllo che il componente parta…' };
