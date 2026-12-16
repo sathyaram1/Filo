@@ -515,4 +515,5 @@ module.exports = {
   chiaviStoragePerOrigine,
   scritturaStorageAmmessa,
   storagePerOrigine,
+  senzaChiaviSoloMain,
 };
