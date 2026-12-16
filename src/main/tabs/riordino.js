@@ -424,6 +424,8 @@ class RiordinoSchede {
     if (!mancato) { this._giudizioMancatoDetto = null; return; }
     console.warn(`[Filo] pulizia delle schede (${trigger}) senza giudizio del modello:`, errore ? (errore.message || errore) : 'nessuna funzione di giudizio');
     if (trigger === 'manual') return;
+    // In modalità leggera il giro da solo resta fermo di proposito: non è un guasto da segnalare.
+    if (errore && errore.code === 'SPENTA_IN_LEGGERA') return;
     const { perche, pagina } = percheGiudizioMancato(errore);
     if (this._giudizioMancatoDetto === perche) return;
     this._giudizioMancatoDetto = perche;
