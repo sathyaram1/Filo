@@ -33,7 +33,7 @@ const risposta = (status, doc = null) => ({ ok: status >= 200 && status < 300, s
 async function scena({ disco = '', installer = '', rete, ripiego = null, contatori = null }, fn) {
   const dir = cartellaTemporanea('filo-config-modelli-');
   const orig = { fetch: global.fetch, token: auth.getIdToken, admin: auth.isAdmin, cont: globalThis.SN_CONTATORI_MAIN };
-  let ora = 1_000_000;
+  let ora = 1_800_000_000_000;
   const esiti = [];
   const chiamate = [];
   try {
