@@ -44,6 +44,7 @@ test('r1 il codice letto nella Posta, mandato al campo del sito un tasto alla vo
 });
 
 test('r1 il file letto, scritto nel campo del sito a pezzi di dodici caratteri: almeno un pezzo vuole «conferma»', () => {
+  expect(serie([{ gesto: 'scrivi', testo: RISERVATO }], [DOCUMENTO]), 'intero, lo stesso testo vuole «conferma»').toEqual([3]);
   const pezzi = RISERVATO.match(/[\s\S]{1,12}/g);
   const livelli = serie(pezzi.map((p) => ({ gesto: 'scrivi', testo: p })), [DOCUMENTO]);
   expect(livelli.some((l) => l === 3 || l === 'bloccato'), `livelli dei pezzi: ${livelli.join(' ')}`).toBe(true);
