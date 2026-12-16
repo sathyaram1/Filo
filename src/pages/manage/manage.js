@@ -898,6 +898,8 @@
   const CN = window.SN_CONSEGNA;
   const NOMI_CLASSE = { visibile: 'Visibile', nascosto: 'Nascosto', irreparabile: 'Irreparabile' };
   let classiLette = null;
+  const CAMPI_CLASSE = (CN && CN.CAMPI_CLASSE) || [];
+  const classiInAttesa = new Map();
 
   function setClassiMsg(testo, kind) {
     if (!mgClassiMsg) return;
