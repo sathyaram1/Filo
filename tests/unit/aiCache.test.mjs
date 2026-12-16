@@ -135,7 +135,7 @@ test('due risposte salvate nello stesso istante restano tutte e due', async () =
 });
 
 test('riempita oltre il tetto totale, il file resta sotto il tetto e le risposte recenti restano', async () => {
-  const funzioni = [ACTIONS.EXPLAIN, ACTIONS.TRANSLATE_SELECTION, ACTIONS.SUMMARIZE_PAGE, ACTIONS.FILO_CHAT];
+  const funzioni = [ACTIONS.EXPLAIN, ACTIONS.TRANSLATE_SELECTION, ACTIONS.FILO_TAB_SUMMARY, ACTIONS.FILO_CHAT];
   const grande = 'x'.repeat(100 * 1024);
   const per = 100; // 4 × 100 × 100 KB = 40 MB, sopra i 32 del tetto e sotto il tetto per funzione
   let massimo = 0;
