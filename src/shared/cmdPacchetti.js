@@ -79,7 +79,7 @@
       'clean-install', 'install-clean', 'install-test', 'it', 'install-ci-test', 'cit', 'update', 'up', 'upgrade',
       'udpate', 'exec', 'x', 'rebuild', 'rb'],
     yarn: ['add', 'install', 'dlx', 'upgrade', 'up'],
-    pnpm: ['add', 'install', 'i', 'dlx', 'update', 'up', 'upgrade', 'exec'],
+    pnpm: ['add', 'install', 'i', 'dlx', 'update', 'up', 'upgrade'],
     bun: ['add', 'a', 'install', 'i', 'x', 'update'],
     pip: ['install', 'download', 'wheel'], pip3: ['install', 'download', 'wheel'],
     uv: ['add', 'sync', 'pip install', 'tool install', 'tool run'], pipx: ['install', 'run', 'inject'],
