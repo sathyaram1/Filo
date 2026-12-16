@@ -407,6 +407,8 @@
     catenaDi,
     valoreLeggero,
     campoDeiModelli,
+    FUNZIONI_DEI_MODELLI,
+    funzioneDeiModelliNota,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);
