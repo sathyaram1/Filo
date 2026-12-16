@@ -89,16 +89,11 @@ export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
 
 /**
  * Segna `propria` la fusione del lavoro stesso del feedback: quella del cancello (fusionePropria) e quella approvata
- * dall'owner del suo ramo («finish: worker/<id del feedback>-<ora> …»), che il numero non lo dice. La regola sola per
- * la ricerca «già risolto» e per i tentativi superati. PURA.
+ * dall'owner del suo ramo («finish: worker/<id del feedback>-<ora> via server …»), che il numero non lo dice. La regola
+ * sola, anche del server (src/shared/fusionePropria.js), per la ricerca «già risolto» e per i tentativi superati. PURA.
  */
 export function segnaProprie(fusioni, num, id = '') {
-  const nelRamo = idNelRamo(id).replace(/[.]/g, '\\.');
-  const delRamo = nelRamo ? new RegExp(`^finish: (?:origin/)?worker/${nelRamo}-\\d{8}T\\d{6}Z\\b`) : null;
-  return (Array.isArray(fusioni) ? fusioni : []).map((f) => {
-    const oggetto = String((f && f.oggetto) || '');
-    return fusionePropria(oggetto, num) || (delRamo && delRamo.test(oggetto)) ? { ...f, propria: true } : f;
-  });
+  return (Array.isArray(fusioni) ? fusioni : []).map((f) => (condivisa().propria(String((f && f.oggetto) || ''), num, id) ? { ...f, propria: true } : f));
 }
 
 /** La data (ISO) della fusione più recente del lavoro stesso di #N (o del ramo di `id`) su `ref` (segnaProprie), '' se non c'è. */
