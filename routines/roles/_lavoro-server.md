@@ -21,7 +21,6 @@ e il proxy serve solo i repository agganciati alla routine. Il resto (checkout, 
 clone.
 
 ```bash
-node "<CANALE>" git-server clone "<CLONE>"
 node "<CANALE>" git-server ls-remote "<CLONE>"
 node "<CANALE>" git-server fetch "<CLONE>" <ramo>
 node "<CANALE>" git-server push "<CLONE>" <ramo>
