@@ -483,7 +483,7 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
 });
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-const cronologiaAppunti = (app) => app.evaluate(() => globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []));
+const cronologiaAppunti = (app) => app.evaluate(() => globalThis.__filoAppunti.leggi());
 // Lo screenshot del tasto destro, senza il file nella cartella Download: il nome che gli darebbe resta nella pagina.
 // Il clic è il gesto che la voce del menu darebbe; la foto di una scheda appena aperta può tornare vuota, e si riprova.
 async function screenshotDi(app, page, titolo) {
