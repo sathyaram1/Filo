@@ -1261,6 +1261,11 @@
         // Il modello di una riga del registro può cambiare sotto lo stesso nome: l'avviso si rifà anche così.
         if (daFuori) ch.imposta(s.models[azione]); else ch.ricontrolla();
       }
+      if (mostrata) {
+        const prima = mostrata;
+        mostrata = leggiPagina().partial;
+        for (const k of pendenti) mostrata[k] = prima[k];
+      }
     });
     chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG.DATI_IMPORTATI) caricaSpesa(); });
   }
