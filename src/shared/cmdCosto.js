@@ -268,7 +268,7 @@
       }
       if (!t.startsWith('-')) ops.push(t);
     }
-    if (prog === 'tar' && !/x|--extract|--get/.test(parole.slice(1).filter((t, i) => i === 0 || t.startsWith('-')).join(' '))) return [];
+    if (prog === 'tar' && !parole.slice(1).some((t, i) => (i === 0 && /^[A-Za-z]*x[A-Za-z]*$/.test(t)) || /^-[A-Za-z]*x/.test(t) || /^--(?:extract|get)$/.test(t))) return [];
     if (/^(?:7z|7za|7zz)$/.test(prog) && !/^[xe]$/.test(sub)) return [];
     if (!archivio) archivio = /^(?:7z|7za|7zz)$/.test(prog) ? ops[1] : prog === 'tar' ? null : ops[0];
     if (!dest && prog === 'expand-archive') dest = ops[1] || null;
