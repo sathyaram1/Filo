@@ -451,7 +451,7 @@
         sceltaGeneraleHost = r.providerSort || '';
       }
     } catch (_) {}
-    renderDefaultModels(registry);
+    renderDefaultModels(registry, assente);
     // Le righe delle funzioni cambiate confrontano col predefinito, e la tendina propone i suoi soprannomi.
     renderScelte(ultimeScelte);
     // L'effetto si calcola sulla config VERA: ora che è arrivata, ricalcolalo.
