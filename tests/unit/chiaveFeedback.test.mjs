@@ -119,6 +119,7 @@ test('il vecchio campo di storage.json passa nel deposito cifrato e se ne va; se
 
 test('le pagine filo:// non leggono né scrivono il campo, nemmeno con una lettura di tutto', () => {
   const filo = 'filo://manage/manage.html';
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
   const C = globalThis.SN_CONST;
   assert.deepEqual(C.CHIAVI_STORAGE_SOLO_MAIN, ['feedbackPrivateKey']);
   assert.deepEqual(W.chiaviStoragePerOrigine('feedbackPrivateKey', filo), []);
