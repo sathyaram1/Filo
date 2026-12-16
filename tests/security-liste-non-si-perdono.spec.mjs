@@ -155,7 +155,7 @@ test('«faceb», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, shell,
   const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
   const qui = snap.activeId;
   await sicurezza.locator('#sec-siteblock-blacklist').click();
-  await sicurezza.keyboard.type('facebook');
+  await sicurezza.keyboard.type('faceb');
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const tab = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
