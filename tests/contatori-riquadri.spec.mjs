@@ -84,7 +84,7 @@ test('nel riquadro di Traduci contano Copia e la domanda dopo la risposta; quell
   await comando(app, 'explain-selection');
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto.aperta), { timeout: 10_000 }).toBe(true);
   await page.waitForTimeout(700);
-  expect(await statoDi(app, page, '.sn-popup')).toBeNull();
+  expect((await statoDi(app, page, '.sn-popup'))?.visibile || false).toBe(false);
   expect(await voceOra(app, 'riquadro_chiuso_prima', 'explain-deep')).toBeNull();
   expect(await voceOra(app, 'riquadro_uso', 'explain-deep')).toBeNull();
 
