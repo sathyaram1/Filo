@@ -251,10 +251,11 @@
   function giudizioCambioModello({ provider, model, catalogo, hosts, zdr, excluded } = {}) {
     const id = String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '');
     const no = (regola, host) => ({ ok: false, regola, ...(host && host.length ? { host } : {}) });
+    // L'API di Anthropic chiama i suoi modelli senza il prefisso del router.
+    if (provider === 'anthropic') return producerOnlyRule(id) || /^claude-[a-z0-9.-]+$/.test(id) ? { ok: true } : no('fornitore');
+    if (provider !== 'openrouter') return no('fornitore');
     if (!/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/.test(id)) return no('modello');
     const rule = producerOnlyRule(id);
-    if (provider === 'anthropic') return rule ? { ok: true } : no('fornitore');
-    if (provider !== 'openrouter') return no('fornitore');
     if (!Array.isArray(hosts)) return no('catalogo');
     const lista = Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS;
     if (rule) return hosts.some((h) => !hostPolicyViolation(h, id, lista)) ? { ok: true } : no('produttore');
