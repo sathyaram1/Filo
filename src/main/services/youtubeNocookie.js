@@ -50,13 +50,14 @@ function origineDi(referrer) {
   try { const o = new URL(String(referrer || '')).origin; return o && o !== 'null' ? `${o}/` : ''; } catch (_) { return ''; }
 }
 
-// L'indirizzo verso cui deviare la richiesta, o null. Un lettore comandato dal sito si devia solo se la pagina che lo
-// ospita può adattare il canale: altrimenti resta su youtube.com, come prima (eccezione dichiarata nel manifesto).
-function deviazione(details) {
+// L'indirizzo verso cui deviare la richiesta, o null; `attiva`: la modalità della sessione non è Manuale. Un lettore
+// comandato dal sito segue la pagina che lo ospita, che ha l'adattamento del canale dalla sua nascita o non ce l'ha:
+// senza, resta su youtube.com come prima (eccezione dichiarata nel manifesto).
+function deviazione(details, attiva) {
   if (!details || !TIPI.has(details.resourceType)) return null;
   const verso = Y.versoNocookie(details.url);
   if (!verso) return null;
-  if (Y.comandato(details.url) && !ospiteConCanale(details)) return null;
+  if (Y.comandato(details.url) ? !ospiteConCanale(details) : !attiva) return null;
   metti(provenienze, details.id, origineDi(details.referrer), TETTO_RICHIESTE);
   return verso;
 }
