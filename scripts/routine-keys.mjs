@@ -156,45 +156,6 @@ async function main() {
     const v = validaImpostazione({ op: cmd, slug: nome, valore: potere });
     if (!v.ok || resto.length) {
       console.error(`Uso: node scripts/routine-keys.mjs ${cmd} <nome> <${IMPOSTAZIONI[cmd].valori.join('|')}>`);
-=======
-  if (cmd === 'account') {
-    if (!nome || (potere !== 'A' && potere !== 'B') || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs account <nome> <A|B>');
-      process.exit(1);
-    }
-    await chiama({ op: 'account', slug: nome, account: potere });
-    console.log(`"${nome}" gira sull'account ${potere}: da adesso il suo consumo conta lì.`);
-    return;
-  }
-
-  if (cmd === 'rete') {
-    if (!nome || (potere !== 'limitata' && potere !== 'aperta') || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs rete <nome> <limitata|aperta>');
-      process.exit(1);
-    }
-    await chiama({ op: 'rete', slug: nome, rete: potere });
-    console.log(potere === 'limitata'
-      ? `"${nome}" è a rete limitata: i suoi biglietti possono nascere puliti. Vale solo se l'ambiente della routine su claude.ai ha davvero la rete limitata.`
-      : `"${nome}" è a rete aperta: i suoi biglietti nascono sporchi e non prende lavori server.`);
-    return;
-  }
-
-  if (cmd === 'lavori') {
-    if (!nome || (potere !== 'server' && potere !== 'normali') || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs lavori <nome> <server|normali>');
-      process.exit(1);
-    }
-    await chiama({ op: 'lavori', slug: nome, lavori: potere });
-    console.log(potere === 'server'
-      ? `"${nome}" è la chiave della routine server: riceve i lavori server fidati e il primo lavoro di ogni feedback fidato, e solo a rete limitata.`
-      : `"${nome}" prende i lavori normali: mai un lavoro server, salvo il controllo di sicurezza a rete limitata; il primo lavoro di un feedback fidato solo se le routine server sono spente.`);
-    return;
-  }
-
-  if (cmd === 'ambiente') {
-    if (!nome || !['riservati', 'rete_aperta', 'normale'].includes(potere) || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs ambiente <nome> <riservati|rete_aperta|normale>');
->>>>>>> main
       process.exit(1);
     }
     await chiama(v.dati);
