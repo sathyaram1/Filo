@@ -81,10 +81,10 @@ function aggancia(c) {
 }
 const turniSenzaCompito = new Set();
 
-/** Quello che la chat mostra a fine turno: solo se il turno ha fatto passi fuori da Filo. */
+/** Quello che la chat mostra a fine turno, se il compito ha fatto passi: anche quelli partiti da un OK fra due turni. */
 function esitoPer(h) {
   const c = h.compito;
-  if (!c || c.passi.length <= h.passiPrima) return null;
+  if (!c || !c.passi.length) return null;
   const ultimo = c.passi[c.passi.length - 1];
   return {
     compito: c.id, passi: c.passi.length, fermato: c.fermato, alTetto: c.passi.length >= c.tetto,
