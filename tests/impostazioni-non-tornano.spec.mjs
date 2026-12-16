@@ -19,7 +19,7 @@ async function scriviSitoBloccato(app, sec, sito) {
   await casella.click();
   await sec.keyboard.press('Control+End');
   await sec.keyboard.type(sito);
-  await expect.poll(async () => (await impostazioni(app)).security.siteBlock.blacklist, { timeout: 5_000 }).toContain(sito);
+  await expect.poll(async () => (await impostazioni(app)).security.siteBlock.blacklist, { timeout: 5_000 }).toContain(sito.trim());
 }
 
 test('Sicurezza aperta: popup spenti in chat, poi un sito scritto in lista: i popup restano spenti', async ({ app, openTab }) => {
