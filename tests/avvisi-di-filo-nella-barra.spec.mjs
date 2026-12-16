@@ -44,12 +44,11 @@ test('crediti finiti e risposta fuori politica: l’avviso è nella barra coi su
   await p.waitForTimeout(500);
   await nienteNelSito(app, p, 'chiave');
 
-  await app.evaluate(({ BrowserWindow }) => {
+  await app.evaluate(() => {
     const M = globalThis.SN_MSG.MSG;
     globalThis.SN_AVVISI_FUORI_POLITICA.avvisa('excluded|zibaldone1509', () => ({
       messaggio: { type: M.SHOW_TOAST, text: 'Ha risposto Zibaldone1509, che hai escluso', duration: 8000, segnala: 'Segnalazione zibaldone1509 già scritta' },
     }));
-    return BrowserWindow.getFocusedWindow() != null;
   });
   const fuori = avvisoNellaBarra(shell, 'Zibaldone1509');
   await expect(fuori).toHaveCount(1, { timeout: 10_000 });
