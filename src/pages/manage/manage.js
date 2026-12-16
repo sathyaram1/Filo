@@ -7503,9 +7503,10 @@
     }
   }
 
-  // Tasto destro su uno slot del manutentore: chi l'ha cambiato, quando e perché, e «Torna a prima» (#3226, come #3180).
-  // Il menu dei campi di testo resta quello del testo. Agganciato una volta: le catene si ridisegnano, il riquadro no.
-  for (const slot of SM_SLOTS_DEL_MANUTENTORE) {
+  // Tasto destro su uno slot: chi l'ha cambiato, quando e perché, e «Torna a prima» (#3226, come #3180), solo sugli slot
+  // che il server segue nel registro. Il menu dei campi di testo resta quello del testo. Agganciato una volta: le catene
+  // si ridisegnano, il riquadro no.
+  for (const slot of SM_SLOTS) {
     const slotEl = document.querySelector(`.mg-sm-slot[data-slot="${slot}"]`);
     if (!slotEl) continue;
     slotEl.addEventListener('contextmenu', (e) => {
