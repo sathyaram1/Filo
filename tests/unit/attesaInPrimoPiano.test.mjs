@@ -168,6 +168,50 @@ test('#3165: rifiuta il sotto-agente lanciato in primo piano per aspettare, lasc
   assert.equal(lanciaGancio(chiamata('Agent', { description: 'Trova la fila', prompt: 'leggi' })).stdout, '');
 });
 
+// #3247: i 401 s dei verificatori di #1857 e #1716 erano quattro aspetta di fila in una chiamata senza timeout, che il
+// gancio non guardava nemmeno (niente «timeout», niente sleep).
+test('#3247: rifiuta l\'aspetta ripetuto in una chiamata in primo piano, anche senza timeout, e lascia quello da solo', () => {
+  const ASP = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc';
+  const nega = (command, tool_name = 'Bash', extra = {}) => {
+    const e = A.decidiAttesa(chiamata(tool_name, { command, description: 'Wait for finish:check', ...extra }));
+    return e ? e.hookSpecificOutput.permissionDecision : null;
+  };
+  for (const c of [
+    `${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5`,
+    `${ASP} >/dev/null; ${ASP} >/dev/null; ${ASP}`,
+    `cd /tmp/filo-lavori/1 && ${ASP}\n${ASP}`,
+    `until ${ASP}; do :; done`,
+    `while ! ${ASP} >/dev/null; do echo ancora; done`,
+    `for i in 1 2 3; do ${ASP} || true; done`,
+  ]) assert.equal(nega(c), 'deny', c);
+  assert.equal(nega(`${ASP}; if ($LASTEXITCODE -eq 5) { ${ASP} }`, 'PowerShell'), 'deny');
+  assert.equal(A.aspettaNelComando(`${ASP} || ${ASP} || ${ASP} || ${ASP}`), 4);
+  const motivo = A.decidiAttesa(chiamata('Bash', { command: `${ASP} || ${ASP}` })).hookSpecificOutput.permissionDecisionReason;
+  assert.match(motivo, /2 comandi aspetta/);
+  assert.ok(motivo.includes(String(A.ATTESA_BLOCCANTE_MAX_S)), 'il rifiuto dice il tetto');
+  assert.match(motivo, /una volta per chiamata/, 'e la strada giusta');
+  assert.match(A.decidiAttesa(chiamata('Bash', { command: `until ${ASP}; do :; done` })).hookSpecificOutput.permissionDecisionReason, /in un ciclo/);
+
+  for (const c of [
+    ASP,
+    `cd /tmp/filo-lavori/1 && ${ASP} 2>&1 | tail -20`,
+    `${ASP}; echo "uscita $?"`,
+    'grep -n "aspetta" scripts/routine-channel.mjs | head',
+    'while IFS= read -r l; do echo "$l"; done < elenco',
+  ]) assert.equal(nega(c), null, c);
+  assert.equal(nega(`${ASP} || ${ASP}`, 'Bash', { run_in_background: true }), null, 'in sottofondo non ferma il turno');
+
+  const vero = lanciaGancio(chiamata('Bash', { command: `${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5`, description: 'Wait for finish:check' }));
+  assert.equal(vero.status, 0, vero.stderr);
+  assert.equal(JSON.parse(vero.stdout).hookSpecificOutput.permissionDecision, 'deny', 'il gancio vero lo vede anche senza timeout');
+  assert.equal(lanciaGancio(chiamata('Bash', { command: ASP })).stdout, '');
+});
+
+test('#3247: un aspetta da solo sta sotto il tetto, quindi il rilancio in una chiamata nuova è la strada giusta', async () => {
+  const { FETTA_MS } = await import('../../scripts/lib/aspetta-cartella.mjs');
+  assert.ok(FETTA_MS <= TETTO_MS, `la fetta (${FETTA_MS}) sta sotto il tetto (${TETTO_MS})`);
+});
+
 test('cablaggio: il gancio parte prima di Bash e PowerShell, anche nelle routine che riportano i ganci nelle impostazioni utente', () => {
   const combacia = (matcher, nome) => matcher.split('|').includes(nome);
   const gruppi = JSON.parse(readFileSync(join(ROOT, '.claude', 'settings.local.json'), 'utf8')).hooks.PreToolUse || [];
