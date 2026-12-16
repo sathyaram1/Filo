@@ -1,5 +1,5 @@
-// #1509.2 — Quanto aspetta il primo riquadro su una pagina (lo strato sopra la scheda nasce lì) contro i successivi, e
-// quanta memoria tiene uno strato pronto per scheda. Regole: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
+// #1509.2 — Un tasto destro o una selezione preparano lo strato sopra la scheda: il primo riquadro su una pagina non
+// aspetta la sua nascita, e uno strato mai usato se ne va. Regole: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
 
 import { test, expect } from './fixtures/electron.mjs';
 import { tastoSullaScheda } from './helpers/riquadri.mjs';
