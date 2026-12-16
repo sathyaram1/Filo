@@ -429,6 +429,23 @@
     'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh']);
   const DA_STDIN = /(?:-d|--data(?:-binary|-raw|-ascii|-urlencode)?|--json|--post-file|--body-file)(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--upload-file)\s*["']?[-.](?=[\s"']|$)|-F\s*["']?[^=\s]+=[@<]-/i;
   const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
+  // I file che un pezzo legge per passarli al tubo: senza le opzioni coi loro valori, le lettere di tar (`czf`) e
+  // l'archivio scritto sullo standard output (`-`).
+  function operandiLetti({ prog, originali }) {
+    const out = [];
+    for (let i = 0; i < originali.length; i++) {
+      const a = originali[i];
+      if (!a || /^[|<>]/.test(a)) continue;
+      if (prog === 'tar') {
+        if (i === 0 && /^[A-Za-z]+$/.test(a)) { if (/[fC]/.test(a)) i += 1; continue; }
+        if (/^-[A-Za-z]*[fC]$/.test(a) || /^--(?:file|directory|exclude)$/.test(a)) { i += 1; continue; }
+      }
+      if (/^(?:get-content|gc|type|cat)$/.test(prog) && /^-(?:path|literalpath)$/i.test(a)) continue;
+      if (a.startsWith('-')) continue;
+      out.push(a);
+    }
+    return out;
+  }
   function speditiDalTesto(cmd) {
     const out = [];
     for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
