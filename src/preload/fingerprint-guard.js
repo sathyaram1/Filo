@@ -374,8 +374,8 @@ function parteFingerprint(seed) {
         var base = off + salto;
         if (!riuscita(gl, w, h, off, base + (h - 1) * stride + w * 4, rowLen, skipP)) return;
         var l = R(wmGet, sospesi, [buf]);
-        if (!l) { l = []; R(wmSet, sospesi, [buf, l]); nSospesi++; }
-        l[l.length] = { __proto__: null, base: base, w: w, h: h, x: x, y: y, stride: stride };
+        if (!l) { l = { __proto__: null, n: 0 }; R(wmSet, sospesi, [buf, l]); nSospesi++; }
+        l[l.n++] = { __proto__: null, base: base, w: w, h: h, x: x, y: y, stride: stride };
       },
     };
     var T1 = [1], T2 = [1, 1];
