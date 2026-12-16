@@ -805,11 +805,21 @@
         daFuori(immagini.map((i) => `${testo(i.titolo)}\n${testo(i.pagina)}`).join('\n'), 'dai risultati di una ricerca di immagini');
       }
     }
-    let letto = pezzi.filter(Boolean).join('\n');
+    // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.
+    const tenute = [];
+    let somma = 0;
+    for (let i = letture.length - 1; i >= 0 && somma < MAX_LETTO; i--) {
+      const l = letture[i];
+      if (!l.testo) continue;
+      const t = l.testo.length > MAX_LETTO - somma ? l.testo.slice(-(MAX_LETTO - somma)) : l.testo;
+      tenute.unshift(t === l.testo ? l : { ...l, testo: t });
+      somma += t.length + 1;
+    }
+    let letto = letture.map((l) => l.testo).filter(Boolean).join('\n');
     if (letto.length > MAX_LETTO) letto = letto.slice(-MAX_LETTO);
     let scritto = conversazioni.filter(Boolean).join('\n');
     if (scritto.length > MAX_LETTO) scritto = scritto.slice(-MAX_LETTO);
-    return { letto, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
+    return { letto, letture: tenute, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
   }
 
   // Verdetto: { exfil, reason }. corpus = memoria e appunti (dati personali
