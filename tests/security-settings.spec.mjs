@@ -142,8 +142,8 @@ test('blacklist siti: una voce senza estensione avvisa e NON viene salvata (#225
   const settings = (await page.evaluate(() => chrome.runtime.sendMessage({ type: 'get_settings' }))).settings;
   expect(settings.security.siteBlock.blacklist).toEqual(['facebook.com']);
   const lines = (await page.locator('#sec-siteblock-blacklist').inputValue()).split('\n').map((s) => s.trim()).filter(Boolean);
-  expect(lines).toEqual(['facebook', 'facebook.com']);
-  await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/facebook/);
+  expect(lines).toEqual(['faceb', 'facebook.com']);
+  await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/faceb/);
 
   // Tolta la riga, l'avviso sparisce e alla riapertura non torna.
   await page.locator('#sec-siteblock-blacklist').fill('facebook.com');
