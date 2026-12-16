@@ -743,8 +743,15 @@ c'è più.
 
 ### 4c. Chi nasce senza giudici (#914)
 
-Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il feedback è
-**fidato** (#1148, `functions/src/nascita.js`); il mittente decide solo dove va:
+Alla nascita (solo il trigger di creazione) L1 e L2 non girano se il feedback è
+**fidato** (#1148, `functions/src/nascita.js`) o è un **processo dell'owner** con la sua prova del
+mittente (owner e sessione con quella dell'admin, routine e manutentore con quella del server) nato non
+fidato per il biglietto (#3225: lì i giudici danno solo falsi positivi). Questo non tocca raffiche,
+corpus né identità, e dove un fidato andrebbe `todo` va in `design` col motivo `chiede_fiducia`, nei
+Ricevuti (`pipeline.skipped: 'chiede_fiducia'`): niente parte finché l'owner non lo segna fidato. Vale
+anche quando l'origine lo sposterebbe in coda; il lavoro server chiede invece la sua fiducia (`fidato`),
+e il derivato in correzione va in coda trattenuto dalla sua attesa. Gli estranei e la ri-valutazione
+chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente decide solo dove va:
 
 - lavoro locale fidato (§4b): `todo` col segno, senza nemmeno il cancello degli allegati;
 - owner, sessione col biglietto pulito (`claude-feedback.mjs --non-locale`): il cancello degli allegati, poi `todo` In
