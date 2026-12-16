@@ -47,7 +47,7 @@ const nelRiquadro = (app, pezzo, codice) => app.evaluate(async ({ webContents },
   return null;
 }, [pezzo, codice]);
 
-test('innerHTML: il video aggiunto scrivendo HTML parte senza cookie e tiene i permessi di allow', async ({ app, openTab, testServer, youtube }) => {
+test('r1 innerHTML: il video aggiunto scrivendo HTML parte senza cookie e tiene i permessi di allow', async ({ app, openTab, testServer, youtube }) => {
   const page = await openTab(testServer.html('<!doctype html><title>Ricette</title><div id="box"></div><div id="box2"></div>'));
   await page.evaluate(([a, b]) => {
     document.getElementById('box').innerHTML = `<iframe width="320" height="180" allow="autoplay; fullscreen" src="${a}"></iframe>`;
