@@ -892,8 +892,10 @@
     if (gsb) config.safeBrowsingKey = gsb;
 
     try {
-      const res = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_UPDATE, config });
+      const inviata = await conSoloToccate(config);
+      const res = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_UPDATE, config: inviata });
       if (!res || !res.ok) throw new Error(res?.error || 'errore sconosciuto');
+      segnaLetti(Object.assign({}, letti, ...RADICI_TOCCATE.filter((r) => inviata[r] !== undefined).map((r) => ({ [r]: inviata[r] }))));
       // I campi chiave si svuotano dopo il salvataggio; lo stato «configurata» torna dal main.
       $('apiKey').value = '';
       $('apiKeyTavily').value = '';
