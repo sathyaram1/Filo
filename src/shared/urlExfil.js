@@ -856,6 +856,8 @@
     APRI_SALVATA: 'non ho aperto la pagina salvata',
     // Un link scritto in chat e salvato per dopo fa chiedere la sua icona al sito (#845.1): esce come un NAVIGA.
     SALVA_PER_DOPO: 'non ho salvato il link',
+    // Scaricare un indirizzo lo contatta come aprirlo (#426): stesse regole di NAVIGA.
+    SCARICA_FILE: 'non ho scaricato il file',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
     // #810.13 — un documento su un altro computer: il suo nome lo legge quel computer, prima ancora del testo.
     LEGGI_DOCUMENTO: 'non ho letto il documento',
