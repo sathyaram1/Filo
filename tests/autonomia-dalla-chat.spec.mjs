@@ -110,8 +110,8 @@ test('#1117: «su che livello sei?» legge il livello con nome e frase; per le l
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Sei a Conservativo.' })).toBeVisible({ timeout: 15000 });
     const letto = await esitiAlModello(app, 'l1');
     expect(letto).toContain(`livello di autonomia (Autonomia di Filo): ${cons.nome} (id conservativo): ${cons.frase}`);
-    expect(letto).toMatch(/chiave autonomia; valori: [^\]]*«conferma»/);
-    // «Non chiedermi più conferma per le lezioni»: nessuna chiave dedicata, la strada è il livello con la parola.
+    expect(letto).toMatch(/chiave autonomia; valori: [^\]]*«passa a» e il nome del livello/);
+    // «Non chiedermi più conferma per le lezioni»: nessuna chiave dedicata, la strada è il livello con le parole.
     const lezioni = await app.evaluate(() => globalThis.SN_PREF.buildPreferencePartial('conferma lezioni', 'no'));
     expect(lezioni, 'niente interruttore per le sole lezioni').toBeNull();
     await modelloFinto(app, [chiamata('l2', 'IMPOSTA_PREFERENZA', { chiave: 'autonomia', valore: 'normale' }), { text: 'Serve la tua conferma.' }]);
