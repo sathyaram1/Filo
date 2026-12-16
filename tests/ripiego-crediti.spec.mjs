@@ -1200,7 +1200,7 @@ test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla 
   await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo', { timeout: 30_000 });
   await expect.poll(() => avvisiInAttesa(app), { timeout: 20_000 }).toContain(RIGA_402);
 
-  const avvisiHome = await osservaAvvisi(home);
+  const avvisiHome = await osservaAvvisi(app, { davanti: false });
   await home.evaluate(() => { Document.prototype.hasFocus = () => true; window.dispatchEvent(new Event('focus')); });
   await fuocoSullaPagina(app, home.url(), true);
   await expect.poll(() => avvisiInAttesa(app), { timeout: 8_000 }).toEqual([]);
