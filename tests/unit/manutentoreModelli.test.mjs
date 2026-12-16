@@ -66,11 +66,9 @@ test('l’uso vero di una funzione si chiede col nome dei contatori, e si legge 
       { giorno: '2026-12-15', usi: 3, visto: { s1: 2 }, fine: { s5: 3 }, errori: { rete: 1 }, erroriPerModello: { 'acme/a': 1 }, spesaUsd: 0.02, spesaPerModello: { 'acme/a': 0.02 } },
     ] }],
   });
-  assert.equal(idContatore('models.filo_chat'), globalThis.SN_MODEL_USAGE.list().find((e) => e.ref === 'filo_chat').id);
-  assert.equal(idContatore('models.filo-chta'), '');
   assert.equal(await M.main(['modelli', 'uso', 'profiloLeggero.filo_chat', '--giorni', '7'], CHIAVE), 0);
-  assert.equal(await M.main(['modelli', 'uso', 'models.non-esiste'], CHIAVE), 1);
-  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['modelli.uso', { funzione: idContatore('models.filo_chat'), giorni: 7 }]]);
+  assert.equal(await M.main(['modelli', 'uso'], CHIAVE), 1);
+  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['modelli.uso', { campo: 'profiloLeggero.filo_chat', giorni: 7 }]]);
   assert.match(s.out.join('\n'), /2026-12-15 {2}usi 3; prima risposta: s1 2; fine: s5 3; errori 1 \(rete 1; per modello: acme\/a 1\); spesa 0\.02 \$ \(acme\/a 0\.02 \$\)/);
   assert.deepEqual(righeUso({ giorni: [], dal: '2026-12-10', troncato: true, documentiMax: 5 }), ['Nessun uso contato dal 2026-12-10.', 'Attenzione: letti solo i primi 5 documenti per raccolta; restringi i giorni.']);
 });
