@@ -729,6 +729,32 @@ module.exports = function register(on, ctx) {
     return Object.assign({ ok: true }, Q.rispostaPulita(r), { fila: s ? Q.statoPulito(s.fila) : null });
   }));
 
+  // I cambi ai modelli predefiniti e «Torna a prima» (#3180). Il registro passa in forma chiusa: valori di modelli,
+  // numeri, e il motivo come testo, che la pagina mostra come testo.
+  const CAMPO_MODELLI = /^(models|profiloLeggero)\.[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  const valoreModello = (v) => (v === null || typeof v === 'string' ? v : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : null);
+  on(MSG.MODELLI_CAMBI_GET, ownerOnly(async () => {
+    const r = await callSecurityFunction('ownerManutentore', { op: 'modelli.registro', limite: 500 });
+    if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato il registro dei cambi.') };
+    const righe = (Array.isArray(r.righe) ? r.righe : []).filter((x) => x && CAMPO_MODELLI.test(String(x.campo))).map((x) => ({
+      id: String(x.id || ''), campo: String(x.campo), tipo: x.tipo === 'annullo' ? 'annullo' : 'cambio', chi: x.chi === 'owner' ? 'owner' : 'manutentore',
+      atMs: Number.isFinite(x.atMs) ? x.atMs : null, prima: valoreModello(x.prima), dopo: valoreModello(x.dopo),
+      motivo: typeof x.motivo === 'string' ? x.motivo : '', misura: x.misura && typeof x.misura === 'object' ? x.misura : null,
+    }));
+    return { ok: true, righe };
+  }));
+  on(MSG.MODELLI_CAMBI_ANNULLA, ownerOnly(async (msg) => {
+    const campo = String((msg && msg.campo) || '');
+    if (!CAMPO_MODELLI.test(campo)) return { ok: false, error: 'Funzione non riconosciuta.' };
+    try {
+      const r = await callSecurityFunction('ownerManutentore', { op: 'modelli.annulla', campo });
+      if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non l’ha riportata a prima.') };
+      return { ok: true, campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
+    } catch (e) {
+      return { ok: false, error: erroreDomande(e) };
+    }
+  }));
+
   // Il taccuino che il manutentore fidato non legge (#3016): l'owner lo legge e lo rimette dal suo canale. Ogni
   // scrittura torna con la rilettura, così la pagina mostra quello che c'è davvero.
   const testoO = (v) => (typeof v === 'string' ? v : '');
