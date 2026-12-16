@@ -340,32 +340,11 @@
       const { righe, nomi } = righeSistema(state.sistema);
       aggiungi('SISTEMA', righe, null, daFuori(nomi, 'dai nomi di reti e dispositivi'));
     }
-    // CREDITI — se l'utente chiede quanti crediti gli restano, rispondi con
-    // questo saldo. Senza portafoglio la ricarica è DAILY_REFILL, letta dal
-    // valore in vigore e non scritta a mano.
-    if (state.credits) {
-      let righe;
-      if (state.credits.wallet) righe = ['CREDITI', ...creditLinesWallet(state.credits)];
-      else {
-        const refill = global.SN_CONST?.CREDIT?.DAILY_REFILL ?? 100;
-        righe = ['CREDITI'];
-        if (state.credits.chiavePropria) {
-          righe.push('L\'utente paga i modelli con la sua chiave OpenRouter: le richieste le paga quella chiave, sul suo conto OpenRouter (spesa e residuo nella pagina Crediti).');
-          righe.push(`Filo tiene anche un conteggio di crediti di prova su questo computer: ${state.credits.balance}, +${refill} ogni giorno a mezzanotte. Non sono soldi che l'utente spende e non sono il suo saldo: se ne parli, dillo così.`);
-        } else {
-          righe.push(`Saldo: ${state.credits.balance} crediti (si ricaricano di ${refill} ogni giorno a mezzanotte)`);
-        }
-      }
-      // Ogni messaggio spende qualcosa e il saldo si rilegge a ogni minuto: la sezione torna quando il saldo cambia nelle
-      // prime due cifre, o quando il server smette (o riprende) di rispondere.
-      const c = state.credits;
-      const saldo = Number.isFinite(Number(c.balance)) && c.balance != null ? Number(Number(c.balance).toPrecision(2)) : null;
-      if (perChat && saldo != null && saldo !== Number(c.balance)) {
-        righe.push('Il saldo qui sopra torna solo quando cambiano le sue prime due cifre: dallo come approssimato, la cifra esatta è nella pagina Crediti.');
-      }
-      aggiungi('CREDITI', righe, JSON.stringify({
-        saldo, wallet: !!c.wallet, quota: c.dailyCredits ?? null, propria: !!(c.usingOwnKey || c.chiavePropria), senzaChiave: !!c.keyMissing,
-        muto: !!c.nonRisponde || c.lastKnown === 'server' || c.lastKnown === 'models',
+    // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
+    if (state.settimana) {
+      const s = state.settimana;
+      aggiungi('USO DELLA SETTIMANA', ['USO DELLA SETTIMANA', ...righeSettimana(s)], JSON.stringify({
+        pct: s.testoPercentuale || null, stato: s.stato || null, posto: (s.posto && s.posto.stato) || null, propria: !!s.chiavePropria,
       }));
     }
     // TAB APERTE — il titolo di una scheda lo scrive il SITO, non Filo e non l'utente: è contenuto esterno come i
