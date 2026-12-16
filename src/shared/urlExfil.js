@@ -1237,7 +1237,7 @@
     DAI_SITI, testoDeiSitiComeAzione, indirizziDelComando, comandoInRete, CAMPI_DEL_DOCUMENTO,
     taint, taintLetto, taintTestoLetto, taintScritto, structural, exposedAlnum, corpusTokens, segretiDetti, GIRI_DI_DECODIFICA, giroDiDecodifica,
     // La soglia della sovrapposizione con ciò che è stato letto: caratteri di fila, o un token di lettere e cifre (#783).
-    confrontaLetto, SOVRAPPOSIZIONE: Object.freeze({ caratteri: FINESTRA, tokenMisto: TOKEN_MISTO }),
+    confrontaLetto, memoriaNelTesto, SOVRAPPOSIZIONE: Object.freeze({ caratteri: FINESTRA, tokenMisto: TOKEN_MISTO }),
     // Le parole che presentano una password o un codice, come testo: una regex /g condivisa porterebbe con sé lastIndex.
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),
