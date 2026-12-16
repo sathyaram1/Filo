@@ -237,6 +237,36 @@ test('il primo passo di un accesso chiamato «loginfmt» è l\'utente di un acce
   }
 });
 
+test('in Sicurezza si vedono e si cambiano il tetto per acquisto e i siti dove hai già comprato, anche quando cambiano dalla chat', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 0, venditori: ['negozio.example', 'zaini.example'] } }));
+  try {
+    const page = await openTab('filo://security/');
+    const tetto = page.locator('#sec-tetto-acquisto');
+    await tetto.scrollIntoViewIfNeeded();
+    await expect(page.locator('#sec-acquisti-title')).toHaveText('Acquisti di Filo nei siti');
+    await expect(tetto).toHaveValue('0');
+    await expect(page.locator('#sec-tetto-acquisto-desc')).toContainText('Nessun tetto');
+    await expect(page.locator('#sec-venditori-list li')).toHaveText([/negozio\.example/, /zaini\.example/]);
+    await page.locator('#sec-acquisti').screenshot({ path: 'tests/.shots/agire-nelle-pagine-sicurezza-acquisti.png' });
+
+    await tetto.fill('50');
+    await tetto.blur();
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).acquistiPagina.tettoPerAcquisto)).toBe(50);
+    await expect(page.locator('#sec-tetto-acquisto-desc')).toContainText('Oltre questa cifra');
+
+    await page.locator('#sec-venditori-list li', { hasText: 'negozio.example' }).getByRole('button').click();
+    await expect(page.locator('#sec-venditori-list li')).toHaveText([/zaini\.example/]);
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).acquistiPagina.venditori)).toEqual(['zaini.example']);
+
+    const chat = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'tetto per acquisto', valore: '30' }, { confirmed: true }));
+    expect(chat.executed, JSON.stringify(chat)).toBe(true);
+    await expect(tetto, 'la pagina aperta segue la chat').toHaveValue('30');
+    await page.locator('#sec-acquisti').screenshot({ path: 'tests/.shots/agire-nelle-pagine-sicurezza-acquisti-dopo.png' });
+  } finally {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 0, venditori: [] } }));
+  }
+});
+
 test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, fa chiedere la parola «conferma» all\'invio', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await server();
