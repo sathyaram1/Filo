@@ -161,7 +161,11 @@
       if (e.codice === 'non-parte') bottone($('altreAppRiprova'), 'Reinstalla', true);
       else if (e.codice !== 'non-supportato') bottone($('altreAppRiprova'), 'Riprova', true);
     }
+    // Col componente pronto si sa quali applicazioni sono aperte: una lettura a ogni ritorno sulla pagina.
+    if (s.fase === 'pronto' && !aperteLette) { aperteLette = true; caricaAperte(); }
+    disegnaApplicazioni();
   }
+  let aperteLette = false;
 
   async function carica() {
     let r = null;
