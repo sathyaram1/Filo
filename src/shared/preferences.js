@@ -1773,6 +1773,29 @@
         };
       },
     },
+    // #1007 — il confine per applicazione: stringere 1, allargare una segnata «mai» 4 con la parola scritta, il resto un OK.
+    {
+      scrive: ['altreApp.applicazioni'],
+      aiuto: '"<applicazione>: usa | guarda | mai | chiede", più d\'una separate da ; (usa = può guardarla e usarla, guarda = '
+        + 'solo guardarla, mai = non la tocca né la vede, chiede = torna a chiedere la prima volta). Il nome come lo dice '
+        + 'l\'elenco delle finestre di computer(usa)',
+      keys: ['applicazioni_permesse', 'applicazioni permesse', 'permessi delle applicazioni', 'accesso alle applicazioni',
+        'quali applicazioni', 'applicazioni che filo può usare', 'applicazioni che filo puo usare', 'app permesse',
+        'applicazioni vietate', 'altreapp.applicazioni'],
+      costo: 2,
+      costoDi: (r, at) => Math.max(1, ...r.voci.map((v) => appPermesse().costoCambio(at ? appPermesse().statoDi(at, v.nome) : null, v.stato))),
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
+      risk: 'Decide quali applicazioni del computer Filo può guardare e usare. «Può usarla»: legge le finestre e ci fa i gesti '
+        + 'che chiedi, ognuno col suo OK quando cambia qualcosa. «Solo guardarla»: le legge e basta. «Mai»: non le legge, '
+        + 'non le tocca e non le vede nell\'elenco delle finestre. Le applicazioni mai viste chiedono la prima volta.',
+      build(v, attuali) {
+        const P = appPermesse();
+        const r = P.leggiValore(v);
+        if (r.rifiuto) return { rifiuto: r.rifiuto, perModello: 'Valore: "<applicazione>: usa | guarda | mai | chiede".' };
+        const righe = r.voci.map((x) => `${x.nome} → ${P.ETICHETTE[x.stato].toLowerCase()}`).join(', ');
+        return { partial: P.partialDi(r.voci, attuali), voci: r.voci, label: `Applicazioni che Filo può usare: ${righe}` };
+      },
+    },
     {
       scrive: ['nomiSensati.scaricamenti'],
       aiuto: 'true | false (nome sensato da solo ai file scaricati col nome che non dice niente)',
