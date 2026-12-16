@@ -3,6 +3,7 @@
 // Regole in ../altreApp/usoComputer.js e src/shared/appPermesse.js; prove in tests/usa-computer*.spec.mjs e nei loro unit.
 
 const U = require('../altreApp/usoComputer');
+const LavoroFuori = require('../altreApp/lavoroFuori');
 const { bersagliMostrati } = require('../porteUscita');
 const Storage = globalThis.SN_STORAGE;
 
