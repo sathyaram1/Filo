@@ -878,7 +878,7 @@ let windows = null;
 let bloccato = false;
 let ritorno = null;
 // Nei test lo schermo virtuale non riceve input veri e il sistema lo darebbe inattivo dopo cinque minuti.
-let inattivita = process.env.FILO_USER_DATA ? () => 'active' : (s) => electron().powerMonitor.getSystemIdleState(s);
+let inattivita = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ?() => 'active' : (s) => electron().powerMonitor.getSystemIdleState(s);
 
 function lettoreDiWindows() {
   if (!windows) windows = lettoreWindows({ quandoCambia: () => { leggiAdesso(); } });

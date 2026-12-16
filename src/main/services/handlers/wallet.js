@@ -10,8 +10,8 @@ const Defaults = require('../defaultsStore');
 const Disco = require('../../shim/storage');
 const { creaCallable } = require('../callableConRinnovo');
 
-const FUNCTIONS_BASE = process.env.FILO_FUNCTIONS_BASE
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
+  ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 
 module.exports = function register(on, ctx) {
   const { MSG, broadcastToTabs, broadcastToFiloPages } = ctx;

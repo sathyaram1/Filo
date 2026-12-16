@@ -200,7 +200,7 @@ async function scegliDestinazione(wc, sender, winOf, filename) {
   const path = require('node:path');
   const fs = require('node:fs');
   const { dialog, app, BrowserWindow } = require('electron');
-  const testDir = process.env.FILO_DOWNLOAD_DIR;
+  const testDir = require('../../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (testDir) {
     try { fs.mkdirSync(testDir, { recursive: true }); } catch (_) {}
     return { filePath: path.join(testDir, filename) };

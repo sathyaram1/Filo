@@ -218,7 +218,8 @@ function attivabile() {
   try {
     if (!electronApp().isPackaged) return false;
   } catch (_) { return false; }
-  return !(process.env.FILO_SMOKE || process.env.FILO_USER_DATA);
+  const { variabileDiProva } = require('./variabiliDiProva');
+  return !(variabileDiProva('FILO_SMOKE') || variabileDiProva('FILO_USER_DATA'));
 }
 
 // ── All'avvio, prima che si apra qualsiasi finestra ──

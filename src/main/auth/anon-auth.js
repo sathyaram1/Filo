@@ -9,9 +9,10 @@ const guasti = require('./guastiAccesso');
 const walletStore = require('./wallet-store');
 const Disco = require('../services/scritturaAtomica');
 
-const IDENTITY_ENDPOINT = process.env.FILO_IDENTITY_ENDPOINT
+const { variabileDiProva } = require('../variabiliDiProva');
+const IDENTITY_ENDPOINT = variabileDiProva('FILO_IDENTITY_ENDPOINT')
   || 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';
-const SECURE_TOKEN_ENDPOINT = process.env.FILO_SECURE_TOKEN_ENDPOINT || cfg.secureTokenEndpoint;
+const SECURE_TOKEN_ENDPOINT = variabileDiProva('FILO_SECURE_TOKEN_ENDPOINT') || cfg.secureTokenEndpoint;
 
 let session = null; // { refreshToken, idToken, idTokenExp, uid }
 let inflight = null;

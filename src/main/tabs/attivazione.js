@@ -182,7 +182,7 @@ class AttivazioneSchede {
       if (tab.id === this.activeId) {
         const b = this._areaPagina();
         tab.view.setBounds(b);
-        if (process.env.FILO_SMOKE) {
+        if (require('../variabiliDiProva').variabileDiProva('FILO_SMOKE')) {
           console.log(`[layout] tab ${tab.id.slice(0, 6)} active bounds`, JSON.stringify(b), 'win', w, 'x', h);
         }
       } else if (this.anteprime.inCattura(tab) || tab.id === this._editorSotto) {

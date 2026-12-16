@@ -72,7 +72,7 @@ function creaRaffica(invia, { attesa = RAFFICA_MS, timer = setTimeout } = {}) {
 // Il conto resta sulla macchina: dice all'owner se il clic perso succede ancora. In incognito non si scrive niente.
 let contoInMemoria = null;
 function fileDelConto() {
-  const dir = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+  const dir = require('./variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
   return path.join(dir, NOME_FILE);
 }
 function leggiConto() {

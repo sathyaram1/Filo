@@ -11,9 +11,10 @@ const { creaMotoreCua } = require('./cua');
 const { creaComputerDriver } = require('./computerDriver');
 const Permessi = require('./permessi');
 
-const cartellaDati = () => process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+const { variabileDiProva } = require('../../variabiliDiProva');
+const cartellaDati = () => variabileDiProva('FILO_USER_DATA') || require('electron').app.getPath('userData');
 const cartella = () => path.join(cartellaDati(), 'componenti', 'cua-driver');
-const nelleProve = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_USER_DATA;
+const nelleProve = () => process.env.NODE_ENV === 'test' || !!variabileDiProva('FILO_USER_DATA');
 const log = (m) => { try { console.warn(typeof m === 'string' ? m : `[altreApp] ${m && m.message}`); } catch (_) {} };
 
 // Nelle prove l'elenco dei pacchetti può puntare a un server locale con un driver finto; fuori dalle prove mai.

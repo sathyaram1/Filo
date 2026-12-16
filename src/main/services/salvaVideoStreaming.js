@@ -9,6 +9,12 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const Y = require('./ytdlp');
 const alberoProcessi = require('./alberoProcessi');
+// Con RunAsNode spento nel pacchetto l'eseguibile aprirebbe Filo invece di fare da motore JavaScript (#1860).
+const faDaNode = () => {
+  let pacchetto = false;
+  try { pacchetto = !!require('electron').app.isPackaged; } catch (_) {}
+  return require('../../shared/fusibiliDelPacchetto.js').eseguibileFaDaNode(pacchetto);
+};
 
 const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
 
@@ -42,7 +48,8 @@ function indirizzoDaSalvare(pagina, delVideo) {
 const lavori = new Map();
 function fileLavori() {
   try { return path.join(require('electron').app.getPath('userData'), 'programmi-video', 'lavori.json'); } catch (_) {}
-  return process.env.FILO_USER_DATA ? path.join(process.env.FILO_USER_DATA, 'programmi-video', 'lavori.json') : '';
+  const prova = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
+  return prova ? path.join(prova, 'programmi-video', 'lavori.json') : '';
 }
 function scriviLavori() {
   const f = fileLavori();
@@ -193,7 +200,7 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
     let motivo = '';
     let dettaglio = '';
     const esito = await eseguiYtdlp(programmi.comando, Y.argomenti({
-      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() ? '' : process.execPath,
+      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() || !faDaNode() ? '' : process.execPath,
     }), {
       proxy: rete.proxy || '',
       cartella: lavoro,

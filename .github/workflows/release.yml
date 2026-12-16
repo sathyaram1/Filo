@@ -403,6 +403,16 @@ jobs:
             console.log('preload delle pagine web nel pacchetto:', dentro.length, 'byte');
           " "$ARCHIVIO"
 
+      # Le protezioni dell'eseguibile (#1540): cookie cifrati, niente Node da riga di comando, archivio verificato. Le
+      # scrive after-pack; qui si rileggono sull'exe finito, dopo tutti i ritocchi di electron-builder, e senza la fila
+      # attesa (o con un'impronta dell'archivio che fermerebbe Filo all'avvio) la bozza non si pubblica.
+      - name: L'eseguibile per Windows ha le protezioni attese?
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs win32 dist/win-unpacked
+
       # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
       # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
       - name: Gli eseguibili per Windows si chiamano col nome dell'app?
@@ -712,6 +722,15 @@ jobs:
           EP_GH_IGNORE_TIME: "true"
         run: npm run release:mac
 
+      # Le protezioni dell'eseguibile (#1540), in tutte e due le architetture dell'app universale: after-pack ferma
+      # la costruzione prima dell'upload, qui si rilegge l'app finita, firmata.
+      - name: L'app per Mac ha le protezioni attese?
+        id: fusibili
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs darwin dist/mac-universal
+
       # Il passo sopra puo' finire verde senza aver allegato niente (lo
       # strumento, quando decide di non pubblicare, si limita a un avviso).
       # Qui si guarda la release VERA: se i file che il sito e l'aggiornamento
@@ -978,6 +997,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EP_GH_IGNORE_TIME: "true"
         run: npm run release:linux
+
+      # Le protezioni dell'eseguibile (#1540): after-pack ferma la costruzione prima dell'upload, qui si rilegge il
+      # programma vero dietro il lanciatore.
+      - name: Il programma per Linux ha le protezioni attese?
+        id: fusibili
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs linux dist/linux-unpacked
 
       # LE ISTRUZIONI DEL PRIMO AVVIO, ALLEGATE A PARTE
       #   Su Linux l'utente si blocca PRIMA di aver visto Filo, e per due

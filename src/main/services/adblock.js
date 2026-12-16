@@ -7,6 +7,7 @@
 // electron si richiede dentro le funzioni: gli unit test girano senza Electron.
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const { variabileDiProva } = require('../variabiliDiProva');
 
 // Formati misti: hosts file ("0.0.0.0 dominio") e liste EasyList ("||dominio^", "dominio##selettore").
 // Le liste regionali portano le regole dei siti italiani e francesi, che EasyList non conosce.
@@ -414,7 +415,7 @@ function avvisaLePagine() {
 
 function cacheDir() {
   let base = '';
-  try { base = require('electron').app.getPath('userData'); } catch (_) { base = process.env.FILO_USER_DATA || '.'; }
+  try { base = require('electron').app.getPath('userData'); } catch (_) { base = variabileDiProva('FILO_USER_DATA') || '.'; }
   return path.join(base, 'adblock');
 }
 function cacheFile() { return path.join(cacheDir(), 'lists.json'); }
@@ -554,7 +555,7 @@ function isEnabled(settings) {
 // Un giro fallito si ritenta a tempo finché il blocco è acceso: vedi retryList.js.
 const refreshInBackground = require('./retryList').makeRetry(
   () => refresh(),
-  () => enabled && process.env.NODE_ENV !== 'test' && !process.env.FILO_SMOKE,
+  () => enabled && process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE'),
 );
 
 function ensurePeriodicRefresh() {
@@ -569,7 +570,7 @@ async function init(settings) {
   enabled = isEnabled(settings);
   await loadCache();
   // In test non si tocca la rete: le liste si iniettano via setDomainsForTest.
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   if (enabled) {
     ensurePeriodicRefresh();
     if (!blockedDomains.size || !lastUpdatedAt || (Date.now() - lastUpdatedAt) >= REFRESH_INTERVAL_MS) {
@@ -582,7 +583,7 @@ function configureFromSettings(settings) {
   const was = enabled;
   enabled = isEnabled(settings);
   if (was !== enabled) avvisaLePagine();
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   if (enabled) {
     ensurePeriodicRefresh();
     if (!was && (!blockedDomains.size || (Date.now() - lastUpdatedAt) >= REFRESH_INTERVAL_MS)) {
