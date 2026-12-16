@@ -106,11 +106,9 @@ test('il reporter degli spec scrive da quando gira ogni spec, non da quando è p
   try {
     const t = (n) => ({ id: n, location: { file: join(casa, 'tests', 'lungo.spec.mjs') } });
     const r = new SpecVerdi();
-    r.radice = casa;
     r.onBegin({}, { allTests: () => [t('1'), t('2')] });
     r.radice = join(casa, 'tests');
     r.onTestBegin(t('1'));
-    const { readFileSync } = globalThis.process.getBuiltinModule('node:fs');
     const primo = JSON.parse(readFileSync(file, 'utf8'));
     r.onTestEnd(t('1'), { status: 'passed' });
     r.onTestBegin(t('2'));
