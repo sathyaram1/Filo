@@ -170,7 +170,14 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   (`src`, attributo, `location`): Chromium non avvisa quando nasce, la guardia lo
   raggiunge al suo `load` e da fuori dopo si legge col rumore. Chiuderlo vorrebbe
   dire intercettare ogni modo di dare un indirizzo a un riquadro, un elenco che
-  per tre giri non ha tenuto. **Un preambolo per albero della stessa
+  per tre giri non ha tenuto. **`window[i]` non passa da niente**: un riquadro
+  entrato da una via che la guardia non vede (un'opzione assegnata per posizione
+  a un menu a tendina, #798.4: niente `load` nella stessa riga) si prepara quando
+  la pagina conta o elenca le finestre (`length`, `frames`: `CONTANO_FINESTRE`),
+  per la guardia e per i corpi; fino all'osservatore resta scoperto solo a chi
+  scrive l'indice a mano. **Una funzione presa da un riquadro poi passato a
+  un'altra origine** non raggiunge più il suo documento: la copia rumorosa la fa
+  la finestra della guardia (#798.5). **Un preambolo per albero della stessa
   origine**: il preload di un riquadro della stessa origine chiede la guardia
   alla finestra che lo contiene con un evento mandato a lei, che porta la
   finestra del riquadro e il cui tipo è un segreto della sessione; se nessuno
