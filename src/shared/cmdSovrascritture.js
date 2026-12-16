@@ -236,6 +236,114 @@
     }
   }
 
+  // Chi scrive sopra un file senza essere una copia (#1313): scaricare con un nome, tee, dd, sort -o, le cmdlet di
+  // PowerShell che scrivono o estraggono. Il livello resta 3; il costo manda nel cestino il file che c'è già.
+  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
+  function valoriPs(testi, conValore) {
+    const posizionali = [];
+    const opz = {};
+    for (let i = 0; i < testi.length; i++) {
+      const t = testi[i];
+      if (!/^-[A-Za-z]/.test(t)) { posizionali.push(t); continue; }
+      const nome = t.slice(1).replace(/:.*$/, '').toLowerCase();
+      const legato = valoreDuePunti(t);
+      const chiave = conValore.find((n) => n === nome || (nome.length >= 2 && n.startsWith(nome))) || nome;
+      if (conValore.includes(chiave)) opz[chiave] = legato != null ? legato : testi[++i];
+      else opz[chiave] = true;
+    }
+    return { posizionali, opz };
+  }
+  function scriveSopra(raw, c) {
+    if (!c.esiste) return '';
+    const prog = programOf(dequote(raw));
+    const testi = argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? '$ignoto' : a.testo));
+    const meta = (p) => (p ? copiaSovrascrive([], p, c, { maiDentro: true }) : '');
+    const stile = stileDi(c);
+    if (prog === 'curl' || prog === 'wget') {
+      let file = null;
+      let cartella = '';
+      let remoto = false;
+      let url = '';
+      for (let i = 0; i < testi.length; i++) {
+        const t = testi[i];
+        const [n, ...v] = t.split('=');
+        const valore = () => (v.length ? v.join('=') : testi[++i]);
+        if (prog === 'curl' && /^-[A-Za-z]+$/.test(t)) {
+          const k = t.indexOf('o', 1);
+          if (t.includes('O')) remoto = true;
+          if (k > 0) { file = t.slice(k + 1) || testi[++i]; continue; }
+          continue;
+        }
+        if (prog === 'curl' && (n === '--output')) file = valore();
+        else if (prog === 'curl' && (n === '--remote-name' || n === '--remote-name-all')) remoto = true;
+        else if (prog === 'curl' && n === '--output-dir') cartella = valore();
+        else if (prog === 'wget' && (n === '-O' || n === '--output-document')) file = valore();
+        else if (prog === 'wget' && /^-O./.test(t)) file = t.slice(2);
+        else if (prog === 'wget' && (n === '-N' || n === '--timestamping')) remoto = true;
+        else if (prog === 'wget' && (n === '-P' || n === '--directory-prefix')) cartella = valore();
+        else if (!t.startsWith('-') && !url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+      }
+      if (prog === 'curl' && testi.some((t) => t === '-J' || t === '--remote-header-name')) remoto = false;
+      const nome = file != null ? file : remoto ? nomeDaIndirizzo(url) : '';
+      if (!nome || nome === '-') return '';
+      return meta(cartella && file == null ? unisci(cartella, nome) : cartella && !/^[\\/~]|^[A-Za-z]:/.test(nome) ? unisci(cartella, nome) : nome);
+    }
+    if (prog === 'tee') {
+      if (testi.some((t) => t === '-a' || t === '--append')) return '';
+      let motivo = '';
+      for (const t of testi.filter((x) => !x.startsWith('-'))) { const m = meta(t); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
+      return motivo;
+    }
+    if (prog === 'dd') {
+      const of = testi.find((t) => t.startsWith('of='));
+      return of && !testi.some((t) => /^conv=.*notrunc/.test(t)) ? meta(of.slice(3)) : '';
+    }
+    if (prog === 'sort') {
+      for (let i = 0; i < testi.length; i++) {
+        const t = testi[i];
+        if (t === '-o' || t === '--output') return meta(testi[i + 1]);
+        if (t.startsWith('--output=')) return meta(t.slice(9));
+        if (/^-[A-Za-z]*o./.test(t)) return meta(t.slice(t.indexOf('o') + 1));
+      }
+      return '';
+    }
+    if (prog === '7z' || prog === '7za' || prog === '7zz') {
+      return /^[xe]$/i.test(testi[0] || '') && testi.some((t) => /^-(?:y|aoa)$/i.test(t)) ? PUO_SOVRASCRIVERE : '';
+    }
+    if (stile !== 'powershell') return '';
+    switch (prog) {
+      case 'set-content': {
+        const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'value', 'encoding', 'filter', 'include', 'exclude', 'stream', 'credential']);
+        return meta(opz.path || opz.literalpath || posizionali[0]);
+      }
+      case 'out-file': {
+        const { posizionali, opz } = valoriPs(testi, ['filepath', 'literalpath', 'path', 'encoding', 'width', 'inputobject']);
+        if (opz.append || opz.noclobber) return '';
+        return meta(opz.filepath || opz.literalpath || opz.path || posizionali[0]);
+      }
+      case 'new-item': case 'ni': {
+        const { posizionali, opz } = valoriPs(testi, ['path', 'name', 'itemtype', 'type', 'value', 'target', 'credential']);
+        if (!opz.force || /^(?:directory|dir)$/i.test(String(opz.itemtype || opz.type || ''))) return '';
+        const p = opz.path || posizionali[0] || '.';
+        return meta(opz.name ? unisci(p, opz.name) : p);
+      }
+      case 'invoke-webrequest': case 'iwr': case 'invoke-restmethod': case 'irm': {
+        const { opz } = valoriPs(testi, ['outfile', 'uri', 'method', 'body', 'infile', 'headers', 'contenttype', 'useragent', 'proxy', 'credential', 'timeoutsec', 'maximumredirection', 'websession', 'sessionvariable']);
+        return typeof opz.outfile === 'string' ? meta(opz.outfile) : '';
+      }
+      case 'expand-archive':
+        return testi.some((t) => /^-force$/i.test(t)) ? PUO_SOVRASCRIVERE : '';
+      case 'compress-archive': {
+        const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath', 'compressionlevel']);
+        if (!opz.force || opz.update) return '';
+        const dest = opz.destinationpath || (opz.path || opz.literalpath ? posizionali[0] : posizionali[1]);
+        return meta(dest && !/\.zip$/i.test(dest) ? `${dest}.zip` : dest);
+      }
+      default:
+        return '';
+    }
+  }
+
   // ── Impostazioni e hook di git (#2619.5) ──────────────────────────────────
   // Scelgono i programmi che partono al prossimo comando git: chi scrive lì vale 3, come la redirezione sullo stesso
   // file. Si guarda ogni parola, sorgenti comprese: le destinazioni sottintese le copre la cartella di lavoro.
