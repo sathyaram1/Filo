@@ -152,7 +152,7 @@
     const p = fb && fb.pipeline;
     const k = p && typeof p === 'object' ? String(p.skipped || '') : '';
     if (!Object.prototype.hasOwnProperty.call(GIUDICI_SALTATI, k)) return '';
-    if (!isFidato(fb)) return '';
+    if (!isFidato(fb) && k !== 'chiede_fiducia') return '';
     if (k === 'routine_proven' && effectiveClientId(fb).toLowerCase() === ALLARME_COSTRUZIONE) {
       return 'Allarme aperto dal server: i giudici non servono.';
     }
