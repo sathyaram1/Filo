@@ -238,7 +238,7 @@
     const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter(Boolean);
     const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
     if (scrivente && (posti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
-    else if (posti.some((p) => p.delicato) || (qui && qui.delicato && det.level >= 1 && parole.length === 1 && prog !== 'cd')) d = almeno(d, 3, M.delicato);
+    else if (posti.some((p) => p.delicato) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
     return d;
   }
 
