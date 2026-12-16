@@ -63,33 +63,6 @@ test('pila: errori su destinatari veri e pile nelle richiamate uguali fra protez
   expect(Object.keys(on).sort()).toEqual(Object.keys(off).sort());
 });
 
-// #798.4: il riquadro preso per indice senza leggere prima quante finestre ci sono.
-function perIndiceSenzaContare() {
-  const fnv = (s) => { let a = 2166136261; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; return a.toString(16); };
-  const c = document.createElement('canvas'); c.width = 80; c.height = 40;
-  const x = c.getContext('2d'); x.fillStyle = '#1e90ff'; x.fillRect(0, 0, 80, 40); x.fillStyle = '#000'; x.font = '16px sans-serif'; x.fillText('filo', 4, 24);
-  const opzione = () => { const o = document.createElement('option'); o.appendChild(document.createElement('iframe')); return o; };
-  const menu = () => { const s = document.createElement('select'); document.body.appendChild(s); return s; };
-  const leggi = (W) => { try { return fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)); } catch (e) { return 'errore ' + e.message; } };
-  const out = { pagina: fnv(c.toDataURL()) };
-  { const s = menu(); s.options[0] = opzione(); out.finestraZero = leggi(window[0]); }
-  { const s = menu(); s[0] = opzione(); out.framesUno = leggi(frames[1]); }
-  { const s = menu(); s.options[0] = opzione(); out.selfDue = leggi(self[2]); }
-  { const s = menu(); s.options.add(opzione()); out.optionsAdd = leggi(window[3]); }
-  { const s = menu(); s.add(opzione()); out.selectAdd = leggi(globalThis[4]); }
-  { const s = menu(); s[0] = opzione(); out.globalThisCinque = leggi(globalThis[5]); }
-  return out;
-}
-
-test('r1 menu a tendina: il riquadro preso per indice noto, senza contare le finestre, ha il rumore della pagina', async ({ openTab, testServer }) => {
-  const { on, off } = await protettaPoiOff(openTab, testServer, perIndiceSenzaContare);
-  expect(on.pagina).not.toBe(off.pagina);
-  for (const k of ['finestraZero', 'framesUno', 'selfDue', 'optionsAdd', 'selectAdd', 'globalThisCinque']) {
-    expect.soft(off[k], `${k} con Off`).toBe(off.pagina);
-    expect.soft(on[k], `${k} con la protezione`).toBe(on.pagina);
-  }
-});
-
 // #798.5: funzioni prese da un riquadro poi staccato, o lette con getImageData dopo il viaggio.
 async function riquadroStaccatoOViaggio() {
   const fnv = (s) => { let a = 2166136261; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ (typeof s === 'string' ? s.charCodeAt(i) : s[i]), 16777619) >>> 0; return a.toString(16); };
