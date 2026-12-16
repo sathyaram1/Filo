@@ -80,5 +80,6 @@ test('il gate dei livelli: un\'applicazione mai vista chiede anche per un gesto 
   assert.equal(prima.dentroPerimetro, false);
   assert.match(prima.perchePerimetro, /non ha ancora usato/);
   assert.equal(L.ingressi(az({}), { richiesta: 'scorri', impostazioni: {} }).dentroPerimetro, true);
-  assert.match(L.describe(az({ primaVolta: true })), /Con OK Filo potrà usare «?Blocco note»? anche le prossime volte/);
+  assert.match(L.describe(az({ primaVolta: true })), /Con OK Filo potrà usare questa applicazione anche le prossime volte/);
+  assert.doesNotMatch(L.describe(az({})), /Con OK/);
 });
