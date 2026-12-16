@@ -167,10 +167,15 @@ function aggiorna() {
         fermato: x.fermato, posizione: x.posizione,
       });
     } catch (e) { console.warn('[Filo] striscia del lavoro:', e && e.message); }
-    if (fermatoOra) timerNascondi = setTimeout(nascondi, FERMATO_MS);
+    if (fermatoOra) timerNascondi = dopo(FERMATO_MS);
     return;
   }
-  if (mostrato && !timerNascondi) timerNascondi = setTimeout(nascondi, GRAZIA_MS);
+  if (mostrato && !timerNascondi) timerNascondi = dopo(GRAZIA_MS);
+}
+function dopo(ms) {
+  const t = setTimeout(nascondi, ms);
+  if (t.unref) t.unref();
+  return t;
 }
 function nascondi() {
   timerNascondi = null;
