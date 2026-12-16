@@ -147,7 +147,7 @@
 
   global.SN_LIMITE_SETTIMANALE = {
     SOGLIA_LEGGERA, SETTIMANA_MS, CHIAVE_PROPRIA,
-    prossimoAzzeramento, inizioSettimana, nomeGiorno, quando, istante, percentuale, testoPercentuale, calcola,
+    prossimoAzzeramento, inizioSettimana, nomeGiorno, quando, istante, percentuale, percentualeDa, interaDi, testoPercentuale, calcola,
     fraseLimite, fraseLimiteDopoChiavePropria, fraseLeggera,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
