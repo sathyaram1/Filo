@@ -2389,7 +2389,7 @@
       a.help = {
         // La scorciatoia di sempre, a menu chiuso, accanto al nome: il menu la insegna.
         label: I18n.t('menu_help'), tasti: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
-        onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => openHelpSidebar()); },
+        onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => chiediAiuto()); },
       };
     }
     // «Ferma lettura» c'è in QUALSIASI menu mentre si legge: se a leggere è un'altra scheda, lo stop passa dal main.
