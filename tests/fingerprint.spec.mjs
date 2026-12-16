@@ -851,6 +851,9 @@ function opzioniPerPosizione() {
   { const s = menu(); s[0] = opzione(); out.menuPerIndice = leggi(window[window.length - 1]); }
   { const s = menu(); s.appendChild(document.createElement('option')); s.options[0] = opzione(); out.sostituita = leggi(window[window.length - 1]); }
   { const s = menu(); s.options[0] = opzione(); out.perFrames = leggi(frames[frames.length - 1]); }
+  // Per indice noto, senza contare: da self e da parent sì; da window[i] diretto nessuna via lo vede.
+  { const s = menu(); s.options[0] = opzione(); out.perSelf = leggi(self[4]); }
+  { const s = menu(); s[0] = opzione(); out.perParent = leggi(parent[5]); }
   return out;
 }
 
