@@ -98,7 +98,7 @@ test('scrivere sopra un file che c\'è: prima nel cestino (costo 2), e quando no
   assert.match(AL.describe(a), /Prima va nel cestino, perché il comando lo sostituirebbe:\n\/home\/anna\/progetto\/tesi-finale\.txt\n/);
   assert.match(AL.describe(a), /Perché te lo chiedo: sostituisce un file che c'è già: prima lo sposto nel cestino/);
   // Le altre porte della stessa causa.
-  for (const cmd of ['cp bozza.txt tesi-finale.txt', 'ln -sf bozza.txt tesi-finale.txt', 'cp bozza.txt Vecchi/../tesi-finale.txt',
+  for (const cmd of ['cp bozza.txt tesi-finale.txt', 'cp -f bozza.txt tesi-finale.txt', 'ln -sf bozza.txt tesi-finale.txt', 'cp bozza.txt Vecchi/../tesi-finale.txt',
     'zip archivio bozza.txt', 'echo x > tesi-finale.txt']) {
     assert.ok(C.costoDettaglio(cmd, ctx()).cestino.length, `${cmd}: un file da mettere nel cestino`);
   }
