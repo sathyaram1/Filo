@@ -1006,7 +1006,7 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
 
   // «spiega» chiuso appena compare la risposta: la riga è stata a schermo un istante, non letta.
   await app.evaluate(async () => { await globalThis.SN_WALLET_MAIN.ownKeyChanged(); });
-  await page.evaluate(() => { window.__toasts = []; });
+  avvisi = await osservaAvvisi(app);
   personalDelayMs = 0;
   await page.evaluate(() => {
     const r = document.createRange();
