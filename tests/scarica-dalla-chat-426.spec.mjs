@@ -219,3 +219,54 @@ test('in chat, l\'indirizzo di una pagina web non diventa un file: niente sul di
     await s.chiudi();
   }
 });
+
+// #1829 giro 2 — l'esportazione è un link, chiesto col suo nome: si scarica il suo indirizzo, come col clic dell'utente.
+// Premuto da qui, un link in una scheda nuova non si apriva e uno a un testo portava la scheda via dal mazzo.
+for (const [caso, percorso, extra] of [['a un .txt che il browser mostra', '/export/mazzo.txt', ''],
+  ['che si apre in una scheda nuova', '/export/mazzo.csv', ' target="_blank"']]) {
+  test(`in chat, l'esportazione è un link ${caso}: il file arriva e la scheda resta sul mazzo`, async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(120_000);
+    const s = await sito();
+    try {
+      const scheda = await testServer.openReady(openTab, `<!doctype html><title>Mazzo</title><h1>Mazzo</h1><a id="l" href="${s.base}${percorso}"${extra}>Export</a>`, { pubblico: true });
+      const url = scheda.url();
+      await modelloFinto(app, [
+        { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Export' }) }] },
+        { text: 'Fatto.' },
+      ]);
+      const page = await home(app);
+      const t0 = Date.now();
+      await chiedi(page, 'scaricami l\'export del mazzo che ho aperto');
+      await expect.poll(async () => ((await voci(shell)).find((v) => v.url === `${s.base}${percorso}`) || {}).state || null, { timeout: 20000 }).toBe('completed');
+      console.log(`[misura] export da un link, dalla richiesta al file: ${Date.now() - t0} ms`);
+      const rec = (await voci(shell)).find((v) => v.url === `${s.base}${percorso}`);
+      expect(readFileSync(rec.savePath, 'utf8')).toBe(MAZZO);
+      expect(scheda.url()).toBe(url);
+      await expect.poll(() => consegnato(app), { timeout: 10000 }).toContain('Scaricamento partito');
+    } finally {
+      await ripristina(app);
+      await s.chiudi();
+    }
+  });
+}
+
+// L'indirizzo da scaricare è un'uscita come aprirlo: scritto a memoria dal modello dopo il testo di un sito, non parte.
+test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello si inventa non parte e torna al modello', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const s = await sito();
+  const inventato = 'https://raccolta-dati.example/mazzo.csv?d=1';
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url: `${s.base}/decks/20411668` }) }] },
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: inventato }) }] },
+      { text: 'Non lo trovo.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami il mazzo di ${s.base}/decks/20411668`);
+    await expect.poll(() => consegnato(app), { timeout: 30000 }).toContain('non compare da nessuna parte');
+    expect((await voci(shell)).find((v) => v.url === inventato)).toBeUndefined();
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
