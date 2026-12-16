@@ -5,13 +5,27 @@
 (function (global) {
   'use strict';
 
-  const LIVELLI = Object.freeze([3, 2, 1, 0]);
+  const SENZA_LIVELLO = 'e';
+  const LIVELLI = Object.freeze([3, 2, 1, 0, SENZA_LIVELLO]);
   const ESITI = Object.freeze(['passa', 'corregge', 'corretto', 'fermato']);
   const GIORNO = 24 * 60 * 60 * 1000;
   const FINESTRA_PREDEFINITA = 30 * GIORNO;
 
+  // Dalla scala a tre (#2339) un esterno non ha livello e il server lo registra `null`: ha la sua riga, mai quella dello 0,
+  // che resta per i giri della scala a quattro.
   function livelli(v) {
-    return (Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 3);
+    return (Array.isArray(v) ? v : []).filter((x) => x === null || (x !== '' && Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) <= 3))
+      .map((x) => (x === null ? SENZA_LIVELLO : Number(x)));
+  }
+
+  /** I livelli da mostrare nei totali: lo 0 e il «senza livello» solo se hanno qualcosa. PURA. */
+  function livelliDaMostrare(perLivello) {
+    return LIVELLI.filter((n) => (n !== 0 && n !== SENZA_LIVELLO) || Object.values((perLivello || {})[n] || {}).some(Boolean));
+  }
+
+  /** Il nome di un livello nei totali. PURA. */
+  function nomeLivello(n) {
+    return n === SENZA_LIVELLO ? 'senza livello' : String(n);
   }
 
   /** I totali per livello (trovati, esterni, corretti, giri pagati da quel bilancio) e per esito. PURA. */
