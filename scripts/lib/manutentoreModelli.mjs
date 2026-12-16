@@ -75,6 +75,14 @@ export async function comandoModelli(argv, { chiama, cred, stdin, esito }) {
     const r = await chiama(cred, 'modelli.cambia', d.dati);
     return esito(r, (x) => `${x.campo}: ${mostra(x.prima)} → ${mostra(x.dopo)}. L'avviso all'owner è nel recap; per tornare indietro: modelli annulla ${x.campo} "<perché>".`);
   }
+  if (sotto === 'uso') {
+    const funzione = idContatore(campo);
+    const i = argv.indexOf('--giorni');
+    const giorni = i >= 0 ? Number(argv[i + 1]) : undefined;
+    if (!funzione) { console.error(`RIFIUTATO: modelli uso <campo>: ${campo || '(niente)'} non è una funzione del censimento dei modelli (models.<funzione> o profiloLeggero.<funzione>).`); return 1; }
+    const r = await chiama(cred, 'modelli.uso', giorni === undefined ? { funzione } : { funzione, giorni });
+    return esito(r, (x) => righeUso(x).join('\n'));
+  }
   if (sotto === 'annulla') {
     const motivo = argv.slice(3).filter((a) => !String(a).startsWith('--')).join(' ').trim();
     if (!campo || !motivo) { console.error('RIFIUTATO: modelli annulla <campo> "<perché, coi numeri dell\'uso vero>". Non ho scritto niente.'); return 1; }
