@@ -9,12 +9,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 require('../src/shared/configModelli.js');
-const FsDoc = require('../src/main/services/firestoreDoc.js');
+require('../src/shared/firestoreValori.js');
+const { firebaseApiKey, firebaseProjectId } = require('../src/main/auth/config.js');
 const CM = globalThis.SN_CONFIG_MODELLI;
+const FV = globalThis.SN_FIRESTORE_VALORI;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const OUT_CONFIG_MODELLI = resolve(__dirname, '..', 'src', 'main', 'config', 'config-modelli.generated.json');
-export const URL_CONFIG_MODELLI = `${FsDoc.FIRESTORE_BASE}/config/models?key=${FsDoc.API_KEY}`;
+export const URL_CONFIG_MODELLI = `${FV.base(firebaseProjectId)}/config/models?key=${firebaseApiKey}`;
 export const ATTESE_MODELLI_S = [5, 15, 30];
 const TETTO_MS = 20_000;
 
