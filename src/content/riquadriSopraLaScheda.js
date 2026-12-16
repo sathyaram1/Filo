@@ -53,7 +53,7 @@
   const PREPARA_OGNI_MS = 5000;
   let preparatoAlle = 0;
   function prepara(e) {
-    if (inPaginaDiFilo || global.SN_FILO_UI?.nelloStrato || !e || !e.isTrusted || self.__snFiloSpento === true) return;
+    if (inPaginaDiFilo || global.SN_FILO_UI?.nelloStrato || !e || !e.isTrusted || global.__snFiloSpento === true) return;
     if (e.type !== 'contextmenu') {
       let sel = null;
       try { sel = global.getSelection(); } catch (_) { sel = null; }
