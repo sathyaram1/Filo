@@ -222,6 +222,8 @@
           if (/^-(b|n|t|tt|P|O|x|i)$/.test(testi[i])) i += 1;
           else if (!testi[i].startsWith('-')) ops.push(testi[i]);
         }
+        // `zip - file` scrive l'archivio sullo standard output: nessun file.
+        if (ops[0] === '-') return '';
         return ops.length ? copiaSovrascrive([], /\.[^\\/]+$/.test(ops[0]) ? ops[0] : `${ops[0]}.zip`, c, { maiDentro: true }) : '';
       }
       case 'unzip': {
