@@ -233,10 +233,18 @@ test('tasto destro su foto HEIC, TIFF e video trovati in chat: c\'è «Dai un no
     const heic = page.locator('.dash-file-btn', { hasText: 'IMG_1234.HEIC' });
     await heic.click({ button: 'right' });
     await expect(menuDi(page).voce('Dai un nome sensato')).toHaveCount(1);
+    const t1 = Date.now();
     await menuDi(page).scegli('Dai un nome sensato');
-    // Qui la finta HEIC non si apre: il riquadro dice perché e lascia scrivere il nome a mano.
+    // La HEIC vera la apre Filo, anche qui dove il sistema non sa farlo.
+    await expect(page.locator('.sn-rinomina-campo')).toHaveValue(/^Foto prova \d+$/, { timeout: 20000 });
+    console.log(`[misura] nome di una foto HEIC dal tasto destro: ${Date.now() - t1} ms`);
+    await page.keyboard.press('Escape');
+
+    await page.locator('.dash-file-btn', { hasText: 'IMG_9999.HEIC' }).click({ button: 'right' });
+    await menuDi(page).scegli('Dai un nome sensato');
+    // Una HEIC rovinata non si apre: il riquadro dice perché e lascia scrivere il nome a mano.
     const riquadro = page.locator('.sn-rinomina');
-    await expect(riquadro).toContainText('HEIC', { timeout: 20000 });
+    await expect(riquadro).toContainText('rovinata', { timeout: 20000 });
     await expect(riquadro.locator('.sn-rinomina-campo')).toBeVisible();
     await page.screenshot({ path: join(SHOTS, 'nomi-1266-heic.png') });
   } finally {
