@@ -61,12 +61,24 @@
       ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
         + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
       : [];
-    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche, ...prima];
+    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), ...perche, ...prima];
+  }
+  // `x.da` (#783): da dove viene il testo, [{ testo, nome? }] scritto dal main con le provenienze della porta delle uscite.
+  // I nomi (applicazione, finestra, file) li ha scritti altri: stanno in una citazione, come applicazione e finestra.
+  function daDove(x) {
+    const voci = (Array.isArray(x.da) ? x.da : []).filter((v) => v && typeof v.testo === 'string' && v.testo);
+    if (!voci.length) return ['lette in questo compito'];
+    const parti = [];
+    voci.forEach((v, i) => {
+      if (i) parti.push(i === voci.length - 1 ? ' e ' : ', ');
+      parti.push(v.testo);
+      if (typeof v.nome === 'string' && v.nome) parti.push(' ', cit(v.nome, true));
+    });
+    return parti;
   }
   function percheDi(x) {
     const m = String(x.motivo || '');
-    // `x.da` (#783): da dove viene, scritto dal main con le provenienze della porta delle uscite.
-    if (m === 'exfil') return `il testo contiene cose ${typeof x.da === 'string' && x.da ? x.da : 'lette in questo compito'}, e ${x.applicazione ? `«${x.applicazione}»` : 'l\'altra applicazione'} lo riceve`;
+    if (m === 'exfil') return ['il testo contiene cose ', ...daDove(x), ', e l\'altra applicazione lo riceve'];
     if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
     if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
     if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
