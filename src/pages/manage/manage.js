@@ -4135,7 +4135,9 @@
   function titoloFiducia(fb) {
     const c = MR.fiduciaCheck(fb);
     if (c.adotta) return TITOLO_ADOTTA;
-    return c.segnalato ? `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_FIDUCIA;
+    if (c.segnalato) return `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.`;
+    // Dai Ricevuti il server lo mette anche in coda (#3225).
+    return MR.schedaDiStato(fb, opzSezioni()) === 'inbox' ? `${TITOLO_FIDUCIA} Dai Ricevuti lo mette anche nella ${TAB_LABELS.queue}.` : TITOLO_FIDUCIA;
   }
   // Premuto: da dove viene la fiducia, e che un clic la toglie (se si può mettere si può togliere).
   const TITOLO_TOGLI_FIDUCIA = 'Un clic la toglie: quello che nasce da qui torna a passare dai giudici, e la fusione a chiederti il via libera.';
