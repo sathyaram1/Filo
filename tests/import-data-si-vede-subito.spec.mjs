@@ -57,6 +57,8 @@ async function apriConferma(app, page, zipPath, nome) {
 }
 
 const disco = (userData) => { try { return JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')); } catch (_) { return {}; } };
+// Gli appunti hanno un file loro (#1258).
+const appunti = (userData) => { try { return JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8')).voci; } catch (_) { return []; } };
 
 test('le schede già aperte mostrano subito le voci del backup, e i download importati restano dopo un download e un riavvio', async () => {
   const userData = cartellaTemporanea('filo-imp-vivo-');
@@ -137,15 +139,15 @@ test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una 
     await page.screenshot({ path: 'tests/.shots/import-appunti-tetto.png' });
     await clickConfirm(page, 'ok');
 
-    await expect.poll(() => (disco(userData).clipboardHistory || []).filter((x) => x.text.startsWith('backup')).length, { timeout: 10000 }).toBe(20);
-    const dopo = disco(userData).clipboardHistory;
+    await expect.poll(() => appunti(userData).filter((x) => x.text.startsWith('backup')).length, { timeout: 10000 }).toBe(20);
+    const dopo = appunti(userData);
     expect(dopo).toHaveLength(50);
     expect(dopo.filter((x) => x.text.replace(/\s+/g, ' ').trim() === 'mio 0')).toHaveLength(1);
 
     // Una copia da Filo: entra in cima, ed esce solo il più vecchio, che la conferma aveva già contato.
     await page.evaluate((MSG) => chrome.runtime.sendMessage({ type: MSG, text: 'copiato adesso' }), 'copy_text_to_clipboard');
-    await expect.poll(() => (disco(userData).clipboardHistory || [])[0]?.text, { timeout: 10000 }).toBe('copiato adesso');
-    const finale = disco(userData).clipboardHistory;
+    await expect.poll(() => appunti(userData)[0]?.text, { timeout: 10000 }).toBe('copiato adesso');
+    const finale = appunti(userData);
     expect(finale.filter((x) => x.text.startsWith('backup'))).toHaveLength(20);
     expect(finale).toHaveLength(50);
   } finally {

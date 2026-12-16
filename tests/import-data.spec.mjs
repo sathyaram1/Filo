@@ -29,6 +29,10 @@ const { buildExportZip } = require('../src/main/services/exportData.js');
 const RED_PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const RED_PNG_URL = `data:image/png;base64,${RED_PNG_B64}`;
+// Gli appunti copiati hanno un file loro (#1258).
+const appuntiSuDisco = (userData) => {
+  try { return JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8')).voci || []; } catch (_) { return []; }
+};
 
 // Attende la Page del WebContentsView di una pagina interna filo://<host>/.
 async function findInternalPage(app, hostname, timeout = 10000) {
@@ -102,19 +106,18 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     await page.screenshot({ path: 'tests/.shots/import-data-confirm.png' });
     await clickConfirm(page, 'ok');
 
-    // I dati del backup sono davvero nell'app: lo storage su disco li contiene.
+    // I dati del backup sono davvero nell'app: lo storage su disco li contiene, gli appunti nel loro file (#1258).
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(1);
     await expect.poll(() => {
-      try {
-        const d = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-        return d.clipboardHistory ? d.clipboardHistory.length : 0;
-      } catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(1);
+      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).savedPages || []).length; } catch (_) { return 0; }
+    }, { timeout: 10000 }).toBe(2);
 
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
 
     // 1) Le sezioni assenti in locale arrivano dal backup, immagine inclusa —
     //    ricomposta come data-URL, non lasciata come percorso "images/…".
-    expect(stored.clipboardHistory[0].dataUrl).toBe(RED_PNG_URL);
+    expect(appuntiSuDisco(userData)[0].dataUrl).toBe(RED_PNG_URL);
+    expect(stored.clipboardHistory).toBeUndefined();
 
     // 2) Le liste si UNISCONO: la pagina locale non è stata cancellata.
     const ids = stored.savedPages.map((p) => p.id).sort();
@@ -297,12 +300,12 @@ test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti 
     await page.screenshot({ path: 'tests/.shots/import-data-rovinato.png' });
     await clickConfirm(page, 'ok');
 
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(2);
+    expect(appuntiSuDisco(userData).map((x) => x.dataUrl)).toEqual([RED_PNG_URL, null]);
     await expect.poll(() => {
-      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).clipboardHistory || []).length; }
-      catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(2);
+      try { return JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).costs?.months?.[mese]?.totalEur; } catch (_) { return null; }
+    }, { timeout: 10000 }).toBe(4);
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-    expect(stored.clipboardHistory.map((x) => x.dataUrl)).toEqual([RED_PNG_URL, null]);
     expect(stored.costs.months[mese].totalEur).toBe(4);
     expect(stored.credits.balance).toBeLessThan(999999);
   } finally {
@@ -400,12 +403,8 @@ test('indice rotto sulla riga dell\'immagine: la conferma conta il file e l\'imm
     expect(await confirmText(page)).toContain('File dentro l’archivio che non si leggono: 1.');
     expect(await confirmText(page)).toContain('Immagini che non si leggono: 1.');
     await clickConfirm(page, 'ok');
-    await expect.poll(() => {
-      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).clipboardHistory || []).length; }
-      catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(1);
-    const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-    expect(stored.clipboardHistory[0].dataUrl).toBeNull();
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(1);
+    expect(appuntiSuDisco(userData)[0].dataUrl).toBeNull();
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });

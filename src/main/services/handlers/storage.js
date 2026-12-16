@@ -15,6 +15,8 @@ module.exports = function register(on, ctx) {
   const ARCHIVE_KEY = SN_CONST.STORAGE_KEYS.ARCHIVED_TABS;
   // La cronologia AI ha file suoi (services/historyStore.js): nel backup torna sotto la chiave di sempre.
   const HISTORY_KEY = SN_CONST.STORAGE_KEYS.HISTORY;
+  const CLIPBOARD_KEY = SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY;
+  const AI_CACHE_KEY = SN_CONST.STORAGE_KEYS.AI_CACHE;
   // Verso un'origine web passa solo ciò che è nelle liste di impostazioniPerOrigine
   // (campi letti e scritti, scomparti del magazzino): le stesse delle spinte.
   const {
@@ -139,15 +141,7 @@ module.exports = function register(on, ctx) {
   // Quello che c'è adesso, comprese le liste che vivono in file propri: l'anteprima e la scrittura fondono sullo stesso.
   async function datiCorrenti() {
     const DiskStorage = require('../../shim/storage');
-    const current = await DiskStorage.get(null);
-    const archivio = await globalThis.SN_ARCHIVED_TABS.list();
-    if (archivio.length) current[ARCHIVE_KEY] = archivio;
-    const cronologia = await History.list();
-    if (cronologia.length) current[HISTORY_KEY] = cronologia;
-    const Mie = globalThis.SN_SEGNALAZIONI_MIE;
-    const mie = Mie ? await Mie.elenco() : null;
-    if (mie && mie.length) current[Mie.CHIAVE_BACKUP] = mie;
-    return current;
+    return require('../esportazione').conIDepositi(await DiskStorage.get(null));
   }
   // `proxySenzaCredenziali`: i campi del proxy a cui l'esportazione ha tolto utente e password (readExportZip).
   function opzioniFusione(proxySenzaCredenziali = []) {
@@ -325,10 +319,14 @@ module.exports = function register(on, ctx) {
         settings.monthlyLimitEur = stats.tettoSpesa.backup;
       }
       const rest = {};
+      const fuoriDalFile = new Set([SETTINGS_KEY, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
       for (const k of Object.keys(merged)) {
-        if (k === SETTINGS_KEY || k === ARCHIVE_KEY || k === HISTORY_KEY || k === MIE_KEY || k === DOWNLOADS_KEY) continue;
+        if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
       }
+      const scritte = new Set(Object.keys(rest));
+      const cambiata = (k) => merged[k] !== undefined && JSON.stringify(merged[k]) !== JSON.stringify(current[k]);
+      if (cambiata(CLIPBOARD_KEY)) scritte.add(CLIPBOARD_KEY);
       // I cambi che l'importazione porta entrano nel filo come suoi, e si annullano come gli altri (#867).
       await require('../registroCambi').con({ via: 'importazione' }, async () => {
         if (Object.keys(rest).length) await DiskStorage.set(rest);
@@ -340,13 +338,16 @@ module.exports = function register(on, ctx) {
         // L'elenco dei download vive nella memoria del suo modulo, che lo salva da lì: entra da lui (#1256).
         if (JSON.stringify(merged[DOWNLOADS_KEY]) !== JSON.stringify(current[DOWNLOADS_KEY])) require('../downloads').importa(merged[DOWNLOADS_KEY]);
         if (Mie) await Mie.importa(merged[MIE_KEY]);
+        // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
+        if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
+        if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
         if (settings && typeof settings === 'object') await applySettingsUpdate(settings);
       });
       // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
       try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
       // Un backup di una versione vecchia porta le miniature a piena risoluzione (#839).
       globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {});
-      await annunciaAllePagine(new Set(Object.keys(rest)), sender);
+      await annunciaAllePagine(scritte, sender);
       // Le icone del backup arrivano come immagini: diventano copie, e quelle di un backup di prima si chiedono una volta (#1273).
       try { require('../iconeVecchie').pianifica(1000); } catch (_) {}
 
@@ -369,10 +370,12 @@ module.exports = function register(on, ctx) {
   // ── Cronologia appunti ────────────────────────────────────────────────
   // Chi legge e chi scrive lo decide services/appuntiDaiSiti.js: la pagina di un sito non legge (#1056).
   // Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
+  // La lista ha un file suo, non storage.json (#1258): services/cronologiaAppunti.js.
+  const Appunti = () => require('../cronologiaAppunti');
+  const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    return { ok: true, items: Array.isArray(list) ? list : [] };
+    return { ok: true, items: await Appunti().leggi() };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
@@ -446,80 +449,47 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
     if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    const cap = SN_CONST.CLIPBOARD_HISTORY_MAX;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
-    const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
-    const keyOf = (x) => {
-      if (!x) return '';
-      if (x.type === 'text') return 't:' + norm(x.text);
-      if (x.type === 'image') return 'i:' + (x.dataUrl || '');
-      return '';
-    };
-    const newKey = keyOf(e);
-    const seen = new Set([newKey]);
-    const filtered = [];
-    for (const x of arr) {
-      const k = keyOf(x);
-      if (k === newKey || seen.has(k)) continue;
-      seen.add(k);
-      filtered.push(x);
-    }
-    filtered.unshift({ ...e, ts: Date.now() });
-    const trimmed = filtered.slice(0, cap);
-    await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, trimmed);
+    const nuova = chiaveAppunto(e);
+    await Appunti().cambia((voci) => {
+      const viste = new Set([nuova]);
+      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
+      return [{ ...e, ts: Date.now() }, ...resto];
+    });
     clipboardChanged();
     return { ok: true };
   }
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
-    let updated = false;
-    for (const x of arr) {
-      if (x.type === 'image' && x.dataUrl === msg.dataUrl) {
-        x.description = msg.description;
-        updated = true;
-        break;
-      }
-    }
-    if (updated) {
-      await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, arr);
-      clipboardChanged();
-    }
+    const scritta = await Appunti().cambia((voci) => {
+      const x = voci.find((v) => v.type === 'image' && v.dataUrl === msg.dataUrl);
+      if (!x) return null;
+      x.description = msg.description;
+      return voci;
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
   // Una voce sola: l'utente ha copiato una password e la toglie dal menu Incolla, sulla pagina dov'è (#256).
   on(MSG.REMOVE_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
     const e = msg.entry;
     if (!e) return { ok: true };
-    const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
-    const keyOf = (x) => {
-      if (!x) return '';
-      if (x.type === 'text') return 't:' + norm(x.text);
-      if (x.type === 'image') return 'i:' + (x.dataUrl || '');
-      return '';
-    };
-    const target = keyOf(e);
+    const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
-    const next = arr.filter((x) => keyOf(x) !== target);
-    if (next.length !== arr.length) {
-      await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, next);
-      clipboardChanged();
-    }
+    const scritta = await Appunti().cambia((voci) => {
+      const resto = voci.filter((x) => chiaveAppunto(x) !== target);
+      return resto.length !== voci.length ? resto : null;
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
   // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    const prima = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    await Tolti().cronologiaSvuotata(prima);
-    await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+    await Tolti().cronologiaSvuotata(await Appunti().leggi());
+    await Appunti().svuota();
     clipboardChanged();
     return { ok: true };
   });

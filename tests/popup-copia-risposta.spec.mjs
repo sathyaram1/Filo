@@ -3,6 +3,10 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { neiRiquadri, statoDi, conta, clicca, scrivi, tastieraDi, tastoSullaScheda } from './helpers/riquadri.mjs';
+import { fileURLToPath } from 'node:url';
+
+// Gli appunti hanno un file loro (#1258), non il file dei dati.
+const APPUNTI = fileURLToPath(new URL('../src/main/services/cronologiaAppunti.js', import.meta.url));
 
 const PRIMA = '**The cat** is on the *roof*.\nIt costs [[calc: 1200*1.5]] euros, see [the page](https://example.com).';
 const PRIMA_PULITA = 'The cat is on the roof.\nIt costs 1800 euros, see the page.';
@@ -86,10 +90,7 @@ test('Alt+T: Copia mette negli appunti la traduzione pulita, coi numeri risolti;
   await expect(page.locator('#campo')).toHaveValue(PRIMA_PULITA);
 
   // E lo ritrova la cronologia degli appunti di Filo, come il «Copia» del tasto destro.
-  const storia = await app.evaluate(async () => {
-    const k = globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY;
-    return ((await globalThis.chrome.storage.local.get([k]))[k] || []).map((x) => x.text);
-  });
+  const storia = await app.evaluate(async (_e, p) => (await process.mainModule.require(p).leggi()).map((x) => x.text), APPUNTI);
   expect(storia[0]).toBe(PRIMA_PULITA);
 
   // La domanda dopo ha la sua risposta e il suo comando, che copia solo quella.

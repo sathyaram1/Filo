@@ -35,6 +35,7 @@ require(join(ROOT, 'src', 'shared', 'constants.js'));
 globalThis.SN_I18N = { t: (k) => k };
 globalThis.SN_ARCHIVED_TABS = { list: async () => [] };
 globalThis.SN_HISTORY = { list: async () => [] };
+globalThis.SN_AI_CACHE = { esporta: async () => ({}) };
 const { esportaInUnFile } = require(join(ROOT, 'src', 'main', 'services', 'esportazione.js'));
 const { readExportZip } = require(join(ROOT, 'src', 'main', 'services', 'exportData.js'));
 

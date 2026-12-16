@@ -56,8 +56,10 @@ async function cacheDiPrima(voci) {
   const map = {};
   voci.forEach(([action, text], i) => { map[`k${i}`] = { text, usage: {}, provider: 'openrouter', model: 'm', action, ts: Date.now(), lastUsed: Date.now() }; });
   await chrome.storage.local.set({ [STORAGE_KEYS.AI_CACHE]: map });
+  // La cache di prima stava in storage.json: entra nel suo file all'apertura dopo (#1258).
+  await C.riapri();
 }
-const cache = async () => (await chrome.storage.local.get(STORAGE_KEYS.AI_CACHE))[STORAGE_KEYS.AI_CACHE] || {};
+const cache = () => C.esporta();
 const voce = async (id) => (await H.list()).find((it) => it.id === id);
 
 test('le funzioni che scrivono la memoria non entrano in cache, e quelle già dentro escono all’apertura', async () => {
