@@ -250,6 +250,12 @@ function buildNoKeyDashboard(settings, saved) {
     action: { type: 'NAVIGA', url: 'filo://options/options.html', label: 'Opzioni' },
     importance: 3,
   });
+  // Configurazione non arrivata (#3305): in Opzioni non c'è niente da scegliere. La home riparte da sola quando arriva.
+  if (motivo === 'config') {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata && settings.configNonArrivata.motivo);
+    const pagine = saved.length ? ' Intanto, le tue pagine salvate sono qui.' : '';
+    return { message: a.frase + pagine, spiega: { parola: a.parola, testo: a.spiegazione }, suggestions };
+  }
   // La prima cosa che un utente nuovo deve fare sta a un clic, non in un menu.
   suggestions.unshift(motivo === 'chiave'
     ? {
