@@ -252,7 +252,7 @@
   function zdrApplies(model, ownKey) {
     if (ownKey) return false;
     const C = global.SN_CONST;
-    return !(C && typeof C.producerOnlyRule === 'function' && C.producerOnlyRule(model));
+    return !(C && typeof C.ritenzioneZeroRichiesta === 'function') || C.ritenzioneZeroRichiesta(model);
   }
 
   // Il corpo serializzato per la chiave con cui parte, col suo blocco `provider`.
