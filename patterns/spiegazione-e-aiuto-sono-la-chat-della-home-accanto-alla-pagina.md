@@ -19,6 +19,10 @@ scheda, una per finestra (`src/main/chatAccanto.js`).
 - **Dove no.** Sulla home (è già lei) e nell'Editor, dove l'Aiuto è la chat del documento e lo modifica: la regola sta
   in `alPostoDellAiuto`, e lì restano riquadro e pannello di prima.
 - **La guida passo passo** (evidenziare, indicare dove cliccare) è ancora l'assistente di pagina: la chat la apre con
-  `COMANDO_FINESTRA` `aiuto`, che arriva alla scheda come `guida-sulla-pagina`.
+  `COMANDO_FINESTRA` `aiuto`, che arriva alla scheda come `guida-sulla-pagina`. L'icona della barra laterale apre ancora
+  lei, con la dettatura dall'icona e la striscia delle risposte: portarla alla chat vuol dire rifare lì quelle due cose.
+- **I tasti battuti mentre la chat nasce** sono suoi: il main li trattiene finché la pagina è caricata
+  (`tests/aiuto-tasti-mentre-nasce.spec.mjs`); col tasto e la chat già aperta ma la tastiera sulla pagina, il tasto
+  riporta la tastiera alla chat invece di chiuderla.
 
 Prova: `tests/chat-accanto.spec.mjs`.
