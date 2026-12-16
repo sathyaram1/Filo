@@ -480,7 +480,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     if (invio && invio.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: invio };
     const testo = String(cmd.testo == null ? '' : cmd.testo);
     const t = tag(el);
-    if (invio) S.scritti = [];
+    if (invio) partiti(el, tr);
     else if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     try { el.focus({ preventScroll: true }); } catch (_) {}
     if (t === 'select') {
