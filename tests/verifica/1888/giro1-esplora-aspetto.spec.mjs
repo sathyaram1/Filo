@@ -17,7 +17,7 @@ test('aspetto del dettaglio', async ({ app, openTab }) => {
     const page = await openTab('filo://history/history.html');
     await expect(page.locator('.sn-history-item')).toHaveCount(4, { timeout: 20_000 });
     await page.screenshot({ path: `tests/.shots/esplora-1888-elenco-${tema}.png` });
-    await page.locator('.sn-history-item', { hasText: 'Pascoli' }).click();
+    await page.locator('.sn-history-item', { hasText: 'pigolio' }).click();
     await expect(page.locator('#dettaglio .sn-history-turno')).toHaveCount(3, { timeout: 5000 });
     await page.screenshot({ path: `tests/.shots/esplora-1888-dettaglio-${tema}.png` });
     await page.locator('.sn-history-dettaglio-titolo').click({ button: 'right' });
