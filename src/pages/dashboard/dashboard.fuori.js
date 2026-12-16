@@ -10,10 +10,13 @@ function oraDelPasso(ms) {
   try { return new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
 }
 
-function mostraPassiFuori(blocco, fuori, { interrotto = false } = {}) {
-  if (!fuori || !Array.isArray(fuori.registro) || !fuori.registro.length || !blocco || !blocco.isConnected) return;
+// Il turno che chiude dopo un OK risponde con una frase sola e il suo blocco sparisce: l'elenco aggiornato va al posto di
+// quello di prima, o sotto la risposta (`dopo`), mai perso.
+function mostraPassiFuori(blocco, fuori, { interrotto = false, dopo = null } = {}) {
+  if (!fuori || !Array.isArray(fuori.registro) || !fuori.registro.length) return;
   const prima = righeFuori.get(fuori.compito);
-  if (prima && prima.isConnected) prima.remove();
+  const vivo = (x) => !!x && x.isConnected;
+  if (!vivo(blocco) && !vivo(prima) && !vivo(dopo)) return;
   const riga = document.createElement('div');
   riga.className = 'dash-bubble-note dash-fuori';
   riga.dataset.compito = String(fuori.compito || '');
