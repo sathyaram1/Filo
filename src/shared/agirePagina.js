@@ -117,7 +117,7 @@
   }
 
   function compraDallaScritta(scritta, x) {
-    if (NON_ACQUISTO.test(scritta)) return false;
+    if (NON_ACQUISTO.test(scritta) || ORDINAMENTO.test(scritta)) return false;
     if (NOMINA_ACQUISTO.test(scritta)) return true;
     return CONCLUDE.test(scritta) && Array.isArray(x.prezzi) && x.prezzi.length > 0;
   }
