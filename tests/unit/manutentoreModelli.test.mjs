@@ -60,7 +60,7 @@ test('un cambio senza JSON da stdin o un annullo senza perché non partono', asy
   assert.match(s.err.join('\n'), /stdin non è JSON/);
 });
 
-test('l’uso vero di una funzione si chiede col nome dei contatori, e si legge un giorno per riga', async (t) => {
+test('l’uso vero di una funzione si chiede col suo campo, e si legge un giorno per riga', async (t) => {
   const s = serverFinto(t, {
     'modelli.uso': [200, { ok: true, funzione: 'filo-chat', dal: '2026-12-10', troncato: false, documentiMax: 20000, giorni: [
       { giorno: '2026-12-15', usi: 3, visto: { s1: 2 }, fine: { s5: 3 }, errori: { rete: 1 }, erroriPerModello: { 'acme/a': 1 }, spesaUsd: 0.02, spesaPerModello: { 'acme/a': 0.02 } },
