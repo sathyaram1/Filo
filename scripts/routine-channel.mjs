@@ -2430,8 +2430,9 @@ if (isMain) {
     // battito che c'è" ammazzava il lavoro di un altro giro ancora vivo.
     if (r.ok) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
+      // Prima il segno, poi il colpo: il battito che lo riceve legge un biglietto finito e non scrive una riga d'uscita.
       segnaBigliettoFinito(ROOT, args[0], 'rilasciato');
+      stopBeat(ROOT, { ticket: args[0] });
       // Fine giro LEGITTIMA: il punto fermo si sigilla sul contenuto attuale
       // (#507). Senza, i commit fatti dopo l'ultima consegna — la pulizia del
       // verificatore, per esempio — al posizionamento successivo nello stesso
