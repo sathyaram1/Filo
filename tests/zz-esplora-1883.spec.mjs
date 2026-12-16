@@ -94,5 +94,5 @@ test('esplora', async ({ openTab, testServer }) => {
   await page.goto(url);
   await page.waitForFunction(() => document.readyState === 'complete');
   const off = await leggi();
-  console.log('ESPLORA ' + JSON.stringify({ on, off }, null, 1));
+  console.log('ESPLORA ' + JSON.stringify({ on: on.pileAsync, off: off.pileAsync }, null, 1));
 });
