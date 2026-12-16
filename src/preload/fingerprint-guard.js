@@ -103,13 +103,15 @@ function parteFingerprint(seed) {
     return o;
   }
 
-  function family(CanvasCtor, CtxCtor, make) {
+  function family(CanvasCtor, CtxCtor, make, tipo) {
     var cp = CanvasCtor && CanvasCtor.prototype, xp = CtxCtor && CtxCtor.prototype;
     if (!cp || !xp || !xp.getImageData) return null;
     var F = { __proto__: null, put: xp.putImageData, draw: xp.drawImage, make: make, getCtx: track(cp), get: patchGet(xp),
-      w: gget(cp, 'width'), h: gget(cp, 'height') };
+      w: gget(cp, 'width'), h: gget(cp, 'height'), tipo: tipo };
     return F.getCtx && F.w && F.h ? F : null;
   }
+  // Le famiglie della finestra in cui gira la guardia: lei non cambia documento mentre la guardia vive.
+  var casa = { __proto__: null };
 
   // Si esporta una copia rumorosa, mai il canvas della pagina: i suoi pixel non cambiano nemmeno per
   // un istante, e toBlob/convertToBlob, che finiscono dopo, non ripristinano sopra un disegno nuovo.
