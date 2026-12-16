@@ -16,7 +16,8 @@ const no = (output) => ({ executed: false, kept: false, output });
 
 // `fuoco`: il controllo che riceve un tasto premuto senza indicarne uno; il riquadro lo nomina e all'atto deve essere lo stesso.
 // `controllo` è il gettone di QUESTA lettura (il driver rifiuta quelli vecchi); fra una lettura e l'altra vale `chi`.
-function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null, nodi = []) {
+function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
+  const { livello, motivo } = c;
   const chi = nodo || fuoco;
   return {
     idFinestra: finestra.id,
