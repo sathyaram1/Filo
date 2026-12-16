@@ -707,8 +707,8 @@
         // Di una cattura si sa la finestra, non l'applicazione: si rimette senza chiedere solo nella stessa finestra.
         const vista = [testo(out.testo), testo(out.finestra)].filter((x) => x.trim()).join('\n');
         const f = testo(out.finestra).trim();
-        if (vista.trim()) leggi(f ? { da: `dalla finestra «${f}»`, finestra: f } : { da: 'da una finestra guardata sullo schermo' }, vista);
-        for (const n of elenco) leggi({ da: `dalla finestra «${n}»`, finestra: n }, n);
+        if (vista.trim()) leggi(f ? { da: 'dalla finestra', nome: f, finestra: f } : { da: 'da una finestra guardata sullo schermo' }, vista);
+        for (const n of elenco) leggi({ da: 'dalla finestra', nome: n, finestra: n }, n);
       } else if (type === 'USA_COMPUTER') {
         // #781 — i controlli e i titoli di un'altra applicazione l'hanno scritti altri: come l'uscita di un comando.
         const elenco = (Array.isArray(out.elenco) ? out.elenco : []).filter(Boolean)
