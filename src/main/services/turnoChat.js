@@ -249,7 +249,12 @@ async function handleFiloChat(richiesta) {
   const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '' };
   // #782 — il compito che agisce nelle altre applicazioni: un messaggio dell'utente ne apre uno nuovo, un seguito lo continua.
   volo.fuori = LavoroFuori.turno(LavoroFuori.chiaveDi({ chatId: richiesta && richiesta.chatId, sender: richiesta && richiesta.sender }), {
-    nuovo: !(richiesta && richiesta.internal), ferma: () => fermaFiloChat(reqId, wc),
+    nuovo: !(richiesta && richiesta.internal),
+    // Fermato dalla striscia: la scheda chiude il filo come col suo quadrato, che poi rimanda lo stesso stop.
+    ferma: () => {
+      fermaFiloChat(reqId, wc);
+      try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
+    },
   });
   const scheda = idScheda(wc);
   turnoDellaScheda(scheda, 1);
