@@ -101,7 +101,7 @@ const COLLEZIONI = {
   '/wallet-redeem-nets/{hash}': { frase: 'il server segna l\'ora dell\'ingresso sotto un\'impronta della tua connessione' },
   '/wallet-google-invites/{hash}': { frase: 'serviva a dare un solo giro di inviti per account Google' },
   '/identities/{doc}': { frase: 'nell\'elenco dei mittenti del filtro all\'ingresso' },
-  '/attacks/{doc}': { frase: 'il testo, il codice dell\'installazione, browser e sistema ci stanno cifrati come nel feedback' },
+  '/attacks/{doc}': { frase: 'il testo, il codice dell\'installazione, browser e sistema ci stanno cifrati come nel feedback, e si leggono solo con la mia chiave' },
   '/judge-verdicts/{doc}': { perche: 'un registro dei giudizi previsto dalle regole, in cui oggi il server non scrive' },
   '/paths/{domain}': { frase: 'conserva i percorsi dell\'Aiuto' },
   '/entries/{doc}': { frase: 'conserva i percorsi dell\'Aiuto' },
