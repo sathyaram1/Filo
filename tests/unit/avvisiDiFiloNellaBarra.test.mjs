@@ -40,9 +40,9 @@ test('nel main nessun avviso SHOW_TOAST parte verso tutte le schede', () => {
 });
 
 // Una finestra finta di Filo: registra gli shell:toast che riceve.
-function finestra(nome, ricevuti) {
+function finestra(nome, ricevuti, stato) {
   return {
-    nome, _filoTabs: {}, isDestroyed: () => false,
+    nome, _filoTabs: {}, isDestroyed: () => false, isFocused: () => stato.davanti === nome,
     webContents: { isDestroyed: () => false, isLoading: () => false, send: (canale, dati) => ricevuti.push({ nome, canale, dati }) },
   };
 }
