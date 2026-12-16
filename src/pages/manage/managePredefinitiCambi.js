@@ -60,7 +60,9 @@
   }
 
   async function annulla(campo, applica) {
-    const status = document.getElementById('saveStatus');
+    // I modelli di supporto hanno la loro riga di stato, sotto il loro Salva.
+    const status = document.getElementById(servizio(campo) ? 'mgSmStatus' : 'saveStatus');
+    const su = servizio(campo) ? 'riportato' : 'riportata';
     if (status) { status.classList.remove('sn-error'); status.textContent = 'Riporto a prima…'; }
     let r;
     try {
