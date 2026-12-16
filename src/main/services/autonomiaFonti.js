@@ -292,10 +292,11 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   const parti = [
     daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
     ...(dove ? ['\nCartella di lavoro:\n', dove] : []),
+    ...(Levels.partiDelComando ? Levels.partiDelComando(action) : []),
     ...(motivo ? [`\nPerché te lo chiedo: ${motivo}`] : []),
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
-  return { risposta: d.risposta, digita: d.digita, parti, contati };
+  return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro };
 }
 
 // Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.
