@@ -794,6 +794,7 @@
           if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
         } catch (_) {}
       }
+      if (!ancoraVera(foto, field)) continue;
       // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
       // verifica (server e locale) si ferma con un errore, non usa un default.
       f.input.value = val === null ? '' : String(val);
