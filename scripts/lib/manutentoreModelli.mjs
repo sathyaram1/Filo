@@ -6,7 +6,8 @@ export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <cam
                                            (campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome>;
                                            cambia vuole da stdin { valore, motivo, misura: { casi, qualita, attesaMs,
                                            costoMilleUsiUsd } }, ognuno { prima, dopo }; la voce nuova del registro senza misura,
-                                           { model, reasoning?, sort?, label? }, col nome che le dà il modello)`;
+                                           { model, reasoning?, sort? }, col nome che le dà il modello; l'etichetta
+                                           la scrive l'owner)`;
 
 const mostra = (v) => (v === null || v === undefined ? 'niente' : typeof v === 'string' ? `«${v}»` : JSON.stringify(v));
 
