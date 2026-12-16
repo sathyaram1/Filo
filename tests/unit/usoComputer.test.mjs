@@ -120,7 +120,7 @@ test('l\'albero per il modello: password coperta, uguali numerati, tetto dichiar
   assert.match(fuori, new RegExp(`Mostrati ${corto.mostrati} controlli su ${corto.totali}`));
 });
 
-test('registro: il costo è il livello scritto dal main, il 3 chiede l\'OK (D-122: le parole solo al costo 4), senza bersaglio il più prudente', () => {
+test('registro: il costo è il livello scritto dal main, il 3 vuole le parole del riquadro, senza bersaglio il più prudente', () => {
   const a = (x, extra = {}) => ({ type: 'USA_COMPUTER', nome: 'Elimina', ...extra, _altraApp: x });
   assert.equal(AL.costoFor(a({ livello: 1, gesto: 'scorri' })), 1);
   assert.equal(AL.costoFor(a({ livello: 2, gesto: 'clic' })), 2);
