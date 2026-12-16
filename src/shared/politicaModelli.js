@@ -292,6 +292,64 @@
     return weights ? { ok: true, weights } : { ok: true };
   }
 
+  // Le liste del catalogo del router da cui la regola dei crediti legge i pesi aperti: quella semplice ha solo i modelli
+  // di testo. Le legge l'app prima di spendere e il server prima di ammettere un cambio dei predefiniti (#3180).
+  const CATALOGHI_DEI_CREDITI = Object.freeze(['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings', '?output_modalities=image']);
+
+  // I crediti accettano la chiamata come la fa l'app: coi pesi dichiarati dalla voce, o senza e allora col nome e con
+  // le voci lette da CATALOGHI_DEI_CREDITI (`catalogo`). PURA.
+  function creditiAmmettonoChiamata(modelId, weights, catalogo) {
+    if (creditsAllowModel(modelId, weights)) return true;
+    if (String(weights == null ? '' : weights).trim() !== '') return false;
+    const id = idDiCatalogo(modelId);
+    return Array.isArray(catalogo) && catalogo.some((v) => v && typeof v.id === 'string' && idDiCatalogo(v.id) === id && apertoNelCatalogo(v));
+  }
+
+  // ── La forma dei valori di config/models ───────────────────────────────────
+  // Una sola, per l'app che li legge e per il server che li scrive senza l'owner (#3180): con due copie il server può
+  // scrivere un valore che l'app scarta in silenzio. Prove: tests/unit/politicaModelli.test.mjs.
+  const LIVELLI_RAGIONAMENTO = Object.freeze(['auto', 'off', 'low', 'medium', 'high']);
+  const ORDINI_FORNITORI = Object.freeze(['auto', 'throughput', 'latency', 'price']);
+  const SLUG_ROUTER_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
+  const LEGGERA_SPENTA = 'spenta';
+  // Le radici di config/models che si scrivono per funzione (models, profiloLeggero) o per voce del registro.
+  const RADICI_DEI_MODELLI = Object.freeze({ models: 'normale', profiloLeggero: 'leggero', modelRegistry: 'registro' });
+  const CHIAVE_DEI_MODELLI_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+  function slugDelRouter(v) {
+    const s = typeof v === 'string' ? v.trim() : '';
+    return SLUG_ROUTER_RE.test(s) ? s : '';
+  }
+
+  // Una catena: soprannomi separati da virgola, il primo primario. PURA.
+  function catenaDi(ref) {
+    return String(ref == null ? '' : ref).split(',').map((s) => s.trim()).filter(Boolean);
+  }
+
+  // Un valore del profilo leggero come lo usa l'app: 'spenta', uno slug, { model?, reasoning? }; null = come il normale.
+  function valoreLeggero(v) {
+    if (typeof v === 'string') {
+      if (v.trim().toLowerCase() === LEGGERA_SPENTA) return LEGGERA_SPENTA;
+      return slugDelRouter(v) || null;
+    }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const out = {};
+    if (slugDelRouter(v.model)) out.model = slugDelRouter(v.model);
+    const r = typeof v.reasoning === 'string' ? v.reasoning.trim().toLowerCase() : '';
+    if (LIVELLI_RAGIONAMENTO.includes(r)) out.reasoning = r;
+    return Object.keys(out).length ? out : null;
+  }
+
+  // 'models.chat' → { radice, chiave, profilo }, o null se non è un campo di config/models che porta un modello.
+  function campoDeiModelli(campo) {
+    const s = String(campo == null ? '' : campo);
+    const i = s.indexOf('.');
+    const radice = i < 0 ? s : s.slice(0, i);
+    const chiave = i < 0 ? '' : s.slice(i + 1);
+    if (!Object.prototype.hasOwnProperty.call(RADICI_DEI_MODELLI, radice) || !CHIAVE_DEI_MODELLI_RE.test(chiave)) return null;
+    return { radice, chiave, profilo: RADICI_DEI_MODELLI[radice] };
+  }
+
   global.SN_POLITICA_MODELLI = {
     DEFAULT_EXCLUDED_PROVIDERS,
     normalizeProviderName,
