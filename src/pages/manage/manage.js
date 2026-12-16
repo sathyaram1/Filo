@@ -6400,16 +6400,9 @@
     return box;
   }
 
-  // «Salta il controllo» si offre su una bocciatura dell'audit — e anche sulle
-  // pratiche vecchie, ferme prima che l'audit lasciasse traccia: lì il segno è
-  // lo stato (`design` con motivo `secaudit`). Senza questo secondo caso quelle
-  // pratiche non avrebbero nessuna via d'uscita.
+  // Quando il salto si offre lo decide MR.saltoAuditOfferto, la stessa regola della pagina da browser.
   function mostraSaltaAudit(fb, liv) {
-    if (!isAdmin || !liv || liv.key !== 'l4') return false;
-    if (liv.pannello.azioni.includes('salta_l4')) return true;
-    if (liv.esito !== 'nonfatto') return false;
-    const n = MR.normalizeStatus(fb);
-    return n.status === 'design' && n.statusReason === 'secaudit';
+    return !!(isAdmin && liv && liv.key === 'l4' && liv.pannello.azioni.includes('salta_l4'));
   }
 
   // Un esito che chiede un giro nuovo resta per pratica: la rilettura dopo l'esito ridisegna il pannello e
