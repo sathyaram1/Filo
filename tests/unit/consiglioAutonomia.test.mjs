@@ -26,7 +26,8 @@ const COMANDO = { ...LEZIONE, costo: 3 };
 const LETTO = { ...COMANDO, classe: 5 };
 // Una sveglia (costo 1) dopo una ricerca: a Conservativo chiede, a Normale parte da sola.
 const SVEGLIA = { ...LEZIONE, costo: 1, classe: 5 };
-function voci(n, { ms = 800, livello = 'default', ingressi = LETTO, esito = 'approvata', risposta = 'conferma', cosa = 'lanciare un comando', giorniFa = 1 } = {}) {
+// Di serie: sveglie confermate al volo a Conservativo dopo una lettura, il caso che fa consigliare Normale.
+function voci(n, { ms = 800, livello = 'conservativo', ingressi = SVEGLIA, esito = 'approvata', risposta = 'chiede', cosa = 'mettere una sveglia', giorniFa = 1 } = {}) {
   return Array.from({ length: n }, (_, i) => ({
     t: ORA - giorniFa * GIORNO + i * 1000, ms, esito, risposta, livello, tipo: 'ESEGUI_COMANDO', cosa, ingressi,
   }));
