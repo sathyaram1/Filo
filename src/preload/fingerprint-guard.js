@@ -773,7 +773,7 @@ const PROPAGAZIONE = `
   function contaPrima(orig, nome) {
     return mask(function () {
       var r = R(orig, this, arguments);
-      try { if (quanteF && cornice) figlie(this); } catch (e) {}
+      try { figlie(this); } catch (e) {}
       return r;
     }, orig, 'get ' + nome);
   }
