@@ -252,7 +252,7 @@ async function fotogrammaHevc(percorso, lato) {
     if (!t || !t.misura || t.misura > CAMPIONE_MAX) return null;
     const campione = await leggi(fh, t.offset, t.misura);
     if (campione.length < t.misura) return null;
-    return await decodifica(heifDaCampione(t, campione));
+    return await decodifica(heifDaCampione(t, campione), lato);
   } finally { await fh.close(); }
 }
 
