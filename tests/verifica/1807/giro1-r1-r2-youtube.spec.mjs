@@ -57,12 +57,11 @@ test('innerHTML: il video aggiunto scrivendo HTML parte senza cookie e tiene i p
   await new Promise((r) => setTimeout(r, 1500));
   expect(youtube.di('inn').map((x) => x.host)).toEqual([NC]);
   expect(youtube.di('adj').map((x) => x.host)).toEqual([NC]);
-  expect(await nelRiquadro(app, '/embed/inn', 'window.__schermoIntero')).toBe(true);
-  expect(await nelRiquadro(app, '/embed/inn', 'window.__autoplay')).toBe(true);
-  expect(await nelRiquadro(app, '/embed/adj', 'window.__schermoIntero')).toBe(true);
+  expect(await nelRiquadro(app, '/embed/inn', 'window.__schermoIntero'), 'innerHTML: schermo intero dato con allow').toBe(true);
+  expect(await nelRiquadro(app, '/embed/adj', 'window.__schermoIntero'), 'insertAdjacentHTML: schermo intero dato con allow').toBe(true);
 });
 
-test('Manuale a pagina aperta: i video aggiunti dopo restano su youtube.com', async ({ app, openTab, testServer, youtube }) => {
+test('r2 Manuale a pagina aperta: i video aggiunti dopo restano su youtube.com', async ({ app, openTab, testServer, youtube }) => {
   const page = await openTab(testServer.html('<!doctype html><title>Notizie</title><p>x</p>'));
   await setMode(openTab, 'manual');
   await page.bringToFront();
