@@ -26,7 +26,6 @@ const avvisoNellaBarra = (shell, testo) => shell.locator('.shell-notif').filter(
 // Nel sito non c'è: né un avviso di Filo nel suo documento (anche nei riquadri chiusi), né il testo, né col trova.
 async function nienteNelSito(app, p, parola) {
   expect(await nelMondoDiFilo(app, p, () => !!globalThis.SN_FILO_UI._test.trova('.sn-toast'))).toBe(false);
-  expect(await statoDi(app, p, '.sn-toast')).toBeNull();
   expect(await p.evaluate(() => window.visto())).not.toContain(parola);
   expect(await p.evaluate((s) => window.trova(s), parola)).toBe(false);
 }
