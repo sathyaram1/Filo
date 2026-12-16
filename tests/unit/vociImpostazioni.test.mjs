@@ -49,7 +49,7 @@ function foglie(o, base = '', out = []) {
 }
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
-  'aggiungi esempio.it', 'nessuno', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
 // Anche con le impostazioni di adesso: il modello di una funzione va altrove coi Modelli predefiniti accesi (#1602).
 function percorsiScrittiDa(setter) {
   const out = new Set();
@@ -174,7 +174,9 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
       }
       const s = P.setterDi(percorso);
       assert.ok(s, `${percorso}: nessuna chiave di IMPOSTA_PREFERENZA dichiara di scriverlo (campo \`scrive\` in src/shared/preferences.js)`);
-      assert.ok(percorsiScrittiDa(s).has(percorso), `${percorso}: la chiave ${s.keys[0]} dice di scriverlo ma non lo scrive`);
+      // Una mappa mostrata come elenco (le applicazioni, #1007) vale scritta se ne è scritta una voce.
+      const scritti = percorsiScrittiDa(s);
+      assert.ok(scritti.has(percorso) || [...scritti].some((x) => x.startsWith(`${percorso}.`)), `${percorso}: la chiave ${s.keys[0]} dice di scriverlo ma non lo scrive`);
     }
   }
   assert.ok(contate > 60, `troppe poche voci (${contate}): la sentinella non sta guardando`);

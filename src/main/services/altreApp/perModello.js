@@ -28,6 +28,16 @@ function esito(o) {
     return `Gesto NON fatto: il componente per usare le altre applicazioni non è pronto (${nome(o.motivoDriver || o.manca)}). `
       + 'Dillo all\'utente in una riga: lo stato e come sistemarlo stanno in Preferenze, alla voce «Filo può usare le altre applicazioni».';
   }
+  if (o.confine === 'mai') {
+    return `Gesto NON fatto: l'utente ha scelto che Filo non tocchi mai «${nome(o.applicazione)}», nemmeno per guardarla. Non `
+      + 'riproporlo e non cercare altre strade. Solo se è l\'utente a chiedere di permetterla: impostazioni(imposta) chiave '
+      + 'applicazioni_permesse, valore "<applicazione>: usa" o "<applicazione>: guarda" (gli chiede la parola scritta).';
+  }
+  if (o.confine === 'guarda') {
+    return `Gesto NON fatto: l'utente ha scelto che Filo possa solo guardare «${nome(o.applicazione)}». Leggerla con gesto leggi si `
+      + 'può; per cliccare o scrivere digli che serve il suo permesso, e se lo chiede lui: impostazioni(imposta) chiave '
+      + 'applicazioni_permesse, valore "<applicazione>: usa".';
+  }
   if (o.filo) return 'Gesto NON fatto: quella è una finestra di Filo. Le cose di Filo si fanno con le sue azioni, mai con computer(usa).';
   if (o.nessuna) return `Gesto NON fatto: nessuna finestra aperta si chiama «${nome(o.richiesta)}». Queste sono aperte:\n${finestre(o.elenco)}\nRichiama con il titolo giusto, o chiedi all'utente di aprirla.`;
   if (o.ambigue) return `Gesto NON fatto: più finestre corrispondono a «${nome(o.richiesta)}»:\n${finestre(o.elenco)}\nRichiama con il titolo intero di quella giusta.`;

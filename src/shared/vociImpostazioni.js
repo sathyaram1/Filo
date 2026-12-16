@@ -141,6 +141,7 @@
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
         autonomia: 'autonomia.livello',
+        altreAppElenco: 'altreApp.applicazioni',
       },
       altrove: { documentiCercate: 'cartelleCercate' },
       fuori: {
@@ -168,6 +169,7 @@
         ALTRE_APP_STATO: 'legge a che punto è il componente delle altre applicazioni per mostrarlo: non salva niente',
         ALTRE_APP_REINSTALLA: 'pulsante che fa un’azione (reinstalla il componente): dalla chat lo stesso si ottiene spegnendo e riaccendendo altre_applicazioni',
         ALTRE_APP_PERMESSO: 'apre il pannello del sistema dove si concede un permesso a Filo: è il sistema che lo chiede, non un valore da cambiare',
+        ALTRE_APP_APERTE: 'legge quali applicazioni hanno una finestra aperta per metterle nell’elenco da scegliere: non salva niente (dalla chat: computer(usa) senza finestra)',
       },
     },
     security: {
@@ -370,6 +372,7 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
     // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
     if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
+    if (percorso === 'altreApp.applicazioni') return 'cosa può fare Filo in ogni applicazione del computer';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
@@ -522,6 +525,12 @@
       const A = global.SN_AUTONOMIA;
       const info = A.infoLivello(A.livelloAttivo(v));
       return `${info.nome} (id ${info.id}): ${info.frase}`;
+    }
+    // #1007 — le scelte per applicazione, coi nomi delle tendine; le altre chiedono la prima volta.
+    if (percorso === 'altreApp.applicazioni' && global.SN_APP_PERMESSE) {
+      const AP = global.SN_APP_PERMESSE;
+      const l = AP.scelte(settings).map((x) => `${x.nome} → ${AP.ETICHETTE[x.stato].toLowerCase()}`);
+      return l.length ? `${l.join(', ')}; le altre chiedono la prima volta` : 'nessuna scelta: ogni applicazione chiede la prima volta';
     }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;
