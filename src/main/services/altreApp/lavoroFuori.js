@@ -94,16 +94,20 @@ function puoPartire(chiave) {
 }
 
 /** Un gesto parte: la striscia compare (o resta) e si sposta via dalla finestra toccata. */
-function inizia(chiave, { posizione = null } = {}) {
+function inizia(chiave, { posizione = null, testo = '', applicazione = '' } = {}) {
   const c = compiti.get(chiave) || nuovo(chiave);
   aggancia(c);
   c.gesti += 1;
-  if (posizione) c.posizione = posizione;
+  const p = rettangolo(posizione);
+  if (p) c.posizione = p;
+  c.inCorso = { testo: String(testo || '').slice(0, 300), applicazione: String(applicazione || '').slice(0, 200) };
+  aggiorna();
   let finito = false;
   return (riga) => {
     if (finito) return;
     finito = true;
     c.gesti = Math.max(0, c.gesti - 1);
+    if (!c.gesti) c.inCorso = null;
     if (riga && riga.testo) {
       c.passi.push({ numero: c.passi.length + 1, testo: String(riga.testo).slice(0, 300), applicazione: String(riga.applicazione || '').slice(0, 200), ora: riga.ora || Date.now(), riuscito: riga.riuscito !== false });
     }
