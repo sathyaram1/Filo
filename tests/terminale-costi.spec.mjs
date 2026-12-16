@@ -2,10 +2,19 @@
 // autore; dopo il sì il suo codice chiede come quello dell'utente, e in Preferenze l'autore si vede e si toglie.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+
+// Il cestino del sistema visto dal main: i percorsi che riceve e il testo che c'era, poi il cestino vero.
+const spiaDelCestino = (app) => app.evaluate(({ shell }) => {
+  const fs = process.mainModule.require('node:fs');
+  globalThis.__cestinati = [];
+  const vero = shell.trashItem.bind(shell);
+  shell.trashItem = async (p) => { globalThis.__cestinati.push({ p, testo: fs.readFileSync(p, 'utf8') }); return vero(p); };
+});
+const cestinati = (app) => app.evaluate(() => globalThis.__cestinati || []);
 
 const CHIAVE = 'filo_terminale_fiducia';
 const esegui = (app, action, opzioni = {}) => app.evaluate((_e, [a, o]) => globalThis.SN_EXECUTE_FILO_ACTION(a, o), [action, opzioni]);
