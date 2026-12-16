@@ -63,6 +63,10 @@
   // Il posto di un percorso: { assoluto, ingresso, delicato }, null se non si sa dove porta.
   function posto(testo, c) {
     const t = String(testo || '').replace(/^@/, '').replace(/^[^=\s]*=@?/, (m) => (/^[\w.-]+=@?$/.test(m) ? '' : m));
+    // Il profilo di PowerShell parte a ogni apertura della shell: dove stia lo sa solo PowerShell, che cosa sia sì.
+    if (/^["']?\$profile(?:\.(?:alluserscurrenthost|allusersallhosts|currentusercurrenthost|currentuserallhosts))?["']?$/i.test(t)) {
+      return { assoluto: '$PROFILE', ingresso: true, delicato: false };
+    }
     const r = t ? dove(t, c) : null;
     if (!r || typeof r !== 'object') return null;
     const segs = r.segs.map(nomeNorm);
