@@ -2556,10 +2556,14 @@
       }
       const chi = nome || ruolo;
       const p = R.parolaDistintiva(chi);
-      if (x.gesto === 'scrivi') {
-        return R.generico({ titolo: `Scrivere ${con('in', [`${ruolo} `])[0]}«`, dato: chi, dopo: `»${dove}?`, fatti, parole: `scrivi ${p}`, ok: 'Scrivi', cosa: 'questo gesto' });
-      }
-      return R.generico({ titolo: `Cliccare ${ruolo} «`, dato: chi, dopo: `»${dove}?`, fatti, parole: `clicca ${p}`, ok: 'Clicca', cosa: 'questo gesto' });
+      // Sottolineata nel titolo la sola parola da scrivere, dentro il nome intero.
+      const i = chi.toLowerCase().indexOf(p.toLowerCase());
+      const [prima, dopo] = i < 0 ? ['', ''] : [chi.slice(0, i), chi.slice(i + p.length)];
+      const verbo = x.gesto === 'scrivi' ? ['Scrivere ', con('in', [`${ruolo} `])[0], 'scrivi', 'Scrivi'] : ['Cliccare ', `${ruolo} `, 'clicca', 'Clicca'];
+      return R.generico({
+        titolo: `${verbo[0]}${verbo[1]}«${prima}`, dato: i < 0 ? chi : p, dopo: `${dopo}»${dove}?`,
+        fatti, parole: `${verbo[2]} ${p}`, ok: verbo[3], cosa: 'questo gesto',
+      });
     },
     ESEGUI_COMANDO: (a, ctx) => {
       const cmd = String(a.comando ?? a.command ?? a.cmd ?? '').trim();
