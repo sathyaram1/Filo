@@ -564,6 +564,8 @@ module.exports = function register(on, ctx) {
     vistaLetta = null;
     return { result };
   }));
+  const chiHaServito = require('../chiHaServito').crea();
+  on(MSG.WALLET_OWNER_SERVED_BY, ownerOnly(async () => ({ servito: await chiHaServito.leggi({ idToken: await auth.getIdToken() }) })));
 
   // Il giro dei posti subito: senza, una manopola scritta arriva alle chiavi solo al giro dell'ora dopo.
   async function applicaManopole() {
