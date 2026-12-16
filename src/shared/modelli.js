@@ -214,7 +214,8 @@
     DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, matchesProviderBase, PRODUCER_ONLY_MODELS,
     producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
-    isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto,
+    isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
+    giudizioCambioModello,
   } = POLITICA;
 
   // Perché ogni voce di serie è nella lista: la pagina «Modelli predefiniti» lo
