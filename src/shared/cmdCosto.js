@@ -304,6 +304,15 @@
         if (/^-infile$/i.test(t)) out.push(parole[i + 1]);
       }
     }
+    // Le copie verso un servizio di archiviazione: il file locale sta prima della destinazione remota.
+    const servizio = (prog === 'aws' && /^s3$/i.test(parole[1] || '') && /^(?:cp|mv|sync)$/i.test(parole[2] || '')) ? parole.slice(3)
+      : (prog === 'gsutil' && /^(?:cp|mv|rsync)$/i.test(parole[1] || '')) ? parole.slice(2)
+        : (prog === 'rclone' && /^(?:copy|copyto|move|moveto|sync)$/i.test(parole[1] || '')) ? parole.slice(2) : null;
+    if (servizio) {
+      const ops = servizio.filter((t) => !t.startsWith('-'));
+      const remoto = (t) => /^(?:s3|gs):\/\//i.test(t) || (prog === 'rclone' && /^[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t));
+      if (ops.length > 1 && remoto(ops[ops.length - 1])) out.push(...ops.slice(0, -1).filter((t) => !remoto(t)));
+    }
     if (prog === 'scp' || prog === 'rsync' || prog === 'sftp') {
       const ops = parole.slice(1).filter((t) => !t.startsWith('-'));
       const remoto = (t) => /^(?:[\w.-]+@)?[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t);
