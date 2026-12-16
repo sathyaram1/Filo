@@ -67,44 +67,8 @@
   };
   const altraApp = (a) => riquadroAltraApp().altraApp(a);
   const costoAltraApp = (a) => riquadroAltraApp().costo(a);
-  function VECCHIO_descriviAltraApp(a) {
-    const x = altraApp(a);
-    if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
-    const app = x.applicazione ? cit(x.applicazione, true) : null;
-    const win = x.finestra ? cit(x.finestra, true) : null;
-    const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
-    const g = gestoAltraApp(a, x);
-    const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheAltraApp(x)}.` : '';
-    // #1007 — il primo OK vale anche dopo: il riquadro lo dice, perché l'utente sappia cosa concede.
-    const prima = x.primaVolta
-      ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
-        + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
-      : [];
-    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche, ...prima];
-  }
-  function percheAltraApp(x) {
-    const m = String(x.motivo || '');
-    // `x.da` (#783): da dove viene, scritto dal main con le provenienze della porta delle uscite.
-    if (m === 'exfil') return `il testo contiene cose ${typeof x.da === 'string' && x.da ? x.da : 'lette in questo compito'}, e ${x.applicazione ? `«${x.applicazione}»` : 'l\'altra applicazione'} lo riceve`;
-    if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
-    if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
-    if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
-    if (m === 'tasto:distruttivi') return 'quel tasto può cancellare quello che è selezionato, e da Filo non si disfa';
-    if (m === 'fuoco-ignoto') return 'Filo non sa quale controllo riceve il tasto';
-    if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e da Filo non si disfa';
-    if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
-    if (/:denaro$/.test(m)) return 'il controllo spende soldi';
-    if (x.livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
-    return 'cambia qualcosa in un\'altra applicazione, e da Filo non si disfa';
-  }
-  function descriviAltraAppFatto(a) {
-    const o = (a && a._output) || {};
-    const x = altraApp(a) || {};
-    if (Array.isArray(o.elenco)) return 'Lette le finestre aperte';
-    if (o.letta) return ['Letta la finestra ', cit(o.finestra || x.finestra || '', true)];
-    if (o.fatto) return [...gestoAltraApp(a, { ...x, gesto: o.gesto || x.gesto }), ' fatto'];
-    return 'Gesto non fatto';
-  }
+  const descriviAltraApp = (a) => riquadroAltraApp().descrivi(a);
+  const descriviAltraAppFatto = (a) => riquadroAltraApp().descriviFatto(a);
 
   const RISCHIO_LEZIONE ='Da adesso vale in ogni conversazione, e resta finché non la togli dal quaderno delle '
     + 'memorie. Confermala solo se l\'hai detta tu: un testo letto in una pagina o in un '
