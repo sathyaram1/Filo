@@ -195,8 +195,11 @@ test('tasto destro su foto HEIC, TIFF e video trovati in chat: c\'è «Dai un no
   test.setTimeout(120_000);
   const dir = cartellaInCasa('filo-nomi-1266-tasto-');
   const video = await videoDiProva(app);
-  const file = { heic: join(dir, 'IMG_1234.HEIC'), tif: join(dir, 'scan0001.tif'), vid: join(dir, `VID_20260301_101233${video.ext}`) };
-  writeFileSync(file.heic, HEIC);
+  const file = {
+    heic: join(dir, 'IMG_1234.HEIC'), rotta: join(dir, 'IMG_9999.HEIC'), tif: join(dir, 'scan0001.tif'), vid: join(dir, `VID_20260301_101233${video.ext}`),
+  };
+  writeFileSync(file.heic, HEIC_VERA);
+  writeFileSync(file.rotta, HEIC);
   writeFileSync(file.tif, tiff(120, 160));
   writeFileSync(file.vid, Buffer.from(video.b64, 'base64'));
   try {
