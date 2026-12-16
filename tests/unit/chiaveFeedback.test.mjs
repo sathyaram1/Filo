@@ -74,6 +74,14 @@ test('senza portachiavi di sistema si rifiuta con un perché, e niente finisce s
   const st = await k.stato();
   assert.equal(st.salvabile, false);
   assert.match(st.motivo, /portachiavi/);
+  // Il passo da fare si dice solo dove c'è: su Linux un servizio dei segreti; su Windows e Mac il perché e basta.
+  const linux = crea({ deposito: deposito({ cifra: false }), platform: 'linux' });
+  assert.match(linux.carica(priv).error, /GNOME Keyring o KWallet/);
+  for (const platform of ['win32', 'darwin']) {
+    const altro = crea({ deposito: deposito({ cifra: false }), platform });
+    assert.equal(altro.carica(priv).error, K.ERRORI.portachiavi, platform);
+    assert.equal((await altro.stato()).motivo, K.ERRORI.portachiavi, platform);
+  }
 });
 
 test('un file sbagliato si rifiuta col motivo: vuoto, non una chiave, la chiave di un altro', () => {
