@@ -47,9 +47,20 @@ function segretoIn(percorso) {
   }
 }
 
+// I pacchetti noti della configurazione remota (config/models, pacchettiNoti): si rileggono quando cambiano.
+let notiUsati;
+function aggiornaPacchettiNoti() {
+  let remoto = null;
+  try { remoto = require('./defaultsStore').get().pacchettiNoti || null; } catch (_) { remoto = null; }
+  if (remoto === notiUsati) return;
+  notiUsati = remoto;
+  try { globalThis.SN_CMD_CLASSIFY.usaPacchettiNoti(remoto); } catch (_) { /* resta l'elenco di serie */ }
+}
+
 // Il perimetro del comando con quello che serve al costo: chi è fidato, cosa è arrivato, la sonda dei segreti.
 async function nelPerimetro(perimetro) {
   if (!perimetro || typeof perimetro !== 'object') return perimetro;
+  aggiornaPacchettiNoti();
   const d = await leggi();
   perimetro.fidati = d.fidati;
   perimetro.arrivati = d.arrivati.map(({ percorso, autore, cartella }) => ({ percorso, autore, cartella }));
