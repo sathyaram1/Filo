@@ -128,6 +128,7 @@
   // I domini esclusi non hanno un «Salva», e chiudere la scheda non avvisa la pagina (#590.5).
   const caselle = window.SN_CASELLE.crea({
     spegni: () => $('savedHint').classList.remove('sn-show'),
+    avvisi: () => avvisoRighe(Siti.elencoDaTesto($('blocklist').value).invalid),
   });
   caselle.registra('blocklist', (avvisi) => save({ riscrivi: avvisi === true }));
 
