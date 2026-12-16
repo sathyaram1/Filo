@@ -16,9 +16,13 @@ const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
 
+// Le regole fisse e le due regole comuni sui campi (è una ricerca? è l'utente di un accesso?), ricopiate come testo.
 let sorgenteRegole = null;
 function regole() {
-  if (sorgenteRegole == null) sorgenteRegole = fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'agirePagina.js'), 'utf8');
+  if (sorgenteRegole == null) {
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js']
+      .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
+  }
   return sorgenteRegole;
 }
 // Il riconoscimento della carta che la regola dei campi segreti vuole accanto, come in campiNeiRiquadri.js.
