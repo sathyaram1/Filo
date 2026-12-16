@@ -1497,7 +1497,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     textReply = unisciTesti([...risposta, sepolta, textReply]);
   }
   if (tettoPassi) {
-    senzaRisposta = { passi, motivo: 'tetto_passi' };
+    // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
+    senzaRisposta = { passi, motivo: 'tetto_giri', tettoPassi: true };
     textReply = unisciTesti([textReply, LavoroFuori.fraseTetto(volo.fuori.passiFatti())]);
   } else if (mutoDopoLetture) {
     senzaRisposta = { passi, motivo: 'muto_dopo_letture' };
