@@ -65,5 +65,7 @@ export function driverFinto(test, prefisso) {
       return readFileSync(registro, 'utf8').split('\n').filter(Boolean).map((r) => JSON.parse(r)).filter((v) => GESTI.has(v.chiamata));
     },
     azzera() { rmSync(registro, { force: true }); },
+    /** Il driver ha ricevuto almeno una chiamata (anche solo l'elenco delle finestre). */
+    partito() { return existsSync(registro); },
   };
 }
