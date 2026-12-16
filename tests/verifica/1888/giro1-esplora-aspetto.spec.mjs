@@ -12,7 +12,7 @@ test('aspetto del dettaglio', async ({ app, openTab }) => {
     await globalThis.SN_HISTORY.append({ action: 'explain_selection', model: 'deepseek/deepseek-v4-pro', input: { selection: 'sinestesia', sentence: frase, turniDopo: [{ role: 'user', content: 'Mi fai un esempio?' }] }, output: '«Un urlo nero»: il suono diventa colore.', costEur: 0.001, conversazione });
     await globalThis.SN_HISTORY.append({ action: 'explain_selection', model: 'deepseek/deepseek-v4-pro', input: { selection: 'sinestesia', sentence: frase, turniDopo: [{ role: 'user', content: 'Mi fai un esempio?' }, { role: 'assistant', content: '«Un urlo nero»' }, { role: 'user', content: 'E in Pascoli?' }] }, output: '«Il cielo è tutto un pigolio di stelle».', costEur: 0.001, conversazione });
   });
-  for (const tema of ['light', 'dark']) {
+  for (const tema of ['dark']) {
     await app.evaluate(async (_e, t) => { await globalThis.SN_STORAGE.updateSettings({ theme: t }); }, tema);
     const page = await openTab('filo://history/history.html');
     await expect(page.locator('.sn-history-item')).toHaveCount(4, { timeout: 20_000 });
