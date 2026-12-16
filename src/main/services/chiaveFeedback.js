@@ -22,6 +22,13 @@ const ERRORI = {
   disco: 'Non sono riuscito a salvare la chiave sul disco: riprova.',
 };
 
+// Su Windows e Mac il portachiavi c'è sempre (DPAPI, Portachiavi): manca solo se il sistema lo nega, e non c'è un
+// passo da suggerire. Su Linux manca quando non gira un servizio dei segreti, e lo si dice.
+function motivoPortachiavi(platform = process.platform) {
+  if (platform === 'linux') return `${ERRORI.portachiavi} Serve un portachiavi acceso, come GNOME Keyring o KWallet: avvialo e riapri Filo.`;
+  return ERRORI.portachiavi;
+}
+
 /** PURA. Il testo di un file → la chiave in base64 (PKCS#8 DER), o null. Accetta la chiave sola, un PEM o una
  *  riga `FILO_FEEDBACK_PRIVKEY=` di un .env. */
 function chiaveDaTesto(testo) {
