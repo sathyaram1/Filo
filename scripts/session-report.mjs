@@ -371,8 +371,6 @@ export const cacheVuota = () => Object.fromEntries(CACHE_VOCI.map((k) => [k, 0])
 export const ATTESA_MIN_S = 30;
 export const ELENCO_MAX_VOCI = 200;
 export const ELENCO_MAX_BYTE = 60_000;
-const RIGA_ERRORE_MAX = 120;
-const RIGA_COSA_MAX = 60;
 // Il nome con cui un'attesa dichiarata dal fornitore sta fra le attese degli strumenti.
 export const ATTESA_FORNITORE = 'API';
 
