@@ -33,6 +33,7 @@ function buildRiquadriVuotiSource(corpi) {
   var chiusa = (D(window, 'closed') || D(Window.prototype, 'closed') || {}).get;
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var CON_SVG = ${JSON.stringify(V.CON_SVG)}, VIE_NODI = ${JSON.stringify(V.VIE_NODI)};
+  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)};
   var VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)}, RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
   // Un riquadro dentro una radice ombra non sta fra quelli per indice: si raggiunge dal suo elemento.
   var finestreDi = CORNICI.map(function (c) {
