@@ -84,8 +84,9 @@ const scadeIlRilascio = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const tab = tm.tabs.find((t) => { try { return t.view.webContents.getURL() === u; } catch (_) { return false; } });
   const s = tm.riquadri.strati.get(tab.view.webContents);
+  const scadenza = s.timerVuoto._onTimeout;
   clearTimeout(s.timerVuoto);
-  s.timerVuoto._onTimeout();
+  scadenza();
 }, url);
 
 test('una selezione prepara lo strato: il primo riquadro sulla pagina arriva come i successivi', async ({ app, openTab, testServer }) => {
