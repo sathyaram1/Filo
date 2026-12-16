@@ -133,6 +133,15 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return false;
   };
+  // Il prezzo di una voce da scegliere («Express 9,90 €» accanto alla sua opzione) è il costo di quella scelta, non
+  // l'importo da pagare: senza, un modulo di pagamento col riepilogo accanto dava allo scontrino la spedizione.
+  const diUnaScelta = (x) => {
+    const s = x.closest && x.closest('label, option, [role="radio"], [role="option"], [role="menuitemradio"]');
+    if (!s) return false;
+    if (tag(s) !== 'label') return true;
+    const c = s.control || s.querySelector('input');
+    return !!c && /^(radio|checkbox)$/.test(tipoDi(c));
+  };
   // Ogni prezzo scritto in `radice`, con la sua riga: le parole prima di lui nello stesso testo o, se lì non ce ne sono,
   // l'antenato più grande che contiene solo lui («<td>Totale</td><td>55,80 €</td>»). Il genere lo dà la regola fissa.
   const prezziIn = (radice, el) => {
