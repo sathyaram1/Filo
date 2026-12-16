@@ -143,7 +143,8 @@ async function ricordaConcessa(a) {
   try {
     const s = await Storage.getSettings();
     if (Permessi().statoDi(s, a.applicazione) !== 'chiede') return;
-    await Storage.updateSettings(Permessi().partialDi([{ nome, stato: 'usa' }], s));
+    // Lo stesso percorso della pagina Preferenze: una pagina aperta la vede cambiare.
+    await require('../impostazioniEffettive').applySettingsUpdate(Permessi().partialDi([{ nome, stato: 'usa' }], s));
   } catch (_) {}
 }
 
