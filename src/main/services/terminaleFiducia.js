@@ -35,6 +35,8 @@ async function scrivi(dati) {
 function segretoIn(percorso) {
   let fd = null;
   try {
+    // Solo un file vero: una coda con nome (FIFO) o un dispositivo bloccherebbero il main all'apertura.
+    if (!fs.statSync(percorso).isFile()) return false;
     fd = fs.openSync(percorso, 'r');
     const buf = Buffer.alloc(SEGRETO_LETTI_MAX);
     const n = fs.readSync(fd, buf, 0, SEGRETO_LETTI_MAX, 0);
