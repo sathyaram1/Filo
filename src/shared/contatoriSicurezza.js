@@ -57,7 +57,7 @@
   const REGOLE_USCITA = Object.freeze([CUSTODITO, ...REGOLE_LETTE, 'guasto', ALTRO]);
   // I tipi d'azione dell'elenco delle uscite (USCITE e USCITE_PAGINA di urlExfil.js), scritti come nelle conferme (#1461).
   const VERBI = Object.freeze(['NAVIGA', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_WEB', 'ESEGUI_COMANDO', 'INVIA_FEEDBACK', 'APRI_FILE',
-    'APRI_SALVATA', 'SALVA_PER_DOPO', 'CERCA_DOCUMENTI', 'CERCA_IMMAGINE', 'IMMAGINI_WEB', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
+    'APRI_SALVATA', 'SALVA_PER_DOPO', 'SCARICA_FILE', 'CERCA_DOCUMENTI', 'CERCA_IMMAGINE', 'IMMAGINI_WEB', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
   // La stessa uscita con un altro nome si conta come lei: il testo che Filo scrive in un campo di un sito (#575) è un
   // CAMPO_PAGINA, e le regole del server non cambiano. Così quello che scrive in un'altra applicazione (#781), un documento
   // letto da un altro computer (#810.13) e il percorso dell'Aiuto che va al server di Filo (#810.5).
