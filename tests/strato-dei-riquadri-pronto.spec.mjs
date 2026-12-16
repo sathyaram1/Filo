@@ -71,47 +71,60 @@ const aperti = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
   return s ? s.aperti : -1;
 }, url);
 
-test('misura: primo riquadro su una pagina contro i successivi, e memoria di uno strato', async ({ app, openTab, testServer }) => {
-  test.setTimeout(180_000);
+// Lo strato della pagina: { c'è, pronto, aperti, attesa del timer di rilascio in ms } o null.
+const strato = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  const tab = tm.tabs.find((t) => { try { return t.view.webContents.getURL() === u; } catch (_) { return false; } });
+  const s = tab && tm.riquadri?.strati?.get(tab.view.webContents);
+  if (!s || s.vista.webContents.isDestroyed()) return null;
+  return { pronta: s.pronta, aperti: s.aperti, rilascioMs: s.timerVuoto && !s.timerVuoto._destroyed ? s.timerVuoto._idleTimeout : null };
+}, url);
+// Il rilascio dello strato vuoto, adesso invece che fra un minuto.
+const scadeIlRilascio = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  const tab = tm.tabs.find((t) => { try { return t.view.webContents.getURL() === u; } catch (_) { return false; } });
+  const s = tm.riquadri.strati.get(tab.view.webContents);
+  clearTimeout(s.timerVuoto);
+  s.timerVuoto._onTimeout();
+}, url);
+
+test('una selezione prepara lo strato: il primo riquadro sulla pagina arriva come i successivi', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
   await modelloFinto(app);
   const primi = [];
   const dopo = [];
   const memorie = [];
   for (let i = 0; i < 3; i++) {
     const p = await testServer.openReady(openTab, pagina.replace('gatto', `gatto${i}`));
-    await p.waitForTimeout(500);
     const url = p.url();
+    expect(await strato(app, url), 'nessuno strato prima di un gesto').toBeNull();
     await p.locator('#parola').dblclick();
+    // Il tempo di chi ha appena selezionato e sceglie cosa fare: lo strato intanto nasce.
+    await expect.poll(async () => (await strato(app, url))?.pronta, { timeout: 5_000 }).toBe(true);
     primi.push(await traduciEMisura(app, url));
     memorie.push(await memoriaDelloStrato(app, url));
-    for (let j = 0; j < 2; j++) {
-      await tastoSullaScheda(app, p, 'Escape');
-      await expect.poll(() => aperti(app, url)).toBe(0);
-      await p.locator('#parola').dblclick();
-      dopo.push(await traduciEMisura(app, url));
-    }
-  }
-  // Con lo strato preparato prima (come farebbe la scelta A o B): quanto ci mette a nascere, e il primo riquadro dopo.
-  const preparati = [];
-  const nascite = [];
-  for (let i = 0; i < 3; i++) {
-    const p = await testServer.openReady(openTab, pagina.replace('gatto', `micio${i}`));
-    await p.waitForTimeout(500);
-    const url = p.url();
-    nascite.push(await app.evaluate(async ({ BrowserWindow }, u) => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      const tab = tm.tabs.find((t) => { try { return t.view.webContents.getURL() === u; } catch (_) { return false; } });
-      const t0 = performance.now();
-      const s = tm.riquadri._strato(tab.view.webContents);
-      return new Promise((res) => {
-        const iv = setInterval(() => { if (s.pronta) { clearInterval(iv); res(Math.round(performance.now() - t0)); } }, 2);
-      });
-    }, url));
+    await tastoSullaScheda(app, p, 'Escape');
+    await expect.poll(() => aperti(app, url)).toBe(0);
     await p.locator('#parola').dblclick();
-    preparati.push(await traduciEMisura(app, url));
+    dopo.push(await traduciEMisura(app, url));
   }
   console.log(`[1509.2] primo riquadro ms: ${primi.join(', ')}; successivi ms: ${dopo.join(', ')}`);
-  console.log(`[1509.2] strato preparato: nasce in ms ${nascite.join(', ')}; primo riquadro dopo ms ${preparati.join(', ')}`);
   console.log(`[1509.2] memoria strato KB: ${JSON.stringify(memorie)}`);
-  expect(primi.every((x) => x > 0) && dopo.every((x) => x > 0)).toBe(true);
+  // Senza strato pronto il primo arrivava in 280-590 ms; i successivi in 9-16.
+  for (const ms of primi) expect(ms, `primo riquadro in ${ms} ms`).toBeGreaterThan(0);
+  for (const ms of primi) expect(ms, `primo riquadro in ${ms} ms`).toBeLessThan(Math.max(...dopo) + 150);
+});
+
+test('il tasto destro prepara lo strato; uno strato preparato e mai usato se ne va dopo il suo minuto', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const p = await testServer.openReady(openTab, pagina);
+  const url = p.url();
+  await p.locator('#parola').click({ button: 'right' });
+  await expect.poll(async () => (await strato(app, url))?.pronta, { timeout: 5_000 }).toBe(true);
+  await p.keyboard.press('Escape');
+  const s = await strato(app, url);
+  expect(s.aperti).toBe(0);
+  expect(s.rilascioMs, 'il rilascio è armato anche senza riquadri').toBe(60_000);
+  await scadeIlRilascio(app, url);
+  await expect.poll(() => strato(app, url)).toBeNull();
 });
