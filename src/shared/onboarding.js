@@ -118,7 +118,7 @@
       id: 'crediti',
       kind: 'dire',
       label: 'La settimana di Filo, in due righe',
-      detail: 'Che Filo è gratis fino a un limite della settimana, che si azzera ogni lunedì; che vicino al limite risponde con un modello più leggero e lo dice; che quanto ne hai usato si legge, in percentuale, nella pagina Uso di Filo. Mai dollari né crediti. Chi vuole andare oltre può mettere una sua chiave OpenRouter.',
+      detail: 'Che Filo è gratis fino a un limite della settimana, che si azzera ogni lunedì; che vicino al limite risponde con un modello più leggero e lo dice; che quanto ne hai usato si legge, in percentuale, nella pagina Uso di Filo, sempre in percentuale e mai in dollari. Chi vuole andare oltre può mettere una sua chiave OpenRouter.',
     },
   ];
 
