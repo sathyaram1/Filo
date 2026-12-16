@@ -460,6 +460,9 @@
     ALTRE_APP_REINSTALLA: 'altre_app_reinstalla',
     // { permesso: 'accessibilita'|'schermo' } → { ok } | { ok:false, motivo }: su Mac apre il pannello del permesso.
     ALTRE_APP_PERMESSO: 'altre_app_permesso',
+    // #1007 — {} → { ok, aperte: [nome] }: le applicazioni con una finestra aperta adesso, per sceglierne il confine in
+    // Preferenze prima che Filo le tocchi. Senza componente pronto, elenco vuoto. Solo da Filo.
+    ALTRE_APP_APERTE: 'altre_app_aperte',
     // main → pagine di Filo: { stato } a ogni passo dell'installazione (l'avanzamento al più ogni 120 ms).
     ALTRE_APP_CAMBIATO: 'altre_app_cambiato',
     // #947.3 — toglie dall'indice una cartella cercata per l'occasione (Preferenze). Solo da Filo.
