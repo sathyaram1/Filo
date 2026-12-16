@@ -490,7 +490,7 @@ test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tut
   const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
     'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
   for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
-  for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
+  for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_-]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
   // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
   const nominabili = new Set(['PushNotification', 'SendUserFile']);
   const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
