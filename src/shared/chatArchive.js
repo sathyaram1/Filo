@@ -662,17 +662,24 @@
   }
 
   // Il testo a spazi singoli e, per ogni suo carattere, dove sta nell'originale.
+  // Lineare anche su testi di centinaia di KB (#1259): `endsWith` su una stringa che cresce la ricopia a ogni carattere.
+  const SPAZIO = /\s/;
   function pianaConPosizioni(s) {
-    let t = '';
+    const pezziT = [];
     const pos = [];
+    let spazio = false;
     for (let i = 0; i < s.length; i++) {
-      if (/\s/.test(s[i])) {
-        if (t.endsWith(' ')) continue;
-        t += ' ';
-      } else t += s[i];
+      if (SPAZIO.test(s[i])) {
+        if (spazio) continue;
+        spazio = true;
+        pezziT.push(' ');
+      } else {
+        spazio = false;
+        pezziT.push(s[i]);
+      }
       pos.push(i);
     }
-    return { t, pos };
+    return { t: pezziT.join(''), pos };
   }
 
   // Un pezzo tagliato in coda vale se la copia finisce lì o prosegue coi puntini; tagliato in testa, se la copia
