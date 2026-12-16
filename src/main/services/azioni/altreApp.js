@@ -32,6 +32,8 @@ function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null, nodi = []
     ...(gesto.nome === 'scorri' && gesto.driver ? { direzione: gesto.driver.direzione } : {}),
     livello,
     motivo,
+    // Dove sta la finestra: la striscia del lavoro (#782) si mette su un bordo che non la copre.
+    ...(finestra.posizione ? { posizione: finestra.posizione } : {}),
   };
 }
 
