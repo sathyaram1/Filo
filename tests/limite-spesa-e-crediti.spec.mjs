@@ -152,7 +152,7 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
   const opzione = pop.locator('.sn-select-option[data-value="gpt"]');
   await opzione.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-tendina.png' }).catch(() => {});
-  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('non coi crediti');
+  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('solo con la tua chiave');
   await page.keyboard.press('Escape');
 
   // Messa una chiave propria, paga l'utente: la cifra torna, in dollari, e l'avviso se ne va.
