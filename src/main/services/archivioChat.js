@@ -15,6 +15,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { broadcastToTabs } = require('./broadcast');
+const { avvisoDiFilo } = require('./avvisoFinestra');
 const { contaSe } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
 const { extractJson } = require('./chiamateModello');
