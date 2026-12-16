@@ -89,7 +89,6 @@ test('la copia su disco scritta dalla lettura buona fa rispondere la chat a rete
   const h = await home(app);
   await chiedi(h, 'ciao');
   await expect(h.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-ARRIVATA' }).last()).toBeVisible({ timeout: 20_000 });
-  test.info().annotations.push({ type: 'dove', description: String(dove) + ' ' + existsSync(String(dove)) });
 });
 
 test('con il server che non risponde, quanto aspetta la chat prima di dire perché', async ({ app }) => {
