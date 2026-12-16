@@ -375,7 +375,8 @@ all'owner, il freno.
   solo quando A non sale: tetto pieno, priorità illeggibile.
 - **Fermi sull'owner** (§ 2.7, `functions/src/routine/filaFermi.js`). A ogni giro del pacemaker un 2 in fila senza
   semaforo vivo che aspetta una domanda (la regola di Gestione, `domandaCheAspetta`) o un L4/L5 che il manutentore non
-  può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito) va a 1
+  può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito; i fidati
+  dall'owner a catena pulita non aspettano, li decide la regola del server, #3224) va a 1
   con `posto1 { motivo: 'fermo', su, causa, rientra: true, dalMs }`; i suoi file restano liberi. Caduto il motivo il
   pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
   un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
@@ -924,6 +925,18 @@ solo per la versione letta da verifica e audit (#1040.1): se la punta del ramo
 non è più quella, o il giro non dice quale fosse, il server non salta, non fonde
 e non apre richieste (esiti `mosso`, `senza_controllo`), la pratica resta dov'è
 e il pentagono propone di rimandarla in lavorazione.
+
+**La regola del server sui lavori fidati dall'owner (#3224, `functions/src/routine/regolaDelServer.js`).** Su un
+lavoro fidato dall'owner (`fidatoDallOwner`, #3139) a catena pulita i casi (4) e (4b) non aspettano nessuno. Un
+controllo bocciato con soli motivi di classe «regola» (`allargamento_manutentore`) prosegue come dopo un salto:
+`livelli.l4 = { esito: saltato, by: regola }`, `secauditSaltoDi: regola`, coi motivi nella nota. Con almeno un
+rilievo (o senza motivi) il server lo rimanda in correzione da solo, `design` → `todo` col segnalibro `secaudit`, al
+massimo due volte (`regolaRimandi` nello stato); alla terza bocciatura `design` con `statusReason: decisione` e una
+domanda all'owner («Correggi ancora» riprende col perché del controllo, «Fondi così» è il suo salto). Il cancello,
+dell'app e del server, fonde e registra (`preapprovedBy: regola del server`), salvo i file sotto `.github/`. I fermi di
+prima su `secaudit` o `l5` ripartono al giro del pacemaker. Il recap del giorno (`fusiDallaRegola`) elenca i lavori fusi
+così, coi motivi e i file protetti. Gli altri lavori (non fidati, catena sporca, aperti dal manutentore o nati da
+compiti) restano come sopra.
 
 **Le attese con la loro domanda (#1358, SPEC-DOMANDE §3.8).** Ogni fermata dei casi (2),
 (2b), (3), (5), (6), `attesa_chiusa`, `locale` con la domanda, e `aligned` con `origine_chiusa`

@@ -109,21 +109,13 @@ tue stesse guardie: la prova di tenuta, le regole delle tue approvazioni, compre
 server (cosa leggi e quali comandi hai). Un controllo bocciato perché un lavoro non fidato dall'owner allarga ciò che
 leggi o puoi fare lo decide l'owner anche quando il server non lo riconosce: non saltarlo.
 
-**Su un lavoro fidato dall'owner** (scritto o segnato fidato da lui, o derivato solo da questi: mai un feedback che hai
-aperto tu, anche su sua indicazione da Telegram) le tue guardie le decidi tu: `l5` lo segna con `fidatoDallOwner` e le
-elenca in `tueGuardie`, `l4` con `fidatoDallOwner`. L'owner non ne sa niente: in Gestione il lavoro «aspetta il
-manutentore». Davanti a un controllo bocciato perché il lavoro allarga ciò che leggi o puoi fare, o a un L5 sulle tue
-guardie, parti da `lettura`, che `l4` e `l5` mettono accanto alla bocciatura anche a testo chiuso (#3251): il verdetto
-della lettura del diff, che ha confrontato il diff con la richiesta, e il confronto non lo rifai. Il server la chiede da
-sé prima di aprirti la decisione, anche dopo una verifica corta. Con `chiesto` ogni voce nuova è chiesta e ti arriva in
-forma chiusa: `l4 salta` (o `l5 approva`). Con `oltre`, `voci` sono i nomi di ciò che va oltre la richiesta:
-`l4 rimanda`, col testo che dice di togliere quelle voci o di dartele in forma chiusa. Con `no` davanti a un controllo
-che vede un allargamento, o con `non_letto` (il `perche` dice se manca, se è su un altro commit, se l'ha scritta un
-biglietto non fidato o se non ha potuto leggere il server), il confronto è tuo: che ciò che si allarga sia ciò che il
-testo del feedback chiede, e che ti arrivi in forma chiusa (numeri, codici, valori da elenco, mai testo scritto da un
-non fidato); se un punto non torna, `l4 rimanda` col testo che dice cosa correggere. A testo chiuso e senza un verdetto
-il confronto non si fa: decide l'owner, con una domanda. Ogni salto, rimando e sì di questo tipo il server lo scrive nel recap con quello che si è
-allargato: rileggilo al mattino. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Se
+**I lavori fidati dall'owner** (scritti o segnati fidati da lui, o derivati solo da questi: mai un feedback che hai
+aperto tu, anche su sua indicazione da Telegram) a catena pulita non li approva nessuno: decide la regola del server
+(#3224). Un controllo bocciato solo per regole prosegue verso la fusione, uno con un rilievo torna in correzione da solo
+(due volte, poi una domanda all'owner), e il cancello li fonde registrando cosa passa, salvo `.github/`. Non ti
+arrivano: `l4` e `l5` li contano soltanto, in `allaRegola`, e i tuoi gesti su di loro il server li rifiuta. Il recap del
+giorno dice quali sono passati così, con cosa si è allargato e i file protetti toccati: rileggilo al mattino, e se uno
+non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Se
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 

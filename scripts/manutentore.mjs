@@ -1091,25 +1091,11 @@ function testoFermo(f) {
 
 // Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
 const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
-// Su un fidato dall'owner decide il manutentore anche sulle sue guardie, e in Gestione l'owner non lo vede (#3139, #3219).
-const FIDATO_DALL_OWNER = "fidato dall'owner: decidi tu, l'owner non lo vede";
 
-const PAROLE_LETTURA = Object.freeze({ no: 'no', chiesto: 'sì, chiesto', oltre: 'sì, oltre la richiesta', non_letto: 'non letto' });
-const VOCE_LETTURA_RE = /^[A-Za-z_$][A-Za-z0-9_$.-]{0,79}$/;
-
-/**
- * Il verdetto della lettura del diff in l4 e l5 (#3251): ristampato solo da valori da elenco, sha e nomi, mai testo
- * del server così com'è (prova di tenuta del manutentore). Senza campo `lettura` (server vecchio) nessuna riga. PURA.
- */
-export function rigaLettura(l) {
-  if (l === undefined || l === null) return '';
-  const x = typeof l === 'object' && !Array.isArray(l) ? l : {};
-  if (!Object.prototype.hasOwnProperty.call(PAROLE_LETTURA, x.verdetto)) return '    lettura del diff: forma non riconosciuta, decidi come senza lettura';
-  const voci = Array.isArray(x.voci) ? x.voci.filter((v) => typeof v === 'string' && VOCE_LETTURA_RE.test(v)) : [];
-  const conVoci = x.verdetto === 'oltre' && voci.length ? ` (${voci.join(', ')})` : '';
-  const perche = x.verdetto === 'non_letto' && /^[a-z_]{1,40}$/.test(String(x.perche || '')) ? `: ${String(x.perche).replace(/_/g, ' ')}` : '';
-  const sha = /^[0-9a-f]{40}$/.test(String(x.sha || '')) ? `, sul commit ${x.sha.slice(0, 12)}` : '';
-  return `    lettura del diff, allarga il manutentore: ${PAROLE_LETTURA[x.verdetto]}${conVoci}${perche}${sha}`;
+/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
+function rigaAllaRegola(x) {
+  const n = Number(x && x.allaRegola);
+  return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
 }
 
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
@@ -1695,13 +1681,11 @@ export function righeL5(x) {
     for (const f of r.file || []) righe.push(`    ${f}`);
     if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
     if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
-    if (r.fidatoDallOwner === true) righe.push(`    ${FIDATO_DALL_OWNER}`);
-    if (Array.isArray(r.tueGuardie) && r.tueGuardie.length) righe.push(`    tue guardie: ${r.tueGuardie.join('; ')}`);
-    if (rigaLettura(r.lettura)) righe.push(rigaLettura(r.lettura));
     if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
@@ -1711,8 +1695,6 @@ export function righeL4(x) {
   for (const b of (x && x.bocciature) || []) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
     if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
-    if (b.fidatoDallOwner === true) righe.push(`    ${FIDATO_DALL_OWNER}`);
-    if (rigaLettura(b.lettura)) righe.push(rigaLettura(b.lettura));
     if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
@@ -1721,10 +1703,11 @@ export function righeL4(x) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
   }
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
-const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
+const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
   giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
