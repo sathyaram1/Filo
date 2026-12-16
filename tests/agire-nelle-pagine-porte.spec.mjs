@@ -8,6 +8,7 @@ import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs'
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, confirmState, fillConfirmInput, clickConfirm } from './helpers/confirm.mjs';
 
+const ORDINE = "<script>document.getElementById('b').addEventListener('click', (e) => { e.preventDefault(); fetch('/ordine', { method: 'POST', body: 'zaino' }); });</script>";
 const PAGINE = {
   '/ancora': `<title>Nuova partita</title><form id="f"><label for="n">Nome partita</label><input id="n" name="nome"></form>
 <a href="#" id="b" class="btn">Avanti</a>
