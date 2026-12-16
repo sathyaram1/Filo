@@ -1738,6 +1738,8 @@
     credenzialiProxy,
     segretiDelProxy,
     percorsiSegreti,
+    CHIAVI_STORAGE_SOLO_MAIN,
+    FRASE_ACCESSO_FALLITO,
     CAMPO_SEGRETI_CIFRATI,
     campiSegreti,
     haSegreti,
