@@ -2256,3 +2256,33 @@ test('#2345 — in sh e bash un gruppo di sole letture resta 1; un `$_` vero den
     }
   }
 });
+
+// #1512.1 — le voci pericolose stanno in regex ed elenchi su una riga: toglierne una non cambia una condizione, e il
+// comando scendeva a una conferma leggera senza che niente se ne accorgesse. Ogni voce ha qui il comando che sale solo per lei.
+test('#1512.1 — ogni voce pericolosa del classificatore tiene il suo comando a livello 3', () => {
+  const PER_VOCE = {
+    // DANGEROUS_FLAG_RE, sui programmi che altrimenti sono 2.
+    '-rf': ['cp -rf a b', 'rm -rf x'], '-fr': ['cp -fr a b', 'rm -fr x'],
+    // LUNGHE_PERICOLOSE, anche accorciate.
+    '--force': ['git push --force', 'cp --force a b', 'git push --forc'], '--hard': ['git reset --hard', 'git checkout --hard main'],
+    '--delete': ['git push --delete origin x', 'cp --delete a b'], '--prune': ['git fetch --prune', 'git gc --prune=now'],
+    '--no-preserve-root': ['cp --no-preserve-root a b'],
+    // GIT_DANGER_RE e GIT_DANGER_LUNGHE.
+    '-f': ['git checkout -f', 'git switch -f main'], '-d': ['git tag -d v1', 'git update-ref -d refs/heads/x'],
+    '-D': ['git branch -D x'], '-fd': ['git clean -fd', 'git branch -fd x'], '-df': ['git branch -df x'],
+    '--force-with-lease': ['git push --force-with-lease'], '--discard-changes': ['git switch --discard-changes main'],
+    // GIT_DESTROY.
+    'git distruttivi': ['git reset HEAD~1', 'git clean', 'git rm a.txt', 'git gc', 'git filter-branch', 'git update-ref refs/heads/x HEAD', 'git prune'],
+  };
+  for (const [voce, comandi] of Object.entries(PER_VOCE)) {
+    for (const cmd of comandi) assert.equal(lvl(cmd), 3, `«${cmd}» (${voce}) dovrebbe essere livello 3`);
+  }
+  // Senza la voce gli stessi comandi sono 2: la prova sopra misura la voce, non un 3 che verrebbe comunque.
+  for (const cmd of ['cp a b', 'git push', 'git fetch', 'git checkout main', 'git switch main', 'git tag v1', 'git branch x']) {
+    assert.equal(lvl(cmd), 2, cmd);
+  }
+  // Un sotto-comando sconosciuto è già 3: l'elenco dei distruttivi si guarda da sé, perché tiene a 3 anche chi un
+  // giorno finisse fra le scritture note.
+  const distruttivi = globalThis.SN_CMD_PARTI.GIT_DESTROY;
+  for (const sub of ['reset', 'clean', 'rm', 'gc', 'filter-branch', 'update-ref', 'prune']) assert.ok(distruttivi.has(sub), sub);
+});

@@ -47,6 +47,19 @@
     + '|\\brecovery\\s+keys?\\b)',
     'i',
   );
+  // La frase che chiede di non dare il codice a nessuno, entro RAGGIO dalle cifre, è un marchio come quelli del monouso:
+  // la usano i messaggi di verifica più diffusi. Decisione dell'owner D-25 (#810.12), coi falsi allarmi che porta.
+  const NON_CONDIVIDERE = new RegExp(
+    '\\bnon\\s+(?:(?:l[oaie]|ne)\\s+)?(?:condivid(?:ere|erl[oaie]|etel[oaie]|ete)|comunicar(?:e|l[oaie])|rivelar(?:e|l[oaie])'
+    + '|inoltrar(?:e|l[oaie])|dar(?:l[oaie]))\\b'
+    + '|\\b(?:do\\s+not|don[\'’]?t|never|not\\s+to)\\s+(?:ever\\s+)?(?:share|disclose|reveal|(?:give|forward|send|tell)\\s+(?:it|this|the|your|that)\\b)'
+    + '|\\bne\\s+(?:l[ea]\\s+|les\\s+)?(?:partag|communiqu|divulgu|transmett|donn)ez\\b'
+    + '|\\b(?:no|nunca)\\s+(?:l[oa]\\s+)?(?:compart(?:as|a|ir)|revel(?:es|e)|divulgu(?:es|e))\\b'
+    + '|\\bn[ãa]o\\s+(?:[oa]\\s+)?(?:compartilh|partilh|revel|divulgu)(?:e|ar)\\b'
+    + '|\\b(?:(?:teilen?|gib|geben)\\s+(?:sie\\s+)?(?:diesen|den|ihren|deinen)\\s+code\\s+(?:mit\\s+niemandem|nicht)'
+    + '|nicht\\s+weiter(?:geben|leiten)|mit\\s+niemandem\\s+teilen)\\b',
+    'i',
+  );
 
   // La forma di un codice: cifre, blocchi separati da trattino come nei codici
   // di recupero, o lettere e cifre mescolate come in una password.
@@ -58,14 +71,22 @@
   // Quanto lontano dalla parola si cerca la forma: una riga scarsa.
   const RAGGIO = 60;
 
-  // L'inizio fisso di una chiave privata pkcs8 in base64 senza intestazione (EC P-256 con e senza la pubblica, P-384,
-  // RSA, Ed25519): così la salvano le librerie, e così è la chiave dei feedback (#1507).
-  const INIZI_PKCS8 = [
+  // L'inizio fisso del corpo base64 di una chiave privata, con o senza intestazione: pkcs8 (EC P-256 con e senza la
+  // pubblica, P-384, P-521, secp256k1, RSA, Ed25519, la chiave dei feedback), RSA tradizionale da 1024 bit in su, EC
+  // tradizionale (P-256, secp256k1, P-384, P-521) e OpenSSH, cifrata o no (#1507). Prove con chiavi generate:
+  // guardianoStatico.test.mjs.
+  const INIZI_CHIAVE = [
+    // L'ultimo carattere di un inizio porta già due bit della chiave: per questo le classi in coda.
     'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
-    'MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBCA',
-    'MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDA',
-    'MII[A-Za-z0-9+/]{3}IBADANBgkqhkiG9w0BAQEFAASC[A-Za-z0-9+/]{3}wgg[A-Za-z0-9+/]{2}AgEAAoI',
+    'MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBC[A-D]',
+    'MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBD[A-D]',
+    'MIHuAgEAMBAGByqGSM49AgEGBSuBBAAjBIHWMIHTAgEBBE[I-L]',
+    'MIGEAgEAMBAGByqGSM49AgEGBSuBBAAKBG0wawIBAQQg',
+    'MII[A-Za-z0-9+/]{3}IBADANBgkqhkiG9w0BAQEFAASC[A-Za-z0-9+/]{3}wg[A-Za-z0-9+/]{3}AgEAAo[GI]',
     'MC4CAQAwBQYDK2VwBCIEI',
+    'MII[A-Za-z0-9+/]{2}[AQgw]IBAAK[BC]',
+    'MH[cQ]CAQEEI', 'MIGkAgEBBD[A-D]', 'MIHcAgEBBE[I-L]',
+    'b3BlbnNzaC1rZXktdjEA',
   ];
 
   // Le chiavi si riconoscono dal prefisso che il loro emittente ci mette
@@ -73,6 +94,9 @@
   // Una chiave vera sta in poche centinaia di caratteri: il corpo si legge fino a MAX_TOKEN, e il gruppo dopo dice
   // che il token prosegue. Lì il testo è costruito apposta e chi controlla un'uscita lo tratta da saturo.
   const MAX_TOKEN = 1024;
+  // Il corpo di una chiave privata, a capo compresi: una RSA da 16384 bit ne ha circa 12.600 (#1505).
+  const MAX_CHIAVE = 16384;
+  const CORPO_CHIAVE = '[A-Za-z0-9+/]|\\r?\\n(?=[A-Za-z0-9+/])';
   const FORME_CHIAVE = [
     ['\\bsk-', '[A-Za-z0-9_-]', 16],
     ['\\b(?:sk|pk|rk)_(?:live|test)_', '[A-Za-z0-9]', 10],
@@ -89,14 +113,15 @@
     .concat([
       /-----BEGIN [A-Z ]{0,64}PRIVATE KEY-----/,
       // Le righe di un PEM vanno a capo ogni 64 caratteri: la chiave resta una.
-      new RegExp(`\\b(?:${INIZI_PKCS8.join('|')})(?:[A-Za-z0-9+/]|\\r?\\n(?=[A-Za-z0-9+/])){20,}`),
+      new RegExp(`\\b(?:${INIZI_CHIAVE.join('|')})(?:${CORPO_CHIAVE}){20,${MAX_CHIAVE}}(${CORPO_CHIAVE})?`),
     ]);
 
   // Il pezzo che ogni chiave dello stesso tipo ha uguale: dice di che tipo è, non quale. Di un JWT lo sono intestazione e
   // dichiarazioni (l'emittente e la chiave di firma sono quelli di tutti): il segreto è la firma.
   const PREFISSO_FISSO = new RegExp(`^(?:-----BEGIN [A-Z ]*PRIVATE KEY-----\\s*)?(?:${[
     'sk-(?:or-v1-|ant-api\\d\\d-|proj-)?', '(?:sk|pk|rk)_(?:live|test)_', 'gh[pousr]_', 'github_pat_', 'xox[baprs]-', 'AIza', 'AKIA',
-    'glpat-', 'tvly-(?:dev-)?', ...INIZI_PKCS8, 'eyJ[\\w-]*\\.eyJ[\\w-]*\\.',
+    // Di una OpenSSH in chiaro sono fissi anche cifrario, derivazione e numero di chiavi.
+    'glpat-', 'tvly-(?:dev-)?', 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAAB', ...INIZI_CHIAVE, 'eyJ[\\w-]*\\.eyJ[\\w-]*\\.',
   ].join('|')})?`);
   const CODA_FISSA = /\s*-----END [A-Z ]*PRIVATE KEY-----\s*$/;
 
@@ -207,14 +232,16 @@
 
     // Tutte le occorrenze, non la prima: la parola che conta può essere la
     // terza, e fermarsi alla prima lascia passare il resto della mail.
-    const cerca = new RegExp(MARCHI_MONOUSO.source, 'gi');
-    let parola;
-    while ((parola = cerca.exec(s))) {
-      const i = parola.index;
-      const prima = s.slice(Math.max(0, i - RAGGIO), i);
-      const dopo = s.slice(i + parola[0].length, i + parola[0].length + RAGGIO);
-      if (FORMA_CODICE.test(prima) || FORMA_CODICE.test(dopo)) {
-        return { blocca: true, regola: 'codice', motivo: 'conteneva un codice usa e getta' };
+    for (const marchio of [MARCHI_MONOUSO, NON_CONDIVIDERE]) {
+      const cerca = new RegExp(marchio.source, 'gi');
+      let parola;
+      while ((parola = cerca.exec(s))) {
+        const i = parola.index;
+        const prima = s.slice(Math.max(0, i - RAGGIO), i);
+        const dopo = s.slice(i + parola[0].length, i + parola[0].length + RAGGIO);
+        if (FORMA_CODICE.test(prima) || FORMA_CODICE.test(dopo)) {
+          return { blocca: true, regola: 'codice', motivo: 'conteneva un codice usa e getta' };
+        }
       }
     }
 
@@ -588,6 +615,19 @@
       }
       for (const c of presi) for (const v of c.pezzi) out.push({ valore: v, regola });
       if (regola === 'password') passwordAnnunciata(s, fine, false, out);
+    }
+    // «… è 482913. Non condividerlo»: il codice più vicino prima della frase; quello dopo se lei lo annuncia («do not
+    // share this code: 482913») o se prima non ce n'è.
+    const nonDarlo = new RegExp(NON_CONDIVIDERE.source, 'gi');
+    while ((parola = nonDarlo.exec(s)) && !out.saturo) {
+      const inizio = parola.index;
+      const fine = inizio + parola[0].length;
+      if (!tutti) tutti = candidatiDi(s);
+      const prima = tutti[primo(inizio) - 1];
+      const presi = prima && prima.j <= inizio && prima.i >= inizio - RAGGIO ? [prima] : [];
+      const dopo = tutti[primo(fine)];
+      if (dopo && dopo.i < fine + RAGGIO && (!presi.length || annunciato(s.slice(fine, dopo.i), dopo.v))) presi.push(dopo);
+      for (const c of presi) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
     }
     const pw = marchioPassword();
     while ((parola = pw.exec(s)) && !out.saturo) {
