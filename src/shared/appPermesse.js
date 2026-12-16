@@ -136,21 +136,31 @@
     for (const { nome, stato } of voci) {
       const k = chiave(nome);
       const gia = Object.keys(esistenti).filter((kv) => nomina(chiave(kv), k));
-      if (!gia.length) applicazioni[k] = { nome, stato };
-      for (const kv of gia) applicazioni[kv] = { nome: String((esistenti[kv] && esistenti[kv].nome) || nome), stato };
+      if (!gia.length) applicazioni[nomeSalvato(nome)] = stato;
+      for (const kv of gia) applicazioni[kv] = stato;
     }
     return { altreApp: { applicazioni } };
+  }
+
+  /** Il costo di scrivere un pezzo di `altreApp.applicazioni` sopra le impostazioni di adesso (senza: come da «mai»). */
+  function costoDelPezzo(applicazioni, attuali) {
+    let c = 1;
+    for (const [nome, stato] of Object.entries(applicazioni && typeof applicazioni === 'object' ? applicazioni : {})) {
+      c = Math.max(c, costoCambio(attuali ? statoDi(attuali, nome) : null, statoValido(stato) || PREDEFINITO));
+    }
+    return c;
   }
 
   /** Le applicazioni scelte dall'utente, per la pagina: nome e stato, senza le voci tolte, in ordine di nome. */
   function scelte(impostazioni) {
     return Object.entries(elenco(impostazioni))
-      .filter(([, v]) => v && statoValido(v.stato) && v.stato !== PREDEFINITO)
-      .map(([k, v]) => ({ chiave: k, nome: String(v.nome || k), stato: v.stato }))
+      .filter(([, v]) => statoValido(v) && v !== PREDEFINITO)
+      .map(([nome, stato]) => ({ nome, stato }))
       .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
   }
 
   global.SN_APP_PERMESSE = Object.freeze({
-    STATI, PREDEFINITO, ETICHETTE, TETTO_NOME, chiave, nomina, statoDi, consente, costoCambio, statoDetto, leggiValore, partialDi, scelte,
+    STATI, PREDEFINITO, ETICHETTE, TETTO_NOME, chiave, nomina, nomeSalvato, statoDi, consente, costoCambio, costoDelPezzo, statoDetto,
+    leggiValore, partialDi, scelte,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
