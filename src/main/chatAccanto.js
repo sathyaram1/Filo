@@ -124,7 +124,14 @@ class ChatAccanto {
     return { ok: true, aperta: false };
   }
 
-  alterna() { return this.aperta ? this.chiudi() : this.apri(); }
+  // Aperta ma con la tastiera altrove (la pagina), il tasto la riporta alla chat invece di chiuderla.
+  alterna() {
+    if (!this.aperta || !this.visibile()) return this.apri();
+    let qui = false;
+    try { qui = require('electron').webContents.getFocusedWebContents() === this.webContents(); } catch (_) {}
+    if (!qui) { this._fuoco(); return { ok: true, aperta: true, gia: true }; }
+    return this.chiudi();
+  }
 
   _fuoco() {
     const wc = this.webContents();
