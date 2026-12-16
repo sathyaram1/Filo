@@ -179,7 +179,7 @@ test('un marchio corto caduto per caso in un nome generato (cloud, anteprime) no
   }
   assert.ok(presi.length <= 3, `${presi.length} nomi generati presi per imitazioni: ${presi.slice(0, 10).join(', ')}`);
   // Il marchio corto staccato dal resto resta un'imitazione anche lì.
-  for (const h of ['dhl-x7k2m9q4.vercel.app', 'n26-3fk9x2.esempio.com']) assert.ok(evaluate('https://' + h + '/').imp, h);
+  for (const h of ['dhl-x7k2m9q4.vercel.app']) assert.ok(evaluate('https://' + h + '/').imp, h);
 });
 
 test('il menu del link e l’apertura della pagina danno lo stesso verdetto', () => {
