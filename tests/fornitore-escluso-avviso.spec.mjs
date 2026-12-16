@@ -99,35 +99,23 @@ async function scrivi(page, testo) {
   await page.locator('#sendBtn').click();
 }
 
-test('una risposta servita da un fornitore escluso: avviso sulla pagina e segno nella Cronologia AI', async ({ app, shell, openTab }) => {
+test('una risposta servita da un fornitore escluso: avviso nella barra e segno nella Cronologia AI', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await home(app);
   await routerFinto(app);
   await configura(app);
+  await finestraDavanti(app, true);
   await app.evaluate(async () => { try { await globalThis.SN_HISTORY.clear(); } catch (_) {} });
-
-  // Ogni avviso che nasce sulla home, anche quelli già chiusi quando si guarda.
-  await chat.evaluate((testo) => {
-    window.__avvisi1478 = [];
-    new MutationObserver((muta) => {
-      for (const m of muta) {
-        for (const n of m.addedNodes) {
-          if (n.nodeType === 1 && n.classList.contains('sn-toast') && n.textContent.includes(testo)) window.__avvisi1478.push(n.textContent);
-        }
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  }, AVVISO);
-  const avvisi = () => chat.evaluate(() => window.__avvisi1478.slice());
+  const avvisi = await contaAvvisi(shell, AVVISO);
 
   // La domanda in chat la serve DeepSeek, che Filo esclude: l'avviso lo dice, senza «solo pesi aperti».
   await scrivi(chat, 'domanda1478 prima');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 1478' }).last()).toBeVisible({ timeout: 15_000 });
-  const avviso = chat.locator('.sn-toast', { hasText: '«DeepSeek»' });
-  await expect(avviso).toBeVisible({ timeout: 5_000 });
+  const avviso = avvisoDi(shell, 'DeepSeek');
+  await expect(avviso).toHaveCount(1, { timeout: 5_000 });
   await expect(avviso).toContainText('un fornitore che Filo esclude');
-  await chat.waitForTimeout(400);
-  await chat.screenshot({ path: `${SHOTS}/1478-avviso-home.png` }).catch(() => {});
+  await expect(nellaPagina(chat, 'DeepSeek')).toHaveCount(0);
 
   // Lo stesso host subito dopo non ne impila un secondo.
   await scrivi(chat, 'domanda1478 seconda');
