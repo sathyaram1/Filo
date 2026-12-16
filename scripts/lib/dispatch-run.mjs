@@ -751,6 +751,14 @@ async function finalizeBucket(bucket, fromServer) {
     }
   }
 
+  // Il clone del server, già sul ramo, lo fa dispatch: il git di rete lanciato dal ruolo il classificatore lo può negare (#3279).
+  const server = serverPerIlRuolo(bucket, fromServer && fromServer.payload, {
+    clone: cartellaCloneServer(),
+    rete: reteDalCanale({ canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs'), root: ROOT, ticket: readRoutineTicket(ROOT) }),
+  });
+  if (server && server.guasto) return emitHalt('transient', server.guasto);
+  if (server) bucket.serverPronto = server.esito;
+
   // Il semaforo è del SERVER: l'ha preso lui rilasciando il biglietto, e vale
   // per un feedback solo. Il lucchetto su git non esiste più — era il modo che
   // avevano macchine senza credenziali di mettersi d'accordo fra loro.
