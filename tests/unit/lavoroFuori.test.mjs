@@ -131,4 +131,7 @@ test('lo stop è un tasto globale, preso solo mentre la striscia è a schermo, e
   assert.match(S.etichettaStop('win32'), /^Ctrl\+Shift\+Spazio$/);
   const src = readFileSync(join(ROOT, 'src', 'main', 'strisciaLavoro.js'), 'utf8');
   assert.match(src, /function nascondi\(\) \{\s*lasciaTasto\(\);/);
+  // Il tasto preso e quello restituito sono lo stesso.
+  assert.match(src, new RegExp(`globalShortcut\\.register\\('${S.ACCEL_STOP.replace(/\+/g, '\\+')}'`));
+  assert.match(src, /globalShortcut\.unregister\(ACCEL_STOP\)/);
 });
