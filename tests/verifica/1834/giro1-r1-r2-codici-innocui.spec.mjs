@@ -1,5 +1,5 @@
 // Verifica #1834 giro 1: la chat che legge una pagina deve mandare al modello col numero anche i codici innocui scritti
-// come etichetta con l'iniziale maiuscola (r1); il codice di verifica resta coperto.
+// come etichetta con l'iniziale maiuscola (r1) o col possessivo (r2); il codice di verifica resta coperto.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
@@ -54,4 +54,11 @@ test('r1 le etichette con l\'iniziale maiuscola o in inglese arrivano col numero
   expect(letta, 'codice abbonamento con la maiuscola').toContain('Codice Abbonamento 48291375');
   expect(letta, 'event code').toContain('Event code: 739204');
   expect(letta, 'course code').toContain('Course code: 4829');
+});
+
+test('r2 il codice detto col possessivo arriva col numero', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const letta = await letturaDellaPagina(app, openTab, testServer,
+    '<p>Il codice del tuo abbonamento è 48291375</p>');
+  expect(letta, 'codice del tuo abbonamento').toContain('Il codice del tuo abbonamento è 48291375');
 });
