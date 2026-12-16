@@ -1113,7 +1113,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
             rep.longestToolS = Math.max(rep.longestToolS, s);
             if (s > ATTESA_MIN_S) {
               rep.atteseOltre30 += 1;
-              rep.attese.push({ strumento: chiamata.nome, cosa: rigaConSegno(chiamata.cosa, RIGA_COSA_MAX, spostata), s: Math.round(s) });
+              rep.attese.push({ strumento: chiamata.nome, cosa: rigaConSegno(chiamata.cosa, RIGA_COSA_MAX, spostata, chiamata.aspetta), s: Math.round(s) });
             }
           }
         }
