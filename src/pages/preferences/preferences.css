@@ -108,7 +108,7 @@
 .aa-app[hidden] { display: none; }
 .aa-app .mem-riga { align-items: center; max-width: 620px; }
 .aa-app .mem-testo { min-width: 0; }
-.aa-app select { flex: 0 0 220px; width: 220px; }
+.aa-app .sn-select-wrap, .aa-app select { flex: 0 0 220px; width: 220px; }
 .aa-app .aa-mai .mem-testo { color: var(--sn-muted); }
 /* Righe che si tolgono una alla volta (cartelle dei documenti): la × si accende al passaggio. */
 .mem-box { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
