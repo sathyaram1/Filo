@@ -99,7 +99,14 @@
     brew: ['install', 'reinstall', 'upgrade', 'tap'], winget: ['install', 'add', 'upgrade', 'update'],
     choco: ['install', 'upgrade'], scoop: ['install', 'update', 'bucket add'], cargo: ['install', 'add'],
     gem: ['install', 'update'], go: ['install', 'get'],
+    poetry: ['add', 'install', 'update', 'sync'], pipenv: ['install', 'sync', 'update'], pdm: ['add', 'install', 'sync', 'update'],
+    conda: ['install', 'update', 'create'], mamba: ['install', 'update', 'create'], micromamba: ['install', 'update', 'create'],
+    flatpak: ['install', 'update'], snap: ['install', 'refresh'],
   });
+  // I canali di conda e i remoti di flatpak che sono il catalogo di sempre: un altro è un indirizzo come un registro.
+  const CANALI_DI_SERIE = new Set(['defaults', 'conda-forge', 'bioconda', 'pytorch', 'nvidia', 'flathub', 'fedora']);
+  // Le opzioni che dicono in quale cartella sta il progetto che si installa (`npm --prefix p install`, `yarn --cwd p`).
+  const CARTELLA = new Set(['--prefix', '--cwd', '-C', '--dir', '--project', '--directory']);
   // Opzioni che prendono un valore nella parola dopo: il valore non è un pacchetto.
   const CON_VALORE = new Set([
     '--prefix', '--tag', '--workspace', '-w', '--omit', '--include', '--cache', '--userconfig', '--globalconfig',
