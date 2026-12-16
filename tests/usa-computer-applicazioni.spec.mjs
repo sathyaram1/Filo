@@ -161,7 +161,7 @@ test('Preferenze: le applicazioni scelte e quelle aperte, ognuna con la sua tend
   await riga('Blocco note').locator('select').selectOption('guarda');
   await expect.poll(async () => (await impostazioni(app)).altreApp.applicazioni['Blocco note'], { timeout: 10_000 }).toBe('guarda');
   // Un cambio arrivato dalla chat si vede nella pagina aperta.
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ altreApp: { applicazioni: { 'Banca Sella': 'usa' } } }));
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { applicazioni: { 'Banca Sella': 'usa' } } } }));
   await expect(riga('Banca Sella').locator('select')).toHaveValue('usa', { timeout: 10_000 });
   await prefs.locator('#sec-altre-app').scrollIntoViewIfNeeded();
   await foto(prefs, 'preferenze');
