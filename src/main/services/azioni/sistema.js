@@ -24,8 +24,15 @@ async function azioneEseguiComando(action, { sender }) {
   // cwd PERSISTENTE: si parte dalla cartella corrente e si cattura quella risultante, così
   // un `cd` resta valido per il comando dopo e il client aggiorna la barra.
   const cwd = getAssistantCwd(sender);
+  // Un file che il comando sostituirebbe va prima nel cestino (#1313): se non ci va, il comando non parte.
+  const Fiducia = require('../terminaleFiducia');
+  const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
+  if (!prima.ok) return { executed: false, kept: true, output: { command: cmd, stdout: '', stderr: prima.errore, code: 1 } };
   // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
   const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
+  try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
+  // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
+  if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
@@ -203,6 +210,8 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
   const DatiFilo = require('../datiFilo');
   if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
+  await require('../terminaleFiducia').nelPerimetro(action._perimetro);
   return null;
 }
 

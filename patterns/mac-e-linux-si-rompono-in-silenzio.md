@@ -115,6 +115,19 @@ aggiunge lì.
   collegamento si rompe, senza gli altri Filo non compare nel menu di sistema e la
   finestra non si aggancia alla propria icona.
 
+## Le protezioni dell'eseguibile valgono su tutti e tre
+
+I fusibili di Electron (cookie cifrati, niente Node da riga di comando, archivio verificato:
+la fila sta in `src/shared/fusibiliDelPacchetto.js`) li scrive `scripts/after-pack.js` per
+PRIMI, su ogni sistema (#1540): la firma del Mac deve coprire il binario già cambiato, e il
+lanciatore di Linux sposta l'eseguibile. Del Mac universale si tocca solo l'app fusa, che
+porta i fili delle due architetture: le copie intermedie restano identiche. L'archivio
+verificato su Mac e Windows ferma Filo all'avvio se l'impronta dichiarata manca o non
+torna: after-pack la confronta prima di accendere il fusibile, e la pubblicazione rilegge
+fila e impronta sui pacchetti finiti (`scripts/controlla-fusibili.mjs`). Su Linux Electron
+l'impronta non la guarda. Il motore delle prove resta senza: Playwright passa `--inspect` e
+il debug remoto.
+
 ## Come si verifica senza la macchina
 
 - **«Verifica build Mac»** (`.github/workflows/verifica-mac.yml`) costruisce davvero il

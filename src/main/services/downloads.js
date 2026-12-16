@@ -260,7 +260,7 @@ function shortName(name, max = 44) {
 // Cartella Download di sistema (ripiego: home). Nei test un hook d'ambiente la porta sotto
 // lo userData isolato, così uno spec fa un download vero senza il dialogo nativo.
 function downloadsDir() {
-  const test = process.env.FILO_DOWNLOAD_DIR;
+  const test = require('../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (test) { try { fs.mkdirSync(test, { recursive: true }); } catch (_) {} return test; }
   try { return electron().app.getPath('downloads'); } catch (_) {}
   try { return electron().app.getPath('home'); } catch (_) { return process.cwd(); }

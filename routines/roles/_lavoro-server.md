@@ -23,18 +23,22 @@ node "<CANALE>" git-server fetch "<CLONE>" <ramo>
 node "<CANALE>" git-server push "<CLONE>" <ramo>
 ```
 
-Uscita 4: il server non ha dato il token, e il motivo è stampato (biglietto sporco o chiuso, feedback non fidato, ramo
-del server scritto fuori registro, GitHub che non risponde). Uscita 1 dopo «git è uscito con»: l'errore di git sta
+Uscita 4: il server non ha dato il token, e il motivo è stampato (biglietto sporco, anche dal ramo del server scritto
+fuori registro; biglietto chiuso; feedback non fidato; GitHub che non risponde). Con `biglietto_sporco` o `feedback_non_fidato` il server
+stampa anche cosa ha sporcato, da dove e a che ora, e una riga «Non è un guasto»: quel no non è un guasto. Fermati
+senza consegnare un esito, niente critica né guasto, e rilascia il biglietto senza `--guasto`: il server rimette il
+lavoro in coda con la sua nota, e il prossimo biglietto nasce coi dati di adesso. Uscita 1 dopo «git è uscito con»: l'errore di git sta
 sopra, e la riga dopo dice chi l'ha respinto (in locale GitHub, il proxy o un rifiuto senza firma; in cloud se manca
 l'aggancio di filo-security alla routine, che è un passo dell'owner). Nelle note va il testo esatto di git, con quella
 riga. Se è
 il controllo dei permessi della sessione a bloccare il comando, copia nelle note il suo messaggio esatto. Non aggirare nessuno di questi no: niente token scritti nell'URL, niente aiutanti di credenziali, niente altre
-credenziali. La parte del server da qui non si fa, e per qualunque ruolo è un guasto da dichiarare, anche quando il no
-è per regola (biglietto sporco o chiuso, feedback non fidato, ramo del server scritto fuori registro): nessuno lo
+credenziali. Fuori dal no per la fiducia qui sopra, la parte del server da qui non si fa, e per qualunque ruolo è un
+guasto da dichiarare, anche quando il no è per regola (biglietto chiuso, ambito mancante, tetto dei token): nessuno lo
 riprende sul PC dell'owner. Vale la sezione «Un guasto dell'ambiente si dichiara nel rilascio», col testo esatto di
 git o del rifiuto e la riga su chi l'ha respinto nel messaggio del rilascio. Il gruppo è `guasto: filo-security`. Un no
-per la fiducia del feedback o per un permesso non lo chiedi tu all'owner: il server lo porta nei Ricevuti. Chi verifica non passa il lavoro guardando solo l'app: rilascia col guasto senza
-registrare la critica, e il lavoro torna a un'altra verifica quando esce dal fermo del guasto.
+per un permesso non lo chiedi tu all'owner: il server lo porta nei Ricevuti. Chi verifica non passa il lavoro guardando
+solo l'app: rilascia senza registrare la critica (col guasto, o senza per il no per la fiducia), e il lavoro torna a
+un'altra verifica.
 
 ### Il ramo
 

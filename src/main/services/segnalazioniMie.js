@@ -14,7 +14,7 @@
   const STATI = ['in_partenza', 'inviata', 'non_partita', 'risolta', 'chiusa'];
 
   function cartella() {
-    const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+    const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
     return path.join(root, 'segnalazioni-mie');
   }
 

@@ -133,6 +133,8 @@
     // true dopo il primo comando che Filo propone o esegue in chat: la frase che
     // spiega il terminale si dice una volta sola, anche dopo un riavvio (#892).
     FILO_TERMINALE_SPIEGATO: 'filo_terminale_spiegato',
+    // Gli autori di cui l'utente si è fidato e ciò che è arrivato da fuori col terminale (cloni, scaricati) (#1313).
+    FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
@@ -1691,7 +1693,8 @@
   const ALTRE_APP_IN_USO = true;
   function altreAppOfferta(env = typeof process !== 'undefined' && process ? process.env : null) {
     if (ALTRE_APP_IN_USO) return true;
-    return !!(env && env.FILO_USER_DATA && env.FILO_ALTRE_APP_PACCHETTI);
+    const prova = typeof global.SN_VARIABILE_DI_PROVA === 'function' && global.SN_VARIABILE_DI_PROVA('FILO_USER_DATA');
+    return !!(env && prova && env.FILO_ALTRE_APP_PACCHETTI);
   }
 
   global.SN_CONST = {

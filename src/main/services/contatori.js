@@ -124,7 +124,7 @@ function crea(dip = {}) {
   // che ci sia una finestra, all'avvio, sì.
   const soloIncognito = dip.soloIncognito || (() => { const f = finestreDiFilo(); return f.length > 0 && f.every((w) => w._filoIncognito); });
   // Il sistema (#1466): la cartella del segno, gli eventi del disco, la memoria dei processi e le schede delle finestre normali.
-  const cartella = dip.cartella || (() => process.env.FILO_USER_DATA || require('electron').app.getPath('userData'));
+  const cartella = dip.cartella || (() => require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'));
   const contiDisco = dip.contiDisco || (() => require('../shim/storage').contiDisco());
   const dimensioneDisco = dip.dimensioneDisco || (() => require('../shim/storage').dimensioneDisco());
   const metriche = dip.metriche || (() => require('electron').app.getAppMetrics());

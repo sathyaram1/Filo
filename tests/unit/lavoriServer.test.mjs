@@ -147,7 +147,9 @@ test('token negato: ogni ruolo trova la sua strada nel testo che riceve, e chi v
   const stati = [...verifica.matchAll(/deliver status --status (\S+)/g)].map((m) => m[1]);
   assert.ok(stati.length > 0 && stati.every((s) => s === 'attack' || s === 'spam'), `al verificatore solo attacco o spam: ${stati.join(', ')}`);
   // Un no al token è un guasto per tutti (#1226.1): chi verifica non passa senza il server, e nessuno lo rimanda al PC.
-  assert.match(server, /per qualunque ruolo è un guasto da dichiarare[^]*Chi verifica non passa il lavoro guardando solo l'app/);
+  assert.match(server, /per qualunque ruolo è un\s+guasto da dichiarare[^]*Chi verifica non passa il lavoro guardando\s+solo l'app/);
+  // Tranne il no per la fiducia (#1969): niente guasto, rilascio semplice, e il server rimette il lavoro in coda.
+  assert.match(server, /`biglietto_sporco` o `feedback_non_fidato`[^]*rilascia il biglietto senza `--guasto`[^]*rimette il\s+lavoro in coda/);
   assert.doesNotMatch(server, /rimanda la pratica in locale|lavorarlo in locale/);
   const sezioni = [...server.matchAll(/sezione «([^»]+)»/g)].map((m) => m[1]);
   assert.ok(sezioni.length > 0);

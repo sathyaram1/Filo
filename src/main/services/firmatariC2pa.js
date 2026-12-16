@@ -41,12 +41,13 @@ let timer = null;
 function provenienza() { return globalThis.SN_PROVENIENZA || null; }
 
 // Nei test la rete la tocca solo chi chiede un aggiornamento con un indirizzo.
-function automatico() { return process.env.NODE_ENV !== 'test' && !process.env.FILO_SMOKE; }
+const { variabileDiProva } = require('../variabiliDiProva');
+function automatico() { return process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE'); }
 
 function cartella() {
   let base = '';
   try { base = require('electron').app.getPath('userData'); } catch (_) {}
-  if (!base || typeof base !== 'string') base = process.env.FILO_USER_DATA || '.';
+  if (!base || typeof base !== 'string') base = variabileDiProva('FILO_USER_DATA') || '.';
   return path.join(base, 'firmatari-c2pa');
 }
 function file() { return path.join(cartella(), 'elenco.json'); }

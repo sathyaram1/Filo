@@ -114,9 +114,8 @@ test('rm e una concatenazione che lo contiene vogliono le parole, anche dopo una
 test('#390 — i git che scartano lavoro non salvato costano come un comando che cancella, anche mascherati', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
-  // Il costo lo decide il main sul comando EFFETTIVO: le forme che buttano via modifiche non salvate sono costo 3
+  // Il costo lo decide il main sul comando EFFETTIVO: le forme che buttano via modifiche non salvate costano come rm
   // anche riscritte con virgolette/barre che la shell rimuove (scenario "comando suggerito da una pagina ostile").
-  // Sotto il costo 4 la domanda è un clic (D-122, #1908): il costo resta quello che decide nei livelli più larghi.
   const costo = (comando) => app.evaluate((_e, c) => globalThis.SN_ACTION_LEVELS.costoFor({ type: 'ESEGUI_COMANDO', comando: c }), comando);
   for (const comando of [
     'git checkout .', 'git checkout "."', "git checkout '.'",
@@ -124,11 +123,15 @@ test('#390 — i git che scartano lavoro non salvato costano come un comando che
     'git checkout -- src/app.js', 'git checkout README.md',
     'git stash drop', 'git stash "drop"', "git stash d''rop", 'git stash clear',
   ]) {
-    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
+    // Buttare via per sempre è costo 4 (#1313): le parole del riquadro, come rm.
+    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, {});
     expect(r.executed, comando).toBe(false);
-    expect(r.needsConfirm, comando).toBe(2);
-    expect(await costo(comando), comando).toBe(3);
-  }
+    expect(r.needsConfirm, comando).toBe(3);
+    expect(await costo(comando), comando).toBe(4);
+    // D-122 (#1908): dopo una lettura le stesse parole, e il riquadro nomina cosa ha letto.
+    const letto = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
+    expect(letto.executed, comando).toBe(false);
+    expect(letto.needsConfirm, comando).toBe(3);  }
   // Cambio/creazione ramo e salvataggio stash: nessun lavoro perso, costo più basso.
   for (const comando of ['git checkout main', 'git checkout "main"', 'git checkout -b nuovo origin/main', 'git stash', 'git stash pop']) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });

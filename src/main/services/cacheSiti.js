@@ -37,7 +37,7 @@ let timer = null;
 const Disco = require('./scritturaAtomica');
 
 function file() {
-  return require('node:path').join(process.env.FILO_USER_DATA || require('electron').app.getPath('userData'), FILE);
+  return require('node:path').join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'), FILE);
 }
 
 function carica() {

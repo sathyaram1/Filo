@@ -215,14 +215,10 @@ test('livello 3 con un testo lungo: Invio e clic portano avanti il testo, e in f
   expect(await page.evaluate(() => window.__typedResult)).toBe(true);
 });
 
-// #479 — scaricare dentro una cartella sensibile passava dalla conferma leggera.
-// `wget -O ~/.ssh/…` chiedeva di digitare "conferma"; `wget -P ~/.ssh …`, e
-// soprattutto un `cd ~/.ssh` (eseguito subito, senza chiedere niente, valido per
-// i comandi successivi) seguito da un normale `wget`, si fermavano all'OK. Stesso
-// effetto — un file scelto dal server che atterra su una chiave SSH — quindi
-// stessa conferma. E il popup deve dire DOVE il comando agisce: nel testo del
-// comando la cartella non compare.
-test('#479: scaricare dopo essersi spostati in una cartella sensibile chiede "conferma", e il popup dice dove', async ({ app, openTab }) => {
+// #479, #1313 — scaricare un file è costo 2 (un OK); farlo atterrare fra le chiavi, che lo dica il nome, la cartella o
+// un `cd ~/.ssh` fatto prima (subito, senza chiedere niente), è costo 4: dopo una lettura non parte. Il popup dice DOVE
+// il comando agisce: nel testo del comando la cartella non compare.
+test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup dice dove', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   // La modalità terminale è il gate hard: senza, nessun comando arriva al livello.
   await page.evaluate(async () => chrome.runtime.sendMessage({
@@ -232,8 +228,8 @@ test('#479: scaricare dopo essersi spostati in una cartella sensibile chiede "co
 
   const scarica = { type: 'ESEGUI_COMANDO', comando: 'wget http://esempio.test/authorized_keys' };
 
-  // 1) Il download SENZA flag di output — la strada che restava scoperta —
-  //    costa come le cancellazioni: dopo aver letto altro vuole «conferma».
+  // 1) Il download SENZA flag di output fa atterrare un file nella cartella di lavoro: costo 2, un OK anche dopo una
+  //    ricerca (la mappa dei costi del terminale, #1313).
   const prima = await execAction(app, scarica, DOPO_UNA_RICERCA);
   expect(prima.executed).toBe(false);
   expect(prima.needsConfirm).toBe(COSTO_3);
@@ -255,10 +251,19 @@ test('#479: scaricare dopo essersi spostati in una cartella sensibile chiede "co
   expect(cartella(dopo)).toBeTruthy();
   expect(cartella(dopo)).not.toBe(cartella(prima));
 
-  // Anche la forma che sceglie la CARTELLA, e quella che riprende un download
-  // su un file già esistente, sono allo stesso livello.
+  // Fra le chiavi, con la cartella nel comando o con uno spostamento prima: costo 4, dopo una ricerca le parole (D-122).
   for (const comando of [
     'wget -P /home/utente/.ssh http://esempio.test/authorized_keys',
+    'cd /home/utente/.ssh && wget http://esempio.test/authorized_keys',
+  ]) {
+    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, DOPO_UNA_RICERCA);
+    expect(r.executed, comando).toBe(false);
+    expect(r.needsConfirm, `${comando}: dopo una lettura un costo 4 vuole le parole`).toBe(3);
+    expect(r.riquadro.letture.length, comando).toBeGreaterThan(0);
+  }
+
+  // Le altre forme di scaricare, `--spider` compreso, valgono come il download: nessuna esenzione letta dal testo.
+  for (const comando of [
     'wget -c http://esempio.test/authorized_keys',
     'wget -N http://esempio.test/authorized_keys',
     // …e le forme che esibivano `--spider` per farsi esentare pur scaricando

@@ -50,7 +50,8 @@ function inIncognito(opts) {
 }
 
 function cartellaDati() {
-  if (process.env.FILO_USER_DATA) return process.env.FILO_USER_DATA;
+  const prova = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
+  if (prova) return prova;
   return require('electron').app.getPath('userData');
 }
 

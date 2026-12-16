@@ -22,7 +22,7 @@ function collega(f) { Object.assign(app, f || {}); }
 function file() {
   const F = globalThis.SN_IL_FILO;
   if (F && typeof F.percorso === 'function') return path.join(path.dirname(F.percorso()), FILE);
-  const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+  const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
   return path.join(root, 'filo', FILE);
 }
 

@@ -99,7 +99,7 @@ function indirizzoDelFrame(event, dichiarato) {
 // `canale`: il tipo dell'evento con cui un riquadro chiede la guardia di chi lo contiene, segreto per la sessione.
 // `sonda`: nelle prove la guardia si lascia riconoscere (preload/fingerprint-guard.js), fuori mai.
 const CANALE_FP = 'x' + require('crypto').randomBytes(16).toString('hex');
-const SONDA_FP = !!process.env.FILO_USER_DATA;
+const SONDA_FP = !!require('./variabiliDiProva').variabileDiProva('FILO_USER_DATA');
 // `esenti`: nel sito del documento alcune pagine sono esenti, e la guardia non prepara da fuori chi non ha il preload.
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
@@ -653,6 +653,12 @@ function registerIpcHandlers() {
       comandiDaConfermare.delete(gettone);
       contaSe('confermaRisposta', gettone, 'approvata');
     }
+    // Come per i comandi di Filo (#1313): prima il cestino per ciò che il comando sostituirebbe, poi la fiducia data.
+    const Fiducia = require('./services/terminaleFiducia');
+    const prima = await Fiducia.primaDiLanciare(command, v.perimetro);
+    if (!prima.ok) { send('error', { message: prima.errore }); return { ok: false, error: 'cestino' }; }
+    // L'esito di un comando a mano arriva più tardi, dalla sessione: ciò che porta dentro si ricorda già adesso.
+    try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: true }); } catch (_) {}
     // La shell EFFETTIVA su questo sistema: fuori da Windows «powershell» e
     // «cmd» non esistono e diventano la shell di sistema. Si confronta quella,
     // non quella chiesta, altrimenti su Linux e Mac la sessione risulterebbe

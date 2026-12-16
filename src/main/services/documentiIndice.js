@@ -13,6 +13,7 @@ const Ricerca = require('./documentiRicerca');
 const DentroCartella = require('./dentroCartella');
 const DatiFilo = require('./datiFilo');
 const { tipoDi } = require('./documentiTesto');
+const { variabileDiProva } = require('../variabiliDiProva');
 
 // Le cartelle di serie, come le chiama l'impostazione (documenti.cartelle) e come le dice la pagina.
 const DI_SERIE = {
@@ -37,18 +38,18 @@ const OGNI_MS = 30 * 60_000;
 
 const deps = {
   impostazioni: async () => (globalThis.SN_STORAGE ? globalThis.SN_STORAGE.getSettings() : {}),
-  cartellaDati: () => process.env.FILO_USER_DATA || require('electron').app.getPath('userData'),
+  cartellaDati: () => variabileDiProva('FILO_USER_DATA') || require('electron').app.getPath('userData'),
   estrai: (p) => require('./documentiLettore').estrai(p),
   casa: () => os.homedir(),
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-const nelleProve = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_USER_DATA;
+const nelleProve = () => process.env.NODE_ENV === 'test' || !!variabileDiProva('FILO_USER_DATA');
 
 function cartellaDiSerie(chiave) {
   const d = DI_SERIE[chiave];
   if (!d) return '';
-  if (process.env[d.env]) return path.resolve(process.env[d.env]);
+  if (variabileDiProva(d.env)) return path.resolve(variabileDiProva(d.env));
   // Nelle prove le cartelle vere di chi le lancia restano fuori: una prova sceglie le sue.
   if (nelleProve()) return '';
   try { return require('electron').app.getPath(d.electron); } catch (_) { return ''; }
