@@ -247,13 +247,6 @@ export function chiaveSicura(nome) {
   return s || '_';
 }
 
-/** Il testo di un tool_result, comunque sia impacchettato. PURA. */
-function testoDi(content) {
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) return content.map((c) => (typeof c === 'string' ? c : (c && typeof c.text === 'string' ? c.text : ''))).join('\n');
-  return '';
-}
-
 /** Il rapporto vuoto: ogni chiave al suo posto, così un server che lo legge non trova buchi. */
 export function rapportoVuoto({ role = '', ticket = '' } = {}) {
   const rep = {
