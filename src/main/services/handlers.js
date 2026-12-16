@@ -398,7 +398,8 @@ async function handleMessage(msg, sender = {}) {
 }
 
 Registro.collega({
-  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale),
+  // Annullare un cambio è una scelta come farlo: in incognito arriva al disco come il cambio (#590.13).
+  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale, { scelta: true }),
   aggiornaVivo: () => broadcastLiveUpdate(),
   aggiornaRegoleProxy: () => refreshProxyRulesAllWindows(),
   // Lo zoom di un sito vale per la sua sessione: un annullo dell'incognito non tocca le finestre normali.
