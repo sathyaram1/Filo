@@ -257,6 +257,10 @@
       d = (p && p.delicato) || segreto || !p ? almeno(d, 4, M.spedisceDelicato) : almeno(d, 3, M.spedisce);
     }
 
+    // Codice lanciato dritto da un indirizzo (`deno run https://…`, `go run modulo@versione`): come installarlo da lì.
+    const remoto = inst ? null : codiceDaIndirizzo(prog, parole);
+    if (remoto) d = peggiore(d, conFiducia(det, P.autoreDi(remoto) || 'ignoto', c, 'pacchetto'));
+
     // Codice da fuori: un file scaricato, un progetto appena clonato. La prima volta per autore costa 4.
     if (!inst && ESEGUONO.has(det.motivo)) {
       const file = det.motivo === MOTIVI.percorso ? parole[0] : parole.slice(1).find((t, i, a) => !t.startsWith('-') && !/^-[mc]$/.test(a[i - 1] || ''));
