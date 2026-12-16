@@ -58,5 +58,4 @@
   }
 
   global.SN_SCRITTURA_ALTRA_APP = { provenienze, fuoriDallApp, frase, stessaOrigine };
-  if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_SCRITTURA_ALTRA_APP;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
