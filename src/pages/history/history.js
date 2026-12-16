@@ -243,7 +243,14 @@
     // Clic: il dettaglio con la conversazione intera (#847). Passandoci sopra lo si chiede già: è una lettura del disco.
     wrap.tabIndex = 0;
     wrap.draggable = true;
-    wrap.addEventListener('click', () => apriDettaglio(it.id));
+    // Premuto sul testo, il gesto seleziona come su ogni pagina: si trascina dalla riga in cima o dai bordi, e il clic
+    // che chiude una selezione non apre il dettaglio.
+    wrap.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || !e.target.closest || !e.target.closest('.sn-history-input, .sn-history-output, .sn-muted')) return;
+      wrap.draggable = false;
+      document.addEventListener('mouseup', () => { wrap.draggable = true; }, { once: true, capture: true });
+    });
+    wrap.addEventListener('click', () => { if (!selezioneSotto(wrap)) apriDettaglio(it.id); });
     wrap.addEventListener('mouseenter', () => { chiediDettaglio(it.id); });
     wrap.addEventListener('contextmenu', (e) => menuVoce(e, it, e.clientX, e.clientY, wrap));
     wrap.addEventListener('keydown', (e) => {
