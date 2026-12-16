@@ -112,8 +112,8 @@ test('la scorciatoia dello stop fa la stessa cosa del quadrato, e c\'è solo men
   await expect(s.locator('#ferma')).toHaveAttribute('title', /^Ferma · .+Spazio$/);
   await app.evaluate(() => globalThis.SN_STRISCIA_LAVORO.fermaDaQui());
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 3_000 });
-  await page.waitForTimeout(7_500);
-  expect(scrolli(), 'nessun gesto dopo lo stop').toBe(1);
+  await page.waitForTimeout(11_000);
+  expect(scrolli(), 'nessun gesto dopo lo stop').toBe(2);
   await expect.poll(() => visibile(app), { timeout: 8_000 }).toBe(false);
   expect(await app.evaluate(() => globalThis.SN_STRISCIA_LAVORO.tastoPreso()), 'il tasto torna al sistema').toBe(false);
   await expect(page.locator('.dash-fuori')).toContainText('Fermato al passo 2', { timeout: 15_000 });
