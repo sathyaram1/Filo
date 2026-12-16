@@ -4,8 +4,8 @@
 (function (global) {
   'use strict';
 
-  // La stessa forma delle citazioni di actionLevels.js (#592.7): il popup chiude il testo di altri in un riquadro suo.
-  const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  // La citazione è quella del registro (#592.7): il popup chiude il testo di altri in un riquadro suo.
+  const cit = (testo, nuda) => global.SN_ACTION_LEVELS.citazione(testo, nuda);
 
   const altraApp = (a) => (a && a._altraApp && typeof a._altraApp === 'object' ? a._altraApp : null);
   function costo(a) {
