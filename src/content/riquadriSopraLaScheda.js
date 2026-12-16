@@ -1,6 +1,6 @@
 // Su un sito i riquadri di Filo (spiegazione, Modifica, feedback, attacco red-team) non entrano nel suo documento: li
-// apre il main nello strato sopra la scheda (#1509.1). Qui si chiede l'apertura e si fa sulla pagina quello che il
-// riquadro decide (Sostituisci). Regole: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
+// apre il main nello strato sopra la scheda (#1509.1). Qui si chiede l'apertura (e lo strato prima, #1509.2) e si fa
+// sulla pagina quello che il riquadro decide (Sostituisci). Regole: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
 
 (function (global) {
   'use strict';
