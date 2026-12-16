@@ -88,11 +88,10 @@ export function corsaInterrotta(root, { file = fileCorsa(root), viva = corsaViva
   return viva(s.pid) ? null : { ...s, campione: campioneDellaCorsa(file, s) };
 }
 
-const SPEC_NEL_BATTITO = 3;
-
 /**
- * La corsa di questo ramo per il battito (#3248): processo e se vive, fase e da quando, partenza, spec in corso e da
- * quando. null senza un segno del ramo. Il guasto della corsa lo scrive solo chi sopravvive: questo arriva anche se muore tutto.
+ * La corsa di questo ramo per il battito (#3248): processo e se vive, fase e da quando, partenza, lo spec in corso da più
+ * tempo (un percorso solo: il server accetta solo quella forma) e quanti altri. null senza un segno del ramo. Il guasto
+ * della corsa lo scrive solo chi sopravvive: questo arriva anche se muore tutto.
  */
 export function corsaPerBattito(root, { file = fileCorsa(root), viva = corsaViva, ramo = () => ramoDi(root) } = {}) {
   const s = file ? leggiJson(file) : null;
