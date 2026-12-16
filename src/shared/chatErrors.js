@@ -417,7 +417,7 @@
         if (W && typeof W.outOfCreditsMessage === 'function') {
           return W.outOfCreditsMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
         }
-        return 'hai raggiunto il limite di questa settimana. Intanto puoi usare una tua chiave OpenRouter.';
+        return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
       if (st === 429 || st >= 500) {
         return 'il servizio AI è momentaneamente sovraccarico o non disponibile. Riprova tra qualche minuto.';
