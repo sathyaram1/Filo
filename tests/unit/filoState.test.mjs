@@ -1,11 +1,5 @@
-// Unit test per src/shared/filoState.js — la sezione CREDITI del "Filo State"
-// che finisce nel prompt della chat.
-//
-// Feedback #359: l'utente vuole poter chiedere a Filo in chat quanti crediti gli
-// restano, senza aprire la pagina Crediti. Perché Filo possa rispondere, il saldo
-// deve essere presente nel contesto che l'agente riceve (il Filo State). Questi
-// test asseriscono che renderForPrompt (funzione pura, no Electron) includa il
-// saldo quando c'è, e che ometta la sezione quando il saldo non è disponibile.
+// Unit test per src/shared/filoState.js, il contesto che Filo riceve su di sé. #3148: a «quanto mi resta questa
+// settimana?» Filo risponde con la percentuale e il giorno dell'azzeramento, mai con un saldo di crediti.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
