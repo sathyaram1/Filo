@@ -1,4 +1,4 @@
-# Fine riga: LF ovunque, in ogni copia di lavoro, Windows compreso.
+# Fine riga: LF ovunque, in ogni copia di lavoro, Windows compreso.x
 #
 # Perche' esiste questo file. Git for Windows installa di serie
 # `core.autocrlf=true`, e lo stesso vale per i contenitori `windows-latest` di
