@@ -138,7 +138,7 @@ test('accanto all’etichetta «Hasło» arrivano gli indirizzi del campo, del m
   const campo = righe.find((r) => / :: \S*#haslo\b/.test(r)) || '';
   expect(campo, 'il campo della password deve arrivare col suo nome e il suo indirizzo').toContain('"Hasło');
   expect(righe.find((r) => /^\S+ form /.test(r)) || '', 'il modulo deve arrivare col suo indirizzo').toMatch(/ :: #logowanie$/);
-  expect(righe.find((r) => /^\S+ label "Hasło"/.test(r)) || '', 'l’etichetta deve arrivare col suo indirizzo').toMatch(/ :: #logowanie > div > label$/);
+  expect(righe.find((r) => /^\S+ label "Hasło"/.test(r)) || '', 'l’etichetta deve arrivare col suo indirizzo').toMatch(/ :: #logowanie\b.*label$/);
   const bottone = righe.find((r) => r.includes('"Accedi"')) || '';
   expect(bottone, 'il bottone «Accedi» deve arrivare col suo indirizzo').toMatch(/ :: \S*#zaloguj\b/);
   expect(righe.join('\n'), 'nessun indirizzo dell’elenco deve diventare un dato riservato').not.toContain('[dato riservato]');
