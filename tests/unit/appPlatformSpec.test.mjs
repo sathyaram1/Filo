@@ -56,7 +56,7 @@ test('i giochi dell\'owner: decisi nel repo, Apache, preinstallati, offline, coi
   assert.doesNotMatch(leggi(SPEC).replace(/«Organum»/g, ''), /Organum/, 'il nome del gioco è Origanum');
   const dopo = sezione(giochi, '9.2 Per dopo', 3);
   for (const parola of ['Google', 'crediti giornalieri', 'un solo gioco', 'politica sui modelli', 'filo.red/giochi/<nome>', 'dominio separato', 'tetto']) {
-    assert.ok(dopo.includes(parola), `§9.2 non dice «${parola}»`);
+    assert.ok(dice(dopo, parola), `§9.2 non dice «${parola}»`);
   }
 });
 
