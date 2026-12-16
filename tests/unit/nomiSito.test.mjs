@@ -53,7 +53,7 @@ test('daScritto: un indirizzo incollato, con www., maiuscole, spazi e virgolette
     'esempio.it/una/pagina': 'esempio.it',
   };
   for (const [scritto, atteso] of Object.entries(casi)) assert.equal(N.daScritto(scritto), atteso, scritto);
-  for (const no of ['', '   ', 'facebook', '127.0.0.1', 'http://localhost:3000/', 'non è un sito', '<b>x</b>', '😀', 'ftp://', 'https://']) {
+  for (const no of ['', '   ', 'faceb', 'amazon', '127.0.0.1', 'http://localhost:3000/', 'non è un sito', '<b>x</b>', '😀', 'ftp://', 'https://']) {
     assert.equal(N.daScritto(no), '', no);
   }
   assert.equal(N.daScritto(null), '');
