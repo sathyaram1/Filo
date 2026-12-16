@@ -458,7 +458,7 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
     return v ? v.description : null;
   }, { u });
   const descrivi = async (titolo, u) => {
-    await app.evaluate(({}, { u }) => globalThis.__filoAppunti.importa(
+    await app.evaluate(({}, { u }) => process.mainModule.require('./services/cronologiaAppunti').importa(
       [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u });
     return nelContenuto(titolo, `SN_ACTIONS.requestImageDescription(${JSON.stringify(u)})`);
   };
