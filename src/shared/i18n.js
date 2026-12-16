@@ -166,8 +166,8 @@
     // Coi crediti di Filo l'audio parte solo se tutti gli host dichiarano la ritenzione zero (#831).
     err_audio_zdr_host: 'Il modello «%s» lo serve solo %s, che non si impegna a non conservare quello che gli mandi, e con la chiave di Filo è una condizione. Non ho mandato niente: scegli un altro modello.',
     err_audio_zdr_host_many: 'Il modello «%s» lo servono solo %s, che non si impegnano a non conservare quello che gli mandi, e con la chiave di Filo è una condizione. Non ho mandato niente: scegli un altro modello.',
-    err_audio_zdr_mixed: 'Il modello «%s» lo serve anche %s, che non si impegna a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a lui. Coi crediti di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
-    err_audio_zdr_mixed_many: 'Il modello «%s» lo servono anche %s, che non si impegnano a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a loro. Coi crediti di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
+    err_audio_zdr_mixed: 'Il modello «%s» lo serve anche %s, che non si impegna a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a lui. Con la chiave di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
+    err_audio_zdr_mixed_many: 'Il modello «%s» lo servono anche %s, che non si impegnano a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a loro. Con la chiave di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
     err_audio_zdr_unknown: 'Non so quali fornitori del modello «%s» si impegnano a non conservare quello che gli mandi, e con la chiave di Filo è una condizione. Non ho mandato niente: riprova fra poco o scegli un altro modello.',
     audio_host_warn_zdr: 'Con «%s» %s non parte con la chiave di Filo: lo serve solo %s, che non si impegna a non conservare i dati.',
     audio_host_warn_zdr_many: 'Con «%s» %s non parte con la chiave di Filo: lo servono solo %s, che non si impegnano a non conservare i dati.',
