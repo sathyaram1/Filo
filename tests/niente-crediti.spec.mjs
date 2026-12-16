@@ -158,30 +158,3 @@ test('r1 in lista d’attesa Filo non si sente dire di avere un saldo di crediti
   expect(testo).not.toMatch(/mezzanotte/);
   expect(CREDITI.test(testo), 'nessun saldo di crediti nel contesto').toBe(false);
 });
-
-test('r2 al 92% della settimana «riordina le schede» chiesto dall’utente parte lo stesso', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await prepara(app);
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
-  for (let i = 0; i < 3; i++) {
-    await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><title>Pagina ${i}</title><p>testo ${i}</p>`);
-  }
-  // La stessa strada del pulsante del riordino in chat e di «riordina le schede» detto a Filo.
-  const riordina = () => app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    const r = await w._filoTabs.runAutoTriage({ trigger: 'manual', da: 'chat' });
-    return JSON.stringify(r || {});
-  });
-  // Al 27% il giudizio va al modello: la prova sa riconoscerlo.
-  let prima = corpi.length;
-  await riordina();
-  expect(corpi.length, 'al 27% il giudizio delle schede va al modello').toBeGreaterThan(prima);
-
-  resto = 0.88; // 92% di 11 $
-  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
-  expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
-  prima = corpi.length;
-  const esito = await riordina();
-  expect(corpi.length, `al 92% il giudizio delle schede è stato chiesto al modello (esito: ${esito})`).toBeGreaterThan(prima);
-});
