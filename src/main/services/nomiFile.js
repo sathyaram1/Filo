@@ -168,7 +168,7 @@ const TIFF = new Set(['.tif', '.tiff']);
 // non conosce.
 async function miniaturaHeic(percorso, st) {
   if (st.size <= LETTURA_MAX) {
-    try { return dataUrlDaPixel(await require('./immagineHeic').decodifica(await fsp.readFile(percorso)), LATO_FOTO); } catch (_) { /* sotto */ }
+    try { return dataUrlDaPixel(await require('./immagineHeic').decodifica(await fsp.readFile(percorso), LATO_FOTO), LATO_FOTO); } catch (_) { /* sotto */ }
   }
   return miniaturaDelSistema(percorso, LATO_FOTO);
 }
