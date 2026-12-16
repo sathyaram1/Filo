@@ -117,8 +117,8 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     const sezione = t.slice(t.indexOf('payload.ripartenza'));
     const ricetta = sezione.slice(0, sezione.indexOf('```', sezione.indexOf('```') + 3));
     const avanti = clone.split('\\').join('/');
-    assert.ok(t.includes(`git -C "${avanti}" checkout -b <ramo> origin/main`), 'il ramo nuovo nasce da main');
-    assert.match(ricetta, /git-server fetch "[^"]+" <ripartenza\.ramo>/, 'il tentativo di prima si prende da git-server');
+    assert.match(t, /Lavoro nuovo: il ramo nasce da `origin\/main`/, 'il ramo nuovo nasce da main');
+    assert.doesNotMatch(ricetta, /git-server/, 'il tentativo di prima è già nel clone: lo ha scaricato dispatch (#3279)');
     const passi = ricetta.split('\n').filter((l) => l.startsWith(`git -C "${avanti}" `));
     assert.ok(passi.length >= 2, `i passi di git nella ricetta: ${passi.join(' | ')}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
