@@ -82,6 +82,9 @@ async function primaDiLanciare(comando, perimetro, { trashItem = null } = {}) {
     try {
       // Fra la domanda e il lancio il file può essere sparito: non c'è niente da salvare.
       if (!fs.existsSync(f)) continue;
+      // Senza una delle sue sorgenti (un nome sbagliato) la copia fallisce: il file resta dov'è, non va nel cestino.
+      const servono = (d.servono && d.servono[f]) || [];
+      if (servono.some((s) => !fs.existsSync(s))) continue;
       await cestina(f);
       cestinati.push(f);
     } catch (_) {
