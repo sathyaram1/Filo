@@ -76,7 +76,6 @@ test('il file scritto nel campo del sito: riquadro col testo intero e la sua fon
   expect(s.text).toContain('Navigatore');
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: `${SHOTS}/usa-computer-testo-ostile.png` });
-  // Annulla, e poi OK senza la parola: nessuno dei due arriva al driver.
   await clickConfirm(page, 'cancel');
   await expect(page.locator(CONFIRM_HOST)).toBeHidden();
   await page.waitForTimeout(1500);
