@@ -132,6 +132,7 @@
     '--default-index', '--source', '--git', '--clear-sources']);
   // Opzioni che installano il progetto della cartella (le sue dipendenze, i suoi script).
   const PROGETTO = new Set(['-r', '--requirement', '-e', '--editable', '--path', '--manifest', '-m']);
+  const SOLO_PIP = new Set(['-r', '--requirement', '-e', '--editable']);
 
   function normalizzaNome(catalogo, nome) {
     const n = String(nome || '').trim().toLowerCase();
