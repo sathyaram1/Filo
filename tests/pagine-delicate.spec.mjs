@@ -8,6 +8,10 @@ import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 import { livelloPrivacy } from './helpers/privacy.mjs';
+import { fileURLToPath } from 'node:url';
+
+// Gli appunti hanno un file loro (#1258): si leggono dal loro modulo, caricato anche prima della prima copia.
+const APPUNTI = fileURLToPath(new URL('../src/main/services/cronologiaAppunti.js', import.meta.url));
 
 const SEGRETO = 'Saldo disponibile 12.345,67 euro bonifico a Mario Rossi';
 
