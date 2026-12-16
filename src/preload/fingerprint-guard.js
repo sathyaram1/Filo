@@ -16,6 +16,11 @@ function parteFingerprint(seed) {
   var taLen = gget(getProto(Uint8Array.prototype), 'length'), pThen = Promise.prototype.then;
   var abP = typeof AudioBuffer === 'function' && AudioBuffer.prototype;
   var abCh = gget(abP, 'numberOfChannels'), abData = abP && abP.getChannelData;
+  // Il rifiuto di un nativo chiamato da un sostituto porta i passi di Filo nella pila (#1883): si toglie prima dei
+  // gestori della pagina, coi passi di chi ha chiamato presi durante la chiamata.
+  function promessa(p, presi, prima) {
+    try { return R(pThen, p, [prima, function (e) { throw pulisci(e, presi); }]); } catch (e) { return p; }
+  }
 
   // Gli argomenti numerici si convertono una volta sola, prima del nativo: un valueOf che risponde diverso alla
   // seconda lettura darebbe alla guardia un'altra regione. Senza prototipo: nessun setter della pagina sugli indici.
