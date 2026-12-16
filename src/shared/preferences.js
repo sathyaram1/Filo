@@ -3627,7 +3627,8 @@
   function setterDi(percorso) {
     const p = String(percorso || '');
     const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.some(sotto))) || null;
+    // Chi scrive ogni voce di una mappa (`x.*`) è anche il setter della mappa intera, che una pagina mostra come elenco.
+    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto))) || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
