@@ -134,7 +134,8 @@ describe('la soglia della sovrapposizione è un dato, e un modulo solo la usa', 
 
   test('il confronto è quello degli indirizzi e delle ricerche: lo stesso corpo, non una copia', () => {
     const src = readFileSync(join(ROOT, 'src/shared/scritturaAltraApp.js'), 'utf8');
-    assert.match(src, /X\.confrontaLetto\(esposto, l\.testo, cache\)/);
+    assert.match(src, /X\.confrontaLetto\(esposto, l\.testo, cache, \{ dopo \}\)/);
+    assert.match(src, /X\.memoriaNelTesto\(esposto, memoria, \{ frasi: true,/);
     assert.match(src, /X\.contestoDaAzioni\(azioni\)\.letture/);
     assert.ok(!/FINESTRA\s*=|substr\(/.test(src), 'scritturaAltraApp.js non misura da sé la sovrapposizione');
     assert.equal(X.valutaRicerca(DOC.slice(25, 65), { azioni: letto }).exfil, true, 'la ricerca vede la stessa sovrapposizione');
