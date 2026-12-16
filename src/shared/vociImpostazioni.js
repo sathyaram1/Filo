@@ -169,6 +169,7 @@
         ALTRE_APP_STATO: 'legge a che punto è il componente delle altre applicazioni per mostrarlo: non salva niente',
         ALTRE_APP_REINSTALLA: 'pulsante che fa un’azione (reinstalla il componente): dalla chat lo stesso si ottiene spegnendo e riaccendendo altre_applicazioni',
         ALTRE_APP_PERMESSO: 'apre il pannello del sistema dove si concede un permesso a Filo: è il sistema che lo chiede, non un valore da cambiare',
+        ALTRE_APP_APERTE: 'legge quali applicazioni hanno una finestra aperta per metterle nell’elenco da scegliere: non salva niente (dalla chat: computer(usa) senza finestra)',
       },
     },
     security: {
