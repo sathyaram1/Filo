@@ -204,8 +204,8 @@ function serializzaVisibile(opz, regole) {
       return;
     }
     let cs = null;
-    try { cs = stile(nodo); } catch (_) {}
-    if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs))) return;
+    try { cs = stileDi(nodo); } catch (_) {}
+    if (cs && spento(cs)) return;
     const nome = tag.toLowerCase();
     // Quello che la pagina mostra preso da un altro indirizzo: dello stesso sito si legge come il resto, di un altro
     // resta l'indirizzo, perché il modello sappia che c'è e possa leggerlo. Un pixel di tracciamento non conta.
