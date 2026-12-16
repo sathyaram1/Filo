@@ -34,7 +34,11 @@ const GESTO_CHIUSURA_MS = 2000;
 // lettere battute sulla pagina in quell'attesa si trattengono e gli arrivano dopo, o tornano alla pagina se resta lei.
 const TRATTIENI_MS = 5000;
 const TRATTENUTI_MAX = 2000;
+// Dalla scorciatoia dell'Aiuto alla richiesta della pagina passano decine di ms (#1509.10): i tasti di quell'attesa sono già
+// suoi. Se la richiesta non arriva entro questo tempo (sito dove Filo tace) tornano alla pagina, dove l'utente è rimasto.
+const PRENOTA_MS = 1000;
 const NOMI_TASTO = Object.freeze({ ' ': 'Space' });
+const MODIFICATORI = new Set(['Control', 'Shift', 'Alt', 'AltGraph', 'Meta']);
 
 // Un tasto che scrive, non un comando: le scorciatoie restano a chi le prende. Su Mac Opzione scrive, e AltGr (Ctrl+Alt
 // su Windows) scrive i simboli.
