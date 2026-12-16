@@ -49,7 +49,7 @@
       occasione: 'a ogni avvio, di nuovo quando la copia in memoria è vecchia, e a intervalli crescenti finché una lettura non riesce',
       riceve: 'niente di tuo: legge quale modello usa ogni funzione e le altre impostazioni di serie',
       frase: 'legge la configurazione condivisa',
-      dove: ['src/main/services/defaultsStore.js', 'src/main/services/firestoreDoc.js', 'src/main/services/configModelliArrivo.js'],
+      dove: ['src/main/services/defaultsStore.js', 'src/main/services/firestoreDoc.js', 'src/main/services/configModelliArrivo.js', 'src/shared/firestoreValori.js'],
     },
     {
       id: 'crediti', nome: 'Il server di Filo, per i crediti',
