@@ -1023,14 +1023,17 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
   await expect.poll(avvisi, { timeout: 30_000 }).toContain(RIGA);
 });
 
-// #662.1: l'avviso del ripiego vale come detto quando una pagina in vista lo prende, non quando parte. Nel contenitore
-// la finestra non ha mai il fuoco e Playwright lo finge sulla pagina: lo si toglie nel mondo dei content script (999),
-// come quando si passa a un'altra applicazione; tornando la pagina riceve il fuoco.
-const fuocoSullaPagina = (app, url, si) => app.evaluate(async ({ webContents }, { u, s }) => {
-  const wc = webContents.getAllWebContents().find((w) => w.getURL() === u);
-  const torna = s ? 'window.dispatchEvent(new Event(\'focus\'));' : '';
-  return wc.executeJavaScriptInIsolatedWorld(999, [{ code: `Document.prototype.hasFocus = () => ${s}; ${torna} 1` }]);
-}, { u: url, s: si });
+// #662.1: l'avviso del ripiego vale come detto quando arriva davanti agli occhi, non quando parte: nella barra della
+// finestra davanti (#1509). Nel contenitore la finestra non ha mai il fuoco e Playwright lo finge sulla pagina: passare
+// a un'altra applicazione toglie l'uno e l'altro (la pagina nel mondo dei content script, 999); tornando li riprende.
+const fuocoSullaPagina = async (app, url, si) => {
+  await app.evaluate(async ({ webContents }, { u, s }) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL() === u);
+    const torna = s ? 'window.dispatchEvent(new Event(\'focus\'));' : '';
+    return wc.executeJavaScriptInIsolatedWorld(999, [{ code: `Document.prototype.hasFocus = () => ${s}; ${torna} 1` }]);
+  }, { u: url, s: si });
+  await finestraDavanti(app, si);
+};
 
 test('(X) selezionare un testo e passare a un’altra applicazione con la chiave propria rifiutata: l’avviso aspetta e compare al ritorno, e «Trascrivi» dopo non lo ripete', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
