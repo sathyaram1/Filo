@@ -495,12 +495,16 @@ function creaDeposito({ cartella, meseDi, leggero = null, ricomponi = null, rece
     const s = mesi.get(mese);
     if (!s || s.compattando) return;
     s.compattando = true;
-    inFila(() => riscriviDalDisco(mese, (t, pos) => {
+    // La riga viva si riconosce dall'id e dall'ordine, non dalla posizione: dopo una riga troncata dentro una lettera
+    // accentata le posizioni contate sul testo letto e quelle contate sul file non coincidono più.
+    const tenuti = new Set();
+    inFila(() => riscriviDalDisco(mese, (t) => {
       const o = leggiJson(t);
       if (!o) return null;
       if (o.r && typeof o.r.id === 'string') {
         const v = record.get(o.r.id);
-        if (!v || v.mese !== mese || v.pos !== pos) return null;
+        if (!v || v.mese !== mese || (Number.isFinite(o.s) && o.s !== v.seq) || tenuti.has(o.r.id)) return null;
+        tenuti.add(o.r.id);
         return JSON.stringify({ s: v.seq, r: ricomponi(v.r, o.r) });
       }
       return null;
