@@ -82,10 +82,9 @@ function finestra() {
   return win;
 }
 
-function fermaDaQui(via) {
-  const r = require('./services/altreApp/lavoroFuori').ferma();
-  try { require('./services/contatoriServizio').misura('striscia_stop', via); } catch (_) {}
-  return r;
+// Il tasto della striscia e la scorciatoia: la stessa strada del quadrato della chat (lavoroFuori.ferma → fermaFiloChat).
+function fermaDaQui() {
+  return require('./services/altreApp/lavoroFuori').ferma();
 }
 
 async function invia(stato) {
