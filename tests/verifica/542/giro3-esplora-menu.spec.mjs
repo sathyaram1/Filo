@@ -22,8 +22,10 @@ async function apri(openTab) {
       if (msg.type === 'defaults_get') return { ok: true, config: cfg };
       if (msg.type === 'wallet_owner_served_by') return { ok: true, servito };
       if (msg.type === 'defaults_update') return { ok: true, config: { ...cfg, ...(msg.config || {}) } };
+      if (orig && !/^(defaults|default_|audio_|test_default|wallet_)/.test(String(msg.type))) return orig(msg);
       return { ok: true };
     };
+    const orig = window.chrome?.runtime?.sendMessage?.bind(window.chrome.runtime);
     if (window.chrome && window.chrome.runtime) window.chrome.runtime.sendMessage = stub;
     else window.chrome = { runtime: { sendMessage: stub } };
   }, SERVITO);
