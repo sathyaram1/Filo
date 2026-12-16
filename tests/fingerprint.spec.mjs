@@ -860,7 +860,7 @@ function opzioniPerPosizione() {
 test('un riquadro vuoto entrato in un menu a tendina con un\'opzione assegnata per posizione ha subito il rumore della pagina', async ({ openTab, testServer }) => {
   const { on, off } = await protettaPoiOff(openTab, testServer, opzioniPerPosizione);
   expect(on.pagina).not.toBe(off.pagina);
-  for (const k of ['elencoOpzioni', 'menuPerIndice', 'sostituita', 'perFrames']) {
+  for (const k of ['elencoOpzioni', 'menuPerIndice', 'sostituita', 'perFrames', 'perSelf', 'perParent']) {
     expect.soft(on[k].px, `${k}: col rumore della pagina`).toBe(on.pagina);
     expect.soft(off[k].px, `${k}: con Off come la pagina`).toBe(off.pagina);
     expect.soft(on[k].chrome, `${k}: Filo c'è anche lì`).toBe(true);
