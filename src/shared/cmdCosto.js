@@ -161,6 +161,29 @@
     return metti(det, costo, motivo);
   }
 
+  // Il file che wget o curl fanno atterrare, con l'autore del suo indirizzo: lanciarlo dopo è codice di quell'autore.
+  function scaricatoDa(prog, parole, c) {
+    let file = null;
+    let cartella = '';
+    let nome = false;
+    let url = '';
+    for (let i = 1; i < parole.length; i++) {
+      const t = parole[i];
+      const [n, ...v] = t.split('=');
+      const valore = () => (v.length ? v.join('=') : parole[++i]);
+      if (prog === 'wget' && (n === '-O' || n === '--output-document')) file = valore();
+      else if (prog === 'wget' && /^-O./.test(t)) file = t.slice(2);
+      else if (prog === 'wget' && (n === '-P' || n === '--directory-prefix')) cartella = valore();
+      else if (prog === 'curl' && (n === '-o' || n === '--output')) file = valore();
+      else if (prog === 'curl' && (n === '-O' || n === '--remote-name')) nome = true;
+      else if (!t.startsWith('-') && !url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+    }
+    if (!url || file === '-' || (prog === 'curl' && !file && !nome)) return [];
+    const base = (url.replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop()) || 'index.html';
+    const p = posto(file || (cartella ? `${cartella.replace(/[\\/]+$/, '')}/${base}` : base), c);
+    return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
+  }
+
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
   function fileCheEscono(prog, parole) {
     const out = [];
