@@ -188,7 +188,7 @@
 
   // La riga discreta in chat, quando il ripiego è appena avvenuto.
   function ownKeyFallbackLine(status) {
-    return `OpenRouter ha rifiutato la tua chiave (${keyRefusalReason(status)}): ho usato i crediti di Filo.`;
+    return `OpenRouter ha rifiutato la tua chiave (${keyRefusalReason(status)}): ho risposto con la chiave di Filo.`;
   }
 
   // Lo stato nella pagina dell'uso: l'ultimo rifiuto, e cosa succede finché la chiave resta lì. `at` è ISO.
