@@ -9,23 +9,9 @@ let enabled = true;
 let useAdblockLists = true;
 let userBlacklist = new Set(); // domini extra inseriti dall'utente
 
-// Normalizza un dominio inserito dall'utente: toglie schema, path, porta, www.
+// Una voce salvata dall'utente letta con la regola di pagine e chat (#1275): una sola lettura per tutti gli elenchi.
 function normalizeDomain(raw) {
-  if (!raw) return '';
-  let s = String(raw).trim().toLowerCase();
-  if (!s) return '';
-  s = s.replace(/^[a-z]+:\/\//, '');
-  s = s.split('/')[0];
-  s = s.split('?')[0];
-  s = s.split('#')[0];
-  s = s.split(':')[0]; // porta
-  // «*.sito.it» e «.sito.it», la forma di filtri e cookie per «il sito e i sottodomini», valgono «sito.it».
-  s = s.replace(/^\*?\.+/, '').replace(/\.+$/, '').replace(/^www\./, '');
-  // Un nome con lettere accentate va confrontato nella forma che ha nell'URL (punycode).
-  if (/[^\x00-\x7f]/.test(s)) {
-    try { s = new URL(`http://${s}`).hostname; } catch (_) {}
-  }
-  return s;
+  return NomiSito.daScritto(raw);
 }
 
 // Una voce come "facebook" o un IP non è mai un host reale: non entra nel Set dando falsa sicurezza.
