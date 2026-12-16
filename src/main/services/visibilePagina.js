@@ -66,7 +66,7 @@ function regoleVisibilita() {
     }
     return false;
   };
-  return { px, stile, colore, invisibile, testoInvisibile };
+  return { px, stile, colore, invisibile, spento, testoInvisibile };
 }
 
 // Serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte. Le schede in secondo piano sono
