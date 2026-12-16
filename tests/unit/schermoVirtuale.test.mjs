@@ -10,7 +10,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  accendiSchermi, accendiSchermo, preparaLancioElectron, SCHERMI_LAVORATORI, senzaSchermo, usaSchermoDelLavoratore, xvfbDisponibile,
+  accendiSchermi, accendiSchermo, preparaLancioElectron, SCHERMI_LAVORATORI, schermoPerLoScript, senzaSchermo, usaSchermoDelLavoratore,
+  xvfbDisponibile,
 } from '../../scripts/lib/schermo-virtuale.mjs';
 import { datiWorker } from '../../scripts/lib/dati-worker.mjs';
 import { aspettaChe, TETTO_ATTESA_MS } from '../helpers/attese.mjs';
@@ -199,6 +200,41 @@ test('il globalSetup di Playwright è quello che accende lo schermo', () => {
   assert.match(setup, /await accendiSchermi\(\{ quanti/);
   assert.ok(setup.indexOf('assicuraMotore(') < setup.indexOf('await accendiSchermi('), 'sul motore sbagliato ci si ferma prima di accendere');
   assert.match(config, /^usaSchermoDelLavoratore\(\);$/m, 'ogni lavoratore, che carica la config, prende il suo schermo');
+});
+
+// #739.1: la prova a fumo e il driver di shoot, explore e prova aprono Electron fuori da Playwright, senza globalSetup.
+test('la prova a fumo e il driver si accendono lo schermo con la preparazione comune, prima di aprire Electron', () => {
+  // Le aperture scritte a pezzi: intere qui la sentinella dei servizi chiusi crederebbe che questo file apra Filo.
+  const casi = [
+    ['tests/smoke.mjs', ['spawn(', 'electronExe'].join('')],
+    ['tests/agent/driver.mjs', ['electron', '.launch('].join('')],
+  ];
+  for (const [file, apertura] of casi) {
+    const src = readFileSync(resolve(ROOT, file), 'utf8');
+    const i = src.indexOf('await schermoPerLoScript(');
+    assert.ok(i > 0, `${file} chiama schermoPerLoScript`);
+    assert.ok(src.indexOf(apertura) > i, `${file}: lo schermo prima di ${apertura}`);
+    assert.match(src, /import \{ schermoPerLoScript \} from '[./]+scripts\/lib\/schermo-virtuale\.mjs'/, file);
+  }
+  const driver = readFileSync(resolve(ROOT, 'tests', 'agent', 'driver.mjs'), 'utf8');
+  assert.ok(driver.indexOf('await schermoPerLoScript(') < driver.indexOf('...process.env'), 'il driver copia l\'ambiente dopo lo schermo');
+});
+
+test('schermoPerLoScript: con uno schermo (anche quello del lanciatore) non accende niente; senza xvfb dice cosa manca ed esce 1', async () => {
+  const lancia = () => { throw new Error('xvfb lanciato dove non serve'); };
+  for (const [platform, env] of [['win32', {}], ['darwin', {}], ['linux', { DISPLAY: ':99', FILO_SCHERMO_VIRTUALE: '1' }]]) {
+    const righe = [];
+    const s = await schermoPerLoScript({ platform, env, haXvfb: mai, lancia, root: ROOT, scrivi: (r) => righe.push(r), esci: mai });
+    assert.equal(s.display, '', platform);
+    assert.deepEqual(righe, [], platform);
+  }
+  const righe = [];
+  const uscite = [];
+  const s = await schermoPerLoScript({ platform: 'linux', env: { PATH: '/bin' }, haXvfb: () => false, lancia, root: ROOT,
+    scrivi: (r) => righe.push(r), esci: (c) => uscite.push(c) });
+  assert.equal(s, null);
+  assert.deepEqual(uscite, [1]);
+  assert.match(righe.join('\n'), /xvfb-run non c'è.*apt-get install -y xvfb/s);
 });
 
 test('accendiSchermo su Windows, Mac e Linux con schermo non lancia niente e non tocca l\'ambiente', async () => {

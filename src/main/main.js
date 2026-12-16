@@ -82,6 +82,8 @@ if (process.env.NODE_ENV === 'test') {
   // Niente browser né gestore file aperti dal sistema durante i test: su un contenitore
   // senza desktop l'apertura non torna mai e l'app non si chiude più.
   try { require('./test-window-mode').silenziaApertureDiSistema(require('electron').shell); } catch (_) {}
+  // Né notifiche del sistema sullo schermo di chi lavora (#453): vanno nel registro dei test.
+  try { require('./test-window-mode').silenziaNotificheDiSistema(require('electron').Notification); } catch (_) {}
   try {
     globalThis.__filoHandlers = require('./services/handlers');
     globalThis.__filoDefaults = require('./services/defaultsStore');
@@ -102,6 +104,7 @@ if (process.env.NODE_ENV === 'test') {
     globalThis.__filoUpdater = require('./updater');
     globalThis.__filoAlarmWatcher = require('./services/alarmWatcher');
     globalThis.__filoAvvisoSistema = require('./services/avvisoSistema');
+    globalThis.__filoNotificheDiProva = require('./test-window-mode').notificheDiProva;
     globalThis.__filoCancellaTutto = require('./cancellaTutto');
   } catch (_) {}
 }
@@ -407,120 +410,8 @@ app.whenReady().then(async () => {
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
 
-  // Smoke: l'ORDINE è la regola. Il sentinel è l'unica cosa che lo script fuori aspetta e va
-  // scritto PRIMA delle catture: dopo, una cattura lenta sembra un'app che non parte.
-  if (process.env.FILO_SMOKE) {
-    const fs = require('node:fs');
-    const path = require('node:path');
-    // Nessuna attesa dello smoke può durare per sempre: l'app resterebbe
-    // appesa senza dire niente.
-    const entro = (promessa, ms, cosa) => Promise.race([
-      promessa,
-      new Promise((r) => setTimeout(() => { console.log(`[smoke] ${cosa}: scaduti ${ms}ms, proseguo`); r(null); }, ms)),
-    ]);
-    const checkReady = async () => {
-      const tabs = mainWindow?._filoTabs;
-      const ready = tabs && tabs.tabs.length > 0 && tabs.tabs.some((t) => !t.loading);
-      if (!ready) { setTimeout(checkReady, 250); return; }
-      // did-stop-loading non vuol dire dipinto: un attimo al renderer.
-      await new Promise((r) => setTimeout(r, 800));
-      const outDir = path.dirname(process.env.FILO_SMOKE);
-      // Il verdetto, subito: da qui in poi è tutta diagnostica.
-      try {
-        fs.writeFileSync(process.env.FILO_SMOKE, JSON.stringify({
-          ts: new Date().toISOString(),
-          tabs: tabs.snapshot(),
-        }));
-        console.log('[smoke] sentinel scritto:', process.env.FILO_SMOKE);
-      } catch (e) { console.log('[smoke] sentinel non scritto:', e?.message || String(e)); }
-      // Senza una composizione visibile capturePage fallisce con "display
-      // surface not available", e da Node Windows non la mostra da sé.
-      try {
-        mainWindow.show();
-        mainWindow.moveTop();
-        mainWindow.focus();
-        mainWindow.setAlwaysOnTop(true);
-        console.log('[smoke] window state', JSON.stringify({
-          visible: mainWindow.isVisible(),
-          minimized: mainWindow.isMinimized(),
-          focused: mainWindow.isFocused(),
-          bounds: mainWindow.getBounds(),
-        }));
-      } catch (e) { console.log('[smoke] show/focus error', e.message); }
-      await new Promise((r) => setTimeout(r, 800));
-      const dump = async (label, wc) => {
-        console.log(`[smoke] dump:${label} start`);
-        try {
-          const img = await entro(wc.capturePage(), 15_000, `cattura ${label}`);
-          console.log(`[smoke] dump:${label} capturePage resolved, img=`, !!img, 'empty=', img?.isEmpty?.());
-          if (!img) { console.log(`[smoke] dump:${label} no img`); return; }
-          const png = img.toPNG();
-          const sz = img.getSize();
-          const file = path.join(outDir, `screenshot-${label}.png`);
-          fs.writeFileSync(file, png);
-          console.log(`[smoke] capture ${label}: ${sz.width}x${sz.height}, ${png.length} bytes → ${file}`);
-        } catch (e) {
-          console.log(`[smoke] capture ${label} threw:`, e?.stack || e?.message || String(e));
-        }
-      };
-      await dump('shell', mainWindow.webContents);
-      // Aggiro electron#24694: capturePage su una WebContentsView torna
-      // un'immagine vuota, quindi l'URL si riapre in una finestra dedicata.
-      const captureUrl = async (label, url, preloadName) => {
-        try {
-          const captureWin = new BrowserWindow({
-            width: 1280, height: 800, show: true,
-            webPreferences: {
-              // Come le schede: la pagina web col preload impacchettato, in sandbox; quella interna col suo.
-              preload: preloadName === 'page-preload.js' ? require('./preloadPacchetto').percorsoDelPreload() : path.join(__dirname, '..', 'preload', preloadName),
-              contextIsolation: preloadName !== 'internal-preload.js',
-              sandbox: preloadName !== 'internal-preload.js', nodeIntegration: false,
-            },
-          });
-          // Non è una scheda: senza il segno la pagina interna parlerebbe ai servizi come un sito (#1506).
-          captureWin.webContents._filoVistaInterna = preloadName === 'internal-preload.js';
-          captureWin.loadURL(url);
-          await entro(
-            new Promise((res) => captureWin.webContents.once('did-stop-loading', res)),
-            15_000, `attesa caricamento ${label}`,
-          );
-          captureWin.show(); captureWin.moveTop(); captureWin.focus();
-          captureWin.setAlwaysOnTop(true);
-          await new Promise((r) => setTimeout(r, 900));
-          await dump(label, captureWin.webContents);
-          return captureWin;
-        } catch (e) { console.log(`[smoke] capture ${label} failed`, e.message); return null; }
-      };
-
-      const active = tabs.tabs.find((t) => t.id === tabs.activeId);
-      if (active) {
-        const tabCaptureWin = await captureUrl('tab', active.url, 'internal-preload.js');
-        if (tabCaptureWin) tabCaptureWin.close();
-      }
-
-      // Una pagina che NON è filo://: è l'unico modo di provare i content script.
-      const testPageUrl = 'file:///' + path.join(__dirname, '..', '..', 'tests', 'fixtures', 'test-page.html').replace(/\\/g, '/');
-      const csWin = await captureUrl('test-page', testPageUrl, 'page-preload.js');
-      if (csWin) {
-        try {
-          const csDiag = await entro(csWin.webContents.executeJavaScript(
-            "({ href: location.href," +
-            " filoReady: document.documentElement.dataset.filoReady," +
-            " filoModules: document.documentElement.dataset.filoModules," +
-            " filoTheme: document.documentElement.dataset.snTheme," +
-            " filoStyleInjected: !!document.querySelector('link[href*=\"filo://style/\"]')," +
-            " linkCount: document.querySelectorAll('link[rel=stylesheet]').length })"
-          ), 10_000, 'diagnostica content-script');
-          console.log('[smoke] content-script diag:', JSON.stringify(csDiag, null, 2));
-          // Il menu del tasto destro non sta nel documento della pagina ma nello strato di una finestra di Filo (#1056):
-          // questa finestra di cattura non ce l'ha, e lo prova tests/menu-fuori-dalla-pagina.spec.mjs.
-        } catch (e) { console.log('[smoke] content-script diag failed', e.message); }
-        csWin.close();
-      }
-      setTimeout(() => app.quit(), 200);
-    };
-    setTimeout(checkReady, 500);
-  }
+  // La prova a fumo (tests/smoke.mjs): fuori da FILO_SMOKE non fa niente.
+  require('./provaAFumo').avvia({ app, BrowserWindow, finestra: () => mainWindow });
 
   // Su Mac la riapertura di Filo acceso arriva qui, non come seconda copia: stessa regola (#1606.1).
   app.on('activate', (_e, visibili) => { riaperturaDaSistema(visibili !== false); });

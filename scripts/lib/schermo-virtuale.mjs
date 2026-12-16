@@ -1,6 +1,6 @@
-// Come si apre Electron su Linux senza schermo: `xvfb-run -a` davanti a un comando (`preparaLancioElectron`, gli
-// script) o acceso dentro un processo già partito (`accendiSchermi`, il globalSetup di Playwright, #739: uno per lavoratore,
-// #2133), con la sandbox spenta; senza xvfb uno stop che dice cosa manca. Windows e Mac: invariato. Prove: schermoVirtuale.
+// Come si apre Electron su Linux senza schermo: `xvfb-run -a` davanti a un comando (`preparaLancioElectron`) o acceso dentro
+// un processo già partito (`accendiSchermi` per il globalSetup, #739, #2133; `schermoPerLoScript` per smoke e driver, #739.1),
+// con la sandbox spenta; senza xvfb uno stop che dice cosa manca. Windows e Mac: invariato. Prove: schermoVirtuale.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -136,6 +136,29 @@ export async function accendiSchermo({ env = process.env, attesaMs = 30_000, lan
       + ' con ELECTRON_DISABLE_SANDBOX=1.',
     spegni,
   };
+}
+
+/**
+ * Per uno script che apre Electron fuori da Playwright (la prova a fumo, il driver di shoot, explore e prova, #739.1):
+ * `accendiSchermo` dalla base del worker di `root`, una volta per processo. Senza xvfb stampa cosa manca ed esce 1, prima
+ * dell'errore di Chromium. Con DISPLAY già acceso (anche dal lanciatore) non accende niente: niente xvfb dentro xvfb.
+ */
+let schermoDelloScript = null;
+export function schermoPerLoScript({ root = process.cwd(), esci = (c) => process.exit(c), scrivi = (r) => console.error(r), ...opzioni } = {}) {
+  if (opzioni.env === undefined && schermoDelloScript) return schermoDelloScript;
+  const p = (async () => {
+    try {
+      const s = await accendiSchermo({ worker: datiWorker({ root }), ...opzioni });
+      if (s.nota) scrivi(s.nota);
+      return s;
+    } catch (e) {
+      scrivi(e.message);
+      esci(1);
+      return null;
+    }
+  })();
+  if (opzioni.env === undefined) schermoDelloScript = p;
+  return p;
 }
 
 /**

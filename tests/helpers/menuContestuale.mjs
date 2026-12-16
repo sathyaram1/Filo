@@ -4,7 +4,9 @@
 
 import { createRequire } from 'node:module';
 
-const { MONDO: MONDO_CONTENT_SCRIPT } = createRequire(import.meta.url)('../../src/preload/mondo-esente.js');
+// Dove sta il menu (lo strato, le viste che non sono schede, i selettori dei pannelli) lo dice src/main/postoDelMenu.js,
+// che usa anche la prova a fumo dal main (#1052.3).
+const { MONDO_CONTENT_SCRIPT, STRATO, NON_SCHEDE, SELETTORI } = createRequire(import.meta.url)('../../src/main/postoDelMenu.js');
 
 function paginaDi(scheda) {
   if (typeof scheda.context === 'function') return scheda;
@@ -16,10 +18,6 @@ function paginaDi(scheda) {
 // Il menu sta nella vista filo://menu/ sopra la scheda, qualunque riquadro l'abbia aperto, anche sulle pagine di Filo
 // (#1055.1, #1056). Con più finestre c'è uno strato per finestra: qui il primo, e `stratoConMenu` trova quello col menu
 // aperto.
-const STRATO = 'filo://menu/';
-// Le viste di Filo che non sono schede (la shell e le sue viste, lo strato dei riquadri con l'Aiuto sopra un sito): il
-// main non apre loro lo strato del menu, e il menu resta nel loro documento.
-const NON_SCHEDE = /^filo:\/\/(shell|riquadri|src)\//;
 export function superficieDelMenu(scheda) {
   const pagina = paginaDi(scheda);
   if (pagina && pagina.url().startsWith(STRATO)) return pagina;
@@ -116,14 +114,14 @@ export function menuDi(scheda) {
      */
     tastiera: (superficie.keyboard || paginaDi(scheda)?.keyboard || null),
     /** Ogni pannello del menu aperto, principale e sottomenu. */
-    pannelli: locator('.sn-menu'),
-    principale: locator('.sn-menu:not(.sn-menu-sub)'),
+    pannelli: locator(SELETTORI.pannelli),
+    principale: locator(SELETTORI.principale),
     /** La prima voce del pannello principale: la prima icona della griglia, che sta sempre in cima (#1434, #2555). */
     primaVoce: locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:visible').first(),
     /** La prima proposta del correttore: il primo testo del menu, subito sotto la griglia delle icone (#2555). */
     primaCorrezione: locator('.sn-menu:not(.sn-menu-sub) > .sn-menu-griglia + .sn-menu-correction'),
     /** Le voci: le icone della griglia (il nome sta nell'icona, nascosto alla vista) e le voci scritte dei sottomenu. */
-    voci: locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)'),
+    voci: locator(SELETTORI.voci),
     voce,
     /** Clic su una voce per il suo nome, aprendo prima il «+» se sta fra le rare. */
     scegli,
