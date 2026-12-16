@@ -70,8 +70,21 @@ test('proposto da Filo: sovrascrivere chiede col suo rischio, la copia su un fil
   const sopra = await esegui(copia(nuovo, vecchio));
   expect(sopra.executed, 'senza un sì non parte').toBe(false);
   expect(sopra.needsConfirm, 'chiede prima di partire').toBeTruthy();
-  expect(JSON.stringify(sopra.parti || sopra.describe || ''), 'il popup dice perché').toMatch(/sovrascrive/);
+  const testo = JSON.stringify(sopra.parti || sopra.describe || '');
+  expect(testo, 'il popup dice perché').toMatch(/sostituisce un file che c'è già: prima lo sposto nel cestino/);
+  expect(testo, 'e quale file va nel cestino').toContain(JSON.stringify(vecchio).slice(1, -1));
   expect(readFileSync(vecchio, 'utf8')).toBe('testo da tenere');
+
+  // #1313 — col sì il file di prima va nel cestino del sistema, poi il comando lo sostituisce: il contenuto si ritrova.
+  const sostituito = await esegui(copia(nuovo, vecchio), { confirmed: true });
+  expect(sostituito.executed, JSON.stringify(sostituito.output)).toBe(true);
+  expect(readFileSync(vecchio, 'utf8')).toBe('testo nuovo');
+  expect(sostituito.output.cestinati, 'il file di prima è passato dal cestino').toEqual([vecchio]);
+  if (process.platform === 'linux') {
+    const cestino = path.join(os.homedir(), '.local', 'share', 'Trash', 'files');
+    const dentro = readdirSync(cestino).filter((n) => n.startsWith('lettera')).map((n) => readFileSync(path.join(cestino, n), 'utf8'));
+    expect(dentro, 'nel cestino c\'è il testo di prima').toContain('testo da tenere');
+  }
 
   const terzo = path.join(dir, 'copia.txt');
   const nuova = await esegui(copia(nuovo, terzo));
