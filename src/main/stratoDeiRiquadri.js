@@ -157,6 +157,7 @@ class StratoDeiRiquadri {
     this.suPronta = pronta;
     this.suInput = input;
     this.strati = new Map(); // wc della pagina → { wc, vista, pronta, coda, aperti, riquadri, modale, inPagina }
+    this.prenotate = new Map(); // wc della pagina → { wc, trattenuti, giu }: i tasti dalla scorciatoia allo strato
     this.seguite = new WeakSet();
     this.seq = 0;
     if (win && typeof win.once === 'function') win.once('closed', () => { for (const s of [...this.strati.values()]) this._butta(s); });
