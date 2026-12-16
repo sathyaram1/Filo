@@ -13,6 +13,19 @@ const TITOLO_MAX = 120;
 
 const testo = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
+const TRATTENUTI_MAX = 500;
+const NOMI_TASTO = { Enter: 'Return', ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' };
+
+// Un tasto visto da before-input-event come lo rimanda sendInputEvent: una lettera porta anche il suo carattere.
+function eventiDi(t) {
+  const key = String(t.key || '');
+  const keyCode = NOMI_TASTO[key] || key;
+  const modifiers = [t.shift && 'shift', t.control && 'control', t.alt && 'alt', t.meta && 'meta'].filter(Boolean);
+  if (t.type === 'keyUp') return [{ type: 'keyUp', keyCode, modifiers }];
+  const out = [{ type: 'keyDown', keyCode, modifiers }];
+  if (key.length === 1 && !t.control && !t.meta) out.push({ type: 'char', keyCode: key, modifiers });
+  return out;
+}
 
 class ChatAccanto {
   constructor(win, tm) {
