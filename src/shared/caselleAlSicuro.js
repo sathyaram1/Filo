@@ -171,5 +171,5 @@
     };
   }
 
-  global.SN_CASELLE = { crea, alVolo, BATTUTA, PAUSA_MS, PAUSA_LUNGA_MS };
+  global.SN_CASELLE = { crea, alVolo, BATTUTA, PAUSA_MS, PAUSA_LUNGA_MS, PAUSA_AVVISI_MS };
 })(typeof window !== 'undefined' ? window : globalThis);
