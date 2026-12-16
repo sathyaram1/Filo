@@ -212,7 +212,7 @@
     }
     if (prog === 'scp' || prog === 'rsync' || prog === 'sftp') {
       const ops = parole.slice(1).filter((t) => !t.startsWith('-'));
-      const remoto = (t) => /^(?:[\w.-]+@)?[\w.-]+:(?![\\/])/.test(t) && !/^[A-Za-z]:/.test(t);
+      const remoto = (t) => /^(?:[\w.-]+@)?[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t);
       if (ops.length > 1 && remoto(ops[ops.length - 1])) out.push(...ops.slice(0, -1).filter((t) => !remoto(t)));
     }
     return out.filter((f) => f && f !== '-' && f !== '@-');
