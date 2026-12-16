@@ -131,6 +131,16 @@ test('C in chat, il pulsante «Export» è un link a un .txt mostrato dal browse
   } finally { await ripristina(app); await s.chiudi(); }
 });
 
+test('E clic vero sul link in scheda nuova: il file arriva', async ({ shell, openTab }) => {
+  test.setTimeout(60_000);
+  const s = await server({ 'deck.csv': { tipo: 'text/csv', corpo: Buffer.from(MAZZO), allegato: true, nuova: true, scritta: 'Export CSV' } });
+  try {
+    const scheda = await openTab(`${s.base}/decks/1`);
+    await scheda.locator('#l0').click();
+    await expect.poll(async () => (await voci(shell)).filter((v) => v.filename === 'deck.csv' && v.state === 'completed').length, { timeout: 20000 }).toBe(1);
+  } finally { await s.chiudi(); }
+});
+
 test('D in chat, il pulsante «Export CSV» è un link che si apre in una scheda nuova: Filo sa che il file è partito', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   const s = await server({ 'deck.csv': { tipo: 'text/csv', corpo: Buffer.from(MAZZO), allegato: true, nuova: true, scritta: 'Export CSV' } });
