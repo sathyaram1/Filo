@@ -78,6 +78,7 @@ test('due clic confermati uno per uno: la striscia conta i passi e «Cosa ho fat
   }
   await expect.poll(() => app.evaluate(() => globalThis.__v782.chiamate), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
   await page.waitForTimeout(6_000);
+  console.log('DIAGK', JSON.stringify(await app.evaluate(() => globalThis.__chiavi)));
   console.log('DIAG', JSON.stringify(await page.evaluate(() => ({
     righe: [...document.querySelectorAll('.dash-fuori')].map((r) => [r.dataset.compito, r.querySelectorAll('li').length, r.textContent]),
     bolle: [...document.querySelectorAll('.dash-bubble')].map((b) => b.textContent.slice(0, 160)),
