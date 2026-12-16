@@ -263,7 +263,9 @@ test('gli errori delle funzioni mascherate hanno lo stack di Chrome: il nativo e
   expect(cn.length, s.connect).toBe(rif.length - 1);
 
   const ap = righe(s.append);
-  expect(ap[0]).toMatch(/^TypeError: Failed to execute 'appendChild' on 'Node'/);
+  // La prima riga come quella di un nativo che nessuno avvolge, con lo stesso errore dei binding (#1883).
+  expect(ap[0], s.append).toBe(righe(s.gemello)[0]);
+  expect(ap[0]).toMatch(/^TypeError: .*parameter 1 is not of type 'Node'/);
   const qui = ap.findIndex((l) => PAGINA('chiamaAppend').test(l));
   expect(qui, s.append).toBeGreaterThan(0);
   expect(ap.slice(1, qui).every((l) => NATIVO.test(l)), s.append).toBe(true);
