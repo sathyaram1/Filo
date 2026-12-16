@@ -768,7 +768,7 @@
     return '';
   }
   // Perché la configurazione dei modelli non è arrivata (#3305): l'elenco chiuso sta in src/shared/configModelli.js.
-  function MOTIVI_CONFIG() {
+  function motiviConfig() {
     const CM = global.SN_CONFIG_MODELLI;
     return CM ? [...CM.MOTIVI, CM.SOLO_SISTEMA] : [];
   }
