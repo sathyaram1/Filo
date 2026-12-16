@@ -87,6 +87,7 @@ function senderInfo(event, dip = dipendenze()) {
   const { vistaInterna } = require('./services/handlers/origine');
   return {
     riserva,
+    ...(accanto ? { accanto: true } : {}),
     tab: tab ? { id: tab.id, url: tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null, paginaIgnota: tab.paginaIgnota === true } : null,
     url: wc.getURL(),
     isShell,
