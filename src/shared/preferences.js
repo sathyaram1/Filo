@@ -2791,9 +2791,9 @@
       spentoAllenta: false,
       nome: 'Segnalazione automatica dei problemi',
       stati: ['attiva', 'disattivata'],
-      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa; tenerla attiva vale 10 crediti al giorno)',
+      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa)',
       risk: 'Decide se Filo manda da solo una segnalazione anonima e generica a chi lo sviluppa quando non riesce a fare '
-        + 'una cosa: mai indirizzi né testi delle conversazioni. Spegnerla toglie anche i 10 crediti extra al giorno.',
+        + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
