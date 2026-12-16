@@ -1022,28 +1022,35 @@
 
   function saveClasse(classe, campo, valore) {
     const esito = CN.validaSceltaClasse({ classe, campo, valore });
+    const casella = `${classe}.${campo}`;
     if (!esito.ok) {
+      // Il rifiuto è la scelta più nuova della casella: un salvataggio di prima ancora per strada non lo copre.
+      if (classiInAttesa.has(casella)) nuovaScelta(`classe:${casella}`);
       mostraClassi();
       setClassiMsg(esito.testo, 'err');
       return Promise.resolve(false);
     }
     setClassiMsg('Salvo…', null);
     const nome = NOMI_CLASSE[classe];
-    return inFila('classi', async () => {
+    // La fila è una per tutta la griglia: il server risponde con tutte le classi rilette dopo la sua scrittura.
+    const attesa = { valore: esito.valore };
+    classiInAttesa.set(casella, attesa);
+    return salvaAuto(`classe:${casella}`, async (ultima) => {
       let r = null;
       try { r = await sendToMain({ type: CLASSI_SET, classe, campo, valore: esito.valore }); } catch (err) { console.error('[manage] salvataggio classe:', err); }
+      if (classiInAttesa.get(casella) === attesa) classiInAttesa.delete(casella);
       if (!r || !r.ok) {
-        mostraClassi();
-        setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
         if (r?.error) console.error('[manage] salvataggio classe:', r.error);
+        mostraClassi();
+        if (ultima()) setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
         return false;
       }
       if (r.letto && r.classi) classiLette = CN.regoleClassi(r.classi);
       else classiLette = CN.regoleClassi(Object.assign({}, classiLette, { [classe]: Object.assign({}, classiLette && classiLette[classe], { [campo]: esito.valore }) }));
       mostraClassi();
-      setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
+      if (ultima()) setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
       return true;
-    });
+    }, 'classi');
   }
 
   if (mgFixInstructionsSave) mgFixInstructionsSave.addEventListener('click', saveFixInstructions);
