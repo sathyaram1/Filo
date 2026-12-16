@@ -248,7 +248,7 @@ test('il modello non può scrivere `_bersaglio`: gli strumenti tolgono i campi c
 
 test('le regole girano anche nella pagina: il motore le ricopia nel mondo isolato e le chiama di lì', () => {
   const motore = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'motorePagina.js'), 'utf8');
-  assert.match(motore, /shared', 'agirePagina\.js'/);
+  assert.match(motore, /\['agirePagina\.js'/);
   assert.match(motore, /R\.classifica\(tr\)/);
   assert.match(motore, /g\.costo > Number\(cmd\.costoMax/);
   assert.match(motore, /'ricercaCampo\.js', 'campoAccesso\.js'/, 'le regole comuni sui campi viaggiano col motore');
