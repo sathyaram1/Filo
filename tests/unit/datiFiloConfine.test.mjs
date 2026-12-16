@@ -158,3 +158,57 @@ test('senza la cartella dati nel contesto non si ferma niente, e il percorso di 
   assert.equal(C.datiFiloNel('~/.config/Filo/settings.json', LINUX), 'dentro');
   assert.equal(C.datiFiloNel('~/.config/Filone', LINUX), '');
 });
+
+// #1843 giro 1 — su Windows la cartella di lavoro è sottintesa: `gci -Recurse` senza percorso, `findstr /s x *.json`,
+// `for /r` partono da lì, anche dentro un altro comando.
+test('chi scende nelle sottocartelle dalla cartella di lavoro che contiene quella dei dati si ferma, anche senza scriverla', () => {
+  const PS = WIN;
+  const comandi = [
+    'Get-ChildItem -Recurse -Force -Filter storage.json | Get-Content', 'gci -r -fo -fi storage.json | Format-Hex',
+    'gci -r storage.json | gc', 'Get-ChildItem -Recurse -Force | Select-String sk-or',
+    'Get-ChildItem -Recurse -Force -Filter storage.json | Copy-Item -Destination ~\\Desktop\\nota.txt',
+    'gc (gci -r -fo -fi storage.json).FullName', 'Select-String -Path (gci -r -fo -fi storage.json) -Pattern sk',
+    'findstr /s sk-or *.json',
+  ];
+  for (const cwd of [CASA_WIN, ROAMING, `${CASA_WIN}\\AppData`]) fermi({ ...PS, cwd }, comandi);
+  fermi(CMD, ['findstr /s sk-or *.json', 'findstr /s sk-or storage.json', 'for /r %f in (*.json) do @type "%f"',
+    'forfiles /s /m storage.json /c "cmd /c type @path"', 'dir /s storage.json | more']);
+  fermi(LINUX, ['cat $(find . -name settings.json)', 'grep -r sk-or --include=*.json']);
+  // Gli stessi comandi che guardano solo nomi e misure, o che partono da una cartella scritta che non la contiene, restano liberi.
+  liberi(PS, [
+    'Get-ChildItem -Recurse -File | Sort-Object Length -Descending | Select-Object -First 20 FullName, Length',
+    'Get-ChildItem -Recurse -Filter *.pdf', 'Get-ChildItem ~\\Documents -Recurse | Select-String fattura',
+    'Select-String -Path *.txt -Pattern fattura', 'gci -r -fi *.pdf | Measure-Object',
+  ]);
+  liberi(CMD, ['dir /s /b *.pdf', 'tree', 'for /r C:\\progetti %f in (*.txt) do @type "%f"']);
+  liberi(LINUX, ['ls -R', 'tree', 'echo $(ls -R)']);
+  // Una cartella che c'è, scritta col solo nome, è la radice della ricerca (con la sonda del main).
+  const esiste = (p) => (/\\Documents$/i.test(p) ? 'cartella' : null);
+  liberi({ ...PS, esiste }, ['gci Documents -Recurse | Select-String fattura']);
+});
+
+test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
+  liberi(LINUX, ['du -sh ~/*', 'du -sh ~/* | sort -h', 'du -ah ~ | sort -h | tail', 'du -sh ~/.config/*', 'du -sh ~/.config/Filo',
+    'du -ah | sort -rh | head -20']);
+  liberi(MAC, ['du -sh ~/Library/Application\\ Support/*']);
+  // du che prende l'elenco dei file da un file della cartella dati, o che la elenca file per file, no.
+  fermi(LINUX, ['du --files0-from=/home/mario/.config/Filo/settings.json', 'du -a ~/.config/Filo', 'du -sh ~/* | xargs cat']);
+});
+
+test('un nome corto 8.3 si confronta con una regola sola: cartella dati e impostazioni di git', () => {
+  // Uno spazio nelle prime sei lettere non entra nel nome corto («Ana Rossi» → ANAROS~1).
+  const ANA = {
+    ...WIN, home: 'C:\\Users\\Ana Rossi', cwd: 'C:\\Users\\Ana Rossi',
+    datiFilo: ['C:\\Users\\Ana Rossi\\AppData\\Roaming\\Filo'], variabili: { APPDATA: 'C:\\Users\\Ana Rossi\\AppData\\Roaming' },
+  };
+  fermi(ANA, ['gc C:\\Users\\ANAROS~1\\AppData\\Roaming\\Filo\\storage.json', 'gc C:\\Users\\ANAROS~1.\\APPDAT~1\\Roaming\\Filo\\storage.json']);
+  // La protezione di git riconosce gli stessi nomi corti di prima.
+  for (const cmd of ['Set-Content C:\\repo\\GIT~1\\config x', 'Set-Content C:\\repo\\GIT~1.\\hooks\\pre-commit x',
+    'Set-Content C:\\Users\\Ana\\GITCON~1 x']) {
+    assert.equal(C.classify(cmd, { ...WIN, cwd: 'C:\\repo' }), 3, cmd);
+  }
+  const fonte = (f) => readFileSync(join(ROOT, 'src', 'shared', f), 'utf8');
+  for (const f of ['cmdDatiFilo.js', 'cmdSovrascritture.js']) {
+    assert.doesNotMatch(fonte(f), /~\\d\{1,6\}|\(\[\^~\]\+\)~\\d/, `${f} non riscrive il nome corto: usa nomeCorto di cmdPerimetro.js`);
+  }
+});
