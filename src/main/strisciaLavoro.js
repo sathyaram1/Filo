@@ -75,7 +75,7 @@ function finestra() {
   const wc = win.webContents;
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('will-navigate', (e) => e.preventDefault());
-  wc.on('ipc-message', (_e, canale) => { if (canale === 'striscia:ferma') fermaDaQui('striscia'); });
+  wc.on('ipc-message', (_e, canale) => { if (canale === 'striscia:ferma') fermaDaQui(); });
   wc.on('did-finish-load', () => { if (ultimo) invia(ultimo); });
   win.on('closed', () => { win = null; });
   wc.loadURL(PAGINA).catch(() => {});
