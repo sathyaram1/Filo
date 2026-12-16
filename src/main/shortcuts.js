@@ -264,6 +264,10 @@ function dispatchOra(command, window) {
   }
   // Il tasto di Filo vale come scelta dell'utente per ciò che la scheda chiede subito dopo (appuntiDaiSiti.js).
   wc._filoScorciatoiaAlle = Date.now();
+  // I tasti battuti mentre l'Aiuto nasce sono suoi, Ctrl+V compreso (#1509.10): li trattiene lo strato da adesso.
+  if (command === 'open-help-sidebar' && tm.riquadri && !isInternalTab(active)) {
+    try { tm.riquadri.prenota(wc, require('./services/interruttoreAiuto').accesoPer(win)); } catch (_) {}
+  }
   try { target.send('shortcut:triggered', { command }); } catch (_) {
     try { wc.send('shortcut:triggered', { command }); } catch (_) {}
   }
