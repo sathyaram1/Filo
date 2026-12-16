@@ -287,7 +287,7 @@
     if (!ammessi.length) return no('esclusi', hosts.map((h) => (h && (h.name || h.tag)) || '').filter(Boolean));
     if (!(zdr instanceof Map)) return no('catalogo');
     const dichiarati = zdr.get(id) || zdr.get(idDiCatalogo(id)) || [];
-    const senza = ammessi.filter((h) => !isZdrHost(h, dichiarati));
+    const senza = hostSenzaRitenzione({ hosts, model: id, excluded: lista, zdr: dichiarati });
     if (senza.length) return no('ritenzione', senza.map((h) => h.name || h.tag));
     return weights ? { ok: true, weights } : { ok: true };
   }
