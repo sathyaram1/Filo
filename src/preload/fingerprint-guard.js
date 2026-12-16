@@ -181,7 +181,7 @@ function parteFingerprint(seed) {
 
   function canvasOffscreen(w) {
     var OC = w.OffscreenCanvas;
-    var F = family(OC, w.OffscreenCanvasRenderingContext2D, function (W, H) { return new OC(W, H); });
+    var F = family(OC, w.OffscreenCanvasRenderingContext2D, function (W, H) { return new OC(W, H); }, 'o');
     var P = F && OC.prototype;
     if (P && P.convertToBlob) {
       var oConvert = P.convertToBlob;
