@@ -1,0 +1,59 @@
+/* La striscia del lavoro fuori da Filo (#782): grande quanto la sua finestra (LARGHEZZA × ALTEZZA in
+   src/main/strisciaLavoro.js). Colori, font e tempi dal tema di Filo. */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--sn-font);
+  color: var(--sn-fg);
+  font-size: 13px;
+  user-select: none;
+}
+.striscia {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px 0 14px;
+  border-radius: 22px;
+  background: var(--sn-overlay-bg);
+  border: 1px solid var(--sn-border);
+}
+/* Il filo che corre, come nell'attesa della chat: Filo sta lavorando. Fermo, resta un nodo. */
+.filo {
+  flex: none;
+  width: 22px;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent 0, var(--sn-accent) 40%, var(--sn-accent) 60%, transparent 100%);
+  background-size: 200% 100%;
+  animation: corre calc(1.4s * var(--sn-motion, 1)) linear infinite;
+}
+.striscia.fermata .filo { animation: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sn-muted); }
+@keyframes corre { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.passo { flex: none; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.azione { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ferma {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sn-fg);
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1)) ease, border-color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.ferma:hover { background: var(--sn-hover); border-color: var(--sn-accent); }
+.ferma:active { transform: scale(0.94); }
+.ferma svg { display: block; }
+.striscia.fermata .ferma { display: none; }
