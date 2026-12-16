@@ -42,6 +42,8 @@
       case 'scrivi': return ['Scrivere ', ...con('in', c), ' questo testo:\n', cit(String((a && a.testo) ?? ''), true)];
       case 'scorri': return ['Scorrere ', ...c, ` ${VERSI[x.direzione] || 'verso il basso'}`];
       case 'tasto': {
+        // Un incolla mostra quello che arriva al campo, come una scrittura (#783).
+        if (typeof x.appunti === 'string' && x.appunti) return ['Incollare ', ...con('in', c), ' questo testo:\n', cit(x.appunti, true)];
         const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
         return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
       }
