@@ -1017,6 +1017,41 @@ dashboard scriveva "in attesa di ripresa". Adesso:
   (`statusReason: arenato`) con nota per l'owner, o un guasto che si ripete ogni
   ora si mangia le accensioni e i crediti dell'account entro sera.
 
+### 6c. I lavori approvati e mai fusi (#715, dal 2026-10-15)
+
+`revision_security` con verifica `pass` e sicurezza `pass` (o `saltato` dall'owner)
+non ha ruolo in `select`: dal #1207 la fusione la porta il server, che accende su GitHub
+gli unit sulla coppia (punta del ramo, main di adesso), ne legge l'esito e solo allora
+chiede al cancello (`channel.mergeFromState`: niente biglietto né modello, ramo e verdetti
+dallo stato registrato, stessa decisione del cancello). Se la prova o la richiesta
+cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
+(`recuperaFusioni` in `functions/src/routine/stall.js`):
+
+- il **pacemaker**, nello stesso giro degli arenati (§6a), prende chi è così da più di
+  un'ora senza semaforo vivo e senza domanda che blocca. L'ora parte dal più recente fra
+  il verdetto (`secauditAt`, o il salto dell'owner; un verdetto senza ora conta come
+  vecchio), l'ultimo tentativo e il sì dell'owner ai file protetti del server. Chi
+  aspetta il server non è fermo, salvo l'attesa degli unit che nessuno muove da tre ore
+  e l'attesa del PC. Al massimo cinque per giro, i più vecchi prima;
+- già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
+  del server ancora fuori no: lo porta il cancello del server);
+- gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
+  la pratica era arrivata al cancello; è la prova a portarla al cancello. Ogni rilancio
+  conta come un tentativo sullo stesso verdetto (`mergeFaults`);
+- gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
+  L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
+  parte server da fare → giro della routine, non il riallineamento del server, che
+  fonderebbe un insieme mai provato (al tetto dei riallineamenti va all'owner); main
+  mosso → la prova si rifà; via libera che non copre più la punta → il cancello lo
+  azzera e `select` rimanda il controllo da sé;
+- **tetto**: tre controlli rimandati di fila sullo stesso lavoro (`mergeRecoveries`: li
+  fa ripartire solo una correzione consegnata), o tre tentativi andati a vuoto sullo
+  stesso verdetto (rilanci della prova, guasti tecnici) → `design`
+  (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
+  riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
+- ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
+  (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
+
 ### 6b. Storia: la riconciliazione dell'Action (smontata)
 
 - L'Action apply-triage **riconciliava**: rilasciava claim orfani e resettava i `working`
