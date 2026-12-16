@@ -60,7 +60,7 @@ test('a Conservativo, sveglie confermate al volo dopo una lettura: consiglia Nor
 });
 
 test('nessun consiglio quando nessun livello cambierebbe quelle richieste: senza guardiano un OK resta un OK', () => {
-  assert.equal(S.valuta(voci(10, { ingressi: COMANDO, risposta: 'chiede' }), { livello: 'default', ora: ORA }), null);
+  assert.equal(S.valuta(voci(10, { livello: 'default', ingressi: COMANDO }), { livello: 'default', ora: ORA }), null);
   assert.equal(S.valuta(voci(10, { livello: 'conservativo', ingressi: LEZIONE, risposta: 'chiede' }), { livello: 'conservativo', ora: ORA }), null);
 });
 
