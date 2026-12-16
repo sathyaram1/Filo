@@ -211,10 +211,34 @@ function classificaTasto(finestra, gesto, fuoco, nodi) {
   return di(C.classifyDetail(suFuoco, 'key'));
 }
 
-/** Il livello di una scrittura che porta fuori cose lette o sapute (`_exfil` e `_exfilDa`, dalla porta delle uscite):
+/** Cosa un tasto mette nel campo: { incolla } per Ctrl+V e Maiusc+Ins, { carattere } per un tasto che scrive, {} se no. */
+function scritturaDelTasto(gesto) {
+  if (!gesto || gesto.nome !== 'tasto' || !gesto.driver) return {};
+  const grezzo = String(gesto.driver.tasto || '');
+  const tasto = minuscolo(grezzo).replace(/\s+/g, '');
+  const mod = new Set((gesto.driver.modificatori || []).map((m) => MOD[minuscolo(m).trim()] || minuscolo(m).trim()));
+  const comando = mod.has('ctrl') || mod.has('cmd') || mod.has('alt');
+  if ((comando && tasto === 'v') || (mod.has('shift') && (tasto === 'insert' || tasto === 'ins'))) return { incolla: true };
+  if (comando) return {};
+  if (['spazio', 'space', 'spacebar'].includes(tasto)) return { carattere: ' ' };
+  return [...grezzo].length === 1 ? { carattere: grezzo } : {};
+}
+
+/** Quello che il gesto porta al campo (#783): il testo di una scrittura, gli appunti di un incolla, il carattere di un tasto.
+ *  `appunti` li legge il main solo per un incolla. */
+function testoDelGesto(gesto, appunti) {
+  if (!gesto || gesto.errore) return '';
+  if (gesto.nome === 'scrivi') return String((gesto.driver && gesto.driver.testo) || '');
+  const t = scritturaDelTasto(gesto);
+  if (t.incolla) return String(appunti() || '');
+  return t.carattere || '';
+}
+const scrive = (gesto) => gesto.nome === 'scrivi' || !!(scritturaDelTasto(gesto).incolla || scritturaDelTasto(gesto).carattere);
+
+/** Il livello di un gesto che porta fuori cose lette o sapute (`_exfil` e `_exfilDa`, dalla porta delle uscite):
  *  «conferma», salvo quando il testo torna nell'applicazione da cui viene (#783, § 8). Il pavimento resta pavimento. */
 function conUscita(c, action, gesto, finestra) {
-  if (c.livello === 'floor' || gesto.nome !== 'scrivi' || !action || !action._exfil) return c;
+  if (c.livello === 'floor' || !scrive(gesto) || !action || !action._exfil) return c;
   const S = globalThis.SN_SCRITTURA_ALTRA_APP;
   const fuori = S ? S.fuoriDallApp(action._exfilDa, { applicazione: finestra.applicazione, finestra: finestra.titolo }) : [{}];
   if (!fuori.length) return c;
