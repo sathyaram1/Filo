@@ -333,5 +333,28 @@
     return stacca;
   }
 
-  global.SN_SPIEGAZIONI = { attacca, posizione };
+  // Un testo scritto dal main con una parola da spiegare (gli errori, #3305): la stessa forma che il render di
+  // filoMarkdown dà a una risposta. Senza la parola nel testo torna il testo nudo, mai un taglio.
+  function testoCon(doc, testo, spiega) {
+    const t = String(testo || '');
+    const parola = spiega && typeof spiega.parola === 'string' ? spiega.parola : '';
+    const i = parola ? t.indexOf(parola) : -1;
+    const out = doc.createElement('span');
+    if (i < 0 || !spiega.testo) { out.textContent = t; return out; }
+    const el = doc.createElement('span');
+    el.className = 'filo-spiega';
+    el.dataset.spiega = '0';
+    el.tabIndex = 0;
+    el.textContent = parola;
+    const tpl = doc.createElement('template');
+    tpl.className = 'filo-spieghe';
+    const def = doc.createElement('div');
+    def.dataset.spiegaDef = '0';
+    def.textContent = String(spiega.testo);
+    tpl.content.appendChild(def);
+    out.append(t.slice(0, i), el, t.slice(i + parola.length), tpl);
+    return out;
+  }
+
+  global.SN_SPIEGAZIONI = { attacca, posizione, testoCon };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
