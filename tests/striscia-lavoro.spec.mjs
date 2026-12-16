@@ -89,9 +89,9 @@ test('durante il compito la striscia dice l\'ultima azione e il passo; il suo qu
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 3_000 });
   expect(Date.now() - t0).toBeLessThan(3_000);
   await expect(s.locator('#passo')).toHaveText('Fermato al passo 2');
-  // Il terzo giro del modello torna dopo 6 s col suo scorrimento: non parte.
-  await page.waitForTimeout(7_500);
-  expect(scrolli(), 'nessun gesto dopo lo stop').toBe(1);
+  // Il terzo giro del modello torna dopo 10 s col suo scorrimento: non parte.
+  await page.waitForTimeout(11_000);
+  expect(scrolli(), 'nessun gesto dopo lo stop').toBe(2);
   await expect.poll(() => visibile(app), { timeout: 8_000 }).toBe(false);
   // Fermato, Filo dice fin dove è arrivato e cosa ha fatto, senza disfare.
   const riga = page.locator('.dash-fuori');
