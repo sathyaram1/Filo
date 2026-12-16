@@ -27,7 +27,8 @@ test('tempi', async () => {
   try {
     const t = await app.evaluate(async () => {
       const a = Date.now();
-      const v = await require('/tmp/filo-lavori/1/src/main/services/cronologiaAppunti.js').leggi();
+      const req = typeof require === 'function' ? require : process.mainModule.require;
+      const v = await req('/tmp/filo-lavori/1/src/main/services/cronologiaAppunti.js').leggi();
       const b = Date.now();
       await globalThis.SN_AI_CACHE.get({ provider: 'p', model: 'm', messages: [], action: 'f1' });
       const c = Date.now();
