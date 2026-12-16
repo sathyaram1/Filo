@@ -229,8 +229,12 @@ function buildAttemptChain(settings, modelRef, action) {
   // Stesso ordine di fornitori di SN_CONST.canServeAction: se le due liste
   // divergono, «pronto» e «servibile» si contraddicono in silenzio (#663).
   let out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
-  const leggera = out.length ? voceLeggera(settings, action) : null;
-  if (leggera && leggera.spenta) throw spentaInLeggera(action);
+  let leggera = out.length ? voceLeggera(settings, action) : null;
+  // Spenta vale per ciò che parte da solo: chiesta di persona, parte col ragionamento più basso (§ 6.3).
+  if (leggera && leggera.spenta) {
+    if (!require('./suRichiesta').richiesta()) throw spentaInLeggera(action);
+    leggera = { reasoning: 'off' };
+  }
   if (leggera) out = globalThis.SN_PROFILO_LEGGERO.applica(out, leggera);
   if (!out.length) {
     // Senza chiave la frase dice perché: in lista d'attesa, o l'accesso ancora in preparazione (#3148).
