@@ -207,17 +207,6 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  // Gli avvisi fuori politica in coda (#1478.1) li prende solo la pagina davanti agli occhi, nel suo frame principale:
-  // un riquadro, una scheda dietro o la home pronta in riserva li toglierebbero a chi li deve vedere.
-  on(MSG.AVVISI_IN_CODA, async (msg, sender) => {
-    const principale = !(sender && sender.frame && sender.frame.parent);
-    const davanti = !!sender && !sender.strato && principale && mittenteDavanti(sender, msg && msg.fuoco);
-    if (!davanti || !avvisiFuoriPolitica) return { ok: true, avvisi: [] };
-    const id = typeof (msg && msg.id) === 'string' ? msg.id : '';
-    // La scheda che li chiede è davanti: un avviso che lei dice già in un altro modo (la riga del ripiego) non esce.
-    return { ok: true, avvisi: avvisiFuoriPolitica.prendi(id, { scheda: sender.wc }) };
-  });
-
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
   const { spingiAllaScheda } = require('../impostazioniPerOrigine');
   // Il tetto avvisa una volta per pausa, nella scheda che l'ha toccato: chi legge sa perché qualcosa si è fermato.
