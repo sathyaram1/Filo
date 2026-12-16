@@ -157,6 +157,13 @@
     if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
     if (sub === 'filter-branch' || sub === 'filter-repo') return metti(det, 4, M.storia);
     if (sub === 'reflog' && /^(?:expire|delete)$/.test(String(resto[0]))) return metti(det, 4, M.storia);
+    if (sub === 'commit' && flag(/^--amend$/)) return metti(det, 4, M.storia);
+    // Buttare via il lavoro non salvato o un ramo non fuso: non torna, come `reset --hard`.
+    if (sub === 'checkout' && (resto.includes('--') || resto.includes('.') || flag(/^(?:-f|--force)$/))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'restore' && (!flag(/^(?:-S|--staged)$/) || flag(/^(?:-W|--worktree)$/))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'switch' && flag(/^(?:-f|--force|--discard-changes)$/)) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'stash' && /^(?:drop|clear)$/.test(String(resto[0]))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'branch' && (flag(/^(?:-D|--delete=?.*)$/) || flag(/^-d$/)) && (flag(/^-D$/) || flag(/^(?:-f|--force)$/))) return metti(det, 4, M.perdeModifiche);
     if (sub === 'clone' && det.level <= 2) {
       const ops = [];
       for (let i = 0; i < resto.length; i++) {
