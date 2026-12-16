@@ -1140,8 +1140,23 @@
     if (soglia !== '' && Number.isFinite(Number(soglia)) && Number(soglia) >= 0) {
       partial.costoModelli = { soglia: window.SN_STIMA_COSTO.soglia({ costoModelli: { soglia: Number(soglia) } }) };
     }
+    return { partial, apiKey, registry, missingNickRows, dupRows };
+  }
 
-    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
+  // Quello che la pagina ha mostrato o spedito l'ultima volta: si spedisce solo ciò che l'utente ha cambiato da allora,
+  // così un valore cambiato altrove (la chat, la pagina Crediti) non torna indietro col primo tocco qui (#1275).
+  let mostrata = null;
+  const cambiatiDa = (ora, prima) => Object.keys(ora).filter((k) => !prima || JSON.stringify(ora[k]) !== JSON.stringify(prima[k]));
+
+  // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora.
+  async function save(opts) {
+    const biglietto = caselle.spedita('pagina');
+    const avvisi = !(opts && opts.avvisi === false);
+    const { partial: ora, apiKey, registry, missingNickRows, dupRows } = leggiPagina();
+    const partial = Object.fromEntries(cambiatiDa(ora, mostrata).map((k) => [k, ora[k]]));
+    mostrata = ora;
+
+    if (Object.keys(partial).length) await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
     // La chiave messa o tolta qui decide crediti o dollari accanto ai modelli.
     if (apiKey !== chiaveDelleStime) { chiaveDelleStime = apiKey; caricaStime(); }
 
