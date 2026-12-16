@@ -36,11 +36,15 @@ export default class SpecVerdi {
     const prima = this.inCorso.get(s) || 0;
     const dopo = Math.max(0, prima + passo);
     if (dopo) this.inCorso.set(s, dopo); else this.inCorso.delete(s);
+    // Da quando gira lo spec, non il suo test di adesso: il battito lo porta al server (#3248).
+    if (dopo && !this.partiti.has(s)) this.partiti.set(s, new Date().toISOString());
     if (!prima !== !dopo) this.scriviInCorso();
   }
 
   scriviInCorso() {
-    if (this.fileInCorso) scriviJson(this.fileInCorso, { ora: new Date().toISOString(), spec: [...this.inCorso.keys()].sort() });
+    if (!this.fileInCorso) return;
+    const spec = [...this.inCorso.keys()].sort();
+    scriviJson(this.fileInCorso, { ora: new Date().toISOString(), spec, da: Object.fromEntries(spec.map((s) => [s, this.partiti.get(s)])) });
   }
 
   onTestBegin(test) { this.contaInCorso(test, 1); }
