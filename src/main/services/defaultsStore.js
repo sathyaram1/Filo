@@ -15,9 +15,9 @@ require('../../shared/routineModelli.js');
 require('../../shared/campoNumero.js');
 require('../../shared/spesaGiudici.js');
 
-const PROJECT_ID = 'filo-8b9cb';
-const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY'; // pubblica per design
-const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+const FsDoc = require('./firestoreDoc');
+const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
+const Arrivo = require('./configModelliArrivo');
 
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
