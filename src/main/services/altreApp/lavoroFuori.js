@@ -203,7 +203,7 @@ function stato() {
 }
 
 module.exports = {
-  TETTO_PASSI, GRAZIA_MS, chiaveDi, turno: turnoConAggancio, puoPartire, inizia, ferma, continua, basta, registro, stato,
+  TETTO_PASSI, GRAZIA_MS, fraseTetto, chiaveDi, turno: turnoConAggancio, puoPartire, inizia, ferma, continua, basta, registro, stato,
   _usaVista: (v) => { vista = v; },
   _azzera: () => { compiti.clear(); registri.clear(); turniSenzaCompito.clear(); mostrato = null; clearTimeout(timerNascondi); timerNascondi = null; },
 };
