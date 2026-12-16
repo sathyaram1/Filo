@@ -25,6 +25,22 @@ test('i codici che non aprono niente arrivano col numero; verifica, OTP e PIN re
   }
 });
 
+test('il possessivo e «per» non fanno di un codice innocuo un segreto; quelli che aprono qualcosa restano coperti', () => {
+  for (const t of ['Il codice del tuo abbonamento è 48291375', 'Ecco il codice del tuo abbonamento: 48291375',
+    'Il codice per il corso è 4829', "Il codice per l'esame è 48291", 'Il codice del vostro evento: 739204',
+    'Il codice del mio abbonamento è 48291375', 'Il codice per i corsi è 4829']) {
+    assert.equal(P.oscura(t), t, t);
+  }
+  for (const [t, s] of [['Il codice del tuo telefono è 4829', '4829'], ['Il codice della tua carta è 4829', '4829'],
+    ['Il codice per entrare è 4829', '4829'], ['Il codice per il cancello è 4829', '4829'], ['Il codice per la porta è 4829', '4829'],
+    ['Il codice del tuo conto è 4829', '4829'], ['Il codice del tuo account è 482913', '482913'],
+    ['Il codice per il pagamento è 482913', '482913'], ["Il codice per l'app è 482913", '482913'],
+    ['Il codice della tua verifica è 482913', '482913'], ['Il codice per il tuo PIN è 4829', '4829']]) {
+    const fuori = P.oscura(t);
+    assert.ok(!fuori.includes(s) && fuori.includes(S), t);
+  }
+});
+
 test('una password corta si toglie al suo posto e non taglia le parole che la contengono', () => {
   assert.equal(P.oscura('Password del wifi: casa\nLa casalinga del piano di sopra'), `Password del wifi: ${S}\nLa casalinga del piano di sopra`);
   assert.equal(P.oscura('Password: rosa\nLa prosa di Rosalba.'), `Password: ${S}\nLa prosa di Rosalba.`);
