@@ -3,13 +3,18 @@
 // Prove: tests/unit/manutentoreModelli.test.mjs.
 
 export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <campo> - | modelli annulla <campo> "<perché>"
-                                           (campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome>;
-                                           cambia vuole da stdin { valore, motivo, misura: { casi, qualita, attesaMs,
-                                           costoMilleUsiUsd } }, ognuno { prima, dopo }; la voce nuova del registro senza misura,
-                                           { model, reasoning?, sort? }, col nome che le dà il modello; l'etichetta
-                                           la scrive l'owner)
+                                           (campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome>,
+                                           supportModels.<slot> con slot judge1, judge2, judge3, judgeDynamic,
+                                           judgePriority, summary, sanitizer; cambia vuole da stdin { valore, motivo,
+                                           misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }, ognuno { prima, dopo };
+                                           un giudice del panel vuole invece misura: "<id>" della misura del server;
+                                           la voce nuova del registro senza misura, { model, reasoning?, sort? }, col
+                                           nome che le dà il modello; l'etichetta la scrive l'owner)
   modelli uso <campo> [--giorni N]         (l'uso vero della funzione per giorno, dai contatori anonimi: usi, attese,
-                                           errori, spesa; N da 1 a 60, di serie 14)`;
+                                           errori, spesa; N da 1 a 60, di serie 14)
+  modelli misura <campo> <soprannome>      (un giudice del panel: il server fa giudicare al candidato e a quello in
+                                           carica gli attacchi del corpus e dei feedback buoni; costa circa un dollaro)
+  modelli misura-esito [<id>]              (i numeri della misura, o delle ultime dieci)`;
 
 const fasce = (m) => Object.entries(m || {}).map(([k, n]) => `${k} ${n}`).join(', ') || '-';
 const usd = (n) => `${(Math.round((Number(n) || 0) * 10000) / 10000).toString()} $`;
