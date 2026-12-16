@@ -174,9 +174,15 @@
     if (prog === 'forfiles') return parole.some((t) => /^\/s$/i.test(t)) && !parole.some((t) => /^[/-]p$/i.test(t));
     const l = lettureDi(pezzo, prog, c);
     if (!l) return prog === 'rg';
-    const filtroOvunque = prog === 'findstr' || (prog === 'find' && qualeFind(c) === 'windows');
-    return l.some((x) => x.tipo === 'cartella' && (x.op === '.' || (filtroOvunque && !/[\\/]/.test(x.op))));
+    // Anche Get-ChildItem e dir di Windows, con le sottocartelle, cercano quel nome in ognuna: salvo una cartella che c'è.
+    const filtroOvunque = prog === 'findstr' || (prog === 'find' && qualeFind(c) === 'windows')
+      || ((forsePowerShell(c) || c.shell === 'cmd') && ELENCHI_WIN.has(prog));
+    const cartellaVera = (op) => {
+      try { return typeof c.esiste === 'function' && c.esiste(assolutoDi(dove(op, c), c)) === 'cartella'; } catch (_) { return false; }
+    };
+    return l.some((x) => x.tipo === 'cartella' && (x.op === '.' || (filtroOvunque && !/[\\/]/.test(x.op) && !cartellaVera(x.op))));
   }
+  const ELENCHI_WIN = new Set(['get-childitem', 'gci', 'ls', 'dir']);
 
   // Un comando dentro un altro (`gc (gci -r -fi x).FullName`, `cat $(find . -name x)`) che scende dalla cartella di
   // lavoro: chi riceve quei nomi apre i file, salvo chi stampa solo nomi o testo.
