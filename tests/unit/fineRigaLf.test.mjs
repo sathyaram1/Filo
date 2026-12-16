@@ -182,6 +182,7 @@ describe('fine riga: LF in ogni copia di lavoro', () => {
         'assets/dizionari/it-IT-3-0.bdic': Buffer.from([0x00]),
         'assets/icone/logo.png': Buffer.from([0x00]),
         'src/pulito.dat': Buffer.from('niente'),
+        'src/main/pesi.bin': Buffer.from([0x00]),
       };
       for (const [f, b] of Object.entries(file)) {
         mkdirSync(dirname(join(dir, f)), { recursive: true });
