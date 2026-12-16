@@ -234,6 +234,9 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   if (c.livello === 'floor') return pavimento(ora);
   const v = U.stessoBersaglio(a, ora);
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
+  // Lo stop arrivato mentre si rileggeva l'albero: il gesto non parte.
+  const fermato = fermo();
+  if (fermato) return fermato;
   const res = await driver().act({ finestra: a.idFinestra, elemento: ora.controllo || undefined }, gesto.driver);
   if (!res.ok) return no({ fallito: res.codice, perche: 'il gesto non è riuscito', motivoDriver: res.motivo, ...dovePer(a) });
   await ricordaConcessa(a);
