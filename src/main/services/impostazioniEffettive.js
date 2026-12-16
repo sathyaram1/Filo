@@ -492,11 +492,14 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   if (partial && partial.apiKeys && Object.prototype.hasOwnProperty.call(partial.apiKeys, 'openrouter')) {
     try { ownKeyBefore = String((await Storage.getSettings())?.apiKeys?.openrouter || '').trim(); } catch (_) { ownKeyBefore = null; }
   }
-  if (scelta) {
-    const Disco = require('../shim/storage');
-    if (Disco.inIncognito()) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
-  }
+  const Disco = require('../shim/storage');
+  const daIncognito = Disco.inIncognito();
+  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
   const merged = await Storage.updateSettings(partial);
+  if (!daIncognito) {
+    const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
+    Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
+  }
   if (ownKeyBefore !== null && ownKeyBefore !== String(merged?.apiKeys?.openrouter || '').trim()) {
     try { await globalThis.SN_WALLET_MAIN?.ownKeyChanged?.(); } catch (_) {}
   }
