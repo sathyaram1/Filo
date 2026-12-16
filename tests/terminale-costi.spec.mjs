@@ -139,7 +139,7 @@ test('scritto a mano: il codice di un progetto arrivato da fuori vuole la parola
   const st = await confirmState(page);
   expect(`${st.text || ''}\n${st.fuori || ''}`).toMatch(/ti fidi di chi l'ha scritto\?/);
   expect(st.hasInput, 'la prima volta vuole la parola').toBe(true);
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => existsSync(segno), { timeout: 12_000 }).toBe(true);
