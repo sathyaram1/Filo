@@ -57,6 +57,8 @@ async function apriConferma(app, page, zipPath, nome) {
 }
 
 const disco = (userData) => { try { return JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')); } catch (_) { return {}; } };
+// Gli appunti hanno un file loro (#1258).
+const appunti = (userData) => { try { return JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8')).voci; } catch (_) { return []; } };
 
 test('le schede già aperte mostrano subito le voci del backup, e i download importati restano dopo un download e un riavvio', async () => {
   const userData = cartellaTemporanea('filo-imp-vivo-');
