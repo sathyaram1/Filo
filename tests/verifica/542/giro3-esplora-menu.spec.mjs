@@ -36,7 +36,17 @@ test('tasto destro su un fornitore: Escludi lo mette fra gli esclusi, Rileggi ri
   const page = await apri(openTab);
   const righe = page.locator('#servitoList li');
   await expect(righe.nth(0)).toHaveText(/^DeepInfra\s*50% \(5\)$/);
+  await page.evaluate(() => {
+    window.__ctx = [];
+    document.addEventListener('contextmenu', (e) => window.__ctx.push([e.target.tagName, e.defaultPrevented]), true);
+    const orig = window.SN_MANAGE_MENU.apri;
+    window.SN_MANAGE_MENU.apri = (...a) => { window.__ctx.push(['apri', a[2].map((v) => v.testo)]); return orig(...a); };
+    const I = window.SN_MENU_ICONS; const ov = I.apriVoci;
+    I.apriVoci = (o) => { const r = ov(o); window.__ctx.push(['apriVoci', r]); return r; };
+  });
   await righe.nth(0).click({ button: 'right' });
+  await page.waitForTimeout(500);
+  console.log('CTX', JSON.stringify(await page.evaluate(() => window.__ctx)));
   const menu = menuDi(await stratoConMenu(page).catch(() => page));
   await page.waitForTimeout(1500);
   console.log('DIAG', JSON.stringify(await page.evaluate(() => ({
