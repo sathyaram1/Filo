@@ -101,7 +101,8 @@ test('il riassunto ha il suo slot; uno slot che il manutentore non tocca non apr
   await page.waitForTimeout(400);
   await expect(page.locator('.mg-ctxmenu')).toHaveCount(0);
   // Un modello scelto dall'owner sul riassunto parte col salvataggio, e solo lui.
-  await page.evaluate(() => window.__mgTest.smChain('summary').imposta('c'));
+  await slot(page, 'summary').locator('.sn-chain-input').first().fill('c');
+  await page.keyboard.press('Tab');
   await page.locator('#mgSmSaveBtn').click();
   await expect.poll(() => page.evaluate(() => window.__sent.filter((m) => m.type === 'support_models_update').length)).toBe(1);
   expect(await page.evaluate(() => window.__sent.find((m) => m.type === 'support_models_update').models)).toEqual({ summary: 'c' });
