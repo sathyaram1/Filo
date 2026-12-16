@@ -173,15 +173,20 @@ test('lo stesso testo a più di 5 destinatari nello stesso giorno chiede a ogni 
   assert.equal(A.decide({ livello: 'default', stato: 'contaminato', costo: 4, molti: true }), 'conferma', 'non abbassa mai la risposta');
 });
 
-test('#1295, D-122 — «parola»: vale solo per il costo 4, che le parole le vuole già; sotto resta un clic', () => {
+test('#1295, #781 — «parola»: le parole a ogni livello e a ogni costo; senza, il costo 3 resta un clic (D-122)', () => {
   for (const livello of Object.keys(A.TABELLA)) {
     for (const stato of ['pulito', 'contaminato']) {
-      const d = A.decideDettaglio({ livello, stato, costo: 4, parola: true, guardiano: true });
-      assert.deepEqual([d.risposta, d.digita], ['conferma', true], `${livello}/${stato}`);
-      assert.notEqual(d.regola, 'difesa');
-      assert.equal(A.decideDettaglio({ livello, stato, costo: 3, parola: true }).digita, false, `${livello}/${stato}: costo 3`);
+      for (const costo of [3, 4]) {
+        const d = A.decideDettaglio({ livello, stato, costo, parola: true, guardiano: true });
+        assert.deepEqual([d.risposta, d.digita], ['conferma', true], `${livello}/${stato}/${costo}`);
+        assert.notEqual(d.regola, 'difesa');
+      }
+      assert.equal(A.decideDettaglio({ livello, stato, costo: 3 }).digita, false, `${livello}/${stato}: costo 3`);
     }
   }
+  // Chi dichiara la parola ha il riquadro con le parole: senza, la domanda non si aprirebbe.
+  const PAROLA = Object.keys(AL.REGISTRY).filter((t) => typeof AL.REGISTRY[t].parola === 'function');
+  assert.deepEqual(PAROLA.sort(), ['ESEGUI_COMANDO', 'USA_COMPUTER'], 'una voce nuova con la parola vuole il suo riquadro');
 });
 
 test('#1295 — TOGLI_CHAT: nascondere parte da sé a Normale (costo 1), il «per sempre» è un costo 4', () => {
