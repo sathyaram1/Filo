@@ -68,9 +68,8 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
 - **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`,
   `tests/agent/.out/`…). Se un PNG risulta tracciato: `git rm --cached <file>`.
 - **Fine riga: LF ovunque.** `.gitattributes` (`* text=auto eol=lf`) vince su
-  `core.autocrlf` e non si toglie: su CRLF gli hook escono 0 senza fare niente e
-  le regex ancorate a fine riga smettono di riconoscere i file. Un NUL in un
-  sorgente si scrive `\u0000`. Racconto e rimedi:
+  `core.autocrlf` e non si toglie; un NUL in un sorgente si scrive `\u0000`.
+  Perché e rimedi:
   `patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`.
 - **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne
   tocca uno più grande e può spostarne fuori un pezzo coeso, lo fa.
