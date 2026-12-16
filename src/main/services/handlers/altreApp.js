@@ -16,4 +16,20 @@ module.exports = function register(on, ctx) {
     const id = msg && typeof msg.permesso === 'string' ? msg.permesso : '';
     return AltreApp.chiediPermesso(id);
   }));
+  // I nomi vengono dal sistema e la pagina li scrive come testo; quelli di Filo restano fuori come nel gate.
+  on(MSG.ALTRE_APP_APERTE, soloFilo(async () => {
+    let s = {};
+    try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+    if (!AltreApp.attiva(s)) return { ok: true, aperte: [] };
+    let w = null;
+    try { w = await AltreApp.computerDriver.windows(); } catch (_) { w = null; }
+    if (!w || !w.ok) return { ok: true, aperte: [] };
+    const { diFilo } = require('../altreApp/usoComputer');
+    const nomi = new Map();
+    for (const f of w.finestre) {
+      const nome = globalThis.SN_APP_PERMESSE.nomeSalvato(f.applicazione).slice(0, globalThis.SN_APP_PERMESSE.TETTO_NOME);
+      if (nome && !diFilo(f, process.pid) && !nomi.has(nome.toLowerCase())) nomi.set(nome.toLowerCase(), nome);
+    }
+    return { ok: true, aperte: [...nomi.values()] };
+  }));
 };
