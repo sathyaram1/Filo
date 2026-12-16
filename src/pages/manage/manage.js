@@ -2707,13 +2707,14 @@
     })));
   }
   // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
-  // `spiegazione`: una riga che informa sotto le voci, come nel tasto destro di Filo (chi ha cambiato un modello, #3180).
+  // `spiegazione`: testo che informa sotto le voci (chi ha cambiato un modello, #3180); col testo il menu resta a voci
+  // scritte, perché la griglia di una o due icone lo stringerebbe a una colonna.
   function apriMenu(x, y, voci, { spiegazione = '' } = {}) {
     closeSortMenu();
     // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
     const I = window.SN_MENU_ICONS;
-    if (!voci.some((v) => v.radio) && I && I.apriVoci
-      && I.apriVoci({ x, y, spiegazione, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
+    if (!spiegazione && !voci.some((v) => v.radio) && I && I.apriVoci
+      && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
     sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop mg-ctxmenu';
