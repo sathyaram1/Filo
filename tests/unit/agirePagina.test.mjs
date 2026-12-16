@@ -272,8 +272,8 @@ test('un link che resta sulla pagina è un pulsante: compra, invia e accede come
   for (const s of ['Concludi l\'acquisto', 'Order now', 'Jetzt kaufen', 'Finalizza l\'ordine']) {
     assert.equal(A.classifica(sulPosto(s)).genere, 'acquisto', s);
   }
-  assert.equal(A.classifica(link('Order now', 'https://negozio.example/cassa', { url: qui, gestore: true })).genere, 'acquisto', 'col gestore scritto');
-  assert.equal(A.classifica(sulPosto('Invia')).genere, 'invio');
+  assert.equal(A.classifica(link('Order now', 'https://negozio.example/fine', { url: qui, gestore: true })).genere, 'acquisto', 'col gestore scritto');
+  assert.equal(A.classifica(sulPosto('Invia', { prezzi: [] })).genere, 'invio');
   assert.equal(A.classifica(link('Compra', 'https://negozio.example/negozio', { url: qui })).genere, 'naviga', 'porta al negozio');
 });
 
