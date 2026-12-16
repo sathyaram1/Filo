@@ -30,5 +30,5 @@
     return { ok: true, numeri };
   }
 
-  global.SN_MANUTENTORE_ORDINE = Object.freeze({ ORDINE_MAX, leggiOrdine, voceDi });
+  global.SN_MANUTENTORE_ORDINE = Object.freeze({ ORDINE_MAX, leggiOrdine });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
