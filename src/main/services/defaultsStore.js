@@ -219,6 +219,7 @@ function fornitoreUsabile(nome, C = globalThis.SN_CONST || {}) {
 }
 
 function get() {
+  assicuraCopia();
   const C = globalThis.SN_CONST || {};
   const out = {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
