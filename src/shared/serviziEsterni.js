@@ -46,10 +46,10 @@
       id: 'configurazione-condivisa', nome: 'Il server di Filo, per la configurazione condivisa',
       base: [FIRESTORE],
       quando: 'avvio',
-      occasione: 'a ogni avvio, e di nuovo quando la copia in memoria è vecchia',
+      occasione: 'a ogni avvio, di nuovo quando la copia in memoria è vecchia, e a intervalli crescenti finché una lettura non riesce',
       riceve: 'niente di tuo: legge quale modello usa ogni funzione e le altre impostazioni di serie',
       frase: 'legge la configurazione condivisa',
-      dove: ['src/main/services/defaultsStore.js'],
+      dove: ['src/main/services/defaultsStore.js', 'src/main/services/firestoreDoc.js', 'src/main/services/configModelliArrivo.js'],
     },
     {
       id: 'crediti', nome: 'Il server di Filo, per i crediti',
