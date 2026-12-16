@@ -2834,7 +2834,7 @@
   // quattro non dipendono dallo stato e restano raggiungibili. True se si possono disegnare.
   function mostraSezioni() {
     const ok = sezioniAttendibili();
-    if (mgNoSections && !ok) mgNoSections.textContent = SENZA_SEZIONI_AVVISO;
+    CHIAVE.mostra(!ok);
     aggiornaSchedeVisibili();
     return ok;
   }
