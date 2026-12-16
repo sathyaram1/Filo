@@ -248,36 +248,34 @@
     return global.SN_ESTERNO;
   }
 
-  // Le righe del portafoglio (#816): saldo e quota del server, gli stessi numeri
-  // della pagina Crediti. Un saldo vecchio si dichiara, uno ignoto non si inventa.
-  function creditLinesWallet(c) {
-    const W = global.SN_WALLET;
-    const fmt = (n) => (W && W.formatCredits ? W.formatCredits(n) : String(n));
-    const out = [];
-    if (c.balance == null) {
-      out.push(c.nonRisponde
-        ? 'Saldo: non riesco a leggerlo adesso (il server dei crediti non risponde): lo trovi nella pagina Crediti. Non dare una cifra.'
-        : 'Saldo: non è ancora arrivato dal server: lo trovi nella pagina Crediti. Non dare una cifra.');
-    } else if (c.lastKnown) {
-      let quando = '';
-      const d = c.readAt ? new Date(c.readAt) : null;
-      if (d && !Number.isNaN(d.getTime())) {
-        quando = `, letto il ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })} alle ${d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
-      }
-      // Una lettura solo vecchia (lenta, o la home che non ne chiede un'altra) non è un server muto (#1353).
-      if (c.lastKnown === 'old') {
-        out.push(`Saldo: ${fmt(c.balance)} crediti (lo tiene il server${quando ? `; ${quando.slice(2)}` : ''}). È l'ultimo saldo noto: se dai la cifra dillo, altrimenti non serve.`);
-      } else {
-        const perche = c.lastKnown === 'models' ? 'il servizio dei modelli non dice il consumo' : 'il server dei crediti non risponde';
-        out.push(`Saldo: ${fmt(c.balance)} crediti. È l'ultimo saldo noto${quando}: adesso ${perche}, e se dai la cifra va detto.`);
-      }
-    } else {
-      out.push(`Saldo: ${fmt(c.balance)} crediti (lo tiene il server: è il numero della pagina Crediti)`);
+  // Le righe dell'uso della settimana (#3148), le stesse della pagina Uso di Filo: una percentuale e un giorno, mai
+  // dollari né crediti; un numero ignoto non si inventa.
+  function righeSettimana(s) {
+    const p = s.posto;
+    if (p && p.stato === 'attesa') {
+      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: Filo è al completo e lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
     }
-    if (c.dailyCredits > 0) out.push(`Ogni giorno ne arrivano altri ${fmt(c.dailyCredits)}, e si accumulano.`);
-    else if (c.dailyCredits === 0) out.push('In questo periodo non arriva una quota giornaliera.');
-    if (c.usingOwnKey) out.push('L\'utente usa la sua chiave OpenRouter: questi crediti servono solo se OpenRouter la rifiuta.');
-    if (c.keyMissing) out.push('La chiave personale non è su questo computer: i crediti ci sono, ma questa copia di Filo non li usa finché non ne chiede una nuova dalla pagina Crediti.');
+    if (!s.personale) {
+      return [s.chiavePropria
+        ? 'Filo risponde con la chiave OpenRouter dell\'utente; un posto con la settimana di Filo non c\'è ancora.'
+        : 'L\'accesso a Filo è ancora in preparazione: non c\'è una settimana da misurare.'];
+    }
+    const out = [];
+    const giorno = s.giorno || 'lunedì';
+    if (s.percentuale == null || !Number.isFinite(s.percentuale)) {
+      out.push(`Usato questa settimana: non lo so adesso, OpenRouter non l'ha detto: non dare una cifra. Si azzera ${giorno}.`);
+    } else {
+      const usato = Math.floor(s.percentuale + 1e-9);
+      out.push(`Usato questa settimana: ${usato}% del limite, resta il ${100 - usato}%. Si azzera ${giorno}. Si dice in percentuale, mai in dollari o crediti.`);
+    }
+    if (s.stato === 'limite') out.push(`Limite della settimana raggiunto: si riparte ${giorno}. Intanto l'utente può usare una sua chiave OpenRouter.`);
+    else if (s.stato === 'leggera') {
+      out.push(s.leggera && s.leggera.perche === 'freno'
+        ? 'Modalità leggera accesa per tutti: questo mese Filo ha quasi finito il budget per i modelli, e risponde con modelli più leggeri.'
+        : `Modalità leggera accesa: oltre il ${s.sogliaLeggera || 90}% della settimana Filo risponde con un modello più leggero fino a ${giorno}.`);
+    }
+    if (s.chiavePropria) out.push('L\'utente ha anche una sua chiave OpenRouter: risponde prima lei, e la settimana di Filo conta solo se OpenRouter la rifiuta.');
+    out.push('Il dettaglio è nella pagina Uso di Filo.');
     return out;
   }
 
