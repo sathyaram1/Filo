@@ -483,10 +483,29 @@
     }
   }
 
-  function renderDefaultModels(registry) {
+  // `assente`: la configurazione dei modelli non è arrivata (#3305). Al posto dell'elenco vuoto la frase della chat,
+  // col perché al passaggio e «Riprova», che la richiede subito.
+  function renderDefaultModels(registry, assente = null) {
     const host = $('defaultModelsList');
     host.innerHTML = '';
     const entries = Object.entries(registry || {});
+    if (!entries.length && assente) {
+      const frase = document.createElement('p');
+      frase.id = 'configModelliAssente';
+      frase.appendChild(window.SN_SPIEGAZIONI.testoCon(document, assente.frase, { parola: assente.parola, testo: assente.spiegazione }));
+      const riprova = document.createElement('button');
+      riprova.type = 'button';
+      riprova.className = 'sn-btn sn-btn-secondary';
+      riprova.textContent = 'Riprova';
+      riprova.title = 'Scarica di nuovo l\'elenco dei modelli';
+      riprova.addEventListener('click', () => {
+        if (riprova.disabled) return;
+        riprova.disabled = true;
+        loadDefaultModels().finally(() => { riprova.disabled = false; });
+      });
+      host.append(frase, riprova);
+      return;
+    }
     if (!entries.length) return;
 
     const head = document.createElement('div');
