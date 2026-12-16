@@ -1165,7 +1165,10 @@
     // #783 — in un'altra applicazione conta da dove viene ciò che combacia: chi decide il livello conosce il bersaglio.
     if (tipo === 'USA_COMPUTER') {
       if (!global.SN_SCRITTURA_ALTRA_APP && typeof require === 'function') require('./scritturaAltraApp.js');
-      const provenienze = global.SN_SCRITTURA_ALTRA_APP.provenienze(String(action.testo ?? action.text ?? ''), { memoria, azioni });
+      const scritto = String(action.testo ?? action.text ?? '');
+      // Senza la regola non si sa da dove viene: una scrittura vuole «conferma» (provenienze ignote).
+      if (!global.SN_SCRITTURA_ALTRA_APP) return scritto.trim() ? { ...niente, exfil: true, reason: 'non so da dove viene il testo', provenienze: null } : niente;
+      const provenienze = global.SN_SCRITTURA_ALTRA_APP.provenienze(scritto, { memoria, azioni });
       if (provenienze.length) return { ...niente, exfil: true, reason: 'contiene cose lette in questo compito o che Filo sa di te', provenienze };
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
