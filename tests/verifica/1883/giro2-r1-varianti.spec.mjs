@@ -77,13 +77,14 @@ function perIndiceSenzaContare() {
   { const s = menu(); s.options[0] = opzione(); out.selfDue = leggi(self[2]); }
   { const s = menu(); s.options.add(opzione()); out.optionsAdd = leggi(window[3]); }
   { const s = menu(); s.add(opzione()); out.selectAdd = leggi(globalThis[4]); }
+  { const s = menu(); s[0] = opzione(); out.globalThisCinque = leggi(globalThis[5]); }
   return out;
 }
 
-test('r2 menu a tendina: il riquadro preso per indice noto, senza contare le finestre, ha il rumore della pagina', async ({ openTab, testServer }) => {
+test('r1 menu a tendina: il riquadro preso per indice noto, senza contare le finestre, ha il rumore della pagina', async ({ openTab, testServer }) => {
   const { on, off } = await protettaPoiOff(openTab, testServer, perIndiceSenzaContare);
   expect(on.pagina).not.toBe(off.pagina);
-  for (const k of ['finestraZero', 'framesUno', 'selfDue', 'optionsAdd', 'selectAdd']) {
+  for (const k of ['finestraZero', 'framesUno', 'selfDue', 'optionsAdd', 'selectAdd', 'globalThisCinque']) {
     expect.soft(off[k], `${k} con Off`).toBe(off.pagina);
     expect.soft(on[k], `${k} con la protezione`).toBe(on.pagina);
   }
