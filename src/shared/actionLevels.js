@@ -1571,11 +1571,8 @@
       },
     },
     ESEGUI_COMANDO: {
-      // Filo lancia un comando nel terminale (#146.6). Il costo NON è fisso:
-      // dipende dal comando EFFETTIVO, classificato dal main (mai dall'LLM) in
-      // src/shared/cmdClassify.js. 1 = sola lettura; 2 = modifica recuperabile;
-      // 3 = cancellazioni, comandi pericolosi e qualsiasi comando non riconosciuto.
-      // Una sequenza di comandi (`&&`/`||`/`;`) prende il costo massimo dei suoi pezzi.
+      // Filo lancia un comando nel terminale (#146.6). Il costo 0–4 lo dà il comando EFFETTIVO, misurato dal main
+      // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
       // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       costo: (a) => {
@@ -1584,9 +1581,9 @@
         if (!cmd || !C) return 3;
         // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
         if (cancellaColComando(a)) return 4;
-        const lvl = C.classify(cmd, a._perimetro);
+        const costo = dettaglioComando(a).costo;
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
-        return costoIndirizzo(a, lvl === 1 || lvl === 2 || lvl === 3 ? lvl : 3);
+        return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
       parola: (a) => cancellaColComando(a),
