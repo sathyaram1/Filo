@@ -103,6 +103,10 @@ for (const [pagina, cosa] of [['/turno-modulo', 'in un modulo che si manda da sc
       await livelloAutonomia(app, 'automatico');
       const url = `${s.base}${pagina}`;
       const letta = await aperta(app, url);
+      // Fuori da un modulo vale la scelta provvisoria dell'owner (D-446): la tendina chiede se Filo ha già scritto nella pagina.
+      if (pagina === '/turno-solo') {
+        expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo «Nome»/), testo: 'Mario' })).executed).toBe(true);
+      }
       const t = numero(letta, /\[(\d+) tendina/);
       const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: t, testo: 'Venerdì 21:00' });
       await attesa(800);
