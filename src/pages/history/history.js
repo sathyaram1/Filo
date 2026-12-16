@@ -243,9 +243,8 @@
     // Clic: il dettaglio con la conversazione intera (#847). Passandoci sopra lo si chiede già: è una lettura del disco.
     wrap.tabIndex = 0;
     wrap.draggable = true;
-    // Premuto sul testo, il gesto seleziona come su ogni pagina: si trascina dalla riga in cima o dai bordi, e il clic
-    // che chiude una selezione non apre il dettaglio.
-    // Il trascinabile si decide prima della pressione: cambiarlo nel mousedown arriva tardi.
+    // Sul testo il gesto seleziona, come su ogni pagina; si trascina dalla riga in cima o dai bordi. Va deciso prima
+    // della pressione (nel mousedown arriva tardi), e il clic che chiude una selezione non apre il dettaglio.
     wrap.addEventListener('mouseover', (e) => {
       if (e.buttons) return;
       wrap.draggable = !(e.target.closest && e.target.closest('.sn-history-input, .sn-history-output, .sn-muted'));
