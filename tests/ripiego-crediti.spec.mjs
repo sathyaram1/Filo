@@ -807,15 +807,7 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Scansione</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Un testo da trascrivere</p>');
-  await page.evaluate(() => {
-    window.__toasts = [];
-    new MutationObserver((muts) => {
-      for (const m of muts) for (const n of m.addedNodes) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains('sn-toast')) window.__toasts.push(n.textContent || '');
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  });
-  const avvisi = () => page.evaluate(() => window.__toasts.join(' | '));
+  const avvisi = await osservaAvvisi(app);
   const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
 
   // «Trascrivi» (barra laterale, «Altro…»): il testo arriva coi crediti di Filo, e l'avviso lo dice.
