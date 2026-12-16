@@ -1634,7 +1634,8 @@
     const valori = [...ovunque].sort((a, b) => lungo(b) - lungo(a));
     for (const v of valori) {
       const forma = formaDelValore(v);
-      // Il valore si toglie come parola intera: la password «casa» non spezza «casalinga». Una lettera cinese o
+      // Il valore si toglie come parola intera e senza badare alle maiuscole: la password «casa» non spezza «casalinga»,
+      // «Casa77» copre anche «CASA77» (#1589.1). Una lettera cinese o
       // giapponese attaccata non è della stessa parola (FINE_VALORE), e nemmeno uno spazio codificato, anche due volte
       // («%20Mela!Verde77», «%2520Mela»: codificatiNellIndirizzo).
       const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))` : '';
