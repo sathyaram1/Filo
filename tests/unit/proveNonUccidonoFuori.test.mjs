@@ -14,6 +14,8 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Chi lancia le prove e ciò che apre per loro: girano nello stesso albero di finish:check.
 const LANCIATORI = ['scripts/run-unit-tests.mjs', 'scripts/lib/schermo-virtuale.mjs', 'scripts/lancia-electron.mjs', 'scripts/finish-local.mjs'];
 const QUESTO = 'tests/unit/proveNonUccidonoFuori.test.mjs';
+// File in cui i comandi sono dati da giudicare, mai eseguiti: col motivo.
+const SOLO_DATI = new Map([['tests/unit/cmdClassify.test.mjs', 'classifica righe di comando come testo, non le lancia']]);
 
 function fileDelleProve() {
   const tracciati = execFileSync('git', ['ls-files', '-z', 'tests'], { cwd: REPO, encoding: 'utf8' }).split('\0').filter(Boolean);
