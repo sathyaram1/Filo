@@ -273,16 +273,11 @@ test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto 
     await page.keyboard.press('Escape');
     await expect(menu.pannelli).toHaveCount(0);
   }
-  // Senza «Valuta» la conversazione resta dell'Aiuto, col suo modello: la guida sulla pagina (la voce del tasto destro
-  // apre la chat della home, #2259), qui dal canale della scheda.
-  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
-  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
-  const A = await paginaDellAiuto(app, page);
-  await A.fill('.sn-sidebar-input textarea', 'ciao');
-  await A.press('.sn-sidebar-input textarea', 'Enter');
-  await expect(A.locator('.sn-sidebar-msg-assistant', { hasText: 'Ciao.' })).toBeVisible({ timeout: 20_000 });
-  expect((await chiamate(app))[0].model).toBe(MODELLO_AIUTO);
-  expect(await valutaOggi(app), 'una domanda all’Aiuto non è una valutazione').toEqual({});
+  // Senza «Valuta» la voce dell'Aiuto apre la chat della home accanto alla pagina (#2259), e non è una valutazione.
+  await page.mouse.click(700, 500, { button: 'right' });
+  await menuDi(page).voce('Chiedi a Filo').click();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto.aperta), { timeout: 8000 }).toBe(true);
+  expect(await valutaOggi(app), 'aprire l’Aiuto non è una valutazione').toEqual({});
 });
 
 test('sul suggerimento del correttore «Valuta» c’è una volta sola e apre l’Aiuto col testo del campo', async ({ app, openTab, testServer }) => {
