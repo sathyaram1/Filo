@@ -128,7 +128,7 @@ test('dalla pagina, senza una chiave propria, un id che i crediti di Filo non pa
   const primo = riga.locator('.sn-chain-input').first();
   await primo.fill('openai/gpt-4o');
   await page.keyboard.press('Tab');
-  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/, { timeout: 6_000 });
+  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte con la chiave di Filo/, { timeout: 6_000 });
   await expect(primo).toHaveValue('deepseek');
   await page.waitForTimeout(800);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
@@ -267,7 +267,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await chat.locator('#input').fill('usa GPT-4o per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte con la chiave di Filo/);
   expect(await confirmText(chat)).toBe('');
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
@@ -299,7 +299,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await chat.locator('#input').fill('usa maestrale per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte con la chiave di Filo/);
   expect(await confirmText(chat), 'nessun OK chiesto').toBe('');
   expect((await impostazioni(app)).models.filo_chat).toBe(prima);
 
