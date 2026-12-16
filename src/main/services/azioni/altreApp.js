@@ -193,6 +193,7 @@ async function azioneUsaComputer(action) {
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
   const res = await driver().act({ finestra: a.idFinestra, elemento: ora.controllo || undefined }, gesto.driver);
   if (!res.ok) return no({ fallito: res.codice, perche: 'il gesto non è riuscito', motivoDriver: res.motivo, ...dovePer(a) });
+  await ricordaConcessa(a);
   return { executed: true, kept: false, output: { fatto: true, gesto: gesto.nome, effetto: res.effetto, ...dovePer(a) } };
 }
 
