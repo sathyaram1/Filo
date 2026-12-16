@@ -85,6 +85,22 @@ test('la corsa per il battito: fase, partenza, spec in corso con l\'ora del prim
   }
 });
 
+// Il server porta al manutentore solo le fasi del suo elenco (FASI_CORSA in routine/sessioneMorta.js di filo-security):
+// una fase rinominata qui arriverebbe come «fase non riconosciuta». Cambiando un nome, si cambia anche lì.
+test('le fasi che finish:check segna stanno nell\'elenco chiuso del server, col lotto nella forma che il server legge', () => {
+  const FASI_DEL_SERVER = ['avvio', 'controlli di logica', 'spec delle aree toccate', 'spec fra i rossi noti', 'prove importanti'];
+  const finish = readFileSync(join(REPO, 'scripts', 'finish-local.mjs'), 'utf8');
+  const corsa = readFileSync(join(REPO, 'scripts', 'lib', 'corsa-controlli.mjs'), 'utf8');
+  const nomi = [
+    ...[...corsa.matchAll(/fase: '([^']+)'/g)].map((m) => m[1]),
+    ...[...finish.matchAll(/corsa\.fase\('([^']+)'\)/g)].map((m) => m[1]),
+    ...[...finish.matchAll(/runSpecsALotti\(\w+, `([^`(]+)\(/g)].map((m) => m[1]),
+  ].map((n) => n.trim().toLowerCase());
+  assert.ok(nomi.length >= 5, `fasi trovate: ${nomi.join(', ')}`);
+  for (const n of nomi) assert.ok(FASI_DEL_SERVER.includes(n), `fase fuori dall'elenco del server: ${n}`);
+  assert.match(finish, / — lotto \$\{i \+ 1\}\/\$\{lotti\.length\}/);
+});
+
 test('gli spec scritti prima della fase di adesso sono di un lotto finito: non si portano', () => {
   const { casa, file } = casaConCorsa({
     segno: { pid: 9, inizio: '2026-12-15T05:00:00.000Z', fase: 'prove importanti', faseDa: '2026-12-15T05:40:00.000Z' },
