@@ -1,10 +1,8 @@
-// Verifica #3148, giro 1. r1: nessuna scritta che l'utente vede, né il contesto che Filo riceve su di sé, parla
-// ancora di crediti, e Filo sa dire quanto resta della settimana. r2: in modalità leggera una funzione «spenta» che
-// l'utente chiede di persona (riordina le schede) parte lo stesso. Server e OpenRouter finti come in
-// limite-ingresso-libero.spec.mjs.
+// #3148 § 7: nessuna scritta che l'utente vede, né il contesto che Filo riceve su di sé, parla ancora di crediti, e
+// Filo sa dire quanto resta della settimana. Server e OpenRouter finti come in limite-ingresso-libero.spec.mjs.
 
 import { createServer } from 'node:http';
-import { test, expect } from '../../fixtures/electron.mjs';
+import { test, expect } from './fixtures/electron.mjs';
 
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
 const PSEUDONYM = 'abcdef0123456789';
