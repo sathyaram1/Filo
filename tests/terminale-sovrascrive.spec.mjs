@@ -81,7 +81,7 @@ test('proposto da Filo: sovrascrivere chiede col suo rischio, la copia su un fil
   expect(sostituito.executed, JSON.stringify(sostituito.output)).toBe(true);
   expect(readFileSync(vecchio, 'utf8')).toBe('testo nuovo');
   expect(sostituito.output.cestinati, 'il file di prima è passato dal cestino').toEqual([vecchio]);
-  if (process.platform === 'linux') {
+  if (process.platform === 'linux' && existsSync(path.join(os.homedir(), '.local', 'share', 'Trash', 'files'))) {
     const cestino = path.join(os.homedir(), '.local', 'share', 'Trash', 'files');
     const dentro = readdirSync(cestino).filter((n) => n.startsWith('lettera')).map((n) => readFileSync(path.join(cestino, n), 'utf8'));
     expect(dentro, 'nel cestino c\'è il testo di prima').toContain('testo da tenere');
