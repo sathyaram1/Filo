@@ -731,8 +731,10 @@ module.exports = function register(on, ctx) {
 
   // I cambi ai modelli predefiniti e «Torna a prima» (#3180). Il registro passa in forma chiusa: valori di modelli,
   // numeri, e il motivo come testo, che la pagina mostra come testo. Una funzione dei due profili si riconosce con la
-  // regola dei campi con cui il server la scrive.
+  // regola dei campi con cui il server la scrive. Gli slot dei modelli di supporto (#3226) li elenca il server.
+  const SLOT_SERVIZIO_RE = /^supportModels\.[A-Za-z0-9]{1,40}$/;
   const funzioneDeiModelli = (s) => {
+    if (SLOT_SERVIZIO_RE.test(s)) return true;
     const c = globalThis.SN_POLITICA_MODELLI.campoDeiModelli(s);
     return !!c && c.radice !== 'modelRegistry';
   };
