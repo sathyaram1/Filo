@@ -84,5 +84,5 @@ function sorgenteInArrivo() {
 
 module.exports = {
   VIE_NODI, VIE_TESTO, RISCRIVONO, CORNICI, GETTER_FINESTRA, CON_SVG, CON_PRELOAD, RE_CON_PRELOAD, sorgenteSenzaPreload,
-  sorgenteInArrivo,
+  sorgenteInArrivo, CONTANO_FINESTRE,
 };
