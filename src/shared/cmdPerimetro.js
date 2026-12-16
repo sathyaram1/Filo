@@ -430,6 +430,18 @@
       .replace(/[ .]+$/, '').toLowerCase();
   }
 
+  // Un nome corto 8.3 di Windows (`AGENTI~1`, `APPLIC~1.JSO`, `GIT~1`) pu\u00f2 essere il nome lungo `nome`? Senza chiedere al
+  // disco: spazi e punti del nome lungo non entrano nel corto. Una regola sola per ogni confronto di nomi (#1843).
+  function nomeCorto(corto, nome) {
+    const m = /^([^~.\s]{1,6})~\d{1,6}(?:\.([^.]{1,3}))?$/.exec(String(corto));
+    if (!m) return false;
+    const pieno = String(nome).toUpperCase().replace(/\s+/g, '');
+    const k = pieno.lastIndexOf('.');
+    const base = (k > 0 ? pieno.slice(0, k) : pieno).replace(/\./g, '');
+    if (!base.startsWith(m[1].toUpperCase())) return false;
+    return !m[2] || (k > 0 && pieno.slice(k + 1).startsWith(m[2].toUpperCase()));
+  }
+
   function cartellaDa(r) {
     if (r === MOTIVI.sistema) return { provider: true };
     if (r === MOTIVI.rete) return { rete: true };
