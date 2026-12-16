@@ -224,7 +224,7 @@
     }
     return null;
   }
-  function scaricatoDa(prog, parole, c, raw) {
+  function scaricatoDa(prog, parole, c) {
     const arrivo = (file, url) => {
       const p = file && url ? posto(file, c) : null;
       return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
