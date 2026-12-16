@@ -38,6 +38,8 @@ html, body {
 @keyframes corre { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .passo { flex: none; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
 .azione { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tasto { flex: none; color: var(--sn-muted); font-size: 12px; }
+.tasto[hidden] { display: none; }
 .ferma {
   flex: none;
   display: inline-flex;
