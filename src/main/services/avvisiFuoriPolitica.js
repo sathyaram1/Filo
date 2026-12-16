@@ -23,10 +23,13 @@ function crea({ manda, ora = Date.now, nuovoId = () => crypto.randomUUID() } = {
     return detto || inCoda.get(k) !== voce;
   }
 
-  // Lo stesso oggetto a ogni offerta: entra nel filo una volta sola (accaduti.avviso).
+  // Lo stesso oggetto a ogni offerta: entra nel filo una volta sola (accaduti.avviso). `manda` che risponde true l'ha
+  // mostrato davanti agli occhi (la barra della finestra davanti, #1509): è preso lì.
   function offri(k, voce) {
     if (giaDetto(k, voce)) return false;
-    try { manda(voce.messaggio); } catch (_) {}
+    let mostrato = false;
+    try { mostrato = manda(voce.messaggio) === true; } catch (_) {}
+    if (mostrato) prendi(voce.messaggio.avviso);
     return true;
   }
 
