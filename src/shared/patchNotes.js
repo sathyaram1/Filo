@@ -13,6 +13,7 @@
       features: [
         { testo: 'La spiegazione estesa e l\'Aiuto sono ora la chat di Filo, aperta accanto alla pagina con la selezione già dentro: da lì gli chiedi qualsiasi cosa, anche di aprirti l\'articolo citato o di cercare, come nella home.', segnalazione: 2259 },
         { testo: 'In cima alle Preferenze, «In prova» mostra le scelte di aspetto che stiamo ancora decidendo, per ora la riga del nome nel tasto destro: puoi provarle da lì, e il tasto destro su una riga te la spiega o ti porta all\'impostazione.', segnalazione: 3073 },
+        { testo: 'Se all\'avvio la connessione non c\'è, Filo usa l\'ultimo elenco dei modelli che aveva scaricato e risponde lo stesso. Se non ne ha mai scaricato uno, lo dice, e appena torna la rete riparte da solo, anche con «Riprova».', segnalazione: 3305 },
       ],
     },
     {
