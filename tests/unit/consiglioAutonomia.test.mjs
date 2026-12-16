@@ -133,7 +133,8 @@ test('#1591: il costo del cambio dalla chat segue la direzione, in ogni coppia d
       const d = A.decideDettaglio({ livello: da, stato: 'pulito', ...AL.ingressi(azione, { impostazioni: att }) });
       assert.equal(d.risposta, sale ? 'conferma' : 'si', `${da} → ${a}`);
       const letto = A.decideDettaglio({ livello: da, stato: 'contaminato', ...AL.ingressi(azione, { impostazioni: att }) }).risposta;
-      if (sale) assert.equal(letto, 'no', `${da} → ${a}: dopo una lettura il rialzo non parte`);
+      // D-122: dopo una lettura il rialzo vuole le stesse parole, e il riquadro nomina cosa ha letto.
+      if (sale) assert.equal(letto, 'conferma', `${da} → ${a}: dopo una lettura il rialzo vuole le parole`);
       else assert.notEqual(letto, 'no', `${da} → ${a}: dopo una lettura abbassare resta possibile`);
       const info = A.infoLivello(a);
       const riga = AL.describeDone(azione);
