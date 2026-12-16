@@ -112,9 +112,9 @@
     const g = gestoAltraApp(a, x);
     const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheAltraApp(x)}.` : '';
     // #1007 — il primo OK vale anche dopo: il riquadro lo dice, perché l'utente sappia cosa concede.
-    const prima = x.primaVolta && app
-      ? ['\n\nCon OK Filo potrà usare ', app, ' anche le prossime volte; i gesti che cambiano qualcosa te li chiede comunque. '
-        + 'Lo cambi in Preferenze, alla voce Altre applicazioni.']
+    const prima = x.primaVolta
+      ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
+        + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
       : [];
     return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche, ...prima];
   }
