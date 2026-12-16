@@ -536,8 +536,10 @@ async function refreshLive() {
 // ===== Suggerimenti, e la frase quando Filo non ha un modello =====
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
 // Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
-function mostraSenzaModello(testo) {
-  homeMessageEl.textContent = testo || '';
+// `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
+function mostraSenzaModello(testo, spiega = null) {
+  if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
+  else homeMessageEl.textContent = testo || '';
   homeMessageEl.hidden = !testo;
 }
 async function loadDashboard({ force = false } = {}) {
