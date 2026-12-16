@@ -731,7 +731,8 @@ module.exports = function register(on, ctx) {
 
   // I cambi ai modelli predefiniti e «Torna a prima» (#3180). Il registro passa in forma chiusa: valori di modelli,
   // numeri, e il motivo come testo, che la pagina mostra come testo.
-  const CAMPO_MODELLI = /^(models|profiloLeggero)\.[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  // Le funzioni dei due profili, con la regola dei campi che il server usa per scriverli (#3180).
+  const CAMPO_MODELLI = { test: (s) => { const c = globalThis.SN_POLITICA_MODELLI.campoDeiModelli(s); return !!c && c.radice !== 'modelRegistry'; } };
   const valoreModello = (v) => (v === null || typeof v === 'string' ? v : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : null);
   on(MSG.MODELLI_CAMBI_GET, ownerOnly(async () => {
     let r;
