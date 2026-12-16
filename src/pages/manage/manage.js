@@ -959,7 +959,13 @@
   function mostraClassi() {
     if (!CN) return;
     for (const classe of CN.CLASSI) {
-      const r = classiLette ? classiLette[classe] : null;
+      const letta = classiLette ? classiLette[classe] : null;
+      // Una scelta ancora per strada sta sopra ciò che il server ha detto prima di riceverla.
+      let r = letta;
+      for (const campo of CAMPI_CLASSE) {
+        const att = classiInAttesa.get(`${classe}.${campo}`);
+        if (att) r = Object.assign({}, r || CN.PARTENZA_CLASSI[classe], { [campo]: att.valore });
+      }
       const sel = classiCampi.get(`${classe}.parte`);
       if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
       for (const k of CN.CAP_CLASSE) {
