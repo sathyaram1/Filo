@@ -65,6 +65,16 @@
       mdbook just starship zoxide hyperfine tokei bottom du-dust sd`,
     rubygems: `rails rake bundler rack rspec minitest puma sinatra nokogiri json pg mysql2 sqlite3 devise sidekiq
       activerecord activesupport rubocop pry byebug faraday httparty thor jekyll cocoapods fastlane colorize`,
+    flathub: `org.gimp.gimp org.videolan.vlc org.mozilla.firefox com.spotify.client com.discordapp.discord
+      org.libreoffice.libreoffice org.inkscape.inkscape org.blender.blender com.obsproject.studio org.audacityteam.audacity
+      org.kde.krita com.visualstudio.code com.google.chrome com.brave.browser org.telegram.desktop com.slack.slack
+      us.zoom.zoom com.valvesoftware.steam org.signal.signal md.obsidian.obsidian org.chromium.chromium
+      org.onlyoffice.desktopeditors com.github.tchx84.flatseal org.gnome.boxes org.qbittorrent.qbittorrent
+      io.mpv.mpv org.kde.kdenlive org.shotcut.shotcut net.lutris.lutris com.heroicgameslauncher.hgl
+      org.thunderbird.thunderbird com.bitwarden.desktop org.keepassxc.keepassxc org.darktable.darktable`,
+    snap: `vlc firefox chromium spotify discord code slack zoom-client telegram-desktop signal-desktop obsidian gimp
+      inkscape blender libreoffice thunderbird postman node go rustup kubectl helm terraform docker lxd multipass
+      notepad-plus-plus steam bitwarden keepassxc obs-studio audacity krita htop jq yq ffmpeg`,
   });
 
   // I gestori e il loro catalogo. `npx`, `pnpx`, `bunx`, `uvx`: scaricano e lanciano subito, come un'installazione.
