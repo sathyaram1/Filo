@@ -1101,17 +1101,6 @@
     });
   }
 
-  // Un avviso che il main tiene in coda (#1478.1) si prende prima di mostrarlo: chi lo prende l'ha davanti, e nessun'altra
-  // pagina lo ripete. Senza `id` quelli rimasti in coda. Se la finestra è davanti lo dice il main: il fuoco può stare sulla barra.
-  async function prendiAvvisiInCoda(id) {
-    if (IS_SUBFRAME || document.visibilityState !== 'visible' || isBlocked()) return;
-    let r = null;
-    try { r = await chrome.runtime.sendMessage({ type: MSG.AVVISI_IN_CODA, fuoco: document.hasFocus(), ...(id ? { id } : {}) }); } catch (_) { return; }
-    for (const m of (r && Array.isArray(r.avvisi) ? r.avvisi : [])) {
-      try { mostraAvviso(m); } catch (_) {}
-    }
-  }
-
   // Il segno che legge il ponte del tasto destro (page-preload.js) a ogni clic, rifatto a ogni cambio dell'elenco.
   // Spegnendosi se ne va il menu di Filo già aperto; l'Aiuto aperto resta, perché ci si sta parlando.
   function seguiSpento() {
