@@ -1124,7 +1124,7 @@
     if (!zdr) return { ok: true };
     const dichiarati = await zdrHostsOf({ apiKey, model });
     if (!Array.isArray(dichiarati)) return { ok: false, reason: 'zdrunknown', excluded: [] };
-    const senza = hosts.filter((h) => !C.isZdrHost(h, dichiarati));
+    const senza = C.hostSenzaRitenzione({ hosts, model, excluded, zdr: dichiarati });
     if (!senza.length) return { ok: true };
     return { ok: false, reason: senza.length === hosts.length ? 'zdr' : 'zdrmixed', excluded: uniqueNames(senza) };
   }
