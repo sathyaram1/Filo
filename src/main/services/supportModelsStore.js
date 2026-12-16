@@ -31,7 +31,8 @@
 //     judgeDynamic:  "flash",
 //     judgeRedTeam:  "flash",
 //     judgePriority: "flash",
-//     manageSearch:  "flash",   // ricerca fra i feedback: gira nell'app dell'owner
+//     summary:       "flash",
+//     manageSearch: "flash",   // ricerca fra i feedback: gira nell'app dell'owner
 //     manageSearchClassifier: "jev", // il suo classificatore (decisioni, non chat): gira nell'app dell'owner
 //     judgeRegistry: { "<nick>": { provider: "openrouter", model: "...", label?: "..." } },
 //   }
