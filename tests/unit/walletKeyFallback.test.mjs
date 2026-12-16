@@ -77,11 +77,11 @@ test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast 
   assert.match(CE.friendly(e402({})), /limite di questa settimana/);
 });
 
-test('chiave rifiutata in chat: la frase rimanda alla pagina Crediti, non alle Impostazioni', () => {
+test('chiave rifiutata in chat: la frase rimanda alla pagina Uso di Filo, non alle Impostazioni', () => {
   for (const st of [401, 403]) {
     const e = Object.assign(new Error(`OpenRouter ${st}: no`), { status: st, provider: 'openrouter' });
     const out = CE.friendly(e);
-    assert.match(out, /Crediti/, `status ${st}: ${out}`);
+    assert.match(out, /pagina Uso di Filo/, `status ${st}: ${out}`);
     assert.ok(!/Impostazioni/.test(out), `status ${st} rimanda ancora alle Impostazioni: ${out}`);
   }
   // Il 402 non nomina la pagina: la strada è la chiave propria, e il tasto per arrivarci lo porta chi mostra l'errore.
