@@ -230,6 +230,11 @@
     if ((prog === 'crontab' && !parole.slice(1).every((t) => t === '-l' || /^-u/.test(t)))
       || (prog === 'schtasks' && parole.some((t) => /^\/create$/i.test(t)))
       || (prog === 'reg' && /^add$/i.test(parole[1] || '') && parole.some((t) => /\\(?:run|runonce)$/i.test(t)))) return metti(det, 4, M.ingresso);
+    // Copy-Item e Move-Item fanno quello che fanno `cp` e `mv` in PowerShell: lo stesso costo, cestino compreso.
+    if (PS_COPIA[prog] && det.motivo === MOTIVI.programma && c.win && c.shell !== 'cmd') {
+      const come = P.classifyOneDet(String(raw).trim().replace(/^\S+/, PS_COPIA[prog]), c);
+      d = metti(det, costoDi(come), come.motivoCosto || come.motivo);
+    }
     const inst = P.installazione(parole);
     if (inst) d = costoInstallazione(d, inst, c);
     else if (prog === 'git') d = costoGit(d, parole, c);
