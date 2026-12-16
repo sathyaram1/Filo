@@ -74,7 +74,11 @@ function buildYouTubeCorpo() {
       if (typeof v !== 'function') return v;
       var f = R(prendi, funzioni, [t]);
       if (!f) { f = crea(null); R(metti, funzioni, [t, f]); }
-      if (!f[k] || f[k].v !== v) { var m = function () { try { return R(v, t, arguments); } catch (e) { throw pul(e); } }; f[k] = { v: v, m: nativo(m, v, typeof k === 'string' ? k : '') }; }
+      if (!f[k] || f[k].v !== v) {
+        var nome = typeof k === 'string' ? k : '';
+        var m = { [nome]() { try { return R(v, t, arguments); } catch (e) { throw pul(e); } } }[nome];
+        f[k] = { v: v, m: nativo(m, v, nome) };
+      }
       return f[k].m;
     },
     set: function (t, k, v) { return RS(t, k, v); },
