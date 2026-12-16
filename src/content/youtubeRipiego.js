@@ -11,7 +11,7 @@
 
   function riscriviRiquadro(f) {
     const Y = global.SN_YT_NOCOOKIE;
-    if (!acceso || !Y || f.__filoNocookie) return;
+    if (!acceso || !Y || f.__filoNocookie || Y.diYouTube(location.href)) return;
     const next = Y.versoNocookie(f.getAttribute('src') || '', location.href);
     if (!next || Y.comandato(next) || next === f.src) return;
     f.__filoNocookie = true;
