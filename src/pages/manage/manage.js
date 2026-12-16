@@ -484,20 +484,29 @@
     return giro;
   }
 
-  // Interruttori dell'automazione: una lettura vale per un interruttore solo se
-  // nessun suo salvataggio era per strada né è partito o arrivato nel frattempo.
+  // Campi dell'automazione: una lettura vale per un campo solo se nessun suo salvataggio era per strada né è
+  // partito o arrivato nel frattempo; la risposta di un salvataggio superato da una scelta più nuova dello stesso
+  // campo tace (`ultima()` falsa), parla solo l'ultima. `fila` separata dalla chiave per i campi che il server
+  // rilegge insieme (#675.1).
   const mosseAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  const inVoloAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  function salvaAuto(chiave, fn) {
-    mosseAuto[chiave] += 1;
-    inVoloAuto[chiave] += 1;
-    return inFila(chiave, fn).finally(() => {
+  const inVoloAuto = {};
+  const scelteAuto = {};
+  function nuovaScelta(chiave) {
+    const mia = (scelteAuto[chiave] || 0) + 1;
+    scelteAuto[chiave] = mia;
+    return () => scelteAuto[chiave] === mia;
+  }
+  function salvaAuto(chiave, fn, fila = chiave) {
+    const ultima = nuovaScelta(chiave);
+    mosseAuto[chiave] = (mosseAuto[chiave] || 0) + 1;
+    inVoloAuto[chiave] = (inVoloAuto[chiave] || 0) + 1;
+    return inFila(fila, () => fn(ultima)).finally(() => {
       mosseAuto[chiave] += 1;
       inVoloAuto[chiave] -= 1;
     });
   }
   const fotoAuto = () => Object.fromEntries(Object.keys(mosseAuto).map((k) => [k, inVoloAuto[k] ? -1 : mosseAuto[k]]));
-  const ancoraVera = (foto, k) => foto[k] !== -1 && foto[k] === mosseAuto[k];
+  const ancoraVera = (foto, k) => foto[k] !== -1 && (foto[k] || 0) === (mosseAuto[k] || 0);
 
   // ── Switch "Routine autonome" (interruttore master) ───────────────────────
   // Vive nel doc Firestore config/routines, che le routine leggono SENZA
