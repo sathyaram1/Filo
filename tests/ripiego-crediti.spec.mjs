@@ -936,7 +936,7 @@ test('(T) selezionare un testo e aprire subito il menu: la riga del ripiego sta 
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Selezione</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Un testo da spiegare</p>');
-  const avvisi = await osservaAvvisi(page);
+  const avvisi = await osservaAvvisi(app);
   const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   await selezionaColMouse(page, '#t');
   const box = await page.locator('#t').boundingBox();
