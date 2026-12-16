@@ -86,7 +86,9 @@
   function aggiornaStime() { for (const r of righe.values()) r.aggiorna(); }
 
   // Le righe non nella griglia (funzioni nascoste) restano come erano: si salva solo ciò che la pagina mostra.
+  // undefined = da non scrivere: l'owner non ha mai scritto un profilo e qui non ha toccato niente.
   function collect() {
+    if (!scritto && !toccato) return undefined;
     const out = { ...profilo };
     for (const [action, r] of righe) {
       const v = P().daScelta(r.sel.value);
