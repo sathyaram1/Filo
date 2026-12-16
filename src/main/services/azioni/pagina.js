@@ -174,7 +174,9 @@ async function azioneScrivi(action, ctx) {
   if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
-  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''));
+  const b = action._bersaglio || null;
+  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax: b && Number.isInteger(b.costo) ? b.costo : 0 });
+  if (r.cambiata) return errore('la pagina è cambiata: quella scelta adesso chiede la tua conferma. Rileggila con scheda(guarda) e riprova', { cambiata: true });
   if (r.credenziale) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
