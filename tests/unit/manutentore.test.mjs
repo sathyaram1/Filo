@@ -1484,18 +1484,43 @@ test('un ordine con chi aspetta un feedback aperto fuori dall\'ordine si rifiuta
   const r = M.rigaOrdine(['815'], indice);
   assert.match(r, /#815 \(todo, non parte: aspetta #700\)/);
   assert.match(r, /Non possono partire 1: #815 aspetta #700/);
-  // Lo strumento rifiuta prima della rete: niente scritto.
+  // Senza credenziale lo strumento rifiuta col solo indice: niente scritto.
   const dir = cartellaTemporanea('manutentore-ordine');
   const err = [];
   const e = console.error;
   console.error = (...a) => err.push(a.join(' '));
   t.after(() => { console.error = e; togliCartella(dir); });
   writeFileSync(join(dir, 'indice.json'), JSON.stringify(indice));
-  assert.equal(await M.main(['accendi', '812,815,920', '--cartella', dir]), 1);
+  assert.equal(await M.main(['accendi', '812,815,920', '--cartella', dir], { root: dir, env: {} }), 1);
   assert.match(err.join('\n'), /RIFIUTATO: nell'ordine ci sono feedback che non possono partire/);
   assert.match(err.join('\n'), /- #815 aspetta #700/);
   assert.match(err.join('\n'), /- #920 è unita nel pacchetto #950/);
   assert.match(err.join('\n'), /Non ho scritto niente/);
+});
+
+// #1680.10: chi si muove lo dice il server; l'indice locale dava per fermo un numero in mano a una sessione che aspetta
+// un feedback fuori dall'ordine, e il rifiuto divergeva dalla regola che il server usa per dire se l'ordine vale.
+test('il rifiuto di «accendi» chiede al server chi si muove: un numero che lui muove non si rifiuta, uno fermo sì', async (t) => {
+  const indice = [{ id: 'a', num: '812', stato: 'todo', attese: [] }, { id: 'b', num: '815', stato: 'todo', attese: ['700'] },
+    { id: 'c', num: '700', stato: 'todo', attese: [] }];
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], ['#815']), []);
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], []), [{ num: '815' }]);
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], null), [{ num: '815' }], 'senza risposta vale l\'indice');
+  const dir = cartellaTemporanea('manutentore-ordine-server');
+  t.after(() => togliCartella(dir));
+  writeFileSync(join(dir, 'indice.json'), JSON.stringify(indice));
+  let muove = ['812', '815'];
+  const s = serverFinto(t, {
+    stato: (b) => [200, { ok: true, viviDellaProva: b.dati.provaOrdine.filter((n) => muove.includes(n)) }],
+    ordine: (b) => [200, { ok: true, ordine: b.dati.ordine, ordineVivi: b.dati.ordine, parallelismoEffettivo: 2 }],
+  });
+  assert.equal(await M.main(['accendi', '812,815', '--cartella', dir], CHIAVE), 0, s.err.join('\n'));
+  assert.deepEqual(s.corpi.map((c) => c.op), ['stato', 'ordine'], 'prima la prova, poi la scrittura');
+  assert.deepEqual(s.corpi[0].dati, { provaOrdine: ['812', '815'] });
+  muove = ['812'];
+  assert.equal(await M.main(['accendi', '812,815', '--cartella', dir], CHIAVE), 1);
+  assert.match(s.err.join('\n'), /- #815 aspetta #700/);
+  assert.deepEqual(s.corpi.map((c) => c.op), ['stato', 'ordine', 'stato'], 'rifiutato: niente scritto');
 });
 
 test('incroci dice «non so» quando non lo può sapere: senza file, con percorsi fuori dal repo, o coi rami del server non visti', () => {

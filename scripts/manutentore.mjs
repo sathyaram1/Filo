@@ -277,6 +277,16 @@ export function bloccatiNellOrdine(numeri, indice) {
   return out;
 }
 
+/**
+ * I numeri che il rifiuto di «accendi» nomina: chi si muove lo decide il server (`vivi`, la sua regola dell'accensione,
+ * select.numeriCheSiMuovono); l'indice dice solo perché non si muove chi resta. Senza `vivi` vale il solo indice. PURA.
+ */
+export function rifiutatiNellOrdine(bloccati, vivi = null) {
+  if (!Array.isArray(vivi)) return bloccati || [];
+  const muove = new Set(vivi.map((n) => String(n).replace(/^#/, '')));
+  return (bloccati || []).filter((b) => !muove.has(String(b.num)));
+}
+
 /** Un numero che non può partire, in una riga, col rimedio. PURA. */
 export function rigaBloccato(b) {
   if (b.stato) return `#${b.num} è in ${b.stato}: aspetta l'owner, nessuna routine lo prende; toglilo dall'ordine o decidi prima`;
@@ -1803,27 +1813,33 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
   // Il controllo sui numeri prima della credenziale: un comando storto si dice anche senza chiave.
   const pre = controlliLocali(cmd, argv);
   if (pre) { console.error(`RIFIUTATO: ${pre}. Non ho scritto niente.`); return 1; }
-  // Un ordine con numeri che non possono partire si rifiuta qui, prima della credenziale: lo dice l'indice locale.
+  const { readTicket } = await import('./lib/routine-ticket.mjs');
+  const { readRole } = await import('./lib/routine-role.mjs');
+  // Biglietto e ruolo dallo stesso ambiente della chiave: chi passa `env` decide tutta la credenziale (#2918).
+  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root, { env }), ruoloDelGiro: readRole(root, { env }) });
+  // Un ordine con numeri che non possono partire si rifiuta prima di scriverlo (rifiutatiNellOrdine).
   if (cmd === 'accendi' && arg !== '--niente') {
     const numeri = leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).numeri;
     // Chi aspetta chi lo sa l'indice delle schede, che tiene solo le attese che fermano ancora (schede.mjs, apertiDaRighe).
     const { aperti: indice, fidato, creato } = leggiIndice(cartella);
     const indiceDel = creato ? creato.slice(0, 16).replace('T', ' ') : '';
-    const bloccati = bloccatiNellOrdine(numeri, indice);
+    const locali = bloccatiNellOrdine(numeri, indice);
+    let vivi = null;
+    if (locali.length && cred) {
+      const st = await chiama(cred, 'stato', { provaOrdine: numeri }).catch(() => null);
+      vivi = st && st.ok !== false && Array.isArray(st.viviDellaProva) ? st.viviDellaProva : null;
+    }
+    const bloccati = rifiutatiNellOrdine(locali, vivi);
     if (bloccati.length) {
       console.error([
         'RIFIUTATO: nell\'ordine ci sono feedback che non possono partire: non si accenderebbero mai, e un ordine di soli numeri fermi vale come nessun ordine.',
         ...bloccati.map((b) => `  - ${rigaBloccato(b)}`),
-        `Non ho scritto niente.${indiceDel ? ` Le attese sono quelle dell'indice del ${indiceDel}: se è vecchio, npm run feedback:schede -- elenca.` : ''}${indice && !fidato ? ' L\'indice non ha il timbro dello script: rilancia npm run feedback:schede -- elenca.' : ''}`,
+        `Non ho scritto niente.${indiceDel ? ` Le attese sono quelle dell'indice del ${indiceDel}: se è vecchio, npm run feedback:schede -- elenca.` : ''}${indice && !fidato ? ' L\'indice non ha il timbro dello script: rilancia npm run feedback:schede -- elenca.' : ''}${vivi ? '' : ' Il server non ha detto quali numeri muove: il rifiuto viene dal solo indice.'}`,
       ].join('\n'));
       return 1;
     }
     if (!indice) console.error('AVVISO: senza l\'indice delle schede non so chi aspetta chi: un feedback dell\'ordine che aspetta uno fuori non partirebbe, e fermerebbe gli altri primi lavori (npm run feedback:schede -- elenca).');
   }
-  const { readTicket } = await import('./lib/routine-ticket.mjs');
-  const { readRole } = await import('./lib/routine-role.mjs');
-  // Biglietto e ruolo dallo stesso ambiente della chiave: chi passa `env` decide tutta la credenziale (#2918).
-  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root, { env }), ruoloDelGiro: readRole(root, { env }) });
   // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
   if (cmd === 'transizione') {
     const { chiamaOwner } = await import('./domanda.mjs');
