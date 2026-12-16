@@ -69,6 +69,7 @@ function depositoDiSistema() {
 }
 
 function storageDiSistema() {
+  if (FUORI_DA_ELECTRON) return { leggi: async () => undefined, togli: async () => {} };
   const S = require('../shim/storage');
   return {
     async leggi() { return (await S.get(CAMPO_VECCHIO))[CAMPO_VECCHIO]; },
