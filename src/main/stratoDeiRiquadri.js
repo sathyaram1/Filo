@@ -165,6 +165,14 @@ class StratoDeiRiquadri {
 
   // RIQUADRO_APRI dal content script della pagina: il riquadro nasce nello strato, mai nel documento del sito.
   apri(sender, d) {
+    const r = this._apri(sender, d);
+    // Un riquadro che qui non nasce si apre nella pagina, o non si apre: i tasti prenotati per lui tornano a lei.
+    const p = !r.ok && sender && this.prenotate.get(sender.wc);
+    if (p) this._rilascia(p, p.wc);
+    return r;
+  }
+
+  _apri(sender, d) {
     const wc = sender && sender.wc;
     if (!vivo(wc) || !this.win || this.win.isDestroyed() || !this.scheda(wc)) return { ok: false };
     const tipo = String((d && d.tipo) || '');
