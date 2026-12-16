@@ -105,6 +105,6 @@
     return v !== e && e.startsWith(v);
   }
 
-  global.SN_CAMPO_ACCESSO = { chiedeAccesso, daProporre, parole, VALORE_MAX };
+  global.SN_CAMPO_ACCESSO = { chiedeAccesso, tipoDiAccesso, trattiDi, daProporre, parole, VALORE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_CAMPO_ACCESSO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
