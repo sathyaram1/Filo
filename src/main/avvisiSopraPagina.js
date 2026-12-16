@@ -388,21 +388,14 @@ class AvvisiSopraPagina {
   zoneDellaPagina(wc, zone, da = null) {
     if (!wc || (wc.isDestroyed && wc.isDestroyed())) return false;
     if (!this.zone.has(wc)) {
-      this.zone.set(wc, { pagina: [], strati: new Map() });
+      this.zone.set(wc, { pagina: [], strato: [] });
       // Documento nuovo: le zone del vecchio non ci sono più.
-      try { wc.on('did-navigate', () => { this.zone.set(wc, { pagina: [], strati: new Map() }); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
+      try { wc.on('did-navigate', () => { this.zone.set(wc, { pagina: [], strato: [] }); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
     }
     let z = 1;
     try { z = (da || wc).getZoomFactor() || 1; } catch (_) { z = 1; }
     const lista = zoneValide(zone).map((q) => ({ x: q.x * z, y: q.y * z, r: (q.x + q.w) * z, b: (q.y + q.h) * z, modo: q.modo }));
-    // Ogni strato sopra la pagina (il menu, i riquadri) ha le sue: uno che nasce vuoto non cancella il menu aperto (#1509.2).
-    const strati = this.zone.get(wc).strati;
-    if (da && !strati.has(da.id)) {
-      // Uno strato buttato porta via le sue zone, o la pila resterebbe nascosta sotto un riquadro che non c'è più.
-      try { da.once('destroyed', () => { strati.delete(da.id); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
-    }
-    if (da) strati.set(da.id, lista);
-    else this.zone.get(wc).pagina = lista;
+    this.zone.get(wc)[da ? 'strato' : 'pagina'] = lista;
     if (this._wcAttiva() === wc) this.posa();
     return true;
   }
