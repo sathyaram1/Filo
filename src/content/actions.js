@@ -1019,7 +1019,8 @@
         const vuoto = !((typeof esito.avviso === 'string' && esito.avviso) || LinkSospetto.avviso(esito.codici));
         if (!vuoto) riempiAvvisoLink(posto, esito);
         chrome.runtime.sendMessage({ type: MSG.LINK_JEV, url }).catch(() => null).then((j) => {
-          if (j && Array.isArray(j.codici) && posto.isConnected) riempiAvvisoLink(posto, j);
+          // Il menu vive in un documento a parte (menuNelloStrato.js): conta che il posto sia ancora nella sezione.
+          if (j && Array.isArray(j.codici) && posto.parentNode) riempiAvvisoLink(posto, j);
           else if (vuoto) posto.remove();
         });
       } else riempiAvvisoLink(posto, esito);
