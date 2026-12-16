@@ -216,7 +216,7 @@ test('dalla chat: la conferma spiega cosa si installa, e dopo «conferma» le Pr
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 10_000 }).toContain('Cua Driver');
   expect((await confirmState(chat)).text).toMatch(/ne controlla l'impronta/);
   expect((await impostazioni(app)).altreApp.enabled, 'accesa prima dell\'OK').toBe(false);
-  await fillConfirmInput(chat, 'conferma');
+  await fillConfirmWords(chat);
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'danger');
   await expect.poll(async () => (await impostazioni(app)).altreApp?.enabled, { timeout: 5_000 }).toBe(true);
