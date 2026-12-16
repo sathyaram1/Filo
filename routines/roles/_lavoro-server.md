@@ -9,7 +9,11 @@ dentro Filo: un file del server copiato lì finisce sul repo pubblico. Non copia
 
 ### Git verso filo-security: solo `git-server`
 
-Ogni comando di git che parla con GitHub (clone, ls-remote, fetch, push) passa da qui, e solo da qui. Prima chiede al
+Il clone lo prepara dispatch prima di consegnarti il ruolo, già sul ramo giusto: il blocco «Il clone di questo lavoro»,
+in fondo, dice com'è andata. `git-server clone` non lo lanci tu, nemmeno per ripetere un clone fallito: il tuo comando
+lo giudica il classificatore della sessione, che su certi lavori lo nega a ogni tentativo (#3279).
+
+Ogni altro comando di git che parla con GitHub (ls-remote, fetch, push) passa da qui, e solo da qui. Prima chiede al
 server il token del biglietto: è lì che si decide se puoi (biglietto pulito, ambito, registro del ramo). In locale il
 token va a quella sola chiamata di git: non resta nel clone, non si stampa, e aiutanti e askpass della macchina per
 quella chiamata non valgono. In cloud il token non si usa: git passa dal proxy della sessione, con le sue credenziali,
