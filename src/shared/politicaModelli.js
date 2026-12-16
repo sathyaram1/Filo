@@ -126,6 +126,18 @@
     return (Array.isArray(zdr) ? zdr : []).some((z) => (h.tag && z.tag ? low(h.tag) === low(z.tag) : !!low(h.name) && low(h.name) === low(z.name)));
   }
 
+  // Quando paga Filo vale la ritenzione zero (#831), tranne per i modelli che si comprano solo dal produttore (#904).
+  function ritenzioneZeroRichiesta(modelId) { return !producerOnlyRule(modelId); }
+
+  // La sola regola di «questi host bastano a una chiamata pagata da Filo», per le chiamate e per i cambi dei
+  // predefiniti (#3180): TUTTI gli host ammessi (non esclusi, del produttore se è solo suo) dichiarano la ritenzione
+  // zero. → gli host ammessi che non la dichiarano: [] = bastano. `zdr` = quelli dichiarati per il modello. PURA.
+  function hostSenzaRitenzione({ hosts, model, excluded, zdr } = {}) {
+    if (!ritenzioneZeroRichiesta(model)) return [];
+    const ammessi = (Array.isArray(hosts) ? hosts : []).filter((h) => h && !hostPolicyViolation(h, model, excluded));
+    return ammessi.filter((h) => !isZdrHost(h, zdr));
+  }
+
   // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): pesi chiusi comprati dal
   // produttore, che quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test).
   const NARROW_MODEL_PRODUCERS = [{ prefix: 'typesafe/', nome: 'TypeSafe' }];
