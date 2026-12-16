@@ -154,13 +154,14 @@ function movSenzaImmagine() {
   return Buffer.concat([scatola('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')), scatola('mdat', Buffer.alloc(4096, 9)), scatola('moov', scatola('mvhd', mvhd))]);
 }
 
-test('in chat, TIFF da fax, TIFF in JPEG e un MOV che non si apre prendono un nome anche dove il sistema non li legge', async ({ app }) => {
+test('in chat, TIFF da fax, TIFF in JPEG, un MOV in HEVC e un MOV che non si apre prendono un nome anche dove il sistema non li legge', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo');
   test.setTimeout(120_000);
   const dir = cartellaInCasa('filo-nomi-1829-');
   writeFileSync(join(dir, 'scan0001.tif'), Buffer.from(TIFF_G4, 'base64'));
   writeFileSync(join(dir, 'IMG_0002.tiff'), Buffer.from(TIFF_JPEG, 'base64'));
   writeFileSync(join(dir, 'IMG_4521.MOV'), movSenzaImmagine());
+  writeFileSync(join(dir, 'IMG_4522.MOV'), MOV_HEVC);
   try {
     await modelloFinto(app, [
       { text: 'Ecco i nomi.', toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
