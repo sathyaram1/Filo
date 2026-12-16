@@ -4223,8 +4223,8 @@
       ora.fidatoDallOwner = valore && ora.fiducia === 'fidato';
       // Chi aspettava la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358).
       if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-      // Un allineato fuori dalla coda solo per la fiducia ci entra con lei, come un fidato dalla nascita (#2617).
-      if (r.inCoda) ora.status = 'todo';
+      // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
+      if (r.inCoda) Object.assign(ora, { status: 'todo', statusReason: '' });
       if (selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
       renderList();
       updateTabCounts();
