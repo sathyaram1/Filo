@@ -4147,7 +4147,8 @@
     // Fidato dal manutentore: il tasto offre il sì dell'owner; la fiducia si toglie dal tasto destro.
     const on = MR.isFidato(fb) && !MR.fiduciaCheck(fb).adotta;
     const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
-    mgFiduciaBtn.hidden = !isAdmin || !c.ok;
+    // Dove c'è «Fidato e in coda» quel tasto è il suo «Segna fidato» (#3225): un tasto solo per lo stesso gesto.
+    mgFiduciaBtn.hidden = !isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
     mgFiduciaBtn.disabled = false;
     mgFiduciaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     mgFiduciaBtn.textContent = on ? '🤝 Fidato' : '🤝 Segna fidato';
