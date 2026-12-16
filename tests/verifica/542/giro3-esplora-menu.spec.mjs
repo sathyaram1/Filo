@@ -38,6 +38,12 @@ test('tasto destro su un fornitore: Escludi lo mette fra gli esclusi, Rileggi ri
   await expect(righe.nth(0)).toHaveText(/^DeepInfra\s*50% \(5\)$/);
   await righe.nth(0).click({ button: 'right' });
   const menu = menuDi(page);
+  await page.waitForTimeout(1500);
+  console.log('DIAG', JSON.stringify(await page.evaluate(() => ({
+    icons: !!window.SN_MENU_ICONS, apriVoci: !!window.SN_MENU_ICONS?.apriVoci, mm: !!window.SN_MANAGE_MENU,
+    ctx: document.querySelectorAll('.mg-ctxmenu').length, snmenu: document.querySelectorAll('.sn-menu').length,
+  }))));
+  console.log('STRATO', await menu.locator('.sn-menu').count().catch((e) => String(e)));
   await expect(menu.principale).toBeVisible();
   console.log('NOMI', JSON.stringify(await menu.nomi()));
   await menu.scegli('Escludi DeepInfra');
