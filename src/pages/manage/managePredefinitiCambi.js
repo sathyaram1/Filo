@@ -1,6 +1,6 @@
-// Modelli predefiniti: chi ha cambiato il modello di una funzione, quando e perché, e «Torna a prima» (#3180), dal tasto
-// destro sulla sua riga. Registro e annullo stanno sul server (ownerManutentore `modelli.*`): qui lettura e menu. Il
-// motivo è testo del manutentore o dell'owner, e si mostra come testo. Prove: tests/modelli-cambi-gestione.spec.mjs.
+// Modelli predefiniti e modelli di supporto: chi ha cambiato un modello, quando e perché, e «Torna a prima» (#3180, #3226),
+// dal tasto destro sulla sua riga. Registro e annullo stanno sul server (ownerManutentore `modelli.*`): qui lettura e menu.
+// Il motivo si mostra come testo. Prove: tests/modelli-cambi-gestione.spec.mjs, tests/modelli-servizio-gestione.spec.mjs.
 
 (function () {
   'use strict';
