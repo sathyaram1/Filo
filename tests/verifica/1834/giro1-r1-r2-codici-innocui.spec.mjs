@@ -1,5 +1,5 @@
 // Verifica #1834 giro 1: la chat che legge una pagina deve mandare al modello col numero anche i codici innocui scritti
-// come etichetta con l'iniziale maiuscola (r1) o col possessivo (r2); il codice di verifica resta coperto.
+// come etichetta con l'iniziale maiuscola (r1); il codice di verifica resta coperto.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
