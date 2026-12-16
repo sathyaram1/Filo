@@ -91,3 +91,53 @@ test('la fiducia in un autore: la prima volta la parola, dopo il sì un OK, e in
   const ancora = await esegui(app, action);
   expect(ancora.needsConfirm, 'tolta la fiducia, torna la parola').toBe(3);
 });
+
+test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nome sbagliato resta al suo posto', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-1313-mano-');
+  const nuovo = path.join(dir, 'bozza.txt');
+  const vecchio = path.join(dir, 'tesi-finale.txt');
+  writeFileSync(nuovo, 'la bozza');
+  writeFileSync(vecchio, 'la tesi intera');
+  await spiaDelCestino(app);
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+
+  // Un nome sbagliato: la copia fallisce, e la tesi non deve sparire nel cestino per niente.
+  await input.fill(`/cp "${path.join(dir, 'bozzza.txt')}" "${vecchio}"`);
+  await input.press('Enter');
+  await clickConfirm(page, 'ok', { timeout: 10_000 });
+  await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 12_000 });
+  expect(await cestinati(app), 'senza la sorgente niente va nel cestino').toEqual([]);
+  expect(readFileSync(vecchio, 'utf8')).toBe('la tesi intera');
+
+  await input.fill(`/cp "${nuovo}" "${vecchio}"`);
+  await input.press('Enter');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  expect((await confirmState(page)).fuori || '').toMatch(/prima lo sposto nel cestino/);
+  await clickConfirm(page, 'ok');
+  await expect.poll(() => readFileSync(vecchio, 'utf8'), { timeout: 12_000 }).toBe('la bozza');
+  expect(await cestinati(app), 'il testo di prima è passato dal cestino del sistema').toEqual([{ p: vecchio, testo: 'la tesi intera' }]);
+});
+
+test('scritto a mano: il codice di un progetto arrivato da fuori vuole la parola, e dopo l\'autore è fidato', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-1313-mano-fiducia-');
+  const progetto = path.join(dir, 'progetto');
+  mkdirSync(progetto);
+  const script = path.join(progetto, 'ciao.js');
+  const segno = path.join(progetto, 'partito.txt');
+  writeFileSync(script, `require('fs').writeFileSync(${JSON.stringify(segno)}, 'si')`);
+  await app.evaluate((_e, [k, v]) => globalThis.SN_STORAGE.setRaw(k, v), [CHIAVE, { fidati: [], arrivati: [{ percorso: progetto, autore: 'github.com/caio', cartella: true }] }]);
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+  await input.fill(`/node "${script}"`);
+  await input.press('Enter');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const st = await confirmState(page);
+  expect(`${st.text || ''}\n${st.fuori || ''}`).toMatch(/ti fidi di chi l'ha scritto\?/);
+  expect(st.hasInput, 'la prima volta vuole la parola').toBe(true);
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(() => existsSync(segno), { timeout: 12_000 }).toBe(true);
+  await expect.poll(async () => (await disco(app)).fidati).toEqual(['github.com/caio']);
+});
