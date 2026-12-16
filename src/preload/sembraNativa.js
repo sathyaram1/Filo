@@ -137,7 +137,9 @@ const PULISCI = `var pulisci = (function () {
       }
       try { e.stack = v; } catch (x) {}
       return e;
-    };
+    }
+    pulisci.scatta = scatta;
+    return pulisci;
   })();`;
 
 // `travesti(m, orig)`: a `m` la lunghezza di `orig` e il suo prototipo, anche quando `orig` è di un'altra finestra: un
