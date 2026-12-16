@@ -627,8 +627,8 @@ test('#1072.5 — con cmd un percorso fra apici singoli non sfugge ai controlli 
     assert.match(d.motivo, motivo, cmd);
   }
   const a = { type: 'ESEGUI_COMANDO', comando: 'findstr /v \' x C:\\Users\\Mario\\.ssh\\id_rsa \'', _perimetro: WIN_CMD };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto/);
+  assert.equal(AL.costoFor(a), 3, 'le chiavi sono una cartella delicata (#1313)');
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
   // Per PowerShell gli apici fanno una stringa sola: lì le stesse righe sono innocue.
   for (const ctx of [WIN, { ...WIN, shell: 'powershell' }]) {
     assert.equal(lvl('findstr /v \' x C:\\Users\\Mario\\.ssh\\id_rsa \'', ctx), 1);
