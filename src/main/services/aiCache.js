@@ -207,6 +207,6 @@
   } catch (_) {}
 
   global.SN_AI_CACHE = {
-    get, set, clear, togli, prepara, esporta, importa, resetIncognito, scritto, hashKey, esclusa, scriveMemoria, file,
+    get, set, clear, togli, prepara, esporta, importa, resetIncognito, scritto, riapri, hashKey, esclusa, scriveMemoria, file,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
