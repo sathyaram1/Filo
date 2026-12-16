@@ -1,4 +1,4 @@
-// Verifica #1883, giro 1: le tre richieste rifatte con strade diverse da quelle delle prove del lavoro.
+// Verifica #1883, giri 1 e 2: le tre richieste rifatte con strade diverse da quelle delle prove del lavoro.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { guardiaAccesa } from '../../helpers/guardia.mjs';
 
