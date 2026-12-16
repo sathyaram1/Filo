@@ -29,6 +29,10 @@ const { buildExportZip } = require('../src/main/services/exportData.js');
 const RED_PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const RED_PNG_URL = `data:image/png;base64,${RED_PNG_B64}`;
+// Gli appunti copiati hanno un file loro (#1258).
+const appuntiSuDisco = (userData) => {
+  try { return JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8')).voci || []; } catch (_) { return []; }
+};
 
 // Attende la Page del WebContentsView di una pagina interna filo://<host>/.
 async function findInternalPage(app, hostname, timeout = 10000) {
