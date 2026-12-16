@@ -39,7 +39,7 @@
     if (c.note && r && typeof r === 'object') {
       const assoluto = assolutoDi(r, c);
       c.note.sostituiti.push(assoluto);
-      const servono = sorgenti.map((s) => dove(String(s || ''), c)).filter((x) => x && typeof x === 'object').map((x) => assolutoDi(x, c));
+      const servono = sorgenti.filter((s) => s && !JOLLY.test(s) && s !== '$ignoto').map((s) => dove(String(s), c)).filter((x) => x && typeof x === 'object').map((x) => assolutoDi(x, c));
       if (servono.length && c.note.servono) c.note.servono.set(assoluto, servono);
     }
     return SOVRASCRIVE;
