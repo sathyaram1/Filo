@@ -87,12 +87,30 @@
     } catch (_) { return ''; }
   }
 
-  // Quello che l'utente scrive o incolla al posto di un sito («https://www.Docs.Google.com/x», «*.sito.it», «"sito.it",»)
-  // ridotto al nome con cui il sito si confronta («docs.google.com»); '' se non è un sito. Una sola per tutti gli elenchi (#843).
+  // Un nome noto scritto senza estensione è il sito che vuol dire (#590.7). Solo nomi con un sito unico nel mondo:
+  // amazon, google, ebay cambiano col paese e restano scartati con l'avviso.
+  const NOTI = {
+    facebook: 'facebook.com', instagram: 'instagram.com', youtube: 'youtube.com', tiktok: 'tiktok.com',
+    twitter: 'x.com', reddit: 'reddit.com', netflix: 'netflix.com', twitch: 'twitch.tv', linkedin: 'linkedin.com',
+    pinterest: 'pinterest.com', tumblr: 'tumblr.com', snapchat: 'snapchat.com', whatsapp: 'whatsapp.com',
+    telegram: 'telegram.org', discord: 'discord.com', spotify: 'spotify.com', wikipedia: 'wikipedia.org',
+    github: 'github.com', chatgpt: 'chatgpt.com', quora: 'quora.com', threads: 'threads.net', bluesky: 'bsky.app',
+    vimeo: 'vimeo.com', dailymotion: 'dailymotion.com', imdb: 'imdb.com', booking: 'booking.com', airbnb: 'airbnb.com',
+  };
+
+  // Quello che l'utente scrive o incolla al posto di un sito («https://www.Docs.Google.com/x», «*.sito.it», «"sito.it",»,
+  // una regola adblock «||sito.it^$third-party») ridotto al nome con cui il sito si confronta («docs.google.com»); ''
+  // se non è un sito. Una sola per tutti gli elenchi, pagine e chat (#843, #1275).
   function daScritto(raw) {
     let s = String(raw == null ? '' : raw).trim().toLowerCase()
-      .replace(/^["'«(]+|["'»),.;]+$/g, '').replace(/^([a-z]+:\/\/)?\*?\.+/, '$1');
+      .replace(/^["'«(]+|["'»),.;]+$/g, '');
+    // Un'eccezione adblock («@@») dice di NON bloccare, una regola «##» nasconde un pezzo di pagina: nessuna delle due
+    // vuol dire il sito intero, e si scartano con l'avviso invece di ribaltarne il senso.
+    if (/^@@|#@?#/.test(s)) return '';
+    if (/^\|/.test(s) || s.includes('^')) s = s.replace(/^\|\|?/, '').replace(/[\^$].*$/, '').replace(/\|$/, '');
+    s = s.replace(/^([a-z]+:\/\/)?\*?\.+/, '$1');
     if (!s) return '';
+    if (Object.prototype.hasOwnProperty.call(NOTI, s)) return NOTI[s];
     // URL scrive un nome accentato (münchen.de) nella forma ASCII con cui il sito si confronta.
     try {
       s = new URL(s.includes('://') ? s : `http://${s}`).hostname;
