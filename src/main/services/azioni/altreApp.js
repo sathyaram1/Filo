@@ -10,15 +10,22 @@ const Storage = globalThis.SN_STORAGE;
 const driver = () => require('../altreApp').computerDriver;
 const accesa = (s) => require('../altreApp').attiva(s);
 const pidFilo = () => process.pid;
-const leggiAppunti = () => { try { return require('electron').clipboard.readText(); } catch (_) { return ''; } };
+// Gli appunti si leggono solo per un incolla; la lettura può essere asincrona (appuntiDaiSiti.js).
+async function testoDelGesto(gesto) {
+  let appunti = '';
+  if (U.scritturaDelTasto(gesto).incolla) {
+    try { appunti = String((await require('electron').clipboard.readText()) || ''); } catch (_) {}
+  }
+  return U.testoDelGesto(gesto, () => appunti);
+}
 // Gli appunti che un incolla porta al campo: il riquadro li mostra e all'atto devono essere gli stessi (#783).
 const appuntiDi = (gesto, testo) => (U.scritturaDelTasto(gesto).incolla ? { appunti: String(testo ?? '') } : {});
 
 // Prima della porta delle uscite: quello che il gesto porta al campo lo scrive il main, mai il modello (#783).
-function primaDellUscita(action) {
+async function primaDellUscita(action) {
   delete action._scritto;
   const gesto = U.gestoDi(action);
-  if (!gesto.errore) action._scritto = { ora: U.testoDelGesto(gesto, leggiAppunti) };
+  if (!gesto.errore) action._scritto = { ora: await testoDelGesto(gesto) };
   return null;
 }
 
