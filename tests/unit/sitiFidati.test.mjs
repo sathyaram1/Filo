@@ -54,7 +54,7 @@ const finito = () => new Promise((r) => setTimeout(r, 0));
 
 test('la voce di un sito è quella del «Continua»: il sito, o la pagina su una piattaforma dove chiunque pubblica', () => {
   assert.equal(SB.voceFidata('paypak.com'), 'paypak.com');
-  assert.equal(SB.voceFidata('https://login.Team.com/accesso'), 'paypak.com');
+  assert.equal(SB.voceFidata('https://login.Paypak.com/accesso'), 'paypak.com');
   assert.equal(SB.voceFidata('https://docs.google.com/forms/d/e/MODULO-A/viewform'), 'docs.google.com/forms/d/e/MODULO-A/viewform');
   assert.equal(SB.voceFidata('   '), null);
 });
