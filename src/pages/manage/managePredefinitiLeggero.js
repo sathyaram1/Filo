@@ -88,6 +88,24 @@
 
   function aggiornaStime() { for (const r of righe.values()) r.aggiorna(); }
 
+  // Il valore che il server ha rimesso con «Torna a prima»: già salvato, quindi la riga non conta come toccata.
+  function imposta(action, v) {
+    const n = P().normalizza({ [action]: v })[action];
+    if (n) profilo[action] = n; else delete profilo[action];
+    scritto = true;
+    const r = righe.get(action);
+    if (!r) return;
+    const s = P().sceltaDi(profilo, action);
+    if (![...r.sel.options].some((o) => o.value === s)) {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = nomeDi(s);
+      r.sel.appendChild(o);
+    }
+    r.sel.value = s;
+    r.aggiorna();
+  }
+
   // Le righe non nella griglia (funzioni nascoste) restano come erano: si salva solo ciò che la pagina mostra.
   // undefined = da non scrivere: l'owner non ha mai scritto un profilo e qui non ha toccato niente.
   function collect() {
