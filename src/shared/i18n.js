@@ -1000,7 +1000,7 @@
       'quello del backup. Le impostazioni del backup diventano attive subito, ma il ' +
       'limite di spesa mensile non si allarga e resta il più stretto dei due. ' +
       'Della spesa resta, mese per mese, la più alta fra adesso e il backup. ' +
-      'I crediti e le schede aperte restano quelli di adesso.',
+      'Il posto in Filo e le schede aperte restano quelli di adesso.',
     // Righe in fondo alla conferma, solo quando servono. %1 = numero
     security_import_images_lost: 'Immagini che non si leggono: %1. Al loro posto non ci sarà niente.',
     security_import_filo_lost: 'Le chat e le pagine visitate del backup non si leggono.',
