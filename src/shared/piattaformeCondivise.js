@@ -45,6 +45,11 @@
     { host: /(^|\.)googleusercontent\.com$/, path: FILE, platform: 'Google', intero: true },
     { host: /(^|\.)dropboxusercontent\.com$/, path: FILE, platform: 'Dropbox', intero: true },
     { host: /^(github-production-release-asset-2e65be|bbuseruploads)\.s3\.amazonaws\.com$/, path: FILE, platform: 'Amazon S3', intero: true },
+    // I CDN dei pacchetti e dei repo di chiunque, e i testi incollati: il proprietario è il repo, il pacchetto, l'incollato.
+    { host: /^(cdn|fastly|gcore|testingcf)\.jsdelivr\.net$/, path: /^\/(gh|npm|wp)\/./,
+      owner: /^\/(gh\/[^/@]+|npm\/(@[^/]+\/)?[^/@]+|wp\/[^/]+\/[^/@]+)/, platform: 'jsDelivr', intero: true },
+    { host: /^unpkg\.com$/, path: FILE, owner: /^\/(@[^/]+\/)?[^/@]+/, platform: 'unpkg', intero: true },
+    { host: /^(www\.)?(pastebin\.com|paste\.ee|hastebin\.com|dpaste\.org|rentry\.co)$/, path: FILE, owner: /^\/((raw|r|dl|p)\/)?[^/]+/, platform: 'testi incollati', intero: true },
   ];
 
   const normaleHost = (h) => String(h || '').toLowerCase().replace(/\.+$/, '');

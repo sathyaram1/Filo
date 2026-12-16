@@ -653,6 +653,12 @@ function registerIpcHandlers() {
       comandiDaConfermare.delete(gettone);
       contaSe('confermaRisposta', gettone, 'approvata');
     }
+    // Come per i comandi di Filo (#1313): prima il cestino per ciò che il comando sostituirebbe, poi la fiducia data.
+    const Fiducia = require('./services/terminaleFiducia');
+    const prima = await Fiducia.primaDiLanciare(command, v.perimetro);
+    if (!prima.ok) { send('error', { message: prima.errore }); return { ok: false, error: 'cestino' }; }
+    // L'esito di un comando a mano arriva più tardi, dalla sessione: ciò che porta dentro si ricorda già adesso.
+    try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: true }); } catch (_) {}
     // La shell EFFETTIVA su questo sistema: fuori da Windows «powershell» e
     // «cmd» non esistono e diventano la shell di sistema. Si confronta quella,
     // non quella chiesta, altrimenti su Linux e Mac la sessione risulterebbe

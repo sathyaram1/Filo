@@ -450,6 +450,11 @@
     // finestra del sistema per scegliere una cartella da aggiungere. Percorsi assoluti: solo da Filo (soloFilo).
     // {} → { ok, documenti, conTesto, scansioni, senzaTesto, cartelle: [{ nome, percorso, esiste }], aggiornato, inCorso }
     DOCUMENTI_STATO: 'documenti_stato',
+    // #1313 — gli autori del cui codice l'utente si è fidato nel terminale, per Preferenze: vederli e toglierli.
+    // Togliere abbassa soltanto la fiducia; aggiungerla si fa solo confermando un comando. Solo da Filo (soloFilo).
+    // {} → { ok, fidati: [{ autore, file? }] } · { autore } → { ok, tolto }
+    TERMINALE_FIDATI: 'terminale_fidati',
+    TERMINALE_TOGLI_FIDATO: 'terminale_togli_fidato',
     // {} → { ok, percorso } | { ok:false } (annullata)
     DOCUMENTI_SCEGLI_CARTELLA: 'documenti_scegli_cartella',
     // #779 — il componente delle altre applicazioni per la pagina Preferenze. Installano un programma e aprono pannelli del

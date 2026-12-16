@@ -287,6 +287,10 @@ function get() {
     if (remoteModels.sitiDelicati && typeof remoteModels.sitiDelicati === 'object') {
       out.sitiDelicati = remoteModels.sitiDelicati;
     }
+    // #1313 — i pacchetti noti di ogni catalogo per il terminale: ogni catalogo remoto sostituisce il suo elenco di serie.
+    if (remoteModels.pacchettiNoti && typeof remoteModels.pacchettiNoti === 'object' && !Array.isArray(remoteModels.pacchettiNoti)) {
+      out.pacchettiNoti = remoteModels.pacchettiNoti;
+    }
     // #868 — i due tetti di quanto filo la chat ha davanti: valgono per chi non li ha cambiati in Preferenze.
     if (remoteModels.contestoFilo && typeof remoteModels.contestoFilo === 'object') {
       out.contestoFilo = tettiContesto(remoteModels.contestoFilo);
