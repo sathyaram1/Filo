@@ -118,10 +118,18 @@ class ChatAccanto {
     wc.setWindowOpenHandler(({ url }) => { apri(url); return { action: 'deny' }; });
     wc.on('will-navigate', (e, url) => { if (String(url || '') === INDIRIZZO) return; e.preventDefault(); apri(url); });
     try { require('./shortcuts').collegaScorciatoie(wc, this.win); } catch (_) {}
+    // I tasti battuti mentre la chat nasce sono suoi (come per l'Aiuto, #1509.10): trattenuti qui, arrivano alla casella.
+    const trattenuti = [];
+    wc.on('before-input-event', (e, input) => {
+      if (this.pronta || !input || (input.type !== 'keyDown' && input.type !== 'keyUp') || trattenuti.length >= TRATTENUTI_MAX) return;
+      e.preventDefault();
+      trattenuti.push(input);
+    });
     wc.once('did-finish-load', () => {
       this.pronta = true;
       for (const d of this.inAttesa.splice(0)) this._manda(d);
       if (this.visibile()) this._fuoco();
+      for (const t of trattenuti.splice(0)) for (const ev of eventiDi(t)) { try { wc.sendInputEvent(ev); } catch (_) {} }
     });
     wc.on('render-process-gone', () => { const era = this.aperta; this._butta(); if (era) this.apri(); });
     wc.loadURL(INDIRIZZO);
