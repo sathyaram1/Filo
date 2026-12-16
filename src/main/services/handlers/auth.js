@@ -90,7 +90,8 @@ function aIso(v) {
 }
 
 // La privata non esce mai dal main process: il renderer non la vede.
-const { getPrivateKey } = require('../chiaveFeedback');
+const ChiaveFeedback = require('../chiaveFeedback');
+const { getPrivateKey } = ChiaveFeedback;
 
 // «È un allegato di Filo?» lo decide solo SN_FEEDBACK.isAttachmentUrl, come nelle pagine:
 // due strade per la stessa domanda è il difetto che questo confine ha già pagato.
