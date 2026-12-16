@@ -70,9 +70,9 @@ test('tasto destro sulla funzione: chi l’ha cambiata, quando e perché; «Torn
   // La riga mostra il valore tornato.
   await expect(cella.locator('.sn-chain-input').first()).toHaveValue('vecchio');
   // Riaperto, il menu dice anche l'annullo, dal registro riletto.
-  await page.keyboard.press('Escape');
   await cella.locator('label').click({ button: 'right' });
-  await expect(menuDi(page).principale).toContainText('Tu l’hai riportata a prima');
+  await expect(page.locator('.mg-ctxmenu')).toContainText('Tu l’hai riportata a prima');
+  await expect(page.locator('.mg-ctxmenu')).toContainText('Il manutentore l’ha cambiata');
 });
 
 test('nel profilo leggero lo stesso: chi, perché, e «Torna a prima» rimette il modello di prima nella tendina', async ({ openTab }) => {
