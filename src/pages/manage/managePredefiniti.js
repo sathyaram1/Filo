@@ -785,6 +785,7 @@
     $('editor').hidden = false;
     applyConfig(res.config || {});
     servito.caricaServito();
+    window.SN_PREDEFINITI_CAMBI?.carica();
   }
 
   // La conferma parla dell'ULTIMO salvataggio: appena qualcosa sullo schermo non
