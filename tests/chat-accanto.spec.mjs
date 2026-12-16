@@ -79,6 +79,13 @@ test('la spiegazione di una selezione è la chat della home accanto alla pagina,
   // Quello che la vecchia spiegazione non sapeva fare: aprire l'articolo.
   await chat.locator('#input').fill('aprimi l\'articolo');
   await chat.locator('#sendBtn').click();
+  // L'indirizzo l'ha scelto Filo dopo aver letto testo di altri: come nella home, chiede il sì prima di aprirlo.
+  const bottone = chat.locator('.dash-bubble-filo .dash-action-btn-primary');
+  await expect(bottone).toBeVisible({ timeout: 15_000 });
+  await chat.screenshot({ path: 'tests/.shots/chat-accanto-conferma.png' });
+  await bottone.click();
+  await aspettaConfermaPronta(chat);
+  await clickConfirm(chat, 'ok', { timeout: 10_000 });
   await expect.poll(async () => (await stato(app)).schede, { timeout: 15_000 }).toBe(prima.schede + 1);
   await ripristina(app);
 });
