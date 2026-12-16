@@ -10,7 +10,7 @@ scheda, una per finestra (`src/main/chatAccanto.js`).
   niente di Filo le sta sopra e nessun riquadro del sito la copre. Sulla home si fa da parte senza chiudersi.
 - **È la home.** Stessi strumenti, conferme, filo e conversazioni: la vista parla come una pagina di Filo della sua
   finestra (`accanto` in `src/main/mittente.js`). In modo accanto la home non apre colonne, popup dell'avvio né
-  accoglienza (`ACCANTO`, `src/pages/dashboard/dashboard-accanto.js`).
+  accoglienza (`ACCANTO`, `src/pages/dashboard/dashboard.accanto.js`).
 - **La selezione è testo di altri.** Entra come riferimento (`SN_RIFERIMENTI_CHAT`), quindi `daFuori`: le uscite dopo
   averla letta chiedono come per un testo incollato.
 - **Chi apre da un sito.** Il content script chiede `CHAT_ACCANTO`; il main apre solo dopo un gesto vero
