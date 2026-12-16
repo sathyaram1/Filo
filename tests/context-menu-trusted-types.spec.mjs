@@ -108,7 +108,7 @@ test('Trusted Types: il riquadro di una parola si apre e mostra la risposta form
     getSelection().removeAllRanges(); getSelection().addRange(r);
   });
   await app.evaluate(({ BrowserWindow }) => {
-    globalThis.__filoShortcuts.dispatch('explain-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
+    globalThis.__filoShortcuts.dispatch('translate-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.testo ?? '', { timeout: 10_000 }).toContain('il tuo profilo su un servizio');
   const grassetto = await statoDi(app, page, '.sn-popup strong');
