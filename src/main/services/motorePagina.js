@@ -167,7 +167,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
             riga = tx;
           }
         }
-        out.push({ prezzo: m[0].trim().slice(0, 40), genere: R.generePrezzo(riga), prima });
+        out.push({ prezzo: m[0].trim().slice(0, 40), genere: opzione ? 'escluso' : R.generePrezzo(riga), prima });
       }
     }
     return out;
