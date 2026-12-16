@@ -129,7 +129,7 @@ function deviati(youtube, origine) {
   expect(youtube.di('fff')[0].referer, 'no-referrer: il sito non la manda, e nemmeno Filo').toBe(null);
 }
 
-fixture('Automatico: ogni video parte una volta sola verso youtube-nocookie, con query e provenienza', async ({ app, openTab, testServer, youtube }) => {
+test('Automatico: ogni video parte una volta sola verso youtube-nocookie, con query e provenienza', async ({ app, openTab, testServer, youtube }) => {
   const { page, origine } = await caricaArticolo({ app, openTab, testServer, youtube });
   await aspettaTutti(youtube);
   deviati(youtube, origine);
@@ -140,14 +140,14 @@ fixture('Automatico: ogni video parte una volta sola verso youtube-nocookie, con
   await expect.poll(() => nelRiquadro(app, '/embed/eee', 'window.__schermoIntero'), { timeout: 8_000 }).toBe(true);
 });
 
-fixture('Privacy: anche qui i video partono deviati', async ({ app, openTab, testServer, youtube }) => {
+test('Privacy: anche qui i video partono deviati', async ({ app, openTab, testServer, youtube }) => {
   await setMode(openTab, 'privacy');
   const { origine } = await caricaArticolo({ app, openTab, testServer, youtube });
   await aspettaTutti(youtube);
   deviati(youtube, origine);
 });
 
-fixture('Manuale: niente cambia; tornando ad Automatico la deviazione riparte senza riavvio', async ({ app, openTab, testServer, youtube }) => {
+test('Manuale: niente cambia; tornando ad Automatico la deviazione riparte senza riavvio', async ({ app, openTab, testServer, youtube }) => {
   await setMode(openTab, 'manual');
   const { page } = await caricaArticolo({ app, openTab, testServer, youtube });
   await aspettaTutti(youtube);
@@ -188,7 +188,7 @@ const API = `
     comanda(f, host);
   };`;
 
-fixture('#755.1: i lettori comandati dal sito sono deviati, e play, pausa ed eventi arrivano', async ({ app, openTab, testServer, youtube }) => {
+test('#755.1: i lettori comandati dal sito sono deviati, e play, pausa ed eventi arrivano', async ({ app, openTab, testServer, youtube }) => {
   const origine = testServer.origin;
   const q = `?enablejsapi=1&origin=${encodeURIComponent(origine)}`;
   const pagina = testServer.html(`<!doctype html><title>Notizie</title>
@@ -208,7 +208,7 @@ fixture('#755.1: i lettori comandati dal sito sono deviati, e play, pausa ed eve
   expect(youtube.registro.filter((r) => r.host === YT)).toEqual([]);
 });
 
-fixture('#755.1: dove la pagina non ha l\'adattamento il lettore comandato resta su youtube.com, e funziona', async ({ app, openTab, testServer, youtube }) => {
+test('#755.1: dove la pagina non ha l\'adattamento il lettore comandato resta su youtube.com, e funziona', async ({ app, openTab, testServer, youtube }) => {
   // Aperta in Manuale e passata ad Automatico senza ricaricarla: il canale della pagina è quello di prima.
   await setMode(openTab, 'manual');
   const pagina = testServer.html(`<!doctype html><title>Statistiche</title><script>${API}</script>`);
