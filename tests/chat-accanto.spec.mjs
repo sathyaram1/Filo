@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { clickConfirm, aspettaConfermaPronta } from './helpers/confirm.mjs';
 
 const PAGINA = '<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Commenti</title></head>'
   + '<body style="margin:0;padding:40px;font:16px sans-serif">'
