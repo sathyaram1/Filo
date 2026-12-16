@@ -78,8 +78,9 @@
     const menu = window.SN_MANAGE_MENU;
     if (!menu) return;
     const { clientX: x, clientY: y } = e;
-    if (lettura) await lettura;
-    if (errore) await carica();
+    // Il registro di adesso, non quello dell'apertura: un salvataggio di questa pagina o un cambio del manutentore a
+    // pagina aperta ci sono già (#3180).
+    await carica();
     menu.apri(x, y, [...altre, ...voci(campo, applica)], { spiegazione: storia(campo) });
   }
 
