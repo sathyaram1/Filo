@@ -315,6 +315,18 @@
   // Le radici di config/models che si scrivono per funzione (models, profiloLeggero) o per voce del registro.
   const RADICI_DEI_MODELLI = Object.freeze({ models: 'normale', profiloLeggero: 'leggero', modelRegistry: 'registro' });
   const CHIAVE_DEI_MODELLI_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  // Le funzioni di Filo che prendono un modello da config/models: il server non ha il censimento dell'app, e un nome
+  // sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al censimento: tests/unit/formaModelli.test.mjs.
+  const FUNZIONI_DEI_MODELLI = Object.freeze([
+    'explain', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'edit_text', 'describe_image',
+    'transcribe_image', 'spellcheck_semantic', 'spellcheck_context',
+  ]);
+  // Una funzione si scrive se Filo la conosce, o se il documento la porta già (una versione vecchia o nuova dell'app). PURA.
+  function funzioneDeiModelliNota(chiave, doc) {
+    if (FUNZIONI_DEI_MODELLI.includes(chiave)) return true;
+    const d = doc && typeof doc === 'object' ? doc : {};
+    return ['models', 'profiloLeggero'].some((r) => d[r] && typeof d[r] === 'object' && Object.prototype.hasOwnProperty.call(d[r], chiave));
+  }
 
   function slugDelRouter(v) {
     const s = typeof v === 'string' ? v.trim() : '';
