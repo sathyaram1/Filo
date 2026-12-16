@@ -25,10 +25,10 @@
     if (X.taint(t, memoria, { soloForte: true }) || X.confrontaLetto(esposto, memoria, cache)) out.push({ memoria: true, da: DI_TE });
     const viste = new Set();
     for (const l of X.contestoDaAzioni(azioni).letture) {
-      const k = `${chiave(l.app)}|${chiave(l.finestra)}|${l.da}`;
+      const k = `${chiave(l.app)}|${chiave(l.finestra)}|${l.da}|${l.nome || ''}`;
       if (viste.has(k) || !X.confrontaLetto(esposto, l.testo, cache)) continue;
       viste.add(k);
-      out.push({ da: l.da, ...(l.app ? { app: l.app } : {}), ...(l.finestra ? { finestra: l.finestra } : {}) });
+      out.push({ da: l.da, ...(l.nome ? { nome: l.nome } : {}), ...(l.app ? { app: l.app } : {}), ...(l.finestra ? { finestra: l.finestra } : {}) });
     }
     return out;
   }
