@@ -228,7 +228,7 @@ function preparato(chiama) {
   try { return chiama(); } finally { Error.prepareStackTrace = undefined; }
 }
 function esiti() {
-  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), profondo: profondo(30),
+  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), gemello: chiamaGemello(), profondo: profondo(30),
     preparato: preparato(chiamaToString), preparatoRif: preparato(chiamaRif) };
 }
 </script>`;
