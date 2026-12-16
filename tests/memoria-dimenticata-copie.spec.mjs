@@ -104,7 +104,7 @@ test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronolo
   await page.locator('#sendBtn').click();
   await page.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 15_000 });
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   const t0 = Date.now();
   await clickConfirm(page, 'danger');
