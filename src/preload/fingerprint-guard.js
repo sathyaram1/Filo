@@ -348,8 +348,8 @@ function parteFingerprint(seed) {
       var l = buf && R(wmGet, sospesi, [buf]);
       if (!l) return;
       R(wmDel, sospesi, [buf]); nSospesi--;
-      for (var i = 0; i < l.length; i++) {
-        var r = l[i], riga = r.w * 4, n = (r.h - 1) * r.stride + riga, tmp = new Uint8Array(n);
+      for (var i = 0; i < l.n; i++) {
+        var r = l[i], riga = r.w * 4, n = (r.h - 1) * r.stride + riga, tmp = new U8(n);
         R(oGetSub, gl, [target, r.base, tmp]);
         perturb(tmp, r.w, r.h, r.x, r.y, 0, r.stride, -1);
         if (r.stride === riga) R(oSub, gl, [target, r.base, tmp]);
