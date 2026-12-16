@@ -97,6 +97,16 @@ export async function comandoModelli(argv, { chiama, cred, stdin, esito }) {
     const r = await chiama(cred, 'modelli.uso', giorni === undefined ? { campo } : { campo, giorni });
     return esito(r, (x) => righeUso(x).join('\n'));
   }
+  if (sotto === 'misura') {
+    const candidato = argv[3];
+    if (!campo || !candidato) { console.error('RIFIUTATO: modelli misura <supportModels.judgeN> <soprannome del registro>. Non ho chiesto niente.'); return 1; }
+    const r = await chiama(cred, 'modelli.misura', { campo, candidato });
+    return esito(r, (x) => `Misura ${x.id} partita: ${mostra(x.candidato && x.candidato.model)} contro ${mostra(x.inCarica && x.inCarica.model)} su ${x.campo}. I numeri fra qualche minuto: modelli misura-esito ${x.id}; poi modelli cambia ${x.campo} - con misura: "${x.id}".`);
+  }
+  if (sotto === 'misura-esito') {
+    const r = await chiama(cred, 'modelli.misura.esito', campo ? { id: campo } : {});
+    return esito(r, (x) => righeMisure(x).join('\n'));
+  }
   if (sotto === 'annulla') {
     const motivo = argv.slice(3).filter((a) => !String(a).startsWith('--')).join(' ').trim();
     if (!campo || !motivo) { console.error('RIFIUTATO: modelli annulla <campo> "<perché, coi numeri dell\'uso vero>". Non ho scritto niente.'); return 1; }
