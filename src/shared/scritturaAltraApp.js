@@ -58,7 +58,7 @@
     const dopo = alnum(prima).length;
     const cache = {};
     const out = [];
-    if (X.memoriaNelTesto(esposto, memoria, { dopo, proprie, cache })) out.push({ memoria: true, da: DI_TE });
+    if (X.memoriaNelTesto(esposto, memoria, { frasi: true, dopo, proprie, cache })) out.push({ memoria: true, da: DI_TE });
     const viste = new Set();
     for (const l of X.contestoDaAzioni(azioni).letture) {
       const k = `${chiave(l.app)}|${chiave(l.finestra)}|${l.da}|${l.nome || ''}`;
