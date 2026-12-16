@@ -80,7 +80,7 @@
   }
   function percheDi(x) {
     const m = String(x.motivo || '');
-    if (m === 'exfil') return ['il testo contiene cose ', ...daDove(x), ', e l\'altra applicazione lo riceve'];
+    if (m === 'exfil') return ['l\'altra applicazione riceve cose ', ...daDove(x)];
     if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
     if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
     if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
