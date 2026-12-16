@@ -261,7 +261,7 @@ test('un modello della chat che non vede le immagini risponde lo stesso, senza l
   expect(tutte[tutte.length - 1].model).toBe(MODELLO_CHAT);
 });
 
-test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto normale risponde il suo modello', async ({ app, openTab, testServer }) => {
+test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto normale risponde il suo modello', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await apri(app, openTab, testServer, { risposte: [['', JSON.stringify({ text: 'Ciao.', status: 'done' })]] }, CON_PASSWORD);
   await page.fill('#pw', 'Gatto.Rosso.77');
