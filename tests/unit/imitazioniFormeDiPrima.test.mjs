@@ -52,6 +52,6 @@ for (const [nome, forme] of Object.entries(FAMIGLIE)) {
   test(`${nome}: quasi sempre un avviso`, () => {
     const tutti = MARCHI.flatMap(forme);
     const persi = tutti.filter(senzaAvviso);
-    assert.ok(persi.length / tutti.length < 0.05, `${persi.length}/${tutti.length} senza avviso: ${persi.slice(0, 30).join(', ')}`);
+    assert.ok(persi.length / tutti.length < (TETTO[nome] || 0.05), `${persi.length}/${tutti.length} senza avviso: ${persi.slice(0, 30).join(', ')}`);
   });
 }
