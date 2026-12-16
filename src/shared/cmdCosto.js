@@ -604,7 +604,7 @@
       return [];
     }
     if (/^(?:zip|7z|7za|7zz)$/.test(prog)) {
-      const ops = a.filter((t) => !t.startsWith('-'));
+      const ops = a.filter((t) => t === '-' || !t.startsWith('-'));
       const archivio = prog === 'zip' ? ops[0] : /^a$/i.test(ops[0] || '') ? ops[1] : null;
       return archivio == null ? null : archivio === '-' ? [] : [archivio];
     }
