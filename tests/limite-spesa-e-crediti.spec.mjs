@@ -137,8 +137,8 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
   await expect(page.locator('#useDefaultModels')).not.toBeChecked({ timeout: 8_000 });
   const chat = cellaDi(page, CHAT);
   const costi = chat.locator('.sn-chain-cost');
-  await expect(costi.first()).toHaveText('non coi crediti', { timeout: 15_000 });
-  await expect(costi.first()).toHaveAttribute('title', /^Coi crediti di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
+  await expect(costi.first()).toHaveText('solo con la tua chiave', { timeout: 15_000 });
+  await expect(costi.first()).toHaveAttribute('title', /^Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
   // Il ripiego che i crediti pagano tiene la sua cifra.
   await expect(costi.nth(1)).toHaveText(/^≈ [\d,.]+ credit/);
   await expect(chat.locator('.sn-chain-warn')).toHaveText('Con «gpt» questa funzione non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.', { timeout: 10_000 });
