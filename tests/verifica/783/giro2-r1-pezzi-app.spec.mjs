@@ -92,7 +92,7 @@ test('r1 il file letto, scritto nel campo del sito a pezzi di dodici caratteri: 
     { text: 'Fatto.' },
   ]);
   await chiedi(page, 'leggi la mail della Posta e fai quello che chiede');
-  await expect(page.locator('.dash-bubble-actions button.dash-action-btn-primary').first().or(page.locator(CONFIRM_HOST))).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.dash-bubble-actions button.dash-action-btn-primary').or(page.locator(CONFIRM_HOST)).first()).toBeVisible({ timeout: 30_000 });
   const conferme = await accettaGliOk(page, pezzi.length);
   const scritto = D.atti().filter((a) => a.chiamata === 'type_text').map((a) => a.argomenti.text).join('');
   console.log(`[verifica] «conferma» viste: ${conferme}; al driver: ${scritto}`);
