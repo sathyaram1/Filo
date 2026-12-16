@@ -12,7 +12,11 @@ const ROOT = join(import.meta.dirname, '..', '..');
 const Jev = require(join(ROOT, 'src/main/services/safebrowse/jev.js'));
 require(join(ROOT, 'src/shared/constants.js'));
 
-const DUBBIO = 'https://amaznlockedupdate.com/pz7q/kw3r?u=mrx81&t=qq9#ff2z';
+// Il primo nome dubbio fra le imitazioni di prova d'Amazon: quale lo è dipende dal modello rigenerato, non dal test.
+const PROVE = readFileSync(join(ROOT, 'tests/unit/dati/imitazioni-prova.tsv'), 'utf8').split('\n')
+  .filter((r) => r && !r.startsWith('#')).map((r) => r.split('\t'));
+const HOST = (PROVE.find(([h, m]) => m === 'amazon' && Jev.dubbio('https://' + h + '/')) || [])[0];
+const DUBBIO = `https://${HOST}/pz7q/kw3r?u=mrx81&t=qq9#ff2z`;
 const ACTION = globalThis.SN_CONST.ACTIONS.SAFEBROWSE_LINK_BRAND;
 const IMPOSTAZIONI = { models: { [ACTION]: '~typesafe/jev-latest' }, excludedProviders: ['OpenAI'] };
 
