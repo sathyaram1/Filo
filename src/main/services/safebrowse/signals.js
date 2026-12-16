@@ -59,9 +59,11 @@ function cercaMarchi(norm, esca, pavimento) {
   if (!e.pronto) return { ...regole(norm), marchi: e.marchi, giudice: 'regole' };
   // #1304 — un sito fra i più visitati non imita il marchio che ha nel nome: lì decidono le regole, che tengono solo
   // le lettere finte e i nomi da truffa (#1816). Il sottodominio e le parole prima della chiocciola no.
+  // Lo stesso per il refuso sul nome di un sito ospitato: lì è una parola scelta da chi l'ha aperto (googly.github.io).
   const visitato = esente(norm);
-  const v = visitato && e.verdetto && e.verdetto.zona === 'sld' && (e.verdetto.tipo === 'typo' || e.verdetto.tipo === 'nome')
-    ? null : e.verdetto;
+  const d = e.verdetto;
+  const v = d && d.zona === 'sld' && ((visitato && (d.tipo === 'typo' || d.tipo === 'nome')) || (norm.ospitato && d.tipo === 'typo'))
+    ? null : d;
   if (v) {
     const hit = {
       brand: v.brand, reason: ragioneDi(v), tipo: v.tipo, sld: v.nome, zona: v.zona, segue: v.segue, distance: v.distanza,
