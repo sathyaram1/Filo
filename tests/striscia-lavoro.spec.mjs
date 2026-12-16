@@ -46,9 +46,10 @@ const limiti = (app) => app.evaluate(({ BrowserWindow }) => {
   return w ? { ...w.getBounds(), sopra: w.isAlwaysOnTop(), fuoco: w.isFocusable() } : null;
 });
 
-// Leggi, scorri, e un terzo giro lento con un altro scorrimento: lo stop arriva mentre Filo aspetta il modello.
+// Due scorrimenti, e un terzo giro lento con un altro: lo stop arriva mentre Filo aspetta il modello. Niente letture prima:
+// dopo aver letto una finestra un gesto chiede l'OK (testo di altri nel compito), e qui si prova lo stop, non quello.
 const TRE_GIRI = [
-  giro(usa('l1', { gesto: 'leggi' })),
+  giro(usa('s0', { gesto: 'scorri', direzione: 'giu', quanto: 2 })),
   giro(usa('s1', { gesto: 'scorri', direzione: 'giu' })),
   { ...giro(usa('s2', { gesto: 'scorri', direzione: 'su' })), ritardoMs: 6000 },
   { text: 'Fatto.' },
