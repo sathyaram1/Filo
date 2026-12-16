@@ -36,7 +36,7 @@
     const chi = r.chi === 'owner' ? 'Tu l’hai' : 'Il manutentore l’ha';
     const cosa = r.tipo === 'annullo' ? 'riportata a prima' : 'cambiata';
     const perche = r.motivo ? ` Perché: ${r.motivo}` : '';
-    return `${chi} ${cosa}${quando(r.atMs)}: da ${mostra(r.prima)} a ${mostra(r.dopo)}.${perche}`;
+    return `${chi} ${cosa}${quando(r.atMs)}: da ${mostra(r.prima, r.campo)} a ${mostra(r.dopo, r.campo)}.${perche}`;
   }
 
   const delCampo = (campo) => righe.filter((r) => r.campo === campo);
