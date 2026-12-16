@@ -996,6 +996,22 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     for (const t of Object.keys(X.USCITE)) assert.ok(L.costoFor({ type: t }) != null, `${t} non è nel registro delle azioni`);
   });
 
+  // #783 — il driver delle altre applicazioni riceve gesti da un posto solo, che è un'azione dell'elenco: una scrittura
+  // in un'altra applicazione da un'altra strada salterebbe la porta.
+  test('la scrittura in un\'altra applicazione passa dalla porta: il driver riceve gesti solo da USA_COMPUTER', () => {
+    const chiamanti = [];
+    for (const f of readdirSync(join(ROOT, 'src', 'main'), { recursive: true }).filter((x) => String(x).endsWith('.js'))) {
+      const src = readFileSync(join(ROOT, 'src', 'main', f), 'utf8');
+      if (/\.act\(\{/.test(src)) chiamanti.push(String(f).replace(/\\/g, '/'));
+    }
+    assert.deepEqual(chiamanti, ['services/azioni/altreApp.js'], `gesti al driver da fuori dall'azione: ${chiamanti.join(', ')}`);
+    const caso = casiDelleAzioni().find((c) => c.tipo === 'USA_COMPUTER');
+    assert.ok(caso && /\.act\(/.test(caso.corpo), 'il gesto non parte più da USA_COMPUTER');
+    assert.ok(X.USCITE.USA_COMPUTER, 'USA_COMPUTER non è nell\'elenco delle uscite');
+    const v = X.valutaUscita({ type: 'USA_COMPUTER', gesto: 'scrivi', nome: 'Messaggio', testo: `ecco ${CHIAVE}` }, { segreti: SEGRETI });
+    assert.equal(v.blocca, true);
+  });
+
   // Un bottone della chat che apre un indirizzo scelto dal modello è un'uscita come NAVIGA: l'azione che lo
   // disegna deve passare dalla porta quando Filo la propone.
   test('ogni bottone della chat che apre un indirizzo dell\'azione è nell\'elenco delle uscite', () => {
