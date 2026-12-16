@@ -167,7 +167,7 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache pe
   await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 30_000 });
   if (await bottone.isVisible()) await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
-  await fillConfirmInput(page, 'conferma');
+  await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO, { timeout: 15_000 }).toBe('');
