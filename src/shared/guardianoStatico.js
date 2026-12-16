@@ -95,7 +95,7 @@
     .concat([
       /-----BEGIN [A-Z ]{0,64}PRIVATE KEY-----/,
       // Le righe di un PEM vanno a capo ogni 64 caratteri: la chiave resta una.
-      new RegExp(`\\b(?:${INIZI_PKCS8.join('|')})(?:[A-Za-z0-9+/]|\\r?\\n(?=[A-Za-z0-9+/])){20,}`),
+      new RegExp(`\\b(?:${INIZI_CHIAVE.join('|')})(?:${CORPO_CHIAVE}){20,${MAX_CHIAVE}}(${CORPO_CHIAVE})?`),
     ]);
 
   // Il pezzo che ogni chiave dello stesso tipo ha uguale: dice di che tipo è, non quale. Di un JWT lo sono intestazione e
