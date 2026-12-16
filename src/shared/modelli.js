@@ -230,18 +230,6 @@
       ? { name, kind: 'unreliable', note: UNRELIABLE_PROVIDER_NOTES[name] }
       : { name, kind: 'producer', note: '' }));
 
-  // Lo stesso giudizio su un host che il router DICHIARA per un modello, prima di
-  // chiamarlo: `host` = { name, tag }; basta il nome o lo slug per escluderlo. PURA.
-  function hostPolicyViolation(host, modelId, excluded) {
-    const h = host || {};
-    const names = [h.name, h.tag].filter((x) => normalizeProviderName(x));
-    if (!names.length) return '';
-    if (names.some((n) => isProviderExcluded(n, excluded))) return 'excluded';
-    const rule = producerOnlyRule(modelId);
-    if (rule && !names.some((n) => matchesProviderBase(n, [...rule.hosts, ...rule.only]))) return 'not-producer';
-    return '';
-  }
-
   // Il nome di fornitore di chi pubblica col prefisso di un id OpenRouter. Serve dove il prefisso, tolti spazi e
   // segni, non è il nome ('meta-llama' è Meta) e per scrivere il nome giusto in un avviso; il resto si confronta da sé.
   const MODEL_AUTHOR_PROVIDERS = {
