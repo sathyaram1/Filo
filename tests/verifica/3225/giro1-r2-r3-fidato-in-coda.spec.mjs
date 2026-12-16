@@ -54,9 +54,11 @@ test('r3 nei Ricevuti, su chi chiede la fiducia, un tasto solo lo fa fidato e lo
   const page = await openTab(MANAGE);
   await apri(page, [fb()]);
   await page.locator('.mg-item').first().click();
-  await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/verifica-3225-r3-ricevuti.png' });
   // «Segna fidato» mette già in coda (#3225): «Fidato e in coda» accanto fa la stessa cosa.
-  const visibili = await page.locator('#mgFiduciaBtn:visible, #mgFidatoInCodaBtn:visible').count();
-  expect(visibili).toBe(1);
+  const tasti = page.locator('#mgFiduciaBtn:visible, #mgFidatoInCodaBtn:visible');
+  await expect(tasti).toHaveCount(1);
+  // Quello che resta dice che mette anche in coda, nel nome o nel suggerimento.
+  const detto = await tasti.first().evaluate((b) => `${b.textContent} ${b.title}`);
+  expect(detto).toMatch(/in coda|nella Fila/i);
 });
