@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SPEC = 'docs/APP-PLATFORM-SPEC.md';
 const leggi = (f) => readFileSync(resolve(ROOT, f), 'utf8');
+// Il testo va a capo dove vuole: una parola cercata non dipende da dove cade la riga.
+const dice = (sez, parola) => sez.replace(/\s+/g, ' ').includes(parola);
 
 // Il corpo di una sezione «## <titolo>» fino alla sezione dello stesso livello dopo.
 function sezione(testo, inizioTitolo, livello = 2) {
