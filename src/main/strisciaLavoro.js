@@ -129,7 +129,7 @@ function nascondi() {
 }
 
 module.exports = {
-  mostra, nascondi, bordoLibero, fermaDaQui, etichettaStop, ACCEL_STOP, LARGHEZZA, ALTEZZA, allUscita: nascondi,
+  mostra, nascondi, seguiTema, bordoLibero, fermaDaQui, etichettaStop, ACCEL_STOP, LARGHEZZA, ALTEZZA, allUscita: nascondi,
   tastoPreso: () => tastoPreso,
 };
 // Le prove premono la scorciatoia chiamando il suo gestore: un tasto globale non si simula dalla pagina.
