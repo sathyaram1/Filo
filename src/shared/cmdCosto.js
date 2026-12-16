@@ -440,9 +440,7 @@
           || (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create' && (resto.slice(2).every((x) => x.startsWith('-')) || resto.includes('-')))
           || DA_STDIN.test(t);
         if (tuttoStdin && i > 0) {
-          for (const prec of tappe.slice(0, i)) {
-            for (const a of prima(prec).originali) if (a && !a.startsWith('-') && !/^[|<>]/.test(a)) out.push(a);
-          }
+          for (const prec of tappe.slice(0, i)) out.push(...operandiLetti(prima(prec)));
         }
         if (tuttoStdin) { const m = /<\s*["']?([^\s"'<>|;&()]+)/.exec(t.replace(/<\(/g, '')); if (m) out.push(m[1]); }
         for (const m of t.matchAll(LETTURE_IN_SOSTITUZIONE)) out.push(m[2] || m[3]);
