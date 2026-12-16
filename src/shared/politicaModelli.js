@@ -378,6 +378,17 @@
     creditsAllowModel,
     creditsAllowModelLetto,
     creditsUsageViolation,
+    CATALOGHI_DEI_CREDITI,
+    creditiAmmettonoChiamata,
+    LIVELLI_RAGIONAMENTO,
+    ORDINI_FORNITORI,
+    LEGGERA_SPENTA,
+    RADICI_DEI_MODELLI,
+    CHIAVE_DEI_MODELLI_RE,
+    slugDelRouter,
+    catenaDi,
+    valoreLeggero,
+    campoDeiModelli,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);
