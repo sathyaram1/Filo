@@ -63,10 +63,12 @@
     const r = t ? dove(t, c) : null;
     if (!r || typeof r !== 'object') return null;
     const segs = r.segs.map(nomeNorm);
+    // Fuori dalla cartella personale (o senza saperla) valgono le cartelle col punto di qualunque cartella personale.
     const sotto = dentroCasa(r, c) ? segs.slice(c.home.segs.length) : null;
-    const ingresso = (sotto && INGRESSO_IN_CASA.some((p) => inizia(sotto, p))) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p));
-    const delicato = ingresso && sotto && inizia(sotto, ['.ssh'])
-      || (sotto && DELICATI_IN_CASA.some((p) => inizia(sotto, p))) || NOME_DELICATO.test(segs[segs.length - 1] || '');
+    const inUnaCasa = (elenco) => (sotto ? elenco.some((p) => inizia(sotto, p))
+      : elenco.some((p) => p[0].startsWith('.') && segs.some((_, i) => inizia(segs.slice(i), p))));
+    const ingresso = inUnaCasa(INGRESSO_IN_CASA) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p));
+    const delicato = inUnaCasa(DELICATI_IN_CASA) || NOME_DELICATO.test(segs[segs.length - 1] || '');
     return { assoluto: assolutoDi(r, c), ingresso: !!ingresso, delicato: !!delicato };
   }
   const chiave = (p, c) => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return c.maiuscole ? s.toLowerCase() : s; };
