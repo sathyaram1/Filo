@@ -154,6 +154,7 @@
     owner('judge-dynamic', 'Giudice dinamico dei feedback', 'Feedback (server)', 'judgeDynamic'),
     owner('judge-redteam', 'Giudice degli attacchi (red-team)', 'Feedback (server)', 'judgeRedTeam'),
     owner('judge-priority', 'Giudice della priorità dei feedback', 'Feedback (server)', 'judgePriority'),
+    owner('judge-summary', 'Riassunto dei feedback fermati dai giudici', 'Feedback (server)', 'summary'),
 
     // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si imposta un modello
     // che non c'è.
