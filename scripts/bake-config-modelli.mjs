@@ -29,7 +29,7 @@ async function unaLettura(fetchImpl, url, tettoMs) {
     const res = await fetchImpl(url, { signal: ctrl.signal });
     if (res.status === 404) return { definitivo: true, errore: 'il documento config/models non esiste' };
     if (!res.ok) return { errore: `risposta ${res.status} (${CM.motivoDaRisposta(res.status)})` };
-    return { doc: FsDoc.fsDocToObject(await res.json()) };
+    return { doc: FV.fsDocToObject(await res.json()) };
   } catch (e) {
     return { errore: `lettura fallita (${CM.motivoDaErrore(e)}: ${String((e && e.message) || e).slice(0, 200)})` };
   } finally {
