@@ -613,7 +613,7 @@ test('(I) «spiega» su una pagina con la chiave propria rifiutata: il riquadro,
   });
   await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-DALLA-PERSONALE');
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'))
-    .toBe('OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.');
+    .toBe('OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.');
   await page.screenshot({ path: 'tests/.shots/662-spiega-riquadro.png' }).catch(() => {});
   // Una domanda dopo, nello stesso riquadro: anche lei pagata così, anche lei lo dice.
   const dove = await scrivi(app, page, '.sn-popup .sn-popup-input', 'e poi?');
@@ -630,7 +630,7 @@ test('(I) «spiega» su una pagina con la chiave propria rifiutata: il riquadro,
   await expect(menu).toBeVisible({ timeout: 10000 });
   const sezione = menu.locator('.sn-menu-inline-explain');
   await expect(sezione).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
-  await expect(sezione.locator('.sn-key-fallback')).toContainText('ho usato i crediti di Filo');
+  await expect(sezione.locator('.sn-key-fallback')).toContainText('ho risposto con la chiave di Filo');
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'tests/.shots/662-spiega-menu.png' }).catch(() => {});
   await page.keyboard.press('Escape');
@@ -666,7 +666,7 @@ test('(I2) il riquadro di modifica del testo: la proposta pagata coi crediti di 
   await clicca(app, page, '.sn-editbox button[data-sc="fix"]');
   await expect.poll(() => testoDi(app, page, '.sn-editbox-proposed'), { timeout: 30000 }).toContain('RISPOSTA-DALLA-PERSONALE');
   await expect.poll(() => testoDi(app, page, '.sn-editbox .sn-key-fallback'))
-    .toBe('OpenRouter ha rifiutato la tua chiave (non la riconosce): ho usato i crediti di Filo.');
+    .toBe('OpenRouter ha rifiutato la tua chiave (non la riconosce): ho risposto con la chiave di Filo.');
   await page.screenshot({ path: 'tests/.shots/662-modifica.png' }).catch(() => {});
   ownKeyStatus = 200;
   await clicca(app, page, '.sn-editbox button[data-sc="formal"]');
@@ -748,7 +748,7 @@ test('(L) l’Aiuto della pagina con la chiave propria rifiutata: la riga del ri
     await aiuto.press('.sn-sidebar-input textarea', 'Enter');
     await expect(aiuto.locator('.sn-sidebar-msg-assistant')).toHaveCount(prima + 1, { timeout: 30_000 });
   };
-  const righe = aiuto.locator('.sn-sidebar-log', { hasText: 'ho usato i crediti di Filo' });
+  const righe = aiuto.locator('.sn-sidebar-log', { hasText: 'ho risposto con la chiave di Filo' });
 
   await chiedi('dove sono le impostazioni?');
   await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('RISPOSTA-DALLA-PERSONALE');
@@ -783,7 +783,7 @@ test('(M) «Traduci la pagina» con la chiave propria rifiutata: al primo pezzo 
     }).observe(document.documentElement, { childList: true, subtree: true });
   });
   await premiNellaBarra(app, 'translate');
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const avvisi = () => page.evaluate(() => window.__toasts.join(' | '));
   await expect.poll(avvisi, { timeout: 30_000 }).toContain(RIGA);
   await page.waitForTimeout(6000);
@@ -824,7 +824,7 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
     }).observe(document.documentElement, { childList: true, subtree: true });
   });
   const avvisi = () => page.evaluate(() => window.__toasts.join(' | '));
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
 
   // «Trascrivi» (barra laterale, «Altro…»): il testo arriva coi crediti di Filo, e l'avviso lo dice.
   const prima = seen.completions.length;
@@ -887,7 +887,7 @@ test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la r
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
-  await expect(home.locator('.dash-bubble-note')).toContainText('ho usato i crediti di Filo');
+  await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo');
   // Dopo la risposta Filo rilegge la conversazione per imparare: anche quella chiamata ripiega.
   await expect.poll(() => seen.completions.filter((c) => !c.tools && c.key === PERSONAL_KEY).length, { timeout: 15000 }).toBeGreaterThan(0);
   await home.waitForTimeout(6000);
@@ -911,7 +911,7 @@ test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta so
   await aiuto.fill('.sn-sidebar-input textarea', 'dove sono le impostazioni?');
   await aiuto.press('.sn-sidebar-input textarea', 'Enter');
   await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30_000 });
-  const riga = aiuto.locator('.sn-sidebar-log', { hasText: 'ho usato i crediti di Filo' });
+  const riga = aiuto.locator('.sn-sidebar-log', { hasText: 'ho risposto con la chiave di Filo' });
   await expect(riga).toHaveCount(1);
   const dopoLaRisposta = await riga.evaluate((el) => {
     const risposta = [...document.querySelectorAll('.sn-sidebar-msg-assistant')].pop();
@@ -942,7 +942,7 @@ test('(S) selezionare un testo con la chiave propria rifiutata, senza aprire il 
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Selezione</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Un testo da spiegare</p>');
   const avvisi = await osservaAvvisi(page);
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const prima = seen.completions.length;
   await selezionaColMouse(page, '#t');
   await expect.poll(() => seen.completions.slice(prima).map((c) => c.key).join(','), { timeout: 15_000 })
@@ -959,7 +959,7 @@ test('(T) selezionare un testo e aprire subito il menu: la riga del ripiego sta 
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Selezione</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Un testo da spiegare</p>');
   const avvisi = await osservaAvvisi(page);
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   await selezionaColMouse(page, '#t');
   const box = await page.locator('#t').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
@@ -981,7 +981,7 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Una frase da chiudere presto.</p>'
     + '<textarea id="campo" style="margin:40px;width:400px;height:80px;font:16px sans-serif">Un testo con un erore.</textarea>');
   const avvisi = await osservaAvvisi(page);
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const allaPersonale = async (prima) => {
     await expect.poll(() => seen.completions.slice(prima).map((c) => c.key).join(','), { timeout: 10_000 }).toContain(PERSONAL_KEY);
   };
@@ -1063,7 +1063,7 @@ test('(X) selezionare un testo e passare a un’altra applicazione con la chiave
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Scansione</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Un testo da trascrivere</p>');
   const avvisi = await osservaAvvisi(page);
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const quante = async () => (await avvisi()).split(RIGA).length - 1;
 
   const prima = seen.completions.length;
@@ -1106,7 +1106,7 @@ test('(Y) «Traduci la pagina» mentre si è in un’altra applicazione, con la 
   const page = await testServer.openReady(openTab, '<!doctype html><html lang="en"><meta charset="utf-8"><title>Article</title>'
     + '<p id="p1">The quick brown fox jumps over the lazy dog, again and again, in the morning light.</p>');
   const avvisi = await osservaAvvisi(page);
-  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+  const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const quante = async () => (await avvisi()).split(RIGA).length - 1;
   const prima = seen.completions.length;
   await fuocoSullaPagina(app, page.url(), false);
@@ -1124,7 +1124,7 @@ test('(Y) «Traduci la pagina» mentre si è in un’altra applicazione, con la 
 // #662.2, #662.3: la riga del ripiego conta come detta solo in una scheda davanti agli occhi. Arrivata in una scheda
 // dietro, l'avviso lo dice a chi guarda altrove; la riga conta quando la sua scheda torna davanti, e da lì l'avviso in
 // attesa non esce più. Lo stesso quando la chiave cambia mentre l'avviso aspetta.
-const RIGA_402 = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+const RIGA_402 = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
 const idScheda = (app, prefisso) => app.evaluate(({ BrowserWindow }, p) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const t = tm.tabs.find((x) => x.view.webContents.getURL().startsWith(p));
@@ -1158,14 +1158,14 @@ test('(Z1) la risposta della home arriva con un’altra scheda davanti: l’avvi
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Altrove</title><p>Una pagina qualunque.</p>');
   const avvisi = await osservaAvvisi(page);
   const quante = async () => (await avvisi()).split(RIGA_402).length - 1;
-  await expect(home.locator('.dash-bubble-note')).toContainText('ho usato i crediti di Filo', { timeout: 30_000 });
+  await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo', { timeout: 30_000 });
   await expect.poll(quante, { timeout: 20_000 }).toBe(1);
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'tests/.shots/662.2-avviso-altrove.png' }).catch(() => {});
 
   await attiva(shell, idHome);
   await home.bringToFront().catch(() => {});
-  await expect(home.locator('.dash-bubble-note')).toContainText('ho usato i crediti di Filo');
+  await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo');
   await home.waitForTimeout(6000);
   expect(await avvisiInAttesa(app)).toEqual([]);
   expect(await quante()).toBe(1);
@@ -1216,7 +1216,7 @@ test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla 
   await fuocoSullaPagina(app, home.url(), false);
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
-  await expect(home.locator('.dash-bubble-note')).toContainText('ho usato i crediti di Filo', { timeout: 30_000 });
+  await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo', { timeout: 30_000 });
   await expect.poll(() => avvisiInAttesa(app), { timeout: 20_000 }).toContain(RIGA_402);
 
   const avvisiHome = await osservaAvvisi(home);
