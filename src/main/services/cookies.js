@@ -308,7 +308,7 @@ function ensureRequestHook(ses) {
       return;
     }
     // Gli embed di YouTube partono già verso youtube-nocookie.com, una volta sola (#755): non in Manuale.
-    const nocookie = s.enabled ? Yt.deviazione(details) : null;
+    const nocookie = Yt.deviazione(details, s.enabled);
     if (nocookie) {
       callback({ redirectURL: nocookie });
       return;
