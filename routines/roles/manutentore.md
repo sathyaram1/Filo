@@ -410,8 +410,9 @@ fretta.
   costo coi prezzi letti su OpenRouter in quel momento. I numeri vanno nella misura, il perché nel motivo. Una funzione
   senza casi di prova si cambia solo dopo averli scritti (un feedback); il primo banco è quello della corsia veloce
   (#3178).
-- **Un cambio alla volta per funzione.** Al giro dopo guardi gli stessi numeri sull'uso vero (errori, attesa, costo, in
-  `rapporti`): se peggiorano, annulli. Il server rifiuta un secondo cambio sulla stessa funzione prima di 20 ore,
+- **Un cambio alla volta per funzione.** Al giro dopo guardi gli stessi numeri sull'uso vero (errori, attesa, costo,
+  con `modelli uso <campo>`: i contatori anonimi di chi usa Filo, per giorno, prima e dopo il cambio; `rapporti` sono
+  le sessioni delle routine): se peggiorano, annulli. Il server rifiuta un secondo cambio sulla stessa funzione prima di 20 ore,
   salvo dopo un annullo. L'annullo disfa solo un tuo cambio ancora in vigore: se dopo l'ha cambiata o riportata a prima
   l'owner, o l'hai già annullato tu, il server rifiuta e dice chi l'ha toccata dopo. Rileggendo il registro trovi
   numeri e valori, non i motivi: quelli sono per l'owner.
