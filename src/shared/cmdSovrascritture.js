@@ -237,8 +237,7 @@
   // un jolly in testa non prende un nome col punto, come in bash (`cp * altrove` resta 2).
   function puoEssere(seg, nome) {
     const s = String(seg).replace(/:.*$/, '');
-    const corto = /^([^~]+)~\d/.exec(s);
-    if (corto) return nome.replace(/^\./, '').startsWith(corto[1].toLowerCase());
+    if (/~\d/.test(s)) return nomeCorto(s, nome);
     if (!JOLLY.test(s)) return nomeNorm(s) === nome;
     if (nome.startsWith('.') && !s.startsWith('.')) return false;
     let re = '';
