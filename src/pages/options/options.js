@@ -1232,8 +1232,7 @@
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
-      // Quello che l'utente ha cambiato qui e non è ancora partito resta da spedire anche dopo il riallineamento.
-      const pendenti = mostrata ? cambiatiDa(leggiPagina().partial, mostrata) : [];
+      const pendenti = nonPartiti();
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
         salta: (id, percorso, el) => staUsandoAdesso(el),
       });
