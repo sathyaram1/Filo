@@ -10,7 +10,7 @@ function oraDelPasso(ms) {
   try { return new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
 }
 
-function mostraPassiFuori(blocco, fuori) {
+function mostraPassiFuori(blocco, fuori, { interrotto = false } = {}) {
   if (!fuori || !Array.isArray(fuori.registro) || !fuori.registro.length || !blocco || !blocco.isConnected) return;
   const prima = righeFuori.get(fuori.compito);
   if (prima && prima.isConnected) prima.remove();
