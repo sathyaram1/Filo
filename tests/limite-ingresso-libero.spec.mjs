@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
 
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
 const PSEUDONYM = 'abcdef0123456789';
