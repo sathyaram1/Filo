@@ -165,8 +165,13 @@ async function runTurnAndContinue(args) {
   // Riprendere ha senso solo nella conversazione che è ancora a schermo.
   if (r?.ok && r.stopped && activity.el.isConnected) ripresa = { nota: r._notaFermato || null, blocco: activity.el };
   else if (r?.ok && r.senzaRisposta && r._bubble && r._bubble.isConnected) {
-    offriContinua(r._bubble, activity.el, { interrotta: r.senzaRisposta.interrotta === true, motivo: String(r.senzaRisposta.motivo || '') });
+    offriContinua(r._bubble, activity.el, {
+      interrotta: r.senzaRisposta.interrotta === true, motivo: String(r.senzaRisposta.motivo || ''), tettoPassi: r.senzaRisposta.tettoPassi === true,
+    });
   }
+  // #782 — i passi nelle altre applicazioni sotto il blocco; da un turno fermato arrivano quando il main ha finito.
+  if (r && r.fuori) mostraPassiFuori(activity.el, r.fuori);
+  else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori)).catch(() => {});
   aggiornaTasto();
   inputEl.focus();
 
