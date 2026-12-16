@@ -3,6 +3,7 @@
 // ricerca trova di nuovo il modello dopo un fermo. Il fornitore è finto; la configurazione remota arriva da un fetch finto.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const EMB = (nome) => ({ label: nome, provider: 'openrouter', model: `test/${nome}`, weights: 'open', inputs: ['text'], outputs: ['embedding'] });
 
