@@ -2734,7 +2734,7 @@
     if (spiegazione) {
       const nota = document.createElement('div');
       nota.className = 'sn-muted mg-ctxmenu-nota';
-      nota.style.cssText = 'padding:6px 10px;max-width:360px;white-space:pre-line;cursor:default';
+      nota.style.cssText = 'padding:6px 10px;max-width:360px;white-space:pre-line;cursor:default;border-top:1px solid var(--sn-border, rgba(0,0,0,.08))';
       nota.textContent = spiegazione;
       menu.appendChild(nota);
     }
