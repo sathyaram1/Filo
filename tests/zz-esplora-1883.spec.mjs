@@ -8,59 +8,54 @@ async function setFpMode(openTab, mode) {
   await expect(sec.locator('#savedHint')).toHaveClass(/sn-show/, { timeout: 4_000 });
 }
 
-function pileTutte() {
-  const out = {};
-  const prova = (k, f) => { try { f(); out[k] = 'nessuno'; } catch (e) { out[k] = String(e && e.stack); } };
-  const giro = (W, pre) => {
-    const nomi = ['HTMLCanvasElement', 'OffscreenCanvas', 'CanvasRenderingContext2D', 'OffscreenCanvasRenderingContext2D',
-      'WebGLRenderingContext', 'WebGL2RenderingContext', 'OfflineAudioContext', 'OfflineAudioCompletionEvent',
-      'HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement', 'HTMLEmbedElement', 'Node', 'Element', 'Document',
-      'DocumentFragment', 'CharacterData', 'DocumentType', 'ShadowRoot', 'Range', 'Navigator', 'HTMLSelectElement',
-      'HTMLOptionsCollection', 'EventTarget', 'DocumentPictureInPicture'];
-    for (const n of nomi) {
-      const C = W[n]; if (!C) continue;
-      const P = C.prototype;
-      for (const k of Object.getOwnPropertyNames(P)) {
-        if (k === 'constructor') continue;
-        const d = Object.getOwnPropertyDescriptor(P, k);
-        if (typeof d.value === 'function') prova(`${pre}${n}.${k}()`, () => d.value.call({}, 1, 2));
-        if (d.get) prova(`${pre}${n}.get ${k}`, () => d.get.call({}));
-        if (d.set) prova(`${pre}${n}.set ${k}`, () => d.set.call({}, 1));
-      }
-    }
-    prova(pre + 'toString', () => W.Function.prototype.toString.call(1));
-    for (const k of ['length', 'frames', 'self', 'parent', 'open', 'createImageBitmap']) {
-      const d = Object.getOwnPropertyDescriptor(W, k);
-      if (d && d.get) prova(`${pre}window.get ${k}`, () => d.get.call({}));
-    }
-    prova(pre + 'VideoFrame()', () => W.VideoFrame());
-    prova(pre + 'new VideoFrame({})', () => new W.VideoFrame({}));
-    prova(pre + 'appendChild(null)', () => W.document.body.appendChild(null));
+async function porte(altro) {
+  const fnv = (s) => { let a = 2166136261; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; return a.toString(16); };
+  const c = document.createElement('canvas'); c.width = 80; c.height = 40;
+  const x = c.getContext('2d'); x.fillStyle = '#1e90ff'; x.fillRect(0, 0, 80, 40); x.fillStyle = '#000'; x.font = '16px sans-serif'; x.fillText('filo', 4, 24);
+  const leggi = (W) => { try { return fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)); } catch (e) { return 'errore ' + e.message; } };
+  const opzione = () => { const o = document.createElement('option'); o.appendChild(document.createElement('iframe')); return o; };
+  const out = { pagina: fnv(c.toDataURL()) };
+  { const s = document.createElement('select'); document.body.appendChild(s); s.options[0] = opzione(); out.elencoOpzioni = leggi(window[window.length - 1]); }
+  { const s = document.createElement('select'); document.body.appendChild(s); s[0] = opzione(); out.menuPerIndice = leggi(frames[frames.length - 1]); }
+  { const s = document.createElement('select'); document.body.appendChild(s); s.appendChild(document.createElement('option')); s.options[0] = opzione(); out.opzioneSostituita = leggi(window[window.length - 1]); }
+  const carico = (f) => new Promise((r) => { f.addEventListener('load', r, { once: true }); setTimeout(r, 4000); });
+  const blob = (tb) => new Promise((res) => tb.call(c, (b) => { const fr = new FileReader(); fr.onload = () => res(fnv(fr.result)); fr.readAsDataURL(b); }));
+  const prova = async (src, conBlob, iniziale) => {
+    const f = document.createElement('iframe');
+    if (iniziale) { f.src = iniziale; document.body.appendChild(f); await carico(f); } else document.body.appendChild(f);
+    const P = f.contentWindow.HTMLCanvasElement.prototype, td = P.toDataURL, tb = P.toBlob;
+    f.src = src; await carico(f);
+    try { return conBlob ? await blob(tb) : fnv(td.call(c)); } catch (e) { return 'errore ' + e.message; }
   };
-  giro(window, '');
-  const f = document.createElement('iframe'); document.body.appendChild(f);
-  giro(f.contentWindow, 'riq:');
+  out.paginaBlob = await blob(HTMLCanvasElement.prototype.toBlob);
+  out.vuotoAltroSito = await prova(altro);
+  out.vuotoAltroSitoToBlob = await prova(altro, true);
+  out.vuotoData = await prova('data:text/html,<p>x</p>');
+  out.vuotoDataToBlob = await prova('data:text/html,<p>x</p>', true);
+  out.stessoSitoPoiAltroSito = await prova(altro, false, location.href + '?stesso');
+  { const gc = document.createElement('canvas'); gc.width = 32; gc.height = 16;
+    const gl = gc.getContext('webgl2', { preserveDrawingBuffer: true });
+    gl.clearColor(0.2, 0.4, 0.6, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(3, 2, 9, 5); gl.clearColor(0.9, 0.1, 0.3, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+    const a = new Uint8Array(32 * 16 * 4); gl.readPixels(0, 0, 32, 16, gl.RGBA, gl.UNSIGNED_BYTE, a); out.gl2Diretto = fnv(a.join());
+    const b = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, 32 * 16 * 4, gl.STREAM_READ);
+    gl.readPixels(0, 0, 32, 16, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    const e = new Uint8Array(32 * 16 * 4); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, e); out.gl2Buffer = fnv(e.join());
+    out.glErr = gl.getError();
+  }
   return out;
 }
 
 test('esplora', async ({ openTab, testServer }) => {
   test.setTimeout(120_000);
   const url = testServer.html('<!doctype html><title>ESPLORA</title><body><p>ok</p></body>');
+  const altro = testServer.html('<p>altro</p>', { pubblico: true });
   const page = await openTab(url);
   await page.waitForFunction(() => document.readyState === 'complete');
-  const on = await page.evaluate(pileTutte);
-  await setFpMode(openTab, 'privacy');
-  await page.goto(url + '?p');
-  await page.waitForFunction(() => document.readyState === 'complete');
-  const pr = await page.evaluate(pileTutte);
+  const on = await page.evaluate(porte, altro);
   await setFpMode(openTab, 'off');
   await page.goto(url + '?o');
   await page.waitForFunction(() => document.readyState === 'complete');
-  const off = await page.evaluate(pileTutte);
-  const diff = {};
-  for (const k of Object.keys(off)) {
-    if (on[k] !== off[k]) diff['on ' + k] = [on[k], off[k]];
-    if (pr[k] !== off[k]) diff['pr ' + k] = [pr[k], off[k]];
-  }
-  console.log('ESPLORA chiavi ' + Object.keys(off).length + ' ' + JSON.stringify(diff, null, 1));
+  const off = await page.evaluate(porte, altro);
+  console.log('ESPLORA ' + JSON.stringify({ on, off }, null, 1));
 });
