@@ -66,7 +66,5 @@ function offriBastaCosi(bolla, tastoContinua, chat) {
     inputEl.focus();
   });
   tastoContinua.after(basta);
-  // Prima di riprendere il main deve concedere i passi: senza, il 41° resterebbe fermo anche dopo «Continua».
-  tastoContinua.addEventListener('click', () => { send({ type: MSG.FUORI_CONTINUA, chatId: chat }).catch(() => {}); }, { capture: true });
   return basta;
 }
