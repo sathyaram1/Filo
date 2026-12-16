@@ -291,7 +291,8 @@ test('in Sicurezza si vedono e si cambiano il tetto per acquisto e i siti dove h
   }
 });
 
-test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, fa chiedere la parola «conferma» all\'invio', async ({ app }) => {
+// D-122 (#1908): un invio è un costo 3, un OK con un clic anche dopo una lettura; le parole restano al costo 4.
+test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, fa chiedere un OK all\'invio', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await server();
   try {
