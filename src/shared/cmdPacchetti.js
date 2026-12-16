@@ -252,11 +252,11 @@
         if (!SICURE.has(nome)) prima = true;
         i += CON_VALORE.has(resto[i]) ? 2 : 1;
       }
+      // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale, come `yarn add x`.
+      if (prog === 'yarn' && String(resto[i] || '').toLowerCase() === 'global') i += 1;
       const sub = String(resto[i] || '').toLowerCase();
       const due = `${sub} ${String(resto[i + 1] || '').toLowerCase()}`;
       const elenco = INSTALLANO[prog] || [];
-      // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale.
-      if (prog === 'yarn' && (!sub || sub === 'global')) { if (sub === 'global') i += 1; }
       if (elenco.includes(due)) i += 2;
       else if (elenco.includes(sub)) i += 1;
       else if (!(prog === 'yarn' && !sub)) return null;
