@@ -43,6 +43,24 @@ test('i campi di config/models: radice nota e nome corto, il resto no', () => {
   for (const c of ['excludedProviders.x', 'models.', 'models', 'models._x', `models.${'a'.repeat(65)}`, '', null]) assert.equal(P.campoDeiModelli(c), null, String(c));
 });
 
+test('le funzioni che il server lascia scrivere sono quelle del censimento dell’app, né una in più né una in meno', () => {
+  require('../../src/shared/modelUsage.js');
+  const U = globalThis.SN_MODEL_USAGE;
+  const censite = [...new Set([...U.userActions(), ...U.ownerActions().map((x) => x.slot)])].sort();
+  assert.deepEqual([...P.FUNZIONI_DEI_MODELLI].sort(), censite);
+  assert.equal(P.funzioneDeiModelliNota('filo_chat', {}), true);
+  assert.equal(P.funzioneDeiModelliNota('filo-chat', { models: { filo_chat: 'a' } }), false);
+  // Una chiave che il documento porta già (un'app più vecchia o più nuova) resta scrivibile, in tutti e due i profili.
+  assert.equal(P.funzioneDeiModelliNota('vecchia', { models: { vecchia: 'a' } }), true);
+  assert.equal(P.funzioneDeiModelliNota('vecchia', { profiloLeggero: { vecchia: 'spenta' } }), true);
+});
+
+test('la forma di uno slug del router sta in un posto solo della politica', () => {
+  const testo = leggi('src', 'shared', 'politicaModelli.js');
+  assert.equal(testo.split('[a-z0-9._:-]*$/').length - 1, 1, 'una seconda espressione dello slug del router');
+  assert.deepEqual(P.giudizioCambioModello({ provider: 'openrouter', model: 'non uno slug' }), { ok: false, regola: 'modello' });
+});
+
 test('i crediti accettano la chiamata come la fa l’app: pesi dichiarati, nome, o il catalogo che leggono', () => {
   const decisore = 'perplexity/pplx-decider-v1.2';
   assert.equal(P.creditiAmmettonoChiamata(decisore, undefined, [{ id: 'acme/altro', hugging_face_id: 'x' }]), false);
