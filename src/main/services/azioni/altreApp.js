@@ -101,18 +101,50 @@ async function prepara(action, { sender, confirmed }) {
   if (r.esito && confirmed) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata dopo la tua conferma' });
   if (r.esito) return r.esito;
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi);
+  const fresco = { ...sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi), ...(primaVolta ? { primaVolta: true } : {}) };
   // Il pavimento non arriva al gate: nessuna conferma lo sblocca.
   if (c.livello === 'floor') return pavimento(fresco);
   if (confirmed) {
     // All'OK vale quello che il popup ha mostrato, se è ancora lì uguale e non più rischioso.
     const v = U.stessoBersaglio(mostrato, fresco);
     if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata dopo la tua conferma', ...dovePer(fresco) });
-    action._altraApp = mostrato;
+    // La prima volta l'OK dell'utente vale anche per dopo: lo dice il main da quello che sa adesso, mai la pagina.
+    const { primaVolta: _p, concessa: _c, ...visto } = mostrato;
+    action._altraApp = { ...visto, ...(primaVolta ? { primaVolta: true, concessa: true } : {}) };
   } else {
     action._altraApp = fresco;
   }
   return null;
+}
+
+const Permessi = () => globalThis.SN_APP_PERMESSE;
+
+/** Le finestre che Filo può vedere: non le sue, e non quelle delle applicazioni segnate «mai» (#1007). */
+function finestreVisibili(finestre, s) {
+  return (Array.isArray(finestre) ? finestre : []).filter((f) => !U.diFilo(f, pidFilo()) && Permessi().statoDi(s, f.applicazione) !== 'mai');
+}
+
+/** Il confine scelto dall'utente per l'applicazione della finestra: un no col perché, o null se il gesto ci sta. */
+function fuoriConfine(s, finestra, gesto) {
+  const stato = Permessi().statoDi(s, finestra.applicazione);
+  if (Permessi().consente(stato, gesto.nome) !== 'no') return null;
+  return no({
+    confine: stato,
+    perche: stato === 'mai' ? 'hai scelto che Filo non tocchi mai questa applicazione' : 'hai scelto che Filo possa solo guardare questa applicazione',
+    applicazione: finestra.applicazione || '',
+  });
+}
+
+// Dopo il primo OK l'applicazione resta «può usarla»: le prossime volte i gesti chiedono solo per il loro livello.
+async function ricordaConcessa(a) {
+  if (!a || !a.concessa || !a.applicazione) return;
+  const nome = Permessi().nomeSalvato(a.applicazione);
+  if (!nome) return;
+  try {
+    const s = await Storage.getSettings();
+    if (Permessi().statoDi(s, a.applicazione) !== 'chiede') return;
+    await Storage.updateSettings(Permessi().partialDi([{ nome, stato: 'usa' }], s));
+  } catch (_) {}
 }
 
 const dovePer = (x) => ({ applicazione: x.applicazione, finestra: x.finestra, ruolo: x.ruolo, nome: x.nome });
