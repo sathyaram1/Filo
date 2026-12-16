@@ -314,8 +314,8 @@
     const inst = P.installazione(parole);
     if (inst) d = costoInstallazione(d, inst, c);
     else if (prog === 'git') d = costoGit(d, parole, c);
-    else if (prog === 'wget' && d.motivo === MOTIVI.salva) d = metti(d, 2, M.scarica);
-    else if (prog === 'curl' && d.motivo === MOTIVI.salva && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
+    else if (prog === 'wget' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) d = metti(d, 2, M.scarica);
+    else if (prog === 'curl' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva) && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
     if (d.motivoCosto === M.scarica && c.note) c.note.arrivati.push(...scaricatoDa(prog, parole, c));
 
     // Spedire un file: 3, 4 se il file è delicato o contiene un segreto. Il riquadro dice quali.
