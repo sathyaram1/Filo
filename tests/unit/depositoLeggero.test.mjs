@@ -139,6 +139,23 @@ test('molti aggiornamenti: il mese si ricompatta a pezzi senza perdere né gli a
   togliCartella(cartella);
 });
 
+test('una riga troncata dentro una lettera accentata non fa perdere alla compattazione le voci aggiunte dopo', async () => {
+  const cartella = nuovo();
+  mkdirSync(cartella, { recursive: true });
+  const prima = [0, 1, 2].map((i) => JSON.stringify({ s: i + 1, r: voce(i) })).join('\n') + '\n';
+  writeFileSync(join(cartella, '2026-03.jsonl'), Buffer.concat([
+    Buffer.from(prima + '{"s":9,"r":{"id":"rotta","input":"caff'), Buffer.from([0xC3]),
+  ]));
+  const d = await aperto(cartella);
+  for (let i = 10; i < 30; i++) d.aggiungi(voce(i));
+  for (let k = 0; k < 10; k++) for (let i = 10; i < 30; i++) d.aggiorna(`v-${i}`, { costo: k });
+  await d.inAttesa();
+  const r = await aperto(cartella);
+  for (const i of [0, 2, 10, 29]) assert.deepEqual(await r.intero(`v-${i}`), i < 10 ? voce(i) : { ...voce(i), costo: 9 });
+  assert.equal(r.tutti().length, 23);
+  togliCartella(cartella);
+});
+
 test('svuotare mentre una riscrittura è a metà non fa tornare il mese', async () => {
   const cartella = nuovo();
   const d = await aperto(cartella);
