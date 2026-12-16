@@ -262,5 +262,6 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
 
 module.exports = {
   USA_COMPUTER: azioneUsaComputer,
+  primaDellUscita: { USA_COMPUTER: primaDellUscita },
   prepara: { USA_COMPUTER: prepara },
 };
