@@ -75,36 +75,17 @@
     return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${days[dt.getDay()]} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
   }
 
-  // Saldo crediti corrente: così Filo può rispondere in chat a "quanti crediti
-  // mi restano?" senza che l'utente debba aprire la pagina Crediti (#359). Con
-  // un portafoglio è il saldo del server, lo stesso della pagina (#816); senza,
-  // il motore locale (getPublic applica il refill e non espone il costo €).
-  async function readCredits({ fresco = false } = {}) {
-    try {
-      const WM = global.SN_WALLET_MAIN;
-      if (WM && typeof WM.saldoPerChat === 'function') {
-        const w = await WM.saldoPerChat({ fresco });
-        if (w) return { wallet: true, ...w };
-      }
-    } catch (_) {
-      // Col portafoglio il conteggio locale sarebbe una cifra sbagliata: meglio nessuna.
-      try { if (global.SN_WALLET_MAIN?.haPortafoglio?.()) return { wallet: true, balance: null }; } catch (_) {}
+  // L'uso della settimana (#3148): Filo risponde a «quanto mi resta questa settimana?» con la percentuale e il giorno
+  // dell'azzeramento della pagina Uso di Filo. Un turno di chat aspetta una lettura al più un secondo e mezzo.
+  async function readSettimana({ fresco = false } = {}) {
+    const M = global.SN_LIMITE_MAIN;
+    if (!M || typeof M.perLePagine !== 'function') return null;
+    if (fresco && typeof M.leggi === 'function') {
+      try { await Promise.race([Promise.resolve(M.leggi()).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); } catch (_) {}
     }
-    try {
-      const Credits = global.SN_CREDITS;
-      if (!Credits || typeof Credits.getPublic !== 'function') return null;
-      const pub = await Credits.getPublic();
-      if (!pub || typeof pub.balance !== 'number') return null;
-      return { balance: pub.balance, chiavePropria: await pagaLaSuaChiave() };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // Con la chiave propria il conteggio locale non paga niente (#1353): la chat non lo deve dare come soldi suoi.
-  async function pagaLaSuaChiave() {
-    const WM = global.SN_WALLET_MAIN;
-    try { return Boolean(WM && typeof WM.keySource === 'function' && (await WM.keySource()) === 'own'); } catch (_) { return false; }
+    let posto = null;
+    try { posto = global.SN_INGRESSO_MAIN?.posto() || null; } catch (_) {}
+    try { return { ...M.perLePagine(), posto }; } catch (_) { return null; }
   }
 
   // Batteria, rete e Bluetooth di adesso (#873): li legge il main, senza modello. `undefined` dove il lettore
