@@ -98,8 +98,8 @@ test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nom
   const vecchio = path.join(dir, 'tesi-finale.txt');
   writeFileSync(nuovo, 'la bozza');
   writeFileSync(vecchio, 'la tesi intera');
-  await spiaDelCestino(app);
   const page = await newtabPage(app);
+  await spiaDelCestino(app);
   const input = page.locator('#input');
 
   // Un nome sbagliato: la copia fallisce, e la tesi non deve sparire nel cestino per niente.
