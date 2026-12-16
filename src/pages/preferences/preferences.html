@@ -998,10 +998,11 @@
         </label>
       </section>
 
-      <!-- #818 — quando Filo avvisa che i crediti stanno per finire, e il pre-calcolo che li consuma senza che si veda. -->
+      <!-- #3148 — senza crediti l'avviso del saldo non può scattare: i suoi campi restano nascosti (lo script li legge
+           ancora); resta il pre-calcolo, che consuma la settimana senza che si veda. -->
       <section id="sec-crediti">
-        <h2>Crediti</h2>
-        <div class="sn-toggle-row">
+        <h2>Uso di Filo</h2>
+        <div class="sn-toggle-row" hidden>
           <label>
             <input type="checkbox" id="avvisoCreditiAttivo" />
             <span>Avvisami prima che i crediti finiscano</span>
