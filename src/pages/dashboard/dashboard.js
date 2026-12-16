@@ -910,6 +910,8 @@ self.addEventListener('pagehide', () => {
   } catch (_) {}
 });
 
+if (ACCANTO) avviaAccanto();
+
 (async function init() {
   refreshAccountControl();
   await applySavedTheme();
