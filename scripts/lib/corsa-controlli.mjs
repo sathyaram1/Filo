@@ -102,10 +102,11 @@ export function corsaPerBattito(root, { file = fileCorsa(root), viva = corsaViva
   const inCorso = leggiJson(accanto(file, FILE_IN_CORSO));
   // Gli spec scritti in una fase di prima sono di un lotto già finito.
   if (inCorso && Array.isArray(inCorso.spec) && inCorso.spec.length && ms(inCorso.ora) >= (out.faseDaMs || 0)) {
-    const spec = inCorso.spec.map(String);
-    out.spec = spec.slice(0, SPEC_NEL_BATTITO).join(', ') + (spec.length > SPEC_NEL_BATTITO ? ` e altri ${spec.length - SPEC_NEL_BATTITO}` : '');
-    const da = spec.map((n) => ms(inCorso.da && inCorso.da[n])).filter(Number.isFinite);
-    if (da.length) out.specDaMs = Math.min(...da);
+    const daDi = (n) => ms(inCorso.da && inCorso.da[n]);
+    const spec = inCorso.spec.map(String).sort((a, b) => (daDi(a) ?? Infinity) - (daDi(b) ?? Infinity));
+    out.spec = spec[0];
+    out.specDaMs = daDi(spec[0]);
+    if (spec.length > 1) out.specAltri = spec.length - 1;
   }
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   return out;
