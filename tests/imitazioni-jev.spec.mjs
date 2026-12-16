@@ -3,6 +3,7 @@
 // arriva, senza aspettarlo.
 
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
