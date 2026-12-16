@@ -51,7 +51,7 @@ test('i giochi dell\'owner: decisi nel repo, Apache, preinstallati, offline, coi
   const giochi = sezione(leggi(SPEC), '9. Giochi dell\'owner');
   const deciso = sezione(giochi, '9.1 Deciso', 3);
   for (const parola of ['Arthropod Chess', 'Origanum', 'Apache', 'preinstallati', 'offline', 'rilasci', 'giochi/scacchissimi/']) {
-    assert.ok(deciso.includes(parola), `§9.1 non dice «${parola}»`);
+    assert.ok(dice(deciso, parola), `§9.1 non dice «${parola}»`);
   }
   assert.doesNotMatch(leggi(SPEC).replace(/«Organum»/g, ''), /Organum/, 'il nome del gioco è Origanum');
   const dopo = sezione(giochi, '9.2 Per dopo', 3);
