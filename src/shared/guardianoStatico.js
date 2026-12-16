@@ -62,13 +62,16 @@
   // pubblica, P-384, RSA, Ed25519, la chiave dei feedback), RSA tradizionale da 1024 bit in su, EC tradizionale (P-256,
   // secp256k1, P-384, P-521) e OpenSSH, cifrata o no (#1507). Prove con chiavi generate: guardianoStatico.test.mjs.
   const INIZI_CHIAVE = [
+    // L'ultimo carattere di un inizio porta già due bit della chiave: per questo le classi in coda.
     'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
-    'MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBCA',
-    'MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDA',
-    'MII[A-Za-z0-9+/]{3}IBADANBgkqhkiG9w0BAQEFAASC[A-Za-z0-9+/]{3}wg[A-Za-z0-9+/]{3}AgEAAoI',
+    'MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBC[A-D]',
+    'MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBD[A-D]',
+    'MIHuAgEAMBAGByqGSM49AgEGBSuBBAAjBIHWMIHTAgEBBE[I-L]',
+    'MIGEAgEAMBAGByqGSM49AgEGBSuBBAAKBG0wawIBAQQg',
+    'MII[A-Za-z0-9+/]{3}IBADANBgkqhkiG9w0BAQEFAASC[A-Za-z0-9+/]{3}wg[A-Za-z0-9+/]{3}AgEAAo[GI]',
     'MC4CAQAwBQYDK2VwBCIEI',
     'MII[A-Za-z0-9+/]{2}[AQgw]IBAAK[BC]',
-    'MH[cQ]CAQEEI', 'MIGkAgEBBDA', 'MIHcAgEBBEI',
+    'MH[cQ]CAQEEI', 'MIGkAgEBBD[A-D]', 'MIHcAgEBBE[I-L]',
     'b3BlbnNzaC1rZXktdjEA',
   ];
 
