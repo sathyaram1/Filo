@@ -96,12 +96,12 @@ function buildYouTubeCorpo() {
     else { d.get = cosa === 'get' ? nativo(f, simile, 'get ' + nome) : x.get; d.set = cosa === 'set' ? nativo(f, simile, 'set ' + nome) : x.set; }
     try { def(o, nome, d); } catch (e) {}
   }
-  var fatti = new WeakSet();
+  var fatti = new WM();
   return function (w) {
     var IP = w.HTMLIFrameElement && w.HTMLIFrameElement.prototype, EP = w.Element && w.Element.prototype;
     var MP = w.MessageEvent && w.MessageEvent.prototype;
-    if (!IP || fatti.has(IP)) return;
-    fatti.add(IP);
+    if (!IP || R(prendi, fatti, [IP])) return;
+    R(metti, fatti, [IP, true]);
     var x = D(IP, 'src');
     if (x && x.set) {
       var s0 = x.set;
