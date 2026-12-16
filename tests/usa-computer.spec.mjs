@@ -284,7 +284,7 @@ test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole le pa
   expect(await page.evaluate(() => window.__popup)).toEqual(['conferma']);
 });
 
-test('scrivere in un\'altra applicazione un pezzo letto in una finestra vuole «conferma», non il solo OK', async ({ app }) => {
+test('scrivere in un\'altra applicazione un pezzo letto in una finestra vuole le parole, non il solo OK', async ({ app }) => {
   test.setTimeout(90_000);
   scena([...NORMALE, el(5, 'Text', 'codice cliente ZQ7781XK993')]);
   const page = await home(app);
