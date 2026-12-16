@@ -373,7 +373,7 @@
     const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima);
     if (m && !UN_VERBO.test(m[1])) {
       return !RESTA_UN_CODICE.test(m[1]) && !SEGNO_FORTE.test(m[1]) && !APRE.test(m[1]) && !/^port[ae]$/.test(m[1])
-        && !APPARECCHIO_SOLO.test(m[1]);
+        && !APPARECCHIO_SOLO.test(m[1]) && !(CON_POSSESSIVO.test(m[0]) && DI_UN_ACCESSO.test(m[1]));
     }
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
     return !!a && !UN_VERBO.test(a[1]) && !RESTA_ALTRE.test(a[1]) && !APRE_ALTRE_SOLO.test(a[1]) && !SEGNO_FORTE.test(a[1])
