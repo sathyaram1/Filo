@@ -122,8 +122,9 @@ test('spegnere una protezione: etichetta corta fissa per ognuna', () => {
 });
 
 test('ogni azione di costo 4 ha il suo riquadro: senza, la domanda da scrivere non si aprirebbe', () => {
-  const at = { monthlyLimitEur: 100, autonomia: { livello: 'default' }, security: { blockPopups: true } };
+  const at = { monthlyLimitEur: 100, autonomia: { livello: 'default' }, security: { blockPopups: true }, altreApp: { applicazioni: { Banca: 'mai' } } };
   const casi = [
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'applicazioni_permesse', valore: 'Banca: usa' },
     { type: 'ELIMINA_FILE', per_sempre: true, _file: [{ nome: 'a.txt', tipo: 'file' }] },
     { type: 'CANCELLA_ARCHIVIO', tutto: true },
     { type: 'CANCELLA_PAGINE', periodo: 'oggi', _n: 4 },
