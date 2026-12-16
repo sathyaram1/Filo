@@ -2,7 +2,7 @@
 // della finestra, non nel documento del sito davanti: il sito non li legge. Sentinella: tests/unit/avvisiDiFiloNellaBarra.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { nelMondoDiFilo, statoDi } from './helpers/riquadri.mjs';
+import { nelMondoDiFilo, statoDi, scrivi, clicca } from './helpers/riquadri.mjs';
 
 // Lo script del sito: annota ogni nodo che entra nel suo documento e cerca col trova del browser.
 const SITO = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:40px;font:16px sans-serif">
