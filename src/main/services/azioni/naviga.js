@@ -708,7 +708,7 @@ async function preparaTogliSalvata(action) {
 async function preparaSalvaPerDopo(action, opzioni) {
   const linkDaSalvare = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!linkDaSalvare) return preparaTitoloDelleSchede(action, opzioni);
-  action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
+  action.url = globalThis.SN_URL_NAV.indirizzoAzione(linkDaSalvare);
   action._titolo = String(action.titolo || '').trim() || action.url;
 }
 
