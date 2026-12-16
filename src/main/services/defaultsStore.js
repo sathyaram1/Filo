@@ -111,6 +111,8 @@ async function refresh() {
   }
   if (models.risposto) riletture.riuscita(); else riletture.fallita();
   let risposto = models.risposto;
+  let idToken = null;
+  try { idToken = await auth.getIdToken(); } catch (_) {}
 
   if (admin && !idToken) {
     // Owner senza token: le sue chiavi non si sono potute chiedere. Si tiene
