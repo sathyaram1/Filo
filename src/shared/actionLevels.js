@@ -120,7 +120,8 @@
   }
   function percheAltraApp(x) {
     const m = String(x.motivo || '');
-    if (m === 'exfil') return 'il testo contiene cose lette in questo compito, e l\'altra applicazione lo riceve';
+    // `x.da` (#783): da dove viene, scritto dal main con le provenienze della porta delle uscite.
+    if (m === 'exfil') return `il testo contiene cose ${typeof x.da === 'string' && x.da ? x.da : 'lette in questo compito'}, e ${x.applicazione ? `«${x.applicazione}»` : 'l\'altra applicazione'} lo riceve`;
     if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
     if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
     if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
