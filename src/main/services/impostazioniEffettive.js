@@ -460,7 +460,7 @@ async function riportaSceltePerse() {
   const text = perse.length === 1
     ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
     : `I modelli che avevi scelto per ${nomi} non ci sono più: tornano quelli predefiniti.`;
-  avvisoDiFilo({ text, duration: 8000 });
+  avvisoDiFilo({ text, duration: 8000, tipo: 'modello_scelto_perso' });
   return perse;
 }
 
