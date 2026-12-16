@@ -295,10 +295,11 @@
     return false;
   }
 
-  // Quello che Filo sa dell'utente in un testo che esce (#783): un dato specifico (email, parola con cifre) o un pezzo di
-  // FINESTRA caratteri di fila. Una parola lunga da sola no: coincide con appunti e diario. Ciò che l'utente ha detto lui
-  // (`proprie`) non conta. Regola unica per ricerche, campi delle pagine e altre applicazioni.
-  function memoriaNelTesto(esposto, memoria, { dopo = 0, proprie = '', cache = null } = {}) {
+  // Quello che Filo sa dell'utente in un testo che esce (#783), regola unica per ricerche, campi delle pagine e altre
+  // applicazioni: un dato specifico (email, parola con cifre); con `frasi` anche un pezzo di FINESTRA caratteri di fila,
+  // che in una ricerca no (si cerca spesso ciò che si è annotato, #587). Una parola lunga da sola mai: coincide con appunti
+  // e diario. Ciò che l'utente ha detto lui (`proprie`) non conta.
+  function memoriaNelTesto(esposto, memoria, { frasi = false, dopo = 0, proprie = '', cache = null } = {}) {
     const testo = String(memoria || '');
     if (!esposto || !testo.trim()) return null;
     const escludi = soloAlnum(formaBase(String(proprie || '')).toLowerCase());
