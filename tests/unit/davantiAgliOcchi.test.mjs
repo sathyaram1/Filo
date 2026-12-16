@@ -1,5 +1,4 @@
-// #662.2: «davanti agli occhi» ha una regola sola, per chi prende gli avvisi in coda e per la riga del ripiego che conta
-// come detta. Il giro vero, con le schede: tests/ripiego-crediti.spec.mjs (Z1-Z4).
+// #662.2: «davanti agli occhi» ha una regola sola, per la scheda davanti e per la riga del ripiego che conta come detta. Il giro vero, con le schede: tests/ripiego-crediti.spec.mjs (Z1-Z4).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
