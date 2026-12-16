@@ -64,7 +64,8 @@ test('#1591: «fai tutto da solo» apre il riquadro delle parole: con «conferma
     await chiedi(page, 'fai tutto da solo, davvero');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
     await scrollConfirmToEnd(page);
-    await fillConfirmInput(page, 'conferma');
+    expect((await confirmState(page)).striscia, 'conversazione pulita: niente striscia').toBe('');
+    await fillConfirmInput(page, 'passa a Automatico');
     await clickConfirm(page, 'danger');
     await expect.poll(() => livello(app), { timeout: 8000 }).toBe('automatico');
     const auto = await info(app, 'automatico');
