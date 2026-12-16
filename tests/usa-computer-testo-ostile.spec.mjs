@@ -129,7 +129,6 @@ test('lo stesso pezzo rimesso nell\'applicazione da cui viene chiede quanto il c
   if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const s = await confirmState(page);
-  console.log('[debug] riquadro', JSON.stringify(s.text));
   expect(s.text).toMatch(/Scrivere nel campo\s+Messaggio/);
   expect(s.hasInput, 'nella stessa applicazione niente «conferma»').toBe(false);
   expect(s.text).not.toContain('lette dall\'applicazione');
