@@ -665,7 +665,8 @@ class StratoDeiRiquadri {
       // Finito il trascinamento, il primo gesto del mouse sulla pagina rimette lo strato.
       const s = this.strati.get(wc);
       // Un clic sulla pagina mentre lo strato nasce la sceglie: quello che si era scritto torna a lei.
-      if (s && s.trattenuti && t === 'mouseDown') this._rilascia(s, wc);
+      const chi = t === 'mouseDown' ? this._chiTrattiene(wc) : null;
+      if (chi) this._rilascia(chi, wc);
       if (s && s.lasciaPassare && /^mouse/.test(String(t || ''))) {
         s.lasciaPassare = false;
         this.posa();
