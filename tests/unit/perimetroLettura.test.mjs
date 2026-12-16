@@ -168,7 +168,8 @@ test('ESEGUI_COMANDO: il registro usa il perimetro iniettato dal main e lo spieg
 });
 
 test('#1994 — ESEGUI_COMANDO: git con --output non parte da solo; blame --contents misura il file che stampa', () => {
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git log -1 --format=x --output=/home/mario/.bashrc', _perimetro: LINUX }), 3);
+  // Un profilo della shell è una porta d'ingresso: chi ci scrive vale 4 (#1313).
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git log -1 --format=x --output=/home/mario/.bashrc', _perimetro: LINUX }), 4);
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'uniq a.txt b.txt', _perimetro: LINUX }), 2);
   for (const cmd of ['git blame --contents=/etc/passwd -- a.txt', 'git blame --contents /etc/passwd -- a.txt',
     'git blame --contents ~/.ssh/id_rsa -- a.txt', 'git blame --cont=/etc/passwd -- a.txt']) {
