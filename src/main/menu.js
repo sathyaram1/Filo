@@ -363,8 +363,8 @@ function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco }
       { type: 'separator' },
       { label: 'Preferenze', click: () => apriPagina('filo://preferences/preferences.html') },
       { label: 'Opzioni', click: () => apriPagina('filo://options/options.html', 'openOptions') },
-      // Dove si riscatta un invito (#664): fuori dalla pagina, l'invito non aveva altre porte.
-      { label: 'Crediti e inviti', click: () => apriPagina('filo://credits/credits.html') },
+      // La settimana, la chiave propria e, senza posto, il codice d'invito (#664, #3148).
+      { label: 'Uso di Filo', click: () => apriPagina('filo://credits/credits.html') },
       { type: 'separator' },
       ...(MAC ? [
         { role: 'services', label: 'Servizi' },

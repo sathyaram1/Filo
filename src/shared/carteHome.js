@@ -59,7 +59,7 @@
   ];
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
-  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'crediti', lavoro: 'lavori' };
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori' };
   // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
   function nomiSinistra() {
     return unici(Object.values(ACCADE)).join(', ');
@@ -288,7 +288,7 @@
     const vD = (r) => voce(chiaveDownload(r.id), 'download', r.filename || 'download', r);
     // `fissa`: sta in cima per regola, quindi né si sposta né la si scavalca (menu, trascinamento, chat).
     const cima = [];
-    if (crediti && !nascoste.has('crediti')) cima.push(voce('crediti', 'crediti', 'Crediti', null));
+    if (crediti && !nascoste.has('crediti')) cima.push(voce('crediti', 'crediti', 'Uso di Filo', null));
     for (const t of lista(timers).filter((x) => x && x.ringing)) cima.push(vT(t));
     for (const v of cima) v.fissa = true;
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));

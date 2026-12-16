@@ -486,7 +486,7 @@
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
           { label: 'Lascia stare', icon: 'close', action: 'auth-lascia' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
         return;
@@ -503,7 +503,7 @@
           ...(authRemembered ? [] : [{ label: 'Accesso valido fino alla chiusura di Filo', disabled: true }]),
           { type: 'separator' },
           ...(googleNelleSchede ? [] : [{ label: 'Collega anche i prodotti Google', icon: 'user', action: 'collega-google' }]),
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
           { label: googleNelleSchede ? 'Esci da Filo (Google resta collegato)' : 'Esci da Filo', icon: 'close', action: 'auth-signout' },
         ]);
@@ -511,7 +511,7 @@
         showNativeMenu(accountBtn, [
           { label: 'Accedi con Google', icon: 'user', action: 'auth-signin' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
       }

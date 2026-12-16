@@ -1,4 +1,4 @@
-// Spec Playwright per la riapertura a pagamento dalla bacheca (DC4): IPC
+// Spec Playwright per la riapertura dalla bacheca (DC4, gratuita dal #3148): IPC
 // BOARD_REOPEN verso il main.
 //
 // Assert di COMPORTAMENTO, non solo "non crasha":
@@ -109,7 +109,7 @@ test('riapertura non riuscita: il testo resta e il secondo tentativo passa', asy
         if (window.__tentativi.length === 1) {
           return { ok: false, error: 'Invio non riuscito: la connessione è caduta.' };
         }
-        return { ok: true, feedbackId: 'fb-figlio', balance: 90 };
+        return { ok: true, feedbackId: 'fb-figlio' };
       }
       return vero(msg);
     };

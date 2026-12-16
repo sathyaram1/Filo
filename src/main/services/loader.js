@@ -44,6 +44,7 @@ require(path.join(SHARED, 'suoneriaTempi.js')); // #1267 — fasi della suoneria
 require(path.join(SHARED, 'modelCaps.js'));
 // Va PRIMA dell'editor delle catene, che da qui prende l'elenco delle funzioni impostabili.
 require(path.join(SHARED, 'modelUsage.js'));
+require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
 require(path.join(SHARED, 'contatoriGiornalieri.js')); // #969 — i contatori giornalieri: elenchi chiusi e forma del documento
 require(path.join(SHARED, 'contatoriFinestra.js')); // #1470 — i contatori della finestra, dopo quelli che ne danno gli errori
 require(path.join(SHARED, 'contatoriSicurezza.js')); // #1474 — i contatori della sicurezza, dopo quelli che ne danno le funzioni
@@ -148,7 +149,10 @@ require(path.join(SHARED, 'immaginiRisposta.js')); // #2272 — le immagini nell
 require(path.join(SHARED, 'netError.js'));  // #327 — pagina d'errore di rete (tabs.js + filo://error)
 require(path.join(SHARED, 'chatErrors.js'));  // #360 — errore tecnico → frase per l'utente in chat
 require(path.join(SHARED, 'codaAdattiva.js'));  // #1118 — lavori in parallelo che rallentano ai 429: prima del cancello dei modelli
+require(path.join(SHARED, 'limiteSettimanale.js')); // #3148 — percentuale, azzeramento e modalità leggera (prima di wallet)
+require(path.join(SHARED, 'ingressoLibero.js')); // #3148 — il posto chiesto senza invito e la lista d'attesa
 require(path.join(SHARED, 'wallet.js'));      // #598 — crediti sul server: righe del registro, 402, messaggi
+require(path.join(SHARED, 'manopoleLimite.js')); // #3148 — manopole dell'owner in config/credits, limiti del server
 require(path.join(SHARED, 'stimaCosto.js'));  // #819 — quanto costa un uso tipico di una funzione con un modello
 require(path.join(SHARED, 'creditiAvviso.js')); // #818 — proiezione dei crediti, soglie e rimedi
 // #652 — una manopola numerica: controllo del numero e frase di rifiuto. La

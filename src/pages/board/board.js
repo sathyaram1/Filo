@@ -95,7 +95,7 @@
   // ridisegni: un voto che non passa lo dice (id → { testo, code }); un fix
   // tornato in lavorazione resta visibile col perché (`ritirate`); una
   // riapertura riuscita resta in lista con la conferma finché non si ricarica
-  // (id → { saldo }), invece di sparire in silenzio come fa per listBoardTab.
+  // (id → {}), invece di sparire in silenzio come fa per listBoardTab.
   const avvisi = new Map();
   const ritirate = new Set();
   const riaperteOra = new Map();
@@ -369,13 +369,10 @@
   // riapertura di QUESTO fix è già stata chiesta: è una volta sola per fix, non per voto.
   function renderReopen(fb) {
     if (riaperteOra.has(fb._id)) {
-      const { saldo } = riaperteOra.get(fb._id) || {};
       const ok = document.createElement('p');
       ok.className = 'bd-reopen-ok';
       ok.setAttribute('role', 'status');
-      const costo = SN_CONST.CREDIT.BOARD_REOPEN;
-      const resto = saldo != null && Number.isFinite(Number(saldo)) ? `, te ne restano ${Number(saldo)}` : '';
-      ok.textContent = `Segnalazione inviata: il miglioramento torna in lavorazione. Hai speso ${costo} crediti${resto}.`;
+      ok.textContent = 'Grazie! Segnalazione inviata: il miglioramento torna in lavorazione.';
       return ok;
     }
     if (MR.hasReopenRequest(fb)) {
@@ -401,7 +398,7 @@
 
     const hint = document.createElement('p');
     hint.className = 'bd-reopen-hint';
-    hint.textContent = `Spiega cosa non funziona ancora. Costa ${SN_CONST.CREDIT.BOARD_REOPEN} crediti, per evitare segnalazioni a caso.`;
+    hint.textContent = 'Spiega cosa non funziona ancora.';
 
     const textarea = document.createElement('textarea');
     textarea.className = 'bd-reopen-text';
@@ -471,7 +468,7 @@
     return wrap;
   }
 
-  // Invio della riapertura: scala crediti e crea il feedback collegato lato main. Errore
+  // Invio della riapertura: crea il feedback collegato lato main. Errore
   // inline, e a successo il form scompare — niente duplicati senza ricaricare.
   function onReopen(fb, textarea, sendBtn, errEl) {
     const text = textarea.value.trim();
@@ -492,7 +489,7 @@
           fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
           bozzeRiapertura.delete(id);
           avvisi.delete(id);
-          riaperteOra.set(id, { saldo: r.balance });
+          riaperteOra.set(id, {});
           salvaCache(); // la riapertura appena chiesta non torna indietro
           renderList();
         } else if (r && (r.code === 'gone' || r.code === 'auth')) {
@@ -545,8 +542,7 @@
 
   // Voto: anonimo → invito al login; loggato → scrive su Firestore tramite il
   // main (BOARD_CAST_VOTE/BOARD_CLEAR_VOTE, DC2), che allega l'idToken del
-  // votante e accredita +10 crediti una sola volta per feedback per utente.
-  // Aggiornamento ottimistico locale per reattività immediata, poi sostituito
+  // votante. Aggiornamento ottimistico locale per reattività immediata, poi sostituito
   // dal tally REALE che il main rilegge da Firestore dopo la scrittura.
   //
   // Se l'utente non è ancora autenticato, il voto scelto NON va perso: dopo un
@@ -585,7 +581,6 @@
     pending.add(id);
     renderList();
 
-    const originRect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
     const msg = clearing
       ? { type: 'board_clear_vote', id }
       : { type: 'board_cast_vote', id, vote };
@@ -598,7 +593,6 @@
           // Tally autorevole dal server: può includere voti di altri arrivati nel frattempo.
           fb.votes = (r.votes && typeof r.votes === 'object') ? r.votes : fb.votes;
           if (r.uid) uid = r.uid;
-          if (r.awarded && r.credits) window.SN_BOARD_VOLO.daPulsante(originRect, r.credits);
           salvaCache(); // il proprio voto si rivede anche riaprendo la pagina
         } else {
           // Errore: torna allo stato precedente al click, e dice perché.

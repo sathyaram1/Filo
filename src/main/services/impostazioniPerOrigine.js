@@ -32,7 +32,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab',
   'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
   'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
-  'copy_text_to_clipboard', 'correttore_impara', 'credits_award_feedback', 'download_image', 'download_link',
+  'copy_text_to_clipboard', 'correttore_impara', 'download_image', 'download_link',
   'download_media', 'eccezione_sito', 'eccezioni_sito_stato', 'esc_chiedi_tasto', 'esc_consumato', 'exit_fullscreen',
   'feedback_annotate', 'feedback_clear_draw', 'feedback_diagnosi', 'feedback_l0_anticipa', 'fetch_link_meta', 'fila_finestra',
   'fila_finestra_esegui', 'filo_aiuto_nuovo', 'filo_aiuto_testo_di_altri', 'filo_confirm_action',
@@ -97,7 +97,7 @@ function domandaAmmessaDaUnSito(type, { inVista = false, schedaInVista = false, 
 // feedback, gli scaricamenti, un altro paese, il «Ha funzionato?», l'invito, le voci del menu) e gli scomparti che scrive solo
 // così (dizionario, correzioni): da un sito vogliono un gesto vero e recente su quella scheda.
 const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
-  'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback', 'credits_award_feedback',
+  'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback',
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
   'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona', 'share_address',

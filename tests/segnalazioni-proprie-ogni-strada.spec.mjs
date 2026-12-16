@@ -138,7 +138,6 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item')).toHaveCount(2);
   await expect(home.locator('.dash-thanks-item-title')).toHaveText(['#1339 Condividi di nuovo', '#1338 Schermo intero']);
-  await expect(home.locator('.dash-thanks-total')).toContainText('crediti');
   await home.screenshot({ path: 'tests/.shots/segnalazioni-proprie-annuncio.png' });
 
   await expect(righe.locator('.bd-mia-stato')).toHaveText(['risolta', 'risolta']);
@@ -146,7 +145,7 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-proprie-risolte.png' });
 });
 
-test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia il premio quando il server lo accredita', async ({ app }) => {
+test('col portafoglio: l\'elenco passa a «risolta» subito, e la home ringrazia quando arriva il movimento del server', async ({ app }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
   await dallaChat(app, home, 'A schermo intero resta la barra in alto');
@@ -159,7 +158,7 @@ test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia 
   await expect(home.locator('#thanksOverlay')).toHaveCount(0);
   expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
 
-  // Il premio arriva: al controllo dopo la home lo dice, con la cifra del server.
+  // Il movimento arriva: al controllo dopo la home ringrazia.
   await app.evaluate(async () => {
     globalThis.__grants = [{ at: new Date().toISOString(), credits: 50, why: `feedback_closed:${globalThis.__invii[0].id}` }];
     const reg = await globalThis.SN_FEEDBACK_MINE.leggi();
@@ -169,5 +168,4 @@ test('col portafoglio: l\'elenco passa a «risolta» subito, e la home annuncia 
   await risposta(home);
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item-title')).toHaveText('#1338 Schermo intero');
-  await expect(home.locator('.dash-thanks-item-credits')).toHaveText('+50');
 });

@@ -496,6 +496,10 @@
       costoDi: costoModello,
       // Mentre si scrive il segmento è a metà: l'avviso segue solo i valori confermati.
       onChange: (scrivendo) => { if (!scrivendo) renderOpenWeightsImpact(); },
+      cellaInPiu: (action, chain) => window.SN_PREDEFINITI_LEGGERO?.cella(action, {
+        slugs: slugsDelRegistro, costoDi: costoModello,
+        primoDi: () => String(chain.getValue() || '').split(',')[0].trim(),
+      }),
     });
     hiddenModels = Object.fromEntries(Object.entries(models || {})
       .filter(([action, chain]) => !(action in modelChains) && typeof chain === 'string'));
@@ -513,6 +517,16 @@
     } catch (_) { ctx = null; }
     stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
+  }
+  // Il profilo leggero vuole slug OpenRouter veri: quelli dei modelli del registro.
+  function slugsDelRegistro() {
+    const out = [];
+    for (const e of Object.values(collectModelRegistry().registry || {})) {
+      const m = e && (e.provider === 'openrouter' || !e.provider) && typeof e.model === 'string' ? e.model : '';
+      if (window.SN_PROFILO_LEGGERO?.slug(m)) out.push(m);
+    }
+    return [...new Set(out)].sort();
   }
   function costoModello(action, ref) {
     const S = window.SN_STIMA_COSTO;
@@ -712,6 +726,7 @@
   function applyConfig(cfg) {
     applyStatoChiavi(cfg);
     renderModelRegistry(cfg.modelRegistry || {});
+    window.SN_PREDEFINITI_LEGGERO?.carica(cfg.profiloLeggero);
     renderModelsGrid(cfg.models || {});
     caricaStime();
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
@@ -791,6 +806,8 @@
       models: collectModels(),
       providerSort: normSort($('providerSort').value) || '',
     };
+    const profiloLeggero = window.SN_PREDEFINITI_LEGGERO ? window.SN_PREDEFINITI_LEGGERO.collect() : undefined;
+    if (profiloLeggero !== undefined) config.profiloLeggero = profiloLeggero;
     aggiungiAlSalvataggio(config);
     const delicate = collectDelicate();
     if (delicate) config.sitiDelicati = delicate;

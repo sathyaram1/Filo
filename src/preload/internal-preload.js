@@ -152,6 +152,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'scelteModulo.js'), 'SN_SCELTE_MODULO'); // #824.5 — le scelte di un questionario: PRIMA di content.js
   safe(path.join(SHARED, 'urlNav.js'), 'SN_URL_NAV'); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
   safe(path.join(SHARED, 'nomiSito.js'), 'SN_NOMI_SITO'); // #843 — il sito di «Spegni Filo su questo sito»
+  safe(path.join(SHARED, 'limiteSettimanale.js'), 'SN_LIMITE_SETTIMANALE'); // #3148 — il giorno dell'azzeramento nella frase del limite
   safe(path.join(SHARED, 'wallet.js'), 'SN_WALLET'); // #664 — «è un link d'invito?» per il tasto destro
   safe(path.join(SHARED, 'filoMarkdown.js'), 'SN_MARKDOWN'); // #853 — senza, le risposte del modello entrano come HTML
   safe(path.join(SHARED, 'spiegazioni.js'), 'SN_SPIEGAZIONI'); // #2388 — le spiegazioni al passaggio di popup e Aiuto
@@ -189,7 +190,6 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'feedback.js'), 'SN_FEEDBACK');
   safe(path.join(SHARED, 'feedbackClientIdHash.js'), 'SN_FEEDBACK_CLIENT_ID_HASH');
   safe(path.join(SHARED, 'feedbackAttachTypes.js'), 'SN_FEEDBACK_ATTACH'); // allowlist tipi allegato
-  safe(path.join(CONTENT, 'feedbackMonete.js'));
   safe(path.join(CONTENT, 'feedbackDiagnosi.js'));
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));

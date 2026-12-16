@@ -28,10 +28,10 @@
       id: 'modelli-openrouter', nome: 'OpenRouter, per i modelli',
       base: ['https://openrouter.ai/api/v1/', 'https://openrouter.ai/api/alpha/'],
       quando: 'funzione',
-      occasione: 'a ogni funzione che usa un modello (chat e il classificatore della sua corsia veloce, spiegazioni, traduzione, correttore, voce, immagini), e quando scegli un modello o guardi il saldo della chiave; il listino dei prezzi per stimare il costo accanto ai modelli, senza chiave, al più ogni sei ore',
+      occasione: 'a ogni funzione che usa un modello (chat e il classificatore della sua corsia veloce, spiegazioni, traduzione, correttore, voce, immagini), e quando scegli un modello o guardi il saldo della chiave; il listino dei prezzi per stimare il costo accanto ai modelli, senza chiave, al più ogni sei ore; quanto resta della settimana sulla chiave di Filo, all’avvio, all’azzeramento e dopo le chiamate fatte con lei, al più una volta ogni mezzo minuto',
       riceve: 'quello che serve alla funzione per rispondere: testo, immagini o audio, con la chiave dei crediti di Filo o la tua',
       frase: 'passa da OpenRouter',
-      dove: ['src/main/services/providers/openrouter.js', 'src/main/services/handlers/ai.js', 'src/pages/options/options.js', 'src/main/services/costoModelli.js'],
+      dove: ['src/main/services/providers/openrouter.js', 'src/main/services/handlers/ai.js', 'src/pages/options/options.js', 'src/main/services/costoModelli.js', 'src/main/services/limiteSettimanaleMain.js'],
     },
     {
       id: 'identita-anonima', nome: 'Firebase, per l’identità dell’installazione',
@@ -55,10 +55,10 @@
       id: 'crediti', nome: 'Il server di Filo, per i crediti',
       base: [FUNZIONI],
       quando: 'avvio',
-      occasione: 'all’avvio per lo stato dei crediti, poi quando usi un invito o guardi il saldo',
+      occasione: 'all’avvio per lo stato dei crediti e, senza la chiave di Filo, per chiedere un posto; in lista d’attesa ogni quarto d’ora; poi quando usi un invito o guardi il saldo',
       riceve: 'l’identità anonima dell’installazione, e il codice d’invito quando lo usi',
       frase: 'lo stato dei suoi crediti',
-      dove: ['src/main/services/handlers/wallet.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
+      dove: ['src/main/services/handlers/wallet.js', 'src/main/services/walletIngresso.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
     },
     {
       id: 'invito-in-attesa', nome: 'Il server di Filo, per l’invito in attesa',
@@ -67,7 +67,7 @@
       occasione: 'all’avvio, nel primo giorno e finché non hai i crediti: chiede se un invito aperto dal sito aspetta questa installazione',
       riceve: 'l’identità anonima dell’installazione; il server confronta l’impronta del tuo indirizzo IP con quella lasciata dal link d’invito',
       frase: "il primo giorno chiede anche se c'è un invito che lo aspetta",
-      dove: ['src/main/services/handlers/wallet.js'], prova: "callable('walletPendingInvite')",
+      dove: ['src/main/services/walletIngresso.js'], prova: "callable('walletPendingInvite')",
     },
     {
       id: 'registro-uso', nome: 'Il server di Filo, per il registro d’uso dei crediti',
@@ -493,13 +493,6 @@
       occasione: 'quando apri dalle impostazioni il link per prendere una chiave',
       riceve: 'la visita, come ogni sito',
       dove: ['src/pages/options/options.html'],
-    },
-    {
-      id: 'ricarica-openrouter', nome: 'La pagina dei crediti di OpenRouter',
-      base: ['https://openrouter.ai/settings/credits'],
-      occasione: 'solo per il proprietario di Filo, quando da «Inviti e utenti» in Gestione apre la ricarica del conto',
-      riceve: 'la visita, come ogni sito',
-      dove: ['src/pages/manage/manageUtenti.js'],
     },
     {
       id: 'modifiche-rami-github', nome: 'Le modifiche di un lavoro su GitHub',

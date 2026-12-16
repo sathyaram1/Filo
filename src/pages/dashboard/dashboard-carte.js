@@ -386,11 +386,11 @@
   }
   function cartaCrediti() {
     return {
-      chiave: 'crediti', tipo: 'crediti', icona: 'credits', titolo: 'Crediti',
-      stato: 'Riscatta l’invito e Filo si accende',
-      principale: { etichetta: 'Apri Crediti', forte: true, fai: () => apri(URL_CREDITI) },
+      chiave: 'crediti', tipo: 'crediti', icona: 'hourglass', titolo: 'Uso di Filo',
+      stato: 'Intanto puoi usare una tua chiave OpenRouter',
+      principale: { etichetta: 'Apri Uso di Filo', forte: true, fai: () => apri(URL_CREDITI) },
       togli: () => muovi({ tipo: 'nascondi', chiave: 'crediti' }), etichettaTogli: 'Togli dalla home',
-      filo: 'Per accendermi serve un codice d’invito: lo riscatti nella pagina Crediti, dove puoi anche mettere una tua chiave OpenRouter.',
+      filo: 'Finché il mio accesso non è pronto puoi usare una tua chiave OpenRouter: la metti nella pagina Uso di Filo.',
     };
   }
 
@@ -967,7 +967,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'credits', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
@@ -1214,7 +1214,7 @@
     const l = layout || C.predefinita();
     const celle = C.vista(l).map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
-      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
+      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Uso di Filo' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
     const nascoste = vociNelPiu();

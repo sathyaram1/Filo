@@ -2385,7 +2385,7 @@
       allenta: (r) => r.partial.ownKeyAllProviders === true,
       risk: 'Le richieste pagate con la tua chiave OpenRouter potranno andare anche ai fornitori che Filo esclude '
         + 'perché producono modelli (come Google, OpenAI o xAI), che riceveranno i testi che mandi. Quelli che servono male '
-        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Coi crediti di Filo restano esclusi tutti.',
+        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Con la chiave di Filo restano esclusi tutti.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
@@ -2462,7 +2462,7 @@
     },
     {
       scrive: ['monthlyLimitEur'],
-      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non coi crediti di Filo; 0 = nessun limite)',
+      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non con la chiave di Filo; 0 = nessun limite)',
       keys: ['limite_spesa', 'limite di spesa', 'limite spesa', 'limite di spesa mensile', 'limite mensile', 'budget mensile', 'spesa massima', 'limite costi', 'budget', 'tetto di spesa', 'tetto spesa'],
       costo: 2,
       allenta: (r, at) => {
@@ -2470,7 +2470,7 @@
         const prima = at && at.monthlyLimitEur;
         return prima == null || tetto(r.partial.monthlyLimitEur) > tetto(prima);
       },
-      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (i crediti di Filo non contano; '
+      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (la chiave di Filo non conta; '
         + '0 lo spegne). Alzarlo può far aumentare i costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
       build(v) {
         let n = parseItalianNumber(v);
@@ -2509,7 +2509,7 @@
       keys: ['avviso_modelli_costosi', 'avviso modelli costosi', 'avviso sui modelli costosi', 'soglia avviso costo modelli',
         'avviso costo modello', 'avviso costo modelli', 'modelli costosi', 'soglia modelli costosi'],
       costo: 1,
-      risk: 'Decide quando Filo ti avvisa che il modello scelto per una funzione consuma molti più crediti del predefinito.',
+      risk: 'Decide quando Filo ti avvisa che il modello scelto per una funzione costa molto più del predefinito.',
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = ['mai', 'spento', 'spenta', 'off', 'no', 'nessuno', 'disattiva', 'disattivato'].includes(s) ? 0 : parseItalianNumber(s);
@@ -2792,9 +2792,9 @@
       spentoAllenta: false,
       nome: 'Segnalazione automatica dei problemi',
       stati: ['attiva', 'disattivata'],
-      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa; tenerla attiva vale 10 crediti al giorno)',
+      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa)',
       risk: 'Decide se Filo manda da solo una segnalazione anonima e generica a chi lo sviluppa quando non riesce a fare '
-        + 'una cosa: mai indirizzi né testi delle conversazioni. Spegnerla toglie anche i 10 crediti extra al giorno.',
+        + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
@@ -3602,8 +3602,8 @@
   }
 
   // Il rifiuto dell'interruttore dei fornitori esclusi chiesto senza una chiave propria (#962): lo legge l'utente.
-  const SENZA_CHIAVE_PROPRIA = 'serve una tua chiave OpenRouter, da mettere nella pagina Crediti. Senza, le richieste '
-    + 'le pagano i crediti di Filo, e lì i fornitori esclusi restano esclusi';
+  const SENZA_CHIAVE_PROPRIA = 'serve una tua chiave OpenRouter, da mettere nella pagina Uso di Filo. Senza, le richieste '
+    + 'passano dalla chiave di Filo, e lì i fornitori esclusi restano esclusi';
 
   // Un pezzo di impostazioni scritto per intero, come l'annullo di un cambio (#1840): abbassa una difesa se uno dei freni
   // che tocca, giudicato dal suo setter come una richiesta in chat, la allenta. Un freno che non si sa giudicare la abbassa.

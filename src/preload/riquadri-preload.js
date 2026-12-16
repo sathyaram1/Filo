@@ -188,6 +188,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'scelteModulo.js')); } catch (e) { console.error('[Filo riquadri] scelteModulo.js', e); }
   try { require(path.join(SHARED_DIR, 'urlNav.js')); } catch (e) { console.error('[Filo riquadri] urlNav.js', e); }
   try { require(path.join(SHARED_DIR, 'nomiSito.js')); } catch (e) { console.error('[Filo riquadri] nomiSito.js', e); }
+  try { require(path.join(SHARED_DIR, 'limiteSettimanale.js')); } catch (e) { console.error('[Filo riquadri] limiteSettimanale.js', e); }
   try { require(path.join(SHARED_DIR, 'wallet.js')); } catch (e) { console.error('[Filo riquadri] wallet.js', e); }
   try { require(path.join(SHARED_DIR, 'filoMarkdown.js')); } catch (e) { console.error('[Filo riquadri] filoMarkdown.js', e); }
   try { require(path.join(SHARED_DIR, 'spiegazioni.js')); } catch (e) { console.error('[Filo riquadri] spiegazioni.js', e); }
@@ -223,7 +224,6 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(SHARED_DIR, 'feedbackClientIdHash.js')); } catch (e) { console.error('[Filo riquadri] feedbackClientIdHash.js', e); }
   try { require(path.join(SHARED_DIR, 'feedbackAttachTypes.js')); } catch (e) { console.error('[Filo riquadri] feedbackAttachTypes.js', e); }
-  try { require(path.join(CONTENT_DIR, 'feedbackMonete.js')); } catch (e) { console.error('[Filo riquadri] feedbackMonete.js', e); }
   try { require(path.join(CONTENT_DIR, 'feedbackDiagnosi.js')); } catch (e) { console.error('[Filo riquadri] feedbackDiagnosi.js', e); }
   try { require(path.join(CONTENT_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo riquadri] redteamAttack.js', e); }

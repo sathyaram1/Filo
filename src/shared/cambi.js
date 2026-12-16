@@ -733,7 +733,7 @@
   // vengono da qui. Un indirizzo filo:// non arriva mai in una frase.
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
-    security: 'la pagina Sicurezza', credits: 'la pagina Crediti', history: 'la Cronologia', downloads: 'i Download',
+    security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
     editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',

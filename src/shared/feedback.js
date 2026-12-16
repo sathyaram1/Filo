@@ -828,11 +828,8 @@
     // Il `clientId` si può cifrare perché il match passa dall'hash.
     const encClientId = await maybeEncrypt(clientId || '');
 
-    // #652 — lo pseudonimo del portafoglio, se questa copia di Filo ne ha uno:
-    // è l'unico modo che ha il server di sapere a chi accreditare il premio per
-    // la segnalazione (all'invio e alla risoluzione). Non dice CHI è: lo
-    // pseudonimo è già il nome con cui questa installazione esiste sul server
-    // dei crediti. Senza portafoglio il campo non si scrive e non si premia.
+    // #652 — lo pseudonimo del portafoglio, se c'è: lega la segnalazione al posto di questa installazione senza dire
+    // chi è. Nessun premio ne dipende più (#3148). Senza portafoglio il campo non si scrive.
     let walletPseudonym = '';
     try {
       const raw = String((global.SN_WALLET_MAIN && global.SN_WALLET_MAIN.pseudonym && global.SN_WALLET_MAIN.pseudonym()) || '');

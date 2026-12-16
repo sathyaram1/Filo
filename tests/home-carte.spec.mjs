@@ -226,9 +226,9 @@ test('«Filo ti suggerisce» è una carta sola e si toglie; senza chiave la prim
 
   const prima = page.locator('#accade > .dash-carta').first();
   await expect(prima).toHaveAttribute('data-tipo', 'crediti');
-  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Crediti');
-  // Il suggerimento dei Crediti è diventato la carta: non resta anche fra i suggerimenti.
-  await expect(sug.locator('.dash-carta-voce', { hasText: 'Crediti' })).toHaveCount(0);
+  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Uso di Filo');
+  // Il suggerimento della pagina Uso di Filo è diventato la carta: non resta anche fra i suggerimenti.
+  await expect(sug.locator('.dash-carta-voce', { hasText: 'Uso di Filo' })).toHaveCount(0);
 
   await sug.hover();
   await sug.locator('.dash-carta-togli').click();
@@ -519,7 +519,7 @@ test('sulle carte di destra il clic fa quello che fa Invio', async ({ app }) => 
 test('senza chiave la home non indica pagine salvate che non ci sono', async ({ app }) => {
   const page = await home(app);
   const msg = page.locator('#homeMessage');
-  await expect(msg).toContainText('Crediti', { timeout: 10_000 });
+  await expect(msg).toContainText('chiave OpenRouter', { timeout: 10_000 });
   await expect(msg).not.toContainText('pagine salvate');
 });
 
@@ -702,11 +702,11 @@ test('la carta dei Crediti tolta va in «altro» e si rimette da sola: la destra
   await menuDi(page).scegli(menuDi(page).locator('.sn-menu-griglia .sn-menu-row-btn[aria-label^="Togli"]').first());
   await expect(crediti).toHaveCount(0);
 
-  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Crediti' });
+  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Uso di Filo' });
   await expect(inAltro).toHaveCount(1);
   await fuoriVista(page);
   await inAltro.click({ button: 'right' });
-  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Crediti', 'Rimetti nella home']);
+  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Uso di Filo', 'Rimetti nella home']);
   await menuDi(page).scegli('Rimetti');
   await expect(crediti).toBeVisible();
   await expect(inAltro).toHaveCount(0);

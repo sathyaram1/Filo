@@ -88,10 +88,10 @@ test('il limite di spesa: la riga sotto il campo dice che vale per la tua chiave
   const campo = page.locator('#monthlyLimit');
   const riga = page.locator('#monthlyLimit-desc');
   await expect(campo).toHaveValue('5', { timeout: 8_000 });
-  await expect(riga).toHaveText('Vale per quello che paghi con la tua chiave: i crediti di Filo hanno il loro saldo. 0 o vuoto: nessun limite.');
+  await expect(riga).toHaveText('Vale per quello che paghi con la tua chiave: la chiave di Filo ha il suo limite della settimana. 0 o vuoto: nessun limite.');
   await expect(page.locator('#lbl-spent')).toHaveText('Speso con la tua chiave questo mese');
   await expect(page.locator('#spentBox')).toHaveText('0,5000 €', { timeout: 8_000 });
-  await expect(page.locator('#spentBox')).toHaveAttribute('title', 'In tutto, crediti di Filo compresi: 3,5000 €');
+  await expect(page.locator('#spentBox')).toHaveAttribute('title', 'In tutto, chiave di Filo compresa: 3,5000 €');
   await campo.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-limite-acceso.png' }).catch(() => {});
 
@@ -137,11 +137,11 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
   await expect(page.locator('#useDefaultModels')).not.toBeChecked({ timeout: 8_000 });
   const chat = cellaDi(page, CHAT);
   const costi = chat.locator('.sn-chain-cost');
-  await expect(costi.first()).toHaveText('non coi crediti', { timeout: 15_000 });
-  await expect(costi.first()).toHaveAttribute('title', /^Coi crediti di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
+  await expect(costi.first()).toHaveText('solo con la tua chiave', { timeout: 15_000 });
+  await expect(costi.first()).toHaveAttribute('title', /^Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
   // Il ripiego che i crediti pagano tiene la sua cifra.
   await expect(costi.nth(1)).toHaveText(/^≈ [\d,.]+ credit/);
-  await expect(chat.locator('.sn-chain-warn')).toHaveText('Con «gpt» questa funzione non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.', { timeout: 10_000 });
+  await expect(chat.locator('.sn-chain-warn')).toHaveText('Con «gpt» questa funzione non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.', { timeout: 10_000 });
   await chat.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-modello-non-coi-crediti.png' }).catch(() => {});
 
@@ -152,7 +152,7 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
   const opzione = pop.locator('.sn-select-option[data-value="gpt"]');
   await opzione.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-tendina.png' }).catch(() => {});
-  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('non coi crediti');
+  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('solo con la tua chiave');
   await page.keyboard.press('Escape');
 
   // Messa una chiave propria, paga l'utente: la cifra torna, in dollari, e l'avviso se ne va.

@@ -99,6 +99,12 @@ module.exports = function register(on, ctx) {
     if ((msg.action === A.EXPLAIN || DEL_CORRETTORE.has(msg.action)) && msg.suRichiesta !== true) return 'testo';
     return null;
   }
+  // I titoli e i riassunti dell'Editor partono da soli; «Rigenera» è una richiesta (#1433).
+  const DELL_EDITOR = new Set([SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY]);
+  const precalcolo = (msg) => Boolean(partenzaDaSola(msg) || (msg && DELL_EDITOR.has(msg.action) && msg.rigenera !== true));
+  async function inLeggera() {
+    try { return require('../impostazioniEffettive').leggeraPer(await getEffectiveSettings()); } catch (_) { return false; }
+  }
   const incognitoDi = (sender) => Boolean(winOf && winOf(sender)?._filoTabs?.incognito);
   const paginaDi = (sender) => String(sender?.tab?.url || sender?.url || '');
   // Il motivo per cui questa richiesta aspetta che l'utente la chieda, o null. Senza la regola non si sa: nel dubbio chiede.
@@ -364,6 +370,9 @@ module.exports = function register(on, ctx) {
       diretta = { ...diretta, daUnSito: true };
     }
     const tipo = partenzaDaSola(msg);
+    // In modalità leggera (#3148) ciò che partirebbe da solo aspetta che l'utente lo chieda: la pagina lo tratta come
+    // il livello di privacy che chiede prima, e la stessa cosa chiesta parte.
+    if (precalcolo(msg) && await inLeggera()) return { ok: false, code: 'CHIEDI_PRIMA', motivo: 'leggera' };
     let motivo = await chiedePrima(msg, sender, tipo);
     if (tipo === 'immagine' && msg.payload && msg.payload.automatica) motivo = await immagineFerma(msg, sender, motivo);
     if (motivo) {

@@ -215,6 +215,14 @@
     // WALLET_SALDO_PREPARA (#1353): chi scrive nella chat della home manderà presto un turno: il main rilegge il
     //   saldo in sottofondo se l'ultima lettura ha più di un minuto. Non aspetta la lettura. { } → { ok }
     WALLET_SALDO_PREPARA: 'wallet_saldo_prepara',
+    // LIMITE_SETTIMANALE_STATO (#3148): la settimana della chiave personale, letta da OpenRouter (GET /api/v1/key) con
+    //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
+    //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
+    //   'attesa'|'sconosciuto', sogliaLeggera, limite, chiavePropria, leggera:{ accesa, perche:'soglia'|'freno'|null,
+    //   fino }, lettoIl, errore, personale, posto:{ stato:'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl? } }
+    LIMITE_SETTIMANALE_STATO: 'limite_settimanale_stato',
+    // Broadcast main→pagine filo:// quando stato, percentuale o modalità leggera cambiano: { stato: <come sopra, senza posto> }.
+    LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',
     // WALLET_REDEEM: riscatta un codice d'invito. Il server crea la chiave
     //   personale e la consegna UNA volta: il main la salva cifrata.
     //   { code } → { ok, status, message, credits?, inviteCodes?, invitesLocked?, state? }
@@ -272,21 +280,22 @@
     //   { link } → { ok }
     WALLET_INVITE_OPEN: 'wallet_invite_open',
     // Riservati all'owner (auth.isAdmin()), col token dell'account Google.
-    // WALLET_OWNER_OVERVIEW: { } → { ok, overview } (per utente: pseudonimo,
-    //   saldo, consumo per giorno/azione, chi l'ha invitato; totale vs tetto).
-    //   `overview.account` (#820) è il conto OpenRouter di Filo, che il server legge con la sua chiave di gestione
-    //   (GET /api/v1/credits): { totalCreditsUsd, totalUsageUsd, readAt } (caricato e speso), o { error } se
-    //   OpenRouter non ha risposto. Senza il campo la pagina dice che il conto non è letto.
-    //   `users[].reconcile` (#1520): { flagged, driftUsd, reasons, offPolicy }, forma e motivi accanto a motiviScarto
-    //   in src/shared/wallet.js.
+    // WALLET_OWNER_OVERVIEW: { } → { ok, overview } (#3148): { config, limiteProposto, budgetSettimanaUsd,
+    //   posti:{attivi,totali,massimi,inAttesa}, giro:{at,errori}, credito, freno, guardrail, users, ownerInvites }.
+    //   Una riga di users: { pseudonym, createdAt, entrata, limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
+    //   ultimoUsoAt, attivo, chiaveDaRitirare, disabled } (userView nel server).
     WALLET_OWNER_OVERVIEW: 'wallet_owner_overview',
     // WALLET_OWNER_ALARM_PENDING (#820): gli allarmi del conto OpenRouter da dire all'owner all'avvio, una volta
     //   finché la situazione resta quella. Chi non è owner non fa partire nessuna lettura. La risposta arriva quando
     //   gli avvisi della home nati dalla stessa lettura (#855) sono già fra le notifiche.
     //   { } → { ok, alarm: { title, text } | null }
     WALLET_OWNER_ALARM_PENDING: 'wallet_owner_alarm_pending',
-    // WALLET_OWNER_GRANT: alza il tetto di un utente. { pseudonym, credits, why } → { ok, result }
-    WALLET_OWNER_GRANT: 'wallet_owner_grant',
+    // WALLET_OWNER_LIMITE_PERSONALE (#3148): { pseudonym, usd: numero | null (torna al limite di tutti) }
+    //   → { ok, result: { ok, limiteUsd, applicato } | { ok:false, reason } }
+    WALLET_OWNER_LIMITE_PERSONALE: 'wallet_owner_limite_personale',
+    // WALLET_OWNER_APPLICA_MANOPOLE (#3148): porta le manopole scritte alle chiavi adesso.
+    //   { } → { ok, applicate: { ok, at, somma, errori } | { ok:false } }
+    WALLET_OWNER_APPLICA_MANOPOLE: 'wallet_owner_applica_manopole',
     // ACCOUNT_ANONIMI (#2067, solo owner): il censimento degli account anonimi e la loro pulizia, dal server.
     //   { op: 'stato' } | { op: 'cancella', attesi } | { op: 'ferma' } → { ok, censimento, pulizia } | { ok:false, error }
     ACCOUNT_ANONIMI: 'account_anonimi',
@@ -324,21 +333,13 @@
     TRASCINO_INTERNO_ARRIVA: 'trascino_interno_arriva',
     // WALLET_OWNER_INVITES: genera codici d'invito dell'owner. { count } → { ok, codes }
     WALLET_OWNER_INVITES: 'wallet_owner_invites',
-    // WALLET_OWNER_KNOBS_SET (#652): cambia le manopole dei crediti in
-    //   config/credits (crediti a chi entra, quota del giorno, inviti, tetto,
-    //   premi). Tocca SOLO i campi ricevuti, rifiuta i numeri storti PRIMA di
-    //   scrivere e rilegge dal server. { patch } → { ok, knobs } | { ok:false, error }
+    // WALLET_OWNER_KNOBS_SET (#3148 § 8): scrive le manopole in config/credits (nomi e limiti in
+    //   src/shared/manopoleLimite.js; un valore fuori regola si rifiuta col motivo PRIMA di scrivere), poi le applica.
+    //   { patch } → { ok, knobs, applicate: { ok, at, somma, errori } | { ok:false } } | { ok:false, error }
     WALLET_OWNER_KNOBS_SET: 'wallet_owner_knobs_set',
-    // WALLET_OWNER_USER_DETAIL (#652): la scheda di UNA persona — movimenti,
-    //   suoi inviti con chi è entrato, ultime chiamate con modello, chi ha
-    //   servito e costo. { pseudonym } → { ok, detail } (detail.found false se
-    //   lo pseudonimo non esiste). `detail.router` (#1520): il consumo della sua chiave secondo il router,
-    //   { rows: [{ model, provider, usd, requests, violation }] } o { error }; lo legge consumoRouter in wallet.js.
+    // WALLET_OWNER_USER_DETAIL: la riga di UNA persona, come in WALLET_OWNER_OVERVIEW.
+    //   { pseudonym } → { ok, detail } (detail.found false se lo pseudonimo non ha più un posto).
     WALLET_OWNER_USER_DETAIL: 'wallet_owner_user_detail',
-    // WALLET_OWNER_OFF_POLICY_SEEN (#1520): l'owner ha visto gli usi fuori politica di una persona; restano nella
-    //   scheda, e la persona torna segnata solo per un uso nuovo. { pseudonym, shown } → { ok, result: { ok, reconcile } };
-    //   `shown` è `reconcile.offPolicy` come la scheda lo mostrava: un uso arrivato dopo resta segnato.
-    WALLET_OWNER_OFF_POLICY_SEEN: 'wallet_owner_off_policy_seen',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
     // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.

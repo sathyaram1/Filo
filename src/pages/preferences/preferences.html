@@ -998,16 +998,17 @@
         </label>
       </section>
 
-      <!-- #818 — quando Filo avvisa che i crediti stanno per finire, e il pre-calcolo che li consuma senza che si veda. -->
+      <!-- #3148 — senza crediti l'avviso del saldo non può scattare: i suoi campi restano nascosti (lo script li legge
+           ancora); resta il pre-calcolo, che consuma la settimana senza che si veda. -->
       <section id="sec-crediti">
-        <h2>Crediti</h2>
-        <div class="sn-toggle-row">
+        <h2>Uso di Filo</h2>
+        <div class="sn-toggle-row" hidden style="display:none">
           <label>
             <input type="checkbox" id="avvisoCreditiAttivo" />
             <span>Avvisami prima che i crediti finiscano</span>
           </label>
         </div>
-        <div class="sn-row" style="gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">
+        <div class="sn-row" hidden style="display:none;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Avvisa quando, al ritmo di questi giorni e contando la quota che arriva ogni notte, i crediti durano al più questi giorni. 0 spegne questa condizione.">
             <span>Quando durano al più (giorni)</span>
             <input type="number" id="avvisoCreditiGiorni" min="0" max="30" step="0.5" style="width:120px;" />
@@ -1017,8 +1018,8 @@
             <input type="number" id="avvisoCreditiPercento" min="0" max="100" step="1" style="width:120px;" />
           </label>
         </div>
-        <div class="sn-toggle-row" style="margin-top:12px">
-          <label title="Al tasto destro la spiegazione è già pronta, ma la paghi anche le volte che non la apri.">
+        <div class="sn-toggle-row">
+          <label title="Al tasto destro la spiegazione è già pronta, ma consuma la tua settimana anche le volte che non la apri.">
             <input type="checkbox" id="spiegaAnticipata" />
             <span>Prepara la spiegazione appena selezioni un testo</span>
           </label>

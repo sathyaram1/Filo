@@ -543,6 +543,9 @@ function registerIpcHandlers() {
       try {
         // La spiegazione di un link aperta dal tasto destro parte da sola: i livelli di privacy decidono se aspetta il clic (#1589).
         if (payload && payload.anticipata === true) {
+          // In modalità leggera (#3148) nemmeno lei si prepara: aspetta il clic.
+          const IE = require('./services/impostazioniEffettive');
+          if (IE.leggeraPer(await IE.getEffectiveSettings())) throw Object.assign(new Error('In modalità leggera la spiegazione aspetta che la chieda tu'), { code: 'CHIEDI_PRIMA', motivo: 'leggera' });
           const info = senderInfo(event);
           const url = String(info.tab?.url || info.url || '');
           const motivo = await globalThis.SN_DELICATE.chiede(url, { incognito, tipo: 'testo', wc: event.sender }).catch(() => 'campi');

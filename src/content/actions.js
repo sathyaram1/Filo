@@ -587,7 +587,7 @@
     if (res.code === 'DESCRIZIONE_SPENTA') return 'clipboard_image_senza_descrizione';
     if (res.code !== 'CHIEDI_PRIMA') return '';
     // Ferma da «Chiedi sempre» o dall'incognito la pagina non è delicata: è il livello a dire di aspettare.
-    return res.motivo === 'sempre' || res.motivo === 'incognito' ? 'clipboard_image_senza_descrizione' : 'clipboard_image_delicata';
+    return res.motivo === 'sempre' || res.motivo === 'incognito' || res.motivo === 'leggera' ? 'clipboard_image_senza_descrizione' : 'clipboard_image_delicata';
   };
   function imagePlaceholderLabel(dataUrl) {
     if (dataUrl && dataUrl === ultimaSenza.dataUrl) return I18n.t(ultimaSenza.etichetta);
@@ -877,7 +877,7 @@
     b.type = 'button';
     b.className = 'sn-menu-inline-chiedi-tasto';
     b.textContent = I18n.t(etichetta);
-    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : 'menu_chiedi_perche');
+    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera' : 'menu_chiedi_perche');
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       el.classList.remove('sn-menu-inline-chiedi');

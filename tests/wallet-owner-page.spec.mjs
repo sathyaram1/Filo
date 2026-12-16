@@ -112,16 +112,11 @@ async function simulaOwner(app) {
   }, { tokenEndpoint: process.env.FILO_SECURE_TOKEN_ENDPOINT, refresh: OWNER_REFRESH, email: OWNER_EMAIL });
 }
 
-test('i moduli dell’owner rifiutano con parole di Filo zero codici, crediti con la virgola e pseudonimo vuoto; un utente si conta al singolare', async ({ app, openTab }) => {
+test('il modulo dei codici rifiuta con parole di Filo zero codici, e con un numero buono li genera', async ({ app, openTab }) => {
   expect(await simulaOwner(app)).toBe(true);
   const page = await openTab(`${GESTIONE}#utenti`);
   await page.waitForFunction(() => { const s = document.getElementById('ownerSection'); return s && !s.hidden; }, null, { timeout: 15_000 });
-  // I numeri calcolati stanno nei riquadri in cima (#652): un utente si conta
-  // al singolare.
-  const utenti = page.locator('#ownerNumeri .sn-wallet-numero').first();
-  await expect(utenti).toContainText('1', { timeout: 15_000 });
-  await expect(utenti).toContainText('utente');
-  await expect(utenti).not.toContainText('utenti');
+  await expect(page.locator('#ownerUsers tr.sn-wallet-user')).toHaveCount(1, { timeout: 15_000 });
 
   const msg = page.locator('#ownerMsg');
 
@@ -140,33 +135,8 @@ test('i moduli dell’owner rifiutano con parole di Filo zero codici, crediti co
   await expect(msg).toContainText('2 codici nuovi', { timeout: 15_000 });
   await expect(page.locator('#ownerCodes li')).toHaveCount(2);
   expect(seen.invites).toEqual([{ count: 2 }]);
-
-  // Regalo senza pseudonimo: lo dice.
-  await page.fill('#ownerGrantPseudonym', '');
-  await page.fill('#ownerGrantCredits', '10');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toContainText('Serve lo pseudonimo');
-  expect(seen.grants.length).toBe(0);
-
-  // Crediti con la virgola: non si arrotonda in silenzio, si chiede un intero.
-  await page.fill('#ownerGrantPseudonym', 'abcdef0123456789');
-  await page.fill('#ownerGrantCredits', '10.7');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toHaveText('Quanti crediti? Un numero intero, almeno 1.');
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('ownerGrantCredits');
-  expect(seen.grants.length).toBe(0);
-  // Scritta alla italiana (#854): con il sistema in inglese il campo buttava via la virgola e regalava 25.
-  await page.fill('#ownerGrantCredits', '');
-  await page.locator('#ownerGrantCredits').pressSequentially('2,5');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toHaveText('Quanti crediti? Un numero intero, almeno 1.');
-  expect(seen.grants.length).toBe(0);
-
-  // Con un intero il regalo parte e la conferma arriva.
-  await page.fill('#ownerGrantCredits', '10');
-  await page.click('#ownerGrantBtn');
-  await expect(msg).toContainText('+10 crediti a abcdef0123456789', { timeout: 15_000 });
-  expect(seen.grants).toEqual([{ pseudonym: 'abcdef0123456789', credits: 10, why: 'owner' }]);
+  // #3148: il modulo dei regali non c'è più.
+  await expect(page.locator('#ownerGrantForm')).toHaveCount(0);
 });
 
 // #651 — un invito vale per più persone, e questa è la pagina da cui escono i
@@ -225,7 +195,7 @@ async function apriPaginaOwner(app, openTab) {
   return page;
 }
 
-test('col servizio dei crediti fermo «Genera» e «Regala» lo dicono a parole, e il loro «Riprova» rifà la richiesta', async ({ app, openTab }) => {
+test('col server fermo «Genera» lo dice a parole, e il suo «Riprova» rifà la richiesta', async ({ app, openTab }) => {
   const page = await apriPaginaOwner(app, openTab);
   const msg = page.locator('#ownerMsg');
   const riprova = msg.getByRole('button', { name: 'Riprova' });
@@ -235,7 +205,7 @@ test('col servizio dei crediti fermo «Genera» e «Regala» lo dicono a parole,
     await page.fill('#ownerInviteCount', '3');
     await page.click('#ownerInvitesBtn');
     await expect(msg).toHaveClass(/is-error/, { timeout: 15_000 });
-    await expect(msg).toContainText('Codici non generati: il server dei crediti non risponde.');
+    await expect(msg).toContainText('Codici non generati: il server dei posti non risponde.');
     expect(await msg.innerText()).not.toMatch(TECNICO);
     await expect(riprova).toBeVisible();
 
@@ -247,57 +217,7 @@ test('col servizio dei crediti fermo «Genera» e «Regala» lo dicono a parole,
     await expect(msg).toHaveClass(/is-ok/);
     await expect(riprova).toHaveCount(0);
     expect(seen.invites.slice(inviti)).toEqual([{ count: 3 }]);
-
-    guasto.giu = true;
-    const regali = seen.grants.length;
-    await page.fill('#ownerGrantPseudonym', MIO);
-    await page.fill('#ownerGrantCredits', '25');
-    await page.click('#ownerGrantBtn');
-    await expect(msg).toContainText('Regalo non fatto: il server dei crediti non risponde.', { timeout: 15_000 });
-    await expect(msg).toHaveClass(/is-error/);
-    expect(await msg.innerText()).not.toMatch(TECNICO);
-
-    guasto.giu = false;
-    await riprova.click();
-    await expect(msg).toContainText(`+25 crediti a ${MIO}`, { timeout: 15_000 });
-    expect(seen.grants.slice(regali)).toEqual([{ pseudonym: MIO, credits: 25, why: 'owner' }]);
   } finally {
     guasto.giu = false;
-  }
-});
-
-// Un regalo la cui risposta non torna può essere arrivato: il «Riprova» guarda prima, e due clic non valgono due regali.
-test('un regalo rimasto senza risposta: «Riprova» non lo rifà se è arrivato, e lo rifà se non è arrivato', async ({ app, openTab }) => {
-  const page = await apriPaginaOwner(app, openTab);
-  const msg = page.locator('#ownerMsg');
-  const riprova = msg.getByRole('button', { name: 'Riprova' });
-  try {
-    const regali = seen.grants.length;
-    guasto.taglia = 'dopo';
-    await page.fill('#ownerGrantPseudonym', MIO);
-    await page.fill('#ownerGrantCredits', '40');
-    await page.click('#ownerGrantBtn');
-    await expect(msg).toContainText('Non so se il regalo è arrivato', { timeout: 15_000 });
-    expect(await msg.innerText()).not.toMatch(TECNICO);
-    guasto.taglia = null;
-    await riprova.click();
-    await expect(msg).toContainText(`Il regalo era arrivato: +40 crediti a ${MIO}.`, { timeout: 15_000 });
-    expect(seen.grants.slice(regali)).toEqual([{ pseudonym: MIO, credits: 40, why: 'owner' }]);
-
-    guasto.taglia = 'prima';
-    await page.fill('#ownerGrantPseudonym', MIO);
-    await page.fill('#ownerGrantCredits', '15');
-    await page.click('#ownerGrantBtn');
-    await expect(msg).toContainText('Non so se il regalo è arrivato', { timeout: 15_000 });
-    guasto.taglia = null;
-    await riprova.click();
-    await expect(msg).toContainText(`+15 crediti a ${MIO}.`, { timeout: 15_000 });
-    await expect(msg).not.toContainText('era arrivato');
-    expect(seen.grants.slice(regali)).toEqual([
-      { pseudonym: MIO, credits: 40, why: 'owner' },
-      { pseudonym: MIO, credits: 15, why: 'owner' },
-    ]);
-  } finally {
-    guasto.taglia = null;
   }
 });

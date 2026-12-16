@@ -45,6 +45,7 @@
     menu_chiedi_descrivi: 'Descrivi',
     menu_chiedi_link: 'Spiega il link',
     menu_chiedi_perche: 'Su questa pagina Filo manda ai modelli solo quello che chiedi',
+    menu_chiedi_perche_leggera: 'Vicino al limite della settimana Filo prepara solo quello che chiedi',
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
 
     // Menu — pagina
@@ -156,23 +157,23 @@
     audio_host_fn_tts: 'la lettura ad alta voce',
     audio_host_fn_stt: 'la dettatura',
     audio_host_fn_altra: 'questa funzione',
-    audio_host_warn_crediti: 'Con «%s» %s non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.',
+    audio_host_warn_crediti: 'Con «%s» %s non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.',
     audio_host_warn_pesi: 'Con «%s» %s non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni l\'interruttore nella pagina Modelli.',
     audio_host_warn_excluded:'Con «%s» %s non parte: lo serve solo %s, che Filo esclude.',
     audio_host_warn_excluded_many: 'Con «%s» %s non parte: lo servono solo %s, che Filo esclude.',
     audio_host_warn_mixed: 'Con «%s» %s non parte: lo serve anche %s, che Filo esclude.',
     audio_host_warn_mixed_many: 'Con «%s» %s non parte: lo servono anche %s, che Filo esclude.',
     // Coi crediti di Filo l'audio parte solo se tutti gli host dichiarano la ritenzione zero (#831).
-    err_audio_zdr_host: 'Il modello «%s» lo serve solo %s, che non si impegna a non conservare quello che gli mandi, e coi crediti di Filo è una condizione. Non ho mandato niente: scegli un altro modello.',
-    err_audio_zdr_host_many: 'Il modello «%s» lo servono solo %s, che non si impegnano a non conservare quello che gli mandi, e coi crediti di Filo è una condizione. Non ho mandato niente: scegli un altro modello.',
-    err_audio_zdr_mixed: 'Il modello «%s» lo serve anche %s, che non si impegna a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a lui. Coi crediti di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
-    err_audio_zdr_mixed_many: 'Il modello «%s» lo servono anche %s, che non si impegnano a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a loro. Coi crediti di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
-    err_audio_zdr_unknown: 'Non so quali fornitori del modello «%s» si impegnano a non conservare quello che gli mandi, e coi crediti di Filo è una condizione. Non ho mandato niente: riprova fra poco o scegli un altro modello.',
-    audio_host_warn_zdr: 'Con «%s» %s non parte coi crediti di Filo: lo serve solo %s, che non si impegna a non conservare i dati.',
-    audio_host_warn_zdr_many: 'Con «%s» %s non parte coi crediti di Filo: lo servono solo %s, che non si impegnano a non conservare i dati.',
-    audio_host_warn_zdrmixed: 'Con «%s» %s non parte coi crediti di Filo: lo serve anche %s, che non si impegna a non conservare i dati.',
-    audio_host_warn_zdrmixed_many: 'Con «%s» %s non parte coi crediti di Filo: lo servono anche %s, che non si impegnano a non conservare i dati.',
-    audio_host_warn_zdrunknown: 'Con «%s» %s non parte coi crediti di Filo finché non so quali fornitori non conservano i dati, e ora non riesco a saperlo.',
+    err_audio_zdr_host: 'Il modello «%s» lo serve solo %s, che non si impegna a non conservare quello che gli mandi, e con la chiave di Filo è una condizione. Non ho mandato niente: scegli un altro modello.',
+    err_audio_zdr_host_many: 'Il modello «%s» lo servono solo %s, che non si impegnano a non conservare quello che gli mandi, e con la chiave di Filo è una condizione. Non ho mandato niente: scegli un altro modello.',
+    err_audio_zdr_mixed: 'Il modello «%s» lo serve anche %s, che non si impegna a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a lui. Con la chiave di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
+    err_audio_zdr_mixed_many: 'Il modello «%s» lo servono anche %s, che non si impegnano a non conservare quello che gli mandi, e con l\'audio non posso impedire che tocchi a loro. Con la chiave di Filo è una condizione: non ho mandato niente, scegli un altro modello.',
+    err_audio_zdr_unknown: 'Non so quali fornitori del modello «%s» si impegnano a non conservare quello che gli mandi, e con la chiave di Filo è una condizione. Non ho mandato niente: riprova fra poco o scegli un altro modello.',
+    audio_host_warn_zdr: 'Con «%s» %s non parte con la chiave di Filo: lo serve solo %s, che non si impegna a non conservare i dati.',
+    audio_host_warn_zdr_many: 'Con «%s» %s non parte con la chiave di Filo: lo servono solo %s, che non si impegnano a non conservare i dati.',
+    audio_host_warn_zdrmixed: 'Con «%s» %s non parte con la chiave di Filo: lo serve anche %s, che non si impegna a non conservare i dati.',
+    audio_host_warn_zdrmixed_many: 'Con «%s» %s non parte con la chiave di Filo: lo servono anche %s, che non si impegnano a non conservare i dati.',
+    audio_host_warn_zdrunknown: 'Con «%s» %s non parte con la chiave di Filo finché non so quali fornitori non conservano i dati, e ora non riesco a saperlo.',
     audio_host_warn_unknown:'Con «%s» %s non parte finché non so chi lo serve, e ora non riesco a saperlo.',
     menu_dictate: 'Detta',
     menu_screenshot: 'Screenshot',
@@ -297,7 +298,6 @@
     popup_copy_failed: 'Non copiato',
 
     // Errori
-    err_no_api_key: 'Per attivare Filo serve un codice d\'invito: riscattalo nella pagina Crediti. In alternativa, lì puoi mettere una tua chiave OpenRouter.',
     err_provider_failed: 'Il provider AI ha fallito. Controlla la connessione e la API key.',
     err_limit_reached: 'Limite di spesa mensile raggiunto. Alza il limite nelle opzioni o aspetta il prossimo mese.',
     err_blocked_domain: 'Filo è spento su questo sito.',
@@ -424,7 +424,7 @@
       'Spegne tutti i modelli proprietari — Anthropic compresa — e lascia lavorare solo modelli a pesi aperti serviti da fornitori indipendenti. Vale anche con i modelli predefiniti. Le funzioni che partivano da un modello proprietario passano al suo equivalente aperto; quelle senza equivalente si fermano e lo dicono, invece di tornare di nascosto su un modello proprietario.',
     options_own_key_all_providers: 'Con la mia chiave, usa anche i fornitori esclusi',
     options_own_key_all_providers_desc:
-      'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa ai suoi crediti, torna a valere tutta l\'esclusione.',
+      'Le richieste pagate con la tua chiave OpenRouter possono andare anche ai fornitori che Filo esclude perché producono modelli, come Google o xAI. Così funzionano anche Gemini e Grok. Restano esclusi i fornitori che Filo ha visto servire male e, con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli. Se OpenRouter rifiuta la tua chiave e Filo passa alla sua, torna a valere tutta l\'esclusione.',
     options_own_key_all_providers_desc_open_weights:
       'Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente. Chi produce i modelli resta escluso anche con la tua chiave, come i fornitori che Filo ha visto servire male.',
     options_own_key_all_providers_desc_nothing:
@@ -437,7 +437,7 @@
       'elenco non chiesto: «Solo modelli a pesi aperti» è acceso e questo è il fornitore diretto di chi produce i modelli.',
     options_keys: 'Chiavi API',
     options_api_key: 'Chiave %s (facoltativa)',
-    options_api_key_openrouter_spiega: 'Il servizio a pagamento che porta le richieste ai modelli di tanti fornitori. Coi crediti di Filo non serve: la chiave è per chi vuole pagare da sé.',
+    options_api_key_openrouter_spiega: 'Il servizio a pagamento che porta le richieste ai modelli di tanti fornitori. Con la settimana di Filo non serve: la chiave è per chi vuole pagare da sé.',
     options_api_key_tavily_spiega: 'Il servizio di ricerca sul web che usa l\'Aiuto. Senza chiave Filo cerca con DuckDuckGo, gratis ma meno affidabile.',
     options_models: 'Modelli per azione',
     options_chain_primary: 'modello principale',
@@ -463,9 +463,9 @@
     options_theme_dark: 'Scuro',
     options_monthly_limit: 'Limite mensile (€)',
     options_current_spent: 'Speso con la tua chiave questo mese',
-    options_spent_total: 'In tutto, crediti di Filo compresi: %s',
-    options_limit_hint_on: 'Vale per quello che paghi con la tua chiave: i crediti di Filo hanno il loro saldo. 0 o vuoto: nessun limite.',
-    options_limit_hint_off: 'Nessun limite: con la tua chiave non c\'è un tetto. I crediti di Filo hanno il loro saldo.',
+    options_spent_total: 'In tutto, chiave di Filo compresa: %s',
+    options_limit_hint_on: 'Vale per quello che paghi con la tua chiave: la chiave di Filo ha il suo limite della settimana. 0 o vuoto: nessun limite.',
+    options_limit_hint_off: 'Nessun limite: con la tua chiave non c\'è un tetto. La chiave di Filo ha il suo limite della settimana.',
     options_cost_warn_ratio: 'Avviso sui modelli costosi: oltre quante volte il costo del predefinito (0 = mai)',
     options_action_explain: 'Spiega (inline)',
     options_action_explain_deep: 'Approfondisci',
@@ -803,8 +803,7 @@
     options_security_auto_feedback_desc:
       'Quando Filo non riesce a fare una cosa che gli chiedi, oppure rileva un problema, ' +
       'lo segnala automaticamente a chi sviluppa Filo — senza rivelare URL o testo delle ' +
-      'tue conversazioni. La segnalazione è anonima e generica. Attivando questa opzione ' +
-      'ricevi 10 crediti extra al giorno.',
+      'tue conversazioni. La segnalazione è anonima e generica.',
     // Gestione cookie / consenso
     options_cookies_title: 'Cookie e banner di consenso',
     options_cookies_desc:
@@ -1005,7 +1004,7 @@
       'quello del backup. Le impostazioni del backup diventano attive subito, ma il ' +
       'limite di spesa mensile non si allarga e resta il più stretto dei due. ' +
       'Della spesa resta, mese per mese, la più alta fra adesso e il backup. ' +
-      'I crediti e le schede aperte restano quelli di adesso.',
+      'Il posto in Filo e le schede aperte restano quelli di adesso.',
     // Righe in fondo alla conferma, solo quando servono. %1 = numero
     security_import_images_lost: 'Immagini che non si leggono: %1. Al loro posto non ci sarà niente.',
     security_import_filo_lost: 'Le chat e le pagine visitate del backup non si leggono.',
@@ -1058,9 +1057,9 @@
     security_wipe_server:
       'I feedback che hai già mandato restano sul server di Filo. Per toglierli scrivi a chi sviluppa Filo, ' +
       'anche con un feedback, e li cancella a mano. L’archivio esportato tiene l’elenco di quelli che hai mandato.',
-    security_wipe_identity_label: 'Cancella anche l’identità dei crediti',
+    security_wipe_identity_label: 'Cancella anche il tuo posto in Filo',
     security_wipe_identity_desc:
-      'Se non la spunti resta, e con lei i crediti che hai sul server. Se la cancelli, quei crediti non si raggiungono più.',
+      'Se non la spunti resta, e con lei il tuo posto e la tua settimana. Se la cancelli, Filo al prossimo avvio chiede un posto nuovo, e se è al completo finisci in lista d’attesa.',
     security_wipe_word_label: 'Scrivi «conferma» per cancellare. Non si torna indietro.',
     security_wipe_cancel: 'Annulla',
     security_wipe_go: 'Cancella tutto e riavvia',

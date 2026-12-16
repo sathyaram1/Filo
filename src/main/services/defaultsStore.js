@@ -303,6 +303,10 @@ function get() {
     if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
       out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
     }
+    // #3148 — il profilo della modalità leggera; assente, vale quello di partenza (SN_PROFILO_LEGGERO).
+    if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
+      out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
+    }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
@@ -362,8 +366,10 @@ function getPublicForAdmin() {
     lunghezzaRisposteDiSerie: risposteDiSerie(),
     corsiaVeloce: eff.corsiaVeloce || {},
     corsiaVeloceDiSerie: corsiaDiSerie(eff),
+    profiloLeggero: PL() ? PL().profiloDa(eff.profiloLeggero) : {},
   };
 }
+function PL() { return globalThis.SN_PROFILO_LEGGERO || null; }
 // La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
 function corsiaDiSerie(eff) {
   const CV = globalThis.SN_CORSIA_VELOCE;
@@ -504,6 +510,11 @@ async function update(partial, idToken) {
   if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
     modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
     modelMask.push('consiglioAutonomia');
+  }
+  // #3148 — l'oggetto inviato sostituisce quello remoto: una riga tolta torna «come il normale».
+  if (partial.profiloLeggero && typeof partial.profiloLeggero === 'object' && !Array.isArray(partial.profiloLeggero) && PL()) {
+    modelFields.profiloLeggero = toFsValue(PL().normalizza(partial.profiloLeggero));
+    modelMask.push('profiloLeggero');
   }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
@@ -896,51 +907,28 @@ async function setApertoATutti(nome, on, idToken) {
 const getRedteamOpen = () => getApertoATutti('redteam');
 const setRedteamOpen = (on, idToken) => setApertoATutti('redteam', on, idToken);
 
-// ── Manopole dei crediti (#652) ──────────────────────────────────────────────
-// Le impostazioni di `config/credits` che l'owner cambia dalla sua
-// pagina. La tabella di cosa sono e quanto possono valere sta in
-// src/shared/wallet.js: qui si applica, non si ridichiara.
-//
-// Si scrivono SOLO i campi ricevuti (mask sui campi foglia): il documento porta
-// anche i contatori del server (inviti rimasti, somma dei tetti, cambio del
-// giorno) e riscriverlo intero li cancellerebbe.
-
-function knobRules(chiave) {
-  const W = globalThis.SN_WALLET;
-  const k = W && W.knobOf ? W.knobOf(chiave) : null;
-  return k ? { min: k.min, max: k.max, intero: true, etichetta: k.etichetta } : null;
-}
+// ── Manopole del limite settimanale (#3148 § 8) ──────────────────────────────
+// I campi di `config/credits` che l'owner cambia da Gestione → Utenti; nomi e limiti in src/shared/manopoleLimite.js.
+// Si scrivono SOLO i campi ricevuti (mask): il documento porta anche campi del server che non si toccano.
 
 async function getCreditsKnobs(idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per leggere le impostazioni dei crediti.');
+  if (!idToken) throw new Error('Serve un ID token admin per leggere le manopole.');
   const doc = await fetchDoc(CREDITS_DOC, idToken);
   // `null` = non ho potuto leggere (rete giù): è diverso da «mai scritto».
-  if (doc === null) throw new Error('Impostazioni dei crediti non raggiungibili.');
-  const W = globalThis.SN_WALLET;
-  const keys = (W && W.OWNER_KNOB_KEYS) || [];
+  if (doc === null) throw new Error('Manopole non raggiungibili.');
   const out = {};
-  for (const k of keys) out[k] = doc[k] == null ? null : Number(doc[k]);
+  for (const k of globalThis.SN_MANOPOLE_LIMITE.NOMI) out[k] = doc[k] === undefined ? null : doc[k];
   return out;
 }
 
 async function setCreditsKnobs(patch, idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per cambiare le impostazioni dei crediti.');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const p = patch && typeof patch === 'object' ? patch : {};
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le manopole.');
+  // Il server farebbe cadere in silenzio sul default un valore fuori regola: si rifiuta qui, col motivo.
+  const esito = globalThis.SN_MANOPOLE_LIMITE.controlla(patch);
+  if (!esito.ok) throw new Error(esito.testo);
   const fields = {};
-  const mask = [];
-  const W = globalThis.SN_WALLET;
-  for (const chiave of (W && W.OWNER_KNOB_KEYS) || []) {
-    if (p[chiave] == null) continue;
-    const regole = knobRules(chiave);
-    // Lo stesso controllo della pagina, rifatto qui: un numero storto non deve
-    // arrivare al documento da cui il server legge quanto regalare.
-    const esito = CN.controlla(p[chiave], regole);
-    if (!esito.ok) throw new Error(esito.testo);
-    fields[chiave] = toFsValue(esito.valore);
-    mask.push(chiave);
-  }
-  if (!mask.length) throw new Error('Non c’è niente da salvare.');
+  const mask = Object.keys(esito.valori);
+  for (const k of mask) fields[k] = toFsValue(esito.valori[k]);
   await patchDoc(CREDITS_DOC, fields, mask, idToken);
   return getCreditsKnobs(idToken);
 }

@@ -107,7 +107,7 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
   // Coi crediti di Filo un modello che la politica non paga non riceve l'OK: la chat smetterebbe di rispondere.
   await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults, fonte: 'personal' }, async (Defaults) => {
     const r = await verificaCambio({ action: A.FILO_CHAT, refs: ['openai/gpt-4o'] }, { Defaults });
-    assert.match(r.rifiuto || '', /non parte coi crediti di Filo/);
+    assert.match(r.rifiuto || '', /non parte con la chiave di Filo/);
     assert.equal((await verificaCambio({ action: A.FILO_CHAT, refs: ['kimi'] }, { Defaults })).rifiuto, undefined);
   });
   // Già sul predefinito: chiederlo di nuovo non chiede un OK a vuoto.

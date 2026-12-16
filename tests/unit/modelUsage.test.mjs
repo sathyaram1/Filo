@@ -187,6 +187,8 @@ const ALLOWED_FILES = new Set([
   path.join('src', 'shared', 'modelli.js'),
   // La politica sui modelli: famiglie e fornitori sono il dato della regola, non un modello che il codice sceglie.
   path.join('src', 'shared', 'politicaModelli.js'),
+  // Il profilo leggero di partenza (#3148): un dato che config/models.profiloLeggero sostituisce, cambiabile in Modelli predefiniti.
+  path.join('src', 'shared', 'profiloLeggero.js'),
 ]);
 
 const VENDOR_ID = /^(google|anthropic|openai|meta-llama|mistralai|deepseek|qwen|moonshotai|minimax|x-ai|z-ai)\/[A-Za-z0-9][A-Za-z0-9._:-]*$/;
