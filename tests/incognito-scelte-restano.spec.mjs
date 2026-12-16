@@ -65,3 +65,43 @@ test('«blocca distrazione.it e facebook» chiesto alla chat in incognito resta 
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito)), { timeout: 10000 }).toBe(false);
   expect((await suDisco(app)).security?.siteBlock?.blacklist || []).toEqual(expect.arrayContaining(['distrazione.it', 'facebook.com']));
 });
+
+// #1703 r1 — l'incognito che ha già scritto le impostazioni tiene una sua copia: i siti bloccati intanto dalla finestra
+// normale devono arrivarci, o la sua scelta seguente riscrive sul disco l'elenco di prima e li cancella.
+test('siti bloccati a turno dalla finestra normale e da quella incognito, pagine aperte o chat: restano tutti', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ security: { siteBlock: { blacklist: ['primo.it'] } } }));
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await trovaPagina(app, (u) => u.includes('incognito=1'));
+  const chat = (valore, incognito) => app.evaluate(async (_e, { v, inc }) => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    const fai = () => req('./services/handlers').eseguiAzioneFilo({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: v }, { confirmed: true });
+    return inc ? globalThis.__filoStorage.runIncognito(fai) : globalThis.__filoStorage.runNormale(fai);
+  }, { v: valore, inc: incognito });
+  // La prima scelta in incognito gli fa tenere la sua copia delle impostazioni.
+  expect((await chat('aggiungi uno.it', true)).executed).toBe(true);
+  expect((await chat('aggiungi due.it', false)).executed).toBe(true);
+  expect((await chat('aggiungi tre.it', true)).executed).toBe(true);
+  expect((await suDisco(app)).security.siteBlock.blacklist).toEqual(['primo.it', 'uno.it', 'due.it', 'tre.it']);
+
+  const normale = await openTab('filo://security/security.html');
+  await expect(normale.locator('#sec-siteblock-blacklist')).toHaveValue(/tre\.it/, { timeout: 10_000 });
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab('filo://security/security.html'));
+  await expect.poll(() => app.windows().filter((w) => w !== normale && w.url().startsWith('filo://security/')).length, { timeout: 15_000 }).toBe(1);
+  const nascosta = app.windows().find((w) => w !== normale && w.url().startsWith('filo://security/'));
+  const scrivi = async (pagina, sito) => {
+    const casella = pagina.locator('#sec-siteblock-blacklist');
+    await expect(casella).toBeVisible({ timeout: 10_000 });
+    await casella.click();
+    await casella.press('Control+End');
+    await casella.pressSequentially(`\n${sito}`);
+    await casella.blur();
+    await expect.poll(async () => (await suDisco(app)).security?.siteBlock?.blacklist || [], { timeout: 6_000 }).toContain(sito);
+  };
+  await scrivi(nascosta, 'quattro.it');
+  await scrivi(normale, 'cinque.it');
+  await scrivi(nascosta, 'sei.it');
+  expect((await suDisco(app)).security.siteBlock.blacklist).toEqual(['primo.it', 'uno.it', 'due.it', 'tre.it', 'quattro.it', 'cinque.it', 'sei.it']);
+});
