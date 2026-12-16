@@ -801,6 +801,33 @@ test('cancellando le pagine visitate di un sito si cancellano anche i giudizi de
   } finally { await sito.chiudi(); }
 });
 
+// #1985 giro 10, r3: il tasto della pagina Cronologia, non la funzione chiamata a mano.
+test('«Cancella cronologia» nella pagina Cronologia cancella anche i giudizi ricordati dei link', async ({ app, openTab }) => {
+  const sito = await sitoCheConta();
+  try {
+    await modelloFinto(app);
+    await soloPassaggio(app);
+    const page = await openTab(`${sito.origin}/indice`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+    await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBe(1);
+    const ricordati = () => app.evaluate(async () => {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      const r = await globalThis.SN_STORAGE.getRaw('sn_precarico_giudizi', null);
+      return Object.keys((r && r.giudizi) || {}).length;
+    });
+    expect(await ricordati()).toBeGreaterThan(20);
+    const cronologia = await openTab('filo://history/history.html');
+    await expect(cronologia.locator('#clear')).toBeVisible();
+    // La conferma la dà la prova: qui conta il cammino dal tasto ai giudizi.
+    await cronologia.evaluate(() => {
+      if (window.SN_CONFIRM_UI) window.SN_CONFIRM_UI.confirm = async () => true;
+      window.confirm = () => true;
+    });
+    await cronologia.click('#clear');
+    await expect.poll(ricordati, { timeout: 10_000 }).toBe(0);
+  } finally { await sito.chiudi(); }
+});
+
 test('oltre sessanta giudizi al minuto da una scheda il modello non viene chiamato, e la pagina lo dice una volta', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const sito = await sitoCheConta({ pagine: { '/vuota': '<p>nessun link</p>' } });
