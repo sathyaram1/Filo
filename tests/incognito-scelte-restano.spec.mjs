@@ -61,7 +61,8 @@ test('«blocca distrazione.it» chiesto alla chat in incognito resta dopo la chi
   const r = await inIncognito({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'aggiungi distrazione.it, facebook' });
   expect(r.executed, JSON.stringify(r)).toBe(true);
   expect((await suDisco(app)).security?.siteBlock?.blacklist || []).toEqual(expect.arrayContaining(['distrazione.it', 'facebook.com']));
-  await inIncognito({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'togli www.distrazione.it' });
+  const togli = await inIncognito({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'togli www.distrazione.it' });
+  expect(togli.executed, JSON.stringify(togli)).toBe(true);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito).close());
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito)), { timeout: 10000 }).toBe(false);
   const lista = (await suDisco(app)).security?.siteBlock?.blacklist || [];
