@@ -1,6 +1,6 @@
 // Configurazione predefinita condivisa: provider, modelli e registro nel doc pubblico
 // config/models; le chiavi segrete da config/secrets, leggibile SOLO dagli admin (#581).
-// Precedenza: secrets > build per le chiavi, config/models > costanti per i modelli.
+// Precedenza: secrets > build per le chiavi, config/models (rete, o le copie di configModelliArrivo.js) > costanti per i modelli.
 
 const auth = require('../auth/google-auth');
 const { getBuildKeys, getBuildSafeBrowsingKey } = require('../config/default-keys');
