@@ -268,6 +268,9 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
         pending.fineGiro();
       } else if (data.kind === 'seguito') {
         seguitoLetto(String(data.id || ''));
+      } else if (data.kind === 'fermato') {
+        // #782 — fermato dalla striscia o dalla sua scorciatoia: la stessa cosa del quadrato.
+        if (turnoVivo === turno && !turno.fermato) fermaTurno();
       }
     });
   }
