@@ -4,52 +4,15 @@
 'use strict';
 
 require('../../shared/configModelli.js');
+require('../../shared/firestoreValori.js');
 
-const PROJECT_ID = 'filo-8b9cb';
-const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY'; // pubblica per design
+const { firebaseApiKey: API_KEY, firebaseProjectId } = require('../auth/config');
+const { toFsValue, fromFsValue, fsDocToObject } = globalThis.SN_FIRESTORE_VALORI;
 const FIRESTORE_BASE = require('../variabiliDiProva').variabileDiProva('FILO_FIRESTORE_BASE')
-  || `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+  || globalThis.SN_FIRESTORE_VALORI.base(firebaseProjectId);
 
 const TIMEOUT_LETTURA_MS = 8000;
 let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
-
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (typeof v === 'number') {
-    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  }
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(v) };
-}
-
-function fromFsValue(val) {
-  if (!val) return null;
-  if ('stringValue' in val) return val.stringValue;
-  if ('integerValue' in val) return Number(val.integerValue);
-  if ('doubleValue' in val) return val.doubleValue;
-  if ('booleanValue' in val) return val.booleanValue;
-  if ('nullValue' in val) return null;
-  if ('arrayValue' in val) return (val.arrayValue.values || []).map(fromFsValue);
-  if ('mapValue' in val) {
-    const out = {};
-    for (const [k, v] of Object.entries(val.mapValue.fields || {})) out[k] = fromFsValue(v);
-    return out;
-  }
-  return null;
-}
-
-function fsDocToObject(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries((doc && doc.fields) || {})) out[k] = fromFsValue(v);
-  return out;
-}
 
 // La rete del sistema (proxy e certificati di Windows e macOS), per quando quella di Node non passa: dove un antivirus
 // o una rete aziendale ispeziona il traffico il browser funziona e il fetch di Node no (#3305).
