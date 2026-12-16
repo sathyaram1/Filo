@@ -798,4 +798,5 @@ module.exports = {
   REGOLE_IMPORT,
   REGOLE_ALTRE_CHIAVI,
   regolaImport,
+  unisciAppunti,
 };
