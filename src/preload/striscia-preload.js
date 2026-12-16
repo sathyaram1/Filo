@@ -1,4 +1,4 @@
-// Preload della striscia del lavoro fuori da Filo (src/pages/striscia/): entra lo stato, esce solo lo stop.
+// Preload della striscia del lavoro fuori da Filo (src/pages/riquadri/striscia.*): entra lo stato, esce solo lo stop.
 
 const { contextBridge, ipcRenderer } = require('electron');
 
