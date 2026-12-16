@@ -261,7 +261,7 @@
     gestione: ', o scegline un altro in Gestione → Automazioni, fra i Modelli di supporto.',
   };
   function rimedioCrediti(dove, ripiego) {
-    const chiave = ripiego ? 'Controlla la tua chiave nella pagina Crediti' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti';
+    const chiave = ripiego ? 'Controlla la tua chiave nella pagina Uso di Filo' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo';
     return chiave + (ALTRO_MODELLO_CREDITI[dove] || ALTRO_MODELLO_CREDITI.opzioni);
   }
   // Il rimedio per dove si sceglie il modello ('opzioni' | 'predefiniti' | 'gestione'); se l'ha pagata la chiave
@@ -406,7 +406,7 @@
         return `OpenRouter ha bloccato questa richiesta per la moderazione dei contenuti (la tua chiave è a posto): cambia il testo, o scegli un modello senza moderazione ${DOVE_ALTRO_MODELLO}.`;
       }
       if (st === 401 || st === 403) {
-        return 'il servizio AI ha rifiutato la tua chiave API: controlla che sia giusta (e ancora valida) nella pagina Crediti.';
+        return 'il servizio AI ha rifiutato la tua chiave API: controlla che sia giusta (e ancora valida) nella pagina Uso di Filo.';
       }
       // 402: con la chiave personale è il limite della settimana (#3148), con una chiave propria il conto OpenRouter
       // dell'utente. Non si ritenta: OpenRouter rifiuta fino all'azzeramento o a una ricarica. Chi tiene le chiavi
