@@ -3,7 +3,7 @@
 // dell'annullo chiesto a parole dice il cambio che rimette.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, scrollConfirmToEnd, fillConfirmWords } from './helpers/confirm.mjs';
 
 const PROXY = 'http://mario:Segreta-1619@gate.esempio.it:8080';
 const CHIAVE = 'AIzaChiaveDiProva1619';
