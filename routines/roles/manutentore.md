@@ -537,6 +537,7 @@ npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò
 npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli predefiniti, tuoi e dell'owner, dal più nuovo
 npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
 npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima
+npm run manutentore -- modelli uso <campo> [--giorni N]   # l'uso vero per giorno: usi, attese, errori, spesa
 ```
 
 Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo biglietto non arrivano, e chi li legge
