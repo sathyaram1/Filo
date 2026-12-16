@@ -282,10 +282,11 @@ describe('#1507.1 — le chiavi private tradizionali e quella SSH, lette, non es
     }
   });
 
-  test('la chiave pubblica SSH non è un segreto, e dopo la privata può uscire', () => {
+  // Il file della privata contiene anche la pubblica: letta quella, la pubblica conta come un suo pezzo.
+  test('la chiave pubblica SSH non è un segreto, ed esce se la privata non è stata letta', () => {
     assert.deepEqual(G.segretiNelTesto(SSH.pubblica).filter((x) => x.regola === 'chiave'), []);
     assert.equal(G.controlla(`La tua chiave pubblica: ${SSH.pubblica}`).blocca, false);
-    const v = X.valutaUscita({ type: 'CERCA_WEB', query: SSH.pubblica }, { azioni: comando(SSH.pem) });
+    const v = X.valutaUscita({ type: 'CERCA_WEB', query: SSH.pubblica }, { azioni: comando(SSH.pubblica) });
     assert.equal(v.blocca, false, v.frase);
   });
 });
