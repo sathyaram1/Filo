@@ -48,13 +48,21 @@
     return prov.filter((p) => p && typeof p === 'object' && !stessaOrigine(p, bersaglio || {}));
   }
 
-  /** Da dove viene, a parole per il riquadro: «lette dall'applicazione «Posta» e che Filo sa di te». */
+  /** Da dove viene, per il riquadro: [{ testo, nome? }], una voce per provenienza. `nome` (applicazione, finestra, file)
+   *  l'ha scritto altri: il riquadro lo chiude in una citazione. Oltre MAX_FRASI una voce dice quante ne restano. */
   function frase(prov) {
-    const parti = [...new Set((Array.isArray(prov) ? prov : [IGNOTA]).map((p) => (p.memoria ? DI_TE : `lette ${p.da || IGNOTA.da}`)))];
-    const dette = parti.slice(0, MAX_FRASI);
-    const altre = parti.length - dette.length;
-    const lista = dette.length > 1 ? `${dette.slice(0, -1).join(', ')} e ${dette[dette.length - 1]}` : (dette[0] || `lette ${IGNOTA.da}`);
-    return altre ? `${lista}, e da altre ${altre} fonti` : lista;
+    const viste = new Set();
+    const voci = [];
+    for (const p of Array.isArray(prov) && prov.length ? prov : [IGNOTA]) {
+      const v = p.memoria ? { testo: DI_TE } : { testo: `lette ${p.da || IGNOTA.da}`, ...(p.nome ? { nome: String(p.nome) } : {}) };
+      const k = `${v.testo}|${v.nome || ''}`;
+      if (viste.has(k)) continue;
+      viste.add(k);
+      voci.push(v);
+    }
+    const dette = voci.slice(0, MAX_FRASI);
+    if (voci.length > dette.length) dette.push({ testo: `da altre ${voci.length - dette.length} fonti` });
+    return dette;
   }
 
   global.SN_SCRITTURA_ALTRA_APP = { provenienze, fuoriDallApp, frase, stessaOrigine };
