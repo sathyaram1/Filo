@@ -38,6 +38,8 @@ test('tasto destro su un fornitore: Escludi lo mette fra gli esclusi, Rileggi ri
   await expect(righe.nth(0)).toHaveText(/^DeepInfra\s*50% \(5\)$/);
   await righe.nth(0).click({ button: 'right' });
   const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  console.log('NOMI', JSON.stringify(await menu.nomi()));
   await menu.scegli('Escludi DeepInfra');
   await expect(page.locator('#excludedList .sn-excluded-name').last()).toHaveValue('DeepInfra');
   await expect(page.locator('#excludedList .sn-excluded-note').last()).toBeFocused();
