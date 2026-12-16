@@ -102,7 +102,7 @@ test('scrivere sopra un file che c\'è: prima nel cestino (costo 2), e quando no
     'zip archivio bozza.txt', 'echo x > tesi-finale.txt']) {
     assert.ok(C.costoDettaglio(cmd, ctx()).cestino.length, `${cmd}: un file da mettere nel cestino`);
   }
-  for (const cmd of ['tar xf archivio.tar', 'unzip -o archivio.zip', 'cp -r Vecchi Vecchi']) assert.equal(costo(cmd), 4, cmd);
+  for (const cmd of ['tar xf archivio.tar', 'unzip -o archivio.zip', 'cp -r Vecchi Altro']) assert.equal(costo(cmd), 4, cmd);
   // Una copia che non sostituisce niente resta una modifica come le altre, senza cestino.
   const nuovo = C.costoDettaglio('cp bozza.txt nuovo.txt', ctx());
   assert.equal(nuovo.costo, 2);
