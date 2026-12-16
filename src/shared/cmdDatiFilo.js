@@ -39,17 +39,6 @@
     return { testo: out, ripristina: (s) => String(s).replace(SEGNO_RE, (m, i) => valori[+i] ?? m) };
   }
 
-  // Un nome corto 8.3 di Windows (`AGENTI~1`, `APPLIC~1.JSO`) per il nome lungo `nome`: il disco non si chiede.
-  function nomeCorto(corto, nome) {
-    const m = /^([^~.\s]{1,6})~\d{1,6}(?:\.([^.]{1,3}))?$/.exec(corto);
-    if (!m) return false;
-    const pieno = nome.toUpperCase().replace(/\s+/g, '');
-    const k = pieno.lastIndexOf('.');
-    const base = (k > 0 ? pieno.slice(0, k) : pieno).replace(/\./g, '');
-    if (!base.startsWith(m[1].toUpperCase())) return false;
-    return !m[2] || (k > 0 && pieno.slice(k + 1).startsWith(m[2].toUpperCase()));
-  }
-
   function stessoNome(pezzo, nome, c) {
     // Un flusso alternativo di NTFS (`storage.json::$DATA`) è lo stesso file.
     const s = c.win ? pezzo.replace(/:.*$/, '') : pezzo;
