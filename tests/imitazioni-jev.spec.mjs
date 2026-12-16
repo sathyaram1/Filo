@@ -77,6 +77,12 @@ test('su un nome dubbio il menu si apre subito e l’avviso col marchio di Jev a
   expect(aperto).toBeLessThan(1400);
   await expect(menu.locator('.sn-menu-link-warn')).toHaveCount(0);
   await expect.poll(() => app.evaluate(() => globalThis.__jevChiesto.length), { message: 'la domanda a Jev non è partita' }).toBe(1);
+  const dalMain = await app.evaluate(async ({ }, [dir, u]) => {
+    const Jev = process.mainModule.require(dir + '/jev.js');
+    const r = await Jev.chiedi(u);
+    return r && r.codice;
+  }, [SB, `https://${host}/pz7q?u=mrx81`]);
+  expect(dalMain).toBe('typosquatting:amazon.com');
   const avviso = menu.locator('.sn-menu-link-warn');
   await expect(avviso).toBeVisible({ timeout: 6000 });
   await expect(avviso).toContainText('amazon.com');
