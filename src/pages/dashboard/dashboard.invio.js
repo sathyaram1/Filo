@@ -304,6 +304,7 @@ function offriContinua(bolla, blocco, { interrotta = false, motivo = '' } = {}) 
   ripresa = {
     nota: null, blocco, tasto, messaggio: interrotta ? CONTINUA_RISPOSTA : CONTINUA,
     reazione: `continua_${motivo || (interrotta ? 'tagliato' : 'tetto_giri')}`,
+    ...(tettoPassi ? { continuaFuori: chatId, basta: offriBastaCosi(bolla, tasto, chatId) } : {}),
   };
 }
 // Fermare, riprendere, riprovare e scrivere mentre Filo lavora dicono che la risposta non andava (#1463): solo il nome.
