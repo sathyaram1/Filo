@@ -1787,10 +1787,12 @@
         'quali applicazioni', 'applicazioni che filo può usare', 'applicazioni che filo puo usare', 'app permesse',
         'applicazioni vietate', 'altreapp.applicazioni'],
       costo: 2,
-      costoDi: (r, at) => Math.max(1, ...r.voci.map((v) => appPermesse().costoCambio(at ? appPermesse().statoDi(at, v.nome) : null, v.stato))),
+      costoDi: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at),
+      // Per l'annullo e il ripristino, che giudicano il pezzo senza passare da qui: allargare una «mai» toglie un freno.
+      allenta: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at) === 4,
       nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
       risk: 'Decide quali applicazioni del computer Filo può guardare e usare. «Può usarla»: legge le finestre e ci fa i gesti '
-        + 'che chiedi, ognuno col suo OK quando cambia qualcosa. «Solo guardarla»: le legge e basta. «Mai»: non le legge, '
+        + 'che chiedi, e quelli che cambiano qualcosa te li chiede prima. «Solo guardarla»: le legge e basta. «Mai»: non le legge, '
         + 'non le tocca e non le vede nell\'elenco delle finestre. Le applicazioni mai viste chiedono la prima volta.',
       build(v, attuali) {
         const P = appPermesse();
