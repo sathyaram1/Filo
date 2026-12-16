@@ -116,6 +116,7 @@ test('r1 nelle Opzioni il costo accanto al modello della chat non è scritto in 
   const costo = chat.locator('.sn-chain-cost').first();
   await expect(costo).toHaveText(/\S/, { timeout: 10_000 });
   await expect.poll(async () => (await costo.textContent()) || '', { timeout: 10_000 }).not.toBe('…');
+  await costo.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/verifica-3148-giro2-opzioni-costo.png' });
   const testo = `${await costo.textContent()} | ${await costo.getAttribute('title')}`;
   expect(CREDITI.test(testo), `costo accanto al modello: ${testo}`).toBe(false);
