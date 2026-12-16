@@ -365,14 +365,13 @@
           || DA_STDIN.test(t);
         if (tuttoStdin && i > 0) {
           for (const prec of tappe.slice(0, i)) {
-            const pr = prima(prec);
-            for (const a of pr.resto) if (a && !a.startsWith('-') && !/^[|<>]/.test(a)) out.push(a);
+            for (const a of prima(prec).originali) if (a && !a.startsWith('-') && !/^[|<>]/.test(a)) out.push(a);
           }
         }
         if (tuttoStdin) { const m = /<\s*["']?([^\s"'<>|;&()]+)/.exec(t.replace(/<\(/g, '')); if (m) out.push(m[1]); }
         for (const m of t.matchAll(LETTURE_IN_SOSTITUZIONE)) out.push(m[2] || m[3]);
-        if (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create') out.push(...resto.slice(2).filter((x) => !x.startsWith('-')));
-        if (/^(?:http|https|xh)$/.test(prog)) for (const a of resto) { const m = /^(?:[^\s=@]*)@(.+)$/.exec(a); if (m && !a.includes('://')) out.push(m[1]); }
+        if (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create') out.push(...originali.slice(2).filter((x) => !x.startsWith('-')));
+        if (/^(?:http|https|xh)$/.test(prog)) for (const a of originali) { const m = /^(?:[^\s=@]*)@(.+)$/.exec(a); if (m && !a.includes('://')) out.push(m[1]); }
       });
     }
     return [...new Set(out.filter((f) => f && f !== '-' && f !== '@-' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(f) && !/^\$/.test(f)))];
