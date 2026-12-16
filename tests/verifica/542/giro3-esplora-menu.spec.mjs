@@ -1,7 +1,7 @@
 // Esplorazione del giro 3 (#542): il tasto destro su chi ha servito, col menu a icone arrivato da main (#2555).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { GESTIONE, ricaricaSu } from '../../helpers/gestione.mjs';
-import { menuDi } from '../../helpers/menuContestuale.mjs';
+import { menuDi, stratoConMenu } from '../../helpers/menuContestuale.mjs';
 
 const SERVITO = {
   limite: 1000, letti: 10, dal: '2026-11-18T08:00:00.000Z', al: '2026-11-20T10:00:00.000Z',
