@@ -33,7 +33,8 @@ class ChatAccanto {
     return u.startsWith('filo://newtab');
   }
 
-  visibile() { return this.aperta && !this._sullaHome(); }
+  // Un sito a schermo intero (un video) prende tutto: la chat torna quando ne esce.
+  visibile() { return this.aperta && !this._sullaHome() && !this.tm.pageFullscreen; }
 
   // Quanto toglie alla pagina, su una finestra larga `w`.
   spazio(w) {
