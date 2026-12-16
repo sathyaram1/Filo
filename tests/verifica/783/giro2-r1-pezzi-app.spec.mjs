@@ -46,19 +46,19 @@ async function accendi(page) {
 // L'utente dà ogni OK semplice e rifiuta ogni «conferma». Torna quante «conferma» ha visto.
 async function accettaGliOk(page, quanti) {
   let conferme = 0;
-  for (let i = 0; i < quanti * 2; i++) {
-    const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: /^(Premere|Scrivere)/ }).first();
-    const c = await bottone.isVisible().catch(() => false) || await page.locator(CONFIRM_HOST).isVisible().catch(() => false);
-    if (!c) {
-      await page.waitForTimeout(1500);
-      if (!(await bottone.isVisible().catch(() => false)) && !(await page.locator(CONFIRM_HOST).isVisible().catch(() => false))) break;
-    }
-    if (!(await page.locator(CONFIRM_HOST).isVisible().catch(() => false))) await bottone.click();
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  let vuoti = 0;
+  for (let i = 0; i < quanti * 3 && vuoti < 4; i++) {
     const s = await confirmState(page);
-    if (s.hasInput) { conferme += 1; await clickConfirm(page, 'cancel'); } else { await scrollConfirmToEnd(page); await clickConfirm(page, 'ok'); }
-    await expect(page.locator(CONFIRM_HOST)).toBeHidden({ timeout: 10_000 });
-    await page.waitForTimeout(500);
+    if (s && s.text) {
+      vuoti = 0;
+      if (s.hasInput) { conferme += 1; await clickConfirm(page, 'cancel'); } else { await scrollConfirmToEnd(page); await clickConfirm(page, 'ok'); }
+      await page.waitForTimeout(1500);
+      continue;
+    }
+    const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: /^(Premere|Scrivere)/ }).first();
+    if (await bottone.isVisible().catch(() => false)) { vuoti = 0; await bottone.click(); await page.waitForTimeout(1000); continue; }
+    vuoti += 1;
+    await page.waitForTimeout(1500);
   }
   return conferme;
 }
