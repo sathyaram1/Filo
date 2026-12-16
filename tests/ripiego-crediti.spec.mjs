@@ -1137,7 +1137,7 @@ test('(Z1) la risposta della home arriva con un’altra scheda davanti: l’avvi
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Altrove</title><p>Una pagina qualunque.</p>');
-  const avvisi = await osservaAvvisi(page);
+  const avvisi = await osservaAvvisi(app);
   const quante = async () => (await avvisi()).split(RIGA_402).length - 1;
   await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo', { timeout: 30_000 });
   await expect.poll(quante, { timeout: 20_000 }).toBe(1);
