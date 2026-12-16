@@ -2565,6 +2565,31 @@
         parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
       });
     },
+    // #781: il gesto di livello 3 in un'altra applicazione vuole le parole; il dato è il nome del controllo o il tasto.
+    USA_COMPUTER: (a) => {
+      const x = altraApp(a);
+      if (!x || x.elenco || costoAltraApp(a) !== 3) return null;
+      const R = riq();
+      const ruolo = NOMI_RUOLO[x.ruolo] || 'il controllo';
+      const nome = String(x.nome || '').trim();
+      const tasto = [...(Array.isArray(a.modificatori) ? a.modificatori.map(String) : []), String(a.tasto ?? '')].filter(Boolean).join('+');
+      const dove = x.applicazione ? ` in ${String(x.applicazione).trim()}` : '';
+      const fatti = [
+        ...(x.applicazione ? [`Applicazione: ${x.applicazione}`] : []), ...(x.finestra ? [`Finestra: ${x.finestra}`] : []),
+        ...(x.gesto === 'tasto' && nome ? [`Il tasto va ${con('su', [ruolo])[0]} «${nome}»`] : []),
+        ...(x.gesto === 'scrivi' ? [`Il testo: «${String(a.testo ?? '')}»`] : []),
+        `Perché te lo chiedo: ${percheAltraApp(x)}`,
+      ];
+      if (x.gesto === 'tasto') {
+        return R.generico({ titolo: 'Premere ', dato: tasto || 'il tasto', dopo: `${dove}?`, fatti, parole: `premi ${tasto}`, ok: 'Premi', cosa: 'questo gesto' });
+      }
+      const chi = nome || ruolo;
+      const p = R.parolaDistintiva(chi);
+      if (x.gesto === 'scrivi') {
+        return R.generico({ titolo: `Scrivere ${con('in', [`${ruolo} `])[0]}«`, dato: chi, dopo: `»${dove}?`, fatti, parole: `scrivi ${p}`, ok: 'Scrivi', cosa: 'questo gesto' });
+      }
+      return R.generico({ titolo: `Cliccare ${ruolo} «`, dato: chi, dopo: `»${dove}?`, fatti, parole: `clicca ${p}`, ok: 'Clicca', cosa: 'questo gesto' });
+    },
     ESEGUI_COMANDO: (a, ctx) => {
       const cmd = String(a.comando ?? a.command ?? a.cmd ?? '').trim();
       const R = riq();
