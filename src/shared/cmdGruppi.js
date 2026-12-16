@@ -766,7 +766,9 @@
     }
 
     // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
-    if (!seq && CHAIN_RE.test(mascherato)) return tre(motivoDeiSegni(mascherato));
+    if (!seq && CHAIN_RE.test(mascherato)) {
+      return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
+    }
     if (usaUltimoArg(trimmed, c)) return TRE;
 
     return classifyOneDet(trimmed, c);
