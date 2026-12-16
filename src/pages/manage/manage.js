@@ -7269,6 +7269,8 @@
   let smAppRegistry = {};
   // Slot spostati mai impostati → catena mostrata: se al salvataggio è ancora quella non si scrive (#465).
   let smUnsetShown = {};
+  // La catena mostrata di ogni slot: si salva solo quella toccata, così un cambio del manutentore a pagina aperta resta (#3226).
+  let smMostrati = {};
   let smLoaded  = false;    // true dopo il primo caricamento riuscito
   let smLoading = false;    // guard anti-doppio-caricamento
 
