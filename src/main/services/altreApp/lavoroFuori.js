@@ -11,7 +11,7 @@ const FERMATO_MS = 3000;
 const TETTO_REGISTRI = 50;
 
 let vista = null;
-const vistaDi = () => vista || require('../../../main/strisciaLavoro');
+const vistaDi = () => vista || require('../../strisciaLavoro');
 
 const compiti = new Map(); // chiave della chat → compito vivo
 const registri = new Map(); // id → compito, anche finito
