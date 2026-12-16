@@ -83,6 +83,6 @@
     return n ? `#${n}` : String((lavoro && lavoro.feedbackId) || '?');
   }
 
-  global.SN_STORICO_GIRI = Object.freeze({ LIVELLI, ESITI, FINESTRA_PREDEFINITA, livelli, totali, elenco, bilancio,
+  global.SN_STORICO_GIRI = Object.freeze({ SENZA_LIVELLO, LIVELLI, ESITI, FINESTRA_PREDEFINITA, livelli, livelliDaMostrare, nomeLivello, totali, elenco, bilancio,
     giornoLocale, fineDelGiorno, numeroDi });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
