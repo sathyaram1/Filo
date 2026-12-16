@@ -120,7 +120,7 @@ test('Alt+T: la risposta si copia senza titoli né asterischi; uno script del si
   await app.evaluate(({ clipboard }) => clipboard.writeText('vecchio contenuto'));
   const page = await testServer.openReady(openTab, pagina);
   await page.locator('#parola').dblclick();
-  await comando(app, 'explain-selection');
+  await comando(app, 'translate-selection');
   await expect.poll(() => conta(app, page, '.sn-msg-copia'), { timeout: 15_000 }).toBe(1);
 
   // Il riquadro sta sopra la scheda: nel documento del sito non c'è niente da cliccare, nemmeno un host.
