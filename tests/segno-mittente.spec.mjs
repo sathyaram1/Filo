@@ -46,7 +46,12 @@ test.beforeAll(async () => {
         return json(res, 200, { idToken: jwt('anon-1'), refreshToken: 'rt-anon', expiresIn: '3600', localId: 'anon-1' });
       }
       if (url === '/token') {
-        return json(res, 200, { id_token: jwt('owner-1', { email: OWNER_EMAIL }), refresh_token: 'rt-owner', expires_in: '3600', user_id: 'owner-1' });
+        // Un proxy davanti al servizio dei token che risponde 403 (#1352): il rinnovo non è la chiamata.
+        if (tokenGuasto) {
+          res.writeHead(403, { 'Content-Type': 'text/html' });
+          return res.end('<html><body>403 Forbidden</body></html>');
+        }
+        return json(res, 200, { id_token: jwt('owner-1', { email: OWNER_EMAIL }), refresh_token: 'rt-owner', expires_in: durataToken, user_id: 'owner-1' });
       }
       if (url === '/ownerSenderFlag') {
         const data = body.data || {};
