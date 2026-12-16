@@ -46,8 +46,8 @@ const DETTO = {
     ? `"${nome}" è a rete limitata: i suoi biglietti possono nascere puliti. Vale solo se l'ambiente della routine su claude.ai ha davvero la rete limitata.`
     : `"${nome}" è a rete aperta: i suoi biglietti nascono sporchi e non prende lavori server.`),
   lavori: (nome, v) => (v === 'server'
-    ? `"${nome}" è la chiave della routine server: riceve solo lavori server fidati, e solo a rete limitata.`
-    : `"${nome}" prende i lavori normali: mai un lavoro server, salvo il controllo di sicurezza a rete limitata.`),
+    ? `"${nome}" è la chiave della routine server: riceve i lavori server fidati e il primo lavoro di ogni feedback fidato, e solo a rete limitata.`
+    : `"${nome}" prende i lavori normali: mai un lavoro server, salvo il controllo di sicurezza a rete limitata; il primo lavoro di un feedback fidato solo se le routine server sono spente.`),
   ambiente: (nome, v) => ({
     riservati: `"${nome}" è la chiave dell'ambiente dei riservati: riceve solo compiti, e lei sola il testo riservato. Vale solo se l'ambiente della routine su claude.ai esce davvero soltanto verso il server.`,
     rete_aperta: `"${nome}" è la chiave dell'ambiente a rete aperta: i suoi biglietti nascono sporchi, riceve solo compiti già non fidati e mai testo riservato né lavori server. Si spegne e si limita da Gestione → Automazioni, anche quando parte a mano.`,
