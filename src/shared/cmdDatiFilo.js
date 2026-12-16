@@ -206,18 +206,18 @@
           if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return true;
           const parole = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
           const punti = parole.flatMap((w) => puntiDi(w, cc));
-          // Chi cerca dentro i file senza dire dove legge la cartella di lavoro (rg anche quando non si legge il resto).
-          if (qui === 'antenato' && CERCANO_DENTRO.has(prog)) {
-            const l = lettureDi(pezzo, prog, cc);
-            if (l ? l.some((x) => x.tipo === 'cartella' && x.op === '.') : prog === 'rg') punti.push(cc.cwd);
+          if (qui === 'antenato') {
+            if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
+            if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return true;
           }
+          const totale = soloIlTotale(prog, parole);
           let sopra = false;
           for (const p of punti) {
             const r = relazioneVera(p, dati, cc, sonda);
-            if (r === 'dentro') return true;
+            if (r === 'dentro' && !totale) return true;
             if (r === 'antenato') sopra = true;
           }
-          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtroDelTubo(f, cc)))) return true;
+          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return true;
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
             if (n) nuove.push(n.c);
