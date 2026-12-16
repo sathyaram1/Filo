@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const MSG = (window.SN_CONST && window.SN_CONST.MSG) || {};
+  const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
   let righe = [];
   let errore = '';
   let lettura = null;
