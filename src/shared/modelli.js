@@ -926,6 +926,8 @@
     const s = cfg || {};
     const lista = (actions || []).filter(Boolean);
     if (lista.some((a) => canServeAction(s, a))) return '';
+    // La configurazione condivisa non è mai arrivata (#3305): non c'è nessun modello da scegliere, si dice quello.
+    if (s.configNonArrivata) return 'config';
     if (!modelProvidersWithKey(s.apiKeys).length) return 'chiave';
     const registry = s.modelRegistry || {};
     const bloccaLInterruttore = s.openWeightsOnly === true && lista.some((a) => {
