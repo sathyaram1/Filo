@@ -101,7 +101,9 @@ test('senza Jev (posto vuoto) il nome dubbio resta col verdetto del computer, se
       decide: async (opts) => { globalThis.__jevChiesto.push(opts); throw new Error('non doveva partire'); },
     });
   }, SB);
-  const page = await testServer.openReady(openTab, pagina('https://amaznlockedupdate.com/'));
+  const host = await dubbio(app);
+  expect(host).toBeTruthy();
+  const page = await testServer.openReady(openTab, pagina(`https://${host}/`));
   await page.locator('#lnk').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu.locator('.sn-menu-inline[data-subject="link"]')).toBeVisible();
