@@ -159,7 +159,7 @@ function crea({ deposito, storage, env = process.env, sviluppo = envDiSviluppo, 
   function carica(testo) {
     let cifra = false;
     try { cifra = !!depo().cifra(); } catch (_) {}
-    if (!cifra) return { ok: false, error: ERRORI.portachiavi };
+    if (!cifra) return { ok: false, error: motivoPortachiavi(platform) };
     if (!String(testo || '').trim()) return { ok: false, error: ERRORI.vuoto };
     const chiave = chiaveDaTesto(testo);
     if (!chiave) return { ok: false, error: ERRORI.formato };
