@@ -82,7 +82,7 @@
     pnpm: ['add', 'install', 'i', 'dlx', 'update', 'up', 'upgrade', 'exec'],
     bun: ['add', 'a', 'install', 'i', 'x', 'update'],
     pip: ['install', 'download', 'wheel'], pip3: ['install', 'download', 'wheel'],
-    uv: ['add', 'sync', 'run', 'pip install', 'tool install', 'tool run'], pipx: ['install', 'run', 'inject'],
+    uv: ['add', 'sync', 'pip install', 'tool install', 'tool run'], pipx: ['install', 'run', 'inject'],
     brew: ['install', 'reinstall', 'upgrade', 'tap'], winget: ['install', 'add', 'upgrade', 'update'],
     choco: ['install', 'upgrade'], scoop: ['install', 'update', 'bucket add'], cargo: ['install', 'add'],
     gem: ['install', 'update'], go: ['install', 'get', 'run'],
