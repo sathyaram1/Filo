@@ -91,8 +91,8 @@ export function corsaInterrotta(root, { file = fileCorsa(root), viva = corsaViva
 const SPEC_NEL_BATTITO = 3;
 
 /**
- * La corsa di questo ramo per il battito (#3248): fase e da quando, partenza, spec in corso e da quando, processo vivo.
- * null senza un segno del ramo. Il guasto della corsa lo scrive solo chi sopravvive: questo arriva anche se muore tutto.
+ * La corsa di questo ramo per il battito (#3248): processo e se vive, fase e da quando, partenza, spec in corso e da
+ * quando. null senza un segno del ramo. Il guasto della corsa lo scrive solo chi sopravvive: questo arriva anche se muore tutto.
  */
 export function corsaPerBattito(root, { file = fileCorsa(root), viva = corsaViva, ramo = () => ramoDi(root) } = {}) {
   const s = file ? leggiJson(file) : null;
