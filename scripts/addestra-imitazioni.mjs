@@ -61,9 +61,23 @@ async function scarica() {
     const r = await fetch(f.url);
     if (!r.ok) throw new Error(`${f.url}: ${r.status}`);
     const buf = Buffer.from(await r.arrayBuffer());
-    fs.writeFileSync(path.join(DATI, f.file), f.gz ? zlib.gunzipSync(buf) : buf);
+    fs.writeFileSync(path.join(DATI, f.file), f.gz ? zlib.gunzipSync(buf) : f.zip ? primoDelloZip(buf) : buf);
     console.log('scaricato', f.file, buf.length, 'byte');
   }
+}
+
+// Il primo file di uno zip, senza programmi esterni (su Windows `unzip` non c'è): la directory centrale dice dove sta.
+function primoDelloZip(buf) {
+  const fine = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (fine < 0) throw new Error('zip senza directory centrale');
+  const centrale = buf.readUInt32LE(fine + 16);
+  if (buf.readUInt32LE(centrale) !== 0x02014b50) throw new Error('zip illeggibile');
+  const metodo = buf.readUInt16LE(centrale + 10);
+  const compresso = buf.readUInt32LE(centrale + 20);
+  const locale = buf.readUInt32LE(centrale + 42);
+  const dati = locale + 30 + buf.readUInt16LE(locale + 26) + buf.readUInt16LE(locale + 28);
+  const pezzo = buf.subarray(dati, dati + compresso);
+  return metodo === 8 ? zlib.inflateRawSync(pezzo) : pezzo;
 }
 
 function host(riga) {
