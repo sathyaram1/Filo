@@ -14,8 +14,7 @@ const CAMPO_VECCHIO = 'feedbackPrivateKey';
 const MAX_BYTE_FILE = 256 * 1024;
 
 const ERRORI = {
-  portachiavi: 'Su questo computer non c’è un portachiavi di sistema dove custodire la chiave: senza, Filo non la salva. '
-    + 'Su Linux serve un portachiavi attivo (GNOME Keyring o KWallet).',
+  portachiavi: 'Su questo computer non c’è un portachiavi di sistema dove custodire la chiave: senza, Filo non la salva.',
   vuoto: 'Il file è vuoto.',
   grande: 'Il file è troppo grande per essere una chiave: scegli quello che contiene la chiave privata dei feedback.',
   formato: 'In questo file non c’è una chiave privata dei feedback: scegli il file che la contiene.',
