@@ -667,10 +667,7 @@
   // un'altra applicazione non chiede per ciò che rimette dove l'ha preso (#783). Vive col contesto del compito.
   function contestoDaAzioni(actions) {
     const letture = [];
-    const pezzi = {
-      push(...testi) { for (const t of testi) letture.push({ testo: t, da: this.da || 'in questo compito', ...(this.app ? { app: this.app } : {}), ...(this.finestra ? { finestra: this.finestra } : {}) }); },
-    };
-    const da = (d, app = '', finestra = '') => { pezzi.da = d; pezzi.app = app; pezzi.finestra = finestra; return pezzi; };
+    const leggi = (origine, ...testi) => { for (const t of testi) letture.push({ testo: t, ...origine }); };
     const conversazioni = [];
     const salvate = [];
     let nonFidato = false;
