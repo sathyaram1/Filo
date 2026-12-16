@@ -271,7 +271,8 @@ test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «con
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const s = await confirmState(page);
   expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
-  expect(s.text).toMatch(/Premere\s+Invio\s+sul pulsante\s+OK/);
+  expect(s.title).toMatch(/^Premere Invio/);
+  expect(s.text).toContain('Il tasto va sul pulsante «OK»');
   await clickConfirm(page, 'cancel');
   expect(atti()).toEqual([]);
 
