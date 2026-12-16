@@ -14,6 +14,8 @@ const ROOT = join(__dirname, '..', '..');
 require(join(ROOT, 'src', 'shared', 'messages.js'));
 require(join(ROOT, 'src', 'shared', 'wallet.js'));
 require(join(ROOT, 'src', 'shared', 'numeri.js'));
+require(join(ROOT, 'src', 'shared', 'limiteSettimanale.js'));
+require(join(ROOT, 'src', 'shared', 'manopoleLimite.js'));
 require(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-comandi.js'));
 const MSG = globalThis.SN_MSG.MSG;
 const C = globalThis.SN_DASH_COMANDI;
