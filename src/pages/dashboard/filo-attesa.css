@@ -175,7 +175,7 @@
 }
 .dash-filo-hint.dash-filo-hint-vis { opacity: 1; }
 /* #782 — sotto il blocco, i passi fatti nelle altre applicazioni: una nota col suo tasto di testo, l'elenco a richiesta. */
-.dash-fuori { display: flex; flex-wrap: wrap; align-items: baseline; }
+.dash-fuori { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
 .dash-fuori-tasto {
   font: inherit;
   color: var(--dash-ink-soft);
