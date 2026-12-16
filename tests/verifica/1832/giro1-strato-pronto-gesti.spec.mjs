@@ -23,9 +23,6 @@ async function modelloFinto(app) {
   });
 }
 
-const schedaDi = `(BW, u) => { const tm = BW.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-  const t = tm.tabs.find((x) => { try { return x.view.webContents.getURL() === u; } catch (_) { return false; } }); return { tm, t }; }`;
-
 // Il comando «traduci» dalla scorciatoia fino al riquadro aperto nello strato: ms, -1 se non arriva.
 function traduciEMisura(app, url) {
   return app.evaluate(async ({ BrowserWindow }, u) => {
