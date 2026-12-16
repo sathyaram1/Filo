@@ -80,7 +80,7 @@ test('«cancella per sempre questa chat» con la parola: il testo non resta in n
   await expect(bottone).toBeVisible({ timeout: 20_000 });
   await bottone.click();
   await expect(home.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await home.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+  await fillConfirmWords(home);
   expect(await home.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'))).toBe(true);
   await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_CHATS.list({ nascoste: true }))).map((c) => c.id), { timeout: 20_000 })
     .not.toContain(chatId);
