@@ -134,36 +134,25 @@
   // La configurazione remota sostituisce un catalogo per intero; null torna all'elenco di serie.
   function usaPacchettiNoti(remoto) { noti = costruisci(remoto); }
 
-  // Distanza fra due nomi con lo scambio di due lettere vicine (Damerau, ristretta): la svista di battitura più comune.
-  function distanza(a, b, tetto) {
-    if (Math.abs(a.length - b.length) > tetto) return tetto + 1;
-    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-    for (let j = 1; j <= b.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) {
-      let minimo = Infinity;
-      for (let j = 1; j <= b.length; j++) {
-        const costo = a[i - 1] === b[j - 1] ? 0 : 1;
-        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + costo);
-        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-        minimo = Math.min(minimo, d[i][j]);
-      }
-      if (minimo > tetto) return tetto + 1;
+  // Il classificatore è quello dei domini sosia (#890, #891): scheletro, coppie, distanza e soglie stanno lì, una volta.
+  let sosia;
+  function classificatore() {
+    if (sosia === undefined) {
+      try { sosia = typeof require === 'function' ? require('../main/services/safebrowse/confusables.js') : null; } catch (_) { sosia = null; }
     }
-    return d[a.length][b.length];
+    return sosia;
   }
-  // Le lettere che si scambiano per l'occhio, e i separatori che spariscono.
-  const scheletro = (n) => n.replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/0/g, 'o').replace(/[1|]/g, 'l').replace(/[-_.]/g, '');
-  // Il pacchetto famoso a cui un nome sconosciuto somiglia, '' se nessuno.
+  // Il pacchetto famoso a cui un nome sconosciuto somiglia, '' se nessuno (o senza il classificatore).
   function somigliaA(catalogo, nome) {
     const set = elenchi()[catalogo];
+    const S = classificatore();
     const n = normalizzaNome(catalogo, nome);
-    if (!set || set.has(n) || n.length < 4) return '';
-    const sn = scheletro(n);
+    if (!S || !set || set.has(n)) return '';
+    const sn = S.skeletonCoppie(n);
     for (const k of set) {
-      if (k.length < 4) continue;
-      if (scheletro(k) === sn) return k;
-      const tetto = k.length >= 8 ? 2 : 1;
-      if (distanza(n, k, tetto) <= tetto) return k;
+      const tetto = S.typoThreshold(k.length);
+      if (!tetto || Math.abs(k.length - n.length) > tetto) continue;
+      if (S.skeletonCoppie(k) === sn || S.osaDistance(n, k) <= tetto) return k;
     }
     return '';
   }
