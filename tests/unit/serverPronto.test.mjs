@@ -45,9 +45,11 @@ function remotoServer(base, rami = []) {
 }
 
 /** Il git di rete come lo fa git-server: clone la prima volta, fetch di tutti i rami dopo. */
+// Identità e fine riga scritte nel clone: il runner Windows non ha un'identità (lo stash di preparaServer la vuole) e
+// ha core.autocrlf=true (lo stash ripreso tornerebbe in CRLF).
 const reteSu = (remoto) => (dir) => {
   if (existsSync(join(dir, '.git'))) git(dir, 'fetch', '-q', 'origin');
-  else execFileSync('git', ['clone', '-q', remoto, dir], { stdio: 'ignore' });
+  else execFileSync('git', ['clone', '-q', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', remoto, dir], { stdio: 'ignore' });
   return { uscita: 0, testo: '' };
 };
 const ramoDi = (dir) => git(dir, 'rev-parse', '--abbrev-ref', 'HEAD');
