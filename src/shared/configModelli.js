@@ -34,6 +34,11 @@
       + ' Appena arriva, Filo riparte da solo.';
   }
 
+  // Quello che una superficie mostra: la frase, la parola in corsivo e la sua spiegazione al passaggio.
+  function avviso(motivo) {
+    return { frase: FRASE, parola: PAROLA, spiegazione: spiegazione(motivo) };
+  }
+
   function motivoDaRisposta(status) {
     const s = Number(status) || 0;
     if (s === 401) return 'http_401';
