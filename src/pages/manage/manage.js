@@ -7165,6 +7165,7 @@
     setAdmin(v) { setIsAdmin(!!v); applyAutoModeGate(); },
     // Ri-legge i contatori del verificatore dalla fonte (IPC) — per i test.
     loadCaps,
+    loadClassi,
     // Ri-legge le scelte sulle sessioni delle routine (IPC) — per i test.
     loadSessions,
     // Ri-legge le pause in corso degli account e della routine server (IPC) — per i test.
