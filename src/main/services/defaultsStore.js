@@ -984,6 +984,9 @@ module.exports = {
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
+  // Solo i test: chi riceve gli esiti delle letture (le riletture in sottofondo), e lo stato di partenza delle copie.
+  _setRiletture: (r) => { riletture = r && typeof r.fallita === 'function' ? r : SENZA_RILETTURE; },
+  _azzeraCopie: () => { remoteModels = null; fonteModelli = ''; copiaCaricata = false; ultimaLettura = { motivo: '', fine: 0 }; lastFetchTs = 0; },
   update,
   getAutomationGate,
   setAutomationGate,
