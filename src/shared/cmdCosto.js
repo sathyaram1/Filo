@@ -98,6 +98,35 @@
   }
 
   const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo']);
+  // Programmi che lanciano quello scritto dopo di loro (`env sudo …`, `nice sudo …`): conta quello lanciato.
+  const LANCIATORI = new Set(['env', 'nice', 'time', 'command', 'nohup', 'exec', 'ionice', 'stdbuf', 'chrt', 'taskset', 'timeout', 'builtin']);
+  function dietroAiLanciatori(parole) {
+    let i = 0;
+    while (i < parole.length) {
+      const t = String(parole[i]).replace(/^.*[\\/]/, '').toLowerCase();
+      if (i === 0 || LANCIATORI.has(t) || t.startsWith('-') || /^\w+=/.test(t) || /^\d+(?:\.\d+)?[smhd]?$/.test(t)) {
+        if (i > 0 && !LANCIATORI.has(t) && !t.startsWith('-') && !/^\w+=/.test(t) && !/^\d/.test(t)) return t;
+        if (i === 0 && !LANCIATORI.has(t)) return '';
+        i += 1;
+        continue;
+      }
+      return t;
+    }
+    return '';
+  }
+  const CESTINO_DEL_SISTEMA = new Set(['trash-put', 'trash', 'gtrash', 'kioclient5-trash', 'recycle-bin']);
+  function cloneDiGh(det, resto, c) {
+    const ops = resto.filter((t) => !t.startsWith('-'));
+    if (!ops[0]) return det;
+    const fonte = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `https://github.com/${ops[0]}` : ops[0];
+    const autore = P.autoreDi(fonte);
+    const nome = String(ops[0]).replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
+    const meta = posto(ops[1] || nome, c);
+    if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+    if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
+    if (diFilo(autore, nome)) return metti(det, 1, M.filo);
+    return autore ? metti(det, 2, M.clona) : det;
+  }
   const PS_COPIA = Object.freeze({ 'copy-item': 'cp', cpi: 'cp', 'move-item': 'mv', mi: 'mv' });
   const ESEGUONO = new Set([MOTIVI.codice, MOTIVI.script, MOTIVI.percorso, MOTIVI.shell, MOTIVI.programma, MOTIVI.lancia]);
   // Il repo di Filo è quello che la chat dà a chi lo chiede (SN_CONST.CODICE_DI_FILO): senza le costanti resta un clone come gli altri.
