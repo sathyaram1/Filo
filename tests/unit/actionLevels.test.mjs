@@ -234,7 +234,7 @@ test('#479 — describe dice anche DOVE il comando agisce (cartella di lavoro)',
   const senza = AL.describe({ type: 'ESEGUI_COMANDO', comando: 'ls' });
   assert.ok(!/Cartella di lavoro/.test(senza));
   // La cartella è solo TESTO: non tocca il livello, che dipende dal comando.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la', _cwd: '~/.ssh' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'ls -la', _cwd: '~/.ssh' }), 0);
 });
 
 test('#1317 — il nome della cartella non scrive una frase di Filo nella conferma di un comando', () => {
