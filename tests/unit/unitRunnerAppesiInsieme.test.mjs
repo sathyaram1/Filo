@@ -137,8 +137,9 @@ test('un file sano che avanza più a lungo del tetto, accanto a due appesi, non 
   try {
     writeFileSync(join(dir, 'a-appeso.test.mjs'), APPESO);
     writeFileSync(join(dir, 'b-appeso.test.mjs'), APPESO);
-    writeFileSync(join(dir, 'c-lungo.test.mjs'), "import { test } from 'node:test';\n"
-      + 'for (let i = 1; i <= 4; i++) test(`avanza ${i}`, () => new Promise((ok) => setTimeout(ok, 2000)));\n');
+    // La durata di ogni prova, non un tempo massimo: quattro insieme superano il tetto.
+    writeFileSync(join(dir, 'c-lungo.test.mjs'), "import { test } from 'node:test';\nconst PROVA_MS = 2000;\n"
+      + 'for (let i = 1; i <= 4; i++) test(`avanza ${i}`, () => new Promise((ok) => setTimeout(ok, PROVA_MS)));\n');
     writeFileSync(join(dir, 'd-sano.test.mjs'), SANO('in fondo'));
     const r = await corsa(dir, ['--test-concurrency=3'], { FILO_UNIT_TETTO_FERMO_MS: '5000' });
     const uscita = `${r.stdout}\n${r.stderr}`;
