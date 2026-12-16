@@ -3296,7 +3296,7 @@
       if (selInfo) Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, anchor);
       // Senza selezione il tasto fa l'icona Traduci (#504); da un riquadro non arriva qui, lo passa prima alla pagina.
       else traduciDalTasto();
-    } else if (command === 'open-help-sidebar') {
+    } else if (command === 'open-help-sidebar' || command === 'guida-sulla-pagina') {
       openHelpSidebar(context);
     } else if (command === 'aiuto-dalla-barra') {
       aiutoPasso();
