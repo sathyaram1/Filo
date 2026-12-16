@@ -166,9 +166,11 @@ function fermoDelCompito(chiave, segnale = null) {
 }
 
 // Il passo come lo racconta il blocco di attività della chat: una regola sola per la chat, la striscia e «Cosa ho fatto».
+// Un gesto confermato arriva con la domanda che l'ha chiesto: qui è già fatto, e la riga dice il fatto, non «Conferma chiesta».
 function rigaDelPasso(action, res) {
   const R = globalThis.SN_RIGHE_ATTIVITA;
-  try { return String(R.riga({ ...action, _executed: !!res.executed, _output: res.output || {} }).text || ''); } catch (_) { return ''; }
+  const { _confirm, _domanda, ...fatto } = action || {};
+  try { return String(R.riga({ ...fatto, _executed: !!res.executed, _output: res.output || {} }).text || ''); } catch (_) { return ''; }
 }
 
 // Quello che sta facendo adesso, mentre il gesto è in volo: la prima riga del riquadro di conferma.
