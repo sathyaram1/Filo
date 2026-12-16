@@ -5,6 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const CHIAVE = 'sk-or-v1-SPINTA-589-' + Date.now();
 const PROXY = 'socks5://utente-{country}:parolasegreta589@gate.provider.example:7000';
