@@ -56,6 +56,7 @@ function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = ''
     const { BrowserWindow } = require('electron');
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win || win.isDestroyed?.() || !win._filoTabs) continue;
+      if (soloIn && win !== soloIn) continue;
       if (typeof incognito === 'boolean' && !!win._filoIncognito !== incognito) continue;
       try { if (allaCornice(win.webContents, { text: testo, opts }, visto)) dette++; } catch (_) {}
     }
