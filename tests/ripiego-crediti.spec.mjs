@@ -1173,7 +1173,7 @@ test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata in una
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
   const idLasciata = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
   const altra = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>In vista</title><p>Un’altra pagina.</p>');
-  const avvisi = await osservaAvvisi(altra);
+  const avvisi = await osservaAvvisi(app);
   const quante = async () => (await avvisi()).split(RIGA_402).length - 1;
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30_000 }).toBe(RIGA_402);
   await expect.poll(quante, { timeout: 20_000 }).toBe(1);
