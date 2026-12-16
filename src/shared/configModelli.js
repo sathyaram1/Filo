@@ -71,6 +71,6 @@
   }
 
   global.SN_CONFIG_MODELLI = Object.freeze({
-    MOTIVI, SOLO_SISTEMA, IN_PAROLE, FRASE, PAROLA, spiegazione, motivoDaRisposta, motivoDaErrore, copiaValida,
+    MOTIVI, SOLO_SISTEMA, IN_PAROLE, FRASE, PAROLA, spiegazione, avviso, motivoDaRisposta, motivoDaErrore, copiaValida,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
