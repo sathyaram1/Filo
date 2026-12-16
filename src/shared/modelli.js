@@ -757,11 +757,7 @@
   // Un'azione può puntare a più modelli: nickname separati da virgola, il primo primario e
   // gli altri ripieghi in ordine. Qui si normalizza in array, rimappando i deprecati.
   function parseModelRefs(ref) {
-    return String(ref == null ? '' : ref)
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((r) => DEPRECATED_MODELS[r] || r);
+    return POLITICA.catenaDi(ref).map((r) => DEPRECATED_MODELS[r] || r);
   }
 
   // Un riferimento è un NICKNAME, oppure un id grezzo riconoscibile perché ha '/' o ':'.
