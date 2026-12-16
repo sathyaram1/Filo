@@ -811,7 +811,7 @@
 
   // Ordinamento degli host scelto per una voce del registry. 'auto' (o assente, o
   // un valore ignoto) = nessuna scelta propria: vale quello globale della config.
-  const PROVIDER_SORTS = ['auto', 'throughput', 'latency', 'price'];
+  const PROVIDER_SORTS = POLITICA.ORDINI_FORNITORI;
 
   function normalizeProviderSort(v) {
     const s = String(v == null ? '' : v).toLowerCase().trim();
