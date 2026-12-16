@@ -887,11 +887,11 @@
   // query coincidono spesso con gli appunti) o un pezzo di ciò che è stato letto.
   // Niente ripiego strutturale: una query non ha la forma di un URL. Né le parole dell'utente (#868.6): la query va al
   // servizio di ricerca, non a un indirizzo scelto da chi ha scritto nel contesto, e cercare con ciò che ha detto è il lavoro.
-  function valutaRicerca(query, { memoria = '', azioni = [] } = {}) {
+  function valutaRicerca(query, { memoria = '', azioni = [], domanda = '' } = {}) {
     const q = String(query || '').trim();
     if (!q) return { exfil: false, reason: '' };
     const ctx = contestoDaAzioni(azioni);
-    const t = taint(q, memoria, { soloForte: true }) || taintTestoLetto(q, ctx.letto);
+    const t = memoriaNelTesto(exposedAlnum(q), memoria, { proprie: domanda }) || taintTestoLetto(q, ctx.letto);
     return t ? { exfil: true, reason: t.reason } : { exfil: false, reason: '' };
   }
 
