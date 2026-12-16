@@ -126,7 +126,7 @@ module.exports = function register(on, ctx) {
     const { status } = avvisoSospeso;
     avvisoSospeso = null;
     if (!CODA || Date.now() - ultimoAvvisoRipiego < FINESTRA_RIPIEGO_MS) return;
-    const messaggio = { type: MSG.SHOW_TOAST, text: W.ownKeyFallbackLine(status), duration: 8000 };
+    const messaggio = { type: MSG.SHOW_TOAST, text: W.ownKeyFallbackLine(status), duration: 8000, tipo: 'ripiego_chiave' };
     CODA.avvisa(AVVISO_RIPIEGO, () => ({ messaggio, alMostrare: ripiegoMostrato, dettoAltrove: rigaDavanti }));
   }
   function ripiegoMostrato() {
