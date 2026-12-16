@@ -257,7 +257,7 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo; aiuto: la guida che indica sulla scheda davanti dove cliccare, passo passo).',
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo; aiuto: guida passo passo).',
       properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
