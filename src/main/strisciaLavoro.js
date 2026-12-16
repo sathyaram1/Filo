@@ -116,6 +116,12 @@ function mostra(stato) {
   if (!w.isVisible()) w.showInactive();
 }
 
+// Tema e colori cambiati mentre la striscia è a schermo: cambia anche lei.
+function seguiTema(s) {
+  if (!ultimo || !win || win.isDestroyed()) return;
+  try { win.webContents.send('striscia:stato', { ...ultimo, tasto: tastoPreso ? etichettaStop() : '', tema: require('./confermeSopraPagina').temaDi(s || {}) }); } catch (_) {}
+}
+
 function nascondi() {
   lasciaTasto();
   ultimo = null;
