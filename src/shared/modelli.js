@@ -801,7 +801,7 @@
 
   // Livelli di reasoning forzabili dall'owner (#369): 'auto' o assente lascia il
   // comportamento del provider, gli altri chiedono uno sforzo esplicito se il modello lo sa.
-  const REASONING_LEVELS = ['auto', 'off', 'low', 'medium', 'high'];
+  const REASONING_LEVELS = POLITICA.LIVELLI_RAGIONAMENTO;
 
   function normalizeReasoning(v) {
     const s = String(v == null ? '' : v).toLowerCase().trim();
