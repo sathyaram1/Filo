@@ -1780,14 +1780,18 @@
   // Le caselle di testo della pagina non hanno un «Salva» (#590.2): ognuna si iscrive qui e ne eredita pausa e uscite.
   // L'uscita vera accende gli avvisi anche se il testo è già partito col Ctrl di Ctrl+Tab, e il sito lasciato
   // nella casella dei fidati passa nell'elenco: tornando lo si trova dove si trova riaprendo la pagina.
+  function avvisiDelleListe() {
+    setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
+    setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
+    setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
+    setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+  }
   const caselle = window.SN_CASELLE.crea({
     uscita() {
-      setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
-      setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
-      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
-      setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+      avvisiDelleListe();
       if (String($('cookie-wl-input').value || '').trim()) addWhitelistDomain({ fuoco: false });
     },
+    avvisi: (nome) => { if (nome === 'liste') avvisiDelleListe(); },
     spegni: () => { const h = $('savedHint'); if (h._avviso) h._avviso.annulla(); h.classList.remove('sn-show'); },
   });
   caselle.registra('liste', (avvisi) => save({ avvisi }));
