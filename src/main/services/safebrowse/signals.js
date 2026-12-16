@@ -49,8 +49,8 @@ function ragioneDi(v) {
   return v.zona === 'sld' && v.intero ? 'exact_other_tld' : 'combosquat';
 }
 
-// Ritorna { strict, weak, broad }: al più uno non nullo, { brand, reason, sld, ..., punteggio, marchi, giudice }.
-// `marchi` (marchio → punteggio) e `incerto` viaggiano anche senza imitazione, per la fascia di dubbio di Jev.
+// Ritorna { strict, weak, broad }: al più uno non nullo, { brand, reason, sld, ..., punteggio }, con `marchi` (marchio →
+// punteggio, anche senza imitazione, per la fascia di dubbio di Jev) e `giudice` (modello o regole).
 function cercaMarchi(norm, esca, pavimento) {
   const vuoto = { strict: null, weak: null, broad: null, marchi: new Map(), giudice: 'modello' };
   // Il sito vero di un marchio non imita nessun altro marchio (amazon.com.be compreso).
