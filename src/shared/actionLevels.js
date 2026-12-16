@@ -1243,6 +1243,9 @@
       costo: (a) => costoAltraApp(a),
       campo: null,
       parola: (a) => costoAltraApp(a) === 3,
+      // #1007 — un'applicazione mai usata chiede la prima volta, anche per un gesto che da solo partirebbe.
+      perimetro: (a) => !(altraApp(a) && altraApp(a).primaVolta),
+      perchePerimetro: 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.',
       // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
       // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.
