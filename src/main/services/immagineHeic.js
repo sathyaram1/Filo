@@ -56,7 +56,7 @@ function codiceThread() {
   if (!codice) {
     const modulo = (file) => `(function () { const m = { exports: {} }; (function (module, exports, __dirname, __filename) {\n${
       fs.readFileSync(require.resolve(file), 'utf8')}\n})(m, m.exports, '', ''); return m.exports; })()`;
-    codice = `const decodificaHeic = ${modulo('heic-decode/lib.js')}(${modulo('libheif-js/libheif-wasm/libheif-bundle.js')}()).one;\n${CORPO_THREAD}`;
+    codice = `const decodificaHeic = ${modulo('heic-decode/lib.js')}(${modulo('libheif-js/libheif-wasm/libheif-bundle.js')}({ print() {}, printErr() {} })).one;\n${CORPO_THREAD}`;
   }
   return codice;
 }
