@@ -251,7 +251,7 @@ test('con la funzione spenta: nessun popup, niente al driver, e la risposta dice
 });
 
 // Un tasto senza controllo va a quello col fuoco: vale quanto un clic o una scrittura lì.
-test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «conferma»; in un campo password non parte', async ({ app }) => {
+test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole le parole; in un campo password non parte', async ({ app }) => {
   test.setTimeout(90_000);
   const dialogo = (fuoco) => [
     el(0, 'Window', TITOLO),
