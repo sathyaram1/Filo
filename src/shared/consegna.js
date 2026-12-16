@@ -1,5 +1,5 @@
-// La consegna di chi lavora (#2505): criteri con la prova, elementi nuovi, classe di rischio e il suo minimo dai percorsi.
-// Unica fonte per il canale delle routine e per il server (bake-shared → functions/src/routine/consegnaCondivisa.js).
+// La consegna di chi lavora (#2505): criteri con la prova, elementi nuovi, classe di rischio col minimo dai percorsi e cosa
+// parte dopo per classe (#2506). Unica fonte per canale, Gestione e server (bake-shared → routine/consegnaCondivisa.js).
 // Prove: tests/unit/consegna.test.mjs e functions/test/consegna-2505.test.js.
 
 (function (global) {
@@ -155,8 +155,98 @@
     return c.con !== 'verde' ? 'non verde col lavoro' : '';
   }
 
+  // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
+  // catena di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
+  // non ha: un «sì» registrabile da chi lavora è un'autoapprovazione. Lo sforzo per classe sta in routineModelli.js.
+  const PARTI = Object.freeze(['verifica', 'catena']);
+  const CAMPO_CLASSI = 'classiVerifica';
+  const CAP_CLASSE = Object.freeze(['cap3', 'cap2', 'cap1']);
+  const CAP_MIN = 0;
+  const CAP_MAX = 10;
+  // Un bilancio assente vale quello generale di Automazioni (cap3/cap2/cap1), cioè i giri di oggi.
+  const PARTENZA_CLASSI = Object.freeze({
+    visibile: Object.freeze({ parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }),
+    nascosto: Object.freeze({ parte: 'verifica', cap3: 2, cap2: 1, cap1: 0 }),
+    irreparabile: Object.freeze({ parte: 'catena' }),
+  });
+
+  const capValido = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= CAP_MIN && n <= CAP_MAX ? n : null;
+  };
+
+  /**
+   * Le regole per classe dalla config (`config/routines.classiVerifica`): una parte che non vale prende quella di
+   * partenza, un bilancio assente o tolto resta null (= quello generale). Sempre tutte e tre le classi. PURA.
+   */
+  function regoleClassi(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const out = {};
+    for (const classe of CLASSI) {
+      const p = PARTENZA_CLASSI[classe];
+      const v = src[classe] && typeof src[classe] === 'object' ? src[classe] : {};
+      const r = { parte: PARTI.includes(v.parte) ? v.parte : p.parte };
+      for (const k of CAP_CLASSE) r[k] = Object.prototype.hasOwnProperty.call(v, k) ? capValido(v[k]) : capValido(p[k]);
+      out[classe] = Object.freeze(r);
+    }
+    return Object.freeze(out);
+  }
+
+  /** La classe della consegna, o «irreparabile» (il percorso di oggi) se manca. PURA. */
+  const classeDelLavoro = (classe) => (CLASSI.includes(String(classe || '')) ? String(classe) : 'irreparabile');
+
+  /**
+   * La regola del giro di verifica: la parte e i bilanci, quelli della classe o, dove mancano, i generali
+   * (`capsGenerali`, cap3/cap2/cap1 di config/routines). Senza classe: la catena di oggi. PURA.
+   */
+  function regolaDelGiro(regole, delGiro, capsGenerali) {
+    const r = regoleClassi(regole)[classeDelLavoro(delGiro)];
+    const g = capsGenerali && typeof capsGenerali === 'object' ? capsGenerali : {};
+    const caps = {};
+    for (const k of CAP_CLASSE) caps[k] = r[k] !== null ? r[k] : g[k];
+    return { classe: classeDelLavoro(delGiro), parte: r.parte, caps };
+  }
+
+  /**
+   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto e dopo una correzione parte il
+   * controllo stretto sui rilievi (chiusura); la catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
+   * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
+   */
+  function ambitoDellaVerifica(parte, ultima) {
+    if (parte !== 'verifica') return 'pieno';
+    return ultima === 'correzione' ? 'chiusura' : 'corto';
+  }
+
+  const CAMPI_CLASSE = Object.freeze(['parte', ...CAP_CLASSE]);
+
+  /**
+   * Una scelta sola dell'owner in Automazioni: una classe, un campo, un valore. Un bilancio vuoto torna a quello
+   * generale (valore null); un valore storto si rifiuta dicendo cosa vale, mai aggiustato in silenzio. PURA.
+   * @returns {{ok:true, classe:string, campo:string, valore:(string|number|null)}|{ok:false, testo:string}}
+   */
+  function validaSceltaClasse(patch) {
+    const p = patch && typeof patch === 'object' ? patch : {};
+    if (!CLASSI.includes(p.classe)) return { ok: false, testo: `Classe sconosciuta: vale una fra ${CLASSI.join(', ')}. Non salvato.` };
+    if (!CAMPI_CLASSE.includes(p.campo)) return { ok: false, testo: 'Si sceglie cosa parte o un bilancio. Non salvato.' };
+    if (p.campo === 'parte') {
+      return PARTI.includes(p.valore) ? { ok: true, classe: p.classe, campo: p.campo, valore: p.valore }
+        : { ok: false, testo: `Cosa parte: vale uno fra ${PARTI.join(', ')}. Non salvato.` };
+    }
+    if (p.valore === null || p.valore === undefined || String(p.valore).trim() === '') return { ok: true, classe: p.classe, campo: p.campo, valore: null };
+    const n = capValido(String(p.valore).trim());
+    return n === null ? { ok: false, testo: `Un bilancio è un intero da ${CAP_MIN} a ${CAP_MAX}, o vuoto per quello generale. Non salvato.` }
+      : { ok: true, classe: p.classe, campo: p.campo, valore: n };
+  }
+
+  /** Il percorso della sola foglia scelta in config/routines: salvarne una non riscrive le altre. PURA. */
+  const percorsoClasse = (classe, campo) => [CAMPO_CLASSI, classe, campo].join('.');
+
   global.SN_CONSEGNA = Object.freeze({
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
+    PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
+    regoleClassi, classeDelLavoro, regolaDelGiro, ambitoDellaVerifica,
+    CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

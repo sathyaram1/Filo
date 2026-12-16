@@ -9,7 +9,7 @@ import { rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, stratoConMenu } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
@@ -124,10 +124,12 @@ test('con la lista in un\'altra finestra: una pagina tolta, rimessa, riaperta o 
 
   // Un menu aperto di là su una pagina che resta non si chiude per un cambio altrove.
   await scheda(la, 'c').click({ button: 'right' });
-  await expect(menuDi(la).principale).toBeVisible();
+  // Il menu sta nello strato della seconda finestra (#1055.1).
+  const menuLa = menuDi(await stratoConMenu(la));
+  await expect(menuLa.principale).toBeVisible();
   await scheda(qui, 'a').locator('.sn-card-action').click();
   await expect(scheda(la, 'a')).toHaveCount(0, { timeout: 5000 });
-  await expect(menuDi(la).principale).toBeVisible();
+  await expect(menuLa.principale).toBeVisible();
   await la.keyboard.press('Escape');
   void shell;
 });
@@ -215,6 +217,41 @@ test('salvata, tolta, risalvata e ritolta: fra le tolte di recente compare una v
   await expect(home.locator('.sn-toast', { hasText: '«Pagina G» è di nuovo in lista.' })).toBeVisible();
   await expect(home.locator('#title')).toHaveText('Aperti per dopo');
   expect(await titoli(home)).toEqual(['Pagina G', 'Pagina H']);
+});
+
+// #1282.2 — l'«Annulla» dell'avviso, mentre altrove la pagina si toglie per sempre: dice che non c'è più invece di
+// tacere. Tolta per sempre, risalvata e ritolta, la rimette lo stesso (ha un altro id, lo stesso indirizzo).
+test('l\'«Annulla» dell\'avviso: tolta per sempre nel frattempo dice che non c\'è più; risalvata e ritolta la rimette', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const home = await openTab(HOME);
+  await semina(home, [voce('a', 'https://altro.example/a', 1), voce('b', 'https://altro.example/b', 2), voce('c', 'https://altro.example/c', 3)]);
+  await scheda(home, 'a').locator('.sn-card-action').click();
+  const avvisoA = home.locator('.home-annulla', { hasText: 'Pagina A' });
+  await expect(avvisoA).toBeVisible();
+  expect((await app.evaluate(() => globalThis.SN_SAVED_PAGES.dimentica('a'))).ok).toBe(true);
+  await avvisoA.locator('.home-annulla-btn').click();
+  await expect(home.locator('.sn-toast', { hasText: '«Pagina A» non c’è più fra le tolte di recente: non si può rimettere.' })).toBeVisible();
+  await home.mouse.move(5, 5);
+  await home.screenshot({ path: 'tests/.shots/aperti-per-dopo-annulla-sparita.png' });
+  await expect(home.locator('.sn-toast', { hasText: 'riprova' })).toHaveCount(0);
+  expect(await titoli(home)).toEqual(['Pagina B', 'Pagina C']);
+
+  await scheda(home, 'b').locator('.sn-card-action').click();
+  const avvisoB = home.locator('.home-annulla', { hasText: 'Pagina B' });
+  await expect(avvisoB).toBeVisible();
+  const nuovoId = await app.evaluate(async () => {
+    const SP = globalThis.SN_SAVED_PAGES;
+    await SP.dimentica('b');
+    const v = await SP.save({ url: 'https://altro.example/b', title: 'Pagina B' });
+    await SP.remove(v.id);
+    return v.id;
+  });
+  expect(nuovoId).not.toBe('b');
+  await avvisoB.locator('.home-annulla-btn').click();
+  await expect.poll(() => titoli(home), { timeout: 5000 }).toEqual(['Pagina B', 'Pagina C']);
+  await expect(home.locator('.sn-toast', { hasText: '«Pagina B» non c’è più' })).toHaveCount(0);
+  await expect(home.locator('.sn-toast', { hasText: 'riprova' })).toHaveCount(0);
+  await expect(home.locator('#openTolte')).toBeHidden();
 });
 
 // Le tolte vanno nel backup con la loro icona come immagine, come le salvate: il rimando alla copia di questo computer

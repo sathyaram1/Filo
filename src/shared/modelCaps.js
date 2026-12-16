@@ -99,8 +99,13 @@
       case A.ARCHIVE_EMBED:
         return { output: M.EMBED, inputs: [] };
       // La chat chiama le azioni come strumenti: un modello che non li regge risponde senza fare niente.
+      // La chat dei Mazzi lavora con gli stessi strumenti (#976).
       case A.FILO_CHAT:
+      case A.DECKS_CHAT:
         return { output: M.TEXT, inputs: [], tools: true };
+      // Una conversazione è testo che entra: un modello che ascolta e basta non la legge.
+      case A.CHAT_PURA:
+        return { output: M.TEXT, inputs: [M.TEXT] };
       default:
         return { output: M.TEXT, inputs: [] };
     }
@@ -125,7 +130,7 @@
     }
     for (const inp of req.inputs) {
       if (!caps.inputs.includes(inp)) {
-        const key = inp === M.AUDIO ? 'caps_block_input_audio' : 'caps_block_input_image';
+        const key = inp === M.AUDIO ? 'caps_block_input_audio' : inp === M.TEXT ? 'caps_block_input_text' : 'caps_block_input_image';
         return { ok: false, reason: t(key) };
       }
     }

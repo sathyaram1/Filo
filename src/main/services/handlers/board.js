@@ -17,15 +17,15 @@ const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
-  const Credits = globalThis.SN_CREDITS;
   const FB = globalThis.SN_FEEDBACK;
-  const { SN_CONST } = globalThis;
 
   // #678.1 — un gesto non riuscito si DICE, con la frase giusta: chi vota o
   // riapre deve sapere se manca la rete, la sessione o il fix stesso. Il
   // messaggio grezzo resta nei log. `code` serve alla pagina per reagire.
   const SESSIONE_SCADUTA = { ok: false, code: 'auth', error: 'Sessione scaduta: rifai l\'accesso.' };
   const VOTO_NON_REGISTRATO = 'Il voto non è stato registrato: riprova.';
+  // #678.3 — un ritiro fallito lascia il voto com'era: «non registrato» farebbe credere di averlo perso.
+  const VOTO_NON_RITIRATO = 'Il voto non è stato ritirato: riprova.';
   const RIAPERTURA_NON_PARTITA = 'La segnalazione non è partita: riprova.';
   const TORNATO_IN_LAVORAZIONE = {
     ok: false, code: 'gone',
@@ -109,21 +109,10 @@ module.exports = function register(on, ctx) {
 
       await FB.castVote(id, { uid, vote, credibilitySnapshot: 1 }, { idToken });
 
-      // Una sola volta per feedback per utente: cambiare voto o rivotare lo stesso NON ripaga.
-      const amount = SN_CONST.CREDIT.BOARD_VOTE;
-      const reward = await Credits.awardVoteOnce(id, amount);
-
       // Rilegge il documento per il conteggio vero, non solo l'aggiornamento ottimistico.
       const votes = await fetchVotes(id);
 
-      return {
-        ok: true,
-        uid,
-        votes,
-        awarded: reward.awarded,
-        credits: reward.credits,
-        balance: reward.balance,
-      };
+      return { ok: true, uid, votes };
     } catch (e) {
       return esitoFallito(e, id, VOTO_NON_REGISTRATO);
     }
@@ -169,7 +158,7 @@ module.exports = function register(on, ctx) {
   }
 
   // ORDINE DELIBERATO, guard PRIMA del feedback: le due scritture non sono atomiche, e col
-  // feedback per primo una caduta di rete lasciava duplicati gratis. Crediti resi se fallisce.
+  // feedback per primo una caduta di rete lasciava duplicati. Riaprire non costa niente (#3148).
   on(MSG.BOARD_REOPEN, soloFilo(async (msg) => {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
@@ -202,13 +191,6 @@ module.exports = function register(on, ctx) {
         return MR.hasReopenRequest(original)
           ? { ok: false, code: 'gone', error: 'Qualcuno ha già segnalato che questo miglioramento non funziona ancora: è tornato in lavorazione.' }
           : TORNATO_IN_LAVORAZIONE;
-      }
-
-      // Anti-spam: si scala solo se il saldo basta, niente saldo negativo né tentativi gratis.
-      const amount = SN_CONST.CREDIT.BOARD_REOPEN;
-      const spend = await Credits.spendIfAffordable(amount, { kind: 'board_reopen', ref: id });
-      if (!spend.ok) {
-        return { ok: false, error: `Servono ${amount} crediti per riaprire un fix (saldo: ${spend.balance}).` };
       }
 
       let created;
@@ -249,21 +231,13 @@ module.exports = function register(on, ctx) {
           });
         } catch (_) {}
       } catch (e) {
-        // Best-effort: i crediti tornano invece di lasciare l'utente scalato senza nulla in cambio.
-        try { await Credits.award({ kind: 'board_reopen_refund', credits: amount, ref: id }); } catch (_) {}
-        // E torna indietro anche il SEGNALE di riapertura. Lo scriviamo per
-        // primo apposta, perché chiude la porta ai duplicati (#269); ma se la
-        // segnalazione collegata non è nata, di duplicati non ce n'è nessuno —
-        // c'è solo chi ha scritto cosa non funziona ancora e, con quel segnale
-        // rimasto lì, si sentiva rispondere che il fix era «già stato
-        // segnalato»: i crediti tornavano, la spiegazione no, e non poteva più
-        // mandarla. Adesso può riprovare, e l'id d'invio riusato qui sopra
-        // impedisce che da un ritentativo nasca un doppione.
+        // Torna indietro il SEGNALE di riapertura: scritto per primo perché chiude la porta ai duplicati (#269), ma
+        // senza la segnalazione collegata chi ha scritto non poteva più mandarla. L'id d'invio riusato evita il doppione.
         try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
         throw e;
       }
 
-      return { ok: true, feedbackId: created.id, balance: spend.balance };
+      return { ok: true, feedbackId: created.id };
     } catch (e) {
       return esitoFallito(e, id, RIAPERTURA_NON_PARTITA);
     }
@@ -288,7 +262,7 @@ module.exports = function register(on, ctx) {
       if (!id) return { ok: false, error: 'Feedback non valido.' };
       const cr = await credenziali();
       if (cr.esito) return cr.esito;
-      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_REGISTRATO);
+      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_RITIRATO);
       const { uid, idToken } = cr;
       if (!FB?.clearVote) throw new Error('SN_FEEDBACK non caricato nel main process');
 
@@ -297,7 +271,7 @@ module.exports = function register(on, ctx) {
       const votes = await fetchVotes(id);
       return { ok: true, uid, votes };
     } catch (e) {
-      return esitoFallito(e, id, VOTO_NON_REGISTRATO);
+      return esitoFallito(e, id, VOTO_NON_RITIRATO);
     }
   }));
 

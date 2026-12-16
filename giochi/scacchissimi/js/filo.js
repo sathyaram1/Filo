@@ -1,8 +1,9 @@
 // Scacchissimi in Filo: al posto di Firebase. Le chiamate del gioco ai modelli vanno al cancello di Filo
 // (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza crediti o dopo un errore che non
-// passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è.
+// passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è. La partita salvata la
+// riassume per la carta della home (MSG.SCACCHISSIMI_PARTITA).
 
-import { LLM_SYSTEM_PROMPT, LLM_MODELS } from './constants.js';
+import { LLM_SYSTEM_PROMPT, LLM_MODELS, LOCAL_SAVE_KEY, WHITE_WIN, BLACK_WIN, DRAW } from './constants.js';
 
 const { MSG } = window.SN_MSG;
 const ACTION = window.SN_CONST.ACTIONS.SCACCHISSIMI;
@@ -140,3 +141,52 @@ chrome.runtime.onMessage?.addListener?.((msg) => {
         rileggiStato();
     }
 });
+
+// ── La partita da riprendere, per la carta della home ─────────────────────
+// Il gioco salva da molti punti: il ponte guarda la sua chiave nel localStorage invece di toccarli tutti.
+let ultimaMandata = null;
+let attesa = null;
+
+async function nomiPer(stato) {
+    const nomi = Object.fromEntries(LLM_MODELS.map((m) => [m.id, m.name]));
+    if (stato && stato.engineId) {
+        try {
+            const { loadRegistry } = await import('./engine-registry.js');
+            const e = ((await loadRegistry()).engines || []).find((x) => x.id === stato.engineId);
+            if (e) nomi[e.id] = e.modelLabel || e.name || '';
+        } catch (_) { /* senza registro, «un'AI dell'arena» */ }
+    }
+    return nomi;
+}
+
+async function mandaPartita() {
+    let stato = null;
+    try { stato = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) || 'null'); } catch (_) { stato = null; }
+    const r = window.SN_SCACCHISSIMI.riassunto(stato, { nomi: await nomiPer(stato), finite: [WHITE_WIN, BLACK_WIN, DRAW] });
+    const firma = JSON.stringify(r);
+    if (firma === ultimaMandata) return;
+    ultimaMandata = firma;
+    try {
+        await chrome.runtime.sendMessage({ type: MSG.SCACCHISSIMI_PARTITA, partita: r });
+    } catch (_) { ultimaMandata = null; }
+}
+
+function segnaCambio() {
+    clearTimeout(attesa);
+    attesa = setTimeout(() => { attesa = null; mandaPartita(); }, 400);
+}
+
+for (const nome of ['setItem', 'removeItem', 'clear']) {
+    const originale = Storage.prototype[nome];
+    Storage.prototype[nome] = function (...args) {
+        const esito = originale.apply(this, args);
+        try {
+            if (this === window.localStorage && (nome === 'clear' || args[0] === LOCAL_SAVE_KEY)) segnaCambio();
+        } catch (_) { /* archiviazione bloccata: niente da riassumere */ }
+        return esito;
+    };
+}
+// Una mossa appena prima di chiudere la scheda arriva lo stesso.
+window.addEventListener('pagehide', () => { if (attesa) { clearTimeout(attesa); attesa = null; mandaPartita(); } });
+// All'apertura: la carta si allinea anche a una partita salvata prima che il ponte la riassumesse.
+window.filoScacchissimi.pronto.then(() => mandaPartita());

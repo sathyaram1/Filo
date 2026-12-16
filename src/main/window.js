@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
+const SfondoDelTema = require('./sfondoDelTema');
 
 const SHELL_HEIGHT = 88;
 
@@ -235,8 +236,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 720,
     minHeight: 500,
-    // Diverso dal cream della shell: se la WebContentsView non rende si vede.
-    backgroundColor: '#222222',
+    backgroundColor: SfondoDelTema.colore(),
     title: 'Filo',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -309,7 +309,7 @@ function createIncognitoWindow() {
     height: 800,
     minWidth: 720,
     minHeight: 500,
-    backgroundColor: '#1f1b2e',
+    backgroundColor: SfondoDelTema.SFONDO_FINESTRA_INCOGNITO,
     title: 'Filo — Incognito',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),

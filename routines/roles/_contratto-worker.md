@@ -147,6 +147,25 @@ cartella, e chi guida il
 giro ti dichiara fermo e rilascia il lavoro con un guasto. L'unica cosa da non fare è morire in silenzio: se
 non puoi proseguire, dichiaralo nel rilascio.
 
+## La sessione ha una fine
+
+Una sessione cloud si spegne da sola dopo circa otto ore, senza preavviso, e
+con lei muore chi lavora: il biglietto resta preso e chi riprende non sa dove
+eri (#3108). Un gancio te lo dice in tempo, con un avviso «LIMITE DELLA
+SESSIONE» due ore prima e uno all'ultima ora; `finish:check` si ferma da sé
+prima della fine. Al primo avviso aggiorna e consegna il piano, e non lanciare
+niente che non finisca in tempo. Se il lavoro non ci sta, consegna il piano
+aggiornato, aspetta o ferma i tuoi comandi e rilascia così:
+
+```bash
+node scripts/routine-channel.mjs release <biglietto> --role <il tuo ruolo> --ripresa "<dove sei arrivato>"
+```
+
+Non è un guasto né un esito: il lavoro torna in coda, e chi lo prende riparte
+dal tuo ramo e dal tuo piano. Se `finish:check` si è fermato per la fine della
+sessione, la riga «Controlli già verdi su …» che stampa va nel piano così
+com'è: è l'unico modo in cui la sessione dopo non rifà i verdi.
+
 ## Comandi lunghi
 
 La cache del contesto dura cinque minuti: una chiamata bloccante più lunga la
@@ -160,8 +179,10 @@ l'avviso non arriva più. Quando resta solo da aspettare, l'attesa in primo
 piano è `node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il
 timeout predefinito della chiamata, esce 0 quando nessun tuo processo lavora
 più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
-ancora (rilancialo, subito). Ogni rilancio è un turno che rilegge la cache
-invece di riscriverla: è il turno di controllo che la tiene viva.
+ancora (rilancialo, subito, in una chiamata nuova). Ogni rilancio è un turno
+che rilegge la cache invece di riscriverla: è il turno di controllo che la
+tiene viva. Due `aspetta` nella stessa chiamata (`||`, `;`, un ciclo) sommano
+le attese oltre il tetto qui sotto, e il gancio li rifiuta (#3247).
 
 Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
 `npm run finish:check`, `npm run test:unit` (da quattro a otto minuti),
@@ -180,7 +201,8 @@ tetto più largo. Lunga di sicuro anche l'installazione di Electron.
 Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
 del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
 a metà». Non è un guasto: rilancialo subito, in sottofondo e senza cambiare il
-ramo, e riprende dagli spec non ancora verdi.
+ramo, e riprende dagli spec non ancora verdi. Se invece dice che la sessione si
+spegne fra poco, non rilanciarlo: segui «La sessione ha una fine».
 
 Dopo un'uscita 137 (processo ucciso) lancia `aspetta`: se `finish:check` si è
 interrotto a metà, ti dice cosa fare. Un `finish:check` che hai fermato tu
@@ -191,7 +213,9 @@ perché non ti serve più non è un guasto.
 blocca `sleep` in primo piano e chiede un permesso che nessuno approva: il
 worker resta fermo in silenzio finché la veglia non lo dichiara guasto (#1685).
 In primo piano un gancio rifiuta queste attese e i timeout oltre il tetto,
-dicendo la strada giusta (#3055).
+dicendo la strada giusta (#3055). Nemmeno un sotto-agente in primo piano
+aspetta per te: tiene fermo il tuo turno senza tetto, e il gancio lo rifiuta
+(#3165).
 
 Un comando o un sotto-agente in sottofondo **si aspetta prima del rilascio**:
 finché un tuo processo lavora nella cartella o un tuo sotto-agente è al lavoro

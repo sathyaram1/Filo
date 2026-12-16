@@ -84,28 +84,74 @@ function registro(max = MAX_LETTI, { cambiato = () => {}, saturo = () => {} } = 
   };
 }
 
-// Il deposito su disco, nella cartella dati di Filo: cifrato col sistema quando si può, come le chiavi di Opzioni.
-// Fuori da Electron (unit test) non c'è, e il registro resta in memoria.
+// Solo cifrato: senza portachiavi il registro resta in memoria finché Filo è aperto, come l'accesso (#1550). Un file
+// cifrato che oggi non si apre resta intatto per quando il portachiavi torna; uno in chiaro di prima si carica, poi si
+// cifra o si cancella. `cifratura`: { disponibile(), cifra(testo) → Buffer, decifra(Buffer) → testo }. `pronto()`: prima
+// di `ready` il portachiavi risulta assente anche dove c'è, e chi usa il deposito non lo apre. Prove: usciteSegreti.test.mjs.
+function depositoSuDisco({ percorso, cifratura, pronto = () => true, fs = require('node:fs') }) {
+  const Disco = require('./scritturaAtomica');
+  const file = () => (typeof percorso === 'function' ? percorso() : percorso);
+  const disponibile = () => { try { return !!cifratura.disponibile(); } catch (_) { return false; } };
+  // Un file che c'è ma non si è riusciti a leggere non finisce sotto un registro parziale.
+  let illeggibile = false;
+  function scriviCifrato(testo) {
+    Disco.scriviSync(file(), cifratura.cifra(testo), { mode: 0o600 });
+  }
+  return {
+    pronto,
+    leggi() {
+      let raw;
+      try { raw = Disco.leggiSync(file()); } catch (e) {
+        illeggibile = true;
+        console.warn('[Filo] segreti letti non letti dal disco', e?.code || e?.message || e);
+        return null;
+      }
+      illeggibile = false;
+      if (!raw || !raw.length) return null;
+      if (raw.subarray(0, 1).toString() !== '[') {
+        if (!disponibile()) return null;
+        try { return cifratura.decifra(raw); } catch (_) { return null; }
+      }
+      const testo = raw.toString('utf8');
+      try {
+        if (disponibile()) scriviCifrato(testo);
+        else fs.rmSync(file(), { force: true });
+      } catch (e) { console.warn('[Filo] segreti letti in chiaro non migrati', e?.code || e?.message || e); }
+      return testo;
+    },
+    scrivi(testo) {
+      if (illeggibile || !disponibile()) return;
+      scriviCifrato(testo);
+    },
+  };
+}
+
+// Su Linux `basic_text` cifra con una chiave scritta nel codice di Chromium: vale quanto il chiaro.
+function portachiaviVero(safeStorage, platform = process.platform) {
+  try {
+    if (!safeStorage || !safeStorage.isEncryptionAvailable()) return false;
+    if (platform === 'linux') return safeStorage.getSelectedStorageBackend() !== 'basic_text';
+    // Su Windows e Mac la cifratura disponibile è sempre quella del sistema (DPAPI, Portachiavi).
+    return true;
+  } catch (_) { return false; }
+}
+
+// L'unico punto legato a Electron. Fuori da Electron (unit test) non c'è, e il registro resta in memoria.
 function depositoDiSistema() {
   let electron = null;
   try { electron = require('electron'); } catch (_) { return null; }
   if (!electron || !electron.app || typeof electron.app.getPath !== 'function') return null;
-  const fs = require('node:fs');
+  const { app, safeStorage } = electron;
   const path = require('node:path');
-  const file = () => path.join(electron.app.getPath('userData'), 'segreti-letti.bin');
-  const cifra = () => { try { return electron.safeStorage.isEncryptionAvailable(); } catch (_) { return false; } };
-  return {
-    leggi() {
-      let raw;
-      try { raw = fs.readFileSync(file()); } catch (_) { return null; }
-      if (raw.subarray(0, 1).toString() === '[') return raw.toString('utf8');
-      try { return electron.safeStorage.decryptString(raw); } catch (_) { return null; }
+  return depositoSuDisco({
+    percorso: () => path.join(app.getPath('userData'), 'segreti-letti.bin'),
+    cifratura: {
+      disponibile: () => portachiaviVero(safeStorage),
+      cifra: (testo) => safeStorage.encryptString(testo),
+      decifra: (raw) => safeStorage.decryptString(raw),
     },
-    scrivi(testo) {
-      const dati = cifra() ? electron.safeStorage.encryptString(testo) : Buffer.from(testo, 'utf8');
-      fs.writeFileSync(file(), dati, { mode: 0o600 });
-    },
-  };
+    pronto: () => typeof app.isReady !== 'function' || app.isReady(),
+  });
 }
 
 let deposito;
@@ -114,7 +160,8 @@ let inAttesa = null;
 
 function salvaOra() {
   if (inAttesa) { clearTimeout(inAttesa); inAttesa = null; }
-  if (!deposito) return;
+  // Prima del caricamento si coprirebbe il file con le sole voci di adesso.
+  if (!deposito || !caricato) return;
   const voci = [...letti.esporta(), ...(suoi.size ? [{ sale }] : []), ...[...suoi].map(([suo, { at, lotto }]) => ({ suo, at, lotto }))];
   try { deposito.scrivi(JSON.stringify(voci)); } catch (e) { console.warn('[Filo] segreti letti non salvati', e?.message || e); }
 }
@@ -132,12 +179,15 @@ const letti = registro(MAX_LETTI, {
 
 function carica() {
   if (caricato) return;
-  caricato = true;
   if (deposito === undefined) {
     deposito = depositoDiSistema();
     if (deposito) process.once('exit', () => { ricordaSuoi(true); if (inAttesa) salvaOra(); });
   }
+  // Fino a `ready` il registro vive in memoria; alla prima domanda dopo, quello di adesso si unisce a quello salvato.
+  if (deposito && typeof deposito.pronto === 'function' && !deposito.pronto()) return;
+  caricato = true;
   if (!deposito) return;
+  if (suoi.size || letti.esporta().length) salvaPresto();
   let lista = null;
   try { lista = JSON.parse(deposito.leggi() || 'null'); } catch (_) { lista = null; }
   if (!Array.isArray(lista)) return;
@@ -518,5 +568,5 @@ function usaDeposito(d) {
 
 module.exports = {
   ricorda, ricordaBuste, registro, aggiungi, aggiungiTutti, tutti, svuota, usaDeposito, immessoDallUtente,
-  primaDiLeggere, FONTI_BUSTA, GIORNI_RICORDO,
+  primaDiLeggere, FONTI_BUSTA, GIORNI_RICORDO, depositoSuDisco, portachiaviVero,
 };

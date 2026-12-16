@@ -372,12 +372,13 @@
     chiudiLaParola(state, { vero: evento.isTrusted, aEventoFinito: !campoDiTesto(state.el) });
   }
 
-  // Invio e Maiusc+Invio chiudono la parola prima che l'editor crei la riga: una chat che invia manda il testo corretto.
+  // Invio e Maiusc+Invio chiudono la parola prima che l'editor crei la riga, in ogni campo: una chat che invia manda il
+  // testo corretto (#1447.1). L'a capo scritto dopo trova la parola già chiusa e non la ricorregge.
   function chiudeAlloInvio(e) {
     if (e.key !== 'Enter' || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
     const el = editabileDellEvento(e);
     const state = el && monitored.get(el);
-    if (!state || !state.attivo || campoDiTesto(el)) return;
+    if (!state || !state.attivo) return;
     chiudiLaParola(state, { vero: true, aCapo: true });
   }
 
@@ -431,6 +432,11 @@
   // `aCampo` riporta una sua posizione al campo. Oltre LUNGO vale il testo del campo.
   function testoPerChiudere(el, pos, aCapo) {
     if (pos < 0) return null;
+    if (campoDiTesto(el) && aCapo) {
+      const v = getEditableText(el);
+      if (!pos || v[pos - 1] === '\n') return null;
+      return { testo: `${v.slice(0, pos)}\n${v.slice(pos)}`, pos: pos + 1, aCampo: (q) => (q > pos ? q - 1 : q) };
+    }
     if (campoDiTesto(el) || (!aCapo && getEditableText(el).length > LUNGO)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
     const d = testoDaControllare(el);
     let p = d.verso(pos);
@@ -940,10 +946,28 @@
     return state;
   }
 
+  // Il foglio del documento non entra nell'ombra di un componente: lì lo zigzag del browser restava su parole che Filo
+  // sa giuste, e il tasto destro non dava correzione (#3123). Gemella della regola ::spelling-error di spellcheck.css.
+  const FUORI_GRAMMARLY = ':not([data-gramm="false"], [data-gramm="false"] *, [data-enable-grammarly="false"], [data-enable-grammarly="false"] *)';
+  const ZIGZAG_NELL_OMBRA = `:host-context(html[data-sn-correttore]) textarea${FUORI_GRAMMARLY}::spelling-error,
+:host-context(html[data-sn-correttore]) [contenteditable]${FUORI_GRAMMARLY}::spelling-error,
+:host-context(html[data-sn-correttore]) [contenteditable]${FUORI_GRAMMARLY} *::spelling-error,
+:host-context(html[data-sn-correttore="senza-errori"]) *::spelling-error { text-decoration: none; }`;
+  let foglioNellOmbra = null;
+  function zigzagSpentoNellOmbra(el) {
+    try {
+      const r = el.getRootNode();
+      if (!r || !r.host || !Array.isArray(r.adoptedStyleSheets)) return;
+      if (!foglioNellOmbra) { foglioNellOmbra = new CSSStyleSheet(); foglioNellOmbra.replaceSync(ZIGZAG_NELL_OMBRA); }
+      if (!r.adoptedStyleSheets.includes(foglioNellOmbra)) r.adoptedStyleSheets = [...r.adoptedStyleSheets, foglioNellOmbra];
+    } catch (_) {}
+  }
+
   function attach(el) {
     const state = statoDi(el);
     if (!ascoltate.has(el)) {
       ascoltate.add(el);
+      zigzagSpentoNellOmbra(el);
       el.addEventListener('input', (e) => {
         const vivo = monitored.get(el);
         if (vivo) vivo.inputVisti++;
@@ -2995,8 +3019,8 @@
   }
 
   // Il valore sta sopra le x e non esce dal campo: fuori coprirebbe e prenderebbe il clic a ciò che la pagina ha lì
-  // (#1448.12), quindi sulla prima riga va sotto. Sulle parole di un'altra riga resta velato (#1448): lascia il clic al
-  // testo e si sveglia (pieno, cliccabile) col puntatore sulle x. Senza posto né sopra né sotto (un campo alto una riga)
+  // (#1448.12), quindi sulla prima riga va sotto. Sulle parole di un'altra riga le copre pieno (D-168) ma lascia il clic
+  // al testo, e si sveglia (cliccabile) col puntatore sulle x. Senza posto né sopra né sotto (un campo alto una riga)
   // sta accanto alle x, sulla loro riga: sopra il campo, sveglio, prenderebbe il clic diretto alla pagina (#1690).
   function postoDelValore(state, b, x, tr) {
     const w = b.offsetWidth;

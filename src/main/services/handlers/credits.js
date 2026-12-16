@@ -233,8 +233,17 @@ module.exports = function register(on, ctx) {
       // Le installazioni nuove non passano mai di qui.
       const scansione = MINE.toccaScansione(registro, adesso);
       if (!scansione && !MINE.scaduto(registro, adesso)) return empty;
-      const guardati = registro.ids.slice();
-      const daChiedere = guardati.filter((fid) => !rewarded[fid]);
+      // #1338 — sono proprie anche le voci dell'elenco «Le tue segnalazioni», qualunque strada le abbia
+      // mandate: dalla chat e da «Ancora rotto?» partono con un'impronta che non è quella dell'installazione.
+      let dallElenco = { tutti: [], aperti: [] };
+      try { dallElenco = (await globalThis.SN_SEGNALAZIONI_MIE?.numeri?.()) || dallElenco; } catch (_) {}
+      const proprie = new Set(dallElenco.tutti.map(String));
+      const aperte = new Set(dallElenco.aperti.map(String));
+      // Le aperte entrano nel registro: così si richiedono finché il premio non è annunciato, anche a voce già chiusa.
+      const imparati = [...aperte].filter((fid) => !registro.ids.includes(fid));
+      const guardati = registro.ids.concat(imparati);
+      // Una voce ancora aperta nell'elenco si chiede anche a premio già dato: il suo stato non dipende dal premio.
+      const daChiedere = guardati.filter((fid) => !rewarded[fid] || aperte.has(fid));
       if (!scansione && daChiedere.length === 0) {
         await MINE.segnaControllo(adesso, { visti: guardati });
         return empty;
@@ -252,7 +261,6 @@ module.exports = function register(on, ctx) {
         console.warn('[credits] schede dei feedback non disponibili:', e?.message || e);
         return empty;
       }
-      const imparati = [];
 
       // Dal più recente: la lettura completa arriva in ordine di identificativo, cioè a caso.
       // Si ordina una COPIA: sono le stesse righe che legge chi gestisce i feedback.
@@ -301,7 +309,7 @@ module.exports = function register(on, ctx) {
         if (!f || !isResolved) continue;
         // L'impronta sulla scheda è di QUELLA scheda, non dell'installazione: chi legge la bacheca
         // non può raggruppare i fix per segnalatore, quindi si ricalcola scheda per scheda (#583).
-        const matched = await (async () => {
+        const matched = proprie.has(String(f._id || '')) || await (async () => {
           if (!f.clientIdTag || !localIdHash) return false;
           try {
             const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
@@ -314,7 +322,22 @@ module.exports = function register(on, ctx) {
         // La scansione dell'eredità è anche il momento in cui il registro
         // impara gli id di prima: dalla volta dopo bastano quelli.
         if (scansione && fid) { imparati.push(fid); guardati.push(fid); }
-        if (!fid || rewarded[fid]) continue;            // già premiato: niente doppio premio
+        if (!fid) continue;
+        const giaPremiata = !!rewarded[fid];
+        if (giaPremiata && !aperte.has(fid)) continue;
+        const num = FB.formatNum ? FB.formatNum(f.seq, f.subSeq) : '';
+        const name = String(f.name || '').slice(0, 200);
+        const explanation = resolutionExplanation(f);
+        // Risolta o chiusa senza modifiche: il riquadro non le racconta uguali.
+        const status = f.status === 'done' || !f.status ? 'done' : 'closed';
+        // #986, #1338 — la copia locale passa a «risolta» o «chiusa» appena la scheda lo è, premio o no: dopo, non torna.
+        try {
+          await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
+            stato: status === 'closed' ? 'chiusa' : 'risolta',
+            creataIl: f.createdAt, num, titolo: name, risposta: explanation,
+          });
+        } catch (_) {}
+        if (giaPremiata) continue;                       // già premiato: niente doppio premio né doppio annuncio
         // #583 — quanto vale la segnalazione lo dice la SCHEDA (`reward`), non
         // il feedback: la priorità è un giudizio interno e sulla scheda non
         // c'è. Letta dal feedback, qui sarebbe sempre assente e ogni
@@ -337,24 +360,7 @@ module.exports = function register(on, ctx) {
           // così alla prossima apertura non ricompare.
           await Credits.award({ kind: 'feedback_resolved', credits, ref: fid });
         }
-        const annuncio = {
-          id: fid,
-          num: FB.formatNum ? FB.formatNum(f.seq, f.subSeq) : '',
-          name: String(f.name || '').slice(0, 200),
-          explanation: resolutionExplanation(f),
-          // Risolta o chiusa senza modifiche: il riquadro non le racconta uguali.
-          status: f.status === 'done' || !f.status ? 'done' : 'closed',
-          credits,
-        };
-        rewards.push(annuncio);
-        // #986 — l'annuncio è anche il momento in cui la copia locale passa a «risolta»: dopo, non torna.
-        try {
-          await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
-            stato: annuncio.status === 'closed' ? 'chiusa' : 'risolta',
-            creataIl: f.createdAt,
-            num: annuncio.num, titolo: annuncio.name, risposta: annuncio.explanation,
-          });
-        } catch (_) {}
+        rewards.push({ id: fid, num, name, explanation, status, credits });
       }
       await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione });
       const totalCredits = rewards.reduce((s, r) => s + r.credits, 0);

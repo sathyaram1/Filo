@@ -271,11 +271,22 @@ function fileNelCampo(dt) {
   if (daChat(dt)) {
     const { aVista, dati } = self.SN_TRASCINO_INTERNO.arriva(dt, 'file');
     // Un percorso che il main non riconosce l'ha scritto altri (una pagina web): entra come testo, a vista.
-    dati.then((p) => { if (typeof p === 'string' && p) { addPendingFile(p); inputEl.focus(); } else testoNelCampo(aVista); });
+    dati.then(async (p) => {
+      if (typeof p !== 'string' || !p) { testoNelCampo(aVista); return; }
+      if (!(await Term.percorsiNellaRiga([p]))) addPendingFile(p);
+      inputEl.focus();
+    });
     return true;
   }
   if (!dt?.files || !dt.files.length) return immagineDaPagina(dt);
-  for (const f of dt.files) handleDroppedFile(f);
+  const files = Array.from(dt.files);
+  // #968.1 — sulla riga di un comando un file col suo percorso su disco scrive il percorso; quello che non ce l'ha
+  // (un'immagine da una pagina) e un rilascio che la riga non prende restano allegati.
+  const nellaRiga = Term.rilascioNellaRiga() ? files.filter((f) => percorsoDelFile(f)) : [];
+  for (const f of files) if (!nellaRiga.includes(f)) handleDroppedFile(f);
+  if (nellaRiga.length) {
+    Term.percorsiNellaRiga(nellaRiga.map(percorsoDelFile)).then((ok) => { if (!ok) for (const f of nellaRiga) handleDroppedFile(f); });
+  }
   inputEl.focus();
   return true;
 }

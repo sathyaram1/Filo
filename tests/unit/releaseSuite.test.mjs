@@ -353,16 +353,25 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     // I passi si fanno girare con lo strumento dell'allarme finto: gli allegati ci sono o mancano, l'invio va o no.
     describe('i passi dell\'avviso, fatti girare', { skip: !haBash && 'serve bash' }, () => {
+      // Lanciato, scrive cosa avrebbe spedito; importato (da rossi-unit) dà quello che dà il vero.
       const ALLARME_FINTO = [
         "import { writeFileSync } from 'node:fs';",
-        "writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
-        'process.exit(Number(process.env.INVIO_ESITO || 0));',
+        "import { resolve } from 'node:path';",
+        "import { fileURLToPath } from 'node:url';",
+        "export * from './build-alarm-vero.mjs';",
+        'if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {',
+        "  writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
+        '  process.exit(Number(process.env.INVIO_ESITO || 0));',
+        '}',
       ].join('\n');
       const SHA_PROVATO = '1090323ab'.padEnd(40, '0');
+      // Lo script vero: dice i rossi del registro col loro errore (#1429.2), e usa solo moduli di Node come l'avviso.
+      const ROSSI_UNIT = readFileSync(resolve(ROOT, 'scripts', 'rossi-unit.mjs'), 'utf8');
+      const ALLARME_VERO = readFileSync(resolve(ROOT, 'scripts', 'build-alarm.mjs'), 'utf8');
       const gira = (passo, { file = {}, env = {} } = {}) => {
         const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${scriptDelPasso(passo.corpo)}`, {
           env: { CARTELLA_PASSO: '{{dir}}', FILO_BUILD_PASSPHRASE: 'x', GH_TOKEN: '', ESECUZIONE: 'https://github.com/o/r/actions/runs/1', COMMIT_PROVATO: SHA_PROVATO, ...env },
-          file: { 'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/ultima-suite-verde.mjs': '', ...file },
+          file: { 'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/build-alarm-vero.mjs': ALLARME_VERO, 'scripts/ultima-suite-verde.mjs': '', 'scripts/rossi-unit.mjs': ROSSI_UNIT, ...file },
           leggi: ['allarme.json'],
         });
         const argv = r.letti['allarme.json'] ? JSON.parse(r.letti['allarme.json']) : null;
@@ -417,11 +426,13 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
       });
 
       test('unit rossi: feedback coi rossi del registro di Windows e le chiavi del cancello', () => {
-        const registro = "not ok 3 - tests\\unit\\x.test.mjs\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\x.test.mjs:12:3'\n";
+        const registro = "not ok 3 - il percorso\n  ---\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\x.test.mjs:12:3'\n"
+          + "  error: |-\n    atteso 'C:/x', arrivato 'C:\\\\x'\n  ...\n";
         const r = gira(allarmeUnit, { file: { 'esiti-unit/unit.log': registro } });
         assert.equal(r.stato, 0, r.registro);
         assert.deepEqual(r.chiavi, ['--chiavi-unit', 'esiti-unit/unit.log', '--commit', SHA_PROVATO]);
-        assert.match(r.testo, /Test rossi \(2 righe\):\nnot ok 3/);
+        assert.match(r.testo, /Test rossi \(1\):\n✖ tests\/unit\/x\.test\.mjs:12:3 {2}il percorso — errore: atteso 'C:\/x', arrivato 'C:\\\\x'\n/,
+          'ogni rosso col suo errore (#1429.2)');
         // Il registro è nato su Windows e lo legge Linux: le chiavi devono restare quelle del cancello.
         assert.deepEqual(chiaviDelRegistroUnit(registro, '/home/runner/work/Filo/Filo'), chiaviDelRegistroUnit(registro, 'D:\\a\\Filo\\Filo'));
         assert.deepEqual(chiaviDelRegistroUnit(registro, '/home/runner/work/Filo/Filo'), ['unit:tests/unit/x.test.mjs']);
@@ -560,8 +571,9 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
     assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
     assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
-    assert.match(allarme.corpo, /head -80/);
-    assert.match(allarme.corpo, /N_TUTTE - 80/);
+    // Il tetto dell'elenco e il taglio detto stanno nello script (tests/unit/rossiUnit.test.mjs).
+    assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --max-caratteri \d+/);
+    assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --conta/);
   });
 
   test('gli unit rossi restano leggibili con l\'API, come annotazioni, anche su un ramo', () => {

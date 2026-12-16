@@ -95,7 +95,8 @@
   // di stato, solo la trama del ragionamento e un nodo per ogni pensiero che ha fatto nascere delle azioni. Quando
   // comincia la risposta il filo si avvolge in un gomitolo col riassunto e la durata; un clic lo srotola.
   // Regole: patterns/il-filo-dell-attesa.md. Senza niente da raccontare il blocco si toglie da solo.
-  function createActivity(container) {
+  // `verbi`: i verbi del riassunto per le azioni di un'altra chat (summarizeActivity).
+  function createActivity(container, { verbi = null } = {}) {
     const Filo = global.SN_FILO_ATTESA;
     const wrap = document.createElement('div');
     wrap.className = 'dash-activity';
@@ -261,7 +262,7 @@
     // Il gomitolo e la riga col riassunto.
     function riassunto() {
       const ms = (fineLavoro || Date.now()) - startedAt;
-      const fatto = summarizeActivity(doneTypes, sawReasoning);
+      const fatto = summarizeActivity(doneTypes, sawReasoning, verbi);
       const qualcosa = doneTypes.some((v) => global.SN_ESITO.conta(v.esito));
       if (fermato) return `Fermato · ${qualcosa ? `${fatto.charAt(0).toLowerCase()}${fatto.slice(1)} · ` : ''}${fmtActivityDuration(ms)}`;
       return `${fatto} · ${fmtActivityDuration(ms)}`;
@@ -565,11 +566,12 @@
       },
       get fermato() { return fermato; },
       // Fine di tutto il lavoro: la riga diventa il riassunto. `failed`: interrotto da un guasto, il blocco resta
-      // e lo dice.
-      finish({ failed = false } = {}) {
+      // e lo dice. `durataMs`: quanto è durato un lavoro ridisegnato dopo, che il cronometro non ha visto.
+      finish({ failed = false, durataMs = null } = {}) {
         closeTurnReasoning();
         inDiretta = false;
         fallito = !!failed;
+        if (Number.isFinite(durataMs) && durataMs >= 0) fineLavoro = startedAt + durataMs;
         for (const s of [...segs]) {
           if (s.stato !== 'agisce') continue;
           if (s.voci.length) { chiudiNodo(s); continue; }
@@ -641,7 +643,9 @@
     CLICCA: (n) => (n > 1 ? `fatto ${n} clic nella pagina` : 'cliccato nella pagina'),
     SCRIVI_NELLA_PAGINA: (n) => (n > 1 ? `scritto in ${n} campi` : 'scritto in un campo'),
     TRASCRIVI_MEDIA: (n) => (n > 1 ? `trascritto ${n} audio` : 'trascritto un audio'),
+    RITAGLIA_VIDEO: (n) => (n > 1 ? `tagliato clip da ${n} video` : 'tagliato delle clip'),
     VEDI_SCHERMO: (n) => (n > 1 ? `guardato lo schermo ${n} volte` : 'guardato lo schermo'),
+    USA_COMPUTER: (n) => (n > 1 ? `fatto ${n} gesti in altre applicazioni` : 'usato un\'altra applicazione'),
     CERCA_DOCUMENTI: (n) => (n > 1 ? `cercato fra i tuoi documenti ${n} volte` : 'cercato fra i tuoi documenti'),
     CERCA_SALVATE: (n) => (n > 1 ? `cercato fra le pagine salvate ${n} volte` : 'cercato fra le pagine salvate'),
     APRI_SALVATA: (n) => (n > 1 ? `aperto ${n} pagine salvate` : 'aperto una pagina salvata'),
@@ -726,7 +730,8 @@
   // vantare — conferma mai data, tentativo fallito — non entra nel riassunto.
   // `hasReasoning`: il modello ha davvero ragionato. Senza, un blocco che
   // contiene solo una frase intermedia non può intitolarsi «Ragionamento».
-  function summarizeActivity(voci, hasReasoning = true) {
+  // `verbi`: quelli delle azioni di un'altra chat che usa questo blocco (i Mazzi, #1372), accanto a quelli di Filo.
+  function summarizeActivity(voci, hasReasoning = true, verbi = null) {
     const E = global.SN_ESITO;
     const counts = new Map();
     for (const v of E.voci(voci)) {
@@ -739,7 +744,8 @@
     const parts = [];
     for (const [t, c] of counts) {
       if (c.proposte) parts.push(ACTIVITY_VERBS_PROPOSTI[t](c.proposte));
-      if (c.altre && ACTIVITY_VERBS[t]) parts.push(ACTIVITY_VERBS[t](c.altre));
+      const verbo = (verbi && verbi[t]) || ACTIVITY_VERBS[t];
+      if (c.altre && verbo) parts.push(verbo(c.altre));
     }
     if (!parts.length) return hasReasoning ? 'Ragionamento' : 'Come ha lavorato';
     const ultima = parts[parts.length - 1];
@@ -768,8 +774,10 @@
     const o = a._output || {};
     const cosa = tipo === 'VOLUME' ? 'volume' : tipo === 'WIFI' ? 'wifi' : 'bluetooth';
     let annulla = null;
-    if (o.ok !== false && !o.gia && !Array.isArray(o.elenco)) {
-      if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
+    if (o.ok !== false && !o.gia && !Array.isArray(o.elenco) && !Array.isArray(o.nuovi)) {
+      // #2396 — un abbinamento si disfa dimenticando il dispositivo.
+      if (cosa === 'bluetooth' && o.abbinato && o.dispositivo) annulla = { cosa, dispositivo: o.dispositivo, ...(o.indirizzo ? { indirizzo: o.indirizzo } : {}), dimentica: true };
+      else if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
       else if (typeof o.acceso === 'boolean') annulla = { cosa, acceso: !o.acceso };
       else if (cosa === 'bluetooth' && o.dispositivo && typeof o.collegato === 'boolean') annulla = { cosa, dispositivo: o.dispositivo, collega: !o.collegato };
     }
@@ -822,6 +830,8 @@
   // turno lavora) sia a fine turno per le azioni arrivate senza evento.
   function tellActionInActivity(activity, a) {
     if (!activity || !a) return false;
+    // #533 — la dichiarazione delle uscite è conto del motore, non un passo del lavoro: la racconta la pagina Sicurezza.
+    if (String(a.type || '').toUpperCase() === 'DICHIARA_USCITE') return true;
     // Comando già eseguito (livello 1): il suo esito è un passo del lavoro e
     // va nella cronologia del blocco, non sotto la risposta. Se è stato
     // bloccato (terminale spento) resta in vista: è un problema da leggere.
@@ -1514,7 +1524,7 @@
       R.menu(x, y, [
         ['Apri', () => apriSalvataDaChat(btn, p)],
         ['Apri e tienila in lista', () => apriSalvataDaChat(btn, p, { tieni: true })],
-        ['Copia link', () => { navigator.clipboard.writeText(p.url).catch(() => {}); }],
+        ['Copia link', () => { window.SN_ACTIONS.condividiIndirizzo(p.url); }],
         ['Apri «Aperti per dopo»', () => send({ type: MSG.OPEN_HOME, highlight: p.id }).catch(() => {})],
       ], { ancora: btn });
     };
@@ -1548,11 +1558,14 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn';
+    // «Non c'è più» vale per quel clic e non si ricorda: risalvata e ritolta, la pagina torna fra le tolte, e ogni clic
+    // riprova dall'indirizzo (#1282.3). Il `sparita` scritto nelle chat salvate prima non conta.
+    let sparita = false;
     const mostra = () => {
-      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : o.sparita ? 'Questa pagina non c’è più' : '↺ Annulla';
-      btn.title = o.sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente»: non si può rimettere'
+      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : sparita ? '↺ Questa pagina non c’è più' : '↺ Annulla';
+      btn.title = sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente». Se torna fra le tolte, premi di nuovo per rimetterla'
         : `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
-      btn.disabled = !!o.rimessa || !!o.sparita;
+      btn.disabled = !!o.rimessa;
     };
     mostra();
     btn.addEventListener('click', async () => {
@@ -1562,10 +1575,13 @@
       let r = null;
       try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id, url: String(o.url || '') }); } catch (_) { r = null; }
       if (r && (r.ok || r.sparita)) {
-        if (r.ok) o.rimessa = true;
-        else o.sparita = true;
+        sparita = !r.ok;
+        if (r.ok) {
+          o.rimessa = true;
+          delete o.sparita;
+          ricordaIlBottone(a, chat, prima);
+        }
         mostra();
-        ricordaIlBottone(a, chat, prima);
         return;
       }
       btn.disabled = false;
@@ -1709,7 +1725,7 @@
       // partirebbe a nome dell'utente. Il popup non invia nulla: mostra il testo
       // e aspetta l'OK, esattamente come nella sidebar (che già fa così).
       // Le azioni distruttive (livello 3) e i comandi restano a click esplicito.
-      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA'];
+      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA', 'USA_COMPUTER'];
       // Una difesa abbassata (#530) vuole la parola, ma non è distruttiva: il box si apre da solo come il popup.
       if (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso)) {
         btn.dataset.autoConfirm = '1';

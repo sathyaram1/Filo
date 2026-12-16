@@ -2,7 +2,7 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-Decisione dell'owner del 31/10/2026 (SPEC-MANUTENTORE.md § 2), che sostituisce la
+Decisione dell'owner del 31/10/2026 (docs/SPEC-MANUTENTORE.md § 2), che sostituisce la
 scala del 03/09. Quella aveva quattro livelli assegnati da un giudice feedback per
 feedback (3 sicurezza, 2 cammino principale, 1 cosmetica, 0 raro) e i tetti del
 pacemaker per livello (6 lavori a 3 insieme, 4 a 2): con centinaia di 2 in coda

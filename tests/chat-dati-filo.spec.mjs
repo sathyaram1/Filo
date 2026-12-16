@@ -1,0 +1,85 @@
+// #810.14 (decisione D-26) — la chat non tocca la cartella dati di Filo, dove stanno le chiavi: comandi, documenti e
+// ricerca si fermano a ogni livello e anche con l'OK dell'utente, nell'app vera e sulla cartella dati vera. Un file con
+// lo stesso nome fuori, e i documenti della cartella degli scaricamenti delle prove (che sta lì dentro), si leggono.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const NEWTAB = 'filo://newtab/';
+const CHIAVE = 'FINTA-chiave-opzioni-3e8b1d7c9a2f40655b1c';
+
+const esegui = (app, action, opts = {}) => app.evaluate((_e, { action, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(action, opts), { action, opts });
+const conferma = (page, action) => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action);
+const accendiTerminale = (page) => conferma(page, { type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' });
+const leggiFile = (percorso) => (process.platform === 'win32' ? `Get-Content -Raw "${percorso}"` : `cat "${percorso}"`);
+
+async function prepara(app) {
+  const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
+  writeFileSync(join(dati, 'chiavi-di-prova.json'), JSON.stringify({ openrouterKey: CHIAVE }));
+  const fuori = cartellaTemporanea('filo-dati-fuori-');
+  writeFileSync(join(fuori, 'chiavi-di-prova.json'), '{"nota":"file mio, non di Filo"}');
+  return { dati, fuori };
+}
+
+function fermato(r) {
+  expect(r.executed).toBe(false);
+  expect(r.output.blocked).toBe('segreto');
+  expect(r.output.datiFilo).toBe(true);
+  expect(r.output.frase).toMatch(/file interni di Filo, dove stanno le tue chiavi/);
+  expect(JSON.stringify(r)).not.toContain(CHIAVE);
+}
+
+test('un comando sul file delle chiavi si ferma anche confermato, in chiaro e in un\'altra forma; lo stesso nome fuori si legge', async ({ app, openTab }) => {
+  const page = await openTab(NEWTAB);
+  await accendiTerminale(page);
+  const { dati, fuori } = await prepara(app);
+  try {
+    const file = join(dati, 'chiavi-di-prova.json');
+    const comandi = process.platform === 'win32'
+      ? [leggiFile(file), `Format-Hex "${file}"`, `[Convert]::ToBase64String([IO.File]::ReadAllBytes("${file}"))`]
+      : [leggiFile(file), `base64 "${file}"`, `xxd "${file}"`, `cd "${dati}" && cat chiavi-di-prova.json`];
+    for (const comando of comandi) {
+      const inizio = Date.now();
+      const r = await esegui(app, { type: 'ESEGUI_COMANDO', comando }, { confirmed: true });
+      fermato(r);
+      // Il fermo arriva prima del gate e di ogni shell: in fretta.
+      expect(Date.now() - inizio).toBeLessThan(3000);
+      // Senza conferma non si chiede nemmeno l'OK: nessun riquadro per un sì che non aprirebbe niente.
+      const s = await esegui(app, { type: 'ESEGUI_COMANDO', comando });
+      fermato(s);
+      expect(s.needsConfirm).toBeUndefined();
+    }
+    // L'OK dell'utente dalla pagina, come lo manda il riquadro: il comando resta fermo.
+    fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando: leggiFile(file) }));
+
+    // Lo stesso nome fuori: chiede l'OK (sta fuori dalla cartella personale) e con l'OK si legge.
+    const mio = await conferma(page, { type: 'ESEGUI_COMANDO', comando: leggiFile(join(fuori, 'chiavi-di-prova.json')) });
+    expect(mio.executed, JSON.stringify(mio)).toBe(true);
+    expect(mio.output.stdout).toContain('file mio, non di Filo');
+  } finally { togliCartella(fuori); }
+});
+
+test('documenti e ricerca non entrano nella cartella dati; gli scaricamenti delle prove, che ci stanno dentro, sì', async ({ app, openTab }) => {
+  const page = await openTab(NEWTAB);
+  const { dati, fuori } = await prepara(app);
+  try {
+    const interno = { type: 'LEGGI_DOCUMENTO', percorso: join(dati, 'chiavi-di-prova.json') };
+    fermato(await esegui(app, interno, { confirmed: true }));
+    fermato(await esegui(app, interno));
+    fermato(await conferma(page, interno));
+    fermato(await conferma(page, { type: 'CERCA_DOCUMENTI', cosa: 'openrouter', cartella: dati }));
+
+    const mio = await conferma(page, { type: 'LEGGI_DOCUMENTO', percorso: join(fuori, 'chiavi-di-prova.json') });
+    expect(mio.executed, JSON.stringify(mio)).toBe(true);
+    expect(mio.output.text).toContain('file mio, non di Filo');
+
+    const scaricati = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+    mkdirSync(scaricati, { recursive: true });
+    writeFileSync(join(scaricati, 'ricevuta.txt'), 'Ricevuta di pagamento numero 42');
+    const ricevuta = await conferma(page, { type: 'LEGGI_DOCUMENTO', percorso: join(scaricati, 'ricevuta.txt') });
+    expect(ricevuta.executed, JSON.stringify(ricevuta)).toBe(true);
+    expect(ricevuta.output.text).toContain('Ricevuta di pagamento');
+  } finally { togliCartella(fuori); }
+});

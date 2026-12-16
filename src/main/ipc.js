@@ -25,8 +25,8 @@ const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
 const VociMenuUsate = require('./services/vociMenuUsate');
-const { CANALI_WEB } = require('./services/impostazioniPerOrigine');
-const { daFilo, origineDi } = require('./services/handlers/origine');
+const { CANALI_WEB, richiestaAIDaUnSito } = require('./services/impostazioniPerOrigine');
+const { daFilo, origineDi, daUnSito } = require('./services/handlers/origine');
 
 const inFlightStreams = new Map(); // requestId → AbortController
 // Una shell PERSISTENTE per scheda, chiavata sull'id del WebContents che la
@@ -216,6 +216,9 @@ function registerIpcHandlers() {
   require('./services/riquadriOspitati').installa({ app, ...elettrone });
   // Il controllo dei moduli in chiaro riconosce ogni documento dal suo caricamento (#1809.1).
   require('./services/safebrowse/cifratura').segui(app, elettrone.webContents);
+  // I tempi di risposta delle superfici di Filo (#3181): dal cancello, che lascia passare solo Filo.
+  require('./services/contatoriTempi').ascolta(() => globalThis.SN_CONTATORI_TEMPI_MAIN, ipcMain);
+  require('./services/contatoriTempi').seguiNavigazioni(() => globalThis.SN_CONTATORI_TEMPI_MAIN, app);
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
@@ -231,6 +234,9 @@ function registerIpcHandlers() {
   for (const canale of Object.keys(RISPOSTE_DI_AVVIO).filter((c) => CANALI_WEB.has(`filo:${c}`))) {
     ipcMain.on(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
   }
+
+  // #3179 — il tema delle pagine interne prima del loro primo disegno.
+  require('./sfondoDelTema').ascolta(ipcMain);
 
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
@@ -426,21 +432,6 @@ function registerIpcHandlers() {
     } catch (_) {}
   });
 
-  // #1054 — il menu del tasto destro di questa scheda, o della finestrella di accesso, si disegna nello strato sopra?
-  ipcMain.on('filo:strato-menu', (event) => {
-    let si = false;
-    try {
-      const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) si = !!(win._filoTabs.strato && win._filoTabs.strato.acceso);
-      else {
-        const propria = BrowserWindow.fromWebContents(wc);
-        si = !!(propria && propria.webContents === wc && propria._filoStrato && propria._filoStrato.acceso);
-      }
-    } catch (_) {}
-    event.returnValue = si;
-  });
-
   // #1585 — il dizionario del correttore (dizionarioDiFilo.js). La pagina chiede sincrona (decide i segni mentre li
   // disegna) e aspetta il thread del dizionario, il principale no. `null` finché non è pronto: risponde il browser.
   const dalDizionario = (event, chiedi) => {
@@ -526,8 +517,15 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload }) => {
+  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload: chiesto }) => {
     const incognito = senderInfo(event).isIncognito;
+    // Lo stesso confine di filo:message (#592.3): da un sito solo le funzioni di Filo, senza un prompt già fatto.
+    const daUnSitoQui = daUnSito(origineDi(senderInfo(event)), senderInfo(event));
+    const payload = daUnSitoQui ? richiestaAIDaUnSito(action, chiesto, { aPezzi: true }) : chiesto;
+    if (!payload && daUnSitoQui) {
+      try { (event.senderFrame || event.sender).send(`ai-stream:${requestId}:error`, { message: 'forbidden', code: 'forbidden' }); } catch (_) {}
+      return { ok: false, code: 'forbidden', error: 'forbidden' };
+    }
     const ac = new AbortController();
     inFlightStreams.set(requestId, ac);
     // #405 — lo stream torna al FRAME che l'ha chiesto: mandato al principale,
@@ -545,6 +543,9 @@ function registerIpcHandlers() {
       try {
         // La spiegazione di un link aperta dal tasto destro parte da sola: i livelli di privacy decidono se aspetta il clic (#1589).
         if (payload && payload.anticipata === true) {
+          // In modalità leggera (#3148) nemmeno lei si prepara: aspetta il clic.
+          const IE = require('./services/impostazioniEffettive');
+          if (IE.leggeraPer(await IE.getEffectiveSettings())) throw Object.assign(new Error('In modalità leggera la spiegazione aspetta che la chieda tu'), { code: 'CHIEDI_PRIMA', motivo: 'leggera' });
           const info = senderInfo(event);
           const url = String(info.tab?.url || info.url || '');
           const motivo = await globalThis.SN_DELICATE.chiede(url, { incognito, tipo: 'testo', wc: event.sender }).catch(() => 'campi');
@@ -556,7 +557,7 @@ function registerIpcHandlers() {
         const K = globalThis.SN_WALLET_MAIN;
         const conDetto = (fn) => (K && K.conRipiegoDetto ? K.conRipiegoDetto(fn) : fn());
         const result = await conDetto(() => handleStream({
-          action, payload, origin: senderInfo(event).url,
+          action, payload, origin: senderInfo(event).url, daUnSito: daUnSitoQui,
           signal: ac.signal,
           onMeta: (m) => { Object.assign(meta, m); send('meta', m); },
           onDelta: (delta) => send('delta', { delta }),

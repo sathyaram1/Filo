@@ -351,6 +351,18 @@
   }
   function etichettaLucchettoBarra(esplicita) { return etichetta(ACCEL_LUCCHETTO_BARRA, esplicita); }
 
+  // ── La tastiera su schermo (#1982) ────────────────────────────────────────
+  // K di keyboard: Ctrl+Shift+K non ha un uso nei browser né negli editor di Filo. Tasto fisico prima del carattere.
+  const ACCEL_TASTIERA = 'Ctrl+Shift+K';
+  function comandoTastiera(ev) {
+    if (!ev || modificatore(ev, 'alt') || !modificatore(ev, 'shift')) return false;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return false;
+    const code = String(ev.code || '');
+    if (code) return code === 'KeyK';
+    return String(ev.key || '').toLowerCase() === 'k';
+  }
+  function etichettaTastiera(esplicita) { return etichetta(ACCEL_TASTIERA, esplicita); }
+
   // ── Il pannello di destra delle app di Filo (#1433) ───────────────────────
   // Ctrl+\ era già il tasto che nell'Editor mostrava e nascondeva gli strumenti: ora li apre dal bordo destro in
   // ogni app di Filo che ha il pannello. Sui siti non è preso. Il tasto fisico cambia con la tastiera: vale il carattere.
@@ -486,6 +498,8 @@
     // La barra laterale (src/main/barraLaterale.js), da qualunque vista abbia il fuoco.
     [ACCEL_BARRA, 'apre e chiude la barra laterale'],
     [ACCEL_LUCCHETTO_BARRA, 'tiene aperta la barra laterale accanto alla pagina, o la sblocca'],
+    // La tastiera su schermo (src/main/tastieraSchermo.js), da qualunque vista abbia il fuoco.
+    [ACCEL_TASTIERA, 'apre e chiude la tastiera su schermo'],
   ];
   const PRESI_SU_MAC = [
     // Le voci della barra dei menu (src/main/menu.js), anche col tasto che un role di Electron
@@ -733,7 +747,7 @@
     Object.freeze({ id: 'explain-selection', nome: 'Spiega', serie: 'Alt+E' }),
     Object.freeze({ id: 'translate-selection', nome: 'Traduci', serie: 'Alt+T' }),
     Object.freeze({ id: 'save-for-later', nome: 'Salva per dopo', serie: 'Alt+S' }),
-    Object.freeze({ id: 'open-help-sidebar', nome: 'Aiuto', serie: 'Alt+H' }),
+    Object.freeze({ id: 'open-help-sidebar', nome: 'Chiedi a Filo', serie: 'Alt+H' }),
   ]);
 
   // Tasti che Filo usa dentro le sue pagine e in ogni campo di testo: arrivano alla
@@ -1177,7 +1191,7 @@
     indiceSaltoScheda, etichettaSaltoScheda, descrizioneSaltoScheda, indiceSchedaVicina, schedaNelVerso, etichettaSchedaVicina,
     versoCtrlTab, versoCtrlPagina, indiceSchedaInBarra, etichettaSchedaInBarra,
     comandoNavigazione, comandoNavigazioneFuoriDalCampo, etichettaIndietro, etichettaAvanti,
-    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
+    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
     accelStrumentiSviluppo, etichetteStrumentiSviluppo, comandoStrumentiSviluppo,
     tastiRiservati, riservato,
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, delSistema,

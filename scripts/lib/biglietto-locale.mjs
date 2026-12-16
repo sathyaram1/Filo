@@ -9,6 +9,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../src/shared/feedbackThread.js';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
+import { madreDellaConversazione } from './biforcazione.mjs';
 
 export const CARTELLA = join('.claude', 'biglietti');
 export const ENV_FILE = 'FILO_BIGLIETTO_FILE';
@@ -857,11 +858,20 @@ export function avviaFine({ input = {}, env = process.env, avvia = avviaInSottof
   return true;
 }
 
+// Gli avvii che continuano una conversazione già vissuta, col nome che il motivo dà al caso.
+const RIPRESE = Object.freeze({ resume: 'ripresa', compact: 'compattazione', fork: 'biforcazione' });
+
+function bigliettiIn(cartella, tranne) {
+  let nomi = [];
+  try { nomi = readdirSync(cartella).filter((n) => n.endsWith('.json') && n !== tranne); } catch (_) { return []; }
+  return nomi.map((n) => leggiFile(join(cartella, n))).filter(Boolean);
+}
+
 /**
  * L'hook di avvio (contratto #1148 §1.3). `input` = lo stdin dell'hook ({ session_id, source, transcript_path }). Solo con la
  * credenziale dell'owner e fuori dalle routine. Eredita il biglietto del padre (che non si legge: nasce sporco); alla
- * ripresa riusa il suo, o ne prende
- * uno nato sporco; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
+ * ripresa riusa il suo, una biforcazione quello della madre, e senza nessuno dei due ne prende uno nato sporco col motivo
+ * della ricerca fallita; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
  * @returns {Promise<{ riga: string, path?: string }>} la riga da stampare ('' = niente)
  */
 export async function avvio({ input = {}, env = process.env, cwd = process.cwd(), nowMs = Date.now(), deps = {}, haCredenziale = haCredenzialeOwner } = {}) {
@@ -873,7 +883,25 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
     const trascrizione = String((input && input.transcript_path) || '').trim();
     let path = '';
     let fiducia = '';
-    const daEnv = percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessionId });
+    let daEnv = percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessionId });
+    let di = 'del padre';
+    let suo = null;
+    let ricercaFallita = '';
+    const ripresa = RIPRESE[source];
+    if (!daEnv && ripresa) {
+      const radice = radiceCondivisa(cwd);
+      const cartella = radice ? cartellaBiglietti(radice) : '';
+      suo = cartella && ID_RE.test(sessionId) ? leggiFile(join(cartella, `${sessionId}.json`)) : null;
+      if (!suo) {
+        // Una biforcazione ha un id nuovo e non nomina la madre (misurato, #3140): la si riconosce dalla trascrizione.
+        const madre = radice
+          ? madreDellaConversazione({ candidati: bigliettiIn(cartella, `${sessionId}.json`), input, nowMs })
+          : { motivo: 'fuori da un repo' };
+        if (madre.b) { daEnv = madre.b.path; di = 'della sessione madre'; } else {
+          ricercaFallita = `${ripresa} senza biglietto: nessun ${ID_RE.test(sessionId) ? sessionId : '(id della sessione non valido)'}.json in ${cartella || cwd}; ${madre.motivo}`.slice(0, 300);
+        }
+      }
+    }
     if (daEnv) {
       // Un figlio, dell'orchestratore o lanciato a mano da una sessione: eredita la fiducia del padre adesso (§12.2). Padre
       // chiuso, file sparito o server che non risponde: non si sa da cosa nasce, quindi nasce sporco; senza server resta il padre, se c'è.
@@ -884,7 +912,7 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         path = ereditato.path;
         fiducia = s.fiducia === 'fidato' && !attesa ? 'fidato' : 'non_fidato';
       } else {
-        const motivo = !ereditato ? 'file del biglietto del padre illeggibile' : s ? 'biglietto del padre chiuso' : 'biglietto del padre illeggibile';
+        const motivo = !ereditato ? `file del biglietto ${di} illeggibile` : s ? `biglietto ${di} chiuso` : `biglietto ${di} illeggibile`;
         // La conversazione del padre ha forse letto dati privati: il segno riservato segue, e senza il padre si presume (#2027).
         const riservato = !s || s.riservato === true;
         const p = await prendi({ sporco: true, riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
@@ -894,14 +922,12 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       }
       // Il figlio ha un nome di sessione suo: la copia sotto quel nome lo fa trovare ai comandi che non hanno la variabile.
       const radice = radiceCondivisa(cwd);
-      const suo = radice && ID_RE.test(sessionId) ? join(cartellaBiglietti(radice), `${sessionId}.json`) : '';
-      const ereditatoOra = suo && resolve(suo) !== resolve(path) ? leggiFile(path) : null;
-      if (ereditatoOra) { try { scriviFile(suo, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
+      const copia = radice && ID_RE.test(sessionId) ? join(cartellaBiglietti(radice), `${sessionId}.json`) : '';
+      const ereditatoOra = copia && resolve(copia) !== resolve(path) ? leggiFile(path) : null;
+      if (ereditatoOra) { try { scriviFile(copia, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
     }
-    // Una sessione biforcata porta la conversazione di un'altra, che da qui non si sa nominare: come una ripresa senza il suo.
-    if (!path && (source === 'resume' || source === 'compact' || source === 'fork')) {
-      const radice = radiceCondivisa(cwd);
-      const suo = radice && ID_RE.test(sessionId) ? leggiFile(join(cartellaBiglietti(radice), `${sessionId}.json`)) : null;
+    // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: nasce sporca, e il motivo dice la ricerca.
+    if (!path && ripresa) {
       if (suo) {
         path = suo.path;
         segnaVivo(suo, trascrizione);
@@ -909,7 +935,7 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         const s = await chiama('stato', { ticket: suo.ticket }, deps).catch(() => null);
         fiducia = s && s.fiducia === 'fidato' && s.chiuso !== true && !attesa ? 'fidato' : 'non_fidato';
       } else {
-        const p = await prendi({ sporco: true, riservato: true, motivo: 'ripresa senza biglietto', sessionId, trascrizione, cwd, nowMs, deps });
+        const p = await prendi({ sporco: true, riservato: true, motivo: ricercaFallita || `${ripresa} senza biglietto`, sessionId, trascrizione, cwd, nowMs, deps });
         path = p.path;
         fiducia = p.fiducia;
       }

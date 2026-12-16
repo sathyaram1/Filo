@@ -203,7 +203,7 @@ test('un guasto non anticipa l\'istanza di chi ci è caduto, e un compito che no
 // #1249.3: fermo su un guasto suo, ogni accensione automatica (battito, segnali, sveglia) cade sullo stesso guasto; e
 // un controllo sulle scritture nel taccuino non vede una sessione che scrive e poi cade. #1249.4: l'owner che ha
 // sistemato l'ambiente lo riaccende subito, dalla chat o rispondendo al controllo, senza aspettare il mattino.
-const manutentore = readFileSync(join(ROOT, 'SPEC-MANUTENTORE.md'), 'utf8').replace(/\r\n/g, '\n');
+const manutentore = readFileSync(join(ROOT, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\r\n/g, '\n');
 const paragrafo7 = manutentore.slice(manutentore.indexOf('\n## 7.'), manutentore.indexOf('\n## 8.'));
 
 test('fermo su un guasto suo il manutentore lo accendono il mattino e l\'owner, e il controllo conta le sessioni chiuse bene', () => {
@@ -226,7 +226,7 @@ test('fermo su un guasto suo il manutentore lo accendono il mattino e l\'owner, 
   assert.doesNotMatch(sezione('### 4.3').replace(/\s+/g, ' '), /scrivere nel taccuino da 26 ore/);
   assert.match(sezione('### 4.3').replace(/\s+/g, ' '), /conta le sue sessioni chiuse bene, non le scritture nel taccuino/);
   assert.match(sezione('### 3.3').replace(/\s+/g, ' '), /`attendi`.{0,250}tranne mentre è ferma su un guasto suo/);
-  assert.match(sezione('### 3.5').replace(/\s+/g, ' '), /Quella del controllo sul manutentore non passa di qui: va diretta all'owner \(SPEC-MANUTENTORE\.md § 7\)/);
+  assert.match(sezione('### 3.5').replace(/\s+/g, ' '), /Quella del controllo sul manutentore non passa di qui: va diretta all'owner \(docs\/SPEC-MANUTENTORE\.md § 7\)/);
 });
 
 // La soglia del controllo sul manutentore vive solo in SPEC-MANUTENTORE § 7: una copia altrove resta indietro, e lo
@@ -236,7 +236,7 @@ test('la soglia del controllo sul manutentore è scritta in un posto solo', () =
   for (const f of ['SPEC-DOMANDE.md', 'FEEDBACK-STATES.md', join('routines', 'roles', 'smistamento.md'), join('routines', 'roles', 'manutentore.md')]) {
     assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8').replace(/\s+/g, ' '), soglia, f);
   }
-  const man = readFileSync(join(ROOT, 'SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
+  const man = readFileSync(join(ROOT, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
   assert.equal((man.match(/\b\d+ ore\b/g) || []).filter((x) => x !== '5 ore').length, 1, 'una sola soglia in ore nella spec del manutentore');
 });
 
@@ -244,7 +244,7 @@ test('la soglia del controllo sul manutentore è scritta in un posto solo', () =
 // l'accensione partendo da una di loro lasciava l'owner senza modo di farlo ripartire fino al giorno dopo.
 test('il fermo del manutentore su un guasto suo è scritto per intero solo nel § 7, gli altri testi rimandano lì', () => {
   const fuori7 = manutentore.replace(paragrafo7, '\n');
-  const testi = [['SPEC-MANUTENTORE.md fuori dal § 7', fuori7]];
+  const testi = [['docs/SPEC-MANUTENTORE.md fuori dal § 7', fuori7]];
   const radice = ['SPEC-DOMANDE.md', 'FEEDBACK-STATES.md', 'SPEC-RIDISEGNO-LAVORO.md', 'CLAUDE.md'];
   for (const f of radice) testi.push([f, readFileSync(join(ROOT, f), 'utf8')]);
   for (const f of ['manutentore.md', 'smistamento.md', 'pacemaker.md']) {
@@ -274,8 +274,8 @@ test('un guasto non diventa una domanda per l\'owner (#1790)', () => {
 // D-263 (#1924.1): il biglietto locale pulito lo dichiara la sessione; l'owner l'ha tenuto come limite, e un limite non
 // scritto lo si crede chiuso.
 test('il biglietto locale che nasce pulito per parola della sessione è un limite scritto fra quelli dichiarati', () => {
-  assert.match(sezione('### 1.2').replace(/\s+/g, ' '), /Se il biglietto nasce pulito lo decide la sessione.{0,120}\(D-263\), scritto in ROUTINE-AUTH-SPEC\.md § 7/);
-  const auth = readFileSync(join(ROOT, 'ROUTINE-AUTH-SPEC.md'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(sezione('### 1.2').replace(/\s+/g, ' '), /Se il biglietto nasce pulito lo decide la sessione.{0,120}\(D-263\), scritto in docs\/ROUTINE-AUTH-SPEC\.md § 7/);
+  const auth = readFileSync(join(ROOT, 'docs/ROUTINE-AUTH-SPEC.md'), 'utf8').replace(/\r\n/g, '\n');
   const s7 = auth.slice(auth.indexOf('\n## 7. '), auth.indexOf('\n## 8. ')).replace(/\s+/g, ' ');
   assert.match(s7, /Una sessione locale decide da sola se il suo biglietto nasce pulito\*\* \(#1924\.1, limite accettato dall'owner con D-263\)/);
 });

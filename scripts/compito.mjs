@@ -78,12 +78,12 @@ export function messaggioErrore(status, body) {
   return visibile(msg);
 }
 
-async function chiamaOwner(data) {
-  const { findAdminRefreshToken, mintIdToken } = await import('./lib/firestore-auth.mjs');
-  const refresh = findAdminRefreshToken();
-  if (!refresh) throw new Error('Non trovo le credenziali del proprietario (FILO_ADMIN_REFRESH_TOKEN): i compiti le vogliono.');
-  const idToken = await mintIdToken(refresh);
-  const res = await fetch(INDIRIZZO, {
+/** Il token è quello del processo, lo stesso delle chiamate del biglietto (#2983.1): una lettura ne conia uno solo. */
+export async function chiamaOwner(data, { fetchImpl = fetch } = {}) {
+  const { tokenOwner } = await import('./lib/biglietto-locale.mjs');
+  const idToken = await tokenOwner();
+  if (!idToken) throw new Error('Non trovo le credenziali del proprietario (FILO_ADMIN_REFRESH_TOKEN): i compiti le vogliono.');
+  const res = await fetchImpl(INDIRIZZO, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ data }),

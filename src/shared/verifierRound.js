@@ -852,6 +852,37 @@
   const FORMA_MOTIVO = 'Scrivilo così: --motivo "conflitto: <file in conflitto, separati da virgole>" (o "conflitto: nessuno" '
     + 'se il riallineamento non ne ha trovati), "prove rosse: <prove>", "ripresa", oppure "altro: <cosa è successo>".';
 
+  // Una voce fra virgolette (dritte, tipografiche, apici, «», backtick) resta intera anche con virgole o spazi dentro.
+  const VOCE_MOTIVO = /("[^"]*"|«[^»]*»|`[^`]*`|“[^”]*”|‘[^’]*’|'[^']*')|([,;])|(\s+)|([^\s,;"«`“‘']+|.)/g;
+
+  /** Virgole e punti e virgola separano; gli spazi solo se `spazi` e nessun separatore fuori dalle virgolette. */
+  function vociMotivo(resto, spazi) {
+    const pezzi = [...String(resto).matchAll(VOCE_MOTIVO)];
+    const spaziSeparano = spazi && !pezzi.some((m) => m[2]);
+    const voci = [];
+    let cur = '';
+    let citata = false;
+    const chiudi = () => {
+      // Il punto in coda è della frase («nessuno.»), non del nome; dentro le virgolette resta.
+      const v = citata ? cur.trim() : cur.trim().replace(/\.+$/, '');
+      if (v) voci.push(v);
+      cur = '';
+      citata = false;
+    };
+    for (const m of pezzi) {
+      if (m[2] || (m[3] && spaziSeparano)) chiudi();
+      else if (m[1]) { citata = !cur.trim(); cur += m[1].slice(1, -1); }
+      else { if (m[4] && citata) citata = false; cur += m[0]; }
+    }
+    chiudi();
+    return voci;
+  }
+
+  /** Il nome di un file come lo scrive git: barre dritte, senza `./` davanti. */
+  function percorsoGit(f) {
+    return String(f == null ? '' : f).trim().replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+  }
+
   /**
    * `--motivo` del correttore → { ok: true, motivo: { tipo, file? | prove? | testo? } } o { ok: false, errore } con la
    * forma giusta: senza motivo il biglietto non si chiude (regola 4).
@@ -872,7 +903,6 @@
       if (lunga) return { ok: false, errore: `Una voce del motivo supera i 300 caratteri: "${lunga.slice(0, 40)}…".` };
       return { ok: true, motivo: { tipo, [campo]: voci } };
     };
-    const pezzi = (sep, da = resto) => da.split(sep).map((s) => s.trim()).filter(Boolean);
     if (MOTIVI_CORRETTORE[tipo] === 'file') {
       // Fra parentesi c'è una nota, non dei file: «a, b (ramo del server)» contava tre file di codice in più, e un giro
       // di verifica che non serviva (#2498). La nota resta nel motivo.
@@ -880,11 +910,12 @@
       const nomi = resto.replace(/\(([^()]*)(?:\)|$)/g, (_, n) => { if (n.trim()) note.push(n.trim()); return ' '; }).trim();
       const nota = note.join('; ');
       if (nota.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `La nota del motivo è lunga ${nota.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
-      const r = /^nessuno$/i.test(nomi) ? { ok: true, motivo: { tipo, file: [] } } : elenco('file', pezzi(/[,\s]+/, nomi));
+      const voci = vociMotivo(nomi, true).map(percorsoGit).filter(Boolean);
+      const r = voci.length === 1 && /^nessuno$/i.test(voci[0]) ? { ok: true, motivo: { tipo, file: [] } } : elenco('file', voci);
       if (r.ok && nota) r.motivo.testo = nota;
       return r;
     }
-    if (MOTIVI_CORRETTORE[tipo] === 'prove') return elenco('prove', pezzi(/\s*,\s*/));
+    if (MOTIVI_CORRETTORE[tipo] === 'prove') return elenco('prove', vociMotivo(resto, false));
     if (resto.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `Il motivo è lungo ${resto.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
     if (MOTIVI_CORRETTORE[tipo] === 'testo' && !resto) return { ok: false, errore: `«altro» vuole due parole su cosa è successo. ${FORMA_MOTIVO}` };
     return { ok: true, motivo: resto ? { tipo, testo: resto } : { tipo } };
@@ -894,8 +925,10 @@
   function testoMotivo(m) {
     if (!m || !m.tipo) return '';
     const nome = m.tipo === 'prove-rosse' ? 'prove rosse' : m.tipo;
-    if (Array.isArray(m.file)) return `${nome}: ${m.file.length ? m.file.join(', ') : 'nessuno'}${m.testo ? ` (${m.testo})` : ''}`;
-    if (Array.isArray(m.prove)) return `${nome}: ${m.prove.join(', ')}`;
+    // Fra virgolette solo i nomi che senza si spezzerebbero: un separatore dentro, o lo spazio in un nome solo.
+    const cita = (v, soloSpazio) => (/[,;]/.test(v) || (soloSpazio && /\s/.test(v)) ? (v.includes('"') ? `«${v}»` : `"${v}"`) : v);
+    if (Array.isArray(m.file)) return `${nome}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
+    if (Array.isArray(m.prove)) return `${nome}: ${m.prove.map((v) => cita(v, false)).join(', ')}`;
     return m.testo ? `${nome}: ${m.testo}` : nome;
   }
 
@@ -909,7 +942,7 @@
     const conflitti = opz && opz.conflitti !== undefined ? opz.conflitti : [];
     const rosse = riallineamentoPerProveRosse(opz && opz.motivo);
     if (!Array.isArray(fileRiscritti) || !Array.isArray(conflitti)) return Object.assign({ giro: 'pieno', codice: null }, rosse ? { proveRosse: true } : {});
-    const codice = [...new Set([...fileRiscritti, ...conflitti].map((f) => String(f || '').replace(/\\/g, '/').replace(/^\.\//, '')))]
+    const codice = [...new Set([...fileRiscritti, ...conflitti].map(percorsoGit))]
       .filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
     if (rosse) return { giro: 'pieno', codice, proveRosse: true };
     return { giro: codice.length ? 'pieno' : 'nessuno', codice };

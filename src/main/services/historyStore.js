@@ -42,7 +42,58 @@
     if (Array.isArray(out.daCompattare)) {
       out.daCompattare = { messaggi: out.daCompattare.length, caratteri: out.daCompattare.reduce((n, m) => n + testoDi(m && m.content).length, 0) };
     }
-    return out;
+    return senzaMemoria(out);
+  }
+
+  // La memoria vive nei suoi file e lì si dimentica (#1541): una copia in chiaro qui la terrebbe dopo «dimentica».
+  // Di un campo di memoria resta la misura; della busta MEMORIA_FILO dentro un altro testo (il CONTESTO della chat in
+  // `parteUtente`, la Chat pura con la memoria) resta la busta con la misura dentro.
+  const CAMPI_MEMORIA = ['profilo', 'preferenze', 'espansioni', 'lezioni', 'tolte', 'moduli'];
+  const eMisura = (v) => isVoce(v) && Object.values(v).every((n) => Number.isFinite(n));
+  function misura(v) {
+    if (v === '' || (typeof v !== 'string' && !(v && typeof v === 'object')) || eMisura(v)) return v;
+    if (typeof v === 'string') return { caratteri: v.length, righe: v.split('\n').filter((r) => r.trim()).length };
+    return { caratteri: (JSON.stringify(v) || '').length };
+  }
+  function buste() {
+    if (!global.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
+    const { inizio, fine } = global.SN_ESTERNO.marcature('MEMORIA_FILO');
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return { re: new RegExp(`${esc(inizio)}([\\s\\S]*?)${esc(fine)}`, 'g'), inizio, fine };
+  }
+  const MISURATA = /^\n?\[memoria: \d+ caratteri\]\n?$/;
+  // Ogni stringa del valore passa da `fn`; lo stesso valore se nessuna cambia.
+  function perStringhe(v, fn) {
+    if (typeof v === 'string') return fn(v);
+    if (!v || typeof v !== 'object') return v;
+    let out = null;
+    for (const k of Object.keys(v)) {
+      const n = perStringhe(v[k], fn);
+      if (n !== v[k]) { out = out || (Array.isArray(v) ? v.slice() : { ...v }); out[k] = n; }
+    }
+    return out || v;
+  }
+  // I testi di memoria di una voce: i campi e il dentro di ogni busta, per chi cerca una riga da dimenticare.
+  function memoriaDi(input) {
+    if (!isVoce(input)) return [];
+    const { re } = buste();
+    const dentro = [];
+    perStringhe(input, (s) => { for (const m of s.matchAll(re)) if (!MISURATA.test(m[1])) dentro.push(m[1]); return s; });
+    return [...CAMPI_MEMORIA.map((k) => input[k]).filter((v) => v != null && v !== ''), ...dentro];
+  }
+  // Lo stesso oggetto se non c'era niente da misurare: `redigi` conta solo le voci cambiate.
+  function senzaMemoria(input) {
+    if (!isVoce(input)) return input;
+    let out = null;
+    for (const k of CAMPI_MEMORIA) {
+      if (!Object.hasOwn(input, k)) continue;
+      const m = misura(input[k]);
+      if (m !== input[k]) { out = out || { ...input }; out[k] = m; }
+    }
+    const { re, inizio, fine } = buste();
+    const misurate = (s) => (s.includes(inizio)
+      ? s.replace(re, (tutta, corpo) => (MISURATA.test(corpo) ? tutta : `${inizio}\n[memoria: ${corpo.trim().length} caratteri]\n${fine}`)) : s);
+    return perStringhe(out || input, misurate);
   }
 
   // Le voci che entrano da un'altra strada (storage.json di prima, un backup) passano dalla stessa pulizia dell'append.
@@ -57,7 +108,10 @@
   function apri() {
     if (!apertura) {
       apertura = (async () => {
-        const d = creaDeposito({ cartella: cartella(), meseDi });
+        // In memoria la vista della pagina (#1259): il testo intero mandato al modello si rilegge dal disco.
+        const d = creaDeposito({
+          cartella: cartella(), meseDi, leggero: vistaPagina, ricomponi: (l, dalDisco) => ({ ...l, input: dalDisco.input }), recenti: RECENTI,
+        });
         await d.carica();
         await Disco.fuoriDaIncognito(() => migra(d));
         return d;
@@ -85,14 +139,33 @@
     await chrome.storage.local.remove(CHIAVE);
   }
 
+  // Le voci intere, lette dal disco: per chi porta fuori la cronologia (esportazione, backup). Aspetta le ripuliture già
+  // chieste: il testo di una chat appena cancellata non esce in un backup fatto subito dopo.
   async function list() {
+    await ripulitureInCorso;
     if (Disco.inIncognito()) return dellIncognito.slice();
+    return (await apri()).tuttiInteri();
+  }
+
+  // Le voci come le mostra la pagina, dalla memoria.
+  async function listaPagina() {
+    if (Disco.inIncognito()) return dellIncognito.map(vistaPagina);
     return (await apri()).tutti();
   }
 
+  const RECENTI = 50;
+  // L'identificativo che il riquadro dà alla sua conversazione (#847): un codice, mai un testo.
+  const CONVERSAZIONE = /^[A-Za-z0-9_-]{8,64}$/;
+  const conversazioneDi = (e) => {
+    const c = e.conversazione != null ? e.conversazione : (isVoce(e.input) ? e.input.conversazione : null);
+    return typeof c === 'string' && CONVERSAZIONE.test(c) ? c : null;
+  };
+
   async function append(entry) {
     const e = isVoce(entry) ? entry : {};
+    const conversazione = conversazioneDi(e);
     const full = {
+      ...(conversazione ? { conversazione } : {}),
       id: uuid(),
       timestamp: new Date().toISOString(),
       action: e.action,
@@ -135,13 +208,15 @@
       return dellIncognito.slice();
     }
     const d = await apri();
-    d.togli([id]);
+    await d.togliAPezzi([id]);
     return d.tutti();
   }
 
   // Pochi campi di una voce già scritta («chi ha servito» delle chiamate audio arriva secondi dopo): una riga in coda.
-  async function patch(id, fields) {
-    if (!id || !fields || typeof fields !== 'object') return null;
+  async function patch(id, campi) {
+    if (!id || !campi || typeof campi !== 'object') return null;
+    // L'ingresso in memoria è un estratto: una modifica che lo toccasse non arriverebbe intera al disco.
+    const { input: _, ...fields } = campi;
     const i = dellIncognito.findIndex((it) => it.id === id);
     if (i >= 0) {
       dellIncognito[i] = { ...dellIncognito[i], ...fields };
@@ -162,12 +237,68 @@
   }
 
   // Riscrive le voci che `fn` cambia (una chat cancellata toglie il suo testo, #866): costi e tempi restano, e il testo
-  // tolto non resta su disco in una riga di prima.
-  async function redigi(fn) {
+  // tolto non resta su disco in una riga di prima. Dal disco a pezzi, senza fermare l'app (#1259): `inizio` (ms) scarta
+  // le voci nate prima, `grezza(riga)` falso le righe che `fn` non cambierebbe (`SN_CHAT_ARCHIVE.filtroGrezzo`).
+  let ripulitureInCorso = Promise.resolve();
+  function redigi(fn, opzioni) {
+    const lavoro = redigiOra(fn, opzioni);
+    ripulitureInCorso = ripulitureInCorso.then(() => lavoro).catch(() => {});
+    return lavoro;
+  }
+
+  async function redigiOra(fn, { inizio = null, grezza = null } = {}) {
+    const daIlInizio = Number.isFinite(inizio) ? inizio : null;
+    const tocca = (it) => {
+      if (daIlInizio == null || !it || it.timestamp == null) return true;
+      const t = Date.parse(it.timestamp);
+      return !(t < daIlInizio);
+    };
+    const ripulisci = (it) => (tocca(it) ? fn(it) : it);
     let cambiate = 0;
-    dellIncognito = dellIncognito.map((it) => { const n = fn(it); if (n && n !== it) { cambiate++; return n; } return it; });
+    dellIncognito = dellIncognito.map((it) => { const n = ripulisci(it); if (n && n !== it) { cambiate++; return n; } return it; });
     if (Disco.inIncognito()) return cambiate;
-    return cambiate + (await apri()).riscrivi(fn);
+    const dalMese = daIlInizio == null ? null : new Date(daIlInizio).toISOString().slice(0, 7);
+    return cambiate + await (await apri()).riscriviAPezzi(ripulisci, { grezza: typeof grezza === 'function' ? grezza : null, dalMese });
+  }
+
+  // Il dettaglio di una voce (#847): l'ingresso intero letto dal disco e, se è nata in un riquadro, tutti i turni
+  // della stessa conversazione in ordine. Solo i campi che il dettaglio mostra.
+  async function dettaglio(id) {
+    const tutte = Disco.inIncognito() ? dellIncognito : null;
+    const d = tutte ? null : await apri();
+    const voce = tutte ? tutte.find((it) => it.id === id) : (d.prendi(id) && await d.intero(id));
+    if (!voce) return null;
+    const stessa = voce.conversazione
+      ? (tutte || d.tutti()).filter((it) => it.conversazione === voce.conversazione).reverse()
+      : [voce];
+    const turni = [];
+    for (const it of stessa) {
+      const pieno = it.id === voce.id ? voce : (tutte ? it : await d.intero(it.id));
+      if (pieno) turni.push(turnoDi(pieno));
+    }
+    return { id, conversazione: voce.conversazione || null, turni };
+  }
+
+  // Un turno del dettaglio: cosa si è chiesto e cosa ha risposto il modello.
+  function turnoDi(it) {
+    const inp = it.input;
+    const base = {
+      id: it.id, action: it.action, model: it.model || '', timestamp: it.timestamp, output: it.output || '',
+      costEur: it.costEur || 0, origin: it.origin || '',
+    };
+    if (typeof inp === 'string') return { ...base, domanda: inp };
+    if (!isVoce(inp)) return base;
+    const dopo = Array.isArray(inp.turniDopo) ? inp.turniDopo : [];
+    const ultima = dopo.map((m) => m && m.role).lastIndexOf('user');
+    return {
+      ...base,
+      selezione: inp.selection ? String(inp.selection) : '',
+      frase: inp.sentence ? String(inp.sentence) : '',
+      title: inp.title ? String(inp.title) : '',
+      url: inp.url ? String(inp.url) : '',
+      domanda: ultima >= 0 ? testoDi(dopo[ultima].content) : domandaDi(inp),
+      seguito: ultima >= 0,
+    };
   }
 
   // Un backup: entrano le voci che mancano, dietro alle presenti. Ritorna quante ne sono entrate.
@@ -225,6 +356,7 @@
   }
 
   global.SN_HISTORY = {
-    list, append, patch, remove, clear, redigi, importa, prepara, resetIncognito, vistaPagina, cartella,
+    list, listaPagina, dettaglio, append, patch, remove, clear, redigi, importa, prepara, resetIncognito, vistaPagina, cartella,
+    memoriaDi, senzaMemoria,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

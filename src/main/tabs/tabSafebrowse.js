@@ -951,12 +951,23 @@ const safebrowseMethods = {
       if (tab._sbSoloAvviso) { this._dropTab(tab); return; }
       this.safebrowseIndietro(tab.id);
     } else if (scelta === 'copia') {
-      try { Promise.resolve(require('electron').clipboard.writeText(a.url)).catch(() => {}); } catch (_) {}
+      this._sbCondividi(a.url);
     } else if (scelta === 'chiedi' || scelta === 'segnala') {
       this._sbApriCasa(tab, scelta);
     }
     // Una scheda tenuta aperta solo per l'avviso di un file non ha niente da mostrare quando l'avviso va via (#814).
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
+  },
+
+  // Condividi con la regola delle pagine (services/condividi.js); l'esito si dice nella finestra, sopra l'avviso.
+  async _sbCondividi(url) {
+    const { clipboard } = require('electron');
+    const win = this.win && !this.win.isDestroyed() ? this.win : null;
+    const scrivi = (u) => { clipboard.writeText(u); return true; };
+    const { avviso } = await require('../services/condividi').condividi(url, { win, scrivi });
+    const I18n = globalThis.SN_I18N;
+    const testo = avviso && I18n ? I18n.t(avviso) : '';
+    try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
   },
 
   // Si conta la scelta che fa qualcosa: un «Procedi» senza «confermo» o un «Continua» su un pericoloso non sono scelte.
@@ -972,9 +983,9 @@ const safebrowseMethods = {
   _sbVociMenu(tab) {
     const prima = !!(tab && tab.sbAvviso && tab.sbAvviso.prima);
     return [
-      { label: 'Chiedi a Filo di questo sito', verbo: 'ask', action: 'avviso-sito:chiedi' },
+      { label: 'Chiedi a Filo di questo sito', verbo: 'help', action: 'avviso-sito:chiedi' },
       { label: 'Segnala un falso allarme', verbo: 'feedback', action: 'avviso-sito:segnala' },
-      { label: 'Copia l\'indirizzo', verbo: 'copy', action: 'avviso-sito:copia' },
+      { label: 'Copia l\'indirizzo', verbo: 'share', action: 'avviso-sito:copia' },
       { label: prima ? 'Non aprire' : 'Torna indietro', verbo: 'back', action: 'avviso-sito:indietro' },
     ];
   },

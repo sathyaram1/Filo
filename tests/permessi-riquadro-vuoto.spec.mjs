@@ -116,9 +116,10 @@ async function alClic(p, azione) {
   await p.locator('#vai').click();
 }
 
-// Chi la usa vede la stessa domanda dello schermo; anche scegliendo, al sito non arriva niente.
+// Chi la usa vede la stessa domanda dello schermo; anche scegliendo, al sito non arriva niente. Nel contenitore la domanda
+// arriva dopo circa dieci secondi: X non ha un gestore delle finestre, e le finestre tornate vuote si richiedono (#778.4).
 async function scegliLoSchermo(cosa) {
-  await expect(barra(), cosa).toBeVisible({ timeout: 10_000 });
+  await expect(barra(), cosa).toBeVisible({ timeout: 25_000 });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();

@@ -64,6 +64,34 @@ function segnalazioneConfermataPulita(sender, action) {
   return !!scade && scade > Date.now();
 }
 
+// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google e il nome che la memoria ricorda.
+async function identitaDellUtente() {
+  const nomi = [];
+  const email = [];
+  try {
+    const p = require('../auth/google-auth').getProfile();
+    if (p && p.name) nomi.push(p.name);
+    if (p && p.email) email.push(p.email);
+  } catch (_) {}
+  // Le lezioni stanno nei moduli della memoria, in quello che sceglie l'argomento: si leggono tutti.
+  try {
+    const mem = await globalThis.SN_FILO_MEMORY.getMemory();
+    const ricordo = Object.values(mem || {}).filter((t) => typeof t === 'string').join('\n');
+    nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo));
+  } catch (_) {}
+  return { nomi, email };
+}
+// Riscrive la segnalazione PRIMA del riquadro: l'utente approva il testo che parte, e la richiesta e la conferma la
+// riscrivono uguale, così la firma della conferma combacia anche quando il client rimanda il testo del modello.
+async function segnalazioneSenzaPersona(action) {
+  if (!action || typeof action !== 'object' || String(action.type || '').toUpperCase() !== 'INVIA_FEEDBACK') return action;
+  const identita = await identitaDellUtente();
+  for (const k of ['testo', 'text', 'messaggio', 'titolo', 'title', 'name']) {
+    if (typeof action[k] === 'string') action[k] = globalThis.SN_SEGNALAZIONE_ANONIMA.ripulisci(action[k], identita);
+  }
+  return action;
+}
+
 // Ciò che una chat ha letto resta suo anche fuori dallo storico che la pagina rimanda a ogni turno (riaperta
 // dall'archivio, oltre gli ultimi venti messaggi): lo tiene il main, per la sessione e nell'archivio (#530).
 const fontiPerChat = new Map();   // chatId → fonti lette dalla chat
@@ -190,7 +218,9 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
     // Una difesa abbassata vuole sempre la parola: il motivo lo dice già l'`avviso` del box, una volta sola.
     else if (d.regola === 'perimetro') perche = ing.perchePerimetro || 'Te lo chiedo perché non me l\'hai chiesto tu: è una mia proposta.';
   }
-  return { ...d, livello, stato: st, perche, letture, conCosto: (c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
+  // `ingressi` senza livello né stato, con la classe peggiore letta: il consiglio sul livello (#811) rifà la regola a un altro livello.
+  const { livello: _l, stato: _s, guardiano: _g, ...perAltroLivello } = ingressi;
+  return { ...d, livello, stato: st, perche, letture, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto: (c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
 }
 
 // Le azioni che l'agente sulla pagina fa da sé nel content script (copia, cerca, condividi) dichiarano solo
@@ -242,16 +272,16 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   try { motivo = Levels.motivoFor(action); } catch (_) {}
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
-  const E = globalThis.SN_ESTERNO || (require('../../shared/contenutoEsterno.js'), globalThis.SN_ESTERNO);
-  const dove = E.percorsoInFrase(displayCwd(cartellaDelComando(cwd)), { aVista: true });
+  const cartella = displayCwd(cartellaDelComando(cwd));
+  const dove = Levels.cartellaInFrase(cartella);
   const parti = [
     daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
-    ...(dove ? ['\nCartella di lavoro:\n', { citazione: dove, nuda: true }] : []),
+    ...(dove ? ['\nCartella di lavoro:\n', dove] : []),
     ...(motivo ? [`\nPerché te lo chiedo: ${motivo}`] : []),
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
   // Il riquadro della home è quello della chat (#1908): la riga incollata compare nella striscia come testo di altri.
-  const r = Levels.riquadroFor({ ...action, _cwd: dove }, { impostazioni, segreto: ing.segreto });
+  const r = Levels.riquadroFor({ ...action, _cwd: cartella }, { impostazioni, segreto: ing.segreto });
   const riquadro = r ? { ...r, letture: d.letture || [] } : null;
   return { risposta: d.risposta, digita: d.digita, parti, contati, ...(riquadro ? { riquadro } : {}) };
 }
@@ -420,9 +450,12 @@ function ingressiContati(ing, decisione, { origine, dentroPerimetro }) {
 const lettureGettoniAiuto = new WeakMap(); // webContents → indirizzo → lettura
 
 module.exports = {
+  fontiDelCompito,
   compitoSenzaTestoDiAltri,
   ricordaSegnalazione,
   segnalazioneConfermataPulita,
+  identitaDellUtente,
+  segnalazioneSenzaPersona,
   fontiDellaChat,
   segnaFonteLetta,
   segnaFonte,

@@ -44,14 +44,12 @@ async function openMenuOn(page, selector, position = { x: 20, y: 20 }) {
   return menu;
 }
 
-const LINK_LABELS = ['Apri in nuova tab', 'Copia URL', 'Salva link per dopo', 'Condividi link'];
+// L'indirizzo si prende con Condividi (#3069.5): un'icona sola, che sul filmato dentro un collegamento prende lui.
+const LINK_LABELS = ['Apri in nuova tab', 'Salva link per dopo', 'Condividi link'];
 
-// A icone (#2555): «Copia URL» del collegamento è l'icona Copia, o una sua variante se il clic copia il filmato.
 async function copiaUrlDelLink(page) {
   const m = menuDi(page);
-  const icona = m.icona('copy').first();
-  if (/^Copia URL$/.test(String(await icona.getAttribute('aria-label')).trim())) return m.scegli(icona);
-  return m.variante(icona, /^\s*Copia URL\s*$/);
+  return m.scegli(m.icona('share').first());
 }
 
 test('tasto destro su un video dentro un link: compaiono sia le azioni del video sia quelle del link', async ({ openTab, testServer }) => {
@@ -62,7 +60,7 @@ test('tasto destro su un video dentro un link: compaiono sia le azioni del video
   // A icone (#2555): un'icona della griglia, dietro il «+» o variante nel menu di un'icona.
   const m = menuDi(page);
   // Famiglia media (era già presente), poi quella del link (prima del fix spariva del tutto).
-  for (const label of ['Riproduci', 'Velocità', 'Ripeti in continuo', 'Copia URL video', 'Salva video come', ...LINK_LABELS]) {
+  for (const label of ['Riproduci', 'Velocità', 'Ripeti in continuo', 'Salva video come', ...LINK_LABELS]) {
     expect(await m.haVoce(label), label).toBe(true);
   }
 });
@@ -71,7 +69,7 @@ test('tasto destro su un audio dentro un link: le azioni del collegamento restan
   const page = await testServer.openReady(openTab, cardHtml('https://example.com/serie'));
   await openMenuOn(page, '#pod');
   const m = menuDi(page);
-  for (const label of ['Copia URL audio', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
+  for (const label of ['Salva audio come', ...LINK_LABELS]) expect(await m.haVoce(label), label).toBe(true);
 });
 
 test('"Copia URL" su un video-link copia l\'href del COLLEGAMENTO, non quello del filmato', async ({ app, openTab, testServer }) => {

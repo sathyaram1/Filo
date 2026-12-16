@@ -479,7 +479,7 @@ __WLAN__'@
       }
       $w = [FiloWlan.Wlan]::Elenco()
       $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale
-      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine) }
+      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine); $r.scansione = @($w.Scansione) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
   }
@@ -616,10 +616,12 @@ while ($true) {
 `;
 
 // Il volume, gli abbinati e le reti si leggono con lo stesso codice degli script di comandiSistema.js: una copia sola.
+// Delle reti solo la lettura (wifiSistema.js): collegarsi lo fanno gli script.
 function scriptWindows(pid) {
-  const { CS_VOLUME, PS_ELENCO_BT, CS_WLAN } = require('./comandiSistema')._interni;
+  const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
+  const { CS_WLAN_ELENCO } = require('./wifiSistema');
   return SCRIPT_WINDOWS.replace('__GENITORE__', String(Math.trunc(Number(pid)) || 0))
-    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN);
+    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO);
 }
 
 // Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}.
@@ -934,7 +936,12 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
     try {
       const V = require('./dispositiviVicini');
       if (nuovo.bluetooth && Array.isArray(nuovo.bluetooth.dispositivi)) V.collegatiLetti(nuovo.bluetooth.dispositivi).catch(() => {});
-      if (nuovo.rete) V.reteLetta(nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null).catch(() => {});
+      if (nuovo.rete) {
+        const rete = nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null;
+        V.reteLetta(rete).catch(() => {});
+        // #2400 — il posto della rete (le reti intorno) e il giorno, per l'ordine e il nome dell'app Wi-Fi.
+        require('./retiWifi').collegataLetta(rete).catch(() => {});
+      }
     } catch (_) {}
   }
   const f = JSON.stringify(nuovo);
@@ -1193,6 +1200,12 @@ function richiedi({ davanti = true, chi = null, segue = true, unaVolta = false, 
   leggiAdesso();
 }
 
+// Il messaggio `perChat` della home (SISTEMA_STATO): chi scrive sveglia il lettore una volta, e un riscaldamento a tempo
+// lo resta anche qui, così con l'utente via non legge (#1302.2).
+function perLaChat(msg, davanti = true) {
+  if (davanti) richiedi({ unaVolta: true, riscalda: !!(msg && msg.riscalda === true) });
+}
+
 // La finestra porta davanti una scheda: se è una pagina che segue il sistema, il lettore si sveglia subito.
 function schedaDavanti(wc) {
   if (wc && osservatori.has(wc.id)) richiedi();
@@ -1226,6 +1239,17 @@ async function elencoDalLettore(cosa) {
 async function sondaDalLettore(indirizzo, { le = false } = {}) {
   if (process.platform !== 'win32' || lettoreProve || !windows || !windows.attivo()) return null;
   return sondaCon(windows, indirizzo, { le });
+}
+// #2398 — il giro a home chiusa lo accende lui, solo per il tempo del giro: la prima riga dice anche chi è collegato.
+async function svegliaPerSonda() {
+  if (process.platform !== 'win32' || lettoreProve) return false;
+  const w = lettoreDiWindows();
+  w.assicura();
+  await w.pronto(ATTESA_PRIMA_LETTURA_MS);
+  return w.attivo();
+}
+function riposaDopoSonda() {
+  if (!giro && windows) windows.ferma();
 }
 // La richiesta e la sua risposta, per un lettore qualunque: vale solo una risposta di quel dispositivo che dice sì o no.
 async function sondaCon(lettore, indirizzo, { le = false } = {}) {
@@ -1278,6 +1302,7 @@ const _perProve = {
 const api = {
   dopoComando,
   richiedi,
+  perLaChat,
   sorveglia,
   schedaDavanti,
   stato: statoDaDare,
@@ -1292,7 +1317,16 @@ const api = {
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;
-require('./dispositiviVicini').usaSonda(sondaDalLettore, { homeInVista: () => osservatoreInVista() && utenteCe() });
+require('./dispositiviVicini').usaSonda(sondaDalLettore, {
+  homeInVista: () => osservatoreInVista() && utenteCe(),
+  // #2398 — solo dove si sonda: altrove a home chiusa non c'è niente da accendere.
+  fuori: process.platform === 'win32' ? {
+    utenteCe: () => utenteCe(),
+    sveglia: svegliaPerSonda,
+    riposa: riposaDopoSonda,
+    leggiElenco: () => require('./comandiSistema').comanda({ cosa: 'bluetooth', elenca: true }),
+  } : null,
+});
 
 module.exports = {
   ...api,

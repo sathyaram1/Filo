@@ -159,8 +159,6 @@
     // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
     [A.FILO_COMPATTAZIONE]: 'deepseek, gemma',
     [A.FILO_DASHBOARD]: 'deepseek, gemma',
-    [A.FILO_LESSON]: 'deepseek-flash, gemma-lite',
-    [A.FILO_COMPACT]: 'deepseek, gemma',
     [A.DECKS_CHAT]: 'deepseek, gemma',
     // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
     [A.CHAT_PURA]: 'deepseek, gemma',
@@ -189,6 +187,7 @@
     [A.PROVIDER_TEST]: 'deepseek-flash, gemma-lite',
     [A.FILE_NAME]: 'gemma, glm',
     [A.BT_DISPOSITIVO]: 'deepseek-flash, gemma-lite',
+    [A.WIFI_RETE]: 'deepseek-flash, gemma-lite',
     [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
     [A.IMAGE_GEN]: 'pittore',
   };

@@ -122,7 +122,11 @@ const percorsiImmagini = new Map();
 //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
 //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia (#1803, #2711)
 //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
-//   SN_DASH_TASTIERA    un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
+//   SN_DASH_SIS_PEZZI   l'opzione, l'attesa, l'errore e il menu delle righe del riquadro di sistema e delle app
+//   SN_DASH_COLONNA     la colonna destra presa da un'app: entrata e uscite comuni (#2396)
+//   SN_DASH_BLUETOOTH   l'app Bluetooth della colonna: abbinati, nuovi, gestione (#2396)
+//   SN_DASH_WIFI        l'app Wi-Fi della colonna: conosciute, nuove con la password, gestione (#2400)
+//   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
 // possiede — la cartella del terminale al terminale, "sto inviando" a questo
@@ -215,9 +219,12 @@ Coda.init({
   conversa: () => body.dataset.state === 'thread',
 });
 const Cerca = self.SN_DASH_CERCA;
+// Le app che prendono la colonna destra (Cerca, il Bluetooth) ne escono allo stesso modo (#2396).
+const Colonna = self.SN_DASH_COLONNA;
+Colonna.init();
 // La ricerca prende la colonna destra dal suo tasto (#2372): chiusa, il fuoco torna nel campo della chat.
 Cerca.init({
-  send, coda: Coda, host: $('cercaFilo'), colonna: $('right'), chat: inputEl, bubblesEl,
+  send, coda: Coda, host: $('cercaFilo'), chat: inputEl, bubblesEl,
   pausaMs: () => self.SN_CONST.opzioniRicercaFilo(impostazioniHome && impostazioniHome.ricercaFilo).pausaMs,
 });
 // #590 — una pagina aperta da Filo che si è spostata da sé su un sito bloccato dopo la risposta.
@@ -257,7 +264,15 @@ const chatDellaRiga = () => (Accoglienza.isActive() ? null : ensureChatId());
 // basta: mostrarla riporterebbe l'utente dentro una chat che aveva chiuso.
 const inChatAperta = (chat) => !chat || chat === chatId;
 
+const PezziSistema = self.SN_DASH_SIS_PEZZI;
+PezziSistema.init({ send, MSG });
 Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.value || '').trim() });
+// #2396 — il Bluetooth prende la colonna destra come la ricerca; chiuso, il fuoco torna nel campo della chat.
+const Bluetooth = self.SN_DASH_BLUETOOTH;
+Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
+// #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
+const Wifi = self.SN_DASH_WIFI;
+Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
@@ -721,6 +736,10 @@ chrome.runtime.onMessage.addListener((msg) => {
     Sistema.aggiornato(msg.stato);
   } else if (msg?.type === MSG.SISTEMA_ELENCO) {
     Sistema.elencoArrivato(msg);
+  } else if (msg?.type === MSG.SISTEMA_WIFI_PASSWORD && typeof msg.rete === 'string') {
+    Wifi.chiediPasswordDi(msg.rete);
+  } else if (msg?.type === MSG.SISTEMA_ABBINA) {
+    Bluetooth.codice(msg);
   } else if (msg?.type === MSG.FILO_PARLA && msg.chat) {
     filoParla(msg);
   } else if (msg?.type === MSG.FILO_LEZIONI_IMPARATE && msg.chat) {

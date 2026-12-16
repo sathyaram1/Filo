@@ -72,6 +72,20 @@
     'routine.manutentoreAcceso': Object.freeze({ nome: 'Manutentore', spegne: false }),
   });
 
+  // Le manopole dei posti che un'azione `manopola` può scrivere (#3147 § 8): nome e unità per il pulsante. I limiti
+  // di ogni valore li tiene il server (wallet/limite.js MANOPOLE), che rifiuta un valore fuori.
+  const CHIAVI_MANOPOLA = Object.freeze({
+    limiteSettimanaleUsd: Object.freeze({ nome: 'Limite settimanale', unita: ' $' }),
+    postiMassimi: Object.freeze({ nome: 'Posti massimi', unita: '' }),
+    sogliaLeggeraPct: Object.freeze({ nome: 'Soglia della modalità leggera', unita: '%' }),
+    giorniPostoAttivo: Object.freeze({ nome: 'Giorni per contare un posto attivo', unita: '' }),
+    postiNuoviPerRete: Object.freeze({ nome: 'Posti nuovi per rete a settimana', unita: '' }),
+    sogliaFrenoComunePct: Object.freeze({ nome: 'Soglia del freno comune', unita: '%' }),
+    invitesMaxUses: Object.freeze({ nome: 'Persone per link', unita: '' }),
+    moltiplicatore: Object.freeze({ nome: 'Moltiplicatore del limite', unita: '' }),
+    margineFinitoUsd: Object.freeze({ nome: 'Margine del credito finito', unita: ' $' }),
+  });
+
   const FEEDBACK_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
   // Chi conosce il feedback solo per numero lo scrive col cancelletto («#1736», «#831.2»): il server lo traduce
   // nell'id all'ingresso (traduciNumeri), quindi una domanda salvata porta sempre l'id. Senza cancelletto è un id.
@@ -85,6 +99,8 @@
     valorePriorita: (v) => Number.isInteger(v) && v >= 0 && v <= 3,
     chiave: (v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CHIAVI_AUTOMAZIONE, v),
     valoreBooleano: (v) => typeof v === 'boolean',
+    chiaveManopola: (v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CHIAVI_MANOPOLA, v),
+    valoreManopola: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e6,
     // La forma soltanto: operazioni dell'elenco chiuso e triade le controlla il server prima di approvare (ambiti.js).
     nomeAmbito: (v) => typeof v === 'string' && /^[a-z][a-z_]{2,30}$/.test(v),
     operazioniAmbito: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 30 && v.every((o) => typeof o === 'string' && /^[a-z_]{1,30}(\.[a-z_]{1,30})?$/.test(o)),
@@ -104,9 +120,12 @@
     // `aspetta` per numero: chi applica conosce il feedback atteso dalle parole dell'owner; esistenza e giri li controlla il server.
     attendi: tipo({ feedbackId: 'feedbackId', aspetta: 'numeroFeedback' }, { bulk: true, consenso: false, attivo: true }),
     automazione: tipo({ chiave: 'chiave', valore: 'valoreBooleano' }, { bulk: false, consenso: false, attivo: true }),
+    manopola: tipo({ chiave: 'chiaveManopola', valore: 'valoreManopola' }, { bulk: false, consenso: false, attivo: true }),
     ambito: tipo({ nome: 'nomeAmbito', operazioni: 'operazioniAmbito', nonPuo: 'testoAmbito' }, { bulk: false, consenso: true, attivo: true }),
     esperimento: tipo({}, { bulk: false, consenso: true, attivo: false }),
     compito: tipo({}, { bulk: true, consenso: false, attivo: true }),
+    // Il sì alla migrazione della fila (SPEC-FILA § 4, #3043): solo dal gesto dell'owner; i lotti li lancia il manutentore.
+    migrazione_fila: tipo({}, { bulk: false, consenso: true, attivo: true }),
     // Solo in un «da fare» senza lavoro da riprendere: la risposta chiude la domanda e basta (#2229).
     nessuna: tipo({}, { bulk: false, consenso: false, attivo: true }),
   });
@@ -471,6 +490,7 @@
     const a = v.azione;
     if (a.tipo === 'compito') return 'Affida a un agente';
     if (a.tipo === 'nessuna') return 'Chiudi senza altre azioni';
+    if (a.tipo === 'migrazione_fila') return 'Passa alla fila: migra le priorità';
     if (a.tipo === 'ambito') {
       // Le operazioni dette con le parole dell'elenco chiuso (ambiti.js), mai con quelle di chi propone.
       const A = global.SN_AMBITI;
@@ -480,6 +500,10 @@
     if (a.tipo === 'automazione') {
       const k = CHIAVI_AUTOMAZIONE[a.chiave];
       return `${k.nome}: ${a.valore !== k.spegne ? 'accendi' : 'spegni'}`;
+    }
+    if (a.tipo === 'manopola') {
+      const k = CHIAVI_MANOPOLA[a.chiave];
+      return `${k.nome}: ${String(a.valore).replace('.', ',')}${k.unita}`;
     }
     const r = riferimentoDi(riferimenti, a.feedbackId);
     if (!r) return null;
@@ -704,7 +728,7 @@
   }
 
   global.SN_DOMANDE = {
-    PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
+    PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
     validaAzione, validaDomanda, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,

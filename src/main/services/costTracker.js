@@ -114,6 +114,8 @@
     try {
       await global.SN_WALLET_MAIN?.recordUsage({ action, provider, model, servedBy: usage && usage.servedBy, usage });
     } catch (_) {}
+    // La percentuale della settimana si rilegge dopo le chiamate con la chiave personale (#3148).
+    try { global.SN_LIMITE_MAIN?.dopoChiamata(usage && usage.keySource); } catch (_) {}
     return eur;
   }
 

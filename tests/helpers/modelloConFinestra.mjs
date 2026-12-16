@@ -11,11 +11,12 @@
 // al posto di `finestra`, i caratteri liberi oltre la prima richiesta della chat (la finestra si misura lì, e il listino
 // la dice da allora: Filo lo legge prima di mandare le letture).
 // `anthropic`: il rifiuto arriva com'è dietro OpenRouter, dentro «Provider returned error», e passa dal lettore vero
-// degli errori; `pesante`: il fornitore conta il testo più pesante di come lo stima Filo.
+// degli errori; `forma` 'together' o 'gemini': lo stesso, con le parole di quel fornitore (#1596.3; Gemini conta il solo
+// ingresso, contro la finestra meno il tetto); `pesante`: il fornitore conta il testo più pesante di come lo stima Filo.
 export async function modelloConFinestra(app, {
-  finestra = 0, posto = 0, listino = false, misure = true, piani, anthropic = false, pesante = false, marchi = ['ALFA', 'BETA', 'GAMMA'],
+  finestra = 0, posto = 0, listino = false, misure = true, piani, anthropic = false, forma = '', pesante = false, marchi = ['ALFA', 'BETA', 'GAMMA'],
 }) {
-  await app.evaluate(async (_e, { finestra, posto, listino, misure, piani, anthropic, pesante, marchi }) => {
+  await app.evaluate(async (_e, { finestra, posto, listino, misure, piani, anthropic, forma, pesante, marchi }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
@@ -56,11 +57,21 @@ export async function modelloConFinestra(app, {
       if (!finestra) finestra = ingresso + uscita + Math.ceil(posto / stima);
       if (ingresso + uscita > finestra) {
         globalThis.__rifiutate++;
-        if (anthropic) {
-          const message = ingresso > finestra ? `prompt is too long: ${ingresso} tokens > ${finestra} maximum`
-            : `input length and \`max_tokens\` exceed context limit: ${ingresso} + ${uscita} > ${finestra}, decrease input length or \`max_tokens\` and try again`;
-          const raw = JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } });
-          const body = JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw, provider_name: 'Anthropic' } } });
+        if (anthropic || forma) {
+          let raw;
+          let provider = 'Anthropic';
+          if (forma === 'together') {
+            provider = 'Together';
+            raw = JSON.stringify({ error: { message: `Input validation error: \`inputs\` tokens + \`max_new_tokens\` must be <= ${finestra}. Given: ${ingresso} \`inputs\` tokens and ${uscita} \`max_new_tokens\``, type: 'invalid_request_error' } });
+          } else if (forma === 'gemini') {
+            provider = 'Google AI Studio';
+            raw = JSON.stringify({ error: { code: 400, message: `The input token count (${ingresso}) exceeds the maximum number of tokens allowed (${finestra - uscita}).`, status: 'INVALID_ARGUMENT' } });
+          } else {
+            const message = ingresso > finestra ? `prompt is too long: ${ingresso} tokens > ${finestra} maximum`
+              : `input length and \`max_tokens\` exceed context limit: ${ingresso} + ${uscita} > ${finestra}, decrease input length or \`max_tokens\` and try again`;
+            raw = JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } });
+          }
+          const body = JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw, provider_name: provider } } });
           throw await globalThis.SN_PROVIDER_OPENROUTER.httpError(new Response(body, { status: 400 }), { tools: !!tools, maxTokens: uscita, model: attempts[0].model });
         }
         const detto = misure
@@ -93,5 +104,5 @@ export async function modelloConFinestra(app, {
       for (const c of toolCalls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
       return { ...base, text: '', toolCalls, finishReason: 'tool_calls' };
     };
-  }, { finestra, posto, listino, misure, piani, anthropic, pesante, marchi });
+  }, { finestra, posto, listino, misure, piani, anthropic, forma, pesante, marchi });
 }

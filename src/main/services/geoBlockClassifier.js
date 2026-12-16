@@ -1,5 +1,5 @@
 // Geo-block livello 2: classificatore LLM della coda ambigua (403, pagina vuota, messaggi
-// senza pattern noto — proxy-per-tab-spec.md §4). Solo geo_block apre al flusso proxy.
+// senza pattern noto — docs/proxy-per-tab-spec.md §4). Solo geo_block apre al flusso proxy.
 // Il contenuto della pagina è INPUT NON FIDATO: output validato contro la lista chiusa.
 
 'use strict';

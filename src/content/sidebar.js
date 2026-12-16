@@ -1728,7 +1728,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const fallback = { display: (salvato ?? (text || '')).trim(), highlight: null, choices: [], status: 'done', collapse: false };
     if (!text) return fallback;
     try {
-      const obj = globalThis.SN_CHAT_ERRORS?.involucroIntero?.(text) ?? null;
+      const obj = globalThis.SN_CHAT_ERRORS?.involucroIntero?.(text, ['text', 'action', 'highlight', 'choices']) ?? null;
       if (!obj) return fallback;
       // Richiesta di ricerca web: scavalca il flusso normale, la processa submit() prima di
       // rendere la risposta in chat.
@@ -2090,6 +2090,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       ? `ricerca fra i documenti ${r && r.annullata ? 'annullata' : 'non riuscita'}`
       : (r.cartellaMancante ? `cartella non trovata: ${breve(r.cartellaMancante, 80)}`
         : r.cartellaDiRete ? `cartella su un altro computer, non ci cerco: ${breve(r.cartellaDiRete, 80)}`
+        : r.cartellaDatiFilo ? 'è la cartella dei file interni di Filo, dove stanno le tue chiavi: non ci cerco'
         : `${esitoDocumenti(r)} fra i tuoi documenti «${breve(p.cosa, 60)}»${r.fermata ? ', fermata da te' : ''}`);
     const fatta = riga || appendActionLog('');
     if (fatta) {
@@ -2490,6 +2491,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         payload.documento = {
           titolo: letto.titolo, testo: letto.testo, avviso: letto.avviso || '',
           ...(letto.selezione ? { selezione: letto.selezione, selezioneTagliata: !!letto.selezioneTagliata } : {}),
+          // #1435 — un file di codice ha il suo prompt (prompts.js, fileCodiceAiuto).
+          ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
         };
       }
     };
@@ -2737,6 +2740,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (conFormati) {
         try { toccati = appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
         if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        else if (!toccati && parsed.formatta.some((a) => a && a.op === 'sostituisci')) parsed.display = 'Non ho cambiato il file: il pezzo da sostituire non c\'è più com\'era, o c\'è più di una volta. Chiedimelo di nuovo.';
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'riscrivi')) parsed.display = 'Non ho cambiato il testo: la parte selezionata non è più com\'era. Selezionala di nuovo e chiedimelo.';
         else if (!toccati) parsed.display = 'Non ho trovato testo a cui applicare la formattazione.';
         else if (!parsed.display) parsed.display = 'Fatto.';
@@ -2880,7 +2884,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
       const meta = root.querySelector('.sn-sidebar-meta');
       if (meta) {
-        const eur = res.costEur ? ` • €${res.costEur.toFixed(4)}` : '';
+        const eur = res.costEur ? ` • ${globalThis.SN_NUMERI.euro(res.costEur, 4)}` : '';
         const prov = res.provider ? ` • ${res.provider}` : '';
         meta.textContent = `${I18n.t('popup_model')}: ${res.model}${prov}${eur}`;
       }

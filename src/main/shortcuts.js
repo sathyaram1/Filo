@@ -80,6 +80,7 @@ function collegaScorciatoie(wc, finestra) {
     if (staRegistrandoTasti(wc)) return;
     try { if (Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
     if (tastoSchermoIntero(wc, event, input, finestra)) return;
+    if (tastoTastiera(event, input, finestra)) return;
     const command = comandoDaTasto(input);
     if (!command) return;
     event.preventDefault();
@@ -101,6 +102,19 @@ function tastoSchermoIntero(wc, event, input, finestra) {
     Strade.misura('azione', 'fullscreen', 'scorciatoia', { incognito: !!(tabs.win && tabs.win._filoIncognito) });
     require('./services/azioniContate').azione('fullscreen', () => tabs.toggleContentFullscreen(), { incognito: !!(tabs.win && tabs.win._filoIncognito) });
   }
+  return true;
+}
+
+// La tastiera su schermo (#1982): apre e chiude, la stessa porta dell'icona della barra e della chat.
+function tastoTastiera(event, input, finestra) {
+  if (!input || input.type !== 'keyDown' || !globalThis.SN_TASTI.comandoTastiera(input)) return false;
+  event.preventDefault();
+  const win = finestraDelGesto(typeof finestra === 'function' ? finestra() : finestra, 'finestra');
+  if (input.isAutoRepeat || !win) return true;
+  require('./services/azioniContate').azione('on-screen-keyboard', () => {
+    require('./tastieraSchermo').comanda(win, { via: 'scorciatoia' }).catch(() => {});
+    return true;
+  }, { incognito: !!win._filoIncognito });
   return true;
 }
 
@@ -250,6 +264,10 @@ function dispatchOra(command, window) {
   }
   // Il tasto di Filo vale come scelta dell'utente per ciò che la scheda chiede subito dopo (appuntiDaiSiti.js).
   wc._filoScorciatoiaAlle = Date.now();
+  // I tasti battuti mentre l'Aiuto nasce sono suoi, Ctrl+V compreso (#1509.10): li trattiene lo strato da adesso.
+  if (command === 'open-help-sidebar' && tm.riquadri && !isInternalTab(active)) {
+    try { tm.riquadri.prenota(wc, require('./services/interruttoreAiuto').accesoPer(win)); } catch (_) {}
+  }
   try { target.send('shortcut:triggered', { command }); } catch (_) {
     try { wc.send('shortcut:triggered', { command }); } catch (_) {}
   }

@@ -381,19 +381,20 @@
     const nomi = (Array.isArray(bersagli) ? bersagli : []).map((x) => t(x, 160)).filter(Boolean);
     // Il motivo di una cancellazione («cancella per sempre») ripete il titolo: lì non si scrive.
     const cancella = nomi.length > 0 || perSempre;
-    const fatti = [fa, tocca, cancella ? '' : motivo, conCartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
-    const aperto = !t(fa);
+    const fatti = [fa, tocca, cancella ? '' : motivo].map((x) => t(x)).filter(Boolean);
+    // La cartella è un fatto a parte: il suo nome lo sceglie chi l'ha fatta, e sta su una riga sola (#1317).
+    const coda = { comandoAperto: !t(fa), ...(conCartella ? { cartella: t(`Nella cartella ${cartella}`, 400) } : {}) };
     const per = { ok: 'Cancella per sempre', annulla: 'Non cancellare', comando: c, cosa: 'questa cancellazione' };
     if (nomi.length === 1) {
       const p = parolaDistintiva(nomi[0]);
-      return { ...riquadro({ titolo: conDato('Cancellare per sempre «', nomi[0], '» con un comando?', p), fatti, parole: `elimina ${p}`, ...per }), comandoAperto: aperto };
+      return { ...riquadro({ titolo: conDato('Cancellare per sempre «', nomi[0], '» con un comando?', p), fatti, parole: `elimina ${p}`, ...per }), ...coda };
     }
     if (nomi.length > 1 || perSempre) {
       const quanti = nomi.length > 1 ? `${nomi.length} elementi` : 'dei file';
       if (nomi.length > 1) fatti.unshift(nomi.slice(0, 5).map((n) => `«${n}»`).join(', ') + (nomi.length > 5 ? ` e altri ${nomi.length - 5}` : ''));
-      return { ...riquadro({ titolo: ['Cancellare per sempre ', { dato: quanti }, ' con un comando?'], fatti, parole: `elimina ${quanti}`, ...per }), comandoAperto: aperto };
+      return { ...riquadro({ titolo: ['Cancellare per sempre ', { dato: quanti }, ' con un comando?'], fatti, parole: `elimina ${quanti}`, ...per }), ...coda };
     }
-    return { ...riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' }), comandoAperto: aperto };
+    return { ...riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' }), ...coda };
   }
 
   // Un argomento che non comincia da una radice (/, ~, C:\, \\server, una variabile, un indirizzo) si legge nella
@@ -468,6 +469,7 @@
       out.comando = String(r.comando).slice(0, 4000);
       if (r.comandoAperto === true) out.comandoAperto = true;
     }
+    if (t(r.cartella, 400)) out.cartella = t(r.cartella, 400);
     if (out.forte && !out.parole) return null;
     return out;
   }

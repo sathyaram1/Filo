@@ -22,6 +22,7 @@ const START_LABELS = {
   CLICCA: 'Clicco nella pagina…',
   SCRIVI_NELLA_PAGINA: 'Scrivo nel campo…',
   TRASCRIVI_MEDIA: 'Trascrivo l\'audio…',
+  RITAGLIA_VIDEO: 'Taglio le clip: le vedi avanzare nei Download…',
   VEDI_SCHERMO: 'Guardo lo schermo…',
   CERCA_DOCUMENTI: 'Cerco fra i tuoi documenti…',
   CERCA_SALVATE: 'Cerco fra le pagine salvate…',

@@ -790,7 +790,7 @@
       // `elemento`: la pagina stessa, così Riapri e Copia prendono il clic all'icona del collegamento (#2555).
       return [
         { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', elemento: pagina, onClick: () => { riapri(p).catch(() => {}); } },
-        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', elemento: pagina, onClick: () => { navigator.clipboard.writeText(dove && dove.sito ? dove.url : p.url).catch(() => {}); } },
+        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', elemento: pagina, onClick: () => { global.SN_ACTIONS.condividiIndirizzo(dove && dove.sito ? dove.url : p.url); } },
         { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', elemento: pagina, onClick: () => { togliPagine(gruppo, [p.id]).catch(() => {}); } },
       ];
     }

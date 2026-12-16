@@ -110,8 +110,11 @@ test('richiede lavoro locale: nel dettaglio il rombo è azzurro e dice perché, 
   assert.match(l3.pannello.testo, /lanciato lo script/);
   assert.doesNotMatch(l3.pannello.testo, /^Report/);
   const righe = l3.pannello.righe.map((r) => `${r.etichetta}: ${r.valore}`).join(' | ');
-  assert.match(righe, /In breve: Richiede lavoro locale/);
   assert.match(righe, /Quando: 2026-10-06/);
+  // #1060.1: la frase sta nel titolo e basta; «In breve» e il perché partono dal motivo vero.
+  assert.match(righe, /In breve: (Decidi tu\. )?Con «💻 Lavoro server»/);
+  assert.doesNotMatch(righe, /lavoro locale/i);
+  assert.match(l3.pannello.testo, /^Va lanciato lo script/);
 
   const daLista = MR.livelloL3(LOCALE, { dettaglioLetto: false });
   assert.equal(daLista.classe, 'locale', 'lo stato basta a dirlo');
@@ -129,13 +132,14 @@ test('richiede lavoro locale: con una segnalazione salvata le mostra tutte e due
   const con = MR.livelloL3({ ...LOCALE, livelli: { l3: { esito: 'segnalato', testo: 'Due strade possibili.' } } });
   assert.match(con.pannello.testo, /lanciato lo script/);
   assert.match(con.pannello.testo, /## Segnalazione\nDue strade possibili/);
+  assert.doesNotMatch(con.pannello.testo, /lavoro locale/i, 'il titolo del rombo non si ripete nel testo (#1060.1)');
   const cifrato = MR.livelloL3({ ...LOCALE, notes: 'FENC:xxxx' });
   assert.equal(cifrato.classe, 'locale');
   assert.equal(cifrato.pannello.illeggibile, true);
   assert.doesNotMatch(cifrato.pannello.testo, /FENC/);
   const senzaNote = MR.livelloL3({ ...LOCALE, notes: '' });
   assert.equal(senzaNote.classe, 'locale');
-  assert.match(senzaNote.pannello.righe[0].valore, /lavoro locale/);
+  assert.match(senzaNote.pannello.righe[0].valore, /Lavoro server/);
 });
 
 test('ogni colore dei livelli ha la sua regola CSS, uguale, in gestione', () => {

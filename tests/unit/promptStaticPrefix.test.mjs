@@ -43,8 +43,8 @@ const chatA = {
   capacita: CAPS,
   modelName: 'gemini-3.1-flash-lite',
   profilo: 'Si chiama Mario, sviluppatore.',
-  preferenze: 'Risposte brevi.',
-  lezioni: 'Preferisce il tema scuro.',
+  preferenze: 'Risposte brevi.\nPreferisce il tema scuro.',
+  espansioni: 'MEMORIE PER ARGOMENTO (qui il titolo e la prima frase; il testo intero con memoria(leggi) e argomento):\n- Animali: Ha due gatti.',
   stato: 'TEMPO: 10:04 di martedì. SCHEDE: 3 aperte.',
   files: '[f-1] Appunti: spesa e idee',
 };
@@ -100,7 +100,7 @@ test('chat della home: il riordino non ha perso informazioni', () => {
     assert.ok(p.includes(data), `il prompt completo non contiene più: ${data}`);
   }
   // A inizio riga: «PREFERENZE:» e «STATO:» stanno anche dentro le istruzioni (PULSANTE_PREFERENZE:, «dello STATO:»).
-  for (const section of ['PROFILO UTENTE:', 'PREFERENZE:', 'LEZIONI RECENTI:', 'STATO:', "FILE DELL'EDITOR"]) {
+  for (const section of ['PROFILO UTENTE:', 'PREFERENZE:', 'MEMORIE PER ARGOMENTO', 'STATO:', "FILE DELL'EDITOR"]) {
     const riga = new RegExp(`^${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm');
     assert.ok(riga.test(p), `manca la sezione: ${section}`);
   }

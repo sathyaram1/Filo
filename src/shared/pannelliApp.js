@@ -28,6 +28,20 @@
         { id: 'underline', nome: 'Sottolineato', azione: true, parole: ['sottolinea'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // La vista codice dell'Editor (#1435, src/pages/editor/codice.html): un file del computer, non un documento.
+    codice: Object.freeze({
+      nome: 'Editor di codice',
+      partenza: Object.freeze(['posizione', 'lingua', 'esegui']),
+      elementi: Object.freeze([
+        { id: 'posizione', nome: 'Riga e colonna', parole: ['riga', 'colonna', 'vai alla riga', 'posizione del cursore'] },
+        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'esegui', nome: 'Esegui', parole: ['esegui nel terminale', 'lancia', 'avvia', 'terminale', 'esegui il file'] },
+        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
+        { id: 'search-replace', nome: 'Cerca e sostituisci', parole: ['cerca', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'undo', nome: 'Indietro', parole: ['annulla'] },
+        { id: 'redo', nome: 'Avanti', parole: ['ripeti', 'rifai'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   const lista = (v) => (Array.isArray(v) ? v : []);

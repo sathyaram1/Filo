@@ -342,6 +342,8 @@ module.exports = function register(on, ctx) {
         if (Mie) await Mie.importa(merged[MIE_KEY]);
         if (settings && typeof settings === 'object') await applySettingsUpdate(settings);
       });
+      // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
+      try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
       // Un backup di una versione vecchia porta le miniature a piena risoluzione (#839).
       globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {});
       await annunciaAllePagine(new Set(Object.keys(rest)), sender);
@@ -365,8 +367,8 @@ module.exports = function register(on, ctx) {
   on(MSG.CANCELLA_TUTTI_I_DATI_STATO, soloFilo(async () => ({ ok: true, ...require('../../cancellaTutto').stato() })));
 
   // ── Cronologia appunti ────────────────────────────────────────────────
-  // Il menu «Incolla» vive dentro le pagine di qualunque sito: chi legge e chi scrive lo decide services/appuntiDaiSiti.js
-  // (#589.4). Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
+  // Chi legge e chi scrive lo decide services/appuntiDaiSiti.js: la pagina di un sito non legge (#1056).
+  // Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
     const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
@@ -412,6 +414,18 @@ module.exports = function register(on, ctx) {
     } catch (_) { return { ok: false, error: 'clipboard' }; }
     await inCronologia(entry);
     return { ok: true };
+  });
+
+  // Condividi dalle pagine e dai loro menu: la regola è quella dell'avviso del sito, in services/condividi.js.
+  on(MSG.SHARE_ADDRESS, async (msg, sender, origin) => {
+    const url = typeof msg.url === 'string' ? msg.url.trim() : '';
+    try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }
+    const entry = { type: 'text', text: url };
+    if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
+    const { clipboard } = require('electron');
+    const scrivi = async (u) => { clipboard.writeText(u); await inCronologia(entry); return true; };
+    const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });
+    return { ok: true, ...r };
   });
 
   // Lo screenshot premuto dalla barra laterale: la pagina senza fuoco (il visore PDF) non può scrivere gli appunti.
@@ -514,7 +528,13 @@ module.exports = function register(on, ctx) {
   // riservato, che nessuna pagina web deve leggere, scrivere o cancellare.
   on(MSG.GET_HISTORY, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
-    return { ok: true, items: (await History.list()).map(History.vistaPagina) };
+    return { ok: true, items: await History.listaPagina() };
+  });
+
+  on(MSG.GET_HISTORY_ENTRY, async (msg, sender, origin) => {
+    if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
+    const voce = typeof msg.id === 'string' ? await History.dettaglio(msg.id) : null;
+    return voce ? { ok: true, voce } : { ok: false, error: 'not_found' };
   });
 
   on(MSG.APPEND_HISTORY, async (msg, sender, origin) => {

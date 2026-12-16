@@ -44,7 +44,7 @@ test('l\'elenco: schermi chiesti a parte dalle finestre, coi nomi di Filo, senza
   assert.equal(uno.schermi[0].nome, 'Schermo intero');
 });
 
-test('uno schermo tornato vuoto si richiede; le finestre, che l\'elenco aspetta, una volta sola (#778.3)', async () => {
+test('schermi e finestre tornati vuoti si richiedono, come per Filo che guarda (#778.4)', async () => {
   let vuoteSchermo = 2;
   const chiamate = [];
   const dc = {
@@ -58,8 +58,20 @@ test('uno schermo tornato vuoto si richiede; le finestre, che l\'elenco aspetta,
   assert.deepEqual(schermi.map((s) => s.nome), ['Schermo intero']);
   assert.deepEqual(finestre, []);
   assert.equal(chiamate.filter((c) => c === 'screen').length, 1 + F.RIPROVE);
-  assert.equal(chiamate.filter((c) => c === 'window').length, 1);
+  assert.equal(chiamate.filter((c) => c === 'window').length, 1 + F.RIPROVE);
   assert.ok(chiamate.every((c) => !c.includes('+')), 'mai insieme');
+  // Il sistema della segnalazione: la prima richiesta delle finestre a vuoto, la seconda con le finestre.
+  let finestreChieste = 0;
+  const unaSuDue = {
+    getSources: async (o) => {
+      if (o.types[0] === 'screen') return [{ id: 'screen:1:0', name: 'x' }];
+      finestreChieste += 1;
+      return finestreChieste === 1 ? [] : [{ id: 'window:10:0', name: 'Errore - Programma di prova' }, { id: 'window:12:0', name: 'Filo' }];
+    },
+  };
+  const ritrovate = await F.elenca({ capturer: unaSuDue, proprie: new Set(['window:12:0']) });
+  assert.deepEqual(ritrovate.finestre.map((f) => f.nome), ['Errore - Programma di prova']);
+  assert.equal(finestreChieste, 2, 'trovate, non si chiede più');
   // Un sistema che non risponde lascia l'elenco vuoto, senza errori.
   const rotto = await F.elenca({ capturer: { getSources: async () => { throw new Error('x'); } } });
   assert.deepEqual([rotto.schermi, rotto.finestre], [[], []]);

@@ -20,7 +20,7 @@ primo passaggio, senza scritte che lo spieghino, il segno deve voler dire sempre
   che ne apre un altro accanto, tasto destro con «Spiegami di più» (va a `chiedi`, la chat da cui viene la parola) e
   «Copia la spiegazione». Una superficie nuova che disegna risposte del modello lo attacca al suo contenitore.
 - Lo stile sta in `src/styles/theme.css`, che arriva a ogni superficie, siti compresi; le regole di scrittura che il
-  modello riceve stanno in un blocco solo di `src/shared/constants.js`, usato da ogni prompt di chat.
+  modello riceve stanno in un blocco solo di `src/shared/prompts.js`, usato da ogni prompt di chat.
 - Un disegno del modello entra solo come `<img src="data:image/svg+xml,…">`: da immagine un SVG non esegue script e non
   carica indirizzi esterni.
 - Il tipo «pagina» (`{{pagina:termine|…}}`) il renderer lo riconosce e per ora lo mostra come testo: la sua porta e il

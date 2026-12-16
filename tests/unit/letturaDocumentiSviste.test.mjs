@@ -204,6 +204,27 @@ test('l\'esportazione di un gestionale coi separatori di una volta si legge, coi
   assert.equal(record.text, 'a\t1\nb\t2\n');
 });
 
+// #1317 giro 2: bastava un a capo nel file perché il separatore di record diventasse una tabulazione, e il modello
+// riceveva tutti i movimenti su una riga sola.
+test('il separatore di record divide i movimenti anche in un file con un a capo in fondo o dopo l\'intestazione', async () => {
+  const [US, RS] = ['\u001f', '\u001e'];
+  const movimenti = Array.from({ length: 120 }, (_, i) => [`2025-03-${String((i % 28) + 1).padStart(2, '0')}`, `Movimento ${i + 1}`, (i * 3.5).toFixed(2)].join(US));
+  for (const [cosa, file] of [
+    ['un a capo in fondo', `${movimenti.join(RS)}\r\n`],
+    ['l\'intestazione su una riga sua', `Data${US}Causale${US}Importo\n${movimenti.join(RS)}`],
+    ['il separatore e l\'a capo insieme', `${movimenti.join(`${RS}\n`)}${RS}\n`],
+  ]) {
+    const r = await DR.readDocument(scrivi(Buffer.from(file, 'utf8'), 'estratto.dat'));
+    assert.equal(r.ok, true, `${cosa}: ${r.detail}`);
+    const righe = r.text.split(/\r?\n/).filter((x) => x.startsWith('2025-'));
+    assert.equal(righe.length, 120, `${cosa}: ${JSON.stringify(r.text.slice(0, 160))}`);
+    assert.deepEqual(righe[119].split('\t'), ['2025-03-08', 'Movimento 120', '416.50'], cosa);
+    assert.equal(r.text.replace(/\r?\n$/, '').split(/\r?\n/).filter((x) => !x.trim()).length, 0, `${cosa}: niente righe vuote in mezzo`);
+  }
+  // In un file a righe senza separatore di record, quello di gruppo divide i campi (i codici a barre letti uno per riga).
+  assert.equal(DR.interpretaServizio('01\u001d10ABC\n02\u001d10XYZ\n').text, '01\t10ABC\n02\t10XYZ\n');
+});
+
 test('il registro con la barra di avanzamento si legge come lo mostrava il terminale', async () => {
   let registro = '';
   for (let i = 0; i <= 100; i += 5) registro += `Scarico attività ${String(i).padStart(3)}%${'\b'.repeat(4)}`;
@@ -268,7 +289,9 @@ test('i puntini di sospensione si perdonano come il trattino lungo', async () =>
 test('un percorso in grassetto o come indirizzo file:// apre il file, come fra virgolette', async () => {
   const p = scrivi('Il contenuto vero', 'cartella con spazi.txt');
   const url = pathToFileURL(p).href;
-  for (const scritto of [`**${p}**`, `**\`${p}\`**`, `\`**${p}**\``, url, `**${url}**`, `«${url}»`]) {
+  // #1317 giro 2: il grassetto coi trattini bassi e il corsivo, in tutte le forme del Markdown.
+  const markdown = [`__${p}__`, `*${p}*`, `_${p}_`, `***${p}***`, `___${p}___`, `*${p}*.`];
+  for (const scritto of [`**${p}**`, `**\`${p}\`**`, `\`**${p}**\``, url, `**${url}**`, `«${url}»`, ...markdown]) {
     const r = await DR.readDocument(scritto);
     assert.equal(r.ok, true, `${scritto}: ${r.detail}`);
     assert.equal(r.text, 'Il contenuto vero');
@@ -276,6 +299,9 @@ test('un percorso in grassetto o come indirizzo file:// apre il file, come fra v
   // La stessa pulizia vale per ciò che l'assistente chiede di aprire.
   require(join(ROOT, 'src', 'shared', 'urlNav.js'));
   assert.equal(globalThis.SN_URL_NAV.percorsoChiesto(`**${p}**`), p);
+  assert.equal(globalThis.SN_URL_NAV.percorsoChiesto(`__${p}__`), p);
+  // Un nome coi trattini bassi intorno e senza la forma di un percorso resta com'è.
+  assert.equal(globalThis.SN_URL_NAV.pulisciPercorso('__pycache__'), '__pycache__');
 });
 
 test('un nome che ha già un punto, chiesto senza estensione, apre l\'unico file che si chiama così', async () => {

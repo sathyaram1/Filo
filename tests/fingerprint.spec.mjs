@@ -457,6 +457,19 @@ async function profiloFunzioni() {
     startRendering: OfflineAudioContext.prototype.startRendering,
     renderedBuffer: Object.getOwnPropertyDescriptor(OfflineAudioCompletionEvent.prototype, 'renderedBuffer').get,
     fnToString: Function.prototype.toString,
+    // #1826: le strade nuove (fotogramma video, bitmap, flusso del canvas, finestra vuota).
+    videoFrame: VideoFrame,
+    createImageBitmap: window.createImageBitmap,
+    captureStream: HTMLCanvasElement.prototype.captureStream,
+    open: window.open,
+  };
+  const desc = (o, k) => { const d = Object.getOwnPropertyDescriptor(o, k); return d && Object.keys(d).map((x) => x + ':' + (typeof d[x] === 'function' ? 'fn' : d[x] === VideoFrame.prototype ? 'proto' : String(d[x]))).join(','); };
+  const extra = {
+    finestra: ['VideoFrame', 'createImageBitmap', 'open'].map((k) => desc(window, k)),
+    prototipo: desc(VideoFrame, 'prototype'),
+    costruttore: VideoFrame.prototype.constructor === VideoFrame,
+    costruttoreDescr: desc(VideoFrame.prototype, 'constructor'),
+    chiaviFinestra: Object.getOwnPropertyNames(window).filter((k) => ['VideoFrame', 'createImageBitmap', 'open'].includes(k)).join(','),
   };
   const out = {};
   for (const [k, f] of Object.entries(voci)) {
@@ -474,6 +487,7 @@ async function profiloFunzioni() {
     ordine: Object.getOwnPropertyNames(OfflineAudioCompletionEvent.prototype).join(','),
   };
   try { rb.get.call({}); out.renderedBufferSuAltro = 'ok'; } catch (e) { out.renderedBufferSuAltro = e.constructor.name; }
+  out.extra = extra;
   return out;
 }
 

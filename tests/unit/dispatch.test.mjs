@@ -8,12 +8,13 @@
 //   - preflight / interruttore master
 //
 // La SCELTA del lavoro non vive più qui: la fa il server col biglietto
-// (SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
+// (docs/SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
 // filo-security/functions/src/routine/select.js, coi suoi test).
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, isAbsolute } from 'node:path';
@@ -99,7 +100,7 @@ const {
 const { readRole } = await import('../../scripts/lib/routine-role.mjs');
 
 // (Qui vivevano i test di classifyReview, chooseBucket e reconcileState: la
-// scelta del lavoro è del server dal ridisegno — SPEC-RIDISEGNO-MAX.md §1 — e
+// scelta del lavoro è del server dal ridisegno — docs/SPEC-RIDISEGNO-MAX.md §1 — e
 // le sue regole sono testate in filo-security, functions/test/routine-select.)
 
 // ─── Transizioni di stato ─────────────────────────────────────────────────────
@@ -179,17 +180,17 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
   const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
   const fix = verifierReplyText({
     outcome: 'fix',
-    phase2: { findings: [{ level: 2, text: 'rotto' }], derived: [{ level: 0, text: 'raro' }], budgets: { cap2: { cap: 5, used: 1, left: 4 } }, instructions: 'FASE 2 — correggi' },
+    phase2: { findings: [{ level: 2, text: 'rotto' }], derived: [{ level: 0, text: 'raro' }], budgets: { cap2: { cap: 5, used: 1, left: 4 } }, instructions: 'FASE 2 — il testo del server' },
   });
   assert.match(fix, /c'è da correggere/);
   assert.match(fix, /\[2i\] rotto/);
   assert.match(fix, /\[0i\] raro/);
   assert.match(fix, /cap2: 4 giri residui su 5/);
-  assert.match(fix, /FASE 2 — correggi/);
+  assert.match(fix, /FASE 2 — il testo del server/);
   // Il testo della fase 2 è dell'owner e può tacerla: la regola che ferma la stampa lo strumento.
   assert.match(fix, /--record-fixed <id> "<report>" --domanda <file\.json>/);
   assert.doesNotMatch(fix, /--segnala/, 'il server non compone domande da un markdown (#1790)');
-  assert.ok(fix.indexOf('FERMA il lavoro') > fix.indexOf('FASE 2 — correggi'), 'dopo le istruzioni, non al loro posto');
+  assert.ok(fix.indexOf('FERMA il lavoro') > fix.indexOf('FASE 2 — il testo del server'), 'dopo le istruzioni, non al loro posto');
   assert.match(verifierReplyText({ outcome: 'pass', derived: { num: '#42.1' } }), /#42\.1/);
   assert.match(verifierReplyText({ outcome: 'stop', blocking: [{ level: 3, text: 'grave' }] }), /si ferma[\s\S]*\[3i\] grave/);
 
@@ -457,7 +458,7 @@ test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', 
 });
 
 test('emit: un giro che non lavora non lascia una firma di lavoro', () => {
-  // I ruoli `idle`/`off` non esistono più (SPEC-RIDISEGNO-MAX.md §12: coda
+  // I ruoli `idle`/`off` non esistono più (docs/SPEC-RIDISEGNO-MAX.md §12: coda
   // vuota o interruttore spento = exit 2 alla richiesta di biglietto, prima
   // dello spawn): l'unico giro che non lavora è il guasto, e il marcatore del
   // giro prima non deve sopravvivergli — finirebbe nella provenienza del primo
@@ -1046,7 +1047,7 @@ test('vociRaw: file, stato e blob da guardare; il blob vecchio per un file tolto
 
 // ─── teardown ─────────────────────────────────────────────────────────────────
 
-// ─── Ruolo unico resolver + contratto comune (SPEC-RIDISEGNO-MAX.md §12) ──────
+// ─── Ruolo unico resolver + contratto comune (docs/SPEC-RIDISEGNO-MAX.md §12) ──────
 
 test('buildPayload: ogni caso di lavorazione si dichiara, e combacia col testo che riceve', () => {
   const nw = buildPayload({ role: 'new-work', id: 'a', num: '7' }, { feedback: { text: 't' } });
@@ -1145,7 +1146,9 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   const istruzioni = ruoloConsegnato(JSON.parse(out));
   const t = istruzioni.replace(/\s+/g, ' ');
   assert.match(t, /Ruolo: secaudit/);
-  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> <pass\|fail> --nota <file\.md>/);
+  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> pass --nota <file\.md>/);
+  // #3142: un fail porta anche i motivi in forma chiusa.
+  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
   assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
   assert.match(t, /Su \*\*pass\*\* il seguito è del server: fa girare gli unit sul risultato della fusione/);
   assert.match(t, /rilascio del biglietto/);
@@ -1230,7 +1233,7 @@ test('usageText: elenca tutti i comandi, compresa la scorta --ticket', () => {
 // da lì basta aprirlo e leggere la prima riga. Le formule stanno in
 // `tests/helpers/formule-vietate.mjs`, che questa camminata non legge — se
 // stessero qui, l'elenco sarebbe la frase che vieta (feedback #565).
-test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche quelle dei titoli', async () => {
+test('ogni riga dei file di prova passa le formule vietate, ogni titolo quelle dei titoli e ogni messaggio dei controlli quelle degli annunci', async () => {
   const { readdirSync, readFileSync: read } = await import('node:fs');
   const { join } = await import('node:path');
   const { colpeDelFile } = await import('../helpers/formule-vietate.mjs');
@@ -1245,7 +1248,7 @@ test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche 
     }
   };
   cammina(TESTS);
-  assert.deepEqual(colpevoli, [], `righe da riscrivere (il seguito del giro non si anticipa):\n  ${colpevoli.join('\n  ')}`);
+  assert.deepEqual(colpevoli, [], `righe da riscrivere:\n  ${colpevoli.join('\n  ')}`);
 });
 
 // Le istruzioni della correzione arrivano dal server DOPO la critica: se
@@ -1383,7 +1386,7 @@ test('CLI #565: un esito senza motivo non si registra (e «fail» da sola non pr
 
 test('#507: il ramo lo dice il biglietto, e le fini di giro sigillano', () => {
   const qui = fileURLToPath(new URL('.', import.meta.url));
-  const dispatchSrc = readFileSync(resolve(qui, '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatchSrc = sorgenteDispatch(resolve(qui, '..', '..'));
   // Lo stato locale è un residuo di questa macchina: se torna a battere il ramo
   // del biglietto, un worker può essere posizionato sul ramo di un tentativo
   // precedente ignorando quello assegnato dal server.

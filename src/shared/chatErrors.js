@@ -43,7 +43,7 @@
 //     l'indirizzo e l'etichetta non vengono riscritti uno per riquadro.
 //   SN_CHAT_ERRORS.fraseNessunHost({ modello, funzione, motivo, rimedio })
 //     → la frase di un modello che nessun host ammesso serve (#828), la stessa ovunque; anche quella di un modello
-//       che coi crediti di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
+//       che con la chiave di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
 //
 // Logica PURA: niente I/O, niente Electron → unit-testabile.
 
@@ -187,7 +187,7 @@
   // muta per chi la legge da un sito qualunque (#663).
   const RIMEDIO_PAGINE = {
     // Vero con e senza chiave propria (#830.3): chi non ce l'ha qui la mette.
-    crediti: { url: 'filo://credits/credits.html', label: 'Apri Crediti', title: 'Metti o controlla la chiave OpenRouter' },
+    crediti: { url: 'filo://credits/credits.html', label: 'Apri Uso di Filo', title: 'Metti o controlla la chiave OpenRouter' },
     opzioni: { url: 'filo://options/options.html', label: 'Apri Opzioni', title: 'Scegli il modello per questa funzione' },
     preferenze: { url: 'filo://preferences/preferences.html#sec-lunghezza', label: 'Apri Preferenze', title: 'Cambia quanto può essere lunga una risposta' },
     voce: { url: 'filo://preferences/preferences.html#sec-lettura', label: 'Apri Preferenze', title: 'Scegli o scrivi la voce di lettura' },
@@ -229,8 +229,8 @@
     if (!quanti) return NESSUN_HOST_MOTIVO;
     return `${NESSUN_HOST_MOTIVO}. ${quanti > 1 ? 'Lo servono' : 'Lo serve'} solo ${testo}, che Filo esclude`;
   }
-  // Coi crediti di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
-  const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e coi crediti di Filo è una condizione';
+  // Con la chiave di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
+  const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione';
   // Voce e dettatura sanno anche quali host conservano, e se il router potrebbe sceglierne uno fra altri che no.
   function motivoNessunHost(err) {
     const reason = err && err.reason;
@@ -239,9 +239,9 @@
     const loro = quanti > 1 ? ['Lo servono', 'si impegnano', 'loro'] : ['Lo serve', 'si impegna', 'lui'];
     if (reason === 'zdr') return quanti ? `${NESSUN_HOST_ZDR}. ${loro[0]} solo ${testo}, che non ${loro[1]} a non conservarli` : NESSUN_HOST_ZDR;
     if (reason === 'zdrmixed') {
-      return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Coi crediti di Filo è una condizione` : NESSUN_HOST_ZDR;
+      return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Con la chiave di Filo è una condizione` : NESSUN_HOST_ZDR;
     }
-    if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e coi crediti di Filo è una condizione';
+    if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e con la chiave di Filo è una condizione';
     return motivoHostEsclusi(err && err.hosts);
   }
   // Un modello da comprare solo dal produttore (#904) che il produttore adesso non serve (#829): nessun altro host lo può.
@@ -249,9 +249,9 @@
     const n = breve(nome, 60);
     return `questo modello lo serve solo ${n || 'il suo produttore'}, e adesso non risponde`;
   }
-  // Coi crediti di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
+  // Con la chiave di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
   // rifiutata e i crediti non possono subentrare. Il rimedio offre prima la chiave, poi un altro modello.
-  const MOTIVO_CREDITI = 'coi crediti di Filo questo modello non si usa';
+  const MOTIVO_CREDITI = 'con la chiave di Filo questo modello non si usa';
   function motivoCrediti(ripiego) {
     return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CREDITI}` : MOTIVO_CREDITI;
   }
@@ -261,7 +261,7 @@
     gestione: ', o scegline un altro in Gestione → Automazioni, fra i Modelli di supporto.',
   };
   function rimedioCrediti(dove, ripiego) {
-    const chiave = ripiego ? 'Controlla la tua chiave nella pagina Crediti' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti';
+    const chiave = ripiego ? 'Controlla la tua chiave nella pagina Uso di Filo' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo';
     return chiave + (ALTRO_MODELLO_CREDITI[dove] || ALTRO_MODELLO_CREDITI.opzioni);
   }
   // Il rimedio per dove si sceglie il modello ('opzioni' | 'predefiniti' | 'gestione'); se l'ha pagata la chiave
@@ -406,31 +406,18 @@
         return `OpenRouter ha bloccato questa richiesta per la moderazione dei contenuti (la tua chiave è a posto): cambia il testo, o scegli un modello senza moderazione ${DOVE_ALTRO_MODELLO}.`;
       }
       if (st === 401 || st === 403) {
-        return 'il servizio AI ha rifiutato la tua chiave API: controlla che sia giusta (e ancora valida) nella pagina Crediti.';
+        return 'il servizio AI ha rifiutato la tua chiave API: controlla che sia giusta (e ancora valida) nella pagina Uso di Filo.';
       }
-      // 402 (#598): il tetto della chiave è esaurito. Con la chiave personale
-      // di Filo sono i crediti finiti; con una chiave propria è il conto
-      // OpenRouter dell'utente. Non si ritenta: OpenRouter rifiuta finché il
-      // tetto non sale (i crediti del giorno dopo, o una ricarica).
-      // Chi tiene le chiavi (nel main) sa quale chiave è stata rifiutata, se
-      // c'era un portafoglio e quanti crediti arrivano domani, e lascia la
-      // frase già scritta sull'errore (userMessage). Senza, si ragiona con
-      // quello che l'errore porta: la chiave con cui si era partiti e se il
-      // ripiego sulla personale c'è stato e ha fallito (#629).
+      // 402: con la chiave personale è il limite della settimana (#3148), con una chiave propria il conto OpenRouter
+      // dell'utente. Non si ritenta: OpenRouter rifiuta fino all'azzeramento o a una ricarica. Chi tiene le chiavi
+      // (nel main) lascia la frase già scritta sull'errore (userMessage); senza, si ragiona con quello che l'errore porta.
       if (st === 402) {
         if (e && typeof e.userMessage === 'string' && e.userMessage) return e.userMessage;
-        const src = e && e.keySource;
         const fb = e && e.keyFallback;
-        if (fb && fb.failed) {
-          return 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito) e anche i crediti di Filo sono finiti: ricarica il tuo conto OpenRouter, oppure aspetta i crediti di domani.';
+        if (W && typeof W.outOfCreditsMessage === 'function') {
+          return W.outOfCreditsMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
         }
-        if (src === 'own') {
-          return 'la tua chiave OpenRouter non ha più credito: ricarica il tuo conto OpenRouter, oppure riscatta un invito nella pagina Crediti per usare i crediti di Filo.';
-        }
-        if (src === 'personal') {
-          return 'i crediti di Filo sono finiti: puoi aspettare quelli di domani, oppure mettere una tua chiave OpenRouter nella pagina Crediti.';
-        }
-        return 'i crediti sono finiti: puoi aspettare quelli di domani, oppure mettere una tua chiave OpenRouter nella pagina Crediti. Se usi già una chiave tua, è il suo credito a essere esaurito.';
+        return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
       if (st === 429 || st >= 500) {
         return 'il servizio AI è momentaneamente sovraccarico o non disponibile. Riprova tra qualche minuto.';
@@ -615,7 +602,9 @@
 
   // L'involucro JSON di una risposta (Aiuto, mazzi): da solo, su righe sue o in un recinto ```json, anche con una frase
   // attorno («Certo!\n```json\n{…}\n```»). Un oggetto in mezzo a una frase è un esempio, e la risposta è prosa (#1302).
-  function involucroIntero(raw) {
+  // Con una frase sulla stessa riga da un lato solo («Certo! {…}», «{…} Spero ti sia utile!») è l'involucro se porta
+  // uno dei `campi` della superficie: un esempio qualunque in coda a una frase resta prosa (#1302.2).
+  function involucroIntero(raw, campi = []) {
     let s = String(raw || '').trim();
     const recinto = /```(?:json)?[ \t]*\n([\s\S]*?)\n?[ \t]*```/i.exec(s);
     if (recinto) s = recinto[1].trim();
@@ -624,12 +613,15 @@
     if (a < 0 || b < a) return null;
     const prima = s.slice(0, a);
     const dopo = s.slice(b + 1);
-    if ((prima.trim() && !/\n[ \t]*$/.test(prima)) || (dopo.trim() && !/^[ \t]*\n/.test(dopo))) return null;
+    const primaInRiga = !!prima.trim() && !/\n[ \t]*$/.test(prima);
+    const dopoInRiga = !!dopo.trim() && !/^[ \t]*\n/.test(dopo);
+    if (primaInRiga && dopoInRiga) return null;
     s = s.slice(a, b + 1);
-    try {
-      const o = JSON.parse(s);
-      return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
-    } catch (_) { return null; }
+    let o = null;
+    try { o = JSON.parse(s); } catch (_) { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    if ((primaInRiga || dopoInRiga) && !(Array.isArray(campi) && campi.some((k) => Object.prototype.hasOwnProperty.call(o, k)))) return null;
+    return o;
   }
 
   // Il testo da mostrare di una risposta che doveva essere un involucro JSON e non si legge (#1302). Solo se il tetto
@@ -657,6 +649,12 @@
     const rifiutata = Boolean(e && (e.keyRefused || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(e))));
     return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}) };
   }
+  // Tutto quello che di un errore del main viaggia in una risposta `{ ok: false }` verso una pagina: il rimedio e i
+  // dettagli del tetto, senza i campi vuoti. Chi ne tiene una copia resta indietro alla prossima aggiunta (#1302.2).
+  function rimedioDellErrore(e) {
+    const r = perIlRimedio(e);
+    return { ...(r.code ? { code: r.code } : {}), ...(r.keyRefused ? { keyRefused: true } : {}), ...dettagliDelTetto(e) };
+  }
 
   // La voce naturale che non risponde (#1344.1, #1344.2): la frase già scritta per l'utente o quella della chiave
   // rifiutata; '' per un guasto qualunque, che ogni superficie dice a modo suo. `rimedio` dà il tasto della pagina.
@@ -673,7 +671,7 @@
   }
 
   global.SN_CHAT_ERRORS = {
-    perIlRimedio, sintesiNonRiuscita,
+    perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
     friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
     MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato,

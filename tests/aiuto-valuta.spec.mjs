@@ -275,7 +275,7 @@ test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto 
   }
   // Senza «Valuta» la conversazione resta dell'Aiuto, col suo modello.
   await page.mouse.click(700, 500, { button: 'right' });
-  await menuDi(page).voce('Aiuto').click();
+  await menuDi(page).voce('Chiedi a Filo').click();
   const A = await paginaDellAiuto(app, page);
   await A.fill('.sn-sidebar-input textarea', 'ciao');
   await A.press('.sn-sidebar-input textarea', 'Enter');

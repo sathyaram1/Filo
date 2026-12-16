@@ -6,8 +6,9 @@
 // dall'utente in una chat che non ha letto la pagina invece esce. In fondo la sentinella: i
 // segreti finti messi nello storage non arrivano mai al prompt, nemmeno se un comando li stampa.
 
-import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { electron } from './helpers/electronAlTurno.mjs';
+import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { electron as electronVero } from './helpers/electronAlTurno.mjs';
+import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { cartellaInCasa, cartellaTemporanea } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
@@ -19,6 +20,10 @@ import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { turnoDellAiuto } from './helpers/turniDellAiuto.mjs';
 import { paginaDellAiuto, statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
+
+// Le prove «dopo un riavvio» vogliono il registro sul disco, che c'è solo con un portachiavi (#1550).
+const test = base.extend({ app: async ({ app }, use) => { await portachiaviFinto(app); await use(app); } });
+const electron = { launch: async (opts) => { const a = await electronVero.launch(opts); await portachiaviFinto(a); return a; } };
 
 const CODICE = '482913';
 const PAGINA_OTP = `<!doctype html><html><head><title>Banca Esempio</title></head>
@@ -981,7 +986,9 @@ test('la password che Filo propone si usa al messaggio dopo: non l’ha letta da
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ti propongo' })).toBeVisible({ timeout: 20_000 });
   const comando = { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo Tr7#kq29Lm' }) }] };
-  await modelloFinto(app, { giri: [comando, { text: 'Eccola nel terminale.' }] });
+  // #533 — l'uscita del comando è una lettura: la richiesta dichiara prima il terminale, e il messaggio dopo lo eredita.
+  const dichiara = { id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["computer"]}' };
+  await modelloFinto(app, { giri: [{ toolCalls: [dichiara, ...comando.toolCalls] }, { text: 'Eccola nel terminale.' }] });
   await page.locator('#input').fill('ok, scrivila nel terminale così la copio');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccola nel terminale.' })).toBeVisible({ timeout: 20_000 });

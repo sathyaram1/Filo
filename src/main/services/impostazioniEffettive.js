@@ -7,6 +7,7 @@ const { ownerSlotFor } = require('./resolveSupportModel');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriSicurezza = require('./contatoriSicurezza');
 const ContatoriServizio = require('./contatoriServizio');
+require('../../shared/numeri.js');
 const FiloParla = require('./filoParla');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
@@ -227,9 +228,20 @@ function buildAttemptChain(settings, modelRef, action) {
 
   // Stesso ordine di fornitori di SN_CONST.canServeAction: se le due liste
   // divergono, «pronto» e «servibile» si contraddicono in silenzio (#663).
-  const out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
+  let out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
+  let leggera = out.length ? voceLeggera(settings, action) : null;
+  // Spenta vale per ciò che parte da solo: chiesta di persona, parte col ragionamento più basso (§ 6.3).
+  if (leggera && leggera.spenta) {
+    if (!require('./suRichiesta').richiesta()) throw spentaInLeggera(action);
+    leggera = { reasoning: 'off' };
+  }
+  if (leggera) out = globalThis.SN_PROFILO_LEGGERO.applica(out, leggera);
   if (!out.length) {
-    const e = new Error(I18n.t('err_no_api_key'));
+    // Senza chiave la frase dice perché: in lista d'attesa, o l'accesso ancora in preparazione (#3148).
+    let frase = '';
+    try { frase = globalThis.SN_INGRESSO_MAIN?.fraseSenzaChiave() || ''; } catch (_) {}
+    if (!globalThis.SN_INGRESSO_LIBERO) require('../../shared/ingressoLibero');
+    const e = new Error(frase || globalThis.SN_INGRESSO_LIBERO.FRASE_PREPARA);
     e.code = 'NO_API_KEY';
     throw e;
   }
@@ -254,6 +266,32 @@ function buildAttemptChain(settings, modelRef, action) {
   // I modelli che l'interruttore ha cambiato: li contano i contatori del servizio (#1472) quando la catena parte davvero.
   if (pesiAperti) Object.defineProperty(out, 'pesiAperti', { value: pesiAperti, enumerable: false });
   return out;
+}
+
+// Modalità leggera (#3148 § 6): solo sulla chiave personale di Filo, e solo finché il limite dice che è accesa; il
+// profilo è quello di config/models, o la partenza del codice. null = come il normale.
+function leggeraPer(settings) {
+  const M = globalThis.SN_LIMITE_MAIN;
+  if (!globalThis.SN_PROFILO_LEGGERO || !M || typeof M.leggeraAdesso !== 'function') return false;
+  const personale = personalOpenrouterKey();
+  if (!personale || ((settings && settings.apiKeys) || {}).openrouter !== personale) return false;
+  try { return M.leggeraAdesso() === true; } catch (_) { return false; }
+}
+function voceLeggera(settings, action) {
+  if (!action || !leggeraPer(settings)) return null;
+  const P = globalThis.SN_PROFILO_LEGGERO;
+  let raw;
+  try { raw = Defaults.get().profiloLeggero; } catch (_) { raw = undefined; }
+  return P.voce(P.profiloDa(raw), action);
+}
+// Una funzione spenta dal profilo non parte: chi l'ha avviata da sola lo ignora, chi la mostra legge una frase vera.
+function spentaInLeggera(action) {
+  let giorno = '';
+  try { giorno = globalThis.SN_LIMITE_MAIN.stato().giorno || ''; } catch (_) {}
+  const e = new Error(`In modalità leggera «${actionLabelForSettings(action)}» è in pausa${giorno ? ` fino a ${giorno}` : ''}.`);
+  e.code = 'SPENTA_IN_LEGGERA';
+  e.action = action || '';
+  return e;
 }
 
 // Istruzioni di routing (chi NON deve servire + ordinamento) da allegare a una
@@ -317,26 +355,20 @@ function noteServedProvider(settings, action, result) {
 }
 
 // Un avviso per host e motivo, in coda finché la pagina in vista lo prende: la pausa di dieci minuti parte da lì (#1478.1).
-const AvvisiFuoriPolitica = require('./avvisiFuoriPolitica').crea({ manda: (m) => broadcastToTabs(m) });
+const { componiFuoriPolitica, crea: creaAvvisiFuoriPolitica } = require('./avvisiFuoriPolitica');
+const AvvisiFuoriPolitica = creaAvvisiFuoriPolitica({ manda: (m) => broadcastToTabs(m) });
 // Tornati su Filo dalla barra delle schede, o su una scheda scelta da lì, la pagina non riceve il fuoco: li si ripropone.
 globalThis.SN_AVVISI_FUORI_POLITICA = AvvisiFuoriPolitica;
 try { require('electron').app.on('browser-window-focus', () => AvvisiFuoriPolitica.riproponi()); } catch (_) {}
 function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
   const chiave = `${why}|${SN_CONST.normalizeProviderName(servedBy)}`;
   AvvisiFuoriPolitica.avvisa(chiave, () => {
-    let text;
-    if (why === 'not-producer') {
-      const regola = SN_CONST.producerOnlyRule(model);
-      text = I18n.t('toast_served_not_producer', servedBy, (regola && regola.nome) || 'il suo produttore');
-    } else {
-      text = I18n.t(settings && settings.openWeightsOnly === true ? 'toast_open_weights_violated' : 'toast_served_excluded', servedBy);
-    }
-    const segnala = I18n.t('segnala_fuori_politica', actionLabelForSettings(action), model || '—', servedBy);
-    const pesiAperti = why !== 'not-producer' && settings && settings.openWeightsOnly === true;
-    return {
-      messaggio: { type: MSG.SHOW_TOAST, text, duration: 8000, segnala },
-      alMostrare: pesiAperti ? () => globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:pesi_aperti_violati') : null,
-    };
+    const regola = why === 'not-producer' ? SN_CONST.producerOnlyRule(model) : null;
+    return componiFuoriPolitica({
+      why, openWeightsOnly: !!(settings && settings.openWeightsOnly === true), servedBy, model,
+      azione: actionLabelForSettings(action), produttore: regola && regola.nome, tipo: MSG.SHOW_TOAST,
+      t: (...a) => I18n.t(...a), conta: (k) => globalThis.SN_CONTATORI_MAIN?.erroreVisto(k),
+    });
   });
 }
 
@@ -398,7 +430,7 @@ function righeModelli(settings, effettive, listino = null, fuori = null) {
   const registroModelli = Object.entries(reg).filter(([nick]) => !esclusi[nick]).map(([nick, e]) => {
     const vero = (e && (e.model || e.openrouter)) || '?';
     const p = listino && globalThis.SN_STIMA_COSTO ? globalThis.SN_STIMA_COSTO.prezzoDi(listino, vero) : null;
-    const usd = (x) => `$${(x * 1e6).toFixed(2)}`;
+    const usd = (x) => globalThis.SN_NUMERI.dollari(x * 1e6);
     const prezzo = p ? `, ${usd(p.prompt)} entrata / ${usd(p.completion)} uscita per milione di token` : '';
     const chi = R ? `; servito da: ${R.fornitore({ ...e, model: vero }, effettive)}; ragionamento: ${R.ragionamento(e)}` : '';
     return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}${chi}`;
@@ -488,7 +520,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   try { require('../movimento').segui(merged); } catch (_) {}
   try { require('../popup-menu').segui(merged); } catch (_) {}
-  try { require('../stratoDelMenu').segui(merged); } catch (_) {}
+  try { require('../tastieraSchermo').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
@@ -498,6 +530,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     const t = merged.theme;
     nativeTheme.themeSource = t === 'dark' ? 'dark' : t === 'light' ? 'light' : 'system';
   } catch (_) {}
+  // Dopo il tema nativo: con «come il sistema» il colore si legge da lì.
+  try { require('../sfondoDelTema').segui(merged); } catch (_) {}
   try {
     for (const w of BrowserWindow.getAllWindows()) {
       if (w._filoTabs && typeof w._filoTabs.setSecurity === 'function') {
@@ -545,6 +579,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     for (const w of BrowserWindow.getAllWindows()) w._filoTabs?.riapplicaListaBloccati?.({ mentreScrive });
   } catch (_) {}
   try { require('./downloads').configureFromSettings(merged); } catch (_) {}
+  try { require('./altreApp').seguiImpostazioni(merged); } catch (_) {}
   try { FiloParla.configura(merged); } catch (_) {}
   return merged;
 }
@@ -552,11 +587,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
 // I default di alcuni token cambiano fra chiaro e scuro: la verifica di leggibilità
 // (#146.4) deve confrontare i valori del tema giusto.
 function resolveTheme(settings) {
-  const t = settings && settings.theme;
-  if (t === 'dark') return 'dark';
-  if (t === 'light') return 'light';
-  try { return require('electron').nativeTheme.shouldUseDarkColors ? 'dark' : 'light'; }
-  catch (_) { return 'light'; }
+  return require('../sfondoDelTema').temaRisolto(settings || null);
 }
 
 module.exports = {
@@ -567,6 +598,7 @@ module.exports = {
   modelliInUso,
   modelForAction,
   buildAttemptChain,
+  leggeraPer,
   providerRouting,
   openWeightsBlockReason,
   AvvisiFuoriPolitica,

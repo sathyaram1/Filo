@@ -28,8 +28,6 @@ async function useFakeKey(app) {
       apiKeys: { openrouter: 'k-test' },
       models: {
         [C.ACTIONS.FILO_CHAT]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash',
-        [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
         [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
@@ -45,7 +43,6 @@ async function stubAgents(app) {
     globalThis.__chatPrompts = [];
     const reply = (messages) => {
       const all = JSON.stringify(messages || []);
-      if (all.includes('integrare le nuove lezioni')) return 'PROFILO:\nAnna, insegnante.\n\nPREFERENZE:\nRisposte brevi.';
       if (all.includes('analizzare l')) return 'NESSUNA';
       if (all.includes('preparare la dashboard')) return JSON.stringify({ message: 'Buongiorno.', suggestions: [] });
       // Il correttore rilegge anche il campo della home: un testo incollato lo sveglia prima dell'invio.
@@ -185,8 +182,7 @@ test.describe('utente già accolto', () => {
   test('nell’intervista rifatta il modello non vede la memoria; la chat della carbonara sì, prima e dopo', async ({ app, shell, openTab }) => {
     test.setTimeout(150_000);
     await app.evaluate(async () => {
-      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.' });
-      await globalThis.SN_FILO_MEMORY.appendLesson('Ha prenotato un volo per Lisbona.');
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
     });
     const carb = await carbonara(app, shell);
     const ultimo = () => app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1]);
@@ -221,8 +217,7 @@ test.describe('utente già accolto', () => {
   test('nell’intervista rifatta la memoria si legge quando la chiede l’utente, e una riga si toglie', async ({ app, shell, openTab }) => {
     test.setTimeout(150_000);
     await app.evaluate(async () => {
-      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico.\nHa un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.' });
-      await globalThis.SN_FILO_MEMORY.appendLesson('Ha prenotato un volo per Lisbona.');
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico.\nHa un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
     });
     await pronta(app, shell);
     const intervista = await intervistaRifattaAltrove(app, shell, openTab);
@@ -550,7 +545,7 @@ test.describe('utente nuovo', () => {
     text: 'Piacere Anna. Come vuoi che ti scriva?',
     actions: [{ type: 'SALVA_LEZIONE', testo: ANNA }, { type: 'ONBOARDING', spunta: ['profilo'] }],
   };
-  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer().then((b) => b.map((l) => l.text)));
+  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => Object.values(m).join('\n').split('\n')));
 
   test('alla prima risposta niente popup: la riga corta dice cosa Filo ricorderà, e Annulla lo toglie', async ({ app, shell }) => {
     test.setTimeout(150_000);

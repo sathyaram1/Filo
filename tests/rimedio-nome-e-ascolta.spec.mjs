@@ -83,7 +83,7 @@ async function scarica(nome, { shell, openTab, testServer }) {
 }
 
 // Senza invito la voce non c'è (nessun modello raggiungibile): la frase senza tasto restava coi crediti finiti.
-test('pagina Download, coi crediti finiti: «Dai un nome sensato» dice perché e «Apri Crediti» porta lì', async ({ app, shell, openTab, testServer }) => {
+test('pagina Download, coi crediti finiti: «Dai un nome sensato» dice perché e «Apri Uso di Filo» porta lì', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const chiudi = await scarica('scan_00412.pdf', { shell, openTab, testServer });
   try {
@@ -93,9 +93,9 @@ test('pagina Download, coi crediti finiti: «Dai un nome sensato» dice perché 
     await riga.click({ button: 'right' });
     await menuDi(dl).scegli('Dai un nome sensato');
     const stato = dl.locator('.sn-rinomina .sn-rinomina-stato');
-    await expect(stato).toContainText('crediti', { timeout: 15000 });
+    await expect(stato).toContainText('non ha più credito', { timeout: 15000 });
     const tasto = stato.locator('.sn-rinomina-rimedio');
-    await expect(tasto).toHaveText('Apri Crediti');
+    await expect(tasto).toHaveText('Apri Uso di Filo');
     await dl.locator('.sn-rinomina').screenshot({ path: join(SHOTS, '1344-2-nome-download.png') });
     await tasto.click();
     await siApre(app, 'filo://credits');
@@ -120,8 +120,8 @@ test('file trovato in chat nella home, coi crediti finiti: «Dai un nome sensato
     await chip.click({ button: 'right' });
     await menuDi(page).scegli('Dai un nome sensato');
     const stato = page.locator('.sn-rinomina .sn-rinomina-stato');
-    await expect(stato).toContainText('crediti', { timeout: 15000 });
-    await expect(stato.locator('.sn-rinomina-rimedio')).toHaveText('Apri Crediti');
+    await expect(stato).toContainText('non ha più credito', { timeout: 15000 });
+    await expect(stato.locator('.sn-rinomina-rimedio')).toHaveText('Apri Uso di Filo');
     await page.locator('.sn-rinomina').screenshot({ path: join(SHOTS, '1344-2-nome-home.png') });
     await stato.locator('.sn-rinomina-rimedio').click();
     await siApre(app, 'filo://credits');
@@ -132,7 +132,7 @@ test('file trovato in chat nella home, coi crediti finiti: «Dai un nome sensato
 });
 
 for (const caso of ['senza invito', 'crediti finiti']) {
-  test(`nome automatico ${caso}: l’avviso «Nessun nome dato» porta «Apri Crediti»`, async ({ app, shell, openTab, testServer, avvisi }) => {
+  test(`nome automatico ${caso}: l’avviso «Nessun nome dato» porta «Apri Uso di Filo»`, async ({ app, shell, openTab, testServer, avvisi }) => {
     test.setTimeout(120_000);
     if (caso === 'senza invito') await senzaChiave(app); else await creditiFiniti(app);
     const pref = await openTab('filo://preferences/preferences.html');
@@ -143,8 +143,8 @@ for (const caso of ['senza invito', 'crediti finiti']) {
       const vista = await avvisi();
       const carta = vista.locator('.shell-notif', { hasText: 'Nessun nome dato' }).last();
       await expect(carta).toBeVisible({ timeout: 20000 });
-      await expect(carta).toContainText(caso === 'senza invito' ? 'invito' : 'crediti');
-      const tasto = carta.locator('.shell-notif-action', { hasText: 'Apri Crediti' });
+      await expect(carta).toContainText('tua chiave');
+      const tasto = carta.locator('.shell-notif-action', { hasText: 'Apri Uso di Filo' });
       await expect(tasto).toBeVisible();
       await carta.screenshot({ path: join(SHOTS, `1344-2-nome-automatico-${caso.replace(' ', '-')}.png`) });
       await tasto.click();
@@ -154,16 +154,16 @@ for (const caso of ['senza invito', 'crediti finiti']) {
 }
 
 for (const caso of ['senza invito', 'crediti finiti']) {
-  test(`Preferenze, «Ascolta» ${caso}: la frase leggibile e «Apri Crediti» che porta lì`, async ({ app, openTab }) => {
+  test(`Preferenze, «Ascolta» ${caso}: la frase leggibile e «Apri Uso di Filo» che porta lì`, async ({ app, openTab }) => {
     test.setTimeout(90_000);
     if (caso === 'senza invito') await senzaChiave(app); else await creditiFiniti(app);
     const pref = await openTab('filo://preferences/preferences.html');
     await pref.locator('#ttsModelPreview').click();
     const stato = pref.locator('#ttsModelPreviewStatus');
-    await expect(stato).toContainText(caso === 'senza invito' ? 'invito' : 'crediti', { timeout: 15000 });
+    await expect(stato).toContainText('tua chiave', { timeout: 15000 });
     await expect(stato).not.toContainText(/OpenRouter 402|Insufficient|NO_API_KEY/);
     const tasto = pref.locator('#ttsModelPreviewRimedio');
-    await expect(tasto).toHaveText('Apri Crediti');
+    await expect(tasto).toHaveText('Apri Uso di Filo');
     await pref.locator('#sec-lettura').screenshot({ path: join(SHOTS, `1344-2-ascolta-${caso.replace(' ', '-')}.png`) });
     await tasto.click();
     await siApre(app, 'filo://credits');

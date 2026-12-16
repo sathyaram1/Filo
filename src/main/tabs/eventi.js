@@ -385,6 +385,10 @@ class EventiSchede {
         console.log(`[tab:${tab.id.slice(0, 6)}:${tag}] ${message}${src}`);
       });
     }
+    // Gli errori della pagina partono col feedback mandato da qui (#2117).
+    wc.on('console-message', (d) => {
+      if (d && d.level === 'error') require('../services/diagnosiFeedback').erroreDellaPagina(wc, d);
+    });
     // #327 — senza questo una navigazione fallita lascia la scheda bianca su chrome-error://:
     // si carica la pagina d'errore interna. -3 (ERR_ABORTED) si ignora, è uno stop voluto.
     wc.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame, pid, rid) => {
@@ -649,6 +653,7 @@ class EventiSchede {
       const cachedIdentity = this._identityColorCache.get(hostOf(url)) || null;
       tab._identitaNota = !!cachedIdentity;
       tab._moduli = null;
+      this._bozzaDopoNavigazione(tab, urlPrima, url);
       this._dopoInvio(tab, url, httpResponseCode);
       tab._improntePrima = [...(tab._impronte ? tab._impronte.values() : [])].flat().slice(-50);
       tab._impronte = null;
@@ -793,7 +798,7 @@ class EventiSchede {
     // ortografici della parola sotto lo zigzag rosso. Li spingiamo al
     // content script perché li mostri nel menu di correzione custom.
     wc.on('context-menu', (_e, params) => {
-      if (this.strato.acceso) this.strato.segnaClic(wc, params);
+      if (this.strato) this.strato.segnaClic(wc, params);
       // «Nascondi questo riquadro» da un riquadro incorporato toglie quello che sta in questo punto (#1813.1).
       segnaTastoDestro(wc, params);
       // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge

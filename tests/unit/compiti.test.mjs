@@ -88,6 +88,7 @@ test('costo: la somma delle chiamate che ne dichiarano uno; nessuna = non si sa,
   assert.equal(K.costoTesto(null), '');
   assert.equal(K.costoTesto(0.004), 'meno di 0,01 $', 'un costo vero non si scrive zero');
   assert.equal(K.costoTesto(1.5, true), 'almeno 1,50 $');
+  assert.equal(K.costoTesto(1234.5), '1.234,50 $', 'il punto delle migliaia anche sopra i mille (#1261)');
   assert.equal(K.costoParziale(fase({ biglietti: [{ costo: 1 }, { costo: null }] })), true);
   assert.equal(K.costoParziale(fase({ biglietti: [{ costo: 1 }], bigliettiTolti: 3 })), true, 'le chiamate non tenute non hanno un costo qui');
   assert.equal(K.costoParziale(fase({ biglietti: [{ costo: 1 }] })), false);

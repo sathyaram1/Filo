@@ -25,11 +25,6 @@ const RIQUADRO_CHE_FINGE = RIQUADRO.replace('</body>', `<input id="campo"><scrip
   }, 500);
 </script></body>`);
 
-const scheda = (app) => app.evaluate(({ BrowserWindow }) => {
-  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-  return tm.activeId;
-});
-
 // Il modello registra il testo che riceve: la risposta è finta, nessuna rete. Senza la spiegazione preparata alla
 // selezione, che manderebbe da sé ogni testo scelto: qui conta solo quello che manda la scorciatoia.
 async function modelloCheRegistra(app) {
@@ -111,22 +106,6 @@ test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc: il menu 
     for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'Escape' });
   });
   await expect(menu).toBeHidden({ timeout: 5000 });
-});
-
-// Il menu dentro la pagina (la riserva, l'interruttore): l'Esc che Filo rimanda va al frame del menu.
-test.describe('col menu dentro la pagina', () => {
-test.use({ stratoDelMenu: false });
-test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo rimanda: il menu della pagina si chiude', async ({ app, openTab, testServer }) => {
-  const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
-  await page.locator('#parola').click({ button: 'right' });
-  const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu).toBeVisible();
-  await page.waitForTimeout(1300);
-  await expect(menu).toBeVisible();
-  const id = await scheda(app);
-  expect(await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs._inoltraEscAllaPagina(x), id)).toBe(true);
-  await expect(menu).toBeHidden({ timeout: 5000 });
-});
 });
 
 // #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. I clic partono dal protocollo del

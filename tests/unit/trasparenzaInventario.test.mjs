@@ -56,6 +56,7 @@ const CARTELLA_DATI = {
   'firmatari-c2pa': { frase: 'l\'elenco dei firmatari riconosciuti delle credenziali sulle immagini' },
   'programmi-video': { frase: 'i programmi per salvare i video in streaming' },
   Dictionaries: { frase: 'i dizionari del correttore ortografico' },
+  componenti: { frase: 'il componente che legge le finestre del computer' },
 };
 
 test('ogni file nella cartella dei dati è nel documento sulla privacy', () => {
@@ -80,7 +81,8 @@ const COLLEZIONI = {
   '/feedback-public/{doc}': { frase: 'Pubblici sono anche i voti' },
   '/counters/{name}': { perche: 'il numero progressivo dei feedback: quanti ne sono arrivati, niente di chi scrive' },
   '/credits/{uid}': { frase: 'Con il login Google c\'è un secondo documento' },
-  '/wallet-usage/{id}': { frase: 'Filo scrive anche un registro d\'uso' },
+  '/wallet-usage/{id}': { frase: 'Il vecchio registro d\'uso' },
+  '/wallet-attesa/{uid}': { frase: 'Se i posti sono finiti, la tua installazione entra in lista' },
   '/contatori-giornalieri/{docId}': { frase: 'Ogni ora Filo manda al server i numeri dell\'ora prima' },
   '/contatori-chiamate/{docId}': { frase: 'Per ogni risposta di un modello, per funzione e modello' },
   '/contatori-finestra/{docId}': { frase: 'Della finestra di Filo, in fasce' },
@@ -92,11 +94,12 @@ const COLLEZIONI = {
   '/contatori-home-pagina/{docId}': { frase: 'La home e quello che Filo fa da solo sulle pagine' },
   '/contatori-servizio/{docId}': { frase: 'Come vanno i modelli, i crediti, l\'accesso e le segnalazioni automatiche' },
   '/contatori-strade/{docId}': { frase: 'Da quale strada parti per fare le cose' },
+  '/contatori-tempi/{docId}': { frase: 'Quanto ci mette Filo a rispondere' },
   '/wallet-accounts/{uid}': { frase: 'tiene un documento con il tuo pseudonimo' },
-  '/wallet-invites/{code}': { frase: 'il codice d\'invito che hai usato' },
-  '/wallet-state/{doc}': { perche: 'l\'esito dell\'ultimo confronto fra registro d\'uso e consumo di OpenRouter' },
+  '/wallet-invites/{code}': { frase: 'con un link d\'invito, e quale' },
+  '/wallet-state/{doc}': { perche: 'l\'esito del giro dei posti: conteggi, uso della settimana per pseudonimo, stima del credito del server' },
   '/wallet-redeem-nets/{hash}': { frase: 'il server segna l\'ora dell\'ingresso sotto un\'impronta della tua connessione' },
-  '/wallet-google-invites/{hash}': { frase: 'serve a dare un solo giro di inviti per account Google' },
+  '/wallet-google-invites/{hash}': { frase: 'serviva a dare un solo giro di inviti per account Google' },
   '/identities/{doc}': { frase: 'nell\'elenco dei mittenti del filtro all\'ingresso' },
   '/attacks/{doc}': { frase: 'con il testo ci sono il codice dell\'installazione, browser e sistema' },
   '/judge-verdicts/{doc}': { perche: 'un registro dei giudizi previsto dalle regole, in cui oggi il server non scrive' },
@@ -125,6 +128,7 @@ const COLLEZIONI = {
   '/compiti-ricorrenti/{id}': { perche: 'i compiti ricorrenti dell\'owner per le routine (testo, cadenza, ultimo rapporto), scritti dal server: niente di chi usa l\'app' },
   '/routine-locali/{doc}': { perche: 'i lavori delle routine fermi, coi motivi, scritti dal server: niente di chi usa l\'app' },
   '/routine-battiti/{doc}': { perche: 'le ore dell\'ultimo contatto delle routine col server, soli numeri' },
+  '/statistiche-giorni/{giorno}': { perche: 'una fotografia al giorno dei feedback aperti e dei lavori fermi, scritta dal server: soli conteggi, niente di chi usa l\'app' },
   '/routines/{email}': { perche: 'le identità delle routine che lavorano i feedback' },
 };
 const CAMPI_PUBBLICI_SCRITTI = {

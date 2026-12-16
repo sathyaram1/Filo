@@ -1,5 +1,5 @@
-// #872 — il quaderno delle memorie: ogni riga sa da quali eventi del filo è nata, il compattatore passa le fonti
-// dalle lezioni alle note, una riga tolta resta nascosta e non torna dallo stesso tratto, una corretta vale subito.
+// #872 — il quaderno delle memorie: ogni riga sa da quali eventi del filo è nata, una riga tolta resta nascosta e non
+// torna dallo stesso tratto, una corretta vale subito. Dalla fase 6 (#1565) una memoria scritta da Filo è subito una riga.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(root, 'src', 'shared', 'constants.js'));
 require(join(root, 'src', 'shared', 'quaderno.js'));
+require(join(root, 'src', 'shared', 'memorie.js'));
 require(join(root, 'src', 'shared', 'filoMemory.js'));
 require(join(root, 'src', 'shared', 'filoEventi.js'));
 
@@ -31,16 +32,7 @@ function disco() {
   return store;
 }
 
-// Il compattatore finto: integra la lezione L1 in PREFERENZE citando il suo segno, come chiede il prompt.
-async function compatta(uscita) {
-  const memory = await M.getMemory();
-  const buf = await M.getLessonsBuffer();
-  const meta = await M.getFonti();
-  const { rif } = Q.perCompattatore(memory, meta, buf);
-  const letto = Q.leggiCompattatore(M.parseCompactorOutput(uscita), { rif, meta, tolte: meta.nascoste, ora: '2026-10-19T10:00:00.000Z' });
-  await M.applicaCompattazione({ patch: letto.patch, righe: letto.righe, usate: buf, inizio: '2026-10-19T10:00:00.000Z' });
-  return letto;
-}
+const righe = async (modulo) => ((await M.quaderno()).moduli.find((m) => m.nome === modulo) || { righe: [] }).righe;
 
 test('il filo dice dove sta un messaggio dal suo evento, anche dopo una fusione, e smette quando la chat se ne va', () => {
   const st = E.nuovoStato();
@@ -60,118 +52,87 @@ test('il filo dice dove sta un messaggio dal suo evento, anche dopo una fusione,
   assert.equal(E.dove(st, 'inesistente'), null);
 });
 
-test('una lezione porta le sue fonti fino alla riga del modulo, con la data in cui è nata', async () => {
+test('una memoria scritta da Filo è subito una riga del suo modulo, con le fonti e la data in cui è nata', async () => {
   disco();
   await M.setMemory({ PROFILO: 'Si chiama Marta', PREFERENZE: '' });
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1', 'ev-f1'] });
-  const [lezione] = await M.getLessonsBuffer();
-  assert.deepEqual(lezione.fonti, ['ev-u1', 'ev-f1']);
-  const letto = await compatta('PROFILO:\nSi chiama Marta (fonti: R1)\n\nPREFERENZE:\nÈ vegetariano (fonti: L1)');
-  assert.deepEqual(letto.scartate, []);
-  assert.deepEqual(await M.getMemory(), { PROFILO: 'Si chiama Marta', PREFERENZE: 'È vegetariano' });
-  const q = await M.quaderno();
-  const pref = q.moduli.find((m) => m.nome === 'PREFERENZE').righe[0];
-  assert.equal(pref.testo, 'È vegetariano');
+  const w = await M.scriviLezione('L’utente è vegetariano.', { fonti: ['ev-u1', 'ev-f1'] });
+  assert.equal(w.scritta, true);
+  assert.equal(w.riga.modulo, 'PREFERENZE', 'senza argomento è una preferenza: come comportarsi con lui');
+  assert.deepEqual(await M.getMemory(), { PROFILO: 'Si chiama Marta', PREFERENZE: 'L’utente è vegetariano.' });
+  const [pref] = await righe('PREFERENZE');
   assert.deepEqual(pref.fonti, ['ev-u1', 'ev-f1']);
-  assert.equal(pref.nata, lezione.ts);
-  assert.deepEqual(q.lezioni, [], 'le lezioni lette dal compattatore escono dal buffer');
-  const marta = q.moduli.find((m) => m.nome === 'PROFILO').righe[0];
+  assert.equal(pref.nata, w.riga.ts);
+  assert.equal((await M.quaderno()).lezioni, undefined, 'non c’è più un gruppo di lezioni da riordinare');
+  const [marta] = await righe('PROFILO');
   assert.deepEqual(marta.fonti, [], 'una riga di prima del quaderno si vede, senza fonti');
+  const doppia = await M.scriviLezione('l’utente è vegetariano.', { fonti: ['ev-u9'] });
+  assert.equal(doppia.scritta, false);
+  assert.equal(doppia.gia, true, 'una cosa che la memoria dice già non si scrive due volte');
 });
 
-test('le lezioni arrivate mentre il compattatore lavorava restano per il giro dopo', async () => {
+test('una riga corretta prende il posto della vecchia e tiene le fonti; una correzione con a capo non passa', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('Prima', { fonti: ['a'] });
-  const memory = await M.getMemory();
-  const buf = await M.getLessonsBuffer();
-  const meta = await M.getFonti();
-  const { rif } = Q.perCompattatore(memory, meta, buf);
-  await M.appendLesson('Arrivata dopo', { fonti: ['b'] });
-  const letto = Q.leggiCompattatore({ PREFERENZE: 'Prima (fonti: L1)' }, { rif, meta, tolte: [] });
-  await M.applicaCompattazione({ patch: letto.patch, righe: letto.righe, usate: buf });
-  assert.deepEqual((await M.getLessonsBuffer()).map((l) => l.text), ['Arrivata dopo']);
-});
-
-test('una riga corretta prende il posto della vecchia, tiene le fonti e il compattatore la riporta com’è', async () => {
-  disco();
-  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1'] });
-  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
+  await M.scriviLezione('È vegetariano', { fonti: ['ev-u1'] });
   assert.equal(await M.editLine({ modulo: 'PREFERENZE', riga: 'È vegetariano' }, 'È vegano'), true);
   assert.equal((await M.getMemory()).PREFERENZE, 'È vegano', 'il prompt del messaggio dopo la legge da qui');
-  const riga = (await M.quaderno()).moduli.find((m) => m.nome === 'PREFERENZE').righe[0];
+  const [riga] = await righe('PREFERENZE');
   assert.deepEqual(riga.fonti, ['ev-u1']);
   assert.ok(riga.corretta);
-  const { moduli } = Q.perCompattatore(await M.getMemory(), await M.getFonti(), []);
-  assert.match(moduli, /\[R\d+\] È vegano \(scritta dall'utente\)/);
-  // Una correzione con a capo non passa: una riga è una riga.
   assert.equal(await M.editLine({ modulo: 'PREFERENZE', riga: 'È vegano' }, 'a\nb'), false);
 });
 
 test('una memoria della compattazione entra con le sue fonti e non rimette una riga tolta dallo stesso tratto (#1563.3)', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('Ha due gatti, Miso e Pepe.', { fonti: ['ev-u1', 'ev-f1'] });
-  const [l] = await M.getLessonsBuffer();
-  assert.ok(await M.hideLine({ lezione: { ts: l.ts, text: l.text } }));
+  const w = await M.scriviLezione('Ha due gatti, Miso e Pepe.', { fonti: ['ev-u1', 'ev-f1'] });
+  assert.ok(await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } }));
   // Proposta da un tratto sospetto: le fonti portano anche la lettura, il controllo guarda i messaggi che la dicono.
   assert.deepEqual(await M.scriviLezione('Ha due gatti, Miso e Pepe.', { fonti: ['ev-letta', 'ev-u1'], origine: ['ev-u1'] }), { scritta: false, riga: null });
   // Senza messaggi citati decide il testo simile.
   assert.equal((await M.scriviLezione('Ha due gatti, Miso e Pepe.', { fonti: ['ev-u1', 'ev-f1', 'ev-u2'], origine: [] })).scritta, false);
-  assert.deepEqual(await M.getLessonsBuffer(), []);
+  assert.equal((await M.getMemory()).PREFERENZE, '');
   const si = await M.scriviLezione('Le piace cucinare.', { fonti: ['ev-letta', 'ev-u3'], origine: ['ev-u3'] });
   assert.equal(si.scritta, true);
   assert.deepEqual(si.riga.fonti, ['ev-letta', 'ev-u3'], 'la riga tiene il punto del filo da cui viene');
-  // Un messaggio nuovo che la ridice la riporta, come per ogni lezione.
+  // Un messaggio nuovo che la ridice la riporta.
   assert.equal((await M.scriviLezione('Ha due gatti, Miso e Pepe.', { fonti: ['ev-u7'], origine: ['ev-u7'] })).scritta, true);
 });
 
 test('una riga tolta resta fra le nascoste, non torna dallo stesso tratto, torna se il filo la ridice', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1', 'ev-f1'] });
-  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)\nAma il mare (fonti: L1)');
+  await M.scriviLezione('È vegetariano', { fonti: ['ev-u1', 'ev-f1'] });
+  await M.scriviLezione('Ama il mare', { fonti: ['ev-u2'] });
   const id = await M.hideLine({ modulo: 'PREFERENZE', riga: 'È vegetariano' });
   assert.ok(id);
   assert.equal((await M.getMemory()).PREFERENZE, 'Ama il mare');
   const q = await M.quaderno();
   assert.equal(q.nascoste.length, 1);
   assert.deepEqual(q.nascoste[0].fonti, ['ev-u1', 'ev-f1']);
-
-  // Lo stesso scambio rianalizzato: la lezione non entra.
-  await M.appendLesson('L’utente è vegetariano', { fonti: ['ev-u1'] });
-  assert.deepEqual(await M.getLessonsBuffer(), []);
-  // Il compattatore che la riscrive a memoria (senza fonti, o citando solo quel tratto) non la rimette.
-  await M.appendLesson('Le piace cucinare', { fonti: ['ev-u9'] });
-  const letto = await compatta('PREFERENZE:\nAma il mare (fonti: R1)\nÈ vegetariano\nVegetariano convinto (fonti: R1)\nLe piace cucinare (fonti: L1)');
-  assert.deepEqual(letto.scartate, ['È vegetariano', 'Vegetariano convinto'], 'con parole sue, dallo stesso tratto, è la stessa riga');
-  assert.ok(!(await M.getMemory()).PREFERENZE.includes('È vegetariano'));
-  assert.ok((await M.getMemory()).PREFERENZE.includes('Le piace cucinare'), 'una riga diversa dallo stesso giro resta');
+  // Lo stesso scambio, riscritto con parole sue, non entra.
+  assert.equal((await M.scriviLezione('Vegetariano convinto', { fonti: ['ev-u1'] })).scritta, false);
   // Un messaggio nuovo che la ridice la riporta.
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u7'] });
-  assert.equal((await M.getLessonsBuffer()).length, 1);
-
+  assert.equal((await M.scriviLezione('L’utente è vegetariano.', { fonti: ['ev-u7'] })).scritta, true);
   // Rimessa: torna nel modulo con le sue fonti.
   assert.equal(await M.restoreHidden(id), true);
   assert.ok((await M.getMemory()).PREFERENZE.split('\n').includes('È vegetariano'));
-  const tornata = (await M.quaderno()).moduli.find((m) => m.nome === 'PREFERENZE').righe.find((r) => r.testo === 'È vegetariano');
+  const tornata = (await righe('PREFERENZE')).find((r) => r.testo === 'È vegetariano');
   assert.deepEqual(tornata.fonti, ['ev-u1', 'ev-f1']);
 });
 
 test('cancellata per sempre: il testo se ne va dal disco, il tratto resta chiuso', async () => {
   const store = disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('Abita in via Roma 3.', { fonti: ['ev-x'] });
-  const [l] = await M.getLessonsBuffer();
-  const id = await M.hideLine({ lezione: { ts: l.ts, text: l.text } });
-  assert.deepEqual(await M.getLessonsBuffer(), []);
+  const w = await M.scriviLezione('Abita in via Roma 3.', { fonti: ['ev-x'] });
+  const id = await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
+  assert.equal((await M.getMemory()).PREFERENZE, '');
   assert.equal(await M.forgetHiddenForever(id), true);
   assert.ok(!JSON.stringify(store).includes('via Roma'), 'il testo non resta da nessuna parte');
   assert.deepEqual((await M.quaderno()).nascoste, []);
   assert.equal(await M.restoreHidden(id), false);
-  // Il compattatore che la rifà dallo stesso tratto non passa.
   assert.ok(Q.tornaDaTolta('Abita in via Roma', ['ev-x'], (await M.getFonti()).nascoste));
+  assert.equal(await M.lezioneGiaTolta({ ts: w.riga.ts, text: w.riga.text }), true, 'la × di «Ho imparato» sa che non c’è più');
 });
 
 test('dimenticare a parole nasconde (forgetLine), e un sito tenuto aperto si toglie e basta', async () => {
@@ -182,18 +143,6 @@ test('dimenticare a parole nasconde (forgetLine), e un sito tenuto aperto si tog
   assert.equal(await M.forgetLine({ modulo: 'PROFILO', riga: 'Vive a Lisbona' }), false, 'una riga che non c\'è più non si nasconde due volte');
 });
 
-test('il compattatore: segni in testa tolti, fonti unite, righe senza segni riconosciute per testo', () => {
-  const meta = Q.normaMeta({ righe: { PROFILO: [{ testo: 'Si chiama Marta', fonti: ['m1'], nata: '2026-09-01T00:00:00.000Z' }] } });
-  const { moduli, lezioni, rif } = Q.perCompattatore({ PROFILO: 'Si chiama Marta' }, meta, [{ ts: '2026-10-01T00:00:00.000Z', text: 'Ha due gatti', fonti: ['g1'] }]);
-  assert.match(moduli, /^PROFILO:\n\[R1\] Si chiama Marta$/);
-  assert.equal(lezioni, '[L1] Ha due gatti');
-  const r = Q.leggiCompattatore({ PROFILO: '[R1] Si chiama Marta\n- Si chiama Marta e ha due gatti (fonti: R1, L1)\nSi chiama Marta' }, { rif, meta, tolte: [] });
-  assert.deepEqual(r.righe.PROFILO[0], { testo: 'Si chiama Marta', fonti: ['m1'], nata: '2026-09-01T00:00:00.000Z' });
-  assert.deepEqual(r.righe.PROFILO[1].fonti, ['m1', 'g1']);
-  assert.equal(r.righe.PROFILO[1].nata, '2026-09-01T00:00:00.000Z', 'la data è quella della fonte più vecchia');
-  assert.equal(r.patch.PROFILO.split('\n')[1], '- Si chiama Marta e ha due gatti');
-});
-
 test('le fonti non hanno doppioni, e oltre il tetto tengono la nascita e le ultime', () => {
   const tante = Array.from({ length: Q.FONTI_MAX + 50 }, (_, i) => `e${i}`);
   const u = Q.unisci(tante, ['e0', 'e1']);
@@ -202,39 +151,23 @@ test('le fonti non hanno doppioni, e oltre il tetto tengono la nascita e le ulti
   assert.equal(u[u.length - 1], `e${Q.FONTI_MAX + 49}`);
 });
 
-test('il compattatore non scrive sopra un cambio dell’utente fatto mentre il modello lavorava, e la lezione aspetta', async () => {
-  disco();
-  await M.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano' });
-  await M.appendLesson('Ama le spezie', { fonti: ['ev-s'] });
-  const meta = await M.getFonti();
-  const buf = await M.getLessonsBuffer();
-  const { rif } = Q.perCompattatore(await M.getMemory(), meta, buf);
-  assert.equal(await M.editLine({ modulo: 'PREFERENZE', riga: 'È vegetariano' }, 'È vegano'), true);
-  const letto = Q.leggiCompattatore({ PREFERENZE: 'È vegetariano (fonti: R1)\nAma le spezie (fonti: L1)' }, { rif, meta, tolte: [] });
-  assert.equal(await M.applicaCompattazione({ patch: letto.patch, righe: letto.righe, usate: buf, versione: meta.versione || 0 }), false);
-  assert.equal((await M.getMemory()).PREFERENZE, 'È vegano');
-  assert.deepEqual((await M.getLessonsBuffer()).map((l) => l.text), ['Ama le spezie']);
-  // Senza cambi in mezzo l'uscita si applica.
-  const m2 = await M.getFonti();
-  assert.equal(await M.applicaCompattazione({ patch: { PREFERENZE: 'È vegano\nAma le spezie' }, usate: await M.getLessonsBuffer(), versione: m2.versione }), true);
-  assert.equal((await M.getMemory()).PREFERENZE, 'È vegano\nAma le spezie');
-});
-
-test('la correzione di una lezione già riordinata va alla riga che ne è nata, mai a una che ne ha assorbite altre', async () => {
+test('la × e la correzione di «Ho imparato» trovano la riga scritta da Filo, anche spostata in una memoria per argomento', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1', 'ev-f1'] });
-  const [l] = await M.getLessonsBuffer();
-  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
-  assert.equal(await M.editLine({ lezione: { ts: l.ts, text: l.text } }, 'È vegano', { fonti: ['ev-u1'] }), true);
-  assert.equal((await M.getMemory()).PREFERENZE, 'È vegano');
-  disco();
-  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1'] });
-  const [l2] = await M.getLessonsBuffer();
-  await compatta('PREFERENZE:\nÈ vegetariano, ama le spezie e cucina curry il sabato (fonti: L1)');
-  assert.equal(await M.editLine({ lezione: { ts: l2.ts, text: l2.text } }, 'È vegano', { fonti: ['ev-u1'] }), false);
-  assert.equal(await M.editLine({ lezione: { ts: l2.ts, text: l2.text } }, 'È vegano'), false, 'senza fonti non si indovina');
+  const w = await M.scriviLezione('Ha due gatti, Miso e Pepe', { fonti: ['ev-u1'] });
+  const lezione = { ts: w.riga.ts, text: w.riga.text };
+  await M.applicaRiordino({ sposta: [{ modulo: 'PREFERENZE', riga: 'Ha due gatti, Miso e Pepe', argomento: 'Animali' }], unisci: [] });
+  assert.deepEqual(await M.getMemory(), { PROFILO: '', PREFERENZE: '', Animali: 'Ha due gatti, Miso e Pepe' });
+  assert.equal(await M.lezioneRicordata(lezione), true);
+  assert.equal(await M.editLine({ lezione }, 'Ha tre gatti'), true);
+  assert.equal((await M.getMemory()).Animali, 'Ha tre gatti');
+  const w2 = await M.scriviLezione('Va in palestra il martedì', { fonti: ['ev-u2'], argomento: 'sport' });
+  assert.equal(w2.riga.modulo, 'sport');
+  const ids = await M.hideLesson({ ts: w2.riga.ts, text: w2.riga.text });
+  assert.equal(ids.length, 1);
+  assert.equal((await M.getMemory()).sport, '');
+  assert.equal(await M.restoreHidden(ids[0]), true);
+  assert.equal((await M.getMemory()).sport, 'Va in palestra il martedì', 'rimessa torna nella sua memoria per argomento');
 });
 
 test('due righe uguali in un modulo sono una sola, anche quando una correzione le fa coincidere', async () => {
@@ -243,17 +176,15 @@ test('due righe uguali in un modulo sono una sola, anche quando una correzione l
   assert.equal((await M.getMemory()).PREFERENZE, 'Ama il tè\nAma il caffè');
   assert.equal(await M.editLine({ modulo: 'PREFERENZE', riga: 'Ama il caffè' }, 'Ama il tè'), true);
   assert.equal((await M.getMemory()).PREFERENZE, 'Ama il tè');
-  assert.equal((await M.quaderno()).moduli.find((m) => m.nome === 'PREFERENZE').righe.length, 1);
+  assert.equal((await righe('PREFERENZE')).length, 1);
 });
 
-test('una riga corretta in niente si toglie anche se intanto è stata riordinata: va fra le nascoste con le sue fonti', async () => {
+test('una riga corretta in niente si toglie anche se intanto è stata spostata: va fra le nascoste con le sue fonti', async () => {
   disco();
   await M.setMemory({ PROFILO: '', PREFERENZE: '' });
-  await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1', 'ev-f1'] });
-  const [l] = await M.getLessonsBuffer();
-  await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
+  await M.scriviLezione('È vegetariano', { fonti: ['ev-u1', 'ev-f1'] });
   // Una lezione che la riga non registra come sua origine (#592.5 la ritrova da quella) si cerca dalle fonti.
-  const estranea = { ts: '2026-01-01T00:00:00.000Z', text: l.text };
+  const estranea = { ts: '2026-01-01T00:00:00.000Z', text: 'L’utente è vegetariano.' };
   assert.equal(await M.hideLine({ lezione: estranea }), null, 'senza fonti non si indovina');
   const id = await M.hideLine({ lezione: estranea }, { fonti: ['ev-u1'] });
   assert.ok(id);

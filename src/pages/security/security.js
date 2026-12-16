@@ -40,10 +40,7 @@
     $('sec-block-popups-desc').textContent = I18n.t('options_security_block_popups_desc');
     $('sec-adblock-label').textContent = I18n.t('options_security_adblock');
     $('sec-adblock-desc').textContent = I18n.t('options_security_adblock_desc');
-    for (const e of ECCEZIONI) {
-      $(`${e.id}-title`).textContent = I18n.t(`${e.chiave}_title`);
-      $(`${e.id}-desc`).textContent = I18n.t(`${e.chiave}_desc`);
-    }
+    window.SN_SEC_ECCEZIONI.titoli();
     $('sec-ytads-label').textContent = I18n.t('options_security_ytads');
     $('sec-ytads-desc').textContent = I18n.t('options_security_ytads_desc');
     $('sec-adskip-label').textContent = I18n.t('options_security_adskip');
@@ -1203,54 +1200,8 @@
     }
   }
 
-  // #1813 — le eccezioni per sito nascono dal tasto destro e dalla chat; qui si rivedono e si tolgono, sotto
-  // l'interruttore che scavalcano. `percorso`: dove stanno dentro `security`.
-  const ECCEZIONI = [
-    { id: 'sec-popup-consentiti', chiave: 'options_security_popup_consentiti', percorso: ['popupConsentiti'], testo: (x) => leggibile(x) },
-    { id: 'sec-adblock-eccezioni', chiave: 'options_security_adblock_eccezioni', percorso: ['adblock', 'eccezioni'], testo: (x) => leggibile(x) },
-    { id: 'sec-riquadri-nascosti', chiave: 'options_security_riquadri_nascosti', percorso: ['riquadriNascosti'], testo: (x) => window.SN_RIQUADRI_NASCOSTI.leggibile(x) },
-  ];
-  const eccezioniMostrate = {};
-  const eccezioniDi = (sec, e) => {
-    const v = e.percorso.reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), sec);
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
-  };
-  function renderEccezioni(sec, { soloCambiate = false } = {}) {
-    for (const e of ECCEZIONI) {
-      const v = eccezioniDi(sec || {}, e);
-      if (soloCambiate && (eccezioniMostrate[e.id] || []).join('\n') === v.join('\n')) continue;
-      eccezioniMostrate[e.id] = v;
-      disegnaEccezioni(e);
-    }
-  }
-  function disegnaEccezioni(e) {
-    const voci = eccezioniMostrate[e.id] || [];
-    const list = $(`${e.id}-list`);
-    list.innerHTML = '';
-    $(e.id).hidden = !voci.length;
-    for (const x of voci) {
-      const li = document.createElement('li');
-      const span = document.createElement('span');
-      span.className = 'sn-sec-eccezione-testo';
-      span.textContent = e.testo(x);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sn-btn-secondary';
-      btn.textContent = I18n.t('options_security_eccezione_togli');
-      btn.addEventListener('click', () => togliEccezione(e, x));
-      li.appendChild(span);
-      li.appendChild(btn);
-      list.appendChild(li);
-    }
-  }
-  function togliEccezione(e, x) {
-    const nuovo = (eccezioniMostrate[e.id] || []).filter((y) => y !== x);
-    eccezioniMostrate[e.id] = nuovo;
-    disegnaEccezioni(e);
-    const security = {};
-    e.percorso.reduce((o, k, i) => (o[k] = i === e.percorso.length - 1 ? nuovo : {}), security);
-    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security } })).catch(() => {});
-  }
+  // Le eccezioni per sito stanno in security-eccezioni.js.
+  const renderEccezioni = (sec, opz) => window.SN_SEC_ECCEZIONI.render(sec, opz);
 
   // I siti di cui ti fidi (#967): ci entrano dal «Continua» sull'avviso sospetto o dall'«Apri comunque» di «Non trovo»,
   // e da qui si tolgono uno per uno. La voce di una pagina ospitata porta il suo percorso.
@@ -1939,7 +1890,8 @@
       // La casella dei siti fidati serve ad aggiungerne uno: l'elenco vero è sotto, e si riallinea qui dopo.
       // Una casella che dice già lo stesso elenco, con altre righe vuote o a metà, non si riscrive: chi scrive
       // perderebbe l'a capo appena battuto. Quello che non è ancora partito sta in `inSospeso`.
-      salta: (id, percorso, el) => id === 'cookie-wl-input' || id === 'sec-cat-input' || inSospeso.has(percorso.replace(/^security\./, ''))
+      // Il tetto per acquisto lo segue security-acquisti.js, che non lo tocca mentre lo si scrive.
+      salta: (id, percorso, el) => id === 'cookie-wl-input' || id === 'sec-cat-input' || id === 'sec-tetto-acquisto' || inSospeso.has(percorso.replace(/^security\./, ''))
         || (el.tagName === 'TEXTAREA'
           && JSON.stringify((id === 'sec-dl-trusted' ? parseFidati : parseBlacklist)(el.value).valid)
             === JSON.stringify(Voci.leggi(settings, percorso))),

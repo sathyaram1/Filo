@@ -1,6 +1,6 @@
 // Unit test dell'handler BOARD_REOPEN (src/main/services/handlers/board.js) di
 // fronte a una RETE INSTABILE fra le due scritture Firestore della riapertura a
-// pagamento (feedback #269).
+// riapertura (feedback #269). Da #3148 riaprire è gratis: nessun credito scalato né reso.
 //
 // Stesso harness di decksImportExportHandler.test.mjs: si registra l'handler con
 // `on`/`ctx` finti, si stubbano SN_CREDITS / SN_FEEDBACK / SN_MANAGE_REVIEW e la
@@ -145,13 +145,13 @@ const reopen = (msg, origin = BACHECA) => handlers.get(MSG.BOARD_REOPEN)(msg, nu
 
 const msgFor = () => ({ type: MSG.BOARD_REOPEN, id: ORIGINAL_ID, text: 'Ancora rotto, ho riprovato e si spacca uguale.' });
 
-test('happy path: guard marcato e UN feedback figlio creato, crediti scalati una volta', async () => {
+test('happy path: guard marcato e UN feedback figlio creato, nessun credito toccato', async () => {
   const r = await reopen(msgFor());
   assert.equal(r.ok, true);
   assert.equal(server.feedbacks.length, 1, 'esattamente un feedback figlio');
   assert.ok(server.reopenRequests[UID], 'il guard è marcato sull\'originale');
-  assert.equal(spends.length, 1, 'crediti scalati una sola volta');
-  assert.equal(refunds.length, 0, 'nessun rimborso nel percorso riuscito');
+  assert.equal(spends.length, 0, 'riaprire non costa niente');
+  assert.equal(refunds.length, 0);
 });
 
 test('rete instabile sul guard, ripetuta: MAI un feedback figlio orfano, MAI duplicati', async () => {
@@ -173,9 +173,7 @@ test('rete instabile sul guard, ripetuta: MAI un feedback figlio orfano, MAI dup
   // Il cuore del bug: nessun feedback figlio deve esistere. Prima del fix qui
   // ce ne sarebbero TRE.
   assert.equal(server.feedbacks.length, 0, 'nessun feedback figlio duplicato creato');
-  // Crediti scalati ad ogni tentativo ma sempre rimborsati: saldo netto zero.
-  assert.equal(refunds.length, spends.length, 'ogni addebito è stato rimborsato');
-  assert.ok(refunds.length >= 1, 'la compensazione crediti è scattata');
+  assert.equal(spends.length + refunds.length, 0, 'nessun credito toccato');
 });
 
 // #602, giro 2 — LA SPIEGAZIONE DI CHI RIAPRE NON SI PERDE.
@@ -196,7 +194,6 @@ test('creazione fallita: il segnale torna indietro e si puo\' riprovare — il f
   const r1 = await reopen(msgFor());
   assert.equal(r1.ok, false, 'la creazione del feedback fallisce');
   assert.equal(server.feedbacks.length, 0, 'nessun feedback figlio creato');
-  assert.equal(refunds.length, 1, 'crediti rimborsati dopo il fallimento');
   assert.deepEqual(server.reopenRequests, {},
     'e il segnale torna indietro: chi ha scritto puo\' rimandare la sua spiegazione');
 

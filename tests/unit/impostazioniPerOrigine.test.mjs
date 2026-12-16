@@ -129,7 +129,7 @@ test('sentinella: ogni azione di Filo che la barra d\'aiuto chiede è fra quelle
   require(join(ROOT, 'src', 'shared', 'preferences.js'));
   require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
   // La parte del prompt che vede solo l'Editor (#1433, `documentoEditorAiuto`) non arriva mai a un sito.
-  const tutto = readFileSync(join(ROOT, 'src', 'shared', 'constants.js'), 'utf8');
+  const tutto = readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
   const soloEditor = /\n {4}documentoEditorAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
   assert.ok(soloEditor, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata all\'Editor');
   const src = tutto.replace(soloEditor[0], '\n');

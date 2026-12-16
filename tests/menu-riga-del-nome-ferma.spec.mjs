@@ -46,7 +46,8 @@ test('menu della linguetta: a riposo la riga dice la scheda, e al primo nome le 
   // Il menu entra con un passaggio breve: si misura a passaggio finito.
   await new Promise((ok) => setTimeout(ok, 600));
   const prima = await misura();
-  expect(prima.testo, 'a riposo dice di quale scheda parla il menu').toBe('la scheda');
+  // A riposo dice la scheda cliccata, per titolo (#3069.2).
+  expect(prima.testo, 'a riposo dice di quale scheda parla il menu').toBe('Uno');
   expect(prima.riposo).toBe(true);
   await fotoDelMenu(app, resolve(SHOTS, '2782.1-linguetta-riposo.png'));
   const schermo = (m) => m.celle.map((c) => [c[0] + m.finestra[0], c[1] + m.finestra[1]]);

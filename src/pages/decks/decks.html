@@ -6,15 +6,18 @@
   <link rel="icon" href="filo://asset/icons/icon-32.png" />
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
+  <link rel="stylesheet" href="filo://newtab/filo-attesa.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
   <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/timeFormat.js"></script>
+  <script src="filo://shared/numeri.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/riquadroConferma.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
@@ -28,8 +31,13 @@
   <script src="filo://shared/deckChat.js"></script>
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/azioniMessaggio.js"></script>
+  <!-- Il filo dell'attesa della chat (#1372): lo stesso blocco della home, coi moduli che gli servono. -->
+  <script src="filo://shared/esitoAzione.js"></script>
+  <script src="filo://shared/righeAttivita.js"></script>
+  <script src="filo://newtab/filo-attesa.js"></script>
+  <script src="filo://newtab/dashboard-attivita.js"></script>
   <style>
-    /* App deck builder Commander (DECK-BUILDER-SPEC.md): tre schermate su hash routing — libreria, builder,
+    /* App deck builder Commander (docs/DECK-BUILDER-SPEC.md): tre schermate su hash routing — libreria, builder,
        partita — e una sola .dk-screen visibile alla volta. */
     .dk-screen[hidden] { display: none; }
     .sn-toolbar .sn-btn[hidden] { display: none; }
@@ -217,17 +225,6 @@
     .dk-md p, .dk-md ul, .dk-md ol { margin: 0 0 6px; }
     .dk-md ul, .dk-md ol { padding-left: 20px; }
     .dk-msg-pending, .dk-msg-error { color: var(--sn-muted); font-size: 12px; }
-    /* Fase della ricerca mentre Filo lavora: frase, conteggio e una barra sottile d'accento. */
-    .dk-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-    .dk-progress-n { margin-left: auto; font-variant-numeric: tabular-nums; }
-    .dk-progress-bar {
-      flex: 1 0 100%; height: 3px; border-radius: 2px; overflow: hidden;
-      background: var(--sn-border);
-    }
-    .dk-progress-bar > span {
-      display: block; height: 100%; background: var(--sn-accent);
-      transition: width calc(.18s * var(--sn-motion, 1)) ease;
-    }
     /* Carta che il giudice non ha potuto guardare: nome attenuato e un ? col suo perché al passaggio. */
     .dk-row-unchecked .dk-row-name { color: var(--sn-muted); }
     .dk-row-flag {
@@ -247,21 +244,33 @@
     .dk-retry.dk-rimedio { margin-right: 6px; background: var(--sn-accent); border-color: var(--sn-accent); color: var(--sn-on-accent, #fff); }
     .dk-retry.dk-rimedio:hover, .dk-retry.dk-rimedio:focus-visible { filter: brightness(1.05); background: var(--sn-accent); }
     .dk-chat-cap { color: var(--sn-muted); font-size: 12px; margin: 0; }
-    /* Il ragionamento del modello è aperto mentre Filo pensa, perché scorre in diretta, e poi si collassa a una
-       riga discreta riespandibile. */
-    .dk-cot {
-      display: block; font-size: 12px; color: var(--sn-muted);
-      border-left: 2px solid var(--sn-border);
-      padding: 2px 8px; margin: 0 0 4px; border-radius: 4px;
-      cursor: pointer; user-select: none;
+    /* Il filo dell'attesa della home (filo-attesa.css), coi colori del tema di questa pagina (#1372). */
+    :root {
+      --dash-accent: var(--sn-accent);
+      --dash-ink: var(--sn-fg);
+      --dash-ink-soft: color-mix(in srgb, var(--sn-fg) 75%, var(--sn-muted));
+      --dash-ink-mute: var(--sn-muted);
+      --dash-line: var(--sn-border);
+      --dash-paper: var(--sn-bg);
+      --dash-filo-nodo: 450ms;
+      --dash-filo-gomitolo: 850ms;
+      --dash-trama-opacity: 0.5;
     }
-    .dk-cot:hover { background: var(--sn-hover); }
-    .dk-cot-head { display: inline-flex; align-items: center; gap: 5px; }
-    .dk-cot-body {
-      margin-top: 3px; max-height: 180px; overflow: auto;
-      white-space: pre-wrap; overflow-wrap: break-word;
-      user-select: text;
+    .dk-msg-bot .dash-activity { width: 100%; max-width: 100%; font-size: 12px; margin-bottom: 6px; }
+    .dk-msg-bot .dash-action-step { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; line-height: 1.35; }
+    /* Un nome che non è parola di Filo sta nel suo riquadro, della stessa forma che ha nella home (#2648). */
+    .dash-altrui {
+      display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0 6px; overflow-wrap: anywhere;
+      background: color-mix(in srgb, currentColor 5%, transparent);
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      border-left: 3px solid color-mix(in srgb, var(--sn-accent) 50%, currentColor);
+      border-radius: 6px;
     }
+    .dash-activity-seg-label:has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
+    .dash-activity-seg-label > .dash-altrui { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Una bolla riaperta ridisegna il suo lavoro già avvolto: niente animazioni finché dura. */
+    .dk-attesa-ripresa { --dash-filo-nodo: 0ms; --dash-filo-gomitolo: 0ms; }
+    .dk-attesa-ripresa .dash-activity-seg { animation: none; }
     /* Nomi carta fuori dalle righe (prosa [[...]] §3.5, commander nell'intestazione): span hoverable. */
     .dk-prose-card {
       color: var(--sn-accent); cursor: default;
@@ -769,6 +778,9 @@
     </section>
   </main>
 
+  <script src="probabilita.js"></script>
+  <script src="salvataggio.js"></script>
+  <script src="decks-attesa.js"></script>
   <script src="decks.js"></script>
 </body>
 </html>

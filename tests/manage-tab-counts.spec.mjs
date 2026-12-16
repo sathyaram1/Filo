@@ -55,7 +55,7 @@ test('#495 — le quattro schede che elencano feedback dicono quante ne contengo
   ]);
 
   await expect(tab(page, 'inbox')).toHaveText('Ricevuti (3)');
-  await expect(tab(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (2)');
   await expect(tab(page, 'resolved')).toHaveText('Risolti (4)');
   await expect(tab(page, 'archived')).toHaveText('Archiviati (1)');
 
@@ -74,7 +74,7 @@ test('#495 — una sezione vuota lo dice: (0), non il silenzio', async ({ openTa
   await page.evaluate((items) => window.__mgTest.setData(items), [fb('i1', 'unlabeled')]);
 
   await expect(tab(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(tab(page, 'queue')).toHaveText('In coda (0)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (0)');
   await expect(tab(page, 'resolved')).toHaveText('Risolti (0)');
   await expect(tab(page, 'archived')).toHaveText('Archiviati (0)');
 });
@@ -109,13 +109,13 @@ test('#495 — approvare un feedback sposta SUBITO i due numeri, senza ricaricar
   }, BLOCCATO);
 
   await expect(tab(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(tab(page, 'queue')).toHaveText('In coda (0)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (0)');
 
   await page.locator('#mgAcceptBtn').click();
 
   // Nessun ricaricamento: i due numeri cambiano da soli.
   await expect(tab(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tab(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
 });
 
 test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che si vede)', async ({ openTab }) => {
@@ -165,7 +165,7 @@ test('#495 — a finestra stretta il nome e il suo numero restano sulla stessa r
   await page.evaluate((items) => window.__mgTest.setData(items), [
     fb('i1', 'unlabeled'), fb('q1', 'todo'), fb('r1', 'done'), fb('z1', 'archived'),
   ]);
-  await expect(tab(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
 
   // Ogni scheda visibile sta su UNA riga sola: nome e numero si sovrappongono
   // in verticale invece di stare uno sotto l'altro (tests/helpers/righe.mjs:
@@ -313,14 +313,14 @@ test('#495/#676 — niente "+" da un tetto che non c\'è; "+" e spiegazione se l
   // Più dei vecchi 500, letti tutti: i numeri sono totali.
   await carica(undefined);
   await expect(tab(page, 'inbox')).toHaveText(`Ricevuti (${CAP + 19})`);
-  await expect(tab(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
   await expect(tab(page, 'archived')).toHaveText('Archiviati (0)');
   await expect(tab(page, 'inbox')).not.toHaveAttribute('title', /./);
 
   // Lettura interrotta dal freno: gli stessi numeri smettono di affermare un totale.
   await carica({ incompleto: true });
   await expect(tab(page, 'inbox')).toHaveText(`Ricevuti (${CAP + 19}+)`);
-  await expect(tab(page, 'queue')).toHaveText('In coda (1+)');
+  await expect(tab(page, 'queue')).toHaveText('Fila (1+)');
   await expect(tab(page, 'archived')).toHaveText('Archiviati (0+)');
   await expect(page.locator('#mgListHead')).toHaveText(`Ricevuti (${CAP + 19}+)`);
 

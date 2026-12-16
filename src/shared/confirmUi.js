@@ -81,6 +81,11 @@
   border-radius: var(--sn-radius, 6px);
 }
 .sn-confirm-quote:last-child { margin-bottom: 0; }
+.sn-confirm-quote-riga {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sn-confirm-quote-voce + .sn-confirm-quote-voce {
   margin-top: 6px;
   padding-top: 6px;
@@ -229,6 +234,7 @@
 .sn-confirm-forte .sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sn-confirm-fatti { display: flex; flex-direction: column; gap: 4px; }
 .sn-confirm-fatto { color: color-mix(in srgb, var(--sn-fg, #1a1918) 80%, transparent); }
+.sn-confirm-fatto-riga { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .sn-confirm-striscia {
   margin-top: 12px;
   padding: 8px 10px;
@@ -424,7 +430,7 @@
     for (const x of parti) {
       if (typeof x === 'string') out.push(x);
       else if (riquadro(x) && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => String(v ?? '')) });
-      else if (riquadro(x)) out.push(x.nuda === true ? { citazione: String(x.citazione), nuda: true } : { citazione: String(x.citazione) });
+      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
     }
     return out.length ? out : null;
   }
@@ -457,6 +463,12 @@
         const r = doc.createElement('div');
         r.className = 'sn-confirm-quote-voce';
         r.textContent = String(v ?? '');
+        // `riga`: un nome scelto da altri (una cartella) non va a capo, dove una frase attaccata aprirebbe una riga sua;
+        // accorciato coi puntini, si legge intero all'hover (#1317 giro 2).
+        if (x.riga === true && !Array.isArray(x.elenco)) {
+          r.classList.add('sn-confirm-quote-riga');
+          r.title = r.textContent;
+        }
         q.appendChild(r);
       }
       el.appendChild(q);
@@ -664,13 +676,21 @@
     box.appendChild(h);
     const corpo = doc.createElement('div');
     corpo.className = 'sn-confirm-text';
-    if (r.fatti.length) {
+    if (r.fatti.length || r.cartella) {
       const fatti = doc.createElement('div');
       fatti.className = 'sn-confirm-fatti';
       for (const f of r.fatti) {
         const d = doc.createElement('div');
         d.className = 'sn-confirm-fatto';
         d.textContent = f;
+        fatti.appendChild(d);
+      }
+      // Il nome di una cartella lo sceglie chi l'ha fatta: una riga sola, coi puntini, intero all'hover (#1317).
+      if (r.cartella) {
+        const d = doc.createElement('div');
+        d.className = 'sn-confirm-fatto sn-confirm-fatto-riga';
+        d.textContent = r.cartella;
+        d.title = r.cartella;
         fatti.appendChild(d);
       }
       corpo.appendChild(fatti);
@@ -904,6 +924,14 @@
         comando: q('.sn-confirm-comando') ? { testo: q('.sn-confirm-comando').textContent, visibile: !q('.sn-confirm-comando').hidden } : null,
         mostraComando: (q('.sn-confirm-mostra') && q('.sn-confirm-mostra').textContent) || '',
         citazioni: quote.map(voci),
+        // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
+        vociAVista: [...quote.flatMap((n) => Array.from(n.children)), ...active.root.querySelectorAll('.sn-confirm-fatto-riga')].map((c) => {
+          const r = global.document.createRange();
+          r.selectNodeContents(c);
+          const cime = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+          const b = c.getBoundingClientRect();
+          return { testo: c.textContent, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, centro: { x: b.left + b.width / 2, y: b.top + b.height / 2 } };
+        }),
         fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
         riquadro: primo ? {
           bg: primo.backgroundColor,

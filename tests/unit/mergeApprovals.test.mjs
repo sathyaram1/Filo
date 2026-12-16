@@ -1,5 +1,5 @@
 // Unit test per src/shared/mergeApprovals.js — l'avviso delle fusioni in
-// attesa del via libera dell'owner (SPEC-RIDISEGNO-MAX.md §10).
+// attesa del via libera dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // Qui sta la parte PURA: cosa legge l'owner. È il pezzo delicato, perché una
 // frase sbagliata su questa superficie fa approvare (o buttare) una fusione
@@ -439,6 +439,8 @@ describe('il riallineamento fatto dal server', () => {
     assert.equal(UI.recentOutcome({ used: true, outcome: 'conflict', realigned: RIA }), 'approvata, ma in conflitto');
     assert.equal(UI.recentOutcome({ discarded: true }), 'scartata');
     assert.equal(UI.recentOutcome({ used: true }), 'approvata');
+    // #3173: il sì dato insieme al salto del controllo, in una richiesta sola.
+    assert.equal(UI.recentOutcome({ used: true, outcome: 'col_salto' }), 'approvata col salto del controllo');
     assert.equal(UI.recentOutcome({ expired: true }), 'scaduta senza risposta');
     for (const r of [{ used: true, outcome: 'stale' }, { used: true, outcome: 'stale', realigned: RIA }]) {
       assert.doesNotMatch(UI.recentOutcome(r), /^approvata/, JSON.stringify(r));
@@ -511,7 +513,7 @@ test('dopoIlConflitto: il lavoro di una routine si riallinea da solo, il resto d
   assert.equal(UI.siRiallineaDaSola({ origin: 'locale', feedbackId: 'x' }), false);
   assert.match(UI.dopoIlConflitto({ origin: 'routine', feedbackId: 'x' }), /da solo/);
   assert.match(UI.dopoIlConflitto({ origin: 'locale' }), /npm run finish/);
-  assert.match(UI.dopoIlConflitto({ origin: 'routine' }), /In coda/);
+  assert.match(UI.dopoIlConflitto({ origin: 'routine' }), /nella Fila/);
   // L'esito al clic e la scheda delle fusioni non avvenute dicono la stessa cosa.
   const m = UI.outcomeMessage({ ok: true, result: 'conflict' }, { origin: 'routine', feedbackId: 'x' });
   assert.ok(m.text.includes(UI.RIALLINEA_DA_SOLA));
@@ -522,11 +524,11 @@ test('testoRiallineamento: in corso, non andato, e non si sa; la Gestione e il b
   const ria = { origin: 'routine', feedbackId: 'x' };
   assert.equal(UI.testoRiallineamento(ria, true), UI.RIALLINEA_DA_SOLA);
   // #2193: In coda riallinea il ramo approvato, non rifà il lavoro da zero.
-  assert.match(UI.testoRiallineamento(ria, false), /pratica In coda la routine riallinea il ramo che avevi approvato/);
+  assert.match(UI.testoRiallineamento(ria, false), /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
   assert.doesNotMatch(UI.testoRiallineamento(ria, false), /giro nuovo/);
   const ignoto = UI.testoRiallineamento(ria, null);
   assert.notEqual(ignoto, UI.RIALLINEA_DA_SOLA);
-  assert.match(ignoto, /se in Gestione è ferma, rimettila In coda e la routine riallinea il ramo che avevi approvato/);
+  assert.match(ignoto, /se in Gestione è ferma, rimettila nella Fila e la routine riallinea il ramo che avevi approvato/);
   // Chi non si riallinea da solo dice cosa fare, qualunque cosa si sappia della pratica.
   // #2193: ferma su una domanda dice quale, e il fermo scritto dal server dice il suo motivo.
   assert.match(UI.testoRiallineamento(ria, false, { domanda: 'D-7' }), /^Si riallinea da sola dopo la tua risposta a D-7/);

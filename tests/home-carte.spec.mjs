@@ -14,7 +14,7 @@ import { rmSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, stratoConMenu, davanti } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
@@ -226,9 +226,9 @@ test('«Filo ti suggerisce» è una carta sola e si toglie; senza chiave la prim
 
   const prima = page.locator('#accade > .dash-carta').first();
   await expect(prima).toHaveAttribute('data-tipo', 'crediti');
-  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Crediti');
-  // Il suggerimento dei Crediti è diventato la carta: non resta anche fra i suggerimenti.
-  await expect(sug.locator('.dash-carta-voce', { hasText: 'Crediti' })).toHaveCount(0);
+  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Uso di Filo');
+  // Il suggerimento della pagina Uso di Filo è diventato la carta: non resta anche fra i suggerimenti.
+  await expect(sug.locator('.dash-carta-voce', { hasText: 'Uso di Filo' })).toHaveCount(0);
 
   await sug.hover();
   await sug.locator('.dash-carta-togli').click();
@@ -519,7 +519,7 @@ test('sulle carte di destra il clic fa quello che fa Invio', async ({ app }) => 
 test('senza chiave la home non indica pagine salvate che non ci sono', async ({ app }) => {
   const page = await home(app);
   const msg = page.locator('#homeMessage');
-  await expect(msg).toContainText('Crediti', { timeout: 10_000 });
+  await expect(msg).toContainText('chiave OpenRouter', { timeout: 10_000 });
   await expect(msg).not.toContainText('pagine salvate');
 });
 
@@ -634,7 +634,7 @@ test('una carta tolta in incognito non cambia la home della finestra normale', a
   const normale = await home(app);
   const inc = await homeIncognito(app, shell, normale);
   await inc.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await menuDi(inc).scegli('Togli dalla home');
+  await menuDi(await stratoConMenu(inc)).scegli('Togli dalla home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   await normale.waitForTimeout(1_000);
   await expect(normale.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
@@ -702,11 +702,11 @@ test('la carta dei Crediti tolta va in «altro» e si rimette da sola: la destra
   await menuDi(page).scegli(menuDi(page).locator('.sn-menu-griglia .sn-menu-row-btn[aria-label^="Togli"]').first());
   await expect(crediti).toHaveCount(0);
 
-  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Crediti' });
+  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Uso di Filo' });
   await expect(inAltro).toHaveCount(1);
   await fuoriVista(page);
   await inAltro.click({ button: 'right' });
-  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Crediti', 'Rimetti nella home']);
+  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Uso di Filo', 'Rimetti nella home']);
   await menuDi(page).scegli('Rimetti');
   await expect(crediti).toBeVisible();
   await expect(inAltro).toHaveCount(0);
@@ -727,6 +727,8 @@ test('uno scaricamento tolto dalla home torna chiesto a parole, e la disposizion
     const sito = await testServer.openReady(openTab, `<a id="f" href="http://127.0.0.1:${srv.address().port}/bolletta-luce.bin">bolletta</a>`);
     await sito.locator('#f').click();
     const page = await home(app);
+    // Il menu sta nello strato sopra la scheda davanti (#1055.1): si torna alla home, come farebbe l'utente.
+    await davanti(app, page);
     const carta = page.locator('#accade .dash-carta[data-tipo="download"]', { hasText: 'bolletta-luce.bin' });
     await expect(carta.locator('.dash-carta-stato')).toHaveText(/^scaricato/, { timeout: 15_000 });
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
@@ -765,7 +767,7 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
   await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
   // E quello che si muove lì resta lì.
   await inc.locator('#altro .dash-altro-app[data-id="mazzi"]').click({ button: 'right' });
-  await menuDi(inc).scegli('Rimetti nella home');
+  await menuDi(await stratoConMenu(inc)).scegli('Rimetti nella home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
   await normale.reload();
   await expect(normale.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });

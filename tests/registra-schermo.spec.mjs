@@ -208,7 +208,8 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
   try {
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
-    await expect(p.locator('#tracce-scelta .traccia.manca[data-traccia="microfono"]')).toHaveCount(1);
+    // La scelta arriva con l'elenco: nel contenitore circa dieci secondi, come in registraTreSecondi.
+    await expect(p.locator('#tracce-scelta .traccia.manca[data-traccia="microfono"]')).toHaveCount(1, { timeout: 15_000 });
     await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
     await registraTreSecondi(app, p, {
       ferma: async () => {
@@ -569,6 +570,28 @@ test('il solo microfono: un file audio registrato da Filo, che suona e non ha vi
   expect(d.errore).toBeUndefined();
   expect(d.audio).toBeGreaterThan(0);
   expect(d.video).toBe(0);
+});
+
+// #778.4: il sistema che alla prima richiesta delle finestre risponde a vuoto e alla seconda le dà. L'elenco le richiede,
+// come Filo che guarda, e l'utente sceglie la finestra senza riaprire la scelta.
+test('le finestre tornate vuote alla prima richiesta si richiedono: l\'elenco della registrazione offre quella dell\'altra app', async ({ app }) => {
+  await app.evaluate(({ desktopCapturer }) => {
+    const vera = desktopCapturer.getSources;
+    globalThis.__finestreChieste = 0;
+    desktopCapturer.getSources = async (o) => {
+      if (!o.types.includes('window')) return vera.call(desktopCapturer, o);
+      globalThis.__finestreChieste += 1;
+      return globalThis.__finestreChieste === 1 ? [] : [{ id: 'window:4242:0', name: 'Errore - Programma di prova' }];
+    };
+  });
+  await premiNellaBarra(app, 'registra');
+  const p = await finestra(app);
+  const t0 = Date.now();
+  await expect(p.locator('#fonti .fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible({ timeout: 15_000 });
+  console.log(`[registra] elenco con la finestra richiesta in ${Date.now() - t0} ms`);
+  await expect(p.locator('#fonti .fonte[data-tipo="schermo"]')).toHaveCount(1);
+  expect(await app.evaluate(() => globalThis.__finestreChieste)).toBe(2);
+  await p.screenshot({ path: join(SHOTS, 'registra-finestre-richieste.png') });
 });
 
 test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richiesta sola, e niente elenco di Filo', async ({ app }) => {

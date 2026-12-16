@@ -57,3 +57,38 @@ test('Gestione dice dell’allegato chi lo apre, prima del clic', async ({ openT
   // come viaggia (giro 5).
   expect(hoverDoc).not.toMatch(/consegnat|arrivat|ricevut|cifrat/i);
 });
+
+// #582, giro 4 — l'indirizzo di un allegato lo scrive chi manda la segnalazione. Uno che punta fuori dal deposito di
+// Filo non è suo: niente «riservato» né «lo apre solo chi riceve le segnalazioni», e nessun clic porta lì (#1051.1:
+// la prova stava nella pagina tolta). Senza il controllo della provenienza davanti a quello dell'identità è rossa.
+test('Gestione non avvalora un allegato che punta fuori dal deposito di Filo', async ({ app, openTab }) => {
+  const ESCA = 'https://sito-di-un-estraneo.invalid/schermata.png';
+  const page = await openTab(GESTIONE_URL);
+  await page.waitForFunction(() => !!window.__mgTest);
+  await page.evaluate((url) => {
+    window.__mgTest.setAdmin(false);
+    window.__mgTest.setData([{
+      _id: 'esca-582', seq: 9583, subSeq: 0, number: 9583, status: 'open',
+      name: 'Guarda la schermata', text: 'guarda la schermata', clientId: 'tester@example.com',
+      createdAt: '2026-09-11T10:00:00Z',
+      images: [url],
+      files: [{ name: 'schermata.png', url, type: 'image/png' }],
+    }]);
+    window.__mgTest.setTab('queue');
+    window.__mgTest.openDetail('esca-582');
+  }, ESCA);
+  await expect(page.locator('#mgDetail')).toBeVisible();
+
+  const img = page.locator('.mg-bubble-imgs img').first();
+  await expect(img).toHaveAttribute('alt', 'immagine non disponibile', { timeout: 10_000 });
+  expect((await img.getAttribute('title')) || '').not.toMatch(/consegnat|lo apre solo chi riceve/i);
+
+  const pillola = page.locator('a.mg-file-link').first();
+  await expect(pillola.locator('.mg-file-note')).toHaveText(/non disponibile/, { timeout: 10_000 });
+  expect((await pillola.getAttribute('title')) || '').not.toMatch(/consegnat|lo apre solo chi riceve/i);
+  expect(await pillola.getAttribute('href')).not.toContain('sito-di-un-estraneo');
+  await pillola.click();
+  await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents()
+    .map((w) => { try { return w.getURL(); } catch (_) { return ''; } }).join(' ')), { timeout: 2_000 })
+    .not.toContain('sito-di-un-estraneo');
+});

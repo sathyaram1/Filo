@@ -293,7 +293,7 @@ test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti 
     expect(testo).toContain('1 immagine');
     expect(testo).toContain('Immagini che non si leggono: 1.');
     expect(testo).toContain('Della spesa resta, mese per mese, la più alta fra adesso e il backup.');
-    expect(testo).toContain('I crediti e le schede aperte restano quelli di adesso.');
+    expect(testo).toContain('Il posto in Filo e le schede aperte restano quelli di adesso.');
     await page.screenshot({ path: 'tests/.shots/import-data-rovinato.png' });
     await clickConfirm(page, 'ok');
 

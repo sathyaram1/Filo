@@ -82,12 +82,14 @@
 
     user('filo-chat', 'Chat con Filo', 'Home', A.FILO_CHAT),
     user('filo-dashboard', 'Generazione della home', 'Home', A.FILO_DASHBOARD),
-    user('filo-lesson', 'Cosa vale la pena ricordare dopo una conversazione', 'Memoria', A.FILO_LESSON),
-    user('filo-compact', 'Riordino dei ricordi', 'Memoria', A.FILO_COMPACT),
     user('filo-compattazione', 'Compattazione della chat', 'Home', A.FILO_COMPATTAZIONE,
-      'Quando la chat ha davanti troppo (70.000 token di serie), riassume il pezzo più vecchio in righe con l\'ora, così le richieste restano sotto la soglia oltre la quale il modello costa cinque volte tanto. Vuoto: il modello della chat.'),
+      'Quando la chat ha davanti troppo (70.000 token di serie), riassume il pezzo più vecchio in righe con l\'ora, così le richieste restano sotto la soglia oltre la quale il modello costa cinque volte tanto. Riordina anche la memoria quando chi sei e le preferenze passano il loro tetto. Vuoto: il modello della chat.'),
     user('filo-chat-triage', 'Titolo e tipo di una chat finita', 'Home', A.FILO_CHAT_TRIAGE,
       'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni.'),
+    // `facoltativa`: senza modello la funzione è spenta e non ferma niente; il registro di prova non gliene dà uno.
+    { ...user('filo-chat-corsia', 'Corsia veloce della chat', 'Home', A.FILO_CHAT_CORSIA,
+      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Riceve solo il testo del messaggio. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
+    facoltativa: true },
 
     user('tab-triage', 'Riordino automatico delle schede', 'Schede', A.FILO_TAB_TRIAGE),
     user('tab-summary', 'Riassunto di una scheda alla chiusura', 'Schede', A.FILO_TAB_SUMMARY),
@@ -105,6 +107,8 @@
     // Il computer
     user('bluetooth-device', 'Icona e nome dei dispositivi Bluetooth', 'Home', A.BT_DISPOSITIVO,
       'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
+    user('wifi-network', 'Icona e nome delle reti Wi-Fi', 'Home', A.WIFI_RETE,
+      'Una volta per ogni rete che l\'app Wi-Fi mostra (le conosciute e le nuove più forti in vista), e una seconda quando l\'hai usata qualche volta: dal nome della rete e da quando la usi sceglie l\'icona (casa, ufficio, hotspot, locale, viaggio) e un nome che si capisce («Casa» per TIM-12345678). Senza modello resta il nome vero.'),
 
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),

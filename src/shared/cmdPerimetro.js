@@ -430,6 +430,18 @@
       .replace(/[ .]+$/, '').toLowerCase();
   }
 
+  // Un nome corto 8.3 di Windows (`AGENTI~1`, `APPLIC~1.JSO`, `GIT~1`) pu\u00f2 essere il nome lungo `nome`? Senza chiedere al
+  // disco: spazi e punti del nome lungo non entrano nel corto. Una regola sola per ogni confronto di nomi (#1843).
+  function nomeCorto(corto, nome) {
+    const m = /^([^~.\s]{1,6})~\d{1,6}(?:\.([^.]{1,3}))?$/.exec(String(corto).replace(/[ .]+$/, ''));
+    if (!m) return false;
+    const pieno = String(nome).toUpperCase().replace(/\s+/g, '');
+    const k = pieno.lastIndexOf('.');
+    const base = (k > 0 ? pieno.slice(0, k) : pieno).replace(/\./g, '');
+    if (!base.startsWith(m[1].toUpperCase())) return false;
+    return !m[2] || (k > 0 && pieno.slice(k + 1).startsWith(m[2].toUpperCase()));
+  }
+
   function cartellaDa(r) {
     if (r === MOTIVI.sistema) return { provider: true };
     if (r === MOTIVI.rete) return { rete: true };
@@ -848,10 +860,10 @@
   }
 
   Object.assign(P, {
-    MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
+    MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, STAMPANO, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
     PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
-    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
+    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
     assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
     operandiSls, operandiRg,
   });

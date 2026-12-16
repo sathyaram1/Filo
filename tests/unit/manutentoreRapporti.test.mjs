@@ -37,7 +37,7 @@ test('la richiesta: numero, sotto-numeri, finestra per date o per giorni, pagine
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--giorni', '7', '--somma'], NOW).dati, { da: '2026-10-28T12:00:00.000Z', somma: true });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--giorni=2', '--a', '2026-11-01'], NOW).dati, { da: '2026-10-30T00:00:00.000Z', a: '2026-11-01' });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--da', '2026-10-28', '--a', '2026-11-04T08:00Z', '--limite', '200', '--cursore', 'ab12', '--tutte'], NOW),
-    { ok: true, dati: { da: '2026-10-28', a: '2026-11-04T08:00Z', cursore: 'ab12', limite: 200 }, tutte: true, cache: false, rifiuti: false, sessioni: false, json: false });
+    { ok: true, dati: { da: '2026-10-28', a: '2026-11-04T08:00Z', cursore: 'ab12', limite: 200, tutte: true }, tutte: true, cache: false, rifiuti: false, sessioni: false, json: false });
 });
 
 test('le richieste storte si fermano prima del server, col perché', async (t) => {
@@ -107,7 +107,7 @@ test('un feedback a pagine: --tutte segue il cursore fino all ultima e stampa tu
   };
   const s = serverFinto(t, { rapporti: (b) => [200, pagine[b.dati.cursore || '']] });
   assert.equal(await M.main(['rapporti', '1790', '--limite', '2', '--tutte'], CHIAVE), 0);
-  assert.deepEqual(s.corpi.map((c) => c.dati), [{ numero: '1790', limite: 2 }, { numero: '1790', limite: 2, cursore: 'b' }]);
+  assert.deepEqual(s.corpi.map((c) => c.dati), [{ numero: '1790', limite: 2, tutte: true }, { numero: '1790', limite: 2, tutte: true, cursore: 'b' }]);
   const stampato = JSON.parse(s.out.join('\n'));
   assert.deepEqual(stampato.rapporti.map((r) => r.ticket), ['c', 'b', 'a']);
   assert.deepEqual(stampato.costo, { usd: 79.5, biglietti: 3, conRapporto: 3 });
@@ -121,6 +121,46 @@ test('un rifiuto del server a metà delle pagine arriva com è, e un cursore che
   const giro = await M.tutteLePagine(async () => ({ ok: true, rapporti: [], cursore: 'sempre' }), {});
   assert.equal(giro.reason, 'troppe_pagine');
   assert.match(giro.detail, new RegExp(`oltre ${M.RAPPORTI_PAGINE_MAX} pagine`));
+});
+
+// #3103: `rapporti --giorni 7 --cache` passava il tetto di chiamate del biglietto e moriva su «biglietto non vivo».
+test('rapporti --cache chiede la finestra a pagine piene e, sul tetto di chiamate, aspetta quanto dice il server e riprende dalla stessa pagina', async (t) => {
+  const finestra = { da: '2026-10-28T12:00:00.000Z', a: '2026-11-04T12:00:00.000Z' };
+  const pagine = {
+    '': { ok: true, finestra, rapporti: BIGLIETTI_CACHE.slice(0, 2), cursore: 'p2' },
+    p2: { ok: true, finestra, rapporti: BIGLIETTI_CACHE.slice(2), cursore: null },
+  };
+  const tetto = { ok: false, reason: 'rate_limited', detail: 'oltre 30 chiamate al minuto con questo biglietto: riprova fra 12 s', riprovaFraMs: 12000 };
+  let rifiutate = 0;
+  const s = serverFinto(t, { rapporti: (b) => (b.dati.cursore === 'p2' && rifiutate++ < 1 ? [429, tetto] : [200, pagine[b.dati.cursore || '']]) });
+  const attese = [];
+  const prima = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, ms, ...a) => { attese.push(ms); return prima(fn, 0, ...a); };
+  t.after(() => { globalThis.setTimeout = prima; });
+  assert.equal(await M.main(['rapporti', '--giorni', '7', '--cache'], CHIAVE), 0);
+  globalThis.setTimeout = prima;
+  assert.deepEqual(s.corpi.map((c) => [c.dati.tutte, c.dati.cursore]), [[true, undefined], [true, 'p2'], [true, 'p2']]);
+  assert.ok(attese.includes(13000), `pause: ${attese.join(', ')}`);
+  assert.match(s.err.join('\n'), /Pausa di 13 s alla pagina 2: oltre 30 chiamate al minuto con questo biglietto/);
+  assert.match(s.out.join('\n'), /\n {2}TOTALE: 3 biglietti/);
+});
+
+test('un tetto che non passa dopo le pause torna col suo numero; senza attesa dal server si aspetta il minuto intero', async () => {
+  const pause = [];
+  const avvisi = [];
+  const tetto = { ok: false, reason: 'rate_limited', detail: 'oltre 30 chiamate al minuto con questo biglietto: riprova fra 40 s', riprovaFraMs: 40000 };
+  let chiamate = 0;
+  const r = await M.tutteLePagine(async () => { chiamate += 1; return tetto; }, {}, { aspetta: async (ms) => pause.push(ms), avvisa: (x) => avvisi.push(x) });
+  assert.deepEqual(r, tetto);
+  assert.equal(chiamate, 4);
+  assert.deepEqual(pause, [41000, 41000, 41000]);
+  assert.equal(avvisi.length, 3);
+  const P = await import('../../scripts/lib/rapporti-pagine.mjs');
+  assert.equal(P.pausaDelTetto({ reason: 'rate_limited', detail: 'oltre 120 chiamate al minuto' }), 60000);
+  assert.equal(P.pausaDelTetto({ riprovaFraMs: 10 * 60 * 1000 }), 121000, 'un’attesa fuori misura non ferma il comando per dieci minuti');
+  // Un rifiuto che non è il tetto non aspetta.
+  const altro = await M.tutteLePagine(async () => ({ ok: false, reason: 'dead_ticket', detail: 'biglietto non vivo: rilasciato' }), {}, { aspetta: async () => assert.fail('ha aspettato') });
+  assert.equal(altro.reason, 'dead_ticket');
 });
 
 // #2121: la misura della cache dei sotto-agenti deve costare un comando, perché il confronto si rifà ogni settimana.

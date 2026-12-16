@@ -590,8 +590,8 @@ for (const quante of [40, 3]) test(`Ricevuti (${quante} righe): un arrivo dal vi
   const box = await bersaglio.boundingBox();
   const p = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(p.x, p.y);
-  // Altrove la #800 si ferma e arriva nei Ricevuti, in cima.
-  await page.evaluate(() => { const d = window.__srv.docs.f800; window.__srv.docs.f800 = { ...d, status: 'design', statusReason: 'l5', _updateTime: 'v2' }; });
+  // Altrove la #800 torna da decidere e arriva nei Ricevuti, in cima (un L5 andrebbe in Aspettano, #3114).
+  await page.evaluate(() => { const d = window.__srv.docs.f800; window.__srv.docs.f800 = { ...d, status: 'design', statusReason: 'clarify', _updateTime: 'v2' }; });
   await expect(page.locator('#mgList .mg-item')).toHaveCount(quante + 1, { timeout: 10_000 });
   await expect(page.locator('#mgList .mg-item').first()).toHaveAttribute('data-id', 'f800');
   expect(Math.abs((await bersaglio.boundingBox()).y - box.y)).toBeLessThan(1.5);

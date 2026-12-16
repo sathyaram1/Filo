@@ -15,16 +15,19 @@ export function scorri(src) {
   const s = String(src || '');
   let codice = '';
   const stringhe = [];
+  const commenti = [];
   let i = 0;
   while (i < s.length) {
     const c = s[i];
     if (c === '/' && s[i + 1] === '/') {
       const n = s.indexOf('\n', i);
+      commenti.push(s.slice(i + 2, n === -1 ? s.length : n));
       i = n === -1 ? s.length : n;
       continue;
     }
     if (c === '/' && s[i + 1] === '*') {
       const n = s.indexOf('*/', i + 2);
+      commenti.push(s.slice(i + 2, n === -1 ? s.length : n));
       i = n === -1 ? s.length : n + 2;
       continue;
     }
@@ -63,7 +66,7 @@ export function scorri(src) {
     codice += c;
     i += 1;
   }
-  return { codice, stringhe };
+  return { codice, stringhe, commenti };
 }
 
 /** I percorsi relativi davvero importati dal sorgente (non quelli citati dentro una stringa). PURA. */
@@ -88,25 +91,24 @@ export function asserisceQualcosa(src) {
   return /\b(expect|assert)\s*[.(]/.test(scorri(src).codice);
 }
 
-// Le prime parole non vogliono contesto; «temporaneo» e «provvisorio» sì:
-// Filo ha cose temporanee sue, e una prova vera le racconta.
-const SEMPRE = /\bthrowaway\b|usa[- ]e[- ]getta|\bdelete after\b|\bTEMP\b/i;
-const CON_CONTESTO = /\b(temporane[ao]|provvisori[ao])\b/i;
-const PARLA_DI_SE = /\b(prova|spec|test|file)\b/i;
+// Le prove vere parlano di cartelle, partizioni e repo temporanei o usa-e-getta:
+// si accusa solo chi lo dice di SÉ («questa prova è temporanea», «TEMP audit
+// spec», «AUDIT (routine, throwaway)»), con al più due parole in mezzo.
+const PASSAGGIO = '(usa[- ]e[- ]getta|throwaway|temporane[ao]|provvisori[ao]|temporary|temp)';
+const SE = '(prova|spec|test|audit)';
+const DI_SE = new RegExp(`\\b${SE}(\\s+\\S+){0,2}?\\s+${PASSAGGIO}\\b|\\b${PASSAGGIO}(\\s+\\S+){0,2}?\\s+${SE}\\b`, 'i');
+const SEMPRE = /\bdelete (this )?after\b/i;
 
 /**
- * La prova si dichiara di passaggio? Si guarda l'intestazione — il blocco di
- * commenti in cima, dove un file dice cos'è — e non una riga di più: sotto si
- * parla di quello che fa Filo, con le stesse parole. PURA.
+ * La prova si dichiara di passaggio? Si leggono tutti i suoi commenti, non solo
+ * l'intestazione: chi si dichiara lo scrive dove gli viene, anche sotto gli
+ * import o accanto al controllo. Le stringhe no: lì parla Filo. PURA.
  */
 export function siDichiaraTemporanea(src) {
-  for (const riga of String(src || '').split('\n')) {
-    if (!/^\s*(\/\/|\/\*|\*)/.test(riga)) {
-      if (riga.trim()) break;
-      continue;
+  for (const commento of scorri(src).commenti) {
+    for (const riga of commento.split('\n')) {
+      if (SEMPRE.test(riga) || DI_SE.test(riga) || /^[\s*]*TEMP\b/.test(riga)) return true;
     }
-    if (SEMPRE.test(riga)) return true;
-    if (CON_CONTESTO.test(riga) && PARLA_DI_SE.test(riga)) return true;
   }
   return false;
 }

@@ -104,9 +104,11 @@
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
+    'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'aggiornamenti.automatici': { nome: 'installazione automatica degli aggiornamenti', valore: ATTIVA, livello: 2 },
     'propostaEmail.attiva': { nome: 'email del tuo account proposta nei siti', valore: ATTIVA, livello: 1 },
     'propostaEmail.incognito': { nome: 'email proposta anche in incognito', valore: ATTIVA, livello: 1 },
+    'consiglioAutonomia.attivo': { nome: 'consiglio sul livello di autonomia a chi conferma tutto al volo', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.attivo': { nome: 'testo dei campi che non si perde', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.giorni': { nome: 'durata del testo dei campi', valore: (v) => (Number(v) === 1 ? '1 giorno' : `${numero(v)} giorni`), livello: 1 },
     'aggiornamenti.installa': {
@@ -147,6 +149,16 @@
       valore: tokenOPredefiniti,
       livello: 2,
     },
+    'contestoFilo.memoria': {
+      nome: 'tetto di chi sei e delle preferenze che la chat ha sempre davanti',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.indice': {
+      nome: 'tetto dell\'indice delle memorie per argomento',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
     'contestoFilo.cache': {
       nome: 'durata della cache della chat',
       valore: (v) => (v === '1h' ? 'un\'ora' : (v === '5m' ? '5 minuti' : 'come i predefiniti')),
@@ -161,6 +173,11 @@
       valore: tokenOPredefiniti,
       livello: 2,
     }])),
+    'corsiaVeloce.soglia': {
+      nome: 'sicurezza che serve alla corsia veloce della chat per agire da sola',
+      valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v) * 100)}%`),
+      livello: 2,
+    },
     'autoArchive.enabled': { nome: 'riordino automatico delle schede', valore: ATTIVO, livello: 1 },
     'autoArchive.onIdle': { nome: 'archiviazione quando Filo è inattivo', valore: ATTIVA, livello: 1 },
     'autoArchive.idleHours': { nome: 'ore di inattività prima di archiviare', valore: numero, livello: 1 },
@@ -173,6 +190,10 @@
     'barraLaterale.bloccata': { nome: 'barra laterale bloccata aperta', valore: sino('bloccata', 'sopra la pagina'), livello: 1 },
     'menuIcone.icona': { nome: 'grandezza delle icone del tasto destro', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
+    'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
+    'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
+    'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
+    'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
     'pannelloDestro.spinta': { nome: 'apertura del pannello degli strumenti dal bordo destro', valore: ATTIVA, livello: 1 },
     'pannelloDestro.striscia': { nome: 'striscia del pannello degli strumenti', valore: sino('visibile', 'nascosta'), livello: 1 },
     'pannelloDestro.attesaMs': { nome: 'attesa sul bordo prima che il pannello degli strumenti si apra', valore: millisecondi, livello: 1 },
@@ -192,7 +213,11 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
-    'menuNelloStrato.enabled': { nome: 'menu del tasto destro sopra la pagina', valore: ATTIVO, livello: 1 },
+    'menuNelloStrato.righeSelezione': {
+      nome: 'distanza del tasto destro da un testo selezionato',
+      valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
+      livello: 1,
+    },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
@@ -201,10 +226,27 @@
         ? 'solo quando le apri' : 'subito, insieme al resto'),
       livello: 1,
     },
+    letturaPagineAccessi: {
+      nome: 'pagine che Filo apre per leggerle',
+      valore: (v) => (global.SN_CONST.accessiLettura(v) === global.SN_CONST.ACCESSI_LETTURA.CON
+        ? 'coi tuoi accessi' : 'senza i tuoi accessi'),
+      livello: 2,
+    },
     // #2395 — i tre valori li dice constants.js.
     bluetoothSondaggio: {
       nome: 'controllo dei dispositivi Bluetooth vicini',
       valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
+      livello: 1,
+    },
+    // #2398 — gli stessi tre valori con la home chiusa, e la scelta quando un dispositivo si accende.
+    bluetoothSondaggioFuori: {
+      nome: 'controllo dei dispositivi Bluetooth con la home chiusa',
+      valore: (v) => ({ lento: 'ogni 10 minuti', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'ogni 2 minuti'),
+      livello: 1,
+    },
+    bluetoothAccesi: {
+      nome: 'dispositivo Bluetooth acceso',
+      valore: (v) => global.SN_CONST.ACCESI_DETTI[global.SN_CONST.sceltaAccesi(v)],
       livello: 1,
     },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
@@ -233,10 +275,13 @@
     'correttore.segnapostiWeb': { nome: 'ricerca sul web per i segnaposto', valore: ATTIVA, livello: 1 },
     'featureFlags.help': { nome: 'Aiuto nelle pagine', valore: ATTIVO, livello: 1 },
     'strumentiSviluppo.enabled': { nome: 'strumenti per sviluppatori sui siti', valore: ATTIVI, livello: 2 },
+    'editorCodice.predefinito': { nome: 'Filo come programma per i file di codice', valore: ATTIVO, livello: 2 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
     'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
+    'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
+    'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
@@ -615,6 +660,19 @@
       const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #2400 — la chiave è già il nome vero della rete (lo sceglie chi la gestisce).
+    if (k.startsWith('wifiNomi.')) {
+      const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
+    }
+    // #2398 — cosa fa Filo quando quel dispositivo si accende.
+    if (k.startsWith('bluetoothAccesiPer.')) {
+      const V = global.SN_DISPOSITIVI_VICINI;
+      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothAccesiPer.'.length)) : '';
+      const chi = vero ? ['quando si accende ', suo(breve(vero, 40))] : ['quando si accende un dispositivo Bluetooth'];
+      const detto = global.SN_CONST.ACCESI_DETTI[c.dopo];
+      return [...chi, `: ${detto || 'come per gli altri dispositivi'}`];
+    }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
     if (c.segreto) {
@@ -675,12 +733,12 @@
   // vengono da qui. Un indirizzo filo:// non arriva mai in una frase.
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
-    security: 'la pagina Sicurezza', credits: 'la pagina Crediti', history: 'la Cronologia', downloads: 'i Download',
+    security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
     editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi',
+    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».

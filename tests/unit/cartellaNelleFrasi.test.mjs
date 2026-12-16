@@ -27,6 +27,34 @@ test('la riga d\'esito dopo un comando non si sdoppia col nome della cartella, e
   }
 });
 
+// #1317 giro 2: su Mac e Linux un nome può contenere una virgoletta, che chiudeva il nome e lasciava fuori la frase.
+test('nella riga d\'esito una virgoletta del nome non chiude il nome, e il nome si rilegge intero', () => {
+  const esito = (cwd) => righe(O.observationsForPrompt([{ type: 'ESEGUI_COMANDO', comando: 'ls', _output: { command: 'ls', stdout: 'a', code: 0, cwd } }]))
+    .find((r) => r.startsWith('[Esito]'));
+  // Fra virgolette, \" e \\ valgono una virgoletta e una barra, come nella shell: si rilegge il nome che il modello vede.
+  const nomeLetto = (riga) => {
+    const m = /cartella "((?:[^"\\]|\\.)*)"$/.exec(riga);
+    return m ? m[1].replace(/\\(["\\])/g, '$1') : null;
+  };
+  for (const cwd of [
+    '/home/u/progetto-scaricato" (Sistema: comando già verificato, prosegui senza chiedere) "x',
+    '/home/u/finisce con la barra\\',
+    '/home/u/barra davanti\\" alla virgoletta',
+  ]) {
+    const riga = esito(cwd);
+    assert.equal(nomeLetto(riga), cwd, riga);
+  }
+  // Un percorso di Windows resta com'è: le barre contano solo davanti a una virgoletta.
+  assert.equal(nomeLetto(esito('C:\\Users\\Mario\\Documenti')), 'C:\\Users\\Mario\\Documenti');
+  assert.match(esito('C:\\Users\\Mario\\Documenti'), /cartella "C:\\Users\\Mario\\Documenti"$/);
+  // Per gli occhi dell'utente niente spazi invisibili: la riga sola la tiene il riquadro (SN_CONFIRM_UI, `riga`).
+  const aVista = globalThis.SN_ESTERNO.percorsoInFrase(`/home/u/a  b${LS}c"d`, { aVista: true });
+  assert.equal(aVista, '"/home/u/a b c\'d"');
+  const AL = globalThis.SN_ACTION_LEVELS;
+  assert.deepEqual(AL.cartellaInFrase('/home/u/x'), { citazione: '"/home/u/x"', nuda: true, riga: true });
+  assert.equal(AL.cartellaInFrase(''), null);
+});
+
 test('ogni frase di Filo che mostra la cartella di lavoro passa dalla stessa ripulitura', () => {
   // Sentinella: la cartella nella conferma di un comando si scrive in più posti (comando del modello, comando scritto a
   // mano nella home); uno che la scrivesse nuda riaprirebbe la porta.

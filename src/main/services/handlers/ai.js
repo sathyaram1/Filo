@@ -14,7 +14,8 @@ module.exports = function register(on, ctx) {
   require('../fontiSegnaposto');
   const ContatoriSicurezza = require('../contatoriSicurezza');
   const ContatoriServizio = require('../contatoriServizio');
-  const { daPaginaNonDiFilo } = require('./origine');
+  const { daPaginaNonDiFilo, daUnSito } = require('./origine');
+  const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
   const { mittenteDavanti } = require('../davantiAgliOcchi');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = ContatoriSicurezza.contaUscite(portaUscite);
@@ -98,6 +99,12 @@ module.exports = function register(on, ctx) {
     if ((msg.action === A.EXPLAIN || DEL_CORRETTORE.has(msg.action)) && msg.suRichiesta !== true) return 'testo';
     return null;
   }
+  // I titoli e i riassunti dell'Editor partono da soli; «Rigenera» è una richiesta (#1433).
+  const DELL_EDITOR = new Set([SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY]);
+  const precalcolo = (msg) => Boolean(partenzaDaSola(msg) || (msg && DELL_EDITOR.has(msg.action) && msg.rigenera !== true));
+  async function inLeggera() {
+    try { return require('../impostazioniEffettive').leggeraPer(await getEffectiveSettings()); } catch (_) { return false; }
+  }
   const incognitoDi = (sender) => Boolean(winOf && winOf(sender)?._filoTabs?.incognito);
   const paginaDi = (sender) => String(sender?.tab?.url || sender?.url || '');
   // Il motivo per cui questa richiesta aspetta che l'utente la chieda, o null. Senza la regola non si sa: nel dubbio chiede.
@@ -165,18 +172,21 @@ module.exports = function register(on, ctx) {
 
   // La dettatura ripulita (#1369): il sito lo dice chi ha mandato, non la pagina; dove Filo chiede prima (#1589) al
   // modello arrivano solo il dettato e il tipo di campo, come al correttore.
-  const SEGNI_DEL_CAMPO = ['type', 'role', 'inputMode', 'enterKeyHint', 'name', 'id', 'placeholder', 'etichetta', 'titolo'];
+  const SEGNI_DEL_CAMPO = ['type', 'name', 'id', 'placeholder', 'etichetta', 'titolo'];
   async function contestoDellaDettatura(msg, sender) {
     if (!msg || msg.action !== SN_CONST.ACTIONS.TRANSCRIBE_AUDIO || !msg.payload || typeof msg.payload !== 'object') return;
     const q = msg.payload.ripulisci;
     if (!q || typeof q !== 'object') { delete msg.payload.ripulisci; return; }
     const dato = q.campo && typeof q.campo === 'object' ? q.campo : {};
-    const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true };
+    // «È una ricerca?» lo decide la pagina con la regola della pulizia delle schede (src/shared/ricercaCampo.js).
+    const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true, ricerca: dato.ricerca === true };
     if (dato.tipo === 'chat') campo.tipo = 'chat';
     const delicata = Boolean(await chiedePrima(msg, sender, 'testo'));
+    // Il sito serve a capire il tipo di campo, ma al modello non si dice.
+    if (delicata) campo.riservata = true;
     for (const k of SEGNI_DEL_CAMPO) {
       if (typeof dato[k] !== 'string' || !dato[k]) continue;
-      if (delicata && !['type', 'role', 'inputMode', 'enterKeyHint'].includes(k)) continue;
+      if (delicata && k !== 'type') continue;
       campo[k] = dato[k].slice(0, 300);
     }
     const prima = !delicata && typeof q.prima === 'string' ? q.prima.slice(-2000) : '';
@@ -352,7 +362,17 @@ module.exports = function register(on, ctx) {
     }
   });
   async function richiestaAI(msg, sender, origin, diretta) {
+    // Da un sito solo le funzioni di Filo, col prompt che compone il main e senza lo stile dell'utente (#592.3).
+    if (daUnSito(origin, sender)) {
+      const pulito = richiestaAIDaUnSito(msg && msg.action, msg && msg.payload);
+      if (!pulito) return { ok: false, code: 'forbidden', error: 'forbidden' };
+      msg = { ...msg, payload: pulito };
+      diretta = { ...diretta, daUnSito: true };
+    }
     const tipo = partenzaDaSola(msg);
+    // In modalità leggera (#3148) ciò che partirebbe da solo aspetta che l'utente lo chieda: la pagina lo tratta come
+    // il livello di privacy che chiede prima, e la stessa cosa chiesta parte.
+    if (precalcolo(msg) && await inLeggera()) return { ok: false, code: 'CHIEDI_PRIMA', motivo: 'leggera' };
     let motivo = await chiedePrima(msg, sender, tipo);
     if (tipo === 'immagine' && msg.payload && msg.payload.automatica) motivo = await immagineFerma(msg, sender, motivo);
     if (motivo) {
@@ -416,7 +436,7 @@ module.exports = function register(on, ctx) {
     // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
     const conSeguito = !intera && msg && msg.conSeguito === true;
     const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito }))
+      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, daUnSito: diretta.daUnSito === true }))
       : valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
         : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;
@@ -1216,7 +1236,9 @@ module.exports = function register(on, ctx) {
         // lo fa dare al momento dell'invio, da `ottieniIdToken` (vedi l'init
         // della coda in handlers/misc.js).
         const invokeAI = ({ action, payload }) => handleAIRequest({ action, payload, origin, intera: true });
-        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI });
+        // La porta vede ciò che l'Aiuto ha letto da questa pagina: lo stesso `sender` della sessione che si condivide.
+        const porta = (percorso) => controllaUscita(percorso, { sender });
+        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI, porta });
         if (r?.saved) console.info('[Filo] percorso in coda:', r.id, r.intent);
       } catch (e) { console.warn('[Filo] save_path failed', e); }
     })();

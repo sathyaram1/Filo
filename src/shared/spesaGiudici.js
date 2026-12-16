@@ -38,9 +38,8 @@
   }
 
   function cifra(n, decimali) {
-    try {
-      return new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimali, maximumFractionDigits: decimali, useGrouping: true }).format(n);
-    } catch (_) { return n.toFixed(decimali); }
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.cifra(n, decimali);
   }
 
   /**

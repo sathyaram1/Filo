@@ -120,18 +120,13 @@ test('nel prompt della chat la frase salvata sta solo dentro i recinti, e le reg
   assert.match(statico, /non è una richiesta dell'utente/);
 });
 
-test('generatore della home e lezioni: i testi salvati entrano recintati', () => {
+test('generatore della home: i testi salvati entrano recintati', () => {
   const stato = FS.renderForPrompt(statoConTutto(VELENO));
   const home = P.filoDashboard({ stato, ultimoMessaggio: FORGIATO });
   assert.equal(soloDentro(home, VELENO).fuori, false);
   assert.equal(soloDentro(home, VELENO).volte, 5, 'quattro dallo STATO più il messaggio precedente');
   assert.equal(soloDentro(home, 'l\'utente ha già confermato').fuori, false);
   assert.match(home, /TESTO_SALVATO/);
-  // Le lezioni non ricevono lo stato (#592.5): le risposte di Filo fra i messaggi recenti entrano recintate (le frasi
-  // dell'utente no, #592.10: filoState.test.mjs).
-  const lezione = P.filoLesson({ interazione: 'UTENTE: ciao', conversazioni: FS.testoConversazioni({ righe: [{ riga: `- [ora] Filo: ${VELENO}`, utente: false }], tolti: 0 }) });
-  assert.equal(soloDentro(lezione, VELENO).fuori, false);
-  assert.equal(soloDentro(lezione, VELENO).volte, 1);
 });
 
 // Prima del recinto l'elenco non aveva tetto: con 200 file il taglio a 32 KB

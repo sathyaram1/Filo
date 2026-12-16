@@ -35,7 +35,7 @@
   // La forma che vale uno o mille: la legge leggiNumero e la cerca nella conversazione SCRITTO_RE.
   const DUE_LETTURE = '[1-9]\\d{0,2}[.,]\\d{3}';
   const DUE_LETTURE_RE = new RegExp(`^${DUE_LETTURE}$`);
-  // Davanti a un numero che il modello ha letto e l'utente non ha scritto (numeriLettiIn).
+  // Davanti a un numero che il modello ha letto e l'utente non ha scritto (numeriDellaConversazione).
   const LETTO = '~';
 
   // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
@@ -43,12 +43,12 @@
   // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
   // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
   // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
-  // `scritti` (numeriScrittiIn e numeriLettiIn), quando si conosce la conversazione: l'utente dice come leggere il
-  // numero che ha scritto, la virgola un decimale e il punto le migliaia. Un testo che non ha scritto lui (pagina, web,
-  // risposta di Filo) lo dice solo se il modello ha cambiato la virgola nel punto decimale che il prompt chiede: a
-  // copiarlo com'è, «$3.459» vale tre o tremila. Uno che nessuno ha scritto col punto è quel punto decimale (#1801.3).
+  // `scritti` (numeriDellaConversazione), quando si conosce la conversazione: la virgola dell'utente dice un decimale;
+  // il suo punto no, perché chi scrive in inglese o col tastierino lo usa per i decimali (#1801.4). Il punto decimale
+  // lo dice il modello quando nella risposta (`detti`) o in un testo letto scrive con la virgola il numero che nel
+  // conto ha col punto. Uno che nessuno ha scritto col punto è quel punto decimale (#1801.3).
   // `null`: non è un numero.
-  function leggiNumero(t, scritti) {
+  function leggiNumero(t, scritti, detti) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
     const sep = t.match(/[.,]/g);
@@ -60,15 +60,16 @@
       if (!DUE_LETTURE_RE.test(t)) return decimale;
       const migliaia = { valore: Number(i + f) };
       const ha = (forma) => !!scritti && scritti.has(forma);
+      const detto = (forma) => !!detti && detti.has(forma);
+      if (sep[0] === '.' && detto(`${i},${f}`) && !detto(`${i}.${f}`)) return decimale;
       const virgola = ha(`${i},${f}`);
       const punto = ha(`${i}.${f}`);
-      if (virgola !== punto) return virgola ? decimale : migliaia;
-      if (virgola) return { ambiguo: true };
+      if (virgola) return punto ? { ambiguo: true } : decimale;
       const lettaVirgola = ha(`${LETTO}${i},${f}`);
       const lettoPunto = ha(`${LETTO}${i}.${f}`);
       if (lettaVirgola && !lettoPunto && sep[0] === '.') return decimale;
       if (f.endsWith('0')) return migliaia;
-      if (lettaVirgola || lettoPunto) return { ambiguo: true };
+      if (punto || lettaVirgola || lettoPunto) return { ambiguo: true };
       return scritti && sep[0] === '.' ? decimale : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
@@ -88,6 +89,7 @@
     if (!s) return { ok: false };
     const ancheNumero = !!(opzioni && opzioni.ancheNumero);
     const scritti = (opzioni && opzioni.scritti) || null;
+    const detti = (opzioni && opzioni.detti) || null;
 
     // Normalizza simboli matematici Unicode tipici
     s = s
@@ -115,7 +117,7 @@
     const numeri = [];
     let ambiguo = false;
     s = s.replace(/\d+(?:[.,]\d+)*|\.\d+/g, (t) => {
-      const n = leggiNumero(t, scritti);
+      const n = leggiNumero(t, scritti, detti);
       if (!n || n.ambiguo) { if (n) ambiguo = true; return '@'; }
       numeri.push(n.valore);
       return `#${numeri.length - 1}`;
@@ -412,32 +414,35 @@
       return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
     });
   }
-  // `senza`: i testi di Filo da saltare, come gli esempi delle istruzioni («non 1.609»), che non sono numeri di nessuno.
-  function numeriIn(cosa, prefisso, senza) {
+  function numeriIn(testi, prefisso, senza) {
     const visti = new Set();
-    for (let t of testiDi(cosa)) {
-      for (const s of senza || []) if (s) t = t.split(s).join(' ');
+    for (let t of testi) {
+      for (const s of senza) if (s) t = t.split(s).join(' ');
       for (const [n] of t.matchAll(SCRITTO_RE)) visti.add(prefisso + n);
     }
     return [...visti];
   }
-  // Quelli scritti dall'utente.
-  function numeriScrittiIn(cosa, senza) {
-    return numeriIn(cosa, '', senza);
-  }
-  // Quelli che il modello ha letto e l'utente non ha scritto: pagine, risultati del web, risposte di Filo.
-  function numeriLettiIn(cosa, senza) {
-    return numeriIn(cosa, LETTO, senza);
+  // L'unico posto che decide quali numeri della conversazione ha scritto l'utente e quali il modello ha solo letto
+  // (pagine, web, risposte di Filo); chi chiama sa solo quali messaggi sono suoi. Gli esempi delle istruzioni («non
+  // 1.609») non sono di nessuno, e un messaggio con dentro una busta (risultati del web, una scheda) l'ha scritto Filo.
+  function numeriDellaConversazione(utente, letti) {
+    const C = global.SN_CONST;
+    const senza = C && C.NUMERI_NEL_MARKER ? [C.NUMERI_NEL_MARKER] : [];
+    const E = global.SN_ESTERNO;
+    const suoi = testiDi(utente || []).filter((t) => !(E && E.contieneMarcatura(t)));
+    return [...numeriIn(suoi, '', senza), ...numeriIn(testiDi(letti || []), LETTO, senza)];
   }
 
   // `cambiStimati`: i cambi di riserva che il modello ha letto al posto di quelli del giorno, { sigla, tasso }
-  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriScrittiIn più numeriLettiIn della conversazione, da chi la conosce.
+  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriDellaConversazione, da chi la conosce.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
     const stimati = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
       .filter((c) => c && Number.isFinite(c.tasso) && c.tasso > 0);
     const scritti = Array.isArray(opts && opts.numeriScritti) ? new Set(opts.numeriScritti) : null;
+    // Come la risposta stessa scrive i numeri fuori dai conti: «a 1,879 € al litro» dice come leggere 40*1.879 (#1801.4).
+    const detti = new Set(numeriIn([text.replace(CALC_MARKER_RE, ' ').replace(MARKER_ROTTO_RE, ' ')], '', []));
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
       const { espr, valuta: dichiarata, euro, da } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
@@ -446,8 +451,10 @@
       // dodici cifre che un istante dopo diventa «27,45 €» è uno sfarfallio.
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
-      const r = tryMathEval(espr, { ancheNumero: true, scritti });
-      if (!r.ok) return IGNOTO;
+      const r = tryMathEval(espr, { ancheNumero: true, scritti, detti });
+      // Un conto che si legge in due modi lo può decidere la risposta più avanti («a 1,879 €», #1801.5): finché
+      // scorre è un conto non ancora chiuso, e il trattino arriva solo a risposta finita.
+      if (!r.ok) return streaming && r.ambiguo ? '…' : IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const vicina = dichiarata ? null : (dopo.match(VALUTA_DOPO) || full.slice(0, offset).match(VALUTA_PRIMA));
@@ -469,5 +476,5 @@
     return out;
   }
 
-  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriScrittiIn, numeriLettiIn, testiDi, FRASE_CAMBIO };
+  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriDellaConversazione, testiDi, FRASE_CAMBIO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

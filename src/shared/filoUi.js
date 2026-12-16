@@ -1,7 +1,7 @@
 // Chi ha disegnato questo pezzo di pagina: il sito o Filo?
 //
-// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — menu del
-// tasto destro, avvisi, popup, barra laterale, riquadri di conferma. Chi
+// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — avvisi,
+// popup, riquadri di conferma (il menu del tasto destro no: sta nello strato). Chi
 // cammina sulla pagina per lavorarci (oggi "Traduci la pagina", e la sentinella
 // che si accorge del testo arrivato dopo) deve poterla riconoscere e lasciarla
 // stare: è già scritta nella lingua dell'utente, e tradurla vorrebbe dire
@@ -169,7 +169,7 @@
     try { return (el && (el.shadowRoot || ombre.get(el))) || null; } catch (_) { return null; }
   }
 
-  // Lo strato chiuso di un pezzo di Filo in un sito (menu, riquadri, correttore), coi suoi fogli: uno solo, perché una
+  // Lo strato chiuso di un pezzo di Filo in un sito (riquadri, correttore), coi suoi fogli: uno solo, perché una
   // falla chiusa qui valga per tutti. Sui siti, dentro `ambito`, solo caratteri generici: dai pezzi di un font chiamato
   // per nome che il browser carica il sito saprebbe quali lettere abbiamo disegnato.
   const paginaDiFilo = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
@@ -297,7 +297,7 @@
       return el;
     },
   };
-  // Dove Filo monta i suoi pezzi sulla pagina, una regola per menu e avvisi (#1283, #1719): il browser rende inerte tutto
+  // Dove Filo monta i suoi pezzi sulla pagina, una regola per gli avvisi (#1283, #1719): il browser rende inerte tutto
   // fuori dalla finestra modale del sito o, senza, fuori dall'elemento a schermo intero. `strato`: serve lo strato alto
   // (popover) per stare sopra; `inerte`: un <video> o un riquadro a tutto schermo non tengono figli, e lì si vede senza clic.
   const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
@@ -319,6 +319,77 @@
     return { dentro: radice, strato: true, inerte: true, pieno };
   }
 
+  // Un riquadro di Filo che si usa (il QR della pagina) va dove dice ospite(): nello strato alto della finestra modale del
+  // sito, dentro l'elemento a schermo intero, e sopra un <video> a tutto schermo in una finestra modale sua, l'unica che
+  // lì si clicca (#586.2). Se quel primo piano se ne va, il riquadro torna dove si vede, intero. Torna chi lo toglie.
+  const CORNICE = 'all:initial!important;display:block!important;position:fixed!important;inset:0!important;'
+    + 'width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;'
+    + 'padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;';
+  // Uno solo per documento: aperto e chiuso cento volte, un riquadro non lascia ascoltatori sul documento.
+  const inPrimoPianoOra = new Set();
+  let seguePieno = false;
+  function inPrimoPiano(el) {
+    let cornice = null;
+    let osservatore = null;
+    let via = false;
+    let dialogoDelSito = null;
+    const togliCornice = () => {
+      if (osservatore) { osservatore.disconnect(); osservatore = null; }
+      if (!cornice) return;
+      try { if (cornice.open) cornice.close(); else if (cornice.matches(':popover-open')) cornice.hidePopover(); } catch (_) {}
+      cornice.remove();
+      cornice = null;
+    };
+    const fine = () => {
+      if (via) return;
+      via = true;
+      inPrimoPianoOra.delete(monta);
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      togliCornice();
+    };
+    // Chiuso da chi l'ha aperto togliendolo dalla pagina: non torna, e la sua cornice non resta a prendere i clic.
+    const segui = (dove) => {
+      osservatore = new MutationObserver(() => { if (!dove.contains(el)) fine(); });
+      osservatore.observe(dove, { childList: true });
+    };
+    function monta() {
+      if (via) return;
+      togliCornice();
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      dialogoDelSito = null;
+      const o = ospite();
+      try {
+        if (!o.strato) { o.dentro.appendChild(el); segui(o.dentro); return; }
+        cornice = document.createElement(o.inerte ? 'dialog' : 'div');
+        cornice.className = 'sn-cornice';
+        mark(cornice);
+        cornice.style.cssText = CORNICE;
+        cornice.appendChild(el);
+        if (o.inerte) {
+          document.documentElement.appendChild(cornice);
+          cornice.addEventListener('cancel', (e) => e.preventDefault());
+          cornice.showModal();
+        } else {
+          o.dentro.appendChild(cornice);
+          cornice.setAttribute('popover', 'manual');
+          cornice.showPopover();
+          dialogoDelSito = o.dentro;
+          dialogoDelSito.addEventListener('close', monta);
+        }
+        segui(cornice);
+      } catch (_) {
+        if (!el.isConnected || (cornice && !cornice.isConnected)) document.documentElement.appendChild(el);
+      }
+    }
+    monta();
+    inPrimoPianoOra.add(monta);
+    if (!seguePieno) {
+      seguePieno = true;
+      document.addEventListener('fullscreenchange', () => { for (const m of [...inPrimoPianoOra]) m(); });
+    }
+    return () => { fine(); el.remove(); };
+  }
+
   function trovaTutti(sel) {
     const out = [];
     try {
@@ -333,6 +404,6 @@
 
   global.SN_FILO_UI = {
     ATTR, SELECTOR, RIQUADRO, mark, is, inside, aperti, onMark, soloGestiVeri, gestoVero, nostro, veroONostro,
-    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, tastoNelRiquadro, chiaveDiBozza, nelloStrato, ospite, _test,
+    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, tastoNelRiquadro, chiaveDiBozza, nelloStrato, ospite, inPrimoPiano, _test,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

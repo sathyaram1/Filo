@@ -325,6 +325,18 @@ function dallaRete(indirizzo, scaricaGet) {
   }, id));
 }
 
+// L'unico adattatore fra `dallaRete` e uno scaricatore come safeFetch, per la lettura della pagina e per «Trascrivi»
+// (#3018.1): una copia che perdesse corpo o intestazione del POST rimetterebbe gli Shorts senza sottotitoli.
+function scaricatoreRete(scarica, { headers = {}, tempo = TEMPO_RICHIESTA_MS } = {}) {
+  const { leggiTesto } = require('./safe-fetch');
+  return async (u, { metodo, corpo } = {}) => {
+    const post = metodo === 'POST' ? { method: 'POST', body: corpo, headers: { ...headers, 'content-type': 'application/json' } } : { headers };
+    const res = await scarica(u, { signal: AbortSignal.timeout(tempo), ...post });
+    const { testo } = await leggiTesto(res, MAX_RISPOSTA);
+    return { ok: res.ok, stato: res.status, testo };
+  };
+}
+
 // Appena la pagina di un video è pronta (#1977: l'attesa è attrito). Una pagina che non è un video non costa niente.
 function precarica(wc, indirizzo) {
   if (!idVideo(indirizzo)) return;
@@ -397,6 +409,6 @@ async function perLAiuto(wc) {
 
 module.exports = {
   idVideo, estraiJson, scegliTraccia, segmentiDaTraccia, segmentiDaPannello, righeDa, componi, tempo, prendi,
-  perScheda, dallaRete, precarica, notaPerModello, unisciAllaPagina, perLAiuto, comeTrascrizione,
+  perScheda, dallaRete, scaricatoreRete, precarica, notaPerModello, unisciAllaPagina, perLAiuto, comeTrascrizione,
   TETTO_CARATTERI, _cache: cache,
 };

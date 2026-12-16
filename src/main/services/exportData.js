@@ -570,10 +570,14 @@ const REGOLE_IMPORT = {
   FILO_MEMORY: 'contenuto',
   FILO_MEMORY_FONTI: 'contenuto',
   FILO_DASHBOARD_CACHE: 'stato',
+  // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
+  FILO_COMPITI: 'stato',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
   FILO_CARTE_HOME: 'contenuto',
+  // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
+  SCACCHISSIMI_PARTITA: 'stato',
   FILO_BARRA_SITI: 'contenuto',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',

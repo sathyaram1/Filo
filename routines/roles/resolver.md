@@ -11,6 +11,9 @@ spec di un pacchetto nato prima che dovesse stare nel testo: le note
 «SPEC DEL PACCHETTO» di un pacchetto fidato dell'owner o di una sessione
 arrivano fra i `documents`, come ultimo documento. Una spec che il testo manda
 nelle note e lì non c'è si chiede all'owner con una domanda.
+`feedback.diagnosi`, se c'è, l'ha allegata l'app all'invio: versione di Filo,
+di Electron e del sistema, e gli ultimi errori del processo principale e della
+pagina da cui è partito. La versione dice se il difetto c'è ancora su main.
 <!-- includi: _decisioni-owner.md -->
 Non richiedere quello che ha già deciso.
 <!-- includi: _note-per-agenti.md -->

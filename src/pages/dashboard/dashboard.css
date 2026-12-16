@@ -1054,190 +1054,13 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   .dash-bubble-filo.dash-bubble-streaming::after { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
-/* Il retroscena del turno sta sopra la risposta, smorzato e senza cornice. A sinistra corre il filo (#578):
-   niente scritte di stato, il movimento dice cosa succede. Regole: patterns/il-filo-dell-attesa.md. */
-.dash-activity {
-  position: relative;
-  align-self: flex-start;
-  width: 86%;
-  max-width: 86%;
-  box-sizing: border-box;
-  padding-left: 26px;
-  color: var(--dash-ink-mute);
-  font-size: 13px;
-  line-height: 1.45;
-  display: flex;
-  flex-direction: column;
-}
-/* La risposta si attacca al suo retroscena: meno aria fra i due che fra bolle. */
+/* Il blocco del filo dell'attesa sta in filo-attesa.css, condiviso con la chat dei Mazzi. Qui solo quello della home:
+   la risposta si attacca al suo retroscena, meno aria fra i due che fra bolle. */
 .dash-activity + .dash-bubble-filo { margin-top: -6px; }
-.dash-activity.dash-activity-vuoto { display: none; }
 @keyframes dash-activity-spin { to { transform: rotate(360deg); } }
-
-.dash-activity-filo { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.dash-activity-filo-tratto {
-  fill: none;
-  stroke: var(--dash-accent);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-/* Tutti i nodi uguali: un puntino pieno, senza alone. La presa più larga è solo per il mouse. */
-.dash-activity-nodo { fill: var(--dash-accent); }
-.dash-activity-nodo-presa { fill: transparent; pointer-events: all; cursor: pointer; }
-.dash-activity[data-filo="gomitolo"] .dash-activity-nodo-presa { pointer-events: none; }
-
-/* Il gomitolo: una riga sola, il riassunto e la durata. La presa comprende il gomitolo a sinistra. */
-.dash-activity-head {
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  max-width: calc(100% + 26px);
-  min-width: 0;
-  margin-left: -26px;
-  padding: 0 6px 0 26px;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 6px;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: max-height calc(var(--dash-filo-gomitolo) * var(--sn-motion, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(300ms * var(--sn-motion, 1)) ease, color calc(160ms * var(--sn-motion, 1)) ease,
-    padding-left calc(var(--dash-filo-gomitolo) * var(--sn-motion, 1)) cubic-bezier(.4, 0, .2, 1);
-}
-.dash-activity[data-testa] .dash-activity-head { max-height: 26px; opacity: 1; }
-.dash-activity[data-filo="gomitolo"] .dash-activity-head { padding-left: calc(26px + var(--dash-gomitolo-spazio, 0px)); }
-.dash-activity-head:hover { color: var(--dash-ink-soft); }
-.dash-activity-label {
-  min-width: 0;
-  line-height: 24px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Un tentativo andato male: resta leggibile, ma non sembra un lavoro riuscito. */
-.dash-activity[data-failed="1"] .dash-activity-label { color: var(--dash-accent); }
-
-.dash-activity-body {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: max-height calc(var(--dash-filo-gomitolo) * var(--sn-motion, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(300ms * var(--sn-motion, 1)) ease;
-}
-/* In attesa il filo penzola da solo: gli serve un po' di posto. */
-.dash-activity[data-phase="wait"] .dash-activity-body { min-height: 22px; }
-
-/* Una sezione: un pensiero e le azioni che ne sono nate. */
-.dash-activity-seg { display: flex; flex-direction: column; min-width: 0; animation: dash-seg-entra calc(320ms * var(--sn-motion, 1)) ease-out; }
-@keyframes dash-seg-entra { from { opacity: 0; transform: translateY(-4px); } }
-.dash-activity-seg-head {
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  max-width: 100%;
-  min-width: 0;
-  height: 24px;
-  padding: 0 4px 0 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: color calc(160ms * var(--sn-motion, 1)) ease;
-}
-.dash-activity-seg-head:hover,
-.dash-activity-seg-aperta > .dash-activity-seg-head,
-.dash-activity[data-phase="act"] .dash-activity-seg:last-child > .dash-activity-seg-head { color: var(--dash-ink-soft); }
-.dash-activity-seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-activity-seg[data-stato="pensa"] > .dash-activity-seg-head,
-.dash-activity-seg[data-stato="coda"] > .dash-activity-seg-head { display: none; }
-
-/* La trama: il ragionamento che scorre, piccolo e sfumato. Non si legge, si intravede. */
-.dash-activity-trama { display: none; }
-.dash-activity-seg[data-stato="pensa"] > .dash-activity-trama {
-  display: block;
-  height: 24px;
-  line-height: 24px;
-  overflow: hidden;
-  white-space: nowrap;
-  cursor: pointer;
-  font-size: 10.5px;
-  opacity: var(--dash-trama-opacity);
-  direction: rtl;
-  text-align: left;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-}
-.dash-activity-trama > span { direction: ltr; unicode-bidi: isolate; }
-
-/* L'ultimo pensiero non compare prima della risposta: lo si legge srotolando il gomitolo. */
-.dash-activity:not([data-filo="srotolato"]) .dash-activity-seg[data-stato="coda"] { display: none; }
-.dash-activity-seg[data-stato="coda"] > .dash-activity-seg-body { opacity: 0.85; }
-
-/* Dentro una sezione: il ragionamento per intero e, staccati sotto, gli esiti con la loro icona. */
-.dash-activity-seg-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 2px 10px 8px 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--dash-ink-soft);
-  user-select: text;
-}
-.dash-activity-reasoning { white-space: pre-wrap; word-wrap: break-word; }
-/* Commento a metà lavoro («Provo subito tutti e tre…»): è una nota, non una bolla. */
-.dash-activity-note { color: var(--dash-ink-soft); }
-.dash-activity-esiti { display: flex; flex-direction: column; gap: 4px; color: var(--dash-ink-mute); }
-.dash-activity-esiti:empty { display: none; }
-.dash-activity-esiti:not(:first-child) { border-top: 1px solid var(--dash-line); padding-top: 7px; }
 /* Esito di un comando dentro la cronologia: più piccolo, output limitato. */
 .dash-cmd-result.dash-activity-cmd { margin-top: 0; font-size: 12px; }
 .dash-activity-cmd .dash-cmd-output { max-height: 10em; overflow: auto; }
-/* Le righe delle azioni: icona e due parole, in tono col blocco (non corsive, non un bottone). */
-.dash-action-step.dash-activity-row {
-  font-style: normal;
-  opacity: 1;
-  color: inherit;
-  font-size: 12.5px;
-  gap: 8px;
-}
-.dash-activity-row-icon {
-  width: 12px;
-  flex: none;
-  text-align: center;
-  font-size: 12px;
-}
-/* Il titolo esteso di un nodo, al passaggio del mouse: intero, a capo (#2935). */
-.dash-filo-hint {
-  position: fixed;
-  z-index: 30;
-  pointer-events: none;
-  max-width: 60vw;
-  width: max-content;
-  overflow-wrap: anywhere;
-  background: var(--dash-ink);
-  color: var(--dash-paper);
-  font-size: 11.5px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  transform: translateY(-125%);
-  opacity: 0;
-  transition: opacity calc(140ms * var(--sn-motion, 1)) ease;
-}
-.dash-filo-hint.dash-filo-hint-vis { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .dash-activity-head, .dash-activity-body, .dash-filo-hint { transition: none; }
-  .dash-activity-seg { animation: none; }
-}
 .dash-bubble-actions {
   margin-top: 10px;
   display: flex;
@@ -1686,8 +1509,12 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-right:hover { scrollbar-color: var(--dash-line-strong) transparent; }
 /* A destra scorre la colonna intera: le carte non si schiacciano sotto la griglia quando la finestra è bassa. */
 .dash-right > .dash-carte { flex: none; padding: 2px; }
-/* La ricerca nel filo (#2372) prende la colonna intera: il resto torna quando la si chiude. */
-.dash-right.in-ricerca > :not(.dash-cerca) { display: none; }
+/* Un'app (la ricerca nel filo #2372, il Bluetooth #2396) prende la colonna intera: il resto torna quando la si chiude.
+   Entra con lo stesso passo per tutte (dashboard-colonna.js). */
+.dash-right[data-app] > :not(.dash-colonna-attiva) { display: none; }
+.dash-colonna-entra { animation: dash-colonna-entra calc(0.18s * var(--sn-motion, 1)) ease-out; }
+@keyframes dash-colonna-entra { from { opacity: 0; transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .dash-colonna-entra { animation: none; } }
 
 /* Le voci del computer (#873) sono app della griglia (#2781): l'orologio al posto del disegno, sotto il valore.
    Colore solo per ciò che chiede attenzione. */
@@ -2088,11 +1915,12 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   text-overflow: ellipsis;
 }
 
-/* Evidenziazione live dell'input: arancione = comando Filo o sito, azzurro = comando shell,
-   rosso = comando "/" non riconosciuto. */
+/* Arancione = comando Filo o sito, azzurro = comando shell, rosso = "/" non riconosciuto, grigio = comando ancora
+   in controllo (#1176.2). Stesso peso per tutti: passando al verdetto il testo non si sposta. */
 .dash-input.is-cmd-filo    { color: #d98324; font-weight: 600; }
 .dash-input.is-cmd-shell   { color: #2f7fd1; font-weight: 600; }
 .dash-input.is-cmd-unknown { color: #d14343; font-weight: 600; }
+.dash-input.is-cmd-attesa  { color: var(--dash-ink-soft); font-weight: 600; }
 
 /* Bolla "comando" (echo del comando digitato): scatola QUADRATA — i comandi si
    distinguono così dalle bolle arrotondate delle istruzioni passate a Filo. */
@@ -2349,21 +2177,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   justify-content: space-between;
   gap: 12px;
 }
-.dash-thanks-total {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: var(--dash-radius-pill);
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #8a5a12;
-  background: rgba(224, 169, 63, 0.16);
-  border: 1px solid rgba(224, 169, 63, 0.4);
-}
-.dash-thanks-total svg { display: block; color: #e0a93f; }
 .dash-thanks-item {
   padding: 12px 0;
   border-bottom: 1px solid var(--dash-line);
@@ -2382,17 +2195,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   letter-spacing: -0.01em;
   color: var(--dash-ink);
 }
-.dash-thanks-item-credits {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #b07b1e;
-}
-.dash-thanks-item-credits svg { display: block; color: #e0a93f; }
 .dash-thanks-item-body {
   font-size: 13px;
   line-height: 1.5;

@@ -70,7 +70,7 @@ test('il lavoro col segno sta «In coda» con l’etichetta «server», e la sch
 
   await expect(tabBtn(page, 'local')).toHaveCount(0);
   await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
   await expect(page.locator('.mg-item')).toHaveCount(2);
   const conSegno = page.locator('.mg-item[data-id="loc-1"]');
   await expect(conSegno).toContainText('#908');
@@ -120,16 +120,16 @@ test('nei Ricevuti col segno: resta lì, la scheda lo dice, l’approvazione lo 
   const pratica = fb({ status: 'aligned', localOnly: SEGNO });
   await apri(page, [pratica], { tab: 'inbox' });
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → In coda');
+  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → Fila');
   const badge = page.locator('.mg-item .mg-local-badge');
   await expect(badge).toHaveText('server');
   await expect(badge).toHaveAttribute('title', /Lavoro server\. Lo prendono le routine.*owner@esempio/);
   await page.locator('.mg-item').click();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveCount(0);
   await page.locator('#mgAcceptBtn').click();
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   const scritte = await page.evaluate(() => window.__updates);
   expect(scritte).toHaveLength(1);
   expect(scritte[0]).toMatchObject({ type: 'feedback_update', id: 'loc-1', status: 'todo' });

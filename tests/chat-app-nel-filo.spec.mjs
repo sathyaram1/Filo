@@ -40,7 +40,8 @@ async function prepara(app) {
         const nellEditor = tutto.includes('Il documento aperto nell\'Editor');
         return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui licheni va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
       }
-      if (sistema.includes('deck builder per Magic')) return fatto(JSON.stringify({ reply: 'Per questo mazzo servono più pescate.' }));
+      // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
+      if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono più pescate.');
       return fatto('{}');
     };
     P.completeWithFallback = async (o) => risposta(o);

@@ -2,6 +2,9 @@
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+// I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
+contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));
+
 contextBridge.exposeInMainWorld('filoShell', {
   // Alla barra serve per nominare il tasto giusto: regola in CLAUDE.md § Mac.
   sistema: process.platform,

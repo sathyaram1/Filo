@@ -169,7 +169,8 @@
         else if (!unoFra(t, FORMA_SENZA_VALORE)) return false;
         continue;
       }
-      if (!t.split(',').every((p) => PROPRIETA_DI_NOMI.has(p.trim().toLowerCase()))) return false;
+      // `FullName, Length`: la virgola resta attaccata alla prima parola e lascia un pezzo vuoto.
+      if (!t.split(',').every((p) => !p.trim() || PROPRIETA_DI_NOMI.has(p.trim().toLowerCase()))) return false;
     }
     return attesa === '';
   }
@@ -363,5 +364,5 @@
     return out;
   }
 
-  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA });
+  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA, lettureDi, filtroDelTubo, realeDi, combacia });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

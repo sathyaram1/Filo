@@ -42,10 +42,11 @@ const {
   compitoSenzaTestoDiAltri, ricordaSegnalazione, nuovaConversazioneAiuto, segnaLetturaAiuto, segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto, fileScaricato, decisioneAutonomia, decisioneAzionePagina, decisioneComandoAMano, fraseNo,
   executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
-  ingressiContati,
+  ingressiContati, segnalazioneSenzaPersona,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
-const { handleAIRequest, handleStream, maybeRunCompactor, stimaSogliaCompattazione, stimaBudgetDelTurno } = require('./chiamateModello');
+const ConsiglioAutonomia = require('./consiglioAutonomia');
+const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno, stimaMemoriaDelContesto } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
   archiviaCongedoAccoglienza, closeAndTriageChat, sweepPendingChats, searchArchivedTabs, archivioDaCancellare,
@@ -66,8 +67,8 @@ SN_CONST.registraCaricatoreCatalogo(() => require('./costoModelli').listino());
 async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
-  domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false,
-  turnoDellUtente = false,
+  domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
+  turnoDellUtente = false, compito = null, via = '',
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -132,17 +133,40 @@ async function eseguiAzioneFilo(action, {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };
   }
-  let decisione = decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente, origine, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro, impostazioni });
+  // #533 — fuori da quello che la richiesta aveva dichiarato prima di leggere testo di altri, l'azione non parte da sé:
+  // la risposta la dà #530 per il fuori perimetro, e il riquadro dice quale uscita in più e perché.
+  const Perimetro = require('./perimetroCompiti');
+  const P = globalThis.SN_PERIMETRO;
+  const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
+  // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
+  const vp = compitoVivo ? P.verdetto(compitoVivo, type, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
+  const fuoriCompito = !vp.dentro;
+  const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
+  let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
+  // Il riquadro nomina il perimetro solo quando è lui a far chiedere: se chiedeva già, il perché di prima resta.
+  if (fuoriCompito && decisione.risposta === 'si') {
+    const ingPerimetro = { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) };
+    decisione = decisioneAutonomia(ingPerimetro, { ...opzioniDecisione, dentroPerimetro: false });
+  } else if (fuoriCompito) {
+    const conPerimetro = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: false });
+    if (conPerimetro.risposta !== decisione.risposta) decisione = { ...conPerimetro, perche: decisione.perche || conPerimetro.perche };
+  }
+  const segnaNelCompito = (esito) => {
+    if (!fuoriCompito) return;
+    P.azione(compitoVivo, { type, famiglia: vp.famiglia, esito });
+    Perimetro.salva(compitoVivo);
+  };
   // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
   // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
   if (action._nonCompare && decisione.digita
     && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
-  const perimetroDentro = dentroPerimetro && ing.dentroPerimetro;
+  const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
   const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
   if (decisione.risposta === 'no') {
     if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
+    if (!soloConferma) segnaNelCompito('no');
     const no = fraseNo(ing, decisione, sender);
     return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
   }
@@ -183,10 +207,14 @@ async function eseguiAzioneFilo(action, {
   // Solo la domanda, per l'indirizzo che il modello ha lasciato dopo il rifiuto (#553): mai eseguita da qui.
   if (soloConferma && (!daChiedere || confirmed || hasBespokeConfirm)) return { executed: false, kept: false };
   if (daChiedere && !confirmed && !hasBespokeConfirm) {
+    // Il sì di questo riquadro allarga il compito di quella sola famiglia: i segni li scrive il main, fuori dalla firma.
+    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; segnaNelCompito('chiesta'); }
     // Da qui in poi QUESTO mittente potrà confermare questa stessa azione
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
+    // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
+    ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
     if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni }));
     return sospesa();
   }
@@ -201,6 +229,8 @@ async function eseguiAzioneFilo(action, {
       return { executed: false, kept: false, rejected: true };
     }
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
+    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
+    if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
   }
   if (!soloConferma && !confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
@@ -211,13 +241,16 @@ async function eseguiAzioneFilo(action, {
   try {
     const esegui = Object.hasOwn(AZIONI, type) ? AZIONI[type] : null;
     if (!esegui) return { executed: false, kept: false };
-    return await esegui(action, {
-      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, segnale, nascostiDellaChat,
+    const res = await esegui(action, {
+      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
-});
+    });
+    // Ogni uscita fatta resta nella traccia del suo compito, anche quella partita dopo il sì nel riquadro (#533).
+    if (compitoVivo && res && res.executed) Perimetro.uscitaFatta(compitoVivo, { ...action, _output: res.output });
+    return res;
   } catch (e) {
     console.warn('[Filo] action exec failed', type, e);
     return { executed: false, kept: false };
@@ -265,6 +298,7 @@ const handlerCtx = {
   MSG,
   stimaSogliaCompattazione,
   stimaBudgetDelTurno,
+  stimaMemoriaDelContesto,
   memoriaCambiata: () => FiloMem.viewForUser().then((v) => broadcastToFiloPages({ type: MSG.FILO_MEMORY_CHANGED, ...v })).catch(() => {}),
   winOf,
   filoWin,
@@ -300,7 +334,8 @@ const handlerCtx = {
   handleFiloGenerateDashboard,
   contaHomeVista,
   executeFiloAction,
-  chiaveConferma: pendingConfirmKey,
+  // Il no dell'Aiuto rimanda la segnalazione come l'ha scritta il modello: la chiave è quella del testo ripulito.
+  chiaveConferma: async (sender, action) => pendingConfirmKey(sender, await segnalazioneSenzaPersona(action)),
   segretiCustoditi,
   controllaUscita,
   apriDaFilo,
@@ -319,7 +354,7 @@ const handlerCtx = {
   chatAiutoDi,
   fileScaricato,
   nuovaConversazioneAiuto,
-  maybeRunCompactor,
+  riordinaMemoria,
   // Archivio delle chat (#525)
   closeAndTriageChat,
   sweepPendingChats,
@@ -487,6 +522,8 @@ let geoClassifierCache = null;
 require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.EMBED_COOKIE_CHECK, messages }));
 // #2395 — icona e nome di un dispositivo Bluetooth nuovo, una volta per dispositivo.
 require('./dispositiviVicini').usaModello((messages) => Gate.text({ action: ACTIONS.BT_DISPOSITIVO, messages }));
+// #2400 — icona e nome di una rete Wi-Fi, una volta per rete.
+require('./retiWifi').usaModello((messages) => Gate.text({ action: ACTIONS.WIFI_RETE, messages }));
 // #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
 require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
 globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');

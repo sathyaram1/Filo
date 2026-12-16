@@ -27,6 +27,7 @@
     editor: null,
     mazzi: null,
     chatPura: null,
+    scacchissimi: null,
     impostazioni: null,
     // Bacheca e Deck builder in pausa (#1592): finché il main non risponde, in pausa come per chi non li vede.
     aperte: { bacheca: false, mazzi: false },
@@ -59,13 +60,7 @@
   }
   // La strada la sa il main (#1468): una pagina di Filo aperta da una carta.
   function apri(url) { d.send({ type: MSG.OPEN_URL, url, via: 'carta_home' }); }
-  function fmtBytes(n) {
-    n = Number(n) || 0;
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-    return `${(n / (1024 * 1024 * 1024)).toFixed(2).replace('.', ',')} GB`;
-  }
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const hhmm = (dt) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function quando(iso) {
@@ -281,7 +276,7 @@
     };
     if (r.state === 'interrupted') {
       // #1287 — «Riprova» rifà lo stesso indirizzo nella stessa carta.
-      const riprova = /^https?:/i.test(String(r.url || ''))
+      const riprova = window.SN_AZIONI_SCARICAMENTO.rifacibile(r)
         ? { etichetta: 'Riprova', forte: true, fai: () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
           if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
           caricaDownloads();
@@ -334,6 +329,11 @@
     };
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
+    // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
+    if (tipo === 'consiglio-autonomia') {
+      const mai = () => d.send({ type: MSG.CONSIGLIO_AUTONOMIA_SPEGNI, id: n.id }).then(() => d.refreshLive());
+      return { ...carta, secondaria: { etichetta: 'Non dirmelo più', verbo: 'switchOff', fai: mai } };
+    }
     return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi, annulla) : carta;
   }
   async function annullaAggiornamento(b) {
@@ -386,11 +386,11 @@
   }
   function cartaCrediti() {
     return {
-      chiave: 'crediti', tipo: 'crediti', icona: 'credits', titolo: 'Crediti',
-      stato: 'Riscatta l’invito e Filo si accende',
-      principale: { etichetta: 'Apri Crediti', forte: true, fai: () => apri(URL_CREDITI) },
+      chiave: 'crediti', tipo: 'crediti', icona: 'hourglass', titolo: 'Uso di Filo',
+      stato: 'Intanto puoi usare una tua chiave OpenRouter',
+      principale: { etichetta: 'Apri Uso di Filo', forte: true, fai: () => apri(URL_CREDITI) },
       togli: () => muovi({ tipo: 'nascondi', chiave: 'crediti' }), etichettaTogli: 'Togli dalla home',
-      filo: 'Per accendermi serve un codice d’invito: lo riscatti nella pagina Crediti, dove puoi anche mettere una tua chiave OpenRouter.',
+      filo: 'Finché il mio accesso non è pronto puoi usare una tua chiave OpenRouter: la metti nella pagina Uso di Filo.',
     };
   }
 
@@ -502,13 +502,15 @@
     copia.removeAttribute('id');
     copia.classList.add('dash-carta-in-volo');
     copia.setAttribute('aria-hidden', 'true');
-    Object.assign(copia.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     document.body.appendChild(copia);
+    // Le misure sono punti della finestra; col testo ingrandito (zoom della pagina) i px dello stile valgono z volte tanto.
+    const z = Number(copia.currentCSSZoom) > 0 ? Number(copia.currentCSSZoom) : 1;
+    Object.assign(copia.style, { left: `${r.left / z}px`, top: `${r.top / z}px`, width: `${r.width / z}px`, height: `${r.height / z}px` });
     art.style.visibility = 'hidden';
     const fine = () => { copia.remove(); art.style.visibility = ''; };
     try {
       const anim = copia.animate([
-        { transform: `translate(${da.x - r.left}px, ${da.y - r.top}px) scale(${w / r.width}, ${h / r.height})`, opacity: 0.85 },
+        { transform: `translate(${(da.x - r.left) / z}px, ${(da.y - r.top) / z}px) scale(${w / r.width}, ${h / r.height})`, opacity: 0.85 },
         { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
       ], { duration: ms, easing: 'cubic-bezier(.2, .75, .25, 1)' });
       anim.onfinish = fine;
@@ -758,9 +760,25 @@
     };
   }
 
-  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri.
+  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri; la carta dice se ce
+  // n'è una (#1378.1), così chi torna sa che il clic la riprende.
   function cartaScacchissimi() {
     const apriGioco = () => apri(URL_SCACCHISSIMI);
+    const p = dati.scacchissimi;
+    if (p) {
+      const coda = Number.isFinite(p.aggiornata) ? quando(new Date(p.aggiornata).toISOString()) : '';
+      const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
+      const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
+      // Nessuna voce: riaprirebbe la stessa partita, un secondo «Riprendi».
+      return {
+        stato: `partita contro ${p.avversario}${coda ? `, ${coda}` : ''}`,
+        voci: [],
+        dettaglio: [`- partita ${dove}`],
+        principale: { etichetta: 'Riprendi', fai: apriGioco },
+        apri: apriGioco,
+        filo: `Hai una partita di Scacchissimi da riprendere, ${dove}: «Riprendi» la apre dov'eri.`,
+      };
+    }
     return {
       stato: 'scacchi con insetti e robot',
       voci: [],
@@ -949,7 +967,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'credits', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
@@ -1196,7 +1214,7 @@
     const l = layout || C.predefinita();
     const celle = C.vista(l).map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
-      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
+      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Uso di Filo' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
     const nascoste = vociNelPiu();
@@ -1663,6 +1681,11 @@
     dati.chatPura = r && r.ok && Array.isArray(r.conversazioni) ? r.conversazioni : [];
     disegna();
   }
+  async function caricaScacchissimi() {
+    const r = await d.send({ type: MSG.SCACCHISSIMI_PARTITA_GET });
+    dati.scacchissimi = r && r.ok && r.partita ? r.partita : null;
+    disegna();
+  }
   async function caricaLavori() {
     const r = await d.send({ type: MSG.LAVORI_IN_CORSO });
     dati.lavori = r && r.ok && Array.isArray(r.lavori) ? r.lavori : [];
@@ -1715,6 +1738,7 @@
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
       else if (msg.type === MSG.FILO_LIVE_UPDATED || msg.type === MSG.EDITOR_DOCUMENTI_CAMBIATI) caricaEditor().catch(() => {});
       else if (msg.type === MSG.CHAT_PURA_CAMBIATA) ricaricaChatPuraPresto();
+      else if (msg.type === MSG.SCACCHISSIMI_PARTITA_CAMBIATA) { dati.scacchissimi = msg.partita || null; disegna(); }
       else if (msg.type === MSG.DATI_IMPORTATI) { caricaMazzi().catch(() => {}); caricaPrimoIncontro().catch(() => {}); }
       else if (msg.type === MSG.FILO_ONBOARDING_UPDATED || msg.type === MSG.FILO_READY_CHANGED) caricaPrimoIncontro().catch(() => {});
       else if (msg.type === MSG.SETTINGS_UPDATED && msg.settings) { dati.impostazioni = msg.settings; disegna(); }
@@ -1726,6 +1750,7 @@
         caricaEditor().catch(() => {});
         caricaMazzi().catch(() => {});
         caricaChatPura().catch(() => {});
+        caricaScacchissimi().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         caricaAperte().catch(() => {});
@@ -1734,7 +1759,7 @@
         disegna();
       }
     });
-    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaImpostazioni(), caricaLavori(),
+    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
       caricaAperte(true), caricaCornice()]).catch(() => {});
   }
 

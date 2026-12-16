@@ -55,6 +55,7 @@
         schermoGuarda: 'schermo.guarda',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
+        altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',
         barraSchede: 'barraLaterale.schede',
@@ -63,6 +64,10 @@
         barraBloccata: 'barraLaterale.bloccata',
         menuIconeIcona: 'menuIcone.icona',
         menuIconeColonne: 'menuIcone.colonne',
+        menuIconeNome: 'menuIcone.nome',
+        tastieraDisposizione: 'tastieraSchermo.disposizione',
+        tastieraTasto: 'tastieraSchermo.tasto',
+        tastieraOpacita: 'tastieraSchermo.opacita',
         pannelloSpinta: 'pannelloDestro.spinta',
         pannelloStriscia: 'pannelloDestro.striscia',
         pannelloBloccato: 'pannelloDestro.bloccato',
@@ -84,18 +89,24 @@
         contestoSoglia: 'contestoFilo.soglia',
         contestoEsito: 'contestoFilo.esito',
         contestoBudget: 'contestoFilo.budget',
+        contestoMemoria: 'contestoFilo.memoria',
+        contestoIndice: 'contestoFilo.indice',
         contestoCache: 'contestoFilo.cache',
         lunghezzaConversazioni: 'lunghezzaRisposte.conversazioni',
         lunghezzaTesti: 'lunghezzaRisposte.testi',
         lunghezzaBrevi: 'lunghezzaRisposte.brevi',
+        corsiaSoglia: 'corsiaVeloce.soglia',
         avvisoCreditiAttivo: 'avvisoCrediti.attivo',
         avvisoCreditiGiorni: 'avvisoCrediti.giorni',
         avvisoCreditiPercento: 'avvisoCrediti.percento',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
         feedbackRilettura: 'feedbackRilettura.enabled',
-        menuNelloStrato: 'menuNelloStrato.enabled',
+        menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',
+        letturaPagineAccessi: 'letturaPagineAccessi',
         bluetoothSondaggio: 'bluetoothSondaggio',
+        bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
+        bluetoothAccesi: 'bluetoothAccesi',
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
@@ -103,6 +114,7 @@
         aiutoAcceso: 'featureFlags.help',
         aiutoCommenti: 'aiutoCommenti.enabled',
         strumentiSviluppo: 'strumentiSviluppo.enabled',
+        editorCodicePredefinito: 'editorCodice.predefinito',
         correttoreAcceso: 'featureFlags.spellcheck',
         correttoreSuggerimenti: 'featureFlags.spellcheckContext',
         correttoreModello: 'correttore.modelloErrori',
@@ -128,6 +140,7 @@
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
+        autonomia: 'autonomia.livello',
       },
       altrove: { documentiCercate: 'cartelleCercate' },
       fuori: {
@@ -152,6 +165,9 @@
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
         TESTO_CAMPI_STATO: 'conta i testi dei campi conservati per scriverlo sul tasto che li cancella: non salva niente',
         TESTO_CAMPI_CANCELLA: 'cancella per sempre i testi dei campi conservati, e cancellare per sempre lo fa solo l’utente: la chat gli apre la pagina lì (spegnere la voce li toglie già)',
+        ALTRE_APP_STATO: 'legge a che punto è il componente delle altre applicazioni per mostrarlo: non salva niente',
+        ALTRE_APP_REINSTALLA: 'pulsante che fa un’azione (reinstalla il componente): dalla chat lo stesso si ottiene spegnendo e riaccendendo altre_applicazioni',
+        ALTRE_APP_PERMESSO: 'apre il pannello del sistema dove si concede un permesso a Filo: è il sistema che lo chiede, non un valore da cambiare',
       },
     },
     security: {
@@ -188,8 +204,9 @@
         'fp-mode-off': 'security.fingerprint.mode',
         'fp-mode-default': 'security.fingerprint.mode',
         'fp-mode-privacy': 'security.fingerprint.mode',
+        'sec-tetto-acquisto': 'acquistiPagina.tettoPerAcquisto',
       },
-      gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti' },
+      gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti', 'sec-venditori': 'acquistiPagina.venditori' },
       altrove: { 'sec-perm-list': 'permessiSiti' },
       fuori: {
         'sec-clip-search': 'cerca fra le voci della cronologia appunti mostrate nella pagina: non è un valore da salvare',
@@ -351,6 +368,8 @@
   }
   function nomeDi(percorso) {
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
+    // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
+    if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
@@ -369,6 +388,10 @@
     const aggiungi = (percorso, pagina) => {
       if (visti.has(percorso)) return;
       visti.add(percorso);
+      // Una voce che non può ancora funzionare (setter con `nascosta()` vera) non si legge, come non si cambia.
+      const P = global.SN_PREF;
+      const s = P && P.setterDi ? P.setterDi(percorso) : null;
+      if (s && typeof s.nascosta === 'function' && s.nascosta()) return;
       const k = chiaveDi(percorso);
       out.push({
         percorso,
@@ -448,12 +471,14 @@
   // Il modello di una funzione com'è adesso, l'unico conto per la lettura, la conferma e la risposta dopo un cambio:
   // `modelli` sono le catene in uso, `scelti` quelle scelte sopra i Modelli predefiniti (modelliInUso nel main). Un
   // modello ritirato si legge col suo sostituto, quello che parte davvero (SN_CONST.parseModelRefs).
-  function modelloAdesso(azione, { modelli, scelti, predefiniti } = {}) {
+  function modelloAdesso(azione, { modelli, scelti, predefiniti, settings } = {}) {
     const C = global.SN_CONST;
-    const raw = String((modelli && modelli[azione]) || '');
+    // Una funzione che parte col modello della chat si racconta con quello (SN_CONST.funzioneDelModello).
+    const di = C && C.funzioneDelModello && settings ? C.funzioneDelModello(settings, azione) : azione;
+    const raw = String((modelli && modelli[di]) || '');
     const refs = C && C.parseModelRefs ? C.parseModelRefs(raw) : raw.split(',').map((x) => x.trim()).filter(Boolean);
-    const da = !predefiniti ? 'nella tua configurazione' : (scelti && has(scelti, azione) ? 'scelto da te sopra i Modelli predefiniti' : 'dai Modelli predefiniti');
-    return { refs, da };
+    const da = !predefiniti ? 'nella tua configurazione' : (scelti && has(scelti, di) ? 'scelto da te sopra i Modelli predefiniti' : 'dai Modelli predefiniti');
+    return { refs, da: di === azione ? da : `quello della chat, ${da}` };
   }
   function partiLeggibili(azione, inUso) {
     const { refs, da } = modelloAdesso(azione, inUso);
@@ -491,6 +516,12 @@
       const cat = t && t.category && has(over, t.category) && T.get(t.category);
       const da = has(over, nome) ? 'personalizzato' : (cat ? `segue ${minuscola(cat.label)}` : 'predefinito');
       return `${eff == null ? 'predefinito' : eff} (${da})`;
+    }
+    // Il livello che vale davvero, col nome e la frase che mostra Preferenze: uno salvato che non si sceglie vale il predefinito.
+    if (percorso === 'autonomia.livello' && global.SN_AUTONOMIA) {
+      const A = global.SN_AUTONOMIA;
+      const info = A.infoLivello(A.livelloAttivo(v));
+      return `${info.nome} (id ${info.id}): ${info.frase}`;
     }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;

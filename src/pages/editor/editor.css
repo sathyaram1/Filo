@@ -350,6 +350,24 @@ html.pd-aperto .ed-toasts { right: calc(18px + var(--pd-destra, 0px) + var(--pd-
 .ed-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
 .ed-toasts::-webkit-scrollbar { width: 6px; }
 .ed-toasts::-webkit-scrollbar-thumb { background: var(--sn-border); border-radius: 3px; }
+/* Oltre il tetto gli avvisi aspettano fuori vista; in cima il «+N», e aperta Riduci e Chiudi tutti (#1477.1), come
+   nella pila della barra: pillole piccole e quiete. */
+.ed-toasts > [data-sn-attesa="1"] { display: none !important; }
+.ed-toasts-testa { flex: none; display: flex; justify-content: flex-end; gap: 6px; }
+.ed-toasts-testa > button {
+  padding: 3px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 999px;
+  background: var(--sn-bg);
+  color: var(--sn-muted, var(--sn-fg));
+  font: inherit; font-size: 12px; line-height: 1.4;
+  box-shadow: var(--sn-shadow);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.ed-toasts-testa > button:hover, .ed-toasts-testa > button:focus-visible { background: var(--sn-hover, var(--sn-bg)); color: var(--sn-fg); }
+.ed-toasts-testa > button[hidden] { display: none; }
 .ed-toast {
   flex: none;
   max-width: 320px;

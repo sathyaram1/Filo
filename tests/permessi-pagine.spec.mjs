@@ -12,6 +12,7 @@ import { argomentiScala } from './helpers/scala.mjs';
 import { chiudiApp } from './fixtures/electron.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -386,6 +387,9 @@ test.afterEach(async () => {
 
 const apri = (percorso) => shell.evaluate((u) => window.filoShell.tabs.open(u), origine + percorso);
 const barra = () => shell.locator('#permesso-bar');
+// Nel contenitore X non ha un gestore delle finestre: le finestre tornano vuote dopo tre secondi e l'elenco dello schermo
+// le richiede (#778.4), circa dieci secondi prima che la domanda compaia.
+const ELENCO_SCHERMO = 25_000;
 
 test('microfono e fotocamera: la cornice chiede col nome del sito, Consenti li dà alla pagina e per quel sito non si richiede', async () => {
   test.setTimeout(60_000);
@@ -427,11 +431,11 @@ test('appunti: la pagina non legge quello che hai copiato senza un sì; Incolla 
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['negato:NotAllowedError']);
 
-  // Incolla di Filo nel campo del sito: gli appunti li legge il main, la pagina non riceve il permesso (#586).
+  // Incolla di Filo nel campo del sito, dal menu nello strato: gli appunti li legge il main, la pagina non riceve il
+  // permesso (#586) e non li può chiedere (#1056).
   const pagina = paginaDi(origine);
   await pagina.locator('input').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  await nelMondoDiFilo(app, pagina, () => globalThis.SN_ACTIONS.pasteFromClipboard());
+  await menuDi(pagina).incolla.click();
   await expect.poll(() => pagina.evaluate(() => document.querySelector('input').value), { timeout: 10_000 }).toBe('parola-segreta');
   await pagina.evaluate(() => window.__prova());
   await expect.poll(() => esiti.length, { timeout: 10_000 }).toBe(2);
@@ -646,9 +650,9 @@ test('Detta su un sito a cui hai negato il microfono: il testo arriva, e il sito
     };
   });
   const pagina = paginaDi(origine);
+  // Detta scelta nel menu nello strato: il microfono si apre dopo un clic che il main ha visto (#1056).
   await pagina.locator('#campo').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  await nelMondoDiFilo(app, pagina, () => globalThis.SN_TTS.startDictation());
+  await menuDi(pagina).icona('dictate').click();
   await expect.poll(() => shell.evaluate(() => Boolean(window.__micFinto)), { timeout: 10_000 }).toBe(true);
   // Mentre Filo ascolta, il sito chiede il microfono: resta no, senza domanda.
   await pagina.evaluate(() => window.__prova());
@@ -668,7 +672,7 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('domcontentloaded');
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await expect(barra()).toContainText('vuole vedere il tuo schermo');
   const fonti = barra().locator('.permesso-fonte');
   await expect(fonti.first()).toBeVisible();
@@ -684,14 +688,39 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
 
   // Una scheda di Filo si può mostrare da sola.
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await barra().locator('.permesso-fonte', { hasText: 'Questa scheda' }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video']);
 
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video', 'schermo:NotAllowedError']);
+});
+
+// #778.4: il sistema che alla prima richiesta delle finestre risponde a vuoto e alla seconda le dà. L'elenco del sito le
+// richiede, come Filo che guarda, e la finestra dell'altra app si offre.
+test('le finestre tornate vuote alla prima richiesta si richiedono: la cornice offre al sito quella dell\'altra app', async () => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ desktopCapturer }) => {
+    const vera = desktopCapturer.getSources;
+    globalThis.__finestreChieste = 0;
+    desktopCapturer.getSources = async (o) => {
+      if (!o.types.includes('window')) return vera.call(desktopCapturer, o);
+      globalThis.__finestreChieste += 1;
+      return globalThis.__finestreChieste === 1 ? [] : [{ id: 'window:4242:0', name: 'Errore - Programma di prova' }];
+    };
+  });
+  await apri('/schermo');
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const pagina = paginaDi(origine);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: ELENCO_SCHERMO });
+  await expect(barra().locator('.permesso-fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible();
+  await expect(barra().locator('.permesso-fonte[data-tipo="schermo"]')).toHaveCount(1);
+  expect(await app.evaluate(() => globalThis.__finestreChieste)).toBe(2);
+  await shell.screenshot({ path: 'tests/.shots/778-4-sito-finestre-richieste.png' });
 });
 
 // #2968: su Wayland le finestre delle altre app non si elencano e ogni richiesta apre il selettore del sistema.
@@ -771,7 +800,7 @@ test('la strada vecchia per lo schermo (chromeMediaSource) non dà al sito né l
   await pagina.locator('#nota').fill('appunti della riunione');
   await pagina.locator('#v').click();
   // Chi la usa vede la stessa domanda; anche scegliendo lo schermo, al sito non arriva niente e la pagina resta (#586).
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
@@ -790,7 +819,7 @@ test('un widget incorporato di un altro sito chiede lo schermo dopo un clic al s
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('load');
   await pagina.frameLocator('#r').locator('#w').click();
-  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: 10_000 });
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: ELENCO_SCHERMO });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
@@ -806,7 +835,7 @@ test('un riquadro di un altro sito che usa o finge la strada vecchia non fa fall
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['riquadro:NotAllowedError']);
   await pagina.locator('#b').click();
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
-  await expect(fonte).toBeEnabled({ timeout: 10_000 });
+  await expect(fonte).toBeEnabled({ timeout: ELENCO_SCHERMO });
   await fonte.click();
   await expect.poll(() => esiti.filter((x) => x.startsWith('schermo:')), { timeout: 10_000 }).toEqual(['schermo:video']);
 });
@@ -826,7 +855,7 @@ test('i segni sulla scheda di una videochiamata non si mangiano il titolo: con p
   }
   await pagina.locator('#b').click();
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
-  await expect(fonte).toBeEnabled({ timeout: 10_000 });
+  await expect(fonte).toBeEnabled({ timeout: ELENCO_SCHERMO });
   await fonte.click();
   await expect.poll(() => esiti.includes('schermo:ok'), { timeout: 10_000 }).toBe(true);
   const scheda = shell.locator('.tab', { has: shell.locator('.tab-permessi .segno') });

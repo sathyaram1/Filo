@@ -18,7 +18,7 @@ test('la chat ha memoria(cancella_tutto), e la parte fissa dice che la conferma 
   require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
   const memoria = globalThis.SN_ACTION_TOOLS.definitions().find((d) => d.function.name === 'memoria').function.description;
   // Senza lo strumento il modello non può cancellare: confabula «fatto» (#165).
-  assert.match(memoria, /- cancella_tutto\(\): cancella tutta la memoria di Filo/);
+  assert.match(memoria, /- cancella_tutto\(\): cancella tutta la memoria\./);
   const p = C.PROMPTS.filoChatStatic();
   // Cancellare per sempre fa scrivere le parole del riquadro, che apre il sistema (#1312, #1908), e non si dichiara prima dell'esito.
   assert.match(p, /fanno scrivere all'utente le parole\. Tu chiami l'azione e basta: non chiedere il permesso a parole/);

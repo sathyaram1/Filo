@@ -48,7 +48,6 @@ test('nel documento di una pagina di Filo le linee restano solo fra due voci, an
 });
 
 test.describe('nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('anche lì le linee restano solo fra due voci, anche nel sottomenu', async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);

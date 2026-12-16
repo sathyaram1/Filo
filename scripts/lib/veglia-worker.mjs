@@ -5,7 +5,8 @@
 import { closeSync, existsSync, openSync, readFileSync, readdirSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { gitIn, lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro } from './branch-integrity.mjs';
+import { gitIn } from './branch-integrity.mjs';
+import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiInOrdine } from './lavoro-vivo.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { dirImpostazioniUtente, FILE_REGISTRO, impronta } from './orchestratore-cieco.mjs';
 import { attesaDichiarata, codiceUscita, leggiMeta, rigaSintetica } from '../session-report.mjs';
@@ -72,8 +73,8 @@ export function chiusuraDi(righe) {
   return chiuso;
 }
 
-/** L'ultimo strumento chiesto e rimasto senza risposta, dalle righe di un transcript. PURA. */
-export function strumentoInAttesa(righe) {
+/** Gli strumenti chiesti e rimasti senza risposta, dalle righe di un transcript: un solo abbinamento per tutti. PURA. */
+function senzaRisposta(righe) {
   const aperti = new Map();
   for (const r of righe) {
     let o;
@@ -87,12 +88,25 @@ export function strumentoInAttesa(righe) {
       }
     }
   }
-  const voci = [...aperti.values()].filter((v) => !LANCI.has(v.nome));
-  if (!voci.length) return null;
-  const v = voci.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a));
+  return [...aperti.values()];
+}
+
+/** La voce più recente per `ms` (a parità l'ultima), o null. PURA. */
+const piuRecente = (xs) => (xs.length ? xs.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null);
+
+/** L'ultimo strumento chiesto e rimasto senza risposta, dalle righe di un transcript. PURA. */
+export function strumentoInAttesa(righe) {
+  const v = piuRecente(senzaRisposta(righe).filter((x) => !LANCI.has(x.nome)));
+  if (!v) return null;
   const i = v.input;
   const cosa = typeof i.command === 'string' ? i.command : (i.url || i.file_path || i.pattern || '');
   return { nome: v.nome, comando: String(cosa || ''), ms: v.ms };
+}
+
+/** Il sotto-agente lanciato per ultimo e ancora senza risposta, con la sua descrizione e l'ora del lancio. PURA. */
+export function lancioInAttesa(righe) {
+  const v = piuRecente(senzaRisposta(righe).filter((x) => LANCI.has(x.nome)));
+  return v ? { nome: v.nome, descrizione: String(v.input.description || v.input.subagent_type || ''), ms: v.ms } : null;
 }
 
 /** Il programma di un comando di shell, per il gruppo del guasto: dopo cd, export e assegnazioni. PURA. */
@@ -176,6 +190,18 @@ export function ultimoPasso(righe) {
 export const TRACCE_MOSTRATE = 6;
 export const PROCESSI_MOSTRATI = 3;
 
+/**
+ * I processi che nomina un guasto, gli stessi nel battito e nel quadro del fermo (#3110.1): i primi comandi diversi
+ * nell'ordine comune, e quanti processi restano fuori da quelli nominati. Voci `{ pid, ppid, cmd }` o righe. PURA.
+ */
+export function processiDelGuasto(comandi) {
+  const voci = (Array.isArray(comandi) ? comandi : []).map((c) => (typeof c === 'string' ? { cmd: c } : c))
+    .map((c) => ({ ...c, cmd: c && pulito(comandoLeggibile(c.cmd)) }));
+  const righe = processiInOrdine(voci).map((c) => c.cmd);
+  const mostrati = [...new Set(righe)].slice(0, PROCESSI_MOSTRATI);
+  return { totale: righe.length, mostrati, altri: righe.filter((r) => !mostrati.includes(r)).length };
+}
+
 /** Lo strumento chiamato per ultimo fra tutte le tracce, o null. PURA. */
 export function ultimoStrumento(tracce) {
   const elenco = tracce && tracce.viste && Array.isArray(tracce.elenco) ? tracce.elenco : [];
@@ -210,13 +236,10 @@ export function quadroDelFermo({ tracce = null, processiLetti = false, comandi =
       parti.push(`Ultima attesa dichiarata dal fornitore: dalle ${ora(attesa.inizioMs)} alle ${ora(attesa.finoMs)}${tentativo}.`);
     }
   }
-  const cmd = Array.isArray(comandi) ? comandi : [];
+  const p = processiDelGuasto(comandi);
   if (!processiLetti) parti.push('Processi nella cartella: non letti.');
-  else if (!cmd.length) parti.push('Processi nella cartella: nessuno.');
-  else {
-    const altri = cmd.length > PROCESSI_MOSTRATI ? `; e altri ${cmd.length - PROCESSI_MOSTRATI}` : '';
-    parti.push(`Processi nella cartella: ${cmd.length} (${cmd.slice(0, PROCESSI_MOSTRATI).map(comandoLeggibile).join('; ')}${altri}).`);
-  }
+  else if (!p.totale) parti.push('Processi nella cartella: nessuno.');
+  else parti.push(`Processi nella cartella: ${p.totale} (${p.mostrati.join('; ')}${p.altri ? `; e altri ${p.altri}` : ''}).`);
   const modelli = [...new Set(elenco.map((e) => e.modello).filter(Boolean))];
   if (elenco.length) parti.push(`Modello: ${modelli.length ? modelli.join(', ') : 'non letto'}.`);
   return pulito(parti.join(' '));
@@ -306,18 +329,18 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
   try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith('.jsonl')) : []; } catch (_) { nomi = []; }
   const file = nomi.map((n) => { const p = join(dir, n); try { return { p, m: statSync(p).mtimeMs }; } catch (_) { return null; } })
     .filter((f) => f && f.m >= dopoMs);
-  if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
+  if (!file.length) return { viste: false, ultimoMs: NaN, attesa: null, lancio: null, elenco: [], chiusoMs: NaN, fornitoreFinoMs: NaN, file: [] };
   const ultimoMs = Math.max(...file.map((f) => f.m));
   const lette = file.map((f) => ({ f, righe: codaDi(f.p) }));
-  const attese = lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean);
-  const attesa = attese.length ? attese.reduce((a, b) => ((b.ms || 0) >= (a.ms || 0) ? b : a)) : null;
+  const attesa = piuRecente(lette.map((l) => strumentoInAttesa(l.righe)).filter(Boolean));
+  const lancio = piuRecente(lette.map((l) => lancioInAttesa(l.righe)).filter(Boolean));
   const elenco = lette.map(({ f, righe }) => ({ nome: nomeTraccia(f.p), ms: f.m, ...ultimoPasso(righe) })).sort((a, b) => b.ms - a.ms);
   // Il worker è la traccia lanciata da chi guida il giro (senza lanciatore nel meta); i suoi figli ne hanno uno.
   const worker = lette.filter(({ f }) => { const m = leggiMeta(f.p); return !(m && typeof m.parentAgentId === 'string' && m.parentAgentId.trim()); })
     .reduce((a, b) => (!a || b.f.m >= a.f.m ? b : a), null);
   const fini = elenco.map((e) => (e.attesa ? e.attesa.finoMs : NaN)).filter(Number.isFinite);
   return {
-    viste: true, ultimoMs, attesa, elenco,
+    viste: true, ultimoMs, attesa, lancio, elenco,
     chiusoMs: worker ? chiusuraDi(worker.righe) : NaN,
     fornitoreFinoMs: fini.length ? Math.max(...fini) : NaN,
     file: file.map((f) => f.p),
@@ -402,7 +425,7 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   // Un'attesa dichiarata dal fornitore vale come un passo fino alla sua fine: il segno di vita sta nel futuro.
   if (Number.isFinite(tracce.fornitoreFinoMs)) tempi.push(tracce.fornitoreFinoMs);
   const vivo = mio ? lavoroVivo(root, { cosa: ['processi'], altre: cartelleDelLavoro(root), ...(leggiProcessi ? { leggiProcessi } : {}) }) : null;
-  const comandi = vivo ? vivo.segni.filter((x) => x.tipo === 'processo').map((x) => x.cmd) : [];
+  const comandi = vivo ? vivo.segni.filter((x) => x.tipo === 'processo').map(({ pid, ppid, cmd }) => ({ pid, ppid, cmd })) : [];
   // Il tetto di costo della corsa di un compito (#2303), scritto da dispatch nel marcatore; `dalMs` è da quando contare.
   const tetto = mio ? Number(m.tettoUsd) : NaN;
   return {
@@ -440,6 +463,19 @@ export function attivitaPerBattito(segni, adesso = Date.now()) {
   const out = { attivitaMs: Math.round(attivitaMs) };
   const a = tracce.attesa;
   if (a && a.nome) out.inAttesa = pulito(a.comando ? `${a.nome} «${comandoLeggibile(a.comando)}»` : a.nome).slice(0, 300);
+  // Le ore d'inizio e il sotto-agente in corso: il recupero di una sessione morta li scrive nel guasto (#3110).
+  if (out.inAttesa && Number.isFinite(a.ms)) out.inAttesaMs = a.ms;
+  const l = tracce.lancio;
+  if (l && l.nome) {
+    out.sottoAgente = pulito(l.descrizione ? `${l.nome} «${comandoLeggibile(l.descrizione)}»` : l.nome).slice(0, 300);
+    if (Number.isFinite(l.ms)) out.sottoAgenteMs = l.ms;
+  }
+  // Le prove lunghe girano in sottofondo, dove lo strumento in primo piano è solo l'attesa: i processi della cartella.
+  const p = processiDelGuasto(s.comandi);
+  if (p.mostrati.length) {
+    const testo = p.mostrati.join(' · ') + (p.altri ? ` (e altri ${p.altri})` : '');
+    out.inSottofondo = testo.length > 300 ? `${testo.slice(0, 299)}…` : testo;
+  }
   return out;
 }
 
@@ -450,19 +486,29 @@ export function autopsiaDelWorker(root, segni, { memoria = letturaMemoria } = {}
 
 export const FERMA_IL_WORKER = 'Il worker però è ancora acceso e spende: fermalo adesso con lo strumento TaskStop (se non lo vedi, caricalo con ToolSearch «select:TaskStop»), passandogli l’id che ti ha dato il suo lancio.';
 
+export const SEGNO_MANCATO = 'Se il gancio rifiuta TaskStop, il segno della veglia non si è scritto: chiudi il giro lo stesso, il worker finisce da solo.';
+
 export const TESTO_FINITO ='Worker finito: ha rilasciato il suo biglietto. Riparti dal passo 0 del tuo ruolo.';
+
+// Rilanciata dopo una sua uscita 3, la veglia troverebbe il biglietto rilasciato e direbbe TESTO_FINITO: chi guida il
+// giro lancerebbe un altro worker con quello vecchio ancora acceso (#3107.1).
+export const TESTO_GIA_CHIUSO = 'La veglia è già uscita con 3 per questo worker e ha rilasciato il suo biglietto. Chiudi il giro come dopo un guasto, senza fermare il worker: non chiedere biglietti e non lanciare altri worker.';
+export const TESTO_GIA_OLTRE = 'La veglia è già uscita con 3 per questo worker, oltre il tetto di costo, e ha rilasciato il suo biglietto. Se non l’hai ancora fermato, fermalo con lo strumento TaskStop e l’id che ti ha dato il suo lancio. Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.';
 
 /**
  * Veglia per una fetta: torna appena il worker ha finito o risulta fermo (e allora `rilascia(guasto, mio, quadro)`
  * dichiara il guasto), altrimenti alla fine della fetta. Un compito col tetto di costo (#2303) si misura con `costo(s)`
- * una volta per fetta, e oltre il tetto `rilasciaOltre(oltre, mio)` lo ferma. I testi sono fissi: niente del worker
- * arriva a chi guida il giro.
+ * una volta per fetta, e oltre il tetto `rilasciaOltre(oltre, mio)` lo ferma e `segnaFermata()` lascia al gancio il
+ * permesso di TaskStop; ogni altra uscita 3 lascia `segnaFermata({ ferma: false })`, e `giaUscita()` ("ferma",
+ * "chiudi" o "") la ripete a una veglia rilanciata. I testi sono fissi: niente del worker arriva a chi guida il giro.
  * @returns {Promise<{ uscita: number, testo: string, guasto?: string, oltreTetto?: object }>}
  */
 export async function veglia({
-  leggi, rilascia, costo = null, rilasciaOltre = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+  leggi, rilascia, costo = null, rilasciaOltre = null, segnaFermata = null, giaUscita = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
   fetta = FETTA_MS, passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
 } = {}) {
+  const prima = giaUscita ? giaUscita() : '';
+  if (prima) return { uscita: USCITA_FERMO, testo: prima === 'chiudi' ? TESTO_GIA_CHIUSO : TESTO_GIA_OLTRE };
   const fine = adesso() + fetta;
   let misurato = false;
   for (;;) {
@@ -477,11 +523,14 @@ export async function veglia({
         const esito = r && r.ok
           ? 'biglietto rilasciato, il compito non riparte'
           : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;
+        // Senza il segno il gancio di chi guida il giro rifiuta TaskStop (#3107).
+        const segno = segnaFermata ? segnaFermata() : { ok: true };
+        const ferma = segno && segno.ok ? FERMA_IL_WORKER : `${FERMA_IL_WORKER} ${SEGNO_MANCATO}`;
         return {
           uscita: USCITA_FERMO,
           oltreTetto: oltre,
           // Un worker in sottofondo sopravvive al giro chiuso e spenderebbe ancora col biglietto già chiuso (#2303).
-          testo: `Compito oltre il tetto di costo della corsa (${oltre.usd} $ su ${oltre.tettoUsd} $): ${esito}. ${FERMA_IL_WORKER} Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.`,
+          testo: `Compito oltre il tetto di costo della corsa (${oltre.usd} $ su ${oltre.tettoUsd} $): ${esito}. ${ferma} Poi chiudi il giro: non chiedere biglietti e non lanciare altri worker.`,
         };
       }
     }
@@ -495,6 +544,7 @@ export async function veglia({
         ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null,
       });
       const r = rilascia(guasto, s.mio, quadro);
+      if (segnaFermata) segnaFermata({ ferma: false });
       const esito = r && r.ok
         ? 'biglietto rilasciato con un guasto dichiarato'
         : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;

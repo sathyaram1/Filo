@@ -96,7 +96,9 @@ test('i comandi sono quelli di SLASH_COMMANDS tranne /incognito, e ognuno è con
   const corpo = /const SLASH_COMMANDS = \{([\s\S]*?)\n {2}\};/.exec(s)[1];
   const chiavi = [...corpo.matchAll(/^ {4}'(\/[^']+)':/gm)].map((m) => m[1]);
   assert.ok(chiavi.includes('/incognito') && chiavi.includes('/clear all'));
-  assert.deepEqual(chiavi.filter((k) => k !== '/incognito').map(H.nomeComando).sort(), [...H.COMANDI].sort());
+  assert.deepEqual(chiavi.filter((k) => k !== '/incognito').map(H.nomeComando).sort(),
+    H.COMANDI.filter((c) => !H.COMANDI_RITIRATI.includes(c)).sort());
+  for (const c of H.COMANDI_RITIRATI) assert.ok(H.COMANDI.includes(c), `${c}: un ritirato resta fra i nomi che le regole ammettono`);
   assert.equal(H.chiaveComando('/incognito'), '', 'da quale strada parte una finestra in incognito non esce');
   assert.equal(H.chiaveComando('/clear all'), 'clear_all');
   assert.match(s, /if \(chiave !== '\/incognito'\) contaComando\(chiave\);/);

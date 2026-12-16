@@ -346,7 +346,7 @@ test('una conversione si riconosce dalla valuta di partenza, non da un numero vi
 // #1801.3 — il prezzo della benzina e i fattori esatti (miglio nautico, caloria) hanno tre decimali: chi ha scritto
 // il numero nella conversazione dice come leggerlo, e uno che nessuno ha scritto è il punto decimale del prompt.
 test('un numero con tre decimali si legge come lo scrive la conversazione', () => {
-  const { numeriScrittiIn } = globalThis.SN_CALC;
+  const numeriScrittiIn = (utente) => globalThis.SN_CALC.numeriDellaConversazione(utente, []);
   const domanda = numeriScrittiIn([{ role: 'user', content: '40 litri di benzina a 1,879 € al litro quanto fanno?' }]);
   assert.deepEqual(domanda, ['1,879']);
   assert.equal(risolvi('40 litri a 1,879 €/l fanno [[calc: 40*1.879 | eur]] €', { numeriScritti: domanda }),
@@ -356,9 +356,9 @@ test('un numero con tre decimali si legge come lo scrive la conversazione', () =
   assert.equal(risolvi('12 miglia nautiche sono [[calc: 12*1.852]] km', nessuno), '12 miglia nautiche sono 22,224 km');
   assert.equal(risolvi('250 kcal sono [[calc: 250*4.184]] kJ', nessuno), '250 kcal sono 1046 kJ');
   assert.equal(risolvi('[[calc: 40*1.850 | eur]] €', { numeriScritti: ['1,850'] }), '74,00 €');
-  // Scritto col punto dall'utente resta migliaia.
+  // Il punto dell'utente da solo non dice migliaia (#1801.4): resta il trattino, che non è un numero sbagliato.
   const rupie = numeriScrittiIn('quanto fanno 1.299 rupie?');
-  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', { numeriScritti: rupie }), '14,06 €');
+  assert.equal(risolvi('[[calc: 1.299/92.4 | eur da INR]] €', { numeriScritti: rupie }), '— €');
   // Restano un trattino: la virgola che nessuno ha scritto, i due modi insieme, la conversazione che non si conosce.
   assert.equal(risolvi('[[calc: 3,141*2]]', nessuno), '—');
   assert.equal(risolvi('[[calc: 40*1.879 | eur]] €', { numeriScritti: ['1,879', '1.879'] }), '— €');
@@ -373,10 +373,10 @@ test('un numero con tre decimali si legge come lo scrive la conversazione', () =
 // #1801.3 giro 1 — come leggere «1.879» lo dice l'utente; un testo che ha solo letto il modello (pagina, web, risposte
 // di Filo) no: «$3.459» di una pagina americana diventava tremila euro. Gli esempi delle istruzioni non contano.
 test('un numero letto dal modello e non scritto dall\'utente non decide da solo come leggere il conto', () => {
-  const { numeriScrittiIn, numeriLettiIn } = globalThis.SN_CALC;
+  const { numeriDellaConversazione } = globalThis.SN_CALC;
   require(join(ROOT, 'src', 'shared', 'constants.js'));
-  const { PROMPTS, NUMERI_NEL_MARKER } = globalThis.SN_CONST;
-  const conti = (utente, letti) => ({ numeriScritti: [...numeriScrittiIn(utente), ...numeriLettiIn(letti, [NUMERI_NEL_MARKER])] });
+  const { PROMPTS } = globalThis.SN_CONST;
+  const conti = (utente, letti) => ({ numeriScritti: numeriDellaConversazione(utente, letti) });
   const pagina = (t) => [{ role: 'user', content: t }];
   // Copiato com'è da una pagina: vale tre o tremila, come su main.
   assert.equal(risolvi('[[calc: 3.459/1.0815 | eur da USD]] €', conti('e in euro?', pagina('Regular gas averages $3.459 per gallon.'))), '— €');
@@ -390,9 +390,55 @@ test('un numero letto dal modello e non scritto dall\'utente non decide da solo 
   // Una risposta di Filo è un testo letto anche lei.
   assert.equal(risolvi('[[calc: 3.459*2 | valuta]] $', conti('e due?', [{ role: 'filo', text: 'Costa $3.459.' }])), '— $');
   // «non 1.609» delle istruzioni non è un numero di nessuno: il fattore resta un decimale.
-  assert.deepEqual(numeriLettiIn([{ role: 'system', content: PROMPTS.helpStatic() }], [NUMERI_NEL_MARKER]), []);
+  assert.deepEqual(numeriDellaConversazione([], [{ role: 'system', content: PROMPTS.helpStatic() }]), []);
+  assert.deepEqual(numeriDellaConversazione(PROMPTS.helpStatic(), []), []);
   assert.equal(risolvi('5 miglia sono [[calc: 5*1.609]] km', conti('quanti km sono 5 miglia?', [{ role: 'system', content: PROMPTS.helpStatic() }])),
     '5 miglia sono 8,045 km');
+});
+
+// #1801.4 — chi scrive in inglese o col tastierino mette il punto decimale: «1.879» dell'utente non vale mille volte
+// tanto. Lo decide la risposta stessa, che lo scrive con la virgola; dove niente lo decide resta il trattino.
+test('il punto dell\'utente da solo non fa migliaia: lo decide come la risposta scrive il numero', () => {
+  const { numeriDellaConversazione } = globalThis.SN_CALC;
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  const conti = (utente, letti = []) => ({ numeriScritti: numeriDellaConversazione(utente, letti) });
+  const benzina = conti('40 litri di benzina a 1.879 € al litro quanto fanno?');
+  assert.equal(risolvi('40 litri a 1,879 € al litro fanno [[calc: 40*1.879 | eur]] €.', benzina), '40 litri a 1,879 € al litro fanno 75,16 €.');
+  // La virgola può anche venire dopo il conto.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] €, a 1,879 € al litro.', benzina), 'Fanno 75,16 €, a 1,879 € al litro.');
+  // Senza la virgola nella risposta: trattino, non 75.160 €.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] €.', benzina), 'Fanno — €.');
+  assert.equal(risolvi('12 gallons at $3.459 are [[calc: 12*3.459]] $.', conti('gas is $3.459 a gallon, how much for 12 gallons?')),
+    '12 gallons at $3.459 are — $.');
+  assert.equal(risolvi('1.299 rupie sono [[calc: 1.299/92.4 | eur da INR]] €', conti('e 1.299 rupie?')), '1.299 rupie sono — €');
+  // La virgola che conta è quella fuori dai conti, e solo davanti a un conto col punto.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] € ([[calc: 1,879*1]]).', benzina), 'Fanno — € (—).');
+  assert.equal(risolvi('a 1,879 € fanno [[calc: 40*1,879 | eur]] €', conti('a 1.879 €?')), 'a 1,879 € fanno — €');
+  // Lo zero in fondo resta migliaia, come su main; la virgola della risposta vince anche lì.
+  assert.equal(risolvi('[[calc: 1.500/92.4 | eur da INR]] €', conti('1.500 rupie?')), '16,23 €');
+  assert.equal(risolvi('a 1,850 € fanno [[calc: 40*1.850 | eur]] €', conti('a 1.850 €?')), 'a 1,850 € fanno 74,00 €');
+  // Un messaggio dell'Aiuto con dentro i risultati del web l'ha scritto Filo: la virgola di una pagina inglese
+  // («3,459 gallons») non diventa la virgola decimale dell'utente.
+  const web = globalThis.SN_CONST.PROMPTS.turnoAutomaticoAiuto({ nota: 'ho cercato sul web', dati: { ricercaWeb: { query: 'gas', results: [{ title: 'Gas', url: 'https://gas.test/', snippet: 'Sold 3,459 gallons today.' }] } }, perCronologia: true });
+  assert.ok(numeriDellaConversazione([], [web]).includes('~3,459'), 'il risultato del web non arriva al conto');
+  assert.deepEqual(numeriDellaConversazione([web], []), []);
+});
+
+// #1801.5 — la virgola che decide il conto può arrivare dopo il conto: mentre la risposta scorre, quel conto è ancora
+// aperto («…»), non un numero che non si conosce; il trattino solo a risposta finita.
+test('in streaming un conto che si legge in due modi aspetta il resto della risposta', () => {
+  const { numeriDellaConversazione } = globalThis.SN_CALC;
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  const benzina = { numeriScritti: numeriDellaConversazione('e 40 litri a 1.879?', []), streaming: true };
+  const pezzi = ['Fanno [[calc: 40*1.879 | eur]] €', ', a 1', ',879 € al litro.'];
+  const visti = pezzi.map((_, k) => risolvi(pezzi.slice(0, k + 1).join(''), benzina));
+  assert.deepEqual(visti, ['Fanno … €', 'Fanno … €, a 1', 'Fanno 75,16 €, a 1,879 € al litro.']);
+  // A risposta finita, senza la virgola, il trattino.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] €.', { ...benzina, streaming: false }), 'Fanno — €.');
+  // Un conto che non si sa fare resta il trattino anche mentre scorre: il resto della risposta non lo cambia.
+  assert.equal(risolvi('Fa [[calc: 3000 rupie / boh]] e poi', { streaming: true }), 'Fa — e poi');
 });
 
 // #1801.3 — coi cambi di riserva, una valuta che non è fra loro si converte col cambio trovato sul web: quel conto

@@ -18,6 +18,7 @@ import {
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { pidMorto } from '../helpers/processi.mjs';
+import { spieNelTesto } from '../helpers/formule-vietate.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 
@@ -144,7 +145,7 @@ test('il verificatore riceve il compito di start (solo stdout, niente bilanci) e
   await b.motore.avvia();
   const v = b.prompt.find((x) => x.ruolo === 'verificatore').testo;
   assert.match(v, /COMPITO DEL VERIFICATORE/);
-  assert.doesNotMatch(v, /bilanci/);
+  assert.deepEqual(spieNelTesto(v), [], 'spie di tests/helpers/formule-vietate.mjs nel compito del verificatore');
   assert.match(v, /^REGOLE FISSE/);
   const l = b.prompt.find((x) => x.ruolo === 'lavoratore').testo;
   assert.match(l, /feedback #7/);
@@ -481,7 +482,7 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
 test('il PC conosce tutte le fonti che il server incorpora: con una sola mancante pubblicherebbe GitHub col main di Filo di prima', () => {
   const attese = ['src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
     'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
-    'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js'];
+    'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js'];
   assert.deepEqual([...INCORPORATI_DAL_SERVER].sort(), [...attese].sort());
   // Il confronto col diff è per percorso esatto: un nome sbagliato non farebbe mai ripubblicare, anche senza il server accanto.
   assert.deepEqual(INCORPORATI_DAL_SERVER.filter((f) => !existsSync(join(ROOT, f))), [], 'fonti incorporate che nel repo non esistono');

@@ -120,11 +120,53 @@ test('#2555.7 ogni menu a icone della finestra dice di cosa parla, con una frase
   // La barra laterale la passa per ogni menu che apre.
   const barra = readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8');
   for (const m of barra.matchAll(/this\._apriMenu\(([^;]*)\);/g)) assert.match(m[1], /scegli, (riposo|\{ oggetto: '\w+' \})$/, m[0]);
-  // La finestra la scrive a riposo, grigia, e la rimette quando il puntatore lascia le icone.
+  // La finestra la scrive a riposo, grigia, e la rimette quando il puntatore lascia le icone. Dice la cosa cliccata per
+  // nome (#3069.2); senza nome, la frase dell'oggetto.
   const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'icona', di: 'Indietro' }, { label: 'Indietro', verbo: 'back', action: 'x' }]);
-  assert.match(html, /<div class="nome riposo"[^>]*data-riposo="l&#39;icona «Indietro»"[^>]*>l&#39;icona «Indietro»<\/div>/);
+  assert.match(html, /<div class="nome riposo"[^>]*data-riposo="Indietro"[^>]*>Indietro<\/div>/);
+  assert.match(Finestra.buildHTML([{ type: 'griglia', oggetto: 'schedaNuova' }, { label: 'Duplica', action: 'x' }]),
+    /<div class="nome riposo"[^>]*data-riposo="la scheda nuova"/);
   assert.match(html, /riga\.dataset\.riposo/);
   assert.match(html, /\.nome\.riposo\{color:var\(--muted\)\}/);
-  // Una chiave che non c'è non scrive niente di suo.
+  // Una chiave che non c'è non scrive niente di suo; un titolo della pagina si scrive come testo.
   assert.match(Finestra.buildHTML([{ type: 'griglia', oggetto: '<b>x' }, { label: 'Copia', action: 'x' }]), /<div class="nome riposo"[^>]*data-riposo=""/);
+  const titolo = Finestra.buildHTML([{ type: 'griglia', oggetto: 'scheda', di: '<img src=x onerror=alert(1)>' }, { label: 'Duplica', action: 'x' }]);
+  assert.ok(!titolo.includes('<img src=x'), 'il titolo della scheda è testo, mai HTML');
+});
+
+// #3069.3: «solo al passaggio» anche nella finestra: a riposo la riga non c'è, e sopra il menu resta il posto vuoto
+// dove compare; le icone stanno in mezzo e la riga a riposo non allarga il menu (#3069.1).
+test('la finestra: riga del nome al passaggio, icone in mezzo, un titolo lungo non allarga', () => {
+  const voci = (di) => [{ type: 'griglia', oggetto: 'scheda', di }, { label: 'Duplica', verbo: 'duplicate', action: 'x' }];
+  const sempre = Finestra.buildHTML(voci('Breve'));
+  assert.match(sempre, /\.griglia\{[^}]*justify-content:center/);
+  assert.doesNotMatch(sempre, /class="menu al-passaggio"/);
+  const finestraAlta = { getContentBounds: () => ({ x: 0, y: 0, width: 1600, height: 900 }) };
+  const dove = (y) => Finestra.posizioneDelMenu(finestraAlta, voci('Breve'), 100, y);
+  const fissa = dove(300);
+  Finestra.segui({ menuIcone: { nome: 'passaggio' } });
+  try {
+    // Il menu a riposo nasce nello stesso punto; la finestra sale per tenere il posto alla riga. In cima, scende.
+    assert.equal(dove(300).y, fissa.y - 22);
+    assert.ok(dove(0).y >= -26, 'sopra la finestra non si va: il menu nasce più in basso');
+    const passaggio = Finestra.buildHTML(voci('Breve'));
+    assert.match(passaggio, /class="menu al-passaggio"/);
+    assert.match(passaggio, /\.menu\.al-passaggio \.nome\{display:none\}/);
+    assert.match(passaggio, /menu\.classList\.add\('con-nome'\)/);
+  } finally {
+    Finestra.segui({});
+  }
+  // La larghezza la stima la finestra: con un titolo lunghissimo resta quella del titolo breve.
+  const finestra = { getContentBounds: () => ({ x: 0, y: 0, width: 1600, height: 900 }) };
+  const larga = (di) => Finestra.posizioneDelMenu(finestra, voci(di), 100, 100).width;
+  assert.equal(larga('x'.repeat(400)), larga('Breve'));
+});
+
+// #3069: il pallino sotto le icone con altre azioni non c'è più, in nessuno dei due menu a icone.
+test('nessuna icona porta il segno delle altre azioni, e il menu dell\'icona resta', () => {
+  const html = Finestra.buildHTML([{ type: 'griglia', oggetto: 'avviso' }, { label: 'Chiudi', verbo: 'close', action: 'a', subAction: 'b' }]);
+  assert.ok(!/::after\{content:''/.test(html) && !/con-varianti/.test(html), 'la finestra non disegna il pallino');
+  assert.match(html, /data-sub="/, 'le altre azioni restano nel tasto destro dell\'icona');
+  const css = readFileSync(join(ROOT, 'src', 'styles', 'menu.css'), 'utf8');
+  assert.ok(!/data-sn-varianti[^{]*::after/.test(css), 'le pagine non disegnano il pallino');
 });

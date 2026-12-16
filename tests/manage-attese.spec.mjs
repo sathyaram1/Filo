@@ -2,8 +2,9 @@
 //
 // COSA DEVE ESSERE VERO
 //   1. Dal dettaglio l'owner scrive «#12, #13»: il main riceve i numeri, la scheda mostra ciascuno col suo stato
-//      (#12 in coda, #13 archiviato dopo la fusione) e la pratica passa fra quelli che «Aspettano», fuori da «In coda».
-//   2. Si toglie dalla stessa scheda: la casella sparisce e la pratica torna In coda.
+//      (#12 in coda, #13 archiviato dopo la fusione) e la pratica resta nella Fila al suo posto: «Aspettano» tiene solo
+//      i lavori fermi sull'owner (#3114).
+//   2. Si toglie dalla stessa scheda: la casella sparisce.
 //   3. Un rifiuto del main (numero inesistente, giro) si legge con il suo motivo, e niente cambia.
 //   4. Dal tasto destro sulla scheda si arriva alla casella, e si toglie tutto in un gesto.
 //   5. «Non aspettare più» sotto il campo c'è solo con due attese o più: con una basta la sua ×.
@@ -80,7 +81,7 @@ const gesto = (u) => (u.waitsAggiungi !== undefined ? u.waitsAggiungi : u.waitsT
 test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno, e si toglie', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
   await page.evaluate(() => window.__mgTest.openDetail('f903'));
 
   const toggle = page.locator('#mgAtteseToggle');
@@ -102,10 +103,10 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(toggle).toHaveText('⏳ Aspetta #12, #13');
   await expect(page.locator('#mgAtteseInput')).toHaveValue('');
 
-  // Fuori da «In coda»: sta fra quelli che aspettano, col numero ancora aperto sulla scheda.
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (1)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
-  await tabBtn(page, 'waiting').click();
+  // Resta nella Fila al suo posto (#3114), col numero ancora aperto sulla scheda; Aspettano è dei fermi sull'owner.
+  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await tabBtn(page, 'queue').click();
   const riga = page.locator('.mg-item[data-id="f903"]');
   await expect(riga).toBeVisible();
   await expect(riga.locator('.mg-attesa-badge')).toHaveText('⏳ #12');
@@ -116,14 +117,12 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await chip(12).locator('.mg-attesa-togli').click();
   await expect(page.locator('#mgAtteseLista .mg-attesa')).toHaveCount(1);
   expect((await page.evaluate(() => window.__updates))[1]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f12'] });
-  // Resta solo un aspettato già fuso: torna In coda.
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
   await chip(13).locator('.mg-attesa-togli').click();
   await expect(page.locator('#mgManageMsg')).toContainText('non aspetta più niente');
   await expect(page.locator('#mgAttese')).toBeHidden();
   await expect(toggle).toHaveText('⏳ Aspetta');
   expect((await page.evaluate(() => window.__updates))[2]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f13'] });
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
 });
 
 test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', async ({ openTab }) => {
@@ -141,7 +140,7 @@ test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', asy
   await page.locator('#mgAtteseAggiungi').click();
   await expect(page.locator('#mgManageMsg')).toContainText('«abc» non è un numero di feedback');
   expect((await page.evaluate(() => window.__updates)).length).toBe(1);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
 });
 
 test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casella, «Non aspettare più» toglie tutto', async ({ openTab }) => {
@@ -156,12 +155,12 @@ test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casell
   await expect(page.locator('#mgAtteseInput')).toBeFocused();
   await page.locator('#mgAtteseInput').fill('12');
   await page.locator('#mgAtteseInput').press('Enter');
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (1)');
+  const badge = page.locator('.mg-item[data-id="f903"] .mg-attesa-badge');
+  await expect(badge).toHaveText('⏳ #12');
 
-  await tabBtn(page, 'waiting').click();
   await page.locator('.mg-item[data-id="f903"]').click({ button: 'right' });
   await menu.scegli('Non aspettare più');
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await expect(badge).toHaveCount(0);
   expect((await page.evaluate(() => window.__updates)).map(gesto)).toEqual(['12', ['f12']]);
 });
 
@@ -244,7 +243,7 @@ test('coi numeri il tasto delle attese non allunga la fila dei tasti; con uno so
 const ASPETTATI = Array.from({ length: 8 }, (_, i) => fb({ _id: `w${i}`, seq: 960 + i, name: `Aspettato ${i}` }));
 const ATTESE_OTTO = ASPETTATI.map((a) => ({ id: a._id, num: String(a.seq) }));
 
-test('nella sezione Aspettano la scheda di una pratica avviata dice che aspetta, non che arriva qualcuno', async ({ openTab }) => {
+test('nella Fila la scheda di una pratica avviata che aspetta dice che aspetta, non che arriva qualcuno', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((l) => window.__mgTest.setData(l), [
@@ -252,7 +251,7 @@ test('nella sezione Aspettano la scheda di una pratica avviata dice che aspetta,
     fb({ _id: 'sec', seq: 941, status: 'revision_security', waitsFor: [{ id: 'w0', num: '960' }] }),
     ...ASPETTATI,
   ]);
-  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
   for (const n of ['#940', '#941']) {
     const scheda = page.locator('.mg-item', { hasText: n });
     await expect(scheda).toContainText('riparte quando quelli che aspetta sono fusi');
@@ -265,7 +264,7 @@ test('otto attese stanno dentro la scheda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((l) => window.__mgTest.setData(l), [fb({ seq: 934, waitsFor: ATTESE_OTTO }), ...ASPETTATI]);
-  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
   const scheda = page.locator('.mg-item', { hasText: '#934' });
   await expect(scheda.locator('.mg-attesa-badge')).toContainText('#967');
   const m = await scheda.evaluate((it) => ({ scheda: it.scrollWidth - it.clientWidth, colonna: it.parentElement.scrollWidth - it.parentElement.clientWidth }));
@@ -290,25 +289,25 @@ test('un aspettato cancellato non blocca le altre attese: resta', async ({ openT
 });
 
 // #2269: un feedback può aspettare un compito. La pagina legge il suo stato dall'elenco dei compiti, non fra i feedback:
-// aperto finché l'elenco lo porta, e quando chiude la pratica torna In coda senza ricaricare.
+// aperto finché l'elenco lo porta, e quando chiude l'attesa si scioglie senza ricaricare. Resta nella Fila (#3114).
 test('un’attesa su un compito si legge aperta, non «cancellata», e si scioglie quando il compito chiude', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [fb({ waitsFor: [{ id: 'C-12', num: 'C-12' }] }), ...LISTA.slice(1)], { compitiAperti: ['C-12'] });
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (1)');
-  await tabBtn(page, 'waiting').click();
+  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
   const badge = page.locator('.mg-item[data-id="f903"] .mg-attesa-badge');
   await expect(badge).toHaveText('⏳ il compito C-12');
   await expect(badge).toHaveAttribute('title', /il compito C-12 \(aperto\)/);
   await expect(badge).not.toHaveAttribute('title', /cancellat/);
 
-  // Il compito chiude: alla rilettura (al più ogni minuto) la pratica esce da «Aspettano».
+  // Il compito chiude: alla rilettura (al più ogni minuto) l'attesa non si legge più aperta.
   await page.evaluate(() => {
     window.__compitiAperti = [];
     const ora = Date.now;
     Date.now = () => ora() + 61 * 1000;
+    window.__mgTest.setTab('inbox');
     window.__mgTest.setTab('queue');
   });
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
-  expect(await page.evaluate(() => window.__elenchiCompiti)).toBe(2);
+  await expect.poll(() => page.evaluate(() => window.__elenchiCompiti)).toBe(2);
+  await expect(badge).toHaveCount(0);
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
 });

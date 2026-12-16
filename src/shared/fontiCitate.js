@@ -306,6 +306,12 @@
     } catch (_) {}
   }
 
+  // L'indirizzo si prende con Condividi, come nelle pagine (#3069.5): riquadro del sistema o appunti con l'avviso.
+  function condividi(url) {
+    const A = global.SN_ACTIONS;
+    return A && typeof A.condividiIndirizzo === 'function' ? A.condividiIndirizzo(url) : copia(url);
+  }
+
   // Il tasto destro sull'etichetta, dentro il menu di Filo (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md).
   function vociMenu(target) {
     const el = etichettaDi(target && target.nodeType === 1 ? target : target && target.parentElement);
@@ -315,7 +321,7 @@
     // `elemento`: l'etichetta, più stretta del messaggio che la contiene: il clic dell'icona va a lei (#2555).
     return [
       { type: 'item', icon: icona('copy'), label: 'Copia la citazione', elemento: el, onClick: () => { copia(el.dataset.fonteCitazione || ''); } },
-      { type: 'item', icon: icona('link'), label: 'Copia l’indirizzo', elemento: el, onClick: () => { copia(el.dataset.fonteUrl || ''); } },
+      { type: 'item', icon: icona('link'), label: 'Copia l’indirizzo', elemento: el, onClick: () => { condividi(el.dataset.fonteUrl || ''); } },
       { type: 'item', icon: icona('openTab'), label: 'Apri la pagina sulla frase', elemento: el, onClick: () => apriEtichetta(el) },
     ];
   }

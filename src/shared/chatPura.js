@@ -11,6 +11,7 @@
   const MAX_TURNI = 2000;
   const MAX_TITOLO = 200;
   const MAX_RISPOSTA = 2000000;
+  const MAX_TENTATIVI = 50;
 
   const STATI = ['attesa', 'ok', 'errore', 'fermata', 'interrotta'];
 
@@ -55,18 +56,34 @@
     return out;
   }
 
-  function rispostaPulita(r) {
+  // Una risposta è il tentativo scelto (quello che il modello rilegge) più i `precedenti`, gli altri tentativi dello
+  // stesso modello alla stessa domanda: «Rifai la risposta» non butta via quella già pagata.
+  function rispostaPulita(r, conPrecedenti = true) {
     const o = oggetto(r);
     if (!o) return null;
     const stato = STATI.includes(o.stato) ? o.stato : 'interrotta';
-    const out = { stato, testo: str(o.testo).slice(0, MAX_RISPOSTA), at: num(o.at) };
+    const out = { stato, testo: str(o.testo).slice(0, MAX_RISPOSTA), at: num(o.at), nato: num(o.nato, num(o.at)) };
+    if (o.tentativo) out.tentativo = str(o.tentativo).slice(0, 40);
+    if (o.primaDi) out.primaDi = str(o.primaDi).slice(0, 40);
     if (o.errore) out.errore = str(o.errore).slice(0, 2000);
     if (o.codice) out.codice = str(o.codice).slice(0, 80);
     if (o.servitoDa) out.servitoDa = str(o.servitoDa).slice(0, 200);
     if (o.modello) out.modello = str(o.modello).slice(0, 220);
     if (o.tagliata === true) out.tagliata = true;
     if (o.ragionamento) out.ragionamento = str(o.ragionamento).slice(0, MAX_RISPOSTA);
+    if (conPrecedenti && Array.isArray(o.precedenti) && o.precedenti.length) {
+      out.precedenti = o.precedenti.map((p) => rispostaPulita(p, false)).filter(Boolean).slice(-MAX_TENTATIVI)
+        .sort((a, b) => a.nato - b.nato);
+    }
     return out;
+  }
+
+  // Tutti i tentativi di una risposta, dal primo all'ultimo; quello scelto è fra loro.
+  function tentativiDi(r) {
+    const o = rispostaPulita(r);
+    if (!o) return [];
+    const { precedenti, ...scelto } = o;
+    return [...(precedenti || []), scelto].sort((a, b) => a.nato - b.nato);
   }
 
   function turnoPulito(t) {
@@ -93,12 +110,24 @@
       modelli: modelliPuliti(o.modelli).slice(0, MAX_MODELLI),
       turni,
       eliminata: o.eliminata ? num(o.eliminata) : null,
+      // La memoria di Filo arriva ai modelli solo se l'utente l'ha data a questa conversazione.
+      memoria: o.memoria === true,
     };
   }
 
-  function nuova({ id, modelli, ora }) {
-    return pulisci({ id, titolo: '', creata: ora, aggiornata: ora, modelli: modelli || [], turni: [], eliminata: null });
+  function nuova({ id, modelli, ora, memoria }) {
+    return pulisci({ id, titolo: '', creata: ora, aggiornata: ora, modelli: modelli || [], turni: [], eliminata: null, memoria: memoria === true });
   }
+
+  const trovaRisposta = (c, turnoId, ref) => {
+    const i = c.turni.findIndex((t) => t.id === str(turnoId));
+    return { i, r: i >= 0 ? c.turni[i].risposte[ref] : null };
+  };
+  const conRisposta = (c, i, ref, r) => {
+    const turni = c.turni.slice();
+    turni[i] = { ...turni[i], risposte: { ...turni[i].risposte, [ref]: r } };
+    return turni;
+  };
 
   const rifiuto = (errore, extra) => ({ ok: false, errore, ...(extra || {}) });
 
@@ -129,6 +158,20 @@
       }
       case 'elimina': return fatto({ ...c, eliminata: ora });
       case 'ripristina': return fatto({ ...c, eliminata: null });
+      case 'memoria': return fatto({ ...c, memoria: o.acceso === true });
+      // Il tentativo mostrato diventa quello che il modello rilegge; gli altri restano fra i precedenti.
+      case 'tentativo': {
+        const ref = str(o.modello);
+        const { i, r } = trovaRisposta(c, o.turno, ref);
+        if (!r) return rifiuto('turno_non_trovato');
+        if (r.stato === 'attesa') return rifiuto('in_corso');
+        const tutti = tentativiDi(r);
+        const scelto = tutti.find((x) => x.tentativo && x.tentativo === str(o.tentativo));
+        if (!scelto) return rifiuto('tentativo_non_trovato');
+        const precedenti = tutti.filter((x) => x !== scelto);
+        const { primaDi: _p, ...mostrato } = scelto;
+        return fatto({ ...c, turni: conRisposta(c, i, ref, { ...mostrato, ...(precedenti.length ? { precedenti } : {}) }) });
+      }
       default: return rifiuto('operazione');
     }
   }
@@ -144,32 +187,99 @@
     if (!c.modelli.length) return rifiuto('nessun_modello');
     if (c.turni.length >= MAX_TURNI) return rifiuto('troppi_turni', { max: MAX_TURNI });
     const risposte = {};
-    for (const m of c.modelli) risposte[m.ref] = { stato: 'attesa', testo: '', at: ora };
+    for (const m of c.modelli) risposte[m.ref] = { stato: 'attesa', testo: '', at: ora, nato: ora, tentativo: `${ora}-0` };
     const turno = { id: str(id), domanda: testo, at: ora, fuori: false, risposte };
     return { ok: true, turno, conv: { ...c, turni: [...c.turni, turno], aggiornata: ora } };
   }
 
-  // Rimette in attesa la risposta di un modello a un turno (Riprova, o un modello aggiunto dopo).
+  // Un tentativo nuovo del modello `ref` al turno (Riprova, Rifai, o un modello aggiunto dopo). Quello di prima resta
+  // fra i precedenti se ha scritto qualcosa; un errore senza testo no, non c'è niente da rileggere.
   function inAttesa(conv, turnoId, ref, ora) {
     const c = pulisci(conv);
     if (!c) return rifiuto('non_trovata');
-    const i = c.turni.findIndex((t) => t.id === str(turnoId));
+    const { i, r } = trovaRisposta(c, turnoId, ref);
     if (i < 0) return rifiuto('turno_non_trovato');
     if (!c.modelli.some((m) => m.ref === ref)) return rifiuto('modello_assente');
-    const turni = c.turni.slice();
-    turni[i] = { ...turni[i], risposte: { ...turni[i].risposte, [ref]: { stato: 'attesa', testo: '', at: ora } } };
-    return { ok: true, conv: { ...c, turni, aggiornata: ora } };
+    let precedenti = [];
+    let primaDi = '';
+    if (r) {
+      const { precedenti: prima, primaDi: _p, ...vecchio } = r;
+      const stato = vecchio.stato === 'attesa' ? 'interrotta' : vecchio.stato;
+      const tiene = Boolean(vecchio.testo.trim());
+      if (tiene) primaDi = vecchio.tentativo || `${vecchio.nato}-v`;
+      precedenti = [...(prima || []), ...(tiene ? [{ ...vecchio, stato, tentativo: primaDi }] : [])];
+    }
+    if (precedenti.length >= MAX_TENTATIVI) return rifiuto('troppi_tentativi', { max: MAX_TENTATIVI });
+    const tentativo = `${ora}-${precedenti.length}`;
+    // `primaDi`: il tentativo che era mostrato, quello che l'Annulla rimette.
+    const nuovo = { stato: 'attesa', testo: '', at: ora, nato: ora, tentativo, ...(primaDi ? { primaDi } : {}), ...(precedenti.length ? { precedenti } : {}) };
+    return { ok: true, tentativo, conv: { ...c, turni: conRisposta(c, i, ref, nuovo), aggiornata: ora } };
   }
 
-  function scriviRisposta(conv, turnoId, ref, risposta, ora) {
+  // Annulla di un «Rifai»: il tentativo `tentativo` se ne va e torna quello che era mostrato prima.
+  function scartaTentativo(conv, turnoId, ref, tentativo, ora) {
     const c = pulisci(conv);
     if (!c) return rifiuto('non_trovata');
-    const i = c.turni.findIndex((t) => t.id === str(turnoId));
+    const { i, r } = trovaRisposta(c, turnoId, ref);
+    if (!r) return rifiuto('turno_non_trovato');
+    if (r.tentativo !== str(tentativo)) return rifiuto('tentativo_non_trovato');
+    if (!r.precedenti || !r.precedenti.length) return rifiuto('nessun_precedente');
+    const k = r.primaDi ? r.precedenti.findIndex((p) => p.tentativo === r.primaDi) : -1;
+    const quale = k >= 0 ? k : r.precedenti.length - 1;
+    const precedenti = r.precedenti.filter((_, k) => k !== quale);
+    const torna = { ...r.precedenti[quale], ...(precedenti.length ? { precedenti } : {}) };
+    return { ok: true, conv: { ...c, turni: conRisposta(c, i, ref, torna), aggiornata: ora } };
+  }
+
+  // La risposta di un tentativo. Se nel frattempo il tentativo è stato annullato o sostituito, non si scrive: un «Ferma»
+  // arrivato tardi non deve rimettere in cima una risposta scartata.
+  function scriviRisposta(conv, turnoId, ref, risposta, ora, tentativo) {
+    const c = pulisci(conv);
+    if (!c) return rifiuto('non_trovata');
+    const { i, r: prima } = trovaRisposta(c, turnoId, ref);
     if (i < 0) return rifiuto('turno_non_trovato');
-    const r = rispostaPulita({ ...risposta, at: ora });
-    const turni = c.turni.slice();
-    turni[i] = { ...turni[i], risposte: { ...turni[i].risposte, [ref]: r } };
-    return { ok: true, conv: { ...c, turni, aggiornata: ora } };
+    if (tentativo && prima && prima.tentativo && prima.tentativo !== str(tentativo)) return rifiuto('tentativo_superato');
+    const r = rispostaPulita({
+      ...risposta, at: ora, nato: prima ? prima.nato : ora,
+      ...(prima && prima.tentativo ? { tentativo: prima.tentativo } : {}),
+      ...(prima && prima.primaDi ? { primaDi: prima.primaDi } : {}),
+      ...(prima && prima.precedenti ? { precedenti: prima.precedenti } : {}),
+    });
+    return { ok: true, conv: { ...c, turni: conRisposta(c, i, ref, r), aggiornata: ora } };
+  }
+
+  // Il riferimento a una conversazione trascinata in una chat (SN_RIFERIMENTI_CHAT): le domande che sono nel contesto,
+  // ognuna con le risposte che i modelli le hanno dato. Oltre il tetto del riferimento restano le domande più recenti, e
+  // il testo dice quante prime ne mancano: un taglio in coda perderebbe proprio le ultime risposte.
+  function riferimentoDi(conv) {
+    const c = pulisci(conv);
+    if (!c) return null;
+    const Rif = global.SN_RIFERIMENTI_CHAT;
+    const blocchi = [];
+    for (const t of c.turni) {
+      if (t.fuori) continue;
+      const righe = [`Domanda: ${t.domanda}`];
+      for (const m of c.modelli) {
+        const r = t.risposte[m.ref];
+        if (r && ['ok', 'fermata'].includes(r.stato) && r.testo.trim()) righe.push(`Risposta di ${m.nome}: ${r.testo}`);
+      }
+      blocchi.push(righe.join('\n'));
+    }
+    const titolo = titoloDi(riepilogo(c)) || 'Conversazione nuova';
+    if (!blocchi.length) return { titolo, testo: '(nessuna domanda)' };
+    const max = Rif ? Rif.MAX : Infinity;
+    let tenuti = 0;
+    let lunghezza = 0;
+    for (let i = blocchi.length - 1; i >= 0; i--) {
+      const l = blocchi[i].length + (tenuti ? 2 : 0);
+      if (tenuti && lunghezza + l + 200 > max) break;
+      lunghezza += l;
+      tenuti += 1;
+    }
+    const via = blocchi.length - tenuti;
+    const mancano = via === 1 ? 'La prima domanda di questa conversazione non ci sta' : `Le prime ${via} domande di questa conversazione non ci stanno`;
+    const testa = via ? `[${mancano}: qui ci sono le ultime ${tenuti}.]\n\n` : '';
+    return { titolo, testo: testa + blocchi.slice(via).join('\n\n') };
   }
 
   // Cosa manda il modello `ref` al turno `turnoId`: le domande prima, ciascuna con la SUA risposta, e la domanda del
@@ -213,11 +323,19 @@
   function riepilogo(conv) {
     const c = pulisci(conv);
     if (!c) return null;
-    const prima = c.turni.length ? c.turni[0].domanda.replace(/\s+/g, ' ').trim() : '';
+    const prima = c.turni.length ? senzaRiferimenti(c.turni[0].domanda).replace(/\s+/g, ' ').trim() : '';
     return {
       id: c.id, titolo: c.titolo, primaDomanda: prima.slice(0, 300), aggiornata: c.aggiornata, creata: c.creata,
-      modelli: c.modelli, turni: c.turni.length, eliminata: c.eliminata,
+      modelli: c.modelli, turni: c.turni.length, eliminata: c.eliminata, memoria: c.memoria,
     };
+  }
+
+  // Una domanda fatta coi soli riferimenti trascinati si legge coi loro titoli, non col testo che il modello riceve.
+  function senzaRiferimenti(domanda) {
+    const Rif = global.SN_RIFERIMENTI_CHAT;
+    if (!Rif) return domanda;
+    const p = Rif.separa(domanda);
+    return p.testo.trim() || p.riferimenti.map((x) => `«${x.titolo}»`).join(', ') || domanda;
   }
 
   function titoloDi(r) {
@@ -225,8 +343,8 @@
   }
 
   global.SN_CHAT_PURA = {
-    MAX_MODELLI, MAX_DOMANDA, MAX_TURNI, MAX_TITOLO, NOME_DI_PASSAGGIO,
-    eDelCatalogo, registroCon, pulisci, nuova, applica, aggiungiTurno, inAttesa, scriviRisposta, messaggiPer, perLettura,
-    riepilogo, titoloDi,
+    MAX_MODELLI, MAX_DOMANDA, MAX_TURNI, MAX_TITOLO, MAX_TENTATIVI, NOME_DI_PASSAGGIO,
+    eDelCatalogo, registroCon, pulisci, nuova, applica, aggiungiTurno, inAttesa, scartaTentativo, scriviRisposta,
+    tentativiDi, messaggiPer, perLettura, riepilogo, titoloDi, riferimentoDi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

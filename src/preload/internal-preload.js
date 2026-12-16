@@ -24,6 +24,15 @@ try { require('./wheel-zoom.js')(webFrame, { pageZoom: true, ipcRenderer, intern
 try { require('./cmd-freccia.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] cmd-freccia', e); }
 try { require('./trascina-bordo.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] trascina-bordo', e); }
 if (IS_FILO_ORIGIN) { try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo internal] presenza', e); } }
+// I tempi di risposta dei gesti e dell'apertura della pagina (#3181): solo su filo://, mai su un documento d'altri.
+if (IS_FILO_ORIGIN) {
+  try {
+    window.filoTempi = (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []);
+    window.filoTempiPagina = (d) => ipcRenderer.send('filo:tempi-pagina', d && typeof d === 'object' ? { disegno: Number(d.disegno), usabile: Number(d.usabile) } : {});
+    require('../shared/contatoriTempi.js');
+    require('../shared/tempiRisposta.js');
+  } catch (e) { console.error('[Filo internal] tempi di risposta', e); }
+}
 // Un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623); la home la prende da sé, nel suo campo.
 if (IS_FILO_ORIGIN) {
   try {
@@ -37,13 +46,17 @@ if (IS_FILO_ORIGIN) {
   } catch (e) { console.error('[Filo internal] rilascio', e); }
 }
 
+// Il tema scelto, per pageBootstrap.js: la lettura asincrona delle impostazioni arriva dopo il primo disegno (#3179).
+if (IS_FILO_ORIGIN) {
+  try { window.SN_TEMA_INIZIALE = ipcRenderer.sendSync('filo:tema-pagina') || null; } catch (_) {}
+}
+
 const filoApi = require('./filo-api.js')(ipcRenderer, webUtils);
 
 if (IS_FILO_ORIGIN) window.filo = filoApi;
 // Come dalle pagine web: senza, Cerca dal tasto destro chiudeva la misura al clic (#1461.1).
 if (IS_FILO_ORIGIN) {
-  try { globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] apertura scelta', e); }
-}
+  try { globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] apertura scelta', e); }}
 
 const chromeShim = require('./chrome-shim.js')(filoApi);
 
@@ -110,10 +123,13 @@ function loadContentScripts() {
   };
   // L'ordine conta: le ragioni stanno in fila nella gemella src/preload/page-preload.js.
   safe(path.join(SHARED, 'constants.js'), 'SN_CONST');
+  // #631 — i prompt che popup.js e sidebar.js leggono: il constants.js di una pagina filo:// non ha require per caricarli.
+  safe(path.join(SHARED, 'prompts.js'), 'SN_PROMPTS');
   safe(path.join(SHARED, 'immaginiChat.js'), 'SN_IMMAGINI_CHAT'); // #1623 — le immagini date all'Aiuto: PRIMA di sidebar.js
   safe(path.join(SHARED, 'tipiImmagine.js'), 'SN_TIPI_IMMAGINE'); // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
   safe(path.join(SHARED, 'indirizziTrascinati.js'), 'SN_INDIRIZZI_TRASCINATI'); // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
   safe(path.join(SHARED, 'riferimentiChat.js'), 'SN_RIFERIMENTI_CHAT'); // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'numeri.js'), 'SN_NUMERI'); // #1261 — costi e dimensioni in italiano: PRIMA di sidebar, popup e feedback
   safe(path.join(SHARED, 'allegatiSegnalazione.js'), 'SN_ALLEGATI_SEGNALAZIONE'); // #1664 — le immagini di una segnalazione dell'Aiuto: PRIMA di sidebar.js
   safe(path.join(SHARED, 'contenutoEsterno.js'), 'SN_ESTERNO'); // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js
   // Il marchio della UI di Filo (menu, avvisi, popup): lo mettono i moduli che
@@ -133,8 +149,10 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'testoDiAltri.js'), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
   safe(path.join(SHARED, 'ricercaCampo.js'), 'SN_RICERCA_CAMPO'); // #824 — "è una ricerca?": PRIMA di content.js
   safe(path.join(SHARED, 'accessoFisso.js'), 'SN_ACCESSO_FISSO'); // #1808 — la password dell'accesso fisso: PRIMA di content.js
+  safe(path.join(CONTENT, 'scelteModulo.js'), 'SN_SCELTE_MODULO'); // #824.5 — le scelte di un questionario: PRIMA di content.js
   safe(path.join(SHARED, 'urlNav.js'), 'SN_URL_NAV'); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
   safe(path.join(SHARED, 'nomiSito.js'), 'SN_NOMI_SITO'); // #843 — il sito di «Spegni Filo su questo sito»
+  safe(path.join(SHARED, 'limiteSettimanale.js'), 'SN_LIMITE_SETTIMANALE'); // #3148 — il giorno dell'azzeramento nella frase del limite
   safe(path.join(SHARED, 'wallet.js'), 'SN_WALLET'); // #664 — «è un link d'invito?» per il tasto destro
   safe(path.join(SHARED, 'filoMarkdown.js'), 'SN_MARKDOWN'); // #853 — senza, le risposte del modello entrano come HTML
   safe(path.join(SHARED, 'spiegazioni.js'), 'SN_SPIEGAZIONI'); // #2388 — le spiegazioni al passaggio di popup e Aiuto
@@ -156,8 +174,9 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'avvisiTempo.js'), 'SN_AVVISI'); // tempi della pila degli avvisi: PRIMA di popup.js
   safe(path.join(SHARED, 'azioniMessaggio.js'), 'SN_AZIONI_MESSAGGIO'); // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
   safe(path.join(CONTENT, 'popup.js'));
-  safe(path.join(CONTENT, 'vistoDavvero.js')); // #589.11 — sulle pagine di Filo resta spento: nessun sito può coprire il menu
   safe(path.join(CONTENT, 'menu.js'));
+  safe(path.join(SHARED, 'menuDescritto.js'), 'SN_MENU_DESCRITTO'); // #1055.1 — il menu come dati per lo strato
+  safe(path.join(CONTENT, 'menuNelloStrato.js')); // #1055.1 — DOPO menu.js, PRIMA di chi lo usa
   safe(path.join(CONTENT, 'highlight.js'));
   safe(path.join(SHARED, 'immaginePrincipale.js'), 'SN_IMMAGINE_PRINCIPALE'); // #2371 — PRIMA di aiutoPagina.js
   safe(path.join(SHARED, 'traduzioneDellaPagina.js'), 'SN_TRADUZIONE_PAGINA'); // #504 — PRIMA di aiutoPagina.js
@@ -172,6 +191,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'feedback.js'), 'SN_FEEDBACK');
   safe(path.join(SHARED, 'feedbackClientIdHash.js'), 'SN_FEEDBACK_CLIENT_ID_HASH');
   safe(path.join(SHARED, 'feedbackAttachTypes.js'), 'SN_FEEDBACK_ATTACH'); // allowlist tipi allegato
+  safe(path.join(CONTENT, 'feedbackDiagnosi.js'));
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
@@ -193,6 +213,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'trascrizione.js'));
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
   try {
     document.documentElement.dataset.filoReady = '1';

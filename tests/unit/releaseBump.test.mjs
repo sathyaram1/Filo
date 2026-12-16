@@ -1,4 +1,4 @@
-// Chiedere al server il numero della prossima versione (SPEC-RIDISEGNO-MAX.md §10).
+// Chiedere al server il numero della prossima versione (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // PERCHÉ QUESTI TEST
 //   Da qui passa la pubblicazione agli utenti. Le cose che possono andare male
@@ -245,8 +245,7 @@ describe('il lavoro di pubblicazione non scrive su main', () => {
     // sparivano senza avviso, e con un modulo condiviso rotto sono cento test.
     const yml = readFileSync(resolve(__dirname, '..', '..', '.github', 'workflows', 'release.yml'), 'utf8');
     const comandi = yml.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
-    assert.match(comandi, /head -80/, 'il tetto resta: il testo viaggia in un feedback');
-    assert.match(comandi, /elenco tagliato/, 'ma oltre il tetto si dice che manca qualcosa');
-    assert.match(comandi, /N_TUTTE - 80/, 'con il conto delle righe rimaste fuori');
+    // Il taglio detto, col numero dei rossi rimasti fuori, lo prova tests/unit/rossiUnit.test.mjs.
+    assert.match(comandi, /node scripts\/rossi-unit\.mjs unit\.log --max-caratteri \d+/, 'il tetto resta: il testo viaggia in un feedback');
   });
 });

@@ -68,14 +68,14 @@ const vocesulMenuApp = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMe
 test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await apriPagina(openTab, testServer);
-  expect(await vociPagina(page)).toContain('Aiuto');
+  expect(await vociPagina(page)).toContain('Chiedi a Filo');
   expect(await vocesulMenuApp(app)).toBe(true);
 
   const r = await chiedi(app, 'spento');
   expect(r.executed).toBe(true);
   await expect.poll(async () => (await impostazioni(app)).featureFlags.help).toBe(false);
 
-  await expect.poll(() => vociPagina(page)).not.toContain('Aiuto');
+  await expect.poll(() => vociPagina(page)).not.toContain('Chiedi a Filo');
   await expect.poll(() => vocesulMenuApp(app)).toBe(false);
 
   await premiAltH(app);
@@ -88,7 +88,7 @@ test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «r
   expect(await conta(app, page, '.sn-sidebar')).toBe(0);
 
   expect((await chiedi(app, 'acceso')).executed).toBe(true);
-  await expect.poll(() => vociPagina(page)).toContain('Aiuto');
+  await expect.poll(() => vociPagina(page)).toContain('Chiedi a Filo');
   await expect.poll(() => vocesulMenuApp(app)).toBe(true);
   await premiAltH(app);
   await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
@@ -156,7 +156,7 @@ test.describe('un file di dati di prima, con l\'Aiuto spento perché era il valo
   test.use({ semeDisco: { settings: VECCHIE, filo_onboarding: { done: true } } });
   test('lo trova acceso, senza un cambio inventato nel filo', async ({ app, openTab, testServer }) => {
     const page = await apriPagina(openTab, testServer);
-    expect(await vociPagina(page)).toContain('Aiuto');
+    expect(await vociPagina(page)).toContain('Chiedi a Filo');
     const s = await impostazioni(app);
     expect(s.featureFlags.help).toBe(true);
     expect(s.theme).toBe('dark');
@@ -178,7 +178,7 @@ test.describe('un file di dati di prima dove l\'Aiuto l\'aveva spento l\'utente'
   });
   test('lo trova spento', async ({ app, openTab, testServer }) => {
     const page = await apriPagina(openTab, testServer);
-    expect(await vociPagina(page)).not.toContain('Aiuto');
+    expect(await vociPagina(page)).not.toContain('Chiedi a Filo');
     expect((await impostazioni(app)).featureFlags.help).toBe(false);
   });
 });

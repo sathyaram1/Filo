@@ -6,7 +6,7 @@
   const P = global.SN_CMD_PARTI;
   const {
     dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, valoreDuePunti, parametro, programOf, dequote, argomenti,
-    uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, peggiore,
+    uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, nomeCorto, peggiore,
     GIT_GLOBALI_INNOCUE, TRE,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
@@ -237,8 +237,7 @@
   // un jolly in testa non prende un nome col punto, come in bash (`cp * altrove` resta 2).
   function puoEssere(seg, nome) {
     const s = String(seg).replace(/:.*$/, '');
-    const corto = /^([^~]+)~\d/.exec(s);
-    if (corto) return nome.replace(/^\./, '').startsWith(corto[1].toLowerCase());
+    if (/~\d/.test(s)) return nomeCorto(s, nome);
     if (!JOLLY.test(s)) return nomeNorm(s) === nome;
     if (nome.startsWith('.') && !s.startsWith('.')) return false;
     let re = '';

@@ -265,7 +265,7 @@
   // del menu del tasto destro è stata ritirata e l'icona Home porta alla nuova
   // scheda, non lì). È l'analogo di "Download": una lista di cose messe da
   // parte, non un'azione.
-  // "Feedback" (la posta delle segnalazioni) e "Gestione" sono superfici
+  // "Gestione" è una superficie
   // dell'owner: da quando i feedback li legge solo chi li gestisce (#583) a un
   // utente comune aprirebbero una pagina che non ha niente da mostrare, con un
   // invito ad accedere come amministratore che non porta da nessuna parte
@@ -279,6 +279,7 @@
   function buildApps() {
     const entries = [
       { label: 'Editor', icon: 'editor', url: 'filo://editor/editor.html' },
+      { label: 'Chat pura', icon: 'models', url: 'filo://chatpura/chatpura.html' },
       ...(inPausaVisibili.mazzi ? [{ label: 'Deck builder MTG', icon: 'decks', url: 'filo://decks/decks.html' }] : []),
       { label: 'Scacchissimi', icon: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html' },
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
@@ -306,7 +307,7 @@
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'colorPicker', url: 'filo://preferences/preferences.html', predefinita: true },
+      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
   }
 
@@ -485,7 +486,7 @@
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
           { label: 'Lascia stare', icon: 'close', action: 'auth-lascia' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
         return;
@@ -502,7 +503,7 @@
           ...(authRemembered ? [] : [{ label: 'Accesso valido fino alla chiusura di Filo', disabled: true }]),
           { type: 'separator' },
           ...(googleNelleSchede ? [] : [{ label: 'Collega anche i prodotti Google', icon: 'user', action: 'collega-google' }]),
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
           { label: googleNelleSchede ? 'Esci da Filo (Google resta collegato)' : 'Esci da Filo', icon: 'close', action: 'auth-signout' },
         ]);
@@ -510,7 +511,7 @@
         showNativeMenu(accountBtn, [
           { label: 'Accedi con Google', icon: 'user', action: 'auth-signin' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
       }
@@ -1132,7 +1133,8 @@
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
-    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
+    // A riposo la riga dice la scheda per nome (#3069.2).
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda', di: String(ora.title || ''), url: String(ora.url || '') },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
@@ -1958,8 +1960,9 @@
     // Oltre il tetto aspettano le più vecchie: fuori vista e col tempo fermo, che parte intero quando tocca a loro.
     function disponi() {
       const live = vive();
-      if (live.length <= MAX_STACK) aperta = false;
-      const nascoste = aperta ? 0 : live.length - MAX_STACK;
+      const s = window.SN_AVVISI.inAttesa(live.length, MAX_STACK, aperta);
+      aperta = s.aperta;
+      const nascoste = s.attesa;
       live.forEach((c, i) => {
         const attesa = i < nascoste;
         if (attesa === (c.dataset.attesa === '1')) return;
@@ -2333,6 +2336,11 @@
               },
             };
           }
+          // #2398 — un dispositivo Bluetooth acceso: «Collega» o «Annulla»; esiti ed errori li dice il main con un altro avviso.
+          if (a && a.btAcceso && !a.onClick) {
+            const { id, fai } = a.btAcceso;
+            return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
@@ -2494,13 +2502,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return `${n} B`;
-      if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
+    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
     function pct(r) {
       if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
       return null; // indeterminato (server senza Content-Length)

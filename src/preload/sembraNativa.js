@@ -113,23 +113,25 @@ const TRAVESTI = `var travesti = (function () {
   })();`;
 
 // Dà alla sonda `maschera(fn, orig, nome)`, `mascheraToString()` (da chiamare dopo aver mascherato le sue funzioni) e
-// `pulisci`. La sonda va iniettata firmata.
+// `pulisci`. La sonda va iniettata firmata. Solo funzioni prese adesso: apply o i metodi di WeakMap riscritti dalla
+// pagina vedrebbero ogni chiamata a un sostituto (#1439).
 const SORGENTE = `${PULISCI}
   ${TRAVESTI}
+  var snApplica = Reflect.apply, snWm = WeakMap.prototype, snWmGet = snWm.get, snWmSet = snWm.set;
   var mascherate = new WeakMap();
   function maschera(fn, orig, name) {
     var m = fn;
     try {
-      m = ({ [name]() { try { return fn.apply(this, arguments); } catch (e) { throw pulisci(e); } } })[name];
+      m = ({ [name]() { try { return snApplica(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
       travesti(m, orig);
-      mascherate.set(m, 'function ' + name + '() { [native code] }');
+      snApplica(snWmSet, mascherate, [m, 'function ' + name + '() { [native code] }']);
     } catch (e) {}
     return m;
   }
   function mascheraToString() {
     var FP = Function.prototype, oStr = FP.toString;
     FP.toString = maschera(function toString() {
-      return (typeof this === 'function' && mascherate.get(this)) || oStr.apply(this, arguments);
+      return (typeof this === 'function' && snApplica(snWmGet, mascherate, [this])) || snApplica(oStr, this, arguments);
     }, oStr, 'toString');
   }`;
 

@@ -67,12 +67,12 @@ test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzi
 
   const spiega = await cellaDi(page, 'explain');
   await expect(spiega.locator('.sn-chain-warn')).toHaveText(
-    'Con «chiuso» questa funzione non parte coi crediti di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.',
+    'Con «chiuso» questa funzione non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.',
     { timeout: 10_000 },
   );
   const cifra = spiega.locator('.sn-chain-cost').first();
-  await expect(cifra).toHaveText('non coi crediti', { timeout: 10_000 });
-  await expect(cifra).toHaveAttribute('title', /^Coi crediti di Filo questo modello non si usa/);
+  await expect(cifra).toHaveText('solo con la tua chiave', { timeout: 10_000 });
+  await expect(cifra).toHaveAttribute('title', /^Con la chiave di Filo questo modello non si usa/);
 
   // Un modello che i crediti pagano tiene la sua cifra, in crediti, e niente avviso.
   const chat = await cellaDi(page, 'filo_chat');

@@ -9,6 +9,8 @@
   const L = window.SN_CHAT_PURA;
   const Md = window.SN_MARKDOWN;
   const Err = window.SN_CHAT_ERRORS;
+  const Rif = window.SN_RIFERIMENTI_CHAT;
+  const Trascino = window.SN_TRASCINO_INTERNO;
   const $ = (id) => document.getElementById(id);
   const send = (m) => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => null);
 
@@ -36,11 +38,21 @@
   // ── Stato ────────────────────────────────────────────────────────────────
   let elenco = [];
   let corrente = null;         // la conversazione aperta, com'è nel main
-  let bozza = { modelli: [] }; // la conversazione nuova prima della prima domanda: non esiste finché non si chiede
+  let bozza = { modelli: [], memoria: false }; // la conversazione nuova prima della prima domanda: non esiste finché non si chiede
   let scegliibili = null;      // { registro, catalogo, partenza }
   const vive = new Map();      // reqId «id|turno|modello» → { testo, ragionamento }
+  let riferimenti = [];        // i riferimenti lasciati nel campo, in coda alla domanda all'invio (SN_RIFERIMENTI_CHAT)
+  // Ogni cambio di conversazione la conta: una risposta del main chiesta prima di un cambio non riporta indietro.
+  let vista = 0;
 
   const modelli = () => (corrente ? corrente.modelli : bozza.modelli);
+  // La risposta del main vale per la conversazione aperta solo se è ancora quella per cui è stata chiesta.
+  function aggiornaSeAperta(id, conv) {
+    if (!conv || !corrente || corrente.id !== id) return false;
+    corrente = conv;
+    disegnaTutto();
+    return true;
+  }
 
   // ── Messaggi d'errore e d'esito ──────────────────────────────────────────
   const cifra = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
@@ -53,6 +65,9 @@
     if (e === 'titolo_lungo') return `Il titolo può avere al massimo ${r.max} caratteri.`;
     if (e === 'eliminata') return 'Questa conversazione è fra le eliminate: rimettila fra le conversazioni per continuare.';
     if (e === 'non_trovata') return 'Questa conversazione non c\'è più.';
+    if (e === 'modello_escluso' && r.motivo) return r.motivo;
+    if (e === 'troppi_tentativi') return `Questo modello ha già ${r.max} risposte a questa domanda, il massimo: per un'altra, rifai la domanda qui sotto.`;
+    if (e === 'in_corso') return 'Il modello sta ancora rispondendo: aspetta che finisca, o fermalo.';
     return 'Non ci sono riuscito: riprova.';
   }
   function mostraErrore(testo, azione) {
@@ -94,8 +109,18 @@
     if (corrente && corrente.id === r.id) b.setAttribute('aria-current', 'true');
     const t = el('span', 'cp-voce-titolo', titolo(r));
     t.title = titolo(r);
-    b.append(t, el('span', 'cp-voce-quando', quando(r.aggiornata)));
+    b.append(t);
+    if (r.memoria) {
+      const m = el('span', 'cp-voce-memoria');
+      m.innerHTML = icona('memory', 14);
+      m.title = 'Vede la memoria di Filo';
+      b.append(m);
+    }
+    b.append(el('span', 'cp-voce-quando', quando(r.aggiornata)));
     b.addEventListener('click', () => apri(r.id));
+    // Trascinarla porta il suo contenuto: si legge appena il puntatore ci arriva, prima che il trascinamento parta.
+    b.addEventListener('pointerenter', () => preparaRiferimento(r.id));
+    b.addEventListener('pointerdown', () => preparaRiferimento(r.id));
     b.addEventListener('dblclick', () => rinomina(r.id));
     return b;
   }
@@ -158,7 +183,35 @@
     const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'ripristina' });
     if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
     await caricaElenco();
-    if (corrente && corrente.id === id) { corrente = res.conversazione; disegnaTutto(); }
+    aggiornaSeAperta(id, res.conversazione);
+  }
+  async function memoria(id, acceso) {
+    const res = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'memoria', acceso });
+    if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
+    await caricaElenco();
+    aggiornaSeAperta(id, res.conversazione);
+    esito(acceso ? 'Vede la memoria di Filo' : 'Non vede più la memoria di Filo', () => memoria(id, !acceso));
+  }
+
+  // Il contenuto di una conversazione da trascinare, letto prima: al dragstart il main non si può più aspettare. Una
+  // lettura partita prima di un cambio non scrive: il posto che trova non è più il suo.
+  const riferimentiPronti = new Map();
+  function preparaRiferimento(id) {
+    if (riferimentiPronti.has(id)) return;
+    const posto = { riferimento: null };
+    riferimentiPronti.set(id, posto);
+    send({ type: MSG.CHAT_PURA_RIFERIMENTO, id }).then((r) => {
+      if (riferimentiPronti.get(id) !== posto) return;
+      if (r && r.ok && r.riferimento) posto.riferimento = r.riferimento; else riferimentiPronti.delete(id);
+    });
+  }
+  // Cambiata altrove: quella già letta si rilegge subito, perché il puntatore può esserci ancora sopra.
+  function riferimentoCambiato(id) {
+    const ids = id ? [id] : [...riferimentiPronti.keys()];
+    for (const x of ids) {
+      if (!riferimentiPronti.delete(x)) continue;
+      preparaRiferimento(x);
+    }
   }
   async function eliminaPerSempre(id) {
     const res = await send({ type: MSG.CHAT_PURA_ELIMINA, id });
@@ -168,19 +221,31 @@
   }
 
   // ── La conversazione aperta ──────────────────────────────────────────────
+  // La domanda non ancora mandata, coi riferimenti lasciati nel campo, resta per conversazione anche a pagina chiusa.
   function bozzaDi(id) { try { return localStorage.getItem(`chatPura:bozza:${id || 'nuova'}`) || ''; } catch (_) { return ''; } }
+  function riferimentiDi(id) {
+    try {
+      const v = JSON.parse(localStorage.getItem(`chatPura:rif:${id || 'nuova'}`) || '[]');
+      return Array.isArray(v) ? v.map((x) => Rif && Rif.forma(x)).filter(Boolean) : [];
+    } catch (_) { return []; }
+  }
   function salvaBozza() {
     try {
-      const k = `chatPura:bozza:${corrente ? corrente.id : 'nuova'}`;
+      const id = corrente ? corrente.id : 'nuova';
       const v = $('domanda').value;
-      if (v) localStorage.setItem(k, v); else localStorage.removeItem(k);
+      if (v) localStorage.setItem(`chatPura:bozza:${id}`, v); else localStorage.removeItem(`chatPura:bozza:${id}`);
+      if (riferimenti.length) localStorage.setItem(`chatPura:rif:${id}`, JSON.stringify(riferimenti));
+      else localStorage.removeItem(`chatPura:rif:${id}`);
     } catch (_) {}
   }
 
   async function apri(id) {
+    const v = ++vista;
     const r = await send({ type: MSG.CHAT_PURA_LEGGI, id });
+    if (v !== vista) return;
     if (!r || !r.ok) { esito(fraseRifiuto(r)); return; }
     corrente = r.conversazione;
+    riferimenti = riferimentiDi(id);
     if (location.hash !== `#${id}`) history.replaceState(null, '', `#${encodeURIComponent(id)}`);
     $('domanda').value = bozzaDi(id);
     adatta();
@@ -189,8 +254,10 @@
   }
 
   function nuovaConversazione() {
+    vista += 1;
+    riferimenti = riferimentiDi(null);
     corrente = null;
-    bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [] };
+    bozza = { modelli: scegliibili && scegliibili.partenza ? [scegliibili.partenza] : [], memoria: false };
     history.replaceState(null, '', '#nuova');
     $('domanda').value = bozzaDi(null);
     adatta();
@@ -203,6 +270,8 @@
     disegnaElenco();
     disegnaColonne();
     disegnaTurni();
+    disegnaRiferimenti();
+    allinea();
     aggiornaTasti();
     if (corrente && corrente.eliminata) mostraErrore(fraseRifiuto({ errore: 'eliminata' }), { etichetta: 'Rimetti fra le conversazioni', fai: () => ripristina(corrente.id) });
     if (inFondo) { const t = $('turni'); t.scrollTop = t.scrollHeight; }
@@ -233,18 +302,63 @@
     }));
   }
 
+  // I nomi stanno sopra le loro colonne: la fila dei nomi lascia a destra lo spazio della barra di scorrimento delle
+  // risposte (il «+» sta sopra quello del margine, non nella fila).
+  function allinea() {
+    const t = $('turni');
+    $('colonne').style.marginRight = `${Math.max(0, t.offsetWidth - t.clientWidth)}px`;
+  }
+
+  // I riferimenti lasciati nel campo: il titolo in grassetto, il contenuto all'hover, la × per toglierlo.
+  function gettone(r, togli) {
+    const g = el('span', 'cp-rif');
+    g.tabIndex = 0;
+    g.append(el('b', '', r.titolo));
+    const a = el('span', 'cp-rif-anteprima', r.testo);
+    a.setAttribute('role', 'tooltip');
+    g.append(a);
+    if (togli) {
+      const x = el('button', 'cp-icona', '×');
+      x.type = 'button';
+      x.title = 'Togli';
+      x.setAttribute('aria-label', `Togli ${r.titolo} dalla domanda`);
+      x.addEventListener('click', () => togli(r));
+      g.append(x);
+    }
+    return g;
+  }
+  function disegnaRiferimenti() {
+    const box = $('riferimenti');
+    box.hidden = !riferimenti.length;
+    box.replaceChildren(...riferimenti.map((r) => gettone(r, (x) => {
+      riferimenti = riferimenti.filter((y) => y !== x);
+      salvaBozza();
+      disegnaRiferimenti();
+      $('domanda').focus();
+    })));
+  }
+  function aggiungiRiferimento(v) {
+    const r = Rif && Rif.forma(v);
+    if (!r) return false;
+    if (!riferimenti.some((x) => x.titolo === r.titolo && x.testo === r.testo)) riferimenti.push(r);
+    salvaBozza();
+    disegnaRiferimenti();
+    $('domanda').focus();
+    return true;
+  }
+
   async function impostaModelli(lista) {
     if (lista.length > L.MAX_MODELLI) { mostraErrore(fraseRifiuto({ errore: 'troppi_modelli', max: L.MAX_MODELLI })); return false; }
     if (!corrente) {
-      bozza = { modelli: lista };
+      bozza = { ...bozza, modelli: lista };
       disegnaTutto();
       return true;
     }
-    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id: corrente.id, op: 'modelli', modelli: lista });
+    const id = corrente.id;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'modelli', modelli: lista });
     if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return false; }
-    corrente = r.conversazione;
+    if (!aggiornaSeAperta(id, r.conversazione)) return false;
     mostraErrore('');
-    disegnaTutto();
     return true;
   }
   function togliModello(ref) { return impostaModelli(modelli().filter((m) => m.ref !== ref)); }
@@ -307,13 +421,44 @@
     if (r.stato === 'ok' && (r.modello || r.servitoDa)) {
       c.append(el('div', 'cp-servita', [r.modello, r.servitoDa ? `servita da ${r.servitoDa}` : ''].filter(Boolean).join(' · ')));
     }
+    const tutti = r.stato === 'attesa' ? [] : L.tentativiDi(r);
+    if (tutti.length > 1) c.append(frecceTentativi(turno.id, m.ref, r, tutti));
     return c;
+  }
+
+  // Le risposte dello stesso modello alla stessa domanda: quella mostrata è quella che il modello rilegge dopo.
+  function frecceTentativi(turno, ref, r, tutti) {
+    const i = tutti.findIndex((x) => x.tentativo === r.tentativo && x.nato === r.nato);
+    const box = el('div', 'cp-tentativi');
+    const freccia = (passo, nome, titolo) => {
+      const b = el('button', 'cp-icona');
+      b.type = 'button';
+      b.innerHTML = icona(nome, 14);
+      b.title = titolo;
+      b.setAttribute('aria-label', titolo);
+      const altro = tutti[i + passo];
+      b.disabled = !altro;
+      if (altro) b.addEventListener('click', () => scegliTentativo(turno, ref, altro.tentativo));
+      return b;
+    };
+    box.append(freccia(-1, 'back', 'Risposta di prima'), el('span', '', `${i + 1} di ${tutti.length}`), freccia(1, 'forward', 'Risposta dopo'));
+    return box;
+  }
+
+  async function scegliTentativo(turno, ref, tentativo) {
+    if (!corrente) return;
+    const id = corrente.id;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'tentativo', turno, modello: ref, tentativo });
+    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
+    aggiornaSeAperta(id, r.conversazione);
   }
 
   function turnoHtml(t) {
     const a = el('article', `cp-turno${t.fuori ? ' cp-fuori' : ''}`);
     a.dataset.turno = t.id;
-    const q = el('div', 'cp-domanda', t.domanda);
+    const parti = Rif ? Rif.separa(t.domanda) : { testo: t.domanda, riferimenti: [] };
+    const q = el('div', 'cp-domanda', parti.testo.trim());
+    if (parti.riferimenti.length) q.append(...parti.riferimenti.map((x) => gettone(x)));
     q.draggable = true;
     if (t.fuori) q.append(el('span', 'cp-fuori-nota', 'Fuori dal contesto: i modelli non la vedono più.'));
     const ms = modelli();
@@ -327,9 +472,10 @@
   function disegnaTurni() {
     const box = $('turni');
     if (!corrente || !corrente.turni.length) {
+      const mem = memoriaAccesa();
       box.replaceChildren(el('div', 'cp-vuoto', modelli().length > 1
-        ? 'Scrivi una domanda: ogni modello risponde nella sua colonna, senza vedere gli altri né la memoria di Filo.'
-        : 'Scrivi una domanda: il modello risponde senza vedere le altre conversazioni né la memoria di Filo.'));
+        ? `Scrivi una domanda: ogni modello risponde nella sua colonna, senza vedere gli altri${mem ? '; vede la memoria di Filo.' : ' né la memoria di Filo.'}`
+        : `Scrivi una domanda: il modello risponde senza vedere le altre conversazioni${mem ? '; vede la memoria di Filo.' : ' né la memoria di Filo.'}`));
       return;
     }
     const restaInFondo = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -367,60 +513,90 @@
     const chiusa = Boolean(corrente && corrente.eliminata);
     $('domanda').disabled = chiusa;
     $('invia').disabled = chiusa;
+    const m = $('memoria');
+    const accesa = memoriaAccesa();
+    m.disabled = chiusa;
+    m.setAttribute('aria-pressed', String(accesa));
+    m.title = accesa ? 'Memoria di Filo: accesa' : 'Memoria di Filo: spenta';
+    m.setAttribute('aria-label', 'Memoria di Filo');
   }
 
   // ── Domande, Riprova, Ferma ─────────────────────────────────────────────
   let inInvio = false;
   async function invia() {
     const campo = $('domanda');
-    const domanda = campo.value.trim();
-    if (!domanda || inInvio) return;
+    const scritta = campo.value.trim();
+    // I riferimenti in coda alla domanda: il modello li rilegge interi anche nelle domande dopo.
+    const domanda = Rif && riferimenti.length ? Rif.inCoda(scritta, riferimenti) : scritta;
+    if (!domanda.trim() || inInvio) return;
     if (!modelli().length) { mostraErrore(fraseRifiuto({ errore: 'nessun_modello' })); return; }
     inInvio = true;
+    const v = vista;
     try {
       let id = corrente && corrente.id;
       if (!id) {
-        const n = await send({ type: MSG.CHAT_PURA_NUOVA, modelli: bozza.modelli });
-        if (!n || !n.ok) { mostraErrore(fraseRifiuto(n)); return; }
-        try { localStorage.removeItem('chatPura:bozza:nuova'); } catch (_) {}
-        corrente = n.conversazione;
-        id = corrente.id;
-        history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+        const n = await send({ type: MSG.CHAT_PURA_NUOVA, modelli: bozza.modelli, memoria: bozza.memoria === true });
+        if (!n || !n.ok) { if (v === vista) mostraErrore(fraseRifiuto(n)); return; }
+        id = n.conversazione.id;
+        try { localStorage.removeItem('chatPura:bozza:nuova'); localStorage.removeItem('chatPura:rif:nuova'); } catch (_) {}
+        if (v === vista) {
+          corrente = n.conversazione;
+          history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+        }
       }
       const r = await send({ type: MSG.CHAT_PURA_CHIEDI, id, domanda });
-      if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); salvaBozza(); return; }
-      campo.value = '';
-      salvaBozza();
-      adatta();
-      mostraErrore('');
-      corrente = r.conversazione;
-      disegnaTutto(true);
+      // Intanto l'utente è passato a un'altra conversazione: la domanda resta dov'era, la vista resta dov'è lui.
+      const qui = v === vista && corrente && corrente.id === id;
+      if (!r || !r.ok) { if (qui) mostraErrore(fraseRifiuto(r)); return; }
+      if (qui) {
+        campo.value = '';
+        riferimenti = [];
+        salvaBozza();
+        adatta();
+        mostraErrore('');
+        corrente = r.conversazione;
+        disegnaTutto(true);
+      } else {
+        try { localStorage.removeItem(`chatPura:bozza:${id}`); localStorage.removeItem(`chatPura:rif:${id}`); } catch (_) {}
+      }
       caricaElenco();
     } finally {
       inInvio = false;
     }
   }
 
+  // Riprova e Rifai: il tentativo nuovo non cancella quello di prima, e un Rifai si annulla in fretta.
   async function riprova(turno, ref) {
     if (!corrente) return;
-    vive.delete(`${corrente.id}|${turno}|${ref}`);
-    const r = await send({ type: MSG.CHAT_PURA_RIPROVA, id: corrente.id, turno, modello: ref });
-    if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
-    corrente = r.conversazione;
-    disegnaTutto();
+    const id = corrente.id;
+    const t = corrente.turni.find((x) => x.id === turno);
+    const prima = t && t.risposte[ref];
+    const rifai = Boolean(prima && prima.testo && prima.testo.trim());
+    vive.delete(`${id}|${turno}|${ref}`);
+    const r = await send({ type: MSG.CHAT_PURA_RIPROVA, id, turno, modello: ref });
+    if (!r || !r.ok) { if (corrente && corrente.id === id) mostraErrore(fraseRifiuto(r)); return; }
+    aggiornaSeAperta(id, r.conversazione);
+    if (rifai && r.tentativo) {
+      esito('Rifaccio la risposta: quella di prima resta, con le frecce', async () => {
+        const a = await send({ type: MSG.CHAT_PURA_ANNULLA_RIFAI, id, turno, modello: ref, tentativo: r.tentativo });
+        if (!a || !a.ok) { esito(fraseRifiuto(a)); return; }
+        aggiornaSeAperta(id, a.conversazione);
+      });
+    }
   }
 
-  function ferma(turno) {
+  // Senza turno ferma tutta la conversazione; con turno e modello, solo quella risposta.
+  function ferma(turno, ref) {
     if (!corrente) return;
-    send({ type: MSG.CHAT_PURA_FERMA, id: corrente.id, ...(turno ? { turno } : {}) });
+    send({ type: MSG.CHAT_PURA_FERMA, id: corrente.id, ...(turno ? { turno } : {}), ...(turno && ref ? { modello: ref } : {}) });
   }
 
   async function contesto(turno, dentro) {
     if (!corrente) return;
-    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id: corrente.id, op: 'contesto', turno, dentro });
+    const id = corrente.id;
+    const r = await send({ type: MSG.CHAT_PURA_MODIFICA, id, op: 'contesto', turno, dentro });
     if (!r || !r.ok) { mostraErrore(fraseRifiuto(r)); return; }
-    corrente = r.conversazione;
-    disegnaTutto();
+    aggiornaSeAperta(id, r.conversazione);
   }
 
   // ── La scelta dei modelli ───────────────────────────────────────────────
@@ -428,6 +604,16 @@
     const r = await send({ type: MSG.CHAT_PURA_MODELLI });
     if (r && r.ok) scegliibili = r;
     return scegliibili;
+  }
+
+  // Il giudizio del main su un indirizzo scritto a mano, uno per indirizzo finché le impostazioni non cambiano.
+  const giudizi = new Map();
+  function giudica(ref) {
+    giudizi.set(ref, { attesa: true });
+    send({ type: MSG.CHAT_PURA_GIUDICA, modello: ref }).then((r) => {
+      giudizi.set(ref, r && typeof r.ok === 'boolean' ? r : { ok: false, motivo: 'Non sono riuscito a controllare questo modello: riprova.' });
+      if (!$('scelta').hidden && $('cerca').value.trim() === ref) disegnaScelte();
+    });
   }
 
   function opzioneHtml(m, coda) {
@@ -465,10 +651,16 @@
         return o;
       }));
     }
-    // Un indirizzo del catalogo scritto per intero vale anche se il catalogo non si è potuto leggere.
+    // Un indirizzo del catalogo scritto per intero vale anche se il catalogo non si è potuto leggere, ma passa dalle
+    // stesse regole: se non partirebbe, al posto della voce c'è il perché.
     const scritto = $('cerca').value.trim();
     if (L.eDelCatalogo(scritto) && ![...s.registro, ...s.catalogo].some((m) => m.ref === scritto)) {
-      parti.push(el('h3', '', 'Indirizzo scritto'), opzioneHtml({ ref: scritto, nome: scritto }));
+      parti.push(el('h3', '', 'Indirizzo scritto'));
+      const g = giudizi.get(scritto);
+      if (!g) giudica(scritto);
+      if (!g || g.attesa) parti.push(el('div', 'cp-scelte-vuoto', 'Controllo se si può usare…'));
+      else if (g.ok) parti.push(opzioneHtml(g.voce));
+      else parti.push(el('div', 'cp-scelte-vuoto cp-scelte-motivo', g.motivo || 'Questo modello qui non si può usare.'));
     }
     if (!parti.length) parti.push(el('div', 'cp-scelte-vuoto', scegliibili ? 'Nessun modello con questo nome.' : 'Sto leggendo i modelli…'));
     box.replaceChildren(...parti);
@@ -492,6 +684,9 @@
   function vociMenu(target) {
     const n = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     if (!n || !n.closest) return [];
+    if (n.closest('#memoria') && !$('memoria').disabled) {
+      return [{ type: 'item', icon: icona('memory', 16), label: memoriaAccesa() ? 'Spegni la memoria di Filo' : 'Accendi la memoria di Filo', onClick: () => cambiaMemoria() }];
+    }
     const voce = n.closest('.cp-voce[data-id]');
     if (voce) {
       const id = voce.dataset.id;
@@ -505,6 +700,7 @@
       }
       return [
         { type: 'item', icon: icona('rename', 16), label: 'Rinomina', onClick: () => rinomina(id) },
+        voceMemoria(id, r.memoria),
         { type: 'item', icon: icona('trash', 16), label: 'Elimina', onClick: () => { elimina(id); } },
       ];
     }
@@ -525,7 +721,7 @@
       const r = t && t.risposte[cella.dataset.ref];
       const voci = [];
       if (r && r.testo) voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia la risposta', onClick: () => { navigator.clipboard.writeText(r.testo).catch(() => {}); } });
-      if (r && r.stato === 'attesa') voci.push({ type: 'item', icon: icona('stop', 16), label: 'Ferma', onClick: () => ferma(t.id) });
+      if (r && r.stato === 'attesa') voci.push({ type: 'item', icon: icona('stop', 16), label: 'Ferma', onClick: () => ferma(t.id, cella.dataset.ref) });
       else if (t) voci.push({ type: 'item', icon: icona('retry', 16), label: r ? 'Rifai la risposta' : 'Chiedi a questo modello', onClick: () => { riprova(t.id, cella.dataset.ref); } });
       return voci;
     }
@@ -538,10 +734,35 @@
           ? { type: 'item', icon: icona('putBack', 16), label: 'Rimetti nel contesto', onClick: () => { contesto(t.id, true); } }
           : { type: 'item', icon: icona('eyeOff', 16), label: 'Togli dal contesto', onClick: () => { contesto(t.id, false); } },
         { type: 'item', icon: icona('copy', 16), label: 'Copia la domanda', onClick: () => { navigator.clipboard.writeText(t.domanda).catch(() => {}); } },
-        { type: 'item', icon: icona('pencil', 16), label: 'Correggi e richiedi', onClick: () => { $('domanda').value = t.domanda; adatta(); salvaBozza(); $('domanda').focus(); } },
+        { type: 'item', icon: icona('pencil', 16), label: 'Correggi e richiedi', onClick: () => correggi(t) },
       ];
     }
+    // Sul resto della conversazione aperta, quello che vale per lei intera.
+    if (n.closest('#turni') && !corrente.eliminata) return [voceMemoria(corrente.id, corrente.memoria)];
     return [];
+  }
+  const memoriaAccesa = () => (corrente ? corrente.memoria === true : bozza.memoria === true);
+  // Il posto fisso della memoria, accanto al campo: vale anche per la conversazione nuova, prima della prima domanda.
+  function cambiaMemoria() {
+    if (corrente) { if (!corrente.eliminata) memoria(corrente.id, !corrente.memoria); return; }
+    bozza = { ...bozza, memoria: !bozza.memoria };
+    disegnaTutto();
+    esito(bozza.memoria ? 'Vede la memoria di Filo' : 'Non vede più la memoria di Filo', () => cambiaMemoria());
+  }
+  // Spenta di partenza: la memoria di Filo arriva ai modelli solo se l'utente la dà a questa conversazione.
+  function voceMemoria(id, accesa) {
+    return accesa
+      ? { type: 'item', icon: icona('memory', 16), label: 'Spegni la memoria di Filo', onClick: () => { memoria(id, false); } }
+      : { type: 'item', icon: icona('memory', 16), label: 'Accendi la memoria di Filo', onClick: () => { memoria(id, true); } };
+  }
+  function correggi(t) {
+    const parti = Rif ? Rif.separa(t.domanda) : { testo: t.domanda, riferimenti: [] };
+    $('domanda').value = parti.testo.trim();
+    riferimenti = parti.riferimenti.map((x) => Rif.forma(x)).filter(Boolean);
+    adatta();
+    salvaBozza();
+    disegnaRiferimenti();
+    $('domanda').focus();
   }
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
   if (!window.SN_VOCI_PAGINA.includes(vociMenu)) window.SN_VOCI_PAGINA.push(vociMenu);
@@ -569,8 +790,19 @@
     impostaModelli(ms);
   });
 
-  // Una domanda o una risposta si trascina in una chat come il suo testo; una conversazione come il suo titolo.
+  // Una domanda o una risposta si trascina in una chat come il suo testo. Una conversazione come riferimento, come le
+  // carte della home: in una chat di Filo il modello riceve le sue domande e risposte, altrove arriva il titolo.
   document.addEventListener('dragstart', (e) => {
+    const voceConv = e.target && e.target.closest && e.target.closest('.cp-voce[data-id]');
+    if (voceConv && e.dataTransfer) {
+      const r = elenco.find((x) => x.id === voceConv.dataset.id) || {};
+      const posto = riferimentiPronti.get(voceConv.dataset.id);
+      const pronto = posto && posto.riferimento;
+      if (pronto && Trascino) Trascino.parte(e.dataTransfer, 'riferimento', pronto);
+      e.dataTransfer.setData('text/plain', titolo(r));
+      e.dataTransfer.effectAllowed = 'copy';
+      return;
+    }
     const n = e.target && e.target.closest ? e.target : null;
     const modello = n && n.closest('.cp-modello[data-ref]');
     if (modello && e.dataTransfer) {
@@ -580,13 +812,11 @@
       e.dataTransfer.effectAllowed = 'copyMove';
       return;
     }
-    if (!n || !e.dataTransfer || !corrente && !n.closest('.cp-voce')) return;
+    if (!n || !e.dataTransfer || !corrente) return;
     let testo = '';
-    const voce = n.closest('.cp-voce[data-id]');
     const cella = n.closest('.cp-risposta[data-ref]');
     const q = n.closest('.cp-domanda');
-    if (voce) testo = titolo(elenco.find((x) => x.id === voce.dataset.id) || {});
-    else if (cella) {
+    if (cella) {
       const t = corrente.turni.find((x) => x.id === cella.dataset.turno);
       testo = (t && t.risposte[cella.dataset.ref] && t.risposte[cella.dataset.ref].testo) || '';
     } else if (q) {
@@ -599,6 +829,22 @@
   });
 
   // ── Campo ───────────────────────────────────────────────────────────────
+  // Un riferimento lasciato sul campo (una conversazione, una carta della home) diventa un gettone; uno che il main
+  // non conosce l'ha scritto altri, ed entra il suo testo, a vista.
+  function lasciatoNelCampo(e) {
+    const dt = e.dataTransfer;
+    if (!Trascino || !dt || !Trascino.porta(dt, 'riferimento')) return;
+    e.preventDefault();
+    const { aVista, dati } = Trascino.arriva(dt, 'riferimento');
+    dati.then((v) => {
+      if (aggiungiRiferimento(v)) return;
+      const c = $('domanda');
+      c.setRangeText(aVista, c.selectionStart, c.selectionEnd, 'end');
+      adatta();
+      salvaBozza();
+    });
+  }
+
   function adatta() {
     const c = $('domanda');
     c.style.height = 'auto';
@@ -606,14 +852,23 @@
   }
 
   // ── Aggiornamenti dal main ──────────────────────────────────────────────
+  // Più conversazioni cambiate insieme fanno una rilettura sola, che le conta tutte.
   let rilettura = null;
+  const cambiate = new Set();
   function rileggiPresto(id) {
+    riferimentoCambiato(id);
+    cambiate.add(id || '*');
     clearTimeout(rilettura);
     rilettura = setTimeout(async () => {
+      const ids = new Set(cambiate);
+      cambiate.clear();
       await caricaElenco();
-      if (!corrente || (id && corrente.id !== id)) return;
-      const r = await send({ type: MSG.CHAT_PURA_LEGGI, id: corrente.id });
-      if (!r || !r.ok) return;
+      if (!corrente || (!ids.has('*') && !ids.has(corrente.id))) return;
+      const v = vista;
+      const aperta = corrente.id;
+      const r = await send({ type: MSG.CHAT_PURA_LEGGI, id: aperta });
+      // Intanto l'utente può aver aperto un'altra conversazione: questa rilettura non lo riporta indietro.
+      if (!r || !r.ok || v !== vista || !corrente || corrente.id !== aperta) return;
       corrente = r.conversazione;
       // Una risposta finita non ha più bisogno dei pezzi tenuti qui.
       for (const k of [...vive.keys()]) {
@@ -649,7 +904,7 @@
     try {
       chrome.runtime.onMessage.addListener((m) => {
         if (m && m.type === MSG.CHAT_PURA_CAMBIATA) rileggiPresto(m.id);
-        else if (m && m.type === MSG.SETTINGS_UPDATED) scegliibili = null;
+        else if (m && m.type === MSG.SETTINGS_UPDATED) { scegliibili = null; giudizi.clear(); }
       });
     } catch (_) {}
   }
@@ -690,8 +945,14 @@
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); invia(); }
       else if (e.key === 'Escape' && inCorso()) { e.preventDefault(); ferma(); }
     });
+    const scrivi = document.querySelector('.cp-scrivi');
+    scrivi.addEventListener('dragover', (e) => { if (Trascino && e.dataTransfer && Trascino.porta(e.dataTransfer, 'riferimento')) e.preventDefault(); });
+    scrivi.addEventListener('drop', lasciatoNelCampo);
     $('invia').addEventListener('click', invia);
     $('ferma').addEventListener('click', () => ferma());
+    $('memoria').innerHTML = icona('memory', 18);
+    $('memoria').addEventListener('click', cambiaMemoria);
+    window.addEventListener('resize', allinea);
     aggancia();
     await Promise.all([caricaElenco(), caricaScegliibili().catch(() => null)]);
     const h = decodeURIComponent(location.hash.replace(/^#/, ''));

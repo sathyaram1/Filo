@@ -89,7 +89,7 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page)).toHaveCount(2);
   // Il collegato sta in cima (#2395): è quello che probabilmente si vuole adesso.
   await expect(righe(page).first()).toContainText('Tastiera');
@@ -112,7 +112,7 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   // Riaperta la home, il preferito resta in cima.
   await page.reload();
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toContainText('Tastiera', { timeout: 5_000 });
 
   // Copia il nome.
@@ -142,7 +142,8 @@ test('gli interruttori Bluetooth e Wi-Fi del riquadro: il tasto destro li accend
   const page = await home(app);
   for (const [v, radio, etichetta] of [['bluetooth', 'bluetooth', 'Spegni il Bluetooth'], ['rete', 'wifi', 'Spegni il Wi-Fi']]) {
     await expect(voce(page, v)).toBeVisible({ timeout: 8_000 });
-    await voce(page, v).click();
+    // Il riquadro del Bluetooth sta al tasto destro: il clic apre la sua app (#2396).
+    await voce(page, v).click(v === 'bluetooth' ? { button: 'right' } : {});
     const interruttore = opzione(page, etichetta);
     await expect(interruttore).toBeVisible();
     await interruttore.click({ button: 'right' });
@@ -173,13 +174,14 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await page.reload();
       await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
 
-      await voce(page, 'bluetooth').click();
+      await voce(page, 'bluetooth').click({ button: 'right' });
       await opzione(page, 'Cuffie').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Bluetooth del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[0]]);
       await page.keyboard.press('Escape');
 
-      await voce(page, 'rete').click();
+      // #2400 — il clic sulla rete apre la sua app: il riquadro rapido è al tasto destro.
+      await voce(page, 'rete').click({ button: 'right' });
       await opzione(page, 'Ufficio').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Wi-Fi del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[1]]);
@@ -251,12 +253,13 @@ test('una rete Wi-Fi: Collegati e Dimentica la rete; il volume: valori pronti e 
   await computerFinto(app, { reti: ['Casa', 'Albergo'] });
   const page = await home(app);
   await expect(voce(page, 'rete')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'rete').click();
-  await expect(opzione(page, 'Collegati a Albergo')).toBeVisible();
+  await voce(page, 'rete').click({ button: 'right' });
+  const albergo = riquadro(page).locator('.dash-wifi-rete[data-rete="Albergo"]');
+  await expect(albergo).toBeVisible();
 
-  await opzione(page, 'Collegati a Albergo').click({ button: 'right' });
+  await albergo.click({ button: 'right' });
   const voci = await etichette(page);
-  for (const v of ['Collegati', 'Dimentica la rete…', 'Copia il nome']) expect(voci).toContain(v);
+  for (const v of ['Collegati', 'Rinomina…', 'Dimentica la rete…', 'Copia il nome']) expect(voci).toContain(v);
   await menuDi(page).voce('Dimentica la rete…').first().click();
   expect(await confirmText(page)).toContain('Albergo');
   await clickConfirm(page, 'ok');
@@ -322,7 +325,7 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothPreferiti: ['00:11:22:33:44:55'] }));
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toHaveClass(/dash-sis-preferito/);
 
   await opzione(page, 'Cuffie').click({ button: 'right' });
@@ -335,8 +338,8 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await expect(righe(page).first()).not.toHaveClass(/dash-sis-preferito/);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'rete').click();
-  await opzione(page, 'Collegati a Albergo').click({ button: 'right' });
+  await voce(page, 'rete').click({ button: 'right' });
+  await riquadro(page).locator('.dash-wifi-rete[data-rete="Albergo"]').click({ button: 'right' });
   await menuDi(page).voce('Collegati').first().click();
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiCollega').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');

@@ -134,7 +134,6 @@ test('su un filmato o un audio icona e voce si chiamano allo stesso modo, e fann
   await expect(menu.voce('Non ripetere')).toHaveCount(1);
   const ripeti = menu.locator('.sn-menu-altro [data-sn-icon-id="media:loop"]');
   await expect(ripeti).toHaveAttribute('aria-label', 'Non ripetere');
-  // Dal «+» come l'utente: scegli aspetta che l'icona appena scoperta conti il clic (vistoDavvero.js).
   await menu.scegli(ripeti);
   await expect.poll(() => page.evaluate(() => document.getElementById('aud').loop)).toBe(false);
 });
@@ -235,7 +234,6 @@ test('un\'icona della finestra portata nella fila a menu aperto ci compare subit
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('un\'icona va dalla fila alla barra e dalla barra alla fila', async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);

@@ -255,7 +255,7 @@ test('coi cambi di ieri il fiorino a 400 copiato nel conto è ancora una stima',
 const BENZINA = '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €; 12 miglia nautiche sono [[calc: 12*1.852]] km; '
   + '250 kcal sono [[calc: 250*4.184]] kJ; 1.299 rupie sono [[calc: 1.299/92.41 | eur da INR]] €. Fine.';
 const BENZINA_FATTA = '40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km; 250 kcal sono 1046 kJ; '
-  + '1.299 rupie sono 14,06 € (stima, cambio non aggiornato). Fine.';
+  + '1.299 rupie sono — €. Fine.';
 
 test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno il risultato, non un trattino', async ({ app, shell }) => {
   test.setTimeout(60_000);
@@ -268,6 +268,34 @@ test('nella chat della home benzina a 1,879 €, miglia nautiche e calorie danno
   const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
   await expect(bolla).toBeVisible({ timeout: 10_000 });
   await expect(bolla).toContainText(BENZINA_FATTA);
+});
+
+// #1801.4 — chi scrive in inglese o in fretta mette il punto decimale: «1.879» dell'utente non vale mille volte tanto.
+// La risposta che lo scrive con la virgola dice che è un decimale; dove niente lo decide resta il trattino.
+test('nella chat della home la benzina a 1.879 € scritta col punto dà 75,16 €, non 75.160 €', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '40 litri a 1,879 € al litro fanno [[calc: 40*1.879]] €. Fine.');
+  await page.locator('#input').fill('40 litri di benzina a 1.879 € al litro quanto fanno?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €. Fine.');
+});
+
+test('nella chat della home $3.459 al gallone scritto in inglese non dà 41.508 $', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '12 gallons at $3.459 are [[calc: 12*3.459]] $. Done.');
+  await page.locator('#input').fill('gas is $3.459 a gallon, how much for 12 gallons?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Done.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('12 gallons at $3.459 are — $. Done.');
 });
 
 // #1801.3 — il dong non è fra i cambi: la chat lo converte col tasso trovato sul web, come le chiedono le istruzioni,
@@ -300,6 +328,21 @@ test('nell\'Aiuto della pagina la benzina a 1,879 € dà il risultato, non un t
   const aiuto = await paginaDellAiuto(app, sito);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
   await aiuto.fill('.sn-sidebar-input textarea', '40 litri di benzina a 1,879 € al litro quanto fanno? e 12 miglia nautiche?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('40 litri a 1,879 € al litro fanno 75,16 €; 12 miglia nautiche sono 22,224 km.');
+});
+
+test('nell\'Aiuto della pagina la benzina a 1.879 € scritta col punto dà 75,16 €, non 75.160 €', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app, BENZINA_NELL_AIUTO);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Distributore</title><h1>Benzina</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', '40 litri di benzina a 1.879 € al litro quanto fanno? e 12 miglia nautiche?');
   await aiuto.press('.sn-sidebar-input textarea', 'Enter');
   const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: '40 litri' });
   await expect(bolla).toBeVisible({ timeout: 20_000 });
@@ -596,4 +639,135 @@ test('«Approfondisci» su $3.459 di una pagina in inglese non dà tremila euro'
   const corpo = page.locator('.sn-popup-body');
   await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
   await expect(corpo).toContainText('$3.459 al gallone sono circa — € e il resto della spiegazione.');
+});
+
+// #1801.4 — dopo la prima domanda di «Approfondisci» le parole dell'utente sono le domande dopo; la richiesta con la
+// pagina resta un testo letto anche quando lo stile dell'utente le sta davanti. `risposte`: ultima domanda → risposta.
+async function approfondisciConSeguito(app, openTab, { stile = '', selezione, frase, risposte, domanda }) {
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async (_e, { stile, risposte }) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      agentStyle: stile,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-08', rates: { USD: 1.0815 } });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const ultima = [...messages].reverse().find((m) => m.role === 'user');
+      const testo = typeof ultima.content === 'string' ? ultima.content : '';
+      const pezzi = [].concat(risposte[testo] || 'Prima risposta. Fine.');
+      for (const [k, p] of pezzi.entries()) {
+        if (k) await new Promise((r) => setTimeout(r, 500));
+        try { onDelta && onDelta(p); } catch (_) {}
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  }, { stile, risposte });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(({ selezione, frase }) => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: selezione, sentence: frase },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  }, { selezione, frase });
+  const corpo = page.locator('.sn-popup-body');
+  await expect(corpo).toContainText('Prima risposta. Fine.', { timeout: 15_000 });
+  await registraTestiVisti(page, '.sn-popup-body');
+  await page.fill('.sn-popup-input', domanda);
+  await page.press('.sn-popup-input', 'Enter');
+  return corpo;
+}
+
+// Ogni testo che `selettore` mostra, a ogni cambio del DOM: un trattino che dura un istante non sfugge a un poll.
+async function registraTestiVisti(page, selettore) {
+  await page.evaluate((selettore) => {
+    window.__testiVisti = [];
+    new MutationObserver(() => {
+      const el = document.querySelector(selettore);
+      if (el) window.__testiVisti.push(el.textContent);
+    }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  }, selettore);
+}
+
+test('«Approfondisci» con lo stile dell\'utente: alla seconda domanda $3.459 della pagina non dà tremila euro', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    stile: 'Rispondi in modo breve e diretto.',
+    selezione: '$3.459 per gallon', frase: 'Regular gas averages $3.459 per gallon this week.',
+    domanda: 'e in euro?',
+    risposte: { 'e in euro?': 'Sono circa [[calc: 3.459/1.0815 | eur da USD]] € al gallone. Fine2.' },
+  });
+  await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Sono circa — € al gallone. Fine2.');
+});
+
+test('«Approfondisci» con lo stile dell\'utente: la virgola inglese della pagina non diventa un decimale', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    stile: 'Rispondi in modo breve e diretto.',
+    selezione: '3,459 gallons', frase: 'The station sold 3,459 gallons this week.',
+    domanda: 'a 2 dollari l\'uno quanto fanno?',
+    risposte: { 'a 2 dollari l\'uno quanto fanno?': 'Fanno [[calc: 3,459*2 | valuta]] $. Fine2.' },
+  });
+  await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Fanno — $. Fine2.');
+});
+
+test('«Approfondisci» senza stile: alla seconda domanda «1,879» scritto dall\'utente dà il conto', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    selezione: 'benzina', frase: 'Il prezzo della benzina è salito.',
+    domanda: 'e 40 litri a 1,879?',
+    risposte: { 'e 40 litri a 1,879?': 'Fanno [[calc: 40*1.879 | eur]] €. Fine2.' },
+  });
+  await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
+  await expect(corpo).toContainText('Fanno 75,16 €. Fine2.');
+});
+
+// #1801.5 — col punto dell'utente il conto lo decide la virgola della risposta, che può arrivare dopo il conto: mentre
+// scorre quel conto è ancora aperto («…»), mai il trattino di un numero che non si conosce seguito dal numero.
+const BENZINA_A_PEZZI = ['Fanno [[calc: 40*1.879 | eur]] €', ', a 1', ',879 € al litro. Fine2.'];
+
+test('«Approfondisci» col punto dell\'utente: mentre scorre il conto aspetta la virgola, senza passare dal trattino', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    selezione: 'benzina', frase: 'Il prezzo della benzina è salito.',
+    domanda: 'e 40 litri a 1.879?',
+    risposte: { 'e 40 litri a 1.879?': BENZINA_A_PEZZI },
+  });
+  await expect(corpo).toContainText('Fanno 75,16 €, a 1,879 € al litro. Fine2.', { timeout: 15_000 });
+  const visti = await corpo.page().evaluate(() => window.__testiVisti);
+  expect(visti.some((t) => t.includes('Fanno … €, a 1')), 'il conto aperto mentre scorre').toBe(true);
+  expect(visti.filter((t) => /Fanno — €/.test(t)), 'un trattino mostrato prima del numero').toEqual([]);
+});
+
+test('nella chat della home col punto dell\'utente il conto aspetta la virgola, senza passare dal trattino', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '');
+  await app.evaluate((_e, pezzi) => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      for (const [k, p] of pezzi.entries()) {
+        if (k) await new Promise((r) => setTimeout(r, 500));
+        try { onDelta && onDelta(p); } catch (_) {}
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  }, BENZINA_A_PEZZI);
+  await registraTestiVisti(page, '.dash-bubble-streaming');
+  await page.locator('#input').fill('e 40 litri a 1.879?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine2.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('Fanno 75,16 €, a 1,879 € al litro. Fine2.');
+  const visti = await page.evaluate(() => window.__testiVisti);
+  expect(visti.some((t) => t.includes('Fanno … €, a 1')), 'il conto aperto mentre scorre').toBe(true);
+  expect(visti.filter((t) => /Fanno — €/.test(t)), 'un trattino mostrato prima del numero').toEqual([]);
 });

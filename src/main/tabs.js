@@ -443,13 +443,15 @@ Cookies.osservaRichieste((d) => {
   const schede = schedeConTestoDi(d).filter((s) => Cookies.registrableOf(s.apertura ? s.tab.url : (da || d.referrer || s.tab.url)) === sito);
   if (!schede.length) return;
   if (inViaggio.size >= 200) inViaggio.delete(inViaggio.keys().next().value);
-  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData) });
+  // Una richiesta che legge soltanto (una ricerca senza modulo) non tiene niente: la pagina lo sa dal gesto (#824.1).
+  const lettura = /^(GET|HEAD)$/i.test(String(d.method || 'GET'));
+  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData), lettura });
 }, (d, riuscita) => {
   const k = d ? chiaveRichiesta(d) : '';
   const r = inViaggio.get(k);
   if (!r) return;
   inViaggio.delete(k);
-  if (riuscita && d.statusCode >= 200 && d.statusCode < 400) for (const s of r.schede) accodaRicevuta({ ...s, sito: r.sito, url: r.url, corpo: r.corpo });
+  if (riuscita && d.statusCode >= 200 && d.statusCode < 400) for (const s of r.schede) accodaRicevuta({ ...s, sito: r.sito, url: r.url, corpo: r.corpo, lettura: r.lettura });
   // Respinta: il testo che la pagina ha già tolto dalla casella torna da proteggere (#1808). Le pagine e i riquadri
   // li segue già la navigazione; una richiesta annullata dalla pagina non è un no del sito.
   else if (d.resourceType !== 'mainFrame' && d.resourceType !== 'subFrame' && d.error !== 'net::ERR_ABORTED') for (const s of r.schede) accodaRicevuta({ ...s, sito: r.sito, url: r.url, corpo: r.corpo, respinto: true });

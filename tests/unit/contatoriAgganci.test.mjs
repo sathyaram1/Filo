@@ -119,7 +119,7 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
     ['src', 'renderer', 'shell.js'], ['src', 'pages', 'decks', 'decks.js'], ['src', 'pages', 'editor', 'editor.js'],
     ['src', 'main', 'shim', 'storage.js'], ['src', 'main', 'updater.js'],
     ['src', 'pages', 'downloads', 'downloads.js'], ['src', 'pages', 'dashboard', 'dashboard-carte.js'],
-    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'],
+    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'], ['src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'],
   ].map((p) => [p.join('/'), leggi(...p)]);
   const chiavi = new Set();
   for (const [f, s] of fuori) {
@@ -129,7 +129,12 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
       chiavi.add(k);
     }
   }
-  for (const k of ['crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
+  // Le varianti dell'avviso fuori politica si contano con la chiave della loro tabella (#1461.4).
+  for (const k of Object.keys(require('../../src/main/services/avvisiFuoriPolitica.js').VARIANTI)) {
+    assert.ok(C.AVVISI_ERRORE.includes(k), `avvisiFuoriPolitica.js: «${k}» non è in SN_CONTATORI.AVVISI_ERRORE`);
+    chiavi.add(k);
+  }
+  for (const k of ['crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore', 'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
     'comando_sistema_non_riuscito']) {
@@ -155,7 +160,7 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
 // la fa il menu stesso (`azione` sulla voce), una regola per tutte; le funzioni coi modelli si contano come usi.
 test('ogni voce del tasto destro che fa un’azione del catalogo la misura, e il menu la misura da solo', () => {
   const menu = leggi('src', 'content', 'menu.js');
-  assert.match(menu, /function open\(\{ x, y, items, keepOnScroll, alChiudere \}\) \{\s*misuraLeAzioni\(items\);/);
+  assert.match(menu, /function open\(\{ x, y, items, keepOnScroll, alChiudere[^}]*\}\) \{\s*misuraLeAzioni\(items\);/);
   assert.match(leggi('src', 'content', 'menuNelloStrato.js'), /Menu\.open = \(o\) => \{ if \(o\) Menu\.misuraLeAzioni\(o\.items\);/);
   // Le pagine di Filo danno le loro voci allo stesso menu (SN_VOCI_PAGINA): un'azione lì si misura come nel resto.
   const pagine = readdirSync(join(ROOT, 'src', 'pages'), { recursive: true }).filter((f) => String(f).endsWith('.js'))

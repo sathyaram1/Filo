@@ -259,6 +259,110 @@
     return aTempo(el, CONFERMA_MS, chiudi, { etichetta: true });
   }
 
+  // Oltre il tetto di una pila le più vecchie non si buttano (#1477): aspettano fuori vista, col tempo fermo, dietro un
+  // «+N» che le mostra tutte. Quante delle `n` vive (le più vecchie) aspettano, e se la pila resta aperta: solo finché
+  // sono oltre il tetto. Una regola per la barra, le pagine web e l'editor; sentinella in tests/unit/avvisiTempo.test.mjs.
+  function inAttesa(n, max, aperta) {
+    const oltre = Math.max(0, (Number(n) || 0) - (Number(max) || 0));
+    const resta = !!aperta && oltre > 0;
+    return { attesa: resta ? 0 : oltre, aperta: resta };
+  }
+  const PILA = Object.freeze({
+    altre: (n) => `+${n} ${n === 1 ? 'avviso' : 'avvisi'}`,
+    mostra: 'Mostra tutti',
+    riduci: 'Riduci',
+    tutti: 'Chiudi tutti',
+  });
+
+  // Una pila disegnata nella pagina (siti, editor) col «+N» in cima e, aperta, Riduci e Chiudi tutti. `host()` è il
+  // contenitore, `vive()` gli avvisi che contano nel tetto dal più vecchio, `chiudi(el)` lo chiude come la sua X; la testa
+  // si chiama `<classe>-testa`, `vero(e)` dice se un clic è dell'utente, `segna(el)` la marca come pezzo di Filo. Chi
+  // mostra un avviso dice come fermarne e farne ripartire il tempo con `attesa(el, { ferma, riparti })`.
+  const TEMPO = Symbol('snTempoInPila');
+  const pile = new Set();
+  function attesa(el, tempo) {
+    if (el && tempo && typeof tempo.ferma === 'function' && typeof tempo.riparti === 'function') el[TEMPO] = tempo;
+    return el;
+  }
+  function pila({ max, host, vive, chiudi, classe, vero = (e) => !!(e && e.isTrusted), segna = null }) {
+    let aperta = false;
+    let testa = null;
+    const tasti = {};
+    function creaTesta(doc) {
+      testa = doc.createElement('div');
+      testa.className = `${classe}-testa`;
+      for (const nome of ['tutti', 'altre', 'riduci']) {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.dataset.pila = nome;
+        b.textContent = nome === 'altre' ? '' : PILA[nome];
+        // Il mousedown non sposta il fuoco da dove si scriveva, e la pagina non lo vede come un clic suo.
+        b.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (vero(e)) comando(nome);
+        });
+        testa.appendChild(b);
+        tasti[nome] = b;
+      }
+      tasti.altre.title = PILA.mostra;
+      if (typeof segna === 'function') segna(testa);
+    }
+    function disponi() {
+      const h = host();
+      if (!h) return;
+      const live = vive();
+      const s = inAttesa(live.length, max, aperta);
+      aperta = s.aperta;
+      live.forEach((el, i) => {
+        const aspetta = i < s.attesa;
+        if (aspetta === (el.dataset.snAttesa === '1')) return;
+        const t = el[TEMPO];
+        if (aspetta) el.dataset.snAttesa = '1'; else delete el.dataset.snAttesa;
+        try { if (t) { if (aspetta) t.ferma(); else t.riparti(); } } catch (_) {}
+      });
+      if (!s.attesa && !aperta) { if (testa) testa.remove(); return; }
+      if (!testa) creaTesta(h.ownerDocument || document);
+      tasti.altre.hidden = aperta;
+      tasti.riduci.hidden = !aperta;
+      tasti.tutti.hidden = !aperta;
+      const scritta = PILA.altre(s.attesa);
+      if (tasti.altre.textContent !== scritta) tasti.altre.textContent = scritta;
+      if (h.firstChild !== testa) h.insertBefore(testa, h.firstChild);
+    }
+    function comando(nome) {
+      if (nome === 'altre') aperta = true;
+      else if (nome === 'riduci') aperta = false;
+      else if (nome === 'tutti') for (const el of vive()) { try { chiudi(el); } catch (_) {} }
+      disponi();
+    }
+    // Le voci del tasto destro sul «+N» e su un avviso della pila: le stesse dei tasti della testa.
+    function comandi() {
+      const n = vive().length;
+      const s = inAttesa(n, max, aperta);
+      const out = [];
+      if (s.attesa) out.push({ label: PILA.mostra, fn: () => comando('altre') });
+      if (s.aperta) out.push({ label: PILA.riduci, fn: () => comando('riduci') });
+      if (n > 1) out.push({ label: PILA.tutti, fn: () => comando('tutti') });
+      return out;
+    }
+    const api = {
+      disponi,
+      comando,
+      comandi,
+      contiene: (nodo) => { const h = host(); return !!(h && nodo && h.contains(nodo)); },
+      inTesta: (nodo) => !!(testa && nodo && testa.contains(nodo)),
+    };
+    pile.add(api);
+    return api;
+  }
+  // La pila a cui appartiene un nodo (un avviso, il «+N»), per il tasto destro.
+  function pilaDi(nodo) {
+    for (const p of pile) if (p.contiene(nodo)) return p;
+    return null;
+  }
+
   // Il respiro fra la pila della barra e la riga per scrivere che la spinge in su (#1288): lo usano chi posa la pila e
   // la home, che fa partire da lì il volo di una carta verso la sua colonna.
   const MARGINE_SOPRA_RIGA = 8;
@@ -266,5 +370,6 @@
   global.SN_AVVISI = {
     STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
     imposta, durata, classe, eCopia, conAnnulla, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
+    inAttesa, PILA, pila, pilaDi, attesa,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

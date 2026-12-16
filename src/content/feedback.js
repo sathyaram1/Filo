@@ -114,100 +114,6 @@
     catch (_) { return ''; }
   }
 
-  // Animazione ricompensa (C3): alla chiusura del box, alcune "monete credito"
-  // volano dalla posizione del box verso l'angolo in basso a sinistra — il
-  // profilo, in fondo alla barra laterale — con una piccola etichetta "+N".
-  // Vive nel content overlay (la barra in alto della shell è coperta dalla
-  // WebContentsView nativa, quindi un'animazione disegnata dalla shell sarebbe
-  // occlusa). Puramente decorativa: best-effort, non blocca, si auto-rimuove.
-  // Rispetta prefers-reduced-motion (niente volo, solo l'etichetta).
-  function flyCredits(originRect, amount) {
-    try {
-      const n = Math.max(1, Math.round(Number(amount) || 0));
-      const reduce = !!(global.matchMedia &&
-        global.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      // Token `motion`: moltiplica le durate; a 0 l'etichetta resta ferma il tempo di leggerla.
-      const k = global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1;
-
-      const layer = document.createElement('div');
-      layer.className = 'sn-fb-credit-fly';
-      global.SN_FILO_UI?.mark(layer);
-      layer.setAttribute('aria-hidden', 'true');
-      Object.assign(layer.style, {
-        position: 'fixed', inset: '0', zIndex: '2147483647',
-        pointerEvents: 'none', overflow: 'hidden',
-      });
-      document.documentElement.appendChild(layer);
-
-      const r = originRect && originRect.width
-        ? originRect
-        : { left: window.innerWidth / 2 - 20, top: window.innerHeight - 80, width: 40, height: 40 };
-      const ox = r.left + r.width / 2;
-      const oy = r.top + r.height / 2;
-      // Bersaglio: il profilo, in fondo alla barra laterale sul bordo sinistro (#871).
-      const tx = 24;
-      const ty = Math.max(26, window.innerHeight - 64);
-      const GOLD = '#e0a93f';
-
-      const label = document.createElement('div');
-      label.className = 'sn-fb-credit-label';
-      label.textContent = `+${n}`;
-      Object.assign(label.style, {
-        position: 'fixed', left: ox + 'px', top: (oy - 8) + 'px',
-        font: '700 16px system-ui, sans-serif', color: GOLD,
-        textShadow: '0 1px 3px rgba(0,0,0,.45)', whiteSpace: 'nowrap',
-      });
-      layer.appendChild(label);
-
-      const coinSvg = icon('credits', 22) || '●';
-      const coins = [];
-      const count = reduce || !k ? 0 : Math.min(7, Math.max(4, n));
-      for (let i = 0; i < count; i++) {
-        const c = document.createElement('div');
-        c.className = 'sn-fb-coin';
-        c.innerHTML = coinSvg;
-        Object.assign(c.style, {
-          position: 'fixed', left: '0', top: '0', width: '22px', height: '22px',
-          color: GOLD, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.4))',
-          willChange: 'transform, opacity',
-        });
-        layer.appendChild(c);
-        coins.push(c);
-      }
-
-      let maxEnd = 900 * k;
-      coins.forEach((c, i) => {
-        const sx = ox + (Math.random() - 0.5) * 80;
-        const sy = oy + (Math.random() - 0.5) * 30;
-        // Punto intermedio: si alza in un arco prima di puntare in alto a destra.
-        const mx = (sx + tx) / 2 + (Math.random() - 0.5) * 60;
-        const my = Math.min(sy, ty) - 40 - Math.random() * 40;
-        const delay = i * 40 * k;
-        const dur = (650 + i * 50 + Math.random() * 120) * k;
-        maxEnd = Math.max(maxEnd, delay + dur);
-        c.animate([
-          { transform: `translate(${sx}px,${sy}px) scale(.6)`, opacity: 0 },
-          { transform: `translate(${sx}px,${sy}px) scale(1)`, opacity: 1, offset: 0.12 },
-          { transform: `translate(${mx}px,${my}px) scale(1.05)`, opacity: 1, offset: 0.55 },
-          { transform: `translate(${tx}px,${ty}px) scale(.35)`, opacity: 0 },
-        ], { duration: dur, delay, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
-      });
-
-      if (k) {
-        label.animate([
-          { transform: 'translate(-50%,-50%) scale(.7)', opacity: 0 },
-          { transform: 'translate(-50%,-110%) scale(1)', opacity: 1, offset: 0.25 },
-          { transform: 'translate(-50%,-200%) scale(1)', opacity: 0 },
-        ], { duration: reduce ? 900 * k : Math.max(900 * k, maxEnd), easing: 'ease-out', fill: 'forwards' });
-      } else {
-        label.style.transform = 'translate(-50%,-110%)';
-      }
-
-      const total = k ? (reduce ? 900 * k : maxEnd) + 120 : 1200;
-      setTimeout(() => { try { layer.remove(); } catch (_) {} }, total);
-    } catch (_) {}
-  }
-
   // `testo`: una segnalazione già scritta da Filo (il falso allarme dal tasto destro sull'avviso di un sito, #813.5).
   // Su un sito il box sta nello strato sopra la scheda, mai nel suo documento (#1509.1).
   function open({ testo = '' } = {}) {
@@ -237,6 +143,7 @@
             <textarea class="sn-fb-text" rows="4" placeholder="Descrivi il bug o la feature che vorresti. Puoi trascinare qui documenti o immagini."></textarea>
           </div>
           <div class="sn-fb-thumbs"></div>
+          <details class="sn-fb-diagnosi"><summary>Partono anche la versione di Filo e gli errori recenti</summary><pre class="sn-fb-diagnosi-testo">Sto preparando il testo che parte…</pre></details>
           <div class="sn-fb-status" aria-live="polite"></div>
         </div>
         <div class="sn-fb-actions">
@@ -248,7 +155,9 @@
         <input type="file" class="sn-fb-file" accept="${ATTACH_ACCEPT}" multiple hidden />
       </div>
     `;
-    document.documentElement.appendChild(Popup?.riquadro ? Popup.riquadro(root) : root);
+    // Nel documento (pagine di Filo, o un sito senza strato) dove si vede e si usa: sopra una finestra modale o a schermo intero (#586.2).
+    const pezzo = Popup?.riquadro ? Popup.riquadro(root) : root;
+    if (global.SN_FILO_UI?.inPrimoPiano) global.SN_FILO_UI.inPrimoPiano(pezzo); else document.documentElement.appendChild(pezzo);
     activeRoot = root;
     // Ciò che si aggancia fuori dal riquadro (window, documento, messaggi) si stacca alla chiusura (#1096): un
     // ascoltatore rimasto tiene in memoria tela, immagini e allegati di ogni apertura, e lo strato sopra un sito vive a lungo.
@@ -267,6 +176,8 @@
     // Stacking dei popup: sopra i box aperti prima, sotto quelli dopo. Il menu del tasto destro ha
     // z-index più alto e resta sempre sopra.
     activeStack = Popup?.registerStack?.(root) || null;
+    const staccaDiagnosi = global.SN_FB_DIAGNOSI?.monta(root.querySelector('.sn-fb-diagnosi'));
+    if (typeof staccaDiagnosi === 'function') stacchi.push(staccaDiagnosi);
 
     const modal = root.querySelector('.sn-fb-modal');
     const dragHandle = root.querySelector('.sn-fb-drag');
@@ -649,12 +560,7 @@
       aggiornaEvidenze();
     }
 
-    function humanSize(n) {
-      const b = Number(n) || 0;
-      if (b < 1024) return `${b} B`;
-      if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
-      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
-    }
+    function humanSize(n) { return globalThis.SN_NUMERI.byte(n); }
 
     // Un allegato lasciato fuori si dice col suo nome e il perché, anche in mezzo ad altri entrati (#1681). Ritornano
     // null se l'allegato è entrato, sennò { name, reason }.
@@ -845,12 +751,16 @@
       }
     });
 
-    // Si può trascinare un'immagine OVUNQUE dentro il box, non in un riquadro dedicato.
+    // Si può trascinare un'immagine OVUNQUE dentro il box, non in un riquadro dedicato. Un testo sulla casella lo scrive
+    // il browser, e se viene da lei la parola si sposta (#1340.1): lì il box non ferma il rilascio.
+    const nellaCasella = (e) => e.target === textEl && !Array.from(e.dataTransfer?.types || []).includes('Files');
     ['dragenter', 'dragover'].forEach((ev) => modal.addEventListener(ev, (e) => {
+      if (nellaCasella(e)) { modal.classList.remove('sn-fb-drop-hover'); return; }
       e.preventDefault(); modal.classList.add('sn-fb-drop-hover');
     }));
     ['dragleave', 'drop'].forEach((ev) => modal.addEventListener(ev, (e) => {
-      e.preventDefault(); modal.classList.remove('sn-fb-drop-hover');
+      modal.classList.remove('sn-fb-drop-hover');
+      if (!nellaCasella(e)) e.preventDefault();
     }));
     modal.addEventListener('drop', async (e) => {
       const dropped = e.dataTransfer?.files;
@@ -962,8 +872,6 @@
           submissionId,
         };
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
-        // Posizione del box PRIMA di chiuderlo: da lì partono le monete.
-        const originRect = modal.getBoundingClientRect();
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
         // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
         if (activeRoot === root) {
@@ -988,25 +896,12 @@
           throw err;
         }
         try { attesa?.close?.(); } catch (_) {}
-        // Ricompensa C3: +5 crediti subito all'invio. Best-effort, non blocca;
-        // l'importo effettivo lo decide il main (CREDIT.FEEDBACK_SEND). Con un
-        // portafoglio (#816) il premio lo dà il server dopo i controlli: qui
-        // niente cifra e niente monete, perché adesso non arriva niente.
-        let awarded = 5;
-        let premio = null;
-        try {
-          const ar = await chrome.runtime.sendMessage({ type: MSG.CREDITS_AWARD_FEEDBACK, ref: res.id || null });
-          if (ar?.ok && ar.wallet) premio = { inArrivo: !!ar.inArrivo, senzaPremio: String(ar.senzaPremio || '') };
-          else if (ar?.ok && Number(ar.credits) > 0) awarded = Number(ar.credits);
-        } catch (_) {}
-        if (!premio) flyCredits(originRect, awarded);
+        // Una segnalazione si ringrazia e basta (#3148): nessun premio, nessuna cifra.
         // «Inviato» solo a consegna avvenuta (#1667); gli allegati saltati li dice l'avviso nella finestra.
         const detto = res.consegnato ? 'Grazie! Feedback inviato.' : 'Feedback in partenza: arriva da solo appena c’è rete.';
-        const dopo = premio?.inArrivo ? ' Il premio arriva sul tuo saldo dopo i controlli.'
-          : (premio?.senzaPremio ? ` ${premio.senzaPremio}` : '');
         const conSchermata = senzaSchermata ? ` ${senzaSchermata}` : '';
-        Popup?.showToast?.(premio ? `${detto}${dopo}${conSchermata}` : `${detto} +${awarded} crediti.${conSchermata}`,
-          { duration: (premio?.senzaPremio || senzaSchermata) ? 5500 : (premio || !res.consegnato ? 4000 : 2800) });
+        Popup?.showToast?.(`${detto}${conSchermata}`,
+          { duration: senzaSchermata ? 5500 : (!res.consegnato ? 4000 : 2800) });
       } catch (e) {
         console.error('[SN feedback] submit', e);
         root.style.visibility = '';

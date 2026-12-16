@@ -17,7 +17,7 @@ const impostazioni = (app) => app.evaluate(() => globalThis.SN_STORAGE.getSettin
 const livello = async (app) => ((await impostazioni(app)).autonomia || {}).livello;
 const lezioni = (app) => app.evaluate(async () => {
   const M = globalThis.SN_FILO_MEMORY;
-  return JSON.stringify({ memoria: await M.getMemory(), lezioni: (await M.getLessonsBuffer()).map((l) => l.text) });
+  return JSON.stringify({ memoria: await M.getMemory() });
 });
 const ricercaFatta = { type: 'CERCA_WEB', query: 'meteo', _output: { results: [{ url: 'https://meteo.example/', title: 'Meteo', snippet: 'sole' }] } };
 

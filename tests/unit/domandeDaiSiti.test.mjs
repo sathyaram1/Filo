@@ -64,6 +64,7 @@ const NOMINATI_MA_NON_CHIESTI = new Map([
 ]);
 
 test('da un sito passano le domande dei content script, le altre no', () => {
+  // Gli appunti e la loro cronologia passano la lista per lo strato dei riquadri: il loro cancello è appuntiDaiSiti.js.
   for (const t of ['get_settings', 'save_page', 'close_tab', 'ai_request', '_storage:get', 'get_clipboard_history']) {
     assert.equal(W.domandaAmmessaDaUnSito(t), true, t);
   }
@@ -117,7 +118,7 @@ test('la foto della barra a un sito solo mentre l\'utente ci ha disegnato sopra'
 
 test('le domande di un gesto dell\'utente: quali lo vogliono, e quali lo spendono', () => {
   for (const t of [MSG.SAVE_PAGE, MSG.SAVE_LINK, MSG.SET_SAVED_PAGE_THUMB, MSG.UPDATE_SETTINGS, MSG.SUBMIT_FEEDBACK,
-    MSG.CREDITS_AWARD_FEEDBACK, MSG.REDTEAM_SUBMIT, MSG.DOWNLOAD_IMAGE, MSG.DOWNLOAD_MEDIA, MSG.DOWNLOAD_LINK,
+    MSG.REDTEAM_SUBMIT, MSG.DOWNLOAD_IMAGE, MSG.DOWNLOAD_MEDIA, MSG.DOWNLOAD_LINK,
     MSG.GEO_PROPOSE_ACCEPT, MSG.SAVE_PATH, MSG.SAVE_STREAMING_VIDEO]) {
     assert.equal(W.vuoleUnGesto(t, { type: t }), true, t);
   }

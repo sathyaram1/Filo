@@ -11,6 +11,7 @@ const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
+const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
@@ -36,6 +37,8 @@ class AttivazioneSchede {
     // §2.1 — una scheda che diventa attiva è "usata adesso". Approssimazione
     // grossolana: il content script la raffina con gli eventi veri.
     const now = Date.now();
+    // Da quanto non era davanti: quanto costa tornare su una scheda vecchia (#3181). Una rinviata non si è mai caricata.
+    const vista = cambiata && !this._restoring && !tab._rinviata ? tab.lastActiveAt || Date.parse(tab.openedAt) : NaN;
     tab.lastActiveAt = now;
     tab.lastInteractionAt = now;
     tab.activateSeq = this._nextActivationSeq(); // ordine MRU per la chiusura tab
@@ -44,6 +47,7 @@ class AttivazioneSchede {
       t.view.setVisible?.(this._visibile(t));
     }
     this.layout();
+    if (Number.isFinite(vista)) TempiRisposta.misura('cambio', tab.view.webContents, now - vista, { incognito: this.incognito });
     // Dopo layout(): la pagina si carica con le misure della scheda davanti.
     if (tab._rinviata && !this.codaRiapertura.subito(tab)) this._caricaRinviata(tab);
     this._tastieraAllaSchedaAttiva();
@@ -85,6 +89,8 @@ class AttivazioneSchede {
       try { dove = new URL(tab.url).pathname; } catch (_) {}
       tab._invioDa = { dove, titolo: String(tab.title || '') };
     }
+    // Un accesso mandato cambiando pagina: non è una bozza lasciata seguendo un collegamento (#824.2).
+    if (activity.uscitaModulo === true) tab._uscitaModulo = Date.now();
     if (typeof activity.invioRiquadro === 'string' && activity.invioRiquadro && frame) {
       this._invioDaRiquadro(tab, activity.invioRiquadro, frame, { pwPrima: activity.pwPrima === true, titolo: activity.titoloPrima });
     }

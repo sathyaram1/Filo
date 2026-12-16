@@ -51,8 +51,10 @@ const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa
 // Quelli di NATI_GRANDI scesi sotto la soglia (divisi, o tolti): da qui non tornano sopra. Uno sceso e non ancora
 // spostato qui non fa rosso, perché la divisione arriva da main su rami che non lo toccano: la prova lo stampa.
 const SCESI = Object.freeze([
+  'scripts/dispatch.mjs',
   'src/main/tabs.js',
   'src/pages/dashboard/dashboard.js',
+  'src/shared/constants.js',
 ]);
 
 // Dati, non codice: un percorso, o una cartella se finisce con «/». Crescono di una voce alla volta, e dividerli non

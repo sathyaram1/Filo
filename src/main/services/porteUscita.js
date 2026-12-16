@@ -78,19 +78,27 @@ function displayCwd(cwd) {
   return p;
 }
 
-// Corpus sensibile per il taint-match di NAVIGA (anti-esfiltrazione): i dati
-// personali persistenti — memoria (profilo/preferenze/espansioni) e appunti.
-// Ciò che il modello ha letto nel turno (comandi, documenti) lo aggiunge
-// SN_URL_EXFIL.valutaNaviga dalle azioni viste. NON lo stato delle schede né le
+// Corpus sensibile dell'anti-esfiltrazione: i dati dell'utente che le sezioni del CONTESTO dichiarano (`dati`, in
+// filoTrattoVivo.js), cioè quelli davvero davanti al modello, più il testo intero dei file dell'editor (#379.10).
+// Ciò che il modello ha letto nel turno lo aggiunge SN_URL_EXFIL dalle azioni viste. NON lo stato delle schede né le
 // loro URL: un legittimo "riapri la scheda X" matcherebbe → falso positivo.
 async function navExfilCorpus() {
   try {
     const mem = await FiloMem.getMemory();
     const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(mem);
-    // Il materiale da proteggere è il contenuto dei file dell'editor (#379.10).
+    let diario = '';
+    try { diario = await require('./compattazioneFilo').sezione(require('../shim/storage').inIncognito()); } catch (_) {}
+    let stile = '';
+    try { stile = String((await Storage.getSettings()).agentStyle || ''); } catch (_) {}
     let notes = '';
     try { const EF = require('./editorFiles'); notes = await EF.notesCorpusText(); } catch (_) {}
-    return [profilo, preferenze, espansioni, notes].filter(Boolean).join('\n');
+    const TV = globalThis.SN_TRATTO_VIVO;
+    // Un ingresso per ognuno di INGRESSI_CON_DATI (dei file il testo intero, non il riassunto della chat): la sentinella
+    // in tests/unit/perimetroUscite.test.mjs confronta le chiavi di questo oggetto con quelle che le sezioni dichiarano.
+    const ingressi = { profilo, preferenze, espansioni, filo: diario, stile, files: notes };
+    const mancano = TV.INGRESSI_CON_DATI.filter((k) => !Object.hasOwn(ingressi, k));
+    if (mancano.length) console.warn('[Filo] corpus delle uscite senza', mancano.join(', '));
+    return TV.datiDellUtente(TV.sezioniUtente(ingressi));
   } catch (_) { return ''; }
 }
 
@@ -362,8 +370,8 @@ function lettiDallAiuto(sender) {
 const controllaUscita = ContatoriSicurezza.contaUscite(VerdettiUscite.chiudiAGuasto(giudicaUscita, {
   avvisa: (e) => console.warn('[Filo] controllo delle uscite non riuscito', e?.message || e),
 }));
-// Trascrivere un indirizzo lo scarica come leggerlo (#519): stessa regola d'uscita.
-const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA';
+// Trascrivere un indirizzo (#519) o tagliarne le clip (#3076) lo scarica come leggerlo: stessa regola d'uscita.
+const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO';
 // Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1).
 const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO';
 async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
@@ -465,7 +473,7 @@ const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN
 
 // Cosa sente il modello quando l'indirizzo che ha scritto non compare da nessuna parte (#553).
 function rifiutoNonCompare(type) {
-  const verbo = type === 'LEGGI_PAGINA' ? 'letto' : type === 'TRASCRIVI_MEDIA' ? 'trascritto' : type === 'SALVA_PER_DOPO' ? 'salvato' : 'aperto';
+  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato' }[type] || 'aperto';
   return `Azione ${chiamataPerModello(type)} NON fatta: l'indirizzo l'hai scritto tu e non compare da nessuna parte (nelle parole dell'utente, `
     + 'nei risultati, nelle pagine lette o nei loro link, nelle schede, nella cronologia). Non l\'ho ' + verbo + '. Trovalo: '
     + 'cercalo con web(cerca) o segui un link di una pagina letta, e usa l\'indirizzo esatto. Per un sito comune puoi '
@@ -638,9 +646,10 @@ async function primaVoltaDelTerminale() {
 
 // #874 — l'azione della chat nella forma che capiscono i tasti della home: il tipo dice cosa, il resto passa.
 // L'indirizzo Bluetooth no: vale solo per i tasti di Filo, e a scriverlo qui sarebbe il modello, che sceglie un
-// dispositivo mentre la conferma ne nomina un altro (#2394.1).
+// dispositivo mentre la conferma ne nomina un altro (#2394.1). Nemmeno la password di una rete (#2400): si scrive solo
+// nell'app Wi-Fi, mai nella chat che il modello legge.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, ...resto } = action || {};
   return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
 }
 

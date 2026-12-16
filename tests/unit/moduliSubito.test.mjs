@@ -15,11 +15,13 @@ const BASI = { SHARED_DIR: 'src/shared', CONTENT_DIR: 'src/content' };
 // Quelli che la pagina carica alla prima richiesta, col perché possono aspettare.
 const SU_RICHIESTA = {
   'src/shared/wallet.js': 'solo per riconoscere un link d’invito nel menu',
+  'src/shared/limiteSettimanale.js': 'solo per il giorno nella frase di un 402, insieme a wallet.js',
   'src/shared/qr.js': 'solo per «Codice QR della pagina»',
   'src/shared/feedback.js': 'il riquadro della segnalazione',
   'src/shared/feedbackClientIdHash.js': 'il riquadro della segnalazione',
   'src/shared/feedbackAttachTypes.js': 'il riquadro della segnalazione',
   'src/content/feedback.js': 'il riquadro della segnalazione',
+  'src/content/feedbackDiagnosi.js': 'la riga di versione ed errori nel riquadro della segnalazione',
   'src/content/redteamAttack.js': 'il riquadro dell’attacco di prova',
   'src/shared/modelCaps.js': 'i modelli della dettatura, chiesti col menu',
   'src/shared/ttsVoices.js': 'le voci della lettura: nessuno le legge dalla pagina',
@@ -30,6 +32,7 @@ const SU_RICHIESTA = {
   'src/shared/trascriviMedia.js': 'i tetti di «Trascrivi» su un audio, letti al clic',
   'src/content/trascriviMediaPagina.js': '«Trascrivi» e i lettori disegnati dal sito: al tasto destro o al primo vocale',
   'src/shared/allegatiSegnalazione.js': 'le immagini di una segnalazione fatta all’Aiuto',
+  'src/shared/numeri.js': 'le cifre di costi e allegati, al primo riquadro che ne scrive una',
   'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',
   'src/shared/spiegazioni.js': 'le spiegazioni al passaggio, quando si apre un riquadro di risposta o l’Aiuto',
 };

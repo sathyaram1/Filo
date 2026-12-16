@@ -242,6 +242,54 @@ function dipingi(bitmap, larghezza, altezza, lista, scala) {
   return bitmap;
 }
 
+/** Posa il bitmap BGRA premoltiplicato `sopra` (w×h) su `sotto` (W×H) nel punto (dx, dy), sul posto: dove `sopra` è
+ *  trasparente resta `sotto`. PURA. */
+function sovrapponi(sotto, W, H, sopra, w, h, dx, dy) {
+  const x0 = Math.max(0, dx), y0 = Math.max(0, dy);
+  const x1 = Math.min(W, dx + w), y1 = Math.min(H, dy + h);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const j = ((y - dy) * w + (x - dx)) * 4;
+      const a = sopra[j + 3];
+      if (a === 0) continue;
+      const i = (y * W + x) * 4;
+      if (a === 255) {
+        sotto[i] = sopra[j]; sotto[i + 1] = sopra[j + 1]; sotto[i + 2] = sopra[j + 2]; sotto[i + 3] = 255;
+        continue;
+      }
+      const resto = 255 - a;
+      for (let k = 0; k < 4; k++) sotto[i + k] = Math.min(255, sopra[j + k] + Math.round(sotto[i + k] * resto / 255));
+    }
+  }
+  return sotto;
+}
+
+const ATTESA_STRATO_MS = 3000;
+
+/** La foto della scheda come la vede l'utente: la pagina con sopra i riquadri di Filo aperti nello strato (#1509.4).
+ *  L'unico scatto per tutte le strade (feedback, Screenshot, ritaglio, Aiuto, contagocce, modello). Se lo strato non
+ *  si lascia fotografare resta la pagina sola. */
+async function fotoDellaScheda(wc) {
+  const strato = require('../stratoDeiRiquadri').stratoDaFotografare(wc);
+  const [img, sopra] = await Promise.all([
+    wc.capturePage(),
+    strato ? entroIl(strato.wc.capturePage(), ATTESA_STRATO_MS) : null,
+  ]);
+  if (!strato || !sopra || sopra.isEmpty() || !img || img.isEmpty()) return img;
+  const { width: W, height: H } = img.getSize();
+  const sx = W / strato.paginaW, sy = H / strato.paginaH;
+  const w = Math.round(strato.width * sx), h = Math.round(strato.height * sy);
+  if (!(w > 0 && h > 0)) return img;
+  const s = sopra.getSize();
+  const pronta = s.width === w && s.height === h ? sopra : sopra.resize({ width: w, height: h, quality: 'best' });
+  const sotto = img.toBitmap();
+  const pezzo = pronta.toBitmap();
+  if (sotto.length !== W * H * 4 || pezzo.length !== w * h * 4) return img;
+  sovrapponi(sotto, W, H, pezzo, w, h, Math.round(strato.x * sx), Math.round(strato.y * sy));
+  const { nativeImage } = require('electron');
+  return nativeImage.createFromBitmap(sotto, { width: W, height: H });
+}
+
 function entroIl(promessa, ms) {
   let timer;
   const scadenza = new Promise((ok) => { timer = setTimeout(() => ok(null), ms); });
@@ -309,7 +357,7 @@ function dipintaSu(img, lista, scala) {
  *  non si può coprire (`code` fra le chiavi di PERCHE) o la foto è vuota (`vuota`). `piena` è per chi la tiene lui. */
 async function fotoPerModello(wc) {
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, code: 'vuota' };
-  const { img, pagine: [p] } = await copertureIntorno([wc], () => wc.capturePage());
+  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc));
   if (!img || img.isEmpty()) return { ok: false, code: 'vuota' };
   if (p.no) return { ok: false, code: p.no, piena: img };
   if (!p.lista.length) return { ok: true, img, piena: img };
@@ -321,7 +369,7 @@ async function fotoPerModello(wc) {
 
 /** La foto intera, per chi la tiene (Screenshot): mai verso un modello, né nel feedback, che la vuole coperta (#2116). */
 function fotoPiena(wc) {
-  return wc.capturePage();
+  return fotoDellaScheda(wc);
 }
 
 /** La barra in alto di Filo alta `altezza`, per il box del feedback: è la shell, non una pagina, e va all'owner. */
@@ -333,5 +381,5 @@ function fotoDellaBarra(win, altezza) {
 module.exports = {
   paginaDaFotografare, barraDaFotografare, fattoreDiScala, fotoLeggera, QUALITA_LEGGERA,
   fotoPerModello, fotoPiena, fotoDellaBarra, perche, frameDiAltreOrigini, rifiutoDellaMisura, coperture, dipingi, colore, codiceMisura,
-  copertureIntorno, copertureNellaFoto, daCoprire, dipintaSu, GRIGIO, PERCHE,
+  copertureIntorno, copertureNellaFoto, daCoprire, dipintaSu, GRIGIO, PERCHE, fotoDellaScheda, sovrapponi,
 };

@@ -192,8 +192,9 @@ async function refresh() {
 }
 
 // L'idToken dell'installazione, creandola se manca. Una sola chiamata in volo alla volta:
-// dieci chiamanti all'avvio non devono creare dieci account.
-async function getIdToken() {
+// dieci chiamanti all'avvio non devono creare dieci account. `forza`: il server ha rifiutato quello in memoria (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   if (session?.idToken && Date.now() < session.idTokenExp) return session.idToken;
   if (lost) throw erroreIdentita('identity_lost');
   if (inflight) return inflight;

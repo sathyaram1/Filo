@@ -319,10 +319,11 @@
     'err_color_picker_failed', 'err_color_not_copied', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
     'toast_cannot_paste_image', 'toast_not_an_address', 'toast_media_stream_only', 'streaming_non_riuscito', 'tts_not_supported',
     'menu_dictate_not_supported', 'toast_transcribe_empty', 'download_failed',
-    'toast_media_transcribe_failed',
+    'toast_media_transcribe_failed', 'toast_media_avvio_fallito', 'appunti_non_scritti', 'toast_cut_failed',
+    'toast_not_an_address_save',
     // Quelli che Filo manda a tutte le schede dal main, e quelli delle sue pagine (la barra delle schede, i Mazzi).
-    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito',
-    'mazzi_non_riuscito',
+    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore',
+    'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     // Quelli della cornice della finestra, della barra delle schede e dell'Editor.
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
@@ -640,13 +641,13 @@
     share: 'share-copy-link', saveForLater: 'save-for-later', qrCode: 'qr-code', colorPicker: 'color-picker',
     fullscreen: 'fullscreen', back: 'navigate-back-forward', forward: 'navigate-back-forward', reload: 'reload',
     closeTab: 'close-tab', newTab: 'new-tab', incognito: 'incognito', openOptions: 'options-models', home: 'home',
-    editorApp: 'editor', feedbackApp: 'feedback', registra: 'record-screen',
+    editorApp: 'editor', feedbackApp: 'feedback', registra: 'record-screen', tastiera: 'on-screen-keyboard',
   });
 
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
   // apre, da qualunque strada ci si arrivi.
   const AZIONE_DI_PAGINA = Object.freeze({
-    'filo://editor/': 'editor', 'filo://options/options.html': 'options-models',
+    'filo://editor/': 'editor', 'filo://manage/': 'feedback', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
     'filo://options/': 'preferences', 'filo://preferences/': 'preferences', 'filo://history/': 'history',
     'filo://downloads/': 'downloads-list', 'filo://board/': 'board', 'filo://redteam/': 'red-team',
     'filo://home/': 'open-for-later', 'filo://credits/': 'credits', 'filo://quaderno/': 'filo-memory',

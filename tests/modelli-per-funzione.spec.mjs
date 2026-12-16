@@ -128,7 +128,7 @@ test('dalla pagina, senza una chiave propria, un id che i crediti di Filo non pa
   const primo = riga.locator('.sn-chain-input').first();
   await primo.fill('openai/gpt-4o');
   await page.keyboard.press('Tab');
-  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/, { timeout: 6_000 });
+  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte con la chiave di Filo/, { timeout: 6_000 });
   await expect(primo).toHaveValue('deepseek');
   await page.waitForTimeout(800);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
@@ -267,7 +267,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await chat.locator('#input').fill('usa GPT-4o per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte con la chiave di Filo/);
   expect(await confirmText(chat)).toBe('');
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
@@ -299,7 +299,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await chat.locator('#input').fill('usa maestrale per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte con la chiave di Filo/);
   expect(await confirmText(chat), 'nessun OK chiesto').toBe('');
   expect((await impostazioni(app)).models.filo_chat).toBe(prima);
 
@@ -317,7 +317,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await primo.fill('maestrale');
   await page.keyboard.press('Tab');
   await expect(cella.locator('.sn-chain-warn')).toHaveText(respinto.output.error, { timeout: 6_000 });
-  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('non coi crediti', { timeout: 15_000 });
+  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('solo con la tua chiave', { timeout: 15_000 });
   await cella.screenshot({ path: `${SHOTS}/modelli-per-funzione-pesi-non-confermati.png` });
 });
 
@@ -331,7 +331,7 @@ test('coi predefiniti accesi le chiavi OpenRouter e Tavily si vedono e Tavily si
   await expect(page.locator('label[for="apiKey"]')).toHaveText('Chiave OpenRouter (facoltativa)');
   await expect(page.locator('label[for="apiKeyTavily"]')).toHaveText('Chiave Tavily (facoltativa)');
   await page.locator('label[for="apiKey"] .filo-spiega').hover();
-  await expect(page.locator('.filo-spiega-riquadro')).toContainText('Coi crediti di Filo non serve');
+  await expect(page.locator('.filo-spiega-riquadro')).toContainText('Con la settimana di Filo non serve');
   await page.locator('#apiKeyTavily').fill('tvly-prova-123');
   await page.locator('#apiKeyTavily').press('Tab');
   await expect.poll(async () => (await impostazioni(app)).apiKeys.tavily, { timeout: 8_000 }).toBe('tvly-prova-123');

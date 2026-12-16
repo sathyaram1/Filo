@@ -279,12 +279,6 @@
       css: '--sn-spell-valore-scala',
       default: '0.62',
     },
-    'correttore.segnaposti.velato': {
-      label: 'Quanto si vede il valore di un segnaposto quando copre le parole della riga sopra',
-      type: 'opacity',
-      css: '--sn-spell-valore-velato',
-      default: '0.45',
-    },
     // Il lampo sulla parola che il correttore ha corretto da sé (#1447): uno sfondo caldo che sfuma. Gemelle in spellcheck.css.
     'correttore.lampo.color': {
       label: 'Colore del lampo sulla parola corretta da sé',
@@ -336,6 +330,13 @@
       type: 'time',
       css: '--sn-spiega-ritardo',
       default: '350ms',
+    },
+    // #1176.2 — un comando della home ancora in controllo tiene il suo colore per questo tempo, poi diventa grigio.
+    'terminale.attesa.ritardo': {
+      label: 'Attesa prima che un comando ancora da controllare diventi grigio',
+      type: 'time',
+      css: '--sn-terminale-attesa',
+      default: '1000ms',
     },
   };
 

@@ -112,6 +112,8 @@
     $('l-contesto-soglia').textContent = I18n.t('admin_defaults_contesto_soglia');
     $('l-contesto-esito').textContent = I18n.t('admin_defaults_contesto_esito');
     $('l-contesto-budget').textContent = I18n.t('admin_defaults_contesto_budget');
+    $('l-contesto-memoria').textContent = I18n.t('admin_defaults_contesto_memoria');
+    $('l-contesto-indice').textContent = I18n.t('admin_defaults_contesto_indice');
     $('l-contesto-cache').textContent = I18n.t('admin_defaults_contesto_cache');
     $('contestoCache5m').textContent = I18n.t('admin_defaults_contesto_cache_5m');
     $('contestoCache1h').textContent = I18n.t('admin_defaults_contesto_cache_1h');
@@ -119,6 +121,10 @@
     $('h-lunghezza').textContent = I18n.t('admin_defaults_lunghezza');
     $('lunghezza-desc').textContent = I18n.t('admin_defaults_lunghezza_desc');
     for (const [f] of CAMPI_LUNGHEZZA) $(`l-lunghezza-${f}`).textContent = I18n.t(`admin_defaults_lunghezza_${f}`);
+    $('h-corsia').textContent = I18n.t('admin_defaults_corsia');
+    $('l-corsia-soglia').textContent = I18n.t('admin_defaults_corsia_soglia');
+    $('l-corsia-soglia').title = I18n.t('admin_defaults_corsia_soglia_hint');
+    $('corsiaSoglia').title = I18n.t('admin_defaults_corsia_soglia_hint');
   }
 
   function keyStateText(present) {
@@ -473,256 +479,11 @@
     }
   }
 
-  // ── Fornitori esclusi (politica sui modelli, #421/#518/#541) ─────────────────
-  // La lista salvata qui SOSTITUISCE per intero quella scritta nel codice
-  // (defaultsStore.get): è voluto — l'owner deve poterla svuotare o riscrivere —
-  // ma significa che un'esclusione aggiunta al codice non arriva dove questa
-  // lista esiste già. Perciò la pagina confronta le due e lo dice.
-
-  // Fornitori che lo smistatore conosce ([{ name, slug }]); null finché non
-  // arrivano o se non arrivano: allora un nome non si può controllare.
-  let providerCatalog = null;
-
-  async function ensureProviderCatalog() {
-    if (providerCatalog) return;
-    try {
-      const res = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_PROVIDERS_LIST });
-      if (res?.ok && Array.isArray(res.items) && res.items.length) {
-        providerCatalog = res.items;
-        for (const row of $('excludedList').querySelectorAll('.sn-excluded-row')) checkExcludedName(row);
-        renderExcludedDrift();
-      }
-    } catch (_) { /* senza catalogo il campo resta libero e non si segnala niente */ }
-  }
-
-  function readCatalogOptions() {
-    return (providerCatalog || []).map((p) => ({ value: p.name, label: '' }));
-  }
-
-  // Un nome che non copre nessun fornitore del catalogo non esclude niente: lo
-  // si dice sulla riga, con la correzione più probabile a un click.
-  function checkExcludedName(row) {
-    const C = window.SN_CONST;
-    const msg = row.querySelector('.sn-model-row-msg');
-    const input = row.querySelector('.sn-excluded-name');
-    msg.textContent = '';
-    row.classList.remove('sn-row-invalid');
-    input.classList.remove('sn-input-invalid');
-    const name = input.value.trim();
-    if (!name || !providerCatalog || !C || typeof C.providerCoversCatalog !== 'function') return;
-    if (C.providerCoversCatalog(name, providerCatalog)) return;
-    row.classList.add('sn-row-invalid');
-    input.classList.add('sn-input-invalid');
-    const text = document.createElement('span');
-    text.textContent = I18n.t('admin_defaults_excluded_unknown');
-    msg.appendChild(text);
-    const guess = C.closestCatalogProvider(name, providerCatalog);
-    if (guess) {
-      const fix = document.createElement('button');
-      fix.type = 'button';
-      fix.className = 'sn-excluded-guess';
-      fix.textContent = I18n.t('admin_defaults_excluded_guess', guess);
-      fix.addEventListener('click', () => {
-        input.value = guess;
-        adoptDefaultReason(row);
-        checkExcludedName(row);
-        renderExcludedDrift();
-      });
-      msg.appendChild(fix);
-    }
-  }
-
-  function makeExcludedRow(name, reason) {
-    const r = reason || {};
-    const row = document.createElement('div');
-    row.className = 'sn-model-row sn-excluded-row';
-
-    const wrap = document.createElement('div');
-    wrap.className = 'sn-model-id-wrap';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'sn-excluded-name';
-    input.placeholder = I18n.t('admin_defaults_excluded_name');
-    input.setAttribute('autocomplete', 'off');
-    input.value = name || '';
-    input.addEventListener('input', () => { checkExcludedName(row); renderExcludedDrift(); });
-    wrap.appendChild(input);
-    if (window.SN_COMBOBOX) {
-      window.SN_COMBOBOX.attach(wrap, input, {
-        readOptions: readCatalogOptions,
-        onPick: () => { adoptDefaultReason(row); checkExcludedName(row); renderExcludedDrift(); },
-      });
-    }
-
-    const kind = document.createElement('select');
-    kind.className = 'sn-excluded-kind';
-    for (const k of ['', ...((window.SN_CONST && window.SN_CONST.EXCLUDED_PROVIDER_KINDS) || [])]) {
-      const opt = document.createElement('option');
-      opt.value = k;
-      opt.textContent = I18n.t('admin_defaults_excluded_kind_' + (k || 'none'));
-      kind.appendChild(opt);
-    }
-    kind.value = r.kind || '';
-
-    const note = document.createElement('input');
-    note.type = 'text';
-    note.className = 'sn-excluded-note';
-    note.placeholder = I18n.t('admin_defaults_excluded_note');
-    note.setAttribute('autocomplete', 'off');
-    note.value = r.note || '';
-
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'sn-btn sn-btn-secondary';
-    del.textContent = I18n.t('admin_defaults_excluded_remove');
-    del.addEventListener('click', () => { row.remove(); renderExcludedDrift(); segnalaModifica(); });
-
-    const msg = document.createElement('div');
-    msg.className = 'sn-model-row-msg';
-
-    row.append(wrap, kind, note, del, msg);
-    checkExcludedName(row);
-    return row;
-  }
-
-  function excludedHead() {
-    const head = document.createElement('div');
-    head.className = 'sn-model-row sn-model-row-head sn-excluded-head';
-    for (const key of ['admin_defaults_excluded_name', 'admin_defaults_excluded_kind', 'admin_defaults_excluded_note', '']) {
-      const c = document.createElement('div');
-      c.textContent = key ? I18n.t(key) : '';
-      head.appendChild(c);
-    }
-    return head;
-  }
-
-  // Com'era all'ultimo caricamento: serve a distinguere "non l'ho toccata" da
-  // "l'ho svuotata", per i nomi e per i motivi separatamente.
-  let loadedExcluded = [];
-  let loadedReasons = '[]';
-  let excludedLoaded = false;
-
-  function renderExcluded(list, reasons) {
-    const host = $('excludedList');
-    host.innerHTML = '';
-    host.appendChild(excludedHead());
-    const byName = new Map((Array.isArray(reasons) ? reasons : [])
-      .filter((r) => r && typeof r.name === 'string')
-      .map((r) => [r.name.trim().toLowerCase(), r]));
-    for (const name of (Array.isArray(list) ? list : [])) {
-      if (typeof name !== 'string' || !name.trim()) continue;
-      host.appendChild(makeExcludedRow(name.trim(), byName.get(name.trim().toLowerCase())));
-    }
-    loadedExcluded = collectExcluded();
-    loadedReasons = JSON.stringify(collectExcludedReasons());
-    excludedLoaded = true;
-    renderExcludedDrift();
-  }
-
-  // Righe con un nome, una per nome (le maiuscole non contano): la prima vince.
-  function excludedRows() {
-    const out = [];
-    const seen = new Set();
-    for (const row of $('excludedList').querySelectorAll('.sn-excluded-row')) {
-      const v = row.querySelector('.sn-excluded-name').value.trim();
-      if (!v) continue;
-      const k = v.toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      out.push({ row, name: v });
-    }
-    return out;
-  }
-
-  function collectExcluded() {
-    return excludedRows().map((x) => x.name);
-  }
-
-  function collectExcludedReasons() {
-    return excludedRows().map(({ row, name }) => ({
-      name,
-      kind: row.querySelector('.sn-excluded-kind').value,
-      note: row.querySelector('.sn-excluded-note').value.trim(),
-    }));
-  }
-
-  // Voci escluse dal codice che la lista in pagina non copre: se ce ne sono,
-  // l'avviso le nomina e offre di rimetterle (un elenco senza il modo di
-  // rimediare sarebbe solo una brutta notizia).
-  function excludedMissingFromBuild() {
-    const C = window.SN_CONST;
-    if (!C || typeof C.missingExcludedProviders !== 'function') return [];
-    return C.missingExcludedProviders(C.DEFAULT_EXCLUDED_PROVIDERS || [], collectExcluded(), providerCatalog);
-  }
-
-  // Un nome scelto dal catalogo che copre una voce del codice ne prende il motivo
-  // di serie, se la riga non ne ha già uno: stessa regola dell'avviso sopra.
-  function adoptDefaultReason(row) {
-    const C = window.SN_CONST || {};
-    const kind = row.querySelector('.sn-excluded-kind');
-    const note = row.querySelector('.sn-excluded-note');
-    if (kind.value || note.value.trim() || typeof C.missingExcludedProviders !== 'function') return;
-    const name = row.querySelector('.sn-excluded-name').value.trim();
-    const d = (C.DEFAULT_EXCLUDED_PROVIDER_REASONS || [])
-      .find((r) => !C.missingExcludedProviders([r.name], [name], providerCatalog).length);
-    if (!d) return;
-    kind.value = d.kind || '';
-    note.value = d.note || '';
-  }
-
-  // Un soprannome che porta a un modello il cui produttore questa lista lascia servire (#1059): lo si dice sulla
-  // riga, mentre lo si imposta, col bottone che lo esclude. Prima che la lista sia in pagina non c'è niente da dire.
-  function avvisaProduttore(row) {
-    const warn = row.querySelector('.sn-model-row-warn');
-    const C = window.SN_CONST;
-    if (!warn || !C || typeof C.unexcludedProducer !== 'function') return;
-    const model = row.querySelector('.sn-model-id').value.trim();
-    const nome = excludedLoaded ? C.unexcludedProducer(model, collectExcluded(), providerCatalog) : '';
-    if (warn.dataset.nome === nome) return;
-    warn.dataset.nome = nome;
-    warn.replaceChildren();
-    warn.hidden = !nome;
-    if (!nome) return;
-    const text = document.createElement('span');
-    text.textContent = I18n.t('admin_defaults_producer_not_excluded', nome);
-    const fix = document.createElement('button');
-    fix.type = 'button';
-    fix.className = 'sn-excluded-guess';
-    fix.textContent = I18n.t('admin_defaults_producer_exclude', nome);
-    fix.addEventListener('click', () => escludiProduttore(nome));
-    warn.append(text, fix);
-  }
-
-  function escludiProduttore(nome) {
-    if (!collectExcluded().some((x) => x.toLowerCase() === nome.toLowerCase())) {
-      $('excludedList').appendChild(makeExcludedRow(nome, { kind: 'producer', note: '' }));
-      segnalaModifica();
-    }
-    renderExcludedDrift();
-  }
-
-  function renderExcludedDrift() {
-    // Ogni cambio della lista passa di qui: l'avviso di voce e dettatura nella griglia la segue.
-    ricontrollaAvvisi();
-    const box = $('excludedDrift');
-    if (!box) return;
-    const missing = excludedMissingFromBuild();
-    if (!missing.length) { box.hidden = true; return; }
-    $('excludedDriftTitle').textContent = I18n.t('admin_defaults_excluded_drift_title');
-    $('excludedDriftText').textContent = I18n.t('admin_defaults_excluded_drift', missing.join(', '));
-    $('excludedDriftFix').textContent = I18n.t('admin_defaults_excluded_drift_fix');
-    box.hidden = false;
-  }
-
-  function addMissingExcluded() {
-    const C = window.SN_CONST || {};
-    const reasons = typeof C.excludedProviderReasons === 'function'
-      ? C.excludedProviderReasons(excludedMissingFromBuild(), [], C.DEFAULT_EXCLUDED_PROVIDER_REASONS)
-      : excludedMissingFromBuild().map((name) => ({ name }));
-    const host = $('excludedList');
-    for (const r of reasons) host.appendChild(makeExcludedRow(r.name, r));
-    renderExcludedDrift();
-  }
+  // Fornitori esclusi: la lista, il catalogo e i loro avvisi stanno in managePredefinitiEsclusi.js.
+  const {
+    ensureProviderCatalog, renderExcluded, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
+    makeExcludedRow, addMissingExcluded,
+  } = window.SN_PREDEF_ESCLUSI.crea({ segnalaModifica, ricontrollaAvvisi });
 
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
@@ -735,6 +496,10 @@
       costoDi: costoModello,
       // Mentre si scrive il segmento è a metà: l'avviso segue solo i valori confermati.
       onChange: (scrivendo) => { if (!scrivendo) renderOpenWeightsImpact(); },
+      cellaInPiu: (action, chain) => window.SN_PREDEFINITI_LEGGERO?.cella(action, {
+        slugs: slugsDelRegistro, costoDi: costoModello,
+        primoDi: () => String(chain.getValue() || '').split(',')[0].trim(),
+      }),
     });
     hiddenModels = Object.fromEntries(Object.entries(models || {})
       .filter(([action, chain]) => !(action in modelChains) && typeof chain === 'string'));
@@ -752,6 +517,16 @@
     } catch (_) { ctx = null; }
     stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
+  }
+  // Il profilo leggero vuole slug OpenRouter veri: quelli dei modelli del registro.
+  function slugsDelRegistro() {
+    const out = [];
+    for (const e of Object.values(collectModelRegistry().registry || {})) {
+      const m = e && (e.provider === 'openrouter' || !e.provider) && typeof e.model === 'string' ? e.model : '';
+      if (window.SN_PROFILO_LEGGERO?.slug(m)) out.push(m);
+    }
+    return [...new Set(out)].sort();
   }
   function costoModello(action, ref) {
     const S = window.SN_STIMA_COSTO;
@@ -859,8 +634,11 @@
     $('contestoSoglia').oninput = stimaSoglia;
     $('contestoBudget').oninput = stimaBudget;
     $('contestoEsito').oninput = stimaBudget;
+    $('contestoMemoria').oninput = stimaMemoria;
+    $('contestoIndice').oninput = stimaMemoria;
     stimaSoglia();
     stimaBudget();
+    stimaMemoria();
     const serie = diSerie && diSerie.cache === '5m' ? 'admin_defaults_contesto_cache_5m' : 'admin_defaults_contesto_cache_1h';
     $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_serie', I18n.t(serie));
   }
@@ -870,6 +648,9 @@
     chiedi: (soglia) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, soglia }),
   });
   const stimaBudget = window.SN_FILO_CONTESTO.stimatoreBudget({
+    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
+  });
+  const stimaMemoria = window.SN_FILO_CONTESTO.stimatoreMemoria({
     trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
   });
   window.SN_FILO_CONTESTO.limitiAiCampi($);
@@ -903,6 +684,22 @@
     return JSON.stringify(ora) === JSON.stringify(lunghezzaCaricata) ? null : ora;
   }
 
+  // ── La soglia della corsia veloce (#3178): salvata fra 0,5 e 1, nel campo in percento ──
+  let corsiaCaricata = {};
+  const percento = (v) => (v != null && Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 100)) : '');
+  function renderCorsia(salvato, diSerie) {
+    corsiaCaricata = salvato || {};
+    $('corsiaSoglia').value = percento(corsiaCaricata.soglia);
+    $('corsiaSoglia').placeholder = percento(diSerie && diSerie.soglia);
+  }
+  // Vuoto: vale quella di partenza del modello. Un numero fuori dai limiti non si salva. null = niente di cambiato.
+  function collectCorsia() {
+    const CV = window.SN_CORSIA_VELOCE;
+    const soglia = CV ? CV.sogliaIn($('corsiaSoglia').value) : null;
+    const ora = soglia != null ? { soglia } : {};
+    return JSON.stringify(ora) === JSON.stringify(corsiaCaricata) ? null : ora;
+  }
+
   // ── Load / Save ─────────────────────────────────────────────────────────────
   // Le voci della scelta generale sono le stesse delle righe, meno «Automatico»:
   // a livello generale «automatico» vuol dire lasciar scegliere il router.
@@ -929,6 +726,7 @@
   function applyConfig(cfg) {
     applyStatoChiavi(cfg);
     renderModelRegistry(cfg.modelRegistry || {});
+    window.SN_PREDEFINITI_LEGGERO?.carica(cfg.profiloLeggero);
     renderModelsGrid(cfg.models || {});
     caricaStime();
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
@@ -937,6 +735,7 @@
     renderDelicate(cfg.sitiDelicati, cfg.sitiDelicatiDiSerie);
     renderContesto(cfg.contestoFilo, cfg.contestoFiloDiSerie);
     renderLunghezza(cfg.lunghezzaRisposte, cfg.lunghezzaRisposteDiSerie);
+    renderCorsia(cfg.corsiaVeloce, cfg.corsiaVeloceDiSerie);
     ensureProviderCatalog();
     $('providerSort').value = normSort(cfg.providerSort) || 'auto';
     // Combobox modelli: semina con gli id già nel registry (compaiono subito),
@@ -1007,24 +806,17 @@
       models: collectModels(),
       providerSort: normSort($('providerSort').value) || '',
     };
-    // La lista si invia SOLO se l'owner l'ha toccata, [] compreso: salvarla sempre congelerebbe
-    // nel doc quella letta dal codice, e un'esclusione aggiunta con un rilascio non arriverebbe.
-    const excluded = collectExcluded();
-    if (JSON.stringify(excluded) !== JSON.stringify(loadedExcluded)) {
-      config.excludedProviders = excluded;
-    }
-    // I motivi stanno in un campo a parte e non decidono niente: viaggiano se
-    // sono cambiati, o insieme ai nomi.
-    const reasons = collectExcludedReasons();
-    if (config.excludedProviders || JSON.stringify(reasons) !== loadedReasons) {
-      config.excludedProviderReasons = reasons;
-    }
+    const profiloLeggero = window.SN_PREDEFINITI_LEGGERO ? window.SN_PREDEFINITI_LEGGERO.collect() : undefined;
+    if (profiloLeggero !== undefined) config.profiloLeggero = profiloLeggero;
+    aggiungiAlSalvataggio(config);
     const delicate = collectDelicate();
     if (delicate) config.sitiDelicati = delicate;
     const contesto = collectContesto();
     if (contesto) config.contestoFilo = contesto;
     const lunghezza = collectLunghezza();
     if (lunghezza) config.lunghezzaRisposte = lunghezza;
+    const corsia = collectCorsia();
+    if (corsia) config.corsiaVeloce = corsia;
     if (Object.keys(apiKeys).length) config.apiKeys = apiKeys;
     const gsb = $('apiKeySafebrowse').value.trim();
     if (gsb) config.safeBrowsingKey = gsb;

@@ -29,8 +29,7 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // L'annuncio della ricompensa gira sulla macchina di chi ha segnalato, che dei feedback
-    // veri non legge nulla: qui va la CIFRA, non la priorità, che resta un giudizio interno.
+    // Sempre 0: le segnalazioni non hanno più premi (#3148); il campo resta perché le schede già pubblicate lo hanno.
     'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
@@ -61,16 +60,6 @@
     const m = global.SN_FEEDBACK_CLIENT_ID_HASH;
     if (!m) throw new Error('SN_FEEDBACK_CLIENT_ID_HASH mancante: carica shared/feedbackClientIdHash.js prima di feedbackPublicView.js');
     return m;
-  }
-
-  // I crediti che spettano a chi ha segnalato, dalla fascia di priorità.
-  // La tabella è una sola, la stessa con cui il portafoglio li accredita.
-  function rewardFor(priority) {
-    const C = global.SN_CONST && global.SN_CONST.CREDIT;
-    const table = (C && C.FEEDBACK_RESOLVE_BY_PRIORITY) || null;
-    if (!table) throw new Error('SN_CONST mancante: carica shared/constants.js prima di feedbackPublicView.js');
-    const p = Math.max(0, Math.min(3, Math.round(Number(priority) || 0)));
-    return Number(table[p]) || Number(table[0]) || 0;
   }
 
   function str(v, max) {
@@ -144,7 +133,7 @@
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
       userNote: str(fb.userNote, 500),
-      reward: rewardFor(fb.priority),
+      reward: 0,
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
     if (MR().valueUnreadable && MR().valueUnreadable(card.name)) card.name = '';
@@ -246,7 +235,6 @@
     USER_FIELDS,
     PUBLISHABLE_STATUSES,
     isFlagged,
-    rewardFor,
     cardFor,
     carryUserFields,
     sameCard,

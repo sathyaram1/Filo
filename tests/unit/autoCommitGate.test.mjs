@@ -1,4 +1,4 @@
-// Chi può pubblicare sul ramo principale — spec: ROUTINE-BRANCH-INTEGRITY.md §Via 1
+// Chi può pubblicare sul ramo principale — spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Via 1
 //
 // L'assert che conta: dopo che l'automatismo di salvataggio ha girato, il ramo
 // principale remoto NON deve contenere il codice appena scritto. Prima del

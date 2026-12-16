@@ -1,4 +1,4 @@
-// Statistiche del Builder (task 7, DECK-BUILDER-SPEC.md §9): stato di riposo
+// Statistiche del Builder (task 7, docs/DECK-BUILDER-SPEC.md §9): stato di riposo
 // del pannello destro con le card verticali (curva CMC, colori richiesti/
 // prodotti, composizione per tipo, totale /100, legalità), modulo budget
 // (§9.2: tetto dallo switcher E via chat, totale/residuo visibili) e
@@ -9,6 +9,7 @@
 // la probabilità è un caso deterministico al 100%.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const CARDS = {
   'c-bolt': {
@@ -95,6 +96,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo seminato: Bolt (1,50 €), Dragon (0,90 €) e una Mountain (0,10 €).

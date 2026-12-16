@@ -182,6 +182,8 @@
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
     }
+    // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
+    if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
     // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
     if (o.blocked === 'scheme' || o.blocked === 'indirizzo') return o.avviso ? pulito(o.avviso) : 'indirizzo non ammesso';
     if (o.blocked === 'file') {
@@ -439,6 +441,7 @@
   const MOSTRATI = {
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
     nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+    altraApp: '_altraApp',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
@@ -484,7 +487,7 @@
     const p = parti.map((x) => {
       if (typeof x === 'string') return x;
       if (x && typeof x === 'object' && Array.isArray(x.elenco) && x.elenco.every((v) => typeof v === 'string')) return { elenco: x.elenco.slice() };
-      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}) };
+      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) };
       return null;
     });
     if (p.some((x) => x == null) || !p.some(riquadro) || rigaDiParti(p) !== testo) return null;

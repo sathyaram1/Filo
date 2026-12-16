@@ -32,7 +32,8 @@ resto lo scrivi come esterno, senza livello.
 
 ## Passi
 
-1. **Capisci il sintomo** (`feedback.text`, `feedback.documents`, le immagini
+1. **Capisci il sintomo** (`feedback.text`, `feedback.documents`, versione ed
+   errori in `feedback.diagnosi`, le immagini
    di `payload.immagini` aperte con Read): cosa voleva fare l'utente, cosa
    lamentava.
 2. **Sei già sul ramo del lavoro: non cambiarlo.** Una critica emessa da
@@ -90,7 +91,8 @@ questo prompt:
 > restituisci solo il testo che ti chiede.
 
 Il diff tu continui a non vederlo: non aprire i suoi file e non chiedergli
-altro. La sua prima riga va nel tuo riassunto; i suoi rilievi in coda ai tuoi,
+altro. La sua prima riga va nel tuo riassunto così com'è (il manutentore ci
+legge se il lavoro lo allarga); i suoi rilievi in coda ai tuoi,
 come sono, contati nella numerazione e senza una prova del giro (uno che dice
 la stessa cosa di un tuo si unisce al tuo). Se risponde che la lettura non si
 può fare, nel riassunto scrivi la sua frase; un guasto si dichiara nel

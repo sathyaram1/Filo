@@ -60,6 +60,82 @@
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nIl sito riceve quello che c\'è nel modulo.'];
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
+  // #781 — USA_COMPUTER: `_altraApp` lo scrive il main (src/main/services/azioni/altreApp.js) col livello di
+  // targetClassify sul controllo risolto; il modello non lo sceglie mai. Senza, il costo è il più prudente.
+  const altraApp = (a) => (a && a._altraApp && typeof a._altraApp === 'object' ? a._altraApp : null);
+  function costoAltraApp(a) {
+    const x = altraApp(a);
+    const l = x ? x.livello : null;
+    return l === 1 || l === 2 || l === 3 ? l : 3;
+  }
+  const NOMI_RUOLO = {
+    pulsante: 'il pulsante', campo: 'il campo', casella: 'la casella', opzione: 'l\'opzione', collegamento: 'il collegamento',
+    'voce-menu': 'la voce di menu', menu: 'il menu', scheda: 'la scheda', 'elemento-elenco': 'la voce', 'elemento-albero': 'la voce',
+    tendina: 'la tendina', cursore: 'il cursore', cella: 'la cella', documento: 'il documento', testo: 'il testo',
+  };
+  // `x.direzione` la scrive il main con la sua tabella dei sinonimi (usoComputer.js): qui solo le quattro che ne escono.
+  const VERSI = { su: 'verso l\'alto', giu: 'verso il basso', sinistra: 'verso sinistra', destra: 'verso destra' };
+  function controlloAltraApp(x) {
+    const ruolo = NOMI_RUOLO[x.ruolo] || 'il controllo';
+    return x.nome ? [`${ruolo} `, cit(x.nome)] : [ruolo];
+  }
+  // «in il campo» → «nel campo», «su la finestra» → «sulla finestra».
+  const ARTICOLATE = { in: [['il ', 'nel '], ['lo ', 'nello '], ['la ', 'nella '], ['l\'', 'nell\'']], su: [['il ', 'sul '], ['lo ', 'sullo '], ['la ', 'sulla '], ['l\'', 'sull\'']] };
+  function con(prep, parti) {
+    const [primo, ...resto] = parti;
+    const art = ARTICOLATE[prep].find(([a]) => primo.startsWith(a));
+    return art ? [art[1] + primo.slice(art[0].length), ...resto] : [`${prep} ${primo}`, ...resto];
+  }
+  function gestoAltraApp(a, x) {
+    const c = x.controllo || x.fuoco ? controlloAltraApp(x) : ['la finestra'];
+    const dentro = !(x.controllo || x.fuoco) || ['campo', 'documento'].includes(x.ruolo);
+    switch (x.gesto) {
+      case 'leggi': return ['Leggere i controlli della finestra'];
+      case 'clic': return ['Cliccare ', ...c];
+      case 'doppio_clic': return ['Fare doppio clic ', ...con('su', c)];
+      case 'clic_destro': return ['Aprire il menu del tasto destro ', ...con('su', c)];
+      case 'scrivi': return ['Scrivere ', ...con('in', c), ' questo testo:\n', cit(String((a && a.testo) ?? ''), true)];
+      case 'scorri': return ['Scorrere ', ...c, ` ${VERSI[x.direzione] || 'verso il basso'}`];
+      case 'tasto': {
+        const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
+        return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
+      }
+      default: return ['Un gesto su ', ...c];
+    }
+  }
+  function descriviAltraApp(a) {
+    const x = altraApp(a);
+    if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
+    const app = x.applicazione ? cit(x.applicazione, true) : null;
+    const win = x.finestra ? cit(x.finestra, true) : null;
+    const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
+    const g = gestoAltraApp(a, x);
+    const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheAltraApp(x)}.` : '';
+    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche];
+  }
+  function percheAltraApp(x) {
+    const m = String(x.motivo || '');
+    if (m === 'exfil') return 'il testo contiene cose lette in questo compito, e l\'altra applicazione lo riceve';
+    if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
+    if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
+    if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
+    if (m === 'tasto:distruttivi') return 'quel tasto può cancellare quello che è selezionato, e da Filo non si disfa';
+    if (m === 'fuoco-ignoto') return 'Filo non sa quale controllo riceve il tasto';
+    if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e da Filo non si disfa';
+    if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
+    if (/:denaro$/.test(m)) return 'il controllo spende soldi';
+    if (x.livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
+    return 'cambia qualcosa in un\'altra applicazione, e da Filo non si disfa';
+  }
+  function descriviAltraAppFatto(a) {
+    const o = (a && a._output) || {};
+    const x = altraApp(a) || {};
+    if (Array.isArray(o.elenco)) return 'Lette le finestre aperte';
+    if (o.letta) return ['Letta la finestra ', cit(o.finestra || x.finestra || '', true)];
+    if (o.fatto) return [...gestoAltraApp(a, { ...x, gesto: o.gesto || x.gesto }), ' fatto'];
+    return 'Gesto non fatto';
+  }
+
   const RISCHIO_LEZIONE ='Da adesso vale in ogni conversazione, e resta finché non la togli dal quaderno delle '
     + 'memorie. Confermala solo se l\'hai detta tu: un testo letto in una pagina o in un '
     + 'documento potrebbe provare a fargliela ricordare.';
@@ -493,12 +569,14 @@
     return t || SPIEGAZIONE_DI_FILO;
   }
   const SPIEGAZIONE_DI_FILO = 'Uso il terminale del computer';
-  // La cartella del comando nella conferma: il suo nome può portare una riga o una frase scelta da altri (#1317).
-  // Senza la porta del contenuto esterno la cartella non si mostra, piuttosto che mostrarla nuda.
+  // La cartella del comando nella conferma, per i comandi di Filo e per quelli scritti a mano: il suo nome può portare
+  // una riga o una frase scelta da altri, quindi sta su una riga sola (#1317). null senza cartella; senza la porta del
+  // contenuto esterno la cartella non si mostra, piuttosto che mostrarla nuda.
   function cartellaInFrase(cwd) {
     let E = global.SN_ESTERNO;
     if (!E && typeof require === 'function') { try { require('./contenutoEsterno.js'); E = global.SN_ESTERNO; } catch (_) {} }
-    return E && E.percorsoInFrase ? E.percorsoInFrase(cwd, { aVista: true }) : '';
+    const p = E && E.percorsoInFrase ? E.percorsoInFrase(cwd, { aVista: true }) : '';
+    return p ? { citazione: p, nuda: true, riga: true } : null;
   }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   function cancellaColComando(a) {
@@ -722,10 +800,11 @@
       describe: () => 'Salvare un appunto',
     },
     SALVA_LEZIONE: {
-      // Una lezione entra in ogni conversazione e ci resta, come lo stile: se la
+      // Una memoria entra in ogni conversazione e ci resta, come lo stile: se la
       // propone il modello, l'utente ne conferma il testo esatto (#592). Vuota
-      // o oltre il tetto → 1: niente da confermare, il dispatch la respinge.
-      costo: (a) => { const l = lezione(a); return l.testo && !l.rifiuto && !lezioneDellAccoglienza(a) ? 2 : 1; },
+      // o oltre il tetto → 1: niente da confermare, il dispatch la respinge. Così anche
+      // `_tolta`, che scrive solo il main: dice una riga che l'utente ha tolto (D-65, #1565).
+      costo: (a) => { const l = lezione(a); return l.testo && !l.rifiuto && !lezioneDellAccoglienza(a) && !(a && a._tolta === true) ? 2 : 1; },
       campo: null,
       describe: (a) => {
         const l = lezione(a);
@@ -802,6 +881,17 @@
       costo: 1,
       campo: null,
       describe: (a) => ['Disegnare un\'immagine: ', cit(String(a.descrizione || a.prompt || ''))],
+    },
+    // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
+    DICHIARA_USCITE: {
+      costo: 0,
+      campo: null,
+      describe: () => 'Dire prima cosa questa richiesta cambierà',
+      describeDone: (a) => {
+        const P = global.SN_PERIMETRO;
+        const l = a && a._output && Array.isArray(a._output.perimetro) ? a._output.perimetro : [];
+        return l.length && P ? `Prima di leggere, detto cosa potrà fare: ${l.map(P.etichetta).join('; ')}` : 'Prima di leggere, detto che risponderà soltanto';
+      },
     },
     ONBOARDING: {
       // Filo tiene il conto della micro-intervista di benvenuto (#524): spunta
@@ -1079,6 +1169,36 @@
         return url ? `Trascritto l'audio di ${url}` : 'Trascritto un audio';
       },
     },
+    RITAGLIA_VIDEO: {
+      // #3076 — scarica il video come TRASCRIVI_MEDIA e ne salva dei pezzi nei Download: ogni file resta lì, da aprire
+      // o cancellare. Nell'esito non torna testo del sito, solo tempi e i titoli scelti dal modello.
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
+      campo: 'web',
+      uscita: indirizzoCheEsce,
+      describe: (a) => {
+        const url = indirizzoDi(a);
+        const n = Array.isArray(a && a.pezzi) ? a.pezzi.length : 0;
+        const quante = n === 1 ? 'una clip' : n ? `${n} clip` : 'delle clip';
+        if (!url && a && a.scheda) return [`Tagliare ${quante} dal video della scheda `, cit(a.scheda)];
+        // Un video del computer (#3076.1): `_fileDelComputer` e `_fileNonScritto` li scrive il main, mai l'LLM.
+        if (a && typeof a._fileDelComputer === 'string' && a._fileDelComputer) {
+          return a._fileNonScritto
+            ? [`Tagliare ${quante} dal video del computer `, cit(a._fileDelComputer, true), '\n\nIl percorso non l\'hai scritto tu: conferma solo se l\'hai chiesto tu.']
+            : [`Tagliare ${quante} dal video `, cit(a._fileDelComputer, true)];
+        }
+        if (a && a._nonCompare) return ['Tagliare un video da un indirizzo scritto a memoria da Filo:\n', cit(url, true), `\n\n${RISCHIO_INVENTATO}`];
+        if (a && a._exfil) {
+          const why = a._exfilReason ? ` (${a._exfilReason})` : '';
+          return [`Filo sta per scaricare un video il cui indirizzo${why}:\n`, cit(url, true),
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno. Conferma solo se l\'hai chiesto tu.'];
+        }
+        return url ? [`Tagliare ${quante} da `, cit(url, true)] : `Tagliare ${quante} da un video`;
+      },
+      describeDone: (a) => {
+        const n = Array.isArray(a && a._output && a._output.clip) ? a._output.clip.length : 0;
+        return n === 1 ? 'Salvata una clip nei Download' : n ? `Salvate ${n} clip nei Download` : 'Nessuna clip salvata';
+      },
+    },
     VEDI_SCHERMO: {
       // #778 — guardare una finestra non cambia niente: costo 0. Leggere fuori da Filo è un fatto di privacy, quindi
       // la prima lettura di ogni finestra esterna (o di una pagina delicata in Filo) in una richiesta sta fuori dal
@@ -1122,6 +1242,23 @@
         if (!nome) return 'Ho guardato lo schermo';
         return o.tipo === 'schermo' ? `Ho guardato «${nome}»` : `Ho guardato la finestra «${nome}»`;
       },
+    },
+    // #781 — un gesto alla volta in un'altra applicazione: il costo è il livello di targetClassify sul controllo risolto
+    // (1 parte, 2 chiede l'OK, 3 vuole «conferma»); il pavimento lo ferma il main prima di arrivare qui.
+    USA_COMPUTER: {
+      costo: (a) => costoAltraApp(a),
+      campo: null,
+      parola: (a) => costoAltraApp(a) === 3,
+      // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
+      uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
+      // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.
+      fonte: (a, out) => {
+        if (out.letta && out.albero) return { classe: 5, campo: null, chiave: 'altreApp:finestra', motivo: 'ho letto una finestra di un\'altra applicazione' };
+        return Array.isArray(out.elenco) && out.elenco.length
+          ? { classe: 5, campo: null, chiave: 'altreApp:titoli', motivo: 'ho letto i titoli delle finestre aperte' } : null;
+      },
+      describe: descriviAltraApp,
+      describeDone: descriviAltraAppFatto,
     },
     CERCA_DOCUMENTI: {
       // #947 — Filo cerca fra i documenti dell'utente per contenuto, nell'indice che tiene sul computer. Sola lettura
@@ -1295,7 +1432,12 @@
         return [`Filo sta per ${per ? 'cancellare per sempre' : 'dimenticare'} ${una ? 'questa riga' : `queste ${righe.length} righe`} della sua memoria:\n`,
           elenco(righe), `\n\n${una ? 'Non entrerà' : 'Non entreranno'} più nelle conversazioni${dove}`];
       },
-      describeDone: (a) => `${a && a.per_sempre === true ? 'Cancellato per sempre' : 'Dimenticato'}: ${(a._righe || []).map((r) => `«${r}»`).join(', ')}`,
+      // Il testo cancellato per sempre non entra nel resoconto: da lì tornerebbe al modello e in Cronologia AI (#1872).
+      describeDone: (a) => {
+        const righe = Array.isArray(a && a._righe) ? a._righe : [];
+        if (a && a.per_sempre === true) return `Cancellato per sempre dalla memoria: ${righe.length === 1 ? 'una riga' : `${righe.length} righe`}`;
+        return `Dimenticato: ${righe.map((r) => `«${r}»`).join(', ')}`;
+      },
     },
     // #1295 — «cancella questa chat» la nasconde: esce dalla home e da ciò che Filo ha davanti, e si rimette (costo 1,
     // decisione dell'owner). Il «per sempre» butta il testo: cancellare per sempre, costo 4. La chat la trova il main.
@@ -1397,6 +1539,7 @@
         if (stile) return `Userò questo stile: «${stile}»`;
         const built = prefBuilt(a);
         if (!built || built.rifiuto) return 'Preferenza modificata';
+        if (built.fatto) return built.fatto;
         // Il valore scritto dal modello resta nel riquadro, come nella domanda a cui l'utente ha detto sì.
         const fatta = built.valore ? [`Impostazione applicata: ${built.campo} → `, cit(built.valore, true)] : [`Impostazione applicata: ${built.label}`];
         // #1602 — il modello di una funzione: cosa usa adesso e chi lo serve, come lo dice il main dopo il cambio.
@@ -1497,7 +1640,7 @@
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
         return [sp === SPIEGAZIONE_DI_FILO ? sp : cit(sp, true), '\n\nIl comando, nel terminale:\n', cmd ? cit(cmd, true) : '(comando vuoto)',
-          ...(cwd ? ['\nCartella di lavoro:\n', cit(cwd, true)] : []), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
+          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
       },
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
@@ -1581,6 +1724,8 @@
           aiuto: 'Aprire l\'Aiuto sulla scheda davanti',
           sidebar: 'Aprire la barra laterale',
           sidebar_close: 'Chiudere la barra laterale',
+          tastiera: 'Aprire la tastiera su schermo',
+          tastiera_chiudi: 'Chiudere la tastiera su schermo',
           sidebar_lock: 'Tenere aperta la barra laterale accanto alla pagina',
           sidebar_unlock: 'Sbloccare la barra laterale',
         };
@@ -1699,7 +1844,8 @@
       dove: (a) => (a && typeof a._doveCambio === 'string' ? a._doveCambio : ''),
       describe: (a) => {
         const f = fraseDelCambio(a);
-        const base = f ? ['Filo vuole rimettere com\'era prima di:\n', ...f] : ['Filo vuole rimettere com\'era l\'ultimo cambio.'];
+        // Il cambio sta sulla prima riga: è lei a fare da bottone (#1619.5).
+        const base = f ? ['Rimettere com\'era prima di: ', ...f] : ['Rimettere com\'era l\'ultimo cambio.'];
         if (a && a._livelloCambio === 1) return base;
         return [...base, '\n\nTocca un\'impostazione di sicurezza, dei modelli o delle spese: conferma solo se l\'hai chiesto tu.'];
       },
@@ -1746,7 +1892,7 @@
         }
         if (p === 'prova_voce_sistema') return 'Far sentire la voce di riserva del sistema';
         if (p === 'ripristina_aspetto') {
-          return 'Riportare colori, caratteri e misure dell\'aspetto ai valori di serie. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.';
+          return 'Riportare colori (anche quello delle schede), caratteri e misure dell\'aspetto ai valori di serie. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.';
         }
         if (p === 'rifai_intervista') {
           return 'Ricominciare l\'intervista di benvenuto in una home nuova. Quella di prima resta da rileggere in Preferenze.';
@@ -1757,7 +1903,7 @@
           const f = frasiRipristino(a);
           if (!f.length) return 'Riportare le impostazioni ai valori di serie: lo sono già tutte';
           const base = [`Riportare ai valori di serie ${f.length === 1 ? 'un\'impostazione' : `${f.length} impostazioni`}:\n`, elenco(f),
-            '\n\nRestano le chiavi API, il registro dei modelli e l\'autonomia di Filo. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.'];
+            '\n\nRestano le chiavi API, i proxy, la chiave del controllo dei siti pericolosi, il registro dei modelli e l\'autonomia di Filo. Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio.'];
           if (a && a._ripristino && a._ripristino.livello === 1) return base;
           return [...base, '\n\nTocca impostazioni di sicurezza, dei modelli o delle spese: conferma solo se l\'hai chiesto tu.'];
         }
@@ -1801,8 +1947,13 @@
         if (!r || r.errore) return 2;
         // Dimenticato, torna solo riabbinandolo col dispositivo in mano (#2096). I preferiti sono solo un ordine.
         if (r.dimentica) return 3;
+        // #2396 — un dispositivo abbinato entra nel computer: una tastiera di un altro scriverebbe al posto dell'utente.
+        if (r.abbina) return 3;
+        if (r.cerca) return 1;
         // Il nome nel riquadro è solo un'etichetta di Filo (#2395): il sistema non lo vede.
         if (r.preferito != null || r.rinomina != null) return 1;
+        // #2398 — una scelta di Filo all'accensione, annullabile dal filo come ogni impostazione.
+        if (r.accensione !== undefined) return 1;
         if (r.gia === true) return 1;
         return r.acceso === false || (r.nome && r.collega === false) ? 2 : 1;
       },
@@ -1811,13 +1962,19 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.elenca) return 'Leggere i dispositivi Bluetooth abbinati';
+        if (r.cerca) return 'Cercare i dispositivi Bluetooth nuovi in vista';
+        if (r.nome && r.abbina) {
+          const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
+          return ['Abbinare e collegare col Bluetooth ', cit(chi), '\n\nUn dispositivo abbinato si collega da solo quando è vicino: abbina solo quelli che riconosci.'];
+        }
         if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
           // Il nome della riga della home distingue due omonimi; il vero accanto (#2395 r4).
           const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
-          return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato dalle impostazioni del sistema, col dispositivo pronto ad abbinarsi.'];
+          return ['Dimenticare il dispositivo Bluetooth ', cit(chi), '\n\nPer usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.'];
         }
         if (r.nome && r.preferito != null) return r.preferito ? ['Mettere fra i preferiti ', cit(nome)] : ['Togliere dai preferiti ', cit(nome)];
+        if (r.nome && r.accensione !== undefined) return ['Quando si accende ', cit(nome), `: ${global.SN_CONST.ACCESI_DETTI[r.accensione] || 'come per gli altri dispositivi'}`];
         if (r.nome && r.collega === false) {
           return ['Scollegare dal Bluetooth ', cit(a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome), '\n\nSe è una tastiera, un mouse o le cuffie che stai usando, smette di funzionare finché non lo ricolleghi.'];
         }
@@ -1834,8 +1991,11 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.nome && r.dimentica) return `Dimenticato «${nome}»`;
+        if (r.nome && r.abbina) return `Abbinato «${nome}»`;
+        if (r.cerca) return 'Cercati i dispositivi Bluetooth nuovi';
         if (r.nome && r.preferito != null) return r.preferito ? `«${nome}» fra i preferiti` : `«${nome}» tolto dai preferiti`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
+        if (r.nome && r.accensione !== undefined) return `Quando si accende «${nome}»: ${global.SN_CONST.ACCESI_DETTI[r.accensione] || 'come per gli altri dispositivi'}`;
         if (r.nome) return r.collega === false ? `Scollegato «${nome}» dal Bluetooth` : `Collegato «${nome}» col Bluetooth`;
         return r.acceso === false ? 'Bluetooth spento' : r.acceso === true ? 'Bluetooth acceso' : 'Bluetooth cambiato';
       },
@@ -1847,6 +2007,8 @@
         if (!r || r.errore) return 2;
         // Dimenticata, ci si ricollega solo con la password (#2096).
         if (r.dimentica) return 3;
+        // #2400 — il nome nella home è solo un'etichetta di Filo: il sistema non lo vede.
+        if (r.rinomina != null) return 1;
         if (r.gia === true) return 1;
         return r.acceso === false || !!r.nome ? 2 : 1;
       },
@@ -1854,12 +2016,14 @@
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
-        if (r.elenca) return 'Leggere le reti Wi-Fi che il computer conosce';
+        const chi = a && a._nomeMostrato ? `${a._nomeMostrato} (${nome})` : nome;
+        if (r.elenca) return 'Leggere le reti Wi-Fi conosciute e quelle in vista';
+        if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
-          return ['Dimenticare la rete Wi-Fi ', cit(nome), '\n\nPer ricollegarsi servirà di nuovo la password.'];
+          return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password.'];
         }
         if (r.nome) {
-          return ['Collegare il computer alla rete Wi-Fi ', cit(nome), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
+          return ['Collegare il computer alla rete Wi-Fi ', cit(chi), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
         }
         if (r.acceso === true) return 'Accendere il Wi-Fi';
         if (r.acceso === false) {
@@ -1871,6 +2035,7 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.nome && r.dimentica) return `Dimenticata la rete Wi-Fi «${nome}»`;
+        if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome) return `Collegato il computer alla rete Wi-Fi «${nome}»`;
         return r.acceso === false ? 'Wi-Fi spento' : r.acceso === true ? 'Wi-Fi acceso' : 'Wi-Fi cambiato';
       },
@@ -2354,7 +2519,7 @@
       const cartella = cartellaInFrase(a._cwd);
       const motivo = REGISTRY.ESEGUI_COMANDO.motivo(a);
       return R.comando({
-        comando: cmd, cartella, motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
+        comando: cmd, cartella: cartella ? cartella.citazione : '', motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
         bersagli: via, perSempre: cancellaColComando(a),
       });
     },
@@ -2457,5 +2622,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, riquadroFor, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, riquadroFor, cartellaInFrase, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

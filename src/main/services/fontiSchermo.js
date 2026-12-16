@@ -25,8 +25,8 @@ const richiesta = (dc, anteprima) => (tipi) => dc.getSources({ types: tipi, thum
 
 // Un tipo per richiesta (#778.2): su X11 schermi e finestre chiesti insieme tornavano vuoti quasi una volta su due, lo
 // schermo da solo mai. Una risposta vuota non è vera (ci sono sempre uno schermo e le finestre di Filo): si richiede, con
-// una pausa. Dove l'elenco è vuoto davvero (X senza gestore delle finestre) ogni richiesta di finestre costa tre secondi:
-// chi aspetta la risposta le chiede una volta (`volte: 1`). `prendi(tipi)`: la richiesta al sistema, o quella finta.
+// una pausa, per tutti; chi chiede decide solo quante volte (#778.4). Dove l'elenco è vuoto davvero (X senza gestore delle
+// finestre) ogni richiesta di finestre costa tre secondi. `prendi(tipi)`: la richiesta al sistema, o quella finta.
 async function perTipo(tipo, prendi, { volte = 1 + RIPROVE, pausaPrima = false } = {}) {
   let l = [];
   for (let i = 0; i < volte && !l.length; i++) {
@@ -41,11 +41,10 @@ function nomeSchermo(i, quanti) { return quanti > 1 ? `Schermo ${i + 1}` : 'Sche
 const immagine = (t) => { try { return t && !t.isEmpty() ? t.toDataURL() : ''; } catch (_) { return ''; } };
 
 // `proprie`: gli id delle finestre di Filo da non offrire. → { schermi, finestre }: [{ id, tipo, nome, anteprima, sorgente }]
-// Le finestre una volta sola: l'elenco lo aspetta chi sceglie.
 async function elenca({ anteprima, proprie = new Set(), capturer = null } = {}) {
   const prendi = richiesta(capturer || require('electron').desktopCapturer, anteprima);
   const sicura = (tipi) => Promise.resolve().then(() => prendi(tipi)).catch(() => []);
-  const [schermi, lista] = await Promise.all([perTipo('screen', sicura), perTipo('window', sicura, { volte: 1 })]);
+  const [schermi, lista] = await Promise.all([perTipo('screen', sicura), perTipo('window', sicura)]);
   return {
     schermi: schermi.map((f, i) => ({ id: f.id, tipo: 'schermo', nome: nomeSchermo(i, schermi.length), anteprima: immagine(f.thumbnail), sorgente: f })),
     finestre: lista.filter((f) => !proprie.has(f.id) && String(f.name || '').trim())

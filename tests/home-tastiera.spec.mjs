@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
@@ -17,6 +17,8 @@ async function casa(app) {
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
+  // Il tasto destro si dà alla scheda davanti: il menu sta nello strato sopra di lei (#1055.1).
+  await davanti(app, page);
   return page;
 }
 // Le schede aperte su un indirizzo: una pagina del mini server aperta dal doppio tocco.
@@ -139,6 +141,7 @@ test('una lettera ridata a un’altra cosa dice cosa apriva prima, dalle Prefere
   const page = await casa(app);
   await page.locator('#altro .dash-altro-app[data-id="impostazioni"]').click({ button: 'right' });
   await menuDi(page).scegli('Assegna una lettera');
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('y');
   await expect.poll(urlDi).toBe('impostazioni');
   await expect(page.locator('#dashFlash')).toContainText('«yy» nella home: Impostazioni (prima apriva example.com)');
@@ -224,6 +227,8 @@ test('dal tasto destro di un tasto gli do una lettera premendola, e due volte qu
   const page = await casa(app);
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });
   await menuDi(page).scegli('Assegna una lettera');
+  // La voce scelta nello strato parte quando la scheda ha ripreso il fuoco (#1055.1): la lettera si dà dopo l'invito.
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('c');
   await expect.poll(() => lettere(app)).toEqual([{ lettera: 'c', tasto: 'cerca' }]);
   await expect(page.locator('#altro .dash-altro-app[data-id="cerca"]')).toHaveAttribute('title', /cc$/);
@@ -239,6 +244,7 @@ test('dal tasto destro di un tasto gli do una lettera premendola, e due volte qu
   // Cambiata dal suo tasto destro, la vecchia lettera non vale più.
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });
   await menuDi(page).scegli('Cambia lettera (cc)');
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('f');
   await expect.poll(() => lettere(app)).toEqual([{ lettera: 'f', tasto: 'cerca' }]);
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });

@@ -75,8 +75,8 @@ async function chiama(messages, n, chiamate = null) {
   } finally { globalThis.fetch = orig; }
 }
 
-const sezioniDi = ({ profilo = 'Si chiama Mario.', lezioni = '', schede = '1. Gmail', sistema = 'linux' } = {}) => TV.sezioniUtente({
-  sistema, capacita: CAPS, profilo, lezioni, stile: 'Rispondi asciutto.', files: '(nessuno)',
+const sezioniDi = ({ profilo = 'Si chiama Mario.', preferenze = '', schede = '1. Gmail', sistema = 'linux' } = {}) => TV.sezioniUtente({
+  sistema, capacita: CAPS, profilo, preferenze, stile: 'Rispondi asciutto.', files: '(nessuno)',
   statoSezioni: [{ chiave: 'TAB APERTE', testo: `TAB APERTE\n${schede}` }, { chiave: 'PROCESSI ATTIVI', testo: 'PROCESSI ATTIVI\n(nessuno)' }],
 });
 
@@ -207,22 +207,29 @@ test('l\'intervista sta solo nella domanda del suo turno: il turno dopo, in un\'
   assert.equal(json(due.messages.slice(0, uno.messages.length - 1)), json(uno.messages.slice(0, -1)));
 });
 
-// #590 — l'esito che la scheda ha visto cambiare dopo il turno vale più del giro com'era: la pagina aperta che più tardi
-// si sposta da sé su un sito bloccato non arriva al modello come aperta.
-test('un\'apertura che si sposta dopo il turno su un sito bloccato: il turno torna con l\'esito della scheda, non col giro', async () => {
+// #590, #1562.1 — l'esito che la scheda ha visto cambiare dopo il turno non riscrive il turno: la pagina aperta che più
+// tardi si sposta da sé su un sito bloccato arriva in coda, nella domanda dopo, una volta sola.
+test('un\'apertura che si sposta dopo il turno su un sito bloccato: il giro resta com\'era e la domanda dopo lo dice', async () => {
   azzera();
   await turno({ testo: 'apri quel link', minutiFa: 30, giro: 'Eseguita: Aprire http://accorcia.test/lento.' });
   await Chats.append('ab12', { role: 'user', text: 'si è aperta?', ts: fa(20) });
   const naviga = { type: 'NAVIGA', url: 'http://accorcia.test/lento', _callId: 'c1', _executed: true };
   const storia = (azione) => [{ role: 'user', text: 'apri quel link' }, { role: 'filo', text: 'Risposta apri quel link.', actions: [azione] }];
   const osserva = (azioni) => (azioni.some((a) => a && a._output && a._output.dopo) ? 'SPOSTATA SU UN SITO BLOCCATO' : 'APERTA');
-  const tratto = async (s) => (await Contesto.componi({ chatId: 'ab12', userMessage: 'si è aperta?', storia: s, tetti: TETTI, osserva, incognito: false }))
-    .messaggi.map(testoDi).join('\n');
-  const comEra = await tratto(storia(naviga));
-  assert.match(comEra, /Eseguita: Aprire/, 'senza un esito cambiato il turno non torna col suo giro');
-  const fermata = await tratto(storia({ ...naviga, _executed: false, _output: { blocked: 'site', host: 'blocked.test', dopo: true } }));
-  assert.match(fermata, /SPOSTATA SU UN SITO BLOCCATO/);
-  assert.doesNotMatch(fermata, /Eseguita: Aprire/, 'il modello ha davanti la pagina come aperta');
+  const richiesta = async (s) => {
+    const c = await Contesto.componi({ chatId: 'ab12', userMessage: 'si è aperta?', storia: s, tetti: TETTI, osserva, incognito: false });
+    return { tratto: c.messaggi, domanda: testoDi(c.domanda({})) };
+  };
+  const comEra = await richiesta(storia(naviga));
+  assert.match(comEra.tratto.map(testoDi).join('\n'), /Eseguita: Aprire/, 'senza un esito cambiato il turno non torna col suo giro');
+  assert.doesNotMatch(comEra.domanda, /SPOSTATA/);
+  const fermata = await richiesta(storia({ ...naviga, _executed: false, _output: { blocked: 'site', host: 'blocked.test', dopo: true } }));
+  assert.equal(json(fermata.tratto), json(comEra.tratto), 'il turno già mandato è stato riscritto');
+  assert.match(fermata.domanda, /Dopo la tua risposta \[[^\]]+chat ab12\]:\nSPOSTATA SU UN SITO BLOCCATO/);
+  // Detta una volta: rimandata («Riprova») la domanda la tiene, e non entra in un'altra.
+  const ancora = await richiesta(storia({ ...naviga, _executed: false, _output: { blocked: 'site', host: 'blocked.test', dopo: true } }));
+  assert.equal(ancora.domanda, fermata.domanda);
+  assert.equal(ancora.domanda.match(/SPOSTATA/g).length, 1);
 });
 
 test('un messaggio già mandato torna com\'era: la riga dell\'Editor che continua, un messaggio lunghissimo', async () => {
@@ -271,24 +278,24 @@ test('quello che succede fra due messaggi entra davanti al messaggio dopo, e ci 
 test('il CONTESTO resta fermo: una sezione cambiata arriva nella domanda, e al turno dopo è ancora lì', async () => {
   azzera();
   const uno = await turno({ testo: 'ciao', minutiFa: 30 });
-  const due = await turno({ testo: 'apro YouTube', minutiFa: 20, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', lezioni: '- Non beve caffè.' }) });
+  const due = await turno({ testo: 'apro YouTube', minutiFa: 20, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', preferenze: '- Non beve caffè.' }) });
   assert.equal(due.messages[0].content, uno.messages[0].content, 'il CONTESTO è stato riscritto per un cambio');
   const domanda = testoDi(due.messages.at(-1));
   assert.match(domanda, /Cambiato da quando è stato scritto il CONTESTO/);
   assert.match(domanda, /2\. YouTube/);
   assert.match(domanda, /MEMORIA, righe nuove[\s\S]*Non beve caffè\./);
   assert.ok(domanda.indexOf('<<<MEMORIA_FILO>>>') < domanda.indexOf('Non beve caffè.'), 'la memoria nuova arriva fuori dalla sua busta');
-  const tre = await turno({ testo: 'ok', minutiFa: 10, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', lezioni: '- Non beve caffè.' }) });
+  const tre = await turno({ testo: 'ok', minutiFa: 10, sezioni: sezioniDi({ schede: '1. Gmail\n2. YouTube', preferenze: '- Non beve caffè.' }) });
   assert.equal(json(tre.messages.slice(0, due.messages.length)), json(due.messages));
   assert.doesNotMatch(testoDi(tre.messages.at(-1)), /Cambiato da quando/, 'una sezione già detta torna a ogni messaggio');
 });
 
 test('una riga della memoria tolta rifà la fotografia: non resta davanti al modello, nemmeno nei messaggi di prima', async () => {
   azzera();
-  await turno({ testo: 'ciao', minutiFa: 40, sezioni: sezioniDi({ lezioni: '- Vive a Lisbona.' }) });
-  const due = await turno({ testo: 'ok', minutiFa: 30, sezioni: sezioniDi({ lezioni: '- Vive a Lisbona.\n- Ha un gatto.' }) });
+  await turno({ testo: 'ciao', minutiFa: 40, sezioni: sezioniDi({ preferenze: '- Vive a Lisbona.' }) });
+  const due = await turno({ testo: 'ok', minutiFa: 30, sezioni: sezioniDi({ preferenze: '- Vive a Lisbona.\n- Ha un gatto.' }) });
   assert.match(testoDi(due.messages.at(-1)), /Ha un gatto/);
-  const tre = await turno({ testo: 'dimentica Lisbona', minutiFa: 20, sezioni: sezioniDi({ lezioni: '- Ha un gatto.' }) });
+  const tre = await turno({ testo: 'dimentica Lisbona', minutiFa: 20, sezioni: sezioniDi({ preferenze: '- Ha un gatto.' }) });
   const tutto = tre.messages.map(testoDi).join('\n');
   assert.doesNotMatch(tutto, /Lisbona\./, 'la riga dimenticata è ancora davanti al modello');
   assert.match(tre.messages[0].content, /Ha un gatto/);

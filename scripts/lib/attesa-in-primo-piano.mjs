@@ -1,5 +1,5 @@
-// Il gancio PreToolUse di Bash e PowerShell (#3055): rifiuta le due attese in primo piano che tengono il turno fermo
-// oltre la vita della cache, il timeout oltre il tetto e l'attesa scritta nella shell. Non esce mai diverso da 0.
+// Il gancio PreToolUse di Bash, PowerShell e Agent (#3055): rifiuta le attese in primo piano che tengono il turno fermo
+// oltre la vita della cache (timeout oltre il tetto, attesa scritta nella shell, aspetta ripetuto). Non esce mai diverso da 0.
 // Regole: tests/unit/attesaInPrimoPiano.test.mjs; il gancio è .claude/hooks/attesa-in-primo-piano.sh.
 
 import { readFileSync } from 'node:fs';
@@ -48,16 +48,67 @@ export function attesaScritta(comando) {
   return '';
 }
 
+// Un sotto-agente in primo piano tiene fermo chi lo lancia finché torna, senza tetto: uno lanciato per aspettare è
+// un'attesa oltre la cache che nessun timeout ferma (#3165).
+export const STRUMENTI_AGENTE = Object.freeze(['Agent', 'Task']);
+const DESCRIZIONE_ATTESA = /(?:^|[^\p{L}])(?:wait|await|poll|aspett|attend)/iu;
+const ASPETTA_DEL_CANALE = /routine-channel\.mjs["']?\s+aspetta\b/;
+
+/** Quante volte il comando lancia l'aspetta del canale. PURA. */
+export function aspettaNelComando(comando) {
+  return (String(comando || '').match(new RegExp(ASPETTA_DEL_CANALE.source, 'g')) || []).length;
+}
+
+// Il percorso dell'aspetta sta fra virgolette, quindi si conta sul comando intero; il ciclo si cerca senza apici.
+const CICLO = /(?:^|[\s;&|({])(?:while|until|for|foreach)\b/i;
+
+/**
+ * Un aspetta del canale ripetuto nella stessa chiamata, come lo dice il rifiuto, o '' se non c'è: ognuno esce da sé
+ * entro la sua fetta, ma due di fila o uno in un ciclo sommano le fette oltre il tetto (#3247: 401 s, mai spostate). PURA.
+ */
+export function aspettaRipetuto(comando) {
+  const n = aspettaNelComando(comando);
+  if (n > 1) return `${n} comandi aspetta`;
+  if (n === 1 && CICLO.test(SENZA_APICI(String(comando)))) return 'un comando aspetta in un ciclo';
+  return '';
+}
+
+/** Il perché del rifiuto di un aspetta ripetuto nella stessa chiamata. PURA. */
+export function motivoAspettaRipetuto(cosa) {
+  return `Chiamata rifiutata: ${cosa} nella stessa chiamata. Ognuno aspetta fino alla sua fetta, che sta sotto il tetto `
+    + `di ${ATTESA_BLOCCANTE_MAX_S} s; ripetuti si sommano oltre, la cache scade e il turno dopo riscrive il contesto `
+    + 'intero (#3247). Lancia l\'aspetta da solo, una volta per chiamata (niente ||, ; o cicli che lo rilanciano): se '
+    + 'esce 5, rilancialo nella chiamata dopo, ed è quel turno a tenere viva la cache.';
+}
+
+/** Se la chiamata di un sotto-agente è un'attesa: dalla descrizione o dal comando aspetta nel compito. PURA. */
+export function agenteCheAspetta(ti) {
+  const t = ti && typeof ti === 'object' ? ti : {};
+  return DESCRIZIONE_ATTESA.test(String(t.description || '')) || ASPETTA_DEL_CANALE.test(String(t.prompt || ''));
+}
+
+/** Il perché del rifiuto di un sotto-agente lanciato per aspettare. PURA. */
+export function motivoAgenteCheAspetta() {
+  return 'Chiamata rifiutata: un sotto-agente in primo piano che aspetta tiene fermo il tuo turno per tutta l\'attesa, '
+    + 'senza tetto, e oltre i cinque minuti la cache scade (#2793, #3165). L\'attesa la fai tu: ' + STRADA
+    + ' Se dopo l\'attesa serve un sotto-agente, lancialo allora.';
+}
+
 /** La risposta del gancio a una chiamata, o null se passa. PURA. */
 export function decidiAttesa(input) {
-  if (!input || typeof input !== 'object' || !STRUMENTI_SHELL.includes(input.tool_name)) return null;
+  if (!input || typeof input !== 'object') return null;
+  const agente = STRUMENTI_AGENTE.includes(input.tool_name);
+  if (!agente && !STRUMENTI_SHELL.includes(input.tool_name)) return null;
   const ti = input.tool_input && typeof input.tool_input === 'object' ? input.tool_input : {};
   if (ti.run_in_background === true || ti.run_in_background === 'true') return null;
   const nega = (motivo) => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: motivo } });
+  if (agente) return agenteCheAspetta(ti) ? nega(motivoAgenteCheAspetta()) : null;
   const ms = Number(ti.timeout);
   if (Number.isFinite(ms) && ms > ATTESA_BLOCCANTE_MAX_S * 1000) return nega(motivoRifiuto(ms));
   const scritta = attesaScritta(ti.command);
-  return scritta ? nega(motivoAttesaScritta(scritta)) : null;
+  if (scritta) return nega(motivoAttesaScritta(scritta));
+  const ripetuto = aspettaRipetuto(ti.command);
+  return ripetuto ? nega(motivoAspettaRipetuto(ripetuto)) : null;
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));

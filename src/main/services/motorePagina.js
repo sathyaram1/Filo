@@ -16,9 +16,13 @@ const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
 
+// Le regole fisse e le due regole comuni sui campi (è una ricerca? è l'utente di un accesso?), ricopiate come testo.
 let sorgenteRegole = null;
 function regole() {
-  if (sorgenteRegole == null) sorgenteRegole = fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'agirePagina.js'), 'utf8');
+  if (sorgenteRegole == null) {
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js']
+      .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
+  }
   return sorgenteRegole;
 }
 // Il riconoscimento della carta che la regola dei campi segreti vuole accanto, come in campiNeiRiquadri.js.
@@ -30,9 +34,11 @@ let etichette = null;
 const etichetteSegrete = () => (etichette == null ? (etichette = globalThis.SN_CAMPI_SEGRETI.etichette()) : etichette);
 
 // Gira dentro la pagina, nel mondo isolato: tutto quello che usa sta qui dentro (si ricopia come testo). Cosa si vede lo
-// dice la regola della lettura (`regoleVisibilita`, pageRead.js), quali campi sono segreti quella comune (campiSegreti.js).
+// dice la regola della lettura (`regoleVisibilita`, visibilePagina.js), quali campi sono segreti quella comune (campiSegreti.js).
 function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etichetteSegrete) {
   const R = globalThis.SN_AGIRE_PAGINA;
+  const RIC = globalThis.SN_RICERCA_CAMPO;
+  const ACC = globalThis.SN_CAMPO_ACCESSO;
   const S = globalThis.__filoMotore || (globalThis.__filoMotore = { rif: [null], di: new WeakMap() });
   if (!Array.isArray(S.scritti)) S.scritti = [];
   if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
@@ -41,7 +47,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
   const nascosto = (el) => {
     const cs = stile(el);
-    return !!cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs));
+    return !!cs && V.spento(cs);
   };
   const tag = (el) => String(el.tagName || '').toLowerCase();
   const tipoDi = (el) => String(el.getAttribute('type') || '').toLowerCase();
@@ -80,23 +86,52 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
   const segreto = (c) => { try { return !!(S.segreti && S.segreti.campoSegreto(c)); } catch (_) { return false; } };
-  const datiCampo = (c) => ({
-    tipo: tag(c) === 'input' ? (tipoDi(c) || 'text') : tag(c),
-    auto: String(c.getAttribute('autocomplete') || ''),
-    nome: `${c.getAttribute('name') || ''} ${c.id || ''} ${c.getAttribute('placeholder') || ''} ${c.getAttribute('aria-label') || ''}`.trim(),
-    visibile: !nascosto(c),
-    segreto: segreto(c),
-  });
+  const datiCampo = (c) => {
+    const acc = ACC.trattiDi(c);
+    return {
+      tipo: tag(c) === 'input' ? (tipoDi(c) || 'text') : tag(c),
+      auto: String(c.getAttribute('autocomplete') || ''),
+      nome: `${c.getAttribute('name') || ''} ${c.id || ''} ${c.getAttribute('placeholder') || ''} ${c.getAttribute('aria-label') || ''}`.trim(),
+      visibile: !nascosto(c),
+      segreto: segreto(c),
+      ricerca: (() => { try { return RIC.eRicerca(RIC.trattiDi(c)); } catch (_) { return false; } })(),
+      accesso: acc ? ACC.tipoDiAccesso(acc, location.hostname) : '',
+    };
+  };
   const moduloDi = (el) => (el.form || (el.closest && el.closest('form')) || null);
-  // I campi in cui Filo ha scritto e che tengono ancora un valore, nello stesso modulo di `el` (o fuori da ogni modulo).
-  const scrittiAccanto = (el) => {
-    const f = moduloDi(el);
+  const campiDi = (form) => Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo);
+  const datiModulo = (form) => (form ? {
+    metodo: String(form.getAttribute('method') || 'get').toLowerCase(),
+    azione: String(form.action || ''),
+    ruolo: String(form.getAttribute('role') || ''),
+    campi: campiDi(form),
+    senzaInvio: !form.querySelector('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]'),
+    pulsanti: Array.from(form.querySelectorAll('button, input[type="submit" i], input[type="button" i]')).slice(0, 10)
+      .map((b) => corto(b.value || b.innerText || b.textContent || '', 40)),
+  } : null);
+  // Quello che Filo ha scritto in tutta la pagina e tiene ancora un valore, tranne `el` stesso e le ricerche: dati che
+  // un clic qualunque può mandare al sito.
+  const scrittiInSospeso = (el) => {
     S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected; });
     return S.scritti.map((r) => r.deref())
-      .filter((c) => moduloDi(c) === f && String((c.isContentEditable ? c.innerText : c.value) || '').trim())
-      .map(datiCampo);
+      .filter((c) => c !== el && String((c.isContentEditable ? c.innerText : (/^(checkbox|radio)$/.test(tipoDi(c)) ? (c.checked ? 'x' : '') : c.value)) || '').trim())
+      .filter((c) => { const f = moduloDi(c); return !(f && R.moduloDiRicerca(datiModulo(f))); })
+      .map(datiCampo)
+      .filter((d) => !d.ricerca);
   };
+  // Partito col sì, esce dal sospeso solo quello che il clic ha potuto mandare: il modulo inviato, o tutto con un clic che
+  // non invia un modulo (un link, un pulsante fuori). Il sì a una scelta non dice se è partito altro: non toglie niente.
+  const partiti = (el, tr) => {
+    if (tr.campo) return;
+    if (!tr.inviaModulo) { S.scritti = []; return; }
+    const f = moduloDi(el);
+    S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && moduloDi(c) !== f; });
+  };
+  const PREZZO_OVUNQUE = new RegExp(R.PREZZO_TESTO.source, 'gi');
   const prezzoIn = (s) => { const m = R.PREZZO_TESTO.exec(String(s || '')); return m ? m[0].trim().slice(0, 40) : ''; };
+  // Un'espressione sua: `match` azzera `lastIndex`, e prezziIn scorre PREZZO_OVUNQUE mentre conta.
+  const PREZZI_DA_CONTARE = new RegExp(R.PREZZO_TESTO.source, 'gi');
+  const quantiPrezzi = (s) => (String(s || '').match(PREZZI_DA_CONTARE) || []).length;
   // Un prezzo che non è quello da pagare: barrato, o nella testata, nel menu, nel piede della pagina.
   const FUORI = 's, del, strike, header, nav, footer, [role="banner"], [role="navigation"], [role="contentinfo"]';
   const barrato = (x) => {
@@ -106,34 +141,69 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return false;
   };
-  // Il prezzo scritto più vicino al pulsante, prima di lui (poi dopo): il più piccolo elemento che lo contiene intero.
-  const prezzoVicino = (el, contenitore) => {
-    const prima = [];
-    const dopo = [];
-    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 6000)) {
-      if (x === el || (x.contains && x.contains(el)) || !prezzoIn(x.textContent)) continue;
-      if (Array.from(x.children).some((c) => prezzoIn(c.textContent))) continue;
-      if ((x.closest && x.closest(FUORI)) || nascosto(x) || barrato(x)) continue;
-      (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? prima : dopo).push(x);
-    }
-    const x = prima.length ? prima[prima.length - 1] : dopo[0];
-    return x ? prezzoIn(x.textContent) : '';
+  // Il prezzo di una voce da scegliere («Express 9,90 €» accanto alla sua opzione) è il costo di quella scelta, non
+  // l'importo da pagare: senza, un modulo di pagamento col riepilogo accanto dava allo scontrino la spedizione.
+  const diUnaScelta = (x) => {
+    const s = x.closest && x.closest('label, option, [role="radio"], [role="option"], [role="menuitemradio"]');
+    if (!s) return false;
+    if (tag(s) !== 'label') return true;
+    const c = s.control || s.querySelector('input');
+    return !!c && /^(radio|checkbox)$/.test(tipoDi(c));
   };
+  // Ogni prezzo scritto in `radice`, con la sua riga: le parole prima di lui nello stesso testo o, se lì non ce ne sono,
+  // l'antenato più grande che contiene solo lui («<td>Totale</td><td>55,80 €</td>»). Il genere lo dà la regola fissa.
+  const prezziIn = (radice, el) => {
+    const out = [];
+    const w = document.createTreeWalker(radice, NodeFilter.SHOW_TEXT);
+    for (let nodo = w.nextNode(), i = 0; nodo && i < 20000 && out.length < 200; nodo = w.nextNode(), i++) {
+      const t = nodo.nodeValue || '';
+      if (!/\d/.test(t) || !prezzoIn(t)) continue;
+      const padre = nodo.parentElement;
+      if (!padre || el.contains(padre) || (padre.closest && padre.closest(FUORI)) || nascosto(padre) || barrato(padre)) continue;
+      const prima = !!(padre.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const opzione = diUnaScelta(padre);
+      PREZZO_OVUNQUE.lastIndex = 0;
+      let inizio = 0;
+      for (let m = PREZZO_OVUNQUE.exec(t); m; m = PREZZO_OVUNQUE.exec(t)) {
+        const fine = m.index + m[0].length;
+        let riga = t.slice(inizio, fine);
+        inizio = fine;
+        if (!/\p{L}{3}/u.test(riga.replace(/\b(eur|euro|usd|gbp|chf|jpy|yen)\b/gi, ''))) {
+          for (let a = padre, k = 0; a && a !== radice.parentElement && k < 6; a = a.parentElement, k++) {
+            const tx = String(a.textContent || '');
+            if (quantiPrezzi(tx) !== 1 || tx.length > 200) break;
+            riga = tx;
+          }
+        }
+        out.push({ prezzo: m[0].trim().slice(0, 40), genere: opzione ? 'escluso' : R.generePrezzo(riga), prima });
+      }
+    }
+    return out;
+  };
+  // Il più vicino al pulsante del genere voluto: prima di lui, se no il primo dopo.
+  const vicino = (lista, genere) => {
+    const g = lista.filter((p) => p.genere === genere);
+    const prima = g.filter((p) => p.prima);
+    const x = prima.length ? prima[prima.length - 1] : g.find((p) => !p.prima);
+    return x ? x.prezzo : '';
+  };
+  // In ordine di fiducia: il prezzo scritto sul pulsante, il totale vicino, il prezzo dichiarato dalla pagina, il prezzo
+  // vicino; poi gli stessi in tutta la pagina. Subtotali, spedizioni, risparmi e barrati non entrano.
   const prezzi = (el) => {
     const out = [];
     const metti = (s) => { const p = prezzoIn(s); if (p && !out.includes(p)) out.push(p); };
     metti(etichettaDi(el));
     const contenitore = (el.closest && (el.closest('form') || el.closest('section, article, aside, [class*="summary" i], [class*="total" i]'))) || document.body;
-    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 4000)) {
-      if (x.children.length > 3) continue;
-      const t = String(x.textContent || '');
-      if (/\b(totale|total|importo|da pagare|order total|subtotal|subtotale)\b/i.test(t)) metti(t);
-      if (out.length >= 4) break;
-    }
+    const qui = contenitore ? prezziIn(contenitore, el) : [];
+    metti(vicino(qui, 'totale'));
     const meta = document.querySelector('meta[property="product:price:amount"], meta[property="og:price:amount"], [itemprop="price"]');
     if (meta) metti(`${meta.getAttribute('content') || meta.textContent || ''} ${(document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"], [itemprop="priceCurrency"]') || { getAttribute: () => '' }).getAttribute('content') || ''}`);
-    if (!out.length) metti(prezzoVicino(el, contenitore));
-    if (!out.length && contenitore !== document.body && document.body) metti(prezzoVicino(el, document.body));
+    metti(vicino(qui, 'altro'));
+    if (contenitore !== document.body && document.body) {
+      const tutta = prezziIn(document.body, el);
+      metti(vicino(tutta, 'totale'));
+      metti(vicino(tutta, 'altro'));
+    }
     return out.slice(0, 6);
   };
   const tratti = (el) => {
@@ -149,15 +219,13 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       testo: corto(etichettaDi(el), 200),
       valore: t === 'input' && /^(submit|button)$/.test(tipoDi(el)) ? corto(el.value, 100) : '',
       href: t === 'a' ? String(el.href || '') : '',
+      gestore: el.hasAttribute('onclick') || /^button$/i.test(String(el.getAttribute('role') || '')),
+      scarica: el.hasAttribute('download'),
+      espande: t === 'summary' || el.hasAttribute('aria-expanded'),
+      titolo: corto(document.title, 200),
       campo: campo(el) || (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) ? datiCampo(el) : null,
-      modulo: form ? {
-        metodo: String(form.getAttribute('method') || 'get').toLowerCase(),
-        azione: String(form.action || ''),
-        ruolo: String(form.getAttribute('role') || ''),
-        campi: Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo),
-        senzaInvio: !form.querySelector('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]'),
-      } : null,
-      scritti: scrittiAccanto(el),
+      modulo: datiModulo(form),
+      scritti: scrittiInSospeso(el),
       alCambio: (campo(el) || /^(checkbox|radio)$/.test(tipoDi(el))) && (alCambio(el) || (form && ['onchange', 'oninput'].some((a) => form.hasAttribute(a)))),
       inviaModulo: !!form && ((t === 'button' && (tipoDi(el) === '' || tipoDi(el) === 'submit')) || (t === 'input' && /^(submit|image)$/.test(tipoDi(el)))),
       campiPagina,
@@ -194,16 +262,14 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const pezzi = [];
     let n = 0;
     let tagliata = false;
-    const BLOCCO = /^(address|article|aside|blockquote|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tr|ul|br)$/;
+    const moduli = new Map();
+    const BLOCCO =/^(address|article|aside|blockquote|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tr|ul|br)$/;
     const SALTA = /^(script|style|noscript|template|svg|canvas|head|meta|link|picture|datalist|option)$/;
     const scrivi = (s) => { if (n > 400000) { tagliata = true; return; } pezzi.push(s); n += s.length; };
     const descrivi = (el) => {
       const t = tag(el);
       const r = rifDi(el);
       const et = corto(etichettaDi(el), 120);
-      const tr = { campo: campo(el) ? datiCampo(el) : null, modulo: null };
-      const form = el.form || (el.closest && el.closest('form'));
-      if (form) tr.modulo = { campi: Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo) };
       if (t === 'video' || t === 'audio') {
         return `[${r} ${t === 'video' ? 'video' : 'audio'}: ${!el.paused && !el.ended ? 'in riproduzione' : 'fermo'} ${durata(el.currentTime)} di ${durata(el.duration)}]`;
       }
@@ -215,7 +281,9 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
         return `[${r} ${tipoDi(el) === 'radio' ? 'opzione' : 'casella'} «${et}»: ${el.checked ? 'scelta' : 'non scelta'}]`;
       }
       if (campo(el)) {
-        if (R.credenziale(tr)) return `[${r} campo riservato «${et}»: Filo non lo compila, lo scrive l'utente]`;
+        const f = moduloDi(el);
+        if (f && !moduli.has(f)) moduli.set(f, datiModulo(f));
+        if (R.credenziale({ campo: datiCampo(el), modulo: f ? moduli.get(f) : null, url: location.href, titolo: document.title })) return `[${r} campo riservato «${et}»: Filo non lo compila, lo scrive l'utente]`;
         const v = el.isContentEditable ? el.innerText : el.value;
         return `[${r} campo${et ? ` «${et}»` : ''}${v ? `: «${corto(v, 80)}»` : ': vuoto'}]`;
       }
@@ -233,7 +301,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const t = tag(nodo);
       if (SALTA.test(t)) return;
       const cs = stile(nodo);
-      if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs))) return;
+      if (cs && V.spento(cs)) return;
       if (t === 'iframe' || t === 'frame') {
         let doc = null;
         try { doc = nodo.contentDocument; } catch (_) {}
@@ -301,6 +369,78 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       giro();
     });
   }
+  // #757 — quello che copre il contenuto (strati fissi, dialoghi) e i comandi che lo chiudono o espandono il testo.
+  // Solo etichette di chiusura o di espansione: chi clicca è `clicca` con costo zero, quindi mai invii né accessi.
+  if (op === 'coperture') {
+    const vw = Math.max(1, window.innerWidth || 0);
+    const vh = Math.max(1, window.innerHeight || 0);
+    const COOKIE = /cookie|consens|consent|gdpr|tracciament|tracking|privacy/i;
+    const SEGNO = /modal|overlay|popup|pop-up|consent|cookie|gdpr|paywall|interstitial|newsletter|banner|dialog/i;
+    const RIFIUTA = /^(?:rifiuta(?: tutt[io])?(?: i cookie)?|rifiuto|reject(?: all)?(?: cookies)?|decline(?: all)?|nega(?: tutt[io])?|non accetto|solo (?:i )?(?:cookie )?(?:necessari|essenziali|tecnici)|only (?:necessary|essential)(?: cookies)?|necessary only|continua senza accettare|continue without accepting|usa solo i cookie necessari)$/;
+    const CHIUDE = /^(?:×|✕|✖|x|chiudi|close|dismiss|no,? grazie|no thanks|non ora|not now|più tardi|maybe later|later|salta|skip|continua|continue|ok|okay|ho capito|capito|got it)$/;
+    const ACCETTA = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
+    const ESPANDE = /^(?:continua a leggere|leggi (?:tutto|di più|l'articolo(?: completo)?|ancora|il resto)|mostra (?:tutto|di più|altro|il resto)|vedi (?:tutto|di più|altro)|read more|continue reading|keep reading|show more|see more|view more|espandi|expand)$/;
+    const norma = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"«»'.!:,…›»→-]+|[\s"«»'.!:,…›»→-]+$/g, '').trim();
+    const area = (x) => {
+      const r = x.getBoundingClientRect();
+      return (Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0))) / (vw * vh);
+    };
+    const stessoDocumento = (a) => {
+      const h = String(a.getAttribute('href') || '');
+      if (!h || h.startsWith('#') || /^javascript:/i.test(h)) return true;
+      try { const u = new URL(a.href); return u.origin + u.pathname + u.search === location.origin + location.pathname + location.search; } catch (_) { return false; }
+    };
+    const cliccabili = (radice) => Array.from(radice.querySelectorAll('button, a, [role="button"], input[type="button" i], input[type="submit" i], [onclick], [aria-label]'))
+      .filter((x) => !nascosto(x) && (stile(x) || {}).visibility === 'visible' && (tag(x) !== 'a' || stessoDocumento(x)));
+    const strati = [];
+    for (const x of Array.from(document.querySelectorAll('body *')).slice(0, 12000)) {
+      if (strati.some((s) => s.contains(x))) continue;
+      const cs = stile(x);
+      if (!cs) continue;
+      const ruolo = String(x.getAttribute('role') || '');
+      const dialogo = /^(dialog|alertdialog)$/.test(ruolo) || x.getAttribute('aria-modal') === 'true' || (tag(x) === 'dialog' && x.open);
+      if (!dialogo && !/fixed|sticky/.test(cs.position)) continue;
+      if (nascosto(x) || cs.visibility !== 'visible') continue;
+      const testo = String(x.innerText || '').replace(/\s+/g, ' ').trim();
+      const a = area(x);
+      if (!testo && a < 0.3) continue;
+      const segnato = dialogo || SEGNO.test(`${x.id} ${typeof x.className === 'string' ? x.className : ''}`) || COOKIE.test(testo);
+      if (!segnato && a < 0.15) continue;
+      strati.push(x);
+    }
+    const S2 = S.provati || (S.provati = new WeakSet());
+    const candidati = [];
+    const datiStrati = [];
+    for (const x of strati) {
+      const testo = String(x.innerText || '').replace(/\s+/g, ' ').trim();
+      const cookie = COOKIE.test(testo);
+      const dialogo = /^(dialog|alertdialog)$/.test(String(x.getAttribute('role') || '')) || x.getAttribute('aria-modal') === 'true' || tag(x) === 'dialog';
+      // Un avviso è corto e dice di sé cos'è; un'intera app posata in un riquadro fisso è la pagina, non un avviso. Si
+      // prova a chiudere anche un riquadro senza nome che copre mezza pagina, ma solo un avviso fa dire «ho visto solo quello».
+      const segnato = cookie || dialogo || SEGNO.test(`${x.id} ${typeof x.className === 'string' ? x.className : ''}`);
+      const avviso = testo.length < 2500 && segnato;
+      datiStrati.push({ lunghezza: testo.length, cookie, avviso, area: Math.round(area(x) * 100) / 100 });
+      if (testo.length >= 2500 || (!segnato && area(x) < 0.4)) continue;
+      let scelto = null;
+      let peso = 0;
+      for (const c of cliccabili(x)) {
+        if (S2.has(c)) continue;
+        const l = norma(etichettaDi(c));
+        if (!l || l.length > 60) continue;
+        const p = RIFIUTA.test(l) ? 4 : (CHIUDE.test(l) || /^(chiudi|close|dismiss)\b/.test(l)) ? 3 : ACCETTA.test(l) ? 2 : 0;
+        if (p > peso) { peso = p; scelto = c; }
+      }
+      if (scelto) { S2.add(scelto); candidati.push({ rif: rifDi(scelto), etichetta: corto(etichettaDi(scelto), 60), genere: 'chiude' }); }
+    }
+    for (const c of cliccabili(document.body || document.documentElement).slice(0, 3000)) {
+      if (S2.has(c) || strati.some((s) => s.contains(c))) continue;
+      if (!ESPANDE.test(norma(etichettaDi(c)))) continue;
+      S2.add(c);
+      candidati.push({ rif: rifDi(c), etichetta: corto(etichettaDi(c), 60), genere: 'espande' });
+      if (candidati.length >= 12) break;
+    }
+    return { ok: true, url: location.href, strati: datiStrati, candidati };
+  }
   const el = elemento(cmd.rif);
   if (!el) return { ok: false, errore: 'rif' };
   const tr = tratti(el);
@@ -314,6 +454,11 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const p = el.paused ? el.play() : (el.pause(), null);
       return Promise.resolve(p).then(() => ({ ok: true, giudizio: g }), (e) => ({ ok: false, errore: 'media', dettaglio: String(e && e.message || e) }));
     }
+    // Con dati in sospeso un link verso un'altra pagina si segue senza il clic: nessuno script della pagina lo vede.
+    if (g.perche === 'link diretto') {
+      location.assign(el.href);
+      return { ok: true, giudizio: g };
+    }
     try { el.scrollIntoView({ block: 'center' }); } catch (_) {}
     try { el.focus({ preventScroll: true }); } catch (_) {}
     const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
@@ -321,19 +466,21 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       try { el.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
     }
     el.click();
-    // Il modulo è partito col sì: quello che Filo ci aveva scritto non rende più un invio ogni altro pulsante.
-    if (g.costo > 0 && g.genere !== 'carrello') {
-      const f = moduloDi(el);
-      S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected && moduloDi(c) !== f; });
-    }
+    // Una scelta fatta senza sì è un dato in sospeso come un testo scritto.
+    if (g.costo > 0 && g.genere !== 'carrello') partiti(el, tr);
+    else if (tr.campo && /^(checkbox|radio)$/.test(tipoDi(el)) && !S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     return { ok: true, giudizio: g };
   }
   if (op === 'scrivi') {
     if (!campo(el) && !(tag(el) === 'input' && /^(checkbox|radio)$/.test(tipoDi(el)))) return { ok: false, errore: 'non_campo', etichetta: corto(etichettaDi(el), 80) };
     if (R.credenziale(tr)) return { ok: false, credenziale: true, etichetta: corto(etichettaDi(el), 80) };
+    // Come per il clic: una scelta diventata un invio dopo la domanda non parte senza il sì.
+    const invio = R.sceltaCheInvia(tr);
+    if (invio && invio.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: invio };
     const testo = String(cmd.testo == null ? '' : cmd.testo);
     const t = tag(el);
-    if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
+    if (invio) partiti(el, tr);
+    else if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     try { el.focus({ preventScroll: true }); } catch (_) {}
     if (t === 'select') {
       const voluto = R.norma(testo);
@@ -417,8 +564,8 @@ async function clicca(wc, rif, { costoMax = 0 } = {}) {
   const st = await nellaPagina(wc, { op: 'leggi', da: 0 });
   return { ...st, ok: true, giudizio: r.giudizio, navigata };
 }
-async function scrivi(wc, rif, testo) {
-  return nellaPagina(wc, { op: 'scrivi', rif, testo });
+async function scrivi(wc, rif, testo, { costoMax = 0 } = {}) {
+  return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax });
 }
 async function scorri(wc, { verso = 'giu', rif = null } = {}) {
   return nellaPagina(wc, { op: 'scorri', verso, rif });
@@ -428,6 +575,31 @@ async function aspetta(wc, { cerca = '', ms = 8000 } = {}) {
   return nellaPagina(wc, { op: 'aspetta', cerca: String(cerca || '').slice(0, 200), ms: tempo });
 }
 
+async function coperture(wc) {
+  return nellaPagina(wc, { op: 'coperture' });
+}
+
+// #757 — toglie da una pagina aperta per leggerla quello che copre il contenuto e resta (banner non riconosciuto,
+// interstiziale, «continua a leggere»), a giri: un clic può scoprirne un altro. Clic a costo zero e basta.
+async function sgombra(wc, { giri = 3 } = {}) {
+  const cliccati = [];
+  let cop = null;
+  for (let i = 0; i < giri; i++) {
+    cop = await coperture(wc);
+    if (!cop || !cop.ok || !Array.isArray(cop.candidati) || !cop.candidati.length) return { cliccati, coperture: cop };
+    let navigata = false;
+    for (const c of cop.candidati) {
+      const dopo = seguiNavigazione(wc);
+      const r = await nellaPagina(wc, { op: 'clicca', rif: c.rif, costoMax: 0 });
+      navigata = await dopo();
+      if (r && r.ok) cliccati.push(c.etichetta);
+      if (navigata) break;
+    }
+    if (!navigata) await new Promise((r) => setTimeout(r, 400));
+  }
+  return { cliccati, coperture: await coperture(wc) };
+}
+
 module.exports = {
-  leggi, tratti, clicca, scrivi, scorri, aspetta, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
+  leggi, tratti, clicca, scrivi, scorri, aspetta, coperture, sgombra, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
 };

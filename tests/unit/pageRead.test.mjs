@@ -436,3 +436,49 @@ test('una scheda enorme su una macchina lenta consegna in tempo quello che ha le
     PR._dip.scarica = safeFetch;
   }
 });
+
+// #757 — la pagina si apre resa; si scarica solo quello che la vista non rende, e un avviso solo non diventa la pagina.
+const conResa = async (rendi, fn) => {
+  const prima = PR._dip.rendi;
+  PR._dip.rendi = rendi;
+  try { return await conRete(fn); } finally { PR._dip.rendi = prima; }
+};
+const PROSA_RESA = 'Una pagina vera con abbastanza testo da leggere, scritta per le persone che la aprono ogni giorno '
+  + 'per sapere gli orari, i prezzi e le novità della settimana, aggiornata dalla redazione.';
+
+test('#757 — la pagina resa vince sullo scaricamento, e lo scaricamento resta per quello che non si rende', async () => {
+  const url = verso('/resa', { corpo: `<html><body><main><p>${PROSA_RESA}</p><p style="display:none">SOLO_NEL_SORGENTE</p></main></body></html>` });
+  const resa = await conResa(async (u) => ({
+    ok: true, url: u, html: `<html><head><title>Resa</title></head><body><main><p>${PROSA_RESA}</p><p>DATO_RESO</p></main></body></html>`,
+    coperture: { strati: [] }, cliccati: [],
+  }), () => PR.leggiPagina(url));
+  assert.equal(resa.ok, true);
+  assert.equal(resa.fonte, 'resa');
+  assert.match(resa.testo, /DATO_RESO/);
+  assert.doesNotMatch(resa.testo, /SOLO_NEL_SORGENTE/);
+  const pdf = await conResa(async () => ({ nonResa: 'tipo' }), () => PR.leggiPagina(url));
+  assert.equal(pdf.fonte, 'rete');
+  assert.match(pdf.testo, /Una pagina vera/);
+  const http = await conResa(async (u) => ({ ok: false, url: u, errore: 'http', stato: 404 }), () => PR.leggiPagina(url));
+  assert.equal(http.ok, false);
+  assert.equal(http.dettaglio, 'la pagina non esiste (404)');
+});
+
+test('#757 — se oltre l\'avviso rimasto non c\'è una pagina, la lettura dice che ha visto solo l\'avviso', async () => {
+  const banner = 'Questo sito usa i cookie. Per vedere gli articoli abilita i cookie nelle impostazioni.';
+  const strato = { avviso: true, cookie: true, lunghezza: banner.length };
+  assert.equal(PR.soloAvviso({ strati: [strato] }, banner).errore, 'solo-avviso');
+  assert.equal(PR.soloAvviso({ strati: [strato] }, '').avviso, 'cookie');
+  assert.equal(PR.soloAvviso({ strati: [strato] }, `${banner}\n${PROSA_RESA} ${PROSA_RESA}`), null, 'c\'è anche la pagina');
+  assert.equal(PR.soloAvviso({ strati: [{ ...strato, avviso: false }] }, banner), null, 'uno strato che non è un avviso è la pagina');
+  assert.equal(PR.soloAvviso({ strati: [{ ...strato, cookie: false }] }, banner).avviso, 'altro');
+  assert.equal(PR.soloAvviso(null, banner), null);
+  const url = verso('/solo-banner', { corpo: `<html><body><p>${banner}</p></body></html>` });
+  const r = await conResa(async (u) => ({
+    ok: true, url: u, html: `<html><body><div>${banner}</div></body></html>`, coperture: { strati: [strato] }, cliccati: [],
+  }), () => PR.leggiPagina(url));
+  assert.equal(r.ok, false);
+  assert.equal(r.errore, 'solo-avviso');
+  assert.equal(r.dettaglio, 'si vede solo l\'avviso sui cookie, non la pagina');
+  assert.equal(r.testo, '');
+});

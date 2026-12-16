@@ -653,6 +653,7 @@ const TASTI_DI_FILO = {
   'CommandOrControl+-': 'rimpicciolisci la PAGINA',
   'CommandOrControl+0': 'riporta la PAGINA al 100%',
   'CommandOrControl+Shift+B': 'apre e chiude la barra laterale',
+  'CommandOrControl+Shift+K': 'apre e chiude la tastiera su schermo (#1982)',
   'Ctrl+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (#1431)',
   'Cmd+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (la forma del Mac)',
   // Il pannello degli strumenti delle app (#1433): lo ascolta la scheda (src/main/bordoDestro.js), e la barra lo scrive
@@ -876,7 +877,7 @@ test('nessuno può assegnarsi un tasto che Filo si prende prima', () => {
   assert.equal(T.riservato('Ctrl+Alt+E', 'darwin'), true);
   // E una combinazione libera resta libera, altrimenti non se ne può usare più
   // nessuna.
-  for (const accel of ['Ctrl+Shift+1', 'Ctrl+Shift+K', 'Alt+Shift+P']) {
+  for (const accel of ['Ctrl+Shift+1', 'Ctrl+Shift+J', 'Alt+Shift+P']) {
     assert.equal(T.riservato(accel, 'win32'), false, `${accel} dovrebbe essere assegnabile`);
     assert.equal(T.riservato(accel, 'darwin'), false, `${accel} dovrebbe essere assegnabile`);
   }
@@ -1109,4 +1110,29 @@ test('su Mac guardare lo schermo senza permesso apre il pannello giusto invece d
   assert.equal(r.esito.output.permesso, 'mac');
   assert.equal(conti.pannello, 1);
   assert.equal(conti.fonti, 0, 'senza permesso non si chiede la cattura al sistema');
+});
+
+// #1435 — su Mac un file aperto con Filo arriva con `open-file`, anche prima che l'app sia pronta, mai fra gli
+// argomenti: senza l'ascolto in cima a main.js il doppio clic su un .py aprirebbe Filo a mani vuote.
+test('su Mac i file dati a Filo dal Finder arrivano con open-file, ascoltato prima di whenReady', () => {
+  const src = readFileSync(join(ROOT, 'src', 'main', 'main.js'), 'utf8');
+  const ascolto = src.indexOf("app.on('open-file'");
+  assert.ok(ascolto > 0, 'manca app.on(\'open-file\')');
+  assert.ok(ascolto < src.indexOf('app.whenReady()'), 'open-file va ascoltato prima di whenReady');
+});
+
+// #1982 — la tastiera su schermo si apre con Cmd+Shift+K su Mac: il tasto lo riconosce col Cmd, il nome lo dice, e la
+// barra dei menu (che su Mac vede i tasti per prima) ha la voce che fa la stessa cosa.
+test('su Mac la tastiera su schermo risponde a Cmd+Shift+K, e la barra dei menu la apre', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  assert.ok(T.comandoTastiera({ metaKey: true, shiftKey: true, code: 'KeyK', key: 'K' }));
+  assert.ok(T.comandoTastiera({ meta: true, shift: true, code: 'KeyK', key: 'K' }), 'la forma di before-input-event');
+  assert.equal(T.etichettaTastiera('darwin'), T.etichetta('Ctrl+Shift+K', 'darwin'));
+  assert.doesNotMatch(T.etichettaTastiera('darwin'), /Ctrl/);
+  assert.ok(T.riservato(T.ACCEL_TASTIERA, 'darwin'), 'nessuno può assegnarsi il tasto che apre la tastiera');
+  const voce = vociDellaBarra('darwin').find((v) => v.label === 'Tastiera su schermo');
+  assert.ok(voce && typeof voce.click === 'function', 'manca la voce «Tastiera su schermo» nella barra del Mac');
+  assert.equal(voce.accelerator.replace('CommandOrControl', 'Ctrl'), T.ACCEL_TASTIERA);
+  assert.notEqual(voce.registerAccelerator, false, 'su Mac la barra deve registrare il tasto, o se lo tiene lei');
 });

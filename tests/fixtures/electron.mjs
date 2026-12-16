@@ -112,9 +112,6 @@ export const test = base.extend({
   // La home nascosta pronta per la scheda nuova (#1128) nelle prove è spenta (playwright.config.js): chi la prova la
   // riaccende con `test.use({ riservaNuovaScheda: true })`.
   riservaNuovaScheda: [false, { option: true }],
-  // Lo strato del menu del tasto destro sopra la scheda (#1055): null segue le impostazioni, come l'app (acceso di
-  // serie); true o false lo forzano. Il menu dentro la pagina si prova con `test.use({ stratoDelMenu: false })`.
-  stratoDelMenu: [null, { option: true }],
   argomentiInPiu: [[], { option: true }],
   // Nomi in più portati al loopback, per le prove che vogliono un sito col suo nome (example.org, #823).
   hostInPiu: [[], { option: true }],
@@ -124,7 +121,7 @@ export const test = base.extend({
   // Variabili d'ambiente in più per l'app, come il programma finto dei video in streaming (#1488).
   envInPiu: [{}, { option: true }],
 
-  app: async ({ accoglienzaFatta, riservaNuovaScheda, stratoDelMenu, argomentiInPiu, hostInPiu, inPausaAperte, envInPiu }, use, testInfo) => {
+  app: async ({ accoglienzaFatta, riservaNuovaScheda, argomentiInPiu, hostInPiu, inPausaAperte, envInPiu }, use, testInfo) => {
     // Canonica, non abbreviata: vedi tests/helpers/percorsi.mjs. Da qui esce
     // anche FILO_DOWNLOAD_DIR, che gli spec degli scaricamenti confrontano con
     // il percorso che l'app riporta.
@@ -158,7 +155,6 @@ export const test = base.extend({
         FILO_USER_DATA: userData,
         FILO_TEST_ACCOLTO: accoglienzaFatta ? '1' : '0',
         ...(riservaNuovaScheda ? { FILO_RISERVA_NUOVA_SCHEDA: '1' } : {}),
-        FILO_STRATO_MENU: stratoDelMenu === true ? '1' : stratoDelMenu === false ? '0' : '',
         FILO_TEST_IN_PAUSA_APERTE: inPausaAperte ? '1' : '0',
         // I download ("Salva immagine come…") finiscono qui SENZA dialogo
         // nativo (impossibile da automatizzare headless). Vive dentro

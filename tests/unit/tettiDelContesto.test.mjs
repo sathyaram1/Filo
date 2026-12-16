@@ -18,10 +18,16 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 }
 
 const FC = globalThis.SN_FILO_CONTESTO;
-const TETTO_PARTE_FISSA = 8500;
+// +150 per la segnalazione scritta senza dati dell'utente (#1669): una frase, nella parte in cache.
+const TETTO_PARTE_FISSA = 8650;
 // +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
-const TETTO_STRUMENTI = 9350;
+// +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
+// +115 per le clip di un video (#3076): una riga e due parametri, nella parte in cache.
+// +50 per cosa fa Filo quando un dispositivo Bluetooth si accende (#2398): un parametro e i suoi valori.
+// +30 per aprire e chiudere la tastiera su schermo dalla chat (#1982): due valori di un parametro e quattro parole.
+// +255 per agire sulle altre applicazioni (#781): una riga e sei parametri nuovi, nella parte in cache.
+const TETTO_STRUMENTI = 10000;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

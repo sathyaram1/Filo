@@ -31,7 +31,7 @@ const CODA = [
 // Ricevuti 3 (unlabeled, attack, aligned) · In coda 4 (todo, working,
 // revision_capability, done-non-uscito) · Risolti 1 · Archiviati 2.
 const ATTESI = { inbox: 3, queue: 4, resolved: 1, archived: 2 };
-const NOMI = { inbox: 'Ricevuti', queue: 'In coda', resolved: 'Risolti', archived: 'Archiviati' };
+const NOMI = { inbox: 'Ricevuti', queue: 'Fila', resolved: 'Risolti', archived: 'Archiviati' };
 
 test('#509 — le sezioni si contano con la regola della macchina a stati', async ({ openTab }) => {
   const mg = await openTab(MANAGE);
@@ -192,7 +192,7 @@ test('#509 — ogni segnalazione ha le sue azioni, e l’archivio ha l’uscita'
   }
 
   // «💻 Lavoro server» c'è solo sul rombo azzurro (#1575).
-  expect(azioni.z4).toEqual(['→ In coda', 'Conferma attacco', 'Conferma spam', 'Archivia']);
+  expect(azioni.z4).toEqual(['→ Fila','Conferma attacco', 'Conferma spam', 'Archivia']);
   expect(azioni.z6).toEqual(['Archivia', 'Riapri']);
   for (const id of ['z7', 'z8', 'z9', 'zA', 'zB']) {
     expect(azioni[id], `archiviata ${id}: solo il ripristino`).toEqual(['↩ Ripristina']);

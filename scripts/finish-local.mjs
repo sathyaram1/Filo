@@ -1,6 +1,6 @@
 // finish-local.mjs — chiude un lavoro LOCALE e lo pubblica, una volta sola.
 //
-// PERCHÉ ESISTE (spec: ROUTINE-BRANCH-INTEGRITY.md §Sessioni locali)
+// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Sessioni locali)
 //   Fino al 2026-08-07 una sessione locale pubblicava sul ramo principale a
 //   OGNI modifica di file. Tre conseguenze, tutte reali:
 //
@@ -24,11 +24,11 @@
 //   node scripts/finish-local.mjs                 # controlli + richiesta di fusione
 //   node scripts/finish-local.mjs --check         # solo i controlli
 //
-//   La scorciatoia --no-verify NON esiste più (SPEC-RIDISEGNO-MAX.md §8): la
+//   La scorciatoia --no-verify NON esiste più (docs/SPEC-RIDISEGNO-MAX.md §8): la
 //   verifica indipendente non si salta — un controllo che si può saltare
 //   finisce saltato proprio nei casi in cui serviva.
 //
-// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (SPEC-RIDISEGNO-MAX.md §10)
+// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Fino al 2026-08-20 questo script fondeva e pubblicava da qui, con le
 //   credenziali dell'owner. Ma su questa macchina gira un LLM che legge testo
 //   scritto da sconosciuti: finché una credenziale capace di scrivere sul ramo
@@ -51,7 +51,7 @@
 //   obbligatori: sono quelli che dicono se il lavoro è finito. Il server non
 //   li rifà e non ci crede — controlla altro.
 //
-// SE IL SERVER BLOCCA (SPEC-RIDISEGNO-MAX.md §10, #908)
+// SE IL SERVER BLOCCA (docs/SPEC-RIDISEGNO-MAX.md §10, #908)
 //   I controlli deterministici del server fermano chi tocca le aree protette, e
 //   il lavoro locale ci cade quasi sempre. Con la pratica (`--feedback`, o il
 //   feedbackId che `verify-local.mjs start --feedback` scrive nel ramo) il server
@@ -62,16 +62,15 @@
 //   campanello per la pagina già aperta (src/main/services/mergeApprovalSignal.js).
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { verdictForCurrentBranch, readState, registraNelRegistro } from './verify-local.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
-import { leggiSpecVerdi, segnaSpecVerdi } from './lib/spec-verdi.mjs';
-import { dentroProveGiro } from './lib/solo-tolte.mjs';
+import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
+import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { readMarker } from './lib/routine-role.mjs';
 import { fileRiscritti } from './lib/su-main.mjs';
 import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
@@ -85,6 +84,7 @@ import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from '.
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
+import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
@@ -364,6 +364,9 @@ const unione = (...gruppi) => [...new Set(gruppi.flat())];
 export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
+  // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
+  ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
+  ['src/main/services/consiglioAutonomia.js', ['autonomia-dalla-chat']],
   ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
   ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
@@ -373,7 +376,10 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
+  ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
+  ['src/shared/indirizziDelComando.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
@@ -546,21 +552,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
   return { specs, soloCommenti, troppoLarghi: perUso.troppoLarghi };
 }
 
-/**
- * Divide gli spec da lanciare fra quelli che DEVONO essere verdi e quelli
- * rossi anche su main su questa macchina (tests/rossi-noti.json, feedback
- * #563): questi ultimi si lanciano e si mostrano, ma non fermano la
- * pubblicazione. Un rosso d'ambiente spacciato per regressione costa un giro
- * intero; l'elenco è tracciato nel repo, così ogni eccezione ha un nome e una
- * ragione, e svuotarlo è un lavoro con un numero. PURA.
- */
-export function splitKnownRed(specs, known) {
-  const set = new Set((Array.isArray(known) ? known : []).map((s) => String(s).replace(/\.spec\.mjs$/, '')));
-  const blocking = [];
-  const informative = [];
-  for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
-  return { blocking, informative };
-}
+export { splitKnownRed };
 
 /**
  * Cosa fa `--check` della verifica indipendente. PURA.
@@ -722,43 +714,8 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   return ok;
 }
 
-export { leggiSpecVerdi, segnaSpecVerdi };
+export { leggiSpecVerdi, segnaSpecVerdi, chiaveDelContenuto, specDaRiprendere, memoriaSpecVerdi };
 
-/**
- * Il contenuto di `sha` al netto delle prove del giro: chi verifica le committa mentre il controllo gira, e un
- * rilancio dopo il tetto deve ripartire dai verdi lo stesso (#2113). Senza git vale il commit.
- */
-export function chiaveDelContenuto(root, sha) {
-  const r = git(['ls-tree', '-r', '--full-tree', sha], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
-  if (!r.ok) return sha;
-  const righe = r.out.split('\n').filter((l) => !dentroProveGiro(l.split('\t')[1]));
-  return createHash('sha1').update(righe.join('\n')).digest('hex');
-}
-
-/** PURA. */
-export function specDaRiprendere(specs, verdi) {
-  const gia = verdi instanceof Set ? verdi : new Set(verdi || []);
-  const restano = [];
-  const saltati = [];
-  for (const s of specs || []) (gia.has(s) ? saltati : restano).push(s);
-  return { restano, saltati };
-}
-
-/** La memoria dei verdi sul contenuto di `sha`, nella cartella git di `root`: fuori dall'albero, mai committata. */
-export function memoriaSpecVerdi(root, sha) {
-  const r = git(['rev-parse', '--git-path', 'filo-spec-verdi.json'], { cwd: root });
-  if (!r.ok || !r.out) return null;
-  const file = resolve(root, r.out);
-  const chiave = chiaveDelContenuto(root, sha);
-  return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
-}
-
-function readKnownRed(root) {
-  try {
-    const j = JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8'));
-    return Array.isArray(j.specs) ? j.specs : [];
-  } catch (_) { return []; }
-}
 
 /**
  * La pratica del lavoro: dall'opzione, o dal ramo in .claude/verify-local.json.
@@ -970,7 +927,7 @@ async function main() {
   // serve il PERCHÉ, non «argomento sconosciuto» (feedback #565).
   if (argv.includes('--no-verify')) {
     console.error('La scorciatoia --no-verify non esiste più: i controlli e la verifica');
-    console.error('indipendente girano sempre (SPEC-RIDISEGNO-MAX.md §8).');
+    console.error('indipendente girano sempre (docs/SPEC-RIDISEGNO-MAX.md §8).');
     process.exit(1);
   }
   const { estraiOpzioneFeedback, parseRiferimento } = await import('./lib/pratica-locale.mjs');
@@ -988,7 +945,8 @@ async function main() {
   }
   const checkOnly = argv.includes('--check');
   const inizio = Date.now();
-  const tettoLetto = minutiDelTetto(process.env);
+  const tettoLetto = minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
+  if (tettoLetto.perSessione) console.log(`▸ La sessione cloud si spegne fra poco: questo lancio si ferma dopo ${tettoLetto.minuti} minuti, in tempo per consegnare.`);
   if (tettoLetto.errore) { console.error(tettoLetto.errore); process.exit(1); }
   const tetto = apriTetto(tettoLetto.minuti, { inizio });
   // Un numero sbagliato si scopre adesso, non dopo i controlli.
@@ -1144,7 +1102,8 @@ async function main() {
     }
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
-      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0, unitRossi });
+      const verdi = memoria ? leggiSpecVerdi(memoria.file, memoria.chiave) : new Set();
+      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, rigaVerdi: memoria ? rigaDeiVerdi(memoria.chiave, verdi) : '', unitRossi });
       (fine.codice === USCITA_A_META ? console.log : console.error)(`\n${fine.testo}`);
       process.exit(fine.codice);
     }

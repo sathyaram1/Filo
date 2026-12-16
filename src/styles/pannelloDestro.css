@@ -68,6 +68,13 @@ html.pd-bloccato .pd-pannello {
   border-top: none;
   border-bottom: none;
 }
+/* Con l'Aiuto ridotto alla casella striscia e pannello stanno sul bordo e finiscono sopra di lei, che resta da usare. */
+html.pd-sopra-casella .pd-striscia { bottom: var(--pd-sotto, 0px); }
+html.pd-sopra-casella .pd-pannello { bottom: var(--pd-sotto, 8px); }
+html.pd-sopra-casella.pd-bloccato .pd-pannello {
+  border-bottom: 1px solid var(--sn-border);
+  border-bottom-left-radius: 14px;
+}
 
 .pd-testa {
   flex: 0 0 auto;

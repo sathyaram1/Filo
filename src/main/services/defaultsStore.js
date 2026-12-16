@@ -295,6 +295,18 @@ function get() {
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
+    // #3178 — la soglia della corsia veloce della chat: vale per chi non l'ha cambiata in Preferenze.
+    if (remoteModels.corsiaVeloce && typeof remoteModels.corsiaVeloce === 'object') {
+      out.corsiaVeloce = sogliaCorsia(remoteModels.corsiaVeloce);
+    }
+    // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
+    if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
+      out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
+    }
+    // #3148 — il profilo della modalità leggera; assente, vale quello di partenza (SN_PROFILO_LEGGERO).
+    if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
+      out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
+    }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
@@ -352,7 +364,24 @@ function getPublicForAdmin() {
     contestoFiloDiSerie: contestoDiSerie(),
     lunghezzaRisposte: eff.lunghezzaRisposte || {},
     lunghezzaRisposteDiSerie: risposteDiSerie(),
+    corsiaVeloce: eff.corsiaVeloce || {},
+    corsiaVeloceDiSerie: corsiaDiSerie(eff),
+    profiloLeggero: PL() ? PL().profiloDa(eff.profiloLeggero) : {},
   };
+}
+function PL() { return globalThis.SN_PROFILO_LEGGERO || null; }
+// La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
+function corsiaDiSerie(eff) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const C = globalThis.SN_CONST;
+  if (!CV || !C) return {};
+  return { soglia: CV.sogliaDiPartenzaDelRef((eff.models || {})[C.ACTIONS.FILO_CHAT_CORSIA], eff.modelRegistry) };
+}
+// Solo un numero dentro i limiti: un valore assente vuol dire «quello di partenza del modello».
+function sogliaCorsia(o) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const soglia = CV ? CV.sogliaIn(o && o.soglia) : null;
+  return soglia != null ? { soglia } : {};
 }
 const PD = () => globalThis.SN_PAGINE_DELICATE || null;
 
@@ -367,6 +396,10 @@ function tettiContesto(o) {
   const cache = FC ? FC.durataIn(o && o.cache) : null;
   if (cache) out.cache = cache;
   return out;
+}
+function soglieConsiglio(o) {
+  if (!globalThis.SN_CONSIGLIO_AUTONOMIA) require('../../shared/consiglioAutonomia.js');
+  return globalThis.SN_CONSIGLIO_AUTONOMIA.pulisci(o);
 }
 function contestoDiSerie() {
   const FC = globalThis.SN_FILO_CONTESTO;
@@ -469,6 +502,19 @@ async function update(partial, idToken) {
   if (partial.lunghezzaRisposte && typeof partial.lunghezzaRisposte === 'object' && !Array.isArray(partial.lunghezzaRisposte)) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
+  }
+  if (partial.corsiaVeloce && typeof partial.corsiaVeloce === 'object' && !Array.isArray(partial.corsiaVeloce)) {
+    modelFields.corsiaVeloce = toFsValue(sogliaCorsia(partial.corsiaVeloce));
+    modelMask.push('corsiaVeloce');
+  }
+  if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
+    modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
+    modelMask.push('consiglioAutonomia');
+  }
+  // #3148 — l'oggetto inviato sostituisce quello remoto: una riga tolta torna «come il normale».
+  if (partial.profiloLeggero && typeof partial.profiloLeggero === 'object' && !Array.isArray(partial.profiloLeggero) && PL()) {
+    modelFields.profiloLeggero = toFsValue(PL().normalizza(partial.profiloLeggero));
+    modelMask.push('profiloLeggero');
   }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
@@ -625,9 +671,19 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', giroStretto: false, tettoVerifiche: null };
+  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null };
   for (const k of CAP_KEYS) out[k] = null;
   return out;
+}
+
+/** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
+function clampCostiTetto(n) {
+  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
+  const min = Number.isFinite(A.COSTI_TETTO_MIN) ? A.COSTI_TETTO_MIN : 1;
+  const max = Number.isFinite(A.COSTI_TETTO_MAX) ? A.COSTI_TETTO_MAX : 100000;
+  const v = Math.round(Number(n));
+  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
+  return Math.min(max, Math.max(min, v));
 }
 
 /** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
@@ -668,8 +724,7 @@ async function getRoutineCaps(idToken) {
     if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
   }
   if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
-  // Spento di serie: solo un true esplicito nel documento lo accende.
-  out.giroStretto = !!doc && doc.giroStretto === true;
+  if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -694,13 +749,17 @@ async function setRoutineCaps(patch, idToken) {
     fields.tettoVerifiche = toFsValue(v);
     mask.push('tettoVerifiche');
   }
+  // Facoltativo: `false` lo toglie (il campo nella maschera senza valore si cancella), un numero lo scrive.
+  if (p.costiTettoGiorno === false) mask.push('costiTettoGiorno');
+  else if (p.costiTettoGiorno != null) {
+    const v = clampCostiTetto(p.costiTettoGiorno);
+    if (v === null) throw new Error(`costiTettoGiorno: serve un numero di dollari, non «${String(p.costiTettoGiorno)}».`);
+    fields.costiTettoGiorno = toFsValue(v);
+    mask.push('costiTettoGiorno');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
-  }
-  if (typeof p.giroStretto === 'boolean') {
-    fields.giroStretto = toFsValue(p.giroStretto);
-    mask.push('giroStretto');
   }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   try {
@@ -709,8 +768,38 @@ async function setRoutineCaps(patch, idToken) {
     // Scritto ma non riletto: un salvataggio riuscito non deve sembrare fallito. Tornano i soli campi scritti.
     if (!mask.length) throw e;
     const scritto = capsVuoti();
-    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : k === 'tettoVerifiche' ? clampTetto(p[k]) : clampCap(p[k]));
+    for (const k of mask) {
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
+        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k])) : clampCap(p[k]);
+    }
     return scritto;
+  }
+}
+
+// Cosa parte dopo la consegna, per classe di rischio (#2506): config/routines.classiVerifica, che il server legge a
+// ogni biglietto. Regole in SN_CONSEGNA; un campo assente vale la partenza, come sul server.
+async function getRoutineClassi(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Classi di rischio non raggiungibili.');
+  const C = globalThis.SN_CONSEGNA;
+  return { classi: C.regoleClassi(doc && doc[C.CAMPO_CLASSI]), scritte: !!doc && !!doc[C.CAMPO_CLASSI] };
+}
+
+// Si scrive la SOLA foglia scelta: cambiare cosa parte per una classe non riscrive i suoi bilanci né le altre classi.
+// Un bilancio vuoto si scrive vuoto (null), non si toglie: tolto varrebbe di nuovo la partenza, non quello generale.
+async function setRoutineClasse(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le classi di rischio.');
+  const C = globalThis.SN_CONSEGNA;
+  const esito = C.validaSceltaClasse(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const { classe, campo, valore } = esito;
+  const fields = { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
+  await patchDoc(ROUTINES_DOC, fields, [C.percorsoClasse(classe, campo)], idToken);
+  const scritto = { classe, campo, valore };
+  try {
+    return Object.assign({ letto: true, scritto }, await getRoutineClassi(idToken));
+  } catch (_) {
+    return { letto: false, scritto };
   }
 }
 
@@ -818,51 +907,28 @@ async function setApertoATutti(nome, on, idToken) {
 const getRedteamOpen = () => getApertoATutti('redteam');
 const setRedteamOpen = (on, idToken) => setApertoATutti('redteam', on, idToken);
 
-// ── Manopole dei crediti (#652) ──────────────────────────────────────────────
-// Le impostazioni di `config/credits` che l'owner cambia dalla sua
-// pagina. La tabella di cosa sono e quanto possono valere sta in
-// src/shared/wallet.js: qui si applica, non si ridichiara.
-//
-// Si scrivono SOLO i campi ricevuti (mask sui campi foglia): il documento porta
-// anche i contatori del server (inviti rimasti, somma dei tetti, cambio del
-// giorno) e riscriverlo intero li cancellerebbe.
-
-function knobRules(chiave) {
-  const W = globalThis.SN_WALLET;
-  const k = W && W.knobOf ? W.knobOf(chiave) : null;
-  return k ? { min: k.min, max: k.max, intero: true, etichetta: k.etichetta } : null;
-}
+// ── Manopole del limite settimanale (#3148 § 8) ──────────────────────────────
+// I campi di `config/credits` che l'owner cambia da Gestione → Utenti; nomi e limiti in src/shared/manopoleLimite.js.
+// Si scrivono SOLO i campi ricevuti (mask): il documento porta anche campi del server che non si toccano.
 
 async function getCreditsKnobs(idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per leggere le impostazioni dei crediti.');
+  if (!idToken) throw new Error('Serve un ID token admin per leggere le manopole.');
   const doc = await fetchDoc(CREDITS_DOC, idToken);
   // `null` = non ho potuto leggere (rete giù): è diverso da «mai scritto».
-  if (doc === null) throw new Error('Impostazioni dei crediti non raggiungibili.');
-  const W = globalThis.SN_WALLET;
-  const keys = (W && W.OWNER_KNOB_KEYS) || [];
+  if (doc === null) throw new Error('Manopole non raggiungibili.');
   const out = {};
-  for (const k of keys) out[k] = doc[k] == null ? null : Number(doc[k]);
+  for (const k of globalThis.SN_MANOPOLE_LIMITE.NOMI) out[k] = doc[k] === undefined ? null : doc[k];
   return out;
 }
 
 async function setCreditsKnobs(patch, idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per cambiare le impostazioni dei crediti.');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const p = patch && typeof patch === 'object' ? patch : {};
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le manopole.');
+  // Il server farebbe cadere in silenzio sul default un valore fuori regola: si rifiuta qui, col motivo.
+  const esito = globalThis.SN_MANOPOLE_LIMITE.controlla(patch);
+  if (!esito.ok) throw new Error(esito.testo);
   const fields = {};
-  const mask = [];
-  const W = globalThis.SN_WALLET;
-  for (const chiave of (W && W.OWNER_KNOB_KEYS) || []) {
-    if (p[chiave] == null) continue;
-    const regole = knobRules(chiave);
-    // Lo stesso controllo della pagina, rifatto qui: un numero storto non deve
-    // arrivare al documento da cui il server legge quanto regalare.
-    const esito = CN.controlla(p[chiave], regole);
-    if (!esito.ok) throw new Error(esito.testo);
-    fields[chiave] = toFsValue(esito.valore);
-    mask.push(chiave);
-  }
-  if (!mask.length) throw new Error('Non c’è niente da salvare.');
+  const mask = Object.keys(esito.valori);
+  for (const k of mask) fields[k] = toFsValue(esito.valori[k]);
   await patchDoc(CREDITS_DOC, fields, mask, idToken);
   return getCreditsKnobs(idToken);
 }
@@ -969,6 +1035,8 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRoutineClassi,
+  setRoutineClasse,
   getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,
