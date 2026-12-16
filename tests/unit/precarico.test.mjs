@@ -45,6 +45,18 @@ test('i link che fanno qualcosa non partono mai', () => {
   assert.equal(motivo('https://utente:segreto@www.esempio.it/x'), 'credenziali');
 });
 
+// #1985 giro 10, r2: nelle classi e nell'id si cerca solo l'uscita, non le classi d'impaginazione («d-block»).
+test('le classi d\'impaginazione non fanno di un link un\'azione; un\'icona d\'uscita sì', () => {
+  for (const classi of ['block px-4 py-2', 'nav-link d-block', 'inline-block', 'btn btn-block', 'like-box add-on follow-us']) {
+    assert.equal(motivo('https://www.esempio.it/prodotti/12', { classi }), '', classi);
+  }
+  for (const classi of ['icon-logout', 'fa fa-sign-out', 'btnSignOut', 'menu-esci', 'abmelden-link']) {
+    assert.equal(motivo('https://www.esempio.it/account/x7', { classi }), 'azione', classi);
+  }
+  // Il testo che vede l'utente resta guardato con tutte le parole d'azione.
+  assert.equal(motivo('https://www.esempio.it/x/12', { testo: 'Blocca', classi: 'd-block' }), 'azione');
+});
+
 // #1985 giro 1, r1: un precarico del link d'uscita fa uscire dal sito, quindi nel dubbio il link resta fuori.
 test('un link d\'uscita si riconosce anche composto, in altre lingue o dal solo testo', () => {
   for (const p of ['/user/doLogout', '/logoutUser', '/logoutuser.php', '/api/deleteAccount', '/user/removeItem/5', '/konto/abmelden',
