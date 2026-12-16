@@ -371,7 +371,8 @@ all'owner, il freno.
   solo quando A non sale: tetto pieno, priorità illeggibile.
 - **Fermi sull'owner** (§ 2.7, `functions/src/routine/filaFermi.js`). A ogni giro del pacemaker un 2 in fila senza
   semaforo vivo che aspetta una domanda (la regola di Gestione, `domandaCheAspetta`) o un L4/L5 che il manutentore non
-  può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito) va a 1
+  può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito; i fidati
+  dall'owner a catena pulita non aspettano, li decide la regola del server, #3224) va a 1
   con `posto1 { motivo: 'fermo', su, causa, rientra: true, dalMs }`; i suoi file restano liberi. Caduto il motivo il
   pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
   un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
