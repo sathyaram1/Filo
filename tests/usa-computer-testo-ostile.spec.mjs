@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
