@@ -27,9 +27,9 @@ const RISCRIVONO = ['open', 'write', 'writeln'];
 const CORNICI = ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement'];
 const GETTER_FINESTRA = ['contentWindow', 'contentDocument'];
 const CON_SVG = ['HTMLIFrameElement', 'HTMLObjectElement', 'HTMLEmbedElement'];
-// I getter della finestra con cui una pagina conta o elenca i riquadri per indice: window[i] non passa da niente, e un
-// riquadro entrato per una via che non si vede (un'opzione assegnata per posizione a un menu, #798.4) si prepara qui.
-const CONTANO_FINESTRE = ['length', 'frames'];
+// I getter della finestra da cui una pagina conta o indicizza i riquadri: un riquadro entrato per una via che non si vede
+// (un'opzione assegnata per posizione a un menu, #798.4) si prepara qui. window[i] e globalThis[i] non passano da niente.
+const CONTANO_FINESTRE = ['length', 'frames', 'self', 'parent'];
 
 // Dove il preload entra da sé in un riquadro: un indirizzo d'inizio o uno intero. Ogni altro documento (about:blank,
 // comunque scritto) Filo l'ha solo se glielo prepara da fuori chi lo ospita. Una regola sola per l'avvio del preload,
