@@ -582,7 +582,7 @@ async function rinnova() {
     const eraOwner = isAdmin();
     chiudiSessione();
     if (eraOwner) segnaOwnerCaduto(true);
-    throw new Error(`refresh sessione fallito (${res.status})`);
+    throw guasti.sessioneRifiutata(res.status);
   }
   const j = await res.json(); // { id_token, refresh_token, expires_in }
   session.idToken = j.id_token;
