@@ -386,6 +386,7 @@ function parteFingerprint(seed) {
     var Fh = null, Fo = null;
     try { Fh = canvasHtml(w); } catch (e) {}
     try { Fo = canvasOffscreen(w); } catch (e) {}
+    if (!casa.pronta) { casa.pronta = true; casa.h = Fh; casa.o = Fo; }
     try { fotogrammi(w, Fh, Fo); } catch (e) {}
     try { patchGL((w.WebGLRenderingContext || {}).prototype, false); } catch (e) {}
     try { patchGL((w.WebGL2RenderingContext || {}).prototype, true); } catch (e) {}
