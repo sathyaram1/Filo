@@ -12,6 +12,7 @@ const SPIEGA = 'Spiegami questo testo.';
 const TITOLO_MAX = 120;
 
 const testo = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
+const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
 
 class ChatAccanto {
   constructor(win, tm) {
