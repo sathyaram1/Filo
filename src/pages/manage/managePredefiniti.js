@@ -509,6 +509,15 @@
     });
     hiddenModels = Object.fromEntries(Object.entries(models || {})
       .filter(([action, chain]) => !(action in modelChains) && typeof chain === 'string'));
+    // Tasto destro sulla funzione: chi l'ha cambiata e «Torna a prima» (#3180). I campi tengono il menu del testo.
+    for (const [action, chain] of Object.entries(modelChains)) {
+      chain.el.parentElement.addEventListener('contextmenu', (e) => {
+        const C = window.SN_PREDEFINITI_CAMBI;
+        if (!C || e.target.closest('input, textarea, select, .mg-leggera')) return;
+        e.preventDefault();
+        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); });
+      });
+    }
     renderOpenWeightsImpact();
   }
 
