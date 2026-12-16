@@ -55,7 +55,9 @@
     const win = x.finestra ? cit(x.finestra, true) : null;
     const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
     const g = gesto(a, x);
-    const perche = x.livello === 3 || x.livello === 2 ? ['\n\nPerché te lo chiedo: ', ...[].concat(percheDi(x)), '.'] : [];
+    const motivo = x.livello === 3 || x.livello === 2 ? [].concat(percheDi(x)) : [];
+    // Dopo un riquadro (il nome di una fonte) il punto andrebbe a capo da solo: la frase finisce col riquadro.
+    const perche = motivo.length ? ['\n\nPerché te lo chiedo: ', ...motivo, ...(typeof motivo[motivo.length - 1] === 'string' ? ['.'] : [])] : [];
     // #1007 — il primo OK vale anche dopo: il riquadro lo dice, perché l'utente sappia cosa concede.
     const prima = x.primaVolta
       ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
