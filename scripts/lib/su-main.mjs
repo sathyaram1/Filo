@@ -64,7 +64,7 @@ export function lineaPrincipale(root, ref = 'origin/main') {
 
 /** L'oggetto è la fusione del lavoro stesso di #N («merge-gate: #N …»), non di un altro che lo cita. PURA. */
 export function fusionePropria(oggetto, num) {
-  return !!numeroFeedback(num) && new RegExp(`^merge-gate: ${regexCitazione(num)}`).test(String(oggetto || ''));
+  return condivisa().delCancello(oggetto, num);
 }
 
 /**
