@@ -712,6 +712,15 @@ async function preparaSalvaPerDopo(action, opzioni) {
   action._titolo = String(action.titolo || '').trim() || action.url;
 }
 
+// #426 — l'indirizzo da scaricare si completa come per NAVIGA prima che la porta lo giudichi (come un NAVIGA).
+async function preparaScaricaFile(action) {
+  const grezzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  const url = globalThis.SN_URL_NAV.indirizzoAzione(grezzo);
+  if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, causa: 'indirizzo', url: grezzo } };
+  action.url = url;
+  return null;
+}
+
 // #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
 // Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371).
 async function preparaRiapriScheda(action) {
