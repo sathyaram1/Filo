@@ -43,7 +43,7 @@ test('Opzioni: coi crediti e senza chiave, accanto a gpt-5 niente «≈ N credit
   assert.ok(!/crediti per messaggio/.test(v.testo));
   // Un modello che i crediti pagano tiene la sua cifra.
   assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /credit/);
-  assert.ok(!/non coi crediti/.test(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve));
+  assert.ok(!/solo con la tua chiave/.test(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve));
 });
 
 test('con la chiave propria (dollari) gpt-5 ha il suo costo', () => {
