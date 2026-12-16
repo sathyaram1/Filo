@@ -858,7 +858,7 @@ module.exports = function register(on, ctx) {
     lastNoticeAt = now;
     // La strada della chiave propria: l'avviso porta il tasto per la pagina dove si mette (#663). Nella barra, non nella
     // pagina davanti (#1509).
-    try { avvisoDiFilo({ text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true } }); } catch (_) {}
+    try { avvisoDiFilo({ text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true }, tipo: 'crediti_finiti' }); } catch (_) {}
     try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:crediti_finiti'); } catch (_) {}
     require('../contatoriServizio').misura('avviso', 'finiti', 'mostrato');
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
