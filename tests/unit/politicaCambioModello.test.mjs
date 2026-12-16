@@ -92,3 +92,19 @@ test('un id che non è un modello del router si rifiuta prima di leggere qualunq
     assert.equal(P.giudizioCambioModello({ provider: 'openrouter', model, catalogo: CATALOGO, hosts: [] }).regola, 'modello');
   }
 });
+
+// #3180 giro 2: «questi host bastano quando paga Filo» è una regola sola, per le chiamate e per i cambi.
+test('la ritenzione zero dei cambi e delle chiamate pagate da Filo è la stessa funzione della politica', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fornitore = readFileSync(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'), 'utf8');
+  assert.match(fornitore, /C\.hostSenzaRitenzione\(/, 'le chiamate usano la regola della politica');
+  assert.match(fornitore, /C\.ritenzioneZeroRichiesta\(/, 'e la sua esenzione');
+  assert.doesNotMatch(fornitore, /hosts\.filter\(\(h\) => !C\.isZdrHost/, 'niente copia della regola nel fornitore');
+  assert.equal(C.hostSenzaRitenzione, P.hostSenzaRitenzione);
+  const hosts = [{ name: 'Fireworks' }, { name: 'Lento' }, { name: 'Escluso' }];
+  const dichiarati = [{ name: 'Fireworks' }];
+  assert.deepEqual(P.hostSenzaRitenzione({ hosts, model: 'acme/aperto-1', excluded: ['Escluso'], zdr: dichiarati }).map((h) => h.name), ['Lento']);
+  assert.deepEqual(P.hostSenzaRitenzione({ hosts: [{ name: 'Anthropic' }], model: 'anthropic/claude-haiku-4.5', excluded: [], zdr: [] }), []);
+  assert.equal(P.ritenzioneZeroRichiesta('anthropic/claude-haiku-4.5'), false);
+  assert.equal(P.ritenzioneZeroRichiesta('acme/aperto-1'), true);
+});
