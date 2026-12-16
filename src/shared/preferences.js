@@ -1798,8 +1798,10 @@
         const P = appPermesse();
         const r = P.leggiValore(v);
         if (r.rifiuto) return { rifiuto: r.rifiuto, perModello: 'Valore: "<applicazione>: usa | guarda | mai | chiede".' };
-        const righe = r.voci.map((x) => `${x.nome} → ${P.ETICHETTE[x.stato].toLowerCase()}`).join(', ');
-        return { partial: P.partialDi(r.voci, attuali), voci: r.voci, label: `Applicazioni che Filo può usare: ${righe}` };
+        // L'etichetta dice le voci che si scrivono davvero: «Banca Sella» detto cambia la «Banca» già scelta.
+        const partial = P.partialDi(r.voci, attuali);
+        const righe = Object.entries(partial.altreApp.applicazioni).map(([n, s]) => `${n} → ${P.ETICHETTE[s].toLowerCase()}`).join(', ');
+        return { partial, label: `Applicazioni che Filo può usare: ${righe}` };
       },
     },
     {
