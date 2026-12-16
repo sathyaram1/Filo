@@ -115,7 +115,7 @@ test('«Cancella tutti i dati» porta via anche gli appunti e la cache, che stan
     await app.evaluate(async (_e, q) => { await globalThis.SN_AI_CACHE.set({ ...q, text: 'risposta riservata' }); await globalThis.SN_AI_CACHE.scritto(); }, q);
     await expect.poll(() => testo(join(userData, 'appunti.json')).includes('password segreta'), { timeout: 15000 }).toBe(true);
     const page = await sicurezza(app, shell);
-    const r = await page.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.MSG.CANCELLA_TUTTI_I_DATI, parola: 'cancella' }));
+    const r = await page.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.MSG.CANCELLA_TUTTI_I_DATI, parola: 'conferma' }));
     test.skip(!r?.ok, `la richiesta di cancellare non parte così: ${JSON.stringify(r)}`);
     try { await app.close(); } catch (_) {}
     ({ app, shell } = await avvia(userData));
