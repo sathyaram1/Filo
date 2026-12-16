@@ -21,12 +21,29 @@ function rinnovoRifiutato(testo) {
 }
 
 // Nessun numero di stato nel testo: chi legge lo stato dal messaggio lo scambierebbe per la risposta della
-// chiamata che stava facendo (un 403 in Gestione diventa «non sei amministratore»). Lo stato sta in httpStatus.
+// chiamata che stava facendo (un 403 in Gestione diventa «non sei amministratore»). Per lo stesso motivo lo stato
+// non sta in `httpStatus`, il campo degli errori delle chiamate (#1352): sta in `statoServizio`.
 function nonRaggiungibile(status) {
   const e = new Error('il servizio di accesso non risponde adesso: riprova fra poco');
   e.code = 'servizio_non_raggiungibile';
-  e.httpStatus = status;
+  e.statoServizio = status;
   return e;
+}
+
+// Il rinnovo che il servizio dei token rifiuta per sempre: la sessione è chiusa, serve un accesso nuovo.
+function sessioneRifiutata(status) {
+  const e = new Error(`refresh sessione fallito (${status})`);
+  e.code = 'sessione_rifiutata';
+  e.statoServizio = status;
+  return e;
+}
+
+// La frase per l'owner di un errore d'accesso, '' se l'errore è d'altro: chi mostra l'errore di una chiamata la
+// chiede prima di leggerne lo stato HTTP, così un rinnovo fallito non si presenta come la risposta del server.
+function fraseAccesso(e) {
+  if (e && e.code === 'servizio_non_raggiungibile') return 'Il servizio d’accesso non risponde adesso: riprova fra poco.';
+  if (e && e.code === 'sessione_rifiutata') return 'La sessione non vale più: rifai l’accesso.';
+  return '';
 }
 
 // Due punti e punti non stanno in un nome di file su Windows.
