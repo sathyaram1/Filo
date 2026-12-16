@@ -79,8 +79,9 @@ test('durante il compito la striscia dice l\'ultima azione e il passo; il suo qu
   mkdirSync(SHOTS, { recursive: true });
   for (const t of ['light', 'dark']) {
     await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
-    await s.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
-    await page.waitForTimeout(300);
+    // Il tema cambiato mentre la striscia è a schermo arriva anche a lei.
+    await expect(s.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await page.waitForTimeout(200);
     await s.screenshot({ path: `${SHOTS}/striscia-lavoro-${t}.png` });
   }
   const t0 = Date.now();
