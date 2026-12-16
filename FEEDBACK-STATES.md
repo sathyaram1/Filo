@@ -259,8 +259,11 @@ pianificatore che spezzava le spec in sub-feedback, è RITIRATA dalla macchina a
 pianificatore non esiste più. Le chiusure manuali senza
 branch (`npm run feedback -- <id> done "…" --come-routine`) restano legali come
 CATENA di passi (`canReach` attraversa l'iter todo→working→revision_*→done). I
-sub-feedback storici (#N.x) restano visibili e lavorabili; è sparita solo la
-possibilità di crearne di nuovi. Dal ridisegno del lavoro (§3a) ci sono due porte
+sub-feedback storici (#N.x) restano visibili e lavorabili; ~~è sparita solo la
+possibilità di crearne di nuovi~~ **(superato)**: i figli `#N.k` nascono ancora, sono i
+derivati che il server apre dopo una verifica (sopra, e §4c) e quelli che apre l'owner
+(per esempio la risposta a una domanda su un lavoro già fuso, §5). Di quella regola resta
+vero solo che chi lavora un feedback non lo spezza in figli. Dal ridisegno del lavoro (§3a) ci sono due porte
 dirette verso `done`, strette: `todo → done` della pipeline per una segnalazione unita a
 un pacchetto fuso (o un derivato in correzione fuso col suo lavoro, `statusReason: in_correzione`,
 §4c), e `working → done` della routine per un feedback già risolto su main.
