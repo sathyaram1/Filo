@@ -904,10 +904,28 @@ module.exports = function register(on, ctx) {
 
   on(MSG.LINK_FERMATO, async (msg) => anteprimaFerma(String((msg && msg.url) || '')) || {});
 
+  // #890 — sul nome che il classificatore lascia in dubbio la domanda a Jev parte qui, e il menu la ritira con LINK_JEV:
+  // il menu si apre col verdetto del computer e non aspetta.
+  const Jev = require('../safebrowse/jev');
+  const conImitazione = (codici) => codici.some((c) => /^(typosquatting|omografo|nome_altrui):/.test(c));
   on(MSG.LINK_ESAME, async (msg) => {
     const LS = globalThis.SN_LINK_SOSPETTO;
-    const { codici, grave } = LS.esame(String((msg && msg.url) || ''));
-    return { codici, grave, avviso: LS.avviso(codici) };
+    const url = String((msg && msg.url) || '');
+    const { codici, grave } = LS.esame(url);
+    const jev = !conImitazione(codici) && !!Jev.dubbio(url);
+    if (jev) Jev.chiedi(url);
+    return { codici, grave, avviso: LS.avviso(codici), jev };
+  });
+
+  on(MSG.LINK_JEV, async (msg) => {
+    const LS = globalThis.SN_LINK_SOSPETTO;
+    const url = String((msg && msg.url) || '');
+    const r = await Jev.chiedi(url);
+    if (!r) return {};
+    const { codici, grave } = LS.esame(url);
+    if (conImitazione(codici)) return {};
+    const tutti = [...codici, r.codice];
+    return { codici: tutti, grave, avviso: LS.avviso(tutti) };
   });
 
   on('fetch_link_meta', async (msg, sender, origin) => {

@@ -9,32 +9,31 @@ const { getDomainInfo } = require('./psl');
 
 const EXTRA = [
   'bing.com', 'duckduckgo.com', 'wikipedia.org', 'wikimedia.org',
-  'reddit.com', 'quora.com', 'medium.com', 'stackoverflow.com',
+  'quora.com', 'medium.com', 'stackoverflow.com',
   'stackexchange.com',
   // Gli indirizzi dei marchi entrano da brands.js: qui solo i siti che non sono di un marchio dell'elenco.
   'android.com', 'chromium.org', 'gstatic.com', 'ggpht.com', 'doubleclick.net', 'withgoogle.com',
   'goo.gl', 'recaptcha.net', 'youtube.github.io',
-  'amazon-adsystem.com', 'images-amazon.com',
   // Microsoft / Apple ecosistema
-  'bing.net', 'msn.com', 'skype.com', 'xbox.com', 'windows.com',
-  'sharepoint.com', 'onedrive.com', 'azure.com', 'visualstudio.com',
+  'bing.net', 'msn.com', 'windows.com',
+  'azure.com', 'visualstudio.com',
   'bitbucket.org', 'npmjs.com', 'pypi.org', 'cloudflare.com',
   'jsdelivr.net', 'unpkg.com', 'vercel.app', 'netlify.app', 'heroku.com',
   'digitalocean.com', 'aws.amazon.com', 'amazonaws.com',
   'bbc.com', 'bbc.co.uk', 'cnn.com', 'nytimes.com', 'theguardian.com',
   'repubblica.it', 'corriere.it', 'ilsole24ore.com', 'ansa.it', 'rai.it',
   'gazzetta.it', 'lastampa.it',
-  'spotify.com', 'twitch.tv', 'primevideo.com', 'disneyplus.com',
+  'twitch.tv',
   'soundcloud.com', 'vimeo.com', 'fandom.com',
   // Servizi / produttività
   'notion.so', 'slack.com', 'zoom.us', 'trello.com', 'atlassian.com',
-  'figma.com', 'canva.com', 'adobe.com', 'wordpress.com', 'wordpress.org',
+  'figma.com', 'canva.com', 'wordpress.com', 'wordpress.org',
   'mozilla.org', 'archive.org', 'imdb.com',
-  'gov.it', 'agid.gov.it', 'pagopa.it', 'governo.it',
+  'gov.it', 'agid.gov.it', 'governo.it',
   // Siti veri di altri che portano il nome di un marchio dell'elenco
   'aruba.com', 'visitaruba.com', 'arubanetworks.com', 'arubainstanton.com', 'mediolanumforum.it', 'finecooking.com',
-  'intesa.it', 'laposte.fr', 'laposte.net', 'laposte.com', 'lapostegroupe.com', 'lapostemobile.fr',
-  'openai.com', 'anthropic.com', 'claude.ai', 'chatgpt.com',
+  'intesa.it', 'laposte.com', 'lapostemobile.fr',
+  'anthropic.com', 'claude.ai',
   'huggingface.co', 'perplexity.ai', 'gemini.google.com',
 ];
 

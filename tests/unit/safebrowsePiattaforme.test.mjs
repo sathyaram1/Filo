@@ -140,7 +140,7 @@ test('un marchio che è una parola, dentro una parola sua, non fa sosia un sito 
   for (const url of [
     'https://pineapple-bakery.wixsite.com/', 'https://steampunk-fiera.weebly.com/', 'https://proposte-viaggi.webflow.io/',
     'https://purchase-tickets.carrd.co/', 'https://otherwise-studio.framer.app/', 'https://streetwise.wixsite.com/',
-    'https://applecross.weebly.com/',
+    'https://applecross.weebly.com/', 'https://amazonas-tours.wixsite.com/',
   ]) assert.equal(livello(url), 'safe', url);
   // Se chiede la password, lo giudica il modello.
   assert.equal(evaluate('https://pineapple-bakery.wixsite.com/', { hasPassword: true }).needsLlm, true);
@@ -153,7 +153,6 @@ test('un marchio che è una parola, dentro una parola sua, non fa sosia un sito 
     'paypalresolution.vercel.app', 'paypaldispute.netlify.app', 'paypalinc.github.io', 'amazonprimevideo.netlify.app',
     'netflixpremium.vercel.app', 'coinbasepro.github.io', 'binancefutures.netlify.app', 'instagramcopyright.vercel.app',
     'facebookbusiness.netlify.app', 'metamaskrestore.netlify.app', 'metamaskextension.github.io', 'paypalresolution.weebly.com',
-    'amazonas-tours.wixsite.com',
   ]) assert.notEqual(livello('https://' + host + '/'), 'safe', host);
 });
 
@@ -296,10 +295,12 @@ test('un marchio che è anche una parola conta solo da solo o in una forma tipic
     'https://pineapple.github.io/', 'https://otherwise.github.io/', 'https://bitwise.github.io/', 'https://purchase.com/',
     'https://steampunk.it/', 'https://likewise.io/', 'https://pinstripe.com/', 'https://revolution.com/', 'https://appleinsider.com/',
     'https://chromium.googlesource.com/', 'https://github.githubassets.com/x', 'https://netflixtechblog.com/',
+    // Il classificatore delle imitazioni (#1375) lo riconosce per un nome vero: il pavimento (D-167) non lo riprende.
+    'https://apple-pie.it/',
   ]) assert.equal(livello(url), 'safe', url);
   for (const [url, marchio] of [
     ['https://paypallogin.github.io/', 'paypal'], ['https://paypallogin.com/', 'paypal'], ['https://pay-pal-login.com/', 'paypal'],
-    ['https://apple-pie.it/', 'apple'], ['https://appleid-verifica.com/', 'apple'], ['https://apple.esempio.com/', 'apple'],
+    ['https://appleid-verifica.com/', 'apple'], ['https://apple.esempio.com/', 'apple'],
     ['https://posteitaliane-verifica.com/', 'poste'], ['https://posteitalianeverifica.com/', 'poste'], ['https://steam-gift.github.io/', 'steam'],
     ['https://steamcommunity-gift.com/', 'steam'], ['https://chasebank-login.com/', 'chase'], ['https://paypal-login.esempio.com/', 'paypal'],
   ]) {

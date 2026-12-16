@@ -12,16 +12,21 @@ const VECCHIO = { ageDays: 900 };          // dominio con anni alle spalle
 const GIOVANE = { ageDays: 2 };
 const CERT_ROTTO = { ageDays: 900, cert: { status: 'expired' } };
 
-// Parole comuni a una lettera dai marchi di 5-7 lettere citati nella segnalazione.
+// Parole comuni a una lettera dai marchi di 5-7 lettere citati nella segnalazione: quelle su cui il classificatore delle
+// imitazioni non è sicuro, e dove il pavimento delle regole (D-167) lascia l'avviso.
 const PAROLE_COMUNI = [
-  ['https://team.com/', 'Steam'],
   ['https://email.com/', 'Gmail'],
-  ['https://photon.com/', 'Proton'],
-  ['https://posts.com/', 'Poste Italiane'],
   ['https://apply.com/', 'Apple'],
   ['https://stripy.com/', 'Stripe'],
   ['https://tictok.com/', 'TikTok'],
 ];
+
+// #1375 — le parole che il classificatore riconosce per siti veri non hanno più l'avviso, nemmeno col pavimento.
+test('una parola comune che il classificatore sa vera resta pulita', () => {
+  for (const url of ['https://team.com/', 'https://photon.com/', 'https://posts.com/', 'https://linked.com/']) {
+    for (const asyncData of [VECCHIO, GIOVANE]) assert.ok(!evaluate(url, {}, asyncData).imp, url);
+  }
+});
 
 test('una parola comune vicina a un marchio corto non manda il blocco a tutta pagina', () => {
   for (const [url] of PAROLE_COMUNI) {
@@ -85,7 +90,6 @@ test('i marchi veri e i domini senza somiglianza restano puliti', () => {
 const DUE_LETTERE = [
   ['https://telegramma.it/', 'Telegram'],
   ['https://www.telegrafo.it/', 'Telegram'],
-  ['https://linked.com/', 'LinkedIn'],
   ['https://codebase.com/', 'Coinbase'],
   ['https://whatsup.com/', 'WhatsApp'],
   ['https://macbook.com/', 'Facebook'],

@@ -1013,7 +1013,16 @@
     el.appendChild(posto);
     return chrome.runtime.sendMessage({ type: MSG.LINK_ESAME, url }).catch(() => null).then((r) => {
       const esito = r && Array.isArray(r.codici) ? r : { ...LinkSospetto.esame(url), avviso: '' };
-      riempiAvvisoLink(posto, esito);
+      // #890 — su un nome dubbio il main ha già chiesto a Jev: l'avviso col marchio si aggiunge quando arriva, nello
+      // stesso posto, e il menu non lo aspetta. Senza risposta resta il verdetto del computer.
+      if (esito.jev === true) {
+        const vuoto = !((typeof esito.avviso === 'string' && esito.avviso) || LinkSospetto.avviso(esito.codici));
+        if (!vuoto) riempiAvvisoLink(posto, esito);
+        chrome.runtime.sendMessage({ type: MSG.LINK_JEV, url }).catch(() => null).then((j) => {
+          if (j && Array.isArray(j.codici) && posto.isConnected) riempiAvvisoLink(posto, j);
+          else if (vuoto) posto.remove();
+        });
+      } else riempiAvvisoLink(posto, esito);
       return esito;
     });
   }

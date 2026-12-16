@@ -60,6 +60,7 @@
     [A.DECKS_AUTOTAG]: ['breve', U('giro', 'giri')],
     [A.DECKS_SEARCH_FILTER]: ['breve', U('giro', 'giri')],
     [A.SAFEBROWSE_JUDGE]: ['breve', U('sito', 'siti')],
+    [A.SAFEBROWSE_LINK_BRAND]: ['breve', U('link', 'link')],
     [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
     [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],

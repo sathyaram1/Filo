@@ -1,6 +1,6 @@
 // Scheletro UTS-39: due stringhe sono confondibili se, sostituendo ogni carattere col suo
 // prototipo visivo, collassano sulla stessa sequenza («раура1» sullo scheletro di «paypal»).
-// Solo il sottoinsieme degli attacchi reali; leetspeak e refusi li prende signals.js.
+// Refusi e coppie simili li pesa imitazioni.js: cambiare una voce qui va rigenerato il modello.
 
 'use strict';
 

@@ -126,6 +126,9 @@
     { ...user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER), cancello: 'mazzi' },
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
+    { ...user('safebrowse-link-brand', 'Marchio imitato da un link dubbio', 'Sicurezza', A.SAFEBROWSE_LINK_BRAND,
+      'Col tasto destro su un link, quando il controllo sul computer non sa dire se il nome imita un marchio, chiede a un classificatore a domande chiuse (Jev di TypeSafe) quale marchio imita, e aggiunge l\'avviso quando arriva. Riceve solo il nome del sito, mai il resto dell\'indirizzo. Circa 0,01 $ al mese, risposta in 1-2 s. Vuoto: la domanda è spenta e resta il giudizio del computer.'),
+    facoltativa: true },
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
     user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
       'Quando scrivi una categoria da bloccare che Filo non riconosce dalle parole, dice a quale elenco di siti noto corrisponde.'),

@@ -18,7 +18,8 @@
 
   const A = () => (global.SN_CONST && global.SN_CONST.ACTIONS) || {};
   // Le funzioni che non scrivono testo (voce, dettatura, vettori, classificatori a domande chiuse) non hanno tetto.
-  const SENZA = ['TTS', 'TRANSCRIBE_AUDIO', 'ARCHIVE_EMBED', 'MANAGE_SEARCH_CLASSIFY', 'FILO_CHAT_CORSIA'];
+  const SENZA = ['TTS', 'TRANSCRIBE_AUDIO', 'ARCHIVE_EMBED', 'MANAGE_SEARCH_CLASSIFY', 'FILO_CHAT_CORSIA',
+    'SAFEBROWSE_LINK_BRAND'];
   const CONVERSAZIONI = ['FILO_CHAT', 'FILO_DASHBOARD', 'HELP', 'DECKS_CHAT', 'EXPLAIN_DEEP', 'CHAT_PURA'];
   const BREVI = [
     'EXPLAIN', 'EXPLAIN_LINK', 'DESCRIBE_IMAGE', 'SPELLCHECK_SEMANTIC',

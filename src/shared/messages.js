@@ -373,6 +373,9 @@
     // #1816 — l'avviso del tasto destro su un link: lo calcola il main, che ha i marchi e i siti più visitati.
     // { url } → { codici: string[], grave: boolean, avviso: string }
     LINK_ESAME: 'link_esame',
+    // #890 — il giudizio di Jev sul nome di un link che il classificatore lascia in dubbio (LINK_ESAME risponde
+    // `jev: true` e la domanda è già partita). Solo l'indirizzo: va fuori il nome host. { url } → { codici, grave, avviso } | {}
+    LINK_JEV: 'link_jev',
     // #946 — «Copia immagine» appena scritta negli appunti: gli appunti la ricodificano
     // e ne perdono le etichette, quindi il main ricorda l'esito letto sull'originale
     // per i pixel della copia, e la chat lo ritrova quando la si incolla.

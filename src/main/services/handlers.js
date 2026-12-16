@@ -472,6 +472,18 @@ async function wireSafebrowse(settingsArg) {
   if (fidati.aggiunti.length || fidati.tolti.length) {
     for (const w of BrowserWindow.getAllWindows()) { try { w._filoTabs?._sbFidatiCambiati?.(fidati); } catch (_) {} }
   }
+  // #890 — Jev sul nome dei link dubbi: il posto vuoto in Modelli predefiniti lo spegne, il rilevatore spento anche.
+  const Jev = require('./safebrowse/jev');
+  Jev.configure({
+    decide: sb.enabled === false ? null : (opts) => Gate.decideAll(opts),
+    impostazioni: () => getEffectiveSettings(),
+    violazione: ({ action, servedBy, model }) => {
+      console.error(`[Filo policy] Richiesta "${action}" servita da "${servedBy}", non da TypeSafe: risposta scartata.`);
+      try {
+        require('./contatoriServizio').misura('violazione', { action, modello: model, host: servedBy, motivo: 'not-producer', fonte: '' });
+      } catch (_) {}
+    },
+  });
   if (sb.enabled === false) {
     SB.configure({ gsbKey: '', runLlm: null, enableSandbox: false, enableNetwork: false });
     return;

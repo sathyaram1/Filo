@@ -290,6 +290,8 @@
     // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
     // modelli. Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
+    // #890 — Jev sul nome host di un link che il classificatore delle imitazioni non sa giudicare: solo l'host.
+    SAFEBROWSE_LINK_BRAND: 'safebrowse_link_brand',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
     // #984 — la categoria di siti scritta a parole che le parole chiave non riconoscono: a quale elenco noto corrisponde.

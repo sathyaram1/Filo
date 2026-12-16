@@ -9,6 +9,7 @@ const { isWhitelisted, hostedPlatform, pagePath } = require('./whitelist');
 const { localSignals } = require('./signals');
 const { legitBrandOf, dominioUfficiale } = require('./brands');
 const { esente } = require('./piuVisitati');
+const { escaDi } = require('./imitazioni');
 
 const ESE = globalThis.SN_ESEGUIBILI || (require('../../../shared/eseguibili.js'), globalThis.SN_ESEGUIBILI);
 
@@ -201,7 +202,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
   // links.js passa il percorso già composto coi parametri che nominano un file; una navigazione no.
   let urlPath = ctx.urlPath || '';
   if (!urlPath) try { urlPath = new URL(String(url)).pathname; } catch (_) {}
-  const sigs = localSignals(norm, { ...ctx, urlPath });
+  const sigs = localSignals(norm, { ...ctx, urlPath, esca: escaDi(url) });
   const reasons = sigs.map((s) => s.kind).concat(hosted ? ['hosted_content'] : []);
 
   // Blacklist: prevale su tutto, anche sulla whitelist.
@@ -354,8 +355,9 @@ function imitazione(url) {
   const somiglia = v.imp.reason === 'typo' || v.imp.reason === 'confusable';
   const straniero = /[^\x00-\x7f]/.test(v.imp.sld || '');
   return {
-    somiglia, straniero, grave: v.level === 'pericoloso', brand: v.imp.brand, reason: v.imp.reason, publicSuffix: n.publicSuffix,
-    dove: n.registrableUnicode || n.registrable,
+    // Su una piattaforma il suffisso non è un Paese: аpplelogin.github.io imita apple.com, non apple.github.io.
+    somiglia, straniero, grave: v.level === 'pericoloso', brand: v.imp.brand, reason: v.imp.reason,
+    publicSuffix: n.ospitato ? '' : n.publicSuffix, dove: n.registrableUnicode || n.registrable,
   };
 }
 
