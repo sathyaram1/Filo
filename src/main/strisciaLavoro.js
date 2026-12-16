@@ -11,7 +11,6 @@ const ALTEZZA = 44;
 const MARGINE = 12;
 // Lo stop vale anche con Filo dietro le altre finestre: è l'unico tasto globale, e solo mentre la striscia è a schermo.
 const ACCEL_STOP = 'CommandOrControl+Shift+Space';
-const NOME_STOP = 'Ctrl+Shift+Spazio';
 
 let win = null;
 let tastoPreso = false;
