@@ -280,7 +280,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const t = tag(nodo);
       if (SALTA.test(t)) return;
       const cs = stile(nodo);
-      if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs))) return;
+      if (cs && V.spento(cs)) return;
       if (t === 'iframe' || t === 'frame') {
         let doc = null;
         try { doc = nodo.contentDocument; } catch (_) {}
