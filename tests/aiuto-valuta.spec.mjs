@@ -274,6 +274,7 @@ test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto 
     await expect(menu.pannelli).toHaveCount(0);
   }
   // Senza «Valuta» la conversazione resta dell'Aiuto, col suo modello: la guida sulla pagina, che apre la chat (#2259).
+  await page.mouse.click(700, 500);
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.__filoShortcuts.dispatch('guida-sulla-pagina', BrowserWindow.getAllWindows().find((w) => w._filoTabs), 'chat');
   });
