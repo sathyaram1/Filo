@@ -1874,12 +1874,7 @@
   // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora: «faceb» è una riga a metà.
   async function save(opts) {
     const biglietto = caselle.spedita('liste');
-    if (!(opts && opts.avvisi === false)) {
-      setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
-      setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
-      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
-      setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
-    }
+    if (!(opts && opts.avvisi === false)) avvisiDelleListe();
     const ora = leggiSicurezza();
     // Un sito in più fra quelli in anticipo alza quanto esce (#1589): resta nella casella e parte solo dopo «conferma»,
     // che si chiede all'uscita dalla casella. Mentre si scrive, o da un altro salvataggio, non parte.
