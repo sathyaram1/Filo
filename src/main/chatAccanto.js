@@ -49,7 +49,8 @@ class ChatAccanto {
   posa() {
     if (!this.win || this.win.isDestroyed()) return;
     const vista = this.vista;
-    if (!this.visibile()) {
+    // Un menu della barra che scende sulla pagina nasconde anche la chat, che gli starebbe sopra; il posto resta suo.
+    if (!this.visibile() || this.tm._attivaNascosta) {
       if (vista && !vista.webContents.isDestroyed()) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
       return;
     }
