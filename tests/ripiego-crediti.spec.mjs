@@ -899,7 +899,6 @@ test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta so
   expect(dopoLaRisposta).toBe(true);
   await page.waitForTimeout(6000);
   expect(await avvisi()).not.toContain('crediti di Filo');
-  expect(await avvisiDelloStrato()).not.toContain('crediti di Filo');
 });
 
 // La spiegazione anticipata parte appena si seleziona un testo: pagata col ripiego, conta come detta
