@@ -173,6 +173,8 @@
   function rimedio(x) {
     if (x && typeof x === 'object') {
       if (x.keyRefused) return 'crediti';
+      // La configurazione dei modelli non è arrivata (#3305): in Opzioni non c'è niente da scegliere, rimedia «Riprova».
+      if (x.configAssente) return '';
       if (x.code === 'NO_TOOL_HOST' && Number(x.maxTokens) > 0) return 'preferenze';
       // Un modello che i crediti di Filo non pagano (#830): la frase propone prima la chiave propria.
       if (x.code === 'NO_ALLOWED_HOST' && x.reason === 'crediti') return 'crediti';
