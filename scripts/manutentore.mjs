@@ -20,7 +20,7 @@ import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
 import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
-import { istanteIso, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
+import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
 import { righePosti } from './lib/manutentore-posti.mjs';
