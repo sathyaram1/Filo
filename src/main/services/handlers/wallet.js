@@ -31,7 +31,7 @@ module.exports = function register(on, ctx) {
     try {
       const r = await ctx.handleFiloGenerateDashboard({ openTabsCount: 0 });
       if (!r || !r.message || r.cached) return;
-      broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, message: r.message, suggestions: r.suggestions, ts: r.ts });
+      broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, message: r.message, spiega: r.spiega || null, suggestions: r.suggestions, ts: r.ts });
     } catch (_) { /* la home resta com'è: non è un motivo per fallire un riscatto */ }
   }
 
