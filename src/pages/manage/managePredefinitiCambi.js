@@ -68,8 +68,8 @@
       if (status) { status.classList.add('sn-error'); status.textContent = `Non l’ho riportata a prima: ${(r && r.error) || 'il server non ha risposto'}. Riprova dal tasto destro.`; }
       return;
     }
-    window.SN_PREDEFINITI_LETTI?.segna(campo, r.dopo);
     if (typeof applica === 'function') applica(r.dopo);
+    window.SN_PREDEFINITI_LETTI?.segna(campo);
     if (status) status.textContent = `Riportata a ${mostra(r.dopo, campo)} per tutti.`;
     await carica();
   }
