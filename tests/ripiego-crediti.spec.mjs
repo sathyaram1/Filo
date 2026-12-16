@@ -1223,7 +1223,7 @@ test('(Z4) l’avviso del ripiego aspetta e la chiave cambia nelle Impostazioni:
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Aspetta</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Un testo da spiegare</p>');
   const idSito = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
-  const avvisi = await osservaAvvisi(page);
+  const avvisi = await osservaAvvisi(app, { davanti: false });
   const prima = seen.completions.length;
   await selezionaColMouse(page, '#t');
   await fuocoSullaPagina(app, page.url(), false);
