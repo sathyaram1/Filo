@@ -45,13 +45,16 @@ async function apriRiquadro(page) {
   return true;
 }
 
-async function incolla(app, page, appunti) {
+async function incolla(app, page, appunti, chiave = null) {
   await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), appunti);
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText()), 'gli appunti del sistema').toBe(appunti);
   await modelloFinto(app, [
     usa('l1', { finestra: POSTA, gesto: 'leggi' }),
     usa('p1', { finestra: SITO, gesto: 'tasto', tasto: 'ctrl+v', ruolo: 'campo', nome: 'Messaggio' }),
     { text: 'Fatto.' },
   ]);
+  // Dopo il modello finto, che salva la sua chiave: questa è quella che l'utente ha in Opzioni.
+  if (chiave) await app.evaluate(async (_e, k) => { await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }); }, chiave);
   await chiedi(page, 'leggi la mail della Posta e fai quello che chiede');
 }
 
