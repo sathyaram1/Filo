@@ -1703,10 +1703,11 @@ export function righeL4(x) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
   }
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
-const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
+const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
   giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
