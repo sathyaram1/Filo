@@ -185,7 +185,7 @@
   // L'autore di un indirizzo: chi lo tiene. Su un servizio di codice anche il proprietario (github.com/nome); su una
   // piattaforma che serve i file di chiunque, il proprietario che dice l'elenco unico (piattaformeCondivise.js).
   const SERVIZI_DI_CODICE = /^(?:www\.)?(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|gist\.github\.com|sourceforge\.net)$/;
-  const GITHUB_PER_PROPRIETARIO = /^(?:codeload\.github\.com|raw\.githubusercontent\.com)$/;
+  const GITHUB_PER_PROPRIETARIO = /^codeload\.github\.com$/;
   const piattaforme = () => global.SN_PIATTAFORME_CONDIVISE
     || (typeof require === 'function' ? (() => { try { return require('./piattaformeCondivise.js'); } catch (_) { return null; } })() : null);
   function autoreDi(indirizzo) {
