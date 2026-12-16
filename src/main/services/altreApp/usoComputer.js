@@ -4,6 +4,7 @@
 'use strict';
 
 require('../../../shared/targetClassify.js');
+require('../../../shared/scritturaAltraApp.js');
 const { ruoloNormale, gestoValido } = require('./computerDriver');
 
 // I nomi dei gesti come li scrive il modello, e quelli che targetClassify conosce come inerti.
