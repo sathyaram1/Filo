@@ -101,7 +101,7 @@ test('un IP non entra nella blacklist (non è un host per suffisso)', () => {
 test('configureFromSettings scarta le voci non valide dalla blacklist salvata', () => {
   SB.configureFromSettings({
     security: { siteBlock: { enabled: true, useAdblockLists: false,
-      blacklist: ['facebook', 'evil.example', 'localhost', 'ADS.test/path'] } },
+      blacklist: ['faceb', 'evil.example', 'localhost', 'ADS.test/path'] } },
   });
   // Solo evil.example e ads.test sono domini validi.
   assert.equal(SB.status().blacklistSize, 2);
