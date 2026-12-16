@@ -558,7 +558,7 @@ class AperturaSchede {
     }
     // #2259 — fuori dalla home e dall'Editor l'Aiuto è la chat della home accanto alla pagina, come col suo tasto.
     if (this.chatAccanto && require('../chatAccanto').alPostoDellAiuto(tab.url)) {
-      require('../services/interruttoreAiuto').seAcceso(this.win, () => this.chatAccanto.apri());
+      this.chatAccanto.comanda('apri');
       return;
     }
     try {
