@@ -108,7 +108,8 @@ test('chiedere a voce di permettere una «mai» apre il riquadro con la parola s
     expect((await confirmState(page)).hasInput, 'vuole la parola scritta').toBe(true);
     expect(await confirmText(page)).toContain('Banca');
     await foto(page, 'parola');
-    await fillConfirmInput(page, 'conferma');
+    // #1908: si scrive il nome dell'applicazione che si apre, il dato che una pagina letta potrebbe suggerire.
+    expect(await fillConfirmWords(page)).toBe('permetti Banca');
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect.poll(async () => (await impostazioni(app)).altreApp.applicazioni.Banca, { timeout: 15_000 }).toBe('usa');
