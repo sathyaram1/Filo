@@ -72,7 +72,7 @@ function regoleVisibilita() {
 // Serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte. Le schede in secondo piano sono
 // grandi 0×0: qui si guarda lo stile calcolato, mai le misure a schermo.
 function serializzaVisibile(opz, regole) {
-  const { px, stile: stileDi, colore, invisibile, testoInvisibile } = regole();
+  const { px, stile: stileDi, colore, spento, testoInvisibile } = regole();
   // Con la pagina impaginata conta anche DOVE sta il testo (#757 r1): fuori da dove si arriva scorrendo, ritagliato da
   // un contenitore, sotto uno sfondo pieno. Solo nel documento principale; senza misure decide lo stile, come prima.
   const geo = !(opz && opz.senzaMisure) && typeof innerWidth === 'number' && innerWidth > 2 && innerHeight > 2
