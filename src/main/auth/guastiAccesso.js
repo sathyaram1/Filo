@@ -93,4 +93,4 @@ function togliDaParte(file, etichetta) {
   for (const f of daParte(file, etichetta)) { try { fs.rmSync(f, { force: true }); } catch (_) {} }
 }
 
-module.exports = { rinnovoRifiutato, codiceRifiuto, nonRaggiungibile, timbro, metteDaParte, riprendiDaParte, togliDaParte };
+module.exports = { rinnovoRifiutato, codiceRifiuto, nonRaggiungibile, sessioneRifiutata, fraseAccesso, timbro, metteDaParte, riprendiDaParte, togliDaParte };
