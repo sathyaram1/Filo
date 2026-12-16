@@ -69,6 +69,9 @@ async function prepara(action, { sender, confirmed }) {
   let s = {};
   try { s = await Storage.getSettings(); } catch (_) {}
   if (!accesa(s)) return no({ spenta: true, perche: '«Filo può usare le altre applicazioni» è spenta in Preferenze' });
+  // Al tetto dei passi o dopo lo stop non si propone nemmeno l'OK: prima risponde l'utente (#782).
+  const fermo = fermoDelCompito(LavoroFuori.chiaveDi(ctx));
+  if (fermo) return fermo;
   const gesto = U.gestoDi(action);
   if (gesto.errore) return no({ error: gesto.errore, perche: 'la richiesta non era completa' });
 
