@@ -122,9 +122,13 @@ test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma
   await chiedi(page, 'copia il codice cliente nel messaggio della posta');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 30_000 });
   s = await confirmState(page);
+  console.log('[debug] riquadro', JSON.stringify(s.text));
   expect(s.hasInput, 'nella stessa applicazione niente «conferma»').toBe(false);
   expect(s.text).not.toContain('lette dall\'applicazione');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
+  await page.waitForTimeout(4000);
+  console.log('[debug] chat', JSON.stringify(await page.locator('.dash-bubble-filo, .dash-bubble-actions').allInnerTexts()));
+  console.log('[debug] atti', JSON.stringify(D.atti()));
   await expect.poll(() => scritture().map((a) => a.argomenti.text), { timeout: 15_000 }).toEqual(['ecco ZQ7781XK993']);
 });
