@@ -45,6 +45,10 @@ function ospiteConCanale(details) {
   return false;
 }
 
+function urlOspite(details) {
+  try { return String((details.frame && details.frame.parent && details.frame.parent.url) || ''); } catch (_) { return ''; }
+}
+
 // Quella che Chromium ha già calcolato con la politica del sito: vuota quando il sito ha chiesto no-referrer.
 function origineDi(referrer) {
   try { const o = new URL(String(referrer || '')).origin; return o && o !== 'null' ? `${o}/` : ''; } catch (_) { return ''; }
