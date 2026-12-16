@@ -82,17 +82,19 @@ test('limite finito in chat, Filo riavviato: l\'avviso che il controllo AI dei s
     app = await lancia();
     try {
       const t0 = Date.now();
+      // È un avviso di Filo: sta nella barra della finestra, non nel documento della pagina (#1509).
       const visto = async () => {
         for (const w of app.windows()) {
-          try { if (await w.locator('.sn-toast', { hasText: AVVISO }).count()) return true; } catch (_) {}
+          try { if (await w.locator('.shell-notif', { hasText: AVVISO }).count()) return true; } catch (_) {}
         }
         return false;
       };
       await primaFinestra(app);
+      await finestraDavanti(app, true);
       await expect.poll(() => app.evaluate(() => globalThis.SN_SAFEBROWSE.statoGiudizio().fermo), { timeout: 15_000 }).toBe(true);
       await expect.poll(visto, { timeout: 15_000, intervals: [200] }).toBe(true);
       console.log(`[misura] avviso del giudizio fermo dopo l'avvio: ${Date.now() - t0} ms`);
-      // Detto quando l'ha preso una pagina davanti: non si ripete più questo mese.
+      // Detto quando si è visto nella finestra davanti: non si ripete più questo mese.
       await expect.poll(() => app.evaluate(() => globalThis.SN_STORAGE.getRaw('safebrowseGiudizioFermoDetto', null)), { timeout: 5000 }).not.toBe(null);
     } finally {
       await chiudiApp(app);
