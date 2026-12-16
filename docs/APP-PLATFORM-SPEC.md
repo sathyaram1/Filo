@@ -302,8 +302,7 @@ partita si dichiara come ogni altro. Il tavolo virtuale del deck builder
 Domande aperte, non decisioni: si chiudono quando si comincia il lavoro su
 §10–§12, non prima.
 
-- Nomi unici in tutto Filo (un nome di gioco o di app vale per tutta la
-  piattaforma, o per categoria)?
-- Licenza dei giochi degli utenti (Apache come Filo, o scelta del creatore)?
+- Nomi unici in tutto Filo?
+- Licenza dei giochi degli utenti?
 - Giochi scaricabili invece che preinstallati, quando saranno tanti?
 - Un repo separato per giochi e app, se quello di Filo diventa pesante?
