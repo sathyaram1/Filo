@@ -37,7 +37,7 @@
   }
   function frase(r) {
     const chi = r.chi === 'owner' ? 'Tu l’hai' : 'Il manutentore l’ha';
-    const cosa = r.tipo === 'annullo' ? 'riportata a prima' : 'cambiata';
+    const cosa = r.tipo === 'annullo' ? (servizio(r.campo) ? 'riportato a prima' : 'riportata a prima') : (servizio(r.campo) ? 'cambiato' : 'cambiata');
     const perche = r.motivo ? ` Perché: ${r.motivo}` : '';
     return `${chi} ${cosa}${quando(r.atMs)}: da ${mostra(r.prima, r.campo)} a ${mostra(r.dopo, r.campo)}.${perche}`;
   }
