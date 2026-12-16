@@ -154,8 +154,8 @@
     const autore = (a, cosa) => (fidato(a, c) ? [3, M.fidato] : (segnaFiducia(a, c, cosa), [4, M.fiducia]));
     for (const a of inst.registro ? inst.indirizzi.concat(inst.registro) : inst.indirizzi) voci.push(a ? autore(a, 'pacchetto') : [4, M.fiducia]);
     if (inst.progetto) {
-      const locali = inst.locali.map((l) => posto(l, c)).filter(Boolean).map((p) => p.assoluto);
-      const da = [cartellaDiLavoro(c), ...locali].map((p) => p && arrivato(p, c)).find(Boolean);
+      const locali = inst.locali.concat(inst.cartella ? [inst.cartella] : []).map((l) => posto(l, c)).filter(Boolean).map((p) => p.assoluto);
+      const da = [...locali, cartellaDiLavoro(c)].map((p) => p && arrivato(p, c)).find(Boolean);
       voci.push(da ? autore(da.autore, da.scaricato ? 'file' : 'progetto') : [3, M.progetto]);
     }
     for (const n of inst.nomi) {
