@@ -28,6 +28,32 @@ async function sito() {
 const voci = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
 const consegnato = async (app) => (await app.evaluate(() => globalThis.__chatFinta_calls || [])).map((m) => JSON.stringify(m)).join('\n');
 
+test('P5 indirizzo che risponde 404 / 403', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const srv = createServer((req, res) => {
+    const p = new URL(req.url, 'http://x').pathname;
+    if (p.includes('404')) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; }
+    res.writeHead(403, { 'Content-Type': 'application/xml' }); res.end('<Error><Code>AccessDenied</Code></Error>');
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://sito-pubblico.test:${srv.address().port}`;
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/export/404/mazzo.csv` }) }] },
+      { toolCalls: [{ id: 'd2', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/export/scaduto/mazzo.csv?X-Amz-Expires=1` }) }] },
+      { text: 'Fatto.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami ${base}/export/404/mazzo.csv`);
+    await expect(page.locator('.dash-bubble', { hasText: 'Fatto.' })).toBeVisible({ timeout: 60000 });
+    await page.waitForTimeout(2000);
+    console.log('[P5] voci:', (await voci(shell)).map((v) => `${v.filename}:${v.state}:${v.error || ''}`).join(', '));
+    const calls = await app.evaluate(() => globalThis.__chatFinta_calls || []);
+    const last = calls[calls.length - 1] || [];
+    console.log('[P5] tool:', JSON.stringify(last.filter((m) => m.role === 'tool')).slice(0, 2000));
+  } finally { await ripristina(app); try { srv.closeAllConnections?.(); } catch (_) {} await new Promise((r) => srv.close(r)); }
+});
+
 test('P4 chat: cartella di sole HEIC e video rovinati', async ({ app }) => {
   test.setTimeout(120_000);
   await livelloAutonomia(app, 'conservativo');
