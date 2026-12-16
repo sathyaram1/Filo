@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/shared/chatArchive.js';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const CA = globalThis.SN_CHAT_ARCHIVE;
 const X = CA.CHAT_CANCELLATA;
