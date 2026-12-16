@@ -111,7 +111,7 @@ test('scorrere è livello 1: parte senza popup', async ({ app }) => {
   expect(await page.evaluate(() => window.__popup)).toEqual([]);
 });
 
-test('un clic su «Elimina» vuole «conferma» digitata; con Annulla il driver non riceve niente', async ({ app }) => {
+test('un clic su «Elimina» vuole le parole digitate; con Annulla il driver non riceve niente', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   await accendi(page);
