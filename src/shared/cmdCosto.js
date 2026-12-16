@@ -253,7 +253,27 @@
     return d;
   }
 
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], fiducia: new Map(), arrivati: [], scrive: false });
+
+  // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
+  const REDIREZIONE = /(?:^|[^<>&\d])\d?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  function redirezioni(cmd, c, note) {
+    let costo = 0;
+    let motivo = '';
+    for (const m of String(cmd).matchAll(REDIREZIONE)) {
+      const t = m[2].replace(/^["']|["']$/g, '');
+      if (!t || t.startsWith('&') || /^(?:\/dev\/null|nul|\$null)$/i.test(t)) continue;
+      const p = posto(t, c);
+      if (!p) continue;
+      if (p.ingresso) { costo = 4; motivo = M.ingresso; }
+      let stato = null;
+      try { stato = m[1] === '>' && c.esiste ? c.esiste(p.assoluto) : null; } catch (_) { stato = null; }
+      if (stato === 'file') note.cestino.add(p.assoluto);
+    }
+    return { costo, motivo };
+  }
+
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { costoDeiPezzi, postoDelComando: posto, MOTIVI_COSTO: M });
+  Object.assign(P, { costoDeiPezzi, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
