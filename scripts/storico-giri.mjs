@@ -41,43 +41,8 @@ export function leggiArgomenti(argv, ora = Date.now()) {
   return { da, a, json };
 }
 
-<<<<<<< ramo
 /** I totali per livello e per esito (SN_STORICO_GIRI). PURA. */
 export const totali = totaliGiri;
-=======
-// Dalla scala a tre (#2339) un esterno non ha livello e il server lo registra `null`: ha la sua riga, mai quella dello 0,
-// che resta per i giri della scala a quattro.
-function livelli(v) {
-  return (Array.isArray(v) ? v : []).filter((x) => x === null || (x !== '' && Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) <= 3))
-    .map((x) => (x === null ? SENZA_LIVELLO : Number(x)));
-}
-
-/** «#795», «#22.1» o l'id quando il feedback non ha numero. PURA. */
-export function numeroDi(lavoro) {
-  const n = globalThis.SN_FEEDBACK.formatNum(lavoro && lavoro.seq, lavoro && lavoro.subSeq);
-  return n ? `#${n}` : String((lavoro && lavoro.feedbackId) || '?');
-}
-
-/** I totali per livello (trovati, esterni, corretti, giri pagati da quel bilancio) e per esito. PURA. */
-export function totali(lavori) {
-  const perLivello = Object.fromEntries(LIVELLI.map((l) => [l, { trovati: 0, esterni: 0, corretti: 0, pagati: 0 }]));
-  const perEsito = Object.fromEntries(ESITI.map((e) => [e, 0]));
-  let giri = 0; let nonRegistrati = 0; let senzaEsito = 0;
-  for (const l of Array.isArray(lavori) ? lavori : []) {
-    nonRegistrati += Math.max(0, Number(l && l.roundsDropped) || 0);
-    for (const g of Array.isArray(l && l.rounds) ? l.rounds : []) {
-      giri += 1;
-      for (const n of livelli(g.found)) perLivello[n].trovati += 1;
-      for (const n of livelli(g.external)) perLivello[n].esterni += 1;
-      for (const n of livelli(g.fixed)) perLivello[n].corretti += 1;
-      const pagato = /^cap([0-3])$/.exec(String(g.consumed || ''));
-      if (pagato) perLivello[Number(pagato[1])].pagati += 1;
-      if (ESITI.includes(g.outcome)) perEsito[g.outcome] += 1; else senzaEsito += 1;
-    }
-  }
-  return { lavori: (Array.isArray(lavori) ? lavori : []).length, giri, nonRegistrati, senzaEsito, perLivello, perEsito };
-}
->>>>>>> main
 
 function dataOra(ms) {
   if (!Number.isFinite(ms)) return '?';
