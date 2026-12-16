@@ -219,7 +219,10 @@
     let i = 0;
     if (!lanciaSubito) {
       // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
-      while (i < resto.length && resto[i].startsWith('-')) i += CON_VALORE.has(resto[i]) ? 2 : 1;
+      while (i < resto.length && resto[i].startsWith('-')) {
+        if (!SICURE.has(resto[i].split('=')[0])) prima = true;
+        i += CON_VALORE.has(resto[i]) ? 2 : 1;
+      }
       const sub = String(resto[i] || '').toLowerCase();
       const due = `${sub} ${String(resto[i + 1] || '').toLowerCase()}`;
       const elenco = INSTALLANO[prog] || [];
