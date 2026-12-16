@@ -845,17 +845,12 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
 });
 
 // La riga sotto la risposta e l'avviso sono la stessa frase: le chiamate che accompagnano la
-// richiesta (Filo che impara dalla chat, i lavori sulla pagina) non la ripetono in un avviso.
-async function osservaAvvisi(page) {
-  await page.evaluate(() => {
-    window.__toasts = [];
-    new MutationObserver((muts) => {
-      for (const m of muts) for (const n of m.addedNodes) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains('sn-toast')) window.__toasts.push(n.textContent || '');
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  });
-  return () => page.evaluate(() => window.__toasts.join(' | '));
+// richiesta (Filo che impara dalla chat, i lavori sulla pagina) non la ripetono in un avviso. L'avviso è di Filo e sta
+// nella barra della finestra (#1509): si guarda lì, con la finestra davanti come chi usa Filo.
+async function osservaAvvisi(app, { davanti = true } = {}) {
+  await finestraDavanti(app, davanti);
+  const barra = await spiaAvvisiDellaBarra(app);
+  return async () => (await barra.testi()).join(' | ');
 }
 
 test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la risposta, e nessun avviso che la ripete', async ({ app, shell, openTab }) => {
