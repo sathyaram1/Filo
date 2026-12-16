@@ -66,7 +66,7 @@
       stima.textContent = s && s.breve ? s.breve : '–';
       stima.title = s && s.testo ? s.testo : 'Costo non stimabile adesso.';
     };
-    sel.addEventListener('change', aggiorna);
+    sel.addEventListener('change', () => { toccato = true; aggiorna(); });
     riga.addEventListener('contextmenu', (e) => {
       const menu = window.SN_MANAGE_MENU;
       if (!menu) return;
