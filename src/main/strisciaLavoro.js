@@ -97,7 +97,7 @@ function prendiTasto() {
   if (tastoPreso) return;
   try {
     const { globalShortcut } = require('electron');
-    tastoPreso = globalShortcut.register(ACCEL_STOP, () => fermaDaQui('scorciatoia'));
+    tastoPreso = globalShortcut.register(ACCEL_STOP, () => fermaDaQui());
   } catch (_) { tastoPreso = false; }
 }
 function lasciaTasto() {
