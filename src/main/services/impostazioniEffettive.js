@@ -240,7 +240,7 @@ function buildAttemptChain(settings, modelRef, action) {
     // Senza chiave la frase dice perché: in lista d'attesa, o l'accesso ancora in preparazione (#3148).
     let frase = '';
     try { frase = globalThis.SN_INGRESSO_MAIN?.fraseSenzaChiave() || ''; } catch (_) {}
-    const e = new Error(frase || I18n.t('err_no_api_key'));
+    const e = new Error(frase || globalThis.SN_INGRESSO_LIBERO.FRASE_PREPARA);
     e.code = 'NO_API_KEY';
     throw e;
   }
