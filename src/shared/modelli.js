@@ -84,6 +84,7 @@
     [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
+    [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic',
   };
 
   function creditUsageGroup(action) {
@@ -143,6 +144,7 @@
     [ACTIONS.WIFI_RETE]: 'Icona e nome delle reti Wi-Fi',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
+    [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
   };
 
   function actionLabel(action) {
@@ -205,6 +207,7 @@
     [ACTIONS.WIFI_RETE]: '',
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
+    [ACTIONS.PRECARICO_LINK]: '',
   };
 
   // ── Politica sui fornitori (host upstream) ───────────────────────────────────

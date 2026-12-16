@@ -100,6 +100,7 @@
         avvisoCreditiGiorni: 'avvisoCrediti.giorni',
         avvisoCreditiPercento: 'avvisoCrediti.percento',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
+        precaricoVisibili: 'precarico.visibili',
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',

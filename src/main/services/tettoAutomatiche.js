@@ -4,13 +4,15 @@
 
 const FINESTRA_MS = 60 * 1000;
 // Dimensionati sul caso peggiore di chi usa Filo davvero, col doppio di margine: una selezione al secondo per un
-// minuto intero; chi scrive a 100 parole al minuto, con un controllo per parola e quelli dopo ogni pausa.
+// minuto intero; chi scrive a 100 parole al minuto, con un controllo per parola e quelli dopo ogni pausa; chi scorre
+// un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985).
 const GRUPPI = Object.freeze({
   explain: 'spiegazioni',
   spellcheck_semantic: 'correttore',
   spellcheck_context: 'correttore',
+  prefetch_link_judge: 'precarico',
 });
-const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300 });
+const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60 });
 
 function crea({ ora = () => Date.now() } = {}) {
   const perScheda = new Map(); // id del webContents → { gruppo: [istanti] }

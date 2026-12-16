@@ -1,0 +1,382 @@
+// Il precarico dei link della pagina (#1985): al passaggio del mouse e alla pressione (livello 1), e a rete ferma i link
+// a schermo (livello 2). Lo fa Chromium con le speculation rules; qui solo quali indirizzi dargli e quando. Quali link
+// e quali tetti: src/shared/precarico.js; se il livello 2 può partire, e quali link fanno un'azione, lo dice il main.
+
+(function (global) {
+  'use strict';
+
+  if (!/^https?:$/.test(global.location && global.location.protocol)) return;
+  const R = global.SN_PRECARICO;
+  if (!R) return;
+  const { LIMITI } = R;
+  const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
+
+  let deps = null;
+  const spento = () => !deps || (typeof deps.spento === 'function' && deps.spento());
+
+  // «Stesso sito» vuole la Public Suffix List: si carica al primo link da giudicare, non a ogni pagina.
+  let pslPronta = false;
+  function regole() {
+    if (!pslPronta) {
+      pslPronta = true;
+      if (!global.SN_STESSO_SITO) { try { require('../shared/stessoSito.js'); } catch (_) {} }
+    }
+    return R;
+  }
+
+  function linkDi(el) {
+    for (let n = el; n && n !== document; n = n.parentNode || n.host) {
+      if (n.nodeType === 1 && (n.localName === 'a' || n.localName === 'area') && typeof n.href === 'string' && n.href) return n;
+    }
+    return null;
+  }
+
+  function daGiudicare(a) {
+    // Un link d'uscita fatto di sola icona si riconosce spesso solo dalla classe o dall'id.
+    const testo = [a.getAttribute('aria-label'), a.getAttribute('title'), a.id, a.getAttribute('class'), a.textContent]
+      .filter(Boolean).map((t) => t.slice(0, LIMITI.TESTO_LINK)).join(' ');
+    return { href: a.href, rel: a.getAttribute('rel'), download: a.hasAttribute('download'), target: a.getAttribute('target'), testo };
+  }
+
+  function adatto(a) {
+    return !regole().motivoEscluso(daGiudicare(a), location.href);
+  }
+
+  // ── il giudizio del modello: quali link fanno un'azione ────────────────────
+  // Testo e indirizzo come li vede chi guarda la pagina: il modello giudica quelli, e il giudizio si ricorda per quelli.
+  function perIlModello(a) {
+    const url = R.indirizzoDaPrecaricare(a.href);
+    if (!url || url.length > LIMITI.INDIRIZZO_GIUDIZIO) return null;
+    const img = a.querySelector ? a.querySelector('img[alt]') : null;
+    const testo = [a.textContent, a.getAttribute('aria-label'), a.getAttribute('title'), img && img.getAttribute('alt')]
+      .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, LIMITI.TESTO_GIUDIZIO);
+    return { url, testo, k: `${url}\n${testo}` };
+  }
+  const giudizi = new Map(); // chiave → 'pagina' | 'azione'
+  // Un indirizzo detto azione con un testo lo è con tutti, anche se giudicato su un'altra pagina (D-284).
+  const azioniQui = new Set();
+  function giudizioDi(a) {
+    const url = R.indirizzoDaPrecaricare(a.href);
+    if (url && azioniQui.has(url)) return 'azione';
+    const l = perIlModello(a);
+    return (l && giudizi.get(l.k)) || null;
+  }
+  async function chiediAzioniNote() {
+    let r = null;
+    try { r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO, azioni: true })); } catch (_) {}
+    if (r && Array.isArray(r.azioni)) togliAzioni(r.azioni.filter((u) => typeof u === 'string'));
+  }
+  // Gli indirizzi nuovi detti azione escono anche dalle liste già date a Chromium.
+  function togliAzioni(urls) {
+    if (!urls.length) return;
+    for (const u of urls) azioniQui.add(u);
+    const resta = (u) => !azioniQui.has(R.indirizzoDaPrecaricare(u));
+    const prima = passati.length + visibili.length + premuti.length;
+    passati = passati.filter(resta);
+    visibili = visibili.filter(resta);
+    premuti = premuti.filter(resta);
+    if (passati.length + visibili.length + premuti.length !== prima) scrivi();
+  }
+  // Un giudizio per pagina parte da solo; i successivi solo dopo un gesto vero (rotella, dito, tasto, pressione): una
+  // pagina che scorre da sé o riscrive i suoi link non spende per conto suo. Il tetto per scheda lo tiene il main.
+  let giudicataQui = false;
+  let gestoNuovo = false;
+  let giudizioNegato = false;
+  let giudicando = false;
+  function suGesto(e) {
+    if (!e.isTrusted) return;
+    gestoNuovo = true;
+    riprendi();
+  }
+
+  async function giudicaAschermo() {
+    if (giudicando || giudizioNegato || (giudicataQui && !gestoNuovo)) return;
+    const lotto = [];
+    const viste = new Set();
+    for (const a of linkAschermo()) {
+      if (!adatto(a)) continue;
+      const l = perIlModello(a);
+      if (!l || giudizi.has(l.k) || viste.has(l.k)) continue;
+      viste.add(l.k);
+      lotto.push(l);
+      // Quelli in più aspettano il giudizio dopo: fino ad allora partono solo alla pressione del tasto.
+      if (lotto.length >= LIMITI.LOTTO_GIUDIZIO) break;
+    }
+    if (!lotto.length) return;
+    giudicando = true;
+    giudicataQui = true;
+    gestoNuovo = false;
+    let r = null;
+    try {
+      r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_GIUDICA, links: lotto.map(({ url, testo }) => ({ url, testo })) }));
+    } catch (_) {}
+    giudicando = false;
+    // Spento, in incognito o su una pagina che i livelli di privacy tengono a casa: per questa pagina non si chiede più.
+    if (r && r.ok === false && (r.motivo === 'privacy' || r.motivo === 'fermo')) giudizioNegato = true;
+    if (!r || !Array.isArray(r.giudizi)) return;
+    lotto.forEach((l, i) => { const g = r.giudizi[i]; if (g === 'pagina' || g === 'azione') giudizi.set(l.k, g); });
+    togliAzioni(lotto.filter((l, i) => r.giudizi[i] === 'azione').map((l) => l.url));
+    // Il mouse era già fermo su un link che adesso è una pagina: Chromium conta il fermo solo se la regola c'era
+    // quando il mouse è arrivato, quindi parte subito.
+    if (sopra) precarica(sopra, 'fermo');
+  }
+
+  // Il mouse su un link non ancora giudicato (un menu aperto al passaggio, un link comparso senza un gesto): si
+  // giudica quello che c'è a schermo adesso, e se il mouse resta lì il link parte all'arrivo del giudizio.
+  let timerGiudizio = null;
+  function giudicaPresto() {
+    if (timerGiudizio || giudicando || giudizioNegato || spento()) return;
+    timerGiudizio = setTimeout(async () => {
+      timerGiudizio = null;
+      if (fermo || spento() || document.visibilityState !== 'visible') return;
+      const r = await chiediPermesso();
+      if (!r || r.giudizio !== true || fermo || spento()) return;
+      gestoNuovo = true;
+      await giudicaAschermo();
+    }, LIMITI.GIUDIZIO_AL_PASSAGGIO_MS);
+  }
+
+  // Le liste che Chromium riceve; un indirizzo che esce si ferma se è in corso. I passati vanno «moderate»: il fermo sul
+  // link e la pressione li conta Chromium. Premuti e link a schermo partono subito: un precarico «subito» in corso al
+  // clic Chromium lo aspetta (main.js), e la pagina non si paga due volte.
+  let passati = [];
+  let visibili = [];
+  let premuti = [];
+  let regola = null;
+
+  function scrivi() {
+    const radice = document.head || document.documentElement;
+    if (!radice) return;
+    const regole = [];
+    if (visibili.length || premuti.length) regole.push({ source: 'list', urls: [...visibili, ...premuti] });
+    if (passati.length) regole.push({ source: 'list', urls: passati.slice(), eagerness: 'moderate' });
+    let nuova = null;
+    if (regole.length) {
+      nuova = document.createElement('script');
+      nuova.type = 'speculationrules';
+      nuova.textContent = JSON.stringify({ prefetch: regole });
+      radice.appendChild(nuova);
+    }
+    if (regola) { try { regola.remove(); } catch (_) {} }
+    regola = nuova;
+  }
+
+  // La connessione verso l'origine del link, come Chrome alla pressione: serve anche dove il precarico non parte.
+  const connesse = new Set();
+  function preconnetti(url) {
+    let origine = '';
+    try { origine = new URL(url).origin; } catch (_) { return; }
+    if (!origine || origine === 'null' || origine === location.origin || connesse.has(origine)) return;
+    connesse.add(origine);
+    const l = document.createElement('link');
+    l.rel = 'preconnect';
+    l.href = origine;
+    try { (document.head || document.documentElement).appendChild(l); } catch (_) {}
+  }
+
+  // `modo`: 'passaggio' (il mouse arriva sul link), 'fermo' (ci era già quando il giudizio è arrivato) o 'pressione'
+  // (il tasto è giù: il clic sta arrivando).
+  function precarica(a, modo) {
+    if (spento() || !/^https?:/i.test(a.href)) return;
+    preconnetti(a.href);
+    if (!adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
+    // A Chromium il link com'è, frammento compreso: senza, né il passaggio né la navigazione verso «#sezione» lo trovano.
+    const href = a.href;
+    if (!R.indirizzoDaPrecaricare(href) || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
+    if (modo !== 'passaggio') {
+      premuti.push(href);
+      if (premuti.length > LIMITI.PREMUTI_TENUTI) premuti = premuti.slice(-LIMITI.PREMUTI_TENUTI);
+    } else {
+      passati.push(href);
+      if (passati.length > LIMITI.PASSAGGI_TENUTI) passati = passati.slice(-LIMITI.PASSAGGI_TENUTI);
+    }
+    scrivi();
+  }
+
+  // ── livello 1: passaggio del mouse e pressione ─────────────────────────────
+  // Il link già giudicato «pagina» entra fra i «moderate» appena il mouse ci arriva: il fermo sul link lo conta Chromium,
+  // che parte solo se la regola c'è già quando il mouse si ferma. Uno non giudicato parte solo alla pressione.
+  let sopra = null;
+
+  function suPassaggio(e) {
+    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    if (a === sopra) return;
+    sopra = a;
+    if (!a) return;
+    precarica(a, 'passaggio');
+    if (e.isTrusted && /^https?:/i.test(a.href) && !giudizioDi(a) && adatto(a)) giudicaPresto();
+  }
+
+  function suUscita(e) {
+    if (!sopra) return;
+    const verso = e.relatedTarget;
+    if (verso && sopra.contains(verso)) return;
+    sopra = null;
+  }
+
+  function suPressione(e) {
+    if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return;
+    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    if (a) precarica(a, 'pressione');
+  }
+
+  // Un clic che porta via la pagina: gli altri precarichi non servono più e si fermano, quello del link cliccato resta.
+  function suClic(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    if (!a || !/^https?:/i.test(a.href) || !R.apreQui(a.getAttribute('target'))) return;
+    const url = R.indirizzoDaPrecaricare(a.href);
+    const qui = R.indirizzoDaPrecaricare(location.href);
+    if (!url || url === qui) return;
+    const tieni = (u) => R.indirizzoDaPrecaricare(u) === url;
+    passati = passati.filter(tieni);
+    visibili = visibili.filter(tieni);
+    premuti = premuti.filter(tieni);
+    fermo = true;
+    scrivi();
+    // Se la pagina è ancora qui dopo un po', il clic non l'ha portata via: i link a schermo riprendono.
+    clearTimeout(timerRipresa);
+    timerRipresa = setTimeout(() => { fermo = false; riprendi(); }, LIMITI.RIPRESA_DOPO_CLIC_MS);
+  }
+  let timerRipresa = null;
+
+  // ── livello 2: i link a schermo, a rete ferma ──────────────────────────────
+  let fermo = false;
+  let fatti = new Set();
+  let contati = 0;
+  let paginaContata = '';
+  let timerPasso = null;
+  let attesaIdle = false;
+
+  function quandoLibera(fn) {
+    if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(fn, { timeout: 2000 });
+    else setTimeout(fn, 50);
+  }
+
+  function pianifica(ms) {
+    if (fermo || timerPasso || attesaIdle) return;
+    timerPasso = setTimeout(() => {
+      timerPasso = null;
+      attesaIdle = true;
+      quandoLibera(() => { attesaIdle = false; passo(); });
+    }, ms == null ? passoMs() : ms);
+  }
+
+  // I precarichi di Chromium la pagina non li vede finire: il passo si misura sulla durata della pagina stessa.
+  function passoMs() {
+    let durata = 0;
+    try {
+      const n = performance.getEntriesByType('navigation')[0];
+      if (n && n.responseEnd > n.requestStart) durata = n.responseEnd - n.requestStart;
+    } catch (_) {}
+    return R.passoVisibili(durata);
+  }
+
+  // Un osservatore e non l'elenco delle risorse: quello si riempie a 250 voci e da lì sembrerebbe tutto fermo.
+  let ultimaRisorsa = 0;
+  function seguiRisorse() {
+    try {
+      new PerformanceObserver((lista) => {
+        for (const r of lista.getEntries()) if (r.responseEnd > ultimaRisorsa) ultimaRisorsa = r.responseEnd;
+      }).observe({ type: 'resource', buffered: true });
+    } catch (_) {}
+  }
+
+  function reteFerma() {
+    return document.readyState === 'complete' && performance.now() - ultimaRisorsa >= LIMITI.RETE_FERMA_MS;
+  }
+
+  function linkAschermo() {
+    const out = [];
+    const alto = global.innerHeight || 0;
+    const largo = global.innerWidth || 0;
+    const links = document.links;
+    for (let i = 0; i < links.length; i++) {
+      const a = links[i];
+      const r = a.getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom <= 0 || r.right <= 0 || r.top >= alto || r.left >= largo) continue;
+      out.push(a);
+    }
+    return out;
+  }
+
+  function candidatiAschermo() {
+    const out = [];
+    for (const a of linkAschermo()) {
+      let url = '';
+      try { url = R.indirizzoDaPrecaricare(a.href); } catch (_) { continue; }
+      if (!url || fatti.has(url)) continue;
+      if (!adatto(a) || !R.puoPartire(giudizioDi(a), 'schermo')) continue;
+      const r = a.getBoundingClientRect();
+      out.push({ url, href: a.href, top: r.top, left: r.left });
+    }
+    return out;
+  }
+
+  function chiediPermesso() {
+    try {
+      return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO })).catch(() => null);
+    } catch (_) { return Promise.resolve(null); }
+  }
+
+  async function passo() {
+    if (fermo || spento() || document.visibilityState !== 'visible') return;
+    // Una pagina che cambia indirizzo da sé (le app di una pagina sola) è una pagina nuova anche per il tetto.
+    const qui = R.indirizzoDaPrecaricare(location.href);
+    // I link a schermo della pagina di prima escono dalla lista: Chromium ne accetta 50 in tutto.
+    if (qui !== paginaContata) {
+      if (paginaContata && visibili.length) { visibili = []; scrivi(); }
+      paginaContata = qui;
+      contati = 0;
+      giudicataQui = false;
+      giudizioNegato = false;
+    }
+    if (!reteFerma()) { pianifica(); return; }
+    const r = await chiediPermesso();
+    if (fermo || spento() || !r) return;
+    // Il giudizio anche oltre il tetto dei link a schermo: il passaggio del mouse trova pronti anche quelli.
+    if (r.giudizio === true) await giudicaAschermo();
+    if (fermo || spento()) return;
+    if (contati >= LIMITI.TETTO_VISIBILI) return;
+    if (R.reteARisparmio(navigator.connection)) return;
+    if (r.visibili !== true) {
+      if (r && r.motivo !== 'spento' && r.motivo !== 'incognito') pianifica(LIMITI.RIPROVA_PERMESSO_MS);
+      return;
+    }
+    const c = R.prossimo(candidatiAschermo(), fatti);
+    if (!c) return;
+    fatti.add(c.url);
+    contati++;
+    if (!visibili.includes(c.href) && !passati.includes(c.href)) {
+      visibili.push(c.href);
+      scrivi();
+    }
+    pianifica();
+  }
+
+  function riprendi() { pianifica(); }
+
+  function avvia(d) {
+    if (deps) return;
+    deps = d || {};
+    seguiRisorse();
+    if (!spento()) chiediAzioniNote();
+    const opz = { capture: true, passive: true };
+    document.addEventListener('mouseover', suPassaggio, opz);
+    document.addEventListener('mouseout', suUscita, opz);
+    document.addEventListener('pointerdown', suPressione, opz);
+    document.addEventListener('touchstart', suPressione, opz);
+    for (const tipo of ['wheel', 'touchmove', 'keydown', 'pointerdown']) document.addEventListener(tipo, suGesto, opz);
+    global.addEventListener('click', suClic, { passive: true });
+    global.addEventListener('scroll', riprendi, { passive: true });
+    global.addEventListener('resize', riprendi, { passive: true });
+    document.addEventListener('visibilitychange', riprendi);
+    try { navigator.connection && navigator.connection.addEventListener('change', riprendi); } catch (_) {}
+    // Indietro e avanti ridanno la pagina com'era: il clic l'aveva fermata.
+    global.addEventListener('pageshow', (e) => { if (e.persisted) { fermo = false; riprendi(); } });
+    if (document.readyState === 'complete') riprendi();
+    else global.addEventListener('load', riprendi, { once: true });
+  }
+
+  global.SN_PRECARICO_PAGINA = { avvia };
+})(globalThis);

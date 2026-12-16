@@ -396,6 +396,12 @@
       doesNot: 'Per un link pulito Filo legge titolo e descrizione della pagina, quindi il sito vede una visita. Non lo fa per un link sospetto né per un sito della tua lista dei siti bloccati. Di un sito bloccato il menu ti dice solo che è in lista. L’analisi di sicurezza è basata su indizi nell’indirizzo, non su un database in tempo reale.',
     },
     {
+      id: 'precarico-link', title: 'Pagine pronte prima del clic', category: 'links',
+      desc: 'A pagina ferma, e dopo che scorri, un modello legge indirizzo e testo dei link dello stesso sito che hai sullo schermo e dice quali fanno un’azione. Gli altri Filo li scarica in anticipo, dal primo in alto, fino a venti per pagina, e quando fermi il mouse su uno di loro: al clic la pagina è già arrivata o quasi. Un link che il modello non ha ancora giudicato parte quando premi il tasto. Se clicchi un altro link, gli scaricamenti anticipati ancora in corso si fermano.',
+      invoke: 'Da solo. Si spegne in Preferenze (filo://preferences/preferences.html), Impostazioni avanzate, «Prepara i link prima del clic», oppure chiedendolo a Filo («non precaricare i link»): spento, al modello non va niente e un link si scarica quando premi il tasto. Il modello del giudizio si cambia in Opzioni, Modelli.',
+      doesNot: 'Non scarica mai da solo un link che fa un’azione (uscire dall’account, disdire, cancellare, aggiungere al carrello, seguire, mettere mi piace): lo ferma un elenco di parole e lo giudica il modello, e se uno dei due dice azione il link non parte nemmeno quando premi il tasto. Non anticipa i link verso altri siti, quelli con un punto di domanda nell’indirizzo, i file da scaricare e i link che aprono un’altra scheda. Non lo fa in incognito, sui siti dove hai spento Filo né dove il tuo livello di privacy chiede prima (la sanità, di serie): lì resta la pressione del tasto. Senza modello, senza rete o senza crediti i link partono solo alla pressione. I link sullo schermo aspettano mentre stai scaricando un file, con una connessione a consumo o lenta e col portatile senza la spina. Il sito può rifiutare lo scaricamento anticipato. Una pagina che il sito vieta di conservare si riscarica al clic.',
+    },
+    {
       id: 'save-link', title: 'Salva un link per dopo', category: 'links',
       desc: 'Mette da parte un link nella lista "Aperti per dopo".',
       invoke: 'Clic destro su un link → "Salva link per dopo". Oppure a parole nella chat di Filo: «salvami per dopo» seguito dall’indirizzo lo mette in lista senza aprirlo; un indirizzo che Filo ha scritto da sé, o che porterebbe fuori tuoi dati, chiede prima il tuo OK, come per aprirlo.',
@@ -1162,6 +1168,7 @@
     'video-pip': SOLO_A_MANO, 'copy-download-video': SOLO_A_MANO, 'download-progress': SOLO_A_MANO, screenshot: SOLO_A_MANO,
     'record-screen': 'computer(registra)',
     ocr: SOLO_A_MANO, 'transcribe-media': 'web(trascrivi)', 'video-clips': 'web(ritaglia)', 'color-picker': SOLO_A_MANO, 'qr-code': SOLO_A_MANO, 'explain-link': SOLO_A_MANO, 'save-link': SOLO_A_MANO,
+    'precarico-link': 'impostazioni(imposta)',
     'share-copy-link': SOLO_A_MANO, 'paste-clipboard': SOLO_A_MANO, 'copy-cut': SOLO_A_MANO, 'save-for-later': 'scheda(salva)',
     'open-for-later': 'scheda(salvate)', archive: 'scheda(chiuse)', 'chat-archive': 'filo(cerca)',
     'visited-pages': 'filo(cancella_pagine)', 'svuota-cache': 'filo(svuota_cache)', 'filo-accaduti': 'filo(espandi)', 'chat-archive-recall': 'filo(cerca)',
