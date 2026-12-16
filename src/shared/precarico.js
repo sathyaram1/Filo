@@ -132,7 +132,10 @@
     let percorso = u.pathname;
     try { percorso = decodeURIComponent(percorso); } catch (_) {}
     const azioni = paroleAzione();
-    if (!azioni || faAzione(percorso, azioni) || faAzione(String(l.testo || '').slice(0, LIMITI.TESTO_LINK * 5), azioni)) return 'azione';
+    const uscita = paroleUscita();
+    if (!azioni || !uscita || faAzione(percorso, azioni)
+      || faAzione(String(l.testo || '').slice(0, LIMITI.TESTO_LINK * 5), azioni)
+      || faAzione(String(l.classi || '').slice(0, LIMITI.TESTO_LINK * 2), uscita)) return 'azione';
     if (FILE.test(percorso)) return 'file';
     return '';
   }
