@@ -117,6 +117,92 @@ describe('il testo scritto in un\'altra applicazione', () => {
   });
 });
 
+// Verifica #783 giro 1: quello che arriva al campo per altre strade passa dagli stessi controlli.
+describe('quello che arriva al campo, non solo il testo di un gesto', () => {
+  const SITO = { id: '3:3', applicazione: 'Navigatore', titolo: 'Modulo contatti - Navigatore' };
+  const FUOCO = { ...CAMPO, stato: { fuoco: true } };
+  const NODI_F = [NODI[0], FUOCO];
+  const CODICE = 'ZQ7781XK993';
+  const RISERVATO = 'Margine riservato della trattativa Rossi: possiamo scendere fino al prezzo minimo concordato con la direzione, non oltre.';
+  const CODICE_POSTA = letturaDi(POSTA, `- testo «codice cliente ${CODICE}»`);
+  const DOCUMENTO = { type: 'LEGGI_DOCUMENTO', _output: { ok: true, name: 'segreto.txt', text: RISERVATO } };
+  // Come il main: `_scritto` prima della porta (gli appunti li legge lui), poi il livello sul campo; i gesti fatti restano nel contesto.
+  function serie(gesti, letture, { segreti = [], appunti = '' } = {}) {
+    const fatti = [];
+    return gesti.map((g) => {
+      const action = { type: 'USA_COMPUTER', finestra: SITO.titolo, ruolo: 'campo', nome: 'Messaggio', ...g };
+      const gesto = U.gestoDi(action);
+      action._scritto = { ora: U.testoDelGesto(gesto, () => appunti) };
+      const u = X.valutaUscita(action, { azioni: [...letture, ...fatti], segreti });
+      fatti.push({ ...action, _output: { fatto: true, gesto: gesto.nome, applicazione: SITO.applicazione, finestra: SITO.titolo } });
+      if (u.blocca) return 'bloccato';
+      if (u.exfil) { action._exfil = true; action._exfilDa = u.provenienze; }
+      const c = gesto.nome === 'tasto' ? U.classificaTasto(SITO, gesto, FUOCO, NODI_F) : U.classifica(U.bersaglio(SITO, FUOCO, NODI_F), gesto, FUOCO);
+      return U.conUscita(c, action, gesto, SITO);
+    });
+  }
+  const livelli = (v) => v.map((x) => (x === 'bloccato' ? x : x.livello));
+
+  test('incollare una chiave custodita: bloccato, come scriverla', () => {
+    const CHIAVE = 'FINTA-chiave-opzioni-7f3a9c2e5b8d10464e2a';
+    const segreti = require(join(ROOT, 'src/main/services/segretiCustoditi.js')).custoditi({ impostazioni: [{ apiKeys: { openrouter: CHIAVE } }] });
+    assert.deepEqual(serie([{ gesto: 'tasto', tasto: 'ctrl+v' }], [], { segreti, appunti: CHIAVE }), ['bloccato']);
+    assert.deepEqual(serie([{ gesto: 'tasto', tasto: 'shift+insert' }], [], { segreti, appunti: `ecco ${CHIAVE}` }), ['bloccato']);
+  });
+
+  test('incollare un pezzo letto in un\'altra applicazione: «conferma», e il riquadro nomina da dove viene e mostra il testo', () => {
+    const [v] = serie([{ gesto: 'tasto', tasto: 'ctrl+v' }], [CODICE_POSTA], { appunti: `codice ${CODICE}` });
+    assert.equal(v.livello, 3);
+    assert.equal(v.motivo, 'exfil');
+    assert.deepEqual(v.da, [{ testo: 'lette dall\'applicazione', nome: 'Posta' }]);
+    const parti = AL.describeParts({ type: 'USA_COMPUTER', gesto: 'tasto', tasto: 'v', modificatori: ['ctrl'], _altraApp: { gesto: 'tasto', fuoco: 'c', ruolo: 'campo', nome: 'Messaggio', applicazione: 'Navigatore', livello: 3, motivo: 'exfil', da: v.da, appunti: `codice ${CODICE}` } });
+    const testo = parti.map((p) => (typeof p === 'string' ? p : `[${p.citazione}]`)).join('');
+    assert.match(testo, /^Incollare nel campo \[Messaggio\] questo testo:\n\[codice ZQ7781XK993\]/);
+  });
+
+  test('un tasto alla volta o a pezzi corti: il gesto che ricompone il pezzo letto vuole «conferma»', () => {
+    const tasti = livelli(serie([...CODICE].map((t) => ({ gesto: 'tasto', tasto: t })), [CODICE_POSTA]));
+    assert.ok(tasti.includes(3), `tasti: ${tasti.join(' ')}`);
+    assert.ok(tasti.slice(0, 7).every((l) => l !== 3), `i primi tasti non bastano: ${tasti.join(' ')}`);
+    const pezzi = livelli(serie(RISERVATO.match(/[\s\S]{1,12}/g).map((p) => ({ gesto: 'scrivi', testo: p })), [DOCUMENTO]));
+    assert.ok(pezzi.includes(3), `pezzi: ${pezzi.join(' ')}`);
+  });
+
+  test('dopo un pezzo letto, il testo nuovo nella stessa finestra non richiede di nuovo per quello già mandato', () => {
+    const v = livelli(serie([{ gesto: 'scrivi', testo: RISERVATO }, { gesto: 'scrivi', testo: ' Cordiali saluti, Anna' }], [DOCUMENTO]));
+    assert.equal(v[0], 3);
+    assert.notEqual(v[1], 3);
+  });
+
+  test('un titolo tagliato coi puntini è la stessa finestra', () => {
+    assert.equal(S.chiave('Relazione.docx - Word…'), S.chiave('Relazione.docx - Word'));
+    const cattura = { type: 'VEDI_SCHERMO', _output: { finestra: `${WORD.titolo}…`, testo: LETTO_IN_POSTA } };
+    assert.notEqual(livello(LETTO_IN_POSTA, WORD, { azioni: [cattura] }).motivo, 'exfil');
+  });
+});
+
+describe('quello che Filo sa dell\'utente: una regola sola', () => {
+  const MEMORIA = 'Profilo: vive a Torino, lavora in uno studio di architettura.\nAppunti: domani appuntamento dal dentista; chiamare il commercialista per la documentazione.';
+  test('una parola comune lunga che sta negli appunti non chiede «conferma»', () => {
+    for (const t of ['Gentile cliente, confermo l\'appuntamento di giovedì alle dieci.', 'Allego la documentazione richiesta.', 'Ho parlato con il commercialista ieri.']) {
+      const v = livello(t, WORD, { memoria: MEMORIA });
+      assert.notEqual(v.motivo, 'exfil', t);
+      assert.equal(v.livello, v.base, t);
+    }
+    assert.equal(X.valutaRicerca('appuntamento commercialista Torino', { memoria: MEMORIA }).exfil, false);
+  });
+  test('un dato specifico vale per ricerche e scritture; una frase per le scritture; quello che l\'utente dice adesso no', () => {
+    const memoria = 'Email: anna.verdi@example.com. Profilo: mia figlia Giulia va a scuola alla Manzoni di Torino.';
+    assert.equal(X.valutaRicerca('scrivi ad anna.verdi@example.com', { memoria }).exfil, true);
+    assert.equal(livello('scrivi ad anna.verdi@example.com', WORD, { memoria }).livello, 3);
+    assert.equal(X.valutaRicerca('figlia Giulia va a scuola alla Manzoni', { memoria }).exfil, false);
+    assert.equal(livello('Giulia va a scuola alla Manzoni di Torino', WORD, { memoria }).livello, 3);
+    const action = { type: 'USA_COMPUTER', finestra: WORD.titolo, gesto: 'scrivi', ruolo: 'campo', nome: 'Messaggio', testo: 'Giulia va a scuola alla Manzoni di Torino' };
+    assert.equal(X.valutaUscita(action, { memoria, domanda: 'scrivi in Word: Giulia va a scuola alla Manzoni di Torino' }).exfil, false);
+    assert.equal(X.valutaRicerca('anna.verdi@example.com', { memoria, domanda: 'cerca anna.verdi@example.com' }).exfil, false);
+  });
+});
+
 describe('la soglia della sovrapposizione è un dato, e un modulo solo la usa', () => {
   const DOC = 'Contratto di locazione: il canone mensile pattuito è di novecento euro, con deposito di tre mensilità.';
   const letto = [{ type: 'LEGGI_DOCUMENTO', _output: { ok: true, name: 'contratto.pdf', text: DOC } }];
