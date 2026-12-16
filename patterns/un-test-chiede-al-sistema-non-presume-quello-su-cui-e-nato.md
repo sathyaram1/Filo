@@ -317,10 +317,8 @@ Gli strumenti delle routine misurano la sessione in cui girano: il suo nome
 (`FILO_ROUTINE`, `FILO_TRANSCRIPT`…), o, con un biglietto nella radice del repo, il
 transcript più recente della cartella. Una prova che li esegue misurava così la
 sessione che la lanciava: consumo vero nei corpi confrontati, il suo conto nella copia di
-prova, rossi solo in una routine. Il lanciatore toglie ai test nome e cartella dei
-transcript (`ambientePerITest`, sentinella in `tests/unit/unitRunner.test.mjs`); un
-figlio che una prova lancia da sé prende l'ambiente da lì, così un `node --test` a mano
-dà lo stesso esito del lanciatore.
+prova, rossi solo in una routine. Come una prova se ne tiene fuori, anche lanciata a mano
+con `node --test`, lo dice «La sessione che li lancia» qui sopra.
 
 ## La pagina nascosta che Playwright tiene sveglia (#1494)
 
