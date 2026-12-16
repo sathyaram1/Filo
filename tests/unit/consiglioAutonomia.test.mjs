@@ -65,25 +65,26 @@ test('nessun consiglio quando nessun livello cambierebbe quelle richieste: senza
 });
 
 test('niente consiglio: risposte lente, troppo poche, troppi no, fuori finestra, a un altro livello', () => {
-  assert.equal(S.valuta(voci(10, { ms: 4000 }), { livello: 'default', ora: ORA }), null, 'chi legge prima di rispondere');
-  assert.equal(S.valuta(voci(9), { livello: 'default', ora: ORA }), null, 'sotto la soglia');
-  assert.equal(S.valuta([...voci(10), ...voci(4, { esito: 'rifiutata' })], { livello: 'default', ora: ORA }), null, 'quota sotto l\'80%');
-  assert.equal(S.valuta(voci(10, { giorniFa: 8 }), { livello: 'default', ora: ORA }), null, 'più vecchie della finestra');
-  assert.equal(S.valuta(voci(10, { livello: 'conservativo' }), { livello: 'default', ora: ORA }), null, 'date a un altro livello');
-  assert.equal(S.valuta(voci(10), { livello: 'automatico', ora: ORA }), null, 'sopra Automatico non c\'è un livello che si sceglie');
+  assert.ok(S.valuta(voci(10), { livello: 'conservativo', ora: ORA }), 'il caso di serie consiglia');
+  assert.equal(S.valuta(voci(10, { ms: 4000 }), { livello: 'conservativo', ora: ORA }), null, 'chi legge prima di rispondere');
+  assert.equal(S.valuta(voci(9), { livello: 'conservativo', ora: ORA }), null, 'sotto la soglia');
+  assert.equal(S.valuta([...voci(10), ...voci(4, { esito: 'rifiutata' })], { livello: 'conservativo', ora: ORA }), null, 'quota sotto l\'80%');
+  assert.equal(S.valuta(voci(10, { giorniFa: 8 }), { livello: 'conservativo', ora: ORA }), null, 'più vecchie della finestra');
+  assert.equal(S.valuta(voci(10, { livello: 'default' }), { livello: 'conservativo', ora: ORA }), null, 'date a un altro livello');
+  assert.equal(S.valuta(voci(10, { livello: 'automatico' }), { livello: 'automatico', ora: ORA }), null, 'sopra Automatico non c\'è un livello che si sceglie');
 });
 
 test('«Non dirmelo più» lo spegne; dopo un consiglio, il prossimo aspetta i giorni della configurazione', () => {
-  assert.equal(S.valuta(voci(10), { livello: 'default', ora: ORA, attivo: false }), null);
-  assert.equal(S.valuta(voci(10), { livello: 'default', ora: ORA, ultimo: ORA - 5 * GIORNO }), null);
-  assert.ok(S.valuta(voci(10), { livello: 'default', ora: ORA, ultimo: ORA - 31 * GIORNO }));
-  assert.ok(S.valuta(voci(10), { livello: 'default', ora: ORA, ultimo: ORA - 5 * GIORNO, soglie: { ripetiGiorni: 2 } }));
+  assert.equal(S.valuta(voci(10), { livello: 'conservativo', ora: ORA, attivo: false }), null);
+  assert.equal(S.valuta(voci(10), { livello: 'conservativo', ora: ORA, ultimo: ORA - 5 * GIORNO }), null);
+  assert.ok(S.valuta(voci(10), { livello: 'conservativo', ora: ORA, ultimo: ORA - 31 * GIORNO }));
+  assert.ok(S.valuta(voci(10), { livello: 'conservativo', ora: ORA, ultimo: ORA - 5 * GIORNO, soglie: { ripetiGiorni: 2 } }));
 });
 
 test('le soglie della configurazione valgono: tre conferme bastano se l\'owner scrive tre', () => {
-  assert.equal(S.valuta(voci(3), { livello: 'default', ora: ORA }), null);
-  assert.ok(S.valuta(voci(3), { livello: 'default', ora: ORA, soglie: { conferme: 3 } }));
-  assert.equal(S.valuta(voci(10, { ms: 1500 }), { livello: 'default', ora: ORA, soglie: { secondi: 1 } }), null);
+  assert.equal(S.valuta(voci(3), { livello: 'conservativo', ora: ORA }), null);
+  assert.ok(S.valuta(voci(3), { livello: 'conservativo', ora: ORA, soglie: { conferme: 3 } }));
+  assert.equal(S.valuta(voci(10, { ms: 1500 }), { livello: 'conservativo', ora: ORA, soglie: { secondi: 1 } }), null);
 });
 
 test('la risposta a un altro livello è quella di SN_AUTONOMIA, con lo stato rifatto dalla classe letta', () => {
