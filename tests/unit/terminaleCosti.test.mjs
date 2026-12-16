@@ -26,6 +26,8 @@ const DISCO = {
   [`${qui}/bozza.txt`]: 'file',
   [`${qui}/archivio.zip`]: 'file',
   [`${qui}/Vecchi`]: 'cartella',
+  [`${qui}/Altro`]: 'cartella',
+  [`${qui}/Altro/Vecchi`]: 'cartella',
   [`${casa}/.ssh`]: 'cartella',
 };
 const ctx = (extra = {}) => ({
