@@ -1091,25 +1091,11 @@ function testoFermo(f) {
 
 // Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
 const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
-// Su un fidato dall'owner decide il manutentore anche sulle sue guardie, e in Gestione l'owner non lo vede (#3139, #3219).
-const FIDATO_DALL_OWNER = "fidato dall'owner: decidi tu, l'owner non lo vede";
 
-const PAROLE_LETTURA = Object.freeze({ no: 'no', chiesto: 'sì, chiesto', oltre: 'sì, oltre la richiesta', non_letto: 'non letto' });
-const VOCE_LETTURA_RE = /^[A-Za-z_$][A-Za-z0-9_$.-]{0,79}$/;
-
-/**
- * Il verdetto della lettura del diff in l4 e l5 (#3251): ristampato solo da valori da elenco, sha e nomi, mai testo
- * del server così com'è (prova di tenuta del manutentore). Senza campo `lettura` (server vecchio) nessuna riga. PURA.
- */
-export function rigaLettura(l) {
-  if (l === undefined || l === null) return '';
-  const x = typeof l === 'object' && !Array.isArray(l) ? l : {};
-  if (!Object.prototype.hasOwnProperty.call(PAROLE_LETTURA, x.verdetto)) return '    lettura del diff: forma non riconosciuta, decidi come senza lettura';
-  const voci = Array.isArray(x.voci) ? x.voci.filter((v) => typeof v === 'string' && VOCE_LETTURA_RE.test(v)) : [];
-  const conVoci = x.verdetto === 'oltre' && voci.length ? ` (${voci.join(', ')})` : '';
-  const perche = x.verdetto === 'non_letto' && /^[a-z_]{1,40}$/.test(String(x.perche || '')) ? `: ${String(x.perche).replace(/_/g, ' ')}` : '';
-  const sha = /^[0-9a-f]{40}$/.test(String(x.sha || '')) ? `, sul commit ${x.sha.slice(0, 12)}` : '';
-  return `    lettura del diff, allarga il manutentore: ${PAROLE_LETTURA[x.verdetto]}${conVoci}${perche}${sha}`;
+/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
+function rigaAllaRegola(x) {
+  const n = Number(x && x.allaRegola);
+  return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
 }
 
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
