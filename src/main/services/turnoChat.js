@@ -1338,6 +1338,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       });
       idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }
+      // #782 — al tetto dei passi nelle altre applicazioni il modello non riparte: decide l'utente, Continua o Basta così.
+      if (volo.fuori && volo.fuori.alTetto()) { tettoPassi = true; exhausted = false; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
       // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
