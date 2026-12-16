@@ -260,7 +260,9 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
         return `[${r} ${tipoDi(el) === 'radio' ? 'opzione' : 'casella'} «${et}»: ${el.checked ? 'scelta' : 'non scelta'}]`;
       }
       if (campo(el)) {
-        if (R.credenziale(tr)) return `[${r} campo riservato «${et}»: Filo non lo compila, lo scrive l'utente]`;
+        const f = moduloDi(el);
+        if (f && !moduli.has(f)) moduli.set(f, datiModulo(f));
+        if (R.credenziale({ campo: datiCampo(el), modulo: f ? moduli.get(f) : null, url: location.href, titolo: document.title })) return `[${r} campo riservato «${et}»: Filo non lo compila, lo scrive l'utente]`;
         const v = el.isContentEditable ? el.innerText : el.value;
         return `[${r} campo${et ? ` «${et}»` : ''}${v ? `: «${corto(v, 80)}»` : ': vuoto'}]`;
       }
