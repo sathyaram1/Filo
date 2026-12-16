@@ -11,7 +11,7 @@ async function apri(openTab, { models = { filo_chat: 'vecchio' }, leggero = { fi
   const page = await openTab(GESTIONE);
   await page.addInitScript(({ ora, models, leggero }) => {
     window.__config = {
-      apiKeysPresent: { openrouter: true, tavily: false }, safeBrowsingKey: undefined, safeBrowsingKeyPresent: false,
+      apiKeysPresent: { openrouter: true, tavily: false }, safeBrowsingKeyPresent: false,
       modelRegistry: { vecchio: { provider: 'openrouter', model: 'acme/vecchio', weights: 'open' }, nuovo: { provider: 'openrouter', model: 'acme/nuovo', weights: 'open' } },
       models, profiloLeggero: leggero, excludedProviders: [],
     };
