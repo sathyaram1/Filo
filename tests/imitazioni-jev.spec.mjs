@@ -82,7 +82,7 @@ test('su un nome dubbio il menu si apre subito e l’avviso col marchio di Jev a
   console.log(`[misura] menu aperto in ${aperto} ms, avviso di Jev dopo ${Date.now() - t0} ms`);
   await page.screenshot({ path: 'tests/.shots/890-avviso-jev.png' });
   const chiesto = await app.evaluate(() => globalThis.__jevChiesto);
-  expect(chiesto).toEqual([{ host: 'amaznlockedupdate.com' }]);
+  expect(chiesto).toEqual([{ host }]);
 
   // Riaperto sullo stesso nome, la risposta c'è già: Jev non si richiede.
   await page.keyboard.press('Escape');
