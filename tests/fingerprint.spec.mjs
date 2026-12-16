@@ -780,7 +780,9 @@ function bufferDiLettura() {
   gl.pixelStorei(gl.PACK_ALIGNMENT, 8);
   const M = 64 + N * 2;
   const regDiretta = new Uint8Array(M);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   gl.readPixels(3, 4, 21, 13, gl.RGBA, gl.UNSIGNED_BYTE, regDiretta, 64);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb);
   gl.bufferData(gl.PIXEL_PACK_BUFFER, M, gl.STREAM_READ);
   gl.readPixels(3, 4, 21, 13, gl.RGBA, gl.UNSIGNED_BYTE, 64);
   const regBuffer = new Uint8Array(M);
