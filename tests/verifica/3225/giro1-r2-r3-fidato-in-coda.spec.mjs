@@ -33,10 +33,12 @@ async function apri(page, lista) {
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
 }
 
-for (const [via, tasto] of [['«Segna fidato»', '#mgFiduciaBtn'], ['«Fidato e in coda»', '#mgFidatoInCodaBtn']]) {
+// «Segna fidato» si prova su un rilievo di routine (lì è il tasto del gesto), «Fidato e in coda» su una sessione locale.
+const DI_ROUTINE = { clientId: 'routine:verifier', senderProof: 'server' };
+for (const [via, tasto, chi] of [['«Segna fidato»', '#mgFiduciaBtn', DI_ROUTINE], ['«Fidato e in coda»', '#mgFidatoInCodaBtn', {}]]) {
   test(`r2 dopo ${via} la pratica, ormai fidata e nella Fila, non dice più che aspetta il tuo «Segna fidato»`, async ({ openTab }) => {
     const page = await openTab(MANAGE);
-    await apri(page, [fb()]);
+    await apri(page, [fb(chi)]);
     await page.locator('.mg-item').first().click();
     await page.locator(tasto).click();
     await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('Fila (1)');
