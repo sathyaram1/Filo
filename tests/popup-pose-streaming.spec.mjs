@@ -18,6 +18,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { neiRiquadri, statoDi, conta, clicca, scrivi, tastieraDi } from './helpers/riquadri.mjs';
 
+// Il tasto apre il riquadro con Traduci: quello della spiegazione estesa su un sito apre la chat della home (#2259), e
+// la posa del riquadro è la stessa.
 // Sui siti il riquadro sta nello strato sopra la scheda (#1509.1): le misure si prendono lì, nel mondo dei content
 // script, in px della vista; sulle pagine di Filo è nel documento e le stesse funzioni lo trovano lì.
 const valuta = (app, page, fn, frame = null) => neiRiquadri(app, page, fn, null, frame);
