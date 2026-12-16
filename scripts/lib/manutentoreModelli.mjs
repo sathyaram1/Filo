@@ -70,7 +70,7 @@ export function righeRegistroModelli(x) {
 
 /** I dati di `modelli cambia` letti da stdin: { dati } o { errore }. PURA. */
 export function datiCambio(campo, testo) {
-  if (!campo || campo === '-') return { errore: 'modelli cambia <campo> - (il campo: models.<funzione>, profiloLeggero.<funzione> o modelRegistry.<nome>)' };
+  if (!campo || campo === '-') return { errore: 'modelli cambia <campo> - (il campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome> o supportModels.<slot>)' };
   let j;
   try { j = JSON.parse(String(testo || '')); } catch (e) { return { errore: `stdin non è JSON: ${e.message}` }; }
   if (!j || typeof j !== 'object' || Array.isArray(j)) return { errore: 'stdin è un oggetto { valore, motivo, misura }' };
