@@ -73,4 +73,22 @@ function erroreCompiti(e, nonAncora) {
   return e?.message || 'Non riuscito.';
 }
 
-module.exports = { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, fraseAccesso };
+// Le callable riservate all'owner (#1926). Un'op sconosciuta un server vecchio la dice in tre modi: col motivo, con la
+// frase, o (ownerManutentore) con l'elenco delle op che conosce, «op: a, b, c».
+function erroreOwner(e, { cosa = 'questa', nonAncora = '' } = {}) {
+  const accesso = fraseAccesso(e);
+  if (accesso) return accesso;
+  const code = String(e?.code || '').toUpperCase();
+  const detail = String(e?.detail || '').trim();
+  if (e?.httpStatus === 404 && !code) return `Il server non offre ancora questa funzione (${cosa}): arriva col prossimo aggiornamento del server.`;
+  if (nonAncora && (/sconosciut/i.test(String(e?.reason || '')) || /operazione sconosciuta|unknown op/i.test(detail)
+    || (e?.reason === 'malformed' && /^op: /.test(detail)))) return nonAncora;
+  if (code === 'PERMISSION_DENIED') return 'Il server dice che questo account non può farlo: serve quello del proprietario.';
+  if (code === 'UNAUTHENTICATED') return 'Sessione scaduta: rifai l\'accesso.';
+  if (detail) return detail;
+  if (e?.httpStatus) return `Il server ha risposto con un errore ${e.httpStatus}.`;
+  if (e?.name === 'TypeError') return 'Il server non risponde: controlla la connessione e riprova.';
+  return e?.message || 'Non riuscito.';
+}
+
+module.exports = { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso };
