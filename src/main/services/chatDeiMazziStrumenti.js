@@ -495,7 +495,10 @@ async function calcolaProbabilita(st, a) {
 async function taggaCarte(st, a) {
   const tags = (Array.isArray(a.tag) ? a.tag : []).map((t) => String(t).trim().toLowerCase()).filter(Boolean);
   if (!tags.length) return { esito: 'fallita', riga: 'Tag non indicati', perModello: 'Mancano i tag.' };
-  const rt = await g().SN_DECK_OPINIONS_SVC.autoTag({ deck: await mazzoDiAdesso(st), cards: st.carte, tags, handleAIRequest: st.ai });
+  // Le etichette le ha chieste l'utente in chat: in modalità leggera partono lo stesso.
+  const rt = await require('./suRichiesta').suRichiesta(async () => g().SN_DECK_OPINIONS_SVC.autoTag({
+    deck: await mazzoDiAdesso(st), cards: st.carte, tags, handleAIRequest: st.ai,
+  }));
   if (rt.changed) modifica(st, rt.deck, (d) => g().SN_DECK_OPINIONS.applyTagMembership(d, rt.tags, rt.membership).deck);
   const frase = rt.taggedCount
     ? `Ho taggato ${rt.taggedCount} cart${rt.taggedCount === 1 ? 'a' : 'e'} con: ${tags.join(', ')}. Raggruppa "per tag" per vederle divise.`
