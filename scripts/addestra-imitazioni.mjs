@@ -344,7 +344,8 @@ function misura(punti, soglia) {
 // dall'elenco dei marchi.
 function conCandidati(etichetta) {
   const { BRANDS } = require('./src/main/services/safebrowse/brands.js');
-  const chiave = IM.impronta(JSON.stringify(BRANDS) + IM.FIRMA_CANDIDATI).toString(16);
+  // Con gli elenchi nella chiave: un elenco cambiato (una fonte tolta o aggiunta) non riusa i candidati di prima.
+  const chiave = IM.impronta(JSON.stringify(BRANDS) + IM.FIRMA_CANDIDATI + etichetta.size).toString(16);
   const cache = path.join(DATI, `con-candidati-${chiave}.txt`);
   if (fs.existsSync(cache)) return new Set(fs.readFileSync(cache, 'utf8').split('\n').filter(Boolean));
   const out = new Set();
