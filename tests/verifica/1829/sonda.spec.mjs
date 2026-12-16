@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 
 for (const tipo of ['NAVIGA', 'SCARICA_FILE']) {
-  test(`sonda ${tipo}`, async ({ app }) => {
+  test(`sonda ${tipo}`, async ({ app, openTab }) => {
     test.setTimeout(90_000);
     const srv = createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!doctype html><title>Mazzo</title><h1>Mazzo Atraxa</h1><p>1 Sol Ring</p><a href="/export/mazzo.csv">Esporta</a>'); });
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
