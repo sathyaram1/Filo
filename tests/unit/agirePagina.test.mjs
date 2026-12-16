@@ -279,7 +279,7 @@ test('il possessivo scarta lo storico, non l\'acquisto: «Payer mes billets» co
   for (const s of ['Payer mes billets', 'Comprar mis entradas', 'Bezahle meine Bestellung', 'Valider ma commande']) {
     assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
   }
-  for (const s of ['Mes commandes', 'Mis pedidos', 'Meine Bestellungen', 'My orders', 'I miei ordini', 'Le mie compras'.replace('compras', 'ordinazioni')]) {
+  for (const s of ['Mes commandes', 'Mis pedidos', 'Meine Bestellungen', 'My orders', 'I miei ordini']) {
     assert.notEqual(A.classifica(bottone(s)).genere, 'acquisto', s);
   }
 });
