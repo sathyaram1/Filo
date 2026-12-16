@@ -100,7 +100,11 @@ test('chiedere a voce di permettere una «mai» apre il riquadro con la parola s
   try {
     await modelloFinto(app, [chiamata('p1', 'IMPOSTA_PREFERENZA', { chiave: 'applicazioni_permesse', valore: 'Banca Sella: usa' }), { text: 'Serve la tua conferma.' }]);
     await chiedi(page, 'puoi usare il programma della banca');
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+    // Il riquadro da digitare si apre da sé o dal bottone dell'azione nella chat.
+    const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary');
+    await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 20_000 });
+    if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
     expect((await confirmState(page)).hasInput, 'vuole la parola scritta').toBe(true);
     expect(await confirmText(page)).toContain('Banca');
     await foto(page, 'parola');
