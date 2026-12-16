@@ -7,7 +7,7 @@ INPUT=""
 TETTO_MS=270000
 RE_AGENTE='(^|[^\\])"tool_name"[[:space:]]*:[[:space:]]*"(Agent|Task)"'
 if ! [[ $INPUT =~ $RE_AGENTE ]]; then
-  [[ $INPUT == *timeout* || $INPUT == *[Ss]leep* || $INPUT == *--pid* ]] || exit 0
+  [[ $INPUT == *timeout* || $INPUT == *[Ss]leep* || $INPUT == *--pid* || $INPUT == *aspetta* ]] || exit 0
 fi
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 ESITO=$(printf '%s' "$INPUT" | node "$PROJECT_DIR/scripts/lib/attesa-in-primo-piano.mjs" 2>/dev/null)
