@@ -41,8 +41,10 @@ test('r1 incognito aperto, sito bloccato dalla finestra normale, poi un altro da
 
   // Poi dalla Sicurezza della finestra incognito ne blocca un altro.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab('filo://security/security.html'));
-  const sec = await trovaPagina(app, (u) => u.startsWith('filo://security/') && u !== normale.url() ? true : false);
-  const casella = (app.windows().filter((w) => w.url().startsWith('filo://security/')).pop() || sec).locator('#sec-siteblock-blacklist');
+  await expect.poll(() => app.windows().filter((w) => w !== normale && w.url().startsWith('filo://security/')).length, { timeout: 15_000 }).toBe(1);
+  const sec = app.windows().find((w) => w !== normale && w.url().startsWith('filo://security/'));
+  expect(await sec.evaluate(() => document.documentElement.dataset.incognito || '')).toBe('1');
+  const casella = sec.locator('#sec-siteblock-blacklist');
   await expect(casella).toBeVisible({ timeout: 10_000 });
   await casella.click();
   await casella.press('Control+End');
