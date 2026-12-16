@@ -314,3 +314,33 @@ test('col nome automatico acceso, la rinomina che il disco rifiuta ha l\'avviso 
     await chiudi();
   }
 });
+
+// L'avviso con «Riprova» resta aperto: chi intanto dà il nome a mano non se lo vede sovrascrivere da quello letto prima.
+test('col nome automatico acceso, dopo l\'avviso «Nessun nome dato» il nome dato a mano resta anche premendo «Riprova»', async ({ app, shell, openTab, testServer, avvisi }) => {
+  test.setTimeout(120_000);
+  await modelloDeiNomi(app);
+  const pref = await openTab('filo://preferences/preferences.html');
+  await pref.locator('#nomiSensatiScaricamenti').check();
+  await expect.poll(() => app.evaluate(async () => !!(await globalThis.SN_STORAGE.getSettings()).nomiSensati?.scaricamenti)).toBe(true);
+  await discoOccupato(app, 'scan_00778');
+  const { rec, chiudi } = await scarica('scan_00778.pdf', pdf([['Bolletta gas Hera', 'Aprile 2026']]), { shell, openTab, testServer });
+  try {
+    const vista = await avvisi();
+    const carta = vista.locator('.shell-notif', { hasText: 'Nessun nome dato a scan_00778.pdf' });
+    await expect(carta).toBeVisible({ timeout: 30000 });
+    await discoOccupato(app, '');
+    const dl = await openTab('filo://downloads/downloads.html');
+    await dl.waitForFunction(() => !!window.SN_MSG, null, { timeout: 10_000 });
+    const mano = await dl.evaluate((m) => new Promise((r) => chrome.runtime.sendMessage(m, r)), { type: 'file_rinomina', downloadId: rec.id, nome: 'Gas aprile scelto da me' });
+    expect(mano.ok).toBe(true);
+    const scelto = join(dirname(rec.savePath), 'Gas aprile scelto da me.pdf');
+    await expect.poll(() => existsSync(scelto), { timeout: 10000 }).toBe(true);
+    await carta.locator('.shell-notif-action', { hasText: 'Riprova' }).click();
+    await expect(vista.locator('.shell-notif', { hasText: 'ha già un nome nuovo' })).toBeVisible({ timeout: 10000 });
+    expect(existsSync(scelto)).toBe(true);
+    expect(existsSync(join(dirname(rec.savePath), 'Bolletta gas Hera Aprile 2026.pdf'))).toBe(false);
+  } finally {
+    await discoOccupato(app, '');
+    await chiudi();
+  }
+});
