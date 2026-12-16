@@ -1,12 +1,38 @@
-// #1478 — una risposta servita davvero da un fornitore che la politica esclude si vede: un avviso sulla pagina, anche
-// senza «solo pesi aperti», e il segno sulla sua voce della Cronologia AI. Un avviso per host ogni dieci minuti; chi
-// con la sua chiave ha ammesso i fornitori esclusi non lo riceve. Chi viola, a regole pure: produttoriEsclusi.test.mjs.
+// #1478 — una risposta servita davvero da un fornitore che la politica esclude si vede: un avviso nella barra della
+// finestra (mai nel documento della pagina, #1509), anche senza «solo pesi aperti», e il segno sulla sua voce della
+// Cronologia AI. Un avviso per host ogni dieci minuti; chi con la sua chiave ha ammesso i fornitori esclusi non lo
+// riceve. Chi viola, a regole pure: produttoriEsclusi.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 
 const OWN = 'sk-or-v1-own-key-1478';
 const SHOTS = 'tests/.shots';
 const AVVISO = 'Questa risposta è arrivata da';
+
+// Il contenitore dei test non dà il fuoco a nessuna finestra: qui lo si decide, e tornare davanti è come tornarci su Filo.
+const finestraDavanti = (app, si) => app.evaluate(({ app: a, BrowserWindow }, s) => {
+  const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+  win.isFocused = () => s;
+  if (s) { win.emit('focus'); a.emit('browser-window-focus', {}, win); }
+}, si);
+
+// Ogni avviso che la barra della finestra riceve, anche quelli già chiusi quando si guarda.
+async function contaAvvisi(shell, testo) {
+  await shell.evaluate((t) => {
+    window.__avvisi1478 = [];
+    new MutationObserver((muta) => {
+      for (const m of muta) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && n.classList.contains('shell-notif') && n.textContent.includes(t)) window.__avvisi1478.push(n.textContent);
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }, testo);
+  return () => shell.evaluate(() => window.__avvisi1478.slice());
+}
+const avvisoDi = (shell, host) => shell.locator('.shell-notif', { hasText: `«${host}»` });
+// Nessun avviso di Filo nel documento della pagina: lo leggerebbe il sito (#1509).
+const nellaPagina = (page, host) => page.locator('.sn-toast', { hasText: `«${host}»` });
 
 async function home(app) {
   const deadline = Date.now() + 10_000;
