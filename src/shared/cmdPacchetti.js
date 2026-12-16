@@ -260,14 +260,24 @@
       else if (elenco.includes(sub)) i += 1;
       else if (!(prog === 'yarn' && !sub)) return null;
     }
-    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima };
+    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima, cartella };
     const subVisto = String(resto[i - 1] || '').toLowerCase();
+    const condaLike = /^(?:conda|mamba|micromamba)$/.test(prog);
+    let remotoVisto = false;
     let fine = false;
     for (; i < resto.length; i++) {
       const p = resto[i];
       if (!fine && p === '--') { fine = true; if (lanciaSubito || subVisto === 'run' || subVisto === 'exec' || subVisto === 'x') break; continue; }
       if (!fine && p.startsWith('-') && p.length > 1) {
         const [nome, ...v] = p.split('=');
+        if (CARTELLA.has(nome)) { out.cartella = v.length ? v.join('=') : String(resto[++i] || ''); continue; }
+        // Il canale di conda: uno di quelli di sempre resta il catalogo, un altro (o un indirizzo) è chi lo tiene.
+        if (condaLike && (nome === '-c' || nome === '--channel')) {
+          const ch = v.length ? v.join('=') : String(resto[++i] || '');
+          if (INDIRIZZO.test(ch)) out.registro = autoreDi(ch) || ch;
+          else if (!CANALI_DI_SERIE.has(ch.toLowerCase())) out.registro = `anaconda.org/${ch.toLowerCase()}`;
+          continue;
+        }
         const valore = v.length ? v.join('=') : (CON_VALORE.has(nome) || REGISTRO.has(nome) || PROGETTO.has(nome) ? resto[++i] : null);
         if (!SICURE.has(nome) && !REGISTRO.has(nome) && !PROGETTO.has(nome) && !(prog === 'winget' && /^(?:--id|--name|-q|--query|--source|-s)$/.test(nome))) out.opzioniIgnote = true;
         if (REGISTRO.has(nome) && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
