@@ -940,7 +940,7 @@ module.exports = function register(on, ctx) {
       try {
         return await handler(msg, sender, origin);
       } catch (e) {
-        return { ok: false, error: e?.message || String(e) };
+        return { ok: false, error: fraseAccesso(e) || e?.message || String(e) };
       }
     };
   }
