@@ -927,7 +927,8 @@ self.addEventListener('pagehide', () => {
   // l'utente deve vedere è la conversazione, dal punto in cui era rimasta. Il
   // segno "già accolto" NON si scrive qui — si scrive quando l'intervista
   // finisce, altrimenti chi chiude la finestra adesso non la rivede più.
-  const onbState = await Accoglienza.fetchOnboarding();
+  // Accanto a una pagina l'accoglienza non si apre: è la prima conversazione, e sta nella home.
+  const onbState = ACCANTO ? null : await Accoglienza.fetchOnboarding();
   // #525 — una chat archiviata da riaprire (?chat=<id>). L'intervista di
   // benvenuto ha comunque la precedenza: è la PRIMA conversazione e va
   // finita, e durante l'intervista in archivio non c'è ancora niente.
