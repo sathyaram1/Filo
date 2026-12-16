@@ -408,7 +408,8 @@ async function handleFiloGenerateDashboard({ force = false, openTabsCount = 0 } 
   }
   if (force) {
     const inputs = await gatherDashboardInputs({ openTabsCount });
-    const result = await generateDashboardFromInputs(inputs);
+    // Chiesti dall'utente: in modalità leggera partono lo stesso.
+    const result = await require('./suRichiesta').suRichiesta(() => generateDashboardFromInputs(inputs));
     return { suggestions: result.suggestions, cached: false, ts: result.ts };
   }
   const cached = await FiloMem.getDashboardCache();
