@@ -723,7 +723,7 @@
       } else if (type === 'LEGGI_DOCUMENTO') {
         if (testo(out.text)) {
           nonFidato = true;
-          leggi({ da: testo(out.name).trim() ? `dal documento «${testo(out.name).trim()}»` : 'da un documento' }, out.text);
+          leggi(testo(out.name).trim() ? { da: 'dal documento', nome: testo(out.name).trim() } : { da: 'da un documento' }, out.text);
           daFuori(out.text, 'da un documento');
         }
       } else if (type === 'CERCA_DOCUMENTI') {
