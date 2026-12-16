@@ -26,7 +26,7 @@ function imports(testo) {
 }
 
 /** { file: testo } di CLAUDE.md e dei suoi import, nell'ordine in cui Claude Code li carica. */
-export function primaRichiesta(radice, leggi = (p) => readFileSync(p, 'utf8'), esiste = existsSync) {
+function primaRichiesta(radice, leggi = (p) => readFileSync(p, 'utf8'), esiste = existsSync) {
   const visti = new Map();
   const visita = (p, salto) => {
     if (visti.has(p) || salto > SALTI || !esiste(p)) return;
