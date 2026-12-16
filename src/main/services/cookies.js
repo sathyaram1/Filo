@@ -208,6 +208,7 @@ function ensureHeaderHook(ses) {
       const headers = origineSicura(details.url)
         ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
+      Yt.provenienza(details, headers);
       callback({ requestHeaders: headers });
     });
   }
