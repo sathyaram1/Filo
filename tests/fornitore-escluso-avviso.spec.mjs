@@ -142,7 +142,7 @@ test('una risposta servita da un fornitore escluso: avviso nella barra e segno n
   expect((await avvisi()).filter((t) => t.includes('«Google»'))).toHaveLength(0);
   await configura(app);
   expect((await spiega(app, 'EXPLAIN', 'parola1478 esclusa')).ok).toBe(true);
-  await expect(chat.locator('.sn-toast', { hasText: '«Google»' })).toBeVisible({ timeout: 5_000 });
+  await expect(avvisoDi(shell, 'Google')).toHaveCount(1, { timeout: 5_000 });
   expect((await avvisi()).map((t) => t.match(/«([^»]+)»/)[1])).toEqual(['DeepSeek', 'Amazon Bedrock', 'Google']);
 
   // Nella Cronologia AI il segno sta sulle voci servite fuori dalla politica, e solo lì.
