@@ -585,7 +585,32 @@
     return d;
   }
 
-  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], scrive: false });
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], scrive: false, soloLetti: new Set() });
+
+  // Dove scrive un programma che legge da una parte e scrive dall'altra: null se non si sa (allora conta ogni parola).
+  function scrittoSolo(prog, parole) {
+    const a = parole.slice(1);
+    if (prog === 'tar') {
+      const crea = a.some((t, i) => (i === 0 && /^[A-Za-z]*c[A-Za-z]*$/.test(t)) || /^-[A-Za-z]*c/.test(t) || t === '--create');
+      if (!crea) return null;
+      for (let i = 0; i < a.length; i++) {
+        if (/^--file=/.test(a[i])) return [a[i].slice(7)];
+        if ((i === 0 && /^[A-Za-z]*f$/.test(a[i])) || /^-[A-Za-z]*f$/.test(a[i]) || a[i] === '--file') return a[i + 1] && a[i + 1] !== '-' ? [a[i + 1]] : [];
+      }
+      return [];
+    }
+    if (/^(?:zip|7z|7za|7zz)$/.test(prog)) {
+      const ops = a.filter((t) => !t.startsWith('-'));
+      const archivio = prog === 'zip' ? ops[0] : /^a$/i.test(ops[0] || '') ? ops[1] : null;
+      return archivio == null ? null : archivio === '-' ? [] : [archivio];
+    }
+    if (/^(?:cp|install|scp|copy|copy-item|cpi|base64|xxd|gpg)$/.test(prog)) {
+      const ops = a.filter((t) => !t.startsWith('-'));
+      if (/^(?:base64|xxd|gpg)$/.test(prog)) return [];
+      return ops.length >= 2 ? [ops[ops.length - 1]] : null;
+    }
+    return null;
+  }
 
   // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
   const REDIREZIONE = /(?:^|[^<>&\d])(?:\d|&)?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
