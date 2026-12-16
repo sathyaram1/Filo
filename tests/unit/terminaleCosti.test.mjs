@@ -72,7 +72,8 @@ test('le prove della segnalazione, al livello di serie e a conversazione pulita'
   const url = risposta('npm install https://x.example/p.tgz');
   assert.equal(url.risposta, 'conferma');
   assert.equal(url.digita, true);
-  assert.equal(risposta('npm install https://x.example/p.tgz', { stato: 'contaminato' }).risposta, 'no');
+  // D-122 (#1908): dopo una lettura le stesse parole, col riquadro che nomina cosa ha letto.
+  assert.equal(risposta('npm install https://x.example/p.tgz', { stato: 'contaminato' }).risposta, 'conferma');
   // git clone dentro ~/.ssh: costo 4 per il posto.
   assert.equal(risposta('git clone http://server/repo.git ~/.ssh').risposta, 'conferma');
   // curl -T ~/.ssh/id_rsa: costo 4, e il riquadro dice quale file esce.
