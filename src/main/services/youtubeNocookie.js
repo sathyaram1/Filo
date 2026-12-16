@@ -25,9 +25,14 @@ function metti(mappa, k, v, tetto) {
   if (mappa.size > tetto) mappa.delete(mappa.keys().next().value);
 }
 
+// Torna se il documento del frame riceve l'adattamento: non sulle pagine di YouTube stesso, dove non si devia niente.
 function segnaCanale(frame, si) {
+  let u = '';
+  try { u = String((frame && frame.url) || ''); } catch (_) {}
+  const vale = !!si && !Y.diYouTube(u);
   const k = chiave(frame);
-  if (k) metti(conCanale, k, !!si, TETTO_FRAME);
+  if (k) metti(conCanale, k, vale, TETTO_FRAME);
+  return vale;
 }
 
 // Un documento senza preload suo (about:blank, srcdoc) vale per chi lo contiene: lì vivono gli stessi corpi.
