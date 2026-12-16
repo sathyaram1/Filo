@@ -143,3 +143,30 @@ test('Aiuto riaperto dalla scorciatoia dopo che lo strato è stato buttato: Ctrl
   expect(await scorciatoiaPoi(app, p, 0, ['Ctrl+V'])).toBe(false);
   await incollaNellAiuto(app, p);
 });
+
+// Lo strato già a schermo non cambia aspetto quando l'Aiuto aperto viene richiesto di nuovo: la tastiera passa lo stesso
+// (#1879 giro 1), a ogni tentativo e subito, non dopo secondi o mai.
+test('Aiuto già aperto e fuoco tornato al sito: la scorciatoia e poi lettere e Ctrl+V vanno nella sua casella, subito', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const p = await preparaLaPagina(app, openTab, testServer);
+  await scorciatoiaPoi(app, p, 0, []);
+  const strato = await paginaDelloStrato(app, p);
+  await strato.waitForSelector(CASELLA, { timeout: 10_000 });
+  await p.waitForTimeout(1500);
+  for (let giro = 1; giro <= 3; giro += 1) {
+    await test.step(`tentativo ${giro}`, async () => {
+      await strato.evaluate((sel) => { const t = document.querySelector(sel); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); }, CASELLA);
+      await app.evaluate(({ BrowserWindow }, u) => {
+        BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => t.view.webContents.getURL() === u).view.webContents.focus();
+      }, p.url());
+      await p.focus('#campo');
+      await p.evaluate(() => { window.__eventi = []; });
+      await scorciatoiaPoi(app, p, 0, ['x', 'y', 'Ctrl+V']);
+      await expect.poll(async () => (await casella(strato))?.valore, { timeout: 800, message: 'senza un secondo di attesa' }).toBe(`xy${TESTO}`);
+      await p.waitForTimeout(1500);
+      expect((await casella(strato))?.valore, 'niente si perde né si raddoppia').toBe(`xy${TESTO}`);
+      expect(await visto(p), 'il sito non riceve i tasti').toEqual([]);
+      expect(await p.inputValue('#campo')).toBe('del sito');
+    });
+  }
+});
