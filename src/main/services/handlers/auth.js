@@ -1624,7 +1624,7 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.FEEDBACK_CHIAVE_CARICA, ownerOnly(async (msg, sender, origin) => {
     if (!daGestione(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    if (!(await ChiaveFeedback.stato()).salvabile) return { ok: false, error: ChiaveFeedback.ERRORI.portachiavi };
+    if (!(await ChiaveFeedback.stato()).salvabile) return { ok: false, error: ChiaveFeedback.motivoPortachiavi() };
     const { dialog } = require('electron');
     const win = typeof ctx.winOf === 'function' ? ctx.winOf(sender) : null;
     const scelta = await dialog.showOpenDialog(win || undefined, { title: 'La chiave privata dei feedback', properties: ['openFile'] });
