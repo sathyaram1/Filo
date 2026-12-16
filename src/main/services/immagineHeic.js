@@ -4,20 +4,114 @@
 
 'use strict';
 
+const fs = require('node:fs');
 const fsp = require('node:fs/promises');
+const { Worker } = require('node:worker_threads');
 
 // Un «moov» più grande è un file rotto o costruito apposta: per trovare il primo fotogramma basta molto meno.
 const MOOV_MAX = 16 * 1024 * 1024;
 // Il primo fotogramma di un video da telefono pesa centinaia di KB; 32 MB tengono anche un 8K a qualità alta.
 const CAMPIONE_MAX = 32 * 1024 * 1024;
+// Una foto da 48 megapixel si apre in qualche secondo; oltre, il file è costruito apposta o la macchina è ferma.
+const TEMPO_MAX_MS = 30_000;
+// La memoria del wasm cresce con la foto più grande e non torna indietro: il thread fermo si chiude.
+const RIPOSO_MS = 30_000;
 
-let decoder = null;
-const libreria = () => (decoder || (decoder = require('heic-decode')));
+// La decodifica in wasm è sincrona e dura secondi: sul thread principale fermerebbe tutte le finestre. Il sorgente
+// entra come testo (come in provenienzaIsolata.js): un thread che legge dentro l'archivio dell'app non è garantito.
+const CORPO_THREAD = `
+const { parentPort } = require('node:worker_threads');
+function rimpicciolisci(w, h, data, lato) {
+  const k = Math.max(1, Math.ceil(Math.max(w, h) / lato));
+  if (k === 1) return { width: w, height: h, channels: 4, data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) };
+  const W = Math.max(1, Math.floor(w / k));
+  const H = Math.max(1, Math.floor(h / k));
+  const out = new Uint8Array(W * H * 4);
+  const n = k * k;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let r = 0; let g = 0; let b = 0;
+      for (let dy = 0; dy < k; dy++) {
+        for (let dx = 0, i = ((y * k + dy) * w + x * k) * 4; dx < k; dx++, i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; }
+      }
+      const o = (y * W + x) * 4;
+      out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; out[o + 3] = 255;
+    }
+  }
+  return { width: W, height: H, channels: 4, data: out };
+}
+parentPort.on('message', async ({ id, byte, lato }) => {
+  try {
+    const { width, height, data } = await decodificaHeic({ buffer: byte });
+    const res = rimpicciolisci(width, height, data, lato);
+    parentPort.postMessage({ id, res }, [res.data.buffer]);
+  } catch (e) {
+    parentPort.postMessage({ id, errore: String((e && e.message) || e) });
+  }
+});
+`;
 
-// { width, height, channels: 4, data } dai byte di una HEIC o HEIF; lancia se non si apre.
-async function decodifica(buf) {
-  const { width, height, data } = await libreria()({ buffer: buf });
-  return { width, height, channels: 4, data };
+let codice = '';
+function codiceThread() {
+  if (!codice) {
+    const modulo = (file) => `(function () { const m = { exports: {} }; (function (module, exports, __dirname, __filename) {\n${
+      fs.readFileSync(require.resolve(file), 'utf8')}\n})(m, m.exports, '', ''); return m.exports; })()`;
+    codice = `const decodificaHeic = ${modulo('heic-decode/lib.js')}(${modulo('libheif-js/libheif-wasm/libheif-bundle.js')}()).one;\n${CORPO_THREAD}`;
+  }
+  return codice;
+}
+
+let thread = null;
+let prossimo = 1;
+let riposo = null;
+const attese = new Map();
+
+function abbandona(w, motivo) {
+  if (thread === w) thread = null;
+  for (const [id, a] of attese) {
+    if (a.w !== w) continue;
+    attese.delete(id);
+    clearTimeout(a.timer);
+    a.reject(new Error(motivo));
+  }
+}
+
+function avvia() {
+  const w = new Worker(codiceThread(), { eval: true });
+  w.on('message', ({ id, res, errore }) => {
+    const a = attese.get(id);
+    if (!a) return;
+    attese.delete(id);
+    clearTimeout(a.timer);
+    if (errore) a.reject(new Error(errore)); else a.resolve(res);
+    if (!attese.size) {
+      clearTimeout(riposo);
+      riposo = setTimeout(() => { if (thread === w && !attese.size) { thread = null; w.terminate().catch(() => {}); } }, RIPOSO_MS);
+      riposo.unref?.();
+    }
+  });
+  w.on('error', (e) => abbandona(w, `foto HEIC non aperta: ${(e && (e.code || e.message)) || e}`));
+  w.on('exit', () => abbandona(w, 'foto HEIC non aperta'));
+  // Dopo gli ascoltatori: aggiungerli riaggancia il thread al ciclo e Filo non uscirebbe più.
+  w.unref();
+  return w;
+}
+
+// { width, height, channels: 4, data } dai byte di una HEIC o HEIF, col lato lungo entro `lato`; lancia se non si apre.
+function decodifica(buf, lato) {
+  if (!thread) thread = avvia();
+  clearTimeout(riposo);
+  const w = thread;
+  const id = prossimo++;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      abbandona(w, `foto HEIC non aperta entro ${TEMPO_MAX_MS / 1000} secondi`);
+      w.terminate().catch(() => {});
+    }, TEMPO_MAX_MS);
+    attese.set(id, { resolve, reject, timer, w });
+    const copia = new Uint8Array(buf);
+    w.postMessage({ id, byte: copia, lato }, [copia.buffer]);
+  });
 }
 
 async function leggi(fh, pos, n) {
