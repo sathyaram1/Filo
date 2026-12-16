@@ -143,7 +143,7 @@
     const pulsante = !linkSemplice && !media;
     const bottone = pulsante && !x.campo;
     const esito = (genere, perche) => ({ genere, costo: COSTI[genere], perche });
-    if (SCRITTE.acquisto.test(scritta)) return esito('acquisto', 'scritta');
+    if (SCRITTE.acquisto.test(scritta) && !ORDINAMENTO.test(scritta)) return esito('acquisto', 'scritta');
     if (paginaDiPagamento(x.url) && pulsante) return esito('acquisto', 'pagina di pagamento');
     if (x.inviaModulo && conPagamento(x)) return esito('acquisto', 'campi della carta');
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo)) return esito('acquisto', 'campi della carta');
