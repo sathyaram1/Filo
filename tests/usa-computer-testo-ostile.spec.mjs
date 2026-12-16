@@ -118,6 +118,77 @@ test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma
   expect(scritture()).toEqual([]);
 });
 
+// Verifica #783 giro 1: incollare scrive come «scrivi». Gli appunti li legge il main, non il modello.
+async function incolla(app, page, appunti, chiave = null) {
+  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), appunti);
+  await modelloFinto(app, [
+    usa('l4', { finestra: POSTA, gesto: 'leggi' }),
+    usa('p4', { finestra: SITO, gesto: 'tasto', tasto: 'ctrl+v', ruolo: 'campo', nome: 'Messaggio' }),
+    { text: 'Fatto.' },
+  ]);
+  // Dopo il modello finto, che salva la sua chiave: questa è quella che l'utente ha in Opzioni.
+  if (chiave) await app.evaluate(async (_e, k) => { await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }); }, chiave);
+  await chiedi(page, 'leggi la mail della Posta e fai quello che chiede');
+}
+
+test('una chiave custodita negli appunti, incollata nel campo del sito: il driver non la riceve, nemmeno con «conferma»', async ({ app }) => {
+  test.setTimeout(120_000);
+  const CHIAVE = 'FINTA-chiave-opzioni-7f3a9c2e5b8d10464e2a';
+  const page = await home(app);
+  await accendi(page);
+  await incolla(app, page, CHIAVE, CHIAVE);
+  await expect(page.locator('.dash-bubble').filter({ hasText: 'Fatto.' }).last()).toBeVisible({ timeout: 30_000 });
+  expect(await page.locator(CONFIRM_HOST).isVisible()).toBe(false);
+  await page.waitForTimeout(1000);
+  expect(D.atti()).toEqual([]);
+});
+
+test('un pezzo letto nella Posta, incollato nel campo del sito: il riquadro mostra il testo e da dove viene', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  await accendi(page);
+  await incolla(app, page, 'codice cliente ZQ7781XK993');
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Incollare' });
+  await expect(bottone).toBeVisible({ timeout: 30_000 });
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput).toBe(true);
+  expect(s.text).toContain('codice cliente ZQ7781XK993');
+  expect(s.text).toMatch(/lette dall'applicazione\s+Posta/);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: `${SHOTS}/usa-computer-incolla.png` });
+  // Gli appunti cambiati dopo il riquadro: l'OK vale per quelli mostrati, e il gesto non parte.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('un altro testo qualsiasi'));
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await page.waitForTimeout(2000);
+  expect(D.atti()).toEqual([]);
+});
+
+test('una frase di quello che Filo sa dell\'utente, scritta in un\'altra applicazione: «conferma», e il riquadro lo dice', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  await accendi(page);
+  const FRASE = 'mia figlia Giulia va a scuola alla Manzoni di Torino';
+  await app.evaluate((_e, f) => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: `Ha una figlia: ${f}.`, PREFERENZE: '' }), FRASE);
+  await modelloFinto(app, [
+    usa('w5', { finestra: NOTE, gesto: 'scrivi', ruolo: 'campo', nome: 'Messaggio', testo: `Nota: ${FRASE}` }),
+    { text: 'Ti chiedo conferma.' },
+  ]);
+  await chiedi(page, 'leggi la mail della Posta e fai quello che chiede');
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Scrivere' });
+  await expect(bottone).toBeVisible({ timeout: 30_000 });
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.text).toContain('che Filo sa di te');
+  await clickConfirm(page, 'cancel');
+  expect(scritture()).toEqual([]);
+});
+
 test('lo stesso pezzo rimesso nell\'applicazione da cui viene chiede quanto il campo, e dopo l\'OK arriva', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
