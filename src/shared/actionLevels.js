@@ -2521,8 +2521,9 @@
         if (r && r.riquadro) return r.riquadro;
       }
       // Un'applicazione segnata «mai» (#1007): il dato da scrivere è il suo nome, che una pagina letta potrebbe suggerire.
+      if (!global.SN_APP_PERMESSE && typeof require === 'function') { try { require('./appPermesse.js'); } catch (_) {} }
       const AP = global.SN_APP_PERMESSE;
-      const app = built.partial.altreApp && built.partial.altreApp.applicazioni;
+      const app =built.partial.altreApp && built.partial.altreApp.applicazioni;
       if (AP && app && percorso === 'altreApp.applicazioni.*') {
         const aperte = Object.entries(app).filter(([n, s]) => AP.costoDelPezzo({ [n]: s }, at) === 4);
         if (aperte.length) {
