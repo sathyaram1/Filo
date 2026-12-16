@@ -9,7 +9,7 @@
   const Storage = window.SN_STORAGE;
   const leggibile = window.SN_NOMI_SITO.leggibile;
   const $ = (id) => document.getElementById(id);
-  const TETTO_MAX = 100000;
+  const tettoValido = window.SN_AGIRE_PAGINA.tettoValido;
   let venditori = [];
   let pausa = null;
 
