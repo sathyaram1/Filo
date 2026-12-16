@@ -1614,6 +1614,37 @@ module.exports = function register(on, ctx) {
     return out;
   }));
 
+  // La chiave privata dei feedback (#1042): il file lo sceglie l'owner in una finestra del main, e la chiave non passa
+  // dalla pagina né torna indietro. Solo dalla Gestione.
+  const daGestione = (origin) => /^filo:\/\/manage\//i.test(String(origin || ''));
+  on(MSG.FEEDBACK_CHIAVE_STATO, ownerOnly(async (msg, sender, origin) => {
+    if (!daGestione(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return { ok: true, ...(await ChiaveFeedback.stato()) };
+  }));
+  on(MSG.FEEDBACK_CHIAVE_CARICA, ownerOnly(async (msg, sender, origin) => {
+    if (!daGestione(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (!(await ChiaveFeedback.stato()).salvabile) return { ok: false, error: ChiaveFeedback.ERRORI.portachiavi };
+    const { dialog } = require('electron');
+    const win = typeof ctx.winOf === 'function' ? ctx.winOf(sender) : null;
+    const scelta = await dialog.showOpenDialog(win || undefined, { title: 'La chiave privata dei feedback', properties: ['openFile'] });
+    if (!scelta || scelta.canceled || !scelta.filePaths || !scelta.filePaths[0]) return { ok: false, annullato: true };
+    let testo;
+    try {
+      const fs = require('node:fs');
+      if (fs.statSync(scelta.filePaths[0]).size > ChiaveFeedback.MAX_BYTE_FILE) return { ok: false, error: ChiaveFeedback.ERRORI.grande };
+      testo = fs.readFileSync(scelta.filePaths[0], 'utf8');
+    } catch (_) {
+      return { ok: false, error: 'Non riesco a leggere quel file: scegline un altro o riprova.' };
+    }
+    const r = ChiaveFeedback.carica(testo);
+    if (r.ok) {
+      try { ctx.broadcastToFiloPages({ type: MSG.FEEDBACK_CHIAVE_CAMBIATA }); } catch (_) {}
+      // Bacheca pubblica e schede singole erano ferme senza chiave: si rimettono in pari adesso.
+      scheduleViewSync({ delayMs: 1500, force: true });
+    }
+    return r;
+  }));
+
   // Il segno di mittente pericoloso (#922). La frase di `clear` arriva dalla pagina, che la manda solo dopo
   // il sì dell'owner: qui non si inventa, e il server rifiuta qualunque altra.
   on(MSG.FEEDBACK_SENDER_FLAG, ownerOnly(async (msg) => {
