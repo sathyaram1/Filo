@@ -232,7 +232,6 @@
       if (elenco.includes(due)) i += 2;
       else if (elenco.includes(sub)) i += 1;
       else if (!(prog === 'yarn' && !sub)) return null;
-      if (prog === 'go' && sub === 'run' && !/\./.test(String(resto[i] || '').split('/')[0])) return null;
     }
     const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima };
     const subVisto = String(resto[i - 1] || '').toLowerCase();
