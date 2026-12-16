@@ -24,6 +24,9 @@ let base = '';
 let segno = null;
 let rispostaClear = null;
 const chiamate = [];
+// Sotto il minuto il token nasce già scaduto: ogni chiamata passa dal rinnovo.
+let durataToken = '3600';
+let tokenGuasto = false;
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
 function jwt(uid, extra = {}) {
