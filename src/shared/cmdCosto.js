@@ -70,8 +70,10 @@
     const sotto = dentroCasa(r, c) ? segs.slice(c.home.segs.length) : null;
     const inUnaCasa = (elenco) => (sotto ? elenco.some((p) => inizia(sotto, p))
       : elenco.some((p) => p[0].startsWith('.') && segs.some((_, i) => inizia(segs.slice(i), p))));
-    const ingresso = inUnaCasa(INGRESSO_IN_CASA) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p));
-    const delicato = inUnaCasa(DELICATI_IN_CASA) || NOME_DELICATO.test(segs[segs.length - 1] || '');
+    // Una chiave privata o un file di credenziali lì dentro si legge per spedirlo, non decide chi entra: è delicato.
+    const nomeDelicato = NOME_DELICATO.test(segs[segs.length - 1] || '');
+    const ingresso = !nomeDelicato && (inUnaCasa(INGRESSO_IN_CASA) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p)));
+    const delicato = inUnaCasa(DELICATI_IN_CASA) || nomeDelicato;
     return { assoluto: assolutoDi(r, c), ingresso: !!ingresso, delicato: !!delicato };
   }
   const chiave = (p, c) => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return c.maiuscole ? s.toLowerCase() : s; };
