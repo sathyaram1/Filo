@@ -65,7 +65,7 @@ test('due clic confermati uno per uno: la striscia conta i passi e «Cosa ho fat
     let s = null;
     await expect.poll(() => { s = app.windows().find((w) => !w.isClosed() && w.url().startsWith(PAGINA)) || null; return !!s; }, { timeout: 15_000 }).toBe(true);
     await expect.poll(async () => { const t = await s.locator('#passo').textContent().catch(() => ''); if (t) passiVisti.push(t); return t; }, { timeout: 10_000 }).toBe(`Passo ${k}`);
-    await expect(page.locator(CONFIRM_HOST)).toBeHidden({ timeout: 10_000 });
+    await expect.poll(() => confirmState(page).then((x) => !!x), { timeout: 10_000 }).toBe(false);
   }
   await expect.poll(() => app.evaluate(() => globalThis.__v782.chiamate), { timeout: 30_000 }).toBeGreaterThanOrEqual(5);
   const riga = page.locator('.dash-fuori').last();
