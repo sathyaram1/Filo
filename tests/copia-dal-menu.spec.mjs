@@ -17,7 +17,8 @@ const semina = (app) => app.evaluate(({ clipboard }, t) => clipboard.writeText(t
 
 function vociInCronologia(app, testo) {
   return app.evaluate(async (_e, t) => {
-    const list = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+    // La cronologia ha un file suo (#1258): la tiene services/cronologiaAppunti.js, caricato alla prima copia.
+    const list = globalThis.__filoAppunti ? await globalThis.__filoAppunti.leggi() : [];
     return (Array.isArray(list) ? list : []).filter((v) => v && v.text === t).length;
   }, testo);
 }

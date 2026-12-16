@@ -99,7 +99,9 @@ test('l\'errore del servizio non raggiungibile non porta lo stato nel testo: un 
   for (const status of [400, 403, 407, 429, 500, 503]) {
     const e = guasti.nonRaggiungibile(status);
     assert.equal(e.code, 'servizio_non_raggiungibile');
-    assert.equal(e.httpStatus, status);
+    assert.equal(e.statoServizio, status);
+    // #1352: lo stato del rinnovo non sta nel campo degli errori delle chiamate, che i formattatori leggono.
+    assert.equal(e.httpStatus, undefined);
     assert.equal(/\d{3}/.test(e.message), false, `HTTP ${status}`);
     assert.equal(permissionDeniedHelp(e.message, { email: 'owner@prova.test' }, { serverAdmin: null }), e.message, `HTTP ${status}`);
   }
@@ -145,7 +147,7 @@ test('accesso Google: il refresh token rifiutato chiude la sessione, e l\'owner 
   accedi('sathyarampontillo@gmail.com');
   assert.equal(google.isAdmin(), true);
   risposte = [() => rifiuto('INVALID_REFRESH_TOKEN')];
-  await assert.rejects(google.getIdToken(), /refresh sessione fallito/);
+  await assert.rejects(google.getIdToken(), (e) => e.code === 'sessione_rifiutata' && /rifai l'accesso/.test(e.message) && !/\d{3}/.test(e.message));
   assert.equal(google.isSignedIn(), false);
   assert.equal(existsSync(file('auth.bin')), false);
   assert.equal(google.accessoOwnerCaduto(), true);

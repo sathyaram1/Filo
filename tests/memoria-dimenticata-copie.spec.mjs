@@ -59,9 +59,12 @@ async function semina(app) {
     await scrivi('filo_lesson', { profilo: `Si chiama Marta\n${riga}`, interazione: `UTENTE: ${detto}` }, `LEZIONE: ${riga}`);
     const ora = Date.now();
     const voce = (action, text) => ({ text, action, usage: {}, provider: 'openrouter', model: 'm', ts: ora, lastUsed: ora });
+    // La cache di prima stava nel file dei dati: la si rimette lì e la si riapre, così la migrazione la sposta nel suo file (#1258).
     await chrome.storage.local.set({ [C.STORAGE_KEYS.AI_CACHE]: {
       a: voce('filo_compact', `PROFILO:\n- ${riga}`), b: voce('filo_lesson', `LEZIONE: ${riga}`), c: voce(C.ACTIONS.FILO_CHAT, 'Ciao Marta'),
     } });
+    await globalThis.SN_AI_CACHE.riapri();
+    await globalThis.SN_AI_CACHE.scritto();
   }, { riga: RIGA, detto: DETTO });
 }
 
@@ -70,11 +73,14 @@ const copie = (app, testo) => app.evaluate(async (_e, t) => {
   const fs = process.mainModule.require('fs');
   const path = process.mainModule.require('path');
   const H = globalThis.SN_HISTORY;
-  const k = globalThis.SN_CONST.STORAGE_KEYS.AI_CACHE;
+  const C = globalThis.SN_AI_CACHE;
   const file = [];
   const giro = (d) => { for (const n of fs.existsSync(d) ? fs.readdirSync(d) : []) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) giro(p); else if (fs.readFileSync(p, 'utf8').includes(t)) file.push(n); } };
   giro(H.cartella());
-  const cache = Object.values((await chrome.storage.local.get(k))[k] || {});
+  const cache = Object.values(await C.esporta());
+  // La cache ha un file suo (#1258): la riga non deve restarci nemmeno in una riga vecchia non ancora compattata.
+  await C.scritto();
+  if (fs.existsSync(C.file()) && fs.readFileSync(C.file(), 'utf8').includes(t)) file.push(path.basename(C.file()));
   const chat = await globalThis.SN_FILO_CHATS.get('chat-cibo');
   // Nelle voci contano i campi di memoria e le uscite di chi la scrive: i messaggi delle chat restano. I file, interi.
   const scrive = (a) => ['filo_compact', 'filo_lesson', globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE].includes(a);

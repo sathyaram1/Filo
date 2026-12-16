@@ -201,6 +201,8 @@ function togliSegreti(dati, filo) {
 // Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
 function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
+  // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
+  for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
   const { filo, proxy } = chiavi ? { filo: filoDato, proxy: [] } : togliSegreti(clone, filoDato);
   const images = [];
   extractImages(clone, images);
@@ -631,6 +633,8 @@ function regolaImport(chiave) {
     for (const [nome, valore] of Object.entries(costanti().STORAGE_KEYS)) {
       if (REGOLE_IMPORT[nome]) regolePerChiave.set(valore, REGOLE_IMPORT[nome]);
     }
+    // Un backup di un Filo vecchio non rimette in storage.json le chiavi del main (#1042).
+    for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) regolePerChiave.set(k, 'stato');
   }
   return regolePerChiave.get(chiave) || 'contenuto';
 }
@@ -800,4 +804,5 @@ module.exports = {
   REGOLE_IMPORT,
   REGOLE_ALTRE_CHIAVI,
   regolaImport,
+  unisciAppunti,
 };

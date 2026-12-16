@@ -320,7 +320,9 @@ app.whenReady().then(async () => {
     try { require('./services/iconeVecchie').avvio(); } catch (_) {}
     // La cronologia AI di storage.json passa ai suoi file subito, non alla prima richiesta: fino ad allora ogni scrittura la ripaga.
     setTimeout(() => { globalThis.SN_HISTORY?.prepara().catch(() => {}); }, 2000);
+    // Così anche appunti e cache delle risposte (#1258).
     setTimeout(() => { globalThis.SN_AI_CACHE?.prepara(); }, 2000);
+    setTimeout(() => { require('./services/cronologiaAppunti').prepara().catch(() => {}); }, 2000);
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
@@ -432,6 +434,8 @@ app.on('before-quit', () => {
   try { contatori()?.inizioChiusura(); } catch (_) {}
   // Il driver delle altre applicazioni è un figlio di Filo: esce con lui, e uno scaricamento a metà si ferma.
   try { require('./services/altreApp').allUscita(); } catch (_) {}
+  // La scorciatoia dello stop è del sistema finché la striscia è a schermo: si restituisce uscendo.
+  try { require('./strisciaLavoro').allUscita(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;

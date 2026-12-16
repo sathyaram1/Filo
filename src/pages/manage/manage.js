@@ -251,8 +251,8 @@
   // Come si chiama la lista quando le sezioni non ci sono: nessun nome di
   // sezione, perché nessuna sezione è stata scelta.
   const SENZA_SEZIONI_LABEL = 'Segnalazioni';
-  const SENZA_SEZIONI_AVVISO = 'Questo computer non può leggere lo stato delle segnalazioni. '
-    + 'Le trovi tutte qui sotto, in un elenco solo.';
+  // L'avviso che spiega l'assenza delle sezioni porta il tasto che carica la chiave (#1042, manageChiave.js).
+  const CHIAVE = window.SN_MG_CHIAVE.crea({ el: mgNoSections, invia: (m) => sendToMain(m), ricarica: () => loadData() });
 
   const FB  = window.SN_FEEDBACK;
   const MR  = window.SN_MANAGE_REVIEW;
@@ -469,10 +469,29 @@
     if (isAdmin && !eraAdmin && DOMANDE && DOMANDE.stato().soloOwner) DOMANDE.carica();
   }
 
-  mgSignInBtn.addEventListener('click', () => {
+  // #1352: l'accesso dal riquadro di sola lettura dice com'è andato, come nella bacheca: l'attesa di Google, e se
+  // non riesce il perché del main con «Riprova». Il main tiene un accesso solo: ripremere riporta davanti la sua pagina.
+  const mgBannerTesto = mgBanner.querySelector('span');
+  const TESTO_BANNER = mgBannerTesto.textContent;
+  let accessoInCorso = false;
+  function mostraAccesso(stato, frase) {
+    mgBannerTesto.textContent = frase || TESTO_BANNER;
+    mgBannerTesto.title = mgBannerTesto.textContent;
+    mgBanner.classList.toggle('mg-banner-ko', stato === 'ko');
+    mgSignInBtn.textContent = stato === 'attesa' ? 'Torna all’accesso' : (stato === 'ko' ? 'Riprova' : 'Accedi');
+  }
+  mgSignInBtn.addEventListener('click', async () => {
+    const primo = !accessoInCorso;
+    accessoInCorso = true;
+    mostraAccesso('attesa', 'Completa l’accesso nella pagina di Google che si è aperta.');
+    const r = await sendToMain({ type: 'auth_signin' }).catch(() => null);
+    if (!primo) return;
+    accessoInCorso = false;
     // Finito l'accesso si richiede lo stato: toglie l'avviso di sola lettura e svuota le risposte
     // di quando non eravamo nessuno.
-    sendToMain({ type: 'auth_signin' }).then(() => refreshAuth()).catch(() => {});
+    await refreshAuth();
+    if (isAdmin || (r && r.ok !== false)) { mostraAccesso(''); return; }
+    mostraAccesso('ko', (r && typeof r.error === 'string' && r.error.trim()) || window.SN_CONST.FRASE_ACCESSO_FALLITO);
   });
 
   // Una fila per impostazione: due scelte sulla stessa arrivano al server
@@ -2855,7 +2874,7 @@
   // quattro non dipendono dallo stato e restano raggiungibili. True se si possono disegnare.
   function mostraSezioni() {
     const ok = sezioniAttendibili();
-    if (mgNoSections && !ok) mgNoSections.textContent = SENZA_SEZIONI_AVVISO;
+    CHIAVE.mostra(!ok);
     aggiornaSchedeVisibili();
     return ok;
   }
@@ -6424,16 +6443,9 @@
     return box;
   }
 
-  // «Salta il controllo» si offre su una bocciatura dell'audit — e anche sulle
-  // pratiche vecchie, ferme prima che l'audit lasciasse traccia: lì il segno è
-  // lo stato (`design` con motivo `secaudit`). Senza questo secondo caso quelle
-  // pratiche non avrebbero nessuna via d'uscita.
+  // Quando il salto si offre lo decide MR.saltoAuditOfferto, la stessa regola della pagina da browser.
   function mostraSaltaAudit(fb, liv) {
-    if (!isAdmin || !liv || liv.key !== 'l4') return false;
-    if (liv.pannello.azioni.includes('salta_l4')) return true;
-    if (liv.esito !== 'nonfatto') return false;
-    const n = MR.normalizeStatus(fb);
-    return n.status === 'design' && n.statusReason === 'secaudit';
+    return !!(isAdmin && liv && liv.key === 'l4' && liv.pannello.azioni.includes('salta_l4'));
   }
 
   // Un esito che chiede un giro nuovo resta per pratica: la rilettura dopo l'esito ridisegna il pannello e

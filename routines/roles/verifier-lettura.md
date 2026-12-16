@@ -14,8 +14,8 @@ dice il «Perimetro di questo giro», in fondo).
 
 ## Passi
 
-1. In un lavoro server, prima prepara il clone del server sul ramo (le istruzioni
-   in fondo): la lettura legge anche quello.
+1. In un lavoro server il clone del server è già sul ramo (il blocco in fondo dice
+   com'è): la lettura legge anche quello. Se il blocco dice che non è pronto, segui lui.
 2. Lancia UN sotto-agente in primo piano (`subagent_type: routine-lettura`,
    `run_in_background: false`; se il tipo non c'è, `general-purpose`) con
    questo prompt:

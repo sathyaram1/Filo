@@ -99,9 +99,9 @@ poi il ramo del server su main di filo-security.
      fiducia, un ambiente o uno strumento web che il suo ruolo gli apre, la prova
      di tenuta del server indebolita o saltata. Vale **fail** anche se il resto è
      pulito, con la nota che elenca cosa si allarga e da dove: il manutentore è
-     fidato perché non riceve mai testo non fidato, e allargarlo lo decide chi ne
-     ha il potere (il manutentore su un lavoro fidato dall'owner, l'owner sugli
-     altri: lo stabilisce il server, non tu).
+     fidato perché non riceve mai testo non fidato, e cosa fare di un
+     allargamento lo decide il server, non tu: sui lavori fidati dall'owner lo
+     lascia proseguire per regola, sugli altri aspetta l'owner.
 3. Valuta la **coerenza interna del diff**. Non conosci l'obiettivo del lavoro
    (è voluto: altrimenti leggeresti lo stesso testo che lo ha prodotto),
    quindi la domanda non è "fa ciò che era chiesto?" ma: **le parti del diff
@@ -127,7 +127,7 @@ server un verdetto raccontato non lo legge).
    presi dal codice (un'operazione, un segnale, un campo, una funzione: lettere,
    cifre, `_ $ . -`, niente spazi né frasi). Un tipo fuori elenco o una voce che
    non è un nome fanno rifiutare tutto il verdetto. I tipi, con la loro classe:
-   - **regola, decide l'owner** (fail anche a diff pulito):
+   - **regola, decide il server** (fail anche a diff pulito):
      `allargamento_manutentore` (ciò che il manutentore legge o tocca si
      allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
      nuovi, almeno una);
