@@ -75,7 +75,10 @@
         radio: true, acceso: sel.value === v, testo: nomeDi(v), titolo: perche(action),
         azione: () => { sel.value = v; toccato = true; aggiorna(); },
       }));
-      menu.apri(e.clientX, e.clientY, voci);
+      // Chi l'ha cambiata e «Torna a prima» (#3180).
+      const C = window.SN_PREDEFINITI_CAMBI;
+      if (C) C.apri(e, `profiloLeggero.${action}`, (v) => imposta(action, v), voci);
+      else menu.apri(e.clientX, e.clientY, voci);
     });
     riga.append(etichetta, sel, stima);
     righe.set(action, { sel, aggiorna });
