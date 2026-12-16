@@ -755,7 +755,7 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.MODELLI_CAMBI_ANNULLA, ownerOnly(async (msg) => {
     const campo = String((msg && msg.campo) || '');
-    if (!CAMPO_MODELLI.test(campo)) return { ok: false, error: 'Funzione non riconosciuta.' };
+    if (!funzioneDeiModelli(campo)) return { ok: false, error: 'Funzione non riconosciuta.' };
     try {
       const r = await callSecurityFunction('ownerManutentore', { op: 'modelli.annulla', campo });
       if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non l’ha riportata a prima.') };
