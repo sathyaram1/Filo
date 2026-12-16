@@ -1,6 +1,6 @@
 // USA_COMPUTER (#781): leggere una finestra di un'altra applicazione e farci un gesto alla volta. Gate duro prima dei
-// livelli, livello calcolato da targetClassify sul controllo risolto nell'albero e ricalcolato subito prima dell'atto.
-// Le regole senza driver stanno in ../altreApp/usoComputer.js; prove in tests/unit/usoComputer.test.mjs e tests/usa-computer.spec.mjs.
+// livelli (il confine per applicazione scelto dall'utente, #1007, e il livello di targetClassify, ricalcolati all'atto).
+// Regole in ../altreApp/usoComputer.js e src/shared/appPermesse.js; prove in tests/usa-computer*.spec.mjs e nei loro unit.
 
 const U = require('../altreApp/usoComputer');
 const { bersagliMostrati } = require('../porteUscita');
@@ -75,35 +75,77 @@ async function prepara(action, { sender, confirmed }) {
   const w = await driver().windows();
   if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
   const detta = String(action.finestra || '').trim();
-  const finestre = w.finestre.filter((f) => !U.diFilo(f, pidFilo()));
+  const finestre = finestreVisibili(w.finestre, s);
   if (!detta) {
     if (gesto.nome !== 'leggi') return no({ error: 'manca la finestra', perche: 'non si sapeva in quale finestra', elenco: finestre });
     action._altraApp = { elenco: true, gesto: gesto.nome, livello: 1, motivo: 'elenco' };
     return null;
   }
-  const trovata = U.trovaFinestra(w.finestre, detta, { pidFilo: pidFilo() });
+  // Prima fra le finestre che Filo può vedere; una «mai» nominata per nome si rifiuta col suo perché, senza altri titoli.
+  let trovata = U.trovaFinestra(w.finestre.filter((f) => U.diFilo(f, pidFilo()) || finestre.includes(f)), detta, { pidFilo: pidFilo() });
+  if (trovata.nessuna) {
+    const vietata = U.trovaFinestra(w.finestre, detta, { pidFilo: pidFilo() });
+    const f = vietata.finestra || (vietata.ambigue && vietata.ambigue[0]);
+    if (f) return fuoriConfine(s, f, gesto);
+  }
   if (trovata.filo) return no({ filo: true, perche: 'le finestre di Filo si usano dalla chat, non con le sue mani' });
   if (trovata.nessuna) return no({ nessuna: true, perche: 'quella finestra non è aperta', richiesta: detta, elenco: finestre });
   if (trovata.ambigue) return no({ ambigue: true, perche: 'più finestre hanno quel nome', richiesta: detta, elenco: trovata.ambigue });
   const finestra = trovata.finestra;
+  const fuori = fuoriConfine(s, finestra, gesto);
+  if (fuori) return fuori;
+  const primaVolta = Permessi().consente(Permessi().statoDi(s, finestra.applicazione), gesto.nome) === 'chiede';
 
   const r = await risolvi(action, gesto, finestra);
   // Dopo l'OK un controllo sparito è una finestra cambiata, non una richiesta sbagliata.
   if (r.esito && confirmed) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata dopo la tua conferma' });
   if (r.esito) return r.esito;
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const fresco = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi);
+  const fresco = { ...sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi), ...(primaVolta ? { primaVolta: true } : {}) };
   // Il pavimento non arriva al gate: nessuna conferma lo sblocca.
   if (c.livello === 'floor') return pavimento(fresco);
   if (confirmed) {
     // All'OK vale quello che il popup ha mostrato, se è ancora lì uguale e non più rischioso.
     const v = U.stessoBersaglio(mostrato, fresco);
     if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata dopo la tua conferma', ...dovePer(fresco) });
-    action._altraApp = mostrato;
+    // La prima volta l'OK dell'utente vale anche per dopo: lo dice il main da quello che sa adesso, mai la pagina.
+    const { primaVolta: _p, concessa: _c, ...visto } = mostrato;
+    action._altraApp = { ...visto, ...(primaVolta ? { primaVolta: true, concessa: true } : {}) };
   } else {
     action._altraApp = fresco;
   }
   return null;
+}
+
+const Permessi = () => globalThis.SN_APP_PERMESSE;
+
+/** Le finestre che Filo può vedere: non le sue, e non quelle delle applicazioni segnate «mai» (#1007). */
+function finestreVisibili(finestre, s) {
+  return (Array.isArray(finestre) ? finestre : []).filter((f) => !U.diFilo(f, pidFilo()) && Permessi().statoDi(s, f.applicazione) !== 'mai');
+}
+
+/** Il confine scelto dall'utente per l'applicazione della finestra: un no col perché, o null se il gesto ci sta. */
+function fuoriConfine(s, finestra, gesto) {
+  const stato = Permessi().statoDi(s, finestra.applicazione);
+  if (Permessi().consente(stato, gesto.nome) !== 'no') return null;
+  return no({
+    confine: stato,
+    perche: stato === 'mai' ? 'hai scelto che Filo non tocchi mai questa applicazione' : 'hai scelto che Filo possa solo guardare questa applicazione',
+    applicazione: finestra.applicazione || '',
+  });
+}
+
+// Dopo il primo OK l'applicazione resta «può usarla»: le prossime volte i gesti chiedono solo per il loro livello.
+async function ricordaConcessa(a) {
+  if (!a || !a.concessa || !a.applicazione) return;
+  const nome = Permessi().nomeSalvato(a.applicazione);
+  if (!nome) return;
+  try {
+    const s = await Storage.getSettings();
+    if (Permessi().statoDi(s, a.applicazione) !== 'chiede') return;
+    // Lo stesso percorso della pagina Preferenze: una pagina aperta la vede cambiare.
+    await require('../impostazioniEffettive').applySettingsUpdate(Permessi().partialDi([{ nome, stato: 'usa' }], s));
+  } catch (_) {}
 }
 
 const dovePer = (x) => ({ applicazione: x.applicazione, finestra: x.finestra, ruolo: x.ruolo, nome: x.nome });
@@ -113,11 +155,16 @@ async function azioneUsaComputer(action) {
   if (!a) return no({ error: 'gesto non preparato', perche: 'la richiesta non era completa' });
   const gesto = U.gestoDi(action);
   if (gesto.errore) return no({ error: gesto.errore, perche: 'la richiesta non era completa' });
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
   if (a.elenco) {
     const w = await driver().windows();
     if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
-    return { executed: true, kept: false, output: { elenco: w.finestre.filter((f) => !U.diFilo(f, pidFilo())) } };
+    return { executed: true, kept: false, output: { elenco: finestreVisibili(w.finestre, s) } };
   }
+  // Il confine si rilegge all'atto: una «mai» scelta mentre il popup era aperto vale già.
+  const fuori = fuoriConfine(s, { applicazione: a.applicazione }, gesto);
+  if (fuori) return fuori;
   if (gesto.nome === 'leggi') {
     const t = await driver().tree(a.idFinestra, { cerca: typeof action.cerca === 'string' ? action.cerca : undefined });
     if (!t.ok) return no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, ...dovePer(a) });
@@ -125,6 +172,7 @@ async function azioneUsaComputer(action) {
     const c = livelloDi(action, gesto, t.finestra, null, []);
     if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
     const albero = U.alberoInTesto(t.nodi);
+    await ricordaConcessa(a);
     return {
       executed: true,
       kept: false,
@@ -146,6 +194,7 @@ async function azioneUsaComputer(action) {
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
   const res = await driver().act({ finestra: a.idFinestra, elemento: ora.controllo || undefined }, gesto.driver);
   if (!res.ok) return no({ fallito: res.codice, perche: 'il gesto non è riuscito', motivoDriver: res.motivo, ...dovePer(a) });
+  await ricordaConcessa(a);
   return { executed: true, kept: false, output: { fatto: true, gesto: gesto.nome, effetto: res.effetto, ...dovePer(a) } };
 }
 

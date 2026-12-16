@@ -2162,6 +2162,7 @@
     disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
     disegnaLettere(settings.doppioTocco);
     Dispositivi.disegna(settings);
+    window.SN_PREF_ALTRE_APP.applicazioni(settings);
     disegnaScorciatoie(settings.scorciatoie);
 
     Bootstrap.applyTheme(settings.theme);
@@ -2201,6 +2202,7 @@
     if (JSON.stringify(sitiMenu || []) !== JSON.stringify(sitiMenuSalvati || [])) disegnaSitiMenu(sitiMenu);
     if (JSON.stringify(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).lettere) !== JSON.stringify(lettereSalvate)) disegnaLettere(settings.doppioTocco);
     Dispositivi.aggiorna(settings);
+    window.SN_PREF_ALTRE_APP.applicazioni(settings);
     if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
   }
 

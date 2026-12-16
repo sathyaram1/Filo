@@ -105,6 +105,11 @@
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
+    'altreApp.applicazioni.*': {
+      nome: (app) => `cosa può fare Filo in «${app}»`,
+      valore: (v) => ({ usa: 'usarla', guarda: 'solo guardarla', mai: 'niente, mai' }[v] || 'chiede la prima volta'),
+      livello: 2,
+    },
     'aggiornamenti.automatici': { nome: 'installazione automatica degli aggiornamenti', valore: ATTIVA, livello: 2 },
     'propostaEmail.attiva': { nome: 'email del tuo account proposta nei siti', valore: ATTIVA, livello: 1 },
     'propostaEmail.incognito': { nome: 'email proposta anche in incognito', valore: ATTIVA, livello: 1 },

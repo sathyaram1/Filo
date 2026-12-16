@@ -4,34 +4,18 @@
 // quanto il controllo col fuoco; scrivere fuori un pezzo letto vuole «conferma». Foto in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { createServer } from 'node:http';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import * as zlib from 'node:zlib';
-import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { mkdirSync } from 'node:fs';
 import { home, modelloFinto, chiamateAlModello, chiedi } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 
 test.skip(process.platform === 'win32', 'il driver finto è uno script sh: su Windows lo coprono gli unit test');
 
 const SHOTS = 'tests/.shots';
-const FINTO = resolve('tests/fixtures/cua-driver-finto.mjs');
-const LAVORO = cartellaTemporanea('filo-usacomputer-e2e-');
-const ELENCO = join(LAVORO, 'pacchetti.json');
-const SCENA = join(LAVORO, 'scena.json');
-const REGISTRO = join(LAVORO, 'registro.jsonl');
-process.env.FILO_ALTRE_APP_PACCHETTI = ELENCO;
-process.env.FINTO_SCENA = SCENA;
-process.env.FINTO_REGISTRO = REGISTRO;
+const D = driverFinto(test, 'filo-usacomputer-e2e-');
 
 const TITOLO = 'Appunti - Blocco note';
-function scena(elementi) {
-  writeFileSync(SCENA, JSON.stringify({
-    windows: [{ window_id: 4242, pid: 777, app_name: 'Blocco note', title: TITOLO, bounds: { x: 0, y: 0, width: 800, height: 600 }, is_on_screen: true, z_index: 1 }],
-    app_name: 'Blocco note', window_title: TITOLO, elements: elementi,
-  }));
-}
+const scena = (elementi) => D.scena([{ id: 4242, app: 'Blocco note', titolo: TITOLO }], elementi);
 const el = (i, role, label, extra = {}) => ({ element_index: i, element_token: `tok:${i}`, role, depth: i ? 1 : 0, ...(i ? { parent_index: 0 } : {}), label, ...extra });
 const NORMALE = [
   el(0, 'Window', TITOLO),
@@ -41,53 +25,18 @@ const NORMALE = [
   el(4, 'Edit', 'Testo', { value: '' }),
 ];
 
-function tarDi(voci) {
-  const blocchi = [];
-  for (const [nome, contenuto] of voci) {
-    const dati = Buffer.from(contenuto);
-    const h = Buffer.alloc(512);
-    h.write(nome, 0); h.write('0000755', 100); h.write('0000000', 108); h.write('0000000', 116);
-    h.write(dati.length.toString(8).padStart(11, '0'), 124); h.write('00000000000', 136); h.write('0', 156);
-    h.write('ustar\u0000', 257, 'latin1'); h.write('00', 263); h.fill(32, 148, 156);
-    let s = 0; for (const b of h) s += b;
-    h.write(`${s.toString(8).padStart(6, '0')}\u0000 `, 148, 'latin1');
-    blocchi.push(h, dati, Buffer.alloc((512 - (dati.length % 512)) % 512));
-  }
-  blocchi.push(Buffer.alloc(1024));
-  return zlib.gzipSync(Buffer.concat(blocchi), { level: 0 });
-}
-const FILE = tarDi([['cua-driver', `#!/bin/sh\nexec "${process.execPath}" "${FINTO}" "$@"\n`]]);
-let server;
-
-test.beforeAll(async () => {
-  server = createServer((req, res) => { res.writeHead(200, { 'Content-Length': FILE.length }); res.end(FILE); });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  writeFileSync(ELENCO, JSON.stringify({
-    VERSIONE: '0.0.1-prova',
-    BASE: `http://127.0.0.1:${server.address().port}/`,
-    PACCHETTI: { [`${process.platform}-${process.arch}`]: { file: 'finto.tar.gz', sha256: createHash('sha256').update(FILE).digest('hex'), byte: FILE.length, formato: 'tar.gz', eseguibile: 'cua-driver' } },
-  }));
-});
-test.afterAll(async () => {
-  await new Promise((r) => { server.closeAllConnections?.(); server.close(r); });
-  togliCartella(LAVORO);
-});
 test.beforeEach(() => {
   scena(NORMALE);
-  rmSync(REGISTRO, { force: true });
+  D.azzera();
 });
 
-// I gesti che il driver ha ricevuto: clic, scritture, scorrimenti, tasti.
-const GESTI = new Set(['click', 'right_click', 'double_click', 'type_text', 'scroll', 'press_key', 'hotkey', 'drag']);
-function atti() {
-  if (!existsSync(REGISTRO)) return [];
-  return readFileSync(REGISTRO, 'utf8').split('\n').filter(Boolean).map((r) => JSON.parse(r)).filter((v) => GESTI.has(v.chiamata));
-}
+const atti = () => D.atti();
 // Il gettone cambia a ogni lettura, come col driver vero: del controllo che ha ricevuto il gesto conta l'indice.
 const ricevuti = () => atti().map((a) => `${a.chiamata}:${String(a.argomenti.element_token).split(':').pop()}`);
 
+// Il Blocco note è già «può usarla» (#1007): qui si provano i livelli dei gesti, non la prima volta.
 async function accendi(page) {
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true } } }));
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true, applicazioni: { 'Blocco note': 'usa' } } } }));
   await expect.poll(async () => (await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }))).stato.fase,
     { timeout: 20_000 }).toBe('pronto');
 }
@@ -294,7 +243,7 @@ test('con la funzione spenta: nessun popup, niente al driver, e la risposta dice
   expect(esito).toContain('«Filo può usare le altre applicazioni» è spenta');
   expect(esito).toContain('altre_applicazioni');
   expect(atti()).toEqual([]);
-  expect(existsSync(REGISTRO), 'il driver non è nemmeno partito').toBe(false);
+  expect(D.partito(), 'il driver non è nemmeno partito').toBe(false);
   expect(await page.evaluate(() => window.__popup)).toEqual([]);
 });
 

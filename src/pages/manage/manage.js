@@ -484,20 +484,29 @@
     return giro;
   }
 
-  // Interruttori dell'automazione: una lettura vale per un interruttore solo se
-  // nessun suo salvataggio era per strada né è partito o arrivato nel frattempo.
+  // Campi dell'automazione: una lettura vale per un campo solo se nessun suo salvataggio era per strada né è
+  // partito o arrivato nel frattempo; la risposta di un salvataggio superato da una scelta più nuova dello stesso
+  // campo tace (`ultima()` falsa), parla solo l'ultima. `fila` separata dalla chiave per i campi che il server
+  // rilegge insieme (#675.1).
   const mosseAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  const inVoloAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  function salvaAuto(chiave, fn) {
-    mosseAuto[chiave] += 1;
-    inVoloAuto[chiave] += 1;
-    return inFila(chiave, fn).finally(() => {
+  const inVoloAuto = {};
+  const scelteAuto = {};
+  function nuovaScelta(chiave) {
+    const mia = (scelteAuto[chiave] || 0) + 1;
+    scelteAuto[chiave] = mia;
+    return () => scelteAuto[chiave] === mia;
+  }
+  function salvaAuto(chiave, fn, fila = chiave) {
+    const ultima = nuovaScelta(chiave);
+    mosseAuto[chiave] = (mosseAuto[chiave] || 0) + 1;
+    inVoloAuto[chiave] = (inVoloAuto[chiave] || 0) + 1;
+    return inFila(fila, () => fn(ultima)).finally(() => {
       mosseAuto[chiave] += 1;
       inVoloAuto[chiave] -= 1;
     });
   }
   const fotoAuto = () => Object.fromEntries(Object.keys(mosseAuto).map((k) => [k, inVoloAuto[k] ? -1 : mosseAuto[k]]));
-  const ancoraVera = (foto, k) => foto[k] !== -1 && foto[k] === mosseAuto[k];
+  const ancoraVera = (foto, k) => foto[k] !== -1 && (foto[k] || 0) === (mosseAuto[k] || 0);
 
   // ── Switch "Routine autonome" (interruttore master) ───────────────────────
   // Vive nel doc Firestore config/routines, che le routine leggono SENZA
@@ -763,6 +772,7 @@
     // Sorgente autorevole: Firestore via main. Se la lettura riesce vale quello che dice il
     // server anche quando un campo MANCA; la cache serve solo a chi non ha potuto leggere.
     let lettoDalServer = false;
+    const foto = fotoAuto();
     try {
       const r = await sendToMain({ type: CAPS_GET });
       if (r && r.ok) {
@@ -784,6 +794,7 @@
           if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
         } catch (_) {}
       }
+      if (!ancoraVera(foto, field)) continue;
       // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
       // verifica (server e locale) si ferma con un errore, non usa un default.
       f.input.value = val === null ? '' : String(val);
@@ -791,7 +802,7 @@
       else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
       else if (val !== null) setCapMsg(field, '', null);
     }
-    if (mgFixInstructions && typeof remote.fixInstructions === 'string') mgFixInstructions.value = remote.fixInstructions;
+    if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) mgFixInstructions.value = remote.fixInstructions;
     // I bilanci generali sono il valore di una casella vuota per classe: la sua scritta grigia li segue.
     aggiornaSegnaposto();
   }
@@ -804,40 +815,41 @@
     // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
     const val = clampCap(f.input.value, f.min, f.max);
     if (val === null && f.facoltativo && !String(f.input.value).trim()) {
-      try {
-        const r = await sendToMain({ type: CAPS_SET, [field]: false });
-        if (!r || !r.ok) { setCapMsg(field, 'Salvataggio fallito.', 'err'); return; }
-        chrome.storage.local.remove(f.cacheKey).catch(() => {});
-        setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
-      } catch (err) {
-        setCapMsg(field, 'Salvataggio fallito.', 'err');
-        console.error(`[manage] salvataggio ${field} fallito:`, err);
-      }
-      return;
+      return salvaAuto(field, async (ultima) => {
+        let r = null;
+        try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
+        if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
+        if (!ultima()) return;
+        if (r && r.ok) setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+        else setCapMsg(field, 'Salvataggio fallito.', 'err');
+      });
     }
     if (val === null) {
+      // Anche un rifiuto è la scelta più nuova: un salvataggio di prima ancora per strada non lo copre.
+      nuovaScelta(field);
       setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
       return;
     }
     f.input.value = String(val); // normalizza eventuali fuori-range
-    try {
+    return salvaAuto(field, async (ultima) => {
       // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
       // admin e ri-clampa, quindi si usa il valore confermato.
-      const r = await sendToMain({ type: CAPS_SET, [field]: val });
+      let r = null;
+      try { r = await sendToMain({ type: CAPS_SET, [field]: val }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
       if (!r || !r.ok) {
-        setCapMsg(field, 'Salvataggio fallito.', 'err');
         if (r?.error) console.error(`[manage] salvataggio ${field}:`, r.error);
+        if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
         return;
       }
       const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
       const saved = confermato === null ? val : confermato;
-      f.input.value = String(saved);
+      if (!ultima()) return;
       chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
+      // Un numero riscritto dopo il clic resta di chi lo scrive.
+      if (f.input.value === String(val)) f.input.value = String(saved);
       setCapMsg(field, 'Salvato.', 'ok');
-    } catch (err) {
-      setCapMsg(field, 'Salvataggio fallito.', 'err');
-      console.error(`[manage] salvataggio ${field} fallito:`, err);
-    }
+      aggiornaSegnaposto();
+    });
   }
 
   async function saveFixInstructions() {
@@ -847,22 +859,23 @@
     // «Salvato.».
     const max = Number(AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
     if (text.length > max) {
+      nuovaScelta('fixInstructions');
       setCapMsg('fixInstructions', `Troppo lungo: ${text.length.toLocaleString('it-IT', { useGrouping: true })} caratteri, il massimo è ${max.toLocaleString('it-IT', { useGrouping: true })}. Non salvato.`, 'err');
       return;
     }
-    try {
-      const r = await sendToMain({ type: CAPS_SET, fixInstructions: text });
+    return salvaAuto('fixInstructions', async (ultima) => {
+      let r = null;
+      try { r = await sendToMain({ type: CAPS_SET, fixInstructions: text }); } catch (err) { console.error('[manage] salvataggio fixInstructions fallito:', err); }
       if (!r || !r.ok) {
-        setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
         if (r?.error) console.error('[manage] salvataggio fixInstructions:', r.error);
+        if (ultima()) setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
         return;
       }
-      if (typeof r.fixInstructions === 'string') mgFixInstructions.value = r.fixInstructions;
+      if (!ultima()) return;
+      // Un testo ripreso dopo il clic resta di chi lo scrive.
+      if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
       setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
-    } catch (err) {
-      setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
-      console.error('[manage] salvataggio fixInstructions fallito:', err);
-    }
+    });
   }
 
   for (const [field, f] of Object.entries(CAP_FIELDS)) {
@@ -885,6 +898,8 @@
   const CN = window.SN_CONSEGNA;
   const NOMI_CLASSE = { visibile: 'Visibile', nascosto: 'Nascosto', irreparabile: 'Irreparabile' };
   let classiLette = null;
+  const CAMPI_CLASSE = (CN && CN.CAMPI_CLASSE) || [];
+  const classiInAttesa = new Map();
 
   function setClassiMsg(testo, kind) {
     if (!mgClassiMsg) return;
@@ -946,7 +961,13 @@
   function mostraClassi() {
     if (!CN) return;
     for (const classe of CN.CLASSI) {
-      const r = classiLette ? classiLette[classe] : null;
+      const letta = classiLette ? classiLette[classe] : null;
+      // Una scelta ancora per strada sta sopra ciò che il server ha detto prima di riceverla.
+      let r = letta;
+      for (const campo of CAMPI_CLASSE) {
+        const att = classiInAttesa.get(`${classe}.${campo}`);
+        if (att) r = Object.assign({}, r, { [campo]: att.valore });
+      }
       const sel = classiCampi.get(`${classe}.parte`);
       if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
       for (const k of CN.CAP_CLASSE) {
@@ -981,9 +1002,19 @@
   async function loadClassi() {
     if (!CN || !mgClassi) return;
     let r = null;
+    const foto = fotoAuto();
     try { r = await sendToMain({ type: CLASSI_GET }); } catch (_) { /* come una lettura fallita */ }
     if (r && r.ok && r.classi) {
-      classiLette = CN.regoleClassi(r.classi);
+      // Una casella salvata mentre la lettura era per strada tiene ciò che ha detto il suo salvataggio.
+      const lette = CN.regoleClassi(r.classi);
+      const unite = {};
+      for (const classe of CN.CLASSI) {
+        unite[classe] = Object.assign({}, lette[classe]);
+        for (const campo of CAMPI_CLASSE) {
+          if (!ancoraVera(foto, `classe:${classe}.${campo}`) && classiLette && classiLette[classe]) unite[classe][campo] = classiLette[classe][campo];
+        }
+      }
+      classiLette = CN.regoleClassi(unite);
       if (mgClassiMsg?.classList.contains('mg-err')) setClassiMsg('', null);
     } else if (isAdmin) {
       setClassiMsg(SESSIONS_NON_LETTO, 'err');
@@ -993,28 +1024,35 @@
 
   function saveClasse(classe, campo, valore) {
     const esito = CN.validaSceltaClasse({ classe, campo, valore });
+    const casella = `${classe}.${campo}`;
     if (!esito.ok) {
+      // Il rifiuto è la scelta più nuova della casella: un salvataggio di prima ancora per strada non lo copre.
+      if (classiInAttesa.has(casella)) nuovaScelta(`classe:${casella}`);
       mostraClassi();
       setClassiMsg(esito.testo, 'err');
       return Promise.resolve(false);
     }
     setClassiMsg('Salvo…', null);
     const nome = NOMI_CLASSE[classe];
-    return inFila('classi', async () => {
+    // La fila è una per tutta la griglia: il server risponde con tutte le classi rilette dopo la sua scrittura.
+    const attesa = { valore: esito.valore };
+    classiInAttesa.set(casella, attesa);
+    return salvaAuto(`classe:${casella}`, async (ultima) => {
       let r = null;
       try { r = await sendToMain({ type: CLASSI_SET, classe, campo, valore: esito.valore }); } catch (err) { console.error('[manage] salvataggio classe:', err); }
+      if (classiInAttesa.get(casella) === attesa) classiInAttesa.delete(casella);
       if (!r || !r.ok) {
-        mostraClassi();
-        setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
         if (r?.error) console.error('[manage] salvataggio classe:', r.error);
+        mostraClassi();
+        if (ultima()) setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
         return false;
       }
       if (r.letto && r.classi) classiLette = CN.regoleClassi(r.classi);
       else classiLette = CN.regoleClassi(Object.assign({}, classiLette, { [classe]: Object.assign({}, classiLette && classiLette[classe], { [campo]: esito.valore }) }));
       mostraClassi();
-      setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
+      if (ultima()) setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
       return true;
-    });
+    }, 'classi');
   }
 
   if (mgFixInstructionsSave) mgFixInstructionsSave.addEventListener('click', saveFixInstructions);
@@ -7127,6 +7165,7 @@
     setAdmin(v) { setIsAdmin(!!v); applyAutoModeGate(); },
     // Ri-legge i contatori del verificatore dalla fonte (IPC) — per i test.
     loadCaps,
+    loadClassi,
     // Ri-legge le scelte sulle sessioni delle routine (IPC) — per i test.
     loadSessions,
     // Ri-legge le pause in corso degli account e della routine server (IPC) — per i test.

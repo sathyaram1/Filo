@@ -66,6 +66,7 @@ require(path.join(SHARED, 'downloadTabs.js')); // #412/#441 — schede usa e get
 require(path.join(SHARED, 'piattaformeCondivise.js')); // #1427 — chi ospita i file di chiunque (prima di stessoSito)
 require(path.join(SHARED, 'stessoSito.js')); // #876 — «stesso sito» e Public Suffix List: prima di eseguibili e preferences
 require(path.join(SHARED, 'dominiGoogle.js')); // #1123 — i domini di Google sono un accesso solo (dopo stessoSito)
+require(path.join(SHARED, 'youtubeNocookie.js')); // #755 — gli embed di YouTube verso youtube-nocookie.com
 require(path.join(SHARED, 'accessoFisso.js')); // #1808 — la password dell'accesso fisso, per la pulizia delle schede
 require(path.join(SHARED, 'nomiSito.js')); // #590 — quando un dominio scritto a mano è valido, e come si legge (prima di eseguibili)
 require(path.join(SHARED, 'categorieSiti.js')); // #984 — le categorie di siti bloccate a parole (prima di preferences)
@@ -132,6 +133,7 @@ require(path.join(SHARED, 'manageSearch.js')); // #1118 — la ricerca fra i fee
 require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPublicView: l'impronta della scheda (#583)
 require(path.join(SHARED, 'feedbackPublicView.js')); // dopo manageReview: lo usa
 require(path.join(SHARED, 'testoDeiCampi.js')); // #2378 — le durate del testo dei campi: PRIMA di preferences, che le offre alla chat
+require(path.join(SHARED, 'appPermesse.js')); // #1007 — quali applicazioni Filo può guardare e usare: PRIMA di preferences
 require(path.join(SHARED, 'preferences.js'));
 require(path.join(SHARED, 'calendarEvent.js')); // evento proposto in chat → .ics per il calendario del computer
 require(path.join(SHARED, 'cmdClassify.js')); // #2493 — carica da sé le sue parti (cmdBase, cmdGit…), nel loro ordine

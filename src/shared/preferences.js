@@ -10,6 +10,10 @@
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     return global.SN_SISTEMA.CATALOGO;
   }
+  function appPermesse() {
+    if (!global.SN_APP_PERMESSE && typeof require === 'function') require('./appPermesse.js');
+    return global.SN_APP_PERMESSE;
+  }
 
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
@@ -1773,6 +1777,33 @@
         };
       },
     },
+    // #1007 — il confine per applicazione: stringere 1, allargare una segnata «mai» 4 con la parola scritta, il resto un OK.
+    {
+      scrive: ['altreApp.applicazioni.*'],
+      aiuto: '"<applicazione>: usa | guarda | mai | chiede", più d\'una separate da ; (usa = può guardarla e usarla, guarda = '
+        + 'solo guardarla, mai = non la tocca né la vede, chiede = torna a chiedere la prima volta). Il nome come lo dice '
+        + 'l\'elenco delle finestre di computer(usa)',
+      keys: ['applicazioni_permesse', 'applicazioni permesse', 'permessi delle applicazioni', 'accesso alle applicazioni',
+        'quali applicazioni', 'applicazioni che filo può usare', 'applicazioni che filo puo usare', 'app permesse',
+        'applicazioni vietate', 'altreapp.applicazioni'],
+      costo: 2,
+      costoDi: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at),
+      // Per l'annullo e il ripristino, che giudicano il pezzo senza passare da qui: allargare una «mai» toglie un freno.
+      allenta: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at) === 4,
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
+      risk: 'Decide quali applicazioni del computer Filo può guardare e usare. «Può usarla»: legge le finestre e ci fa i gesti '
+        + 'che chiedi, e quelli che cambiano qualcosa te li chiede prima. «Solo guardarla»: le legge e basta. «Mai»: non le legge, '
+        + 'non le tocca e non le vede nell\'elenco delle finestre. Le applicazioni mai viste chiedono la prima volta.',
+      build(v, attuali) {
+        const P = appPermesse();
+        const r = P.leggiValore(v);
+        if (r.rifiuto) return { rifiuto: r.rifiuto, perModello: 'Valore: "<applicazione>: usa | guarda | mai | chiede".' };
+        // L'etichetta dice le voci che si scrivono davvero: «Banca Sella» detto cambia la «Banca» già scelta.
+        const partial = P.partialDi(r.voci, attuali);
+        const righe = Object.entries(partial.altreApp.applicazioni).map(([n, s]) => `${n} → ${P.ETICHETTE[s].toLowerCase()}`).join(', ');
+        return { partial, label: `Applicazioni che Filo può usare: ${righe}` };
+      },
+    },
     {
       scrive: ['nomiSensati.scaricamenti'],
       aiuto: 'true | false (nome sensato da solo ai file scaricati col nome che non dice niente)',
@@ -3528,7 +3559,13 @@
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
     try { stringe = !freno && typeof setter.stringe === 'function' && !!setter.stringe(b, attuali); } catch (_) { stringe = false; }
-    const finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    let finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    // `costoDi(r, attuali)`: una voce con più di due versi (#1007) dà il costo da sé; il 4 è un freno tolto.
+    if (typeof setter.costoDi === 'function') {
+      try { finale = setter.costoDi(b, attuali); } catch (_) { finale = 4; }
+      if (![1, 2, 3, 4].includes(finale)) finale = 4;
+      allenta = finale === 4;
+    }
     return {
       ...b,
       costo: finale,
@@ -3592,7 +3629,8 @@
   function setterDi(percorso) {
     const p = String(percorso || '');
     const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.some(sotto))) || null;
+    // Chi scrive ogni voce di una mappa (`x.*`) è anche il setter della mappa intera, che una pagina mostra come elenco.
+    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto))) || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).

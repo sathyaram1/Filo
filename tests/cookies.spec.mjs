@@ -6,7 +6,7 @@
 //     (controprova anti-falso-positivo).
 //   - Rifiuto CMP: un banner cookie con un pulsante "rifiuta tutto" viene
 //     premuto automaticamente (il banner sparisce); in "manuale" resta.
-//   - Embed YouTube riscritto in youtube-nocookie.com.
+//   - Embed YouTube verso youtube-nocookie.com: tests/youtube-nocookie.spec.mjs.
 //   - Blocco tracker (default): le richieste ai tracker noti (es. Google
 //     Analytics) vengono annullate (ERR_BLOCKED_BY_CLIENT); in manuale no.
 //   - Wipe all'uscita (default): vengono cancellati SOLO i cookie dei domini
@@ -105,22 +105,6 @@ test('CMP (manuale): il banner NON viene toccato (controprova)', async ({ openTa
   const page = await testServer.openReady(openTab, html);
   await new Promise((r) => setTimeout(r, 1500));
   expect(await page.evaluate(() => !!document.getElementById('onetrust-banner-sdk'))).toBe(true);
-});
-
-test('YouTube (default): gli embed vengono riscritti in youtube-nocookie.com', async ({ openTab, testServer }) => {
-  const html = `
-    <title>YT_EMBED</title>
-    <iframe id="yt" width="320" height="180"
-      src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>`;
-  const page = await testServer.openReady(openTab, html);
-  await page.waitForFunction(
-    () => (document.getElementById('yt')?.src || '').includes('youtube-nocookie.com'),
-    null,
-    { timeout: 8_000 },
-  );
-  const src = await page.evaluate(() => document.getElementById('yt').src);
-  expect(src).toContain('youtube-nocookie.com');
-  expect(src).toContain('/embed/dQw4w9WgXcQ');
 });
 
 // Arma un osservatore (nel main) sugli errori di rete verso google-analytics.com

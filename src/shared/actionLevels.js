@@ -111,7 +111,12 @@
     const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
     const g = gestoAltraApp(a, x);
     const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheAltraApp(x)}.` : '';
-    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche];
+    // #1007 — il primo OK vale anche dopo: il riquadro lo dice, perché l'utente sappia cosa concede.
+    const prima = x.primaVolta
+      ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
+        + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
+      : [];
+    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche, ...prima];
   }
   function percheAltraApp(x) {
     const m = String(x.motivo || '');
@@ -1249,6 +1254,9 @@
       costo: (a) => costoAltraApp(a),
       campo: null,
       parola: (a) => costoAltraApp(a) === 3,
+      // #1007 — un'applicazione mai usata chiede la prima volta, anche per un gesto che da solo partirebbe.
+      perimetro: (a) => !(altraApp(a) && altraApp(a).primaVolta),
+      perchePerimetro: 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.',
       // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
       // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.

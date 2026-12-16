@@ -21,6 +21,8 @@ const DIFFERENZE = {
   soloPagineWeb: {
     'src/content/safebrowse.js': 'avviso di sito pericoloso: le pagine interne sono di Filo',
     'src/content/geoProposal.js': 'proposta per i siti bloccati nel tuo Paese: riguarda solo siti esterni',
+    'src/shared/youtubeNocookie.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
+    'src/content/youtubeRipiego.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
     'src/content/cookies.js': 'banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieRules.js': 'regole dei banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieBanners.js': 'banner dei cookie da nascondere: le pagine interne non ne hanno',

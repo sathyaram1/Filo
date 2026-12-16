@@ -639,6 +639,8 @@ section:has(#rifiutateList) .sn-spell-add-row {
 /* Sotto la pillola, non dentro: il modello resta scelto ma la funzione con lui non parte. */
 .sn-chain-warn, .sn-chain-msg { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
 .sn-chain-warn p { margin: 2px 0 0; }
+/* Un avviso ripete quello che l'utente ha scritto: una riga lunga senza spazi va a capo, non allarga la pagina (#1275). */
+.sn-page [role="alert"], .sn-chain-warn { overflow-wrap: anywhere; }
 /* Il costo di un uso accanto al modello (#819): piccolo e tenue, la spiegazione sta nell'hover. */
 .sn-chain-cost { color: var(--sn-muted); font-size: 11px; white-space: nowrap; padding: 0 4px 0 2px; cursor: help; }
 /* Il campo largo quanto il nome, non quanto `size` (che conta caratteri larghi): lo spazio avanzato fa posto alla

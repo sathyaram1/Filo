@@ -204,7 +204,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
-  await applySettingsUpdate(partial);
+  await applySettingsUpdate(partial, { scelta: true });
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
   const modello = CM ? CM.modelloDopoIlCambio(built.modelloFunzione, await modelliInUso()) : null;
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).

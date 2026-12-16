@@ -97,8 +97,8 @@ module.exports = function register(on, ctx) {
     }
     // Tutta la propagazione (broadcast, tema nativo, sicurezza, fingerprint,
     // safebrowse, cookie) vive in applySettingsUpdate: stesso percorso usato
-    // quando Filo cambia una preferenza via chat.
-    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true });
+    // quando Filo cambia una preferenza via chat. Da una pagina di impostazioni è una scelta, che vale anche in incognito.
+    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin) });
     return { ok: true, settings: impostazioniPerOrigine(merged, origin, indirizziDelMittente(sender)) };
   });
 
