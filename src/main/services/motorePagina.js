@@ -47,7 +47,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
   const nascosto = (el) => {
     const cs = stile(el);
-    return !!cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || V.invisibile(cs));
+    return !!cs && V.spento(cs);
   };
   const tag = (el) => String(el.tagName || '').toLowerCase();
   const tipoDi = (el) => String(el.getAttribute('type') || '').toLowerCase();
