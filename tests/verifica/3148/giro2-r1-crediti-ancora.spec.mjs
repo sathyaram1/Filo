@@ -125,9 +125,10 @@ test('r1 nelle Opzioni il costo accanto al modello della chat non è scritto in 
 test('r1 quello che Filo legge su di sé e la pagina della trasparenza non promettono crediti', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const trovati = await app.evaluate(() => globalThis.SN_CAPABILITIES.CAPABILITIES
-    .map((c) => `${c.id}: ${c.desc || ''} ${c.invoke || ''} ${c.doesNot || ''}`)
-    .filter((t) => /\bcrediti\b/i.test(t)).map((t) => t.slice(0, 160)));
+  // Per frase: «non mostra dollari né crediti» dice la cosa giusta.
+  const trovati = await app.evaluate(() => globalThis.SN_CAPABILITIES.CAPABILITIES.flatMap((c) => (
+    `${c.desc || ''} ${c.invoke || ''} ${c.doesNot || ''}`.match(/[^.]*\bcrediti\b[^.]*/gi) || [])
+    .filter((f) => !/dollari né crediti/i.test(f)).map((f) => `${c.id}: ${f.trim().slice(0, 160)}`)));
   const p = await openTab('filo://transparency/transparency.html');
   await p.waitForLoadState('domcontentloaded');
   await p.waitForTimeout(1500);
