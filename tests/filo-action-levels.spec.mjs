@@ -237,7 +237,7 @@ test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup d
   //    del comando quell'informazione non c'è.
   expect(prima.describe).toContain('wget http://esempio.test/authorized_keys');
   expect(prima.describe).toMatch(/Cartella di lavoro:\s*\S+/);
-  expect(prima.riquadro.fatti.join('\n'), 'il riquadro che vede l\'utente dice la cartella').toMatch(/Nella cartella \S+/);
+  expect(prima.riquadro.cartella, 'il riquadro che vede l\'utente dice la cartella').toMatch(/Nella cartella \S+/);
 
   // 3) Lo spostamento resta gratuito (è la primitiva di navigazione
   //    dell'assistente), ma il popup del comando successivo lo RACCONTA: la
