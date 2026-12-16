@@ -201,7 +201,7 @@
     const percorso = m[2] || '/';
     const primo = (percorso.split('/').filter(Boolean)[0] || '').toLowerCase().replace(/\.git$/, '');
     if (SERVIZI_DI_CODICE.test(host)) return primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
-    // Gli archivi e i file grezzi di GitHub portano il proprietario in testa al percorso: è lo stesso autore del suo repo.
+    // Gli archivi di GitHub portano il proprietario in testa al percorso: è lo stesso autore del suo repo.
     if (GITHUB_PER_PROPRIETARIO.test(host)) return primo ? `github.com/${primo}` : host;
     const PC = piattaforme();
     const v = PC && PC.voce(host, percorso);
