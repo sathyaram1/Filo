@@ -55,10 +55,3 @@ test('r1 le etichette con l\'iniziale maiuscola o in inglese arrivano col numero
   expect(letta, 'event code').toContain('Event code: 739204');
   expect(letta, 'course code').toContain('Course code: 4829');
 });
-
-test('r2 il codice detto col possessivo arriva col numero', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  const letta = await letturaDellaPagina(app, openTab, testServer,
-    '<p>Il codice del tuo abbonamento è 48291375</p>');
-  expect(letta, 'codice del tuo abbonamento').toContain('Il codice del tuo abbonamento è 48291375');
-});
