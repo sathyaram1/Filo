@@ -93,6 +93,7 @@ function withDefaults(settings) {
   const apiKeys = SN_CONST.effectiveApiKeys(settings.apiKeys, personalOpenrouterKey(), d.apiKeys);
   return {
     ...settings,
+    ...(d.configNonArrivata ? { configNonArrivata: d.configNonArrivata } : {}),
     provider: d.provider,
     models: SN_CONST.effectiveModels(d.models, settings.modelliScelti, d.modelRegistry),
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
