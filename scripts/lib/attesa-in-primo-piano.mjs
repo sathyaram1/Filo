@@ -106,7 +106,9 @@ export function decidiAttesa(input) {
   const ms = Number(ti.timeout);
   if (Number.isFinite(ms) && ms > ATTESA_BLOCCANTE_MAX_S * 1000) return nega(motivoRifiuto(ms));
   const scritta = attesaScritta(ti.command);
-  return scritta ? nega(motivoAttesaScritta(scritta)) : null;
+  if (scritta) return nega(motivoAttesaScritta(scritta));
+  const ripetuto = aspettaRipetuto(ti.command);
+  return ripetuto ? nega(motivoAspettaRipetuto(ripetuto)) : null;
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
