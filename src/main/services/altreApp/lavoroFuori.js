@@ -157,10 +157,12 @@ function aggiorna() {
     timerNascondi = null;
     const x = c || fermatoOra;
     mostrato = x;
-    const ultimo = x.passi[x.passi.length - 1];
+    // Mentre un gesto è in volo la striscia dice quello, col numero che avrà; poi l'ultimo fatto.
+    const ora = !x.fermato && x.inCorso && x.inCorso.testo ? x.inCorso : null;
+    const ultimo = ora || x.passi[x.passi.length - 1];
     try {
       vistaDi().mostra({
-        passo: x.passi.length, testo: ultimo ? ultimo.testo : '', applicazione: ultimo ? ultimo.applicazione : '',
+        passo: x.passi.length + (ora ? 1 : 0), testo: ultimo ? ultimo.testo : '', applicazione: ultimo ? ultimo.applicazione : '',
         fermato: x.fermato, posizione: x.posizione,
       });
     } catch (e) { console.warn('[Filo] striscia del lavoro:', e && e.message); }
