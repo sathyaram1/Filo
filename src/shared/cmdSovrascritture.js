@@ -384,8 +384,15 @@
         const { opz } = valoriPs(testi, ['outfile', 'uri', 'method', 'body', 'infile', 'headers', 'contenttype', 'useragent', 'proxy', 'credential', 'timeoutsec', 'maximumredirection', 'websession', 'sessionvariable']);
         return typeof opz.outfile === 'string' ? meta(opz.outfile) : '';
       }
-      case 'expand-archive':
-        return testi.some((t) => /^-force$/i.test(t)) ? PUO_SOVRASCRIVERE : '';
+      case 'expand-archive': {
+        if (!testi.some((t) => /^-force$/i.test(t))) return '';
+        const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath']);
+        const archivio = opz.path || opz.literalpath || posizionali[0];
+        // Senza destinazione Expand-Archive estrae in una cartella col nome dell'archivio.
+        const dest = opz.destinationpath || (opz.path || opz.literalpath ? posizionali[0] : posizionali[1])
+          || (archivio && archivio !== '$ignoto' ? nomeDi(archivio).replace(/\.zip$/i, '') : null);
+        return estraeDove(dest || null, c);
+      }
       case 'compress-archive': {
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath', 'compressionlevel']);
         if (!opz.force || opz.update) return '';
