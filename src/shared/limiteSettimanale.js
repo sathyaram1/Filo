@@ -65,8 +65,19 @@
     const resto = numero(d.limit_remaining);
     let usato = resto != null ? limite - resto : null;
     if (usato == null && d.limit_reset === 'weekly') usato = numero(d.usage_weekly);
-    if (usato == null) return null;
-    return Math.max(0, Math.min(100, (usato / limite) * 100));
+    return percentualeDa(usato, limite);
+  }
+  // La regola sola della percentuale, per la pagina dell'uso, Gestione → Utenti e l'elenco in chat (#3148): un limite
+  // nullo o ignoto è un trattino.
+  function percentualeDa(usato, limite) {
+    const u = numero(usato);
+    const l = numero(limite);
+    if (u == null || l == null || l <= 0) return null;
+    return Math.max(0, Math.min(100, (u / l) * 100));
+  }
+  // La cifra intera che si mostra: per difetto, come il testo.
+  function interaDi(p) {
+    return p == null || !Number.isFinite(p) ? null : Math.floor(p + 1e-9);
   }
   // Un numero che non si conosce è un trattino; 99,6 non è ancora 100, ma 19,9999999 (11 − 8,8 in virgola mobile) è 20.
   function testoPercentuale(p) {
