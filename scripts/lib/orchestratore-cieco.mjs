@@ -1,6 +1,6 @@
 // Orchestratore cieco: nella sessione di un giro il testo dei worker non entra nel suo contesto, modello e sforzo del worker
-// li mette il gancio come li ha decisi il server, e nessuno (worker compresi) manda notifiche all'owner. Gancio, registro e
-// permessi git stanno nelle impostazioni dell'UTENTE, mai nel progetto; per tutto il giro impostazioni e skill restano quelle
+// li mette il gancio come li ha decisi il server, e nessuno (worker compresi) manda notifiche all'owner. Gancio, registro,
+// permessi git e strumenti spenti stanno nelle impostazioni dell'UTENTE, mai nel progetto; per tutto il giro impostazioni e skill restano quelle
 // di partenza. Regole: tests/unit/orchestratoreCieco.test.mjs.
 
 import { createHash } from 'node:crypto';
