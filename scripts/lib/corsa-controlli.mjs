@@ -99,7 +99,7 @@ export function corsaPerBattito(root, { file = fileCorsa(root), viva = corsaViva
   if (!s || typeof s !== 'object' || !Number.isInteger(s.pid)) return null;
   if (s.ramo && s.ramo !== ramo()) return null;
   const ms = (t) => { const n = Date.parse(String(t || '')); return Number.isFinite(n) ? n : undefined; };
-  const out = { fase: String(s.fase || ''), faseDaMs: ms(s.faseDa), inizioMs: ms(s.inizio), viva: !!viva(s.pid) };
+  const out = { pid: s.pid, fase: String(s.fase || ''), faseDaMs: ms(s.faseDa), inizioMs: ms(s.inizio), viva: !!viva(s.pid) };
   const inCorso = leggiJson(accanto(file, FILE_IN_CORSO));
   // Gli spec scritti in una fase di prima sono di un lotto già finito.
   if (inCorso && Array.isArray(inCorso.spec) && inCorso.spec.length && ms(inCorso.ora) >= (out.faseDaMs || 0)) {
