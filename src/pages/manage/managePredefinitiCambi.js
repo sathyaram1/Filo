@@ -16,6 +16,7 @@
         const r = await chrome.runtime.sendMessage({ type: MSG.MODELLI_CAMBI_GET || 'modelli_cambi_get' });
         if (!r || !r.ok) throw new Error((r && r.error) || 'risposta vuota');
         righe = Array.isArray(r.righe) ? r.righe : [];
+        servizi = Array.isArray(r.servizi) ? r.servizi : [];
         errore = '';
       } catch (e) {
         errore = (e && e.message) || String(e);
