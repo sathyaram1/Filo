@@ -110,6 +110,6 @@ test('il testo di una chat si toglie in fretta anche da una copia di 600 KB, col
   const via = CA.redigiChat(copia, forme);
   const ms = performance.now() - t0;
   assert.ok(!JSON.stringify(via).includes('OMEGA1Z'));
-  assert.ok(via.threadMessages[0].content.endsWith(documento.trimEnd().slice(-40) + ' ') || via.threadMessages[0].content.includes('[file letto]'));
+  assert.equal(via.pageText, documento);
   assert.ok(ms < 250, `copia ripulita in ${Math.round(ms)} ms`);
 });
