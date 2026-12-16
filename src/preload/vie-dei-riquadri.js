@@ -28,7 +28,7 @@ const CORNICI = ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement'];
 const GETTER_FINESTRA = ['contentWindow', 'contentDocument'];
 const CON_SVG = ['HTMLIFrameElement', 'HTMLObjectElement', 'HTMLEmbedElement'];
 // I getter della finestra con cui una pagina conta o elenca i riquadri per indice: window[i] non passa da niente, e un
-// riquadro entrato per una via che non si vede (un'opzione assegnata per posizione a un menu, #798.4) si prepara lì.
+// riquadro entrato per una via che non si vede (un'opzione assegnata per posizione a un menu, #798.4) si prepara qui.
 const CONTANO_FINESTRE = ['length', 'frames'];
 
 // Dove il preload entra da sé in un riquadro: un indirizzo d'inizio o uno intero. Ogni altro documento (about:blank,
