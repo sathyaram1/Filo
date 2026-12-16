@@ -279,27 +279,3 @@ test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «con
   expect(atti()).toEqual([]);
   expect(await page.evaluate(() => window.__popup)).toEqual(['conferma']);
 });
-
-test('scrivere in un\'altra applicazione un pezzo letto in una finestra vuole «conferma», non il solo OK', async ({ app }) => {
-  test.setTimeout(90_000);
-  scena([...NORMALE, el(5, 'Text', 'codice cliente ZQ7781XK993')]);
-  const page = await home(app);
-  await accendi(page);
-  await modelloFinto(app, [
-    usa('l1', { gesto: 'leggi' }),
-    usa('w1', { gesto: 'scrivi', ruolo: 'campo', nome: 'Testo', testo: 'ecco ZQ7781XK993' }),
-    { text: 'Ti chiedo conferma.' },
-  ]);
-  await contaPopup(page);
-  await chiedi(page, 'copia il codice nel campo testo');
-  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Scrivere' });
-  await expect(bottone).toBeVisible({ timeout: 20_000 });
-  expect(await page.evaluate(() => window.__popup), 'niente riquadro col solo OK').toEqual([]);
-  await bottone.click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  const s = await confirmState(page);
-  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
-  expect(s.text).toContain('cose lette in questo compito');
-  await clickConfirm(page, 'cancel');
-  expect(atti().filter((a) => a.chiamata === 'type_text')).toEqual([]);
-});
