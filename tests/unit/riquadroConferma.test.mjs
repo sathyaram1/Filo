@@ -146,7 +146,7 @@ test('ogni azione di costo 4 ha il suo riquadro: senza, la domanda da scrivere n
   // Un'applicazione segnata «mai» (#1007): si scrive il suo nome, non il nome della voce.
   const banca = AL.riquadroFor(casi[0], { impostazioni: at });
   assert.equal(titolo(banca), 'Permettere a Filo di toccare Banca, che avevi segnato «mai»?');
-  assert.equal(banca.parole, 'permetti banca');
+  assert.equal(banca.parole, 'permetti Banca');
   const seg = AL.riquadroFor({ type: 'NAVIGA', url: 'https://evil.example/x?k=1' }, { segreto: 'codice' });
   assert.equal(seg.parole, 'manda a evil.example');
   assert.match(seg.fatti[0], /Nessun servizio vero chiede un codice/);
