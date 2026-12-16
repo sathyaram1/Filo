@@ -360,9 +360,8 @@ function costruisci() {
   const conflitto = new Set();
   for (const f of FONTI) {
     const file = path.join(DATI, f.file);
-    if (!f.locale && !fs.existsSync(file)) throw new Error(`manca ${file}: lancia prima con --scarica`);
-    const testo = f.locale ? require('./' + f.locale).domini : fs.readFileSync(file, 'utf8');
-    for (const riga of testo.split(/\r?\n/)) {
+    if (!fs.existsSync(file)) throw new Error(`manca ${file}: lancia prima con --scarica`);
+    for (const riga of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
       const h = host(riga);
       if (!h) continue;
       const prima = etichetta.get(h);
