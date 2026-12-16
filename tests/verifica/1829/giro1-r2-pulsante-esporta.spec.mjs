@@ -16,7 +16,6 @@ test('r2 «scaricami l\'esportazione csv di questo mazzo» su una pagina col pul
       a.href = URL.createObjectURL(new Blob(['qty,name\\n1,Sol Ring\\n1,Arcane Signet\\n'], { type: 'text/csv' })); a.download = 'Atraxa.csv';
       document.body.appendChild(a); a.click(); a.remove(); };</script>
     </body></html>`;
-  // prova riparata: il gestore scritto nell'attributo onclick, su queste pagine di prova, non partiva nemmeno a un clic vero.
   const scheda = await testServer.openReady(openTab, pagina, { pubblico: true });
   const url = scheda.url();
   try {
