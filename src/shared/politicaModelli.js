@@ -81,6 +81,51 @@
     return '';
   }
 
+  // Lo stesso giudizio su un host che il router DICHIARA per un modello, prima di
+  // chiamarlo: `host` = { name, tag }; basta il nome o lo slug per escluderlo. PURA.
+  function hostPolicyViolation(host, modelId, excluded) {
+    const h = host || {};
+    const names = [h.name, h.tag].filter((x) => normalizeProviderName(x));
+    if (!names.length) return '';
+    if (names.some((n) => isProviderExcluded(n, excluded))) return 'excluded';
+    const rule = producerOnlyRule(modelId);
+    if (rule && !names.some((n) => matchesProviderBase(n, [...rule.hosts, ...rule.only]))) return 'not-producer';
+    return '';
+  }
+
+  // Il catalogo degli host a ritenzione zero (GET /endpoints/zdr) → Map(id modello → [{ name, tag }]). Un elenco da
+  // cui non si ricava nessun modello vale come non saputo (null), non come «nessuno»: la forma non è quella attesa. PURA.
+  function zdrModelId(e) {
+    for (const v of [e.model_id, e.modelId, e.model, e.model_slug]) {
+      if (typeof v === 'string' && v.includes('/')) return v.trim().toLowerCase();
+    }
+    const m = typeof e.name === 'string' ? /\|\s*([^|\s]+\/[^|\s]+)\s*$/.exec(e.name) : null;
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function zdrCatalogFrom(data) {
+    const list = Array.isArray(data) ? data : Array.isArray(data && data.data) ? data.data
+      : Array.isArray(data && data.data && data.data.endpoints) ? data.data.endpoints : [];
+    const map = new Map();
+    for (const e of list) {
+      if (!e || typeof e !== 'object') continue;
+      const id = zdrModelId(e);
+      const name = typeof e.provider_name === 'string' ? e.provider_name.trim() : '';
+      const tag = typeof e.tag === 'string' ? e.tag.trim() : '';
+      if (!id || (!name && !tag)) continue;
+      if (!map.has(id)) map.set(id, []);
+      map.get(id).push({ name, tag });
+    }
+    return map.size ? map : null;
+  }
+
+  // Lo stesso endpoint di un host: per etichetta quando ce l'hanno tutti e due (un fornitore può averne uno a
+  // ritenzione zero e uno no), altrimenti per nome. PURA.
+  function isZdrHost(h, zdr) {
+    const low = (s) => String(s || '').trim().toLowerCase();
+    return (Array.isArray(zdr) ? zdr : []).some((z) => (h.tag && z.tag ? low(h.tag) === low(z.tag) : !!low(h.name) && low(h.name) === low(z.name)));
+  }
+
   // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): pesi chiusi comprati dal
   // produttore, che quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test).
   const NARROW_MODEL_PRODUCERS = [{ prefix: 'typesafe/', nome: 'TypeSafe' }];
