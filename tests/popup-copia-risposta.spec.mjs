@@ -141,7 +141,7 @@ test('Alt+T: la risposta si copia senza titoli né asterischi; uno script del si
   await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
   await app.evaluate(() => { globalThis.__n846 = 1; });
   await page.locator('#parola').dblclick();
-  await comando(app, 'explain-selection');
+  await comando(app, 'translate-selection');
   await expect.poll(() => conta(app, page, '.sn-msg-copia'), { timeout: 15_000 }).toBe(1);
   await clicca(app, page, '.sn-msg-copia');
   await expect.poll(async () => (await statoDi(app, page, '.sn-msg-copia'))?.classi || '').toContain('sn-copiato');
