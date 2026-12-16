@@ -38,12 +38,11 @@ test('la scheda davanti: l’attiva della finestra col fuoco; nessuna con Filo d
   assert.equal(schedaDavanti([]), null);
 });
 
-test('chi prende gli avvisi e la riga del ripiego chiedono alla stessa regola', () => {
+// Gli avvisi in coda li mostra la barra della finestra davanti (#1509): la riga del ripiego che li zittisce chiede
+// alla stessa regola, e nessuna pagina li prende più.
+test('la riga del ripiego chiede alla regola sola, e nessuna pagina prende gli avvisi in coda', () => {
   const ai = readFileSync(new URL('../../src/main/services/handlers/ai.js', import.meta.url), 'utf8');
-  const coda = /on\(MSG\.AVVISI_IN_CODA, async \(msg, sender\) => \{([\s\S]*?)\n {2}\}\);/.exec(ai)[1];
-  assert.match(coda, /mittenteDavanti\(sender, msg && msg\.fuoco\)/);
-  assert.match(coda, /prendi\(id, \{ scheda: sender\.wc \}\)/, 'chi prende dice quale scheda è davanti');
-  assert.doesNotMatch(coda, /isFocused|activeId/, 'niente seconda copia della regola');
+  assert.doesNotMatch(ai, /AVVISI_IN_CODA|\.prendi\(/);
   const wallet = readFileSync(new URL('../../src/main/services/handlers/wallet.js', import.meta.url), 'utf8');
   assert.match(wallet, /on\(MSG\.KEY_FALLBACK_SHOWN, async \(msg, sender\) => \(\{ ok: true, detto: rigaArrivata\(msg, sender\) \}\)\)/);
   const arrivata = /function rigaArrivata\(msg, sender\) \{([\s\S]*?)\n {2}\}/.exec(wallet)[1];
