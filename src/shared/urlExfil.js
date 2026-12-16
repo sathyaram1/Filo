@@ -752,7 +752,7 @@
         // parole dell'utente e di Filo no (la stessa regola di fonte in actionLevels.js).
         const t = testo(out.testo);
         conversazioni.push(t);
-        pezzi.push(t);
+        leggi({ da: 'dal filo riletto' }, t);
         if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
       } else if (type === 'LEGGI_ESITO') {
         // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
