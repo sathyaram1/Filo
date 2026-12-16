@@ -1,0 +1,54 @@
+// Esplorazione del giro 3 (#542): il tasto destro su chi ha servito, col menu a icone arrivato da main (#2555).
+import { test, expect } from '../../fixtures/electron.mjs';
+import { GESTIONE, ricaricaSu } from '../../helpers/gestione.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
+
+const SERVITO = {
+  limite: 1000, letti: 10, dal: '2026-11-18T08:00:00.000Z', al: '2026-11-20T10:00:00.000Z',
+  conti: [
+    { host: 'DeepInfra', modello: 'qwen/qwen3', n: 5 },
+    { host: 'Novita', modello: 'qwen/qwen3', n: 3 },
+    { host: '', modello: 'qwen/qwen3', n: 2 },
+  ],
+};
+
+async function apri(openTab) {
+  const page = await openTab(GESTIONE);
+  await page.addInitScript((servito) => {
+    const cfg = { apiKeysPresent: { openrouter: true }, modelRegistry: {}, models: {}, excludedProviders: ['Google'] };
+    window.__sent = [];
+    const stub = async (msg) => {
+      window.__sent.push(msg);
+      if (msg.type === 'defaults_get') return { ok: true, config: cfg };
+      if (msg.type === 'wallet_owner_served_by') return { ok: true, servito };
+      if (msg.type === 'defaults_update') return { ok: true, config: { ...cfg, ...(msg.config || {}) } };
+      return { ok: true };
+    };
+    if (window.chrome && window.chrome.runtime) window.chrome.runtime.sendMessage = stub;
+    else window.chrome = { runtime: { sendMessage: stub } };
+  }, SERVITO);
+  await ricaricaSu(page, 'predefiniti');
+  await expect(page.locator('#editor')).toBeVisible({ timeout: 8_000 });
+  return page;
+}
+
+test('tasto destro su un fornitore: Escludi lo mette fra gli esclusi, Rileggi rilegge', async ({ openTab }) => {
+  const page = await apri(openTab);
+  const righe = page.locator('#servitoList li');
+  await expect(righe.nth(0)).toHaveText(/^DeepInfra\s*50% \(5\)$/);
+  await righe.nth(0).click({ button: 'right' });
+  const menu = menuDi(page);
+  await menu.scegli('Escludi DeepInfra');
+  await expect(page.locator('#excludedList .sn-excluded-name').last()).toHaveValue('DeepInfra');
+  await expect(page.locator('#excludedList .sn-excluded-note').last()).toBeFocused();
+  await expect(righe.nth(0)).toHaveText(/^DeepInfra · fornitore escluso/);
+  await righe.nth(0).click({ button: 'right' });
+  expect(await menu.haVoce('Escludi DeepInfra')).toBe(false);
+  const lette = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'wallet_owner_served_by').length);
+  const prima = await lette();
+  await menu.scegli('Rileggi dal server');
+  await expect.poll(lette).toBe(prima + 1);
+  await page.locator('#servitoStato').click({ button: 'right' });
+  await menu.scegli('Rileggi dal server');
+  await expect.poll(lette).toBe(prima + 2);
+});
