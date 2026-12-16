@@ -30,7 +30,12 @@
     return m ? m[1].toLowerCase() + 'www.youtube-nocookie.com' + (m[2] || '') : null;
   }
 
-  const api = { versoNocookie, comandato, origineNocookie };
+  // Le pagine di YouTube stesso: lì i suoi video non sono «dentro un altro sito», e non si toccano.
+  function diYouTube(url) {
+    try { return /(^|\.)youtube(-nocookie)?\.com$/i.test(new URL(String(url)).hostname); } catch (e) { return false; }
+  }
+
+  const api = { versoNocookie, comandato, origineNocookie, diYouTube };
   global.SN_YT_NOCOOKIE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
