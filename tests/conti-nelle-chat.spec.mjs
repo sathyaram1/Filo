@@ -728,3 +728,46 @@ test('«Approfondisci» senza stile: alla seconda domanda «1,879» scritto dall
   await expect(corpo).toContainText('Fine2.', { timeout: 15_000 });
   await expect(corpo).toContainText('Fanno 75,16 €. Fine2.');
 });
+
+// #1801.5 — col punto dell'utente il conto lo decide la virgola della risposta, che può arrivare dopo il conto: mentre
+// scorre quel conto è ancora aperto («…»), mai il trattino di un numero che non si conosce seguito dal numero.
+const BENZINA_A_PEZZI = ['Fanno [[calc: 40*1.879 | eur]] €', ', a 1', ',879 € al litro. Fine2.'];
+
+test('«Approfondisci» col punto dell\'utente: mentre scorre il conto aspetta la virgola, senza passare dal trattino', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const corpo = await approfondisciConSeguito(app, openTab, {
+    selezione: 'benzina', frase: 'Il prezzo della benzina è salito.',
+    domanda: 'e 40 litri a 1.879?',
+    risposte: { 'e 40 litri a 1.879?': BENZINA_A_PEZZI },
+  });
+  await expect(corpo).toContainText('Fanno 75,16 €, a 1,879 € al litro. Fine2.', { timeout: 15_000 });
+  const visti = await corpo.page().evaluate(() => window.__testiVisti);
+  expect(visti.some((t) => t.includes('Fanno … €, a 1')), 'il conto aperto mentre scorre').toBe(true);
+  expect(visti.filter((t) => /Fanno — €/.test(t)), 'un trattino mostrato prima del numero').toEqual([]);
+});
+
+test('nella chat della home col punto dell\'utente il conto aspetta la virgola, senza passare dal trattino', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await homeCoiCambiDiIeri(app, '');
+  await app.evaluate((_e, pezzi) => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      for (const [k, p] of pezzi.entries()) {
+        if (k) await new Promise((r) => setTimeout(r, 500));
+        try { onDelta && onDelta(p); } catch (_) {}
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  }, BENZINA_A_PEZZI);
+  await registraTestiVisti(page, '.dash-bubble-streaming');
+  await page.locator('#input').fill('e 40 litri a 1.879?');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Fine2.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('Fanno 75,16 €, a 1,879 € al litro. Fine2.');
+  const visti = await page.evaluate(() => window.__testiVisti);
+  expect(visti.some((t) => t.includes('Fanno … €, a 1')), 'il conto aperto mentre scorre').toBe(true);
+  expect(visti.filter((t) => /Fanno — €/.test(t)), 'un trattino mostrato prima del numero').toEqual([]);
+});
