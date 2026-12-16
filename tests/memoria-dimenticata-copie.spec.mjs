@@ -3,7 +3,7 @@
 // scrive a mano; il messaggio in cui l'utente l'aveva detta resta nella sua chat.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, fillConfirmWords, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
