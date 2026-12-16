@@ -24,6 +24,7 @@ require('../shared/tasti'); // nome E comportamento delle scorciatoie, per il si
 const { AvvisiSopraPagina } = require('./avvisiSopraPagina');
 const { ConfermeSopraPagina, registraFinestraDelSito } = require('./confermeSopraPagina');
 const { BarraLaterale } = require('./barraLaterale');
+const { ChatAccanto } = require('./chatAccanto');
 const { SchedeInAlto } = require('./schedeInAlto');
 const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
