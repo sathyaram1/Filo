@@ -229,7 +229,7 @@
     if (!quanti) return NESSUN_HOST_MOTIVO;
     return `${NESSUN_HOST_MOTIVO}. ${quanti > 1 ? 'Lo servono' : 'Lo serve'} solo ${testo}, che Filo esclude`;
   }
-  // Coi crediti di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
+  // Con la chiave di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
   const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione';
   // Voce e dettatura sanno anche quali host conservano, e se il router potrebbe sceglierne uno fra altri che no.
   function motivoNessunHost(err) {
@@ -239,7 +239,7 @@
     const loro = quanti > 1 ? ['Lo servono', 'si impegnano', 'loro'] : ['Lo serve', 'si impegna', 'lui'];
     if (reason === 'zdr') return quanti ? `${NESSUN_HOST_ZDR}. ${loro[0]} solo ${testo}, che non ${loro[1]} a non conservarli` : NESSUN_HOST_ZDR;
     if (reason === 'zdrmixed') {
-      return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Coi crediti di Filo è una condizione` : NESSUN_HOST_ZDR;
+      return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Con la chiave di Filo è una condizione` : NESSUN_HOST_ZDR;
     }
     if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e con la chiave di Filo è una condizione';
     return motivoHostEsclusi(err && err.hosts);
@@ -249,7 +249,7 @@
     const n = breve(nome, 60);
     return `questo modello lo serve solo ${n || 'il suo produttore'}, e adesso non risponde`;
   }
-  // Coi crediti di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
+  // Con la chiave di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
   // rifiutata e i crediti non possono subentrare. Il rimedio offre prima la chiave, poi un altro modello.
   const MOTIVO_CREDITI = 'con la chiave di Filo questo modello non si usa';
   function motivoCrediti(ripiego) {
