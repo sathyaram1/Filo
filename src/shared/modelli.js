@@ -916,7 +916,7 @@
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
   }
 
-  // PERCHÉ Filo non può servire queste funzioni: 'chiave' (nessuna chiave da
+  // PERCHÉ Filo non può servire queste funzioni: 'config' (la configurazione condivisa non è arrivata), 'chiave' (nessuna chiave da
   // nessuna parte), 'pesi-aperti' (i modelli ci sono e sono validi, li esclude
   // tutti l'interruttore) o 'modelli' (nessun modello, o solo scorciatoie che
   // il registro non conosce). Stringa vuota se Filo può servirne almeno una.
