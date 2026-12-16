@@ -21,7 +21,16 @@
     return 'Di partenza come il normale: protegge te o i tuoi dati, o serve un modello speciale (voce, immagini).';
   }
 
-  function carica(p) { profilo = P() ? P().profiloDa(p) : {}; righe.clear(); }
+  // Un profilo mai scritto dall'owner resta assente finché non tocca una riga: salvato intero, congelerebbe la
+  // partenza del codice e le funzioni aggiunte dopo resterebbero «come il normale» (come i fornitori esclusi).
+  let scritto = false;
+  let toccato = false;
+  function carica(p) {
+    profilo = P() ? P().profiloDa(p) : {};
+    scritto = Boolean(p && typeof p === 'object' && !Array.isArray(p));
+    toccato = false;
+    righe.clear();
+  }
 
   // `ctx`: { slugs() → [slug], costoDi(action, ref), primoDi(action) }.
   function cella(action, ctx) {
