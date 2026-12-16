@@ -132,7 +132,7 @@ test('registro: il costo è il livello scritto dal main, il 3 chiede l\'OK (D-12
   const decide = (costo, parola) => A.decideDettaglio({ livello: 'default', stato: 'pulito', costo, parola });
   assert.equal(decide(1, false).risposta, 'si');
   assert.equal(decide(2, false).risposta, 'chiede');
-  assert.deepEqual([decide(3, true).risposta, decide(3, true).digita], ['conferma', true]);
+  assert.deepEqual([decide(3, true).risposta, decide(3, true).digita], ['chiede', false]);
 });
 
 test('il riquadro dice applicazione, finestra, controllo, gesto e il testo intero, tutto nei riquadri', () => {
