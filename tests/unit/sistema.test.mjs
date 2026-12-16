@@ -67,6 +67,17 @@ test('offline si vede a parole, e il Bluetooth spento ha la sua icona', () => {
   assert.equal(d.bluetooth.testo, '');
 });
 
+// #1696.1 — il Wi-Fi spento da un comando prima che la rete si rilegga: la voce non dice più «collegato al Wi-Fi».
+test('Wi-Fi spento con la rete ancora letta come Wi-Fi: la voce dice spento, e col Wi-Fi da rileggere collegato', () => {
+  const spento = S.descrivi({ rete: { online: true, tipo: 'wifi', nome: 'Casa' }, wifi: { acceso: false } }).rete;
+  assert.equal(spento.wifi, false);
+  assert.equal(spento.hover, 'Wi-Fi spento');
+  assert.equal(spento.offline, false, 'offline non si sa: magari c\'è un cavo');
+  const daRileggere = S.descrivi({ rete: { online: true, tipo: 'wifi', nome: 'Casa' }, wifi: { acceso: false }, vecchio: ['wifi'] }).rete;
+  assert.equal(daRileggere.wifi, true);
+  assert.deepEqual(daRileggere.dettaglio, ['Collegato al Wi-Fi «Casa»']);
+});
+
 test('un dato che manca è null e la voce non compare: niente zero, niente «sconosciuto»', () => {
   const d = S.descrivi({});
   assert.equal(d.batteria, null);
@@ -229,4 +240,37 @@ test('le voci si tolgono e si rimettono a parole, una alla volta', () => {
   assert.deepEqual(S.vociVisibili({}), { ora: true, batteria: true, rete: true, bluetooth: true, volume: true });
   assert.deepEqual(S.vociVisibili({ homeSistema: { rete: false } }), { ora: true, batteria: true, rete: false, bluetooth: true, volume: true });
   assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.homeSistema, { ora: true, batteria: true, rete: true, bluetooth: true, volume: true });
+});
+
+// #2096 — «Volume al 0%» nel tasto destro: l'articolo segue il numero come si legge.
+test('le percentuali si dicono con l\'articolo giusto: allo 0%, all\'8%, al 25%', () => {
+  const S = globalThis.SN_SISTEMA;
+  assert.equal(S.alPercento(0), 'allo 0%');
+  assert.equal(S.alPercento(1), 'all\'1%');
+  assert.equal(S.alPercento(8), 'all\'8%');
+  assert.equal(S.alPercento(11), 'all\'11%');
+  assert.equal(S.alPercento(85), 'all\'85%');
+  assert.equal(S.alPercento(25), 'al 25%');
+  assert.equal(S.alPercento(100), 'al 100%');
+  assert.deepEqual(S.descrivi({ volume: { livello: 0, muto: false } }).volume.dettaglio, ['Volume allo 0%']);
+});
+
+// #2394 — lo stato di prima di una pausa del lettore non si mostra come vero: «leggo», non «spento».
+test('una radio vecchia o che il sistema non sa dire non è né accesa né spenta', () => {
+  const S = globalThis.SN_SISTEMA;
+  const spento = { bluetooth: { acceso: false, dispositivi: [] }, wifi: { acceso: false }, rete: { online: false } };
+  assert.equal(S.descrivi(spento).bluetooth.spento, true);
+  const vecchio = S.descrivi({ ...spento, vecchio: ['bluetooth', 'wifi'] });
+  assert.equal(vecchio.bluetooth.spento, false);
+  assert.equal(vecchio.bluetooth.leggendo, true);
+  assert.equal(vecchio.bluetooth.ignoto, true);
+  assert.deepEqual(vecchio.bluetooth.dettaglio, ['Leggo lo stato del Bluetooth…']);
+  assert.notEqual(vecchio.rete.hover, 'Wi-Fi spento', 'il Wi-Fi vecchio non si dice spento');
+  const ignoto = S.descrivi({ bluetooth: { acceso: null } }).bluetooth;
+  assert.equal(ignoto.spento, false);
+  assert.equal(ignoto.leggendo, false);
+  assert.match(ignoto.dettaglio[0], /non dice se/);
+  assert.ok(S.righePrompt({ bluetooth: { acceso: null } }).righe.includes('Bluetooth: c\'è, ma il sistema non dice se è acceso.'));
+  // Senza un Bluetooth la voce non c'è, come prima.
+  assert.equal(S.descrivi({ bluetooth: null }).bluetooth, null);
 });

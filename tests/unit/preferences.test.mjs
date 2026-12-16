@@ -26,51 +26,55 @@ const P = globalThis.SN_PREF;
 const build = (k, v) => P.buildPreferencePartial(k, v);
 
 test('preferenze estetiche/comportamentali → livello 1, partial giusto', () => {
-  assert.deepEqual(build('tema', 'scuro'), { partial: { theme: 'dark' }, label: 'Tema → Scuro', costo: 1, allenta: false, elencoFisso: '', dove: '', risk: '' });
+  assert.deepEqual(build('tema', 'scuro'), { partial: { theme: 'dark' }, label: 'Tema → Scuro', costo: 1, allenta: false, dove: '', risk: '' });
   assert.equal(build('correttore', 'off').costo, 1);
   assert.deepEqual(build('correttore', 'off').partial, { featureFlags: { spellcheck: false } });
   assert.deepEqual(build('sidebar_aiuto', 'attiva').partial, { featureFlags: { help: true } });
-  assert.deepEqual(build('categorizzazione', 'sì').partial, { featureFlags: { categorize: true } });
+  // #979: le categorie automatiche non ci sono più, e a parole non si accendono.
+  assert.equal(build('categorizzazione', 'sì'), null);
   assert.deepEqual(build('archivia_se_inattivo', 'no').partial, { autoArchive: { onIdle: false } });
 });
 
-test('sicurezza/privacy → livello 2, partial annidato corretto', () => {
+test('sicurezza/privacy: togliere un freno è costo 4, stringerlo 1 (#1312); partial annidato corretto', () => {
   const cookie = build('gestione_cookie', 'privacy');
-  assert.equal(cookie.costo, 2);
+  assert.equal(cookie.costo, 1, 'il più stretto non toglie niente');
+  assert.equal(build('gestione_cookie', 'manuale').costo, 4, 'col valore di adesso ignoto, scendere toglie un freno');
   assert.deepEqual(cookie.partial, { security: { cookies: { mode: 'privacy' } } });
 
   assert.deepEqual(build('gestione_cookie', 'automatico').partial, { security: { cookies: { mode: 'default' } } });
   assert.deepEqual(build('gestione_cookie', 'manuale').partial, { security: { cookies: { mode: 'manual' } } });
 
   const fp = build('fingerprint', 'off');
-  assert.equal(fp.costo, 2);
+  assert.equal(fp.costo, 4);
   assert.deepEqual(fp.partial, { security: { fingerprint: { mode: 'off' } } });
   assert.deepEqual(build('fingerprint', 'privacy').partial, { security: { fingerprint: { mode: 'privacy' } } });
 
   assert.deepEqual(build('navigazione_sicura', 'disattiva').partial, { security: { safeBrowse: { enabled: false } } });
   assert.deepEqual(build('protezione_ip', 'off').partial, { security: { protectIpLeak: false } });
   assert.deepEqual(build('blocco_popup', 'on').partial, { security: { blockPopups: true } });
-  assert.equal(build('blocco_popup', 'on').costo, 2);
+  assert.equal(build('blocco_popup', 'on').costo, 1);
+  assert.equal(build('blocco_popup', 'off').costo, 4);
   // #576 — «togli la pubblicità» scritto a Filo fa quello che fa la casella in Sicurezza.
   assert.deepEqual(build('blocco_pubblicita', 'sì').partial, { security: { adblock: { enabled: true } } });
   assert.deepEqual(build('blocca la pubblicità', 'off').partial, { security: { adblock: { enabled: false } } });
-  assert.equal(build('blocco_pubblicita', true).costo, 2);
+  assert.equal(build('blocco_pubblicita', true).costo, 1);
 });
 
-test('modelli / provider / chiavi / costi → livello 2', () => {
+test('modelli / provider / chiavi / costi: credenziali costo 4, freni secondo il verso', () => {
   const prov = build('provider', 'openrouter');
-  assert.equal(prov.costo, 2);
+  assert.equal(prov.costo, 4);
   assert.equal(prov.label, 'Provider → OpenRouter');
   assert.deepEqual(prov.partial, { provider: 'openrouter' });
   // Google non è più un fornitore di Filo: chiederlo a parole non deve
   // scrivere niente.
   assert.equal(build('provider', 'gemini'), null);
   assert.equal(build('chiave_gemini', 'AIzaSEGRETO1234'), null);
-  assert.equal(build('modelli_predefiniti', 'off').costo, 2);
+  assert.equal(build('modelli_predefiniti', 'off').costo, 4);
+  assert.equal(build('modelli_predefiniti', 'on').costo, 1);
   assert.deepEqual(build('modelli_predefiniti', 'off').partial, { useDefaultModels: false });
 
   const k = build('chiave_openrouter', 'sk-or-v1-SEGRETO1234');
-  assert.equal(k.costo, 2);
+  assert.equal(k.costo, 4);
   assert.deepEqual(k.partial, { apiKeys: { openrouter: 'sk-or-v1-SEGRETO1234' } });
   // L'etichetta NON stampa l'intera chiave (solo testa/coda).
   assert.doesNotMatch(k.label, /SEGRETO1234/);
@@ -79,7 +83,9 @@ test('modelli / provider / chiavi / costi → livello 2', () => {
   assert.deepEqual(build('chiave_tavily', 'tvly-abcd1234').partial, { apiKeys: { tavily: 'tvly-abcd1234' } });
 
   const limit = build('limite_spesa', '12 euro');
-  assert.equal(limit.costo, 2);
+  assert.equal(limit.costo, 4, 'tetto attuale ignoto: alzarlo');
+  assert.equal(P.buildPreferencePartial('limite_spesa', '12 euro', { attuali: { monthlyLimitEur: 20 } }).costo, 1);
+  assert.equal(P.buildPreferencePartial('limite_spesa', '12 euro', { attuali: { monthlyLimitEur: 5 } }).costo, 4);
   assert.deepEqual(limit.partial, { monthlyLimitEur: 12 });
 });
 
@@ -116,6 +122,8 @@ test('parseItalianNumber: disambigua migliaia vs decimale', () => {
   assert.equal(p('1.5'), 1.5);      // decimale inglese (1 cifra dopo il punto)
   assert.equal(p('2.50'), 2.5);     // decimale inglese (2 cifre dopo il punto)
   assert.equal(p('42'), 42);
+  assert.equal(p('0.500'), 0.5);    // #1261.1: un primo gruppo che comincia per zero non è migliaia
+  assert.equal(p('-2.500'), -2500);
   assert.ok(Number.isNaN(p('tanto')));
   assert.ok(Number.isNaN(p('')));
 });
@@ -245,7 +253,6 @@ test('#592: ogni preferenza a testo libero è di livello 2 con tetto, o dichiara
 test('REGOLA #183: ogni setter di costo ≥ 2 o che abbassa una difesa dichiara un rischio non vuoto', () => {
   const senzaRischio = P.PREF_SETTERS
     .filter((s) => s.costo >= 2 || typeof s.allenta === 'function')
-    .filter((s) => !s.elencoFisso)
     .filter((s) => !s.risk || String(s.risk).trim().length < 20)
     .map((s) => s.keys[0]);
   assert.deepEqual(senzaRischio, [], `setter di livello 2 senza messaggio di rischio (#183): ${senzaRischio.join(', ')}`);
@@ -253,7 +260,7 @@ test('REGOLA #183: ogni setter di costo ≥ 2 o che abbassa una difesa dichiara 
 
 test('#183: il messaggio di rischio è esposto da buildPreferencePartial e parla del rischio', () => {
   const term = build('terminale', 'on');
-  assert.equal(term.costo, 2);
+  assert.equal(term.costo, 4);
   assert.equal(term.allenta, true, 'accendere il terminale abbassa una difesa');
   assert.match(term.risk, /shell/i, 'la modalità terminale spiega l’accesso alla shell');
 
@@ -358,7 +365,7 @@ test('#592: una lezione oltre il tetto è rifiutata col perché; il testo è que
 
 // #630 — durata e suono degli avvisi si cambiano anche a parole, con gli stessi limiti del campo nelle Preferenze.
 test('durata_notifiche: secondi, minuti, «restano», e oltre il tetto un rifiuto col numero', () => {
-  assert.deepEqual(build('durata_notifiche', 10), { partial: { notifications: { durationSec: 10 } }, label: 'Durata degli avvisi → 10 s', costo: 1, allenta: false, elencoFisso: '', dove: '', risk: '' });
+  assert.deepEqual(build('durata_notifiche', 10), { partial: { notifications: { durationSec: 10 } }, label: 'Durata degli avvisi → 10 s', costo: 1, allenta: false, dove: '', risk: '' });
   assert.deepEqual(build('durata_notifiche', '8 secondi').partial, { notifications: { durationSec: 8 } });
   assert.deepEqual(build('durata delle notifiche', '2 minuti').partial, { notifications: { durationSec: 120 } });
   assert.deepEqual(build('durata_notifiche', 0).partial, { notifications: { durationSec: 0 } });
@@ -374,7 +381,7 @@ test('suono_notifiche: sì/no lo accende o spegne, un tono lo accende con quel t
   assert.deepEqual(build('suono_notifiche', true).partial, { notifications: { soundEnabled: true } });
   assert.deepEqual(build('suono_notifiche', 'no').partial, { notifications: { soundEnabled: false } });
   assert.deepEqual(build('suono_notifiche', 'carillon'), {
-    partial: { notifications: { soundEnabled: true, sound: 'chime' } }, label: 'Suono degli avvisi → Carillon', costo: 1, allenta: false, elencoFisso: '', dove: '', risk: '',
+    partial: { notifications: { soundEnabled: true, sound: 'chime' } }, label: 'Suono degli avvisi → Carillon', costo: 1, allenta: false, dove: '', risk: '',
   });
   assert.deepEqual(build('suono delle notifiche', 'Delicata').partial, { notifications: { soundEnabled: true, sound: 'gentle' } });
   assert.equal(build('suono_notifiche', 'tromba'), null);
@@ -388,10 +395,10 @@ test('i toni che la chat sa scegliere sono quelli che Filo sa suonare', () => {
     const etichetta = globalThis.SN_SOUNDS.TONE_LABELS[id];
     assert.equal(build('suono_notifiche', etichetta).partial.notifications.sound, id, `tono ${etichetta} non riconosciuto`);
   }
-  // E il modello li legge nell'elenco delle chiavi, insieme alla durata.
-  require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
-  const desc = globalThis.SN_ACTION_TOOLS.definitions({ sistema: 'linux' })
-    .find((d) => d.function.name === 'IMPOSTA_PREFERENZA').function.description;
+  // E il modello li legge con impostazioni(leggi), coi valori ammessi, insieme alla durata.
+  require(join(__dirname, '..', '..', 'src', 'shared', 'cambi.js'));
+  require(join(__dirname, '..', '..', 'src', 'shared', 'vociImpostazioni.js'));
+  const desc = globalThis.SN_VOCI_IMPOSTAZIONI.righePerModello({}, { cerca: 'notifiche' }).righe.join('\n');
   assert.match(desc, /durata_notifiche/);
   assert.match(desc, /suono_notifiche/);
   for (const etichetta of Object.values(globalThis.SN_SOUNDS.TONE_LABELS)) {
@@ -418,7 +425,7 @@ test('Preferenze, Notifiche: l’etichetta del suono non spiega l’interfaccia'
 
 test('#530: spegnere una protezione o allargare un\'eccezione della pagina Sicurezza abbassa una difesa', () => {
   const allenta = (k, v, at) => P.buildPreferencePartial(k, v, { attuali: at || null }).allenta;
-  for (const k of ['blocco_pubblicita', 'blocco_siti', 'liste_pubbliche_blocco', 'controlli_rete_siti', 'giudizio_ai_siti', 'link_sospetti_isolati', 'pagine_delicate']) {
+  for (const k of ['blocco_pubblicita', 'blocco_siti', 'liste_pubbliche_blocco', 'controlli_rete_siti', 'giudizio_ai_siti', 'link_sospetti_isolati']) {
     assert.equal(allenta(k, 'off'), true, `${k} spento`);
     assert.equal(allenta(k, 'on'), false, `${k} acceso`);
   }
@@ -436,6 +443,30 @@ test('#530: spegnere una protezione o allargare un\'eccezione della pagina Sicur
   }
   assert.equal(allenta('siti_delicati', 'togli x.com'), true);
   assert.equal(allenta('domini_esclusi', 'aggiungi x.com'), false, 'non è una difesa');
+  // #1589 — alzare quanto esce verso i modelli, da ogni chiave dei livelli di privacy.
+  const di = { security: { privacy: { livello: 'delicate', incognito: 'sempre', chiedi: ['sanita'], sitiAnticipo: [] } } };
+  assert.equal(allenta('livello_privacy', 'anticipo', di), true);
+  assert.equal(allenta('livello_privacy', 'tutto', di), true);
+  assert.equal(allenta('livello_privacy', 'meno', di), false, 'manda meno roba ai modelli');
+  assert.equal(allenta('livello_privacy', 'sempre', di), false);
+  assert.equal(allenta('privacy_incognito', 'delicate', di), true);
+  assert.equal(allenta('privacy_categorie', 'togli sanità', di), true);
+  assert.equal(allenta('privacy_categorie', 'aggiungi posta', di), false);
+  assert.equal(allenta('siti_anticipo', 'aggiungi miodottore.it', di), true);
+  assert.equal(allenta('siti_anticipo', 'togli miodottore.it', di), false);
+  assert.equal(allenta('livello_privacy', 'delicate'), true, 'senza le impostazioni di adesso vale come alzare');
+});
+
+test('#1589: il livello di privacy a parole, anche relativo a quello di adesso', () => {
+  const at = { security: { privacy: { livello: 'anticipo', chiedi: ['sanita'] } } };
+  const p = (k, v, a = at) => P.buildPreferencePartial(k, v, { attuali: a }).partial.security.privacy;
+  assert.deepEqual(p('privacy', 'meno'), { livello: 'delicate' });
+  assert.deepEqual(p('privacy', 'meno', { security: { privacy: { livello: 'delicate' } } }), { livello: 'sempre' });
+  assert.deepEqual(p('privacy', 'manda tutto'), { livello: 'anticipo', chiedi: [] });
+  assert.deepEqual(p('privacy', 'di serie'), { livello: 'anticipo', chiedi: ['sanita'] });
+  assert.deepEqual(p('privacy_categorie', 'aggiungi banca e posta'), { chiedi: ['posta', 'banche', 'sanita'] });
+  assert.match(P.buildPreferencePartial('privacy_categorie', 'aggiungi cucina', { attuali: at }).rifiuto, /non è una categoria/);
+  assert.equal(P.buildPreferencePartial('livello_privacy', 'boh', { attuali: at }), null);
 });
 
 test('l\'avviso dei crediti dalla chat (#818): soglie dentro i limiti, fuori è un rifiuto col numero, e si spegne', () => {
@@ -445,6 +476,65 @@ test('l\'avviso dei crediti dalla chat (#818): soglie dentro i limiti, fuori è 
   assert.match(build('soglia_percento_crediti', '250').rifiuto, /250 è fuori dai limiti: da 0 a 100/);
   assert.deepEqual(build('avviso_crediti', 'spento').partial, { avvisoCrediti: { attivo: false } });
   assert.deepEqual(build('spiegazione_anticipata', 'no').partial, { spiegaAnticipata: { enabled: false } });
+});
+
+test('#1290 — le sezioni chiuse da tradurre, a parole: «solo quando apro» le rimanda, «traduci tutto» le traduce subito', () => {
+  const modo = (k, v) => build(k, v) && build(k, v).partial && build(k, v).partial.traduzionePagina;
+  assert.deepEqual(modo('traduzione delle sezioni nascoste', 'solo quando apro'), { nascoste: 'apertura' });
+  assert.deepEqual(modo('traduzione_sezioni_nascoste', 'traduci tutto'), { nascoste: 'subito' });
+  assert.deepEqual(modo('traduzione_sezioni_nascoste', 'no'), { nascoste: 'apertura' });
+  assert.equal(build('traduzione_sezioni_nascoste', 'boh'), null);
+  // La lettura della scelta: solo 'apertura' rimanda, ogni altro valore (anche mancante) è il di serie.
+  const C = globalThis.SN_CONST;
+  assert.equal(C.nascosteDellaTraduzione({ traduzionePagina: { nascoste: 'apertura' } }), 'apertura');
+  assert.equal(C.nascosteDellaTraduzione({}), 'subito');
+  assert.equal(C.nascosteDellaTraduzione(C.DEFAULT_SETTINGS), 'subito');
+  assert.equal(C.modoNascoste('qualcos\'altro'), C.NASCOSTE_TRADUZIONE.TRADUCI);
+  assert.equal(C.modoNascoste(C.NASCOSTE_TRADUZIONE.RIMANDA), C.NASCOSTE_TRADUZIONE.RIMANDA);
+});
+
+test('#1290 — i due valori delle sezioni chiuse stanno in un posto solo: chi legge la scelta lo chiede a lui', () => {
+  const leggi = (p) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
+  for (const p of ['src/content/extractContext.js', 'src/content/translatePage.js', 'src/pages/preferences/preferences.js']) {
+    assert.doesNotMatch(leggi(p), /['"](subito|apertura)['"]/, `${p} riscrive a mano un valore delle sezioni chiuse`);
+  }
+  // #1290.2 — anche la tendina delle Preferenze e la frase con cui Filo annuncia il cambio.
+  const html = leggi('src/pages/preferences/preferences.html');
+  const inizio = html.indexOf('id="traduzioneNascoste"');
+  const tendina = html.slice(inizio, html.indexOf('</select>', inizio));
+  assert.doesNotMatch(tendina, /value=/, 'la tendina delle sezioni chiuse scrive a mano i suoi valori');
+  assert.deepEqual([...tendina.matchAll(/data-modo="(\w+)"/g)].map((m) => m[1]).sort(),
+    Object.keys(globalThis.SN_CONST.NASCOSTE_TRADUZIONE).sort());
+  const cambi = leggi('src/shared/cambi.js');
+  const da = cambi.indexOf("'traduzionePagina.nascoste'");
+  const voce = cambi.slice(da, cambi.indexOf('livello', da));
+  assert.doesNotMatch(voce, /\b(subito|apertura)\s*:|['"](subito|apertura)['"]/, 'il cambio delle sezioni chiuse riscrive a mano un valore');
+});
+
+test('#757 — gli accessi delle pagine che Filo legge: di serie senza, a parole e in Preferenze coi valori di constants.js', () => {
+  const C = globalThis.SN_CONST;
+  assert.equal(C.DEFAULT_SETTINGS.letturaPagineAccessi, C.ACCESSI_LETTURA.SENZA);
+  assert.equal(C.accessiLettura(undefined), 'senza');
+  assert.equal(C.accessiLettura('boh'), 'senza');
+  assert.equal(C.accessiLettura('con'), 'con');
+  assert.deepEqual(build('lettura_pagine_accessi', 'coi miei accessi').partial, { letturaPagineAccessi: 'con' });
+  assert.deepEqual(build('leggere le pagine coi miei accessi', 'no').partial, { letturaPagineAccessi: 'senza' });
+  assert.equal(build('lettura_pagine_accessi', 'boh'), null);
+  const html = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
+  const inizio = html.indexOf('id="letturaPagineAccessi"');
+  const tendina = html.slice(inizio, html.indexOf('</select>', inizio));
+  assert.doesNotMatch(tendina, /value=/);
+  assert.deepEqual([...tendina.matchAll(/data-modo="(\w+)"/g)].map((m) => m[1]).sort(), Object.keys(C.ACCESSI_LETTURA).sort());
+  // Ogni scelta porta accanto la sua stima: costo e tempo.
+  for (const o of tendina.split('<option').slice(1)) assert.match(o, /nessun costo, circa \d+ s a pagina/);
+});
+
+test('#1290.2 — il cambio delle sezioni chiuse si dice a parole per tutti e due i valori', () => {
+  require(join(__dirname, '..', '..', 'src', 'shared', 'cambi.js'));
+  const C = globalThis.SN_CONST;
+  const frase = (prima, dopo) => globalThis.SN_CAMBI.fraseCambio({ chiave: 'traduzionePagina.nascoste', prima, dopo });
+  assert.match(frase(C.NASCOSTE_TRADUZIONE.TRADUCI, C.NASCOSTE_TRADUZIONE.RIMANDA), /subito, insieme al resto → solo quando le apri/);
+  assert.match(frase(undefined, C.NASCOSTE_TRADUZIONE.RIMANDA), /solo quando le apri/);
 });
 
 test('#843 — i siti dove Filo è spento: costo 1 nei due versi, un sito alla volta, la risposta nomina il sito', () => {
@@ -466,4 +556,64 @@ test('#843 — i siti dove Filo è spento: costo 1 nei due versi, un sito alla v
   assert.deepEqual(giro.partial, { blocklist: ['banca.it', 'docs.google.com'] }, 'si aggiunge senza togliere gli altri');
   assert.deepEqual(P.applicaElenco(riaccendi.elenco, { blocklist: ['banca.it', 'docs.google.com'] }).partial, { blocklist: ['banca.it'] });
   assert.match(build('siti_filo_spento', 'aggiungi localhost').rifiuto, /localhost/);
+});
+
+// #876 — dalla chat i siti fidati si salvano come dalla pagina Sicurezza: al sito che coprono, e fra i programmi fidati
+// una piattaforma che ospita i siti di chiunque è un rifiuto col perché.
+test('#876 — i siti fidati dalla chat: il sito che la voce copre, e nessuna piattaforma fra i programmi', () => {
+  const cookie = build('siti_fidati_cookie', 'aggiungi https://mail.google.com/mail/u/0/, news.bbc.co.uk');
+  assert.deepEqual(cookie.elenco.voci, ['google.com', 'bbc.co.uk']);
+  assert.match(cookie.label, /google\.com, bbc\.co\.uk/);
+  const programmi = build('siti_fidati_programmi', 'aggiungi https://alice.github.io/x.exe download.mozilla.org');
+  assert.deepEqual(programmi.elenco.voci, ['alice.github.io', 'download.mozilla.org']);
+  const no = build('siti_fidati_programmi', 'aggiungi github.io');
+  assert.ok(no.rifiuto && !no.partial);
+  assert.match(no.rifiuto, /«github\.io» raccoglie i siti di chiunque.*nome\.github\.io/);
+  assert.ok(build('siti_fidati_programmi', 'solo vercel.app, mozilla.org').rifiuto);
+  // Fra i siti dove resti connesso una piattaforma non entra nemmeno: come nella pagina Sicurezza.
+  for (const p of ['github.io', 'co.uk']) {
+    const c = build('siti_fidati_cookie', `aggiungi ${p}`);
+    assert.ok(c.rifiuto && !c.partial, p);
+    assert.match(c.rifiuto, /raccoglie i siti di chiunque/);
+  }
+  assert.deepEqual(build('siti_fidati_cookie', 'aggiungi wordpress.com, alice.github.io').elenco.voci, ['wordpress.com', 'alice.github.io']);
+  assert.deepEqual(P.applicaElenco(build('siti_fidati_cookie', 'togli github.io').elenco,
+    { security: { cookies: { trustedSites: ['github.io', 'libero.it'] } } }).partial,
+  { security: { cookies: { trustedSites: ['libero.it'] } } }, 'una piattaforma salvata prima si toglie');
+
+  // Una voce salvata prima della riduzione si toglie col suo sito, e non si raddoppia aggiungendolo.
+  const prima = { security: { cookies: { trustedSites: ['mail.google.com', 'libero.it'] }, downloads: { trustedSites: ['github.io', 'download.mozilla.org'] } } };
+  assert.deepEqual(P.applicaElenco(build('siti_fidati_cookie', 'togli google.com').elenco, prima).partial,
+    { security: { cookies: { trustedSites: ['libero.it'] } } });
+  assert.ok(P.applicaElenco(build('siti_fidati_cookie', 'aggiungi gmail.mail.google.com').elenco, prima).invariato);
+  assert.deepEqual(P.applicaElenco(build('siti_fidati_programmi', 'togli github.io').elenco, prima).partial,
+    { security: { downloads: { trustedSites: ['download.mozilla.org'] } } }, 'una piattaforma salvata prima si toglie');
+  assert.deepEqual(P.applicaElenco(build('siti_fidati_programmi', 'togli https://download.mozilla.org/firefox').elenco, prima).partial,
+    { security: { downloads: { trustedSites: ['github.io'] } } });
+
+  // gmail.com e youtube.com valgono google.com: una voce sola, che si toglie con qualunque dei loro nomi.
+  assert.deepEqual(build('siti_fidati_cookie', 'aggiungi gmail.com, youtube.com').elenco.voci, ['google.com']);
+  const gmail = { security: { cookies: { trustedSites: ['gmail.com', 'libero.it'] } } };
+  assert.ok(P.applicaElenco(build('siti_fidati_cookie', 'aggiungi google.com').elenco, gmail).invariato);
+  assert.deepEqual(P.applicaElenco(build('siti_fidati_cookie', 'togli google.com').elenco, gmail).partial,
+    { security: { cookies: { trustedSites: ['libero.it'] } } });
+
+  // #759 — in Automatico «non restare connesso su X» toglie anche il sito dove Filo ti ha visto entrare, come il menu
+  // della scheda; con la privacy massima quell'elenco non c'entra e resta com'è.
+  const entrato = (mode) => ({ security: { cookies: { mode, trustedSites: ['libero.it'], loggedSites: ['esempio.it', 'libero.it'] } } });
+  assert.deepEqual(P.applicaElenco(build('non restare connesso', 'togli www.esempio.it').elenco, entrato('default')).partial,
+    { security: { cookies: { trustedSites: ['libero.it'], loggedSites: ['libero.it'] } } });
+  assert.deepEqual(P.applicaElenco(build('siti connessi', 'togli libero.it').elenco, entrato(undefined)).partial,
+    { security: { cookies: { trustedSites: [], loggedSites: ['esempio.it'] } } });
+  assert.ok(P.applicaElenco(build('non restare connesso', 'togli esempio.it').elenco, entrato('privacy')).invariato);
+  assert.ok(P.applicaElenco(build('non restare connesso', 'togli altro.it').elenco, entrato('default')).invariato);
+});
+
+test('#1279.1: il banner di un sito solo si chiede all\'elenco, ridotto al sito intero; la modalità dei cookie lo rifiuta', () => {
+  assert.deepEqual(build('siti_con_banner', 'aggiungi www.Shop.Esempio.co.uk').elenco.voci, ['esempio.co.uk']);
+  assert.deepEqual(build('siti_con_banner', 'togli https://news.esempio.it/articolo').elenco.voci, ['esempio.it']);
+  const rif = build('gestione_cookie', 'aggiungi esempio.it');
+  assert.match(rif.rifiuto, /tutti i siti/);
+  assert.match(rif.perModello, /siti_con_banner/);
+  assert.deepEqual(build('banner dei cookie', 'automatico').partial, { security: { cookies: { mode: 'default' } } });
 });

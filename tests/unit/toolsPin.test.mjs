@@ -21,6 +21,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,7 +39,7 @@ const comeScritto = (p) => resolve(p).split('\\').join('/');
 
 import {
   PINNED_PATHS, TOOLS_ROOT, pinTools, pinnedRepoRoot, absolutizeRecipe, pinWorkerTools, pinnedDirWorker,
-  absolutizeOutput, absolutizePrinted,
+  absolutizeOutput, absolutizePrinted, pinnedCommit, lavoroGiaPreso,
 } from '../../scripts/lib/tools-pin.mjs';
 
 function progettoFinto() {
@@ -339,7 +340,7 @@ test('ogni strumento che le ricette nominano passa le sue stampe dal filtro', ()
   for (const f of readdirSync(ruoli).filter((n) => n.endsWith('.md'))) {
     for (const m of readFileSync(resolve(ruoli, f), 'utf8').matchAll(/\bnode\s+scripts\/([A-Za-z0-9._-]+\.mjs)/g)) nomi.add(m[1]);
   }
-  assert.ok(nomi.has('dispatch.mjs') && nomi.has('routine-channel.mjs') && nomi.has('merge-gate.mjs'), [...nomi].join(', '));
+  assert.ok(nomi.has('dispatch.mjs') && nomi.has('routine-channel.mjs'), [...nomi].join(', '));
   for (const n of nomi) {
     assert.match(readFileSync(resolve(REPO_VERO, 'scripts', n), 'utf8'), /\babsolutizeOutput\(/,
       `${n} stampa comandi che dalla cartella di lavoro portano agli strumenti del ramo`);
@@ -355,7 +356,6 @@ test('dalla copia, i testi che gli strumenti stampano portano alla copia', () =>
     const env = { ...process.env, FILO_REPO_ROOT: casa, FILO_DISPATCH_STATE_DIR: resolve(casa, 'stato'), FILO_NO_BEAT: '1', FILO_ROUTINE_TICKET: '' };
     const casi = [
       ['dispatch.mjs', ['--record-secaudit', 'X', 'pass'], 'dispatch.mjs" --record-secaudit'],
-      ['merge-gate.mjs', [], 'merge-gate.mjs" <ramo>'],
       ['routine-channel.mjs', ['deliver', 'b-prova-con-la-forma-vera-di-un-biglietto', 'domanda', '--notes', 'x'], 'domanda.mjs" chiedi'],
       ['lancia-electron.mjs', [], 'lancia-electron.mjs" <comando>'],
     ];
@@ -420,6 +420,10 @@ test('il preflight FISSA gli strumenti e consegna istruzioni che puntano lì', a
     assert.ok(existsSync(resolve(dove, 'routines', 'roles', 'orchestrator.md')),
       'anche le ricette dei ruoli devono seguire gli strumenti');
     assert.equal(pinnedRepoRoot(dove), resolve(REPO), 'la copia deve ricordare il progetto');
+    // Senza il commit la sessione vecchia non si riconosce più, in silenzio (#1796).
+    assert.equal(pinnedCommit(dove), execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim(),
+      'la copia deve ricordare il commit intero da cui viene');
+    assert.equal(lavoroGiaPreso(dove), false, 'una copia appena fissata non ha ancora preso biglietti');
     // E le istruzioni consegnate devono puntare alla copia, non al progetto.
     assert.ok(!/node scripts\//.test(out.so),
       `le istruzioni rimandano ancora agli strumenti del ramo:\n${out.so.slice(0, 400)}`);
@@ -446,7 +450,7 @@ test('al lavoratore arrivano le ricette FISSATE, non quelle del ramo', async () 
     req.on('end', () => {
       res.setHeader('Content-Type', 'application/json');
       if (req.url.endsWith('/routineWork')) {
-        res.end(JSON.stringify({ ok: true, role: 'prober', id: '', num: '', branch: '', payload: { role: 'prober' } }));
+        res.end(JSON.stringify({ ok: true, role: 'new-work', id: '', num: '', branch: '', payload: {} }));
       } else if (req.url.includes('config')) {
         res.end(JSON.stringify({ fields: { enabled: { booleanValue: true } } }));
       } else res.end(JSON.stringify({ ok: true }));
@@ -460,7 +464,8 @@ test('al lavoratore arrivano le ricette FISSATE, non quelle del ramo', async () 
   try {
     // Il progetto: strumenti veri (servono a farlo girare) e ricetta AGGIORNATA.
     cpSync(resolve(REPO, 'scripts'), resolve(casa, 'scripts'), { recursive: true });
-    writeFileSync(resolve(casa, 'routines', 'roles', 'prober.md'),
+    // La busta del server finto non ha il feedback: dispatch consegna la ricetta del guasto, senza toccare git.
+    writeFileSync(resolve(casa, 'routines', 'roles', 'halt.md'),
       'RICETTA AGGIORNATA\nRilascia con node scripts/routine-channel.mjs release <biglietto>\n', 'utf8');
 
     // Il giro fissa gli strumenti finché la cartella è ancora aggiornata.
@@ -468,7 +473,7 @@ test('al lavoratore arrivano le ricette FISSATE, non quelle del ramo', async () 
     assert.equal(pin.ok, true, pin.why);
 
     // Poi si apre il ramo vecchio: da qui il progetto dice un'altra cosa.
-    writeFileSync(resolve(casa, 'routines', 'roles', 'prober.md'), 'RICETTA DI DUE GIORNI FA\n', 'utf8');
+    writeFileSync(resolve(casa, 'routines', 'roles', 'halt.md'), 'RICETTA DI DUE GIORNI FA\n', 'utf8');
 
     const out = await new Promise((fine) => {
       const p = spawn(process.execPath, [resolve(dove, 'scripts', 'dispatch.mjs'), '--ticket', 'b-prova-con-la-forma-vera-di-un-biglietto'], {
@@ -640,7 +645,7 @@ test('dalla copia, i marcatori del giro finiscono nel PROGETTO', async () => {
     req.on('end', () => {
       res.setHeader('Content-Type', 'application/json');
       if (req.url.endsWith('/routineWork')) {
-        res.end(JSON.stringify({ ok: true, role: 'prober', id: '', num: '', branch: '', payload: { role: 'prober' } }));
+        res.end(JSON.stringify({ ok: true, role: 'new-work', id: '', num: '', branch: '', payload: {} }));
       } else if (req.url.includes('config')) {
         res.end(JSON.stringify({ fields: { enabled: { booleanValue: true } } }));
       } else res.end(JSON.stringify({ ok: true }));
@@ -654,7 +659,7 @@ test('dalla copia, i marcatori del giro finiscono nel PROGETTO', async () => {
   try {
     cpSync(resolve(REPO, 'scripts'), resolve(casa, 'scripts'), { recursive: true });
     cpSync(resolve(REPO, 'src', 'main', 'auth'), resolve(casa, 'src', 'main', 'auth'), { recursive: true });
-    writeFileSync(resolve(casa, 'routines', 'roles', 'prober.md'), 'ricetta\n', 'utf8');
+    writeFileSync(resolve(casa, 'routines', 'roles', 'halt.md'), 'ricetta\n', 'utf8');
     const pin = pinTools(casa, { dest: dove });
     assert.equal(pin.ok, true, pin.why);
 
@@ -708,8 +713,7 @@ test('la guardia sul ramo NON dipende da come il giro si dichiara', () => {
   // sarebbe scattata mai in produzione: la variabile arriva dopo di lei. È la
   // stessa forma di guasto che questo lavoro viene a chiudere, e il controllo
   // qui sopra la prova SENZA dichiararsi routine in nessun modo.
-  const testo = readFileSync(
-    resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const testo = sorgenteDispatch(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..'));
   const i = testo.indexOf('function checkoutNonAdatto');
   assert.ok(i > 0);
   const corpo = testo.slice(i, i + 600);
@@ -735,6 +739,10 @@ async function laboratorioGit() {
   g(['init', '-q', '-b', 'main']);
   g(['config', 'user.email', 't@t']);
   g(['config', 'user.name', 't']);
+  // Come Windows di serie, così il suo rosso si vede anche dal cancello su Linux; la fine riga la decide
+  // `.gitattributes` del repo, come nel progetto vero: senza, un file rimesso dal commit usciva CRLF (#2056).
+  g(['config', 'core.autocrlf', 'true']);
+  cpSync(resolve(REPO, '.gitattributes'), resolve(casa, '.gitattributes'));
   // Gli strumenti veri: la guardia gira dentro dispatch, non da sola.
   // Tutto quello che la copia pretende: enumerarlo a mano qui vorrebbe dire
   // ricostruire lo stesso elenco in due posti, e vederli divergere.
@@ -861,6 +869,33 @@ test('cartella sporca: ci si ferma ANCHE se il commit è quello giusto', async (
     const out = await preflightIn(casa);
     assert.equal(out.code, 3, `doveva fermarsi: ${out.so.slice(0, 200)}`);
     assert.match(out.se, /non salvata|non salvato/, 'e dire che la cartella non è pulita');
+  } finally {
+    togliCartella(casa, { tentativi: 10 });
+    if (typeof altrove === 'string') togliCartella(altrove);
+  }
+});
+
+// Un install fatto prima del preflight (dall'ambiente, o in una sessione ripresa) riscrive package-lock.json: non è
+// roba di nessuno, e non deve costare il giro (#2040). Il resto della cartella sporca ferma ancora, qui sopra.
+test('lockfile riscritto da npm prima del preflight: torna com\'è nel commit e il giro parte', async () => {
+  const { casa, altrove, g } = await laboratorioGit();
+  try {
+    const lock = (v) => `{\n  "name": "filo",\n  "version": "${v}",\n  "lockfileVersion": 3\n}\n`;
+    writeFileSync(resolve(casa, 'package-lock.json'), lock('0.2.246'), 'utf8');
+    g(['add', '-A']); g(['commit', '-qm', 'lockfile']); g(['push', '-q', 'origin', 'main']);
+    writeFileSync(resolve(casa, 'package-lock.json'), lock('0.2.256'), 'utf8');
+    const out = await preflightIn(casa);
+    assert.equal(out.code, 0, `doveva passare: ${out.se.slice(-300)}`);
+    assert.match(out.se, /package-lock\.json riscritto da npm: rimesso com'è nel commit/);
+    assert.equal(g(['status', '--porcelain']), '');
+    assert.equal(readFileSync(resolve(casa, 'package-lock.json'), 'utf8'), lock('0.2.246'));
+
+    // Con altro di sporco accanto non si tocca niente: la cartella ferma il giro com'è.
+    writeFileSync(resolve(casa, 'package-lock.json'), lock('0.2.256'), 'utf8');
+    writeFileSync(resolve(casa, 'routines', 'roles', 'orchestrator.md'), 'ricetta mezza\n', 'utf8');
+    const ferma = await preflightIn(casa);
+    assert.equal(ferma.code, 3, `doveva fermarsi: ${ferma.so.slice(0, 200)}`);
+    assert.equal(readFileSync(resolve(casa, 'package-lock.json'), 'utf8'), lock('0.2.256'));
   } finally {
     togliCartella(casa, { tentativi: 10 });
     if (typeof altrove === 'string') togliCartella(altrove);

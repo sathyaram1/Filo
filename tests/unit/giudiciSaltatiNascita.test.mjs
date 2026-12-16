@@ -28,6 +28,14 @@ test('una routine fidata nei Ricevuti: niente «da ri-giudicare», la nota dice 
   assert.equal(MR.manageTabFor(fb), 'inbox');
 });
 
+test('l’allarme della pubblicazione non dice d’essere nato da un lavoro: lo apre il server (#1002)', () => {
+  const allarme = routine({ status: 'todo', clientId: 'agent:costruzione' });
+  assert.equal(MR.judgesSkippedText(allarme), 'Allarme aperto dal server: i giudici non servono.');
+  // Il nome senza la prova, o senza la fiducia, non ha la frase dell'allarme.
+  assert.doesNotMatch(MR.judgesSkippedText({ ...allarme, senderProof: undefined }), /Allarme/);
+  assert.equal(MR.judgesSkippedText({ ...allarme, fiducia: undefined }), '');
+});
+
 test('il fidato nato da te o da una sessione pulita, il lavoro locale e i documenti di prima hanno la loro frase', () => {
   const sessione = { status: 'todo', clientId: 'local:claude', senderProof: 'admin', fiducia: 'fidato', pipeline: pipeline('fidato') };
   assert.equal(MR.judgesSkippedText(sessione), 'Fidato: i giudici non servono.');
@@ -48,13 +56,13 @@ test('il segno senza la fiducia, o un valore sconosciuto, non vale; la prova del
     const nota = MR.judgesNote(fb);
     assert.doesNotMatch((nota && nota.text) || '', /I giudici non servono/);
   }
-  // Mittente provato senza verdetti e senza segno: resta «da ri-giudicare», come prima.
+  // Fidato senza verdetti e senza segno: resta «da ri-giudicare», come prima.
   assert.equal(MR.classifyLegacyBlock(routine({ pipeline: pipeline(undefined) })).reason, 'unfiltered');
   assert.equal(MR.classifyLegacyBlock(routine({ fiducia: undefined })).reason, 'unfiltered', 'il segno senza fiducia non lo toglie dal ri-giudizio');
 });
 
-// Chi risolve per una routine non apre lavoro locale: rimanda nei Ricevuti col motivo di --serve-locale.
-test('i tre ruoli di chi risolve dicono come rimandare un lavoro che si fa solo in locale', async () => {
+// Chi risolve per una routine non apre lavoro sul PC dell'owner: passa ai lavori server, o chiede la fiducia o un suo passo.
+test('i tre ruoli di chi risolve dicono cosa fare di un lavoro che dalla cloud non si fa', async () => {
   const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
   const { readFileSync } = await import('node:fs');
   const dir = join(__dirname, '..', '..', 'routines', 'roles');
@@ -77,12 +85,12 @@ test('«richiede lavoro locale» dice il vero secondo la fiducia del feedback', 
   const primaDellaMigrazione = MR.judgesNote(rimandato({ clientId: 'owner:me', senderProof: 'admin' })).text;
   const approvato = MR.judgesNote(rimandato({ clientId: 'utente-2', localApproval: { by: 'owner', at: 1 } })).text;
   for (const t of [owner, sessione, approvato, primaDellaMigrazione]) {
-    assert.match(t, /con «💻 Lavoro server» passa nei Lavori server/);
+    assert.match(t, /con «💻 Lavoro server» torna nella Fila come lavoro server/);
     assert.doesNotMatch(t, /decidi tu/);
   }
   // Routine e utenti (#913): la frase porta al sì dell'owner, che è anche il tasto principale nei Ricevuti.
   for (const t of [routine, utente, senzaProva, mioNonFidato]) {
-    assert.match(t, /decidi tu. Con «💻 Lavoro server» passa nei Lavori server/);
+    assert.match(t, /decidi tu. Con «💻 Lavoro server» torna nella Fila come lavoro server/);
     assert.doesNotMatch(t, /non si lavorano/);
   }
   const tasto = MR.ownerActions(rimandato({ clientId: 'routine:residuo', senderProof: 'server' })).find((a) => a.key === 'accept_local');
@@ -95,10 +103,18 @@ const conOrigine = (status, statusReason, extra = {}) => routine({
   pipeline: { ...pipeline('routine_proven'), origine: { id: 'o1', num: '#700', stato: 'aperta' }, ...extra },
 });
 
-test('chi aspetta l’origine lo dice col numero, nei Ricevuti, senza «da ri-giudicare»', () => {
+test('chi aspetta l’origine lo dice col numero, nella Fila e non nei Ricevuti, senza «da ri-giudicare» (#3114.1)', () => {
   const fb = conOrigine('unlabeled', 'attesa_origine');
   assert.equal(MR.classifyLegacyBlock(fb), null);
-  assert.equal(MR.manageTabFor(fb), 'inbox');
+  // Un'attesa fra feedback: non chiede un giudizio all'owner, entra in coda da sola.
+  assert.equal(MR.manageTabFor(fb), 'queue');
+  assert.deepEqual(MR.listForManageTab([fb], 'inbox'), []);
+  assert.deepEqual(MR.listForManageTab([fb], 'queue').map((x) => x._id), [fb._id]);
+  assert.equal(MR.manageTabCounts([fb]).inbox, 0);
+  // Approvarlo resta possibile, ma non promette una scheda in cui è già.
+  const a = MR.ownerActionFor(fb, 'accept');
+  assert.equal(a.label, 'Non aspettare più');
+  assert.equal(a.primary, false);
   assert.equal(MR.judgesNote(fb).text, 'Aspetta la fusione di #700, poi entra in coda da solo.');
   assert.equal(MR.reasonText('attesa_origine'), 'aspetta la fusione del feedback da cui nasce');
   // Non è un «non filtrato»: niente bordo bianco né «Ri-valuta», che il server su di lui non rifà.

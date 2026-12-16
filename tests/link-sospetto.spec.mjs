@@ -4,6 +4,7 @@
 // spiegazione del modello non arriva.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
   <h1>Pagina di prova</h1>
@@ -16,7 +17,7 @@ test('un link che imita un dominio noto lo dice a parole', async ({ openTab, tes
   const page = await testServer.openReady(openTab, HTML);
   await page.locator('#falso').click({ button: 'right' });
 
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
 
   const avviso = menu.locator('.sn-menu-link-warn');
@@ -36,7 +37,7 @@ test('un link che imita un dominio noto lo dice a parole', async ({ openTab, tes
 test('l’avviso c’è prima e a prescindere dalla spiegazione del modello', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
   await page.locator('#falso').click({ button: 'right' });
-  const avviso = page.locator('.sn-menu .sn-menu-link-warn');
+  const avviso = menuDi(page).locator('.sn-menu .sn-menu-link-warn');
   // Compare da subito: non aspetta il primo pezzo della risposta AI, che in un
   // ambiente senza provider non arriva mai.
   await expect(avviso).toBeVisible({ timeout: 3000 });
@@ -49,10 +50,10 @@ test('l’avviso c’è prima e a prescindere dalla spiegazione del modello', as
 test('un link normale non si prende un avviso', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
   await page.locator('#pulito').click({ button: 'right' });
-  await expect(page.locator('.sn-menu')).toBeVisible();
-  await expect(page.locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
   await page.waitForTimeout(800);
-  await expect(page.locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
 });
 
 test('un indirizzo di tutti i giorni non si prende l’avviso', async ({ openTab, testServer }) => {
@@ -61,16 +62,16 @@ test('un indirizzo di tutti i giorni non si prende l’avviso', async ({ openTab
   // rosso sui link di ogni giorno smette di essere letto quando serve.
   const page = await testServer.openReady(openTab, HTML);
   await page.locator('#gitlab').click({ button: 'right' });
-  await expect(page.locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
   await page.waitForTimeout(800);
-  await expect(page.locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
 });
 
 test('la spiegazione arriva da sola: nel menu non c’è niente da cliccare', async ({ openTab, testServer }) => {
   // Il manifesto prometteva «Spiega link» e «Spiegazione», voci che non
   // esistono: la sezione si riempie da sola all'apertura del menu (#725).
   const page = await testServer.openReady(openTab, HTML);
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
 
   await page.locator('#falso').click({ button: 'right' });
   await expect(menu.locator('.sn-menu-inline[data-subject="link"]')).toBeVisible();
@@ -113,7 +114,7 @@ for (const [forma, scheda] of Object.entries(SCHEDE)) {
   test(`immagine-link sospetta (${forma}): il menu dice dell'imitazione`, async ({ openTab, testServer }) => {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;padding:24px;font:16px sans-serif">${scheda}</body></html>`);
     await page.locator('#clic').click({ button: 'right', position: { x: 20, y: 20 } });
-    const menu = page.locator('.sn-menu');
+    const menu = menuDi(page).locator('.sn-menu');
     await expect(menu).toBeVisible();
     // È davvero il menu dell'immagine-link: voci del collegamento e sezione dell'immagine.
     await expect(menu.getByText('Apri in nuova tab').first()).toBeVisible();
@@ -134,9 +135,9 @@ test('un’immagine dentro un link normale non si prende l’avviso', async ({ o
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
     <a href="https://esempio-tranquillo.test/articolo"><img id="clic" src="${PX}" width="240" height="140" style="background:#e07b39"></a></body></html>`);
   await page.locator('#clic').click({ button: 'right', position: { x: 20, y: 20 } });
-  await expect(page.locator('.sn-menu .sn-menu-inline[data-subject="image"]')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="image"]')).toBeVisible();
   await page.waitForTimeout(800);
-  await expect(page.locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
 });
 
 // #725.8 — il menu conosceva solo quattordici nomi famosi internazionali: le
@@ -162,7 +163,7 @@ test('le imitazioni di Poste, banche, WhatsApp e i nomi famosi su un altro domin
   const link = Object.keys(IMITAZIONI).map((u, i) => `<p><a id="l${i}" href="${u}">Link ${i}</a></p>`).join('');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">${link}
     <p><a id="vero" href="https://www.poste.it/">Poste vero</a></p></body></html>`);
-  const avviso = page.locator('.sn-menu .sn-menu-link-warn');
+  const avviso = menuDi(page).locator('.sn-menu .sn-menu-link-warn');
   let i = 0;
   for (const [u, marchio] of Object.entries(IMITAZIONI)) {
     await page.locator('#l' + i++).click({ button: 'right' });
@@ -170,13 +171,41 @@ test('le imitazioni di Poste, banche, WhatsApp e i nomi famosi su un altro domin
     const testo = ((await avviso.textContent()) || '').trim();
     expect(testo, u).toContain(marchio);
     expect(testo, u).toMatch(/imitazione/i);
-    if (u.includes('poste.it.accesso')) await page.screenshot({ path: 'tests/.shots/725-8-imitazione-poste.png' });
+    if (u.includes('poste.it.accesso')) await superficieDelMenu(page).screenshot({ path: 'tests/.shots/725-8-imitazione-poste.png' });
     await page.keyboard.press('Escape');
-    await expect(page.locator('.sn-menu')).toHaveCount(0);
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
   }
   // Il sito vero resta pulito.
   await page.locator('#vero').click({ button: 'right' });
-  await expect(page.locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(avviso).toHaveCount(0);
+});
+
+// #725.3, D17 — il rosso resta ai casi sicuri; un nome a una lettera da un marchio corto è un dubbio, in giallo.
+test('l’avviso di un sosia sicuro è rosso, quello di un dubbio è giallo', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+    <p><a id="sicuro" href="https://paypa1.com/login">Accedi</a></p><p><a id="dubbio" href="https://apply.com/">Candidati</a></p>
+    <p><a id="cerca" href="https://www.google.com/search?q=delete">cerca delete</a></p></body></html>`);
+  const avviso = menuDi(page).locator('.sn-menu .sn-menu-link-warn');
+  const colore = () => avviso.evaluate((el) => getComputedStyle(el).color);
+  const t0 = Date.now();
+  await page.locator('#sicuro').click({ button: 'right' });
+  await expect(avviso).toHaveAttribute('data-tono', 'grave');
+  console.log(`[725.3] dal tasto destro all'avviso: ${Date.now() - t0} ms`);
+  const rosso = await colore();
+  await page.keyboard.press('Escape');
+  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  await page.locator('#dubbio').click({ button: 'right' });
+  await expect(avviso).toHaveAttribute('data-tono', 'dubbio');
+  await expect(avviso).toContainText('apple.com');
+  expect(await colore()).not.toBe(rosso);
+  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/725-3-avviso-dubbio.png' });
+  await page.keyboard.press('Escape');
+  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  // Una parola cercata non è un comando: nessun avviso.
+  await page.locator('#cerca').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
   await page.waitForTimeout(800);
   await expect(avviso).toHaveCount(0);
 });
@@ -186,17 +215,18 @@ test('i siti veri con un nome vicino a un marchio non si prendono l’avviso', a
   // l'elenco non conosceva (revolut.me, apple.co, cloud.it) e parole vere che contengono un marchio (imposte).
   const veri = ['https://www.cloud.it/', 'https://revolut.me/mario', 'https://apple.co/3abcdEf',
     'https://cdn.discordapp.com/attachments/1/2/foto.png', 'https://www.imposte.it/', 'https://spid.register.it/login/selfcare/login',
-    'https://github.blog/changelog/'];
+    'https://github.blog/changelog/', 'https://pineapple.github.io/ricette',
+    'https://raw.githubusercontent.com/microsoft/vscode/main/README.md'];
   const link = veri.map((u, i) => `<p><a id="v${i}" href="${u}">Link ${i}</a></p>`).join('');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">${link}</body></html>`);
   const conAvviso = [];
   for (let i = 0; i < veri.length; i++) {
     await page.locator('#v' + i).click({ button: 'right' });
-    await expect(page.locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+    await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
     await page.waitForTimeout(400);
-    if (await page.locator('.sn-menu .sn-menu-link-warn').count()) conAvviso.push(veri[i]);
+    if (await menuDi(page).locator('.sn-menu .sn-menu-link-warn').count()) conAvviso.push(veri[i]);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.sn-menu')).toHaveCount(0);
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
   }
   expect(conAvviso).toEqual([]);
 });
@@ -209,6 +239,8 @@ const FORME = {
   'legato col trattino': ['https://secure-paypal.com/', /paypal\.com.*secure-paypal\.com/],
   'nome e dominio col trattino': ['https://paypal-com.net/', /paypal\.com.*paypal-com\.net/],
   'lettere cirilliche': ['https://раураl.com/', /paypal\.com.*lettere/],
+  'attaccato a un\'altra parola': ['https://paypallogin.com/', /paypal\.com.*paypallogin\.com/],
+  'di un marchio fuori dai più famosi (#732)': ['https://chase-login.com/', /chase\.com.*chase-login\.com/],
 };
 
 for (const [forma, [href, atteso]] of Object.entries(FORME)) {
@@ -216,7 +248,7 @@ for (const [forma, [href, atteso]] of Object.entries(FORME)) {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
       <p><a id="lnk" href="${href}">Verifica il tuo conto</a></p></body></html>`);
     await page.locator('#lnk').click({ button: 'right' });
-    const avviso = page.locator('.sn-menu .sn-menu-link-warn');
+    const avviso = menuDi(page).locator('.sn-menu .sn-menu-link-warn');
     await expect(avviso).toBeVisible({ timeout: 3000 });
     const testo = ((await avviso.textContent()) || '').trim();
     expect(testo).toMatch(atteso);

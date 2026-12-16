@@ -10,6 +10,8 @@ const path = require('node:path');
 const os = require('node:os');
 
 const Ricerca = require('./documentiRicerca');
+const DentroCartella = require('./dentroCartella');
+const DatiFilo = require('./datiFilo');
 const { tipoDi } = require('./documentiTesto');
 
 // Le cartelle di serie, come le chiama l'impostazione (documenti.cartelle) e come le dice la pagina.
@@ -53,14 +55,15 @@ function cartellaDiSerie(chiave) {
 }
 
 /** La voce dell'impostazione com'è scritta → chiave di serie o percorso assoluto; '' se non è una cartella. PURA. */
-function voceCartella(v) {
-  let s = String(v == null ? '' : v).trim().replace(/^["'«]+|["'»]+$/g, '').trim();
+function voceCartella(v, { path: P = path, casa = os.homedir() } = {}) {
+  // La pulizia è quella del perimetro: il costo misura la cartella che si legge qui (#1499).
+  let s = classifica().C.pulisciPercorso(v);
   if (!s) return '';
   const chiave = SINONIMI_CARTELLE[s.toLowerCase()];
   if (chiave) return chiave;
-  if (s === '~') return os.homedir();
-  if (/^~[\\/]/.test(s)) s = path.join(os.homedir(), s.slice(2));
-  return path.isAbsolute(s) ? path.resolve(s) : '';
+  if (s === '~') return casa;
+  if (/^~[\\/]/.test(s)) s = P.join(casa, s.slice(2));
+  return P.isAbsolute(s) ? P.resolve(s) : '';
 }
 
 function nomeDellaVoce(voce) {
@@ -68,10 +71,7 @@ function nomeDellaVoce(voce) {
   return path.basename(voce) || voce;
 }
 
-function dentro(figlio, padre) {
-  const r = path.relative(padre, figlio);
-  return r === '' || (!!r && !r.startsWith('..') && !path.isAbsolute(r));
-}
+const dentro = (figlio, padre) => DentroCartella.dentro(padre, figlio);
 
 // Le cartelle che la lettura di un file tratta da private (la Libreria del Mac, AppData) la ricerca non le percorre,
 // se non è dentro una di loro che l'utente ha chiesto di cercare: la regola è quella della lettura, in cmdClassify.
@@ -100,21 +100,56 @@ function sottoUna(cs) {
   };
 }
 
-/** Le cartelle da leggere adesso: [{ voce, percorso, nome, esiste }]. */
-async function radici(impostazioni) {
+// Le voci dell'elenco risolte, senza guardarle sul disco: [{ voce, percorso }].
+async function vociDellElenco(impostazioni) {
   const s = impostazioni || await deps.impostazioni();
   const elenco = s && s.documenti && Array.isArray(s.documenti.cartelle) ? s.documenti.cartelle : Object.keys(DI_SERIE);
   const out = [];
   for (const v of elenco) {
     const voce = voceCartella(v);
-    if (!voce) continue;
-    const percorso = DI_SERIE[voce] ? cartellaDiSerie(voce) : voce;
+    if (!voce || out.some((r) => r.voce === voce)) continue;
+    out.push({ voce, percorso: DI_SERIE[voce] ? cartellaDiSerie(voce) : voce });
+  }
+  return out;
+}
+
+/** Le cartelle da leggere adesso: [{ voce, percorso, nome, esiste }]. */
+async function radici(impostazioni) {
+  const out = [];
+  for (const { voce, percorso } of await vociDellElenco(impostazioni)) {
     let esiste = false;
     if (percorso) { try { esiste = (await fsp.stat(percorso)).isDirectory(); } catch (_) { esiste = false; } }
-    if (out.some((r) => r.voce === voce)) continue;
     out.push({ voce, percorso, nome: nomeDellaVoce(voce), esiste });
   }
   return out;
+}
+
+const diRete = (...ps) => ps.some((p) => require('./documentRead').percorsoDiRete(p));
+
+/**
+ * Il file di un bottone dei documenti (chat e Aiuto), del suo clic e del suo tasto destro: '' se non è un percorso,
+ * null se porta a un altro computer fuori dalle cartelle dell'elenco. La regola è documentRead.percorsoDelFile.
+ * Le cartelle non si guardano sul disco: una di rete irraggiungibile non fa aspettare il clic su un file di qui.
+ */
+async function fileDaAprire(v, rs = null) {
+  const elenco = (rs || await vociDellElenco()).map((r) => r.percorso).filter(Boolean);
+  return require('./documentRead').percorsoDelFile(v, { elenco });
+}
+
+/**
+ * La cartella chiesta a una ricerca, risolta come la legge l'indice: { voce, percorso, serie, rete }. `rete`: porta a
+ * un altro computer e non sta dentro una cartella dell'elenco (lì quel computer l'ha scelto l'utente): non si tocca.
+ */
+async function cartellaChiesta(v, rs = null) {
+  const voce = voceCartella(v);
+  const serie = !!DI_SERIE[voce];
+  const percorso = serie ? cartellaDiSerie(voce) : voce;
+  let rete = false;
+  if (percorso && !serie && diRete(v, percorso)) {
+    const elenco = rs || await vociDellElenco();
+    rete = (await fileDaAprire(v, elenco)) === null || (await fileDaAprire(percorso, elenco)) === null;
+  }
+  return { voce, percorso, serie, rete };
 }
 
 // Le cartelle da percorrere: quelle che esistono, senza quelle già dentro un'altra (si leggerebbero due volte).
@@ -240,6 +275,9 @@ async function elenca(cartelle) {
   let radicePrivata = false;
   async function giro(dir, prof) {
     if (pieno || prof > PROFONDITA_MAX) return;
+    // La cartella dati di Filo resta fuori anche da una cartella che la contiene (#810.14). Sotto la radice i collegamenti
+    // non si seguono: basta il nome.
+    if (DatiFilo.dentro(dir, { reale: prof === 0 })) return;
     if (prof > 0 && !radicePrivata && privata(dir)) {
       // Della Libreria del Mac solo le cartelle dei documenti nel cloud: elencarne il resto fa chiedere al sistema.
       for (const n of aperteDentro(dir)) await giro(path.join(dir, n), prof + 1);
@@ -407,17 +445,27 @@ function riassuntoIndice(rs, sotto) {
 
 /**
  * Cerca fra i documenti. `cartella`: solo dentro quella (anche fuori dall'elenco, letta per l'occasione).
- * → { risultati: [...], indice: {...}, fermata, cartellaMancante }
+ * `fuori(percorso)`: il motivo per non leggere la cartella risolta ('' = si legge), chiesto prima di toccarla.
+ * → { risultati: [...], indice: {...}, fermata, cartellaMancante, cartellaDiRete, cartellaFuori }
  */
-async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null, segnale = null } = {}) {
+async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null, segnale = null, fuori = null } = {}) {
   await carica();
   const rs = await radici();
   let sotto = daPercorrere(rs);
   let extra = [];
   let cartellaMancante = '';
   if (cartella) {
-    const c = voceCartella(cartella);
-    const p = c && DI_SERIE[c] ? cartellaDiSerie(c) : c;
+    const ch = await cartellaChiesta(cartella, rs);
+    const p = ch.percorso;
+    // #810.14 — dentro la cartella dati di Filo non si cerca, nemmeno dopo un OK.
+    const datiFilo = !!p && !ch.rete && require('./datiFilo').dentro(p);
+    const negata = p && !ch.serie && !ch.rete && !datiFilo && typeof fuori === 'function' ? fuori(p) : '';
+    if (ch.rete || negata || datiFilo) {
+      return {
+        risultati: [], indice: riassuntoIndice(rs, sotto), fermata: false, cartellaMancante: '',
+        cartellaDiRete: ch.rete ? String(cartella) : '', cartellaFuori: negata || '', cartellaDatiFilo: datiFilo,
+      };
+    }
     let esiste = false;
     if (p) { try { esiste = (await fsp.stat(p)).isDirectory(); } catch (_) { esiste = false; } }
     if (!esiste) cartellaMancante = String(cartella);
@@ -448,8 +496,9 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
   const risultati = [];
   for (const o of ordinati) {
     if (risultati.length >= limite) break;
-    // Cancellato dopo l'ultimo giro: non si propone un file che non c'è.
-    if (!fs.existsSync(o.id)) continue;
+    // Cancellato dopo l'ultimo giro: non si propone un file che non c'è. Uno della cartella dati di Filo, letto da una
+    // versione di prima, nemmeno (#810.14).
+    if (!fs.existsSync(o.id) || DatiFilo.dentro(o.id, { reale: false })) continue;
     const v = voci.get(o.id);
     const testo = String(v.t || '');
     const sq = Ricerca.squarcioMigliore(testo, richiesta);
@@ -469,7 +518,7 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
       punteggio: Math.round(o.punteggio * 100) / 100,
     });
   }
-  return { risultati, indice: riassuntoIndice(rs, sotto), fermata, cartellaMancante };
+  return { risultati, indice: riassuntoIndice(rs, sotto), fermata, cartellaMancante, cartellaDiRete: '', cartellaFuori: '' };
 }
 
 /**
@@ -489,14 +538,20 @@ async function doveSta(percorso) {
   return pezzi.length > 2 ? `${pezzi[0]} › … › ${pezzi[pezzi.length - 1]}` : pezzi.join(' › ');
 }
 
-/** Le voci dell'elenco che non sono una cartella di questo computer (per dirlo prima di salvarle). */
+/**
+ * Le voci dell'elenco che non sono una cartella di questo computer (per dirlo prima di salvarle). Le scrive il modello
+ * e si guardano prima dell'OK: una su un altro computer non si tocca (#1499), la si sceglie da Preferenze.
+ */
 async function cartelleMancanti(elenco) {
   const out = [];
+  let rs = null;
   for (const v of Array.isArray(elenco) ? elenco : []) {
     const voce = voceCartella(v);
     if (voce && DI_SERIE[voce]) continue;
     let ok = false;
-    if (voce) { try { ok = (await fsp.stat(voce)).isDirectory(); } catch (_) { ok = false; } }
+    if (voce && diRete(v, voce) && !rs) rs = await radici();
+    const altrove = !!rs && (await cartellaChiesta(v, rs)).rete;
+    if (voce && !altrove) { try { ok = (await fsp.stat(voce)).isDirectory(); } catch (_) { ok = false; } }
     if (!ok) out.push(String(v));
   }
   return out;
@@ -515,8 +570,10 @@ function elencoOccasionali(lista) {
   return Array.from(occasionali.keys()).sort((a, b) => occasionali.get(b) - occasionali.get(a)).map((c) => {
     let documenti = 0;
     for (const p of voci.keys()) if (dentro(p, c) && !inLista(p)) documenti += 1;
+    // Una cercata prima che la rete si rifiutasse (#1499): a ogni apertura delle Preferenze si contatterebbe quel computer.
+    const rete = diRete(c);
     let esiste = false;
-    try { esiste = fs.statSync(c).isDirectory(); } catch (_) { esiste = false; }
+    if (!rete) { try { esiste = fs.statSync(c).isDirectory(); } catch (_) { esiste = false; } }
     return { percorso: c, nome: nomeOccasionale(c), documenti, esiste, quando: occasionali.get(c) || null };
   });
 }
@@ -600,7 +657,7 @@ function avviaInSottofondo() {
 }
 
 module.exports = {
-  configura, radici, aggiorna, cerca, stato, avviaInSottofondo, ascoltaGiro, voceCartella, nomeDellaVoce, cartelleMancanti,
+  configura, radici, aggiorna, cerca, stato, avviaInSottofondo, ascoltaGiro, voceCartella, cartellaChiesta, fileDaAprire, nomeDellaVoce, cartelleMancanti,
   cartellaDiSerie, elimina, dimentica, occasionaliFra, comeDarePermesso, doveSta, DI_SERIE,
   // per gli unit test
   _giroInSottofondo: giroInSottofondo,

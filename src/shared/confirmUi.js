@@ -1,14 +1,18 @@
 // Componenti di conferma riusabili per i livelli di sicurezza delle azioni
 // di Filo (#146.2). Stile minimale, costruito sui token del tema (--sn-*).
 //
-//   SN_CONFIRM_UI.confirm({ title, text, okLabel, cancelLabel }) → Promise<bool>
+//   SN_CONFIRM_UI.confirm({ title, text, parti, okLabel, cancelLabel, altroLabel }) → Promise<bool | 'altro'>
 //     Livello 2: popup che SPIEGA in chiaro la modifica, con OK e Annulla.
+//     `parti` (facoltativo, vince su `text`): stringhe di Filo e riquadri
+//     { citazione } / { elenco } col testo che non è suo (#592.7).
+//     `altroLabel`: un secondo sì, diverso da OK, che risolve 'altro'; solo nelle pagine di Filo.
+//     `allegati`/`scartati`/`limiti`: le miniature di quello che parte (#1668); il `tieni` di ogni voce dice cosa resta.
 //
 //   SN_CONFIRM_UI.confirmTyped({ title, text, word, avviso }) → Promise<bool>
 //     Livello 3: box con attrito maggiore — il bottone resta disabilitato
 //     finché l'utente non digita espressamente la parola ("conferma").
 //
-// Esc o click fuori dal box = annulla. Una sola conferma alla volta.
+// Esc o click fuori dal box = annulla (il click fuori solo dopo il primo mezzo secondo). Una sola conferma alla volta.
 // `coprePagina`: la domanda è sulla pagina stessa (sito pericoloso) — la
 // copre, rispondono solo i bottoni, e i tasti non tornano alla pagina.
 // `segnale` (AbortSignal) ritira la domanda: risolve false.
@@ -63,6 +67,93 @@
   max-height: min(640px, calc(100vh - 160px));
   overflow-y: auto;
 }
+.sn-confirm-filo { margin: 0; }
+/* Il testo che non è di Filo sta su un foglietto tinto d'accento, con un filo a
+   sinistra che le parole di Filo non hanno. Il filo è per metà colore del testo:
+   l'accento lo cambiano il modello e le pagine, e chi spegne il filo spegne le parole. */
+.sn-confirm-quote {
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--sn-accent, #c45a3b) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sn-accent, #c45a3b) 30%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--sn-accent, #c45a3b) 50%, currentColor);
+  border-radius: var(--sn-radius, 6px);
+}
+.sn-confirm-quote:last-child { margin-bottom: 0; }
+.sn-confirm-quote-riga {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sn-confirm-quote-voce + .sn-confirm-quote-voce {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--sn-accent, #c45a3b) 22%, transparent);
+}
+/* Gli allegati che partirebbero (#1668): foglietti piccoli, un clic li toglie e li rimette. */
+.sn-confirm-allegati {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 12px;
+}
+.sn-confirm-allegato {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--sn-fg, #1a1918) 5%, transparent);
+  border: 1px solid var(--sn-border, #e0dcd4);
+  border-radius: var(--sn-radius, 6px);
+  transition: opacity calc(0.15s * var(--sn-motion, 1)), border-color calc(0.15s * var(--sn-motion, 1)), transform calc(0.15s * var(--sn-motion, 1));
+}
+.sn-confirm-allegato:hover { border-color: var(--sn-accent, #c45a3b); transform: translateY(-1px); }
+.sn-confirm-allegato:focus-visible { outline: 2px solid var(--sn-accent, #c45a3b); outline-offset: 1px; }
+.sn-confirm-allegato img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sn-confirm-allegato-nome {
+  padding: 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--sn-fg, #1a1918);
+}
+.sn-confirm-allegato-segno {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 999px;
+  color: var(--sn-bg, #fff);
+  background: color-mix(in srgb, var(--sn-fg, #1a1918) 70%, transparent);
+  opacity: 0;
+  transition: opacity calc(0.15s * var(--sn-motion, 1));
+}
+.sn-confirm-allegato:hover .sn-confirm-allegato-segno,
+.sn-confirm-allegato:focus-visible .sn-confirm-allegato-segno,
+.sn-confirm-allegato.sn-tolto .sn-confirm-allegato-segno { opacity: 1; }
+.sn-confirm-allegato.sn-tolto > img,
+.sn-confirm-allegato.sn-tolto > .sn-confirm-allegato-nome { opacity: 0.35; }
+.sn-confirm-allegato[aria-disabled="true"] { cursor: not-allowed; transform: none; }
+.sn-confirm-allegati-nota {
+  margin: -4px 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--sn-fg, #1a1918) 70%, transparent);
+}
+.sn-confirm-allegati-nota.sn-oltre { color: var(--sn-error, #b91c1c); }
 .sn-confirm-input {
   display: block;
   width: 100%;
@@ -80,6 +171,7 @@
 .sn-confirm-input:focus { border-color: var(--sn-accent, #c45a3b); }
 .sn-confirm-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }
@@ -93,11 +185,13 @@
   cursor: pointer;
   text-align: center;
 }
-.sn-confirm-btn-cancel {
+.sn-confirm-btn-cancel,
+.sn-confirm-btn-altro {
   color: var(--sn-fg, #1a1918);
   border: 1px solid var(--sn-border, #e0dcd4);
 }
-.sn-confirm-btn-cancel:hover { background: var(--sn-hover, rgba(0,0,0,0.05)); }
+.sn-confirm-btn-cancel:hover,
+.sn-confirm-btn-altro:hover { background: var(--sn-hover, rgba(0,0,0,0.05)); }
 .sn-confirm-btn-ok {
   background: var(--sn-btn-bg, var(--sn-fg, #1a1918));
   color: var(--sn-btn-fg, var(--sn-bg, #fff));
@@ -178,8 +272,8 @@
     const doc = global.document;
     const copre = !!(opzioni && opzioni.coprePagina);
 
-    // L'host è l'UNICO nodo visibile dal documento: nessun contenuto, solo il
-    // posizionamento a tutto viewport (inline, così non serve CSS nel documento).
+    // L'host è l'UNICO nodo visibile dal documento: nessun contenuto, solo il posizionamento,
+    // inline per non dover mettere CSS nel documento del sito.
     const host = doc.createElement('div');
     host.className = 'sn-confirm-host';
     // Marcato: chi cammina sulla pagina (la traduzione, l'Esc a tutto schermo) lo sa di Filo.
@@ -226,11 +320,13 @@
       if (e.key === 'Escape' && !copre) { e.preventDefault(); e.stopPropagation(); done(false); }
     }
     doc.addEventListener('keydown', onKey, true);
-    // Un clic sul velo di un avviso non toglie il fuoco al campo della parola.
+    // Un clic sul velo di un avviso non toglie il fuoco al campo della parola. Il clic fuori di un gesto già partito
+    // (il secondo di un doppio clic sul pulsante, un clic mentre il riquadro compare da solo) non annulla: vale la stessa
+    // pausa del sì (#449, #1296). Esc e Annulla restano immediati.
     overlay.addEventListener('mousedown', (e) => {
       if (e.target !== overlay) return;
       if (copre) e.preventDefault();
-      else done(false);
+      else if (!troppoPresto(e)) done(false);
     });
     const segnale = opzioni && opzioni.segnale;
     if (segnale && typeof segnale.addEventListener === 'function') segnale.addEventListener('abort', () => done(false), { once: true });
@@ -265,7 +361,7 @@
     return { overlay, box, done, troppoPresto, fuoco };
   }
 
-  function header(box, { title, text }) {
+  function header(box, { title, parti }) {
     const doc = global.document;
     if (title) {
       const h = doc.createElement('div');
@@ -275,8 +371,67 @@
     }
     const p = doc.createElement('div');
     p.className = 'sn-confirm-text';
-    p.textContent = text || '';
+    if (parti.some(riquadro)) riempi(p, parti);
+    else p.textContent = parti.join('');
     box.appendChild(p);
+  }
+
+  const riquadro = (x) => !!x && typeof x === 'object' && (Array.isArray(x.elenco) || x.citazione != null);
+  function partiDi(text, parti) {
+    const buone = Array.isArray(parti) ? parti.filter((x) => typeof x === 'string' || riquadro(x)) : [];
+    return buone.length ? buone : [String(text ?? '')];
+  }
+  // Le parti nella forma che attraversa il canale verso la vista sopra la scheda:
+  // solo stringhe e riquadri, coi testi interi. La stessa regola la rifà il main.
+  function partiPerFuori(parti) {
+    if (!Array.isArray(parti)) return null;
+    const out = [];
+    for (const x of parti) {
+      if (typeof x === 'string') out.push(x);
+      else if (riquadro(x) && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => String(v ?? '')) });
+      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
+    }
+    return out.length ? out : null;
+  }
+
+  // Il testo che non è di Filo va in un elemento suo, riempito con textContent:
+  // il bordo lo chiude il DOM, non un carattere (#592.7). Gli a capo accanto a un
+  // riquadro li fa il riquadro stesso.
+  function riempi(el, parti) {
+    const doc = global.document;
+    const fuse = [];
+    for (const x of parti) {
+      if (typeof x === 'string' && typeof fuse[fuse.length - 1] === 'string') fuse[fuse.length - 1] += x;
+      else fuse.push(x);
+    }
+    fuse.forEach((x, i) => {
+      if (typeof x === 'string') {
+        let s = x;
+        if (riquadro(fuse[i - 1])) s = s.replace(/^\s+/, '');
+        if (riquadro(fuse[i + 1])) s = s.replace(/\s+$/, '');
+        if (!s) return;
+        const t = doc.createElement('div');
+        t.className = 'sn-confirm-filo';
+        t.textContent = s;
+        el.appendChild(t);
+        return;
+      }
+      const q = doc.createElement('div');
+      q.className = 'sn-confirm-quote';
+      for (const v of Array.isArray(x.elenco) ? x.elenco : [x.citazione]) {
+        const r = doc.createElement('div');
+        r.className = 'sn-confirm-quote-voce';
+        r.textContent = String(v ?? '');
+        // `riga`: un nome scelto da altri (una cartella) non va a capo, dove una frase attaccata aprirebbe una riga sua;
+        // accorciato coi puntini, si legge intero all'hover (#1317 giro 2).
+        if (x.riga === true && !Array.isArray(x.elenco)) {
+          r.classList.add('sn-confirm-quote-riga');
+          r.title = r.textContent;
+        }
+        q.appendChild(r);
+      }
+      el.appendChild(q);
+    });
   }
 
   function campoAttivo(doc) {
@@ -315,6 +470,8 @@
       if (opts && opts[k] != null) richiesta[k] = String(opts[k]);
     }
     for (const k of BANDIERE) if (opts && opts[k] === true) richiesta[k] = true;
+    const parti = partiPerFuori(opts && opts.parti);
+    if (parti) richiesta.parti = parti;
     const suTasto = (t) => { if (campo && prima.isConnected && typeof t === 'string') applicaTasto(prima, t); };
     aperteFuori++;
     let attesa;
@@ -378,23 +535,108 @@
     return btn;
   }
 
+  // Le miniature di quello che partirebbe (#1668). Ogni voce porta `tieni`, che un clic cambia: chi ha aperto la
+  // conferma lo legge dopo l'OK. Una voce con `problema` non parte e non si rimette. `oltre()`: la frase dei tetti superati.
+  function allegatiIn(box, { allegati, scartati, limiti }, onCambio) {
+    const doc = global.document;
+    const voci = (Array.isArray(allegati) ? allegati : []).filter((v) => v && typeof v === 'object');
+    const via = (Array.isArray(scartati) ? scartati : []).map(String).filter(Boolean);
+    const L = limiti && typeof limiti === 'object' ? limiti : { immagini: 5, file: 5 };
+    for (const v of voci) v.tieni = !v.problema;
+    const conta = (tipo) => voci.filter((v) => v.tieni && v.tipo === tipo).length;
+    const oltre = () => {
+      const frasi = [];
+      const im = conta('immagine');
+      const fi = conta('file');
+      if (im > L.immagini) frasi.push(`${im} immagini: ne partono al massimo ${L.immagini}, togline ${im - L.immagini}`);
+      if (fi > L.file) frasi.push(`${fi} file: ne partono al massimo ${L.file}, togline ${fi - L.file}`);
+      return frasi.join('. ');
+    };
+    if (!voci.length && !via.length) return { oltre };
+    if (voci.length) {
+      const fila = doc.createElement('div');
+      fila.className = 'sn-confirm-allegati';
+      for (const v of voci) {
+        const t = doc.createElement('button');
+        t.type = 'button';
+        t.className = 'sn-confirm-allegato';
+        t.dataset.id = String(v.id || '');
+        if (typeof v.anteprima === 'string' && /^data:image\//i.test(v.anteprima)) {
+          const img = doc.createElement('img');
+          img.src = v.anteprima;
+          img.alt = String(v.nome || '');
+          t.appendChild(img);
+        } else {
+          const n = doc.createElement('span');
+          n.className = 'sn-confirm-allegato-nome';
+          n.textContent = String(v.nome || 'allegato');
+          t.appendChild(n);
+        }
+        const segno = doc.createElement('span');
+        segno.className = 'sn-confirm-allegato-segno';
+        t.appendChild(segno);
+        const mostra = () => {
+          t.classList.toggle('sn-tolto', !v.tieni);
+          segno.textContent = v.tieni ? '×' : '+';
+          t.title = v.problema ? `${v.nome}: ${v.problema}` : `${v.nome}: ${v.tieni ? 'parte, clic per toglierlo' : 'tolto, clic per rimetterlo'}`;
+          t.setAttribute('aria-pressed', v.tieni ? 'true' : 'false');
+        };
+        if (v.problema) t.setAttribute('aria-disabled', 'true');
+        t.addEventListener('click', () => {
+          if (v.problema) return;
+          v.tieni = !v.tieni;
+          mostra();
+          onCambio();
+        });
+        mostra();
+        fila.appendChild(t);
+      }
+      box.appendChild(fila);
+    }
+    const nota = doc.createElement('div');
+    nota.className = 'sn-confirm-allegati-nota';
+    box.appendChild(nota);
+    const rotti = voci.filter((v) => v.problema);
+    const fisse = [
+      ...rotti.map((v) => `«${v.nome}» non parte: ${v.problema}.`),
+      ...(via.length ? [`${via.length === 1 ? `«${via[0]}» non è` : `${via.map((x) => `«${x}»`).join(', ')} non sono`} in questa chat: non ${via.length === 1 ? 'parte' : 'partono'}.`] : []),
+    ];
+    const aggiornaNota = () => {
+      const o = oltre();
+      nota.classList.toggle('sn-oltre', !!o);
+      nota.textContent = [o ? `${o}.` : '', ...fisse].filter(Boolean).join(' ');
+      nota.hidden = !nota.textContent;
+    };
+    aggiornaNota();
+    return { oltre, aggiornaNota };
+  }
+
   // Livello 2 — popup di conferma con spiegazione + OK/Annulla.
   function confirm(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('confirm', opts);
-    const { title = 'Conferma', text = '', okLabel = 'OK', cancelLabel = 'Annulla' } = opts || {};
+    const { title = 'Conferma', text = '', parti = null, okLabel = 'OK', cancelLabel = 'Annulla', altroLabel = '' } = opts || {};
     return new Promise((resolve) => {
       const { box, done, troppoPresto } = buildOverlay(resolve, ospite, opts);
-      header(box, { title, text });
+      header(box, { title, parti: partiDi(text, parti) });
+      const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
       const row = buttonRow(box);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
-      const ok = makeBtn(row, okLabel, 'sn-confirm-btn-ok');
-      const aggiorna = () => inAttesa(ok, !visto());
+      // Anche il secondo sì aspetta il testo letto e il mezzo secondo, come OK.
+      const si = [[okLabel, 'sn-confirm-btn-ok', true]];
+      if (altroLabel) si.unshift([String(altroLabel), 'sn-confirm-btn-altro', 'altro']);
+      const bottoni = si.map(([label, classe, esito]) => {
+        const b = makeBtn(row, label, classe);
+        b.addEventListener('click', (e) => {
+          if (allegati.oltre()) return;
+          if (!visto()) avanti();
+          else if (!troppoPresto(e)) done(esito);
+        });
+        return b;
+      });
+      // Oltre i tetti degli allegati il sì non c'è: la nota dice quanti togliere, e sceglie l'utente.
+      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto()); b.disabled = !!allegati.oltre(); } };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
       cancel.addEventListener('click', () => done(false));
-      ok.addEventListener('click', (e) => {
-        if (!visto()) avanti();
-        else if (!troppoPresto(e)) done(true);
-      });
       aggiorna();
       // Mai il fuoco su OK, nemmeno se nessuno scriveva: il popup si apre anche
       // da solo, e il primo spazio o invio lo confermerebbe senza leggerlo (#592).
@@ -408,12 +650,13 @@
   // `avviso` sostituisce la frase sull'irreversibilità quando a chiedere la parola è altro (una difesa abbassata).
   function confirmTyped(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('typed', opts);
-    const { title = 'Conferma richiesta', text = '', word = 'conferma', okLabel = 'Esegui', cancelLabel = 'Annulla', avviso = '' } = opts || {};
+    const { title = 'Conferma richiesta', text = '', parti = null, word = 'conferma', okLabel = 'Esegui', cancelLabel = 'Annulla', avviso = '' } = opts || {};
     return new Promise((resolve) => {
       const doc = global.document;
       const { box, done, troppoPresto, fuoco } = buildOverlay(resolve, ospite, opts);
       const perche = String(avviso || '').trim() || (opts && opts.reversibile ? '' : 'Questa azione non è reversibile.');
-      header(box, { title, text: `${text}\n\n${perche ? `${perche} ` : ''}Scrivi “${word}” per procedere.` });
+      header(box, { title, parti: [...partiDi(text, parti), `\n\n${perche ? `${perche} ` : ''}Scrivi “${word}” per procedere.`] });
+      const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
 
       const input = doc.createElement('input');
       input.type = 'text';
@@ -428,7 +671,7 @@
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
 
-      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase();
+      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre();
       const aggiorna = () => {
         ok.disabled = !parola();
         inAttesa(ok, parola() && !visto());
@@ -453,10 +696,10 @@
   // (es. "Hai ricevuto N crediti in regalo 🎁"). Risolve quando l'utente chiude.
   function notify(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('notify', opts);
-    const { title = '', text = '', okLabel = 'OK' } = opts || {};
+    const { title = '', text = '', parti = null, okLabel = 'OK' } = opts || {};
     return new Promise((resolve) => {
       const { box, done, troppoPresto, fuoco } = buildOverlay(resolve, ospite, opts);
-      header(box, { title, text });
+      header(box, { title, parti: partiDi(text, parti) });
       const row = buttonRow(box);
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-ok');
       ok.addEventListener('click', (e) => { if (!troppoPresto(e)) done(true); });
@@ -470,27 +713,50 @@
   // la scheda. Nessun sito li raggiunge: sulle pagine web il modulo vive nel
   // mondo isolato del preload, e il dialogo non è nel loro documento.
   const _test = {
-    // Stato del dialogo aperto, o null se non ce n'è uno.
     state() {
       if (!active) return null;
       const q = (s) => active.root.querySelector(s);
       const okBtn = q('.sn-confirm-btn-ok') || q('.sn-confirm-btn-danger');
       const textEl = q('.sn-confirm-text');
-      // Il testo lungo scorre dentro il box invece di essere tagliato, e la sua
-      // selezione usa la palette Filo: entrambe le cose vivono nello shadow root
-      // chiuso, quindi solo da qui sono ispezionabili da uno spec.
+      // Scorrimento del testo lungo e colore della selezione vivono nel root chiuso:
+      // solo da qui uno spec può ispezionarli.
       let selectionBg = '';
       try {
         if (textEl) selectionBg = global.getComputedStyle(textEl, '::selection').backgroundColor || '';
       } catch (_) {}
+      // Cosa sta nei riquadri e cosa fuori: le parole di Filo non devono
+      // contenere il testo del modello, e il riquadro deve vedersi (#592.7).
+      const quote = Array.from(active.root.querySelectorAll('.sn-confirm-quote'));
+      const voci = (el) => Array.from(el.children).map((c) => c.textContent).join('\n');
+      const pezzi = textEl ? Array.from(textEl.childNodes) : [];
+      const primo = quote[0] ? global.getComputedStyle(quote[0]) : null;
+      const box = q('.sn-confirm-box');
       return {
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
-        text: (textEl && textEl.textContent) || '',
+        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
+        citazioni: quote.map(voci),
+        // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
+        vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
+          const r = global.document.createRange();
+          r.selectNodeContents(c);
+          const cime = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+          const b = c.getBoundingClientRect();
+          return { testo: c.textContent, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, centro: { x: b.left + b.width / 2, y: b.top + b.height / 2 } };
+        }),
+        fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
+        riquadro: primo ? {
+          bg: primo.backgroundColor,
+          bordo: primo.borderLeftColor,
+          bordoSinistro: primo.borderLeftWidth,
+          bgBox: box ? global.getComputedStyle(box).backgroundColor : '',
+          font: box ? global.getComputedStyle(box).fontFamily : '',
+        } : null,
         okDisabled: !!(okBtn && (okBtn.disabled || okBtn.getAttribute('aria-disabled') === 'true')),
         textScrollTop: textEl ? textEl.scrollTop : 0,
         hasInput: !!q('.sn-confirm-input'),
         copre: !!q('.sn-confirm-copre'),
         okLabel: (okBtn && okBtn.textContent) || '',
+        altroLabel: (q('.sn-confirm-btn-altro') && q('.sn-confirm-btn-altro').textContent) || '',
         cancelLabel: (q('.sn-confirm-btn-cancel') && q('.sn-confirm-btn-cancel').textContent) || '',
         // Un clic o un tasto veri adesso varrebbero: il primo fotogramma può
         // arrivare ben dopo che il riquadro sta nel DOM (#592.11).
@@ -499,9 +765,25 @@
         selectionBg,
         // Un sì vero (clic o invio) vale solo da qui: prima è il gesto partito per altro (#592).
         pronto: !!(active.pronto && active.pronto()),
+        allegati: Array.from(active.root.querySelectorAll('.sn-confirm-allegato')).map((t) => {
+          const img = t.querySelector('img');
+          return {
+            id: t.dataset.id || '', tolto: t.classList.contains('sn-tolto'), immagine: !!img,
+            caricata: !!(img && img.complete && img.naturalWidth > 0), larghezza: t.getBoundingClientRect().width,
+          };
+        }),
+        notaAllegati: (q('.sn-confirm-allegati-nota') && !q('.sn-confirm-allegati-nota').hidden && q('.sn-confirm-allegati-nota').textContent) || '',
       };
     },
-    // Clicca un bottone: which = 'ok' | 'cancel' | 'danger'.
+    // Toglie o rimette un allegato, come un clic sulla sua miniatura.
+    allegato(id) {
+      if (!active) return false;
+      const t = Array.from(active.root.querySelectorAll('.sn-confirm-allegato')).find((x) => x.dataset.id === String(id));
+      if (!t) return false;
+      t.click();
+      return true;
+    },
+    // Clicca un bottone: which = 'ok' | 'cancel' | 'danger' | 'altro'.
     // Ritorna false se non c'è dialogo, bottone assente o disabilitato.
     click(which) {
       if (!active) return false;
@@ -544,5 +826,19 @@
     if (active) active.done(false);
   }
 
-  global.SN_CONFIRM_UI = { confirm, confirmTyped, notify, chiudi, _test };
+  // La rilettura L0 (#1403.1) ha fermato una segnalazione già confermata: le sue frasi, e il sì che la manda com'è.
+  // → Promise<bool>. Lo usano la chat della home e l'Aiuto, con le stesse parole del riquadro del feedback.
+  function dopoRilettura(rilettura, ospite = null) {
+    const r = rilettura && typeof rilettura === 'object' ? rilettura : {};
+    const frasi = (Array.isArray(r.frasi) ? r.frasi : []).map((f) => String(f ?? '')).filter(Boolean);
+    return confirm({
+      title: String(r.titolo || 'Prima che parta, ricontrolla.'),
+      text: frasi.join('\n'),
+      parti: frasi.length ? frasi : null,
+      okLabel: 'Manda così',
+      cancelLabel: 'Non mandarla',
+    }, ospite).then((x) => x === true);
+  }
+
+  global.SN_CONFIRM_UI = { confirm, confirmTyped, dopoRilettura, notify, chiudi, _test };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

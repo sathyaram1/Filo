@@ -10,6 +10,14 @@ export const FINESTRA_PARTE_TARDIVA_MS = 48 * 60 * 60 * 1000;
 export const NOME_PARTE = Object.freeze({ app: 'dell’app', server: 'del server' });
 
 export const RAMO_RE = /^claude\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+// I lavori server delle routine hanno su filo-security il nome del ramo dell'app, `worker/<id>-<ora>` (#1159).
+export const RAMO_ROUTINE_RE = /^worker\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+
+/** Un ramo che server:fondi porta su main: claude/<nome> o worker/<nome>, senza le forme che git rifiuta. PURA. */
+export function ramoValido(ramo) {
+  const r = String(ramo || '');
+  return (RAMO_RE.test(r) || RAMO_ROUTINE_RE.test(r)) && !/\.\.|\.lock$|\.$|\/\./.test(r);
+}
 
 /**
  * `localMerges` dai campi REST del feedback: { app?: ms, server?: ms }, le parti già su main, `solo` se una parte
@@ -80,6 +88,25 @@ export function riaperturaConAltraInArrivo({ status, parti = {}, parte, ramo = '
     return no(`l’ultima fusione di questo lavoro è su main da più di ${FINESTRA_PARTE_TARDIVA_MS / 3600000} ore`);
   }
   return { ok: true, chiusaDa, at: parti[chiusaDa] };
+}
+
+/**
+ * La parte del server, fusa, è l'ultima: quella dell'app è registrata su main e dell'app non resta fuori nessun ramo
+ * legato alla pratica (un seguito, o una parte ancora in arrivo). PURA.
+ */
+export function serverUltimaParte({ parti = {}, ramiApp = [] } = {}) {
+  return !!parti.app && !ramiApp.length;
+}
+
+/**
+ * Chi fonde una parte decide prima di fondere se è l'ultima: con due fusioni sovrapposte ciascuna decide prima che
+ * l'altra registri la sua, e la pratica resterebbe aperta con tutto su main (#939). Dopo la fusione si rilegge la
+ * pratica e si rifà il conto (`ultima`, con le parti rilette). PURA.
+ * @returns {'chiusa'|'chiudi'|'aperta'} chiusa = l'ha già chiusa l'altra fusione
+ */
+export function dopoLaFusione({ status = '', ultima = false } = {}) {
+  if (status === 'done') return 'chiusa';
+  return ultima ? 'chiudi' : 'aperta';
 }
 
 /**

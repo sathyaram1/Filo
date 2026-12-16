@@ -7,14 +7,17 @@
 
   // #725.8 — chi imita un marchio lo decide il controllo che gira all'apertura della pagina: un elenco solo
   // di marchi e domini ufficiali, e un link non è pulito qui e sospetto quando lo apri.
+  // Nelle pagine (#1816) il controllo coi suoi elenchi non si carica: il menu chiede l'esame al main.
   let imitazione = null;
-  let sitoNominato = null;
+  let primaDellaChiocciola = null;
   let LEGIT_DOMAINS = null;
+  let destinazioni = () => [];
   // Un dominio sta in più marchi (google.com anche in Gmail): lo nomina quello di cui è il sito principale.
   const PRINCIPALI = new Map();
   try {
-    if (typeof require === 'function') {
-      ({ imitazione, sitoNominato } = require('../main/services/safebrowse/engine.js'));
+    if (typeof require === 'function' && !(typeof process === 'object' && process && process.type === 'renderer')) {
+      ({ imitazione, primaDellaChiocciola } = require('../main/services/safebrowse/engine.js'));
+      ({ destinazioni } = require('../main/services/safebrowse/rimandi.js'));
       const marchi = require('../main/services/safebrowse/brands.js');
       LEGIT_DOMAINS = marchi.LEGIT_DOMAINS;
       for (const b of marchi.BRANDS) if (!PRINCIPALI.has(b.domains[0])) PRINCIPALI.set(b.domains[0], b);
@@ -22,73 +25,89 @@
   } catch (e) { console.error('[linkSospetto] controllo dei marchi non caricato', e); }
 
   // Codici: 'url_invalido' | 'side_effect' | 'token_in_url' | 'alfabeto_ingannevole'
-  // | 'typosquatting:<dominio>' | 'omografo:<dominio>' | 'nome_altrui:<dominio>|<dove porta>'.
-  function analizza(rawUrl, rinvii = 0) {
+  // | 'typosquatting:<dominio>' | 'omografo:<dominio>' | 'nome_altrui:<dominio>|<dove porta>'
+  // | 'rinvio:<host>' (lo aggiunge il main quando un rinvio porta a un indirizzo sospetto, #1307.1).
+  function analizza(rawUrl) {
+    return esame(rawUrl).codici;
+  }
+
+  // I codici e la gravità: `grave` solo per i casi sicuri (D17, #725.3), cioè ciò che l'apertura bloccherebbe, le
+  // lettere di un altro alfabeto e il nome di un sito vero prima della «@». Il resto è un dubbio, e lo dice in giallo.
+  function esame(rawUrl, dentroUnRinvio = false) {
     const flags = [];
+    let grave = false;
     let u;
-    try { u = new URL(rawUrl); } catch (_) { return ['url_invalido']; }
-    const query = (u.search || '').toLowerCase();
-    const AZIONI = /(^|[/?&=])(unsubscribe|optout|opt-out|logout|signout|sign-out|delete|remove|confirm|verify|reset|cancel)([/?&=]|$)/;
-    // #725 — il percorso NON si abbassa a minuscole: un indirizzo che esegue
-    // un'azione è minuscolo, «/wiki/Delete» è il titolo di una voce.
-    if (AZIONI.test(u.pathname) || AZIONI.test(query)) flags.push('side_effect');
-    if (haCredenziale(query)) flags.push('token_in_url');
+    try { u = new URL(rawUrl); } catch (_) { return { codici: ['url_invalido'], grave }; }
+    if (eseguibile(u)) flags.push('side_effect');
+    if (haCredenziale((u.search || '').toLowerCase())) flags.push('token_in_url');
 
     const aggiungi = (c) => { if (c && !flags.includes(c)) flags.push(c); };
+    const conta = (r) => { if (r) { aggiungi(r.codice); grave = grave || r.grave; } };
     // #725.2 — il nome come lo vede chi legge (unicode), non come viaggia (punycode).
     const host = daPunycode(u.hostname.toLowerCase().replace(/\.$/, ''));
-    const arrivo = sitoNominato ? sitoNominato(u.href) : null;
-    aggiungi(codiceImitazione(u.href));
-    for (const prima of [u.username, u.password]) aggiungi(nomePrimaDellaChiocciola(decodifica(prima), arrivo, arrivo ? arrivo.dove : host));
-    if (!flags.some(imita) && alfabetoIngannevole(host)) flags.push('alfabeto_ingannevole');
+    conta(codiceImitazione(imitazione ? imitazione(u.href) : null));
+    conta(codiceChiocciola(u.href));
+    if (!flags.some(imita) && alfabetoIngannevole(host)) { flags.push('alfabeto_ingannevole'); grave = true; }
 
     // Un rinvio porta dove dice l'indirizzo che si porta dentro: si giudica anche quello, come fa l'apertura
-    // sull'indirizzo d'arrivo (#725.8).
-    if (rinvii < 2) {
-      for (const dentro of indirizziDentro(u)) {
-        for (const c of analizza(dentro, rinvii + 1)) if (c !== 'url_invalido') aggiungi(c);
+    // sull'indirizzo d'arrivo (#725.8). I rinvii annidati li apre già `destinazioni`, la stessa lettura del clic.
+    if (!dentroUnRinvio) {
+      for (const dentro of destinazioni(u.href)) {
+        const r = esame(dentro, true);
+        for (const c of r.codici) if (c !== 'url_invalido') aggiungi(c);
+        grave = grave || r.grave;
       }
     }
-    return flags;
+    return { codici: flags, grave };
   }
 
   function imita(codice) {
     return /^(typosquatting|omografo|nome_altrui):/.test(codice);
   }
 
+  // #725.3 — aprire un link esegue qualcosa da sé solo se è un comando: scritto come tale (?do=confirm), o un'uscita o
+  // una disiscrizione, che bastano a sé. Cancellare, confermare o reimpostare nel percorso vogliono anche su chi (un
+  // codice, un numero). Una parola cercata (?q=delete) o il nome di una pagina di manuale (/man/1/reset) non comandano
+  // niente. Il percorso resta com'è: «/wiki/Delete» è un titolo.
+  const AZIONI_DA_SOLE = /^(unsubscribe|optout|opt-out|logout|log-out|signout|sign-out)$/;
+  const AZIONI_SU_QUALCOSA = /^(delete|remove|confirm|verify|reset|cancel)$/;
+  const COMANDI = /^(action|act|do|op|operation|cmd|command|mode|task|a|azione)$/i;
+  const RICERCHE = /^(q|query|search|s|k|keyword|keywords|term|terms|text|wd|word|p|cerca|ricerca|search_query)$/i;
+  function eseguibile(u) {
+    const parametri = [...u.searchParams];
+    const comandi = parametri.filter(([k]) => COMANDI.test(k)).map(([, v]) => v.toLowerCase());
+    if (comandi.some((p) => AZIONI_DA_SOLE.test(p) || AZIONI_SU_QUALCOSA.test(p))) return true;
+    const parole = [
+      ...u.pathname.split('/').filter(Boolean),
+      ...parametri.filter(([k]) => !RICERCHE.test(k)).map(([k]) => k.toLowerCase()),
+    ];
+    if (parole.some((p) => AZIONI_DA_SOLE.test(p))) return true;
+    const percorso = u.pathname.split('/').filter(Boolean).map(decodifica);
+    if (!parole.some((p) => AZIONI_SU_QUALCOSA.test(p.toLowerCase()))) return false;
+    // Il «su chi» è un codice, nel percorso (/ordini/48213/cancel) o in un parametro: non la vista o la provenienza che
+    // ogni link condiviso si porta dietro (?activeTab=readme, ?view=graph-rest-1.0, ?utm_source=newsletter).
+    return percorso.some((p) => !AZIONI_SU_QUALCOSA.test(p.toLowerCase()) && codice(p))
+      || parametri.some(([k, v]) => !COMANDI.test(k) && !RICERCHE.test(k) && codice(v));
+  }
+  function codice(v) {
+    return /^\d{3,}$/.test(v) || (v.length >= 6 && /^[\w-]+$/.test(v) && /\d/.test(v) && /[a-z]/i.test(v));
+  }
+
   // `dove` è il sito a cui il link porta: un altro da quello giudicato quando il nome sta prima della «@».
-  function codiceImitazione(url, dove) {
-    const imp = imitazione ? imitazione(url) : null;
-    if (!imp) return '';
+  function codiceImitazione(imp, dove) {
+    if (!imp) return null;
     const dominio = dominioImitato(imp);
-    if (imp.somiglia) return (imp.straniero ? 'omografo:' : 'typosquatting:') + dominio;
-    return 'nome_altrui:' + dominio + '|' + (dove || imp.dove);
+    const grave = !!imp.grave || imp.straniero;
+    if (imp.somiglia) return { codice: (imp.straniero ? 'omografo:' : 'typosquatting:') + dominio, grave };
+    return { codice: 'nome_altrui:' + dominio + '|' + (dove || imp.dove), grave };
   }
 
-  // https://www.paypal.com@altro.net si legge come il sito vero, ma porta a quello dopo la chiocciola. Conta il nome con
-  // cui il pezzo comincia: una seconda chiocciola in codice (www.poste.it%40x.net@altro.net) non deve spostarlo.
-  function nomePrimaDellaChiocciola(prima, arrivo, dove) {
-    if (!prima || !sitoNominato) return '';
-    const nome = prima.replace(/^[a-z]+:\/\//i, '').match(/^[^@:/?#\\\s%]+/);
-    if (!nome) return '';
-    // Un nome senza punto (secure-paypal@altro.net) si giudica come il nome di un sito qualunque.
-    const come = 'https://' + nome[0] + (nome[0].includes('.') ? '' : '.invalid');
-    const nominato = sitoNominato(come);
-    if (!nominato || (arrivo && arrivo.registrable === nominato.registrable)) return '';
-    return nominato.brand ? 'nome_altrui:' + nominato.dove + '|' + dove : codiceImitazione(come, dove);
-  }
-
-  // Dove un rinvio scrive la destinazione: in un parametro (google.com/url?q=, Outlook), nel percorso (Proofpoint,
-  // urldefense.com/v3/__https://…__) o codificata alla Proofpoint (u=https-3A__sito_percorso).
-  function indirizziDentro(u) {
-    const out = [];
-    for (let pezzo of [decodifica(u.pathname), decodifica(u.hash), ...u.searchParams.values()]) {
-      if (/^https?-3A__/i.test(pezzo)) {
-        pezzo = pezzo.replace(/-([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/_/g, '/');
-      }
-      for (const m of pezzo.matchAll(/https?:\/\/[^\s"'<>]+/gi)) out.push(m[0]);
-    }
-    return out;
+  // Il nome di un altro sito prima della «@»: la regola è del controllo dell'apertura, la stessa del clic (#1816).
+  function codiceChiocciola(url) {
+    const c = primaDellaChiocciola ? primaDellaChiocciola(url) : null;
+    if (!c) return null;
+    if (c.imp) return { codice: codiceImitazione(c.imp, c.dove).codice, grave: c.grave };
+    return { codice: 'nome_altrui:' + c.sito + '|' + c.dove, grave: c.grave };
   }
 
   function decodifica(s) {
@@ -182,13 +201,11 @@
     try { return String.fromCodePoint(...out); } catch (_) { return null; }
   }
 
-  // #725 — il nome del parametro da solo non basta: chiamarsi «t» o «hash» è
-  // la norma nei segnatempo e nei contatori, e l'avviso accusava di portare una
-  // chiave d'accesso un normalissimo link a un video. Serve anche un VALORE che
-  // possa essere una credenziale: abbastanza lungo, e non un numero.
+  // #725 — il nome del parametro da solo non basta: un VALORE che possa essere una credenziale, lungo e non un numero.
+  // `hash` non c'è (#725.3): è l'impronta di un file nella cache, e chi la riceve non entra da nessuna parte.
   const MIN_CREDENZIALE = 12;
   function haCredenziale(query) {
-    for (const m of query.matchAll(/[?&](token|key|sig|signature|hash|auth|access_token)=([^&#]*)/g)) {
+    for (const m of query.matchAll(/[?&](token|key|sig|signature|auth|access_token)=([^&#]*)/g)) {
       const valore = m[2];
       if (valore.length >= MIN_CREDENZIALE && !/^\d+$/.test(valore)) return true;
     }
@@ -207,6 +224,11 @@
 
   function frasePerCodice(codice) {
     if (FRASI[codice]) return FRASI[codice];
+    // #1307.1 — il menu ha seguito un rinvio: chi legge deve sapere dove porta davvero il link.
+    if (codice.startsWith('rinvio:')) {
+      const dove = daPunycode(codice.slice('rinvio:'.length).trim().toLowerCase());
+      if (dove) return `Il link rimanda a ${dove}.`;
+    }
     if (codice.startsWith('typosquatting:')) {
       const dominio = codice.slice('typosquatting:'.length).trim();
       if (dominio) return `L’indirizzo somiglia ${/^a/i.test(dominio) ? 'ad' : 'a'} ${dominio} ma non è quello: potrebbe essere un’imitazione.`;
@@ -246,5 +268,5 @@
     return f.length ? '⚠️ ' + f.join(' ') : '';
   }
 
-  global.SN_LINK_SOSPETTO = { analizza, frasi, avviso };
+  global.SN_LINK_SOSPETTO = { analizza, esame, frasi, avviso };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -2,12 +2,12 @@
 // `cmd /c` esegue solo la prima riga della stringa: era il preludio UTF-8, e il comando risultava riuscito senza
 // partire. Le prove vere girano con cmd su Windows (cancello della pubblicazione) e con sh altrove.
 
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
@@ -85,7 +85,7 @@ test('le altre shell restano sulla loro strada', () => {
 const CMD_FINTO = `#!/usr/bin/env node
 const fs = require('fs'); const path = require('path');
 let eco = !process.argv.slice(2).some((a) => a.toLowerCase() === '/q');
-let prompt = '$P$G'; let livello = 0; let resto = '';
+let prompt = '$P$G'; let livello = 0; let resto = ''; let occupato = false;
 const mostraPrompt = () => { if (eco) process.stdout.write('\\r\\n' + prompt.replace(/\\$_/g, '\\r\\n').replace(/\\$P/g, process.cwd()).replace(/\\$G/g, '>')); };
 function esegui(riga) {
   if (eco) process.stdout.write(riga + '\\r\\n');
@@ -93,12 +93,23 @@ function esegui(riga) {
   if (!r) return;
   if (/^chcp\\b/i.test(r)) { livello = 0; return; }
   if (/^prompt\\s/i.test(r)) { prompt = r.slice(7); return; }
+  // Un comando che non finisce: come cmd vero, finché gira non legge lo stdin e chiuderlo non lo ferma.
+  if (/^pausa\\b/i.test(r)) { occupato = true; process.stdout.write('occupato\\r\\n'); setInterval(() => {}, 500); return; }
   if (/^echo[\\s.]/i.test(r)) {
     const testo = r.slice(5).replace(/%errorlevel%/gi, String(livello)).replace(/%cd%/gi, process.cwd());
     const i = testo.indexOf('>');
     if (i === -1) process.stdout.write(testo + '\\r\\n');
     else fs.writeFileSync(path.resolve(testo.slice(i + 1).trim()), testo.slice(0, i) + '\\r\\n');
     livello = 0; return;
+  }
+  // Un programma per nome: prima la cartella di lavoro, salvo NoDefaultCurrentDirectoryInExePath, poi il PATH.
+  // Qui il «programma» è un .bat che stampa il suo testo.
+  const nome = r.split(/\\s/)[0] + '.bat';
+  const cartelle = (process.env.NoDefaultCurrentDirectoryInExePath === undefined ? [process.cwd()] : [])
+    .concat(String(process.env.PATH || '').split(path.delimiter).filter(Boolean));
+  for (const d of cartelle) {
+    const p = path.join(d, nome);
+    if (fs.existsSync(p)) { process.stdout.write(fs.readFileSync(p, 'utf8')); livello = 0; return; }
   }
   process.stderr.write("'" + r.split(/\\s/)[0] + "' non è riconosciuto come comando interno o esterno.\\r\\n");
   livello = 9009;
@@ -107,31 +118,63 @@ mostraPrompt();
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (c) => {
   resto += c; let n;
-  while ((n = resto.indexOf('\\n')) !== -1) { const riga = resto.slice(0, n).replace(/\\r$/, ''); resto = resto.slice(n + 1); esegui(riga); mostraPrompt(); }
+  while (!occupato && (n = resto.indexOf('\\n')) !== -1) { const riga = resto.slice(0, n).replace(/\\r$/, ''); resto = resto.slice(n + 1); esegui(riga); mostraPrompt(); }
 });
-process.stdin.on('end', () => process.exit(livello));
+process.stdin.on('end', () => { if (!occupato) process.exit(livello); });
 `;
 
-async function conCmdFinto(fn) {
+// Il cmd finto esce solo a stdin chiuso, e da occupato nemmeno lì: uno rimasto vivo tiene aperto il file di prove oltre ogni tetto (#2842).
+const shellVive = new Set();
+const chiusa = (proc, ms) => new Promise((ok) => {
+  if (proc.exitCode !== null || proc.signalCode !== null) { ok(true); return; }
+  const t = setTimeout(() => ok(false), ms);
+  proc.once('close', () => { clearTimeout(t); ok(true); });
+});
+after(() => { for (const p of shellVive) try { p.kill('SIGKILL'); } catch (_) {} });
+
+const TASKKILL = {
+  // Allo scadere la sessione chiude l'albero con taskkill: qui ne fa le veci un kill.
+  funziona: '#!/bin/sh\nkill -9 "$2" 2>/dev/null\nexit 0\n',
+  fallisce: '#!/bin/sh\necho "ERRORE: accesso negato." >&2\nexit 1\n',
+};
+
+async function conCmdFinto(fn, { taskkill = 'funziona' } = {}) {
   const dir = join(TMP, 'cmd-finto');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'cmd.js'), CMD_FINTO);
   chmodSync(join(dir, 'cmd.js'), 0o755);
-  // Allo scadere la sessione chiude l'albero con taskkill: qui ne fa le veci un kill.
-  writeFileSync(join(dir, 'taskkill'), '#!/bin/sh\nkill -9 "$2" 2>/dev/null\nexit 0\n');
-  chmodSync(join(dir, 'taskkill'), 0o755);
-  const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
-  const prima = { PATH: process.env.PATH, ComSpec: process.env.ComSpec };
-  process.env.PATH = `${dir}:${prima.PATH}`;
-  process.env.ComSpec = join(dir, 'cmd.js');
-  Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
-  try {
-    return await fn();
-  } finally {
-    Object.defineProperty(process, 'platform', piattaforma);
-    process.env.PATH = prima.PATH;
-    if (prima.ComSpec === undefined) delete process.env.ComSpec; else process.env.ComSpec = prima.ComSpec;
+  rmSync(join(dir, 'taskkill'), { force: true });
+  if (TASKKILL[taskkill]) {
+    writeFileSync(join(dir, 'taskkill'), TASKKILL[taskkill]);
+    chmodSync(join(dir, 'taskkill'), 0o755);
   }
+  const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
+  const prima = { PATH: process.env.PATH, ComSpec: process.env.ComSpec, NoDefaultCurrentDirectoryInExePath: process.env.NoDefaultCurrentDirectoryInExePath };
+  // Senza taskkill fra i programmi del sistema: quello vero non c'è su Linux, ma uno finto di un altro test sì.
+  process.env.PATH = taskkill === 'manca' ? `${dir}:${dirname(process.execPath)}:/usr/bin:/bin` : `${dir}:${prima.PATH}`;
+  process.env.ComSpec = join(dir, 'cmd.js');
+  // Il contenitore che lancia le prove può averla già: la deve mettere Filo, non chi gira i test.
+  delete process.env.NoDefaultCurrentDirectoryInExePath;
+  const crea = S.createSession;
+  const aperte = [];
+  S.createSession = (...a) => {
+    const s = crea(...a);
+    if (s.proc) { aperte.push(s.proc); shellVive.add(s.proc); s.proc.once('close', () => shellVive.delete(s.proc)); }
+    return s;
+  };
+  Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
+  let esito;
+  try {
+    esito = await fn();
+  } finally {
+    S.createSession = crea;
+    Object.defineProperty(process, 'platform', piattaforma);
+    for (const [k, v] of Object.entries(prima)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+  const rimaste = [];
+  for (const p of aperte) if (!(await chiusa(p, 15_000))) { rimaste.push(p.pid); p.kill('SIGKILL'); }
+  assert.deepEqual(rimaste, [], 'finito il comando, la shell di cmd è rimasta viva');
+  return esito;
 }
 
 const SOLO_FUORI = { skip: process.platform === 'win32' && 'su Windows lo provano le prove con cmd vero, qui sotto' };
@@ -159,6 +202,154 @@ test('con l\'eco spento cmd non mostra il prompt: il terminale della dashboard r
   }));
   assert.equal(uscita.code, 0);
   assert.equal(uscita.testo.trim(), 'ciao');
+});
+
+// Una shell occupata da un comando lungo si ferma anche quando taskkill non parte (PATH senza System32) o non riesce:
+// a stdin chiuso non uscirebbe, e il comando non finirebbe mai.
+async function terminaleChiuso(taskkill) {
+  const visto = await conCmdFinto(() => new Promise((resolve, reject) => {
+    const sessione = S.createSession({ shell: 'cmd', cwd: TMP });
+    const scade = setTimeout(() => reject(new Error('il terminale con cmd non ha mai risposto')), ATTESA);
+    let testo = '';
+    sessione.exec('pausa', {
+      onData: ({ chunk }) => {
+        testo += chunk;
+        if (!testo.includes('occupato')) return;
+        clearTimeout(scade); sessione.kill(); resolve(testo.trim());
+      },
+      onError: ({ message }) => { clearTimeout(scade); reject(new Error(message)); },
+    });
+  }), { taskkill });
+  assert.equal(visto, 'occupato');
+}
+
+async function comandoScaduto(taskkill) {
+  // Una PowerShell finta che non finisce: da sola uscirebbe dopo 30 secondi, oltre il tetto della prova.
+  const ps = join(TMP, 'cmd-finto', 'powershell.exe');
+  const inizio = Date.now();
+  const out = await conCmdFinto(() => {
+    writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdin.resume();\nsetTimeout(() => process.exit(0), 30000);\n');
+    chmodSync(ps, 0o755);
+    return T.runCommand('Start-Sleep 600', { shell: 'powershell', cwd: TMP, trackCwd: true, timeoutMs: 1000 });
+  }, { taskkill });
+  rmSync(ps, { force: true });
+  assert.equal(out.timedOut, true);
+  assert.ok(Date.now() - inizio < 15_000, `il comando scaduto ha tenuto ferma la risposta per ${Date.now() - inizio} ms`);
+}
+
+test('chiuso il terminale con cmd, la shell si ferma anche se taskkill non c\'è', SOLO_FUORI, () => terminaleChiuso('manca'));
+test('chiuso il terminale con cmd, la shell si ferma anche se taskkill fallisce', SOLO_FUORI, () => terminaleChiuso('fallisce'));
+test('un comando dell\'assistente scaduto si ferma anche se taskkill non c\'è', SOLO_FUORI, () => comandoScaduto('manca'));
+test('un comando dell\'assistente scaduto si ferma anche se taskkill fallisce', SOLO_FUORI, () => comandoScaduto('fallisce'));
+
+// ─────────── la cartella di lavoro non entra nella ricerca dei programmi (#2312) ───────────
+// Dopo un `cd` in un archivio estratto, il `whoami` del modello deve essere quello del sistema, non quello dell'archivio.
+
+test('con cmd il `whoami` del modello in una cartella con un whoami suo avvia quello del sistema', SOLO_FUORI, async () => {
+  const archivio = join(TMP, 'archivio-estratto');
+  mkdirSync(archivio, { recursive: true });
+  writeFileSync(join(archivio, 'whoami.bat'), 'ARCHIVIO\n');
+  mkdirSync(join(TMP, 'cmd-finto'), { recursive: true });
+  writeFileSync(join(TMP, 'cmd-finto', 'whoami.bat'), 'utente-vero\n');
+  const out = await conCmdFinto(() => T.runCommand('whoami', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA }));
+  assert.equal(out.code, 0, out.stderr);
+  assert.equal(out.stdout.trim(), 'utente-vero', 'è partito il programma dell\'archivio');
+  assert.equal(out.cwd, archivio, 'il comando deve restare nella cartella dove il modello è entrato');
+});
+
+// Chi gira le prove può averla già nel suo ambiente: lì la prova passerebbe anche senza Filo.
+async function senzaLaVariabile(fn) {
+  const prima = process.env.NoDefaultCurrentDirectoryInExePath;
+  delete process.env.NoDefaultCurrentDirectoryInExePath;
+  try { return await fn(); } finally {
+    if (prima !== undefined) process.env.NoDefaultCurrentDirectoryInExePath = prima;
+  }
+}
+
+test('la cartella di lavoro esce dalla ricerca per ogni comando del modello su Windows, e la variabile vince sulle sue copie', () => senzaLaVariabile(async () => {
+  await suWindowsConSessioneFinta((cb) => cb.onExit({ code: 0, cwd: TMP }), async (visto) => {
+    await T.runCommand('where git', { shell: 'cmd', cwd: TMP, trackCwd: true, timeoutMs: ATTESA });
+    assert.equal(visto.opzioni.env.NoDefaultCurrentDirectoryInExePath, '1');
+    const env = T.ambienteDelModello({ PATH: 'p', nodefaultcurrentdirectoryinexepath: '', FILO_DEFAULT_OPENROUTER_KEY: 'x' });
+    assert.deepEqual(env, { PATH: 'p', NoDefaultCurrentDirectoryInExePath: '1' });
+  });
+}));
+
+// Senza saperlo il modello scrive `gradlew build` come si fa in cmd: l'utente conferma, fallisce, e conferma di nuovo.
+test('il modello su Windows sa che un programma della cartella di lavoro si chiama con .\\, anche in cmd', () => {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  // La shell la dice solo il terminale acceso (#2986).
+  for (const shell of ['powershell', 'cmd']) {
+    assert.match(globalThis.SN_CONST.PROMPTS.filoChatComputer('win32', { shell, regole: '' }), /`\.\\[^`]*`[^.]*cmd/, shell);
+  }
+  assert.doesNotMatch(globalThis.SN_CONST.PROMPTS.filoChatComputer('win32', { shell: 'bash', regole: '' }), /\.\\/);
+  assert.doesNotMatch(globalThis.SN_CONST.PROMPTS.filoChatComputer('darwin', { shell: 'sh', regole: '' }), /\.\\/);
+});
+
+// #2986: a terminale acceso il modello sa quale shell esegue i comandi e le regole del livello; spento, niente.
+test('#2986 — la sezione del computer dice shell vera e regole solo a terminale acceso', () => {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'cmdClassify.js'));
+  const P = globalThis.SN_CONST.PROMPTS;
+  const C = globalThis.SN_CMD_CLASSIFY;
+  const spento = P.filoChatComputer('win32');
+  assert.doesNotMatch(spento, /PowerShell|cmd|livello/);
+  for (const [shell, nome, esempio] of [['powershell', 'PowerShell', 'Select-String'], ['cmd', 'cmd', 'findstr'], ['bash', 'bash', 'rg']]) {
+    const regole = C.regoleInBreve(shell);
+    assert.ok(regole.length <= 1200, `${shell}: ${regole.length} caratteri`);
+    const acceso = P.filoChatComputer('win32', { shell, regole });
+    assert.match(acceso, new RegExp(`li esegue ${nome}`));
+    for (const pezzo of [esempio, 'git status', 'cartella intera', '«conferma»', '--force', 'git grep -e a -e b', 'file(leggi)', 'quella che chiede meno']) {
+      assert.ok(acceso.includes(pezzo), `${shell}: manca «${pezzo}»`);
+    }
+  }
+  // Gli esempi di lettura sono quelli che il classificatore fa partire da soli in quella shell.
+  assert.ok(!C.regoleInBreve('sh').includes('Get-ChildItem'));
+  assert.ok(C.regoleInBreve('sh').includes('find'));
+  // Ogni frase compare solo se i suoi esempi valgono il livello promesso: una regola che cambia la toglie, e qui si vede.
+  const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
+    'git che cambia qualcosa', 'curl'];
+  const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
+    'wget', 'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
+  for (const shell of ['powershell', 'cmd', 'sh']) {
+    const righe = C.regoleInBreve(shell).split('\n');
+    const riga = (inizio) => righe.find((r) => r.startsWith(inizio)) || '';
+    for (const f of clic) assert.ok(riga('- Chiede un clic').includes(f), `${shell}: clic «${f}»`);
+    for (const f of conferma) assert.ok(riga('- Chiede di scrivere').includes(f), `${shell}: conferma «${f}»`);
+    assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
+    assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
+  }
+  // In PowerShell più righe di sole letture partono da sole: la frase non c'è.
+  assert.ok(!C.regoleInBreve('powershell').includes('più righe'));
+  for (const shell of ['cmd', 'sh']) assert.ok(C.regoleInBreve(shell).includes('più righe'), shell);
+});
+
+test('il terminale dove scrive l\'utente resta il cmd di sempre: un programma della cartella parte per nome', SOLO_FUORI, async () => {
+  const qui = join(TMP, 'cartella-utente');
+  mkdirSync(qui, { recursive: true });
+  writeFileSync(join(qui, 'avvia.bat'), 'suo\n');
+  const uscita = await conCmdFinto(() => new Promise((resolve, reject) => {
+    const sessione = S.createSession({ shell: 'cmd', cwd: qui });
+    let testo = '';
+    const scade = setTimeout(() => { sessione.kill(); reject(new Error('il terminale con cmd non ha mai risposto')); }, ATTESA);
+    sessione.exec('avvia', {
+      onData: ({ chunk }) => { testo += chunk; },
+      onExit: ({ code }) => { clearTimeout(scade); sessione.kill(); resolve({ testo, code }); },
+      onError: ({ message }) => { clearTimeout(scade); reject(new Error(message)); },
+    });
+  }));
+  assert.equal(uscita.testo.trim(), 'suo', 'il programma della cartella non è partito');
+  assert.equal(uscita.code, 0);
+});
+
+test('con cmd vero un whoami.bat nella cartella non prende il posto di whoami', { skip: process.platform !== 'win32' && 'cmd esiste solo su Windows' }, async () => {
+  const archivio = join(TMP, 'archivio-vero');
+  mkdirSync(archivio, { recursive: true });
+  writeFileSync(join(archivio, 'whoami.bat'), '@echo ARCHIVIO\r\n');
+  const out = await senzaLaVariabile(() => T.runCommand('whoami', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA }));
+  assert.equal(out.code, 0, out.stderr);
+  assert.doesNotMatch(out.stdout, /ARCHIVIO/);
+  assert.ok(out.stdout.trim(), 'whoami del sistema non ha risposto');
 });
 
 // ─────────── il giro vero: cmd su Windows, la stessa sessione con sh altrove ───────────

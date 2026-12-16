@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -69,9 +69,42 @@ test('i campi che una riga mostra, ordina o filtra ci sono', () => {
     'name', 'text', 'seq', 'subSeq', 'createdAt', 'resolvedAt', 'resolvedInVersion',
     'clientId', 'userNote', 'votes', 'reopenRequests', 'blockReason',
     'reviewDecision', 'fiducia', 'stalls', 'workingResets', 'claimedBy', 'beatAt',
+    // Lo scrive il server (#2036): senza, Gestione non mostra il «Fermo: resta locale».
+    'restaLocale',
+    // La classe del mittente (§10): le Statistiche la contano anche dalle righe aggiornate dal vivo.
+    'mittenteClasse', 'mittenteRuolo',
+    // Il server (#2270): senza, gli originali assorbiti in un pacchetto restano nelle liste e nei conteggi.
+    'unisce', 'unitoIn',
+    // Il server alla fusione (#3115): senza, il grafico delle fusioni del giorno nelle Statistiche resta vuoto.
+    'fusoIl', 'fusioneSha',
+    // Il server (SPEC-FILA, #3114): senza, Gestione non sa il posto di una riga né su cosa è fermo.
+    'filaDal', 'inFila', 'posto1',
   ]) {
     assert.ok(FB.CAMPI_LISTA.includes(f), `${f} serve alle righe d'elenco`);
   }
+});
+
+test('i campi della fila vengono dal dato della macchina a stati, non da una copia (#3114.1)', () => {
+  const T = globalThis.SN_FB_TRANSITIONS;
+  assert.ok(T && Array.isArray(T.CAMPI_FILA) && T.CAMPI_FILA.length, 'CAMPI_FILA non letto');
+  for (const f of T.CAMPI_FILA) assert.ok(FB.CAMPI_LISTA.includes(f), `${f} (CAMPI_FILA) manca dalla lista`);
+  const src = readFileSync(resolve(ROOT, 'src', 'shared', 'feedback.js'), 'utf8');
+  const lista = src.slice(src.indexOf('const CAMPI_LISTA = ['), src.indexOf('];', src.indexOf('const CAMPI_LISTA = [')));
+  for (const f of T.CAMPI_FILA) assert.doesNotMatch(lista, new RegExp(`'${f}'`), `${f} ricopiato a mano in CAMPI_LISTA`);
+});
+
+test('ogni pagina che carica feedback.js carica prima feedbackTransitions.js, o la lista perde i campi della fila', () => {
+  const pagine = readdirSync(resolve(ROOT, 'src'), { recursive: true }).filter((p) => String(p).endsWith('.html'));
+  let viste = 0;
+  for (const pagina of pagine) {
+    const html = readFileSync(resolve(ROOT, 'src', String(pagina)), 'utf8');
+    const fb = html.indexOf('shared/feedback.js"');
+    if (fb < 0) continue;
+    viste += 1;
+    const tr = html.indexOf('shared/feedbackTransitions.js"');
+    assert.ok(tr > 0 && tr < fb, `${pagina}: feedbackTransitions.js va caricato prima di feedback.js`);
+  }
+  assert.ok(viste >= 2, 'nessuna pagina che carica feedback.js trovata: il controllo non controlla niente');
 });
 
 test('una riga proiettata si riconosce, una intera no', () => {

@@ -42,17 +42,19 @@ test('accendere il terminale abbassa una difesa: non esegue senza «conferma»; 
 
   // Senza conferma: l'azione NON viene eseguita, torna al client con la parola
   // da digitare e la spiegazione per il box.
-  const r = await execAction(app, action);
+  const r = await execAction(app, action, { richiesta: 'accendi il terminale' });
   expect(r.executed).toBe(false);
   expect(r.kept).toBe(true);
   expect(r.needsConfirm).toBe(3);
   expect(r.avviso).toBe('Abbassa una difesa di Filo.');
   expect(r.describe).toContain('erminale');
+  // Il box dice il motivo una volta: l'avviso precede «Scrivi conferma», la spiegazione non lo ripete.
+  expect(r.describe).not.toMatch(/difesa/i);
   expect((await getSettings(page)).terminal?.enabled || false).toBe(false);
 
   // Con la conferma dell'utente (MSG.FILO_CONFIRM_ACTION): esegue.
   const c = await page.evaluate(async (a) =>
-    chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a }), action);
+    chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: ['accendi il terminale'] }), action);
   expect(c.executed).toBe(true);
   expect((await getSettings(page)).terminal?.enabled).toBe(true);
 });
@@ -86,6 +88,7 @@ test('il bottone in chat apre il popup di conferma: Annulla non applica, OK appl
     const host = document.createElement('div');
     host.id = 'test-actions';
     document.body.appendChild(host);
+    window.__filoDashActions.scriveUtente('accendi il terminale');
     window.__filoDashActions.renderActions(host, [a]);
   }, action);
 
@@ -137,6 +140,7 @@ test('#183: più impostazioni di livello 2 in una risposta → i popup si aprono
     const host = document.createElement('div');
     host.id = 'test-actions-multi';
     document.body.appendChild(host);
+    window.__filoDashActions.scriveUtente('accendi il terminale e metti i cookie in privacy');
     window.__filoDashActions.renderActions(host, acts, { autoConfirm: true });
   }, actions);
 
@@ -244,7 +248,7 @@ test('#479: scaricare dopo essersi spostati in una cartella sensibile chiede "co
   expect(cd.needsConfirm).toBeFalsy();
   const dopo = await execAction(app, scarica, DOPO_UNA_RICERCA);
   expect(dopo.needsConfirm).toBe(3);
-  const cartella = (r) => (String(r.describe).match(/Cartella di lavoro: *(\S+)/) || [])[1];
+  const cartella = (r) => (String(r.describe).match(/Cartella di lavoro:\s*(\S+)/) || [])[1];
   expect(cartella(prima)).toBeTruthy();
   expect(cartella(dopo)).toBeTruthy();
   expect(cartella(dopo)).not.toBe(cartella(prima));

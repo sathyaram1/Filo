@@ -252,8 +252,7 @@ html, body {
   transform: translateY(-1px);
   box-shadow: var(--sn-shadow);
 }
-.sn-card:focus-visible,
-.sn-cat-tile:focus-visible {
+.sn-card:focus-visible {
   outline: 2px solid var(--sn-accent);
   outline-offset: 2px;
 }
@@ -306,6 +305,13 @@ html, body {
   border-radius: 2px;
 }
 
+.sn-card-ico {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 .sn-card-actions {
   display: flex;
   gap: 6px;
@@ -329,154 +335,12 @@ html, body {
   color: var(--sn-muted);
 }
 
-.sn-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.sn-history-item {
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-  padding: 12px;
-  background: var(--sn-bg);
-}
-
-.sn-history-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  color: var(--sn-muted);
-  margin-bottom: 6px;
-}
-
-.sn-history-meta-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Richiesta servita da un fornitore escluso dalla politica sui modelli. Sta accanto al nome di chi
-   ha servito, perché è quel nome a essere il problema. */
-.sn-history-policy-warn {
-  margin-left: 8px;
-  color: var(--sn-error);
-  font-weight: 600;
-}
-
-/* Quota di testo in ingresso riusata da una richiesta precedente: dato di servizio, discreto accanto
-   al costo, si spiega al passaggio del mouse (pagina consultata di rado). */
-.sn-history-reuse {
-  white-space: nowrap;
-  cursor: help;
-  border-bottom: 1px dotted var(--sn-border);
-}
-
-.sn-history-reuse:hover {
-  color: var(--sn-fg);
-}
-
-/* Tempi del turno: come il riuso, dato di servizio che si spiega al passaggio del mouse. */
-.sn-history-timing {
-  white-space: nowrap;
-  cursor: help;
-  border-bottom: 1px dotted var(--sn-border);
-}
-
-.sn-history-timing:hover {
-  color: var(--sn-fg);
-}
-
-.sn-history-remove {
-  border: none;
-  background: none;
-  color: var(--sn-muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--sn-radius);
-  opacity: 0;
-  transition: opacity calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease, background calc(0.12s * var(--sn-motion, 1)) ease;
-}
-
-.sn-history-item:hover .sn-history-remove,
-.sn-history-remove:focus-visible {
-  opacity: 1;
-}
-
-.sn-history-remove:hover {
-  color: var(--sn-fg);
-  background: var(--sn-hover);
-}
-
-.sn-history-input {
-  font-size: 12px;
-  color: var(--sn-muted);
-  margin-bottom: 6px;
-  white-space: pre-wrap;
-}
-
-.sn-history-output {
-  font-size: 13px;
-  white-space: pre-wrap;
-}
-
 .sn-toolbar {
   display: flex;
   gap: 12px;
   align-items: center;
   margin-top: 8px;
   flex-wrap: wrap;
-}
-
-.sn-cat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.sn-cat-tile {
-  position: relative;
-  cursor: pointer;
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-  overflow: hidden;
-  background: var(--sn-bg);
-  display: flex;
-  flex-direction: column;
-  transition: transform calc(100ms * var(--sn-motion, 1)) ease, box-shadow calc(100ms * var(--sn-motion, 1)) ease;
-}
-.sn-cat-tile:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-shadow);
-}
-.sn-cat-tile-thumb {
-  aspect-ratio: 4 / 3;
-  background: var(--sn-hover);
-  background-size: cover;
-  background-position: center;
-}
-.sn-cat-tile-body {
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.sn-cat-tile-name {
-  font-weight: 600;
-  font-size: 13px;
-}
-.sn-cat-tile-count {
-  font-size: 11px;
-  color: var(--sn-muted);
-  background: var(--sn-hover);
-  padding: 2px 6px;
-  border-radius: 10px;
 }
 
 .sn-back-btn {
@@ -490,31 +354,6 @@ html, body {
    (basato su display:none): ripristinato esplicitamente. */
 .sn-back-btn[hidden] { display: none; }
 .sn-back-btn:hover { color: var(--sn-fg); }
-
-.sn-cat-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-.sn-cat-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-}
-.sn-cat-row input[type="text"] {
-  flex: 1;
-}
-.sn-cat-row .sn-cat-meta {
-  font-size: 11px;
-  color: var(--sn-muted);
-  min-width: 60px;
-  text-align: right;
-}
-.sn-cat-row .sn-cat-meta.sn-cat-warn { color: var(--sn-error); }
 
 .sn-spell-table {
   display: flex;
@@ -571,13 +410,16 @@ html, body {
   margin-top: 12px;
 }
 .sn-spell-add-row:has(#newDictWord),
-section:has(#dictList) .sn-spell-add-row {
+section:has(#dictList) .sn-spell-add-row,
+section:has(#rifiutateList) .sn-spell-add-row {
   grid-template-columns: 1fr auto;
 }
 
+/* Ogni riga è una griglia a sé, intestazione compresa: una colonna `auto` vuota nell'intestazione
+   si stringe a zero e le scritte scivolano sopra i controlli sbagliati. Da qui i pulsanti a misura fissa. */
 .sn-model-row {
   display: grid;
-  grid-template-columns: 120px 150px 1fr auto auto;
+  grid-template-columns: 120px 150px minmax(0, 1fr) 76px 68px;
   gap: 6px;
   align-items: center;
   padding: 6px 8px;
@@ -588,10 +430,12 @@ section:has(#dictList) .sn-spell-add-row {
 }
 .sn-model-row input[type="text"],
 .sn-model-row select { width: 100%; font-size: 12px; }
-/* La colonna in più per il livello di reasoning vale solo nei Modelli predefiniti dell'owner:
-   le righe del registry nelle Opzioni utente restano a cinque colonne. */
+/* Reasoning e ordinamento host valgono solo nei Modelli predefiniti dell'owner. A misura fissa le sette
+   colonne non entravano in una finestra stretta: si stringono tutte, e la stringa del modello ha un minimo. */
 .sn-model-row.sn-model-row-reason {
-  grid-template-columns: 110px 130px 1fr 92px auto auto;
+  grid-template-columns:
+    minmax(84px, 110px) minmax(94px, 130px) minmax(120px, 1fr)
+    minmax(70px, 92px) minmax(108px, 184px) minmax(68px, 76px) minmax(58px, 68px);
 }
 /* Campo "stringa modello": wrapper position:relative perché il popup custom
    (.sn-select-pop) si ancora lì sotto, al posto della datalist nativa. */
@@ -606,15 +450,24 @@ section:has(#dictList) .sn-spell-add-row {
   min-height: 14px;
   margin-top: 2px;
 }
+/* Il bordo resta, trasparente: senza, l'intestazione sarebbe larga due pixel più
+   delle righe e le colonne non cadrebbero nello stesso punto. */
 .sn-model-row-head {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--sn-muted);
   padding: 0 8px;
   margin-bottom: 2px;
+}
+/* Una scritta più larga della sua colonna si stampava sopra quella accanto: chi legge
+   non capiva più quale controllo descrivesse. */
+.sn-model-row-head > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Riga scartata dal salvataggio (nickname mancante o duplicato): messaggio inline, niente alert bloccante. */
@@ -626,6 +479,13 @@ section:has(#dictList) .sn-spell-add-row {
   color: var(--sn-error);
 }
 .sn-model-row-msg:empty { display: none; }
+/* Il produttore del modello può servirlo (#1059): non blocca il salvataggio, ma è la politica che salta. */
+.sn-model-row-warn {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--sn-error);
+}
+.sn-model-row-warn[hidden] { display: none; }
 /* Quando una riga è stata scartata l'indicatore prende il colore d'allerta: un "Salvato" verde
    affermerebbe un salvataggio totale che non c'è stato. */
 .sn-page .sn-saved-indicator.sn-hint-warn { color: var(--sn-error); }
@@ -644,8 +504,23 @@ section:has(#dictList) .sn-spell-add-row {
 .sn-page .sn-saved-indicator.sn-wipe-hint { display: block; margin: 8px 0 0; }
 
 .sn-default-model-row {
-  grid-template-columns: 120px 110px 1fr auto;
+  grid-template-columns: 120px 110px minmax(0, 1fr) 68px;
 }
+
+/* #1346 — una funzione cambiata sopra i predefiniti: il nome, la sua catena, il ritorno; gli avvisi sotto la catena. */
+.sn-scelta-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 4px 0;
+}
+.sn-scelta-row > label { margin: 0; }
+.sn-scelta-row > .sn-chain-warn,
+.sn-scelta-row > .sn-chain-msg,
+.sn-scelta-row > .sn-chain-costo { grid-column: 2 / 3; margin-top: 0; }
+.sn-scelte-add { max-width: 320px; margin: 6px 0 10px; }
+.sn-page .sn-advanced-models[hidden] { display: none; }
 .sn-default-model-cell {
   font-size: 12px;
   overflow: hidden;
@@ -762,8 +637,10 @@ section:has(#dictList) .sn-spell-add-row {
 .sn-chain-opt-nick { font-weight: 600; }
 .sn-chain-opt-label { color: var(--sn-muted); margin-left: 8px; }
 /* Sotto la pillola, non dentro: il modello resta scelto ma la funzione con lui non parte. */
-.sn-chain-warn { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
+.sn-chain-warn, .sn-chain-msg { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
 .sn-chain-warn p { margin: 2px 0 0; }
+/* Un avviso ripete quello che l'utente ha scritto: una riga lunga senza spazi va a capo, non allarga la pagina (#1275). */
+.sn-page [role="alert"], .sn-chain-warn { overflow-wrap: anywhere; }
 /* Il costo di un uso accanto al modello (#819): piccolo e tenue, la spiegazione sta nell'hover. */
 .sn-chain-cost { color: var(--sn-muted); font-size: 11px; white-space: nowrap; padding: 0 4px 0 2px; cursor: help; }
 /* Il campo largo quanto il nome, non quanto `size` (che conta caratteri larghi): lo spazio avanzato fa posto alla
@@ -805,12 +682,42 @@ section:has(#dictList) .sn-spell-add-row {
 .sn-page .sn-cookie-mode-label { font-weight: 600; display: block; }
 .sn-page .sn-cookie-mode-desc { display: block; margin-top: 3px; line-height: 1.5; }
 
+/* I livelli di privacy (#1589): sotto i tre livelli, una riga per le categorie e una per l'incognito. Le categorie sono
+   pastiglie come le scelte dell'intervista: la spunta resta, il bordo d'accento dice quelle che chiedono. */
+.sn-page .sn-privacy-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.sn-page .sn-privacy-categorie { display: flex; flex-wrap: wrap; gap: 6px; }
+.sn-page .sn-privacy-riga > select { width: auto; min-width: 220px; }
+.sn-page .sn-privacy-categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color calc(120ms * var(--sn-motion, 1)) ease, border-color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-page .sn-privacy-categoria:hover { background: var(--sn-hover); }
+.sn-page .sn-privacy-categoria:has(input:checked) { border-color: var(--sn-accent); }
+.sn-page .sn-privacy-categoria:has(input:disabled) { cursor: default; }
+.sn-page .sn-privacy-categoria > input { margin: 0; }
+
 .sn-page .sn-cookie-wl-add > input { flex: 1; }
 .sn-page #cookie-wl-list li,
 .sn-page #cookie-banners-list li,
 .sn-page #cookie-done-list li,
 .sn-page #sec-delicate-campi-list li,
 .sn-page #cookie-accessi-list li,
+.sn-page #cookie-riquadri-list li,
+.sn-page #sec-safebrowse-fidati-list li,
+.sn-page #sec-cat-list li,
+.sn-page .sn-sec-eccezioni-list li,
 .sn-page #sec-perm-list li {
   display: flex;
   align-items: center;
@@ -822,15 +729,31 @@ section:has(#dictList) .sn-spell-add-row {
   margin-bottom: 6px;
   font-size: 13px;
 }
+.sn-page #cookie-wl-list .sn-cookie-wl-nota { display: block; margin-top: 2px; color: var(--sn-error); font-size: 12px; line-height: 1.4; }
 .sn-page #cookie-wl-list li button,
 .sn-page #cookie-banners-list li button,
 .sn-page #cookie-done-list li button,
 .sn-page #sec-delicate-campi-list li button,
 .sn-page #cookie-accessi-list li button,
+.sn-page #cookie-riquadri-list li button,
+.sn-page #sec-safebrowse-fidati-list li button,
+.sn-page #sec-cat-list li button,
+.sn-page .sn-sec-eccezioni-list li button,
 .sn-page #sec-perm-list li button {
   font-size: 12px;
   padding: 2px 8px;
 }
+/* #1813 — le eccezioni per sito stanno sotto l'interruttore che scavalcano. */
+.sn-page .sn-sec-eccezioni { margin: 10px 0 0 24px; }
+.sn-page .sn-sec-eccezioni > .sn-muted { margin-bottom: 6px; }
+.sn-page .sn-sec-eccezioni-list { list-style: none; padding: 0; margin: 0; }
+.sn-page .sn-sec-eccezioni-list .sn-sec-eccezione-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* #984 — una categoria: il nome, sotto come Filo la riconosce; spenta resta in elenco, più chiara. */
+.sn-page #sec-cat-list .sn-cat-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sn-page #sec-cat-list .sn-cat-nota { display: block; margin-top: 2px; color: var(--sn-muted); font-size: 12px; line-height: 1.4; }
+.sn-page #sec-cat-list .sn-cat-nota.sn-cat-errore { color: var(--sn-error); }
+.sn-page #sec-cat-list li.sn-cat-spenta .sn-cat-testo { opacity: .55; }
+.sn-page #sec-cat-list .sn-cat-azioni { display: flex; gap: 6px; flex-shrink: 0; }
 
 /* Il markdown dei modelli (segnalazioni, report) nelle pagine di Gestione: stesso disegno delle risposte in chat. */
 .filo-md { white-space: normal; }
@@ -839,7 +762,8 @@ section:has(#dictList) .sn-spell-add-row {
 .filo-md > :first-child { margin-top: 0; }
 .filo-md h3, .filo-md h4, .filo-md h5, .filo-md h6 { margin: 10px 0 4px 0; font-weight: 600; font-size: 1em; }
 .filo-md strong { font-weight: 600; }
-.filo-md em { font-style: italic; }
+/* Il corsivo di Filo è solo delle spiegazioni al passaggio (#2388): i tag che il browser inclina escono dritti. */
+em, i, cite, dfn, var, address { font-style: normal; }
 .filo-md ul, .filo-md ol { margin: 4px 0 8px 0; padding-left: 22px; }
 .filo-md li { margin: 2px 0; }
 .filo-md code {
@@ -850,6 +774,12 @@ section:has(#dictList) .sn-spell-add-row {
 .filo-md pre code { background: transparent; padding: 0; }
 .filo-md a.filo-md-link { color: var(--sn-accent); text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
 .filo-md a.filo-md-link:hover { text-decoration: none; }
+/* La fonte di una frase (#2383): stesso disegno della chat della home, nel colore del testo secondario. */
+.filo-md .filo-fonte {
+  font-size: 0.8em; color: var(--sn-muted); white-space: nowrap; cursor: pointer;
+  padding: 0 3px; margin: 0 -1px; border-radius: 4px; text-decoration: none;
+}
+.filo-md .filo-fonte:hover, .filo-md .filo-fonte:focus-visible { background: var(--sn-border); outline: none; }
 
 /* Cronologia appunti in Sicurezza (#256): "Rimuovi" sempre visibile, discreto nel colore e non nella
    presenza, perché è una lista che si pota e un tasto nascosto fino all'hover era il problema segnalato. */

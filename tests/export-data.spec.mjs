@@ -10,7 +10,7 @@
 //      zip che contiene i dati realmente presenti nello storage.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';

@@ -36,12 +36,48 @@ test('riletta, la chat dà al modello lo stesso storico di prima', () => {
   const prima = conversazione();
   const dopo = C.cleanChat(JSON.parse(JSON.stringify(C.cleanChat(prima))));
   assert.deepEqual(C.historyFor(dopo), C.historyFor(prima));
+  // Ogni risposta porta la lista che ha mostrato, anche senza parole: il modello la rilegge (#976).
   assert.deepEqual(C.historyFor(dopo), [
     { role: 'user', content: 'draghi rossi' },
-    { role: 'assistant', content: 'Eccone due, guarda [[Shivan Dragon]].' },
+    { role: 'assistant', content: 'Eccone due, guarda [[Shivan Dragon]].', cardIds: ['a', 'b'] },
     { role: 'user', content: 'importa 37 Forest' },
+    { role: 'assistant', content: '', cardIds: ['f'] },
     { role: 'user', content: 'e adesso?' },
   ]);
+});
+
+test('lo storico porta l\'ordine e il titolo della lista, quelli che vede l\'utente', () => {
+  const h = C.historyFor([{ who: 'bot', reply: 'Eccole.', cardIds: ['a', 'b'], sort: 'price', title: 'carte veloci' }]);
+  assert.deepEqual(h, [{ role: 'assistant', content: 'Eccole.', cardIds: ['a', 'b'], sort: 'price', title: 'carte veloci' }]);
+});
+
+// #1372: la bolla riaperta ridisegna il suo filo dell'attesa da qui, quindi si tiene intero; il resto non entra.
+test('il lavoro della risposta si conserva giro per giro, coi pezzi delle righe', () => {
+  const [bot] = C.cleanChat([{
+    who: 'bot', reply: 'Fatto.', attivita: {
+      ms: 4200.7,
+      giri: [
+        { pensiero: 'cerco', nota: '', voci: [
+          { tipo: 'CERCA_CARTE', testo: 'Cercate carte · 2 carte', esito: 'ok', parti: ['Cercate carte · ', { citazione: '2 carte', nuda: true, x: 1 }] },
+          { tipo: 'cerca<script>', testo: 'x', esito: 'ok' },
+          { tipo: 'AGGIUNGI_CARTE', testo: 'Nessuna carta aggiunta', esito: 'boh' },
+        ] },
+        { pensiero: '', nota: '', voci: [] },
+        { pensiero: 'rispondo' },
+      ],
+    },
+  }]);
+  assert.deepEqual(bot.attivita, {
+    ms: 4200,
+    giri: [
+      { pensiero: 'cerco', voci: [
+        { tipo: 'CERCA_CARTE', testo: 'Cercate carte · 2 carte', esito: 'ok', parti: ['Cercate carte · ', { citazione: '2 carte', nuda: true }] },
+        { tipo: 'AGGIUNGI_CARTE', testo: 'Nessuna carta aggiunta', esito: 'ok' },
+      ] },
+      { pensiero: 'rispondo' },
+    ],
+  });
+  assert.equal(C.cleanChat([{ who: 'bot', reply: 'x', attivita: { giri: [] } }])[0].attivita, undefined);
 });
 
 test('una risposta ancora in volo si rilegge come interrotta, mai come «sta pensando»', () => {
@@ -195,4 +231,16 @@ test('una risposta fermata dall\'utente resta fermata, col ragionamento, e si pu
   // Fuori dallo storico per il modello, come una bolla d'errore; e «Riprova» la toglie con la sua domanda.
   assert.deepEqual(C.historyFor(dopo), [{ role: 'user', content: 'draghi rossi' }]);
   assert.deepEqual(C.applyEdit(dopo, { op: 'drop', turn: '', userText: 'draghi rossi' }).list, []);
+});
+
+test('il tasto per la pagina dove si rimedia resta riaprendo la chat, coi soli campi che la scelgono (#1344.1)', () => {
+  const [errore, parziale, sporco] = C.cleanChat([
+    { who: 'bot', error: 'Per attivare Filo serve un codice d\'invito.', rimedio: { code: 'NO_API_KEY', keyRefused: false } },
+    { who: 'bot', reply: 'Motivo: …', cardIds: ['a'], retryable: true, rimedio: { code: 'NO_ALLOWED_HOST', reason: 'crediti', url: 'https://altrove.test' } },
+    { who: 'bot', reply: 'ok', rimedio: { code: '<img onerror=x>', maxTokens: 'tanti', finishReason: 'length' } },
+  ]);
+  assert.deepEqual(errore.rimedio, { code: 'NO_API_KEY' });
+  assert.deepEqual(parziale.rimedio, { code: 'NO_ALLOWED_HOST', reason: 'crediti' });
+  assert.deepEqual(sporco.rimedio, { finishReason: 'length' });
+  assert.equal(C.cleanChat([{ who: 'bot', reply: 'ok', rimedio: 'crediti' }])[0].rimedio, undefined);
 });

@@ -4,9 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
+require('../../src/shared/limiteSettimanale.js');
 require('../../src/shared/wallet.js');
 require('../../src/shared/chatErrors.js');
 const W = globalThis.SN_WALLET;
@@ -25,7 +27,7 @@ test('402 è «crediti finiti», in tutte le forme in cui arriva; 429 e 500 no',
 test('402 in chat diventa una frase che dice cosa fare, senza il codice nudo', () => {
   const e = Object.assign(new Error('OpenRouter 402: {"error":{"message":"Insufficient credits"}}'), { status: 402, provider: 'openrouter' });
   const out = CE.friendly(e);
-  assert.match(out, /crediti/i);
+  assert.match(out, /limite di questa settimana\. Si riparte/i);
   assert.match(out, /chiave OpenRouter/i);
   assert.ok(!/402/.test(out), `il codice HTTP è passato: ${out}`);
   assert.ok(!/Insufficient/.test(out), `il messaggio grezzo è passato: ${out}`);
@@ -61,20 +63,93 @@ test('la riga del registro ha SOLO i campi del contratto, nell\'ordine, con tipi
   assert.equal(W.usageRow({ pseudonym: 'p', costUsd: 'boh' }).costUsd, 0);
 });
 
-test('il messaggio di crediti finiti distingue chiave di Filo e chiave propria', () => {
+// #3147: col limite settimanale il registro d'uso non si scrive più. Un'app di prima riceve il rifiuto delle regole e
+// scarta la riga, senza ritentarla per sempre.
+test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura, e l\'app tratta il rifiuto come una riga scartata', () => {
+  const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
+  const inizio = regole.indexOf('match /wallet-usage/{id}');
+  const blocco = regole.slice(inizio, regole.indexOf('}', inizio + 'match /wallet-usage/{id}'.length));
+  assert.match(blocco, /allow write: if false;/);
+  assert.doesNotMatch(blocco, /allow (create|update)/);
+  assert.equal(W.rifiutoDellaRigaUso(403, '{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}'), true);
+  assert.match(regole, /match \/wallet-attesa\/\{uid\} \{\s*allow read, write: if false;/, 'la lista d\'attesa la tocca solo il server');
+});
+
+test('una riga che il server rifiuta non ferma le altre: il lotto si divide finché resta sola (#1601)', async () => {
+  const righe = ['a', 'b', 'CATTIVA', 'c', 'd'].map((id) => ({ id }));
+  const visti = [];
+  const commit = async (lotto) => {
+    visti.push(lotto.map((r) => r.id));
+    return lotto.some((r) => r.id === 'CATTIVA') ? { ok: false, motivo: '403: Missing or insufficient permissions.' } : { ok: true };
+  };
+  const esito = await W.scriviIsolando(righe, commit);
+  assert.deepEqual(esito.scritte.map((r) => r.id), ['a', 'b', 'c', 'd'], 'le buone passano, nell\'ordine');
+  assert.deepEqual(esito.rifiutate.map((x) => x.riga.id), ['CATTIVA']);
+  assert.match(esito.rifiutate[0].motivo, /403/);
+  assert.deepEqual(esito.rimaste, []);
+  assert.equal(esito.errore, null);
+  assert.ok(visti.length <= 7, `troppi commit: ${JSON.stringify(visti)}`);
+
+  const tutteCattive = await W.scriviIsolando(righe, async () => ({ ok: false, motivo: 'no' }));
+  assert.equal(tutteCattive.rifiutate.length, righe.length);
+  assert.equal(tutteCattive.scritte.length, 0);
+
+  assert.deepEqual(await W.scriviIsolando([], commit), { scritte: [], rifiutate: [], rimaste: [], errore: null });
+});
+
+test('rifiuto della riga o guasto: la regola che dice no sì, la chiave API ruotata o la rete no', () => {
+  const regola = '{ "error": { "code": 403, "message": "Missing or insufficient permissions.", "status": "PERMISSION_DENIED" } }';
+  assert.equal(W.rifiutoDellaRigaUso(403, regola), true);
+  assert.equal(W.rifiutoDellaRigaUso(400, '{ "error": { "code": 400, "message": "Invalid value at \'writes[0].update.fields[1].value\'", "status": "INVALID_ARGUMENT" } }'), true);
+  assert.equal(W.rifiutoDellaRigaUso(400, '{ "error": { "code": 400, "message": "API key not valid. Please pass a valid API key.", "status": "INVALID_ARGUMENT" } }'), false);
+  assert.equal(W.rifiutoDellaRigaUso(403, '{ "error": { "code": 403, "message": "Requests to this API firestore.googleapis.com method google.firestore.v1.Firestore.Commit are blocked.", "status": "PERMISSION_DENIED", "details": [{ "reason": "API_KEY_SERVICE_BLOCKED" }] } }'), false);
+  for (const st of [401, 404, 429, 500, 503]) assert.equal(W.rifiutoDellaRigaUso(st, regola), false, `${st}`);
+});
+
+test('un guasto passeggero a metà ferma gli invii e tiene tutto ciò che non è passato, nell\'ordine', async () => {
+  const righe = ['a', 'CATTIVA', 'b', 'c'].map((id) => ({ id }));
+  let n = 0;
+  const commit = async (lotto) => {
+    n += 1;
+    if (n === 4) throw new Error('fetch failed');
+    return lotto.some((r) => r.id === 'CATTIVA') ? { ok: false, motivo: '403' } : { ok: true };
+  };
+  const esito = await W.scriviIsolando(righe, commit);
+  const contate = [...esito.scritte, ...esito.rifiutate.map((x) => x.riga), ...esito.rimaste].map((r) => r.id).sort();
+  assert.deepEqual(contate, ['CATTIVA', 'a', 'b', 'c'], 'nessuna riga persa né doppia');
+  assert.match(String(esito.errore && esito.errore.message), /fetch failed/);
+  assert.ok(esito.rimaste.length > 0);
+  const ordine = righe.map((r) => r.id).filter((id) => esito.rimaste.some((r) => r.id === id));
+  assert.deepEqual(esito.rimaste.map((r) => r.id), ordine);
+});
+
+test('la riga della pagina Crediti sui consumi non registrati: numero, motivo, singolare e plurale', () => {
+  assert.equal(W.registroScartateTesto(null), '');
+  assert.equal(W.registroScartateTesto({ rifiutata: 0 }), '');
+  assert.equal(W.registroScartateTesto({ rifiutata: 1 }), 'Un consumo non è stato registrato: rifiutato dal server.');
+  assert.equal(W.registroScartateTesto({ altra_identita: 3 }), '3 consumi non sono stati registrati: di un portafoglio di prima.');
+  const misto = W.registroScartateTesto({ rifiutata: 1, altra_identita: 2, coda_piena: 4, ignoto: 9 });
+  assert.equal(misto, '7 consumi non sono stati registrati: 1 rifiutato dal server, 2 di un portafoglio di prima, 4 persi perché ce n\'erano troppi in attesa.');
+});
+
+test('il messaggio del 402 distingue chiave di Filo (limite della settimana) e chiave propria (#3148)', () => {
   assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /tua chiave OpenRouter/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /togli la chiave/);
-  const mine = W.outOfCreditsMessage({ dailyCredits: 100 });
-  assert.match(mine, /crediti di Filo sono finiti/);
-  assert.match(mine, /100/);
-  assert.match(W.outOfCreditsMessage({}), /domani/);
+  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /toglila/);
+  const mine = W.outOfCreditsMessage({ ora: Date.parse('2026-12-15T10:00:00Z') });
+  assert.match(mine, /^hai raggiunto il limite di questa settimana\. Si riparte \S+\./);
+  assert.doesNotMatch(mine, /crediti|domani/);
 });
 
 test('ogni esito del server ha una frase; uno sconosciuto cade su quella generica', () => {
-  for (const s of ['ok', 'invalid_code', 'code_used', 'own_code', 'already_in', 'invites_exhausted', 'global_cap', 'missing_exchange_rate', 'not_configured', 'provider_error', 'internal', 'not_reachable']) {
+  for (const s of ['ok', 'invalid_code', 'code_used', 'own_code', 'already_in', 'invites_exhausted', 'global_cap', 'missing_exchange_rate', 'not_configured', 'provider_error', 'internal', 'not_reachable', 'inviter_not_linked', 'network_cap']) {
     assert.ok(W.redeemMessage(s).length > 10, s);
   }
   assert.equal(W.redeemMessage('boh'), W.REDEEM_MESSAGES.internal);
+});
+
+test('troppe chiavi nuove nel mese (#1520): il rifiuto del server si dice, non cade su «qualcosa è andato storto»', () => {
+  assert.notEqual(W.redeemMessage('too_many_reissues'), W.REDEEM_MESSAGES.internal);
+  assert.match(W.redeemMessage('too_many_reissues'), /chiavi nuove/);
 });
 
 // Un invito vale per più persone: un rifiuto per posti finiti non si racconta
@@ -100,26 +175,14 @@ test('il codice si estrae da quello che si incolla: riga intera, spazi, minuscol
   assert.equal(W.extractCode(''), '');
 });
 
-// #1138: il conteggio locale non passa al portafoglio, e la frase non lo nomina
-// qualunque cosa il server rimandi (un server ancora col tetto vecchio compreso).
-test('la frase del riscatto riuscito dice solo i crediti d’ingresso, mai quelli di prima', () => {
-  const casi = [
-    { migrated: 0, localRequested: 0, cutReason: null },
-    { migrated: 0, localRequested: 1000, cutReason: 'migrate_cap' },
-    { migrated: 0, localRequested: 300, cutReason: 'global_cap' },
-    { migrated: 0, localRequested: 12000 },
-    { migrated: 1010, localRequested: 1010, cutReason: null },
-    { migrated: 952, localRequested: 1500, cutReason: 'global_cap' },
-  ];
-  for (const c of casi) {
-    const frase = W.redeemOkMessage({ entryCredits: 5000, ...c });
-    assert.equal(frase, 'Invito riscattato: hai 5.000 crediti d’ingresso.', JSON.stringify(c));
-    assert.doesNotMatch(frase, /avevi|nessuno|oltre|posto|1\.000|1\.010|12\.000|300|952/);
+// #3148: il riscatto riuscito dice che Filo è pronto, mai una cifra, qualunque cosa il server rimandi.
+test('la frase del riscatto riuscito dice che Filo è pronto, senza cifre né crediti', () => {
+  for (const c of [{}, { entryCredits: 5000 }, { migrated: 952, localRequested: 1500, cutReason: 'global_cap' }]) {
+    const frase = W.redeemOkMessage(c);
+    assert.equal(frase, 'Invito riscattato: Filo è pronto.', JSON.stringify(c));
+    assert.doesNotMatch(frase, /credit|\d/);
   }
-  // Senza il numero d'ingresso: la frase di sempre, senza cifre.
-  assert.equal(W.redeemOkMessage({ entryCredits: 0, migrated: 0, localRequested: 1000 }), W.REDEEM_MESSAGES.ok);
   assert.equal(W.redeemOkMessage(), W.REDEEM_MESSAGES.ok);
-  assert.match(W.redeemOkMessage({ entryCredits: 12345 }), /12\.345 crediti d’ingresso/);
 });
 
 // ── Link d'invito (#651) ────────────────────────────────────────────────────
@@ -347,8 +410,8 @@ test('un invito si legge a posti: «entrati N su M», e i vecchi valgono un post
 
 test('un codice storto non arriva nemmeno al server: lo dice la frase', () => {
   assert.match(W.redeemMessage('bad_code'), /otto caratteri/);
-  assert.match(W.entryNoticeText({ credits: 5000 }), /5\.000 crediti/);
-  assert.match(W.entryNoticeText({}), /crediti sono pronti/);
+  assert.equal(W.entryNoticeText({ credits: 5000 }), 'L’invito ha funzionato: Filo è pronto.');
+  assert.equal(W.entryNoticeText({}), W.entryNoticeText({ credits: 5000 }));
 });
 
 // #652 — i movimenti del portafoglio. Il `why` che arriva dal server è un
@@ -366,46 +429,24 @@ test('un movimento del portafoglio si legge in italiano, anche con l’id attacc
   assert.equal(W.grantLabel(null), 'Crediti ricevuti');
 });
 
-// #652 — le sette manopole della pagina dell'owner. La tabella sta qui perché
-// la usano sia la pagina (per disegnare i campi) sia il main (per rifiutare un
-// numero storto prima di scriverlo): se divergessero, il main accetterebbe
-// quello che la pagina rifiuta.
-test('le manopole dei crediti sono otto, hanno un nome e limiti sensati', () => {
-  assert.equal(W.OWNER_KNOBS.length, 8);
-  assert.deepEqual(W.OWNER_KNOB_KEYS, [
-    'entryCredits', 'dailyCredits', 'invitesPerUser', 'invitesMaxUses', 'invitesRemaining',
-    'maxGrantCredits', 'rewardFeedbackSent', 'rewardFeedbackClosed',
-  ]);
-  for (const k of W.OWNER_KNOBS) {
-    assert.ok(k.etichetta && k.etichetta.length > 2, `${k.chiave}: serve un nome leggibile`);
-    assert.ok(k.aiuto && k.aiuto.length > 10, `${k.chiave}: serve una spiegazione`);
-    assert.ok(Number.isInteger(k.min) && k.min >= 0, `${k.chiave}: niente valori negativi`);
-    assert.ok(k.max > k.min, `${k.chiave}: il tetto deve stare sopra il minimo`);
+// #1120 — chi trova il tetto per rete deve sapere quando riprovare, coi numeri del server, e che il codice resta buono.
+test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in cui riprovare', () => {
+  const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const ieri = new Date(2026, 9, 21, 9, 0).getTime();
+  const domani = new Date(2026, 9, 22, 8, 30).toISOString();
+  const f = W.redeemMessage('network_cap', { status: 'network_cap', reopensAt: domani, cap: 3, hours: 24 });
+  assert.equal(f, W.networkCapMessage({ reopensAt: domani, cap: 3, hours: 24 }));
+  const g = W.networkCapMessage({ reopensAt: domani, cap: 3, hours: 24 }, ieri);
+  assert.equal(g, `Da questa connessione sono già entrate 3 persone nelle ultime 24 ore. Il tuo codice resta valido, riprova domani dopo le ${ora(domani)}.`);
+  const oggi = new Date(2026, 9, 21, 17, 5).toISOString();
+  assert.match(W.networkCapMessage({ reopensAt: oggi, cap: 1, hours: 1 }, ieri), new RegExp(`è già entrata una persona nell’ultima ora\\. .* riprova dopo le ${ora(oggi)}\\.$`));
+  const fra3 = new Date(2026, 9, 24, 10, 0).toISOString();
+  assert.match(W.networkCapMessage({ reopensAt: fra3, cap: 3, hours: 24 }, ieri), /riprova da sabato 24 ottobre alle 10:00\.$/);
+  for (const storto of [{}, { reopensAt: 'mai' }, null, undefined]) {
+    assert.equal(W.redeemMessage('network_cap', storto), W.REDEEM_MESSAGES.network_cap, JSON.stringify(storto));
   }
-  // Un invito per zero persone non è un invito: quella manopola parte da 1.
-  assert.equal(W.knobOf('invitesMaxUses').min, 1);
-  assert.equal(W.knobOf('non-esiste'), null);
-  // #854 — gli ingressi con invito si possono chiudere (zero) e aprire a molti: il tetto ferma un errore di
-  // battitura, non un lancio.
-  const ingressi = W.knobOf('invitesRemaining');
-  assert.equal(ingressi.etichetta, 'Ingressi con invito rimasti');
-  assert.equal(ingressi.aiuto, 'Quante persone possono ancora entrare con un invito, in tutto. A zero nessun invito funziona più.');
-  assert.equal(ingressi.min, 0);
-  assert.ok(ingressi.max >= 1000000);
-});
-
-// #854 — il main rifà il controllo della pagina con la stessa tabella: un numero storto per gli ingressi
-// non arriva a config/credits nemmeno se la pagina venisse saltata.
-test('gli ingressi con invito si rifiutano come le altre manopole: negativi, decimali e parole no', () => {
-  require('../../src/shared/campoNumero.js');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const k = W.knobOf('invitesRemaining');
-  const regole = { min: k.min, max: k.max, intero: true, etichetta: k.etichetta };
-  assert.deepEqual(CN.controlla('20', regole), { ok: true, valore: 20 });
-  assert.deepEqual(CN.controlla('0', regole), { ok: true, valore: 0 });
-  assert.equal(CN.controlla('-1', regole).testo, 'Ingressi con invito rimasti: non può essere negativo.');
-  assert.equal(CN.controlla('2,5', regole).testo, 'Ingressi con invito rimasti: un numero intero, senza virgola.');
-  assert.equal(CN.controlla('venti', regole).testo, 'Ingressi con invito rimasti: ci vuole un numero.');
+  assert.match(W.REDEEM_MESSAGES.network_cap, /resta valido/);
+  assert.match(W.redeemMessage('inviter_not_linked'), /Google/);
 });
 
 // ── #816: le cifre dette fuori dalla pagina Crediti ─────────────────────────
@@ -462,4 +503,42 @@ test('il clic sull\'invito dal preload delle pagine usa il messaggio giusto', as
   const preload = readFileSync(new URL('../../src/preload/page-preload.js', import.meta.url), 'utf8');
   assert.ok(globalThis.SN_MSG.MSG.WALLET_INVITE_OPEN, 'il messaggio esiste');
   assert.ok(preload.includes(`type: '${globalThis.SN_MSG.MSG.WALLET_INVITE_OPEN}'`), 'il preload lo chiama col suo nome');
+});
+
+// #1077 — il server paga al più N premi d'invio al giorno (UTC) per portafoglio: il messaggio d'invio non
+// promette un premio oltre il tetto. Contano i premi già arrivati oggi più gli invii di oggi ancora senza premio.
+test('premio d\'invio: oltre il tetto del giorno non si promette, e la frase dice perché', () => {
+  const ORA = Date.parse('2026-10-06T19:00:00Z');
+  const oggi = (h) => `2026-10-06T${String(h).padStart(2, '0')}:00:00.000Z`;
+  const arrivati = (n) => Array.from({ length: n }, (_, i) => ({ at: oggi(8 + i), credits: 10, why: `feedback_sent:f${i}` }));
+  assert.deepEqual(W.premioInvio({ grants: arrivati(4), perDay: 5, now: ORA }), { esaurito: false, perDay: 5 });
+  assert.deepEqual(W.premioInvio({ grants: arrivati(5), perDay: 5, now: ORA }), { esaurito: true, perDay: 5 });
+  // Gli invii il cui premio non è ancora arrivato contano; quelli già pagati non contano due volte.
+  const invii = [{ id: 'f2', at: ORA - 3000 }, { id: 'n1', at: ORA - 2000 }, { id: 'n2', at: ORA - 1000 }];
+  assert.equal(W.premioInvio({ grants: arrivati(3), perDay: 5, invii, now: ORA }).esaurito, true, '3 pagati + 2 in attesa');
+  assert.equal(W.premioInvio({ grants: arrivati(3), perDay: 6, invii, now: ORA }).esaurito, false, 'f2 è già fra i pagati');
+  assert.equal(W.premioInvio({ grants: arrivati(3), perDay: 5, invii: [{ at: ORA - 1000 }, { id: '', at: ORA - 500 }], now: ORA }).esaurito, true, 'un invio senza id conta come in attesa');
+  // Ieri non conta, né i premi che non sono d'invio.
+  const ieri = [
+    ...Array.from({ length: 5 }, (_, i) => ({ at: '2026-10-05T10:00:00.000Z', credits: 10, why: `feedback_sent:v${i}` })),
+    { at: oggi(3), credits: 100, why: 'daily' }, { at: oggi(4), credits: 50, why: 'feedback_closed:x' }, null,
+  ];
+  assert.equal(W.premioInvio({ grants: ieri, perDay: 5, invii: [{ id: 'y', at: Date.parse('2026-10-05T23:00:00Z') }, null], now: ORA }).esaurito, false);
+  // Senza tetto noto (server vecchio, stato mai letto) non si nega niente.
+  for (const perDay of [undefined, null, 'cinque', -1, 2.5]) {
+    assert.deepEqual(W.premioInvio({ grants: arrivati(9), perDay, now: ORA }), { esaurito: false, perDay: null }, String(perDay));
+  }
+  // Tetto a zero: nessun invio paga.
+  assert.equal(W.premioInvio({ grants: [], perDay: 0, now: ORA }).esaurito, true);
+  assert.equal(W.premioInvioEsauritoTesto(5), 'Il premio vale per i primi 5 feedback del giorno. Questo non ne riceve.');
+  assert.equal(W.premioInvioEsauritoTesto(1), 'Il premio vale solo per il primo feedback del giorno. Questo non ne riceve.');
+  assert.equal(W.premioInvioEsauritoTesto(0), 'Per ora i feedback inviati non ricevono premi.');
+});
+
+// #3148 — la chat risponde dal manifesto: le segnalazioni non hanno più premi, e il manifesto non deve prometterne.
+test('il manifesto delle capacità non promette premi per le segnalazioni', () => {
+  require('../../src/shared/capabilities.js');
+  const C = globalThis.SN_CAPABILITIES;
+  for (const id of ['credits', 'feedback']) assert.doesNotMatch(C.get(id).desc, /premi|ricompens/i, id);
+  assert.match(C.get('feedback').desc, /ti ringrazia/);
 });

@@ -1,5 +1,5 @@
 // Unit test dell'handler di import/export testuale e dell'import via chat
-// (src/main/services/handlers/scryfall.js, DECK-BUILDER-SPEC.md §11). Stesso
+// (src/main/services/handlers/scryfall.js, docs/DECK-BUILDER-SPEC.md §11). Stesso
 // harness di tests/unit/testDefaultModel.test.mjs: si registra l'handler con
 // `on`/`ctx` finti e si stubbano SN_SCRYFALL/SN_DECK_STORE — niente rete, niente
 // Electron. Copre il percorso reale (main→handler→modello) che gli unit test di
@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { chiamateDaiCampi } from '../helpers/mazziFinti.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -17,8 +18,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 require(join(__dirname, '..', '..', 'src', 'shared', 'constants.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'messages.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'decks.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'chatErrors.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'scryfallQuery.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'deckImportExport.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'deckChat.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
 
 const { MSG } = globalThis.SN_MSG;
 const Decks = globalThis.SN_DECKS;
@@ -43,22 +47,37 @@ globalThis.SN_SCRYFALL = {
   search: async () => ({ cards: [], hasMore: false, query: '' }),
 };
 
-// Store in-memory: get/put/list, come deckStore.js reale ma senza disco.
+// Store in-memory: get/put/edit/list, come deckStore.js reale ma senza disco.
 const db = new Map();
 globalThis.SN_DECK_STORE = {
   get: async (id) => db.get(id) || null,
   put: async (deck) => { db.set(deck.id, deck); return deck; },
+  edit: async (id, fn) => {
+    const d = db.get(id);
+    if (!d) return null;
+    const next = fn(d);
+    if (next !== d) db.set(id, next);
+    return next;
+  },
   list: async () => [...db.values()],
 };
 
+// Cosa decide il modello, coi campi di una volta: il primo giro li chiama come strumenti, quello dopo gli esiti scrive.
 let aiReply = '{}';
 const registerScryfall = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'handlers', 'scryfall.js'));
 const handlers = new Map();
 registerScryfall((type, fn) => handlers.set(type, fn), {
   MSG,
-  handleAIRequest: async () => ({ text: aiReply }),
+  handleAIRequest: async (args) => {
+    const j = JSON.parse(aiReply);
+    const msgs = (args.payload && args.payload.messages) || [];
+    if ((msgs[msgs.length - 1] || {}).role === 'tool') return { text: j.reply || '', toolCalls: [] };
+    const toolCalls = chiamateDaiCampi(j).map((c, i) => ({ id: `c${i}`, name: c.name, arguments: JSON.stringify(c.args) }));
+    return { text: toolCalls.length ? '' : (j.reply || ''), toolCalls };
+  },
 });
-const call = (type, msg) => handlers.get(type)(msg);
+// Dalla pagina dei Mazzi: la chat risponde solo alle superfici di Filo.
+const call = (type, msg) => handlers.get(type)(msg, {}, 'filo://decks/decks.html');
 
 function seedDeck() {
   const d = Decks.newDeck({ nome: 'Test' });

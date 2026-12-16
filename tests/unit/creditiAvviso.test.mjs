@@ -152,10 +152,10 @@ test('i rimedi: modelli più economici per le funzioni che consumano, automatich
       { azione: A.FILO_CHAT, crediti: 200, prompt: 200000, completion: 20000 },
       { azione: A.EXPLAIN, tag: CA.ANTICIPATA, crediti: 40, prompt: 40000, completion: 8000 },
       { azione: A.FILO_TAB_SUMMARY, crediti: 30, prompt: 30000, completion: 3000 },
-      { azione: A.SPELLCHECK_WORD, crediti: 30, prompt: 30000, completion: 3000 },
+      { azione: A.SPELLCHECK_SEMANTIC, crediti: 30, prompt: 30000, completion: 3000 },
     ],
   });
-  const impostazioni = { spiegaAnticipata: { enabled: true }, riassuntoSchede: { enabled: true }, featureFlags: { spellcheck: false, categorize: false }, autoArchive: { enabled: true }, nomiSensati: { scaricamenti: false } };
+  const impostazioni = { spiegaAnticipata: { enabled: true }, riassuntoSchede: { enabled: true }, featureFlags: { spellcheck: false, spellcheckContext: false, categorize: false }, correttore: { modelloErrori: false }, autoArchive: { enabled: true }, nomiSensati: { scaricamenti: false } };
   const lista = CA.rimedi({
     diario, oggi: OGGI, perGiorno: 300, quota: 100, prossima: { quando: 'stanotte verso le 2:00' },
     config: config(), impostazioni,
@@ -239,9 +239,9 @@ test('RIMEDIO_CREDITI: la chat applica e rimette i rimedi coi pulsanti, costo 1 
   require('../../src/shared/i18n.js');
   require('../../src/shared/actionLevels.js');
   require('../../src/shared/actionTools.js');
-  const def = globalThis.SN_ACTION_TOOLS.definitions({ sistema: 'win32' }).find((d) => d.function.name === 'RIMEDIO_CREDITI');
-  assert.ok(def, 'strumento RIMEDIO_CREDITI assente');
-  const p = def.function.parameters.properties;
+  const def = globalThis.SN_ACTION_TOOLS.TOOLS.RIMEDIO_CREDITI;
+  assert.deepEqual(def.via, ['impostazioni', 'crediti']);
+  const p = def.properties;
   assert.deepEqual(p.operazione.enum, ['applica', 'annulla', 'elenca']);
   assert.deepEqual(p.rimedio.enum, ['modello', 'automatiche']);
   const L = globalThis.SN_ACTION_LEVELS;

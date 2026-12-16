@@ -1,4 +1,4 @@
-// Chat del banco di lavoro di un mazzo (DECK-BUILDER-SPEC.md §3.2): cosa di una bolla si conserva e come si
+// Chat del banco di lavoro di un mazzo (docs/DECK-BUILDER-SPEC.md §3.2): cosa di una bolla si conserva e come si
 // rilegge. Logica pura: l'I/O sta in src/main/services/deckChats.js. Prove: tests/unit/deckChat.test.mjs.
 
 (function (global) {
@@ -36,6 +36,50 @@
     return Object.keys(out).length ? out : null;
   }
 
+  // Dove si toglie l'ostacolo che la bolla nomina: solo i campi da cui SN_CHAT_ERRORS ricava la pagina, così il tasto
+  // resta anche riaprendo la chat e nessun indirizzo viaggia nel salvataggio.
+  function rimedioDi(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const out = {};
+    if (/^[A-Z_]{1,40}$/.test(str(v.code))) out.code = v.code;
+    if (v.keyRefused === true) out.keyRefused = true;
+    if (v.reason === 'crediti') out.reason = 'crediti';
+    const n = Math.floor(Number(v.maxTokens));
+    if (n > 0) out.maxTokens = n;
+    if (/^[a-z_]{1,20}$/.test(str(v.finishReason))) out.finishReason = v.finishReason;
+    return Object.keys(out).length ? out : null;
+  }
+
+  // Il lavoro di una risposta, giro per giro (#1372): il pensiero, la nota scritta fra un giro e l'altro e le azioni con
+  // il loro esito. Riaprendo la chat la bolla ridisegna da qui il suo filo dell'attesa.
+  const TIPO_AZIONE = /^[A-Z_]{1,40}$/;
+  function attivitaDi(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const giri = (Array.isArray(v.giri) ? v.giri : []).map((x) => {
+      if (!x || typeof x !== 'object') return null;
+      const voci = (Array.isArray(x.voci) ? x.voci : [])
+        .filter((a) => a && TIPO_AZIONE.test(str(a.tipo)))
+        .map((a) => {
+          // I pezzi della riga: le parole di Filo come testo, un nome che non è suo nel suo riquadro (#2648).
+          const parti = (Array.isArray(a.parti) ? a.parti : [])
+            .map((p) => (typeof p === 'string' ? p
+              : (p && typeof p.citazione === 'string' ? { citazione: p.citazione, ...(p.nuda === true ? { nuda: true } : {}) } : null)))
+            .filter((p) => p !== null);
+          return {
+            tipo: a.tipo, testo: str(a.testo), esito: a.esito === 'fallita' ? 'fallita' : 'ok',
+            ...(parti.some((p) => typeof p !== 'string') ? { parti } : {}),
+          };
+        });
+      const pensiero = str(x.pensiero);
+      const nota = str(x.nota);
+      if (!pensiero && !nota && !voci.length) return null;
+      return { ...(pensiero ? { pensiero } : {}), ...(nota ? { nota } : {}), ...(voci.length ? { voci } : {}) };
+    }).filter(Boolean);
+    if (!giri.length) return null;
+    const ms = Math.floor(Number(v.ms));
+    return { giri, ...(ms >= 0 ? { ms } : {}) };
+  }
+
   // Solo DATI: lo stato di vista (lista aperta, ragionamento aperto, «già aggiunte» che si ricava dal mazzo di
   // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta (§3.3). Il turno
   // (`turn`) è l'identità di una risposta: chi la completa, la riprova o ne salva i nomi la ritrova da lì. Una
@@ -50,14 +94,19 @@
     const out = { who: 'bot' };
     const turn = str(m.turn);
     if (turn) out.turn = turn;
+    // Il ragionamento in un pezzo solo è delle bolle salvate prima del filo dell'attesa: si rilegge, non si scrive più.
     const reasoning = str(m.reasoning);
     if (reasoning) out.reasoning = reasoning;
+    const attivita = attivitaDi(m.attivita);
+    if (attivita) out.attivita = attivita;
     const names = nameMap(m.nameIds);
     if (names) out.nameIds = names;
     if (m.pending && turn) { out.pending = true; return out; }
     if (m.pending || m.interrupted) { out.interrupted = true; return out; }
     // Fermata dall'utente (#792): resta detta così, col suo Riprova, anche riaprendo la chat.
     if (m.stopped === true) { out.stopped = true; return out; }
+    const rimedio = rimedioDi(m.rimedio);
+    if (rimedio) out.rimedio = rimedio;
     if (m.error) { out.error = str(m.error) || 'nessuna risposta'; return out; }
     const reply = str(m.reply);
     if (reply) out.reply = reply;
@@ -189,13 +238,21 @@
     return count === 1 ? `1 risultato: ${what}` : `${count} ${what}`;
   }
 
-  // Lo storico per il modello: domande e risposte scritte, niente bolle d'errore o interrotte.
+  // Lo storico per il modello: domande e risposte scritte, niente bolle d'errore o interrotte. Una risposta porta la
+  // lista che ha mostrato, col suo ordine: il main la scrive al modello come la vede l'utente (#976).
   function historyFor(msgs) {
     return (msgs || [])
-      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && m.reply)))
-      .map((m) => (m.who === 'user'
-        ? { role: 'user', content: m.text }
-        : { role: 'assistant', content: m.reply }));
+      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && (m.reply || idList(m.cardIds).length))))
+      .map((m) => {
+        if (m.who === 'user') return { role: 'user', content: m.text };
+        const ids = idList(m.cardIds);
+        if (!ids.length) return { role: 'assistant', content: m.reply };
+        return {
+          role: 'assistant', content: str(m.reply), cardIds: ids,
+          ...(SORTS.includes(m.sort) && m.sort !== SORTS[0] ? { sort: m.sort } : {}),
+          ...(str(m.title) ? { title: str(m.title) } : {}),
+        };
+      });
   }
 
   // Le carte che la chat mostra o cita, dalla bolla più recente: è l'ordine in cui servono a chi guarda.

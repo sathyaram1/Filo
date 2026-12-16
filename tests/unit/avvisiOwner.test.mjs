@@ -51,7 +51,7 @@ test('il tetto: niente sotto l’80%, un marcatore oltre l’80% e due oltre il 
   assert.deepEqual(caso(W.avvisiOwner(vista({ dati: 79999 })), 'tetto').marcatori, []);
   const ottanta = caso(W.avvisiOwner(vista({ dati: 87000 })), 'tetto');
   assert.deepEqual(ottanta.marcatori, ['tetto:80']);
-  assert.equal(ottanta.testo, "I crediti regalati sono all'87% del tetto, 87.000 su 100.000. Alza il tetto nella pagina Inviti e utenti, o il server rifiuterà la quota del giorno e i nuovi ingressi.");
+  assert.equal(ottanta.testo, "I crediti regalati sono all'87% del tetto, 87.000 su 100.000. Alza il tetto in Gestione, sezione Utenti, o il server rifiuterà la quota del giorno e i nuovi ingressi.");
   const novanta = caso(W.avvisiOwner(vista({ dati: 96000 })), 'tetto');
   assert.deepEqual(novanta.marcatori, ['tetto:80', 'tetto:95']);
   assert.match(novanta.testo, /^I crediti regalati sono al 96% del tetto, 96\.000 su 100\.000\./);
@@ -64,7 +64,7 @@ test('tetto raggiunto o superato, e tetto a zero: il testo dice che i rifiuti ci
   for (const v of [vista({ dati: 100000 }), vista({ dati: 120000 }), vista({ dati: 0, tetto: 0 })]) {
     const t = caso(W.avvisiOwner(v), 'tetto');
     assert.deepEqual(t.marcatori, ['tetto:80', 'tetto:95']);
-    assert.match(t.testo, /^I crediti regalati hanno raggiunto il tetto, .*\. Il server rifiuta la quota del giorno e i nuovi ingressi finché non alzi il tetto nella pagina Inviti e utenti\.$/);
+    assert.match(t.testo, /^I crediti regalati hanno raggiunto il tetto, .*\. Il server rifiuta la quota del giorno e i nuovi ingressi finché non alzi il tetto in Gestione, sezione Utenti\.$/);
   }
 });
 
@@ -72,7 +72,7 @@ test('gli ingressi con invito: oltre due niente, due o meno un avviso col numero
   assert.deepEqual(caso(W.avvisiOwner(vista({ inviti: 3 })), 'inviti').marcatori, []);
   const due = caso(W.avvisiOwner(vista({ inviti: 2 })), 'inviti');
   assert.deepEqual(due.marcatori, ['inviti:2']);
-  assert.equal(due.testo, 'Restano 2 ingressi con invito, poi chi riceve un invito non riesce più a entrare. Aggiungine nella pagina Inviti e utenti.');
+  assert.equal(due.testo, 'Restano 2 ingressi con invito, poi chi riceve un invito non riesce più a entrare. Aggiungine in Gestione, sezione Utenti.');
   assert.match(caso(W.avvisiOwner(vista({ inviti: 1 })), 'inviti').testo, /^Resta 1 ingresso con invito,/);
   assert.match(caso(W.avvisiOwner(vista({ inviti: 0 })), 'inviti').testo, /^Gli ingressi con invito sono finiti/);
   assert.deepEqual(caso(W.avvisiOwner(vista({ inviti: 0 })), 'inviti').marcatori, ['inviti:2']);
@@ -82,19 +82,56 @@ test('la giornaliera che ha rifiutato delle quote, e lo scarto della riconciliaz
   assert.deepEqual(caso(W.avvisiOwner(vista({ rifiutate: 0 })), 'giornaliera').marcatori, []);
   const g = caso(W.avvisiOwner(vista({ rifiutate: 3 })), 'giornaliera');
   assert.deepEqual(g.marcatori, ['giornaliera:rifiuti']);
-  assert.equal(g.testo, "L'ultima quota del giorno non è arrivata a 3 persone perché il tetto dei crediti elargibili era pieno. Alza il tetto nella pagina Inviti e utenti.");
+  assert.equal(g.testo, "L'ultima quota del giorno non è arrivata a 3 persone perché il tetto dei crediti elargibili era pieno. Alza il tetto in Gestione, sezione Utenti.");
   assert.match(caso(W.avvisiOwner(vista({ rifiutate: 1 })), 'giornaliera').testo, /a 1 persona perché/);
 
   assert.deepEqual(caso(W.avvisiOwner(vista()), 'scarto').marcatori, []);
   const s = caso(W.avvisiOwner(vista({ segnati: ['bbbb000000000002', 'aaaa000000000001'] })), 'scarto');
   assert.deepEqual(s.marcatori, ['scarto:aaaa000000000001', 'scarto:bbbb000000000002']);
-  assert.equal(s.testo, "La riconciliazione ha trovato uno scarto su 2 portafogli (aaaa000000000001, bbbb000000000002). Qualcuno consuma senza scrivere il registro d'uso, e trovi le righe segnate nella pagina Inviti e utenti.");
+  assert.equal(s.testo, "La riconciliazione ha trovato uno scarto su 2 portafogli (aaaa000000000001, bbbb000000000002). Qualcuno consuma senza scrivere il registro d'uso, e trovi le righe segnate in Gestione, sezione Utenti.");
   const tanti = caso(W.avvisiOwner(vista({ segnati: ['aaaa000000000001', 'bbbb000000000002', 'cccc000000000003', 'dddd000000000004', 'eeee000000000005'] })), 'scarto');
   assert.match(tanti.testo, /su 5 portafogli \(aaaa000000000001, bbbb000000000002, cccc000000000003 e altri 2\)/);
   // Senza le righe per persona vale il conto del riassunto.
   const soloRiassunto = caso(W.avvisiOwner({ reconcile: { summary: { flagged: 1 } } }), 'scarto');
   assert.deepEqual(soloRiassunto.marcatori, ['scarto:?']);
-  assert.match(soloRiassunto.testo, /su 1 portafoglio\. Qualcuno consuma/);
+  // Il riassunto non dice perché (#1520): la frase non indovina il motivo.
+  assert.equal(soloRiassunto.testo, 'La riconciliazione ha segnato 1 portafoglio. Trovi le righe segnate in Gestione, sezione Utenti.');
+});
+
+test('un uso fuori politica si dice col suo motivo, anche su un portafoglio già segnato per lo scarto (#1520)', () => {
+  const con = (reconcile) => caso(W.avvisiOwner({ users: [{ pseudonym: 'aaaa000000000001', reconcile }] }), 'scarto');
+  const scarto = con({ flagged: true, driftUsd: 0.4 });
+  const fuori = con({ flagged: true, driftUsd: 0, reasons: ['off_policy'], offPolicy: [{ model: 'openai/gpt-5', provider: 'Azure', usd: 1, violation: 'model' }] });
+  assert.deepEqual(fuori.marcatori, ['scarto:aaaa000000000001:off_policy']);
+  assert.equal(fuori.testo, 'La riconciliazione ha segnato 1 portafoglio (aaaa000000000001): la chiave dei crediti ha pagato modelli o fornitori fuori dalla politica sui modelli. Trovi le righe segnate in Gestione, sezione Utenti.');
+  const entrambi = con({ flagged: true, driftUsd: 0.4, reasons: ['unrecorded', 'off_policy'] });
+  assert.deepEqual(entrambi.marcatori, ['scarto:aaaa000000000001', 'scarto:aaaa000000000001:off_policy']);
+  const piano = W.avvisiOwnerPiano(scarto.marcatori, [entrambi]);
+  assert.deepEqual(piano.scrivi.map((c) => c.caso), ['scarto'], 'il motivo nuovo scrive una carta nuova');
+  const eccesso = con({ flagged: true, driftUsd: -1, reasons: ['excess_rows'] });
+  assert.match(eccesso.testo, /: il registro d'uso conta più di quanto il router ha fatto pagare\./);
+});
+
+test('i motivi di un segno coi loro dollari, e il consumo del router che non si è letto non è zero (#1520)', () => {
+  assert.deepEqual(W.motiviScarto({ flagged: false, driftUsd: 3 }), []);
+  assert.deepEqual(W.motiviScarto({ flagged: true, driftUsd: 0.42 }), [{ chiave: 'unrecorded', testo: 'non registrato', usd: 0.42 }]);
+  assert.deepEqual(W.motiviScarto({ flagged: true, driftUsd: -1, reasons: ['excess_rows'] }), [{ chiave: 'excess_rows', testo: 'righe in eccesso', usd: 1 }]);
+  const fuori = W.motiviScarto({ flagged: true, reasons: ['off_policy'], offPolicy: [
+    { model: 'openai/gpt-5', provider: 'Azure', usd: 1, violation: 'model' },
+    { model: 'deepseek/deepseek-v4-pro', provider: 'DeepSeek', usd: 0.5, violation: 'excluded' },
+    { model: 'deepseek/deepseek-v4-pro', provider: 'DeepInfra', usd: 9, violation: '' },
+  ] });
+  assert.deepEqual(fuori, [{ chiave: 'off_policy', testo: 'fuori politica', usd: 1.5 }]);
+  assert.deepEqual(W.motiviScarto({ flagged: true, reasons: ['nuovo'] }), [{ chiave: 'nuovo', testo: 'segnato', usd: null }]);
+  assert.deepEqual(W.consumoRouter(undefined), { letto: false, errore: '', righe: [] });
+  assert.equal(W.consumoRouter({ error: 'HTTP 401' }).errore, 'HTTP 401');
+  const r = W.consumoRouter({ rows: [
+    { model: 'deepseek/deepseek-v4-pro', provider: 'DeepInfra', usd: 0.2, requests: 4 },
+    { model: 'openai/gpt-5', provider: 'Azure', usd: 1, requests: 2, violation: 'model' },
+    { model: '', provider: 'X', usd: 5 },
+  ] });
+  assert.equal(r.letto, true);
+  assert.deepEqual(r.righe.map((x) => [x.model, x.fuori]), [['openai/gpt-5', 'modello fuori politica'], ['deepseek/deepseek-v4-pro', '']]);
 });
 
 test('quello che la vista non dice non è un caso, e una vista che non c’è non dà avvisi', () => {
@@ -116,7 +153,7 @@ test('la sequenza della segnalazione: 85% una carta, riletta uguale nessuna in p
   assert.equal(prima.kind, 'alert');
   assert.deepEqual(prima.action, {
     tipo: 'crediti-owner', caso: 'tetto', marcatori: ['tetto:80'], titolo: 'Tetto dei regali',
-    apri: 'filo://credits/owner.html', etichetta: 'Apri Inviti e utenti',
+    apri: 'filo://manage/manage.html#utenti', etichetta: 'Apri Inviti e utenti',
   });
   assert.match(prima.text, /all'85% del tetto/);
 

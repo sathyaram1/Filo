@@ -63,11 +63,26 @@ una distanza.
 
 **Un nome a una lettera avvisa, il blocco vuole un secondo segnale** (#728, e
 decisione dell'owner su #725.8). Sui marchi corti vale per tutti (`pcloud.com`,
-`posteo.de`, `posten.no`, `mail.com`), sui lunghi per quelli segnati
+`posten.no`, `appel.fr`), sui lunghi per quelli segnati
 `unaLetteraAvvisa`, che hanno vicini veri (`bancobpi.pt`): avviso che si chiude,
 e pagina piena solo con dominio giovane, certificato non valido o password
 chiesta. Queste regole sono il ripiego: le eccezioni a mano per i siti vicini a
 un marchio non si aggiungono, la classificazione principale passa a Jev (#890).
+Sul tasto destro il tono segue lo stesso giudizio (D17, #725.3): rosso solo
+per i casi sicuri (ciò che l'apertura bloccherebbe, un altro alfabeto, il nome
+di un sito vero prima della «@»), giallo per i dubbi.
+
+**I siti che tutti visitano non sono sosia** (#1304). Al posto delle eccezioni
+una per una c'è l'elenco dei siti più visitati (Chrome UX Report, CC BY 4.0,
+`src/vendor/siti-piu-visitati/`, rigenerato da
+`scripts/aggiorna-piu-visitati.mjs`): un sito in elenco non prende l'avviso per
+il marchio che ha nel nome, da nessuna delle tre strade. Restano il marchio
+scritto con lettere finte (`goog1e3111.com` è fra i più visitati) e il
+sottoindirizzo, che sceglie chi ci pubblica. Un registro di secondo livello che
+la Public Suffix List non elenca (`com.be`) non entra, o esenterebbe ogni sito
+sotto di lui; il sito vero lì sotto (`amazon.com.be`) sta fra gli indirizzi del
+marchio e si trova per host. Gli indirizzi ufficiali che l'elenco non copre
+(account GitHub, blog, sottodomini di SharePoint) si scrivono nel marchio.
 
 **Il nome c'è, ma chi comanda è un altro.** Le imitazioni più comuni non
 sbagliano una lettera: portano il nome vero intero davanti a un altro dominio
@@ -77,6 +92,14 @@ un altro alfabeto (`раураl`, che nel link viaggia come `xn--…`). Il confr
 va fatto sul nome come lo legge chi guarda (punycode decodificato, lettere
 confondibili ricondotte alle latine), e la frase dice dove il link porta
 davvero.
+
+**Un falso allarme già respinto non si ripete.** Chi ha detto «è il sito che
+volevo» una volta non deve ridirlo a ogni scheda: un sì ripetuto all'infinito
+insegna a confermare senza leggere (#967, team.com scambiato per Steam). Il
+«Continua» del sospetto mette il sito fra quelli di cui l'utente si fida, per
+sempre e in un elenco che vede e svuota (Sicurezza); il «confermo» del
+pericoloso resta della scheda, e la fiducia non tace mai il pericoloso. Regole
+in `src/main/tabs/tabSafebrowse.js`, prove in `tests/unit/sitiFidati.test.mjs`.
 
 **Ogni frase ipotizza, nessuna afferma.** Il controllo guarda l'indirizzo, non
 il sito: «potrebbe essere un'imitazione» si può dire, «chi lo riceve entra al

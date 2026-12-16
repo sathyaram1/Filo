@@ -17,6 +17,9 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createRequire } from 'node:module';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA } from './helpers/avvisoSito.mjs';
+import { serviSiti, chiudiLaRete } from './helpers/reteChiusa.mjs';
+import { aspettaGriglia, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -136,57 +139,6 @@ test('chiave GSB condivisa: quando è impostata raggiunge il motore per TUTTI (s
   expect(active.on).toBe(true);
 });
 
-// L'avviso sta in una vista sopra la scheda (#813.5), non nella pagina: qui la si trova, si guarda cosa copre e si
-// scrive come scrive la tastiera vera, nel webContents che ha il fuoco.
-async function vistaAvviso(app, ms = 8000) {
-  const fine = Date.now() + ms;
-  while (Date.now() < fine) {
-    const p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avviso-sito.html'); } catch (_) { return false; } });
-    if (p) return p;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('la vista dell\'avviso non è nata');
-}
-
-function copertura(app) {
-  return app.evaluate(({ BrowserWindow, webContents }) => {
-    for (const w of BrowserWindow.getAllWindows()) {
-      const tm = w._filoTabs;
-      if (!tm) continue;
-      const tab = tm.tabs.find((t) => t.id === tm.activeId);
-      const v = tm.avvisoSito.vista;
-      const figli = w.contentView.children;
-      const vb = v ? v.getBounds() : null;
-      const tb = tab.view.getBounds();
-      const col = webContents.getFocusedWebContents();
-      let tastiera = 'altro';
-      if (v && col === v.webContents) tastiera = 'avviso';
-      else if (col === tab.view.webContents) tastiera = 'pagina';
-      return {
-        coperta: tm.avvisoSito.coperta() === tab,
-        sopra: !!v && figli.indexOf(v) > figli.indexOf(tab.view),
-        stessiBordi: !!vb && vb.x === tb.x && vb.y === tb.y && vb.width === tb.width && vb.height === tb.height && tb.width > 0,
-        tastiera,
-      };
-    }
-    return null;
-  });
-}
-
-async function scriviDallaTastiera(app, testo) {
-  await app.evaluate(({ webContents }, t) => {
-    const wc = webContents.getFocusedWebContents();
-    if (!wc) throw new Error('nessun webContents ha la tastiera');
-    for (const ch of t) {
-      const tasto = ch === '\r' ? 'Return' : ch;
-      wc.sendInputEvent({ type: 'keyDown', keyCode: tasto });
-      wc.sendInputEvent({ type: 'char', keyCode: ch });
-      wc.sendInputEvent({ type: 'keyUp', keyCode: tasto });
-    }
-  }, testo);
-}
-
-const COPERTA = { coperta: true, sopra: true, stessiBordi: true, tastiera: 'avviso' };
 const SEGNALATO = 'Sito segnalato come pericoloso';
 
 test('interstitial "pericoloso": copre la pagina e si toglie solo con "confermo" → Procedi', async ({ app, shell }) => {
@@ -308,22 +260,17 @@ for (const [cosa, a, b] of [
 // modulo Google chiede la password in un campo di testo. Pagine servite intercettando https; il giudice fa ciò che
 // il suo prompt chiede, cioè sospetta una pagina ospitata che chiede password o pagamento.
 async function servi(app, pagine) {
-  await app.evaluate(async ({ session, net }, pg) => {
-    try { session.defaultSession.protocol.unhandle('https'); } catch (_) {}
-    session.defaultSession.protocol.handle('https', (req) => {
-      const u = new URL(req.url);
-      const html = pg[u.hostname + u.pathname] || pg[u.hostname];
-      if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      return net.fetch(req, { bypassCustomProtocolHandlers: true });
-    });
+  await serviSiti(app, pagine, { schemi: ['https'] });
+  await app.evaluate(async () => {
     globalThis.SN_SAFEBROWSE.setProviders({
       sandbox: null,
       llm: async (meta) => (meta.hostedOn && (meta.hasPassword || meta.hasPayment)
         ? { suspicious: true, reasonKey: 'hosted_credentials', reason: null, confidence: 'high' } : { suspicious: false, reason: null }),
     });
-  }, pagine);
+  });
 }
 
+// `host`: il nome del sito, o l'indirizzo intero quando più schede mostrano lo stesso sito.
 async function livelloScheda(app, host, ms = 9000) {
   const fine = Date.now() + ms;
   let l = null;
@@ -331,7 +278,10 @@ async function livelloScheda(app, host, ms = 9000) {
     l = await app.evaluate(({ BrowserWindow }, h) => {
       for (const w of BrowserWindow.getAllWindows()) {
         for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
-          try { if (new URL(t.view.webContents.getURL()).hostname === h) return t.sbLevel || null; } catch (_) {}
+          try {
+            const u = t.view.webContents.getURL();
+            if (new URL(u).hostname === h || u === h) return t.sbLevel || null;
+          } catch (_) {}
         }
       }
       return null;
@@ -387,6 +337,71 @@ test('modulo Google: la password chiesta in un campo di testo fa comparire l\'av
       + '<button>Invia</button></form>',
   });
   await openTab('https://docs.google.com/forms/d/e/1FAIpQL/viewform');
+  expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
+});
+
+// #731 — un codice OTP chiesto in un modulo ospitato è una credenziale: parte il giudizio, compare l'avviso. Con la sola
+// email il modulo resta senza avviso e senza giudizio.
+test('modulo Google: il codice OTP chiesto in un campo di testo fa partire il giudizio e l\'avviso', async ({ app, openTab }) => {
+  const modulo = (id, domande) => `<h1>Verifica il tuo conto</h1><form>${domande.map((d, i) => `<span id="${id}${i}">${d}</span>`
+    + `<input type="text" aria-labelledby="${id}${i}">`).join('')}<button>Invia</button></form>`;
+  await servi(app, {
+    'docs.google.com/forms/d/e/1FAIpQLotp/viewform': modulo('o', ['Email', 'Codice OTP ricevuto via SMS']),
+    'docs.google.com/forms/d/e/1FAIpQLmail/viewform': modulo('m', ['Email', 'Nome']),
+  });
+  await app.evaluate(() => {
+    globalThis.__giudizi731 = [];
+    globalThis.SN_SAFEBROWSE.setProviders({
+      llm: async (meta) => {
+        globalThis.__giudizi731.push({ host: meta.host, hasPassword: meta.hasPassword });
+        return meta.hostedOn && meta.hasPassword ? { suspicious: true, reasonKey: 'hosted_credentials', reason: null, confidence: 'high' } : { suspicious: false, reason: null };
+      },
+    });
+  });
+  const soloEmail = 'https://docs.google.com/forms/d/e/1FAIpQLmail/viewform';
+  const conOtp = 'https://docs.google.com/forms/d/e/1FAIpQLotp/viewform';
+  await openTab(soloEmail);
+  await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
+  expect(await livelloScheda(app, soloEmail, 3000)).toBe('safe');
+  expect(await app.evaluate(() => globalThis.__giudizi731.length)).toBe(0);
+
+  await openTab(conOtp);
+  expect(await livelloScheda(app, conOtp)).toBe('sospetto');
+  expect(await app.evaluate(() => globalThis.__giudizi731)).toContainEqual({ host: 'docs.google.com', hasPassword: true });
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByRole('heading', { name: 'Pagina pubblicata da un utente' })).toBeVisible({ timeout: 8_000 });
+});
+
+// #1403.8 — la stessa pagina in russo, e in cinese dentro il riquadro di Google Sites: l'etichetta non latina conta.
+test('modulo Google in russo: la password chiesta in un campo di testo fa comparire l\'avviso', async ({ app, openTab }) => {
+  await servi(app, {
+    'docs.google.com/forms/d/e/1FAIpQLru/viewform': '<h1>Проверка почтового ящика</h1><form>'
+      + '<span id="i1">Электронная почта</span><input type="text" aria-labelledby="i1">'
+      + '<span id="i5">Пароль</span><input type="text" aria-labelledby="i5">'
+      + '<button>Отправить</button></form>',
+  });
+  await openTab('https://docs.google.com/forms/d/e/1FAIpQLru/viewform');
+  expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
+});
+
+test('Google Sites in cinese: il campo di testo «密码» nel riquadro incorporato fa comparire l\'avviso', async ({ app, openTab }) => {
+  await servi(app, {
+    'sites.google.com/view/mail-zh': '<h1>邮箱验证</h1>'
+      + '<iframe src="https://5678-atari-embeds.googleusercontent.com/embeds/zh/inner.html" width="500" height="300"></iframe>',
+    '5678-atari-embeds.googleusercontent.com': '<form><input type="text" placeholder="邮箱"><input type="text" placeholder="请输入密码"><button>登录</button></form>',
+  });
+  await openTab('https://sites.google.com/view/mail-zh');
+  expect(await livelloScheda(app, 'sites.google.com')).toBe('sospetto');
+});
+
+test('modulo Google in persiano: la password chiesta in un campo di testo fa comparire l\'avviso', async ({ app, openTab }) => {
+  await servi(app, {
+    'docs.google.com/forms/d/e/1FAIpQLfa/viewform': '<h1>تأیید حساب ایمیل</h1><form>'
+      + '<span id="i1">ایمیل</span><input type="text" aria-labelledby="i1">'
+      + '<span id="i5">گذرواژه</span><input type="text" aria-labelledby="i5">'
+      + '<button>ارسال</button></form>',
+  });
+  await openTab('https://docs.google.com/forms/d/e/1FAIpQLfa/viewform');
   expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
 });
 
@@ -514,7 +529,8 @@ test('Safe Browsing: una pagina in lista mostra l\'avviso, e a Google arrivano s
 // Una pagina che non finisce di caricarsi (#813.1): il modulo è già a schermo, lo script dopo non arriva mai. Il server
 // tiene aperto lo script finché la prova non lo chiude, e la scheda si apre senza aspettare il DOMContentLoaded.
 async function serviInCaricamento(app, pagine, providers) {
-  await app.evaluate(async ({ session, net }, { pg, gsbListed, ospitate }) => {
+  await chiudiLaRete(app);
+  await app.evaluate(async ({ session }, { pg, gsbListed, ospitate }) => {
     globalThis.__sbLenti = [];
     const risposta = (req) => {
       const u = new URL(req.url);
@@ -528,7 +544,7 @@ async function serviInCaricamento(app, pagine, providers) {
         return new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } });
       }
       if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      return net.fetch(req, { bypassCustomProtocolHandlers: true });
+      return globalThis.__reteChiusa.resto(req);
     };
     for (const s of ['http', 'https']) {
       try { session.defaultSession.protocol.unhandle(s); } catch (_) {}
@@ -780,15 +796,19 @@ for (const [nome, js] of [
   });
 }
 
-test('i tasti del browser valgono anche dall\'avviso, che segue la scheda: Ctrl+T, il ritorno, Ctrl+W', async ({ app, shell }) => {
+// Il sito segnalato, poi Ctrl+T dalla tastiera dell'avviso: la scheda nuova (la home, che si sta ancora caricando) è
+// davanti e ha la tastiera. `torna` riporta davanti la scheda del sito, `tasto` preme dove sta la tastiera.
+async function sitoEPoiCtrlT(app, shell) {
   await serviInCaricamento(app, { 'conto-schede.com/login': MODULO }, { gsbListed: true });
   await apriSenzaAspettare(app, shell, 'https://conto-schede.com/login');
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
+  // La home che si sta caricando non ha ancora un indirizzo nel suo webContents: vale quello della scheda.
   const schede = () => app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    return { n: tm.tabs.length, attiva: tm.tabs.find((t) => t.id === tm.activeId).view.webContents.getURL() };
+    const url = (t) => t.view.webContents.getURL() || t.url || '';
+    return { n: tm.tabs.length, attiva: url(tm.tabs.find((t) => t.id === tm.activeId)), sito: tm.tabs.some((t) => /conto-schede/.test(url(t))) };
   });
   const prima = (await schede()).n;
   const tasto = (key, mod) => app.evaluate(({ webContents }, { key, mod }) => {
@@ -801,16 +821,40 @@ test('i tasti del browser valgono anche dall\'avviso, che segue la scheda: Ctrl+
   // Sulla scheda nuova l'avviso non c'è e la tastiera è sua.
   await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
   await expect.poll(async () => (await copertura(app)).tastiera).toBe('pagina');
-  // Tornati sulla scheda del sito, l'avviso la copre di nuovo e si riprende la tastiera.
-  await app.evaluate(({ BrowserWindow }) => {
+  const torna = () => app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     tm.activate(tm.tabs.find((t) => /conto-schede/.test(t.view.webContents.getURL())).id);
   });
+  return { schede, prima, tasto, torna };
+}
+
+test('i tasti del browser valgono anche dall\'avviso, che segue la scheda: Ctrl+T, il ritorno, Ctrl+W', async ({ app, shell }) => {
+  const { schede, prima, tasto, torna } = await sitoEPoiCtrlT(app, shell);
+  // Tornati sulla scheda del sito, l'avviso la copre di nuovo e si riprende la tastiera.
+  await torna();
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
   await tasto('W', 'control');
   await expect.poll(async () => (await schede()).n).toBe(prima);
-  expect((await schede()).attiva).not.toContain('conto-schede');
+  expect((await schede()).sito).toBe(false);
   expect((await copertura(app)).coperta).toBe(false);
+});
+
+// #871.5 — la home appena aperta si carica dietro e si prende la tastiera da sola: Ctrl+W premuto in quell'attimo,
+// appena tornati sul sito segnalato, chiudeva la home e lasciava aperta la scheda del sito.
+test('Ctrl+W premuto appena tornati sul sito segnalato, con la tastiera ancora sulla home che si carica, chiude il sito', async ({ app, shell }) => {
+  const { schede, prima } = await sitoEPoiCtrlT(app, shell);
+  // Il ritorno e il tasto senza aspettare nulla; la tastiera è dove la lascia la home quando si carica.
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const home = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+    tm.activate(tm.tabs.find((t) => /conto-schede/.test(t.view.webContents.getURL())).id);
+    home.focus();
+    home.sendInputEvent({ type: 'keyDown', keyCode: 'W', modifiers: ['control'] });
+    home.sendInputEvent({ type: 'keyUp', keyCode: 'W', modifiers: ['control'] });
+  });
+  await expect.poll(async () => (await schede()).sito).toBe(false);
+  expect((await schede()).n).toBe(prima);
+  expect((await schede()).attiva).toMatch(/^filo:\/\/newtab\//);
 });
 
 // Il menu di Filo si apre sopra l'avviso: chiedere a Filo del sito e segnalare il falso allarme si fanno in una scheda di
@@ -849,8 +893,12 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
 
   let menu = await menuDellAvviso(app, avviso);
-  expect(await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent.trim())))
-    .toEqual(['Chiedi a Filo di questo sito', 'Segnala un falso allarme', 'Copia l\'indirizzo', 'Torna indietro']);
+  // A icone come il resto del tasto destro (#2555.4), coi verbi e i tasti dell'elenco unico.
+  const celle = await aspettaGriglia(app, ['Chiedi a Filo di questo sito']);
+  // «Chiedi a Filo» con la f del logo, l'indirizzo con l'aeroplanino (#3069).
+  expect(celle.map((c) => c.detto)).toEqual(['Chiedi a Filo · di questo sito · H', 'Segnala · un falso allarme · J',
+    'Copia l\'indirizzo · P', 'Torna · indietro · B']);
+  await fotoDelMenu(app, 'tests/.shots/menu-avviso-sito.png');
   // Il menu è una finestra figlia, visibile, sopra la vista dell'avviso.
   expect(await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
@@ -886,6 +934,34 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
   // La richiesta vale una volta: ricaricata, la home non rimanda la domanda.
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
     .filter((t) => t._richiestaCasa).length)).toBe(0);
+});
+
+// #3069.1: l'aeroplanino dell'avviso segue la regola di Condividi delle pagine (qui, senza riquadro del sistema, la
+// copia detta); la riga del nome segue il puntatore vero, non un passaggio finto.
+test('aeroplanino sull\'avviso: l\'indirizzo va negli appunti e la finestra lo dice; la riga del nome lascia l\'icona col puntatore', async ({ app, shell }) => {
+  await serviInCaricamento(app, { 'conto-copia.com/login': MODULO }, { gsbListed: true });
+  await apriSenzaAspettare(app, shell, 'https://conto-copia.com/login');
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  const menu = await menuDellAvviso(app, avviso);
+  const riga = () => menu.evaluate(() => document.querySelector('.nome').textContent);
+  const aRiposo = await riga();
+  const cella = await menu.evaluate(() => {
+    const b = [...document.querySelectorAll('button.cella')].find((x) => /indirizzo/.test(x.dataset.nome));
+    const r = b.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await menu.mouse.move(cella.x, cella.y);
+  await expect.poll(riga).toBe('Copia l\'indirizzo · P');
+  await menu.mouse.move(-40, -40);
+  await expect.poll(riga, { message: 'la riga resta sull\'ultima icona' }).toBe(aRiposo);
+
+  await menu.mouse.move(cella.x, cella.y);
+  await menu.mouse.down();
+  await menu.mouse.up();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://conto-copia.com/login');
+  await expect(shell.locator('.shell-notif[data-unica="avviso-sito-copia"]')).toContainText('Copiato negli appunti', { timeout: 5_000 });
 });
 
 test('Alt+H sull\'avviso: l\'Aiuto, che starebbe sotto l\'avviso, diventa la domanda a Filo sul sito', async ({ app, shell }) => {

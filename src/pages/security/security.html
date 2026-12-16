@@ -7,11 +7,16 @@
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
   <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
+  <script src="filo://shared/appEsterne.js"></script>
+  <script src="filo://shared/nomiPermessi.js"></script>
   <!-- #256 — cronologia appunti: chiave di una voce, etichetta e testo della
        conferma, gli stessi che usa il menu "Incolla" del tasto destro. -->
   <script src="filo://shared/clipboardHistory.js"></script>
@@ -20,9 +25,25 @@
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/nomiSito.js"></script>
+  <script src="filo://shared/categorieSiti.js"></script>
+  <script src="filo://shared/stimaCosto.js"></script>
+  <!-- #876 — «stesso sito» con la Public Suffix List: i siti fidati si salvano come li usa Filo. -->
+  <script src="filo://shared/pslIcann.js"></script>
+  <script src="filo://src/vendor/public-suffix-list/privata.js"></script>
+  <script src="filo://shared/piattaformeCondivise.js"></script>
+  <script src="filo://shared/stessoSito.js"></script>
+  <script src="filo://shared/riquadriNascosti.js"></script>
+  <script src="filo://shared/dominiGoogle.js"></script>
+  <script src="filo://shared/eseguibili.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
+  <script src="filo://shared/pagineDelicate.js"></script>
+  <script src="filo://shared/livelliPrivacy.js"></script>
   <script src="filo://shared/caselleAlSicuro.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
+  <script src="filo://shared/cambi.js"></script>
+  <script src="filo://shared/menuImpostazioni.js"></script>
+  <script src="filo://shared/perimetroUscite.js"></script>
+  <script src="filo://shared/agirePagina.js"></script>
 </head>
 <body>
   <main class="sn-page" id="page">
@@ -43,6 +64,11 @@
           <span id="sec-block-popups-label"></span>
         </label>
         <span class="sn-muted" id="sec-block-popups-desc"></span>
+        <div id="sec-popup-consentiti" class="sn-sec-eccezioni" hidden>
+          <div class="sn-info-box-title" id="sec-popup-consentiti-title"></div>
+          <div class="sn-muted" id="sec-popup-consentiti-desc"></div>
+          <ul id="sec-popup-consentiti-list" class="sn-sec-eccezioni-list"></ul>
+        </div>
       </div>
 
       <div class="sn-toggle-row">
@@ -51,6 +77,24 @@
           <span id="sec-adblock-label"></span>
         </label>
         <span class="sn-muted" id="sec-adblock-desc"></span>
+        <div id="sec-adblock-eccezioni" class="sn-sec-eccezioni" hidden>
+          <div class="sn-info-box-title" id="sec-adblock-eccezioni-title"></div>
+          <div class="sn-muted" id="sec-adblock-eccezioni-desc"></div>
+          <ul id="sec-adblock-eccezioni-list" class="sn-sec-eccezioni-list"></ul>
+        </div>
+        <div id="sec-riquadri-nascosti" class="sn-sec-eccezioni" hidden>
+          <div class="sn-info-box-title" id="sec-riquadri-nascosti-title"></div>
+          <div class="sn-muted" id="sec-riquadri-nascosti-desc"></div>
+          <ul id="sec-riquadri-nascosti-list" class="sn-sec-eccezioni-list"></ul>
+        </div>
+      </div>
+
+      <div class="sn-toggle-row">
+        <label>
+          <input type="checkbox" id="sec-ytads" />
+          <span id="sec-ytads-label"></span>
+        </label>
+        <span class="sn-muted" id="sec-ytads-desc"></span>
       </div>
 
       <div class="sn-toggle-row">
@@ -73,8 +117,25 @@
             <span id="sec-siteblock-lists-label"></span>
           </label>
           <label class="sn-muted" id="sec-siteblock-blacklist-label" for="sec-siteblock-blacklist" style="display: block; margin-bottom: 4px;"></label>
-          <textarea id="sec-siteblock-blacklist" rows="4" style="width: 100%;"></textarea>
+          <textarea id="sec-siteblock-blacklist" rows="4" spellcheck="false" style="width: 100%;"></textarea>
           <div id="sec-siteblock-blacklist-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-top:6px"></div>
+        </div>
+      </div>
+
+      <!-- #984 — categorie di siti scritte a parole: valgono anche a blacklist spenta. -->
+      <div class="sn-toggle-row" id="sec-cat">
+        <div class="sn-info-box-title">Categorie bloccate</div>
+        <div class="sn-cookie-wl-add" style="display:flex;gap:8px;margin:6px 0">
+          <input type="text" id="sec-cat-input" maxlength="80" placeholder="Scrivi una categoria di siti da bloccare, per esempio «scommesse»" />
+          <button type="button" class="sn-btn sn-btn-secondary" id="sec-cat-add">Blocca</button>
+        </div>
+        <div id="sec-cat-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-bottom:8px"></div>
+        <ul id="sec-cat-list" style="list-style:none;padding:0;margin:0"></ul>
+        <div id="sec-cat-pagine-row" style="margin-top:6px" hidden>
+          <label>
+            <input type="checkbox" id="sec-cat-pagine" />
+            <span>Riconosci anche i siti che nessun elenco conosce, popup compresi: un modello ne guarda indirizzo e inizio <span id="sec-cat-pagine-stima"></span></span>
+          </label>
         </div>
       </div>
 
@@ -86,8 +147,8 @@
         <span class="sn-muted" id="sec-dl-exe-desc"></span>
         <div id="sec-dl-exe-sub" style="margin-top: 8px;">
           <label class="sn-muted" id="sec-dl-trusted-label" for="sec-dl-trusted" style="display: block; margin-bottom: 4px;"></label>
-          <textarea id="sec-dl-trusted" rows="3" style="width: 100%;"></textarea>
-          <div id="sec-dl-trusted-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-top:6px"></div>
+          <textarea id="sec-dl-trusted" rows="3" spellcheck="false" style="width: 100%;"></textarea>
+          <div id="sec-dl-trusted-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-top:6px;white-space:pre-line"></div>
         </div>
       </div>
 
@@ -126,8 +187,11 @@
           </label>
           <span class="sn-muted" id="sec-safebrowse-llm-desc"></span>
         </div>
+        <div class="sn-toggle-row" id="sec-safebrowse-llm-fermo" style="margin-top:4px" hidden>
+          <span class="sn-muted"><span id="sec-safebrowse-llm-fermo-testo"></span> <a href="filo://options/options.html">Cambia il limite di spesa</a></span>
+        </div>
 
-        <div class="sn-toggle-row" id="sec-safebrowse-sandbox-row" hidden>
+        <div class="sn-toggle-row" id="sec-safebrowse-sandbox-row">
           <label>
             <input type="checkbox" id="sec-safebrowse-sandbox" />
             <span id="sec-safebrowse-sandbox-label"></span>
@@ -140,22 +204,63 @@
         </div>
       </div>
 
-      <div class="sn-toggle-row" style="margin-top:16px">
-        <label>
-          <input type="checkbox" id="sec-delicate" />
-          <span id="sec-delicate-label"></span>
-        </label>
-        <span class="sn-muted" id="sec-delicate-desc"></span>
-        <div id="sec-delicate-sub" style="margin-top: 8px; margin-left: 24px;">
+      <div id="sec-safebrowse-fidati" style="margin:14px 0 0 26px" hidden>
+        <div class="sn-info-box-title" id="sec-safebrowse-fidati-title"></div>
+        <div class="sn-muted" id="sec-safebrowse-fidati-desc" style="margin-bottom:8px"></div>
+        <ul id="sec-safebrowse-fidati-list" style="list-style:none;padding:0;margin:0"></ul>
+      </div>
+
+      <section id="sec-privacy" style="margin-top:20px">
+        <h2 id="sec-privacy-title" style="font-size:1.05rem;margin-bottom:8px"></h2>
+        <div class="sn-cookie-modes" role="radiogroup" aria-labelledby="sec-privacy-title">
+          <label class="sn-cookie-mode">
+            <input type="radio" name="privacy-livello" id="privacy-livello-anticipo" value="anticipo" />
+            <span>
+              <span class="sn-cookie-mode-label" id="privacy-livello-anticipo-label"></span>
+              <span class="sn-muted sn-cookie-mode-desc" id="privacy-livello-anticipo-desc"></span>
+            </span>
+          </label>
+          <label class="sn-cookie-mode">
+            <input type="radio" name="privacy-livello" id="privacy-livello-delicate" value="delicate" />
+            <span>
+              <span class="sn-cookie-mode-label" id="privacy-livello-delicate-label"></span>
+              <span class="sn-muted sn-cookie-mode-desc" id="privacy-livello-delicate-desc"></span>
+            </span>
+          </label>
+          <label class="sn-cookie-mode">
+            <input type="radio" name="privacy-livello" id="privacy-livello-sempre" value="sempre" />
+            <span>
+              <span class="sn-cookie-mode-label" id="privacy-livello-sempre-label"></span>
+              <span class="sn-muted sn-cookie-mode-desc" id="privacy-livello-sempre-desc"></span>
+            </span>
+          </label>
+        </div>
+        <div class="sn-privacy-riga" id="privacy-chiedi-riga">
+          <span class="sn-muted" id="privacy-chiedi-label"></span>
+          <div class="sn-privacy-categorie" id="privacy-chiedi" role="group" aria-labelledby="privacy-chiedi-label"></div>
+        </div>
+        <div class="sn-privacy-riga">
+          <label class="sn-muted" id="privacy-incognito-label" for="privacy-incognito"></label>
+          <select id="privacy-incognito">
+            <option value="anticipo" id="privacy-incognito-anticipo"></option>
+            <option value="delicate" id="privacy-incognito-delicate"></option>
+            <option value="sempre" id="privacy-incognito-sempre"></option>
+          </select>
+        </div>
+        <div id="sec-delicate-sub" style="margin-top: 12px;">
           <label class="sn-muted" id="sec-delicate-sites-label" for="sec-delicate-sites" style="display: block; margin-bottom: 4px;"></label>
-          <textarea id="sec-delicate-sites" rows="3" style="width: 100%;"></textarea>
+          <textarea id="sec-delicate-sites" rows="3" spellcheck="false" style="width: 100%;"></textarea>
           <div id="sec-delicate-sites-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-top:6px"></div>
+          <label class="sn-muted" id="privacy-siti-anticipo-label" for="privacy-siti-anticipo" style="display: block; margin: 12px 0 4px;"></label>
+          <textarea id="privacy-siti-anticipo" rows="2" style="width: 100%;"></textarea>
+          <div id="privacy-siti-anticipo-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-top:6px"></div>
           <div id="sec-delicate-campi" style="margin-top:12px" hidden>
             <div class="sn-muted" id="sec-delicate-campi-title" style="margin-bottom:4px"></div>
             <ul id="sec-delicate-campi-list" style="list-style:none;padding:0;margin:0"></ul>
           </div>
         </div>
-      </div>
+        <p class="sn-muted" id="privacy-pavimento" style="margin:12px 0 0"></p>
+      </section>
 
       <div class="sn-toggle-row">
         <label>
@@ -270,6 +375,29 @@
         <ul id="sec-perm-list" style="list-style:none;padding:0;margin:0"></ul>
       </section>
 
+      <!-- #1817.1 — tetto e venditori degli acquisti che Filo fa nei siti: lo scrive security-acquisti.js. -->
+      <section id="sec-acquisti" style="margin-top:28px">
+        <h2 id="sec-acquisti-title" style="font-size:1.05rem;margin-bottom:8px"></h2>
+        <label id="sec-tetto-acquisto-label" for="sec-tetto-acquisto" style="display:block;margin-bottom:4px"></label>
+        <input type="number" id="sec-tetto-acquisto" min="0" max="100000" step="1" style="max-width:140px" />
+        <p class="sn-muted" id="sec-tetto-acquisto-desc" style="margin:6px 0 0"></p>
+        <div id="sec-venditori" style="margin-top:14px" hidden>
+          <div class="sn-info-box-title" id="sec-venditori-title"></div>
+          <ul id="sec-venditori-list" class="sn-sec-eccezioni-list"></ul>
+        </div>
+      </section>
+
+      <!-- #533 — cosa ogni richiesta che ha letto testo di altri poteva fare: lo scrive security-compiti.js. -->
+      <section id="sec-compiti" style="margin-top:28px">
+        <h2 id="sec-compiti-title" style="font-size:1.05rem;margin-bottom:4px"></h2>
+        <span class="sn-muted" id="sec-compiti-desc" style="display:block;margin-bottom:10px"></span>
+        <div id="sec-compiti-list"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+          <button type="button" class="sn-btn sn-btn-secondary" id="sec-compiti-svuota" style="display:none"></button>
+          <span class="sn-saved-indicator" id="sec-compiti-hint"></span>
+        </div>
+      </section>
+
       <section id="sec-visite" style="margin-top:28px">
         <h2 id="sec-visite-title" style="font-size:1.05rem;margin-bottom:4px"></h2>
         <span class="sn-muted" id="sec-visite-desc" style="display:block;margin-bottom:10px"></span>
@@ -277,6 +405,7 @@
           <button type="button" class="sn-btn sn-btn-secondary" id="sec-visite-ora" data-periodo="ultima_ora"></button>
           <button type="button" class="sn-btn sn-btn-secondary" id="sec-visite-oggi" data-periodo="oggi"></button>
           <button type="button" class="sn-btn sn-btn-secondary" id="sec-visite-tutto" data-periodo="tutto"></button>
+          <button type="button" class="sn-btn sn-btn-secondary" id="sec-cache-btn"></button>
           <span class="sn-saved-indicator" id="sec-visite-hint"></span>
         </div>
       </section>
@@ -357,6 +486,9 @@
     <span id="savedHint" class="sn-saved-indicator"></span>
   </main>
 
+  <script src="security-eccezioni.js"></script>
   <script src="security.js"></script>
+  <script src="security-compiti.js"></script>
+  <script src="security-acquisti.js"></script>
 </body>
 </html>

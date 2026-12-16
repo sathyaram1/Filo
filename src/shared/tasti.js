@@ -43,18 +43,15 @@
 (function (global) {
   'use strict';
 
-  // Da dove si sa su che sistema stiamo. Questo file gira in quattro posti
-  // diversi (main, preload, pagina interna di Filo, pagina web) e ognuno ha una
-  // sola di queste fonti: le proviamo tutte, in ordine di attendibilità.
+  // Questo file gira in quattro posti (main, preload, pagina interna, pagina web) e ognuno ha
+  // una sola di queste fonti: si provano tutte, in ordine di attendibilità.
   function piattaforma(esplicita) {
     if (esplicita) return esplicita;
     // main process, preload e content script (sandbox spento: `process` c'è).
     try {
       if (typeof process !== 'undefined' && process && process.platform) return process.platform;
     } catch (_) {}
-    // Pagina interna filo:// → internal-preload.js espone window.filo.sistema.
     try { if (global.filo && global.filo.sistema) return global.filo.sistema; } catch (_) {}
-    // Shell della finestra → shell-preload.js espone window.filoShell.sistema.
     try { if (global.filoShell && global.filoShell.sistema) return global.filoShell.sistema; } catch (_) {}
     // Ultima spiaggia: quello che dice il browser.
     try {
@@ -104,7 +101,6 @@
   const ALT = /^(alt|option|opt|opzione|\u2325)$/;
   const SHIFT = /^(shift|maiusc|maiuscolo|maiuscole|\u21e7)$/;
 
-  // L'etichetta da MOSTRARE per un acceleratore scritto in forma Windows.
   // Su Windows e Linux torna identica: la forma canonica è quella.
   function etichetta(accel, esplicita) { return nomeSulMac(accel, esplicita, false); }
 
@@ -117,7 +113,7 @@
     if (!testo || !suMac(esplicita)) return testo;
 
     const parti = pezzi(testo);
-    // Il nome del modificatore da solo ("Ctrl", in una frase che lo cita).
+    // Il nome del modificatore da solo, per una frase che lo cita.
     if (parti.length === 1) return CTRL.test(parti[0].toLowerCase()) ? 'Cmd' : testo;
 
     const tastoFinale = parti[parti.length - 1];
@@ -155,8 +151,7 @@
     return out.join('+');
   }
 
-  // Comodità per i testi che intrecciano l'etichetta in una frase:
-  // `frase('Grassetto', 'Ctrl+B')` → "Grassetto (Ctrl+B)" / "Grassetto (Cmd+B)".
+  // `frase('Grassetto', 'Ctrl+B')` → «Grassetto (Ctrl+B)» / «Grassetto (Cmd+B)».
   function frase(testo, accel, esplicita) {
     return `${testo} (${etichetta(accel, esplicita)})`;
   }
@@ -209,9 +204,8 @@
       : (alt && !ctrl && !meta);
     if (!giusto) return null;
 
-    // La cifra si legge dal tasto FISICO (Digit0–9: regge qualunque layout, e
-    // su Mac Opzione trasformerebbe comunque il carattere); `key` è il ripiego
-    // per gli eventi sintetici dei test.
+    // La cifra si legge dal tasto FISICO (Digit0–9: regge qualunque layout, e su Mac Opzione
+    // trasformerebbe il carattere); `key` è il ripiego per gli eventi sintetici dei test.
     const m = /^Digit([0-9])$/.exec(String(ev.code || ''));
     const cifra = m ? m[1] : (/^[0-9]$/.test(String(ev.key || '')) ? String(ev.key) : null);
     if (cifra == null) return null;
@@ -219,8 +213,8 @@
     if (suMac(esplicita)) {
       // Lo zero è dello zoom: qui non è un salto.
       if (cifra === '0') return null;
-      // Il nove è "l'ultima scheda": con meno di nove schede aperte porta
-      // comunque all'ultima, non nel vuoto.
+      // Il nove è «l'ultima scheda»: con meno di nove schede aperte porta comunque all'ultima,
+      // non nel vuoto.
       if (cifra === '9') {
         const n = Number(quante);
         return Number.isFinite(n) && n > 0 ? n - 1 : 8;
@@ -230,18 +224,61 @@
     return cifra === '0' ? 9 : Number(cifra) - 1;
   }
 
-  // Come si chiama, quel salto, per chi lo legge in un elenco.
   function etichettaSaltoScheda(esplicita) {
     return etichetta('Alt+1', esplicita).replace(/1$/, 'cifra');
   }
 
-  // Cosa fa, quel salto, per chi lo legge in un elenco. Sta accanto al nome e
-  // al comportamento perché le tre cose devono cambiare insieme: è dividerle
-  // che ha fatto promettere su Mac una decima scheda irraggiungibile.
   function descrizioneSaltoScheda(esplicita) {
     return suMac(esplicita)
       ? 'Vai alla scheda in quella posizione (9 = l’ultima; Cmd+0 è lo zoom al 100%)'
       : 'Vai alla scheda in quella posizione (0 = la decima)';
+  }
+
+  // ── La scheda dopo e quella prima ──────────────────────────────────────────
+  // Ctrl+Tab e Ctrl+Shift+Tab di ogni browser, su Mac col Control vero (Cmd+Tab è il cambio di app del
+  // sistema): l'etichetta resta «Ctrl+Tab» anche lì. 'dopo', 'prima' o null. Di serie Ctrl+Tab va per uso recente
+  // (#2376, src/main/tabs/schedeRecenti.js); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu, anche su Mac.
+  function versoCtrlTab(ev) {
+    if (!ev || !(String(ev.code || '') === 'Tab' || String(ev.key || '') === 'Tab')) return null;
+    if (!modificatore(ev, 'ctrl') || modificatore(ev, 'alt') || modificatore(ev, 'meta')) return null;
+    return modificatore(ev, 'shift') ? 'prima' : 'dopo';
+  }
+
+  function versoCtrlPagina(ev) {
+    const k = String((ev && (ev.code || ev.key)) || '');
+    if (k !== 'PageDown' && k !== 'PageUp') return null;
+    if (!modificatore(ev, 'ctrl') || modificatore(ev, 'alt') || modificatore(ev, 'meta') || modificatore(ev, 'shift')) return null;
+    return k === 'PageUp' ? 'prima' : 'dopo';
+  }
+
+  // Ctrl+Tab nell'ordine della barra. Gira in tondo. Torna l'indice (0-based) o null.
+  function indiceSchedaVicina(ev, attiva, quante) {
+    const verso = versoCtrlTab(ev);
+    return verso ? schedaNelVerso(verso, attiva, quante) : null;
+  }
+
+  // Ctrl+PagGiù e Ctrl+PagSu: sempre l'ordine della barra, come negli altri browser.
+  function indiceSchedaInBarra(ev, attiva, quante) {
+    const verso = versoCtrlPagina(ev);
+    return verso ? schedaNelVerso(verso, attiva, quante) : null;
+  }
+
+  // La stessa regola per «passa alla scheda dopo» chiesto in chat (#2371): `verso` è 'dopo' o 'prima'.
+  function schedaNelVerso(verso, attiva, quante) {
+    const n = Number(quante);
+    if (!Number.isInteger(n) || n < 1) return null;
+    const indietro = verso === 'prima';
+    const i = Number(attiva);
+    if (!Number.isInteger(i) || i < 0 || i >= n) return indietro ? n - 1 : 0;
+    return (i + (indietro ? n - 1 : 1)) % n;
+  }
+
+  function etichettaSchedaVicina(verso) {
+    return verso === 'prima' ? 'Ctrl+Shift+Tab' : 'Ctrl+Tab';
+  }
+
+  function etichettaSchedaInBarra(verso) {
+    return verso === 'prima' ? 'Ctrl+PagSu' : 'Ctrl+PagGiù';
   }
 
   // ── Indietro e avanti ──────────────────────────────────────────────────────
@@ -303,6 +340,61 @@
     return String(ev.key || '').toLowerCase() === 'b';
   }
   function etichettaBarra(esplicita) { return etichetta(ACCEL_BARRA, esplicita); }
+  // Il lucchetto della barra (#1431): lo stesso tasto con Alt in più. Su Mac Opzione con Cmd non scrive accenti.
+  const ACCEL_LUCCHETTO_BARRA = 'Ctrl+Alt+Shift+B';
+  function comandoLucchettoBarra(ev) {
+    if (!ev || !modificatore(ev, 'alt') || !modificatore(ev, 'shift')) return false;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return false;
+    const code = String(ev.code || '');
+    if (code) return code === 'KeyB';
+    return String(ev.key || '').toLowerCase() === 'b';
+  }
+  function etichettaLucchettoBarra(esplicita) { return etichetta(ACCEL_LUCCHETTO_BARRA, esplicita); }
+
+  // ── La tastiera su schermo (#1982) ────────────────────────────────────────
+  // K di keyboard: Ctrl+Shift+K non ha un uso nei browser né negli editor di Filo. Tasto fisico prima del carattere.
+  const ACCEL_TASTIERA = 'Ctrl+Shift+K';
+  function comandoTastiera(ev) {
+    if (!ev || modificatore(ev, 'alt') || !modificatore(ev, 'shift')) return false;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return false;
+    const code = String(ev.code || '');
+    if (code) return code === 'KeyK';
+    return String(ev.key || '').toLowerCase() === 'k';
+  }
+  function etichettaTastiera(esplicita) { return etichetta(ACCEL_TASTIERA, esplicita); }
+
+  // ── Il pannello di destra delle app di Filo (#1433) ───────────────────────
+  // Ctrl+\ era già il tasto che nell'Editor mostrava e nascondeva gli strumenti: ora li apre dal bordo destro in
+  // ogni app di Filo che ha il pannello. Sui siti non è preso. Il tasto fisico cambia con la tastiera: vale il carattere.
+  const ACCEL_PANNELLO = 'Ctrl+\\';
+  function comandoPannello(ev) {
+    if (!ev || modificatore(ev, 'alt') || modificatore(ev, 'shift')) return false;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return false;
+    const key = String(ev.key || '');
+    if (key) return key === '\\';
+    return String(ev.code || '') === 'Backslash';
+  }
+  function etichettaPannello(esplicita) { return etichetta(ACCEL_PANNELLO, esplicita); }
+
+  // ── Gli strumenti per sviluppatori sui siti (#981) ────────────────────────
+  // F12 e la scorciatoia dei browser: Ctrl+Shift+I qui, Cmd+Opzione+I su Mac (la forma di Chrome e Safari).
+  // Nessuno dei due è riservato da Filo: valgono solo con l'impostazione accesa (src/main/strumentiSviluppo.js).
+  const ACCEL_STRUMENTI_F = 'F12';
+  function accelStrumentiSviluppo(esplicita) { return suMac(esplicita) ? 'Ctrl+Alt+I' : 'Ctrl+Shift+I'; }
+  function etichetteStrumentiSviluppo(esplicita) {
+    return [ACCEL_STRUMENTI_F, etichetta(accelStrumentiSviluppo(esplicita), esplicita)];
+  }
+  function comandoStrumentiSviluppo(ev, esplicita) {
+    if (!ev) return false;
+    const [ctrl, meta, alt, shift] = ['ctrl', 'meta', 'alt', 'shift'].map((m) => modificatore(ev, m));
+    const code = String(ev.code || '');
+    const key = String(ev.key || '');
+    if (code === 'F12' || (!code && key === 'F12')) return !ctrl && !meta && !alt && !shift;
+    // Il tasto fisico: su Mac Opzione+I scrive un accento morto, e il carattere non è più «i».
+    if (!(code ? code === 'KeyI' : key.toLowerCase() === 'i')) return false;
+    if (suMac(esplicita)) return meta && alt && !ctrl && !shift;
+    return ctrl && shift && !alt && !meta;
+  }
 
   // ── Lo schermo intero ─────────────────────────────────────────────────────
   // Il tasto abituale di ogni sistema, quindi un tasto DIVERSO e non una riscrittura: F11 su Windows e
@@ -338,8 +430,7 @@
   // sono le stesse di `src/main/menu.js`: una sentinella negli unit test
   // confronta le due liste e diventa rossa se divergono.
 
-  // Forma confrontabile di un acceleratore: modificatori normalizzati + tasto
-  // finale. "Cmd+Shift+Z", "ctrl + shift + z" e "Control+Shift+Z" coincidono
+  // Forma confrontabile: «Cmd+Shift+Z», «ctrl + shift + z» e «Control+Shift+Z» coincidono
   // (Cmd e Ctrl sono lo stesso tasto logico nelle scorciatoie di Filo).
   const SINONIMI_TASTO = {
     '=': '+', plus: '+', minus: '-', esc: 'escape',
@@ -375,8 +466,8 @@
     return SINONIMI_TASTO[n] || n;
   }
   function forma(accel) {
-    // Un "+" in ultima posizione è il TASTO più, non un separatore: "Ctrl++"
-    // si spezzerebbe in ["Ctrl"] e sparirebbe dalla lista.
+    // Un «+» in ultima posizione è il TASTO più, non un separatore: «Ctrl++» si spezzerebbe
+    // in [«Ctrl»] e sparirebbe dalla lista.
     const testo = String(accel || '').trim().replace(/\+\s*\+$/, '+Plus');
     const parti = pezzi(testo);
     // Un tasto funzione da solo è una combinazione intera: F11 è lo schermo intero.
@@ -396,7 +487,7 @@
   // ognuno quello che fa: lo legge chi si vede rifiutare la combinazione.
   const PRESI_OVUNQUE = [
     // La shell del browser se li prende prima della pagina, con Shift o senza (src/main/tabs.js, #545.5).
-    ['Ctrl+T', 'apre una scheda nuova'], ['Ctrl+Shift+T', 'apre una scheda nuova'],
+    ['Ctrl+T', 'apre una scheda nuova'], ['Ctrl+Shift+T', 'riapre l\'ultima scheda chiusa'],
     ['Ctrl+W', 'chiude la scheda'], ['Ctrl+Shift+W', 'chiude la scheda'],
     ['Ctrl+L', 'porta alla home per scrivere un indirizzo'], ['Ctrl+Shift+L', 'porta alla home per scrivere un indirizzo'],
     ['Ctrl+R', 'ricarica la pagina'], ['Ctrl+Shift+R', 'ricarica la pagina'],
@@ -406,6 +497,9 @@
     ['Alt+\u2190', 'torna alla pagina precedente'], ['Alt+\u2192', 'va alla pagina successiva'],
     // La barra laterale (src/main/barraLaterale.js), da qualunque vista abbia il fuoco.
     [ACCEL_BARRA, 'apre e chiude la barra laterale'],
+    [ACCEL_LUCCHETTO_BARRA, 'tiene aperta la barra laterale accanto alla pagina, o la sblocca'],
+    // La tastiera su schermo (src/main/tastieraSchermo.js), da qualunque vista abbia il fuoco.
+    [ACCEL_TASTIERA, 'apre e chiude la tastiera su schermo'],
   ];
   const PRESI_SU_MAC = [
     // Le voci della barra dei menu (src/main/menu.js), anche col tasto che un role di Electron
@@ -432,6 +526,10 @@
       ...'0123456789'.split('').map((d) => [`Alt+${d}`, 'porta alla scheda in quella posizione']),
     ].map(([a, cosa]) => [etichetta(a, esplicita), cosa]);
     lista.push([etichettaSchermoIntero(esplicita), 'mette e toglie lo schermo intero']);
+    lista.push([etichettaSchedaVicina('dopo'), 'porta alla scheda usata prima, o alla successiva se l\'hai scelto nelle Preferenze']);
+    lista.push([etichettaSchedaVicina('prima'), 'scorre le schede recenti al contrario, o porta alla precedente se l\'hai scelto nelle Preferenze']);
+    lista.push([etichettaSchedaInBarra('dopo'), 'porta alla scheda a destra nella barra']);
+    lista.push([etichettaSchedaInBarra('prima'), 'porta alla scheda a sinistra nella barra']);
     if (!senzaFilo) {
       for (const a of AZIONI_FILO) lista.push([etichettaFilo(scorciatoiaFilo(a.id), esplicita), `«${a.nome}»`]);
     }
@@ -450,7 +548,6 @@
     return preso ? preso[1] : '';
   }
 
-  // La combinazione arriva mai a una pagina su questo sistema?
   function riservato(accel, esplicita) {
     return !!chiLaPrende(accel, esplicita);
   }
@@ -551,13 +648,27 @@
     };
   }
 
+  // Come `pressioneScritta`, anche per un tasto da solo («Esc», «freccia giù»): chi PREME una combinazione scritta (il
+  // pilota delle prove, tests/agent/combinazioni.mjs) la legge con questi nomi. `cmdECtrl`: Ctrl e Cmd scritti insieme.
+  function letturaScritta(accel) {
+    const parti = pezzi(String(accel || '').trim().replace(/\+\s*\+$/, '+Plus'));
+    if (!parti.length) return null;
+    const mods = parti.slice(0, -1).map((m) => m.toLowerCase());
+    return {
+      ctrl: mods.some((m) => CTRL.test(m)), cmdECtrl: conControlECmd(mods),
+      alt: mods.some((m) => ALT.test(m)), shift: mods.some((m) => SHIFT.test(m)),
+      tasto: tastoCanonico(parti[parti.length - 1]), scritto: parti[parti.length - 1],
+    };
+  }
+
   // Combinazioni che il sistema operativo intercetta prima di Filo: il menu Start, il cambio
   // finestra o app, Spotlight, le istantanee dello schermo, l'uscita forzata, la sessione.
   const PRESI_DAL_SISTEMA = {
     win32: ['Ctrl+Escape', 'Ctrl+Shift+Escape', 'Alt+Tab', 'Alt+Shift+Tab', 'Alt+Escape', 'Alt+F4',
       'Ctrl+Alt+Delete'],
+    // F11 da solo mostra la scrivania.
     darwin: ['Ctrl+Space', 'Ctrl+Alt+Space', 'Ctrl+Shift+3', 'Ctrl+Shift+4', 'Ctrl+Shift+5',
-      'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Alt+Escape', 'Ctrl+Shift+Q'],
+      'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Alt+Escape', 'Ctrl+Shift+Q', 'F11'],
     linux: ['Alt+Tab', 'Alt+Shift+Tab', 'Alt+F4', 'Ctrl+Alt+Delete'],
   };
   function delSistema(accel, esplicita) {
@@ -579,15 +690,30 @@
     if (conReale && soloModificatori(testo)) {
       return { tipo: 'senzaTasto', nome: etichettaScritta(testo.replace(/[+\s-]+$/, ''), esplicita) };
     }
-    // Senza Ctrl/Cmd/Alt la lettera scatterebbe mentre si scrive (Shift da solo scrive la maiuscola).
+    // Senza Ctrl/Cmd/Alt la lettera scatterebbe mentre si scrive (Shift da solo scrive la maiuscola); un tasto funzione
+    // non scrive, e F1 per l'Aiuto è la prima cosa che molti provano (#1265).
     const p = pressioneScritta(testo);
+    if (p && TASTO_FUNZIONE.test(p.key)) return ignoto ? { tipo: 'tasto', nome: ignoto.nome } : null;
     if (!p || !(p.ctrlKey || p.metaKey || p.altKey) || tipoModificatore(p.key)) return { tipo: 'senzaModificatore' };
     if (ignoto) return { tipo: 'tasto', nome: ignoto.nome };
     return null;
   }
 
-  // Tasti che Filo ascolta nelle chat di ogni pagina, sue o no: arrivano alla pagina, ma una scorciatoia lì sopra ne perde una delle due.
-  const USATI_NELLE_CHAT = [['Ctrl+Shift+Spazio', 'apre il microfono delle chat']];
+  // Tasti che Filo ascolta in ogni pagina, sua o no: arrivano alla pagina, ma una scorciatoia lì sopra ne perde una delle due.
+  const USATI_IN_OGNI_PAGINA = [
+    ['Ctrl+Shift+Spazio', 'apre il microfono delle chat'],
+    ['Shift+F10', 'apre il menu del tasto destro dalla tastiera'],
+  ];
+  // Tasti funzione che ogni browser usa: arrivano alla pagina, ma chi li preme si aspetta quello (#1265).
+  const USATI_DAI_BROWSER = [
+    ['F3', 'cerca il risultato successivo nella pagina'], ['F5', 'ricarica la pagina'],
+    ['F6', 'porta alla barra degli indirizzi'], ['F7', 'accende il cursore per muoversi nel testo'],
+    ['F10', 'porta al menu del browser'], ['F12', 'apre gli strumenti per sviluppatori'],
+  ];
+  // L'elenco unico per la scorciatoia scritta e per quella premuta (#981.1): la seconda leggeva solo i tasti funzione.
+  function usatiDaiBrowser(esplicita) {
+    return [...USATI_DAI_BROWSER, [accelStrumentiSviluppo(esplicita), 'apre gli strumenti per sviluppatori']];
+  }
 
   function rifiutoScritta(sc, esplicita, opzioni) {
     const testo = String(sc == null ? '' : sc).trim();
@@ -597,8 +723,10 @@
     const nome = etichettaScritta(testo, esplicita);
     if (delSistema(testo, esplicita)) return { tipo: 'sistema', nome };
     const f = forma(testo);
-    const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_NELLE_CHAT.find(([x]) => forma(x) === f) || [])[1];
+    const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
+    const delBrowser = usatiDaiBrowser(esplicita).find(([x]) => forma(x) === f);
+    if (delBrowser) return { tipo: 'browser', nome, cosa: delBrowser[1] };
     // Dopo i tasti presi: la pressione che il nome descrive non è quella vera.
     const cambia = modificatoreCheCambiaSimbolo(testo, esplicita);
     if (cambia) return { tipo: 'simbolo', nome, modificatore: cambia };
@@ -619,7 +747,7 @@
     Object.freeze({ id: 'explain-selection', nome: 'Spiega', serie: 'Alt+E' }),
     Object.freeze({ id: 'translate-selection', nome: 'Traduci', serie: 'Alt+T' }),
     Object.freeze({ id: 'save-for-later', nome: 'Salva per dopo', serie: 'Alt+S' }),
-    Object.freeze({ id: 'open-help-sidebar', nome: 'Aiuto', serie: 'Alt+H' }),
+    Object.freeze({ id: 'open-help-sidebar', nome: 'Chiedi a Filo', serie: 'Alt+H' }),
   ]);
 
   // Tasti che Filo usa dentro le sue pagine e in ogni campo di testo: arrivano alla
@@ -630,9 +758,10 @@
     ['Ctrl+Shift+V', 'incolla senza formattazione'], ['Ctrl+A', 'seleziona tutto'],
     ['Ctrl+B', 'mette il grassetto'], ['Ctrl+I', 'mette il corsivo'], ['Ctrl+U', 'sottolinea'],
     ['Ctrl+S', 'salva il documento nell\'Editor'], ['Ctrl+F', 'porta alla ricerca dell\'Editor'],
-    ['Ctrl+\\', 'mostra e nasconde la barra laterale dell\'Editor'],
+    [ACCEL_PANNELLO, 'apre e chiude il pannello degli strumenti nelle app di Filo'],
     ['Ctrl+Plus', 'ingrandisce la pagina'], ['Ctrl+-', 'rimpicciolisce la pagina'],
     ['Ctrl+_', 'rimpicciolisce la pagina'], ['Ctrl+0', 'riporta la pagina al 100%'],
+    ['Ctrl+Invio', 'invia nelle pagine di Filo, come un feedback o una risposta in Gestione'],
   ];
 
   // I nomi con cui Filo SALVA un tasto: italiani, e riletti da `forma` come gli altri.
@@ -772,18 +901,50 @@
     return null;
   }
 
-  // Le combinazioni date ai moduli dell'Editor, in tutti i documenti: le quattro le prenderebbero prima del modulo.
-  // Chi controlla una delle quattro passa qui la collezione dell'Editor (filo.editor.collection) e i suoi cambi.
+  // Il risultato vero di una richiesta su più azioni (id → combinazione, '' per quella di serie), per la chat e per le
+  // Preferenze: cambiano insieme quelle che non urtano niente; una che non può tiene il suo tasto, e quel tasto può
+  // fermarne un'altra, a catena (#1265). Torna { buone: [id], valori: id → da salvare, rifiutate: [[id, rifiuto]] }.
+  function applicaScorciatoieFilo(richiesto, esplicita) {
+    const voluto = {};
+    for (const a of AZIONI_FILO) {
+      if (!richiesto || !Object.prototype.hasOwnProperty.call(richiesto, a.id)) continue;
+      const v = richiesto[a.id];
+      voluto[a.id] = typeof v === 'string' && v.trim() ? v : a.serie;
+    }
+    // Quella che resta dov'è non urta niente di nuovo, anche se nel frattempo il suo tasto l'ha preso altro.
+    const ferma = (id) => forma(voluto[id]) === forma(scorciatoiaFilo(id));
+    const no = {};
+    let dentro = Object.keys(voluto);
+    for (;;) {
+      const dopo = Object.fromEntries(AZIONI_FILO.map((a) => [a.id, dentro.includes(a.id) ? voluto[a.id] : scorciatoiaFilo(a.id)]));
+      const fuori = dentro.filter((id) => !ferma(id) && (no[id] = rifiutoScorciatoiaFilo(id, voluto[id], esplicita, dopo)));
+      if (!fuori.length) break;
+      dentro = dentro.filter((id) => !fuori.includes(id));
+    }
+    return {
+      buone: dentro,
+      valori: Object.fromEntries(dentro.map((id) => [id, valoreDaSalvare(id, voluto[id])])),
+      rifiutate: Object.keys(voluto).filter((id) => !dentro.includes(id)).map((id) => [id, no[id]]),
+    };
+  }
+
+  // Un tasto funzione (evento del DOM): da solo non scrive, quindi chi ascolta una combinazione lo prende anche senza Ctrl o Alt.
+  function tastoFunzione(ev) {
+    return !!ev && (TASTO_FUNZIONE.test(String(ev.code || '').toLowerCase()) || TASTO_FUNZIONE.test(String(ev.key || '').toLowerCase()));
+  }
+
+  // Le combinazioni date agli elementi dei pannelli delle app (#1433): le quattro le prenderebbero prima dell'elemento.
+  // Chi controlla una delle quattro passa qui i pannelli salvati (sn_pannelli_app) e i loro cambi.
   let moduliPresi = [];
-  function usaScorciatoieModuli(collezione) {
+  function usaScorciatoiePannelli(pannelli) {
     const lista = [];
-    const files = collezione && Array.isArray(collezione.files) ? collezione.files : [];
-    for (const file of files) {
-      for (const m of (file && Array.isArray(file.modules) ? file.modules : [])) {
-        const sc = m && m.data && typeof m.data.shortcut === 'string' ? m.data.shortcut.trim() : '';
-        if (!sc || sc.length > 80 || !forma(sc)) continue;
-        const titolo = String((file.meta && file.meta.title) || 'Documento senza titolo').slice(0, 60);
-        lista.push([sc, `la usa un modulo dell'Editor nel documento «${titolo}»`]);
+    const P = global.SN_PANNELLI_APP;
+    const tutti = pannelli && typeof pannelli === 'object' ? pannelli : {};
+    for (const app of Object.keys(tutti)) {
+      if (!P || !P.catalogo(app)) continue;
+      for (const e of P.scorciatoie(app, tutti[app])) {
+        if (!forma(e.shortcut)) continue;
+        lista.push([e.shortcut, `la usa «${e.nome}» fra gli strumenti dell'${P.catalogo(app).nome}`]);
       }
     }
     moduliPresi = lista;
@@ -801,6 +962,7 @@
       case 'tasto': return `Non riconosco il tasto «${r.nome}»: usa una lettera, una cifra o un tasto come Spazio, Invio, F1.`;
       case 'sistema': return `${r.nome} se la prende il sistema operativo: ${altra}.`;
       case 'presa': return `${r.nome} è già in uso (${r.cosa}): ${altra}.`;
+      case 'browser': return `${r.nome} nei browser ${r.cosa}, e chi lo preme si aspetta quello: ${altra}.`;
       case 'simbolo': return r.modificatore === 'Shift'
         ? `Con Shift quel simbolo diventa un altro, quindi ${r.nome} non partirebbe mai: ${altra}.`
         : `Con ${r.modificatore === 'Alt' ? 'Opzione' : etichetta(r.modificatore, esplicita)} quel simbolo diventa un altro, quindi ${r.nome} non partirebbe mai: ${altra}.`;
@@ -864,7 +1026,8 @@
 
   function leggiTasto(tasto) {
     const m = TASTO_SALVATO.exec(String(tasto || ''));
-    if (!m || (m[1].includes('m') && !m[1].includes('c')) || !/[ca]/.test(m[1]) || codiceTasto({ code: m[2] }) !== m[2]) return null;
+    if (!m || (m[1].includes('m') && !m[1].includes('c')) || codiceTasto({ code: m[2] }) !== m[2]) return null;
+    if (!/[ca]/.test(m[1]) && !TASTO_FUNZIONE.test(m[2].toLowerCase())) return null;
     return { mod: m[1], code: m[2] };
   }
   function tastoValido(tasto) { return !!leggiTasto(tasto); }
@@ -920,7 +1083,7 @@
     const [ctrl, meta, alt] = [!!ev.ctrlKey, !!ev.metaKey, !!ev.altKey];
     // Su Mac Control da solo, per `combacia`, è Cmd: salvato col nome di Cmd, non sarebbe il tasto premuto.
     if (suMac(esplicita) ? ctrl && !meta : meta) return { rifiuto: { tipo: suMac(esplicita) ? 'macControl' : 'win' } };
-    if (!ctrl && !meta && !alt) return { rifiuto: { tipo: 'senzaModificatore' } };
+    if (!ctrl && !meta && !alt && !TASTO_FUNZIONE.test(code.toLowerCase())) return { rifiuto: { tipo: 'senzaModificatore' } };
     const tasto = `${modificatoriDi(ev)}|${code}`;
     const scritto = [...key].length === 1 ? key : '';
     const base = scritto && !ev.shiftKey && !alt ? scritto : '';
@@ -1017,20 +1180,25 @@
     const nome = dato || etichettaScritta(nomeTastoFisico(tasto, layout), esplicita);
     const sistema = PRESI_DAL_SISTEMA[piattaforma(esplicita)] || PRESI_DAL_SISTEMA.linux;
     if (ev.code === 'PrintScreen' || sistema.some((a) => premutoCome(ev, a))) return { tipo: 'sistema', nome };
-    const preso = [...presi(esplicita), ...USATI_NELLE_CHAT].find(([a]) => premutoCome(ev, a));
-    return preso ? { tipo: 'presa', nome, cosa: preso[1] } : null;
+    const preso = [...presi(esplicita), ...USATI_IN_OGNI_PAGINA].find(([a]) => premutoCome(ev, a));
+    if (preso) return { tipo: 'presa', nome, cosa: preso[1] };
+    const delBrowser = usatiDaiBrowser(esplicita).find(([a]) => premutoCome(ev, a));
+    return delBrowser ? { tipo: 'browser', nome, cosa: delBrowser[1] } : null;
   }
 
   global.SN_TASTI = {
     piattaforma, suMac, etichetta, etichettaScritta, frase, acceleratoreElectron,
-    indiceSaltoScheda, etichettaSaltoScheda, descrizioneSaltoScheda,
+    indiceSaltoScheda, etichettaSaltoScheda, descrizioneSaltoScheda, indiceSchedaVicina, schedaNelVerso, etichettaSchedaVicina,
+    versoCtrlTab, versoCtrlPagina, indiceSchedaInBarra, etichettaSchedaInBarra,
     comandoNavigazione, comandoNavigazioneFuoriDalCampo, etichettaIndietro, etichettaAvanti,
-    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoSchermoIntero, etichettaSchermoIntero,
+    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
+    accelStrumentiSviluppo, etichetteStrumentiSviluppo, comandoStrumentiSviluppo,
     tastiRiservati, riservato,
-    tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, delSistema,
+    tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
-    AZIONI_FILO, usaScorciatoieFilo, usaScorciatoieModuli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
-    scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
+    AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
+    scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
+    tastoFunzione,
     tastoValido, tastoFisicoDaEvento, tastoFisicoDaScritta, nomeTastoFisico, combaciaFisico, pressioneFisica, rifiutoFisico,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

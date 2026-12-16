@@ -1,23 +1,6 @@
-// Brand ad alto valore per il phishing: i bersagli che gli attaccanti imitano
-// più spesso (banche/pagamenti, email, cloud, social, shopping, crypto).
-//
-// Ogni voce:
-//   token   — la "parola del brand" minuscola, usata per:
-//               • matching combosquat (token come label/sottostringa)
-//               • matching confusable/typo (scheletro e distanza di edit sulla
-//                 sola label di brand del dominio candidato)
-//   display — nome leggibile per i messaggi d'avviso ("Questo non è PayPal")
-//   domains — gli eTLD+1 LEGITTIMI del brand. Se il dominio candidato è uno di
-//             questi, NON è impersonazione (è il sito vero).
-//   gestori — chi usa il nome per conto del marchio senza esserne il sito (i gestori SPID accreditati): lì il
-//             nome non è un'imitazione, ma il dominio non entra nella whitelist.
-//   unaLetteraAvvisa — anche su un nome lungo il refuso dà l'avviso e blocca solo con un altro segnale: i marchi
-//             entrati con #725.8 hanno vicini veri (bancobpi.pt) e il ripiego non li elenca a mano.
-//
-// La lista è volutamente corta e curata: pochi brand ad altissimo valore, per
-// tenere bassi i falsi positivi. Allungarla è sicuro finché i token restano
-// parole distintive (evita token generici tipo "pay" o "mail" da soli).
-// È l'unico elenco: la usa anche l'avviso sui link del tasto destro (#725.8).
+// L'unico elenco dei marchi imitati e dei loro indirizzi veri, per l'apertura, il tasto destro e il clic (#725.8).
+// `domains` sono gli eTLD+1 legittimi; `gestori` usano il nome per conto del marchio senza esserne il sito (SPID);
+// `unaLetteraAvvisa`: il refuso avvisa e blocca solo con un altro segnale. Mai token generici come «pay» o «mail».
 
 'use strict';
 
@@ -27,8 +10,8 @@ const BRANDS = [
   { token: 'stripe', display: 'Stripe', domains: ['stripe.com', 'stripe.network', 'stripe.dev'] },
   { token: 'venmo', display: 'Venmo', domains: ['venmo.com'] },
   { token: 'wise', display: 'Wise', domains: ['wise.com', 'transferwise.com'] },
-  { token: 'revolut', display: 'Revolut', domains: ['revolut.com', 'revolut.me'] },
-  { token: 'chase', display: 'Chase', domains: ['chase.com', 'jpmorganchase.com'] },
+  { token: 'revolut', display: 'Revolut', domains: ['revolut.com'] },
+  { token: 'chase', display: 'Chase', domains: ['chase.com'] },
   { token: 'wellsfargo', display: 'Wells Fargo', domains: ['wellsfargo.com', 'wf.com'] },
   { token: 'bankofamerica', display: 'Bank of America', domains: ['bankofamerica.com'] },
   { token: 'unicredit', display: 'UniCredit', domains: ['unicredit.it', 'unicreditgroup.eu', 'unicredit.eu', 'unicredit.ro', 'unicreditbank.cz', 'unicreditbank.hu', 'unicreditbank.si', 'unicreditbank.rs', 'unicreditbank.ba', 'unicreditbulbank.bg'] },
@@ -37,7 +20,7 @@ const BRANDS = [
   { token: 'isybank', unaLetteraAvvisa: true, display: 'Isybank', domains: ['isybank.com', 'isybank.it'] },
   { token: 'poste', display: 'Poste Italiane', domains: ['poste.it', 'posteitaliane.it', 'postemobile.it', 'postevita.it', 'postel.it', 'postepay.it'] },
   { token: 'bancoposta', unaLetteraAvvisa: true, display: 'Poste Italiane', domains: ['poste.it', 'posteitaliane.it'] },
-  { token: 'nexi', display: 'Nexi', domains: ['nexi.it', 'nexigroup.com'] },
+  { token: 'nexi', display: 'Nexi', domains: ['nexi.it'] },
   { token: 'bper', unaLetteraAvvisa: true, display: 'BPER Banca', domains: ['bper.it'] },
   { token: 'bancobpm', unaLetteraAvvisa: true, display: 'Banco BPM', domains: ['bancobpm.it'] },
   { token: 'bnl', unaLetteraAvvisa: true, display: 'BNL', domains: ['bnl.it'] },
@@ -47,18 +30,18 @@ const BRANDS = [
 
   // Enti e servizi italiani imitati nelle mail truffa
   { token: 'inps', unaLetteraAvvisa: true, display: 'INPS', domains: ['inps.it'] },
-  { token: 'agenziaentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it', 'agenziaentrateriscossione.gov.it'] },
-  { token: 'agenziadelleentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it', 'agenziaentrateriscossione.gov.it'] },
+  { token: 'agenziaentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it'] },
+  { token: 'agenziadelleentrate', unaLetteraAvvisa: true, display: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it'] },
   // Le pagine d'accesso SPID stanno sui domini dei gestori (spid.register.it, loginspid.infocamere.it): #725.8.
   { token: 'spid', unaLetteraAvvisa: true, display: 'SPID', domains: ['spid.gov.it'],
     gestori: ['aruba.it', 'infocert.it', 'intesa.it', 'lepida.it', 'namirialtsp.com', 'poste.it', 'register.it', 'sieltecloud.it',
       'tim.it', 'intesigroup.com', 'teamsystem.com', 'eht.eu', 'infocamere.it'] },
   { token: 'aruba', unaLetteraAvvisa: true, display: 'Aruba', domains: ['aruba.it', 'arubapec.it', 'arubacloud.com', 'cloud.it'] },
   { token: 'telepass', unaLetteraAvvisa: true, display: 'Telepass', domains: ['telepass.com'] },
-  { token: 'brt', unaLetteraAvvisa: true, display: 'BRT', domains: ['brt.it'] },
-  { token: 'gls', unaLetteraAvvisa: true, display: 'GLS', domains: ['gls-italy.com', 'gls-group.eu', 'gls-group.com', 'gls-pakete.de', 'gls-us.com', 'gls-canada.com',
-    'gls-spain.es', 'gls-portugal.pt', 'gls-hungary.com', 'gls-czech.com', 'gls-slovakia.sk', 'gls-croatia.com', 'gls-slovenia.com', 'gls-romania.ro', 'gls-poland.com', 'gls-info.nl'] },
-  { token: 'dhl', unaLetteraAvvisa: true, display: 'DHL', domains: ['dhl.com', 'dhl.it', 'dhl.de', 'dhl.co.uk', 'express.dhl', 'dhlparcel.nl', 'dhlparcel.co.uk', 'dhlparcel.be', 'dhlparcel.es', 'dhlecommerce.co.uk'] },
+  { token: 'brt', unaLetteraAvvisa: true, display: 'BRT', domains: ['brt.it', 'mybrt.it'] },
+  { token: 'gls', unaLetteraAvvisa: true, display: 'GLS', domains: ['gls-italy.com', 'gls-us.com', 'gls-canada.com',
+    'gls-portugal.pt', 'gls-hungary.com', 'gls-czech.com', 'gls-slovakia.sk', 'gls-croatia.com', 'gls-slovenia.com', 'gls-romania.ro'] },
+  { token: 'dhl', unaLetteraAvvisa: true, display: 'DHL', domains: ['dhl.com', 'dhl.it', 'dhl.co.uk', 'dhlparcel.nl', 'dhlparcel.co.uk', 'dhlparcel.be', 'dhlparcel.es'] },
 
   // Crypto
   { token: 'coinbase', display: 'Coinbase', domains: ['coinbase.com'] },
@@ -68,38 +51,38 @@ const BRANDS = [
   { token: 'ledger', display: 'Ledger', domains: ['ledger.com', 'ledgerwallet.com'] },
 
   // Email / account / cloud
-  { token: 'google', display: 'Google', domains: ['google.com', 'google.it', 'google.co', 'gmail.com', 'googlemail.com', 'googleblog.blogspot.com', 'google.ch', 'google.at', 'google.nl', 'google.be', 'google.pl', 'google.pt', 'google.ca', 'google.com.au', 'google.co.jp', 'google.com.br', 'google.co.in', 'google.co.uk', 'google.de', 'google.fr', 'google.es', 'google.se', 'google.dk', 'google.no', 'google.fi', 'google.ie', 'google.gr', 'google.ro', 'google.hu', 'google.cz', 'google.sk', 'google.si', 'google.hr', 'google.lu', 'google.com.mx', 'google.com.ar', 'google.com.tr', 'google.co.za', 'googleusercontent.com', 'googleapis.com', 'googlevideo.com', 'googlesyndication.com', 'googleadservices.com', 'googletagmanager.com', 'google-analytics.com', 'google-research.github.io', 'google-deepmind.github.io', 'google-developers.appspot.com'] },
+  { token: 'google', display: 'Google', domains: ['google.com', 'google.co', 'gmail.com', 'googlemail.com', 'googleblog.blogspot.com', 'google.ie', 'google.sk', 'google.si', 'google.hr', 'google.lu', 'googleusercontent.com', 'googleapis.com', 'googlevideo.com', 'googlesyndication.com', 'googleadservices.com', 'googletagmanager.com', 'google-analytics.com', 'google-research.github.io', 'google-deepmind.github.io', 'google-developers.appspot.com'] },
   { token: 'gmail', display: 'Gmail', domains: ['gmail.com', 'google.com'] },
   { token: 'microsoft', display: 'Microsoft', domains: ['microsoft.com', 'live.com', 'office.com', 'office365.com', 'microsoft.sharepoint.com', 'microsoftonline.com', 'microsoft365.com', 'cloud.microsoft', 'microsoft.net', 'microsoftonline-p.com', 'microsoftstore.com', 'officecdn-microsoft-com.akamaized.net'] },
   { token: 'outlook', display: 'Outlook', domains: ['outlook.com', 'live.com', 'microsoft.com'] },
   { token: 'office365', display: 'Microsoft 365', domains: ['office.com', 'office365.com', 'microsoft.com', 'microsoft365.com'] },
-  { token: 'apple', display: 'Apple', domains: ['apple.com', 'icloud.com', 'me.com', 'apple.co', 'apple.news', 'cdn-apple.com', 'apple-cloudkit.com'] },
+  { token: 'apple', display: 'Apple', domains: ['apple.com', 'icloud.com', 'me.com', 'apple.co', 'cdn-apple.com', 'apple-cloudkit.com'] },
   { token: 'icloud', display: 'iCloud', domains: ['icloud.com', 'apple.com', 'icloud.com.cn', 'icloud-content.com'] },
   { token: 'dropbox', display: 'Dropbox', domains: ['dropbox.com', 'dropboxusercontent.com', 'dropboxstatic.com', 'dropboxapi.com'] },
   { token: 'yahoo', display: 'Yahoo', domains: ['yahoo.com', 'yahoo.it', 'yahoo.co.jp', 'yahoo.co.uk', 'yahoo.fr', 'yahoo.de', 'yahoo.es', 'yahoo.net'] },
-  { token: 'proton', display: 'Proton', domains: ['proton.me', 'protonmail.com', 'protonmail.ch', 'protonvpn.com', 'proton.ch'] },
+  { token: 'proton', display: 'Proton', domains: ['proton.me', 'protonmail.com', 'protonmail.ch', 'proton.ch'] },
 
   // Social / comunicazione
   { token: 'facebook', display: 'Facebook', domains: ['facebook.com', 'fb.com', 'facebook.net', 'facebookmail.com', 'fbcdn.net'] },
   { token: 'instagram', display: 'Instagram', domains: ['instagram.com', 'instagr.am', 'cdninstagram.com', 'instagram-engineering.com'] },
   { token: 'whatsapp', display: 'WhatsApp', domains: ['whatsapp.com', 'whatsapp.net', 'wa.me'] },
   { token: 'twitter', display: 'X (Twitter)', domains: ['twitter.com', 'x.com', 't.co', 'twimg.com'] },
-  { token: 'linkedin', display: 'LinkedIn', domains: ['linkedin.com', 'lnkd.in', 'licdn.com'] },
+  { token: 'linkedin', display: 'LinkedIn', domains: ['linkedin.com', 'licdn.com'] },
   { token: 'tiktok', display: 'TikTok', domains: ['tiktok.com', 'tiktokcdn.com', 'tiktokv.com'] },
-  { token: 'telegram', display: 'Telegram', domains: ['telegram.org', 't.me', 'telegram.me', 'telegra.ph', 'telegram.dog'] },
+  { token: 'telegram', display: 'Telegram', domains: ['telegram.org', 't.me'] },
   { token: 'discord', display: 'Discord', domains: ['discord.com', 'discord.gg', 'discordapp.com', 'discordapp.net', 'discord.media', 'discordstatus.com', 'discord.new', 'discord.gift'] },
   { token: 'netflix', display: 'Netflix', domains: ['netflix.com', 'netflix.net', 'netflixtechblog.com'] },
-  { token: 'youtube', display: 'YouTube', domains: ['youtube.com', 'youtu.be', 'withyoutube.com', 'youtube-nocookie.com', 'youtubekids.com', 'youtube.it', 'youtube.de', 'youtube.fr', 'youtube.es', 'youtube.co.uk', 'youtube.ch', 'youtube.at', 'youtube.nl', 'youtube.be', 'youtube.pl', 'youtube.pt', 'youtube.ca', 'youtube.com.br', 'youtube.co.jp', 'youtube.com.au'] },
-  { token: 'steam', display: 'Steam', domains: ['steampowered.com', 'steamcommunity.com', 'steamstatic.com', 'steamgames.com', 'steamdeck.com', 'steamusercontent.com', 'steamcommunity-a.akamaihd.net', 'steamstore-a.akamaihd.net', 'steamuserimages-a.akamaihd.net', 'steamcdn-a.akamaihd.net'] },
+  { token: 'youtube', display: 'YouTube', domains: ['youtube.com', 'youtu.be', 'withyoutube.com', 'youtube.it', 'youtube.de', 'youtube.fr', 'youtube.es', 'youtube.co.uk', 'youtube.ch', 'youtube.at', 'youtube.nl', 'youtube.be', 'youtube.pl', 'youtube.pt', 'youtube.ca', 'youtube.com.br', 'youtube.co.jp', 'youtube.com.au'] },
+  { token: 'steam', display: 'Steam', domains: ['steampowered.com', 'steamcommunity.com', 'steamstatic.com', 'steamdeck.com', 'steamusercontent.com', 'steamcommunity-a.akamaihd.net', 'steamstore-a.akamaihd.net', 'steamuserimages-a.akamaihd.net', 'steamcdn-a.akamaihd.net'] },
 
   // Shopping
-  { token: 'amazon', display: 'Amazon', domains: ['amazon.com', 'amazon.it', 'amazon.co.uk', 'amazon.de', 'amazon.fr', 'amazon.es', 'amazon.nl', 'amazon.ca', 'amazon.se', 'amazon.pl', 'amazon.ae', 'amazon.sg', 'amazon.in', 'amazon.co.jp', 'amazon.com.au', 'amazon.com.br', 'amazon.com.mx', 'amazon.com.tr', 'amazon.eg', 'amazon.sa', 'amazon.cn', 'amazoncognito.com', 'amazon.jobs', 'amazon.science', 'aboutamazon.com', 'aboutamazon.it', 'aboutamazon.co.uk', 'aboutamazon.de', 'aboutamazon.fr', 'aboutamazon.es', 'media-amazon.com', 'ssl-images-amazon.com', 'amazonses.com', 'amazontrust.com', 'amazon-science.github.io'] },
+  { token: 'amazon', display: 'Amazon', domains: ['amazon.com', 'amazon.it', 'amazon.co.uk', 'amazon.de', 'amazon.fr', 'amazon.es', 'amazon.nl', 'amazon.ca', 'amazon.se', 'amazon.pl', 'amazon.ae', 'amazon.sg', 'amazon.in', 'amazon.co.jp', 'amazon.com.au', 'amazon.com.br', 'amazon.cn', 'amazoncognito.com', 'amazon.science', 'aboutamazon.it', 'aboutamazon.co.uk', 'aboutamazon.de', 'aboutamazon.fr', 'aboutamazon.es', 'media-amazon.com', 'ssl-images-amazon.com', 'amazonses.com', 'amazontrust.com', 'amazon-science.github.io'] },
   { token: 'ebay', display: 'eBay', domains: ['ebay.com', 'ebay.it', 'ebay.de', 'ebay.co.uk', 'ebay.fr', 'ebay.es', 'ebay.ca', 'ebay.com.au', 'ebay.at', 'ebay.ch', 'ebay.nl', 'ebay.be', 'ebay.ie', 'ebay.pl', 'ebayinc.com', 'ebaystatic.com', 'ebayimg.com'] },
-  { token: 'aliexpress', display: 'AliExpress', domains: ['aliexpress.com', 'aliexpress.us', 'aliexpress.ru'] },
+  { token: 'aliexpress', display: 'AliExpress', domains: ['aliexpress.com'] },
   { token: 'shopify', display: 'Shopify', domains: ['shopify.com', 'myshopify.com', 'shopify.dev'] },
 
   // Dev / lavoro
-  { token: 'github', display: 'GitHub', domains: ['github.com', 'github.io', 'github.dev', 'githubusercontent.com', 'githubassets.com', 'githubstatus.com', 'githubapp.com', 'github.blog', 'githubuniverse.com'] },
+  { token: 'github', display: 'GitHub', domains: ['github.com', 'github.io', 'github.dev', 'githubusercontent.com', 'githubassets.com', 'githubapp.com', 'githubuniverse.com'] },
   { token: 'gitlab', display: 'GitLab', domains: ['gitlab.com', 'gitlab.io', 'gitlab-static.net'] },
 ];
 
@@ -113,47 +96,62 @@ const ALTRI_INDIRIZZI = {
     'googleonlinesecurity.blogspot.com', 'googlewebmastercentral.blogspot.com', 'googleresearch.blogspot.com',
     'googledevelopers.blogspot.com', 'googleappsupdates.blogspot.com', 'googlechromereleases.blogspot.com',
     'googleprojectzero.blogspot.com', 'googletesting.blogspot.com', 'googlecloudplatform.blogspot.com',
-    'google.org', 'googleblog.com', 'googledrive.com', 'googlevideo.com', 'googlesyndication.com', 'googleadservices.com', 'googlesource.com',
+    'google.org', 'googledrive.com', 'googlesource.com', 'googleapps.com',
+    'googlecreativelab.github.io', 'googlearchive.github.io', 'googleprojectzero.github.io', 'google-ai-edge.github.io',
+    'googleads.github.io', 'googlecontainertools.github.io', 'googlegenomics.github.io', 'google-marketing-solutions.github.io',
+    'google-pay.github.io', 'googlecolab.github.io', 'google-developer-training.github.io', 'googleforgames.github.io',
+    'google-github-actions.github.io', 'google-coral.github.io', 'googlevr.github.io', 'google-ar.github.io',
+    'googleanalytics.github.io', 'googlecast.github.io', 'google-wallet.github.io',
+    'gmailblog.blogspot.com', 'googleitalia.blogspot.com',
   ],
   microsoft: [
-    'microsoft.github.io', 'microsoftedge.github.io', 'microsoftdocs.github.io',
-    'microsoftonline-p.com', 'microsoftazuread-sso.com', 'microsoftstore.com',
+    'microsoft.github.io', 'microsoftedge.github.io', 'microsoftdocs.github.io', 'microsoftgraph.github.io',
+    'microsoftlearning.github.io', 'microsoftazuread-sso.com',
+    'microsoftedge.com', 'microsoft.it', 'microsoft-my.sharepoint.com', 'microsofttranslator.com',
   ],
-  apple: ['apple.github.io', 'apple-cloudkit.com', 'apple-dns.net'],
-  icloud: ['icloud.com.cn'],
+  apple: ['apple.github.io', 'apple-oss-distributions.github.io', 'apple-dns.net'],
   facebook: [
     'facebook.github.io', 'facebookresearch.github.io', 'facebookincubator.github.io', 'facebookexperimental.github.io',
-    'facebook.net',
+    'facebookarchive.github.io',
   ],
   instagram: ['instagram.github.io'],
-  whatsapp: ['whatsapp.github.io', 'whatsapp.net'],
-  twitter: ['twitter.github.io'],
+  whatsapp: ['whatsapp.github.io'],
+  twitter: ['twitter.github.io', 'twitterdev.github.io'],
   linkedin: ['linkedin.github.io', 'linkedin.cn'],
-  tiktok: ['tiktok.github.io', 'tiktokcdn.com', 'tiktokv.com'],
-  telegram: ['telegram.me', 'telegram.dog'],
-  discord: [
-    'discord.github.io', 'discordapp.com', 'discordapp.net', 'discord.media', 'discord.gift', 'discord.new', 'discord.co',
-    'discord.dev',
+  tiktok: ['tiktok.github.io', 'tiktokshop.com'],
+  discord: ['discord.github.io', 'discord.co', 'discord.dev'],
+  netflix: [
+    'netflix.github.io', 'netflix-skunkworks.github.io', 'netflixstudios.com', 'netflix.app.link',
+    'netflix.shop',
   ],
-  netflix: ['netflix.github.io', 'netflix-skunkworks.github.io', 'netflixtechblog.com'],
+  unicredit: ['unicreditbank.sk'],
+  dhl: ['dhlparcel.pl'],
   steam: ['steam-chat.com'],
-  paypal: ['paypal.github.io'],
-  stripe: ['stripe.github.io'],
-  amazon: ['amazontrust.com', 'amazonpay.com', 'amazon.jobs'],
+  paypal: ['paypal.github.io', 'krakenjs.github.io'],
+  stripe: ['stripe.github.io', 'stripe.press', 'stripecdn.com'],
+  wise: ['transferwise.github.io'],
+  chase: ['jpmorganchase.github.io', 'chase.co.uk'],
+  wellsfargo: ['wellsfargoadvisors.com', 'wellsfargomedia.com'],
+  ledger: ['ledgerhq.github.io'],
+  amazon: [
+    'amazonpay.com', 'amazon.com.be', 'amazon-ion.github.io', 'amazon-archives.github.io',
+    'amazon-connect.github.io',
+  ],
+  ebay: ['ebay.ph', 'ebay.com.hk', 'ebay.in', 'ebay.us', 'ebay.to', 'ebay.github.io'],
   coinbase: ['coinbase.github.io'],
   binance: ['binance.github.io'],
   metamask: ['metamask.github.io'],
   proton: ['protonmail.github.io'],
-  yahoo: ['yahoo.github.io', 'yahooapis.com', 'yahoo.co.jp'],
-  dropbox: ['dropbox.github.io', 'dropboxapi.com', 'dropboxstatic.com'],
-  shopify: ['shopify.github.io', 'shopify.dev'],
+  yahoo: ['yahoo.github.io', 'yahoojapan.github.io', 'yahooapis.com', 'yahooinc.com'],
+  dropbox: ['dropbox.github.io', 'dropbox.tech', 'dropboxforum.com'],
+  shopify: ['shopify.github.io'],
   github: [
-    'github.github.io', 'github.blog', 'githubassets.com', 'githubstatus.com', 'githubcopilot.com',
+    'github.github.io', 'githubnext.github.io', 'githubcopilot.com',
     'github-releases.githubusercontent.com', 'github-cloud.s3.amazonaws.com',
     'github-production-user-asset-6210df.s3.amazonaws.com', 'github-production-release-asset-2e65be.s3.amazonaws.com',
     'github-production-repository-file-5c1aeb.s3.amazonaws.com',
   ],
-  gitlab: ['gitlab-org.gitlab.io', 'gitlab-static.net'],
+  gitlab: ['gitlab-org.gitlab.io', 'gitlab-com.gitlab.io', 'gitlab.net'],
 };
 for (const b of BRANDS) b.domains.push(...(ALTRI_INDIRIZZI[b.token] || []));
 
@@ -213,6 +211,27 @@ function soloTruffa(s, soloItaliane = false, visti = new Map()) {
       }));
   }
   return visti.get(s);
+}
+
+// Fra i siti più visitati ci finisce anche qualche sosia popolare (#1816): il marchio nel nome resta un avviso se il resto
+// del nome è quello di una truffa (netflixsurveys, payindia-google, b2bamazon186, apple-paypal-inr, discord-ch).
+const PAROLE_TRUFFA_VISITATI = [...PAROLE_TRUFFA, 'survey', 'safety', 'safe', 'club'].filter((w) => w.length >= 3);
+function restoDaTruffa(sld, token) {
+  const unito = sld.replace(/-/g, '');
+  const i = unito.indexOf(token);
+  if (i < 0) return false;
+  const resto = unito.slice(0, i) + unito.slice(i + token.length);
+  return resto.length <= 2 || /\d{2}/.test(resto)
+    || PAROLE_TRUFFA_VISITATI.some((w) => resto.startsWith(w) || resto.endsWith(w) || resto.endsWith(w + 's'))
+    || BRANDS.some((b) => b.token !== token && b.token.length >= 5 && resto.includes(b.token));
+}
+// …e il marchio distintivo con una lettera sbagliata (winance, googll), o due in mezzo a un marchio lungo che tiene testa e
+// coda (cocbase): una parola vera non lo è quasi mai. Non un marchio `unaLetteraAvvisa`, che a una lettera ha già banche
+// vere (isbank, ariba).
+function refusoDiMarchio(brand, dist, sld) {
+  const t = brand.token;
+  if (t.length < 6 || MARCHI_PAROLA.has(t) || brand.unaLetteraAvvisa) return false;
+  return dist === 1 || (dist === 2 && t.length >= 8 && sld[0] === t[0] && sld.slice(-3) === t.slice(-3));
 }
 
 // Un marchio-parola di quattro lettere sta dentro troppe parole, e wise è anche un suffisso (shopwise, likewise):
@@ -298,8 +317,15 @@ function nominaMarchio(nome, token, scheletro = (x) => x) {
       || forme.some((f) => letture.some((p) => formaIntera(p, f) || formaConErrore(p, f, token)));
   }
   // Il trattino non spezza un marchio distintivo: pay-pal resta paypal.
-  return nome.split('.').some((l) => { const unito = l.replace(/-/g, ''); return unito.includes(token) || scheletro(unito).includes(tok); });
+  return nome.split('.').some((l) => {
+    const unito = PAROLE_CON_MARCHIO.reduce((x, w) => x.split(w).join(' '), l.replace(/-/g, ''));
+    return unito.includes(token) || scheletro(unito).includes(tok);
+  });
 }
+
+// Parole che contengono un marchio distintivo senza c'entrare (amazonia, rosebay): si tolgono prima di cercarlo (#732).
+// amazonas resta un sosia: amazonas-tours è nell'elenco deciso dall'owner sul #730.
+const PAROLE_CON_MARCHIO = ['amazonian', 'amazonia', 'amazonite', 'amazonstone', 'stramazon', 'rosebay', 'forebay', 'bebay'];
 
 // Indice per lookup veloce: eTLD+1 legittimo → brand (per non flaggare il vero).
 const LEGIT_DOMAINS = new Map();
@@ -312,9 +338,25 @@ function isLegitBrandDomain(registrable) {
   return LEGIT_DOMAINS.has(registrable);
 }
 
-// Il marchio di cui l'eTLD+1 è un sito ufficiale; null se non lo è.
-function legitBrandOf(registrable) {
-  return LEGIT_DOMAINS.get(registrable) || null;
+// Il marchio di cui il sito è ufficiale; null se non lo è. Un indirizzo ufficiale che non è un sito intero (amazon.com.be
+// sotto com.be, che la Public Suffix List non elenca) si trova dall'host, ma mai sopra il dominio registrabile: lì
+// github.io coprirebbe chiunque ci pubblichi.
+function legitBrandOf(registrable, host = '') {
+  const d = dominioUfficiale(registrable, host);
+  return d ? LEGIT_DOMAINS.get(d) : null;
 }
 
-module.exports = { BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, MARCHI_PAROLA, nominaMarchio };
+// L'indirizzo ufficiale per cui il sito è riconosciuto: l'eTLD+1, o l'host intero (amazon.com.be).
+function dominioUfficiale(registrable, host = '') {
+  if (!registrable) return null;
+  if (LEGIT_DOMAINS.has(registrable)) return registrable;
+  for (let h = String(host); h.length > registrable.length && h.endsWith('.' + registrable); h = h.slice(h.indexOf('.') + 1)) {
+    if (LEGIT_DOMAINS.has(h)) return h;
+  }
+  return null;
+}
+
+module.exports = {
+  BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, dominioUfficiale, MARCHI_PAROLA, nominaMarchio, restoDaTruffa,
+  refusoDiMarchio,
+};

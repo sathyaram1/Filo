@@ -1,6 +1,6 @@
 // owner-feedback.mjs — l'owner scrive sui feedback, con le SUE credenziali.
 //
-// PERCHÉ ESISTE (spec ROUTINE-AUTH-SPEC.md §8.5)
+// PERCHÉ ESISTE (spec docs/ROUTINE-AUTH-SPEC.md §8.5)
 //   La coda su git nasceva da un vincolo delle ROUTINE: non potendo scrivere su
 //   Firestore, depositavano la decisione come file nel repo e un automatismo la
 //   applicava. L'owner quel vincolo non l'ha mai avuto — le sue credenziali
@@ -39,7 +39,8 @@
 //   node scripts/owner-feedback.mjs <n|id> --solo-locale    (segno «solo in locale»)
 //   node scripts/owner-feedback.mjs <n|id> --non-locale
 //   node scripts/owner-feedback.mjs <n|id> --serve-locale ["perché"]
-//   node scripts/owner-feedback.mjs <n|id> --aspetta 676,663.2   (l'elenco intero: sostituisce quello di prima, e dice cosa toglie)
+//   node scripts/owner-feedback.mjs <n|id> --aspetta-anche 676,663.2   (le aggiunge a quelle che ci sono)
+//   node scripts/owner-feedback.mjs <n|id> --aspetta 676,663.2 [--sostituisci]   (l'elenco intero; se toglie attese non fuse rifiuta, a meno di --sostituisci)
 //   node scripts/owner-feedback.mjs <n|id> --aspetta-niente
 //
 //   <n|id>: il numero del feedback (910, #910, 22.1) o il suo id.
@@ -48,7 +49,7 @@
 //   Un segno locale su una pratica chiusa ne toglie la scheda dalla bacheca pubblica: era un lavoro locale.
 //
 //   `--solo-locale`: la pratica la lavora solo una sessione locale, nessuna
-//   routine la prende, e in Gestione sta nei Lavori locali. Solo sui feedback
+//   routine la prende, e in Gestione porta l'etichetta «server». Solo sui feedback
 //   dell'owner o di una sessione con la prova del mittente (#595).
 //   `--non-locale` lo toglie. Su un feedback di un utente il segno si rifiuta:
 //   se richiede lavoro locale, `--serve-locale` lo riporta nei Ricevuti
@@ -57,6 +58,8 @@
 //   tasto «💻 Lavoro server» dei Ricevuti in Gestione (#957). Salta L5, e una sessione ingannata da un testo
 //   d'utente, con le credenziali dell'owner, se lo darebbe da sola. `--approva-locale` si rifiuta. Per la
 //   stessa ragione la fiducia (#1148): «Segna fidato» lo dà solo l'owner, in Gestione, dopo aver letto il testo.
+//   E una nota nuova su un feedback fidato, da una sessione senza biglietto pulito, gliela toglie prima (#1428). Non
+//   quella composta da uno strumento con un modello di lib/note-fisse.mjs (#1428.1): dalla riga di comando non si chiede.
 //   `--riconosci`, `--preapprova` e `--chiedi-prima` non ci sono più e si rifiutano col perché.
 //
 //   `--come-routine`: la macchina a stati distingue chi scrive. L'owner decide
@@ -81,7 +84,8 @@ import { isRoutineInstance } from './lib/routine-role.mjs';
 import { fetchRitentato } from './lib/rete.mjs';
 import { avvisoDaCampi, parseRiferimento, risolviFeedback } from './lib/pratica-locale.mjs';
 import { PARTI, RAMO_RE, partiDaCampi } from './lib/parti-lavoro.mjs';
-import { firmaOra, patchFirmato } from './lib/firma-ora.mjs';
+import { cambiataNelFrattempo, firmaOra, patchFirmato } from './lib/firma-ora.mjs';
+import { notaFissa } from './lib/note-fisse.mjs';
 import { PRIORITA_AMMESSE, parsePriorita } from './lib/priorita.mjs';
 // Moduli IIFE: importarli li registra su globalThis.
 import '../src/shared/feedbackThread.js';
@@ -94,6 +98,12 @@ import '../src/shared/feedback.js';
 import '../src/shared/feedbackStatus.js';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/manageReview.js';
+import { getDoc, statoAttuale, toFsValue } from './lib/feedback-doc.mjs';
+import { chiLoAspetta, segnaAttese, spostaAttese } from './lib/attese-feedback.mjs';
+import { MOTIVO_RITIRO, notaRitiro, ritiroVietato, sostitutoVietato, statoDopoFiduciaTolta } from './lib/ritiro.mjs';
+
+export { statoAttuale };
+export { segnaAttese, rifiutoSostituzione, rispostaAttese } from './lib/attese-feedback.mjs';
 
 const THREAD = globalThis.SN_FEEDBACK_THREAD;
 const FS = globalThis.SN_FB_STATUS;
@@ -109,21 +119,6 @@ export const ALLOWED = Object.freeze([
   'todo', 'working', 'revision_capability', 'revision_security',
   'done', 'design', 'archived', 'attack_confirmed', 'spam_confirmed', 'aligned', 'unlabeled',
 ]);
-
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (Number.isInteger(v)) return { integerValue: String(v) };
-  if (typeof v === 'number') return { doubleValue: v };
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  throw new Error('tipo non supportato per Firestore value');
-}
 
 /**
  * Chi sta scrivendo, per il segno «fondi senza chiedermelo»: l'email dentro
@@ -215,11 +210,19 @@ export async function praticaInChiaro(doc) {
     localOnly: lo ? { by: lo.by?.stringValue || '', at: Number(lo.at?.integerValue || 0) } : undefined,
     localApproval: la ? { by: la.by?.stringValue || '', at: Number(la.at?.integerValue || 0) } : undefined,
     userNote: f.userNote?.stringValue || '',
+    unite: uniteDalCampo(f.unisce).length,
     beatAt: f.beatAt?.stringValue || f.beatAt?.timestampValue || '',
     workingSince: f.workingSince?.stringValue || f.workingSince?.timestampValue || '',
   };
 }
-const CAMPI_PRATICA = ['clientId', 'senderProof', 'status', 'statusPublic', 'localOnly', 'localApproval', 'localMerges', 'userNote', 'beatAt', 'workingSince', 'pipeline', 'fiducia'];
+const CAMPI_PRATICA = ['clientId', 'senderProof', 'status', 'statusPublic', 'localOnly', 'localApproval', 'localMerges', 'userNote', 'beatAt', 'workingSince', 'pipeline', 'fiducia', 'unisce'];
+
+/** Le unite di un pacchetto dal campo `unisce` del documento: [{ id, num }]. PURA. */
+export function uniteDalCampo(campo) {
+  return (campo?.arrayValue?.values || [])
+    .map((v) => ({ id: String(v?.mapValue?.fields?.id?.stringValue || ''), num: String(v?.mapValue?.fields?.num?.stringValue || '') }))
+    .filter((u) => u.id);
+}
 
 /**
  * Il segno «solo in locale» (#908): `valore` true lo mette ({ by, at } in ms), false lo toglie.
@@ -261,86 +264,6 @@ async function togliScheda(id, bearer) {
     method: 'DELETE', headers: { Authorization: `Bearer ${bearer}` },
   });
   return res.ok || res.status === 404 ? '' : `la scheda nella bacheca pubblica è rimasta (${res.status})`;
-}
-
-/**
- * Le attese (#903), stato invariato: `numeri` come li scrive l'owner («676,663.2»), '' per toglierle. Le regole sono
- * quelle di Gestione (SN_FB_ATTESE.valida): numeri inesistenti, sé stesso, giri e più di venti si rifiutano col motivo.
- * @returns {Promise<{ ok: true, attese: Array<{id,num}>, dryRun?: true } | { ok: false, motivo: string }>}
- */
-export async function segnaAttese(id, numeri, opts = {}) {
-  const ATT = globalThis.SN_FB_ATTESE;
-  const letti = ATT.leggiNumeri(numeri || '');
-  if (!letti.ok) return letti;
-  const bearer = opts.bearer || await acquireBearer();
-  // Anche le attese di adesso e lo stato: la risposta dice cosa sostituisce e cosa succede dopo, non lo presume.
-  const doc = await getDoc(id, bearer, ['seq', 'subSeq', 'status', 'localOnly', ATT.CAMPO]);
-  if (opts.letture) opts.letture.aggiungi(1, 'segnalazioni riscritte');
-  if (!doc) return { ok: false, motivo: `feedback ${id} inesistente` };
-  const f = doc.fields || {};
-  const prima = ATT.atteseDi({ [ATT.CAMPO]: atteseDaCampo(f[ATT.CAMPO]) });
-  const { from, leggibile } = await statoAttuale(doc);
-  const pratica = { stato: leggibile ? from : '', locale: !!f.localOnly?.mapValue };
-  let attese = [];
-  if (letti.numeri.length) {
-    const v = await ATT.valida({
-      id,
-      num: globalThis.SN_FEEDBACK.formatNum(Number(f.seq?.integerValue), Number(f.subSeq?.integerValue)),
-      numeri: letti.numeri,
-      gia: prima,
-      risolvi: async (n) => {
-        const r = await risolviFeedback(n, { bearer, base: FIRESTORE_BASE });
-        if (r.ok) return r.id;
-        if (/^nessun feedback/.test(r.motivo)) return null;
-        throw new Error(r.motivo);
-      },
-      leggiAttese: async (ids) => new Map(await Promise.all(ids.map(async (x) => {
-        const d = await getDoc(x, bearer, [ATT.CAMPO]);
-        return [x, ATT.atteseDi({ waitsFor: atteseDaCampo(d?.fields?.[ATT.CAMPO]) })];
-      }))),
-    });
-    if (!v.ok) return v;
-    attese = v.attese;
-  }
-  const tolte = prima.filter((w) => !attese.some((a) => a.id === w.id));
-  if (opts.dryRun) return { ok: true, dryRun: true, attese, prima, tolte, pratica };
-  const fields = attese.length ? { [ATT.CAMPO]: toFsValue(attese), updatedAt: firmaOra() } : { updatedAt: firmaOra() };
-  const res = await patchFirmato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}?updateMask.fieldPaths=${ATT.CAMPO}&updateMask.fieldPaths=updatedAt`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
-    body: JSON.stringify({ fields }),
-  });
-  if (!res.ok) return { ok: false, motivo: `scrittura fallita (${res.status}): ${(await res.text()).slice(0, 200)}` };
-  return { ok: true, attese, prima, tolte, pratica };
-}
-
-/** La risposta a `--aspetta`/`--aspetta-niente`: l'elenco nuovo, quelle che sostituisce, e cosa succede dopo per QUESTO stato. */
-export function rispostaAttese(rif, r) {
-  const ATT = globalThis.SN_FB_ATTESE;
-  const tolte = (r.tolte || []).length ? ATT.testoAttese(r.tolte) : '';
-  const una = (r.tolte || []).length === 1;
-  if (r.dryRun) {
-    const cosa = r.attese.length ? `scriverei «aspetta ${ATT.testoAttese(r.attese)}»` : (tolte ? 'toglierei le attese' : 'non c’è nessuna attesa da togliere');
-    return `[dry-run] ${rif}: ${cosa}${r.attese.length && tolte ? ` e toglierei ${una ? "quella" : "quelle"} su ${tolte}, che c’${una ? "era" : "erano"} prima` : ''}${!r.attese.length && tolte ? ` (${tolte})` : ''}, stato invariato`;
-  }
-  if (!r.attese.length) return tolte ? `${rif}: non aspetta più niente (${una ? "tolta l’attesa" : "tolte le attese"} su ${tolte}).` : `${rif}: non aspettava niente, e non aspetta niente.`;
-  const s = (r.pratica && r.pratica.stato) || '';
-  let dopo;
-  if (!s) dopo = 'Nessuna routine lo prende finché non sono tutti fusi.';
-  else if (['done', 'archived', 'attack_confirmed', 'spam_confirmed'].includes(s)) dopo = 'È chiuso: le attese contano solo se si riapre.';
-  else if (MR.isRicevutiStatus(s)) dopo = 'È nei Ricevuti: in coda lo mette l’owner, e da lì nessuna routine lo prende finché non sono tutti fusi.';
-  else if (r.pratica.locale) dopo = 'Ha il segno «solo in locale»: le routine non lo prendono comunque.';
-  else if (s === 'working') dopo = 'Una routine ci sta lavorando adesso: le attese contano dal giro dopo, finché non sono tutti fusi.';
-  else if (s === 'todo') dopo = 'Nessuna routine lo prende finché non sono tutti fusi; poi entra in coda da solo.';
-  else dopo = 'Nessuna routine lo riprende finché non sono tutti fusi; poi il giro riparte da solo.';
-  return `${rif}: aspetta ${ATT.testoAttese(r.attese)}.${tolte ? ` ${una ? "Tolta l’attesa" : "Tolte le attese"} su ${tolte}, che c’${una ? "era" : "erano"} prima.` : ''} ${dopo}`;
-}
-
-/** Il campo `waitsFor` letto dall'API REST: [{ id, num }]. */
-function atteseDaCampo(v) {
-  return (v?.arrayValue?.values || []).map((x) => ({
-    id: x?.mapValue?.fields?.id?.stringValue || '', num: x?.mapValue?.fields?.num?.stringValue || '',
-  }));
 }
 
 /**
@@ -401,11 +324,17 @@ export async function praticaPerLaSessione(id, opts = {}) {
   return { ok: true, avviso, fiducia: fb.fiducia === 'fidato' ? 'fidato' : 'non_fidato', primaDellaMigrazione: fb.fiducia === undefined };
 }
 
-/** Il promemoria della frase per chi ha segnalato (regola: SN_MANAGE_REVIEW.fraseAttesa), '' se non serve. PURA. */
+/**
+ * Il promemoria della frase per chi ha segnalato (regola: SN_MANAGE_REVIEW.fraseAttesa), '' se non serve. Anche per un
+ * pacchetto senza frase: le unite che chiude la prendono da lui, e senza leggono quella di ripiego. PURA.
+ */
 export function avvisoFrase(fb, rif) {
-  if (!MR.fraseAttesa(fb)) return '';
   // Il comando si incolla: un «#951» in bash e in PowerShell apre un commento, e npm partirebbe senza argomenti.
   const chi = String(rif ?? '').trim().replace(/^#+/, '');
+  if (fb && fb.unite > 0 && !String(fb.userNote || '').trim()) {
+    return `È un pacchetto senza frase: chi ha mandato le segnalazioni unite, quando il pacchetto le chiude, legge la sua frase, e senza quella di ripiego. Se il lavoro cambia qualcosa che vedono, scrivila (una riga in chiaro, niente dettagli di sicurezza): npm run feedback -- ${chi} --frase "…". Raggiunge anche le unite già chiuse.`;
+  }
+  if (!MR.fraseAttesa(fb)) return '';
   return `Chi l’ha mandato è un utente: a pratica chiusa vede la risoluzione con la sola frase per lui, e questa pratica non ne ha una. Se il lavoro cambia qualcosa che vede, scrivila (una riga in chiaro, niente dettagli di sicurezza): npm run feedback -- ${chi} --frase "…". Vale anche a pratica chiusa.`;
 }
 
@@ -426,8 +355,61 @@ function fraseTroppoLunga(testo) {
 }
 
 /**
+ * La frase del pacchetto `pId` raggiunge le unite che ha chiuso lui, a ogni livello (SN_FB_ATTESE.uniteDellaFrase): alla
+ * chiusura hanno preso la sua frase di allora, o quella di ripiego, e chi le ha segnalate legge quella.
+ * → { aggiornate: [num], fallite: [{ num, motivo }] }
+ */
+async function fraseAlleUnite(pId, unisce, versione, testo, bearer) {
+  const ATT = globalThis.SN_FB_ATTESE;
+  const aggiornate = [];
+  const fallite = [];
+  let trovate;
+  try {
+    trovate = await ATT.uniteDellaFrase({ id: pId, unisce, resolvedInVersion: versione }, (ids) => Promise.all(ids.map(async (id) => {
+      const doc = await getDoc(id, bearer, ['status', 'statusReason', 'resolvedInVersion', 'unisce', ATT.CAMPO]);
+      if (!doc) return null;
+      const { from, leggibile } = await statoAttuale(doc);
+      const f = doc.fields || {};
+      return {
+        _id: id, status: leggibile ? from : '', statusReason: f.statusReason?.stringValue || '', resolvedInVersion: f.resolvedInVersion?.stringValue || '',
+        unisce: uniteDalCampo(f.unisce), [ATT.CAMPO]: uniteDalCampo(f[ATT.CAMPO]),
+      };
+    })));
+  } catch (e) {
+    return { aggiornate, fallite, illeggibile: `lettura delle unite fallita: ${String((e && e.message) || e).slice(0, 160)}` };
+  }
+  for (const u of trovate.illeggibili) fallite.push({ num: u.num, motivo: 'stato non decifrabile' });
+  for (const u of trovate.unite) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await patchFirmato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(u.id)}?updateMask.fieldPaths=userNote&updateMask.fieldPaths=updatedAt`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
+        body: JSON.stringify({ fields: { userNote: toFsValue(testo), updatedAt: firmaOra() } }),
+      }, { fetchImpl: fetchRitentato });
+      if (res.ok) aggiornate.push(u.num);
+      // eslint-disable-next-line no-await-in-loop
+      else fallite.push({ num: u.num, motivo: `scrittura fallita (${res.status}): ${(await res.text()).slice(0, 120)}` });
+    } catch (e) {
+      fallite.push({ num: u.num, motivo: String((e && e.message) || e).slice(0, 160) });
+    }
+  }
+  return { aggiornate, fallite };
+}
+
+/** Le righe che dicono dove è arrivata la frase di un pacchetto, e come rimediare dove non è arrivata. PURA. */
+export function righeFraseUnite(esito, testo) {
+  const r = [];
+  if (esito && esito.aggiornate && esito.aggiornate.length) r.push(`La stessa frase sulle unite già chiuse dal pacchetto: ${esito.aggiornate.map((n) => `#${n}`).join(', ')}.`);
+  if (esito && esito.illeggibile) r.push(`FRASE NON SCRITTA sulle unite del pacchetto (${esito.illeggibile}). Rilancia lo stesso comando.`);
+  for (const f of (esito && esito.fallite) || []) r.push(`FRASE NON SCRITTA su #${f.num}, unita del pacchetto (${f.motivo}). Rimedia con: npm run feedback -- ${f.num} --frase ${JSON.stringify(testo)}`);
+  return r;
+}
+
+/**
  * Solo la frase per chi ha segnalato, stato invariato: `<n|id> --frase "…"`. Dai Ricevuti no, come ogni passaggio di una
  * sessione (partenzaVietata): lì decide l'owner. Su una pratica chiusa sì: la bacheca la mostra alla prossima sincronizzazione.
+ * Su un pacchetto arriva anche alle unite che ha chiuso (`unite` nella risposta).
  */
 export async function scriviFrase(id, frase, opts = {}) {
   const testo = String(frase || '').trim();
@@ -435,7 +417,7 @@ export async function scriviFrase(id, frase, opts = {}) {
   const lunga = fraseTroppoLunga(testo);
   if (lunga) return { ok: false, motivo: lunga };
   const bearer = opts.bearer || await acquireBearer();
-  const doc = await getDoc(id, bearer, ['status']);
+  const doc = await getDoc(id, bearer, ['status', 'unisce', 'resolvedInVersion']);
   if (!doc) return { ok: false, motivo: `feedback ${id} inesistente` };
   const { from, leggibile } = await statoAttuale(doc);
   if (!leggibile) return { ok: false, motivo: 'stato attuale non decifrabile: non so dove sta la pratica' };
@@ -449,7 +431,8 @@ export async function scriviFrase(id, frase, opts = {}) {
     body: JSON.stringify({ fields }),
   }, { fetchImpl: fetchRitentato });
   if (!res.ok) return { ok: false, motivo: `scrittura fallita (${res.status}): ${(await res.text()).slice(0, 200)}` };
-  return { ok: true };
+  const unite = uniteDalCampo(doc.fields?.unisce);
+  return { ok: true, ...(unite.length ? { unite: await fraseAlleUnite(id, unite, doc.fields?.resolvedInVersion?.stringValue || '', testo, bearer) } : {}) };
 }
 
 /**
@@ -493,7 +476,7 @@ export async function registraParte(id, parte, opts = {}) {
 
 /**
  * Il rifiuto di una pratica come lo legge la sessione. PURA. Propone solo le strade che su QUESTA pratica
- * funzionano: niente ripasso né prova su parola a un segnalato, niente rimando nei Ricevuti a chi c'è già.
+ * funzionano: niente prova su parola a un segnalato, niente rimando nei Ricevuti a chi c'è già.
  */
 export function rifiutoPratica(id, r) {
   const righe = [`RIFIUTATO: ${String((r && r.motivo) || 'pratica non lavorabile in locale').replace(/\.$/, '')}.`];
@@ -507,7 +490,6 @@ export function rifiutoPratica(id, r) {
   } else if (r && r.nonFidato) {
     righe.push(SOLO_DA_GESTIONE_MIO);
   } else if (r && r.senzaProva) {
-    // #912: il ripasso non dà più la prova al solo nome.
     righe.push(SOLO_DA_GESTIONE_MIO);
     righe.push('Altrimenti vale come un utente.');
   }
@@ -625,41 +607,6 @@ function packageVersion() {
   } catch (_) { return ''; }
 }
 
-// `campi`: i soli campi che chi chiama guarda. Senza maschera qui arrivava la
-// segnalazione INTERA — testo cifrato, note, allegati — per leggerne due (#680).
-async function getDoc(id, bearer, campi = null) {
-  const maschera = (Array.isArray(campi) && campi.length)
-    ? `?${campi.map((f) => `mask.fieldPaths=${encodeURIComponent(f)}`).join('&')}` : '';
-  const res = await fetchRitentato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}${maschera}`, {
-    headers: { Authorization: `Bearer ${bearer}` },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`lettura fallita (${res.status}): ${(await res.text()).slice(0, 200)}`);
-  return res.json();
-}
-
-/**
- * Lo stato ATTUALE, decifrato. È il punto su cui il vecchio automatismo era
- * cieco: senza questo, "la transizione è legale?" non è una domanda a cui si
- * possa rispondere.
- * @returns {Promise<{ from: string, leggibile: boolean }>}
- */
-export async function statoAttuale(doc) {
-  const grezzo = doc?.fields?.status?.stringValue || '';
-  if (!CRYPTO?.isEncrypted?.(grezzo)) return { from: grezzo, leggibile: true };
-  try {
-    const { decryptFeedbackFields } = await import('./lib/decrypt-feedback-fields.mjs');
-    const dec = await decryptFeedbackFields({ _id: doc.name, status: grezzo });
-    const from = String(dec.status || '').trim();
-    // Il placeholder che l'helper mette quando non riesce a decifrare non è uno
-    // stato: fingerlo tale vorrebbe dire validare contro un'invenzione.
-    if (!from || !FS.isCanonical(from)) return { from, leggibile: false };
-    return { from, leggibile: true };
-  } catch (_) {
-    return { from: '', leggibile: false };
-  }
-}
-
 /**
  * La transizione è ammessa? PURA rispetto ai suoi ingressi.
  *
@@ -697,8 +644,54 @@ async function notePrecedentiInChiaro(doc) {
   } catch (_) { return ''; }
 }
 
+/** Il biglietto di chi scrive e la fiducia tolta: oggetto, perché le prove li sostituiscono (i veri vanno in rete). */
+export const sessione = {
+  async biglietto() {
+    const { trovaBiglietto } = await import('./lib/biglietto-locale.mjs');
+    return trovaBiglietto();
+  },
+  async togliFiducia(id) {
+    const { togliFiducia } = await import('./lib/togli-fiducia.mjs');
+    return togliFiducia(id);
+  },
+  async segnaNota(id, impronta) {
+    const { segnaNotaFidata } = await import('./lib/biglietto-locale.mjs');
+    return segnaNotaFidata(id, impronta);
+  },
+};
+
+/** Perché il biglietto di chi scrive non è pulito; '' se lo è. Assente, sporco, in attesa o illeggibile non lo sono. PURA. */
+export function bigliettoNonPulito(b) {
+  if (b && b.inAttesa) return 'il biglietto ha una lettura esterna che il server non ha ancora ricevuto';
+  if (b && b.errore) return `il biglietto non si legge (${b.errore})`;
+  if (!b || !b.fp) return 'questa sessione non ha un biglietto';
+  if (b.fiducia !== 'fidato') return 'il biglietto della sessione è sporco';
+  return '';
+}
+
+/** Cosa dice il terminale quando una nota toglie la fiducia (#1428). PURA. */
+export function avvisoFiduciaTolta(rif, motivo, { dryRun = false } = {}) {
+  const chi = String(rif ?? '').trim();
+  const prima = dryRun ? `(prova a vuoto) Toglierei la fiducia a ${chi}` : `Ho tolto la fiducia a ${chi}`;
+  return `${prima} prima di scrivere la nota, perché ${motivo} e chi lavora un feedback legge le note come decisioni dell’owner. `
+    + 'La rimette solo l’owner, in Gestione, col tasto «🤝 Segna fidato» dopo aver letto la nota.';
+}
+
+async function bigliettoDiChiScrive() {
+  try { return await sessione.biglietto(); } catch (e) { return { errore: String((e && e.message) || e) }; }
+}
+
+/**
+ * `nota`: un testo, o una nota fissa di lib/note-fisse.mjs (composta da uno strumento, fuori dalla regola del biglietto).
+ * `opts.statoAtteso`: lo `status` com'era quando chi chiama ha deciso (una prova a secco riusata); se adesso è un altro
+ * non si scrive niente e torna `cambiata` (#680.2).
+ */
 export async function scrivi(id, to, nota, opts = {}) {
   if (!ALLOWED.includes(to)) return { ok: false, motivo: `stato non valido: "${to}"` };
+  // La regola del biglietto (#1428) vale per il testo che sceglie la sessione, non per quello composto da un modello.
+  const fissa = notaFissa(nota);
+  if (!fissa && nota != null && typeof nota !== 'string') return { ok: false, motivo: 'nota non valida: un testo, o una nota fissa composta da uno strumento' };
+  const testoNota = fissa ? nota.testo : nota;
   if (typeof opts.frase === 'string') {
     const lunga = fraseTroppoLunga(opts.frase.trim());
     if (lunga) return { ok: false, motivo: lunga };
@@ -714,9 +707,14 @@ export async function scrivi(id, to, nota, opts = {}) {
   const bearer = opts.bearer || await acquireBearer();
   // La pratica coi campi di ogni altro passaggio (CAMPI_PRATICA: senza il sì dell'owner un approvato
   // sembra un utente, #913) più le note da fondere. La lettura va nel conto di chi ci ha mandato qui (#680).
-  const doc = await getDoc(id, bearer, [...CAMPI_PRATICA, 'notes']);
+  // Anche ogni campo che il passaggio può scrivere: una riapertura che non arriva in fondo si rimette com'era.
+  const doc = await getDoc(id, bearer, [...CAMPI_PRATICA, ...CAMPI_SCRITTI, 'notes', 'seq', 'subSeq', 'bigliettoLocale', 'bigliettoDelSegno']);
   if (opts.letture) opts.letture.aggiungi(1, 'segnalazioni riscritte');
   if (!doc) return { ok: false, motivo: `feedback ${id} inesistente` };
+  const cambiataDaAllora = 'la pratica è cambiata da quando è stata letta per decidere: non la riscrivo';
+  if (opts.statoAtteso !== undefined && (doc.fields?.status?.stringValue || '') !== String(opts.statoAtteso || '')) {
+    return { ok: false, cambiata: true, motivo: cambiataDaAllora };
+  }
 
   const { from, leggibile } = await statoAttuale(doc);
   if (!leggibile) {
@@ -724,8 +722,15 @@ export async function scrivi(id, to, nota, opts = {}) {
     // esattamente ciò che il vecchio automatismo faceva "per prudenza".
     return { ok: false, motivo: 'stato attuale non decifrabile: non posso sapere se il passaggio è legale' };
   }
-  const vietata = partenzaVietata(from);
-  if (vietata) return { ok: false, motivo: vietata, from };
+  // Il ritiro (#3137) parte anche dai Ricevuti, con la sua regola al posto di quella delle sessioni.
+  if (opts.ritiro) {
+    if (to !== 'archived' || !fissa) return { ok: false, motivo: 'il ritiro archivia, con la sua nota fissa', from };
+    const r = await ritiroDelDoc(doc, await bigliettoDiChiScrive());
+    if (!r.ok) return { ok: false, motivo: r.motivo, from, ritiro: true };
+  } else {
+    const vietata = partenzaVietata(from);
+    if (vietata) return { ok: false, motivo: vietata, from };
+  }
   const lavoro = from === to ? null : await lavoroVietato(doc, to);
   if (lavoro) return { ok: false, motivo: lavoro.motivo, utente: lavoro.utente, routine: lavoro.routine, senzaProva: lavoro.senzaProva, senzaSegno: lavoro.senzaSegno, from };
   const check = transizioneAmmessa(from, to, opts.attore || 'owner');
@@ -749,14 +754,18 @@ export async function scrivi(id, to, nota, opts = {}) {
   // campo: per Firestore vuol dire «via».
   if (doc.fields?.localMerges && globalThis.SN_FEEDBACK?.riapre?.(statusToPublic(from), to)) mask.push('localMerges');
 
-  // I DUE TESTI (spec ROUTINE-AUTH-SPEC.md §8): il report per te viaggia
+  // I DUE TESTI (spec docs/ROUTINE-AUTH-SPEC.md §8): il report per te viaggia
   // cifrato, la frase per chi ha mandato il feedback resta in chiaro — la legge
   // sulla sua macchina, che la chiave non ce l'ha.
-  if (typeof nota === 'string' && nota.trim()) {
+  let notaNuova = false;
+  let impronta = null;
+  if (typeof testoNota === 'string' && testoNota.trim()) {
     // Si fonde e si taglia sul testo IN CHIARO, poi si cifra.
     const esistenti = await notePrecedentiInChiaro(doc);
-    const fuse = THREAD ? THREAD.mergeModelReport(esistenti, nota) : nota;
+    const fuse = THREAD ? THREAD.mergeModelReport(esistenti, testoNota) : testoNota;
+    notaNuova = fuse !== esistenti;
     const capped = THREAD?.capNotes ? THREAD.capNotes(fuse) : fuse;
+    if (notaNuova && THREAD) impronta = await THREAD.improntaDelTurnoAggiunto(esistenti, capped);
     if (CRYPTO?.isEnabled?.()) {
       try { set('notes', await CRYPTO.encryptForOwner(capped)); }
       catch (e) { return { ok: false, motivo: `cifratura del report fallita: ${e?.message || e}` }; }
@@ -784,16 +793,201 @@ export async function scrivi(id, to, nota, opts = {}) {
   mask.push('updatedAt');
   fields.updatedAt = firmaOra();
 
-  if (opts.dryRun) return { ok: true, from, to, dryRun: true, campi: mask };
+  // #1428: chi lavora legge le note come decisioni dell'owner, e un fidato salta giudici e L5. Da una sessione senza
+  // biglietto pulito la nota non si distingue da una falsa: il feedback perde prima la fiducia, e senza questo niente nota.
+  let fiduciaTolta = '';
+  let biglietto = null;
+  if (notaNuova && !fissa && MR.isFidato({ fiducia: doc.fields?.fiducia?.stringValue })) {
+    biglietto = await bigliettoDiChiScrive();
+    fiduciaTolta = bigliettoNonPulito(biglietto);
+  }
+  // Il server toglie la fiducia solo a una pratica aperta (MR.fiduciaTogliCheck): chi la riapre la riapre prima e scrive
+  // la nota dopo; chi la lascia chiusa non ha modo di toglierla, quindi la nota non parte.
+  const chiusa = (s) => (statusToPublic ? statusToPublic(s) : 'open') === 'closed';
+  const chiusaPrima = fiduciaTolta && (chiusa(from) || doc.fields?.statusPublic?.stringValue === 'closed');
+  if (chiusaPrima && chiusa(to)) {
+    return { ok: false, motivo: `la pratica è chiusa e fidata, e da chiusa la fiducia non si toglie: senza toglierla la nota non la scrivo, perché ${fiduciaTolta}. Non ho toccato niente. La scrive una sessione col biglietto pulito; oppure riaprila con la stessa nota, e la fiducia cade prima della nota`, from };
+  }
+  // #3137: tolta la fiducia, un lavoro server il server lo porta nei Ricevuti, da dove una sessione non scrive. Si
+  // calcola prima: un comando che non arriverebbe in fondo non toglie niente.
+  if (fiduciaTolta) {
+    const quando = chiusaPrima ? to : from;
+    const previsto = statoDopoFiduciaTolta({ status: quando, locale: !!doc.fields?.localOnly?.mapValue });
+    if (previsto !== quando) {
+      const rif = String(opts.rif || numeroDelDoc(doc) || id).replace(/^#+/, '');
+      const ritirabile = to === 'archived' && (await ritiroDelDoc(doc, biglietto)).ok;
+      const strada = ritirabile
+        ? `Per togliere un feedback aperto da questa sessione c’è il ritiro, che non tocca la fiducia: npm run feedback -- ${rif} --ritira (con --sostituito-da <numero> se l’hai riaperto).`
+        : 'La nota la scrive una sessione col biglietto pulito.';
+      return { ok: false, motivo: `togliendo la fiducia, perché ${fiduciaTolta}, il server porterebbe la pratica da «${quando}» nei Ricevuti («${previsto}»), e da lì una sessione non scrive: la nota resterebbe fuori. Non ho toccato niente. ${strada}`, from };
+    }
+  }
+  // La prova a vuoto lo dice solo a chi l'ha chiesta (la riga di comando): server:fondi la usa come controllo prima di scrivere.
+  if (opts.dryRun) return { ok: true, from, to, dryRun: true, campi: mask, ...(fiduciaTolta ? { fiduciaTolta } : {}) };
+  // Con uno stato atteso la prima scrittura vale solo sul documento appena letto: chi lo cambia in mezzo la respinge.
+  let condizione = opts.statoAtteso !== undefined && doc.updateTime ? `&currentDocument.updateTime=${encodeURIComponent(doc.updateTime)}` : '';
+  let respinta = false;
+  const scriviCampi = async (m) => {
+    const q = m.map((k) => `updateMask.fieldPaths=${k}`).join('&') + condizione;
+    condizione = '';
+    const corpo = Object.fromEntries(Object.entries(fields).filter(([k]) => m.includes(k)));
+    const res = await patchFirmato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}?${q}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
+      body: JSON.stringify({ fields: corpo }),
+    }, { fetchImpl: fetchRitentato });
+    if (res.ok) return '';
+    const testo = (await res.text()).slice(0, 200);
+    respinta = cambiataNelFrattempo(res.status, testo);
+    return `scrittura fallita (${res.status}): ${testo}`;
+  };
+  let daScrivere = mask;
+  let riaperta = false;
+  if (fiduciaTolta) {
+    if (chiusaPrima) {
+      const errore = await scriviCampi(mask.filter((k) => k !== 'notes'));
+      if (errore) return { ok: false, motivo: respinta ? cambiataDaAllora : `${errore}. Non ho toccato niente`, from, ...(respinta ? { cambiata: true } : {}) };
+      riaperta = true;
+      daScrivere = ['notes', 'updatedAt'];
+    }
+    const t = await sessione.togliFiducia(id).catch((e) => ({ ok: false, motivo: String((e && e.message) || e) }));
+    if (!t || !t.ok) {
+      // La riapertura senza la nota sarebbe un comando a metà: si rimette com'era (#3137).
+      const rimessa = riaperta ? await rimettiComEra(id, doc, mask, bearer) : '';
+      const giaRiaperta = !riaperta ? ' Non ho toccato niente.'
+        : rimessa ? ` Avevo riaperto la pratica («${from}» → «${to}») e non sono riuscito a rimetterla com’era (${rimessa}): rilancia lo stesso comando.`
+          : ' Avevo riaperto la pratica e l’ho rimessa com’era.';
+      return { ok: false, motivo: `non ho potuto togliere la fiducia (${(t && t.motivo) || 'senza motivo'}). Senza, su un feedback fidato la nota non la scrivo, perché ${fiduciaTolta}.${giaRiaperta}`, from };
+    }
+    // Ogni porta (riga di comando, giri di verifica, server:fondi, finish) lo dice sul terminale senza doverlo ripetere.
+    (typeof opts.avviso === 'function' ? opts.avviso : console.error)(avvisoFiduciaTolta(opts.rif || numeroDelDoc(doc) || id, fiduciaTolta));
+    // Il passaggio è stato controllato sullo stato letto prima: se il server ha spostato la pratica, quel controllo non vale più.
+    const atteso = riaperta ? to : from;
+    const dopo = await getDoc(id, bearer, ['status']).then((d) => (d ? statoAttuale(d) : { leggibile: false })).catch(() => ({ leggibile: false }));
+    if (!dopo.leggibile || dopo.from !== atteso) {
+      const ferma = dopo.leggibile && partenzaVietata(dopo.from);
+      return { ok: false, motivo: `ho tolto la fiducia, ma la pratica ${dopo.leggibile ? `è passata da «${atteso}» a «${dopo.from}»` : 'non si rilegge'}: la nota non l'ho scritta, ${ferma ? 'e da lì una sessione non la sposta: decide l’owner, in Gestione' : 'rilancia il comando'}`, from };
+    }
+  }
 
-  const q = mask.map((m) => `updateMask.fieldPaths=${m}`).join('&');
-  const res = await patchFirmato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}?${q}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
-    body: JSON.stringify({ fields }),
-  }, { fetchImpl: fetchRitentato });
-  if (!res.ok) return { ok: false, motivo: `scrittura fallita (${res.status}): ${(await res.text()).slice(0, 200)}` };
-  return { ok: true, from, to, ...(mask.includes('localMerges') ? { partiAzzerate: true } : {}) };
+  const errore = await scriviCampi(daScrivere);
+  if (errore && respinta && !fiduciaTolta) return { ok: false, cambiata: true, motivo: cambiataDaAllora, from };
+  if (errore) return { ok: false, motivo: `${errore}${fiduciaTolta ? `. La fiducia l’ho già tolta${riaperta ? ' e la pratica è riaperta, senza la nota' : ''}` : ''}`, from };
+  // La nota prende la fiducia del biglietto di adesso (#1919): senza il segno del server chi la legge si sporca.
+  const notaNonFidata = impronta ? await sessione.segnaNota(id, impronta).catch((e) => String((e && e.message) || e)) : '';
+  const unite = mask.includes('userNote') ? uniteDalCampo(doc.fields?.unisce) : [];
+  return {
+    ok: true, from, to, ...(mask.includes('localMerges') ? { partiAzzerate: true } : {}), ...(fiduciaTolta ? { fiduciaTolta } : {}),
+    ...(notaNonFidata ? { notaNonFidata } : {}),
+    ...(unite.length ? { unite: await fraseAlleUnite(id, unite, doc.fields?.resolvedInVersion?.stringValue || '', opts.frase.trim(), bearer) } : {}),
+  };
+}
+
+/** «#553» dai campi del documento, '' senza numero: l'avviso deve nominare la pratica come la mostra la Gestione. */
+function numeroDelDoc(doc) {
+  const f = doc?.fields || {};
+  const n = globalThis.SN_FEEDBACK?.formatNum?.(Number(f.seq?.integerValue), Number(f.subSeq?.integerValue)) || '';
+  return n ? `#${n}` : '';
+}
+
+// I campi che `scrivi` può toccare oltre a quelli della pratica: letti prima, per rimetterli com'erano.
+const CAMPI_SCRITTI = ['branch', 'statusReason', 'blockReason', 'starred', 'priority', 'priorityManual', 'resolvedInVersion', 'workingResets'];
+
+/** Rimette i campi di `mask` (tranne note e ora) come li aveva `doc` letto prima: '' se fatto, sennò il motivo. */
+async function rimettiComEra(id, doc, mask, bearer) {
+  const campi = mask.filter((k) => k !== 'notes' && k !== 'updatedAt');
+  const fields = { updatedAt: firmaOra() };
+  // Un campo che prima non c'era va nella maschera senza valore: per Firestore vuol dire «via».
+  for (const k of campi) if (doc.fields?.[k] !== undefined) fields[k] = doc.fields[k];
+  const q = [...campi, 'updatedAt'].map((k) => `updateMask.fieldPaths=${k}`).join('&');
+  try {
+    const res = await patchFirmato(`${FIRESTORE_BASE}/feedback/${encodeURIComponent(id)}?${q}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
+      body: JSON.stringify({ fields }),
+    }, { fetchImpl: fetchRitentato });
+    return res.ok ? '' : `scrittura fallita (${res.status})`;
+  } catch (e) { return String((e && e.message) || e); }
+}
+
+/** La regola del ritiro (lib/ritiro.mjs) sul documento letto, col biglietto di chi scrive. */
+async function ritiroDelDoc(doc, biglietto) {
+  const fb = await praticaInChiaro(doc);
+  if (!fb) return { ok: false, motivo: 'mittente o stato non decifrabili: non so di chi è' };
+  const f = doc.fields || {};
+  const registrato = f.bigliettoLocale?.stringValue || f.bigliettoDelSegno?.stringValue || '';
+  return ritiroVietato({ ...fb, resolvedInVersion: f.resolvedInVersion?.stringValue || '', biglietto: registrato },
+    { fpSessione: (biglietto && !biglietto.errore && biglietto.fp) || '' });
+}
+
+/**
+ * Il ritiro (#3137): la sessione che ha aperto `id` lo archivia, con la nota fissa e il motivo «ritirato»; con
+ * `sostitutoDa` (numero o id) le attese su di lui passano al sostituto prima dell'archiviazione. Nessuna fiducia tolta:
+ * la nota la compone lo strumento. `dryRun` legge e dice cosa scriverebbe, attese comprese.
+ * → { ok, from, nota, dipendenti, spostati?, sostituto?, senzaBiglietto?, dryRun? } | { ok: false, motivo, passo? }
+ */
+export async function ritira(id, opts = {}) {
+  const bearer = opts.bearer || await acquireBearer();
+  const doc = await getDoc(id, bearer, [...CAMPI_PRATICA, 'seq', 'subSeq', 'resolvedInVersion', 'bigliettoLocale', 'bigliettoDelSegno']);
+  if (!doc) return { ok: false, motivo: `feedback ${id} inesistente` };
+  const regola = await ritiroDelDoc(doc, await bigliettoDiChiScrive());
+  if (!regola.ok) return { ok: false, motivo: regola.motivo };
+  const num = numeroDelDoc(doc).slice(1);
+  // `sostitutoNato`: il feedback che feedback:apri --sostituisce ha appena aperto, che il server non ha ancora giudicato.
+  let sostituto = opts.sostitutoNato ? { id: String(opts.sostitutoNato.id), num: String(opts.sostitutoNato.num || '') } : null;
+  if (!sostituto && opts.sostitutoDa) {
+    const r = await idDelFeedback(String(opts.sostitutoDa), { bearer });
+    if (!r.ok) return { ok: false, motivo: `sostituto: ${r.motivo}` };
+    const dm = await getDoc(r.id, bearer, CAMPI_PRATICA.concat(['seq', 'subSeq']));
+    const m = dm && await praticaInChiaro(dm);
+    const vietato = sostitutoVietato(m && { ...m, id: r.id, num: numeroDelDoc(dm).slice(1) }, { idRitirato: id });
+    if (vietato) return { ok: false, motivo: vietato };
+    sostituto = { id: r.id, num: numeroDelDoc(dm).slice(1) };
+  }
+  const dipendenti = await chiLoAspetta({ id, num }, { bearer });
+  if (sostituto && dipendenti.length && !sostituto.num) return { ok: false, motivo: 'il sostituto non ha un numero, e le attese su questo si scrivono per numero' };
+  const nota = notaRitiro({ sostituitoDa: sostituto ? sostituto.num : '' });
+  const base = { from: '', nota: nota.testo, num, dipendenti, sostituto, ...(regola.senzaBiglietto ? { senzaBiglietto: true } : {}) };
+  // Controllato a vuoto prima di scrivere: il passaggio e le attese che passerebbero al sostituto.
+  const prova = await scrivi(id, 'archived', nota, { bearer, ritiro: true, reason: MOTIVO_RITIRO, dryRun: true });
+  if (!prova.ok) return { ok: false, motivo: prova.motivo };
+  base.from = prova.from;
+  const conSostituto = sostituto && dipendenti.length;
+  const provaAttese = conSostituto ? await spostaAttese(dipendenti, { id, num }, sostituto, { bearer, dryRun: true }) : null;
+  if (provaAttese && !provaAttese.ok) return { ok: false, motivo: `le attese di #${provaAttese.fallito.num || provaAttese.fallito.id} non passerebbero a #${sostituto.num}: ${provaAttese.fallito.motivo}` };
+  if (opts.dryRun) return { ok: true, dryRun: true, ...base, campi: prova.campi, spostati: provaAttese ? provaAttese.spostati : [] };
+  const spostate = conSostituto ? await spostaAttese(dipendenti, { id, num }, sostituto, { bearer }) : { ok: true, spostati: [] };
+  if (!spostate.ok) {
+    const gia = spostate.spostati.length ? ` Già passate al sostituto: ${spostate.spostati.map((d) => `#${d.num || d.id}`).join(', ')}.` : '';
+    return { ok: false, passo: 'attese', motivo: `le attese di #${spostate.fallito.num || spostate.fallito.id} non sono passate a #${sostituto.num} (${spostate.fallito.motivo}): non l’ho ritirato.${gia} Rilancia lo stesso comando` };
+  }
+  const r = await scrivi(id, 'archived', nota, { bearer, ritiro: true, reason: MOTIVO_RITIRO, statoAtteso: doc.fields?.status?.stringValue || '' });
+  if (!r.ok) return { ok: false, passo: 'archivio', motivo: `${r.motivo}${spostate.spostati.length ? `. Le attese su di lui sono già passate a #${sostituto.num}` : ''}` };
+  return { ok: true, ...base, spostati: spostate.spostati };
+}
+
+/** Cosa stampa il ritiro, a vuoto o per davvero. PURA. */
+export function righeRitiro(rif, r) {
+  const n = `#${String(rif).replace(/^#+/, '')}`;
+  const ATT = globalThis.SN_FB_ATTESE;
+  const righe = [r.dryRun
+    ? `(prova a vuoto) ${n}: ${r.from} → archived, motivo «${MOTIVO_RITIRO}», nota «${r.nota}». Campi che scriverei: ${campiLeggibili(r.campi)}`
+    : `OK: ${n} ritirato (da «${r.from}» ad archiviato). In Gestione si ritrova fra gli archiviati, segnato «ritirato», e l’owner lo ripristina da lì.`];
+  const dip = r.dipendenti || [];
+  if (dip.length && r.sostituto) {
+    righe.push(`${r.dryRun ? 'Passerebbero' : 'Passate'} a #${r.sostituto.num} le attese di ${ATT.testoAttese(dip)}: ${r.dryRun ? 'aspetterebbero' : 'aspettano'} il sostituto invece di ${n}.`);
+  } else if (dip.length) {
+    righe.push(`ATTENZIONE: lo ${r.dryRun ? 'aspettano' : 'aspettavano'} ${ATT.testoAttese(dip)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Se c’è un sostituto, ritiralo con --sostituito-da <numero>.`);
+  }
+  if (r.senzaBiglietto) righe.push('Il feedback non registra la sessione che l’ha aperto: lo poteva ritirare qualunque sessione locale.');
+  return righe;
+}
+
+/** Chi aspetta un feedback appena archiviato a mano, detto (#3137): da solo resterebbe fermo su un archiviato. PURA. */
+export function rigaAttesiArchiviato(rif, dipendenti) {
+  if (!dipendenti || !dipendenti.length) return '';
+  const n = String(rif).replace(/^#+/, '');
+  return `ATTENZIONE: #${n} lo aspettano ${globalThis.SN_FB_ATTESE.testoAttese(dipendenti)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Per farli aspettare un altro: npm run feedback -- <numero> --aspetta-anche <altro>.`;
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────
@@ -814,7 +1008,9 @@ if (isMain) {
     console.error('     node scripts/owner-feedback.mjs <numero|id> --priorita <0-3>              (solo la priorità, decisa a mano: stato invariato, anche nei Ricevuti)');
     console.error('     node scripts/owner-feedback.mjs <numero|id> --solo-locale | --non-locale    (segno «solo in locale», stato invariato)');
     console.error('     node scripts/owner-feedback.mjs <numero|id> --serve-locale ["perché"]       (feedback di un utente → Ricevuti, «richiede lavoro locale»)');
-    console.error('     node scripts/owner-feedback.mjs <numero|id> --aspetta 676,663.2 | --aspetta-niente   (l’elenco intero delle attese, stato invariato)');
+    console.error('     node scripts/owner-feedback.mjs <numero|id> --aspetta-anche 676,663.2      (aggiunge attese a quelle che ci sono, stato invariato)');
+    console.error('     node scripts/owner-feedback.mjs <numero|id> --aspetta 676,663.2 [--sostituisci] | --aspetta-niente   (l’elenco intero delle attese, stato invariato; togliere attese non fuse vuole --sostituisci)');
+    console.error('     node scripts/owner-feedback.mjs <numero|id> --ritira [--sostituito-da <numero>] [--dry-run]   (archivia un feedback aperto da questa sessione, finché nessuno l’ha preso; le attese passano al sostituto)');
     console.error(`     status ∈ ${ALLOWED.join(' | ')}`);
   };
   if (argv.includes('--help') || argv.includes('-h')) { uso(); process.exit(0); }
@@ -831,8 +1027,9 @@ if (isMain) {
   const { controllaArgomenti, argomentiDaNpm, espandiUguali, opzioneStorpiata } = await import('./lib/argomenti.mjs');
   const OPZ = {
     opzioni: ['--branch', '--reason', '--frase', '--priorita', '--dry-run', '--come-routine', '--starred', '--unstar',
-      '--solo-locale', '--non-locale', '--serve-locale', '--aspetta', '--aspetta-niente'],
-    conValore: ['--branch', '--reason', '--frase', '--priorita', '--aspetta'],
+      '--solo-locale', '--non-locale', '--serve-locale', '--aspetta', '--aspetta-anche', '--aspetta-niente', '--sostituisci',
+      '--ritira', '--sostituito-da'],
+    conValore: ['--branch', '--reason', '--frase', '--priorita', '--aspetta', '--aspetta-anche', '--sostituito-da'],
   };
   argv = espandiUguali(argv, OPZ.conValore);
   const storpiata = opzioneStorpiata(process.env, OPZ.opzioni);
@@ -869,7 +1066,8 @@ if (isMain) {
   const posizionali = [];
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
-    if (a.startsWith('--')) { if (CON_VALORE.has(a)) i += 1; continue; }
+    // Per nome esatto: «-- vedi sotto» passa il controllo come testo, e qui non deve sparire (#878).
+    if (OPZ.opzioni.includes(a)) { if (CON_VALORE.has(a)) i += 1; continue; }
     posizionali.push(a);
   }
   const [riferimento, status, ...nota] = posizionali;
@@ -881,7 +1079,7 @@ if (isMain) {
     if (!p.ok) { console.error(`RIFIUTATO: ${p.motivo} — non ho toccato niente.`); process.exit(1); }
     priorita = p.valore;
     const conStato = ['--frase', '--branch', '--reason', '--starred', '--unstar', '--come-routine'];
-    const altre = ['--solo-locale', '--non-locale', '--serve-locale', '--aspetta', '--aspetta-niente', ...(status ? [] : conStato)].filter((o) => argv.includes(o));
+    const altre = ['--solo-locale', '--non-locale', '--serve-locale', '--aspetta', '--aspetta-anche', '--aspetta-niente', ...(status ? [] : conStato)].filter((o) => argv.includes(o));
     if (altre.length) {
       console.error(`RIFIUTATO: --priorita ${status ? 'non va' : 'senza stato va da sola, non'} con ${altre.join(' ')}: lancia un comando per ciascuno — non ho toccato niente.`);
       process.exit(1);
@@ -896,18 +1094,34 @@ if (isMain) {
       console.error(`RIFIUTATO: ${soloConStato.join(' ')} vale solo insieme a uno stato (<n> <stato> "nota"): senza, non lo scriverei — non ho toccato niente.`);
       process.exit(1);
     }
-    const comandi = [['--frase'], ['--solo-locale', '--non-locale', '--serve-locale'], ['--aspetta', '--aspetta-niente']]
+    const comandi = [['--frase'], ['--solo-locale', '--non-locale', '--serve-locale'], ['--aspetta', '--aspetta-anche', '--aspetta-niente']]
       .map((g) => g.find((o) => argv.includes(o))).filter(Boolean);
     if (comandi.length > 1) {
       console.error(`RIFIUTATO: ${comandi.join(' e ')} sono due comandi: lancia un comando per ciascuno — non ho toccato niente.`);
       process.exit(1);
     }
   }
+  if (argv.includes('--sostituisci') && !argv.includes('--aspetta')) {
+    console.error('RIFIUTATO: --sostituisci vale solo con --aspetta <numeri>, l’elenco intero — non ho toccato niente.');
+    process.exit(1);
+  }
 
   // #914: le routine non aprono lavoro locale; quello che si fa solo in locale lo rimandano dal canale.
   if (argv.includes('--solo-locale') && isRoutineInstance(ROOT)) {
-    console.error('RIFIUTATO: una routine non segna lavoro locale. Rimandalo nei Ricevuti: node scripts/routine-channel.mjs deliver status --status design --reason locale --notes "perché" — non ho toccato niente.');
+    console.error('RIFIUTATO: una routine non segna lavoro locale. Se serve il server, passalo ai lavori server: node scripts/routine-channel.mjs deliver status --status design --reason locale --notes "perché" — non ho toccato niente.');
     process.exit(3);
+  }
+
+  // Il ritiro (#3137): da solo, senza stato né nota (la nota la compone lo strumento).
+  const ritiro = argv.includes('--ritira');
+  if (argv.includes('--sostituito-da') && !ritiro) { console.error('RIFIUTATO: --sostituito-da vale solo con --ritira — non ho toccato niente.'); process.exit(1); }
+  if (ritiro) {
+    const altre = OPZ.opzioni.filter((o) => argv.includes(o) && !['--ritira', '--sostituito-da', '--dry-run'].includes(o));
+    if (status || altre.length) { console.error(`RIFIUTATO: --ritira va da solo, senza ${status ? 'stato né nota (la nota la scrive lo strumento)' : altre.join(' ')} — non ho toccato niente.`); process.exit(1); }
+    if (!riferimento) { uso(); process.exit(1); }
+    if (isRoutineInstance(ROOT)) { console.error('RIFIUTATO: una routine non ritira feedback: il ritiro è della sessione locale che l’ha aperto — non ho toccato niente.'); process.exit(3); }
+    const sost = flag('sostituito-da');
+    if (argv.includes('--sostituito-da') && !numeroDiFeedback(sost)) { console.error(`RIFIUTATO: --sostituito-da vuole un numero di feedback (--sostituito-da 3140), non «${String(sost || '').slice(0, 30)}» — non ho toccato niente.`); process.exit(1); }
   }
 
   let id = riferimento;
@@ -919,18 +1133,34 @@ if (isMain) {
     id = r.id;
   }
 
-  // Le attese (#903): da sole, senza stato. Il valore di --aspetta è uno solo: «676,663.2» (o fra virgolette, con gli spazi).
-  const attese = ['--aspetta', '--aspetta-niente'].filter((o) => argv.includes(o));
+  if (ritiro) {
+    const r = await ritira(id, { bearer, dryRun, sostitutoDa: flag('sostituito-da') });
+    if (!r.ok) { console.error(`RIFIUTATO: ${r.motivo}${r.passo ? '' : ' — non ho toccato niente'}.`); process.exit(3); }
+    for (const riga of righeRitiro(riferimento, r)) (riga.startsWith('ATTENZIONE') ? console.error : console.log)(riga);
+    process.exit(0);
+  }
+
+  // Le attese (#903): da sole, senza stato. Il valore è uno solo: «676,663.2» (o fra virgolette, con gli spazi).
+  const attese = ['--aspetta', '--aspetta-anche', '--aspetta-niente'].filter((o) => argv.includes(o));
   if (attese.length) {
     if (!id) { uso(); process.exit(1); }
-    if (attese.length > 1) { console.error('RIFIUTATO: --aspetta e --aspetta-niente insieme — non ho toccato niente.'); process.exit(1); }
+    if (attese.length > 1) { console.error(`RIFIUTATO: ${attese.join(' e ')} insieme — non ho toccato niente.`); process.exit(1); }
+    const [cmd] = attese;
     if (status) {
-      console.error(`RIFIUTATO: ${attese[0]} va da solo, senza stato né nota — non ho toccato niente.`);
+      console.error(`RIFIUTATO: ${cmd} va da solo, senza stato né nota — non ho toccato niente.`);
       process.exit(1);
     }
-    const valore = attese[0] === '--aspetta' ? String(flag('aspetta') || '') : '';
-    if (attese[0] === '--aspetta' && !valore.trim()) { console.error('RIFIUTATO: --aspetta vuole i numeri (--aspetta 676,663.2); per toglierle --aspetta-niente.'); process.exit(1); }
-    const r = await segnaAttese(id, valore, { dryRun, bearer });
+    const valore = cmd === '--aspetta-niente' ? '' : String(flag(cmd.slice(2)) || '');
+    if (cmd !== '--aspetta-niente' && !valore.trim()) { console.error(`RIFIUTATO: ${cmd} vuole i numeri (${cmd} 676,663.2); per toglierle --aspetta-niente.`); process.exit(1); }
+    const r = await segnaAttese(id, valore, {
+      dryRun, bearer, aggiungi: cmd === '--aspetta-anche',
+      // «Niente» è già la richiesta esplicita di toglierle tutte.
+      sostituisci: cmd === '--aspetta-niente' || argv.includes('--sostituisci'),
+    });
+    if (!r.ok && r.vive) {
+      console.error(rifiutoSostituzione(riferimento, globalThis.SN_FB_ATTESE.leggiNumeri(valore).numeri, r));
+      process.exit(3);
+    }
     if (!r.ok) { console.error(`RIFIUTATO: ${r.motivo} — non ho toccato niente.`); process.exit(3); }
     console.log(rispostaAttese(riferimento, r));
     process.exit(0);
@@ -989,7 +1219,8 @@ if (isMain) {
     console.log(r.dryRun
       ? `[dry-run] ${riferimento}: scriverei la frase per chi ha segnalato, stato invariato`
       : `${riferimento}: frase per chi ha segnalato scritta; la bacheca la mostra alla prossima sincronizzazione.`);
-    process.exit(0);
+    for (const riga of righeFraseUnite(r.unite, String(frase).trim())) (riga.startsWith('FRASE NON') ? console.error : console.log)(riga);
+    process.exit(r.unite && r.unite.fallite.length ? 3 : 0);
   }
 
   if (!id || !status) {
@@ -997,7 +1228,7 @@ if (isMain) {
     process.exit(1);
   }
 
-  const r = await scrivi(id, status, nota.join(' '), { branch, reason, frase, starred, priorita, dryRun, attore, bearer });
+  const r = await scrivi(id, status, nota.join(' '), { branch, reason, frase, starred, priorita, dryRun, attore, bearer, rif: riferimento });
   if (!r.ok) {
     console.error(r.utente || r.senzaSegno ? rifiutoPratica(riferimento, r) : `RIFIUTATO: ${r.motivo}`);
     if (attore === 'owner' && /non è un passaggio permesso/.test(r.motivo || '')) {
@@ -1011,6 +1242,17 @@ if (isMain) {
   console.log(r.dryRun
     ? `(prova a vuoto) ${r.from} → ${r.to}; campi che scriverei: ${campiLeggibili(r.campi, priorita)}`
     : `OK: ${riferimento} da "${r.from}" a "${r.to}"${priorita !== undefined ? `, priorità ${priorita} decisa a mano` : ''}${r.partiAzzerate ? '; le parti del lavoro già su main ripartono da zero' : ''}.`);
+  if (r.dryRun && r.fiduciaTolta) console.log(avvisoFiduciaTolta(riferimento, r.fiduciaTolta, { dryRun: true }));
+  if (r.notaNonFidata) console.log(`La nota resta non fidata (${r.notaNonFidata}): chi legge il feedback si sporca per lei.`);
+  for (const riga of righeFraseUnite(r.unite, String(frase || '').trim())) (riga.startsWith('FRASE NON') ? console.error : console.log)(riga);
+  if (r.to === 'archived' && r.from !== 'archived') {
+    try {
+      const b = bearer || await acquireBearer();
+      const d = await getDoc(id, b, ['seq', 'subSeq']);
+      const riga = rigaAttesiArchiviato(riferimento, await chiLoAspetta({ id, num: numeroDelDoc(d).slice(1) }, { bearer: b }));
+      if (riga) console.error(riga);
+    } catch (e) { console.error(`Non ho potuto controllare chi lo aspetta (${String((e && e.message) || e).slice(0, 160)}).`); }
+  }
   // Come la chiusura di finish e di server:fondi (#913): la chiusura a mano è quella di un lavoro senza fusione.
   if (!r.dryRun && r.to === 'done' && !(typeof frase === 'string' && frase.trim())) {
     const promemoria = await fraseDaScrivere(id, riferimento, { bearer });

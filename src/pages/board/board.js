@@ -1,26 +1,6 @@
-// Bacheca utente di Filo (filo://board/, DC1 + DC2).
-//
-// DA DOVE VENGONO I DATI (#583): dalla vista pubblica `feedback-public`, una
-// scheda per fix chiuso con i soli campi pubblici (titolo, numero, versione,
-// voti). La collezione dei feedback non si legge senza credenziali: qui non ne
-// arriva più niente, nemmeno per essere scartato.
-//
-// Superficie a PERMESSI RIDOTTI, NON owner-gated: gli anonimi leggono, per
-// votare serve il login. Mostra SOLO i miglioramenti già IN PRODUZIONE (fix
-// chiusi e usciti in una versione rilasciata, DB3) in chiave POSITIVA. Il
-// red-team resta invisibile: ZERO info di sicurezza (niente stato, priorità,
-// verdetti dei giudici, pipeline, mittente, orario, testo grezzo). L'unico
-// contenuto mostrato è il TITOLO breve già generato (`name`) — mai il testo
-// libero (che è cifrato e può contenere dettagli tecnici/personali) né nulla
-// che provenga dal pipeline di sicurezza.
-//
-// La struttura dati dei voti (works/broken per uid) è DB4; il filtro "in
-// produzione + niente blocchi" è la pura `SN_MANAGE_REVIEW.listBoardTab`.
-// Il voto (DC2) persiste su Firestore tramite l'handler IPC BOARD_CAST_VOTE/
-// BOARD_CLEAR_VOTE: il main allega l'ID token del votante (mai esposto qui) e
-// premia +10 crediti una sola volta per feedback per utente (anti-doppio-
-// premio nel credit store). Il conteggio mostrato è il tally REALE ritornato
-// dal main dopo la scrittura, non solo l'aggiornamento ottimistico locale.
+// Bacheca utente (filo://board/): superficie a PERMESSI RIDOTTI, non owner-gated — gli
+// anonimi leggono, per votare serve il login.
+// Mostra SOLO i fix già usciti in una versione, col solo titolo breve: mai il testo grezzo.
 
 (function () {
   'use strict';
@@ -39,10 +19,8 @@
   const bdRetry   = document.getElementById('bdRetry');
   const bdList    = document.getElementById('bdList');
 
-  // Timeout della fetch dei miglioramenti: senza limite, offline la richiesta
-  // resta muta ~13 s prima che il sistema la lasci cadere. Arrendersi prima e
-  // mostrare l'errore è meno attrito che aspettare al buio (filo_design: l'attesa
-  // muta è attrito).
+  // Timeout della fetch: offline la richiesta resta muta ~13 s prima che il sistema la lasci
+  // cadere, e aspettare al buio è più attrito di un errore subito.
   const LOAD_TIMEOUT_MS = 8000;
 
   // Quante schede per pagina, quali campi, e quanto vale una copia su disco.
@@ -117,7 +95,7 @@
   // ridisegni: un voto che non passa lo dice (id → { testo, code }); un fix
   // tornato in lavorazione resta visibile col perché (`ritirate`); una
   // riapertura riuscita resta in lista con la conferma finché non si ricarica
-  // (id → { saldo }), invece di sparire in silenzio come fa per listBoardTab.
+  // (id → {}), invece di sparire in silenzio come fa per listBoardTab.
   const avvisi = new Map();
   const ritirate = new Set();
   const riaperteOra = new Map();
@@ -156,7 +134,7 @@
     bdAuthLascia.hidden = !inCorso;
     bdAuthMsg.classList.toggle('bd-auth-ko', !!fallito);
     if (signedIn) {
-      bdAuthMsg.textContent = 'Sei connesso: vota i miglioramenti qui sotto.';
+      bdAuthMsg.textContent = 'Accesso fatto: vota i miglioramenti qui sotto.';
       bdSignIn.hidden = true;
       return;
     }
@@ -257,7 +235,6 @@
     return num ? `Miglioramento #${num}` : 'Miglioramento';
   }
 
-  // ── Render ──────────────────────────────────────────────────────────────
   function renderList() {
     // Caricamento fallito e mai riuscito: la lista è vuota perché non l'abbiamo,
     // non perché non ci sia niente. Resta l'errore, con la via d'uscita.
@@ -388,22 +365,14 @@
     return card;
   }
 
-  // ── Riapertura a pagamento (DC4) ────────────────────────────────────────
-  // Link discreto "Ancora rotto?" sotto i voti: apre un piccolo form inline
-  // (textarea + invia) invece di un prompt nativo, per restare nel tema di
-  // Filo (vedi PATTERNS.md — niente window.prompt). Non mostrato se l'utente
-  // ha già chiesto la riapertura di QUESTO fix (reopenRequests non vuoto):
-  // l'eventuale ❌ è già stata raccolta nei voti, e la riapertura è UNA volta
-  // sola per fix (vedi guard SN_MANAGE_REVIEW.canReopen), non per voto.
+  // «Ancora rotto?» apre un form inline, non un prompt nativo (PATTERNS.md). Nascosto se la
+  // riapertura di QUESTO fix è già stata chiesta: è una volta sola per fix, non per voto.
   function renderReopen(fb) {
     if (riaperteOra.has(fb._id)) {
-      const { saldo } = riaperteOra.get(fb._id) || {};
       const ok = document.createElement('p');
       ok.className = 'bd-reopen-ok';
       ok.setAttribute('role', 'status');
-      const costo = SN_CONST.CREDIT.BOARD_REOPEN;
-      const resto = saldo != null && Number.isFinite(Number(saldo)) ? `, te ne restano ${Number(saldo)}` : '';
-      ok.textContent = `Segnalazione inviata: il miglioramento torna in lavorazione. Hai speso ${costo} crediti${resto}.`;
+      ok.textContent = 'Grazie! Segnalazione inviata: il miglioramento torna in lavorazione.';
       return ok;
     }
     if (MR.hasReopenRequest(fb)) {
@@ -429,7 +398,7 @@
 
     const hint = document.createElement('p');
     hint.className = 'bd-reopen-hint';
-    hint.textContent = `Spiega cosa non funziona ancora. Costa ${SN_CONST.CREDIT.BOARD_REOPEN} crediti, per evitare segnalazioni a caso.`;
+    hint.textContent = 'Spiega cosa non funziona ancora.';
 
     const textarea = document.createElement('textarea');
     textarea.className = 'bd-reopen-text';
@@ -499,11 +468,8 @@
     return wrap;
   }
 
-  // Invio della riapertura: scala crediti + crea il feedback collegato lato
-  // main (BOARD_REOPEN). Bottone disabilitato durante l'invio; errore mostrato
-  // inline (testo vuoto, saldo insufficiente, fix già riaperto, sessione
-  // scaduta…). A successo il link/form scompare e compare la conferma — niente
-  // duplicati possibili senza ricaricare la pagina.
+  // Invio della riapertura: crea il feedback collegato lato main. Errore
+  // inline, e a successo il form scompare — niente duplicati senza ricaricare.
   function onReopen(fb, textarea, sendBtn, errEl) {
     const text = textarea.value.trim();
     errEl.hidden = true;
@@ -523,7 +489,7 @@
           fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
           bozzeRiapertura.delete(id);
           avvisi.delete(id);
-          riaperteOra.set(id, { saldo: r.balance });
+          riaperteOra.set(id, {});
           salvaCache(); // la riapertura appena chiesta non torna indietro
           renderList();
         } else if (r && (r.code === 'gone' || r.code === 'auth')) {
@@ -576,8 +542,7 @@
 
   // Voto: anonimo → invito al login; loggato → scrive su Firestore tramite il
   // main (BOARD_CAST_VOTE/BOARD_CLEAR_VOTE, DC2), che allega l'idToken del
-  // votante e accredita +10 crediti una sola volta per feedback per utente.
-  // Aggiornamento ottimistico locale per reattività immediata, poi sostituito
+  // votante. Aggiornamento ottimistico locale per reattività immediata, poi sostituito
   // dal tally REALE che il main rilegge da Firestore dopo la scrittura.
   //
   // Se l'utente non è ancora autenticato, il voto scelto NON va perso: dopo un
@@ -616,115 +581,33 @@
     pending.add(id);
     renderList();
 
-    const originRect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
     const msg = clearing
       ? { type: 'board_clear_vote', id }
       : { type: 'board_cast_vote', id, vote };
 
+    // Un ritiro fallito lascia il voto dato: la frase non deve dire che manca (#678.3).
+    const nonRiuscito = clearing ? 'Il voto non è stato ritirato: riprova.' : 'Il voto non è stato registrato: riprova.';
     sendToMain(msg)
       .then((r) => {
         if (r && r.ok) {
-          // Tally autorevole dal server: sostituisce l'ottimistico (può
-          // includere voti di altri utenti arrivati nel frattempo).
+          // Tally autorevole dal server: può includere voti di altri arrivati nel frattempo.
           fb.votes = (r.votes && typeof r.votes === 'object') ? r.votes : fb.votes;
           if (r.uid) uid = r.uid;
-          if (r.awarded && r.credits) flyCreditsFromButton(originRect, r.credits);
           salvaCache(); // il proprio voto si rivede anche riaprendo la pagina
         } else {
           // Errore: torna allo stato precedente al click, e dice perché.
           fb.votes = prevVotes;
-          ricordaRifiuto(id, r, 'Il voto non è stato registrato: riprova.');
+          ricordaRifiuto(id, r, nonRiuscito);
         }
       })
       .catch(() => {
         fb.votes = prevVotes;
-        ricordaRifiuto(id, null, 'Il voto non è stato registrato: riprova.');
+        ricordaRifiuto(id, null, nonRiuscito);
       })
       .finally(() => {
         pending.delete(id);
         renderList();
       });
-  }
-
-  // ── Animazione ricompensa crediti ───────────────────────────────────────
-  // Variante locale alla bacheca: vola dal pulsante di voto verso il profilo, in
-  // fondo alla barra laterale (#871). Stesso spirito di flyCredits
-  // (content/feedback.js) e flyCreditsToAccount (dashboard.js).
-  // Decorativa, best-effort, rispetta prefers-reduced-motion.
-  function flyCreditsFromButton(originRect, amount) {
-    try {
-      const n = Math.max(1, Math.round(Number(amount) || 0));
-      const reduce = !!(window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      // Token `motion`: moltiplica le durate; a 0 l'etichetta resta ferma il tempo di leggerla.
-      const k = window.SN_THEME_TOKENS ? window.SN_THEME_TOKENS.motionFactor(document) : 1;
-
-      const r = originRect && originRect.width
-        ? originRect
-        : { left: window.innerWidth / 2 - 20, top: window.innerHeight - 80, width: 40, height: 40 };
-      const ox = r.left + r.width / 2;
-      const oy = r.top + r.height / 2;
-      const tx = 24;
-      const ty = Math.max(26, window.innerHeight - 64);
-      const GOLD = '#e0a93f';
-
-      const layer = document.createElement('div');
-      layer.className = 'bd-credit-fly';
-      layer.setAttribute('aria-hidden', 'true');
-      Object.assign(layer.style, {
-        position: 'fixed', inset: '0', zIndex: '2147483647',
-        pointerEvents: 'none', overflow: 'hidden',
-      });
-      document.body.appendChild(layer);
-
-      const label = document.createElement('div');
-      label.textContent = `+${n}`;
-      Object.assign(label.style, {
-        position: 'fixed', left: ox + 'px', top: (oy - 8) + 'px',
-        font: '700 16px system-ui, sans-serif', color: GOLD,
-        textShadow: '0 1px 3px rgba(0,0,0,.45)', whiteSpace: 'nowrap',
-      });
-      layer.appendChild(label);
-      try {
-        if (k) {
-          label.animate(
-            [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-22px)', opacity: 0 }],
-            { duration: 900 * k, easing: 'ease-out', fill: 'forwards' }
-          );
-        }
-      } catch (_) {}
-
-      let maxEnd = k ? 900 * k : 1000;
-      if (!reduce && k) {
-        const coinSvg = (window.SN_ICONS?.credits?.(20)) || '●';
-        const count = Math.min(7, Math.max(4, n));
-        for (let i = 0; i < count; i++) {
-          const c = document.createElement('div');
-          c.innerHTML = coinSvg;
-          Object.assign(c.style, {
-            position: 'fixed', left: '0', top: '0', width: '20px', height: '20px',
-            color: GOLD, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.4))',
-            willChange: 'transform, opacity',
-          });
-          layer.appendChild(c);
-          const sx = ox + (Math.random() - 0.5) * 60;
-          const sy = oy + (Math.random() - 0.5) * 20;
-          const mx = (sx + tx) / 2 + (Math.random() - 0.5) * 60;
-          const my = Math.min(sy, ty) - 40 - Math.random() * 40;
-          const delay = i * 40 * k;
-          const dur = (650 + i * 50 + Math.random() * 120) * k;
-          maxEnd = Math.max(maxEnd, delay + dur);
-          try {
-            c.animate([
-              { transform: `translate(${sx}px,${sy}px) scale(.6)`, opacity: 0 },
-              { transform: `translate(${mx}px,${my}px) scale(1.05)`, opacity: 1, offset: 0.5 },
-              { transform: `translate(${tx}px,${ty}px) scale(.45)`, opacity: 0 },
-            ], { duration: dur, delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-          } catch (_) {}
-        }
-      }
-      setTimeout(() => { try { layer.remove(); } catch (_) {} }, maxEnd + 200);
-    } catch (_) {}
   }
 
   // ── Lo scorrimento chiede la pagina dopo ────────────────────────────────
@@ -945,10 +828,8 @@
       lastLoadError = null;
       salvaCache();
     } catch (err) {
-      // Il caricamento è FALLITO: non fingere "lista vuota". Mostra l'errore con
-      // il tasto Riprova e fermati qui (renderList mostrerebbe #bdEmpty).
-      // Il guasto resta in `lastLoadError`: i ridisegni successivi lo rileggono
-      // invece di ripiegare sul vuoto.
+      // Caricamento FALLITO: non fingere «lista vuota». Il guasto resta in `lastLoadError` così i
+      // ridisegni successivi lo rileggono invece di ripiegare sul vuoto.
       console.error('[board] errore caricamento:', err);
       if (schedeImposteDaFuori) return;
       // Un guasto del GIRO DI AGGIORNAMENTO non porta via le schede già sotto
@@ -961,8 +842,7 @@
       showLoadError(err);
       return;
     }
-    // renderList nasconde sempre il loader (anche a lista vuota), così la pagina
-    // raggiunge uno stato stabile a fine caricamento.
+    // Il loader si nasconde anche a lista vuota: la pagina si ferma in uno stato stabile.
     renderList();
   }
 
@@ -1004,9 +884,32 @@
     });
   }
 
+  // La Bacheca in pausa (#1592): la pagina parte con le sole segnalazioni dell'utente e mostra il resto a chi la vede
+  // (l'owner, o tutti se l'ha aperta). Niente voti, niente «Ancora rotto?», niente letture dei miglioramenti.
+  const MSG_PAUSA = (window.SN_MSG && window.SN_MSG.MSG) || {};
+  async function bachecaAperta() {
+    try {
+      const r = await sendToMain({ type: MSG_PAUSA.IN_PAUSA_STATO || 'in_pausa_stato', attendi: true });
+      return !!(r && r.ok && r.bacheca && r.bacheca.visible);
+    } catch (_) { return false; }
+  }
+  let aperta = false;
+  if (window.chrome?.runtime?.onMessage?.addListener) {
+    // Aperta o rimessa in pausa mentre la pagina è aperta: si rifà da capo, come all'apertura.
+    window.chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === (MSG_PAUSA.IN_PAUSA_CAMBIATO || 'in_pausa_cambiato') && msg.nome === 'bacheca'
+        && (msg.visible === true) !== aperta) location.reload();
+    });
+  }
+
   async function init() {
     // «Le tue segnalazioni» (#986) vive in board-segnalazioni.js e non aspetta la rete dei miglioramenti.
     try { window.SN_BOARD_SEGNALAZIONI?.init(); } catch (e) { console.warn('[bacheca] segnalazioni:', e); }
+    aperta = await bachecaAperta();
+    if (!aperta) return;
+    delete document.body.dataset.bachecaPausa;
+    document.title = 'Filo — Bacheca';
+    try { window.SN_BOARD_SEGNALAZIONI?.rinfresca(); } catch (_) {}
     await refreshAuth();
     await loadData();
   }
@@ -1024,8 +927,7 @@
     },
     setSignedIn(email) { signedIn = !!email; uid = email || null; reflectAuth(); renderList(); },
     setReleasedVersion(v) { releasedVersion = v || ''; renderList(); },
-    // Rilancia il caricamento reale (loadData): usato dai test per esercitare il
-    // cammino d'errore (FB.list che rigetta → stato d'errore) e il retry, senza
+    // Rilancia il caricamento reale: i test esercitano il cammino d'errore e il retry senza
     // dover simulare la rete davvero assente.
     // La lettura della vista pubblica ha una MEMORIA BREVE (trenta secondi):
     // senza buttarla via, un ricaricamento chiesto da una prova risponderebbe

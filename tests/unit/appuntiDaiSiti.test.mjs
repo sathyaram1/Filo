@@ -1,5 +1,6 @@
-// #589.4 — chi tocca la cronologia appunti: Filo sempre; un sito legge l'elenco solo dal riquadro dove l'utente ha appena
-// aperto il menu, nella scheda in vista, e scrive solo dopo un gesto dell'utente su quella scheda.
+// #589.4, #1056 — chi tocca la cronologia appunti: la legge solo Filo (lo strato del menu compreso), un sito mai; un sito
+// scrive solo dopo un gesto dell'utente su quella scheda. Il menu aperto in un riquadro (`menuEntro`) resta il cancello
+// delle domande che lo vogliono (handlers/misc.js).
 
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +33,7 @@ const sito = (over = {}) => {
   return { tab: { id: 1, url: 'https://sito.example/' }, url: 'https://sito.example/', win: finestra(), wc, frame: PRINCIPALE, ...over };
 };
 const apriMenu = (s, frame) => s.wc.emetti('context-menu', {}, { frame });
-const leggi = (s) => Appunti.elencoLeggibile(s, 'https://sito.example/');
+const leggi = (s) => Appunti.menuEntro(s, Appunti.ATTESA_DEL_MENU_MS);
 
 // Le attese del menu sull'orologio finto: «subito» e «dopo l'attesa» si contano in tick, non in millisecondi di una
 // macchina che può essere carica (#1063). Si parte dall'ora vera: un gesto all'istante zero sembrerebbe assente.
@@ -41,16 +42,15 @@ async function conOrologioFinto(fn) {
   try { await fn(); } finally { mock.timers.reset(); }
 }
 
-test('una scheda di sfondo non legge l\'elenco, nemmeno col menu appena aperto, e non aspetta', () => conOrologioFinto(async () => {
-  const s = sito({ tab: { id: 2, url: 'https://sito.example/' } });
+test('la pagina di un sito non legge l\'elenco, nemmeno in vista col menu appena aperto; lo strato dei riquadri sì', async () => {
+  const s = sito();
   apriMenu(s, PRINCIPALE);
-  const esito = inAttesa(leggi(s));
-  await scorri(0);
-  assert.equal(esito.fatto, true, 'il rifiuto per la scheda di sfondo è subito, senza che passi tempo');
-  assert.equal(esito.valore, false);
-}));
+  assert.equal(await Appunti.elencoLeggibile(s, 'https://sito.example/'), false);
+  assert.equal(await Appunti.elencoLeggibile({ ...s, strato: { id: 'riquadri' } }, 'https://sito.example/'), true);
+  assert.equal(await Appunti.elencoLeggibile({ ...s, strato: { id: 'riquadri' }, tab: { id: 2, url: 'https://sito.example/' } }, 'https://sito.example/'), false, 'dallo sfondo');
+});
 
-test('la scheda in vista legge solo col menu aperto nel suo riquadro: un clic qualunque non basta', () => conOrologioFinto(async () => {
+test('il menu conta solo aperto nel riquadro che chiede: un clic qualunque non basta', () => conOrologioFinto(async () => {
   const s = sito();
   s.wc.emetti('input-event', {}, { type: 'mouseDown', modifiers: ['leftbuttondown'] });
   const lettura = leggi(s);
@@ -153,10 +153,16 @@ test('il tasto destro vero sulla pagina vale come menu aperto anche se il sito a
 
 test('un mittente senza finestra non legge; una finestra aperta da un sito legge solo se si vede', async () => {
   assert.equal(Appunti.mittenteInVista({ url: 'https://sito.example/' }), false);
-  const popup = (visibile, ridotta) => ({ tab: null, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta } });
+  const popup = (visibile, ridotta, attiva = true) => ({
+    tab: null, wc: {}, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva },
+  });
   assert.equal(Appunti.mittenteInVista(popup(true, false)), true);
   assert.equal(Appunti.mittenteInVista(popup(true, true)), false);
   assert.equal(Appunti.mittenteInVista(popup(false, false)), false);
+  assert.equal(Appunti.mittenteInVista(popup(true, false, false)), true, 'coperta si vede ancora');
+  assert.equal(Appunti.mittenteInUso(popup(true, false, false)), false, 'ma non la si usa (#2934)');
+  assert.equal(Appunti.mittenteInUso(popup(true, false)), true);
+  assert.equal(Appunti.mittenteInUso(sito({ win: finestra({ vista: false }) })), false, 'in uso vuole anche in vista');
   assert.equal(Appunti.mittenteInVista(sito({ win: finestra({ vista: false }) })), false, 'finestra ridotta o nascosta');
   assert.equal(Appunti.mittenteInVista(sito({ tab: null })), false, 'in una finestra con le schede serve la scheda');
 });

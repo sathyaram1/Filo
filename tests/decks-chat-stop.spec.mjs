@@ -4,6 +4,8 @@
 // Modello e Scryfall sono finti nel main; i messaggi viaggiano sul cammino IPC vero della pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
@@ -78,6 +80,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function openBuilder(app, openTab) {
@@ -105,7 +108,8 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
-  await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  // L'attesa è il filo della home, col ragionamento che scorre sulla trama.
+  await expect(bot.locator('.dash-activity-trama')).toContainText('Penso ai colori del commander.');
   await expect(page.locator('#chatStop')).toBeVisible();
   // Il tempo dell'attesa cammina.
   await expect(page.locator('#chatWaitTime')).toHaveText(/^0:0[2-9]$/, { timeout: 10_000 });
@@ -122,6 +126,8 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
 
   await page.click('#chatStop');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
+  // Il filo si taglia e resta srotolato sul punto dov'era.
+  await expect(bot.locator('.dash-activity')).toHaveAttribute('data-fermato', '1');
   await expect(bot.locator('[data-retry]')).toBeVisible();
   await expect(page.locator('#chatStop')).toBeHidden();
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(1);
@@ -166,13 +172,14 @@ test('tasto destro sulla bolla in attesa o sull\'intestazione della chat: «Ferm
   test.setTimeout(60_000);
   const { page } = await openBuilder(app, openTab);
   await app.evaluate(() => { globalThis.__modelloMuto = true; });
-  const voce = page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Ferma la risposta' });
+  const menu = menuDi(page);
+  const voce = menu.voce('Ferma la risposta');
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
-  await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  await expect(bot.locator('.dash-activity-trama')).toContainText('Penso ai colori del commander.');
   await bot.click({ button: 'right' });
-  await voce.click();
+  await menu.scegli('Ferma la risposta');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(1);
   // A chat libera la voce non c'è più, nemmeno sulla bolla fermata.
@@ -182,12 +189,13 @@ test('tasto destro sulla bolla in attesa o sull\'intestazione della chat: «Ferm
   await scrivi(page, 'carte blu');
   await expect(page.locator('#chatStop')).toBeVisible();
   await page.locator('#chatHead').click({ button: 'right' });
-  await expect(page.locator('.dk-ctxmenu .sn-select-option')).toHaveText(['Ferma la risposta', 'Svuota la chat…']);
-  await voce.click();
+  await expect.poll(() => menu.nomi()).toEqual(expect.arrayContaining(['Ferma la risposta', 'Svuota la chat…']));
+  await menu.scegli('Ferma la risposta');
   await expect(page.locator('.dk-msg-bot').last().locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(2);
   await page.locator('#chatHead').click({ button: 'right' });
-  await expect(page.locator('.dk-ctxmenu .sn-select-option')).toHaveText(['Svuota la chat…']);
+  await expect.poll(() => menu.nomi()).toContain('Svuota la chat…');
+  expect(await menu.nomi()).not.toContain('Ferma la risposta');
 });
 
 test('fermata a metà, il mazzo non cambia: commander e budget chiesti nel turno non si applicano', async ({ app, openTab }) => {

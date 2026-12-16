@@ -85,14 +85,35 @@ voleva.
   sopra ascolta anche lì e li rimette dopo una riscrittura; un riquadro che ha un preload suo lo dice con un segno nel
   mondo isolato, e non si ascolta due volte. Il riquadro cambia documento tenendo la finestra (il vuoto iniziale, la
   riscrittura), e gli osservatori del documento vecchio tacciono: si riaggancia a ogni `load`. Un riquadro che sta per
-  caricare un indirizzo non si tocca prima del `load`: toccato prima, il suo preload non parte e Filo sparisce da lì.
+  caricare un indirizzo non si tocca prima del `load`: toccato prima, il suo preload non parte e Filo sparisce da lì
+  (regola e porte in [riquadri incorporati](riquadri-incorporati-iframe-filo-gira-anche-li.md), #1560).
+  La prova monta Filo coi riquadri ancora fermi: `tests/helpers/riquadriInRitardo.mjs` (#1568).
   Un riquadro dentro una radice ombra non lo vedono gli osservatori né `window.frames` (#737.1 giro 10): si cerca al
   passaggio del puntatore, prima della pressione. Radice aperta: l'evento porta il riquadro, o si visitano le radici.
   Radice chiusa: il preload conta i figli nell'albero dei frame, e a quelli in più fa presentare il riquadro nel suo
   mondo isolato; alla cieca solo quando nessun riquadro visto è ancora in arrivo. Resta fuori un riquadro di una
   radice chiusa dentro un documento che la pagina si è scritta da sé.
+- **Il clic di Filo è un'attivazione per Chromium** (#1278): per cinque secondi il riquadro e i suoi antenati possono
+  chiedere schermo intero, blocco del puntatore e della tastiera, scrittura degli appunti. Finché dopo il clic di Filo
+  non arriva un gesto dell'utente, il main li nega (`SOLO_COL_GESTO`). Electron non risponde alla pagina a cui nega lo
+  schermo intero: la sua promessa resta in sospeso e quel documento non lo riottiene fino al prossimo caricamento. Un
+  potere che non passa dai permessi (il selettore dei file) resta al sito.
+- **Il clic di Filo si riconosce dal punto e dall'istante** (#1727.1): chi preme segna dove cade, in ogni misura in cui
+  può tornare (il riquadro, la pagina, la vista ingrandita), subito prima di premere; per un secondo e mezzo un clic in
+  quel punto è suo. Il clic dell'utente altrove, anche subito dopo, è un gesto: oscurare ogni clic per quel tempo
+  toglieva all'utente schermo intero, appunti, Spiega e l'orologio dell'attività.
+- **Lo stesso segnale dice dove lavora l'utente** (#592.20, #775.3, #1618.1): il gesto vero che il preload riferisce
+  segna il frame delle scorciatoie sulla selezione e dell'Esc, subito a ogni gesto, e tiene sveglio l'orologio
+  dell'attività; la rotella vera lo tiene sveglio senza essere un gesto. Il fuoco spostato da codice e gli eventi
+  fabbricati non contano. È l'unica porta dell'orologio (#1727.1): le pagine di Filo e lo strato dei riquadri mandano
+  la stessa presenza (`src/preload/presenza.js`), i content script contano solo lo scorrimento.
+- **La scheda nata da un clic eredita il gesto** (#737.10): il collegamento cliccato, la scelta dal menu di Filo e il
+  gesto in un riquadro valgono per tutta la catena di navigazioni della scheda nuova (documento vuoto, rinvii, rinvio da
+  script) finché la posta lo spende o passano cinque secondi. Anche i collegamenti che Filo apre per conto di una pagina
+  (menu di riserva, assistente, pagine di Filo) passano il gesto, dalla stessa porta.
 
 Prove: `tests/unit/gestoNonRegalato.test.mjs` (nessuno script di Filo nelle pagine porta il gesto),
+`tests/gesti-veri-e-finti.spec.mjs` (scorciatoie, Esc, attività, posta dalla scheda nuova),
 `tests/popup-senza-gesto.spec.mjs`, `tests/unit/adSkip.test.mjs`, `tests/ad-skip.spec.mjs` (il «Salta» finto
 di YouTube su un sito qualunque non riceve mai un clic vero; il sito che ospita
 il lettore incorporato non riceve gesti, nemmeno con un suo elemento o un suo

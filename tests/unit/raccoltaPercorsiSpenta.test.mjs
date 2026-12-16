@@ -125,13 +125,15 @@ test('con l’interruttore acceso la stessa coda riparte: è lui che decide, e b
   assert.equal(await Collector.flush({ now: Date.now() + RITARDO_MAX_MS * 2 }), 0);
   assert.equal(invii.length, 1, 'acceso, il percorso maturo parte');
   assert.equal((await Collector.raccoglibile(SITO_VERO)).ok, true);
-  const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI });
+  // La porta delle uscite qui lascia passare: il suo giudizio sta in percorsiCondivisiPorta.test.mjs (#810.5).
+  const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI, porta: async () => ({ blocca: false }) });
   assert.equal(r.saved, true, r.reason);
   assert.deepEqual(modelli, [ACTIONS.HELP_INTENT_GUESS, ACTIONS.HELP_INTENT_JUDGE]);
 });
 
 // Finché è spenta, nessun testo promette che i passi aiutano altri utenti, e
-// dove se ne parla si dice che non escono dal computer.
+// dove se ne parla si dice che non vanno al server. Il manifesto non dice che non escono dal computer:
+// il modello dell'Aiuto li vede (#1452, tests/unit/promesseNonEsce.test.mjs).
 const leggi = (p) => readFileSync(join(ROOT, p), 'utf8');
 const PROMESSE = /chi user[àa]|aiutano chi|aiuti anche gli altri|avvantaggiat|con le altre installazioni|Serve a tutte le installazioni|Quelle che mandi tu partono|percorso che Filo condivide/i;
 const SPENTA = { skip: RACCOLTA_ACCESA ? 'raccolta accesa: i testi tornano a descriverla' : false };
@@ -143,11 +145,12 @@ test('nessun testo dell’app promette che i passi aiutano altri utenti', SPENTA
   }
 });
 
-test('il manifesto e le note di versione dicono che i passi restano sul computer', SPENTA, () => {
+test('il manifesto e le note di versione dicono che i passi non vanno al server', SPENTA, () => {
   const aiuto = globalThis.SN_CAPABILITIES.get('help-sidebar');
-  assert.match(`${aiuto.desc} ${aiuto.doesNot}`, /non escono dal tuo computer/);
+  assert.match(`${aiuto.desc} ${aiuto.doesNot}`, /non vanno né al server di Filo né ad altri utenti/);
   // In un blocco qualunque: uscita la versione che la porta, la riga resta lì e sopra se ne apre un altro.
-  const righe = globalThis.SN_PATCH_NOTES.NOTES.flatMap((n) => [...(n.features || []), ...(n.fixes || [])]);
+  const PN = globalThis.SN_PATCH_NOTES;
+  const righe = PN.NOTES.flatMap((n) => [...(n.features || []), ...(n.fixes || [])]).map(PN.testo);
   assert.ok(righe.some((r) => /Ha funzionato/.test(r) && /non escono dal computer/.test(r)),
     'chi aggiorna deve sapere che la domanda è sparita, e perché');
 });

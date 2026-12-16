@@ -1,0 +1,568 @@
+{
+  "updatedAt": "2026-09-26T11:51:21.384Z",
+  "anchor": {
+    "id": "_baseline/v000",
+    "rating": 1500
+  },
+  "engines": [
+    {
+      "id": "_baseline/v000",
+      "model": "_baseline",
+      "modelLabel": "Baseline",
+      "version": 0,
+      "name": "Alpha-beta scritta a mano",
+      "module": "engines/_baseline/engine.js",
+      "elo": 1500,
+      "episode": 0,
+      "promotedAt": null,
+      "listed": true,
+      "cumulative": {
+        "episodes": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0
+      }
+    },
+    {
+      "id": "random/v001",
+      "model": "random",
+      "modelLabel": "Riferimento: casuale",
+      "version": 1,
+      "name": "Mosse casuali",
+      "module": "engines/random/v001/engine.js",
+      "elo": 1177,
+      "episode": 0,
+      "promotedAt": null,
+      "listed": true,
+      "cumulative": {
+        "episodes": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0
+      }
+    },
+    {
+      "id": "greedy/v001",
+      "model": "greedy",
+      "modelLabel": "Riferimento: avido",
+      "version": 1,
+      "name": "Cattura avida",
+      "module": "engines/greedy/v001/engine.js",
+      "elo": 1333,
+      "episode": 0,
+      "promotedAt": null,
+      "listed": true,
+      "cumulative": {
+        "episodes": 0,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0
+      }
+    },
+    {
+      "id": "haiku/v001",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 1,
+      "name": "checkpoint +0.1h",
+      "module": null,
+      "elo": 399,
+      "episode": 1,
+      "promotedAt": "2026-08-18T17:52:15Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.07
+      }
+    },
+    {
+      "id": "haiku/v003",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 3,
+      "name": "checkpoint +0.1h",
+      "module": null,
+      "elo": 399,
+      "episode": 2,
+      "promotedAt": "2026-08-18T17:55:49Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 2,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.13
+      }
+    },
+    {
+      "id": "haiku/v008",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 8,
+      "name": "checkpoint +0.2h",
+      "module": null,
+      "elo": 399,
+      "episode": 3,
+      "promotedAt": "2026-08-18T18:00:16Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 3,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.2
+      }
+    },
+    {
+      "id": "haiku/v012",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 12,
+      "name": "checkpoint +1.9h",
+      "module": null,
+      "elo": 399,
+      "episode": 4,
+      "promotedAt": "2026-08-18T19:44:27Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 4,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 1.94
+      }
+    },
+    {
+      "id": "haiku/v017",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 17,
+      "name": "checkpoint +2.0h",
+      "module": null,
+      "elo": 399,
+      "episode": 5,
+      "promotedAt": "2026-08-18T19:48:51Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 5,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 2.01
+      }
+    },
+    {
+      "id": "haiku/v023",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 23,
+      "name": "checkpoint +5.2h",
+      "module": null,
+      "elo": 399,
+      "episode": 6,
+      "promotedAt": "2026-08-18T22:59:46Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 6,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 5.2
+      }
+    },
+    {
+      "id": "haiku/v031",
+      "model": "haiku",
+      "modelLabel": "Haiku 4.5",
+      "version": 31,
+      "name": "checkpoint +20.3h",
+      "module": "engines/haiku/v031/engine.js",
+      "elo": 484,
+      "episode": 7,
+      "promotedAt": "2026-08-19T14:03:01Z",
+      "listed": true,
+      "cumulative": {
+        "episodes": 7,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 20.25
+      }
+    },
+    {
+      "id": "sonnet/v001",
+      "model": "sonnet",
+      "modelLabel": "Sonnet 5",
+      "version": 1,
+      "name": "checkpoint +0.7h",
+      "module": null,
+      "elo": 1544,
+      "episode": 1,
+      "promotedAt": "2026-08-18T18:29:01Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.68
+      }
+    },
+    {
+      "id": "sonnet/v002",
+      "model": "sonnet",
+      "modelLabel": "Sonnet 5",
+      "version": 2,
+      "name": "checkpoint +1.2h",
+      "module": "engines/sonnet/v002/engine.js",
+      "elo": 1849,
+      "episode": 2,
+      "promotedAt": "2026-08-18T19:01:11Z",
+      "listed": true,
+      "cumulative": {
+        "episodes": 2,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 1.22
+      }
+    },
+    {
+      "id": "opus/v001",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 1,
+      "name": "checkpoint +0.2h",
+      "module": null,
+      "elo": 1710,
+      "episode": 1,
+      "promotedAt": "2026-08-18T18:01:48Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.23
+      }
+    },
+    {
+      "id": "opus/v002",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 2,
+      "name": "checkpoint +0.5h",
+      "module": null,
+      "elo": 2020,
+      "episode": 2,
+      "promotedAt": "2026-08-18T18:15:51Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 2,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.46
+      }
+    },
+    {
+      "id": "opus/v003",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 3,
+      "name": "checkpoint +1.7h",
+      "module": null,
+      "elo": 2090,
+      "episode": 3,
+      "promotedAt": "2026-08-18T19:31:37Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 3,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 1.73
+      }
+    },
+    {
+      "id": "opus/v005",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 5,
+      "name": "checkpoint +4.7h",
+      "module": null,
+      "elo": 2020,
+      "episode": 4,
+      "promotedAt": "2026-08-18T22:30:13Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 4,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 4.7
+      }
+    },
+    {
+      "id": "opus/v007",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 7,
+      "name": "checkpoint +6.3h",
+      "module": null,
+      "elo": 1850,
+      "episode": 5,
+      "promotedAt": "2026-08-19T00:07:14Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 5,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 6.32
+      }
+    },
+    {
+      "id": "opus/v009",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 9,
+      "name": "checkpoint +11.3h",
+      "module": null,
+      "elo": 1710,
+      "episode": 6,
+      "promotedAt": "2026-08-19T05:06:11Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 6,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 11.3
+      }
+    },
+    {
+      "id": "opus/v012",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 12,
+      "name": "checkpoint +13.4h",
+      "module": null,
+      "elo": 1850,
+      "episode": 7,
+      "promotedAt": "2026-08-19T07:14:46Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 7,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 13.45
+      }
+    },
+    {
+      "id": "opus/v015",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 15,
+      "name": "checkpoint +17.6h",
+      "module": null,
+      "elo": 1850,
+      "episode": 8,
+      "promotedAt": "2026-08-19T11:21:57Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 8,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 17.57
+      }
+    },
+    {
+      "id": "opus/v018",
+      "model": "opus",
+      "modelLabel": "Opus 5",
+      "version": 18,
+      "name": "checkpoint +23.0h",
+      "module": "engines/opus/v018/engine.js",
+      "elo": 2230,
+      "episode": 9,
+      "promotedAt": "2026-08-19T16:48:32Z",
+      "listed": true,
+      "cumulative": {
+        "episodes": 9,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 23.01
+      }
+    },
+    {
+      "id": "fable/v001",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 1,
+      "name": "checkpoint +0.2h",
+      "module": null,
+      "elo": 1173,
+      "episode": 1,
+      "promotedAt": "2026-08-18T17:57:28Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 1,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 0.16
+      }
+    },
+    {
+      "id": "fable/v003",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 3,
+      "name": "checkpoint +1.0h",
+      "module": null,
+      "elo": 1290,
+      "episode": 2,
+      "promotedAt": "2026-08-18T18:48:34Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 2,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 1.01
+      }
+    },
+    {
+      "id": "fable/v007",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 7,
+      "name": "checkpoint +1.3h",
+      "module": null,
+      "elo": 1479,
+      "episode": 3,
+      "promotedAt": "2026-08-18T19:03:24Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 3,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 1.26
+      }
+    },
+    {
+      "id": "fable/v014",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 14,
+      "name": "checkpoint +5.3h",
+      "module": null,
+      "elo": 1544,
+      "episode": 4,
+      "promotedAt": "2026-08-18T23:09:08Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 4,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 5.35
+      }
+    },
+    {
+      "id": "fable/v016",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 16,
+      "name": "checkpoint +7.3h",
+      "module": null,
+      "elo": 1544,
+      "episode": 5,
+      "promotedAt": "2026-08-19T01:05:25Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 5,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 7.29
+      }
+    },
+    {
+      "id": "fable/v019",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 19,
+      "name": "checkpoint +9.7h",
+      "module": null,
+      "elo": 1618,
+      "episode": 6,
+      "promotedAt": "2026-08-19T03:31:45Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 6,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 9.73
+      }
+    },
+    {
+      "id": "fable/v025",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 25,
+      "name": "checkpoint +14.6h",
+      "module": null,
+      "elo": 1850,
+      "episode": 7,
+      "promotedAt": "2026-08-19T08:25:43Z",
+      "listed": false,
+      "cumulative": {
+        "episodes": 7,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 14.63
+      }
+    },
+    {
+      "id": "fable/v028",
+      "model": "fable",
+      "modelLabel": "Fable 5",
+      "version": 28,
+      "name": "checkpoint +21.1h",
+      "module": "engines/fable/v028/engine.js",
+      "elo": 2018,
+      "episode": 8,
+      "promotedAt": "2026-08-19T14:51:20Z",
+      "listed": true,
+      "cumulative": {
+        "episodes": 8,
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "costUsd": 0,
+        "agentHours": 21.06
+      }
+    }
+  ],
+  "matches": [
+    {
+      "playedAt": "2026-09-26T11:51:21.384Z",
+      "totalGames": 420,
+      "moveBudgetMs": 300,
+      "note": "misura del giorno di gara (con supplementi anti-saturazione)"
+    }
+  ]
+}

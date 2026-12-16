@@ -117,10 +117,6 @@ test('busta assente o incartata male → pacchetto vuoto, mai un feedback invent
   assert.equal(serverCtx({ role: 'new-work' }, { server: BUSTA }).feedback, null);
 });
 
-test('chi esplora non riceve niente', () => {
-  assert.deepEqual(serverCtx({ role: 'prober' }, BUSTA), {});
-});
-
 test('lo storico delle critiche passa dalla busta al pacchetto (e manca senza rompere)', () => {
   const history = [{ verdict: 'fail', critique: 'esce con lo zoom' }];
   const conStorico = Object.assign({}, BUSTA, {
@@ -169,8 +165,8 @@ test('una busta senza niente dentro NON si consegna, per chi il feedback lo deve
 
 test('un lavoro senza il feedback a cui si riferisce NON si consegna', () => {
   assert.match(checkEnvelope({ role: 'new-work', id: '' }), /senza il feedback/);
-  // L'esplorazione è l'unica che non ha un feedback: quella passa.
-  assert.equal(checkEnvelope({ role: 'prober', id: '' }), null);
+  // Nessun ruolo ne è esente, nemmeno chi lavora sul solo diff.
+  assert.match(checkEnvelope({ role: 'secaudit', id: '', branch: 'worker/x' }), /senza il feedback/);
 });
 
 test('un rifiuto NON è un guasto: sono due esiti diversi', () => {
@@ -246,6 +242,23 @@ test('scrivere un biglietto vuoto non crea un marcatore fasullo', () => {
     assert.equal(writeTicket(root, '   '), null);
     assert.equal(readTicket(root), '');
   } finally { togliCartella(root); }
+});
+
+// #2841/#2868: schede.mjs dalla copia degli strumenti cercava il marcatore nella copia, e prendeva la strada dell'owner.
+test('dalla copia fissata degli strumenti il biglietto si trova nel clone del lavoro', async () => {
+  const { repoMarkFile } = await import('../../scripts/lib/tools-pin.mjs');
+  const { readTicketSince } = await import('../../scripts/lib/routine-ticket.mjs');
+  const clone = tempRoot();
+  const copia = cartellaTemporanea('filo-ticket-copia-');
+  try {
+    writeTicket(clone, 'biglietto-del-clone');
+    assert.equal(readTicket(copia), '', 'senza il segno della copia la cartella resta una qualunque');
+    writeFileSync(repoMarkFile(copia), `${clone}\n`, 'utf8');
+    assert.equal(readTicket(copia), 'biglietto-del-clone');
+    assert.ok(readTicketSince(copia, { ticket: 'biglietto-del-clone' }), 'e l’ora del giro, per il rapporto');
+    clearTicket(clone);
+    assert.equal(readTicket(copia), '', 'rilasciato il biglietto, la copia non ne inventa uno');
+  } finally { togliCartella(clone); togliCartella(copia); }
 });
 
 // ── La consegna dalla riga di comando ───────────────────────────────────────

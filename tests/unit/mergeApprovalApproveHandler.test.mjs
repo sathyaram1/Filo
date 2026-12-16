@@ -1,10 +1,6 @@
-// L'esito di «Approva e fondi» passa dal main (src/main/services/handlers/auth.js)
-// prima di arrivare alla pagina di Gestione. Il server dice più di «esito e
-// sha»: il riallineamento fatto da lui (`realigned`), la richiesta nuova aperta
-// per la sola differenza (`newRequest`, `newBlocks`) e il motivo di un
-// tentativo fallito (`realignReason`). Il main deve lasciarli passare TUTTI:
-// una volta li buttava via, e la pagina diceva «la richiesta decade, rilancia»
-// a un riallineamento riuscito (verifica locale del 2026-09-13, giro 1).
+// L'esito di «Approva e fondi» passa dal main (src/main/services/handlers/auth.js) prima della
+// Gestione: ogni campo che la frase dell'owner legge (esito, realigned, newRequest…) deve arrivare,
+// altrimenti la pagina racconta un esito diverso da quello vero.
 //
 // Stesso harness di decksImportExportHandler.test.mjs: handler vero registrato
 // con `on`/`ctx` finti, sessione da proprietario al posto del modulo di
@@ -108,7 +104,7 @@ test('merged riallineata: alla pagina arriva che il server ha riallineato prima 
 test('merged senza riallineamento: nessun campo inventato', async () => {
   risposta = { ok: true, result: 'merged', sha: SHA_M };
   const r = await approva();
-  assert.deepEqual(r, { ok: true, result: 'merged', sha: SHA_M, headSha: '' });
+  assert.deepEqual(r, { ok: true, result: 'merged', sha: SHA_M });
 });
 
 test('conflict con tentativo fallito: alla pagina arrivano il motivo del conflitto e quello del riallineamento', async () => {
@@ -128,6 +124,22 @@ test('un riallineamento malformato non arriva come oggetto strano', async () => 
   assert.equal('realigned' in r, false);
 });
 
+test('un sì che il server prende (lavoro locale in attesa del server): alla pagina arrivano esito e comando da lanciare', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const UI = globalThis.SN_MERGE_APPROVALS;
+  const comando = 'L’app resta in attesa ed entra su main insieme al server: lancia npm run server:fondi -- claude/x --feedback 42, che porta prima l’app e poi il server, o nessuno dei due.';
+  risposta = { ok: true, result: 'server', esito: 'al_pc', detail: comando };
+  const r = await approva();
+  assert.deepEqual([r.result, r.esito, r.detail], ['server', 'al_pc', comando]);
+  const msg = UI.outcomeMessage(r, { origin: 'locale' });
+  assert.match(msg.text, /^Approvata\. .*npm run server:fondi -- claude\/x --feedback 42/);
+  // Un lavoro delle routine: il giro delle fusioni dal PC lo prende da sé.
+  risposta = { ok: true, result: 'server', esito: 'al_pc' };
+  assert.match(UI.outcomeMessage(await approva(), { origin: 'routine' }).text, /alla prossima fusione dei lavori del server/);
+  risposta = { ok: true, result: 'server', esito: 'rimandato' };
+  assert.match(UI.outcomeMessage(await approva(), { origin: 'routine' }).text, /torna alle routine/, 'anche gli altri seguiti del sì arrivano alla pagina');
+});
+
 test('la frase che legge l’owner, costruita con quello che il main passa davvero', async () => {
   require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
   const UI = globalThis.SN_MERGE_APPROVALS;
@@ -140,4 +152,65 @@ test('la frase che legge l’owner, costruita con quello che il main passa davve
   assert.match(msg.text, /richiesta nuova/);
   assert.doesNotMatch(msg.text, /decade/);
   assert.equal(msg.reload, true);
+});
+
+// #2199.6: il main passava esito e sha, non il dettaglio del cancello del server; la Gestione
+// diceva in verde «il server riprende» a un lavoro che tornava alle routine.
+test('il sì a un lavoro del server: la frase di Gestione dice dove va davvero il lavoro', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const UI = globalThis.SN_MERGE_APPROVALS;
+  const casi = [
+    ['rimandato', 'warn', /il lavoro torna alle routine/],
+    ['all_owner', 'warn', /la pratica torna a te/],
+    ['al_pc', 'ok', /lo porta su main il tuo PC/],
+  ];
+  for (const [esito, kind, frase] of casi) {
+    risposta = { ok: true, result: 'server', esito };
+    const r = await approva();
+    assert.equal(r.esito, esito, `il main perde l’esito «${esito}»`);
+    const msg = UI.outcomeMessage(r, { origin: 'routine' });
+    assert.equal(msg.kind, kind, esito);
+    assert.match(msg.text, frase);
+    assert.doesNotMatch(msg.text, /il server riprende/);
+  }
+});
+
+// #2199.7: un sì che il server ha preso consuma la richiesta, anche quando il lavoro non è fuso: la card non ne chiede un altro.
+test('ogni esito che il server ha preso chiude la richiesta; un guasto la lascia da riprovare', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const UI = globalThis.SN_MERGE_APPROVALS;
+  const prese = [
+    { ok: true, result: 'server', esito: 'rimandato' },
+    { ok: true, result: 'server', esito: 'all_owner' },
+    { ok: true, result: 'server', esito: 'al_pc' },
+    { ok: true, result: 'server' },
+    { ok: true, result: 'merged', sha: SHA_M },
+    { ok: true, result: 'conflict' },
+    { ok: true, result: 'stale', headSha: SHA_B },
+    { ok: false, rejected: true, reason: 'already_used', detail: 'richiesta già stata usata' },
+  ];
+  for (const p of prese) {
+    risposta = p;
+    assert.equal(UI.richiestaChiusa(UI.outcomeMessage(await approva(), { origin: 'routine' })), true, JSON.stringify(p));
+  }
+  for (const p of [{ ok: false, detail: 'github_unreachable' }, { ok: false, detail: 'sessione scaduta' }, { ok: true, result: 'boh' }]) {
+    risposta = p;
+    assert.equal(UI.richiestaChiusa(UI.outcomeMessage(await approva(), { origin: 'routine' })), false, JSON.stringify(p));
+  }
+});
+
+// Ogni campo della risposta che la frase dell'owner legge deve passare dal main: un campo nuovo in
+// outcomeMessage senza la sua riga in rispostaPerCard tornerebbe a vedersi solo da browser.
+test('sentinella: rispostaPerCard lascia passare tutti i campi che outcomeMessage legge', () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const UI = globalThis.SN_MERGE_APPROVALS;
+  const corpo = UI.outcomeMessage.toString();
+  const letti = [...new Set([...corpo.matchAll(/\br\.([a-zA-Z_]\w*)/g)].map((m) => m[1]))]
+    .filter((k) => !['ok', 'error'].includes(k));
+  // `detail` compreso: escluso, la pagina da browser perdeva il comando da lanciare sul PC (#2199.10).
+  assert.ok(letti.includes('esito') && letti.includes('result') && letti.includes('detail'), letti.join(','));
+  const pieno = {};
+  for (const k of letti) pieno[k] = k === 'realigned' ? { from: 'a', to: 'b', mainSha: 'c' } : 'x';
+  const out = UI.rispostaPerCard({ ok: true, ...pieno });
+  for (const k of letti) assert.ok(k in out, `rispostaPerCard perde «${k}»`);
 });

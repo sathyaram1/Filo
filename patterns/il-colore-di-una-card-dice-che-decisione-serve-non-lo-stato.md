@@ -17,7 +17,7 @@ poi bocciato). Due regole (#462, #238):
   l'owner cerca un bug della dashboard. I codici interni (`secaudit`, `clarify`)
   non si mostrano mai grezzi: `reasonText` li traduce.
 - **Dove:** `classifyBlock`/`judgesNote`/`reasonText` in `src/shared/manageReview.js`,
-  resa in `renderJudgesRow` (`manage.js`). Test: `tests/unit/manageReview.test.mjs`,
+  resa in `renderListBody` e `openSidebarJudge` (`manage.js`). Test: `tests/unit/manageReview.test.mjs`,
   `tests/manage-page.spec.mjs` (secaudit rosso + frase; fidato segnalato fuori dal
   «Ri-valuta»).
 - **Il colore non è l'unico segnale** (D93, #603): «bloccato dalla sicurezza» e
@@ -31,3 +31,11 @@ poi bocciato). Due regole (#462, #238):
   famiglia del motivo. Il segno sparisce quando la pratica esce dai Ricevuti
   (una risposta partita la rimette in coda). Stessa regola nella pagina dei
   feedback. Fonte unica: `segnoFermata` in `manageReview.js`.
+- **La fiducia ha un canale suo** (#1575): il bordo sinistro è già la decisione, quindi se
+  una pratica è fidata lo dicono il bordo DESTRO e uno scudo in fondo alla riga, pieno se
+  fidata e vuoto tratteggiato se no (mai il solo colore), in tutte le schede, nella ricerca,
+  nel pannello del mittente e nelle Domande. Muschio e prugna, token `--mg-fidata-color` e
+  `--mg-nonfidata-color` con la variante scura, lontani dai colori delle decisioni. L'hover
+  dice che è la fiducia del FEEDBACK: il cancello guarda anche il registro del ramo, che la
+  pagina non legge. «Solo non fidate» filtra e conta con `filtraFiducia`, la stessa funzione
+  per pratiche e domande. Prove: `tests/manage-fiducia.spec.mjs`.

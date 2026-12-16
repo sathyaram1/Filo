@@ -9,7 +9,13 @@
 
   // Chiavi mai uguali due volte: l'Aiuto ha lo screenshot nella richiesta, il correttore la frase di quel momento.
   // Il giudice delle carte ha la sua cache per carta e criterio, e fa fino a venti chiamate a ricerca (#382).
-  const ESCLUSE = new Set([ACTIONS.HELP, ACTIONS.SPELLCHECK_SEMANTIC, ACTIONS.DECKS_SEARCH_FILTER]);
+  // La chat pura (#1381) rifà la stessa domanda per avere un'altra risposta: ridare la vecchia sarebbe un confronto finto.
+  // Scacchissimi (#1378): dopo un «indietro» l'avversario ripensa la mossa, non ripete la stessa.
+  // Chi scrive la memoria la ripete nell'uscita (#1541): una riga dimenticata non deve restare qui. filo_lesson e
+  // filo_compact sono le due di prima della compattazione, ancora in cache sui computer che le hanno usate.
+  const SCRIVONO_MEMORIA = new Set([ACTIONS.FILO_COMPATTAZIONE, 'filo_lesson', 'filo_compact']);
+  const scriveMemoria = (action) => SCRIVONO_MEMORIA.has(action);
+  const ESCLUSE = new Set([ACTIONS.HELP, ACTIONS.SPELLCHECK_SEMANTIC, ACTIONS.DECKS_SEARCH_FILTER, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ...SCRIVONO_MEMORIA]);
   const esclusa = (action) => ESCLUSE.has(action);
 
   // Le voci scritte prima che la cache sapesse la funzione: restano finché servono, poi scadono.
@@ -127,5 +133,8 @@
     });
   }
 
-  global.SN_AI_CACHE = { get, set, clear, togli, hashKey, esclusa };
+  // All'avvio: le voci di una funzione esclusa dopo che ci era entrata (la memoria, #1541) non aspettano di scadere.
+  const prepara = () => togli((e) => esclusa(e.action)).catch(() => 0);
+
+  global.SN_AI_CACHE = { get, set, clear, togli, prepara, hashKey, esclusa, scriveMemoria };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -4,6 +4,7 @@
 // DENTRO il mondo isolato dei content script, dove arriva davvero.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CHIAVE = 'sk-or-v1-SPINTA-589-' + Date.now();
 const PROXY = 'socks5://utente-{country}:parolasegreta589@gate.provider.example:7000';
@@ -136,7 +137,13 @@ test('a un sito non arriva l\'intervista di benvenuto, e da un sito non si riscr
   expect(alSito, 'l\'intervista di benvenuto è arrivata dentro la pagina di un sito').not.toContain('INTERVISTA-589');
   expect(alSito).not.toContain('filo_onboarding_updated');
 
-  // Dal content script del sito: le scritture che il suo codice non fa sono rifiutate…
+  // Dal content script del sito, dopo un clic dell'utente sulla pagina (le scritture lo vogliono, #589.1): quelle che
+  // il suo codice non fa sono rifiutate…
+  await app.evaluate(({ BrowserWindow }, base) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w._filoTabs.activate([...w._filoTabs.tabs].reverse().find((t) => String(t.url).startsWith(base)).id);
+  }, testServer.origin);
+  await sito.click('p');
   const esiti = JSON.parse(await nelContentScript(app, testServer.origin, `
     (async () => {
       const MSG = SN_MSG.MSG;
@@ -251,7 +258,7 @@ test('sul sito escluso Filo resta spento', async ({ shell, openTab, testServer }
   await web.waitForTimeout(1500);
   await web.locator('h1').click({ button: 'right' });
   await web.waitForTimeout(800);
-  await expect(web.locator('.sn-menu'), 'sul sito escluso il menu di Filo si è aperto').toBeHidden();
+  await expect(menuDi(web).locator('.sn-menu'), 'sul sito escluso il menu di Filo si è aperto').toBeHidden();
 });
 
 // Anche le spinte senza dati passano dalla lista: l'avviso dei dati dal vivo

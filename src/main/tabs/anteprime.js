@@ -7,6 +7,7 @@ const QUALITA = 78;
 // Una scheda nata in secondo piano non si è mai disegnata: la si allarga sotto quella davanti e la si aspetta.
 const ATTESA_DISEGNO = 350;
 const TETTO_DISEGNO = 2500;
+const PASSO_DISEGNO = 150;
 const RITENTA = 4000;
 const TENTATIVI = 3;
 // Feed, posta, video: il contenuto arriva dopo il caricamento, e alla prima foto la pagina è ancora vuota.
@@ -65,10 +66,11 @@ function daCattura(img) {
 
 class AnteprimeSchede {
   // manager: il TabManager della finestra. suNuova(id, dato): un'anteprima pronta, da portare alla carta.
-  constructor(manager, { suNuova = () => {}, suTolte = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
+  constructor(manager, { suNuova = () => {}, suTolte = () => {}, suSvuotate = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
     this.m = manager;
     this.suNuova = suNuova;
     this.suTolte = suTolte;
+    this.suSvuotate = suSvuotate;
     this.ripresa = ripresa;
     this.ritenta = ritenta;
     this.tettoDisegno = tettoDisegno;
@@ -79,13 +81,52 @@ class AnteprimeSchede {
     this.coda = [];
     this.sotto = null;
     this.lavorando = false;
-    this.spento = false;
+    this.chiusaFinestra = false;
+    this.accese = true;
   }
+
+  // Spenta dall'utente vale quanto la finestra chiusa: niente foto, niente spie, niente schede tenute sveglie (#430.2).
+  get spento() { return this.chiusaFinestra || !this.accese; }
 
   get(id) { return this.foto.get(id) || null; }
 
+  // La preferenza «Mostra l'anteprima al passaggio del mouse». Riaccesa riparte dalle schede lasciate da lì in poi.
+  impostazioni(tabPreview) {
+    const accese = !(tabPreview && tabPreview.enabled === false);
+    if (accese === this.accese) return;
+    this.accese = accese;
+    if (!accese) this._buttaTutto();
+  }
+
+  _buttaTutto() {
+    this.coda = [];
+    if (this._giro) { clearInterval(this._giro); this._giro = null; }
+    const m = this.m;
+    const sotto = this.sotto;
+    this.sotto = null;
+    for (const tab of m.tabs) {
+      // Una foto del congedo ancora in volo non deve rientrare dopo lo spegnimento.
+      tab._anteprimaSeq = ++this.seq;
+      this._fineAttesa(tab);
+      if (vivo(tab)) this._smetti(tab);
+      else tab._anteprimaSegui = null;
+    }
+    // Le schede che aspettavano la foto erano «visibili» a 0×0: chi decide la visibilità è il manager.
+    for (const tab of m.tabs) {
+      if (!vivo(tab)) continue;
+      try { tab.view.setVisible?.(typeof m._visibile === 'function' ? m._visibile(tab) : tab.id === m.activeId); } catch (_) {}
+    }
+    if (sotto) { try { m.layout(); } catch (_) {} }
+    this.foto.clear();
+    if (this.chiuse) this.chiuse.clear();
+    try { this.suSvuotate(); } catch (_) {}
+  }
+
+  chiusa(id) { return (this.chiuse && this.chiuse.get(id)) || null; }
+
   // Nata in secondo piano: resta «visibile» a 0×0 finché non ha la sua foto (nascosta non si disegna più).
   nataDietro(tab) {
+    if (this.spento) return;
     tab._anteprimaAttesa = TENTATIVI;
     tab._anteprimaRipresa = false;
     tab._anteprimaPersa = false;
@@ -96,9 +137,10 @@ class AnteprimeSchede {
   // non è più sua. Torna sveglia come una nata dietro, e al caricamento si rifotografa.
   // Senza ricaricare (un sito a pagina unica) nessun caricamento segue: la foto la chiede la spia.
   navigata(tab, { inPagina = false } = {}) {
-    if (this.spento || !vivo(tab)) return;
+    if (!vivo(tab)) return;
+    // Anche da spenta: riaccesa, il congedo di una pagina appena arrivata sa che è ancora vuota.
     tab._anteprimaArrivata = Date.now();
-    if (tab.id === this.m.activeId) return;
+    if (this.spento || tab.id === this.m.activeId) return;
     if (inPagina) { this._segui(tab, { sporca: true }); return; }
     this.nataDietro(tab);
     try { tab.view.setVisible?.(true); } catch (_) {}
@@ -181,7 +223,14 @@ class AnteprimeSchede {
   pota(idsVivi) {
     const tolte = [];
     for (const id of this.foto.keys()) if (!idsVivi.has(id)) tolte.push(id);
-    for (const id of tolte) this.foto.delete(id);
+    // L'ultima foto di una scheda chiusa resta per il gettone che la nomina in una chat (#2085), fra le ultime trenta.
+    if (!this.chiuse) this.chiuse = new Map();
+    for (const id of tolte) {
+      this.chiuse.delete(id);
+      this.chiuse.set(id, this.foto.get(id));
+      this.foto.delete(id);
+    }
+    while (this.chiuse.size > 30) this.chiuse.delete(this.chiuse.keys().next().value);
     this.coda = this.coda.filter((id) => idsVivi.has(id));
     if (tolte.length) this.suTolte(tolte);
   }
@@ -189,7 +238,7 @@ class AnteprimeSchede {
   tutte() { return [...this.foto.entries()]; }
 
   chiudi() {
-    this.spento = true;
+    this.chiusaFinestra = true;
     this.coda = [];
     this.sotto = null;
     if (this._giro) { clearInterval(this._giro); this._giro = null; }
@@ -350,6 +399,31 @@ class AnteprimeSchede {
     t.unref?.();
   }
 
+  // Una scheda dietro guardata dall'assistente (#2363): si disegna sotto quella davanti, a misura piena, per il tempo di
+  // `scatta`, poi torna com'era. Una foto d'anteprima in corso cede il posto e si riprova da sé. Lo scatto che `vuota`
+  // dice arrivato prima del disegno si rifà coi tempi delle anteprime: l'attesa vive qui sola (#2363.2).
+  async sottoPer(tab, scatta, vuota = () => false) {
+    const m = this.m;
+    if (!vivo(tab) || tab.id === m.activeId) return scatta();
+    this.sotto = tab.id;
+    try {
+      try { tab.view.setVisible?.(true); } catch (_) {}
+      m.win.contentView.addChildView(tab.view, 0);
+      m.layout();
+      await pausa(ATTESA_DISEGNO);
+      const fine = Date.now() + this.tettoDisegno;
+      for (;;) {
+        const r = await scatta();
+        if (!vuota(r) || Date.now() > fine || !vivo(tab)) return r;
+        await pausa(PASSO_DISEGNO);
+      }
+    } finally {
+      if (this.sotto === tab.id) this.sotto = null;
+      try { m.layout(); } catch (_) {}
+      try { if (vivo(tab)) tab.view.setVisible?.(typeof m._visibile === 'function' ? m._visibile(tab) : tab.id === m.activeId); } catch (_) {}
+    }
+  }
+
   async _sotto(tab) {
     const m = this.m;
     this.sotto = tab.id;
@@ -375,7 +449,7 @@ class AnteprimeSchede {
           return true;
         }
         if (Date.now() > fine) return false;
-        await pausa(150);
+        await pausa(PASSO_DISEGNO);
       }
       return false;
     } finally {

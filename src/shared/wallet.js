@@ -1,27 +1,19 @@
-// Crediti sul server e chiave personale — la logica PURA condivisa fra main e
-// pagine (feedback #598). Niente rete, niente Electron: gli unit test la
-// caricano così com'è.
-//
-// - riconoscere «crediti finiti» in un errore del provider (402), che NON si
-//   ritenta: OpenRouter rifiuta finché il tetto non sale;
-// - la riga del registro d'uso, con i soli campi che le regole Firestore
-//   accettano (hasOnly): una riga con un campo in più viene rifiutata, e un
-//   registro che non si scrive è un abuso agli occhi della riconciliazione;
-// - il testo che spiega all'utente cosa fare, in base a come sta usando Filo.
+// Crediti sul server e chiave personale, logica PURA condivisa fra main e pagine (#598).
+// Un 402 del provider è «crediti finiti» e NON si ritenta; la riga del registro d'uso porta
+// SOLO i campi che le regole Firestore accettano: uno in più la fa rifiutare.
 
 (function (global) {
   'use strict';
 
-  // I campi di una riga del registro, nell'ordine. Sono gli stessi elencati
-  // nelle regole Firestore (wallet-usage): cambiarli qui senza cambiarli lì
-  // fa rifiutare ogni riga.
+  // Gli stessi campi elencati nelle regole Firestore (wallet-usage): cambiarli qui senza
+  // cambiarli lì fa rifiutare ogni riga.
   const USAGE_FIELDS = Object.freeze([
     'pseudonym', 'at', 'action', 'model', 'servedBy',
     'promptTokens', 'completionTokens', 'costUsd', 'credits',
   ]);
 
-  // 402 dal servizio AI = il tetto della chiave è esaurito (o l'account non ha
-  // credito). Con la chiave personale vuol dire «crediti finiti».
+  // 402 dal servizio AI = tetto della chiave esaurito; con la chiave personale vuol dire
+  // «limite della settimana raggiunto» (#3148).
   function isOutOfCredits(err) {
     if (!err) return false;
     const st = Number(err.status);
@@ -46,18 +38,23 @@
     return Math.ceil(usd * creditsPerUsd(params) * 10 - 1e-6) / 10;
   }
 
-  // Costruisce la riga, scartando tutto ciò che non è nel contratto. `at` è
-  // ISO UTC: il server confronta per intervallo di tempo.
+  // I tetti di lunghezza della stessa regola: un nome di modello più lungo farebbe rifiutare la
+  // riga intera, accorciato arriva. Sentinella in tests/unit/wallet.test.mjs.
+  const USAGE_LIMITS = Object.freeze({ at: 40, action: 80, model: 200, servedBy: 100 });
+
+  // Scarta tutto ciò che non è nel contratto. `at` è ISO UTC: il server confronta per
+  // intervallo di tempo.
   function usageRow({ pseudonym, at, action, model, servedBy, usage, costUsd, credits } = {}) {
     if (!pseudonym) return null;
     const u = usage || {};
     const usd = Number(costUsd != null ? costUsd : u.costUsd);
+    const L = USAGE_LIMITS;
     return {
       pseudonym: String(pseudonym),
-      at: at || new Date().toISOString(),
-      action: String(action || ''),
-      model: String(model || ''),
-      servedBy: String(servedBy || ''),
+      at: String(at || new Date().toISOString()).slice(0, L.at),
+      action: String(action || '').slice(0, L.action),
+      model: String(model || '').slice(0, L.model),
+      servedBy: String(servedBy || '').slice(0, L.servedBy),
       promptTokens: Math.max(0, Math.floor(Number(u.promptTokens) || 0)),
       completionTokens: Math.max(0, Math.floor(Number(u.completionTokens) || 0)),
       costUsd: Number.isFinite(usd) && usd > 0 ? usd : 0,
@@ -65,27 +62,72 @@
     };
   }
 
-  // Il messaggio per l'utente quando la chiamata è stata rifiutata per crediti.
-  //   usingOwnKey: la chiamata è partita con una chiave dell'utente (non quella
-  //                personale di Filo): allora è il SUO conto OpenRouter.
-  //   dailyCredits: quota giornaliera, se nota, per dire quanto arriva domani.
-  //   fallbackFailed: la chiave propria è stata rifiutata E la personale ha
-  //                risposto 402: sono finiti tutti e due (#629).
-  //   hasWallet:   c'è un portafoglio (chiave personale su questo computer).
-  //                Senza, «togli la chiave per tornare ai crediti di Filo»
-  //                è una promessa vuota: la strada è un invito.
-  function outOfCreditsMessage({ usingOwnKey = false, dailyCredits = null, fallbackFailed = false, hasWallet = null } = {}) {
-    const domani = dailyCredits ? ` (domani ne arrivano ${dailyCredits})` : '';
-    if (fallbackFailed) {
-      return `OpenRouter ha rifiutato la tua chiave (il suo credito è finito) e anche i crediti di Filo sono finiti${domani}: ricarica il tuo conto OpenRouter, oppure aspetta i crediti di domani.`;
-    }
-    if (usingOwnKey) {
-      if (hasWallet === false) {
-        return 'la tua chiave OpenRouter non ha più credito: ricarica il tuo conto OpenRouter, oppure riscatta un invito nella pagina Crediti per usare i crediti di Filo.';
+  // La regola o il contenuto rifiutano la riga, e ritentarla non la fa mai passare (#1601). Una chiave API
+  // ruotata o bloccata risponde con gli stessi codici ma vale per tutte le righe: è un guasto, si ritenta.
+  function rifiutoDellaRigaUso(status, testo) {
+    const t = String(testo || '');
+    return (status === 403 && /insufficient permissions/i.test(t)) || (status === 400 && !/api.?key/i.test(t));
+  }
+
+  // Il commit di Firestore è atomico: una riga che la regola rifiuta respinge tutto il lotto (#1601).
+  // Al rifiuto il lotto si divide a metà finché la riga cattiva resta sola, e le buone passano.
+  // `commit(righe)` dà { ok: true } o { ok: false, motivo } per un rifiuto, e lancia per un guasto
+  // passeggero: allora ci si ferma, e ciò che non è stato né scritto né rifiutato sta in `rimaste`.
+  async function scriviIsolando(righe, commit) {
+    const esito = { scritte: [], rifiutate: [], rimaste: [], errore: null };
+    const daFare = righe && righe.length ? [righe.slice()] : [];
+    while (daFare.length) {
+      const lotto = daFare.shift();
+      let r;
+      try { r = await commit(lotto); } catch (e) {
+        esito.errore = e;
+        esito.rimaste = [lotto, ...daFare].flat();
+        return esito;
       }
-      return 'la tua chiave OpenRouter non ha più credito: ricarica il tuo account OpenRouter, oppure togli la chiave dalla pagina Crediti per tornare ai crediti di Filo.';
+      if (r && r.ok) esito.scritte.push(...lotto);
+      else if (lotto.length === 1) esito.rifiutate.push({ riga: lotto[0], motivo: String((r && r.motivo) || '') });
+      else {
+        const meta = Math.ceil(lotto.length / 2);
+        daFare.unshift(lotto.slice(0, meta), lotto.slice(meta));
+      }
     }
-    return `i crediti di Filo sono finiti${domani}. Puoi aspettare quelli di domani, oppure mettere una tua chiave OpenRouter nella pagina Crediti.`;
+    return esito;
+  }
+
+  // Le righe del registro uscite dalla coda senza arrivare al server, dette alla pagina Crediti.
+  // `perMotivo`: { rifiutata, altra_identita, ricomincia, coda_piena } → quante. '' se nessuna.
+  const SCARTATE_MOTIVI = Object.freeze({
+    rifiutata: ['rifiutato dal server', 'rifiutati dal server'],
+    altra_identita: ['di un portafoglio di prima', 'di un portafoglio di prima'],
+    ricomincia: ['tolto ricominciando con un nuovo invito', 'tolti ricominciando con un nuovo invito'],
+    coda_piena: ['perso perché ce n\'erano troppi in attesa', 'persi perché ce n\'erano troppi in attesa'],
+  });
+  function registroScartateTesto(perMotivo) {
+    const voci = Object.keys(SCARTATE_MOTIVI)
+      .map((m) => [m, Math.max(0, Math.floor(Number(perMotivo && perMotivo[m]) || 0))])
+      .filter(([, n]) => n > 0);
+    const tot = voci.reduce((s, [, n]) => s + n, 0);
+    if (!tot) return '';
+    const testa = tot === 1 ? 'Un consumo non è stato registrato' : `${tot} consumi non sono stati registrati`;
+    const frase = (m, n) => SCARTATE_MOTIVI[m][n === 1 ? 0 : 1];
+    if (voci.length === 1) return `${testa}: ${frase(voci[0][0], tot)}.`;
+    return `${testa}: ${voci.map(([m, n]) => `${n} ${frase(m, n)}`).join(', ')}.`;
+  }
+
+  // La frase di un 402 (#3148 § 3.3). Con la chiave personale è il limite della settimana, col giorno vero
+  // dell'azzeramento; con la chiave dell'utente (`usingOwnKey`) è il SUO conto. `fallbackFailed`: rifiutata la chiave
+  // propria, anche la personale ha risposto 402 (#629). `hasWallet`: c'è la chiave personale a cui tornare.
+  function outOfCreditsMessage({ usingOwnKey = false, fallbackFailed = false, hasWallet = null, ora = Date.now(), azzeraIl = null } = {}) {
+    const L = global.SN_LIMITE_SETTIMANALE;
+    // Senza il modulo della settimana il giorno resta quello dell'azzeramento di OpenRouter (lunedì, § 3.1).
+    if (!L) return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
+    if (fallbackFailed) return L.fraseLimiteDopoChiavePropria({ ora, azzeraIl });
+    if (usingOwnKey) {
+      return hasWallet === false
+        ? 'la tua chiave OpenRouter non ha più credito: ricarica il tuo conto OpenRouter.'
+        : 'la tua chiave OpenRouter non ha più credito: ricarica il tuo conto OpenRouter, oppure toglila e Filo risponde senza.';
+    }
+    return L.fraseLimite({ ora, azzeraIl });
   }
 
   // ── Ripiego dalla chiave propria ai crediti di Filo (#629) ───────────────
@@ -147,11 +189,10 @@
 
   // La riga discreta in chat, quando il ripiego è appena avvenuto.
   function ownKeyFallbackLine(status) {
-    return `OpenRouter ha rifiutato la tua chiave (${keyRefusalReason(status)}): ho usato i crediti di Filo.`;
+    return `OpenRouter ha rifiutato la tua chiave (${keyRefusalReason(status)}): ho risposto con la chiave di Filo.`;
   }
 
-  // Lo stato nella pagina Crediti: l'ultimo rifiuto, e cosa succede finché la
-  // chiave resta lì. `at` è ISO.
+  // Lo stato nella pagina dell'uso: l'ultimo rifiuto, e cosa succede finché la chiave resta lì. `at` è ISO.
   // `usedCredits === false`: il ripiego non ha risposto, niente è stato speso.
   function ownKeyRefusalNote({ at, status, usedCredits } = {}) {
     let quando = '';
@@ -162,9 +203,9 @@
       }
     } catch (_) { quando = ''; }
     if (usedCredits === false) {
-      return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}). Finché resta qui, ogni chiamata prova prima lei; se la rifiuta, Filo usa i tuoi crediti.`;
+      return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}). Finché resta qui, ogni chiamata prova prima lei; se la rifiuta, Filo usa la tua settimana.`;
     }
-    return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}) e Filo ha usato i tuoi crediti. Finché resta qui, ogni chiamata prova prima lei.`;
+    return `OpenRouter ha rifiutato la tua chiave${quando} (${keyRefusalReason(status)}) e Filo ha usato la tua settimana. Finché resta qui, ogni chiamata prova prima lei.`;
   }
 
   // Gli ultimi sei caratteri della chiave, per riconoscerla senza mostrarla.
@@ -202,7 +243,7 @@
 
   // Gli esiti del riscatto, tradotti. `status` è quello del server.
   const REDEEM_MESSAGES = Object.freeze({
-    ok: 'Invito riscattato: i tuoi crediti sono pronti.',
+    ok: 'Invito riscattato: Filo è pronto.',
     bad_code: 'Questo non è un codice d’invito. Un invito è fatto di otto caratteri, come ABCD-EFGH, e qui va bene anche il link intero.',
     invalid_code: 'Questo codice non esiste. Controlla di averlo copiato tutto.',
     // Un invito vale per più persone (#651): «già usato» faceva credere che
@@ -210,37 +251,59 @@
     // altro che non esiste. Quello che è finito sono i POSTI.
     code_used: 'Questo invito è pieno: i posti che aveva sono tutti occupati. Fatti mandare un altro link da chi ti ha invitato.',
     own_code: 'È un tuo codice: dallo a qualcun altro.',
-    already_in: 'Hai già i tuoi crediti su questa installazione.',
+    already_in: 'Filo è già attivo su questa installazione.',
     invites_exhausted: 'Per ora i posti sono finiti: riprova fra qualche giorno.',
-    global_cap: 'Per ora non possiamo dare altri crediti: riprova fra qualche giorno.',
+    global_cap: 'Per ora Filo è al completo: riprova fra qualche giorno.',
     missing_exchange_rate: 'Il server non è ancora pronto (manca il cambio del giorno): riprova fra qualche minuto.',
-    not_configured: 'Il server non è ancora configurato per i crediti.',
+    not_configured: 'Il server di Filo non è ancora pronto per dare accessi: riprova più tardi.',
     provider_error: 'Il servizio dei modelli non ha risposto: riprova fra poco.',
+    // Le chiavi spente si rileggono per un mese (#1520): oltre trenta in quel mese il server dice di no.
+    too_many_reissues: 'Hai chiesto troppe chiavi nuove nell’ultimo mese: riprova fra qualche giorno.',
     internal: 'Qualcosa è andato storto sul server: riprova.',
     not_reachable: 'Non riesco a raggiungere il server: controlla la connessione.',
+    // Gli esiti degli inviti dati dagli utenti, che il server non dà più (#3148): restano perché le regole dei contatori li elencano.
+    inviter_not_linked: 'Chi ti ha mandato questo invito non ha ancora collegato il suo account Google a Filo, e finché non lo fa il suo codice non fa entrare nessuno. Diglielo, o fatti mandare un invito da qualcun altro.',
+    network_cap: 'Da questa connessione sono già entrate troppe persone di recente. Il tuo codice resta valido, riprova più tardi.',
   });
 
-  function redeemMessage(status) {
+  // `info` è la risposta intera del server: il tetto per rete porta l'ora in cui riaprire.
+  function redeemMessage(status, info) {
+    if (status === 'network_cap' && info && info.reopensAt) return networkCapMessage(info);
     return REDEEM_MESSAGES[status] || REDEEM_MESSAGES.internal;
+  }
+
+  // Il tetto dei riscatti dalla stessa rete (#1120), coi numeri del server e l'ora locale in cui si libera un posto.
+  // Un'ora che non si legge non diventa «adesso»: resta la frase senza ora.
+  function networkCapMessage({ reopensAt, cap, hours } = {}, nowMs = Date.now()) {
+    const t = Date.parse(String(reopensAt || ''));
+    if (!Number.isFinite(t)) return REDEEM_MESSAGES.network_cap;
+    const n = Math.floor(Number(cap) || 0);
+    const h = Number(hours) || 0;
+    const chi = n === 1 ? 'è già entrata una persona' : (n > 1 ? `sono già entrate ${fmtInt(n)} persone` : 'sono già entrate troppe persone');
+    const finestra = h === 1 ? ' nell’ultima ora' : (h > 0 ? ` nelle ultime ${Number.isInteger(h) ? fmtInt(h) : String(h).replace('.', ',')} ore` : ' di recente');
+    return `Da questa connessione ${chi}${finestra}. Il tuo codice resta valido, riprova ${quandoRiapre(t, nowMs)}.`;
+  }
+
+  function quandoRiapre(t, nowMs) {
+    const d = new Date(t);
+    const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const giorno = (x) => { const g = new Date(x); g.setHours(0, 0, 0, 0); return g.getTime(); };
+    const giorni = Math.round((giorno(t) - giorno(nowMs)) / 86400000);
+    if (giorni <= 0) return `dopo le ${ora}`;
+    if (giorni === 1) return `domani dopo le ${ora}`;
+    return `da ${d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })} alle ${ora}`;
   }
 
   function fmtInt(n) {
     return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
-  // La frase del riscatto riuscito dice solo i crediti d'ingresso: il conteggio
-  // locale non passa (#1138), e «nessuno dei 1.000 che avevi» si leggeva come un furto.
-  function redeemOkMessage({ entryCredits } = {}) {
-    const entry = Math.max(0, Math.floor(Number(entryCredits) || 0));
-    return entry ? `Invito riscattato: hai ${fmtInt(entry)} crediti d’ingresso.` : REDEEM_MESSAGES.ok;
+  // Il riscatto riuscito dice che Filo è pronto, mai una cifra (#3148 § 4.4).
+  function redeemOkMessage() {
+    return REDEEM_MESSAGES.ok;
   }
 
-  // Il codice dentro quello che l'utente incolla. Il codice arriva per
-  // messaggio e si ricopia com'è, spesso con la riga intorno («Codice:
-  // ABCD-EFGH», «il tuo invito è abcd efgh»): se il testo, ripulito, non è un
-  // codice, si cerca dentro un blocco di otto caratteri (anche quattro più
-  // quattro) staccato dal resto. Se non c'è, torna il testo com'era: sarà il
-  // server a dire «non esiste». Un testo che è già un codice passa com'è (il
-  // server tollera trattini, spazi e minuscole).
+  // Il codice si ricopia con la riga intorno («Codice: ABCD-EFGH»): se il testo ripulito non
+  // è un codice si cerca un blocco di otto caratteri staccato; se non c'è, torna com'era.
   function extractCode(raw) {
     const s = String(raw || '').trim();
     const norm = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -447,27 +510,6 @@
     return `entrati ${view.used} su ${view.max}`;
   }
 
-  // ── Le manopole dei crediti (#652) ─────────────────────────────────────────
-  // Le impostazioni che l'owner può cambiare in `config/credits`: come si
-  // chiamano nella pagina e quanto possono valere. Stanno qui perché le usano
-  // in due — la pagina per disegnare i campi, il main per rifiutare un numero
-  // storto prima di scriverlo sul server. I tetti sono larghi di proposito: il
-  // controllo serve a fermare un errore di battitura, non a decidere al posto
-  // dell'owner.
-  const OWNER_KNOBS = Object.freeze([
-    { chiave: 'entryCredits', etichetta: 'Crediti a chi entra', min: 0, max: 10000000, aiuto: 'Quanti crediti riceve chi riscatta un invito.' },
-    { chiave: 'dailyCredits', etichetta: 'Crediti al giorno', min: 0, max: 1000000, aiuto: 'La quota che arriva ogni notte a chi ha un portafoglio.' },
-    { chiave: 'invitesPerUser', etichetta: 'Inviti per persona', min: 0, max: 1000, aiuto: 'Quanti codici riceve chi entra, da dare ad altri.' },
-    { chiave: 'invitesMaxUses', etichetta: 'Persone per invito', min: 1, max: 1000, aiuto: 'Quante persone possono entrare con lo stesso codice. Vale anche per i link già in giro.' },
-    // Il server lo scala di uno a ogni riscatto: è un contatore, ma lo decide l'owner (#854).
-    { chiave: 'invitesRemaining', etichetta: 'Ingressi con invito rimasti', min: 0, max: 10000000, aiuto: 'Quante persone possono ancora entrare con un invito, in tutto. A zero nessun invito funziona più.' },
-    { chiave: 'maxGrantCredits', etichetta: 'Tetto dei crediti elargibili', min: 0, max: 1000000000, aiuto: 'Il massimo che Filo può regalare, sommando tutte le persone.' },
-    { chiave: 'rewardFeedbackSent', etichetta: 'Premio per un feedback inviato', min: 0, max: 1000000, aiuto: 'Arriva quando la segnalazione passa i controlli.' },
-    { chiave: 'rewardFeedbackClosed', etichetta: 'Premio per un feedback risolto', min: 0, max: 1000000, aiuto: 'Arriva solo se la segnalazione viene risolta.' },
-  ]);
-  const OWNER_KNOB_KEYS = Object.freeze(OWNER_KNOBS.map((k) => k.chiave));
-  function knobOf(chiave) { return OWNER_KNOBS.find((k) => k.chiave === chiave) || null; }
-
   // ── I movimenti del portafoglio (#652) ─────────────────────────────────────
   // Una voce di `grants[]` porta un `why` che è un codice, a volte con l'id del
   // feedback attaccato (`feedback_closed:abc123`). Qui diventa una riga che una
@@ -493,6 +535,107 @@
   function formatCredits(n) {
     const v = Math.round((Number(n) || 0) * 10) / 10;
     return new Intl.NumberFormat('it-IT', { useGrouping: true, maximumFractionDigits: 1 }).format(v);
+  }
+
+  // ── Il saldo che dice la chat (#816, #1353) ───────────────────────────────
+  // Il turno non aspetta mai il server: vale l'ultima lettura finita, e una più vecchia di un minuto si rifà in
+  // sottofondo. «Il server non risponde» solo se quella lettura è fallita: un server lento non lo diventa.
+  const SALDO_CHAT_VALIDO_MS = 60 * 1000;
+
+  // `lettura`: l'ultima finita, { at, state } (lo stato della pagina Crediti), o null; `disco`: l'ultimo stato del
+  // server salvato qui. null = nessun portafoglio, e vale il conteggio locale.
+  function saldoPerChat({ lettura = null, disco = null, now = Date.now() } = {}) {
+    const st = lettura && lettura.state ? lettura.state : null;
+    let lettaIl = st ? Number(lettura.at) || null : null;
+    if (st && st.identity && st.identity.lost) return null;
+    if (st && st.server && st.server.hasWallet === false) return null;
+    let server = st && st.server && st.server.hasWallet ? st.server : null;
+    if (!server) {
+      // Una lettura finita senza lo stato del server è fallita; senza nessuna lettura il disco è solo vecchio.
+      if (!disco || !disco.hasWallet) return { balance: null, nonRisponde: Boolean(st) };
+      server = { ...disco, cached: Boolean(st) };
+      lettaIl = Date.parse(String(disco.readAt || '')) || null;
+    }
+    const b = server.balance || {};
+    // Perché non è il saldo di adesso: la lettura fallita, il servizio dei modelli che non ha detto il consumo (come
+    // la pagina), o una lettura solo vecchia.
+    const lastKnown = server.cached ? 'server'
+      : server.stale ? 'models'
+        : !lettaIl || now - lettaIl > SALDO_CHAT_VALIDO_MS ? 'old' : '';
+    const readAt = server.cached ? server.readAt
+      : server.stale ? server.usageReadAt
+        : lastKnown && lettaIl ? new Date(lettaIl).toISOString() : null;
+    const numero = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+    return {
+      balance: numero(b.credits),
+      dailyCredits: numero(server.dailyCredits),
+      lastKnown, readAt: readAt || null,
+      usingOwnKey: Boolean(st && st.usingOwnKey),
+      keyMissing: Boolean(st && st.hasPersonalKey === false),
+    };
+  }
+
+  // Le riletture per la chat: una alla volta, solo se l'ultima finita (`ultima()`, { at } o null) ha più di un
+  // minuto, e chi le chiede non le aspetta. `leggi` è la lettura vera, che aggiorna l'ultima da sé.
+  function rilettoreSaldo({ leggi, ultima, now = () => Date.now(), validoMs = SALDO_CHAT_VALIDO_MS } = {}) {
+    let inVolo = null;
+    function rileggi() {
+      const u = ultima();
+      if (u && now() - Number(u.at) <= validoMs) return null;
+      if (inVolo) return inVolo;
+      let p;
+      try { p = Promise.resolve(leggi()); } catch (_) { p = Promise.resolve(null); }
+      inVolo = p.catch(() => null).finally(() => { inVolo = null; });
+      return inVolo;
+    }
+    return { rileggi };
+  }
+
+  // Le pagine che si rileggono dal server quando i crediti si muovono (#2059): fuori vista (`inVista()` falso) un
+  // avviso segna solo la vista vecchia, e `mostrata()` la rilegge subito. In vista una lettura alla volta, e fra due
+  // partite per un avviso almeno `ogniMs`: gli avvisi arrivati in mezzo fanno UNA lettura dopo, che vede l'ultimo stato.
+  const VISTA_OWNER_OGNI_MS = 60 * 1000;
+  function rilettoreVista({ leggi, inVista = () => true, ogniMs = 0, now = () => Date.now(), timer = null } = {}) {
+    const T = timer || { set: (fn, ms) => setTimeout(fn, ms), clear: (t) => clearTimeout(t) };
+    let passo = Math.max(0, Number(ogniMs) || 0);
+    let vecchia = false;
+    let inVolo = false;
+    let partita = -Infinity;
+    let attesa = null;
+    function ferma() { if (attesa) { T.clear(attesa); attesa = null; } }
+    function prova(subito) {
+      if (!vecchia || inVolo || !inVista()) return;
+      const resta = subito ? 0 : partita + passo - now();
+      if (resta > 0) {
+        if (!attesa) attesa = T.set(() => { attesa = null; prova(false); }, resta);
+        return;
+      }
+      ferma();
+      vecchia = false;
+      inVolo = true;
+      partita = now();
+      let p;
+      try { p = Promise.resolve(leggi()); } catch (e) { p = Promise.reject(e); }
+      p.catch(() => {}).then(() => { inVolo = false; prova(false); });
+    }
+    return {
+      cambiato() { vecchia = true; prova(false); },
+      mostrata() { prova(true); },
+      // Per gli spec, che non aspettano un minuto.
+      tempi({ ogniMs: ms } = {}) {
+        if (!Number.isFinite(Number(ms)) || Number(ms) < 0) return;
+        passo = Number(ms);
+        ferma();
+        prova(false);
+      },
+      vecchia: () => vecchia,
+    };
+  }
+
+  // Il conteggio locale sta a schermo come saldo solo senza portafoglio e con una chiave che parte davvero, la
+  // propria o quella di fabbrica (#1138).
+  function conteggioLocaleInVista({ hasWallet = false, keySource = '', identityLost = false } = {}) {
+    return !hasWallet && !identityLost && (keySource === 'own' || keySource === 'factory');
   }
 
   // ── Il premio di una segnalazione chiusa, con un portafoglio (#816) ───────
@@ -524,22 +667,42 @@
     return { announce: false, credits: 0 };
   }
 
-  // Si è appena entrati con un invito: la frase che lo dice, in home e nella
-  // pagina Crediti. Chi ha invitato non si può nominare — il server non manda
-  // il suo pseudonimo con lo stato del portafoglio.
-  function entryNoticeText({ credits } = {}) {
-    const n = Math.max(0, Math.floor(Number(credits) || 0));
-    return n > 0
-      ? `Sei entrato con un invito: hai ${fmtInt(n)} crediti.`
-      : 'Sei entrato con un invito: i tuoi crediti sono pronti.';
+  // ── Il tetto giornaliero dei premi d'invio (#1077) ────────────────────────
+  // Il server paga al più `perDay` invii per portafoglio e giorno UTC. Prima di
+  // promettere un premio si contano i premi d'invio già arrivati oggi più gli
+  // invii di oggi il cui premio non è ancora arrivato (`feedback_sent:<id>`
+  // assente). Senza tetto noto (server vecchio, stato mai letto) non si nega.
+  // { grants, perDay, invii: [{ id, at }], now } → { esaurito, perDay }.
+  function premioInvio({ grants, perDay, invii = [], now = Date.now() } = {}) {
+    const tetto = Number.isInteger(perDay) && perDay >= 0 ? perDay : null;
+    if (tetto === null) return { esaurito: false, perDay: null };
+    const giorno = new Date(now).toISOString().slice(0, 10);
+    const diOggi = (iso) => String(iso || '').slice(0, 10) === giorno;
+    const pagati = new Set((Array.isArray(grants) ? grants : [])
+      .filter((g) => g && String(g.why || '').startsWith('feedback_sent:') && diOggi(g.at))
+      .map((g) => String(g.why)));
+    const inAttesa = (Array.isArray(invii) ? invii : []).filter((x) => x && Number.isFinite(x.at)
+      && diOggi(new Date(x.at).toISOString()) && !(x.id && pagati.has(`feedback_sent:${x.id}`))).length;
+    return { esaurito: pagati.size + inAttesa >= tetto, perDay: tetto };
+  }
+
+  // La frase del messaggio d'invio quando il tetto di oggi è pieno.
+  function premioInvioEsauritoTesto(perDay) {
+    const n = Math.max(0, Math.floor(Number(perDay) || 0));
+    if (n === 0) return 'Per ora i feedback inviati non ricevono premi.';
+    const primi = n === 1 ? 'solo per il primo feedback' : `per i primi ${n} feedback`;
+    return `Il premio vale ${primi} del giorno. Questo non ne riceve.`;
+  }
+
+  // Si è appena entrati con un invito: la frase che lo dice, in home e nella pagina dell'uso. Dice che Filo è pronto,
+  // mai una cifra (#3148 § 4.4).
+  function entryNoticeText() {
+    return 'L’invito ha funzionato: Filo è pronto.';
   }
 
   // ── Chi usa Filo e se il conto OpenRouter regge (#820) ───────────────────
   // Per la pagina «Inviti e utenti» e per l'avviso all'owner all'avvio, dalla vista del server. Un cambio che manca
   // dà null, mai un cambio inventato: il numero che ne viene è un trattino, non uno zero.
-  const GIORNO_MS = 24 * 60 * 60 * 1000;
-  const GIORNO_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const giornoUtc = (ms) => new Date(ms).toISOString().slice(0, 10);
   const numeroO = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
   function creditiDaUsd(usd, cfg = {}) {
@@ -557,32 +720,6 @@
   function euroDaUsd(usd, cfg = {}) {
     const u = numeroO(usd); const fx = numeroO(cfg.eurUsd);
     return u == null || !(fx > 0) ? null : u / fx;
-  }
-
-  // Attivo vuol dire almeno una riga nel registro d'uso nella finestra: un giorno presente in `usage.byDay` conta
-  // anche se la sua spesa è zero. I giorni sono quelli del server (UTC); oggi compreso, 7 giorni sono oggi e i sei prima.
-  function usoPersone(users, now = Date.now()) {
-    const da7 = giornoUtc(now - 6 * GIORNO_MS);
-    const da30 = giornoUtc(now - 29 * GIORNO_MS);
-    const ultimo = Object.create(null);
-    const attivi7 = [];
-    const attivi30 = [];
-    let spesoUsd = 0;
-    let spesoIgnoti = 0;
-    for (const u of Array.isArray(users) ? users : []) {
-      if (!u || typeof u.pseudonym !== 'string') continue;
-      const perGiorno = u.usage && u.usage.byDay && typeof u.usage.byDay === 'object' ? u.usage.byDay : {};
-      const giorni = Object.keys(perGiorno).filter((k) => GIORNO_RE.test(k)).sort();
-      const fine = giorni.length ? giorni[giorni.length - 1] : null;
-      ultimo[u.pseudonym] = fine;
-      if (fine && fine >= da7) attivi7.push(u.pseudonym);
-      if (fine && fine >= da30) attivi30.push(u.pseudonym);
-      const s = numeroO(u.balance && u.balance.usageUsd);
-      if (s == null) spesoIgnoti += 1;
-      else spesoUsd += s;
-    }
-    const nessuno = spesoIgnoti > 0 && spesoIgnoti === (Array.isArray(users) ? users.length : 0);
-    return { attivi7, attivi30, ultimo, spesoUsd: nessuno ? null : spesoUsd, spesoIgnoti };
   }
 
   function usd2(n) {
@@ -636,20 +773,83 @@
     return { dire: (conto.allarmi || []).filter((a) => !prima.includes(a.kind)), detti: accesi };
   }
 
+  // ── La riconciliazione segnata (#1520) ─────────────────────────────────────
+  // Il server scrive in `reconcile` i motivi (`reasons`) e gli usi fuori politica (`offPolicy`: [{ model, provider,
+  // usd, requests, violation }], `violation` di SN_POLITICA_MODELLI.creditsUsageViolation); la scheda della persona
+  // porta `router` ({ rows } della stessa forma, o { error }). Un segno senza `reasons` viene da prima: scarto positivo.
+  const MOTIVI_SCARTO = Object.freeze({
+    unrecorded: 'non registrato', excess_rows: 'righe in eccesso', off_policy: 'fuori politica',
+  });
+  const FRASI_SCARTO = Object.freeze({
+    unrecorded: 'qualcuno consuma senza scrivere il registro d\'uso',
+    excess_rows: 'il registro d\'uso conta più di quanto il router ha fatto pagare',
+    off_policy: 'la chiave dei crediti ha pagato modelli o fornitori fuori dalla politica sui modelli',
+  });
+  const VIOLAZIONI_USO = Object.freeze({
+    model: 'modello fuori politica', excluded: 'fornitore escluso', 'not-producer': 'non servito dal produttore',
+  });
+  const testoCorto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const perSpesa = (a, b) => (b.usd || 0) - (a.usd || 0);
+
+  function usoDelRouter(u) {
+    if (!u || typeof u !== 'object') return null;
+    const model = testoCorto(u.model, 200);
+    if (!model) return null;
+    const violation = typeof u.violation === 'string' && Object.prototype.hasOwnProperty.call(VIOLAZIONI_USO, u.violation) ? u.violation : '';
+    return {
+      model, provider: testoCorto(u.provider, 200), usd: numeroO(u.usd), requests: numeroO(u.requests),
+      violation, fuori: violation ? VIOLAZIONI_USO[violation] : '',
+    };
+  }
+
+  function usiFuoriPolitica(rec) {
+    const lista = rec && typeof rec === 'object' && Array.isArray(rec.offPolicy) ? rec.offPolicy : [];
+    return lista.map(usoDelRouter).filter((u) => u && u.violation).sort(perSpesa);
+  }
+
+  // I motivi di un portafoglio segnato, coi dollari che li misurano (null se non si sanno); [] se non è segnato.
+  function motiviScarto(rec) {
+    if (!rec || typeof rec !== 'object' || !rec.flagged) return [];
+    const drift = numeroO(rec.driftUsd);
+    const chiavi = Array.isArray(rec.reasons) ? [...new Set(rec.reasons.filter((k) => typeof k === 'string' && k))] : [];
+    if (!chiavi.length) chiavi.push(drift != null && drift < 0 ? 'excess_rows' : 'unrecorded');
+    const fuori = usiFuoriPolitica(rec);
+    return chiavi.map((chiave) => {
+      if (chiave === 'off_policy') {
+        return { chiave, testo: MOTIVI_SCARTO.off_policy, usd: fuori.some((u) => u.usd != null) ? fuori.reduce((a, u) => a + (u.usd || 0), 0) : null };
+      }
+      if (chiave === 'unrecorded' || chiave === 'excess_rows') return { chiave, testo: MOTIVI_SCARTO[chiave], usd: drift == null ? null : Math.abs(drift) };
+      return { chiave, testo: 'segnato', usd: null };
+    });
+  }
+
+  // Il consumo della chiave secondo il router, per modello e fornitore, dalla spesa più alta. `letto` è falso se il
+  // server non l'ha letto (campo assente) o non ci è riuscito (`errore`): un consumo non letto non è un consumo zero.
+  function consumoRouter(router) {
+    if (!router || typeof router !== 'object') return { letto: false, errore: '', righe: [] };
+    if (router.error) return { letto: false, errore: testoCorto(String(router.error), 300) || 'errore', righe: [] };
+    const righe = (Array.isArray(router.rows) ? router.rows : []).map(usoDelRouter).filter(Boolean).sort(perSpesa);
+    return { letto: true, errore: '', righe };
+  }
+
   // ── Gli avvisi all'owner fra le notifiche della home (#855) ─────────────────
   // Un caso per ogni cosa che ferma gli utenti, un marcatore per ogni soglia superata. Un caso che la vista non dice
   // (campo assente) non è rientrato: non compare nell'elenco, e la sua carta resta com'era.
   const AVVISO_OWNER = 'crediti-owner';
-  const PAGINA_OWNER = 'filo://credits/owner.html';
+  const PAGINA_OWNER = 'filo://manage/manage.html#utenti';
   const SOGLIE_TETTO = Object.freeze([80, 95]);
   const INVITI_POCHI = 2;
   const PSEUDONIMI_DETTI = 3;
-  const DOVE = 'nella pagina Inviti e utenti';
+  const DOVE = 'in Gestione, sezione Utenti';
   const TITOLI_OWNER = Object.freeze({
     tetto: 'Tetto dei regali', giornaliera: 'Quota del giorno', inviti: 'Ingressi con invito', scarto: 'Registro d’uso',
   });
 
-  const alPercento = (p) => (/^(1|8|11|8\d)$/.test(String(p)) ? `all'${p}%` : `al ${p}%`);
+  // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
+  const alPercento = (p) => {
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.alPercento(p);
+  };
   function elencoBreve(nomi) {
     const altri = nomi.length - PSEUDONIMI_DETTI;
     const primi = nomi.slice(0, PSEUDONIMI_DETTI).join(', ');
@@ -707,14 +907,28 @@
     const rs = o.reconcile && typeof o.reconcile === 'object' && o.reconcile.summary && typeof o.reconcile.summary === 'object' ? o.reconcile.summary : null;
     const riassunto = rs ? numeroO(rs.flagged) : null;
     if (utenti || riassunto != null) {
-      const segnati = [...new Set((utenti || [])
-        .filter((u) => u && u.reconcile && u.reconcile.flagged && typeof u.pseudonym === 'string' && u.pseudonym)
-        .map((u) => u.pseudonym))].sort();
+      // Un motivo nuovo su un portafoglio già segnato (#1520) è un marcatore nuovo: un uso fuori politica si dice anche lì.
+      const motivi = new Map();
+      for (const u of utenti || []) {
+        if (!u || typeof u.pseudonym !== 'string' || !u.pseudonym) continue;
+        const chiavi = motiviScarto(u.reconcile).map((m) => m.chiave);
+        if (chiavi.length) motivi.set(u.pseudonym, [...new Set([...(motivi.get(u.pseudonym) || []), ...chiavi])]);
+      }
+      const segnati = [...motivi.keys()].sort();
       const n = segnati.length || Math.max(0, Math.floor(riassunto || 0));
+      const cause = [...new Set(segnati.flatMap((p) => motivi.get(p)))].filter((k) => FRASI_SCARTO[k]);
+      const soloScarto = cause.length === 1 && cause[0] === 'unrecorded';
+      const quanti = n === 1 ? '1 portafoglio' : `${n} portafogli`;
+      const chi = segnati.length ? ` (${elencoBreve(segnati)})` : '';
+      const frase = cause.map((k) => FRASI_SCARTO[k]).join('; ');
       casi.push({
         caso: 'scarto', numero: n,
-        marcatori: segnati.length ? segnati.map((p) => `scarto:${p}`) : (n > 0 ? ['scarto:?'] : []),
-        testo: `La riconciliazione ha trovato uno scarto su ${n === 1 ? '1 portafoglio' : `${n} portafogli`}${segnati.length ? ` (${elencoBreve(segnati)})` : ''}. Qualcuno consuma senza scrivere il registro d'uso, e trovi le righe segnate ${DOVE}.`,
+        marcatori: segnati.length
+          ? segnati.flatMap((p) => motivi.get(p).map((k) => (k === 'unrecorded' ? `scarto:${p}` : `scarto:${p}:${k}`)))
+          : (n > 0 ? ['scarto:?'] : []),
+        testo: soloScarto
+          ? `La riconciliazione ha trovato uno scarto su ${quanti}${chi}. Qualcuno consuma senza scrivere il registro d'uso, e trovi le righe segnate ${DOVE}.`
+          : `La riconciliazione ha segnato ${quanti}${chi}${frase ? `: ${frase}` : ''}. Trovi le righe segnate ${DOVE}.`,
       });
     }
     return casi;
@@ -766,20 +980,26 @@
   }
 
   global.SN_WALLET = {
-    USAGE_FIELDS, isOutOfCredits, creditsPerUsd, creditsForUsd, usageRow, outOfCreditsMessage, redeemMessage, redeemOkMessage, extractCode, REDEEM_MESSAGES,
+    USAGE_FIELDS, USAGE_LIMITS, rifiutoDellaRigaUso, scriviIsolando, registroScartateTesto, isOutOfCredits, creditsPerUsd, creditsForUsd, usageRow, outOfCreditsMessage, redeemMessage, redeemOkMessage, networkCapMessage, extractCode, REDEEM_MESSAGES,
     isKeyRefusalStatus, isKeyRefusal, isModerationBlock, keyRefusalOf, keyRefusalReason, ownKeyFallbackLine, ownKeyRefusalNote, keyTail, ownKeyBalanceLine,
     // Inviti e link d'invito (#651)
     CODE_ALPHABET, CODE_LEN, INVITE_LINK_BASE,
     normalizeCode, formatCode, inviteLink, codeFromInput, codesFromInput, CODE_TRIES, tooManyCodesMessage, inviteCodeFromLink,
     isInviteDeepLink, inviteCodeFromDeepLink, filoUrlFromArgv,
     inviteView, inviteStateLine, entryNoticeText,
-    // Manopole e movimenti della pagina dell'owner (#652)
-    OWNER_KNOBS, OWNER_KNOB_KEYS, knobOf, GRANT_LABELS, grantLabel,
+    // Movimenti (#652)
+    GRANT_LABELS, grantLabel,
     // Le cifre dette fuori dalla pagina Crediti (#816)
-    formatCredits, PREMIO_ATTESA_MS, resolutionReward,
+    formatCredits, PREMIO_ATTESA_MS, resolutionReward, premioInvio, premioInvioEsauritoTesto,
+    // Il saldo della chat senza attese, e il conteggio locale che il riscatto sostituisce (#1353)
+    SALDO_CHAT_VALIDO_MS, saldoPerChat, rilettoreSaldo, conteggioLocaleInVista,
+    // Le pagine che si rileggono dal server ai movimenti di crediti, solo in vista (#2059)
+    VISTA_OWNER_OGNI_MS, rilettoreVista,
     // Chi usa Filo e se il conto OpenRouter regge (#820)
-    creditiDaUsd, usdDaCrediti, euroDaCrediti, euroDaUsd, usoPersone, contoOwner, allarmiDaDire,
+    creditiDaUsd, usdDaCrediti, euroDaCrediti, euroDaUsd, contoOwner, allarmiDaDire,
     // Gli avvisi all'owner nella home (#855)
     AVVISO_OWNER, PAGINA_OWNER, SOGLIE_TETTO, INVITI_POCHI, avvisiOwner, avvisiOwnerPiano, applicaAvvisiOwner,
+    // La riconciliazione col consumo che il router dichiara per chiave (#1520)
+    MOTIVI_SCARTO, VIOLAZIONI_USO, motiviScarto, usiFuoriPolitica, consumoRouter,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

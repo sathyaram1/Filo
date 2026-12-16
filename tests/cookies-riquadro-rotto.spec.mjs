@@ -9,6 +9,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { confermaSopraPagina, aspettaConfermaPronta, mouseClickConfirm, confirmState } from './helpers/confirm.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const LARGO = 420;
 const ALTO = 300;
@@ -45,7 +46,9 @@ async function serve() {
       return;
     }
     if (u.pathname === '/due') {
-      const ri = (id) => `<iframe id="${id}" width="400" height="220" style="border:0" src="http://b.localhost:${porta}/post?n=${id}"></iframe>`;
+      const h = u.searchParams.get('h') || 'b';
+      const p = u.searchParams.get('p') || 'post';
+      const ri = (id) => `<iframe id="${id}" width="400" height="220" style="border:0" src="http://${h}.localhost:${porta}/${p}?n=${id}"></iframe>`;
       html(`<p>articolo</p>${ri('r1')}<p>mezzo</p>${ri('r2')}`);
       return;
     }
@@ -102,6 +105,7 @@ async function serve() {
     artSu: (ospite, h, p) => `http://${ospite}.localhost:${porta}/art?h=${h}&p=${p}`,
     lungo: (h, p) => `http://a.localhost:${porta}/lungo?h=${h}&p=${p}`,
     pagina: (p) => `http://a.localhost:${porta}/${p}`,
+    paginaSu: (ospite, p) => `http://${ospite}.localhost:${porta}/${p}`,
     async chiudi() {
       try { server.closeAllConnections?.(); } catch (_) {}
       await new Promise((r) => server.close(r));
@@ -255,7 +259,7 @@ test('«No» chiude la proposta e non la ripropone; il tasto destro sul riquadro
     // Dal tasto destro dentro il riquadro si riattiva lo stesso.
     const ri = page.frameLocator('#ri');
     await ri.locator('html').click({ button: 'right', position: { x: 60, y: 60 } });
-    await ri.locator('.sn-menu').getByText('Attiva i cookie di Fotogrammi qui', { exact: true }).click();
+    await menuDi(ri).locator('.sn-menu').getByText('Attiva i cookie di Fotogrammi qui', { exact: true }).click();
     await expect(ri.locator('#ok')).toHaveText('Il post: tramonto sul mare', { timeout: 10_000 });
     expect(await impostazioni(app)).toEqual(['b.localhost']);
 
@@ -270,14 +274,63 @@ test('«No» chiude la proposta e non la ripropone; il tasto destro sul riquadro
 
     // Riattivato di nuovo dal tasto destro, si toglie anche da lì.
     await ri.locator('html').click({ button: 'right', position: { x: 60, y: 60 } });
-    await ri.locator('.sn-menu').getByText('Attiva i cookie di Fotogrammi qui', { exact: true }).click();
+    await menuDi(ri).locator('.sn-menu').getByText('Attiva i cookie di Fotogrammi qui', { exact: true }).click();
     await expect.poll(() => impostazioni(app), { timeout: 5_000 }).toEqual(['b.localhost']);
     await expect.poll(() => sec.locator('#cookie-riquadri-list li').count(), { timeout: 5_000 }).toBe(1);
     await expect(ri.locator('#ok')).toBeVisible({ timeout: 10_000 });
     await ri.locator('html').click({ button: 'right', position: { x: 60, y: 60 } });
-    await ri.locator('.sn-menu').getByText('Togli i cookie riattivati di Fotogrammi', { exact: true }).click();
+    await menuDi(ri).locator('.sn-menu').getByText('Togli i cookie riattivati di Fotogrammi', { exact: true }).click();
     await expect.poll(() => impostazioni(app), { timeout: 5_000 }).toEqual([]);
     await expect(sec.locator('#sec-cookies-riquadri')).toBeHidden();
+  } finally {
+    await srv.chiudi();
+  }
+});
+
+test('«No» su una proposta chiude anche le altre dello stesso servizio su quel sito, non quelle su un altro sito', async ({ app, openTab }) => {
+  const srv = await serve();
+  try {
+    await prepara(app);
+    const page = await openTab(srv.pagina('due'));
+    let lista = [];
+    await expect.poll(async () => { lista = await proposte(app, 'a.localhost'); return lista.length; }, { timeout: 30_000 }).toBe(2);
+    await page.mouse.click(lista[0].no.x, lista[0].no.y);
+    await expect.poll(() => proposte(app, 'a.localhost').then((l) => l.length), { timeout: 5_000 }).toBe(0);
+    expect(await impostazioni(app)).toEqual([]);
+    // Su un altro sito la stessa domanda non ha ancora avuto risposta. Il servizio finto ha lasciato il suo cookie
+    // di visita, che lo farebbe funzionare: lo si toglie, come per un riquadro che arriva lì senza.
+    await app.evaluate(({ session }) => session.defaultSession.clearStorageData({ storages: ['cookies'] }));
+    await openTab(srv.paginaSu('e', 'due'));
+    await expect.poll(() => proposte(app, 'e.localhost').then((l) => l.length), { timeout: 30_000 }).toBe(2);
+  } finally {
+    await srv.chiudi();
+  }
+});
+
+test('«No» mentre il modello guarda un altro riquadro dello stesso servizio: la sua proposta non arriva più', async ({ app, openTab }) => {
+  const srv = await serve();
+  try {
+    await prepara(app);
+    // La seconda occhiata del modello resta ferma finché il test non la lascia andare.
+    await app.evaluate(() => {
+      const prima = globalThis.SN_PROVIDERS.completeWithFallback;
+      const fermo = new Promise((r) => { globalThis.__sblocca = r; });
+      let n = 0;
+      globalThis.SN_PROVIDERS.completeWithFallback = async (arg) => {
+        const r = await prima(arg);
+        if (JSON.stringify(arg.messages).includes('preparare la dashboard')) return r;
+        if (++n === 2) await fermo;
+        return r;
+      };
+    });
+    const page = await openTab(srv.pagina('due?h=cosmo&p=vuoto'));
+    await expect.poll(() => chiamate(app).then((c) => c.length), { timeout: 30_000 }).toBe(2);
+    const p = await aspettaProposta(app, 'a.localhost');
+    await page.mouse.click(p.no.x, p.no.y);
+    await expect.poll(() => proposte(app, 'a.localhost').then((l) => l.length), { timeout: 5_000 }).toBe(0);
+    await app.evaluate(() => globalThis.__sblocca());
+    await page.waitForTimeout(3000);
+    expect(await proposte(app, 'a.localhost')).toEqual([]);
   } finally {
     await srv.chiudi();
   }
@@ -349,7 +402,7 @@ test('sconosciuto rimandato all\'accesso: il modello guarda il solo riquadro, e 
 
     const ri = page.frameLocator('#ri');
     await ri.locator('html').click({ button: 'right', position: { x: 60, y: 60 } });
-    await ri.locator('.sn-menu').getByText('Attiva i cookie di cosmo.localhost qui', { exact: true }).click();
+    await menuDi(ri).locator('.sn-menu').getByText('Attiva i cookie di cosmo.localhost qui', { exact: true }).click();
     await expect(ri.locator('#ok')).toHaveText('Il contenuto dopo l\'accesso', { timeout: 10_000 });
     expect(await impostazioni(app)).toEqual(['cosmo.localhost']);
   } finally {
@@ -464,7 +517,7 @@ test('spento in Sicurezza: il riquadro sconosciuto non va al modello, il servizi
     expect(await proposte(app, 'a.localhost')).toEqual([]);
     const ri = page.frameLocator('#ri');
     await ri.locator('html').click({ button: 'right', position: { x: 60, y: 60 } });
-    await ri.locator('.sn-menu').getByText('Attiva i cookie di cosmo.localhost qui', { exact: true }).click();
+    await menuDi(ri).locator('.sn-menu').getByText('Attiva i cookie di cosmo.localhost qui', { exact: true }).click();
     await expect(ri.locator('#ok')).toHaveText('La mappa del quartiere', { timeout: 10_000 });
 
     const noto = await openTab(srv.artSu('e', 'b', 'post'));

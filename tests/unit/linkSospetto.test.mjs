@@ -16,6 +16,9 @@ const ROOT = join(__dirname, '..', '..');
 
 require(join(ROOT, 'src', 'shared', 'linkSospetto.js'));
 const LS = globalThis.SN_LINK_SOSPETTO;
+const { piuVisitato } = require(join(ROOT, 'src/main/services/safebrowse/piuVisitati.js'));
+// Un esempio della regola di ripiego dev'essere fuori dall'elenco dei più visitati: entrato lì, va cambiato esempio.
+const fuoriElenco = (u) => assert.equal(piuVisitato(new URL(u).hostname.replace(/^www\./, '')), false, `${u} è fra i più visitati: scegli un altro esempio`);
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(LS, 'SN_LINK_SOSPETTO assente');
@@ -87,7 +90,7 @@ test('l’euristica vive in un posto solo: actions.js la chiede qui', () => {
   // tornasse dentro il ramo dello streaming, un provider caduto lo farebbe
   // sparire e il link sospetto passerebbe in silenzio.
   const mount = actions.slice(actions.indexOf('function buildInlineExplainLink'));
-  assert.ok(mount.indexOf('LinkSospetto.avviso') < mount.indexOf('port.onMessage'),
+  assert.ok(mount.indexOf('mostraAvvisoLink(') >= 0 && mount.indexOf('mostraAvvisoLink(') < mount.indexOf('port.onMessage'),
     'l’avviso sul link sospetto viene mostrato solo insieme alla risposta del modello');
 });
 
@@ -162,6 +165,19 @@ test('un titolo che si chiama come un’azione non è un pulsante', () => {
     'https://esempio.it/logout',
     'https://esempio.it/azione?do=Confirm',
   ]) {
+    assert.ok(LS.analizza(u).includes('side_effect'), `nessun avviso su ${u}`);
+  }
+});
+
+// #1816 — cancellare, confermare, reimpostare vogliono un codice su cui agire, nel percorso o in un parametro; la vista o la
+// provenienza che un link condiviso si porta dietro non lo sono.
+test('un’azione nel percorso avvisa col codice su cui agisce, non coi parametri di un link condiviso', () => {
+  for (const u of ['https://www.npmjs.com/package/reset?activeTab=readme', 'https://learn.microsoft.com/en-us/graph/api/delete?view=graph-rest-1.0',
+    'https://www.ikea.com/it/it/customer-service/cancel?ref=footer', 'https://example.org/blog/verify?utm_source=newsletter']) {
+    assert.ok(!LS.analizza(u).includes('side_effect'), `avviso a sproposito su ${u}`);
+  }
+  for (const u of ['https://shop.example.it/ordini/cancel/48213', 'https://shop.example.it/ordini/48213/cancel',
+    'https://example.it/email/confirm/a8f3k29dk3l2', 'https://example.it/account/delete?id=4821']) {
     assert.ok(LS.analizza(u).includes('side_effect'), `nessun avviso su ${u}`);
   }
 });
@@ -281,8 +297,8 @@ test('i siti veri con un nome vicino a un marchio non si prendono l’avviso, n�
 // Decisione dell'owner (riallineamento a main): un nome a una lettera da un marchio, anche se è una parola vera, dà
 // l'avviso che si chiude e non il blocco; regola in safebrowse/signals.js (#728).
 test('un nome a una lettera da un marchio avvisa nel menu e all’apertura, senza bloccare', () => {
-  for (const u of ['https://www.pcloud.com/', 'https://posteo.de/', 'https://www.posten.no/', 'https://www.post.ch/',
-    'https://www.mail.com/', 'https://www.stream.it/', 'https://www.telegraph.co.uk/news/']) {
+  for (const u of ['https://www.pcloud.com/', 'https://www.posten.no/', 'https://appel.fr/', 'https://www.stream.it/']) {
+    fuoriElenco(u);
     assert.ok(LS.analizza(u).some((c) => c.startsWith('typosquatting:')), `nessun avviso nel menu su ${u}`);
     assert.equal(Pagina.evaluate(u).level, 'sospetto', `all’apertura di ${u}`);
   }
@@ -386,11 +402,9 @@ test('un gestore SPID usa il nome di SPID, non quello degli altri marchi', () =>
 // #725.8, decisione dell'owner: sui marchi entrati con questo lavoro un nome a una lettera dà l'avviso che si chiude
 // con «Continua», e il blocco solo con un altro segnale. Sono siti veri: SAP Ariba, İş Bankası, banche portoghesi.
 test('un nome a una lettera da un marchio nuovo avvisa, e blocca solo con un altro segnale', () => {
-  const vicini = {
-    'https://service.ariba.com/Supplier.aw': 'aruba.it', 'https://www.isbank.com.tr/': 'isybank.com',
-    'https://www.bancobpi.pt/': 'bancobpm.it', 'https://www.bancobic.pt/': 'bancobpm.it', 'https://bancobmg.com.br/': 'bancobpm.it',
-  };
+  const vicini = { 'https://www.bancobic.pt/': 'bancobpm.it', 'https://arubas.com/': 'aruba.it', 'https://isybanc.com/': 'isybank.com' };
   for (const [u, vero] of Object.entries(vicini)) {
+    fuoriElenco(u);
     assert.match(LS.avviso(LS.analizza(u)), new RegExp('somiglia ad? ' + vero.replace(/\./g, '\\.')), `menu su ${u}`);
     assert.equal(Pagina.evaluate(u).level, 'sospetto', `all’apertura di ${u}`);
     assert.equal(Pagina.evaluate(u, { hasPassword: true }).level, 'pericoloso', `${u} che chiede la password`);
@@ -595,4 +609,136 @@ test('l’avviso nomina il marchio di cui il dominio è il sito principale, non 
     const testo = LS.avviso(LS.analizza(u));
     assert.ok(testo.includes(`usa il nome di ${atteso},`), `${u} → ${testo}`);
   }
+});
+
+test('un marchio che è una parola conta da solo, uno distintivo anche attaccato: stessa regola del controllo all’apertura (#732)', () => {
+  for (const u of ['https://pineapple.com/', 'https://appleinsider.com/', 'https://pineapple.github.io/', 'https://x-plane.com/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  }
+  for (const [u, marchio] of [
+    ['https://paypallogin.github.io/', 'paypal.com'], ['https://paypallogin.com/', 'paypal.com'],
+    ['https://netflixaccount-verify.net/', 'netflix.com'], ['https://apple-pie.it/', 'apple.com'],
+    ['https://appleid-verifica.com/', 'apple.com'], ['https://apple-id.evil.com/', 'apple.com'],
+  ]) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}`);
+  }
+});
+
+test('dal tasto destro avvisano gli stessi marchi del controllo all’apertura, non solo i più famosi (#732)', () => {
+  for (const [u, marchio] of [['https://chase-login.com/', 'chase.com'], ['https://wise-transfer.com/', 'wise.com'], ['https://gmail-verify.com/', 'gmail.com']]) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}`);
+  }
+  for (const u of ['https://chase.com/', 'https://steamcommunity.com/', 'https://amazonia.org/', 'https://google-gemini.github.io/', 'https://otherwise.github.io/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  }
+});
+
+test('i domini con cui i marchi servono file, immagini e allegati non sono imitazioni, chi ci si appoggia sì (#732)', () => {
+  for (const u of [
+    'https://raw.githubusercontent.com/microsoft/vscode/main/README.md', 'https://lh3.googleusercontent.com/a/foto.jpg',
+    'https://fonts.googleapis.com/css2?family=Inter', 'https://storage.googleapis.com/secchio/file.pdf',
+    'https://s3.amazonaws.com/secchio/file.pdf', 'https://cdn.discordapp.com/attachments/1/2/foto.png',
+    'https://media.discordapp.net/x.png', 'https://i.ebayimg.com/images/x.jpg', 'https://mmg.whatsapp.net/x',
+  ]) assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  for (const u of ['https://paypal-login.s3.amazonaws.com/', 'https://paypal-login.storage.googleapis.com/', 'https://paypal.wordpress.com/']) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:paypal.com|')), `nessun avviso su ${u}`);
+  }
+});
+
+test('un marchio-parola scritto con lettere finte e attaccato a un’altra parola avvisa dal tasto destro come all’apertura (#732)', () => {
+  for (const [u, marchio] of [
+    ['https://аpplelogin.com/', 'apple.com'], ['https://сhaselogin.com/', 'chase.com'],
+    ['https://аpplelogin.github.io/', 'apple.com'], ['https://app1elogin.com/', 'apple.com'],
+  ]) assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}: ${LS.analizza(u)}`);
+});
+
+test('«vv» e «rn» latini non sono lettere finte, e le parole come amazonite o rosebay non sono il marchio: tasto destro e apertura tacciono uguale (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const u of ['https://improvvise.it/', 'https://cene-improvvise.it/', 'https://avviserai.it/', 'https://avviserà.it/', 'https://ravviserai.com/', 'https://stearns.com/',
+    'https://amazonite.com/', 'https://amazonite-gioielli.it/', 'https://rosebay.com/', 'https://forebay.org/', 'https://rosebay.github.io/']) {
+    assert.deepEqual(LS.analizza(u), [], u);
+    assert.equal(evaluate(u).level, 'safe', u);
+  }
+  assert.ok(LS.analizza('https://rosebay-ebay.com/').some((c) => c.startsWith('nome_altrui:ebay.com|')));
+  assert.ok(LS.analizza('https://stearncommunity.com/').some((c) => c.startsWith('nome_altrui:steampowered.com|')));
+});
+
+test('su una piattaforma che ospita altri il nome nudo di un marchio è suo solo se lo dice l’elenco dei siti ufficiali: tasto destro e apertura rispondono uguale (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  const imita = (u) => LS.analizza(u).some((c) => /^(nome_altrui|typosquatting|omografo):/.test(c));
+  for (const u of ['https://amazon.github.io/', 'https://sub.amazon.github.io/', 'https://youtube.github.io/', 'https://google.github.io/',
+    'https://facebook.github.io/react/', 'https://x.github.io/', 'https://amazon.netlify.app/', 'https://amazon.de/', 'https://amazon-ion.github.io/']) {
+    assert.equal(imita(u), evaluate(u).level !== 'safe', `le due strade non concordano su ${u}: ${LS.analizza(u)}`);
+  }
+  assert.ok(LS.analizza('https://amazon.github.io/').some((c) => c.startsWith('nome_altrui:amazon.com|')));
+  assert.deepEqual(LS.analizza('https://amazon.de/'), []);
+});
+
+test('i siti dei marchi stessi non sono imitazioni, né all’apertura né dal tasto destro (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['www.postepay.it', 'protonvpn.com', 'account.protonvpn.com', 'transferwise.com', 'ebayinc.com', 'www.microsoftstore.com',
+    'www.amazontrust.com', 'gitlab-static.net', 'amazon.com.mx', 'ebay.com.my', 'yahoo.co.jp', 'github.blog', 'githubcopilot.com',
+    'stripe.dev', 'revolut.me', 'telegram.me', 'binance.us', 'aliexpress.ru', 'shopify.dev', 'dropbox.tech', 'apple.news']) {
+    const u = 'https://' + h + '/';
+    assert.equal(evaluate(u).level, 'safe', h + ' apertura');
+    assert.deepEqual(LS.analizza(u), [], h + ' tasto destro');
+  }
+});
+
+test('un sosia con «rn» per m o «vv» per w avvisa all’apertura come dal tasto destro: una lettura sola (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['grnail.com', 'grnail-login.com', 'rnicrosoftlogin.com', 'vvhatsapp-login.com', 'arnazonlogin.com', 'tvvitterlogin.com', 'p4ypallogin.com']) {
+    const u = 'https://' + h + '/';
+    assert.ok(LS.analizza(u).some((c) => /^(nome_altrui|typosquatting):/.test(c)), h + ' tasto destro: ' + LS.analizza(u));
+    assert.notEqual(evaluate(u).level, 'safe', h + ' apertura');
+  }
+  for (const h of ['improvvise.it', 'stearns.com', 'avviserai.it']) assert.equal(evaluate('https://' + h + '/').level, 'safe', h);
+});
+
+// #725.3 — l'avviso accusava indirizzi normalissimi: una parola cercata, una pagina di manuale, l'impronta di un file.
+test('una parola d’azione cercata o nel nome di una pagina non è un comando; un comando, o un’azione su qualcosa, sì', () => {
+  for (const u of [
+    'https://www.google.com/search?q=delete', 'https://duckduckgo.com/?q=cancel+account', 'https://esempio.it/search?query=confirm',
+    'https://linux.die.net/man/1/reset', 'https://esempio.it/docs/remove', 'https://esempio.it/guida/verify',
+  ]) assert.ok(!LS.analizza(u).includes('side_effect'), `avviso d’azione a sproposito su ${u}`);
+  for (const u of [
+    'https://esempio.it/account/delete?token=abcdef123456', 'https://esempio.it/ordini/cancel?id=48213',
+    'https://esempio.it/newsletter/unsubscribe', 'https://esempio.it/logout', 'https://esempio.it/azione?do=Confirm',
+    'https://esempio.it/?action=delete&id=12',
+  ]) assert.ok(LS.analizza(u).includes('side_effect'), `nessun avviso d’azione su ${u}`);
+});
+
+test('l’impronta di un file in cache (hash=) non è una chiave d’accesso, un codice d’accesso sì', () => {
+  for (const u of ['https://cdn.esempio.it/app.js?hash=3f2a9c1b7e4d5a6b', 'https://esempio.it/img.png?v=2&hash=a1b2c3d4e5f6a7b8c9']) {
+    assert.ok(!LS.analizza(u).includes('token_in_url'), u);
+  }
+  assert.ok(LS.analizza('https://esempio.it/?token=abcdefghijkl123').includes('token_in_url'));
+});
+
+test('a una lettera da un marchio corto l’avviso è un dubbio, mai il rosso; il rosso resta ai casi sicuri (D17)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['apply.com', 'ample.com', 'apples.com', 'applet.com', 'goggle.com', 'twister.com', 'linked.com', 'papal.com',
+    'payal.com', 'amazone.com']) {
+    const u = 'https://' + h + '/';
+    const { codici, grave } = LS.esame(u);
+    assert.equal(grave, false, `rosso su ${h}`);
+    assert.ok(codici.every((c) => c.startsWith('typosquatting:')), `${h}: ${codici}`);
+    assert.notEqual(evaluate(u).level, 'pericoloso', `blocco a pagina piena su ${h}`);
+  }
+  for (const u of ['https://paypa1.com/', 'https://раураl.com/', 'https://www.paypal.com@accesso-sicuro.net/',
+    'https://www.poste.it%40verifica-conto.net@accesso-sicuro.net/', 'https://аpple.com.secure-login.net/']) {
+    assert.equal(LS.esame(u).grave, true, `non rosso su ${u}`);
+  }
+  for (const u of ['https://paypal-login.com/', 'https://esempio.it/logout', 'https://esempio.it/?token=abcdefghijkl123']) {
+    const e = LS.esame(u);
+    assert.ok(e.codici.length && e.grave === false, `${u}: ${JSON.stringify(e)}`);
+  }
+  // Un rinvio porta con sé la gravità di dove arriva.
+  assert.equal(LS.esame('https://www.google.com/url?q=https://paypa1.com/login').grave, true);
+});
+
+test('il rinvio che il main ha seguito si dice per primo, con l’indirizzo finale leggibile', () => {
+  const testo = LS.avviso(['rinvio:xn--80ak6aa92e.com', 'omografo:apple.com']);
+  assert.ok(testo.startsWith('⚠️ Il link rimanda a аррӏе.com.'), testo);
+  assert.equal(LS.frasi(['rinvio:']).length, 0);
 });
