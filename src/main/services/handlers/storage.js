@@ -15,6 +15,8 @@ module.exports = function register(on, ctx) {
   const ARCHIVE_KEY = SN_CONST.STORAGE_KEYS.ARCHIVED_TABS;
   // La cronologia AI ha file suoi (services/historyStore.js): nel backup torna sotto la chiave di sempre.
   const HISTORY_KEY = SN_CONST.STORAGE_KEYS.HISTORY;
+  const CLIPBOARD_KEY = SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY;
+  const AI_CACHE_KEY = SN_CONST.STORAGE_KEYS.AI_CACHE;
   // Verso un'origine web passa solo ciò che è nelle liste di impostazioniPerOrigine
   // (campi letti e scritti, scomparti del magazzino): le stesse delle spinte.
   const {
