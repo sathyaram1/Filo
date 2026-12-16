@@ -55,8 +55,8 @@ test('#1591: «fai tutto da solo» apre il riquadro delle parole: con «conferma
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
     expect((await confirmState(page)).hasInput, 'alzare vuole la parola digitata').toBe(true);
     await scrollConfirmToEnd(page);
-    await fillConfirmInput(page, 'ok');
-    expect((await confirmState(page)).okDisabled, 'con «ok» il bottone resta spento').toBe(true);
+    await fillConfirmInput(page, 'conferma');
+    expect((await confirmState(page)).okDisabled, 'con «conferma» il bottone resta spento').toBe(true);
     await clickConfirm(page, 'cancel');
     expect(await livello(app)).toBe('default');
 
