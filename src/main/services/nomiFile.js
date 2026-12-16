@@ -270,7 +270,7 @@ async function fotogramma(percorso) {
   // L'HEVC dei telefoni, che Chromium su Linux (e su Windows senza la sua estensione) non apre: il primo fotogramma lo
   // apre libheif come una foto HEIC (D-368).
   try {
-    const px = await require('./immagineHeic').fotogrammaHevc(percorso);
+    const px = await require('./immagineHeic').fotogrammaHevc(percorso, LATO_FOTO);
     const immagine = px ? dataUrlDaPixel(px, LATO_FOTO) : '';
     if (immagine) return { immagine };
   } catch (_) { /* rovinato: restano i dati del file */ }
