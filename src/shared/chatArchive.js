@@ -661,33 +661,51 @@
     return [...forme].sort((a, b) => b.length - a.length);
   }
 
-  // Il testo a spazi singoli e, per ogni suo carattere, dove sta nell'originale.
-  // Lineare anche su testi di centinaia di KB (#1259): `endsWith` su una stringa che cresce la ricopia a ogni carattere.
-  const SPAZIO = /\s/;
-  function pianaConPosizioni(s) {
-    const pezziT = [];
+  // Per ogni carattere del testo a spazi singoli, dove sta nell'originale. Lineare e solo a chi trova qualcosa: su un
+  // documento di centinaia di KB il conto carattere per carattere fermava l'app per secondi (#1259).
+  function posizioniDi(s) {
     const pos = [];
-    let spazio = false;
-    for (let i = 0; i < s.length; i++) {
-      if (SPAZIO.test(s[i])) {
-        if (spazio) continue;
-        spazio = true;
-        pezziT.push(' ');
-      } else {
-        spazio = false;
-        pezziT.push(s[i]);
-      }
-      pos.push(i);
+    const re = /\s+/g;
+    let i = 0;
+    for (let m = re.exec(s); m; m = re.exec(s)) {
+      for (; i < m.index; i++) pos.push(i);
+      pos.push(m.index);
+      i = m.index + m[0].length;
     }
-    return { t: pezziT.join(''), pos };
+    for (; i < s.length; i++) pos.push(i);
+    return pos;
+  }
+
+  // Ogni pezzo forte contiene il seme o la coda della sua forma, e quindi il loro tratto più lungo senza spazi: un testo
+  // che non ne ha nessuno si scarta senza appianarlo. Null quando una forma non ha un tratto su cui contare.
+  const tracceDi = new WeakMap();
+  function tracce(forme) {
+    let k = tracceDi.get(forme);
+    if (k === undefined) {
+      k = [];
+      for (const f of forme) {
+        for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+          const run = pezzo.split(/\s/).reduce((a, b) => (b.length > a.length ? b : a), '');
+          if (!run) { k = null; break; }
+          k.push(run);
+        }
+        if (!k) break;
+      }
+      tracceDi.set(forme, k);
+    }
+    return k;
   }
 
   // Un pezzo tagliato in coda vale se la copia finisce lì o prosegue coi puntini; tagliato in testa, se la copia
   // comincia lì o dopo i puntini. Oltre LUNGO caratteri uguali vale comunque.
   function pezzi(s, forme) {
-    const { t, pos } = pianaConPosizioni(s);
+    const k0 = Array.isArray(forme) ? tracce(forme) : null;
+    if (k0 && !k0.some((x) => s.includes(x))) return [];
+    const t = s.replace(/\s+/g, ' ');
+    let pos = null;
     const trovati = [];
     const aggiungi = (i, k) => {
+      if (!pos) pos = posizioniDi(s);
       const solo = t.slice(0, i).trim() === '' && t.slice(i + k).trim() === '';
       trovati.push({ i: pos[i], k: pos[i + k - 1] + 1 - pos[i], forte: k >= FORTE || solo });
     };
