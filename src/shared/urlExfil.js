@@ -731,7 +731,7 @@
           .map((r) => `${testo(r.nome)}\n${testo(r.percorso)}\n${testo(r.inizio)}\n${testo(r.squarcio)}`);
         if (trovati.length) { nonFidato = true; leggi({ da: 'dai documenti trovati sul disco' }, ...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
       } else if (type === 'LEGGI_FILE') {
-        leggi({ da: testo(out.title).trim() ? `dal file dell'Editor «${testo(out.title).trim()}»` : "da un file dell'Editor" }, testo(out.text));
+        leggi(testo(out.title).trim() ? { da: "dal file dell'Editor", nome: testo(out.title).trim() } : { da: "da un file dell'Editor" }, testo(out.text));
       } else if (type === 'CERCA_CHAT') {
         nonFidato = true;
         const letti = [testo(out.title), testo(out.transcript)];
