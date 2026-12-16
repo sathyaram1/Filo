@@ -554,55 +554,56 @@
     return { ...hiddenModels, ...ModelChain.collect(modelChains) };
   }
 
-  // I modelli come li ha letti la pagina: il salvataggio scrive solo le funzioni e le voci toccate qui, sopra quelle
-  // lette dal server in quel momento, così un cambio del manutentore (#3180) non torna indietro da una pagina vecchia.
-  let letti = null;
+  // I modelli come la pagina li mostrava appena letti: il salvataggio scrive solo le righe cambiate SULLO SCHERMO da
+  // allora, sopra quelle rilette dal server. Un cambio del manutentore (#3180) non torna indietro da una pagina vecchia,
+  // e un valore che la pagina non sa mostrare intero (modello e ragionamento della leggera) resta com'è.
+  const RADICI_TOCCATE = ['models', 'modelRegistry', 'profiloLeggero'];
+  let mostrati = null;
   const copia = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   function ordinato(v) {
     if (Array.isArray(v)) return v.map(ordinato);
     if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordinato(v[k])]));
     return v;
   }
-  // Due catene uguali a meno degli spazi sono la stessa scelta.
-  function valoreConfronto(radice, v) {
-    if (v === undefined || v === null || v === '') return '';
-    if (radice === 'models' && typeof v === 'string') return v.split(',').map((s) => s.trim()).filter(Boolean).join(',');
-    return JSON.stringify(ordinato(v));
+  const confronto = (v) => (v === undefined || v === null || v === '' ? '' : JSON.stringify(ordinato(v)));
+  function sulloSchermo() {
+    return { models: collectModels(), modelRegistry: collectModelRegistry().registry, profiloLeggero: window.SN_PREDEFINITI_LEGGERO?.collect() || {} };
   }
-  function soloToccate(radice, pagina, prima, fresche) {
+  function segnaMostrati(valori = sulloSchermo()) {
+    mostrati = Object.fromEntries(RADICI_TOCCATE.map((r) => [r, copia(valori[r]) || {}]));
+  }
+  function soloToccate(pagina, prima, fresche) {
     const out = { ...(fresche || {}) };
     for (const k of new Set([...Object.keys(pagina || {}), ...Object.keys(prima || {})])) {
-      if (valoreConfronto(radice, pagina && pagina[k]) === valoreConfronto(radice, prima && prima[k])) continue;
+      if (confronto(pagina && pagina[k]) === confronto(prima && prima[k])) continue;
       if (pagina && Object.prototype.hasOwnProperty.call(pagina, k)) out[k] = pagina[k];
       else delete out[k];
     }
     return out;
   }
-  const RADICI_TOCCATE = ['models', 'modelRegistry', 'profiloLeggero'];
-  function segnaLetti(cfg) {
-    letti = Object.fromEntries(RADICI_TOCCATE.map((r) => [r, copia(cfg && cfg[r]) || {}]));
-  }
   async function conSoloToccate(config) {
-    if (!letti) return config;
+    if (!mostrati) return config;
     let fresche = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_GET });
       if (r && r.ok && r.config) fresche = r.config;
     } catch (_) {}
-    if (!fresche) return config;
+    // Senza i modelli di adesso la pagina non sa cosa è cambiato altrove: non li riscrive alla cieca.
+    if (!fresche) throw new Error('non riesco a rileggere i modelli di adesso, quindi non ho salvato niente. Riprova fra poco');
     const out = { ...config };
     for (const r of RADICI_TOCCATE) {
-      if (out[r] !== undefined && fresche[r] && typeof fresche[r] === 'object') out[r] = soloToccate(r, out[r], letti[r], fresche[r]);
+      if (out[r] !== undefined && fresche[r] && typeof fresche[r] === 'object') out[r] = soloToccate(out[r], mostrati[r], fresche[r]);
     }
     return out;
   }
-  // «Torna a prima» ha già scritto sul server: quel valore è letto, non toccato.
+  // «Torna a prima» ha già scritto sul server: la riga rimessa dalla pagina non conta come toccata.
   window.SN_PREDEFINITI_LETTI = {
-    segna(campo, valore) {
+    segna(campo) {
       const [radice, chiave] = [String(campo).split('.')[0], String(campo).split('.').slice(1).join('.')];
-      if (!letti || !letti[radice] || !chiave) return;
-      if (valore === null || valore === undefined) delete letti[radice][chiave];
-      else letti[radice][chiave] = copia(valore);
+      if (!mostrati || !mostrati[radice] || !chiave) return;
+      const ora = sulloSchermo()[radice] || {};
+      if (Object.prototype.hasOwnProperty.call(ora, chiave)) mostrati[radice][chiave] = copia(ora[chiave]);
+      else delete mostrati[radice][chiave];
     },
   };
 
