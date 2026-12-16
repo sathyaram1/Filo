@@ -2222,23 +2222,16 @@ if (isMain) {
       // per un buco di rete di due minuti butterebbe via un'ora di lavoro come
       // è già successo. Si insiste finché il semaforo può ancora essere vivo:
       // oltre quella soglia il biglietto è morto comunque e insistere è rumore.
-      let primoGuastoMs = 0;
-      for (;;) {
-        const r = await heartbeat(biglietto);
-        if (r.ok) {
-          for (const a of r.avvisi) console.error(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
-          primoGuastoMs = 0; await defaultSleep(attesaBattito(r.expiresAt)); continue;
-        }
-        if (r.final) { segnaBigliettoFinito(ROOT, biglietto, r.reason); console.error(`battito finito: ${r.reason}`); process.exit(0); }
-        const ora = Date.now();
-        if (!primoGuastoMs) primoGuastoMs = ora;
-        if (ora - primoGuastoMs >= LEASE_TTL_MS) {
-          console.error(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
-          process.exit(0);
-        }
-        console.error(`battito: intoppo (${motivoDetto(r)}), riprovo`);
-        await defaultSleep(RETRY_EVERY_MS);
-      }
+      // Fra un battito e l'altro guarda chi esce (#3248): lib/ciclo-battito.mjs.
+      const { cicloBattito } = await import('./lib/ciclo-battito.mjs');
+      const { creaLettore, creaOsservatore } = await import('./lib/uscita-sessione.mjs');
+      await cicloBattito({
+        biglietto,
+        batti: async (b, o) => { const r = await heartbeat(b, o); return { ...r, detto: motivoDetto(r) }; },
+        osservatore: creaOsservatore({ lettore: creaLettore({ root: ROOT, ticket: biglietto }) }),
+        finito: (motivo) => segnaBigliettoFinito(ROOT, biglietto, motivo),
+        attesa: attesaBattito, ritentaMs: RETRY_EVERY_MS, tettoGuastoMs: LEASE_TTL_MS,
+      });
     }
   } else if (cmd === 'veglia') {
     if (args.length !== 1 || !looksLikeTicket(args[0]) || Object.keys(data).length) {
