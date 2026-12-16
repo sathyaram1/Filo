@@ -131,7 +131,7 @@ test('un clic su «Elimina» vuole «conferma» digitata; con Annulla il driver 
   expect(await page.evaluate(() => window.__popup)).toEqual(['conferma']);
 });
 
-test('dopo «conferma» il clic su «Elimina» arriva', async ({ app }) => {
+test('dopo «clicca Elimina» il clic su «Elimina» arriva; «conferma» non basta', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   await accendi(page);
