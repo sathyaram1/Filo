@@ -1,5 +1,6 @@
 // #1836 (#1591, #1117, #811): il livello di autonomia dalla chat. Filo lo legge, lo abbassa quando glielo chiedi, lo alza
-// solo con la parola «conferma» e mai dopo un testo letto; a chi conferma tutto al volo consiglia una volta un livello.
+// solo con «passa a» e il livello (#1908, D-122: anche dopo un testo letto, che il riquadro nomina); a chi conferma tutto
+// al volo consiglia una volta un livello.
 // Regole: src/shared/autonomia.js (chi parte), src/shared/consiglioAutonomia.js (il consiglio).
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, scrollConfirmToEnd, fillConfirmInput, aspettaConfermaPronta } from './helpers/confirm.mjs';
