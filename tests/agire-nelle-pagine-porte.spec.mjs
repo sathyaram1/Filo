@@ -442,7 +442,7 @@ test('una scelta che diventa un invio fra la domanda e il sì non parte: «la pa
         if (tab) return M.scrivi(tab.view.webContents, rif, 'Sabato 21:00', { costoMax: 0 });
       }
       return null;
-    }, [url, t]);
+    }, [url, t, motore]);
     expect(r && r.cambiata, JSON.stringify(r)).toBe(true);
     await attesa(500);
     expect(s.ricevuti).toEqual([]);
