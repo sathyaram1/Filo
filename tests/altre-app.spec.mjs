@@ -1,6 +1,6 @@
 // #779 — «Filo può usare le altre applicazioni» in Preferenze: spenta di serie e niente sul disco; accesa scarica il
 // componente con la barra vera e lo installa; un'impronta sbagliata non si installa e lo si legge in chiaro; spenta lo
-// toglie. Dalla chat la stessa cosa, dopo «conferma». Il pacchetto è un driver finto servito in locale; foto in tests/.shots/.
+// toglie. Dalla chat la stessa cosa, dopo le parole del riquadro (#1908). Il pacchetto è un driver finto servito in locale; foto in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
