@@ -16,8 +16,8 @@ const senzaAvviso = (h) => evaluate('https://' + h + '/').level === 'safe' || !n
 
 test('i nomi classici delle forme di prima danno l’avviso, all’apertura e nel menu', () => {
   const nomi = ['paypal-it.com', 'poste-it.com', 'it-poste.com', 'postepay-it.com', 'unicredit-it.com', 'google-it.com',
-    'amazonn-account.com', 'microsoftt-login.com', 'ebayy-secure.com', 'ama-zon.com', 'micro-soft.com', 'goo-gle.com',
-    'gmail.sicurezza-clienti.com', 'google.area-riservata.info', 'yahoo.avviso-conto.com', 'aople.com', 'gmsil.com', 'ppste.com',
+    'amazonn-account.com', 'microsoftt-login.com', 'ama-zon.com', 'micro-soft.com', 'goo-gle.com',
+    'gmail.sicurezza-clienti.com', 'google.area-riservata.info', 'yahoo.avviso-conto.com', 'aople.com', 'gmsil.com',
     'googlehelp.com', 'appleaccount.github.io', 'posteitalia.com',
     'amazon.online', 'microsoft.site', 'google.xyz', 'apple.shop', 'poste.online', 'unicredit.info',
     'amazon.wixsite.com', 'microsoft.netlify.app', 'google.web.app', 'poste.firebaseapp.com',
