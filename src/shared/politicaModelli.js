@@ -315,21 +315,31 @@
   // Le radici di config/models che si scrivono per funzione (models, profiloLeggero) o per voce del registro.
   const RADICI_DEI_MODELLI = Object.freeze({ models: 'normale', profiloLeggero: 'leggero', modelRegistry: 'registro' });
   const CHIAVE_DEI_MODELLI_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-  // Le funzioni di Filo che prendono un modello da config/models: il server non ha il censimento dell'app, e un nome
-  // sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al censimento: tests/unit/formaModelli.test.mjs.
-  const FUNZIONI_DEI_MODELLI = Object.freeze([
-    'explain', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'edit_text', 'describe_image',
-    'transcribe_image', 'spellcheck_semantic', 'spellcheck_context', 'transcribe_audio', 'dictation_cleanup', 'tts', 'help',
-    'help_intent_guess', 'help_intent_judge', 'filo_chat', 'filo_dashboard', 'filo_compattazione', 'filo_chat_triage',
-    'filo_chat_corsia', 'filo_tab_triage', 'filo_tab_summary', 'archive_embed', 'filo_tab_search', 'editor_title',
-    'editor_summary', 'file_name', 'bluetooth_device', 'wifi_network', 'image_gen', 'chat_pura_ai', 'scacchissimi_ai',
-    'decks_chat_ai', 'decks_opinion_ai', 'decks_autotag_ai', 'decks_search_filter_ai', 'safebrowse_judge',
-    'geoblock_classify', 'categoria_siti', 'categoria_pagina', 'embed_cookie_check', 'feedback_title', 'feedback_l0',
-    'feedback_l0_immagini', 'provider_test', 'manageSearch', 'manageSearchClassifier',
-  ]);
+  // Le funzioni di Filo che prendono un modello da config/models, col nome che hanno nei contatori anonimi: il server non
+  // ha il censimento dell'app, e un nome sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al
+  // censimento: tests/unit/formaModelli.test.mjs.
+  const FUNZIONI_DEI_MODELLI = Object.freeze({
+    explain: 'explain', explain_deep: 'explain-deep', explain_link: 'explain-link',
+    translate_selection: 'translate-selection', translate_page: 'translate-page', edit_text: 'edit-text',
+    describe_image: 'describe-image', transcribe_image: 'transcribe-image',
+    spellcheck_semantic: 'spellcheck-semantic', spellcheck_context: 'spellcheck-context',
+    transcribe_audio: 'transcribe-audio', dictation_cleanup: 'dictation-cleanup', tts: 'tts', help: 'help',
+    help_intent_guess: 'help-intent-guess', help_intent_judge: 'help-intent-judge', filo_chat: 'filo-chat',
+    filo_dashboard: 'filo-dashboard', filo_compattazione: 'filo-compattazione', filo_chat_triage: 'filo-chat-triage',
+    filo_chat_corsia: 'filo-chat-corsia', filo_tab_triage: 'tab-triage', filo_tab_summary: 'tab-summary',
+    archive_embed: 'archive-embed', filo_tab_search: 'tab-search', editor_title: 'editor-title',
+    editor_summary: 'editor-summary', file_name: 'file-name', bluetooth_device: 'bluetooth-device',
+    wifi_network: 'wifi-network', image_gen: 'image-gen', chat_pura_ai: 'chat-pura', scacchissimi_ai: 'scacchissimi',
+    decks_chat_ai: 'decks-chat', decks_opinion_ai: 'decks-opinion', decks_autotag_ai: 'decks-autotag',
+    decks_search_filter_ai: 'decks-search-filter', safebrowse_judge: 'safebrowse-judge',
+    geoblock_classify: 'geoblock-classify', categoria_siti: 'categoria-siti', categoria_pagina: 'categoria-pagina',
+    embed_cookie_check: 'embed-cookie-check', feedback_title: 'feedback-title', feedback_l0: 'feedback-l0',
+    feedback_l0_immagini: 'feedback-l0-immagini', manageSearch: 'manage-search',
+    manageSearchClassifier: 'manage-search-classify', provider_test: 'provider-test',
+  });
   // Una funzione si scrive se Filo la conosce, o se il documento la porta già (una versione vecchia o nuova dell'app). PURA.
   function funzioneDeiModelliNota(chiave, doc) {
-    if (FUNZIONI_DEI_MODELLI.includes(chiave)) return true;
+    if (Object.prototype.hasOwnProperty.call(FUNZIONI_DEI_MODELLI, chiave)) return true;
     const d = doc && typeof doc === 'object' ? doc : {};
     return ['models', 'profiloLeggero'].some((r) => d[r] && typeof d[r] === 'object' && Object.prototype.hasOwnProperty.call(d[r], chiave));
   }
