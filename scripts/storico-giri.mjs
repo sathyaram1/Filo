@@ -9,16 +9,8 @@ import '../src/shared/feedback.js';
 import '../src/shared/storicoGiri.js';
 
 const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/routineStateAdmin';
-<<<<<<< ramo
 // Livelli, esiti e totali sono gli stessi che mostra Gestione → Routine → Log.
-const { LIVELLI, ESITI, FINESTRA_PREDEFINITA, totali: totaliGiri, elenco, bilancio } = globalThis.SN_STORICO_GIRI;
-=======
-const GIORNO = 24 * 60 * 60 * 1000;
-const FINESTRA_PREDEFINITA = 30 * GIORNO;
-const SENZA_LIVELLO = 'e';
-const LIVELLI = [3, 2, 1, 0, SENZA_LIVELLO];
-const ESITI = ['passa', 'corregge', 'corretto', 'fermato'];
->>>>>>> main
+const { ESITI, FINESTRA_PREDEFINITA, totali: totaliGiri, elenco, bilancio, livelliDaMostrare, nomeLivello } = globalThis.SN_STORICO_GIRI;
 const USO = 'Uso: node scripts/storico-giri.mjs [--da <data>] [--a <data>] [--json]\n'
   + '  <data>: AAAA-MM-GG, GG/MM/AAAA o GG/MM (anno in corso). --a comprende tutto quel giorno.\n'
   + '  Senza date: gli ultimi 30 giorni. --json stampa i dati per chi li rielabora.';
