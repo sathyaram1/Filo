@@ -176,7 +176,15 @@ async function azioneScrivi(action, ctx) {
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
   const b = action._bersaglio || null;
-  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax: b && Number.isInteger(b.costo) ? b.costo : 0 });
+  let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
+  // Al sì vale quello che la domanda ha mostrato, come per il clic.
+  if (ctx.confirmed) {
+    const k = chiaveMostrata(s.wc, rif);
+    const visto = mostrati.get(k);
+    mostrati.delete(k);
+    costoMax = visto ? visto.costo : 0;
+  }
+  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax });
   if (r.cambiata) return errore('la pagina è cambiata: quella scelta adesso chiede la tua conferma. Rileggila con scheda(guarda) e riprova', { cambiata: true });
   if (r.credenziale) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
