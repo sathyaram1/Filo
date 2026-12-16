@@ -52,7 +52,7 @@ const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().st
 // solo il `.bin` dei pesi del classificatore delle imitazioni, dichiarato tale in .gitattributes.
 const CARTELLE_SENZA_NUL = ['src/', 'scripts/', '.github/'];
 const daControllarePerNul = (f) => diTesto(f)
-  || (CARTELLE_SENZA_NUL.some((c) => f.startsWith(c)) && !f.endsWith('.bin'))
+  || (CARTELLE_SENZA_NUL.some((c) => f.startsWith(c)) && !(f.startsWith('src/') && f.endsWith('.bin')))
   || (f.startsWith('assets/dizionari/') && !f.endsWith('.bdic'));
 
 function conNul(root, files) {
