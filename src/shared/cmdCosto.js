@@ -369,7 +369,7 @@
     return d;
   }
 
-  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], fiducia: new Map(), arrivati: [], scrive: false });
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], scrive: false });
 
   // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
   const REDIREZIONE = /(?:^|[^<>&\d])(?:\d|&)?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
