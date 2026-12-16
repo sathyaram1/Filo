@@ -156,7 +156,28 @@ async function ricordaConcessa(a) {
 
 const dovePer = (x) => ({ applicazione: x.applicazione, finestra: x.finestra, ruolo: x.ruolo, nome: x.nome });
 
-async function azioneUsaComputer(action) {
+// Fra un passo e l'altro (#782): lo stop della striscia, della scorciatoia o del quadrato e il tetto dei passi del compito.
+function fermoDelCompito(chiave, segnale = null) {
+  const p = LavoroFuori.puoPartire(chiave);
+  if (p.tetto) return no({ tettoPassi: p.tetto, perche: `in questo compito ho già fatto ${p.tetto} passi: prima di andare avanti chiedo a te` });
+  if (p.fermato || (segnale && segnale.aborted)) return no({ fermato: true, perche: 'l\'hai fermato tu' });
+  return null;
+}
+
+// Il passo come lo racconta il blocco di attività della chat: una regola sola per la chat, la striscia e «Cosa ho fatto».
+function rigaDelPasso(action, res) {
+  const R = globalThis.SN_RIGHE_ATTIVITA;
+  try { return String(R.riga({ ...action, _executed: !!res.executed, _output: res.output || {} }).text || ''); } catch (_) { return ''; }
+}
+
+// Quello che sta facendo adesso, mentre il gesto è in volo: la prima riga del riquadro di conferma.
+function rigaInCorso(action) {
+  try {
+    return String(globalThis.SN_ACTION_LEVELS.describe(action) || '').split('\n')[0].replace(/\s*questo testo:\s*$/, '').replace(/:\s*$/, '').trim();
+  } catch (_) { return ''; }
+}
+
+async function azioneUsaComputer(action, ctx = {}) {
   const a = action._altraApp;
   if (!a) return no({ error: 'gesto non preparato', perche: 'la richiesta non era completa' });
   const gesto = U.gestoDi(action);
@@ -168,6 +189,21 @@ async function azioneUsaComputer(action) {
     if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
     return { executed: true, kept: false, output: { elenco: finestreVisibili(w.finestre, s) } };
   }
+  const chiave = LavoroFuori.chiaveDi(ctx);
+  const segnale = ctx.segnale || null;
+  const fermo = fermoDelCompito(chiave, segnale);
+  if (fermo) return fermo;
+  const finito = LavoroFuori.inizia(chiave, { posizione: a.posizione, testo: rigaInCorso(action), applicazione: a.applicazione });
+  let res = null;
+  try {
+    res = await gestoInUnaFinestra(action, a, gesto, s, () => fermoDelCompito(chiave, segnale));
+    return res;
+  } finally {
+    finito(res && res.executed ? { testo: rigaDelPasso(action, res), applicazione: a.applicazione } : null);
+  }
+}
+
+async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   // Il confine si rilegge all'atto: una «mai» scelta mentre il popup era aperto vale già.
   const fuori = fuoriConfine(s, { applicazione: a.applicazione }, gesto);
   if (fuori) return fuori;
