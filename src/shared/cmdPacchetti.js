@@ -82,6 +82,9 @@
     npm: 'npm', npx: 'npm', yarn: 'npm', pnpm: 'npm', pnpx: 'npm', bun: 'npm', bunx: 'npm',
     pip: 'pypi', pip3: 'pypi', uv: 'pypi', uvx: 'pypi', pipx: 'pypi',
     brew: 'brew', winget: 'winget', choco: 'choco', scoop: 'scoop', cargo: 'crates', gem: 'rubygems', go: 'go',
+    // I gestori di Python che prendono dallo stesso catalogo di pip; conda ha nomi quasi sempre uguali a quelli di pip.
+    poetry: 'pypi', pipenv: 'pypi', pdm: 'pypi', conda: 'pypi', mamba: 'pypi', micromamba: 'pypi',
+    flatpak: 'flathub', snap: 'snap',
   });
   // Sotto-comandi che installano (o scaricano e lanciano) per gestore; senza nomi, `install` installa il progetto.
   const INSTALLANO = Object.freeze({
