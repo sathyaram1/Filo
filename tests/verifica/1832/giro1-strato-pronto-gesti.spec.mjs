@@ -71,9 +71,8 @@ test('selezione da tastiera: lo strato nasce prima del riquadro e il primo arriv
   const box = await p.locator('#parola').boundingBox();
   await p.mouse.click(box.x + 1, box.y + box.height / 2);
   expect(await strato(app, p.url()), 'un clic senza selezione non prepara').toBeNull();
-  await p.keyboard.down('Shift');
-  for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowRight');
-  await p.keyboard.up('Shift');
+  // Su una pagina senza campi la selezione da tastiera è «seleziona tutto».
+  await p.keyboard.press('ControlOrMeta+A');
   expect((await p.evaluate(() => String(getSelection()))).length).toBeGreaterThan(3);
   await expect.poll(async () => (await strato(app, p.url()))?.pronta, { timeout: 5_000 }).toBe(true);
   const msCaldo = await traduciEMisura(app, p.url());
