@@ -1,0 +1,146 @@
+// La chat della home accanto alla pagina (#2259): Spiegazione e Aiuto sono questa chat, una per finestra, che stringe la
+// scheda invece di coprirla. Non è un'altra chat: è la pagina della home, con i suoi strumenti, conferme e filo.
+// Regole: patterns/spiegazione-e-aiuto-sono-la-chat-della-home-accanto-alla-pagina.md
+
+'use strict';
+
+const INDIRIZZO = 'filo://newtab/?accanto=1';
+const LARGHEZZA = 440;
+// Sotto questa larghezza della finestra la pagina resterebbe una striscia: il pannello prende al massimo metà.
+const QUOTA_MASSIMA = 0.5;
+const SPIEGA = 'Spiegami questo testo.';
+const TITOLO_MAX = 120;
+
+const testo = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
+
+class ChatAccanto {
+  constructor(win, tm) {
+    this.win = win;
+    this.tm = tm;
+    this.vista = null;
+    this.pronta = false;
+    this.aperta = false;
+    this.inAttesa = [];
+    if (win && typeof win.once === 'function') win.once('closed', () => this._butta());
+  }
+
+  // La scheda davanti è la home: lì la chat c'è già, il pannello si fa da parte senza chiudersi.
+  _sullaHome() {
+    const t = this.tm && this.tm.tabs ? this.tm.tabs.find((x) => x.id === this.tm.activeId) : null;
+    let u = t ? String(t.url || '') : '';
+    try { if (t && t.view && !t.view.webContents.isDestroyed()) u = t.view.webContents.getURL() || u; } catch (_) {}
+    return u.startsWith('filo://newtab');
+  }
+
+  visibile() { return this.aperta && !this._sullaHome(); }
+
+  // Quanto toglie alla pagina, su una finestra larga `w`.
+  spazio(w) {
+    if (!this.visibile()) return 0;
+    return Math.max(0, Math.min(LARGHEZZA, Math.floor((Number(w) || 0) * QUOTA_MASSIMA)));
+  }
+
+  possiede(wc) { return !!wc && !!this.vista && this.vista.webContents === wc; }
+
+  webContents() { return this.vista && !this.vista.webContents.isDestroyed() ? this.vista.webContents : null; }
+
+  posa() {
+    if (!this.win || this.win.isDestroyed()) return;
+    const vista = this.vista;
+    if (!this.visibile()) {
+      if (vista && !vista.webContents.isDestroyed()) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
+      return;
+    }
+    if (!vista) return;
+    const [w, h] = this.win.getContentSize();
+    const top = this.tm._altezzaCornice();
+    const larga = this.spazio(w);
+    vista.setBounds({ x: Math.max(0, w - larga), y: top, width: larga, height: Math.max(0, h - top) });
+    const cv = this.win.contentView;
+    if (!(cv.children || []).includes(vista)) cv.addChildView(vista);
+    vista.setVisible(true);
+  }
+
+  // { riferimento: { titolo, testo }, spiega }: la selezione entra come riferimento, testo di altri; `spiega` la manda.
+  apri({ riferimento = null, spiega = false } = {}) {
+    const vista = this._vista();
+    if (!vista) return { ok: false };
+    const prima = this.aperta;
+    this.aperta = true;
+    this.tm.layout();
+    const r = riferimento && typeof riferimento === 'object' && testo(riferimento.testo, 1).trim()
+      ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000) } : null;
+    if (r || spiega) this._manda({ riferimento: r, invia: r && spiega ? SPIEGA : '' });
+    this._fuoco();
+    return { ok: true, aperta: true, gia: prima };
+  }
+
+  chiudi() {
+    if (!this.aperta) return { ok: true, aperta: false, gia: true };
+    const vista = this.vista;
+    let aveva = false;
+    try { aveva = !!vista && require('electron').webContents.getFocusedWebContents() === vista.webContents; } catch (_) {}
+    this.aperta = false;
+    this.tm.layout();
+    if (aveva) { try { this.tm._tastieraAllaSchedaAttiva(); } catch (_) {} }
+    return { ok: true, aperta: false };
+  }
+
+  alterna() { return this.aperta ? this.chiudi() : this.apri(); }
+
+  _fuoco() {
+    const wc = this.webContents();
+    if (!wc || !this.win || this.win.isDestroyed()) return;
+    try { wc.focus(); } catch (_) {}
+    if (this.pronta) { try { wc.send('filo:broadcast', { type: 'chat_accanto_fuoco' }); } catch (_) {} }
+  }
+
+  _manda(dati) {
+    if (!this.pronta) { this.inAttesa.push(dati); return; }
+    const wc = this.webContents();
+    if (!wc) return;
+    try { wc.send('filo:broadcast', { type: 'chat_accanto_prepara', ...dati }); } catch (_) {}
+  }
+
+  _vista() {
+    if (this.vista && !this.vista.webContents.isDestroyed()) return this.vista;
+    if (!this.win || this.win.isDestroyed() || !this.tm || typeof this.tm._makeView !== 'function') return null;
+    const vista = this.tm._makeView(INDIRIZZO, this.tm._partitionFor(INDIRIZZO));
+    vista.setVisible(false);
+    this.vista = vista;
+    this.pronta = false;
+    const wc = vista.webContents;
+    // Un collegamento della chat apre una scheda: il pannello resta la chat.
+    const apri = (url) => { if (/^(https?|filo):/i.test(String(url || ''))) { try { this.tm.openTab(String(url), { daGesto: true }); } catch (_) {} } };
+    wc.setWindowOpenHandler(({ url }) => { apri(url); return { action: 'deny' }; });
+    wc.on('will-navigate', (e, url) => { if (String(url || '') === INDIRIZZO) return; e.preventDefault(); apri(url); });
+    try { require('./shortcuts').collegaScorciatoie(wc, this.win); } catch (_) {}
+    wc.once('did-finish-load', () => {
+      this.pronta = true;
+      for (const d of this.inAttesa.splice(0)) this._manda(d);
+      if (this.visibile()) this._fuoco();
+    });
+    wc.on('render-process-gone', () => { const era = this.aperta; this._butta(); if (era) this.apri(); });
+    wc.loadURL(INDIRIZZO);
+    return vista;
+  }
+
+  _butta() {
+    const vista = this.vista;
+    this.vista = null;
+    this.pronta = false;
+    this.inAttesa = [];
+    if (!vista) return;
+    try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(vista); } catch (_) {}
+    try { if (!vista.webContents.isDestroyed()) vista.webContents.close(); } catch (_) {}
+  }
+}
+
+// Dove si apre la chat al posto del vecchio Aiuto: ovunque tranne la home (è già lei) e l'Editor, dove l'Aiuto è la chat
+// del documento aperto e lo modifica.
+function alPostoDellAiuto(url) {
+  const u = String(url || '');
+  return !u.startsWith('filo://newtab') && !u.startsWith('filo://editor');
+}
+
+module.exports = { ChatAccanto, alPostoDellAiuto, INDIRIZZO, SPIEGA, LARGHEZZA };
