@@ -181,7 +181,7 @@ async function newtabPage(app) {
 
 
 // Verifica #662, giro 5: porte ri-provate e chiuse (i passi della segnalazione, prova in parallelo, ripiego caduto).
-const RIGA402 = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho usato i crediti di Filo.';
+const RIGA402 = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
 const CONTA = 'Conta da 1 a 20';
 
 async function osservaAvvisi(page) {
@@ -249,7 +249,7 @@ test('E3 «Prova» premuto mentre una risposta della chat è in volo: la prova d
   await expect(status).toContainText('OpenRouter ha rifiutato questa chiave (il suo credito è finito)', { timeout: 30000 });
   expect(seen.completions.filter((c) => c.lastText.includes(CONTA)).map((c) => c.key)).toEqual([OWN_KEY]);
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
-  await expect(home.locator('.dash-bubble-note')).toContainText('ho usato i crediti di Filo');
+  await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo');
 });
 
 test('E5 il ripiego cade per una connessione chiusa: Crediti non dice che Filo ha usato i crediti', async ({ app, shell, openTab }) => {
