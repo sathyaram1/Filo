@@ -102,19 +102,18 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     await page.screenshot({ path: 'tests/.shots/import-data-confirm.png' });
     await clickConfirm(page, 'ok');
 
-    // I dati del backup sono davvero nell'app: lo storage su disco li contiene.
+    // I dati del backup sono davvero nell'app: lo storage su disco li contiene, gli appunti nel loro file (#1258).
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(1);
     await expect.poll(() => {
-      try {
-        const d = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-        return d.clipboardHistory ? d.clipboardHistory.length : 0;
-      } catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(1);
+      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).savedPages || []).length; } catch (_) { return 0; }
+    }, { timeout: 10000 }).toBe(2);
 
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
 
     // 1) Le sezioni assenti in locale arrivano dal backup, immagine inclusa —
     //    ricomposta come data-URL, non lasciata come percorso "images/…".
-    expect(stored.clipboardHistory[0].dataUrl).toBe(RED_PNG_URL);
+    expect(appuntiSuDisco(userData)[0].dataUrl).toBe(RED_PNG_URL);
+    expect(stored.clipboardHistory).toBeUndefined();
 
     // 2) Le liste si UNISCONO: la pagina locale non è stata cancellata.
     const ids = stored.savedPages.map((p) => p.id).sort();
