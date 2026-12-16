@@ -12,6 +12,7 @@
       version: '0.3.16', date: '2026-12-16',
       features: [
         'Nella Bacheca, sotto il titolo di ogni miglioramento c\'è il testo della segnalazione, senza dati personali e con gli errori corretti. Così capisci cosa provare prima di votare. Se è lungo, passaci sopra col puntatore e lo leggi intero.',
+        { testo: 'Mentre Filo lavora in un\'altra applicazione, una striscia sopra le finestre ti dice cosa sta facendo e a che passo è, e la fermi subito col suo quadrato o con una scorciatoia, anche dall\'altra applicazione. Finito, «Cosa ho fatto» sotto la risposta elenca i passi. Dopo 40 passi Filo ti chiede se andare avanti.', segnalazione: 782 },
       ],
     },
     {

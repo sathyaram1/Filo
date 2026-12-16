@@ -268,6 +268,9 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
         pending.fineGiro();
       } else if (data.kind === 'seguito') {
         seguitoLetto(String(data.id || ''));
+      } else if (data.kind === 'fermato') {
+        // #782 — fermato dalla striscia o dalla sua scorciatoia: la stessa cosa del quadrato.
+        if (turnoVivo === turno && !turno.fermato) fermaTurno();
       }
     });
   }
@@ -324,7 +327,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       grezzo: unisci(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
     });
     turno.voce = chiusa.entry;
-    const chiusura = inviato.then((rr) => { fineDiretta(rr); chiudiTurnoFermato(rr, chiusa, { pending, shown, chat: msg.chatId }); });
+    const chiusura = inviato.then((rr) => { fineDiretta(rr); chiudiTurnoFermato(rr, chiusa, { pending, shown, chat: msg.chatId }); return rr; });
     return { ok: true, stopped: true, actions: [], _notaFermato: chiusa.nota, _chiusura: chiusura, _chat: msg.chatId };
   }
   fineDiretta(r);

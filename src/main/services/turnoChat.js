@@ -29,6 +29,7 @@ const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
 const PerimetroCompiti = require('./perimetroCompiti');
+const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
   esitoNonDisponibile, RISPOSTA_PROXY_NON_DISPONIBILE, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE,
   unisciTesti, ARGOMENTI_TAGLIATI, soloLetture, fraseSenzaRisposta, rilettura, lettureDeiGettoni, notaDeiGettoni,
@@ -244,18 +245,32 @@ async function handleFiloChat(richiesta) {
   // I contatori del turno (#1463): l'esito lo scrive il turno quando lo sa; un turno senza esito (il congedo
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;
-  const volo = { accoglienza: false, turno: registraTurno(reqId, richiesta && richiesta.sender && richiesta.sender.wc), conto, esito: '' };
-  const scheda = idScheda(richiesta && richiesta.sender && richiesta.sender.wc);
+  const wc = richiesta && richiesta.sender && richiesta.sender.wc;
+  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '' };
+  // #782 — il compito che agisce nelle altre applicazioni: un messaggio dell'utente ne apre uno nuovo, un seguito lo continua.
+  volo.fuori = LavoroFuori.turno(LavoroFuori.chiaveDi({ chatId: richiesta && richiesta.chatId, sender: richiesta && richiesta.sender }), {
+    nuovo: !(richiesta && richiesta.internal),
+    // Fermato dalla striscia: la scheda chiude il filo come col suo quadrato, che poi rimanda lo stesso stop.
+    ferma: () => {
+      fermaFiloChat(reqId, wc);
+      try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
+    },
+  });
+  const scheda = idScheda(wc);
   turnoDellaScheda(scheda, 1);
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
     const turno = () => turnoFiloChat(richiesta, volo);
-    return await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
+    const r = await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
+    const fuori = volo.fuori.esito();
+    return fuori && r && typeof r === 'object' ? { ...r, fuori } : r;
   } catch (e) {
     volo.esito = 'errore';
+    try { const fuori = volo.fuori.esito(); if (fuori && e && typeof e === 'object') e.fuori = fuori; } catch (_) {}
     throw e;
   } finally {
+    volo.fuori.fine();
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) onbTurniInVolo -= 1;
     togliTurno(reqId, volo.turno);
@@ -1152,6 +1167,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let interrotta = false;
   // Il tetto ha tagliato i dati di un'azione: la risposta lo dice con la sua frase, che il modello rilegge (#1302).
   let azioneTagliata = false;
+  let tettoPassi = false;
   // Il primo giro che risponde porta nella cronologia anche l'attesa prima del modello: chi aspetta la vive (#1097.1).
   let tempiPrima = { preparazioneMs: Date.now() - inizioTurno, ...(attesePrimaDelModello || {}) };
   try {
@@ -1328,6 +1344,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       });
       idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }
+      // #782 — al tetto dei passi nelle altre applicazioni il modello non riparte: decide l'utente, Continua o Basta così.
+      if (volo.fuori && volo.fuori.alTetto()) { tettoPassi = true; exhausted = false; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
       // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
@@ -1483,7 +1501,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     textReply = unisciTesti([...risposta, sepolta, textReply]);
   }
-  if (mutoDopoLetture) {
+  if (tettoPassi) {
+    // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
+    senzaRisposta = { passi, motivo: 'tetto_giri', tettoPassi: true };
+    textReply = unisciTesti([textReply, LavoroFuori.fraseTetto(volo.fuori.passiFatti())]);
+  } else if (mutoDopoLetture) {
     senzaRisposta = { passi, motivo: 'muto_dopo_letture' };
     textReply = unisciTesti([textReply, fraseSenzaRisposta(passi)]);
   }

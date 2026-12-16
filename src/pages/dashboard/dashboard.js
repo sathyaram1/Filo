@@ -61,6 +61,8 @@ const chiudiRipresa = () => {
   if (ripresa && ripresa.tasto) {
     const riga = ripresa.tasto.parentElement;
     ripresa.tasto.remove();
+    // «Basta così» accanto al «Continua» dei 40 passi (#782): l'offerta finisce per tutti e due.
+    if (ripresa.basta) ripresa.basta.remove();
     if (riga && !riga.childElementCount) riga.remove();
   }
   ripresa = null;

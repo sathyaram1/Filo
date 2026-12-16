@@ -474,6 +474,10 @@
     ALTRE_APP_APERTE: 'altre_app_aperte',
     // main → pagine di Filo: { stato } a ogni passo dell'installazione (l'avanzamento al più ogni 120 ms).
     ALTRE_APP_CAMBIATO: 'altre_app_cambiato',
+    // #782 — la risposta alla domanda dopo 40 passi nelle altre applicazioni, per la chat `chatId`. Solo da Filo.
+    // { chatId } → { ok, tetto }: altri 40 passi; { chatId } → { ok }: il compito finisce.
+    FUORI_CONTINUA: 'fuori_continua',
+    FUORI_BASTA: 'fuori_basta',
     // #947.3 — toglie dall'indice una cartella cercata per l'occasione (Preferenze). Solo da Filo.
     // { percorso } → { ok, tolta, documenti }
     DOCUMENTI_DIMENTICA: 'documenti_dimentica',

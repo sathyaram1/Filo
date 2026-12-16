@@ -83,7 +83,12 @@ module.exports = function register(on, ctx) {
         if (tipo && contatori()) contatori().erroreVisto(`chat:${tipo}`);
       } catch (_) {}
       const linkDaConfermare = Array.isArray(e && e.linkDaConfermare) ? e.linkDaConfermare : [];
-      return { ok: false, error, code: (e && e.code) || 'UNKNOWN', status: Number(e && e.status) || 0, keyRefused, actions, ...tetto, ...(linkDaConfermare.length ? { linkDaConfermare } : {}) };
+      return {
+        ok: false, error, code: (e && e.code) || 'UNKNOWN', status: Number(e && e.status) || 0, keyRefused, actions, ...tetto,
+        ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
+        // #782 — i passi già fatti nelle altre applicazioni restano: la scheda dice fin dove è arrivato.
+        ...(e && e.fuori ? { fuori: e.fuori } : {}),
+      };
     } finally {
       fineLavoro();
     }

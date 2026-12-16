@@ -3,6 +3,7 @@
 // Regole in ../altreApp/usoComputer.js e src/shared/appPermesse.js; prove in tests/usa-computer*.spec.mjs e nei loro unit.
 
 const U = require('../altreApp/usoComputer');
+const LavoroFuori = require('../altreApp/lavoroFuori');
 const { bersagliMostrati } = require('../porteUscita');
 const Storage = globalThis.SN_STORAGE;
 
@@ -32,6 +33,8 @@ function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null, nodi = []
     ...(gesto.nome === 'scorri' && gesto.driver ? { direzione: gesto.driver.direzione } : {}),
     livello,
     motivo,
+    // Dove sta la finestra: la striscia del lavoro (#782) si mette su un bordo che non la copre.
+    ...(finestra.posizione ? { posizione: finestra.posizione } : {}),
   };
 }
 
@@ -62,13 +65,17 @@ const pavimento = (s) => no({
 });
 
 // Prima del gate dei livelli: tutto quello che il popup mostra e il registro misura lo scrive il main, mai il modello.
-async function prepara(action, { sender, confirmed }) {
+async function prepara(action, ctx) {
+  const { sender, confirmed } = ctx;
   // Una pagina di Filo rimanda quello che ha mostrato dentro l'azione: si legge prima di ripulirla.
   const mostrato = confirmed ? (bersagliMostrati(sender, action) || {}).altraApp || null : null;
   delete action._altraApp;
   let s = {};
   try { s = await Storage.getSettings(); } catch (_) {}
   if (!accesa(s)) return no({ spenta: true, perche: '«Filo può usare le altre applicazioni» è spenta in Preferenze' });
+  // Al tetto dei passi o dopo lo stop non si propone nemmeno l'OK: prima risponde l'utente (#782).
+  const fermo = !confirmed && fermoDelCompito(LavoroFuori.chiaveDi(ctx));
+  if (fermo) return fermo;
   const gesto = U.gestoDi(action);
   if (gesto.errore) return no({ error: gesto.errore, perche: 'la richiesta non era completa' });
 
@@ -150,7 +157,30 @@ async function ricordaConcessa(a) {
 
 const dovePer = (x) => ({ applicazione: x.applicazione, finestra: x.finestra, ruolo: x.ruolo, nome: x.nome });
 
-async function azioneUsaComputer(action) {
+// Fra un passo e l'altro (#782): lo stop della striscia, della scorciatoia o del quadrato e il tetto dei passi del compito.
+function fermoDelCompito(chiave, segnale = null) {
+  const p = LavoroFuori.puoPartire(chiave);
+  if (p.tetto) return no({ tettoPassi: p.tetto, perche: `in questo compito ho già fatto ${p.tetto} passi: prima di andare avanti chiedo a te` });
+  if (p.fermato || (segnale && segnale.aborted)) return no({ fermato: true, perche: 'l\'hai fermato tu' });
+  return null;
+}
+
+// Il passo come lo racconta il blocco di attività della chat: una regola sola per la chat, la striscia e «Cosa ho fatto».
+// Un gesto confermato arriva con la domanda che l'ha chiesto: qui è già fatto, e la riga dice il fatto, non «Conferma chiesta».
+function rigaDelPasso(action, res) {
+  const R = globalThis.SN_RIGHE_ATTIVITA;
+  const { _confirm, _domanda, ...fatto } = action || {};
+  try { return String(R.riga({ ...fatto, _executed: !!res.executed, _output: res.output || {} }).text || ''); } catch (_) { return ''; }
+}
+
+// Quello che sta facendo adesso, mentre il gesto è in volo: la prima riga del riquadro di conferma.
+function rigaInCorso(action) {
+  try {
+    return String(globalThis.SN_ACTION_LEVELS.describe(action) || '').split('\n')[0].replace(/\s*questo testo:\s*$/, '').replace(/:\s*$/, '').trim();
+  } catch (_) { return ''; }
+}
+
+async function azioneUsaComputer(action, ctx = {}) {
   const a = action._altraApp;
   if (!a) return no({ error: 'gesto non preparato', perche: 'la richiesta non era completa' });
   const gesto = U.gestoDi(action);
@@ -162,6 +192,21 @@ async function azioneUsaComputer(action) {
     if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
     return { executed: true, kept: false, output: { elenco: finestreVisibili(w.finestre, s) } };
   }
+  const chiave = LavoroFuori.chiaveDi(ctx);
+  const segnale = ctx.segnale || null;
+  const fermo = fermoDelCompito(chiave, segnale);
+  if (fermo) return fermo;
+  const finito = LavoroFuori.inizia(chiave, { posizione: a.posizione, testo: rigaInCorso(action), applicazione: a.applicazione });
+  let res = null;
+  try {
+    res = await gestoInUnaFinestra(action, a, gesto, s, () => fermoDelCompito(chiave, segnale));
+    return res;
+  } finally {
+    finito(res && res.executed ? { testo: rigaDelPasso(action, res), applicazione: a.applicazione } : null);
+  }
+}
+
+async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   // Il confine si rilegge all'atto: una «mai» scelta mentre il popup era aperto vale già.
   const fuori = fuoriConfine(s, { applicazione: a.applicazione }, gesto);
   if (fuori) return fuori;
@@ -192,6 +237,9 @@ async function azioneUsaComputer(action) {
   if (c.livello === 'floor') return pavimento(ora);
   const v = U.stessoBersaglio(a, ora);
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
+  // Lo stop arrivato mentre si rileggeva l'albero: il gesto non parte.
+  const fermato = fermo();
+  if (fermato) return fermato;
   const res = await driver().act({ finestra: a.idFinestra, elemento: ora.controllo || undefined }, gesto.driver);
   if (!res.ok) return no({ fallito: res.codice, perche: 'il gesto non è riuscito', motivoDriver: res.motivo, ...dovePer(a) });
   await ricordaConcessa(a);
