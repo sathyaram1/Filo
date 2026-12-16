@@ -105,3 +105,34 @@ test('una funzione mai cambiata lo dice, e un registro illeggibile non è muto',
   await cellaAltra.locator('label').click({ button: 'right' });
   await expect(page2.locator('.mg-ctxmenu')).toContainText('Nessun cambio registrato per questa funzione.');
 });
+
+test('una funzione che non aveva un modello scritto: il menu e «Torna a prima» dicono «modello di partenza»', async ({ openTab }) => {
+  const page = await apri(openTab, { senzaModelloPrima: true });
+  await cellaChat(page).locator('label').click({ button: 'right' });
+  const menu = page.locator('.mg-ctxmenu');
+  await expect(menu).toContainText('da «modello di partenza» a «nuovo»');
+  await menu.locator('.sn-select-option', { hasText: 'Torna a prima' }).click();
+  await expect(page.locator('#saveStatus')).toHaveText('Riportata a «modello di partenza» per tutti.');
+});
+
+test('salvare una pagina aperta da prima non riporta indietro il modello cambiato altrove: si scrive solo ciò che si è toccato', async ({ openTab }) => {
+  const page = await apri(openTab);
+  // Il manutentore, a pagina aperta: una voce nuova del registro e la chat su quella.
+  await page.evaluate(() => {
+    window.__config.modelRegistry = Object.assign({}, window.__config.modelRegistry, { altro: { provider: 'openrouter', model: 'acme/altro', weights: 'open' } });
+    window.__config.models = Object.assign({}, window.__config.models, { filo_chat: 'altro' });
+  });
+  // L'owner cambia un'altra cosa e salva.
+  await page.evaluate(() => {
+    const s = document.getElementById('providerSort');
+    s.value = [...s.options].map((o) => o.value).find((v) => v && v !== s.value) || s.value;
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('#saveBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__sent.filter((m) => m.type === 'defaults_update').length)).toBe(1);
+  const inviata = await page.evaluate(() => window.__sent.find((m) => m.type === 'defaults_update').config);
+  expect(inviata.models.filo_chat).toBe('altro');
+  expect(inviata.modelRegistry.altro).toMatchObject({ model: 'acme/altro' });
+  // E la pagina mostra il modello di adesso.
+  await expect(cellaChat(page).locator('.sn-chain-input').first()).toHaveValue('altro');
+});
