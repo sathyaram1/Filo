@@ -353,12 +353,14 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await expect(daParte).toHaveAttribute('aria-label', 'Parla', { timeout: 8_000 });
   await comandaBarra(app, 'chiudi');
 
-  // Ridotto, la voce «Aiuto» lo riapre intero (prima non faceva niente).
+  // La voce del tasto destro è l'Aiuto che sa fare tutto: la chat della home accanto alla pagina (#2259). La guida
+  // ridotta resta com'è.
   await aiuto.locator('.sn-sidebar-collapse').click();
   await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
   await page.locator('h1').click({ button: 'right' });
   await menuDi(page).voce('Chiedi a Filo').first().click();
-  await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto.aperta), { timeout: 8_000 }).toBe(true);
+  await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
 
   // Spento in Preferenze: in «Altro…» è spenta e dice perché, come nella barra.
   await imposta(app, { featureFlags: { help: false } });
