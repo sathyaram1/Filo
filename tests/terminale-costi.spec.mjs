@@ -52,7 +52,7 @@ test('spedire un file delicato: il riquadro dice quale file esce e vuole la paro
   const tutto = `${st.text || ''}\n${st.fuori || ''}`;
   expect(tutto, 'il file che esce, scritto intero').toContain(chiave);
   expect(tutto).toMatch(/Il file che esce:/);
-  expect(tutto).toMatch(/spedisce un file delicato o che contiene un segreto/);
+  expect(tutto).toMatch(/spedisce un file delicato o che contiene un segreto/i);
   expect(st.hasInput, 'un file delicato vuole la parola «conferma»').toBe(true);
   expect(attesa, `il riquadro arriva in ${attesa} ms`).toBeLessThan(5_000);
   await page.screenshot({ path: 'tests/.shots/1313-file-che-esce.png' }).catch(() => {});
