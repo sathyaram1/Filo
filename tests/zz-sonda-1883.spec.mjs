@@ -10,20 +10,22 @@ function sonda() {
     getImageData: () => x.getImageData(),
     appendChild: () => document.body.appendChild(null),
     toDataURLsym: () => c.toDataURL(Symbol('x')),
-    insertBefore: () => document.body.insertBefore(null, null),
   };
-  for (const k of Object.keys(casi)) {
-    try { casi[k](); } catch (e) {
-      const d = Object.getOwnPropertyDescriptor(e, 'message');
-      const ds = Object.getOwnPropertyDescriptor(e, 'stack');
-      const msg = e.message;
-      Error.prepareStackTrace = (err, s) => 'P|' + err.message;
-      let st;
-      try { st = e.stack; } finally { Error.prepareStackTrace = undefined; }
-      out[k] = { msg, dMsg: d ? Object.keys(d).join(',') : 'nessuno', dStack: ds ? Object.keys(ds).join(',') : 'nessuno', st: String(st).split('\n')[0] };
+  const letture = {
+    pilaPrima: (e) => String(e.stack).split('\n')[0],
+    messaggioPrima: (e) => { void e.message; return String(e.stack).split('\n')[0]; },
+    nomePrima: (e) => { void e.name; return String(e.stack).split('\n')[0]; },
+    descrittorePrima: (e) => { Object.getOwnPropertyDescriptor(e, 'stack'); return String(e.stack).split('\n')[0]; },
+    differita: (e) => new Promise((r) => setTimeout(() => r(String(e.stack).split('\n')[0]), 0)),
+  };
+  return (async () => {
+    for (const k of Object.keys(casi)) {
+      for (const l of Object.keys(letture)) {
+        try { casi[k](); } catch (e) { out[k + ' ' + l] = await letture[l](e); }
+      }
     }
-  }
-  return out;
+    return out;
+  })();
 }
 
 test('sonda pile', async ({ openTab, testServer }) => {
