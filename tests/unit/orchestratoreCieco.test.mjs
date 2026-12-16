@@ -16,7 +16,7 @@ const {
   AMBIENTE_TOLTO, ETICHETTA, FILE_REGISTRO, MODELLI, SFORZI, MOTIVO_SOTTOFONDO, MOTIVO_SENZA_BIGLIETTO, MOTIVO_DUE_BIGLIETTI,
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
   modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
-  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto,
+  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
@@ -464,11 +464,12 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
   try {
     const file = join(dir, 'settings.json');
     const altrui = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo mio' }] };
-    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
+    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'], deny: ['Bash(rm:*)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
     assert.equal(installa({ dir, sessione: 's1', creato: 10 }).ok, true);
     assert.equal(installa({ dir, sessione: 's2', creato: 20 }).ok, true);
     const s = JSON.parse(readFileSync(file, 'utf8'));
-    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT] }, 'le regole dell utente restano, quelle git una volta sola');
+    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT], deny: ['Bash(rm:*)', ...STRUMENTI_SPENTI] },
+      'le regole dell utente restano, quelle git e gli strumenti spenti una volta sola');
     assert.deepEqual(s.env, { MIO: '1', ...AMBIENTE }, 'FORCE farebbe ignorare a Claude Code il modello deciso dal server');
     assert.deepEqual(s.hooks.PreToolUse[0], altrui);
     const cmd = comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) });
@@ -482,6 +483,23 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
       assert.deepEqual(nostri.map((g) => [g.matcher, g.hooks[0].command]), voci, `${ev}: le nostre voci una volta sola anche dopo due installazioni`);
     }
   } finally { togliCartella(dir); }
+});
+
+// Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
+test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
+  const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
+    'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
+  for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
+  for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_-]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
+  // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
+  const nominabili = new Set(['PushNotification', 'SendUserFile']);
+  const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
+    .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(d, f), 'utf8')]));
+  for (const [f, t] of testi) {
+    for (const n of STRUMENTI_SPENTI.filter((x) => !nominabili.has(x))) {
+      assert.ok(!new RegExp(`\\b${n}\\b`).test(t), `${f} nomina ${n}, che nel giro è spento: toglilo da STRUMENTI_SPENTI o dal testo`);
+    }
+  }
 });
 
 // Una regola a prefisso, come la legge Claude Code: `Bash(x:*)` vale per x e per x seguito da altro.

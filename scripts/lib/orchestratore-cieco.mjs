@@ -1,7 +1,7 @@
 // Orchestratore cieco: nella sessione di un giro il testo dei worker non entra nel suo contesto, modello e sforzo del worker
-// li mette il gancio come li ha decisi il server, e nessuno (worker compresi) manda notifiche all'owner. Gancio, registro e
-// permessi git stanno nelle impostazioni dell'UTENTE, mai nel progetto; per tutto il giro impostazioni e skill restano quelle
-// di partenza. Regole: tests/unit/orchestratoreCieco.test.mjs.
+// li mette il gancio come li ha decisi il server, e nessuno (worker compresi) manda notifiche all'owner. Gancio, registro,
+// permessi git e strumenti spenti stanno nelle impostazioni dell'UTENTE, mai nel progetto; per tutto il giro impostazioni e
+// skill restano quelle di partenza. Regole: tests/unit/orchestratoreCieco.test.mjs.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -99,6 +99,12 @@ export function regoleGit(clone = '') {
   const conClone = ['fetch', 'rebase', 'merge'].flatMap((v) => [`Bash(git -C "${p}" ${v}:*)`, `Bash(git -C ${p} ${v}:*)`]);
   return [...REGOLE_GIT, ...conClone];
 }
+// Strumenti della piattaforma che nessun ruolo usa: una regola di deny senza argomento li toglie dalla prima richiesta
+// di ogni sotto-agente lanciato dopo, anche a sessione avviata. Artifact da solo pesa 13 mila token (#3246).
+export const STRUMENTI_SPENTI = Object.freeze([
+  'Artifact', 'ArtifactComments', 'ArtifactData', 'ReportFindings', 'ShowOnboardingRolePicker', 'PushNotification',
+  'SendUserFile', 'mcp__claude-code-remote__subscribe_pr_activity', 'mcp__claude-code-remote__unsubscribe_pr_activity',
+]);
 
 // La voce viva del registro per un biglietto, dal gancio e dal rapporto di fine sessione. Finisce nel corpo del gancio come
 // decidi, con le sue stesse regole qui sotto.
@@ -337,7 +343,12 @@ export function installa({ dir = dirImpostazioniUtente(), sessione = '', creato 
   const env = { ...(s.env || {}), ...AMBIENTE };
   for (const k of AMBIENTE_TOLTO) delete env[k];
   const vecchie = Array.isArray(s.permissions?.allow) ? s.permissions.allow : [];
-  const permissions = { ...(s.permissions || {}), allow: [...new Set([...vecchie, ...regoleGit(clone)])] };
+  const negate = Array.isArray(s.permissions?.deny) ? s.permissions.deny : [];
+  const permissions = {
+    ...(s.permissions || {}),
+    allow: [...new Set([...vecchie, ...regoleGit(clone)])],
+    deny: [...new Set([...negate, ...STRUMENTI_SPENTI])],
+  };
   const nuovo = { ...s, env, hooks, permissions };
   try {
     mkdirSync(dir, { recursive: true });
