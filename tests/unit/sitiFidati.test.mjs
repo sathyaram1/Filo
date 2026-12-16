@@ -53,48 +53,48 @@ const livello = (tab) => (tab.sbAvviso ? tab.sbAvviso.level : 'safe');
 const finito = () => new Promise((r) => setTimeout(r, 0));
 
 test('la voce di un sito è quella del «Continua»: il sito, o la pagina su una piattaforma dove chiunque pubblica', () => {
-  assert.equal(SB.voceFidata('team.com'), 'team.com');
-  assert.equal(SB.voceFidata('https://login.Team.com/accesso'), 'team.com');
+  assert.equal(SB.voceFidata('paypak.com'), 'paypak.com');
+  assert.equal(SB.voceFidata('https://login.Team.com/accesso'), 'paypak.com');
   assert.equal(SB.voceFidata('https://docs.google.com/forms/d/e/MODULO-A/viewform'), 'docs.google.com/forms/d/e/MODULO-A/viewform');
   assert.equal(SB.voceFidata('   '), null);
 });
 
-test('«Continua» su team.com: il sito entra nell\'elenco, e una scheda nuova sullo stesso sito non mostra più il sospetto', async () => {
+test('«Continua» su paypak.com: il sito entra nell\'elenco, e una scheda nuova sullo stesso sito non mostra più il sospetto', async () => {
   const w = finestra();
-  const prima = w.apri('https://team.com/');
-  assert.equal(livello(prima), 'sospetto', 'team.com somiglia a Steam: parte dall\'avviso sospetto');
+  const prima = w.apri('https://paypak.com/');
+  assert.equal(livello(prima), 'sospetto', 'paypak.com somiglia a Steam: parte dall\'avviso sospetto');
   w._sbScelta(prima, 'continua');
   assert.equal(livello(prima), 'safe');
   await finito();
-  assert.deepEqual(disco.security.safeBrowse.trustedSites, ['team.com']);
-  const nuova = w.apri('https://www.team.com/altra-pagina');
+  assert.deepEqual(disco.security.safeBrowse.trustedSites, ['paypak.com']);
+  const nuova = w.apri('https://www.paypak.com/altra-pagina');
   assert.equal(livello(nuova), 'safe', 'in un\'altra scheda l\'avviso non torna');
   // Un'altra finestra (un riavvio legge lo stesso elenco) vale uguale.
-  assert.equal(livello(finestra().apri('https://team.com/')), 'safe');
+  assert.equal(livello(finestra().apri('https://paypak.com/')), 'safe');
 });
 
 test('il sospetto aperto in un\'altra scheda sullo stesso sito se ne va col «Continua»; tolto il sito, torna', async () => {
   const w = finestra();
-  const a = w.apri('https://team.com/uno');
-  const b = w.apri('https://team.com/due');
+  const a = w.apri('https://paypak.com/uno');
+  const b = w.apri('https://paypak.com/due');
   assert.equal(livello(b), 'sospetto');
   w._sbScelta(a, 'continua');
   await finito();
-  w._sbFidatiCambiati({ aggiunti: ['team.com'], tolti: [] });
+  w._sbFidatiCambiati({ aggiunti: ['paypak.com'], tolti: [] });
   assert.equal(livello(b), 'safe', 'la scheda accanto perde l\'avviso senza ricaricare');
 
   SB.impostaFidati([]);
-  w._sbFidatiCambiati({ aggiunti: [], tolti: ['team.com'] });
+  w._sbFidatiCambiati({ aggiunti: [], tolti: ['paypak.com'] });
   assert.equal(livello(a), 'sospetto', 'tolto dall\'elenco, l\'avviso torna anche dove era stato chiuso');
   assert.equal(livello(b), 'sospetto');
-  assert.equal(livello(w.apri('https://team.com/')), 'sospetto', 'e in una scheda nuova');
+  assert.equal(livello(w.apri('https://paypak.com/')), 'sospetto', 'e in una scheda nuova');
 });
 
 test('la fiducia non tace mai il pericoloso: né il sosia stretto né la lista nera di Google', () => {
-  SB.impostaFidati(['paypa1.com', 'team.com']);
+  SB.impostaFidati(['paypa1.com', 'paypak.com']);
   assert.equal(livello(finestra().apri('https://paypa1.com/login')), 'pericoloso');
   SB.setProviders({ gsbPeek: () => ({ listed: true, category: 'phishing' }) });
-  assert.equal(livello(finestra().apri('https://team.com/')), 'pericoloso', 'un sito fidato finito nella lista nera di Google avvisa');
+  assert.equal(livello(finestra().apri('https://paypak.com/')), 'pericoloso', 'un sito fidato finito nella lista nera di Google avvisa');
 });
 
 test('«confermo» sul pericoloso resta della scheda e non entra nell\'elenco', async () => {
@@ -112,12 +112,12 @@ test('«Continua» sull\'avviso di un link fa entrare il sito d\'arrivo come que
   const tab = w.apri('https://example.com/');
   tab.isInternal = false;
   let aperto = false;
-  assert.equal(w._sbPrimaDelClic(tab, 'https://team.com/accesso', () => { aperto = true; }), true, 'il link a team.com si ferma all\'avviso');
+  assert.equal(w._sbPrimaDelClic(tab, 'https://paypak.com/accesso', () => { aperto = true; }), true, 'il link a paypak.com si ferma all\'avviso');
   w._sbScelta(tab, 'continua');
   await finito();
   assert.equal(aperto, true);
-  assert.deepEqual(disco.security.safeBrowse.trustedSites, ['team.com']);
-  assert.equal(w._sbPrimaDelClic(tab, 'https://team.com/altro', () => {}), false, 'il prossimo link a team.com si apre e basta');
+  assert.deepEqual(disco.security.safeBrowse.trustedSites, ['paypak.com']);
+  assert.equal(w._sbPrimaDelClic(tab, 'https://paypak.com/altro', () => {}), false, 'il prossimo link a paypak.com si apre e basta');
 });
 
 test('la fiducia nel sito non tace l\'avviso su un file della pagina, e il suo «Continua» non la dà', async () => {
@@ -136,19 +136,19 @@ test('la fiducia nel sito non tace l\'avviso su un file della pagina, e il suo �
 
 test('in incognito «Continua» vale per la scheda e non lascia traccia', async () => {
   const w = finestra({ incognito: true });
-  const tab = w.apri('https://team.com/');
+  const tab = w.apri('https://paypak.com/');
   w._sbScelta(tab, 'continua');
   assert.equal(livello(tab), 'safe');
   await finito();
   assert.deepEqual(disco.security.safeBrowse.trustedSites, []);
-  assert.equal(livello(w.apri('https://team.com/')), 'sospetto');
+  assert.equal(livello(w.apri('https://paypak.com/')), 'sospetto');
 });
 
 test('due «Continua» di fila entrano tutti e due: le scritture sono in fila', async () => {
-  await Promise.all([Fidati.cambia({ aggiungi: ['team.com'] }), Fidati.cambia({ aggiungi: ['area-riservata.it'] })]);
-  assert.deepEqual(disco.security.safeBrowse.trustedSites, ['team.com', 'area-riservata.it']);
-  const r = await Fidati.cambia({ togli: ['team.com'] });
-  assert.deepEqual(r.usciti, ['team.com']);
+  await Promise.all([Fidati.cambia({ aggiungi: ['paypak.com'] }), Fidati.cambia({ aggiungi: ['area-riservata.it'] })]);
+  assert.deepEqual(disco.security.safeBrowse.trustedSites, ['paypak.com', 'area-riservata.it']);
+  const r = await Fidati.cambia({ togli: ['paypak.com'] });
+  assert.deepEqual(r.usciti, ['paypak.com']);
   assert.deepEqual(disco.security.safeBrowse.trustedSites, ['area-riservata.it']);
 });
 
@@ -163,17 +163,17 @@ test('in Sicurezza un solo elenco si chiama «Siti di cui ti fidi»', () => {
 
 test('dalla chat: aggiungere è togliere un freno, costo 4 con la parola «conferma» a ogni livello; togliere costa 1 e parte subito', () => {
   const azione = (valore) => ({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_di_cui_ti_fidi', valore });
-  const add = P.buildPreferencePartial('siti di cui ti fidi', 'aggiungi https://login.team.com/x');
+  const add = P.buildPreferencePartial('siti di cui ti fidi', 'aggiungi https://login.paypak.com/x');
   assert.equal(add.costo, 4);
   assert.equal(add.allenta, true);
-  assert.deepEqual(add.elenco.voci, ['team.com'], 'la voce è il sito, come quella del «Continua»');
-  assert.deepEqual(add.partial, { security: { safeBrowse: { trustedSites: ['team.com'] } } });
+  assert.deepEqual(add.elenco.voci, ['paypak.com'], 'la voce è il sito, come quella del «Continua»');
+  assert.deepEqual(add.partial, { security: { safeBrowse: { trustedSites: ['paypak.com'] } } });
   assert.ok(add.risk, 'il riquadro dice cosa si perde');
-  const via = P.buildPreferencePartial('siti_di_cui_ti_fidi', 'togli team.com');
+  const via = P.buildPreferencePartial('siti_di_cui_ti_fidi', 'togli paypak.com');
   assert.equal(via.costo, 1);
   assert.equal(via.allenta, false);
-  assert.equal(Levels.costoFor(azione('aggiungi team.com')), 4);
-  assert.equal(Levels.costoFor(azione('togli team.com')), 1);
+  assert.equal(Levels.costoFor(azione('aggiungi paypak.com')), 4);
+  assert.equal(Levels.costoFor(azione('togli paypak.com')), 1);
 
   for (const lv of ['conservativo', 'default', 'automatico']) {
     for (const stato of ['pulito', 'contaminato']) {
@@ -187,8 +187,8 @@ test('dalla chat: aggiungere è togliere un freno, costo 4 con la parola «confe
   SB.impostaFidati([]);
   const pagina = P.buildPreferencePartial('siti_di_cui_ti_fidi', 'togli docs.google.com/forms/d/e/MODULO-A/viewform');
   assert.deepEqual(pagina.elenco.voci, ['docs.google.com/forms/d/e/MODULO-A/viewform']);
-  const tolto = P.applicaElenco(pagina.elenco, { security: { safeBrowse: { trustedSites: ['team.com', 'docs.google.com/forms/d/e/MODULO-A/viewform'] } } });
-  assert.deepEqual(tolto.lista, ['team.com']);
+  const tolto = P.applicaElenco(pagina.elenco, { security: { safeBrowse: { trustedSites: ['paypak.com', 'docs.google.com/forms/d/e/MODULO-A/viewform'] } } });
+  assert.deepEqual(tolto.lista, ['paypak.com']);
   assert.match(P.buildPreferencePartial('siti_di_cui_ti_fidi', 'aggiungi facebook').rifiuto, /non è un dominio/);
   // Un sito senza nome (http://1.2.3.4 con la password) entra col suo indirizzo, e così si toglie.
   assert.deepEqual(P.buildPreferencePartial('siti_di_cui_ti_fidi', 'togli http://1.2.3.4:8080/accesso').elenco.voci, ['1.2.3.4']);
