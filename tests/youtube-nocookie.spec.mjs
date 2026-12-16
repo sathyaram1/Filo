@@ -189,8 +189,7 @@ const API = `
   };`;
 
 fixture('#755.1: i lettori comandati dal sito sono deviati, e play, pausa ed eventi arrivano', async ({ app, openTab, testServer, youtube }) => {
-  const url = testServer.html('<!doctype html><title>Notizie</title>');
-  const origine = new URL(url).origin;
+  const origine = testServer.origin;
   const q = `?enablejsapi=1&origin=${encodeURIComponent(origine)}`;
   const pagina = testServer.html(`<!doctype html><title>Notizie</title>
 <iframe id="ggg" width="320" height="180" src="${youtube.embed('ggg', q)}"></iframe>
