@@ -184,12 +184,19 @@
     // `git@github.com:nome/progetto.git`
     const ssh = /^[\w.-]+@([\w.-]+):\/?([^/\s]+)/.exec(s);
     if (ssh) s = `ssh://${ssh[1]}/${ssh[2]}`;
-    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?([^/:?#\s]+)(?::\d+)?\/*([^/?#\s]*)/i.exec(s);
+    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?([^/:?#\s]+)(?::\d+)?(\/[^?#\s]*)?/i.exec(s);
     if (!m) return '';
     const host = m[1].toLowerCase();
-    const primo = m[2].toLowerCase().replace(/\.git$/, '');
-    if (host === 'raw.githubusercontent.com') return primo ? `github.com/${primo}` : 'github.com';
-    return SERVIZI_DI_CODICE.test(host) && primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
+    const percorso = m[2] || '/';
+    const primo = (percorso.split('/').filter(Boolean)[0] || '').toLowerCase().replace(/\.git$/, '');
+    if (SERVIZI_DI_CODICE.test(host)) return primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
+    const PC = piattaforme();
+    const v = PC && PC.voce(host, percorso);
+    if (v) {
+      const proprio = PC.hostedOwner(host, percorso);
+      return `${host}${(proprio || (primo ? `/${primo}` : '')).toLowerCase()}`;
+    }
+    return host;
   }
   const INDIRIZZO = /^(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:github|gitlab|bitbucket|gist):|[\w.-]+@[\w.-]+:)/i;
   const LOCALE = /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|~|[A-Za-z]:[\\/]|file:)|\.(?:tgz|tar\.gz|tar|zip|whl)$/i;
