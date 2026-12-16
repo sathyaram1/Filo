@@ -388,14 +388,16 @@ class AvvisiSopraPagina {
   zoneDellaPagina(wc, zone, da = null) {
     if (!wc || (wc.isDestroyed && wc.isDestroyed())) return false;
     if (!this.zone.has(wc)) {
-      this.zone.set(wc, { pagina: [], strato: [] });
+      this.zone.set(wc, { pagina: [], strati: new Map() });
       // Documento nuovo: le zone del vecchio non ci sono più.
-      try { wc.on('did-navigate', () => { this.zone.set(wc, { pagina: [], strato: [] }); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
+      try { wc.on('did-navigate', () => { this.zone.set(wc, { pagina: [], strati: new Map() }); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
     }
     let z = 1;
     try { z = (da || wc).getZoomFactor() || 1; } catch (_) { z = 1; }
     const lista = zoneValide(zone).map((q) => ({ x: q.x * z, y: q.y * z, r: (q.x + q.w) * z, b: (q.y + q.h) * z, modo: q.modo }));
-    this.zone.get(wc)[da ? 'strato' : 'pagina'] = lista;
+    // Ogni strato sopra la pagina (il menu, i riquadri) ha le sue: uno che nasce vuoto non cancella il menu aperto (#1509.2).
+    if (da) this.zone.get(wc).strati.set(da.id, lista);
+    else this.zone.get(wc).pagina = lista;
     if (this._wcAttiva() === wc) this.posa();
     return true;
   }
