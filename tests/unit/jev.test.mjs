@@ -46,7 +46,8 @@ test('un nome nella fascia di dubbio chiede a Jev il marchio, mandando solo il n
   assert.equal(chiamate.length, 1);
   const { action, requests } = chiamate[0];
   assert.equal(action, ACTION);
-  assert.deepEqual(requests[0].state, { host: 'amaznlockedupdate.com' });
+  assert.ok(HOST, 'nessuna imitazione di prova nella fascia di dubbio');
+  assert.deepEqual(requests[0].state, { host: HOST });
   const uscito = JSON.stringify(requests);
   for (const pezzo of ['pz7q', 'kw3r', 'mrx81', 'qq9', 'ff2z', 'https:']) assert.ok(!uscito.includes(pezzo), `esce ${pezzo}`);
   const opzioni = requests[0].questions.marchio.criteria;
