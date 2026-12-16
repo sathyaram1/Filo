@@ -44,6 +44,11 @@ test('la settimana di un posto: percentuale dell’uso sul limite, null (trattin
   assert.equal(ML.percentualeSettimana({ usoSettimanaUsd: null, limiteUsd: 11 }), null);
   assert.equal(ML.percentualeSettimana({ usoSettimanaUsd: 0, limiteUsd: 11 }), 0, 'uso letto a zero è uno zero vero');
   assert.equal(ML.percentualeSettimana({ usoSettimanaUsd: 0, limiteUsd: 0 }), null);
+  // #3148: la stessa regola della pagina Uso di Filo, che la persona legge: per difetto, e un limite zero è un trattino.
+  const L = globalThis.SN_LIMITE_SETTIMANALE;
+  assert.equal(ML.percentualeSettimana({ usoSettimanaUsd: 10.956, limiteUsd: 11 }), 99, '99,6% è ancora 99, come la sua pagina');
+  assert.equal(`${ML.percentualeSettimana({ usoSettimanaUsd: 10.956, limiteUsd: 11 })}%`, L.testoPercentuale(L.percentuale({ data: { limit: 11, limit_remaining: 0.044 } })));
+  assert.equal(ML.percentualeSettimana({ usoSettimanaUsd: 2, limiteUsd: 0 }), null, 'limite personale a zero: trattino, non 100%');
   assert.equal(ML.entrataDi({ entrata: 'libero' }), 'da sola');
   assert.equal(ML.entrataDi({ entrata: 'attesa' }), 'dalla lista');
   assert.equal(ML.entrataDi({ entrata: 'owner' }), 'col tuo link');
