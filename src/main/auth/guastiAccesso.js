@@ -20,30 +20,29 @@ function rinnovoRifiutato(testo) {
   return RIFIUTI_DEFINITIVI.has(codiceRifiuto(testo));
 }
 
-// Nessun numero di stato nel testo: chi legge lo stato dal messaggio lo scambierebbe per la risposta della
-// chiamata che stava facendo (un 403 in Gestione diventa «non sei amministratore»). Per lo stesso motivo lo stato
-// non sta in `httpStatus`, il campo degli errori delle chiamate (#1352): sta in `statoServizio`.
-function nonRaggiungibile(status) {
-  const e = new Error('il servizio di accesso non risponde adesso: riprova fra poco');
-  e.code = 'servizio_non_raggiungibile';
+// Un errore del rinnovo della sessione non si presenta come la risposta della chiamata che stava facendo (#1352):
+// niente numero di stato nel testo, e lo stato non sta in `httpStatus`, il campo degli errori delle chiamate, ma
+// in `statoServizio`. Il testo è già la frase per chi lo legge, su ogni strada che mostra `e.message`.
+const FRASI_ACCESSO = {
+  servizio_non_raggiungibile: FRASI.servizio,
+  sessione_rifiutata: 'La sessione non vale più: rifai l\'accesso.',
+};
+
+function erroreAccesso(code, status) {
+  const e = new Error(FRASI_ACCESSO[code]);
+  e.code = code;
   e.statoServizio = status;
   return e;
 }
 
+const nonRaggiungibile = (status) => erroreAccesso('servizio_non_raggiungibile', status);
 // Il rinnovo che il servizio dei token rifiuta per sempre: la sessione è chiusa, serve un accesso nuovo.
-function sessioneRifiutata(status) {
-  const e = new Error(`refresh sessione fallito (${status})`);
-  e.code = 'sessione_rifiutata';
-  e.statoServizio = status;
-  return e;
-}
+const sessioneRifiutata = (status) => erroreAccesso('sessione_rifiutata', status);
 
-// La frase per l'owner di un errore d'accesso, '' se l'errore è d'altro: chi mostra l'errore di una chiamata la
-// chiede prima di leggerne lo stato HTTP, così un rinnovo fallito non si presenta come la risposta del server.
+// La frase di un errore d'accesso, '' se l'errore è d'altro: chi formatta l'errore di una chiamata la chiede
+// prima di leggerne lo stato HTTP.
 function fraseAccesso(e) {
-  if (e && e.code === 'servizio_non_raggiungibile') return 'Il servizio d’accesso non risponde adesso: riprova fra poco.';
-  if (e && e.code === 'sessione_rifiutata') return 'La sessione non vale più: rifai l’accesso.';
-  return '';
+  return (e && Object.prototype.hasOwnProperty.call(FRASI_ACCESSO, e.code)) ? FRASI_ACCESSO[e.code] : '';
 }
 
 // Due punti e punti non stanno in un nome di file su Windows.
