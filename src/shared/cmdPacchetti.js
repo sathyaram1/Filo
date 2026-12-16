@@ -279,8 +279,10 @@
           else if (!CANALI_DI_SERIE.has(ch.toLowerCase())) out.registro = `anaconda.org/${ch.toLowerCase()}`;
           continue;
         }
-        const valore = v.length ? v.join('=') : (CON_VALORE.has(nome) || REGISTRO.has(nome) || PROGETTO.has(nome) ? resto[++i] : null);
-        if (!SICURE.has(nome) && !REGISTRO.has(nome) && !PROGETTO.has(nome) && !(prog === 'winget' && /^(?:--id|--name|-q|--query|--source|-s)$/.test(nome))) out.opzioniIgnote = true;
+        // `-e` è il progetto modificabile solo per pip e uv: per winget, brew e gli altri è «nome esatto».
+        const delProgetto = PROGETTO.has(nome) && (catalogo === 'pypi' || !SOLO_PIP.has(nome));
+        const valore = v.length ? v.join('=') : (CON_VALORE.has(nome) || REGISTRO.has(nome) || delProgetto ? resto[++i] : null);
+        if (!SICURE.has(nome) && !REGISTRO.has(nome) && !delProgetto && !(prog === 'winget' && /^(?:--id|--name|-q|--query|--source|-s)$/.test(nome))) out.opzioniIgnote = true;
         if (REGISTRO.has(nome) && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
           out.registro = autoreDi(valore) || String(valore);
         }
