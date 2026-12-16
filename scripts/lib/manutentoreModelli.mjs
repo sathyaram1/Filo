@@ -1,5 +1,5 @@
-// `npm run manutentore -- modelli …` (#3180): il manutentore cambia i modelli predefiniti, li riporta a prima e legge il
-// registro dei cambi. Le regole (campi ammessi, politica, misura) le tiene il server; qui solo la riga di comando.
+// `npm run manutentore -- modelli …` (#3180, #3226): il manutentore cambia i modelli predefiniti e quelli di servizio del
+// server, li riporta a prima, misura un giudice e legge il registro. Le regole le tiene il server; qui la riga di comando.
 // Prove: tests/unit/manutentoreModelli.test.mjs.
 
 export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <campo> - | modelli annulla <campo> "<perché>"
