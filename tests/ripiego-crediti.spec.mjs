@@ -1086,7 +1086,7 @@ test('(Y) «Traduci la pagina» mentre si è in un’altra applicazione, con la 
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><html lang="en"><meta charset="utf-8"><title>Article</title>'
     + '<p id="p1">The quick brown fox jumps over the lazy dog, again and again, in the morning light.</p>');
-  const avvisi = await osservaAvvisi(page);
+  const avvisi = await osservaAvvisi(app, { davanti: false });
   const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const quante = async () => (await avvisi()).split(RIGA).length - 1;
   const prima = seen.completions.length;
