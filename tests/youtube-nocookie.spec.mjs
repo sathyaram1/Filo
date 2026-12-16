@@ -10,7 +10,7 @@ import { certificato } from './helpers/immagineFirmata.mjs';
 const YT = 'www.youtube.com';
 const NC = 'www.youtube-nocookie.com';
 
-test.use({
+base.use({
   hostInPiu: [YT, NC],
   // In https Chromium passerebbe dal proxy dell'ambiente, che il server locale non lo raggiunge.
   argomentiInPiu: ['--ignore-certificate-errors', '--no-proxy-server'],
