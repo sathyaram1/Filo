@@ -94,7 +94,8 @@ function envDiSviluppo(file = path.join(__dirname, '..', '..', '..', 'tests', 'a
 
 /** `deposito` { cifra(), leggi(), scrivi(chiave) }, `storage` { leggi(), togli() }, `env`, `sviluppo()`,
  *  `pubblica()`: quelli veri fuori dai test. */
-function crea({ deposito, storage, env = process.env, sviluppo = envDiSviluppo, pubblica = () => globalThis.SN_FEEDBACK_PUBKEY || '' } = {}) {
+function crea({ deposito, storage, env = process.env, sviluppo = envDiSviluppo, pubblica = () => globalThis.SN_FEEDBACK_PUBKEY || '',
+  platform = process.platform } = {}) {
   let dep = deposito || null;
   const depo = () => (dep = dep || depositoDiSistema());
   let sto = storage || null;
