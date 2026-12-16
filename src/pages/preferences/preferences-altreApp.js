@@ -201,9 +201,10 @@
         if (msg && msg.type === MSG.ALTRE_APP_CAMBIATO && msg.stato) disegna(msg.stato);
       });
     } catch (_) {}
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) carica(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { aperteLette = false; carica(); } });
     carica();
+    disegnaApplicazioni({ forza: true });
   }
 
-  global.SN_PREF_ALTRE_APP = { init, disegna };
+  global.SN_PREF_ALTRE_APP = { init, disegna, applicazioni };
 })(globalThis);
