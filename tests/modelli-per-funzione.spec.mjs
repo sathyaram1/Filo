@@ -6,6 +6,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmText, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const OPTIONS_URL = 'filo://options/options.html';
 const SHOTS = 'tests/.shots';
