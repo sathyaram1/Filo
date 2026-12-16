@@ -162,3 +162,4 @@ async function riapri() {
 }
 
 module.exports = { leggi, cambia, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
+if (process.env.NODE_ENV === 'test') globalThis.__filoAppunti = module.exports;
