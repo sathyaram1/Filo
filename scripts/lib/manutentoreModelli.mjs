@@ -16,6 +16,7 @@ export function righeRegistroModelli(x) {
     const quando = Number.isFinite(r.atMs) && r.atMs > 0 ? new Date(r.atMs).toISOString().slice(0, 16).replace('T', ' ') : '-';
     const m = r.misura;
     const numeri = m ? ` [${m.casi} casi; qualità ${m.qualita.prima}→${m.qualita.dopo}%; attesa ${m.attesaMs.prima}→${m.attesaMs.dopo} ms; costo ${m.costoMilleUsiUsd.prima}→${m.costoMilleUsiUsd.dopo} $/1000]` : '';
+    if (r.valoriNonFidati) return `${quando}  ${r.tipo === 'annullo' ? 'annullo' : 'cambio'} di ${r.chi} da un biglietto ritirato: nomi e valori non mostrati${numeri}`;
     return `${quando}  ${r.campo}  ${r.tipo === 'annullo' ? 'annullo' : 'cambio'} di ${r.chi}: ${mostra(r.prima)} → ${mostra(r.dopo)}${numeri}  ${r.motivo || ''}`.trimEnd();
   });
   return righe.length ? righe : ['Nessun cambio nel registro.'];
