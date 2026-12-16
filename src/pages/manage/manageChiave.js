@@ -103,7 +103,8 @@
     // Un'altra finestra l'ha caricata: questa rilegge come se l'avesse fatto lei.
     if (window.filo && typeof window.filo.onBroadcast === 'function') {
       window.filo.onBroadcast((m) => {
-        if (!m || m.type !== CAMBIATA) return;
+        // Il proprio carico arriva anche come annuncio, prima o dopo la risposta: si rilegge una volta sola.
+        if (!m || m.type !== CAMBIATA || inCorso || Date.now() - propriaAt < 5000) return;
         leggiStato();
         ricarica();
       });
