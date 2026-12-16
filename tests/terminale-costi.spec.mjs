@@ -9,10 +9,14 @@ import path from 'node:path';
 
 // Il cestino del sistema visto dal main: i percorsi che riceve e il testo che c'era, poi il cestino vero.
 const spiaDelCestino = (app) => app.evaluate(({ shell }) => {
-  const fs = process.mainModule.require('node:fs');
   globalThis.__cestinati = [];
   const vero = shell.trashItem.bind(shell);
-  shell.trashItem = async (p) => { globalThis.__cestinati.push({ p, testo: fs.readFileSync(p, 'utf8') }); return vero(p); };
+  shell.trashItem = async (p) => {
+    let testo = null;
+    try { testo = globalThis.require ? globalThis.require('node:fs').readFileSync(p, 'utf8') : null; } catch (_) { testo = null; }
+    globalThis.__cestinati.push({ p, testo });
+    return vero(p);
+  };
 });
 const cestinati = (app) => app.evaluate(() => globalThis.__cestinati || []);
 
