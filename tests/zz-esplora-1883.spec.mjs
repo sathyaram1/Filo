@@ -63,7 +63,26 @@ test('esplora', async ({ openTab, testServer }) => {
   const url = testServer.html(PAGINA);
   const page = await openTab(url);
   await page.waitForFunction(guardiaAccesa, null, { timeout: 8_000 });
+  const pileAsync = async () => {
+    const out = {};
+    await new Promise((r) => setTimeout(r, 10));
+    try { document.body.appendChild(null); } catch (e) { out.append = e.stack; }
+    try { HTMLCanvasElement.prototype.toDataURL.call({}); } catch (e) { out.toData = e.stack; }
+    try { Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow').get.call({}); } catch (e) { out.cw = e.stack; }
+    const f = document.createElement('iframe'); document.body.appendChild(f);
+    try { f.contentWindow.HTMLCanvasElement.prototype.toDataURL.call({}); } catch (e) { out.toDataRiq = e.stack; }
+    try { f.contentWindow.document.body.appendChild(null); } catch (e) { out.appendRiq = e.stack; }
+    // il load di un riquadro in un'opzione
+    const s = document.createElement('select'); document.body.appendChild(s);
+    const o = document.createElement('option'); const g = document.createElement('iframe'); o.appendChild(g);
+    let caricato = 0; g.addEventListener('load', () => { caricato++; });
+    let carD = 0; document.addEventListener('load', () => { carD++; }, true);
+    s.options[0] = o; out.loadSubito = [caricato, carD];
+    await new Promise((r) => setTimeout(r, 300)); out.loadDopo = [caricato, carD];
+    return out;
+  };
   const leggi = async () => ({
+    pileAsync: await page.evaluate(pileAsync),
     pile: await page.evaluate(() => window.pile()),
     select: await page.evaluate(() => window.select()),
     cambioData: await page.evaluate(() => window.cambio('data:text/html,<p>x')),
