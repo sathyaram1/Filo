@@ -1180,25 +1180,26 @@
       const L = global.SN_ACTION_LEVELS;
       const q = L && L.ricercaImmaginiDi ? L.ricercaImmaginiDi(action)
         : [action.query, action.cerca, action.testo, action.q, action.text].filter((x) => x != null).join('\n');
-      const v = valutaRicerca(String(q), { memoria, azioni });
+      const v = valutaRicerca(String(q), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     if (tipo === 'CERCA_WEB') {
-      const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni });
+      const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
     if (tipo === 'SCRIVI_NELLA_PAGINA') {
-      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
+      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // #783 — in un'altra applicazione conta da dove viene ciò che combacia: chi decide il livello conosce il bersaglio.
     if (tipo === 'USA_COMPUTER') {
-      if (!global.SN_SCRITTURA_ALTRA_APP && typeof require === 'function') require('./scritturaAltraApp.js');
+      const S = scrittura();
       const scritto = String(action.testo ?? action.text ?? '');
       // Senza la regola non si sa da dove viene: una scrittura vuole «conferma» (provenienze ignote).
-      if (!global.SN_SCRITTURA_ALTRA_APP) return scritto.trim() ? { ...niente, exfil: true, reason: 'non so da dove viene il testo', provenienze: null } : niente;
-      const provenienze = global.SN_SCRITTURA_ALTRA_APP.provenienze(scritto, { memoria, azioni });
+      if (!S) return scritto.trim() ? { ...niente, exfil: true, reason: 'non so da dove viene il testo', provenienze: null } : niente;
+      const a = S.arriva(action, azioni);
+      const provenienze = a.ora.trim() ? S.provenienze(a.ora, { memoria, azioni, prima: a.prima, proprie: domanda }) : [];
       if (provenienze.length) return { ...niente, exfil: true, reason: 'contiene cose lette in questo compito o che Filo sa di te', provenienze };
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
