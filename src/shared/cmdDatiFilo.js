@@ -153,6 +153,46 @@
 
   const CWD_MAX = 8;
 
+  // Dopo il tubo ricevono solo il testo di chi li precede: senza operandi non aprono file (`du -sh ~/* | sort -h`).
+  const SOLO_DAL_TUBO = new Set(['sort', 'uniq', 'wc', 'tr']);
+  const filtro = (f, c) => filtroDelTubo(f, c)
+    || (SOLO_DAL_TUBO.has(programOf(dequote(f))) && argomenti(f, c).slice(1).every((a) => /^-/.test(a.testo)));
+
+  // `du` riassunto stampa una misura per operando, mai un nome o un testo da dentro; con una lista presa da un file no.
+  function soloIlTotale(prog, parole) {
+    if (prog !== 'du' || parole.some((t) => /^--?(files0-from|exclude-from)/.test(t) || /^-[A-Za-z0-9]*X/.test(t))) return false;
+    return parole.some((t) => /^-[A-Za-z0-9]*s/.test(t) || t === '--summarize' || t === '--max-depth=0' || t === '-d0');
+  }
+
+  // Chi scende nelle sottocartelle senza dire da dove parte dalla cartella di lavoro: `gci -Recurse`, `rg x`, `for /r`,
+  // `forfiles /s`, `findstr /s x *.json` (lì un nome senza cartella è un filtro ripetuto in ogni sottocartella).
+  function scendeDaQui(pezzo, prog, parole, c) {
+    if (prog === 'for') {
+      const i = parole.findIndex((t) => /^\/r$/i.test(t));
+      return i >= 0 && (!parole[i + 1] || parole[i + 1].startsWith('%'));
+    }
+    if (prog === 'forfiles') return parole.some((t) => /^\/s$/i.test(t)) && !parole.some((t) => /^[/-]p$/i.test(t));
+    const l = lettureDi(pezzo, prog, c);
+    if (!l) return prog === 'rg';
+    const filtroOvunque = prog === 'findstr' || (prog === 'find' && qualeFind(c) === 'windows');
+    return l.some((x) => x.tipo === 'cartella' && (x.op === '.' || (filtroOvunque && !/[\\/]/.test(x.op))));
+  }
+
+  // Un comando dentro un altro (`gc (gci -r -fi x).FullName`, `cat $(find . -name x)`) che scende dalla cartella di
+  // lavoro: chi riceve quei nomi apre i file, salvo chi stampa solo nomi o testo.
+  function gruppoScendeDaQui(pezzo, prog, c, ripristina) {
+    if (SOLO_NOMI.has(prog) || STAMPANO.has(prog) || STAMPANO_CARTELLA.has(prog) || TESTO.has(prog) || APRONO.has(prog)
+      || SPOSTAMENTI.has(prog)) return false;
+    const re = /\(([^()]*)\)/g;
+    for (let m = re.exec(pezzo); m; m = re.exec(pezzo)) {
+      const dentro = m[1].trim();
+      if (!dentro) continue;
+      const p = programOf(dequote(ripristina(dentro)));
+      if (scendeDaQui(dentro, p, argomenti(dentro, c).map((a) => ripristina(a.testo)), c)) return true;
+    }
+    return false;
+  }
+
   function rigaTocca(riga, c0, dati, sonda, ripristina, parentesi) {
     let cands = [c0];
     for (const tubo of tubiDi(riga, c0, parentesi)) {
