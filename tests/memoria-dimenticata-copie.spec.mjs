@@ -59,9 +59,12 @@ async function semina(app) {
     await scrivi('filo_lesson', { profilo: `Si chiama Marta\n${riga}`, interazione: `UTENTE: ${detto}` }, `LEZIONE: ${riga}`);
     const ora = Date.now();
     const voce = (action, text) => ({ text, action, usage: {}, provider: 'openrouter', model: 'm', ts: ora, lastUsed: ora });
+    // La cache di prima stava nel file dei dati: la si rimette lì e la si riapre, così la migrazione la sposta nel suo file (#1258).
     await chrome.storage.local.set({ [C.STORAGE_KEYS.AI_CACHE]: {
       a: voce('filo_compact', `PROFILO:\n- ${riga}`), b: voce('filo_lesson', `LEZIONE: ${riga}`), c: voce(C.ACTIONS.FILO_CHAT, 'Ciao Marta'),
     } });
+    await globalThis.SN_AI_CACHE.riapri();
+    await globalThis.SN_AI_CACHE.scritto();
   }, { riga: RIGA, detto: DETTO });
 }
 
