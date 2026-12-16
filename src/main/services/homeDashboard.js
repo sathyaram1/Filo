@@ -264,7 +264,7 @@ function buildNoKeyDashboard(settings, saved) {
   let message;
   if (motivo === 'chiave') {
     // In lista d'attesa o con l'accesso in preparazione (#3148): la stessa frase della chat.
-    message = (globalThis.SN_INGRESSO_MAIN && globalThis.SN_INGRESSO_MAIN.fraseSenzaChiave()) || globalThis.SN_I18N.t('err_no_api_key');
+    message = (globalThis.SN_INGRESSO_MAIN && globalThis.SN_INGRESSO_MAIN.fraseSenzaChiave()) || globalThis.SN_INGRESSO_LIBERO.FRASE_PREPARA;
   } else if (motivo === 'pesi-aperti') {
     message = 'I modelli che hai scelto vanno bene, ma «solo modelli a pesi aperti» li esclude tutti e nessuno di loro ha un equivalente a pesi aperti. In Opzioni puoi spegnere l\'interruttore o scegliere altri modelli.';
   } else {
