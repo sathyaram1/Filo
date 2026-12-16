@@ -6,7 +6,7 @@
 //     (controprova anti-falso-positivo).
 //   - Rifiuto CMP: un banner cookie con un pulsante "rifiuta tutto" viene
 //     premuto automaticamente (il banner sparisce); in "manuale" resta.
-//   - Embed YouTube riscritto in youtube-nocookie.com.
+//   - Embed YouTube verso youtube-nocookie.com: tests/youtube-nocookie.spec.mjs.
 //   - Blocco tracker (default): le richieste ai tracker noti (es. Google
 //     Analytics) vengono annullate (ERR_BLOCKED_BY_CLIENT); in manuale no.
 //   - Wipe all'uscita (default): vengono cancellati SOLO i cookie dei domini
