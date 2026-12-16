@@ -426,7 +426,7 @@
   // I file che escono senza essere nominati dal programma che spedisce: da un tubo (`cat k | curl -d @- …`), da un
   // `<` o da una sostituzione (`curl -d "$(cat k)" …`). Il riquadro deve dire anche questi.
   const SPEDISCE = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ssh', 'http', 'https', 'xh',
-    'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh']);
+    'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh', 'mail', 'mailx', 'sendmail', 'mutt']);
   const DA_STDIN = /(?:-d|--data(?:-binary|-raw|-ascii|-urlencode)?|--json|--post-file|--body-file)(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--upload-file)\s*["']?[-.](?=[\s"']|$)|-F\s*["']?[^=\s]+=[@<]-/i;
   const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
   // I file che un pezzo legge per passarli al tubo: senza le opzioni coi loro valori, le lettere di tar (`czf`) e
