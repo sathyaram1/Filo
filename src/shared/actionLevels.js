@@ -2531,7 +2531,7 @@
       return riq().generico({
         titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?',
         fatti: [...f.slice(0, 8), ...(f.length > 8 ? [`E altre ${f.length - 8} impostazioni`] : []),
-          'Restano le chiavi API, il registro dei modelli e l\'autonomia di Filo',
+          'Restano le chiavi API, i proxy, la chiave del controllo dei siti pericolosi, il registro dei modelli e l\'autonomia di Filo',
           'Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio'],
         parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
       });
