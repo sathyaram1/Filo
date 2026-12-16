@@ -169,7 +169,7 @@
       Mem.listTimers(),
       Mem.listNotifications(),
       Mem.getDashboardCache(),
-      cronometra('saldoMs', readCredits({ fresco: creditiFreschi })),
+      cronometra('saldoMs', readSettimana({ fresco: creditiFreschi })),
       readCambi(),
       conSistema ? cronometra('sistemaMs', readSistema()) : Promise.resolve(undefined),
       readAutonomia(),
