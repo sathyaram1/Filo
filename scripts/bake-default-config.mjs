@@ -173,6 +173,7 @@ async function main() {
   // La configurazione dei modelli per il primo avvio senza rete (#3305): senza, quella versione nasce muta come allora.
   // Le prove delle chiavi (FILO_BAKE_OUT) non la fanno: la sua ha il suo file, tests/unit/bakeConfigModelli.test.mjs.
   if (!process.env.FILO_BAKE_OUT) {
+    const { fotografaConfigModelli } = await import('./bake-config-modelli.mjs');
     const modelli = await fotografaConfigModelli();
     if (!modelli.ok) {
       console.error(`::error::La versione uscirebbe senza la copia della configurazione dei modelli, la pubblicazione si ferma: ${modelli.motivo}.`);
