@@ -512,6 +512,11 @@
       margin: -6px 0 12px; font-size: 12px; color: var(--sn-muted);
     }
     .mg-no-sections[hidden] { display: none; }
+    /* Il tasto della chiave segue la frase sulla stessa riga: è la sua risposta, non un'altra cosa. */
+    .mg-no-sections .mg-chiave-btn { margin-left: 8px; padding: 2px 10px; font-size: 12px; }
+    .mg-chiave-esito { margin-left: 8px; }
+    .mg-chiave-esito[data-kind="err"] { color: var(--sn-error); }
+    .mg-chiave-esito[data-kind="ok"] { color: var(--sn-fg); }
     .mg-panel { display: none; }
     /* `flex: 0 0 auto`: dentro la colonna della pagina un pannello vale la sua altezza naturale e non si lascia
        stringere. L'unico che cresce è quello della lista, qui sotto. */
