@@ -31,7 +31,7 @@ addEventListener('message', function (e) {
 });
 </script></body>`;
 
-const fixture = test.extend({
+const test = base.extend({
   youtube: async ({}, use) => {
     const { der, privateKey } = certificato({ organizzazione: 'Filo test', nomeComune: YT, usi: [] });
     const cert = `-----BEGIN CERTIFICATE-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
