@@ -217,6 +217,7 @@
     if (!catalogo) return null;
     const lanciaSubito = prog === 'npx' || prog === 'pnpx' || prog === 'bunx' || prog === 'uvx';
     let i = 0;
+    let prima = false;
     if (!lanciaSubito) {
       // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
       while (i < resto.length && resto[i].startsWith('-')) {
