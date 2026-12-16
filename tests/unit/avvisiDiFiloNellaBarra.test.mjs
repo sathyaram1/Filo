@@ -50,7 +50,7 @@ test('ogni avviso di Filo composto nel main dice il suo tipo, dall’elenco dell
     const nome = relative(radice, f);
     if (/impostazioniPerOrigine\.js$|handlers[\\/]ai\.js$/.test(nome)) continue;
     const testo = readFileSync(f, 'utf8');
-    for (const m of testo.matchAll(/\{ type: [\w.]*SHOW_TOAST,[^}]*\}/g)) {
+    for (const m of testo.matchAll(/\{ type: [\w.]*SHOW_TOAST,[^\n]*/g)) {
       const t = /tipo: '([a-z0-9_]+)'/.exec(m[0]);
       if (!t || !tipi.has(t[1])) senza.push(`${nome}: ${m[0].slice(0, 80)}`);
     }
