@@ -2231,6 +2231,8 @@ if (isMain) {
         osservatore: creaOsservatore({ lettore: creaLettore({ root: ROOT, ticket: biglietto }) }),
         finito: (motivo) => segnaBigliettoFinito(ROOT, biglietto, motivo),
         attesa: attesaBattito, ritentaMs: RETRY_EVERY_MS, tettoGuastoMs: LEASE_TTL_MS,
+        // Le prove guardano un'uscita in meno di un secondo invece di cinque.
+        ...(Number(process.env.FILO_USCITA_OGNI_MS) > 0 ? { passoMs: Number(process.env.FILO_USCITA_OGNI_MS) } : {}),
       });
     }
   } else if (cmd === 'veglia') {
