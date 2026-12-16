@@ -74,6 +74,6 @@ test('r1 se al salvataggio la rilettura non riesce, la pagina vecchia non rimett
     s.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await page.locator('#saveBtn').click();
-  await expect(page.locator('#saveStatus')).not.toHaveText(/Salvataggio in corso|Salvo/i, { timeout: 5000 });
+  await page.waitForFunction(() => window.__sent.filter((m) => m.type === 'defaults_get').length >= 2 && !document.getElementById('saveBtn').disabled);
   expect(await page.evaluate(() => window.__config.models.filo_chat)).toBe('altro');
 });
