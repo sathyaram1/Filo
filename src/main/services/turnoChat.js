@@ -1162,6 +1162,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let interrotta = false;
   // Il tetto ha tagliato i dati di un'azione: la risposta lo dice con la sua frase, che il modello rilegge (#1302).
   let azioneTagliata = false;
+  let tettoPassi = false;
   // Il primo giro che risponde porta nella cronologia anche l'attesa prima del modello: chi aspetta la vive (#1097.1).
   let tempiPrima = { preparazioneMs: Date.now() - inizioTurno, ...(attesePrimaDelModello || {}) };
   try {
