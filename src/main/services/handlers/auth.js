@@ -531,6 +531,8 @@ module.exports = function register(on, ctx) {
       // Anche la scelta generale degli host: senza, una pagina non sa a cosa rimanda «Automatico».
       return {
         ok: true, modelRegistry: d.modelRegistry || {}, models: d.models || {},
+        // #3305 — l'elenco vuoto perché la configurazione non è arrivata: la pagina lo dice invece di restare bianca.
+        configNonArrivata: d.configNonArrivata ? globalThis.SN_CONFIG_MODELLI.avviso(d.configNonArrivata.motivo) : null,
         providerSort: d.providerSort || '',
         // La lista e i suoi tipi: le Opzioni chiedono a SN_CONST.ownKeyFreedProviders se l'interruttore della chiave propria toglie qualcuno.
         excludedProviders: d.excludedProviders || [], excludedProviderReasons: d.excludedProviderReasons || [],
