@@ -146,7 +146,7 @@ function crea({ deposito, storage, env = process.env, sviluppo = envDiSviluppo, 
     let salvabile = false;
     try { salvabile = !!depo().cifra(); } catch (_) {}
     const f = fonte();
-    return { presente: !!f.chiave, fonte: f.fonte, salvabile };
+    return { presente: !!f.chiave, fonte: f.fonte, salvabile, motivo: salvabile ? '' : ERRORI.portachiavi };
   }
 
   /** Il testo di un file scelto dall'owner → { ok, fonte } | { ok:false, error }. */
