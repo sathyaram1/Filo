@@ -89,7 +89,7 @@ test('Trusted Types: il riquadro di una parola si apre e mostra la risposta form
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const pezzi = ['Un **account** è ', 'il tuo profilo su un servizio.'];
