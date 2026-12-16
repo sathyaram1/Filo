@@ -2517,8 +2517,8 @@ if (isMain) {
     // o il suo battito ancora acceso varrebbe come lavoro vivo per chi viene dopo (#1480).
     if (!r.ok && BATTITO_FINITO.has(r.reason)) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
       segnaBigliettoFinito(ROOT, args[0], r.reason);
+      stopBeat(ROOT, { ticket: args[0] });
     }
     if (!r.ok) {
       // Su stdout e in questa forma: la veglia ne legge il motivo (rilascioForzato).
