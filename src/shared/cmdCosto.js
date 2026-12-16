@@ -319,13 +319,72 @@
     }
     return [...new Set(out)];
   }
-  // Il costo dei lanci al volo del comando: 4 la prima volta per autore, 3 dopo il sì.
+  // Il registro dei pacchetti cambiato fuori dal comando che installa: una variabile davanti, o la configurazione.
+  const REGISTRO_IN_VARIABILE = /(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:npm_config_(?:@[\w.-]+:)?registry|yarn_registry|yarn_npm_registry_server|bun_config_registry|pip_index_url|pip_extra_index_url|pip_find_links|uv_index_url|uv_extra_index_url|uv_default_index|uv_index)\s*=\s*["']?([^\s"';&|]+)/gi;
+  const REGISTRO_IN_CONFIGURAZIONE = [
+    /\b(?:npm|yarn|pnpm|bun)\s+(?:config\s+)?set\s+(?:@[\w.-]+:)?(?:registry|npmregistryserver)(?:\s+|=)["']?([^\s"';&|]+)/gi,
+    /\bpip3?\s+config\s+set\s+[\w.-]*(?:index-url|find-links)(?:\s+|=)["']?([^\s"';&|]+)/gi,
+    /\b(?:conda|mamba)\s+config\s+(?:--add|--prepend|--append)\s+channels\s+["']?([^\s"';&|]+)/gi,
+  ];
+  function registriDaFuori(cmd) {
+    const out = [];
+    for (const re of [REGISTRO_IN_VARIABILE, ...REGISTRO_IN_CONFIGURAZIONE]) for (const m of String(cmd || '').matchAll(re)) out.push(m[1]);
+    return out;
+  }
+
+  // Il costo dei lanci al volo e dei registri cambiati: 4 la prima volta per autore, 3 dopo il sì.
   function costoScaricaELancia(cmd, c) {
     let costo = 0;
     let motivo = '';
-    for (const url of scaricaELancia(cmd)) {
-      const autore = (url && P.autoreDi(url)) || 'ignoto';
-      const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, M.fiducia]);
+    const voci = scaricaELancia(cmd).map((u) => [u, M.fiducia]).concat(registriDaFuori(cmd).map((u) => [u, M.registro]));
+    for (const [url, perche] of voci) {
+      const autore = (url && (P.autoreDi(url) || (URL_RE.test(url) ? '' : `anaconda.org/${url.toLowerCase()}`))) || 'ignoto';
+      if (perche === M.registro && /^(?:defaults|conda-forge|bioconda|pytorch|nvidia)$/i.test(url)) continue;
+      const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, perche]);
+      if (k > costo) { costo = k; motivo = m; }
+    }
+    return { costo, motivo };
+  }
+
+  // I file che escono senza essere nominati dal programma che spedisce: da un tubo (`cat k | curl -d @- …`), da un
+  // `<` o da una sostituzione (`curl -d "$(cat k)" …`). Il riquadro deve dire anche questi.
+  const SPEDISCE = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ssh', 'http', 'https', 'xh',
+    'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh']);
+  const DA_STDIN = /(?:-d|--data(?:-binary|-raw|-ascii|-urlencode)?|--json|--post-file|--body-file)(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--upload-file)\s*["']?[-.](?=[\s"']|$)|-F\s*["']?[^=\s]+=[@<]-/i;
+  const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
+  function speditiDalTesto(cmd) {
+    const out = [];
+    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+      const tappe = riga.split(/\|(?!\|)/);
+      tappe.forEach((t, i) => {
+        const { prog, resto } = prima(t);
+        if (!SPEDISCE.has(prog)) return;
+        const tuttoStdin = /^(?:nc|ncat|netcat|socat|telnet|ssh|http|https|xh)$/.test(prog)
+          || (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create' && (resto.slice(2).every((x) => x.startsWith('-')) || resto.includes('-')))
+          || DA_STDIN.test(t);
+        if (tuttoStdin && i > 0) {
+          for (const prec of tappe.slice(0, i)) {
+            const pr = prima(prec);
+            for (const a of pr.resto) if (a && !a.startsWith('-') && !/^[|<>]/.test(a)) out.push(a);
+          }
+        }
+        if (tuttoStdin) { const m = /<\s*["']?([^\s"'<>|;&()]+)/.exec(t.replace(/<\(/g, '')); if (m) out.push(m[1]); }
+        for (const m of t.matchAll(LETTURE_IN_SOSTITUZIONE)) out.push(m[2] || m[3]);
+        if (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create') out.push(...resto.slice(2).filter((x) => !x.startsWith('-')));
+        if (/^(?:http|https|xh)$/.test(prog)) for (const a of resto) { const m = /^(?:[^\s=@]*)@(.+)$/.exec(a); if (m && !a.includes('://')) out.push(m[1]); }
+      });
+    }
+    return [...new Set(out.filter((f) => f && f !== '-' && f !== '@-' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(f) && !/^\$/.test(f)))];
+  }
+  function costoSpedizioniDalTesto(cmd, c) {
+    let costo = 0;
+    let motivo = '';
+    for (const f of speditiDalTesto(cmd)) {
+      const p = posto(f, c);
+      if (!p) continue;
+      if (c.note) c.note.esce.add(p.assoluto);
+      const segreto = typeof c.segretoIn === 'function' && c.segretoIn(p.assoluto);
+      const [k, m] = p.delicato || segreto ? [4, M.spedisceDelicato] : [3, M.spedisce];
       if (k > costo) { costo = k; motivo = m; }
     }
     return { costo, motivo };
