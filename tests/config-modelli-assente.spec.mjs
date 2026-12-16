@@ -40,6 +40,9 @@ test.beforeAll(async () => {
   process.env.FILO_FIRESTORE_BASE = `http://127.0.0.1:${server.address().port}`;
 });
 
+// Il documento resta giù dall'avvio della prova dopo: una prova che lo rimette su non lo lascia alla seguente.
+test.afterEach(() => { stato.su = false; });
+
 test.afterAll(async () => {
   delete process.env.FILO_FIRESTORE_BASE;
   await new Promise((r) => server.close(r));
